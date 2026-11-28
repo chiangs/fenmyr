@@ -11,7 +11,6 @@
      "w": 832,
      "h": 364,
      "color": "sky",
-     "name": "Backlog",
      "kanban": true,
      "cols": 3,
      "colNames": [
@@ -33,7 +32,8 @@
       "k1",
       "k2",
       "@9"
-     ]
+     ],
+     "name": "Backlog"
     },
     {
      "id": "k1",
@@ -43,7 +43,7 @@
      "w": 260,
      "h": 97,
      "color": "white",
-     "text": "Write the brief and send it round to the whole team before Friday, so they can read it"
+     "body": "Write the brief and send it round to the whole team before Friday, so they can read it"
     },
     {
      "id": "k2",
@@ -53,7 +53,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "Book the room"
+     "body": "Book the room"
     },
     {
      "id": "ideas",
@@ -63,9 +63,9 @@
      "w": 288,
      "h": 170,
      "color": "mint",
-     "name": "Ideas",
      "cols": 1,
      "kids": [],
+     "name": "Ideas",
      "colOf": {
       "i1": 0
      }
@@ -78,7 +78,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "A picnic"
+     "body": "A picnic"
     },
     {
      "id": "n1",
@@ -88,7 +88,7 @@
      "w": 220,
      "h": 140,
      "color": "pink",
-     "text": "First note"
+     "body": "First note"
     },
     {
      "id": "n2",
@@ -98,7 +98,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Second note, longer",
+     "body": "Second note, longer",
      "tags": [
       "idea"
      ],
@@ -113,10 +113,10 @@
      "w": 260,
      "h": 78,
      "color": "white",
-     "text": "Fourth note",
      "tags": [
       "idea"
-     ]
+     ],
+     "body": "Fourth note"
     },
     {
      "id": "t1",
@@ -126,7 +126,6 @@
      "w": 240,
      "h": 180,
      "color": "white",
-     "title": "Errands today",
      "items": [
       {
        "t": "milk",
@@ -136,7 +135,8 @@
        "t": "eggs",
        "done": false
       }
-     ]
+     ],
+     "title": "Errands today"
     },
     {
      "id": "d1",
@@ -146,8 +146,8 @@
      "w": 240,
      "h": 52,
      "color": "white",
-     "title": "Plan",
-     "body": "# Plan\n\nSecond draft"
+     "body": "# Plan\n\nSecond draft",
+     "title": "Plan"
     },
     {
      "id": "p1",
@@ -284,7 +284,7 @@
      "w": 260,
      "h": 78,
      "color": "mint",
-     "text": "Filed note",
+     "body": "Filed note",
      "tags": [
       "idea",
       "new-one"
@@ -299,7 +299,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "Into the backlog"
+     "body": "Into the backlog"
     },
     {
      "id": "@10",
@@ -309,7 +309,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Placed note"
+     "body": "Placed note"
     },
     {
      "id": "@11",
@@ -329,7 +329,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied one"
+     "body": "Tied one"
     },
     {
      "id": "u2",
@@ -339,7 +339,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied two"
+     "body": "Tied two"
     },
     {
      "id": "@12",
@@ -486,7 +486,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Loose idea, edited"
+     "body": "Loose idea, edited"
     },
     {
      "id": "u5",
@@ -496,7 +496,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied four"
+     "body": "Tied four"
     }
    ],
    "trayLinks": [],
@@ -553,7 +553,6 @@
      "w": 832,
      "h": 364,
      "color": "sky",
-     "name": "Backlog",
      "kanban": true,
      "cols": 3,
      "colNames": [
@@ -573,7 +572,8 @@
      "kids": [
       "k1",
       "k2"
-     ]
+     ],
+     "name": "Backlog"
     },
     {
      "id": "k1",
@@ -583,7 +583,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "Write the brief"
+     "body": "Write the brief"
     },
     {
      "id": "k2",
@@ -593,7 +593,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "Book the room"
+     "body": "Book the room"
     },
     {
      "id": "ideas",
@@ -603,11 +603,11 @@
      "w": 288,
      "h": 170,
      "color": "mint",
-     "name": "Ideas",
      "cols": 1,
      "kids": [
       "i1"
      ],
+     "name": "Ideas",
      "colOf": {
       "i1": 0
      }
@@ -620,7 +620,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "A picnic"
+     "body": "A picnic"
     },
     {
      "id": "n1",
@@ -630,7 +630,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "First note"
+     "body": "First note"
     },
     {
      "id": "n2",
@@ -640,7 +640,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Second note"
+     "body": "Second note"
     },
     {
      "id": "n3",
@@ -650,7 +650,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Third note"
+     "body": "Third note"
     },
     {
      "id": "n4",
@@ -660,10 +660,10 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Fourth note",
      "tags": [
       "idea"
-     ]
+     ],
+     "body": "Fourth note"
     },
     {
      "id": "t1",
@@ -673,7 +673,6 @@
      "w": 240,
      "h": 180,
      "color": "white",
-     "title": "Errands",
      "items": [
       {
        "t": "milk",
@@ -683,7 +682,8 @@
        "t": "bread",
        "done": false
       }
-     ]
+     ],
+     "title": "Errands"
     },
     {
      "id": "d1",
@@ -693,8 +693,8 @@
      "w": 240,
      "h": 52,
      "color": "white",
-     "title": "Plan",
-     "body": "# Plan\n\nFirst draft"
+     "body": "# Plan\n\nFirst draft",
+     "title": "Plan"
     },
     {
      "id": "p1",
@@ -772,8 +772,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied one",
-     "tie": "u1"
+     "tie": "u1",
+     "body": "Tied one"
     },
     {
      "id": "u2",
@@ -783,8 +783,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied two",
-     "tie": "u1"
+     "tie": "u1",
+     "body": "Tied two"
     },
     {
      "id": "u3",
@@ -794,7 +794,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Loose idea"
+     "body": "Loose idea"
     },
     {
      "id": "u4",
@@ -804,8 +804,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied three",
-     "tie": "u4"
+     "tie": "u4",
+     "body": "Tied three"
     },
     {
      "id": "u5",
@@ -815,8 +815,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied four",
-     "tie": "u4"
+     "tie": "u4",
+     "body": "Tied four"
     }
    ],
    "trayLinks": [
@@ -876,7 +876,6 @@
      "w": 832,
      "h": 364,
      "color": "sky",
-     "name": "Backlog",
      "kanban": true,
      "cols": 3,
      "colNames": [
@@ -896,7 +895,8 @@
      "kids": [
       "k1",
       "k2"
-     ]
+     ],
+     "name": "Backlog"
     },
     {
      "id": "k1",
@@ -906,7 +906,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "Write the brief"
+     "body": "Write the brief"
     },
     {
      "id": "k2",
@@ -916,7 +916,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "Book the room"
+     "body": "Book the room"
     },
     {
      "id": "ideas",
@@ -926,11 +926,11 @@
      "w": 288,
      "h": 170,
      "color": "mint",
-     "name": "Ideas",
      "cols": 1,
      "kids": [
       "i1"
      ],
+     "name": "Ideas",
      "colOf": {
       "i1": 0
      }
@@ -943,7 +943,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "A picnic"
+     "body": "A picnic"
     },
     {
      "id": "n1",
@@ -953,7 +953,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "First note"
+     "body": "First note"
     },
     {
      "id": "n2",
@@ -963,7 +963,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Second note"
+     "body": "Second note"
     },
     {
      "id": "n3",
@@ -973,7 +973,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Third note"
+     "body": "Third note"
     },
     {
      "id": "n4",
@@ -983,10 +983,10 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Fourth note",
      "tags": [
       "idea"
-     ]
+     ],
+     "body": "Fourth note"
     },
     {
      "id": "t1",
@@ -996,7 +996,6 @@
      "w": 240,
      "h": 180,
      "color": "white",
-     "title": "Errands",
      "items": [
       {
        "t": "milk",
@@ -1006,7 +1005,8 @@
        "t": "bread",
        "done": false
       }
-     ]
+     ],
+     "title": "Errands"
     },
     {
      "id": "d1",
@@ -1016,8 +1016,8 @@
      "w": 240,
      "h": 52,
      "color": "white",
-     "title": "Plan",
-     "body": "# Plan\n\nFirst draft"
+     "body": "# Plan\n\nFirst draft",
+     "title": "Plan"
     },
     {
      "id": "p1",
@@ -1048,7 +1048,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "First note"
+     "body": "First note"
     },
     {
      "id": "@2",
@@ -1058,7 +1058,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Second note"
+     "body": "Second note"
     },
     {
      "id": "@3",
@@ -1068,7 +1068,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "For the template"
+     "body": "For the template"
     }
    ],
    "links": [
@@ -1098,8 +1098,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied one",
-     "tie": "u1"
+     "tie": "u1",
+     "body": "Tied one"
     },
     {
      "id": "u2",
@@ -1109,8 +1109,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied two",
-     "tie": "u1"
+     "tie": "u1",
+     "body": "Tied two"
     },
     {
      "id": "u3",
@@ -1120,7 +1120,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Loose idea"
+     "body": "Loose idea"
     },
     {
      "id": "u4",
@@ -1130,8 +1130,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied three",
-     "tie": "u4"
+     "tie": "u4",
+     "body": "Tied three"
     },
     {
      "id": "u5",
@@ -1141,8 +1141,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied four",
-     "tie": "u4"
+     "tie": "u4",
+     "body": "Tied four"
     }
    ],
    "trayLinks": [
@@ -1237,7 +1237,7 @@
   },
   "templates": [
    {
-    "v": 5,
+    "v": 6,
     "cards": [
      {
       "id": "@1",
@@ -1247,7 +1247,7 @@
       "w": 220,
       "h": 140,
       "color": "white",
-      "text": "First note"
+      "body": "First note"
      },
      {
       "id": "@2",
@@ -1257,7 +1257,7 @@
       "w": 220,
       "h": 140,
       "color": "white",
-      "text": "Second note"
+      "body": "Second note"
      },
      {
       "id": "@3",
@@ -1267,7 +1267,7 @@
       "w": 220,
       "h": 140,
       "color": "white",
-      "text": "For the template"
+      "body": "For the template"
      }
     ],
     "links": [
@@ -1283,7 +1283,7 @@
     "mode": "add"
    },
    {
-    "v": 5,
+    "v": 6,
     "cards": [
      {
       "id": "s1",
@@ -1304,7 +1304,7 @@
     "mode": "new"
    },
    {
-    "v": 5,
+    "v": 6,
     "cards": [
      {
       "id": "n1",
@@ -1314,7 +1314,7 @@
       "w": 220,
       "h": 140,
       "color": "white",
-      "text": "First note"
+      "body": "First note"
      },
      {
       "id": "n2",
@@ -1324,7 +1324,7 @@
       "w": 220,
       "h": 140,
       "color": "white",
-      "text": "Second note"
+      "body": "Second note"
      }
     ],
     "links": [
@@ -1353,7 +1353,6 @@
      "w": 832,
      "h": 364,
      "color": "sky",
-     "name": "Backlog",
      "kanban": true,
      "cols": 3,
      "colNames": [
@@ -1373,7 +1372,8 @@
      "kids": [
       "k1",
       "k2"
-     ]
+     ],
+     "name": "Backlog"
     },
     {
      "id": "k1",
@@ -1383,7 +1383,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "Write the brief"
+     "body": "Write the brief"
     },
     {
      "id": "k2",
@@ -1393,7 +1393,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "Book the room"
+     "body": "Book the room"
     },
     {
      "id": "ideas",
@@ -1403,11 +1403,11 @@
      "w": 288,
      "h": 170,
      "color": "mint",
-     "name": "Ideas",
      "cols": 1,
      "kids": [
       "i1"
      ],
+     "name": "Ideas",
      "colOf": {
       "i1": 0
      }
@@ -1420,7 +1420,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "A picnic"
+     "body": "A picnic"
     },
     {
      "id": "n1",
@@ -1430,7 +1430,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "First note"
+     "body": "First note"
     },
     {
      "id": "n2",
@@ -1440,7 +1440,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Second note"
+     "body": "Second note"
     },
     {
      "id": "n3",
@@ -1450,7 +1450,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Third note"
+     "body": "Third note"
     },
     {
      "id": "n4",
@@ -1460,10 +1460,10 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Fourth note",
      "tags": [
       "idea"
-     ]
+     ],
+     "body": "Fourth note"
     },
     {
      "id": "t1",
@@ -1473,7 +1473,6 @@
      "w": 240,
      "h": 180,
      "color": "white",
-     "title": "Errands",
      "items": [
       {
        "t": "milk",
@@ -1483,7 +1482,8 @@
        "t": "bread",
        "done": false
       }
-     ]
+     ],
+     "title": "Errands"
     },
     {
      "id": "d1",
@@ -1493,8 +1493,8 @@
      "w": 240,
      "h": 52,
      "color": "white",
-     "title": "Plan",
-     "body": "# Plan\n\nFirst draft"
+     "body": "# Plan\n\nFirst draft",
+     "title": "Plan"
     },
     {
      "id": "p1",
@@ -1550,8 +1550,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied one",
-     "tie": "u1"
+     "tie": "u1",
+     "body": "Tied one"
     },
     {
      "id": "u2",
@@ -1561,8 +1561,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied two",
-     "tie": "u1"
+     "tie": "u1",
+     "body": "Tied two"
     },
     {
      "id": "u3",
@@ -1572,7 +1572,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Loose idea"
+     "body": "Loose idea"
     },
     {
      "id": "u4",
@@ -1582,8 +1582,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied three",
-     "tie": "u4"
+     "tie": "u4",
+     "body": "Tied three"
     },
     {
      "id": "u5",
@@ -1593,8 +1593,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied four",
-     "tie": "u4"
+     "tie": "u4",
+     "body": "Tied four"
     }
    ],
    "trayLinks": [
@@ -1690,7 +1690,6 @@
      "w": 832,
      "h": 364,
      "color": "sky",
-     "name": "Backlog",
      "kanban": true,
      "cols": 3,
      "colNames": [
@@ -1710,7 +1709,8 @@
      "kids": [
       "k1",
       "k2"
-     ]
+     ],
+     "name": "Backlog"
     },
     {
      "id": "k1",
@@ -1720,7 +1720,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "Write the brief"
+     "body": "Write the brief"
     },
     {
      "id": "k2",
@@ -1730,7 +1730,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "Book the room"
+     "body": "Book the room"
     },
     {
      "id": "ideas",
@@ -1740,11 +1740,11 @@
      "w": 288,
      "h": 170,
      "color": "mint",
-     "name": "Ideas",
      "cols": 1,
      "kids": [
       "i1"
      ],
+     "name": "Ideas",
      "colOf": {
       "i1": 0
      }
@@ -1757,7 +1757,7 @@
      "w": 260,
      "h": 64,
      "color": "white",
-     "text": "A picnic"
+     "body": "A picnic"
     },
     {
      "id": "n1",
@@ -1767,7 +1767,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Moved and edited"
+     "body": "Moved and edited"
     },
     {
      "id": "n3",
@@ -1777,7 +1777,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Third note"
+     "body": "Third note"
     },
     {
      "id": "n4",
@@ -1787,10 +1787,10 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Fourth note",
      "tags": [
       "idea"
-     ]
+     ],
+     "body": "Fourth note"
     },
     {
      "id": "t1",
@@ -1800,7 +1800,6 @@
      "w": 240,
      "h": 180,
      "color": "white",
-     "title": "Errands",
      "items": [
       {
        "t": "milk",
@@ -1810,7 +1809,8 @@
        "t": "bread",
        "done": false
       }
-     ]
+     ],
+     "title": "Errands"
     },
     {
      "id": "d1",
@@ -1820,8 +1820,8 @@
      "w": 240,
      "h": 52,
      "color": "white",
-     "title": "Plan",
-     "body": "# Plan\n\nFirst draft"
+     "body": "# Plan\n\nFirst draft",
+     "title": "Plan"
     },
     {
      "id": "p1",
@@ -1852,7 +1852,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "One"
+     "body": "One"
     }
    ],
    "links": [
@@ -1872,8 +1872,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied one",
-     "tie": "u1"
+     "tie": "u1",
+     "body": "Tied one"
     },
     {
      "id": "u2",
@@ -1883,8 +1883,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied two",
-     "tie": "u1"
+     "tie": "u1",
+     "body": "Tied two"
     },
     {
      "id": "u3",
@@ -1894,7 +1894,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Loose idea"
+     "body": "Loose idea"
     },
     {
      "id": "u4",
@@ -1904,8 +1904,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied three",
-     "tie": "u4"
+     "tie": "u4",
+     "body": "Tied three"
     },
     {
      "id": "u5",
@@ -1915,8 +1915,8 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "Tied four",
-     "tie": "u4"
+     "tie": "u4",
+     "body": "Tied four"
     }
    ],
    "trayLinks": [
@@ -1989,7 +1989,6 @@
      "w": 240,
      "h": 180,
      "color": "white",
-     "title": "Errands",
      "items": [
       {
        "t": "milk",
@@ -1999,7 +1998,8 @@
        "t": "bread",
        "done": false
       }
-     ]
+     ],
+     "title": "Errands"
     },
     {
      "id": "@2",
@@ -2009,7 +2009,7 @@
      "w": 220,
      "h": 140,
      "color": "white",
-     "text": "On the new board"
+     "body": "On the new board"
     }
    ],
    "links": [],

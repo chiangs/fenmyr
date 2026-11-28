@@ -90,7 +90,7 @@ const note = (rel: string, title: string) => ({
 const USED = [note('Reading/Cloudberries.md', 'Cloudberries'), note('Daily/2026-10-20.md', '2026-10-20')];
 const REPLY = {
   say: 'Read up.',
-  edit: [{ id: 'n1', text: 'Cloudberries first' }],
+  edit: [{ id: 'n1', body: 'Cloudberries first' }],
   confirm: 'Make a reading list',
   vaultNotes: [
     { vault: vault.name, path: 'Reading/Cloudberries.md' },

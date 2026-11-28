@@ -218,7 +218,7 @@ try {
       added = inject(3);
     await attack.page.click('#mPill');
     await attack.page.evaluate(
-      ({ say, text }) => window.__fenmyr.applyMyra({ say, add: [{ type: 'note', text }] }, 'q'),
+      ({ say, text }) => window.__fenmyr.applyMyra({ say, add: [{ type: 'note', body: text }] }, 'q'),
       { say: said, text: added },
     );
     await attack.page.waitForFunction(

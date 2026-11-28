@@ -12,8 +12,8 @@ const where = () =>
   page.evaluate(() => {
     const b = window.__fenmyr.curBoard();
     return {
-      board: b.cards.filter(c => c.type === 'note').map(c => c.text),
-      tray: b.tray.map(c => (c.type === 'note' ? c.text : c.type)),
+      board: b.cards.filter(c => c.type === 'note').map(c => c.body),
+      tray: b.tray.map(c => (c.type === 'note' ? c.body : c.type)),
       editing: !!document.querySelector('.card.editing'),
     };
   });

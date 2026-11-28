@@ -131,7 +131,7 @@ async function drag(id: string, dx: number, dy: number) {
 }
 const LONG = 'A longer task whose words wrap over several lines, so its card is taller than one that was planned';
 const notes = (n: number, more: (i: number) => object = () => ({})) =>
-  Array.from({ length: n }, (_, i) => ({ type: 'note', text: `Task ${i + 1}`, ...more(i) }));
+  Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Task ${i + 1}`, ...more(i) }));
 
 await chat();
 
@@ -141,13 +141,13 @@ await check('after Do it each card sits where its box was, collections and kanba
   await planned({
     say: 'Filed.',
     add: [
-      ...notes(5, i => ({ text: i % 2 ? LONG : `Task ${i + 1}`, in: 'kb', column: i % 3 })),
-      ...notes(4, i => ({ text: i % 2 ? `Idea ${i}` : LONG, in: 'ideas' })),
+      ...notes(5, i => ({ body: i % 2 ? LONG : `Task ${i + 1}`, in: 'kb', column: i % 3 })),
+      ...notes(4, i => ({ body: i % 2 ? `Idea ${i}` : LONG, in: 'ideas' })),
       ...notes(2, i => ({ x: 1300, y: 500 + i * 200 })),
     ],
     edit: [
       { id: 'n1', in: 'ideas' },
-      { id: 'k1', text: `${LONG}, reworded` },
+      { id: 'k1', body: `${LONG}, reworded` },
     ],
     move: [{ id: 'n2', x: 1300, y: 900 }],
     remove: ['n3'],
@@ -175,8 +175,8 @@ await check('a card a reworded card pushes down, and a collection that grows, ge
     say: 'Longer words for two cards, and ten more notes.',
     add: notes(10),
     edit: [
-      { id: 'k1', text: `${LONG}. ${LONG}.` },
-      { id: 'i1', text: `${LONG}. ${LONG}.` },
+      { id: 'k1', body: `${LONG}. ${LONG}.` },
+      { id: 'i1', body: `${LONG}. ${LONG}.` },
     ],
   });
   const want = await boxes();
@@ -203,7 +203,7 @@ await check('a card changed since loses its box, and her step says she will leav
     say: 'Ten more, the fourth note moved, and the first three reworded.',
     add: notes(10),
     move: [{ id: 'n4', x: 1300, y: 900 }],
-    edit: ['n1', 'n2', 'n3'].map(id => ({ id, text: `Hers for ${id}` })),
+    edit: ['n1', 'n2', 'n3'].map(id => ({ id, body: `Hers for ${id}` })),
   });
   assert.deepStrictEqual(await steps(), ['+ 10 notes', '→ 1 note moved', '✎ 3 notes reworded']);
   assert((await boxes()).n4, 'n4 has a box where she would move it');
@@ -244,7 +244,7 @@ await check('a card changed since loses its box, and her step says she will leav
 await check('the boxes follow the board: a card that grows in a collection pushes the planned ones down', async () => {
   await open('relaid');
   await chat();
-  await planned({ say: 'Ideas.', add: notes(11, i => ({ text: `Idea ${i + 1}`, in: 'ideas' })) });
+  await planned({ say: 'Ideas.', add: notes(11, i => ({ body: `Idea ${i + 1}`, in: 'ideas' })) });
   const first = await boxes();
   await retype('i1', `${LONG}. ${LONG}.`);
   const after = await boxes(),

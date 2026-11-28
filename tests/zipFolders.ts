@@ -220,7 +220,7 @@ assert.strictEqual(fresh.length, 2, 'the board and its canvas');
 assert.deepStrictEqual([root.folder ?? null, root.parent, kid.parent], [null, undefined, root.id], 'placed as before');
 assert.strictEqual(cardOf(root, 'c1').board, kid.id, 'its canvas card pointing at the copy');
 assert.deepStrictEqual(
-  [cardOf(root, 'n1').text, cardOf(root, 'n1').color, cardOf(root, 'lk').url, cardOf(kid, 'p1').text],
+  [cardOf(root, 'n1').body, cardOf(root, 'n1').color, cardOf(root, 'lk').url, cardOf(kid, 'p1').body],
   ['First note', 'butter', 'https://example.com', 'A plan'],
   'with its cards',
 );

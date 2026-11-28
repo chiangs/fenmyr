@@ -84,7 +84,7 @@ await leave();
 // and after the note is edited, it is the new words
 await page.evaluate(() => {
   const note = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'r1');
-  if (note) note.text = 'zq**edit**';
+  if (note?.type === 'note') note.body = 'zq**edit**';
 });
 const stale = await search('fenmyr');
 assert.strictEqual(stale.count, 'No matches', 'the words a note had before it was edited are not found');
@@ -131,7 +131,7 @@ await page.evaluate(() => {
     w: 220,
     h: 140,
     r: 0,
-    text: 'gamma',
+    body: 'gamma',
     label: '123 spare',
   };
   window.__fenmyr.curBoard()?.tray.push(spare);

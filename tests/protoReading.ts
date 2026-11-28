@@ -20,7 +20,7 @@ const earlier: SavedChat[] = [
     })),
   },
 ];
-const card = { id: 'c1', type: 'note' as const, x: 40, y: 40, w: 220, h: 120, text: 'Checkout: total first' };
+const card = { id: 'c1', type: 'note' as const, x: 40, y: 40, w: 220, h: 120, body: 'Checkout: total first' };
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',

@@ -52,7 +52,7 @@ const blocks = (): Promise<Block[]> =>
   );
 const selected = () => page.evaluate(() => window.__fenmyr.sel.toSorted());
 
-const note = (id: string, x: number, text: string): Card => ({ id, type: 'note', x, y: 0, w: 220, h: 120, text });
+const note = (id: string, x: number, text: string): Card => ({ id, type: 'note', x, y: 0, w: 220, h: 120, body: text });
 const cards: Card[] = [
   note('n1', 0, 'Checkout: show the total first'),
   note('n2', 260, 'Card fields'),

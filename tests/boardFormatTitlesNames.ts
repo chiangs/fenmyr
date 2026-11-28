@@ -13,7 +13,7 @@ const at = (id: string, type: string, x: number, y: number, more: Record<string,
 const onPage = board('b1', {
   v: BOARD_FORMAT,
   cards: [
-    at('n1', 'note', 60, 140, { title: 'Zqnote', text: 'Zqnotebody', due: '2099-12-31' }),
+    at('n1', 'note', 60, 140, { title: 'Zqnote', body: 'Zqnotebody', due: '2099-12-31' }),
     at('t1', 'todo', 300, 140, { title: 'Zqlist', items: [{ t: 'Zqitem' }], due: '2099-12-30' }),
     at('d1', 'doc', 540, 140, { title: 'Zqdoc', body: 'Zqdocbody' }),
     at('c1', 'canvas', 780, 140, { title: 'Zqcanvas' }),
@@ -21,7 +21,7 @@ const onPage = board('b1', {
     at('lk', 'link', 60, 380, { url: 'https://example.com/page', title: 'Zqlink' }),
   ],
   tray: [
-    at('tn', 'note', 0, 0, { title: 'Zqtraynote', text: 'Zqtraybody' }),
+    at('tn', 'note', 0, 0, { title: 'Zqtraynote', body: 'Zqtraybody' }),
     at('tt', 'todo', 0, 0, { title: 'Zqtraylist' }),
   ],
   view: { x: 0, y: 0, z: 1 },

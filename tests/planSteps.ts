@@ -38,7 +38,7 @@ const steps = (host: string) => page.locator(`${host} .m-summary.plan.waiting li
 const text = (id: string) =>
   page.evaluate(id => {
     const c = window.__fenmyr.curBoard().cards.find(x => x.id === id);
-    return c?.type === 'note' ? c.text : null;
+    return c?.type === 'note' ? c.body : null;
   }, id);
 async function into(id: string) {
   const b = await page.locator(`#cards .card[data-id="${id}"]`).boundingBox();
@@ -48,8 +48,8 @@ async function into(id: string) {
 }
 const PLAN = {
   say: 'Ten ideas, and sharper words for the second note.',
-  add: Array.from({ length: 10 }, (_, i) => ({ type: 'note', text: `Idea ${i + 1}` })),
-  edit: [{ id: 'n2', text: 'Her second' }],
+  add: Array.from({ length: 10 }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}` })),
+  edit: [{ id: 'n2', body: 'Her second' }],
 };
 const STEPS = ['+ 10 notes', '✎ 1 note reworded'];
 const LEFT = ['+ 10 notes', '✎ 1 note reworded · changed since, so I’ll leave it'];

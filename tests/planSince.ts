@@ -69,7 +69,7 @@ async function drag(id: string, dx: number, dy: number) {
   await page.mouse.up();
   await settle(page, 400);
 }
-const notes = (n: number) => Array.from({ length: n }, (_, i) => ({ type: 'note', text: `Idea ${i + 1}` }));
+const notes = (n: number) => Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}` }));
 
 await check('a card she meant to move that they moved since stays where they put it, and she says so', async () => {
   await chat();
@@ -96,7 +96,7 @@ await check('a note they resized since takes her words at the size they gave it'
   await planned({
     say: 'Ten ideas, and a sharper first note.',
     add: notes(10),
-    edit: [{ id: 'n1', text: 'Her first' }],
+    edit: [{ id: 'n1', body: 'Her first' }],
   });
   await page.keyboard.press('Escape');
   await page.locator('#cards .card[data-id="n1"]').click();
@@ -111,7 +111,7 @@ await check('a note they resized since takes her words at the size they gave it'
   const size = () =>
     page.evaluate(() => {
       const c = window.__fenmyr.curBoard().cards.find(x => x.id === 'n1');
-      return c && [c.w, c.h, c.type === 'note' ? c.text : ''];
+      return c && [c.w, c.h, c.type === 'note' ? c.body : ''];
     });
   const [w, h] = (await size()) ?? [];
   assert.notDeepStrictEqual([w, h], [220, 140], 'they resized it');
@@ -130,8 +130,8 @@ await check(
       say: 'Ten ideas, and sharper words for two cards.',
       add: notes(10),
       edit: [
-        { id: 'n3', text: 'Her third' },
-        { id: 'k1', text: 'Her brief' },
+        { id: 'n3', body: 'Her third' },
+        { id: 'k1', body: 'Her brief' },
       ],
     });
     for (const id of ['n3', 'k1']) {
@@ -147,7 +147,7 @@ await check(
     const words = await page.evaluate(() =>
       ['n3', 'k1'].map(id => {
         const c = window.__fenmyr.curBoard().cards.find(x => x.id === id);
-        return c?.type === 'note' ? c.text : undefined;
+        return c?.type === 'note' ? c.body : undefined;
       }),
     );
     assert.deepStrictEqual(words, ['Her third', 'Her brief'], 'her words land on both');
@@ -217,7 +217,7 @@ await check('a card they are in when Do it is pressed stays as it is, though not
   await planned({
     say: 'Ten ideas, and a sharper second note.',
     add: notes(10),
-    edit: [{ id: 'n2', text: 'Her second' }],
+    edit: [{ id: 'n2', body: 'Her second' }],
   });
   await page.keyboard.press('Escape');
   await page.locator('#cards .card[data-id="n2"]').dblclick();
@@ -225,7 +225,7 @@ await check('a card they are in when Do it is pressed stays as it is, though not
   await doItInPlace();
   await settle(page, 800);
   const n2 = await page.evaluate(() => window.__fenmyr.curBoard().cards.find(c => c.id === 'n2'));
-  assert(n2?.type === 'note' && n2.text === 'Second note', 'her words are not put into it');
+  assert(n2?.type === 'note' && n2.body === 'Second note', 'her words are not put into it');
   assert.strictEqual(
     await said(),
     'Ten ideas, and a sharper second note. I left “Second note” as you have it, since it changed after my plan.',

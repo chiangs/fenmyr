@@ -18,7 +18,7 @@ import { still } from './support/settled.ts';
 import { tipKit } from './support/tipSeen.ts';
 
 const { work, repo } = freshRepo('fenmyr-guide-chips-');
-const note: Card = { id: 'n0', type: 'note', x: 0, y: 0, w: 220, h: 140, text: 'A note' };
+const note: Card = { id: 'n0', type: 'note', x: 0, y: 0, w: 220, h: 140, body: 'A note' };
 const doc = (id: string, x: number, y: number, more: Partial<CardOf<'doc'>> = {}): CardOf<'doc'> => ({
   id,
   type: 'doc',

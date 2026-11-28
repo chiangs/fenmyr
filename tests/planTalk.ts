@@ -40,7 +40,7 @@ const rows = () =>
   );
 const plans = async () => (await rows()).filter(r => r.text === LEAD);
 const WAITING = [':Do it', 'ghost:Change the plan', 'ghost:Cancel', 'ghost:Skip plans'];
-const notes = (n: number) => Array.from({ length: n }, (_, i) => ({ type: 'note', text: `Idea ${i + 1}` }));
+const notes = (n: number) => Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}` }));
 const note = (rel: string, title: string) => ({
   vault: 'Notes',
   vaultId: 'v1',
@@ -77,7 +77,7 @@ const sent = () => page.evaluate(() => JSON.stringify(Reflect.get(window, 'sent'
 const board = () => page.evaluate(() => JSON.stringify(window.__fenmyr.curBoard().cards));
 const ideas = () =>
   page.evaluate(
-    () => window.__fenmyr.curBoard().cards.filter(c => c.type === 'note' && /^Idea /.test(c.text ?? '')).length,
+    () => window.__fenmyr.curBoard().cards.filter(c => c.type === 'note' && /^Idea /.test(c.body ?? '')).length,
   );
 
 await page.evaluate(() => document.getElementById('mPill')?.click());

@@ -19,7 +19,7 @@ const none = { text: '', ignoreRepo: false };
 
 assert.deepStrictEqual(guidesOf([]), { rules: none, design: none }, 'a board with no such cards has no text');
 assert.deepStrictEqual(
-  guidesOf([doc('d', 0, 0, 'Just a doc'), { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 140, text: 'A note' }]),
+  guidesOf([doc('d', 0, 0, 'Just a doc'), { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 140, body: 'A note' }]),
   { rules: none, design: none },
   'an ordinary doc and a note are not the board’s own words',
 );

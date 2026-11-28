@@ -10,7 +10,7 @@ const note = (i: number, text: string) => ({
   w: 220,
   h: 140,
   color: 'white',
-  text,
+  body: text,
   r: 0,
 });
 

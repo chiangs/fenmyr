@@ -14,7 +14,7 @@ const note = (id: string, x: number, y: number, text = id): Card => ({
   h: 140,
   r: 0,
   color: 'white',
-  text,
+  body: text,
 });
 const board = (): BoardLists => ({
   cards: [
@@ -40,7 +40,7 @@ const live = board(),
 find(live, 'a').x = 520; // named move
 const b = find(live, 'b');
 b.x = 820; // a move and a new text: edited, once
-if (b.type === 'note') b.text = 'longer words';
+if (b.type === 'note') b.body = 'longer words';
 find(live, 'k1').h = 200; // a kanban kid grew; the layout pushed k2 down and the collection grew
 find(live, 'k2').y = 278;
 find(live, 'kb').h = 460;
@@ -67,7 +67,7 @@ const every = [...set.added, ...set.moved, ...set.edited, ...set.removed, ...Obj
 assert.strictEqual(new Set(every).size, every.length, 'each card is in one list');
 
 const was = record.cards.find(d => d.id === 'b')?.was?.item;
-assert(was?.type === 'note' && was.text === 'b' && was.x === 800, 'the record keeps the card as it was');
+assert(was?.type === 'note' && was.body === 'b' && was.x === 800, 'the record keeps the card as it was');
 find(live, 'a').x = 9999;
 assert.strictEqual(record.cards.find(d => d.id === 'a')?.now?.item.x, 520, 'later edits do not reach the record');
 assert.deepStrictEqual(recordOf(listsOf(live), live), { cards: [], links: [] }, 'no change, no record');
@@ -117,7 +117,7 @@ const replied = (from: BoardLists) => {
     ['k1', 'Clearer'],
   ] as const) {
     const c = find(l, id);
-    if (c.type === 'note') c.text = text;
+    if (c.type === 'note') c.body = text;
   }
   l.cards = l.cards.filter(c => c.id !== 'c');
   l.links = l.links.filter(x => x.id !== 'L4');
@@ -171,7 +171,7 @@ assert.deepStrictEqual(
 
 const mine = listsOf(after4),
   b4 = find(mine, 'b');
-if (b4.type === 'note') b4.text = 'Mine now';
+if (b4.type === 'note') b4.body = 'Mine now';
 const partly = planUndo(record4, mine, new Set());
 assert.deepStrictEqual(
   partly.lists,

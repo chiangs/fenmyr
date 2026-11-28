@@ -255,8 +255,8 @@ export async function collectionCount(t: Smoke) {
       say: 'ok',
       collections: [{ name: 'Count me', x: 0, y: 1500 }],
       add: [
-        { type: 'note', text: 'one', in: 'Count me' },
-        { type: 'note', text: 'two', in: 'Count me' },
+        { type: 'note', body: 'one', in: 'Count me' },
+        { type: 'note', body: 'two', in: 'Count me' },
       ],
     });
   });
@@ -274,7 +274,7 @@ export async function collectionCount(t: Smoke) {
   await page.click('#selbar [data-sb="count"]');
   await page.waitForTimeout(400);
   await page.evaluate(async () => {
-    await window.__fenmyr.applyMyra({ say: 'ok', add: [{ type: 'note', text: 'three', in: 'Count me' }] });
+    await window.__fenmyr.applyMyra({ say: 'ok', add: [{ type: 'note', body: 'three', in: 'Count me' }] });
   });
   await page.waitForTimeout(500);
   const three = await state();

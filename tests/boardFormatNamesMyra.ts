@@ -18,7 +18,7 @@ const onPage = board('b1', {
     at('co', 'coll', 480, { name: 'Zqcollection', kids: [], w: 288, h: 200 }),
     at('fr', 'frame', 800, { name: 'Zqscreen' }),
     at('ic', 'icon', 1040, { icon: 'star', w: 28, h: 28 }),
-    at('n1', 'note', 0, { title: 'Zqnote', text: 'Zqnotebody', label: 'Zqpill', y: 400 }),
+    at('n1', 'note', 0, { title: 'Zqnote', body: 'Zqnotebody', label: 'Zqpill', y: 400 }),
   ],
   view: { x: 0, y: 0, z: 1 },
 });
@@ -128,7 +128,7 @@ try {
     add: [
       { type: 'swatch', hex: '#336699', name: 'Zqadded colour', x: 0, y: 700 },
       { type: 'swatch', hex: '#996633', label: 'Zqold way', text: 'Zqnot a name', x: 200, y: 700 },
-      { type: 'note', name: 'Zqold way', text: 'Zqkept words', x: 400, y: 700 },
+      { type: 'note', name: 'Zqold way', body: 'Zqkept words', x: 400, y: 700 },
     ],
     collections: [
       { name: 'Zqadded collection', x: 0, y: 900 },

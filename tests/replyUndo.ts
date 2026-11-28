@@ -33,7 +33,7 @@ const boardJSON = (p: Page) =>
   });
 const onBoard = (p: Page, words: string[]) =>
   p.evaluate(
-    words => words.filter(w => window.__fenmyr.curBoard().cards.some(c => c.type === 'note' && c.text === w)),
+    words => words.filter(w => window.__fenmyr.curBoard().cards.some(c => c.type === 'note' && c.body === w)),
     words,
   );
 const cardAt = (p: Page, id: string) =>
@@ -79,7 +79,7 @@ await check('a slow picture: nothing shows until all of it is ready, and one Ctr
   await slowPictures(1200);
   const before = await boardJSON(page);
   const slow = page.evaluate(() =>
-    window.__fenmyr.applyMyra({ say: 'ok', add: [{ text: 'A' }], images: [{ url: 'a' }, { url: 'b' }] }, 'q'),
+    window.__fenmyr.applyMyra({ say: 'ok', add: [{ body: 'A' }], images: [{ url: 'a' }, { url: 'b' }] }, 'q'),
   );
   await page.waitForTimeout(600);
   assert.strictEqual(await boardJSON(page), before, 'nothing on the board changes while her pictures load');
@@ -97,7 +97,7 @@ await check('the person moves a card while she works: her reply and their move a
     from = await cardAt(page, 'n1');
   await slowPictures(1500);
   const edit = page.evaluate(() =>
-    window.__fenmyr.applyMyra({ say: 'ok', add: [{ text: 'B' }], images: [{ url: 'a' }] }, 'q'),
+    window.__fenmyr.applyMyra({ say: 'ok', add: [{ body: 'B' }], images: [{ url: 'a' }] }, 'q'),
   );
   await page.waitForTimeout(200);
   const box = await page.locator('#cards .card[data-id="n1"]').boundingBox();
@@ -122,9 +122,9 @@ await check('two replies at once: the second waits for the first, and each is it
   await open('queue');
   await slowPictures(1200);
   const first = page.evaluate(() =>
-    window.__fenmyr.applyMyra({ say: 'A', add: [{ text: 'From A' }], images: [{ url: 'a' }] }, 'a'),
+    window.__fenmyr.applyMyra({ say: 'A', add: [{ body: 'From A' }], images: [{ url: 'a' }] }, 'a'),
   );
-  const second = page.evaluate(() => window.__fenmyr.applyMyra({ say: 'B', add: [{ text: 'From B' }] }, 'b'));
+  const second = page.evaluate(() => window.__fenmyr.applyMyra({ say: 'B', add: [{ body: 'From B' }] }, 'b'));
   await page.waitForTimeout(600);
   assert.deepStrictEqual(await onBoard(page, ['From A', 'From B']), [], 'neither lands while the first one gathers');
   await Promise.all([first, second]);
@@ -143,7 +143,7 @@ await check(
     await open('preview');
     const reply = {
       say: 'ok',
-      add: [{ text: 'P' }],
+      add: [{ body: 'P' }],
       move: [{ id: 'n1', x: 40, y: 1000 }],
       edit: [{ id: 't1', title: 'Renamed' }],
       remove: ['n3'],
@@ -186,13 +186,13 @@ await check(
       window.__fenmyr.applyMyra(
         {
           say: 'ok',
-          add: [{ text: 'Filed', in: 'kb' }],
+          add: [{ body: 'Filed', in: 'kb' }],
           move: [{ id: 'n1', x: 40, y: 1000 }],
           edit: [
             { id: 't1', title: 'Errands today' },
             {
               id: 'k1',
-              text: 'Write the brief and send it round to the whole team before Friday, so they can read it',
+              body: 'Write the brief and send it round to the whole team before Friday, so they can read it',
             },
           ],
           remove: ['i1', 'u3'],
@@ -221,9 +221,9 @@ await check('a card the person is typing in is left alone, and the change set sa
   const typing = await page.evaluate(async () => {
     const id = window.__fenmyr.newNote(0, 0);
     await new Promise(res => setTimeout(res, 400));
-    const r = await window.__fenmyr.applyMyra({ say: 'ok', edit: [{ id, text: 'Hers' }] }, 'q'),
+    const r = await window.__fenmyr.applyMyra({ say: 'ok', edit: [{ id, body: 'Hers' }] }, 'q'),
       c = window.__fenmyr.curBoard().cards.find(x => x.id === id);
-    return { id, editing: window.__fenmyr.editing, skipped: r?.changes.skipped, text: c?.type === 'note' && c.text };
+    return { id, editing: window.__fenmyr.editing, skipped: r?.changes.skipped, text: c?.type === 'note' && c.body };
   });
   assert.strictEqual(typing.editing, typing.id, 'still typing');
   assert.deepStrictEqual(typing.skipped, [typing.id], 'the change set names the card she left alone');
@@ -235,7 +235,7 @@ await check('another board opened while she gathers: nothing lands on either boa
   await open('switch');
   await slowPictures(1200);
   const lost = page.evaluate(() =>
-    window.__fenmyr.applyMyra({ say: 'ok', add: [{ text: 'Lost' }], images: [{ url: 'a' }] }, 'q'),
+    window.__fenmyr.applyMyra({ say: 'ok', add: [{ body: 'Lost' }], images: [{ url: 'a' }] }, 'q'),
   );
   await page.waitForTimeout(300);
   await open('other');
@@ -259,12 +259,12 @@ await check(
       const log: string[] = [];
       window.Fenmyr.ask = async (prompt: string) => {
         const one = prompt.includes('first'),
-          landed = window.__fenmyr.curBoard().cards.some(c => c.type === 'note' && c.text === 'From the first');
+          landed = window.__fenmyr.curBoard().cards.some(c => c.type === 'note' && c.body === 'From the first');
         log.push(`${one ? 'first' : 'second'} asked, first reply on the board: ${landed}`);
         await new Promise(res => setTimeout(res, one ? 800 : 10));
         return JSON.stringify({
           say: one ? 'One.' : 'Two.',
-          add: [{ text: one ? 'From the first' : 'From the second' }],
+          add: [{ body: one ? 'From the first' : 'From the second' }],
         });
       };
       const a = window.__fenmyr.ask('the first one'),
@@ -291,7 +291,7 @@ await check(
         const one = prompt.includes('first');
         sent.push(one ? 'first' : 'second');
         await new Promise(res => setTimeout(res, one ? 1200 : 10));
-        return JSON.stringify({ say: one ? 'One.' : 'Two.', add: [{ text: one ? 'Asked first' : 'Asked second' }] });
+        return JSON.stringify({ say: one ? 'One.' : 'Two.', add: [{ body: one ? 'Asked first' : 'Asked second' }] });
       };
       await Promise.all([window.__fenmyr.ask('the first one'), window.__fenmyr.ask('the second one')]);
       return sent;
@@ -306,7 +306,7 @@ await check(
       'nothing lands on the board now open',
     );
     const there = await page.evaluate(async () =>
-      ((await window.Fenmyr.load('asked'))?.cards ?? []).filter(c => 'text' in c && /^Asked/.test(String(c.text))),
+      ((await window.Fenmyr.load('asked'))?.cards ?? []).filter(c => 'body' in c && /^Asked/.test(String(c.body))),
     );
     assert.deepStrictEqual(there, [], 'nor on the board they were asked on');
     assert.deepStrictEqual(sent, ['first'], 'the second question is not sent with the other board');
@@ -319,7 +319,7 @@ await check(
     await open('throws');
     const start = await boardJSON(page),
       saved = () => page.evaluate(async () => JSON.stringify(await window.Fenmyr.load('throws')));
-    await page.evaluate(() => window.__fenmyr.applyMyra({ say: 'ok', add: [{ text: 'Before' }] }, 'q'));
+    await page.evaluate(() => window.__fenmyr.applyMyra({ say: 'ok', add: [{ body: 'Before' }] }, 'q'));
     await page.waitForTimeout(800);
     const before = await boardJSON(page),
       file = await saved();
@@ -330,7 +330,7 @@ await check(
         if (this instanceof HTMLElement && this.classList.contains('card')) throw new Error('drawing failed');
         real.call(this);
       };
-      const r = { say: 'boom', remove: ['n3'], edit: [{ id: 'n1', text: 'Half' }], add: [{ text: 'Ghost' }] };
+      const r = { say: 'boom', remove: ['n3'], edit: [{ id: 'n1', body: 'Half' }], add: [{ body: 'Ghost' }] };
       const failed = await window.__fenmyr.applyMyra(r, 'q').then(() => '', String);
       Element.prototype.remove = real;
       return failed;
@@ -352,15 +352,15 @@ await check("a template she saves from the cards she just touched keeps them in 
     await window.__fenmyr.applyMyra(
       {
         say: 'ok',
-        edit: [{ id: 'n2', text: 'Edited second' }],
+        edit: [{ id: 'n2', body: 'Edited second' }],
         move: [{ id: 'n1', x: 40, y: 1100 }],
-        add: [{ text: 'Added' }],
+        add: [{ body: 'Added' }],
         saveTemplate: { name: 'In order', fromNew: true },
       },
       'q',
     );
     const t = (await window.Fenmyr.templates()).find(x => x.name === 'In order');
-    return t?.cards.map(c => (typeof c === 'object' && c !== null && 'text' in c ? c.text : null));
+    return t?.cards.map(c => (typeof c === 'object' && c !== null && 'body' in c ? c.body : null));
   });
   assert.deepStrictEqual(texts, ['Added', 'First note', 'Edited second'], 'added, then moved, then edited');
 });

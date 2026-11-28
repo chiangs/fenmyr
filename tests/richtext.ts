@@ -147,14 +147,14 @@ assert.strictEqual(
 assert.strictEqual(canonical('the guide (https://x.org/guide)'), 'the guide (https://x.org/guide)', 'and keeps it so');
 
 assert.strictEqual(
-  plainOf({ text: '**a** *b* \\*\n- c\n  - d\n4. e\n  more\n5. f', rich: true }),
+  plainOf({ body: '**a** *b* \\*\n- c\n  - d\n4. e\n  more\n5. f', rich: true }),
   'a b *\n• c\n  • d\n4. e\n  more\n5. f',
   'plain words keep list markers and drop style markers',
 );
-assert.strictEqual(plainOf({ text: '**a** - b' }), '**a** - b', 'a note that is not rich reads as it is stored');
+assert.strictEqual(plainOf({ body: '**a** - b' }), '**a** - b', 'a note that is not rich reads as it is stored');
 assert.strictEqual(
   plainOf({
-    text: 'read [the *guide*](https://x.org/g) at [x.org](https://x.org/) or [mail](mailto:a@x.org)',
+    body: 'read [the *guide*](https://x.org/g) at [x.org](https://x.org/) or [mail](mailto:a@x.org)',
     rich: true,
   }),
   'read the guide (https://x.org/g) at x.org or mail (mailto:a@x.org)',

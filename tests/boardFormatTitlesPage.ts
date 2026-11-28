@@ -99,9 +99,9 @@ try {
     'with no name on the note and no text on the checklist or the doc',
   );
   assert.deepStrictEqual(
-    [(await stored('n1')).text, (await stored('d1')).body],
+    [(await stored('n1')).body, (await stored('d1')).body],
     ['Zqnotebody', 'Zqdocbody'],
-    'and the note keeps its words in text, the doc its text in body',
+    'and the note keeps its words in body, as the doc does',
   );
   const inTray = await page.evaluate(() => JSON.parse(JSON.stringify(window.__fenmyr.curBoard()?.tray[0] ?? null)));
   assert.deepStrictEqual([inTray?.title, 'name' in inTray], ['Zqtraytitle', false], 'a note in the tray too');
@@ -123,7 +123,7 @@ try {
   await retype('#cards [data-id="n1"] .nname', 'Zqnote edited');
   const note = await stored('n1');
   assert.deepStrictEqual(
-    [note.title, note.text, has(note, 'name')],
+    [note.title, note.body, has(note, 'name')],
     ['Zqnote edited', 'Zqnotebody', [false]],
     'a note’s title is edited in place into title, and its words are left',
   );

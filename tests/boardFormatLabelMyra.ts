@@ -12,8 +12,8 @@ const at = (id: string, type: string, x: number, more: Record<string, unknown>) 
 const onPage = board('b1', {
   v: BOARD_FORMAT,
   cards: [
-    at('n1', 'note', 0, { title: 'Zqnote', text: 'Zqnotebody', label: 'Zqpill' }),
-    at('n2', 'note', 240, { title: 'Zqbare', text: 'Zqbarebody' }),
+    at('n1', 'note', 0, { title: 'Zqnote', body: 'Zqnotebody', label: 'Zqpill' }),
+    at('n2', 'note', 240, { title: 'Zqbare', body: 'Zqbarebody' }),
     at('im', 'image', 480, { src: 'stamps/myra-happy.png', label: 'Zqcaption' }),
     at('td', 'todo', 720, { title: 'Zqlist', items: [{ t: 'one', done: false }] }),
     at('sw', 'swatch', 960, { hex: '#cc7722', name: 'Zqcolour', w: 120, h: 150 }),
@@ -59,13 +59,13 @@ try {
   // what she changes
   await edit('n2', { label: 'Zqnew' });
   assert.deepStrictEqual(
-    [(await stored('n2')).label, has(await stored('n2'), 'tag', 'tagText'), (await stored('n2')).text],
+    [(await stored('n2')).label, has(await stored('n2'), 'tag', 'tagText'), (await stored('n2')).body],
     ['Zqnew', [false, false], 'Zqbarebody'],
     'an edit with a label puts it on a card, in label, and touches no words',
   );
-  await edit('n1', { label: 'Zqpill again', text: 'Zqnotebody again' });
+  await edit('n1', { label: 'Zqpill again', body: 'Zqnotebody again' });
   assert.deepStrictEqual(
-    [(await stored('n1')).label, (await stored('n1')).text],
+    [(await stored('n1')).label, (await stored('n1')).body],
     ['Zqpill again', 'Zqnotebody again'],
     'and changes the one a card has, with its words in the same edit',
   );
@@ -100,8 +100,8 @@ try {
   await apply({
     say: 'Done',
     add: [
-      { type: 'note', title: 'Zqadded', text: 'Zqaddedbody', label: '#24', x: 0, y: 700 },
-      { type: 'note', title: 'Zqold', text: 'Zqoldbody', tag: '#25', x: 300, y: 700 },
+      { type: 'note', title: 'Zqadded', body: 'Zqaddedbody', label: '#24', x: 0, y: 700 },
+      { type: 'note', title: 'Zqold', body: 'Zqoldbody', tag: '#25', x: 300, y: 700 },
       { type: 'font', font: 'Figtree', sample: 'Zqsample', label: 'Zqwhy it fits', x: 600, y: 700 },
       { type: 'todo', title: 'Zqtodo', items: ['one'], label: '', x: 900, y: 700 },
     ],

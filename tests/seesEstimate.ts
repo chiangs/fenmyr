@@ -26,7 +26,7 @@ const note = (i: number, words: number): Card => ({
   y: Math.floor(i / 10) * 180,
   w: 220,
   h: 140,
-  text: `Note ${i}: `.padEnd(words, 'abcdefghij'),
+  body: `Note ${i}: `.padEnd(words, 'abcdefghij'),
 });
 const board = (id: string, cards: Card[]) => ({ id, name: id, cards, links: [], tray: [] });
 

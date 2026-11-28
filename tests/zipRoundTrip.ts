@@ -57,11 +57,11 @@ const roadmap = mk('r1', 'Roadmap', {
 });
 const plans = mk('r2', 'Plans', {
   parent: 'r1',
-  cards: [card('p1', 'note', { text: 'A plan' }), card('p2', 'canvas', { title: 'Deep', board: 'r3' })],
+  cards: [card('p1', 'note', { body: 'A plan' }), card('p2', 'canvas', { title: 'Deep', board: 'r3' })],
 });
 const deep = mk('r3', 'Deep', {
   parent: 'r2',
-  cards: [card('d1', 'note', { text: 'Down here' })],
+  cards: [card('d1', 'note', { body: 'Down here' })],
   kind: 'prototype',
   proto: { dir: 'prototypes/deep', stack: 'html' },
 });
@@ -151,6 +151,18 @@ assert.deepStrictEqual(
   ],
   'a note’s label and a picture’s caption go into the zip as label, the board having been written with tagText',
 );
+const wordsOf = (list: unknown, id: string) => {
+  const c = rec((Array.isArray(list) ? list : []).map(rec).find(c => c.id === id));
+  return [c.body, 'text' in c];
+};
+assert.deepStrictEqual(
+  [wordsOf(inZip.cards, 'n1'), wordsOf(inZip.tray, 'tn')],
+  [
+    ['First note', false],
+    ['In Unsorted', false],
+  ],
+  'a note’s words, on the board and in Unsorted, go into the zip as body, the board having been written with text',
+);
 assert.ok(zip.media[video]?.length, 'the video is in the zip');
 assert.strictEqual(
   rec(JSON.parse(Buffer.from(zip.json['boards/r3.json'] ?? []).toString())).proto,
@@ -219,11 +231,19 @@ assert.deepStrictEqual(
   ],
   'and a note’s label and a picture’s caption come back as label',
 );
+assert.deepStrictEqual(
+  [wordsOf(root.cards, 'n1'), wordsOf(root.tray, 'tn')],
+  [
+    ['First note', false],
+    ['In Unsorted', false],
+  ],
+  'and a note’s words come back as body, on the board and in Unsorted',
+);
 assert.deepStrictEqual([kid.parent, deeper.parent], [root.id, kid.id], 'each is under the board that holds it');
 assert.strictEqual(root.parent, undefined, 'the board is a board of its own');
 assert.strictEqual(deeper.kind, undefined, 'a prototype came in as an ordinary board');
 assert.deepStrictEqual(
-  (Array.isArray(root.tray) ? root.tray : []).map(c => rec(c).board ?? rec(c).text),
+  (Array.isArray(root.tray) ? root.tray : []).map(c => rec(c).board ?? rec(c).body),
   ['In Unsorted', deeper.id],
   'Unsorted came with its canvas card, remapped',
 );

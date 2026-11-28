@@ -20,7 +20,7 @@ const cards = KEYS.map((color, i) => ({
   h: 120,
   r: 0,
   color,
-  text: color,
+  body: color,
 }));
 const board = { id: 'b', name: 'B', cards, links: [], tray: [] };
 

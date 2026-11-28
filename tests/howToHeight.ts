@@ -49,7 +49,7 @@ try {
       r: 0,
       color: 'white',
       name: 'How to',
-      text: 'Words',
+      body: 'Words',
       myra: true,
       myraImg: `stamps/myra-wave.png?${Date.now()}`,
     };

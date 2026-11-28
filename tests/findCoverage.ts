@@ -18,7 +18,7 @@ type Variant = { [T in CardType]: { id: string; type: T } & Example<T> }[CardTyp
 
 // Every word is made up (Zq…) so none can be found by chance on another card
 const EXAMPLES = {
-  note: { text: 'Zqnote words', title: 'Zqnotename', label: 'Zqnotelabel', tags: ['zqtag'], due: '2020-01-01' },
+  note: { body: 'Zqnote words', title: 'Zqnotename', label: 'Zqnotelabel', tags: ['zqtag'], due: '2020-01-01' },
   todo: {
     title: 'Zqchecklist',
     items: [{ t: 'Zqitemone', done: true }, { t: 'Zqitemtwo' }],
@@ -91,7 +91,7 @@ const VARIANTS: Variant[] = [
     id: 'note-rich',
     type: 'note',
     rich: true,
-    text: 'fen**myr** <u>Zqunder</u> [Zqlabel](https://zqsite.example/page)\n- Zqpoint',
+    body: 'fen**myr** <u>Zqunder</u> [Zqlabel](https://zqsite.example/page)\n- Zqpoint',
   },
   { id: 'link-draft', type: 'link', draft: 'zqdraft.example/typed' },
   { id: 'link-bare', type: 'link', url: 'https://zqbare.example/page' },

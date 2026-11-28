@@ -31,7 +31,7 @@ export async function pictures(t: Smoke) {
       const M = window.__fenmyr;
       return {
         types: M.board.cards.map(c => c.type).join(),
-        text: M.board.cards.find(c => c.type === 'note')?.text,
+        text: M.board.cards.find(c => c.type === 'note')?.body,
         links: M.board.links.length,
         w: M.board.links[0]?.w,
         tray: M.board.tray.map(c => c.type + (c.tie ? '*' : '')).join(),
@@ -131,7 +131,7 @@ export async function pictures(t: Smoke) {
   await page.evaluate(src => {
     const M = window.__fenmyr;
     M.board.cards.push(
-      { id: 'g1', type: 'note', x: 0, y: 0, w: 220, h: 140, color: 'white', text: 'one', r: 0, group: 'G' },
+      { id: 'g1', type: 'note', x: 0, y: 0, w: 220, h: 140, color: 'white', body: 'one', r: 0, group: 'G' },
       { id: 'g2', type: 'image', x: 400, y: 0, w: 220, h: 140, src, r: 0, group: 'G' },
     );
     M.board.links.push({ id: 'gl', a: 'g1', b: 'g2' });

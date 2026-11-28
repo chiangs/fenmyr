@@ -38,7 +38,7 @@ for (const says of [
 ])
   assert.ok(keeping.includes(says), `she is told: ${says}`);
 assert.ok(
-  prompt.includes('"body": "for a doc: its full text, in Markdown"'),
+  prompt.includes('"body": "a note\'s words, or a doc\'s full text, in Markdown"'),
   'her reply format says a doc’s body is Markdown',
 );
 

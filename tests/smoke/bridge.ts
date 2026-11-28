@@ -15,7 +15,7 @@ export async function bridge(t: Smoke) {
         kanban: H.board.cards.some(c => c.type === 'coll' && c.kanban),
       }; // the first board people see
     // a number that isn't one is saved as 0
-    const note = { id: 'c1', type: 'note' as const, x: 0, y: 0, w: 220, h: 140, text: 'hi', bad: NaN },
+    const note = { id: 'c1', type: 'note' as const, x: 0, y: 0, w: 220, h: 140, body: 'hi', bad: NaN },
       board = { id: 'smoke1', name: 'Smoke', color: 'mint', cards: [note] };
     const save = await Fenmyr.save(board),
       loaded = await Fenmyr.load('smoke1'),

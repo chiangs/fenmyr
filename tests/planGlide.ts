@@ -34,7 +34,7 @@ await page.evaluate(() => {
 });
 const glides = () => page.evaluate(() => Number(document.getElementById('world')?.dataset.glides ?? 0));
 const notes = (n: number, more: (i: number) => object) =>
-  Array.from({ length: n }, (_, i) => ({ type: 'note', text: `Task ${i + 1}`, ...more(i) }));
+  Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Task ${i + 1}`, ...more(i) }));
 // eleven notes far from where the board is shown, so a glide is plain to see
 const FAR = {
   say: 'Over there.',

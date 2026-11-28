@@ -6,7 +6,7 @@ import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 
 const { work, repo } = freshRepo('fenmyr-dock-head-');
-const note = { id: 'n1', type: 'note', x: 40, y: 40, w: 220, h: 120, text: 'People miss the promo field' };
+const note = { id: 'n1', type: 'note', x: 40, y: 40, w: 220, h: 120, body: 'People miss the promo field' };
 const l = await launch({ boards: [{ id: 'plain', name: 'Plain', cards: [note], links: [], tray: [] }], open: 'plain' });
 const { page } = l;
 const head = () =>

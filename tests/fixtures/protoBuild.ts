@@ -9,6 +9,8 @@ const SNAPSHOT = 'a'.repeat(40);
 const T = Date.UTC(2026, 10, 2, 9, 30);
 const REQUEST = 'Make the checkout form, with the total first.';
 
+// A note's words are `text` here on purpose: this board has no `v`, so opening it upgrades it, and `npm run visual` opens the
+// same board in the base build, which may not read `body`.
 const note = (id: string, x: number, text: string): Card => ({ id, type: 'note', x, y: 40, w: 220, h: 120, text });
 export const protoBuildCards: Card[] = [
   note('c1', 40, 'Checkout: show the total first'),

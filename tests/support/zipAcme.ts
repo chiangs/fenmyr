@@ -13,7 +13,7 @@ const board = (id: string, name: string, folder: string, more: Record<string, un
   name,
   folder,
   color: 'mint',
-  cards: [card(`${id}n`, 'note', { text: `Note on ${name}`, color: 'butter' })],
+  cards: [card(`${id}n`, 'note', { body: `Note on ${name}`, color: 'butter' })],
   links: [],
   tray: [],
   view: { x: 120, y: 80, z: 1 },
@@ -23,11 +23,11 @@ const board = (id: string, name: string, folder: string, more: Record<string, un
 export const BOARDS = [
   board('r1', 'Roadmap', 'f1', {
     cards: [
-      card('rn', 'note', { text: 'First note', tags: ['q4'] }),
+      card('rn', 'note', { body: 'First note', tags: ['q4'] }),
       card('rv', 'video', { src: `fenmyrmedia://media/${VIDEO}`, title: 'Clip', dur: 1, vw: 64, vh: 48 }),
       card('rc', 'canvas', { title: 'Detail', board: 'r2' }),
     ],
-    tray: [card('rt', 'note', { text: 'In Unsorted' })],
+    tray: [card('rt', 'note', { body: 'In Unsorted' })],
   }),
   board('r2', 'Detail', 'f1', { parent: 'r1' }),
   board('r3', 'Sketch', 'f2'),

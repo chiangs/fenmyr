@@ -114,7 +114,7 @@ const chatKeepsClear = (w: number, which: 'draw' | 'wire' | 'find', what: string
 
 // an idea in Unsorted that matches, so find's count outgrows its least width and the bar widens as the count fills in
 await page.evaluate(() =>
-  window.__fenmyr.board.tray.push({ id: 'i', type: 'note', x: 0, y: 0, w: 9, h: 9, r: 0, color: 'white', text: 'a' }),
+  window.__fenmyr.board.tray.push({ id: 'i', type: 'note', x: 0, y: 0, w: 9, h: 9, r: 0, color: 'white', body: 'a' }),
 );
 await view(-3000, 0);
 for (const w of [1920, 1440, 1100, 1000]) {
