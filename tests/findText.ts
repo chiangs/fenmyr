@@ -132,7 +132,7 @@ await page.evaluate(() => {
     h: 140,
     r: 0,
     text: 'gamma',
-    tagText: '123 spare',
+    label: '123 spare',
   };
   window.__fenmyr.curBoard()?.tray.push(spare);
 });

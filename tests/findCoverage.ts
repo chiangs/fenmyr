@@ -18,20 +18,20 @@ type Variant = { [T in CardType]: { id: string; type: T } & Example<T> }[CardTyp
 
 // Every word is made up (Zq…) so none can be found by chance on another card
 const EXAMPLES = {
-  note: { text: 'Zqnote words', title: 'Zqnotename', tagText: 'Zqnotelabel', tags: ['zqtag'], due: '2020-01-01' },
+  note: { text: 'Zqnote words', title: 'Zqnotename', label: 'Zqnotelabel', tags: ['zqtag'], due: '2020-01-01' },
   todo: {
     title: 'Zqchecklist',
     items: [{ t: 'Zqitemone', done: true }, { t: 'Zqitemtwo' }],
-    tagText: 'Zqlistlabel',
+    label: 'Zqlistlabel',
     due: '2020-01-01',
   },
   title: { text: 'Zqtitle' },
   image: {
     src: 'stamps/myra-happy.png',
-    tagText: 'Zqcaption',
+    label: 'Zqcaption',
     capture: { commit: 'abc1234def', device: 'Zqphone', width: 390, at: Date.UTC(2026, 10, 20, 9, 30) },
   },
-  link: { url: 'https://zqsite.example/page', title: 'Zqlinktitle', description: 'Zqlinkdesc', tagText: 'Zqlinklabel' },
+  link: { url: 'https://zqsite.example/page', title: 'Zqlinktitle', description: 'Zqlinkdesc', label: 'Zqlinklabel' },
   swatch: { hex: '#c0ffee', name: 'Zqcolour' },
   coll: {
     name: 'Zqcollection',

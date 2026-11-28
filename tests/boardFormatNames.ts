@@ -1,9 +1,9 @@
 // Format 3 to 4 stores the name of a colour, a section, a collection and a screen as `name`, and an icon's glyph as `icon`:
 // a colour's name was `label`, a section's and a collection's was `text`, and an icon's glyph was `name`. A board of format 1
-// takes this step after the others, one of format 3 takes only this one, and one of format 4 is left as it is. A template
-// and a copy are read the same way. A collection's header was drawn from `text` while Layers renamed `name`, so one that
-// has both keeps the header's. No app runs here; tests/boardFormatNamesPage.ts opens one, and what a card is called, the
-// builder's brief and Myra's reply check are in tests/boardFormatNamesKinds.ts.
+// takes this step after the others, one of format 3 takes it and the steps after it, and one of the current format is left
+// as it is. A template and a copy are read the same way. A collection's header was drawn from `text` while Layers renamed
+// `name`, so one that has both keeps the header's. No app runs here; tests/boardFormatNamesPage.ts opens one, and what a
+// card is called, the builder's brief and Myra's reply check are in tests/boardFormatNamesKinds.ts.
 import assert from 'node:assert';
 import { BOARD_FORMAT, upgradeBoard, upgradeCard } from '../src/shared/boardFormat.ts';
 import { buildZip, readZip } from '../src/shared/fenmyrZip.ts';
@@ -20,8 +20,6 @@ const open = (raw: unknown) => {
 const trayOf = (b: Record<string, unknown>, id: string) =>
   (Array.isArray(b.tray) ? b.tray : []).map(rec).find(c => c.id === id) ?? {};
 const keys = (c: Record<string, unknown>, ...names: string[]) => names.map(k => k in c);
-
-assert.strictEqual(BOARD_FORMAT, 4, 'the format this build writes');
 
 // every card whose name moves, and the ones that look like it and stay as they are
 const cards = () => [
