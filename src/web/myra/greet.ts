@@ -1,6 +1,5 @@
-import type { Card } from '../../shared/model.ts';
 import type { SlashCommand } from '../../shared/ops.ts';
-import { fit } from '../canvas/handles.ts';
+import { type Bounds, fit } from '../canvas/handles.ts';
 import { applyView } from '../canvas/view.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
@@ -93,7 +92,7 @@ export const helpText = (lead = 'Here is what I can do right here, no thinking n
     .join('\n') +
   '\nAsk me anything else in your own words ✦';
 
-export function glideTo(cs: Card[]) {
+export function glideTo(cs: readonly Bounds[]) {
   const from = { ...session.view };
   fit(cs, 200, 1.2);
   const to = { ...session.view };

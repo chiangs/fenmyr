@@ -66,6 +66,16 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
 .wires path.w-hit:hover + path, .wires path.w:hover { stroke: var(--ink); }
 .wires circle.w-end, .wires circle.w-bend { fill: var(--snow); stroke: var(--select); stroke-width: 2.5; pointer-events: all; cursor: grab; }
 .wires circle.w-bend { fill: var(--select); stroke: var(--snow); }
+#wireHandles { z-index: 6; }   /* a selected wire's handles, above its words, which sit over the middle of the line where the bend handle is */
+/* the words on a wire, over the lines and in the board's own colour so a line doesn't run through them. They end in … where
+   the wire does, and show whole while the pointer is on them or on the wire, and while it is selected or typed in. */
+.wire-labels { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; }
+.wire-label { position: absolute; box-sizing: border-box; max-width: var(--wl-max, none); transform: translate(-50%, -50%); padding: 1px 8px; border-radius: 10px; corner-shape: squircle; background: var(--board, var(--html-bg)); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; pointer-events: auto; cursor: pointer; user-select: none; }
+.wire-label:is(:hover, .hot, .on, .editing) { max-width: none; overflow: visible; }
+.wire-label.on { box-shadow: 0 0 0 2px rgb(from var(--select) r g b / .35); }
+.wire-label.dim { opacity: .14; }
+.wire-label.editing { cursor: text; box-shadow: 0 0 0 2px var(--select); }
+.wire-label-in { display: block; field-sizing: content; min-width: 3ch; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; text-align: center; user-select: text; }
 /* the context bar's and the bottom bar's own colours; #251 turns these into per-theme tokens */
 :root {
   --sb-bg-10: #6bcb77;
@@ -490,7 +500,9 @@ body { --bar-b: 18px; }
 .ghost.coll::after { content: ""; position: absolute; left: 0; right: 0; top: 52px; bottom: 0; border-radius: 24px; corner-shape: squircle; background: color-mix(in oklab, var(--accent-text) 8%, var(--snow)); opacity: .9; box-shadow: 0 14px 34px rgba(var(--sh), calc(.18 * var(--sh-k))); }
 .ghost.coll span { top: 13px; left: 50%; transform: translateX(-50%); z-index: 1; color: var(--ink); }
 /* notes have a name above the words */
-.card.note .nname { font: 700 calc(15px * var(--fs, 1))/1.3 var(--font); margin-bottom: 6px; outline: none; min-height: 1em; }
+/* one font for the words a person gives a thing on the board: a note's name and the words on a wire */
+.card.note .nname, .wire-label { font: 700 calc(15px * var(--fs, 1))/1.3 var(--font); }
+.card.note .nname { margin-bottom: 6px; outline: none; min-height: 1em; }
 .card.note .nname:empty { display: none; }
 .card.note.editing .nname:empty { display: block; }
 .card.note .nname:empty::before { content: "Name"; color: var(--ink-faint); font-weight: 600; }

@@ -270,7 +270,8 @@ await check('a level connector has its bar above its middle', async () => {
   near(((s.bar?.l ?? 0) + (s.bar?.r ?? 0)) / 2, m?.x ?? NaN, 'its middle');
 });
 await check('an upright connector has its bar beside its middle', async () => {
-  await view(-100, -300);
+  // with the room left of the connector for the whole bar, Words and all
+  await view(0, -300);
   await selectWire('v');
   const s = await shape(),
     m = await middle('v');

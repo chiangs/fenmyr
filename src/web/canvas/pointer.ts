@@ -25,6 +25,7 @@ import { onPress } from './press.ts';
 import { DOUBLE_TAP_MS, onRelease } from './release.ts';
 import { renderCard } from './render.ts';
 import { selectOnly } from './selection.ts';
+import { editWireWords } from './wireWords.ts';
 
 // a list this long, ticked off, is a bigger moment than most
 const BIG_LIST = 10;
@@ -75,8 +76,14 @@ export function init16() {
       startEdit(closestTo(nameLine, '.card')?.dataset.id ?? '', nameLine);
       return;
     }
+    const hitEl = document.elementFromPoint(e.clientX, e.clientY),
+      wireId = closestTo(hitEl, '[data-wire]')?.dataset.wire;
+    // a wire, its words or one of its handles: the words are typed there, and no note is made
+    if (wireId) {
+      editWireWords(wireId);
+      return;
+    }
     if (settings.dblNote === false) return; // only the setting turns this off
-    const hitEl = document.elementFromPoint(e.clientX, e.clientY);
     if (
       hitEl?.closest('.selbar') ||
       hitEl?.closest('.card:not(.section)') ||

@@ -1,6 +1,7 @@
 // Find matches every word a card draws, and it never matches the app's own words. The words are read from the page (the text
 // inside each card, and what sits in a field a card holds) and not from a list of fields, so a card that draws a word Find
-// can't reach fails here and the failure names its type and the words. EXAMPLES gives each card type a value for every field
+// can't reach fails here and the failure names its type and the words. The words on a wire are read from the page the same
+// way, so a wire that draws a word Find can't reach fails here too. EXAMPLES gives each card type a value for every field
 // that draws text, and a new card type fails tsc until it has one. Nothing checks that a new text field is given a value there.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -162,7 +163,8 @@ const board = {
   id: 'b1',
   name: 'Every card',
   cards,
-  links: [],
+  // a wire between two cards, with words on it, which Find must match as it does a card's
+  links: [{ id: 'ex-wire', a: 'ex-note', b: 'ex-todo', label: 'Zqwirewords here' }],
   tray: [],
   view: { x: 100, y: 100, z: 0.4 },
   vaultAccess: [{ vault: 'v1', folders: [''], ai: false, write: false, writeTo: '' }],
@@ -202,7 +204,7 @@ try {
           between.every(e => marks.includes(e.localName) && getComputedStyle(e).display === 'inline')
         );
       };
-      return [...document.querySelectorAll<HTMLElement>('#cards .card')].map(card => {
+      const onCards = [...document.querySelectorAll<HTMLElement>('#cards .card')].map(card => {
         const parts: string[] = [];
         const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
         let prev: Node | null = null;
@@ -222,6 +224,12 @@ try {
         }
         return { id: card.dataset.id ?? '', nodes: parts.map(p => p.trim()).filter(Boolean) };
       });
+      // the words on a wire are all it draws
+      const onWires = [...document.querySelectorAll<HTMLElement>('.wire-label')].map(e => ({
+        id: e.dataset.wire ?? '',
+        nodes: [(e.textContent ?? '').trim()].filter(Boolean),
+      }));
+      return [...onCards, ...onWires];
     },
     { skip: NOT_WORDS, marks: MARKS },
   );
@@ -248,8 +256,8 @@ try {
   await page.press('#mcInput', 'Enter');
   await page.waitForFunction(() => document.getElementById('findBar')?.checkVisibility());
 
-  // The cards Find leaves lit for a query: the ones that match, and none when nothing does, for Find dims nothing then.
-  // Clearing first means the count always changes, so it says when the answer is in.
+  // The cards and the wires' words Find leaves lit for a query: the ones that match, and none when nothing does, for Find
+  // dims nothing then. Clearing first means the count always changes, so it says when the answer is in.
   async function lit(query: string) {
     await page.fill('#fbQ', '');
     await page.waitForFunction(() => document.getElementById('fbCount')?.textContent === 'Type to find');
@@ -257,16 +265,21 @@ try {
     await page.waitForFunction(() => document.getElementById('fbCount')?.textContent !== 'Type to find');
     return page.evaluate(() =>
       /^\d+ of \d+/.test(document.getElementById('fbCount')?.textContent ?? '')
-        ? [...document.querySelectorAll('#cards .card:not(.dim)')].flatMap(e =>
-            e instanceof HTMLElement && e.dataset.id ? e.dataset.id : [],
+        ? [...document.querySelectorAll('#cards .card:not(.dim), .wire-label:not(.dim)')].flatMap(e =>
+            e instanceof HTMLElement ? (e.dataset.id ?? e.dataset.wire ?? []) : [],
           )
         : [],
     );
   }
 
+  assert(
+    drawn.some(d => d.id === 'ex-wire' && d.nodes.length),
+    'the wire’s example draws words, or nothing below checks them',
+  );
   const gaps: string[] = [];
   for (const { id, nodes } of drawn) {
-    const type = cards.find(c => c.id === id)?.type;
+    const type = cards.find(c => c.id === id)?.type,
+      what = type ?? 'wire';
     const all = words(nodes);
     if (!all.length) {
       if (type && !WORDLESS.includes(type) && id === `ex-${type}`)
@@ -276,9 +289,9 @@ try {
     if ((await lit(all.join(' '))).includes(id)) continue;
     const missed: string[] = [];
     for (const w of all) if (!(await lit(w)).includes(id)) missed.push(w);
-    gaps.push(`${type} (${id}) draws ${missed.map(w => `“${w}”`).join(', ')} and Find can't match it`);
+    gaps.push(`${what} (${id}) draws ${missed.map(w => `“${w}”`).join(', ')} and Find can't match it`);
   }
-  assert.strictEqual(gaps.length, 0, `Find misses words that cards draw:\n  ${gaps.join('\n  ')}\n`);
+  assert.strictEqual(gaps.length, 0, `Find misses words that cards and wires draw:\n  ${gaps.join('\n  ')}\n`);
 
   assert.deepStrictEqual(l.errors, [], 'no page errors');
   console.log('FIND COVERAGE OK');

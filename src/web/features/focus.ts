@@ -1,6 +1,7 @@
 import type { Card } from '../../shared/model.ts';
 import { fit } from '../canvas/handles.ts';
 import { renderTray } from '../canvas/tray.ts';
+import { renderWires } from '../canvas/wires.ts';
 import { linkCard } from '../cards/spotify.ts';
 import { find } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
@@ -34,6 +35,7 @@ export function applyDim() {
     el?.classList.toggle('dim', isDim(c));
     el?.classList.toggle('find-cur', find.cur === c.id);
   });
+  renderWires(); // the words on a wire Find didn't match fade too
 }
 
 export function setFocus(on: boolean) {

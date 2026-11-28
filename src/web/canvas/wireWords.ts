@@ -1,0 +1,100 @@
+import type { Link } from '../../shared/model.ts';
+import { cleanLabel, setLabel } from '../../shared/wireLabel.ts';
+import { find } from '../core/base.ts';
+import { wireLabels } from '../core/dom.ts';
+import { remember, save } from '../core/history.ts';
+import { byId, linkById, session } from '../core/state.ts';
+import { renderWires, wireGeom } from './wires.ts';
+
+/** Where a wire's words sit: the point of its curve halfway along (t = ½), so they follow its bend, and how long the wire
+ *  is, which is as wide as they may be before they are cut short. Null when a card it joins is gone. */
+export function wordsAt(l: Link) {
+  const a = byId(l.a),
+    b = byId(l.b);
+  if (!a || !b) return null;
+  const { p0, c1, p2 } = wireGeom(l, a, b);
+  return {
+    x: 0.25 * p0.x + 0.5 * c1.x + 0.25 * p2.x,
+    y: 0.25 * p0.y + 0.5 * c1.y + 0.25 * p2.y,
+    len: Math.hypot(p2.x - p0.x, p2.y - p0.y),
+  };
+}
+
+// The wire whose words are being typed, and what they were. They are typed in the box where they are drawn, and are kept
+// when the edit ends or put back by Escape.
+let typing: { id: string; was: string; input: HTMLInputElement } | null = null;
+
+const boxOf = (id: string) =>
+  [...wireLabels.children].find((e): e is HTMLElement => e instanceof HTMLElement && e.dataset.wire === id);
+
+// A box has the words as its text, or while they are typed an input. The boxes are kept from one drawing to the next and
+// only changed, so a press on one is still on it when it lets go, and the one being typed in keeps its focus.
+export function drawWireWords() {
+  if (typing && !linkById(typing.id)) typing = null;
+  const had = new Map<string, HTMLElement>();
+  for (const e of wireLabels.children) if (e instanceof HTMLElement) had.set(e.dataset.wire ?? '', e);
+  for (const l of session.board.links) {
+    const at = wordsAt(l),
+      words = cleanLabel(l.label),
+      editing = typing?.id === l.id;
+    if (!at || !(words || editing)) continue;
+    let box = had.get(l.id);
+    had.delete(l.id);
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'wire-label';
+      box.dataset.wire = l.id;
+      wireLabels.append(box);
+    }
+    box.style.left = `${at.x}px`;
+    box.style.top = `${at.y}px`;
+    box.style.setProperty('--wl-max', `${at.len}px`);
+    box.classList.toggle('on', session.selWire === l.id);
+    box.classList.toggle('editing', editing);
+    // Find leaves the words of a wire it didn't match dim, as it does a card
+    box.classList.toggle('dim', !!find.set && !find.set.has(l.id));
+    if (!editing && box.textContent !== words) box.textContent = words;
+  }
+  for (const e of had.values()) e.remove();
+}
+
+/** Shows a wire's words whole while the pointer is on its line, as they show while it is on the words. */
+export const warmWords = (id: string | undefined, on: boolean) => boxOf(id ?? '')?.classList.toggle('hot', on);
+
+function finish(keep: boolean) {
+  if (!typing) return;
+  const { id, was, input } = typing,
+    l = linkById(id);
+  typing = null; // first, as drawing the words again takes the input out of the page, and that blurs it
+  if (l && keep && input.value.trim() !== was) {
+    remember();
+    setLabel(l, input.value);
+    save();
+  }
+  renderWires();
+}
+
+/** Types the words of a wire where they are drawn, which is the middle of the wire. Enter or a click away keeps what was
+ *  typed, Escape puts back what was there, and words emptied are taken off. */
+export function editWireWords(id: string) {
+  const l = linkById(id);
+  if (!l || !wordsAt(l) || typing?.id === id) return;
+  finish(true);
+  const input = document.createElement('input');
+  input.className = 'wire-label-in';
+  input.value = cleanLabel(l.label);
+  input.setAttribute('aria-label', 'Words on the wire');
+  input.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      finish(e.key === 'Enter');
+    }
+  });
+  input.addEventListener('blur', () => finish(true));
+  typing = { id, was: cleanLabel(l.label), input };
+  renderWires();
+  boxOf(id)?.replaceChildren(input);
+  input.focus();
+  input.select();
+}

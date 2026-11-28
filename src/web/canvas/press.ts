@@ -176,7 +176,9 @@ export function onPress(e: PointerEvent) {
     if (wireEl.classList.contains('w-bend')) appState.drag = { mode: 'bend', l };
     else if (end === 'a' || end === 'b') appState.drag = { mode: 'rewire', l, end };
     else {
-      selectWire(l.id);
+      // Drawing the wires again replaces the line under the pointer, and a press on a line that is gone gets no click, so
+      // the second press of a double-click must find the line where the first left it
+      if (session.selWire !== l.id) selectWire(l.id);
       return;
     }
     stage.setPointerCapture(e.pointerId);

@@ -1,6 +1,8 @@
 import type { Link } from '../../shared/model.ts';
 import { type Arrow, arrowOf, isArrow, setArrow } from '../../shared/wireArrow.ts';
+import { cleanLabel } from '../../shared/wireLabel.ts';
 import { renderWires, wireColor, wireW } from '../canvas/wires.ts';
+import { editWireWords } from '../canvas/wireWords.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { linkById, session } from '../core/state.ts';
@@ -51,9 +53,9 @@ const aline = (a: Arrow) => {
 
 // what the bar shows depends on all of these; the bar is rebuilt only when this changes
 export const wireKey = (lw: Link) =>
-  `w${lw.id}${lw.bend}${lw.dash}${arrowOf(lw)}${!!(lw.pa || lw.pb)}${lw.w}${lw.color}`;
+  `w${lw.id}${lw.bend}${lw.dash}${arrowOf(lw)}${!!(lw.pa || lw.pb)}${lw.w}${lw.color}${cleanLabel(lw.label)}`;
 
-// the bar for a selected connector: colour, weight, curved or straight, dashes, arrowheads, ends
+// the bar for a selected connector: colour, weight, curved or straight, dashes, arrowheads, words, ends
 function wireBarHtml(lw: Link) {
   const cw = wireColor(lw),
     ww = wireW(lw),
@@ -98,7 +100,11 @@ function wireBarHtml(lw: Link) {
     ) +
     G(
       2,
-      sep + tb('dash', 'Dashed', !!lw.dash, 'Dashed line') + arrowTrig + tb('flip', 'Flip', false, flipTip, !flips),
+      sep +
+        tb('dash', 'Dashed', !!lw.dash, 'Dashed line') +
+        arrowTrig +
+        tb('flip', 'Flip', false, flipTip, !flips) +
+        tb('words', 'Words', !!cleanLabel(lw.label), 'Write words on the line (or double-click it)'),
     ) +
     (lw.pa || lw.pb
       ? G(3, sep + tb('auto', 'Auto ends', false, 'Let the line choose where it meets each card again'))
@@ -164,6 +170,10 @@ function initWireBar(place: () => void) {
             save();
           },
         });
+        return;
+      }
+      if (a === 'words') {
+        editWireWords(l.id);
         return;
       }
       if (a === 'dash') l.dash = !l.dash;
