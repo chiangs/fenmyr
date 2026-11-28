@@ -1,3 +1,4 @@
+import { nameOf } from '../../shared/cardNamed.ts';
 import { type Card, type CardOf, isRecord } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { save, showWhatMyraMade } from '../core/history.ts';
@@ -52,7 +53,7 @@ const aspect = (c: Card) => {
 
 const styleHint = (spots: Spot[]) => {
   const f = byId(spots[0]?.onFrame ?? '');
-  return [session.board.name, f?.name].filter(Boolean).join(', ');
+  return [session.board.name, f && nameOf(f)].filter(Boolean).join(', ');
 };
 
 export function offerFill(spots: Spot[]) {

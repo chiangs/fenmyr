@@ -31,7 +31,7 @@ const clickBoard = async (x: number, y: number) => {
 const newest = () =>
   page.evaluate(() => {
     const c = window.__fenmyr.curBoard()?.cards.at(-1);
-    return c?.type === 'icon' ? { id: c.id, type: c.type, name: c.name ?? null, onFrame: c.onFrame ?? null } : null;
+    return c?.type === 'icon' ? { id: c.id, type: c.type, icon: c.icon ?? null, onFrame: c.onFrame ?? null } : null;
   });
 const picker = () =>
   page.evaluate(() => {
@@ -94,12 +94,12 @@ try {
     assert.deepStrictEqual(await newest().then(c => c && { ...c, id: '' }), {
       id: '',
       type: 'icon',
-      name: 'star',
+      icon: 'star',
       onFrame: null,
     });
     assert.strictEqual(await picker(), 'Change icon', 'the picker opens to choose its glyph');
     await pick('heart');
-    assert.strictEqual((await newest())?.name, 'heart', 'the glyph picked replaces the star');
+    assert.strictEqual((await newest())?.icon, 'heart', 'the glyph picked replaces the star');
   });
 
   await check('an icon placed on a screen joins it', async () => {
@@ -108,7 +108,7 @@ try {
     await pickerOpens();
     await pick('home');
     const c = await newest();
-    assert.deepStrictEqual(c && { name: c.name, onFrame: c.onFrame }, { name: 'home', onFrame: 'S' });
+    assert.deepStrictEqual(c && { icon: c.icon, onFrame: c.onFrame }, { icon: 'home', onFrame: 'S' });
   });
 
   await check('Enter twice on the tool places an icon mid-view and opens the picker', async () => {
@@ -119,7 +119,7 @@ try {
     await pickerOpens();
     await still(page);
     assert.strictEqual(await page.evaluate(() => window.__fenmyr.curBoard()?.cards.length ?? 0), n + 1, 'one icon');
-    assert.strictEqual((await newest())?.name, 'star', 'a star');
+    assert.strictEqual((await newest())?.icon, 'star', 'a star');
     assert.strictEqual(await picker(), 'Change icon', 'and the picker for its glyph');
   });
 
@@ -130,7 +130,7 @@ try {
     await page.click('#selbar [data-chicon]');
     await pickerOpens();
     await pick('bell');
-    assert.strictEqual((await newest())?.name, 'bell', 'the glyph is swapped');
+    assert.strictEqual((await newest())?.icon, 'bell', 'the glyph is swapped');
   });
 
   for (const f of failed) console.log(`FAILED ${f}`);

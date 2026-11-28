@@ -1,3 +1,5 @@
+import { hasName } from '../../shared/cardNamed.ts';
+import type { CardOf } from '../../shared/model.ts';
 import { renderAll, renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { renderWires } from '../canvas/wires.ts';
@@ -11,6 +13,17 @@ import { closestTo } from '../ui/dom.ts';
 import { renderPalette } from '../ui/palette.ts';
 import { layerName } from './layerNames.ts';
 import { type LayerNode, LY, lyAll, lyBringIntoView, lyFind, lyFlash, lyHL, renderLayers } from './layers.ts';
+
+// a colour's new name goes to its board colour too, and stops following the colour
+function nameColour(c: CardOf<'swatch'>, name: string) {
+  const p = session.board.palette?.find(x => x.hex === c.hex);
+  c.autoName = false;
+  if (p) {
+    p.name = name;
+    renderPalette();
+  }
+  chirp(`Renamed the colour to “${name}” ✓`, 2600);
+}
 
 export function wireLayers() {
   const list = $('layers');
@@ -134,29 +147,14 @@ export function wireLayers() {
         else {
           const c = n.c;
           if (!c) return;
-          if (c.type === 'frame' || c.type === 'coll') {
-            c.name = v || c.name;
-            renderCard(c);
-          } // frames and collections rename on the board too
-          else if (c.type === 'section') {
-            if (v) {
-              c.text = v;
+          if (hasName(c)) {
+            // the name the card draws, so the list and the board agree
+            if (v && v !== c.name) {
+              c.name = v;
+              if (c.type === 'swatch') nameColour(c, v);
               renderCard(c);
             }
-          } else if (c.type === 'swatch') {
-            if (v && v !== c.label) {
-              const p = session.board.palette?.find(x => x.hex === c.hex);
-              c.label = v;
-              c.autoName = false;
-              if (p) {
-                p.name = v;
-                renderPalette();
-              }
-              renderCard(c);
-              chirp(`Renamed the colour to “${v}” ✓`, 2600);
-            }
-          } // a color card: its color gets the new name (and the saved board color too)
-          else c.ln = v && v !== layerName({ ...c, ln: '' }) ? v : undefined;
+          } else c.ln = v && v !== layerName({ ...c, ln: '' }) ? v : undefined;
         }
         save();
       }

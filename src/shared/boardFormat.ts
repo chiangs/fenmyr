@@ -2,16 +2,18 @@
 // no `v` is format 1. Renaming a part of a card is a row in the steps below, so a rename adds a line, not code.
 import type { CardType } from './cardTypes.ts';
 
-// type: the kind of card it applies to, or '*' for every kind
-type CardRename = { type: CardType | '*'; from: string; to: string };
+// type: the kind of card it applies to, or '*' for every kind. wins: when the card holds both, the old part's words replace
+// the new part's, unless they are empty; for a card whose old part was the one drawn and the new one a stray
+type CardRename = { type: CardType | '*'; from: string; to: string; wins?: true };
 type BoardRename = { from: string; to: string };
 
 type Renames = { cards: readonly CardRename[]; board: readonly BoardRename[] };
 
 // One step per format: STEPS[0] takes format 1 to 2, STEPS[1] takes 2 to 3, and so on. A change to what a part is called
 // is a new step, never a row added to a step that has shipped, since a board already saved in that step's format would
-// skip it. Within a step the rows apply in order. A part moves only when its new name is free, and the old name is always
-// dropped, so reading a record twice gives what reading it once did. A board row renames a part of the board itself.
+// skip it. Within a step the rows apply in order. A part moves only when its new name is free (or the row says it wins),
+// and the old name is always dropped, so reading a record twice gives what reading it once did. A board row renames a
+// part of the board itself.
 const STEPS: readonly Renames[] = [
   // #550: a link's or a Spotify card's note
   {
@@ -28,6 +30,17 @@ const STEPS: readonly Renames[] = [
       { type: 'todo', from: 'text', to: 'title' },
       { type: 'doc', from: 'text', to: 'title' },
       { type: 'canvas', from: 'text', to: 'title' },
+    ],
+    board: [],
+  },
+  // #550: a colour's name, the words of a section and a collection, are all their name, and an icon's name is its icon.
+  // A collection's header was drawn from `text` while Layers renamed `name`, so a collection with both keeps the header's.
+  {
+    cards: [
+      { type: 'swatch', from: 'label', to: 'name', wins: true },
+      { type: 'section', from: 'text', to: 'name', wins: true },
+      { type: 'coll', from: 'text', to: 'name', wins: true },
+      { type: 'icon', from: 'name', to: 'icon' },
     ],
     board: [],
   },
@@ -48,9 +61,9 @@ export function formatOf(record: { v?: unknown }): number {
 // taken for this one's.
 export const writtenFormat = (record: { v?: unknown }) => Math.max(formatOf(record), BOARD_FORMAT);
 
-function rename(record: Record<string, unknown>, from: string, to: string) {
+function rename(record: Record<string, unknown>, { from, to, wins }: { from: string; to: string; wins?: true }) {
   if (!Object.hasOwn(record, from)) return;
-  if (!Object.hasOwn(record, to)) record[to] = record[from];
+  if (!Object.hasOwn(record, to) || (wins && record[from] !== '')) record[to] = record[from];
   delete record[from];
 }
 
@@ -60,7 +73,7 @@ export function upgradeCard(raw: unknown, format: number, steps: readonly Rename
   if (format > steps.length || !isObject(raw)) return raw;
   const card = { ...raw };
   for (const step of steps.slice(format - 1))
-    for (const row of step.cards) if (row.type === '*' || row.type === card.type) rename(card, row.from, row.to);
+    for (const row of step.cards) if (row.type === '*' || row.type === card.type) rename(card, row);
   return card;
 }
 
@@ -72,6 +85,6 @@ export function upgradeBoard(raw: Record<string, unknown>, steps: readonly Renam
   const board: Record<string, unknown> = { ...raw, v: steps.length + 1 };
   for (const key of ['cards', 'tray'])
     if (Array.isArray(board[key])) board[key] = board[key].map(c => upgradeCard(c, format, steps));
-  for (const step of steps.slice(format - 1)) for (const row of step.board) rename(board, row.from, row.to);
+  for (const step of steps.slice(format - 1)) for (const row of step.board) rename(board, row);
   return board;
 }

@@ -41,7 +41,7 @@ const select = async (ids: string[]) => {
 const card = (id: string) =>
   page.evaluate(i => {
     const c = window.__fenmyr.curBoard()?.cards.find(k => k.id === i);
-    return c?.type === 'icon' ? { name: c.name, fill: Reflect.get(c, 'fill'), stroke: c.stroke ?? null } : null;
+    return c?.type === 'icon' ? { icon: c.icon, fill: Reflect.get(c, 'fill'), stroke: c.stroke ?? null } : null;
   }, id);
 // [r, g, b] in 0 to 255, and how close counts as the same colour
 type Rgb = readonly [number, number, number];
@@ -125,7 +125,7 @@ try {
     await page.click('#selbar [data-pop="fill"]');
     await page.click('#selbar [data-bfill="none"]');
     await still(page);
-    assert.deepStrictEqual(await card('plain'), { name: 'star', fill: 'none', stroke: null }, 'No fill adds no stroke');
+    assert.deepStrictEqual(await card('plain'), { icon: 'star', fill: 'none', stroke: null }, 'No fill adds no stroke');
     assert.ok(!close((await painted('plain', '#f6b45e')).centre, hexRgb('#f6b45e')), 'the star is empty again');
   });
 
@@ -144,7 +144,7 @@ try {
     await page.keyboard.type('arrow right');
     await page.click('#piecePick [data-pk-icon="arrow-right"]');
     await still(page);
-    assert.strictEqual((await card('fl'))?.name, 'arrow-right', 'the star became an arrow');
+    assert.strictEqual((await card('fl'))?.icon, 'arrow-right', 'the star became an arrow');
     const { near } = await painted('fl', BLUE);
     assert.strictEqual(near, 0, 'the arrow paints no blue');
   });

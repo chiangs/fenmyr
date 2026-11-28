@@ -22,7 +22,7 @@ function cardWords(c: Card) {
       .filter(Boolean)
       .join('\n');
   if (c.type === 'link') return [c.title, c.url].filter(Boolean).join('\n');
-  if (c.type === 'swatch') return `${c.label || ''} ${c.hex.toUpperCase()}`.trim();
+  if (c.type === 'swatch') return `${c.name || ''} ${c.hex.toUpperCase()}`.trim();
   if (c.type === 'audio') return [c.title, c.text].filter(Boolean).join('\n');
   if (c.type === 'spotify') return [c.title, c.description].filter(Boolean).join(' · ');
   if (c.type === 'doc') return [c.title, c.body].filter(x => (x || '').trim()).join('\n');
@@ -48,7 +48,7 @@ function cardHTML(c: Card) {
     return `<p><a href="${url}">${name}</a></p>`;
   }
   if (c.type === 'swatch') {
-    const label = esc(c.label || ''),
+    const label = esc(c.name || ''),
       hex = c.hex.toUpperCase();
     return `<p><span style="color: ${c.hex}">■</span> ${label} <code>${hex}</code></p>`;
   }

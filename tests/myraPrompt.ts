@@ -1,7 +1,7 @@
 // What Myra is told about making boards, folders and projects: boards.create is in her reply format, and projects.create
 // is said to open a dialog the person finishes, so she never claims to have made the project. Filing and moving make no
 // project, and move's project is the only one looked in. A link's note is her description. A card's title is her title,
-// and her text is its words.
+// a colour's, section's, collection's and screen's name is her name, and her text is its words.
 import assert from 'node:assert';
 import { ask } from '../src/host/prompts.ts';
 import { MAX_MADE } from '../src/shared/myraReply.ts';
@@ -32,12 +32,15 @@ for (const has of [
   '"description": "a link\'s note"',
   '"title": "a note\'s bold title, a checklist\'s heading or a doc\'s title", "text": "a note\'s words, or the words of a big title"',
   '"title": "a new title, for a note, checklist, doc, canvas, link, voice memo, video or Spotify card", "text": "new words (a note\'s words, or the words of a big title)"',
+  '"hex": "#rrggbb for swatch", "name": "a swatch\'s colour name"',
+  '"name": "a new name, for a colour, section, collection or screen"',
 ])
   assert.ok(prompt.includes(has), `her reply format keeps ${has}`);
 assert.ok(!prompt.includes('"desc"'), 'a link’s note is her description, and no reply key is called desc');
 const reply = prompt.slice(prompt.indexOf('Reply with ONLY one JSON object'), prompt.indexOf('PLANS:'));
 assert.ok(!reply.includes('"name": "a note'), 'no reply key called name is a note’s title: it is title');
 assert.ok(!reply.includes('"name": "optional bold name'), 'in an add either');
+assert.ok(!reply.includes('"label": "swatch name"'), 'and no reply key called label is a colour’s name: it is name');
 assert.ok(
   !reply.includes("(a doc's title)") && !reply.includes('list heading'),
   'and text is not said to hold a doc’s title or a heading',
@@ -46,6 +49,7 @@ for (const says of [
   'In the board JSON, in "add" and in "edit" it is always "title". "text" is never a title: it is a note\'s words, the words of a big title, or what a recording was written out as, and a doc\'s own text is "body". "name" is never a title either.',
   'put it on the board as one "doc" card, not only in the chat: its title in "title" and its full text in "body"',
   'put the item\'s title in "title", the description in "text"',
+  'NAMES: a colour, a section, a collection or a screen can have a "name": what a colour is called, the words on a section\'s tab, a collection\'s heading, a screen\'s name. In the board JSON, in "add", in "edit", in "collections" and in "screens" it is always "name". "text" is never a name, and "label" is never a colour\'s name: it is only the handwritten label (see TAGS). A card of any other kind has no "name".',
 ])
   assert.ok(prompt.includes(says), `she is told: ${says}`);
 

@@ -4,6 +4,7 @@ type Traits = {
   size?: readonly [width: number, height: number];
   wordy?: boolean; // its words can drop into a doc
   titled?: boolean; // it has a title, stored as `title`
+  named?: boolean; // it has a name, stored as `name`
   fillable?: boolean; // the selection bar offers the note colours
   anyFill?: boolean; // the selection bar offers a fill in any colour, unless it holds a picture or is an open line or icon
   sized?: boolean; // the selection bar offers a text size
@@ -44,12 +45,13 @@ const CARD_TYPES = {
   },
   image: { label: 'Picture', size: [260, 220], roundable: true, noLabel: true },
   link: { label: 'Link', size: [260, 210], wordy: true, titled: true, fillable: true },
-  swatch: { label: 'Colour', size: [120, 150], wordy: true, noLabel: true },
+  swatch: { label: 'Colour', size: [120, 150], wordy: true, named: true, noLabel: true },
   coll: {
     label: 'Collection',
     size: [288, 200],
     sized: true,
     fontable: true,
+    named: true,
     noRotate: true,
     noTilt: true,
     noLabel: true,
@@ -83,11 +85,12 @@ const CARD_TYPES = {
     anyFill: true,
     strokable: true,
     roundable: true,
+    named: true,
     wireframe: true,
     noRotate: true,
     noTilt: true,
   },
-  section: { label: 'Section', noRotate: true, noTilt: true },
+  section: { label: 'Section', named: true, noRotate: true, noTilt: true },
   box: {
     label: 'Box',
     size: [160, 100],
@@ -138,6 +141,7 @@ type TypesWith<K extends keyof Traits> = {
   [T in CardType]: (typeof CARD_TYPES)[T] extends Record<K, true> ? T : never;
 }[CardType];
 export type TitledType = TypesWith<'titled'>;
+export type NamedType = TypesWith<'named'>;
 export const isCardType = (x: unknown): x is CardType => typeof x === 'string' && Object.hasOwn(CARD_TYPES, x);
 
 // A doc card is a prototype board's own rules or design (see guides.ts) when it has one of these roles, and ignoreRepo is
@@ -160,6 +164,7 @@ export const typesWith = (trait: Exclude<keyof Traits, 'label' | 'size' | 'noun'
   Object.keys(CARD_TYPES).filter(type => traits(type)[trait]);
 export const isMeasured = (type: string) => !!traits(type).measured;
 export const isTitled = (type: string) => !!traits(type).titled;
+export const isNamed = (type: string) => !!traits(type).named;
 export const isFromReading = (type: string) => !!traits(type).fromReading;
 
 type Named = { type: string };
@@ -168,15 +173,15 @@ const words = (c: Named, k: string) => {
   return typeof v === 'string' ? v.trim() : '';
 };
 
-// what a person calls a card: its title, else its own words, else its kind. A card with no title is called its name
-// first, as a screen is, and only a swatch has a label to fall back on.
+// what a person calls a card: its title or its name, else its own words, else its kind. An icon is called by the glyph it
+// draws, and a card of a type with neither has only its words.
+const calledBy = (type: string) =>
+  isTitled(type) ? ['title', 'text'] : isNamed(type) ? ['name'] : type === 'icon' ? ['icon'] : ['text'];
+
 export function cardName(c: Named) {
-  const fields = isTitled(c.type)
-      ? ['title', 'text']
-      : c.type === 'swatch'
-        ? ['name', 'text', 'label']
-        : ['name', 'text'],
-    own = fields.map(k => words(c, k)).find(w => w !== '');
+  const own = calledBy(c.type)
+    .map(k => words(c, k))
+    .find(w => w !== '');
   return (own?.split('\n')[0] ?? labelOf(c.type)).slice(0, 40);
 }
 

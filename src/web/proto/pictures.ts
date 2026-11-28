@@ -1,3 +1,4 @@
+import { nameOf } from '../../shared/cardNamed.ts';
 import { MAX_PICTURES } from '../../shared/contextFit.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';
@@ -69,7 +70,7 @@ export async function picturesOf(cards: readonly Card[]): Promise<Sent> {
     if (data === null && c.type === 'frame') sent.unseen.push(c.id);
     else if (!data) continue;
     else if (data.length >= MAX_BYTES) sent.tooBig.push(c.id);
-    else sent.pictures.push({ id: c.id, name: `${c.type} ${c.name || c.text || c.id}`, data });
+    else sent.pictures.push({ id: c.id, name: `${c.type} ${nameOf(c) || c.text || c.id}`, data });
   }
   return sent;
 }

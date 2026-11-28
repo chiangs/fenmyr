@@ -44,7 +44,7 @@ export function pullColors(c: Card & { src?: string }) {
           x: c.x + c.w + 30 + i * 128,
           y: c.y + (i % 2) * 18,
           hex: hex(p),
-          label: ['main', 'second', 'accent', 'shadow', 'pop'][i],
+          name: ['main', 'second', 'accent', 'shadow', 'pop'][i],
         }),
       );
     });

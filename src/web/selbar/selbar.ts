@@ -64,6 +64,7 @@ const KEY_FIELDS = [
   'onFrame',
   'device',
   'name',
+  'icon',
   'locked',
   'opacity',
 ];

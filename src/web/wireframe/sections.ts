@@ -42,7 +42,7 @@ export function makeSection(cs = selCards()) {
     w: Math.round(x1 - x0 + SEC_PAD * 2),
     h: Math.round(y1 - y0 + SEC_TOP + SEC_PAD),
     r: 0,
-    text: 'Section',
+    name: 'Section',
     color: 'white',
   });
   session.board.cards.unshift(s);

@@ -14,11 +14,11 @@ export const changeIcon = group({
     return first && icons.length === cs.length ? [first, ...rest] : null;
   },
   html: icons => {
-    const glyph = Icon(icons[0].name ?? 'star', { size: 18 }),
+    const glyph = Icon(icons[0].icon ?? 'star', { size: 18 }),
       ids = icons.map(c => c.id).join(),
       p = pickerFor(),
       open = String(p?.kind === 'swap' && p.ids.join() === ids),
-      read = `Change icon, ${(icons[0].name ?? 'star').replace(/-/g, ' ')}`,
+      read = `Change icon, ${(icons[0].icon ?? 'star').replace(/-/g, ' ')}`,
       CARET = caret();
     return G(
       FOLD_PIECE,

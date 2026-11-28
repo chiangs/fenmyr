@@ -15,7 +15,7 @@ const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(
 const newest = () =>
   page.evaluate(() => {
     const c = window.__fenmyr.curBoard()?.cards.at(-1);
-    return c && { id: c.id, type: c.type, onFrame: c.onFrame ?? null, name: 'name' in c ? c.name : null };
+    return c && { id: c.id, type: c.type, onFrame: c.onFrame ?? null, icon: 'icon' in c ? c.icon : null };
   });
 const row = () =>
   page.evaluate(() => {
@@ -120,15 +120,15 @@ try {
     await page.waitForFunction(() => !document.getElementById('sheet')?.classList.contains('on'));
     await tap(0.5, 0.75);
     const c = await newest();
-    assert.deepStrictEqual(c && { type: c.type, name: c.name, onFrame: c.onFrame }, {
+    assert.deepStrictEqual(c && { type: c.type, icon: c.icon, onFrame: c.onFrame }, {
       type: 'icon',
-      name: 'star',
+      icon: 'star',
       onFrame: null,
     });
     assert.ok(await page.evaluate(() => !document.getElementById('piecePick')?.hidden), 'the picker opens');
     await page.evaluate(() => document.querySelector<HTMLElement>('#pkGrid [data-pk-icon="heart"]')?.click());
     await settle(page, 300);
-    assert.strictEqual((await newest())?.name, 'heart', 'a tap swaps the glyph');
+    assert.strictEqual((await newest())?.icon, 'heart', 'a tap swaps the glyph');
     assert.ok(await page.evaluate(() => document.getElementById('piecePick')?.hidden), 'and closes the picker');
   });
 

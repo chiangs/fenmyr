@@ -45,6 +45,11 @@ const roadmap = mk('r1', 'Roadmap', {
     card('c3', 'canvas', { title: 'Lost', board: 'nowhere' }),
     card('g1', 'doc', { title: 'Rules', body: 'Never use gradients.', role: 'rules', ignoreRepo: true }),
     card('g2', 'doc', { title: 'Design', body: 'Square corners.', role: 'design' }),
+    card('sw', 'swatch', { hex: '#ff0000', name: 'Red' }),
+    card('se', 'section', { name: 'Plan', x: 600, y: 600, w: 300, h: 200 }),
+    card('co', 'coll', { name: 'Ideas', kids: [], x: 1000, y: 600 }),
+    card('fr', 'frame', { name: 'Home', x: 1400, y: 0 }),
+    card('ic', 'icon', { icon: 'star', x: 1000, y: 900, w: 28, h: 28 }),
   ],
   links: [{ id: 'l1', a: 'n1', b: 'lk' }],
   tray: [card('tn', 'note', { text: 'In Unsorted' }), card('tc', 'canvas', { title: 'Deep', board: 'r3' })],
@@ -121,6 +126,20 @@ assert.deepStrictEqual(
   ],
   'a doc keeps its role and Ignore switch in the zip',
 );
+assert.deepStrictEqual(
+  ['sw', 'se', 'co', 'fr', 'ic'].map(id => {
+    const c = rec((Array.isArray(inZip.cards) ? inZip.cards : []).map(rec).find(c => c.id === id));
+    return [c.name, c.icon];
+  }),
+  [
+    ['Red', undefined],
+    ['Plan', undefined],
+    ['Ideas', undefined],
+    ['Home', undefined],
+    [undefined, 'star'],
+  ],
+  'a colour, a section, a collection and a screen go into the zip with their names, and an icon with its glyph',
+);
 assert.ok(zip.media[video]?.length, 'the video is in the zip');
 assert.strictEqual(
   rec(JSON.parse(Buffer.from(zip.json['boards/r3.json'] ?? []).toString())).proto,
@@ -163,6 +182,20 @@ assert.deepStrictEqual(
     ['g2', 'Square corners.', 'design', undefined],
   ],
   'a prototype’s own rules and design come in with their role, and the Ignore switch where it was on',
+);
+assert.deepStrictEqual(
+  ['sw', 'se', 'co', 'fr', 'ic'].map(id => {
+    const c = rec((Array.isArray(root.cards) ? root.cards : []).map(rec).find(c => c.id === id));
+    return [c.name, c.icon];
+  }),
+  [
+    ['Red', undefined],
+    ['Plan', undefined],
+    ['Ideas', undefined],
+    ['Home', undefined],
+    [undefined, 'star'],
+  ],
+  'and come back with them',
 );
 assert.deepStrictEqual([kid.parent, deeper.parent], [root.id, kid.id], 'each is under the board that holds it');
 assert.strictEqual(root.parent, undefined, 'the board is a board of its own');

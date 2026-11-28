@@ -179,7 +179,7 @@ export function openColor(c: Swatch | Tint) {
   hsv = hex2hsv(c.hex);
   drawIfV();
   showHex(c.hex);
-  nameField().value = c.label || '';
+  nameField().value = c.name || '';
   $('cpDot').style.background = c.hex;
   $('cpQuick').innerHTML = palette()
     .map(p => {
@@ -220,12 +220,12 @@ function setColor(hex: string | null | undefined, from: string) {
   }
   const named = palette().find(p => p.hex === hex);
   if (named && from !== 'name') {
-    colorCard.label = named.name ?? '';
-    nameField().value = colorCard.label;
+    colorCard.name = named.name ?? '';
+    nameField().value = colorCard.name;
   } else if (colorCard.autoName !== false && from !== 'name') {
-    colorCard.label = colorName(hex);
+    colorCard.name = colorName(hex);
     colorCard.autoName = true;
-    nameField().value = colorCard.label;
+    nameField().value = colorCard.name;
   }
   $('cpSave').textContent = named ? 'Update board colour' : 'Save to board colours';
   $('cpSave').classList.remove('saved-ok');
@@ -282,7 +282,7 @@ export function init57() {
   nameField().oninput = () => {
     if (!colorCard || 'tint' in colorCard) return;
     colorCard.autoName = false;
-    colorCard.label = nameField().value;
+    colorCard.name = nameField().value;
     renderCard(colorCard);
     selectOnly([colorCard.id]);
     save();
@@ -307,11 +307,11 @@ export function init57() {
   $('cpSave').onclick = () => {
     const c = colorCard;
     if (!c || 'tint' in c) return;
-    const name = (c.label || '').trim() || c.hex.toUpperCase(),
+    const name = (c.name || '').trim() || c.hex.toUpperCase(),
       hit = palette().find(p => p.hex === c.hex);
     if (hit) hit.name = name;
     else palette().push({ hex: c.hex, name });
-    c.label = name;
+    c.name = name;
     renderCard(c);
     selectOnly([c.id]);
     renderPalette();

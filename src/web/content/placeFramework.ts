@@ -71,7 +71,7 @@ export function placeFramework(key: string) {
         });
         const board = card('coll', {
           ...at,
-          text: it.name,
+          name: it.name,
           color: it.color || 'white',
           kanban: true,
           kids: kids.map(k => k.id),
@@ -87,7 +87,7 @@ export function placeFramework(key: string) {
       case 'coll': {
         const kids = it.notes.map(inside);
         addCollection(
-          card('coll', { ...at, text: it.name, color: it.color, kids: kids.map(k => k.id), cols: 1, r: 0 }),
+          card('coll', { ...at, name: it.name, color: it.color, kids: kids.map(k => k.id), cols: 1, r: 0 }),
           kids,
         );
         break;

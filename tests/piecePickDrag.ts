@@ -9,7 +9,7 @@ import { launch, settle } from './support/launch.ts';
 const l = await launch({ boards: [wireframeBoard()], open: 'wire' });
 const { page } = l;
 
-type Made = { id: string; type: string; x: number; y: number; w: number; h: number; on: string | null; name: string };
+type Made = { id: string; type: string; x: number; y: number; w: number; h: number; on: string | null; icon: string };
 const cards = (): Promise<Made[]> =>
   page.evaluate(() =>
     (window.__fenmyr.curBoard()?.cards ?? []).map(c => ({
@@ -20,7 +20,7 @@ const cards = (): Promise<Made[]> =>
       w: c.w,
       h: c.h,
       on: c.onFrame ?? null,
-      name: c.type === 'icon' ? (c.name ?? '') : '',
+      icon: c.type === 'icon' ? (c.icon ?? '') : '',
     })),
   );
 const made = async (before: Made[]) => {
@@ -92,7 +92,7 @@ try {
     signin = (await cards()).find(c => c.id === 'signin');
   assert.ok(
     heart?.type === 'icon' &&
-      heart.name === 'heart' &&
+      heart.icon === 'heart' &&
       heart.on === 'signin' &&
       !!signin &&
       heart.x >= signin.x &&

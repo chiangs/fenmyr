@@ -28,7 +28,8 @@ const open = (raw: unknown) => {
 const trayOf = (b: Record<string, unknown>, id: string) =>
   (Array.isArray(b.tray) ? b.tray : []).map(rec).find(c => c.id === id) ?? {};
 
-assert.strictEqual(BOARD_FORMAT, 3, 'the format this build writes');
+// the number itself is pinned in tests/boardFormatNames.ts, the test of the newest step
+assert.ok(BOARD_FORMAT >= 3, 'the format this build writes is after the second step');
 
 // a board from before the format had a version
 const old = board('b1', {
@@ -110,9 +111,14 @@ assert.deepStrictEqual(
 assert.deepStrictEqual(json(storedBoard(open(current))), current, 'and it saves back the same');
 
 // a newer format is left as it is, and keeps its own v
-const newer = board('b4', { v: 4, cards: [link('l', { desc: 'later' })], tray: [link('t', { desc: 'later' })] });
-assert.deepStrictEqual(json(parseBoard(newer)), newer, 'a format 4 board is not upgraded, and keeps v 4');
-assert.deepStrictEqual(json(storedBoard(open(newer))), newer, 'and saves back as format 4');
+const newerFormat = BOARD_FORMAT + 1;
+const newer = board('b-later', {
+  v: newerFormat,
+  cards: [link('l', { desc: 'later' })],
+  tray: [link('t', { desc: 'later' })],
+});
+assert.deepStrictEqual(json(parseBoard(newer)), newer, 'a board of a later format is not upgraded, and keeps its v');
+assert.deepStrictEqual(json(storedBoard(open(newer))), newer, 'and saves back in that format');
 assert.deepStrictEqual(json(storedBoard(json(newer))), newer, 'whether or not it was read first');
 
 // the machinery, with one step of its own, since the table holds a card rename only so far
@@ -265,7 +271,7 @@ assert.strictEqual(trayOf(fromOldZip ?? {}, 't').description, 'Zqtray', 'and one
 const [stays, later] = fromZip({ b3: current, b4: newer });
 assert.deepStrictEqual(
   [stays, later].map(b => json(b).v),
-  [BOARD_FORMAT, 4],
+  [BOARD_FORMAT, newerFormat],
   'a zip’s boards of the current or a newer format keep their v',
 );
 assert.strictEqual(byId(stays ?? {}, 'l').desc, 'stray', 'and the current one is not touched');

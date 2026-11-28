@@ -104,7 +104,7 @@ async function wireframes(t: Smoke) {
     });
     const added = M.board.cards.slice(m1),
       tabsNotABar =
-        !added.some(c => c.type === 'icon' && c.name === 'circle') &&
+        !added.some(c => c.type === 'icon' && c.icon === 'circle') &&
         added.some(c => c.type === 'text' && c.text === 'One');
     return { names: names.join(','), counts, failed, myraBuilt, tabsNotABar };
   });

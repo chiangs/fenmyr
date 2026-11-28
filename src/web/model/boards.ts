@@ -28,9 +28,9 @@ export const TEMPLATES: Record<string, () => Starter> = {
         color: 'pink',
       }),
       card('note', { x: 500, y: 60, title: 'Colours', text: 'Pull them straight from an image ✦', color: 'mint' }),
-      card('swatch', { x: 0, y: 260, hex: '#f0b04a', label: 'cloudberry' }),
-      card('swatch', { x: 130, y: 260, hex: '#7fb86a', label: 'moss' }),
-      card('swatch', { x: 260, y: 260, hex: '#6fa3d6', label: 'fjord' }),
+      card('swatch', { x: 0, y: 260, hex: '#f0b04a', name: 'cloudberry' }),
+      card('swatch', { x: 130, y: 260, hex: '#7fb86a', name: 'moss' }),
+      card('swatch', { x: 260, y: 260, hex: '#6fa3d6', name: 'fjord' }),
       card('todo', {
         x: 500,
         y: 240,
@@ -210,7 +210,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
       card('note', { x, y, w: 230, title, text, color, ...o });
     const coll = (x: number, y: number, name: string, color: string, texts: string[]) => {
       const kids = texts.map(t => card('note', { text: t, color, r: 0 }));
-      return [card('coll', { x, y, text: name, color, kids: kids.map(k => k.id), cols: 1, r: 0 }), ...kids];
+      return [card('coll', { x, y, name, color, kids: kids.map(k => k.id), cols: 1, r: 0 }), ...kids];
     };
     const todo = (x: number, y: number, title: string, items: string[]) =>
       card('todo', { x, y, title, items: items.map(t => ({ t, done: false })) });
@@ -259,12 +259,12 @@ export const TEMPLATES: Record<string, () => Starter> = {
     const todo = n('Scout the east bog', 'butter', { r: 0 }),
       doing = n('Mark last year’s good spots', 'sky', { r: 0 }),
       done = n('Pack boots and a mosquito net', 'mint', { r: 0 });
-    const coll = (x: number, y: number, text: string, color: string, kids: Card[]) =>
-      card('coll', { x, y, text, color, kids: kids.map(k => k.id), cols: 1, r: 0 });
+    const coll = (x: number, y: number, name: string, color: string, kids: Card[]) =>
+      card('coll', { x, y, name, color, kids: kids.map(k => k.id), cols: 1, r: 0 });
     const kb = card('coll', {
       x: 300,
       y: 470,
-      text: 'This week',
+      name: 'This week',
       color: 'white',
       kanban: true,
       kids: [todo.id, doing.id, done.id],

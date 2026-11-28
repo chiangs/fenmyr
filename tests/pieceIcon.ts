@@ -12,7 +12,7 @@ const { page } = l;
 const card = (id: string) =>
   page.evaluate(i => {
     const c = window.__fenmyr.curBoard()?.cards.find(k => k.id === i);
-    return c?.type === 'icon' ? { name: c.name, color: c.color } : c?.type === 'box' ? { opacity: c.opacity } : null;
+    return c?.type === 'icon' ? { icon: c.icon, color: c.color } : c?.type === 'box' ? { opacity: c.opacity } : null;
   }, id);
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
@@ -75,14 +75,14 @@ try {
     await page.click('#piecePick [data-pk-icon="heart"]');
     await settle(page, 250);
     assert.deepStrictEqual(
-      [(await card('nav1'))?.name, (await card('nav3'))?.name],
+      [(await card('nav1'))?.icon, (await card('nav3'))?.icon],
       ['heart', 'heart'],
       '“heart” changes both icons',
     );
     assert.strictEqual(await picker(), null, 'and the picker closes');
     await undo();
     assert.deepStrictEqual(
-      [(await card('nav1'))?.name, (await card('nav3'))?.name],
+      [(await card('nav1'))?.icon, (await card('nav3'))?.icon],
       ['arrow-left', 'more-vertical'],
       'one undo puts both back',
     );
@@ -127,7 +127,7 @@ try {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await settle(page, 250);
-    assert.strictEqual((await card('nav1'))?.name, 'heart', 'Down and Enter swap it for the first match');
+    assert.strictEqual((await card('nav1'))?.icon, 'heart', 'Down and Enter swap it for the first match');
     assert.ok(await focusedAttr('data-chicon'), 'and the keyboard is back on Change icon');
     await undo();
   });

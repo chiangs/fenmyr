@@ -111,7 +111,7 @@ await check(
     assert.deepStrictEqual(await kidsOf('ideas'), ['A picnic', 'Filed into ideas', 'First note'], 'both are in it');
     const seen = await page.evaluate(() => ({
       editing: window.__fenmyr.editing,
-      name: window.__fenmyr.curBoard().cards.find(c => c.id === 'ideas')?.text,
+      name: window.__fenmyr.curBoard().cards.flatMap(c => (c.id === 'ideas' && c.type === 'coll' ? [c.name] : []))[0],
     }));
     assert.deepStrictEqual(seen, { editing: 'ideas', name: 'Ideas too' }, 'and they are still typing its name');
     await page.keyboard.press('Escape');

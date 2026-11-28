@@ -9,7 +9,7 @@ const l = await launch({ boards: [wireframeBoard()], open: 'wire' });
 const { page } = l;
 const kinds = () =>
   page.evaluate(() =>
-    (window.__fenmyr.curBoard()?.cards ?? []).map(c => `${c.type}${c.type === 'icon' ? ` ${c.name ?? ''}` : ''}`),
+    (window.__fenmyr.curBoard()?.cards ?? []).map(c => `${c.type}${c.type === 'icon' ? ` ${c.icon ?? ''}` : ''}`),
   );
 
 try {
