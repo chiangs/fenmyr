@@ -1,6 +1,7 @@
-// These boards are in format 1 on purpose, with a note's name and a checklist's, doc's and canvas's text, and no `v`: opening
-// one upgrades it, and `npm run visual` opens the same board in the base build, which may not read the newer names. A board
-// that must show a rename is made in the test that is about it.
+// These boards are in format 1 on purpose, with a note's name and a checklist's, doc's and canvas's text, a colour's label, a
+// section's and a collection's text, an icon's glyph as its name, and no `v`: opening one upgrades it, and `npm run visual`
+// opens the same board in the base build, which may not read the newer names. A board that must show a rename is made in the
+// test that is about it.
 import { PIECES } from '../../src/web/wireframe/pieces.ts';
 import type { Board } from '../support/launch.ts';
 
@@ -306,9 +307,11 @@ export function wireframeBoard(): FixtureBoard {
   const screen = (id: string, x: number, device: string, w: number, h: number, radius: number, name: string) =>
     at(id, 'frame', x, 0, w, h, { device, radius, name, fill: '#ffffff' });
   const piece = (id: string, frame: Card, name: string, x: number, y: number, w: number, o = {}): Card[] =>
-    (PIECES[name]?.make(w, o) ?? []).map(({ x: ix, y: iy, ...it }, i) =>
+    (PIECES[name]?.make(w, o) ?? []).map(({ x: ix, y: iy, icon, ...it }, i) =>
       at(`${id}${i}`, it.type, frame.x + x + ix, frame.y + y + iy, it.w, it.h, {
         ...it,
+        // a piece holds its icon as icon, and the format of this board holds it as name
+        ...(icon === undefined ? {} : { name: icon }),
         group: id,
         onFrame: frame.id,
       }),

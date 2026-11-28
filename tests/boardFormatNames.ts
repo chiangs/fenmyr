@@ -8,6 +8,7 @@ import assert from 'node:assert';
 import { BOARD_FORMAT, upgradeBoard, upgradeCard } from '../src/shared/boardFormat.ts';
 import { buildZip, readZip } from '../src/shared/fenmyrZip.ts';
 import { parseBoard, readCards, storedBoard } from '../src/shared/model.ts';
+import { bigBoard, everyOfflineCard, replyBoard, richNotes, wireframeBoard } from './fixtures/boards.ts';
 import { board, byId, card, manifestFor, rec, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
@@ -271,5 +272,28 @@ assert.deepStrictEqual(
   'a board exported keeps its names, and comes back with them',
 );
 assert.strictEqual(byId(inZip ?? {}, 'ic').icon, 'star', 'and its icon');
+
+// the boards the tests share are in format 1 on purpose, so `npm run visual` opens the same board in the base build, which
+// may not read this format's names: no `v`, and no card holds a part under a name the steps introduce
+const LATER: Record<string, string[]> = {
+  note: ['title'],
+  todo: ['title'],
+  doc: ['title'],
+  canvas: ['title'],
+  swatch: ['name'],
+  section: ['name'],
+  coll: ['name'],
+  icon: ['icon'],
+};
+const shared = [everyOfflineCard(), bigBoard(20, 2), richNotes(), replyBoard(), wireframeBoard()];
+const early = shared.flatMap(b => [
+  ...('v' in b ? [`${b.id} has a v`] : []),
+  ...[...b.cards, ...(Array.isArray(b.tray) ? b.tray : [])]
+    .map(rec)
+    .flatMap(c =>
+      (LATER[String(c.type)] ?? []).filter(k => k in c).map(k => `${b.id}: ${c.id} (${c.type}) holds ${k}`),
+    ),
+]);
+assert.deepStrictEqual(early, [], 'the shared fixture boards are in format 1, with no part under a later name');
 
 console.log('BOARD FORMAT NAMES OK');
