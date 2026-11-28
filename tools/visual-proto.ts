@@ -73,7 +73,7 @@ const doc = (id: string, x: number, text: string, more: Partial<CardOf<'doc'>>):
   y: 0,
   w: 240,
   h: 52,
-  title: text,
+  text,
   ...more,
 });
 const guideCards = [

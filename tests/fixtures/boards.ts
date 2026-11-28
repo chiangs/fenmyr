@@ -1,3 +1,6 @@
+// These boards are in format 1 on purpose, with a note's name and a checklist's, doc's and canvas's text, and no `v`: opening
+// one upgrades it, and `npm run visual` opens the same board in the base build, which may not read the newer names. A board
+// that must show a rename is made in the test that is about it.
 import { PIECES } from '../../src/web/wireframe/pieces.ts';
 import type { Board } from '../support/launch.ts';
 
@@ -27,19 +30,19 @@ export function everyOfflineCard(): FixtureBoard {
   const cards: Card[] = [
     at('title', 'title', 0, -120, 320, 50, { text: 'Every card' }),
     at('note', 'note', 0, 0, 220, 140, {
-      title: 'A note',
+      name: 'A note',
       text: 'Plain words on a note',
       color: 'butter',
       tags: ['idea', 'bog'],
     }),
     at('myranote', 'note', 260, 0, 260, 170, {
-      title: 'Myra says',
+      name: 'Myra says',
       text: 'A note Myra wrote',
       myra: true,
       color: 'mint',
     }),
     at('todo', 'todo', 560, 0, 240, 180, {
-      title: 'Checklist',
+      text: 'Checklist',
       items: [
         { t: 'done thing', done: true },
         { t: 'next thing', done: false },
@@ -48,10 +51,10 @@ export function everyOfflineCard(): FixtureBoard {
     at('swatch', 'swatch', 840, 0, 120, 150, { hex: '#e88a24', label: 'Cloudberry' }),
     at('text', 'text', 0, 200, 220, 24, { text: 'Loose text' }),
     at('doc', 'doc', 260, 200, 240, 52, {
-      title: 'A doc',
+      text: 'A doc',
       doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Doc body' }] }] },
     }),
-    at('canvas', 'canvas', 540, 200, 260, 180, { title: 'A canvas' }),
+    at('canvas', 'canvas', 540, 200, 260, 180, { text: 'A canvas' }),
     at('shape', 'shape', 840, 200, 160, 160, { shape: 'circle', fill: 'blue', text: 'Shape' }),
     at('stamp', 'stamp', 0, 260, 56, 56, { emoji: '⭐' }),
     at('icon', 'icon', 80, 270, 28, 28, { name: 'star' }),
@@ -155,7 +158,7 @@ export function bigBoard(n = 500, pictures = 10): FixtureBoard {
     const more: Record<string, unknown> =
       type === 'note'
         ? {
-            title: `Note ${i}`,
+            name: `Note ${i}`,
             text: `Idea number ${i}, written out in a sentence or two so the note has some text.`,
             color: ['butter', 'mint', 'sky', 'white'][i % 4],
             ...(i % KINDS.length === 0
@@ -167,7 +170,7 @@ export function bigBoard(n = 500, pictures = 10): FixtureBoard {
           }
         : type === 'todo'
           ? {
-              title: `List ${i}`,
+              text: `List ${i}`,
               items: [
                 { t: 'one', done: true },
                 { t: 'two', done: false },
@@ -217,7 +220,7 @@ export function richNotes(): FixtureBoard {
       0,
       270,
       'Shopping **list**\n- milk *semi* skimmed\n  - organic\n    - local\n- eggs ~~six~~ <u>twelve</u>\n\n3. third\n4. fourth\n  1. sub one\n  2. sub two',
-      { title: 'Errands' },
+      { name: 'Errands' },
     ),
     rich('rn-bold', 280, 0, 110, 'Card bold\n- **word bold** plain', { bold: true }),
     rich('rn-nobold', 280, 140, 110, 'Card not bold\n- **word bold** plain', { bold: false }),
@@ -260,13 +263,13 @@ export function replyBoard(id = 'reply', name = 'Replies'): FixtureBoard {
     note('n3', 520, 500, 'Third note'),
     note('n4', 780, 500, 'Fourth note', { tags: ['idea'] }),
     at('t1', 'todo', 0, 700, 240, 180, {
-      title: 'Errands',
+      text: 'Errands',
       items: [
         { t: 'milk', done: true },
         { t: 'bread', done: false },
       ],
     }),
-    at('d1', 'doc', 300, 700, 240, 52, { title: 'Plan', body: '# Plan\n\nFirst draft' }),
+    at('d1', 'doc', 300, 700, 240, 52, { text: 'Plan', body: '# Plan\n\nFirst draft' }),
     at('p1', 'image', 600, 700, 240, 200, { src: 'stamps/myra-happy.png' }),
     at('s1', 'swatch', 900, 700, 120, 150, { hex: '#e88a24', label: 'Cloudberry' }),
   ];
