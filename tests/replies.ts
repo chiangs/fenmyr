@@ -24,7 +24,8 @@
 //   and she writes them as `title`, so those cards say it where they said `text`.
 // - Board format (#550): a colour, a collection and a screen are named `name`, a section's words are its `name` too, and
 //   an icon holds its glyph as `icon`. She writes a colour's name as `name`, so those cards say it where they said
-//   `label`, a collection's header says it where it said `text`, and the recorded boards say v 4.
+//   `label`, a collection's header says it where it said `text`, a colour she adds has no empty text, and the recorded
+//   boards say v 4.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
