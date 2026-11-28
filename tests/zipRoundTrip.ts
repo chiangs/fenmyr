@@ -34,9 +34,9 @@ const roadmap = mk('r1', 'Roadmap', {
   bg: 'dots',
   view: { x: 200, y: 150, z: 1 },
   cards: [
-    card('n1', 'note', { text: 'First note', color: 'butter', tags: ['a'], due: '2030-01-01' }),
+    card('n1', 'note', { text: 'First note', color: 'butter', tags: ['a'], due: '2030-01-01', tagText: 'Pinned' }),
     card('lk', 'link', { url: 'https://example.com', title: 'Example' }),
-    card('im', 'image', { src: PNG }),
+    card('im', 'image', { src: PNG, tagText: 'A caption' }),
     card('au', 'audio', { src: MEMO, dur: 3, ready: true, title: 'Memo' }),
     card('vd', 'video', { src: `fenmyrmedia://media/${video}`, title: 'Clip', dur: 1, vw: 64, vh: 48, poster: PNG }),
     card('bu', 'video', { src: 'beta/welcome.mp4', title: 'Welcome' }),
@@ -140,6 +140,17 @@ assert.deepStrictEqual(
   ],
   'a colour, a section, a collection and a screen go into the zip with their names, and an icon with its glyph',
 );
+assert.deepStrictEqual(
+  ['n1', 'im'].map(id => {
+    const c = rec((Array.isArray(inZip.cards) ? inZip.cards : []).map(rec).find(c => c.id === id));
+    return [c.label, 'tagText' in c];
+  }),
+  [
+    ['Pinned', false],
+    ['A caption', false],
+  ],
+  'a note’s label and a picture’s caption go into the zip as label, the board having been written with tagText',
+);
 assert.ok(zip.media[video]?.length, 'the video is in the zip');
 assert.strictEqual(
   rec(JSON.parse(Buffer.from(zip.json['boards/r3.json'] ?? []).toString())).proto,
@@ -196,6 +207,17 @@ assert.deepStrictEqual(
     [undefined, 'star'],
   ],
   'and come back with them',
+);
+assert.deepStrictEqual(
+  ['n1', 'im'].map(id => {
+    const c = rec((Array.isArray(root.cards) ? root.cards : []).map(rec).find(c => c.id === id));
+    return [c.label, 'tagText' in c];
+  }),
+  [
+    ['Pinned', false],
+    ['A caption', false],
+  ],
+  'and a note’s label and a picture’s caption come back as label',
 );
 assert.deepStrictEqual([kid.parent, deeper.parent], [root.id, kid.id], 'each is under the board that holds it');
 assert.strictEqual(root.parent, undefined, 'the board is a board of its own');

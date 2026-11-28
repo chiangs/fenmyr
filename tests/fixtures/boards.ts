@@ -1,7 +1,7 @@
 // These boards are in format 1 on purpose, with a note's name and a checklist's, doc's and canvas's text, a colour's label, a
-// section's and a collection's text, an icon's glyph as its name, and no `v`: opening one upgrades it, and `npm run visual`
-// opens the same board in the base build, which may not read the newer names. A board that must show a rename is made in the
-// test that is about it.
+// section's and a collection's text, an icon's glyph as its name, a card's pill as tagText, and no `v`: opening one
+// upgrades it, and `npm run visual` opens the same board in the base build, which may not read the newer names. A board
+// that must show a rename is made in the test that is about it.
 import { PIECES } from '../../src/web/wireframe/pieces.ts';
 import type { Board } from '../support/launch.ts';
 
@@ -223,7 +223,7 @@ export function richNotes(): FixtureBoard {
       'Shopping **list**\n- milk *semi* skimmed\n  - organic\n    - local\n- eggs ~~six~~ <u>twelve</u>\n\n3. third\n4. fourth\n  1. sub one\n  2. sub two',
       { name: 'Errands' },
     ),
-    rich('rn-bold', 280, 0, 110, 'Card bold\n- **word bold** plain', { bold: true }),
+    rich('rn-bold', 280, 0, 110, 'Card bold\n- **word bold** plain', { bold: true, tagText: 'Pinned' }),
     rich('rn-nobold', 280, 140, 110, 'Card not bold\n- **word bold** plain', { bold: false }),
     rich('rn-lines', 560, 0, 110, 'Card struck\n- <u>underlined</u> *italic*', { strike: true, italic: true }),
     rich('rn-empty', 560, 140, 110, ''),
