@@ -11,7 +11,7 @@
      "w": 832,
      "h": 364,
      "color": "sky",
-     "text": "Backlog",
+     "name": "Backlog",
      "kanban": true,
      "cols": 3,
      "colNames": [
@@ -63,7 +63,7 @@
      "w": 288,
      "h": 170,
      "color": "mint",
-     "text": "Ideas",
+     "name": "Ideas",
      "cols": 1,
      "kids": [],
      "colOf": {
@@ -168,7 +168,7 @@
      "h": 150,
      "color": "white",
      "hex": "#aa5500",
-     "label": "Rust"
+     "name": "Rust"
     },
     {
      "id": "@1",
@@ -181,7 +181,7 @@
      "kids": [
       "@8"
      ],
-     "text": "Sprint",
+     "name": "Sprint",
      "kanban": true,
      "cols": 2,
      "colNames": [
@@ -207,7 +207,7 @@
      "kids": [
       "n4"
      ],
-     "text": "Loose ends",
+     "name": "Loose ends",
      "cols": 1,
      "colOf": {
       "n4": 0
@@ -253,7 +253,7 @@
      "color": "white",
      "hex": "#336699",
      "text": "",
-     "label": "Sea"
+     "name": "Sea"
     },
     {
      "id": "@6",
@@ -378,7 +378,7 @@
      "w": 24,
      "h": 24,
      "color": "#3f3f46",
-     "name": "arrow-left",
+     "icon": "arrow-left",
      "group": "@22",
      "onFrame": "@12"
     },
@@ -406,7 +406,7 @@
      "w": 24,
      "h": 24,
      "color": "#3f3f46",
-     "name": "more-vertical",
+     "icon": "more-vertical",
      "group": "@22",
      "onFrame": "@12"
     },
@@ -554,7 +554,7 @@
      "w": 832,
      "h": 364,
      "color": "sky",
-     "text": "Backlog",
+     "name": "Backlog",
      "kanban": true,
      "cols": 3,
      "colNames": [
@@ -604,7 +604,7 @@
      "w": 288,
      "h": 170,
      "color": "mint",
-     "text": "Ideas",
+     "name": "Ideas",
      "cols": 1,
      "kids": [
       "i1"
@@ -716,7 +716,7 @@
      "h": 150,
      "color": "white",
      "hex": "#e88a24",
-     "label": "Cloudberry"
+     "name": "Cloudberry"
     },
     {
      "id": "@1",
@@ -877,7 +877,7 @@
      "w": 832,
      "h": 364,
      "color": "sky",
-     "text": "Backlog",
+     "name": "Backlog",
      "kanban": true,
      "cols": 3,
      "colNames": [
@@ -927,7 +927,7 @@
      "w": 288,
      "h": 170,
      "color": "mint",
-     "text": "Ideas",
+     "name": "Ideas",
      "cols": 1,
      "kids": [
       "i1"
@@ -1039,7 +1039,7 @@
      "h": 150,
      "color": "white",
      "hex": "#e88a24",
-     "label": "Cloudberry"
+     "name": "Cloudberry"
     },
     {
      "id": "@1",
@@ -1238,7 +1238,7 @@
   },
   "templates": [
    {
-    "v": 3,
+    "v": 4,
     "cards": [
      {
       "id": "@1",
@@ -1284,7 +1284,7 @@
     "mode": "add"
    },
    {
-    "v": 3,
+    "v": 4,
     "cards": [
      {
       "id": "s1",
@@ -1295,7 +1295,7 @@
       "h": 150,
       "color": "white",
       "hex": "#e88a24",
-      "label": "Cloudberry"
+      "name": "Cloudberry"
      }
     ],
     "links": [],
@@ -1305,7 +1305,7 @@
     "mode": "new"
    },
    {
-    "v": 3,
+    "v": 4,
     "cards": [
      {
       "id": "n1",
@@ -1354,7 +1354,7 @@
      "w": 832,
      "h": 364,
      "color": "sky",
-     "text": "Backlog",
+     "name": "Backlog",
      "kanban": true,
      "cols": 3,
      "colNames": [
@@ -1404,7 +1404,7 @@
      "w": 288,
      "h": 170,
      "color": "mint",
-     "text": "Ideas",
+     "name": "Ideas",
      "cols": 1,
      "kids": [
       "i1"
@@ -1516,7 +1516,7 @@
      "h": 150,
      "color": "white",
      "hex": "#e88a24",
-     "label": "Cloudberry"
+     "name": "Cloudberry"
     },
     {
      "id": "@1",
@@ -1692,7 +1692,7 @@
      "w": 832,
      "h": 364,
      "color": "sky",
-     "text": "Backlog",
+     "name": "Backlog",
      "kanban": true,
      "cols": 3,
      "colNames": [
@@ -1742,7 +1742,7 @@
      "w": 288,
      "h": 170,
      "color": "mint",
-     "text": "Ideas",
+     "name": "Ideas",
      "cols": 1,
      "kids": [
       "i1"
@@ -1844,7 +1844,7 @@
      "h": 150,
      "color": "white",
      "hex": "#e88a24",
-     "label": "Cloudberry"
+     "name": "Cloudberry"
     },
     {
      "id": "@1",

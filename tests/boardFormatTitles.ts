@@ -24,7 +24,8 @@ const trayOf = (b: Record<string, unknown>, id: string) =>
   (Array.isArray(b.tray) ? b.tray : []).map(rec).find(c => c.id === id) ?? {};
 const keys = (c: Record<string, unknown>, ...names: string[]) => names.map(k => k in c);
 
-assert.strictEqual(BOARD_FORMAT, 3, 'the format this build writes');
+// the number itself is pinned in tests/boardFormatNames.ts, the test of the newest step
+assert.ok(BOARD_FORMAT >= 3, 'the format this build writes is after the second step');
 
 // every card whose title moves, and the ones that look like it and stay as they are
 const cards = () => [
@@ -37,13 +38,10 @@ const cards = () => [
   card('c', 'canvas', { text: 'Zqcanvas', board: 'child' }),
   card('big', 'title', { text: 'Zqbig' }),
   card('s', 'shape', { text: 'Zqshape' }),
-  card('sec', 'section', { text: 'Zqsection' }),
-  card('coll', 'coll', { text: 'Zqcoll', kids: [] }),
   card('f', 'font', { font: 'Figtree', text: 'Zqsample' }),
   card('au', 'audio', { title: 'Zqmemo', text: 'Zqtranscript' }),
   card('lk', 'link', { title: 'Zqlink', desc: 'Zqdesc' }),
   card('fr', 'frame', { name: 'Zqscreen' }),
-  card('ic', 'icon', { name: 'star' }),
 ];
 const old = board('b1', { cards: cards(), tray: [card('tn', 'note', { name: 'Zqtray', text: 'Zqtraybody' })] });
 
@@ -88,14 +86,11 @@ assert.deepStrictEqual(keys(byId(opened, 'bare'), 'title'), [false], 'a note wit
 for (const [id, field, value] of [
   ['big', 'text', 'Zqbig'],
   ['s', 'text', 'Zqshape'],
-  ['sec', 'text', 'Zqsection'],
-  ['coll', 'text', 'Zqcoll'],
   ['f', 'text', 'Zqsample'],
   ['au', 'text', 'Zqtranscript'],
   ['au', 'title', 'Zqmemo'],
   ['lk', 'title', 'Zqlink'],
   ['fr', 'name', 'Zqscreen'],
-  ['ic', 'name', 'star'],
 ] as const)
   assert.strictEqual(byId(opened, id)[field], value, `${id} keeps its ${field}`);
 assert.strictEqual(
@@ -128,7 +123,7 @@ const fromTwo = open(two);
 assert.deepStrictEqual(
   [fromTwo.v, byId(fromTwo, 'n').title, byId(fromTwo, 't').title, trayOf(fromTwo, 'tt').title],
   [BOARD_FORMAT, 'Zqtwo', 'Zqtwolist', 'Zqtwotray'],
-  'a format 2 board has its titles moved, and opens as format 3',
+  'a format 2 board has its titles moved, and opens as the current format',
 );
 assert.deepStrictEqual(
   [byId(fromTwo, 'lk').description, byId(fromTwo, 'lk').desc],
@@ -144,11 +139,14 @@ const three = board('b3', {
 assert.deepStrictEqual(
   json(parseBoard(three)),
   three,
-  'a format 3 board is not touched, a stray name and text and all',
+  'a board of the current format is not touched, a stray name and text and all',
 );
-const four = board('b4', { v: 4, cards: [card('n', 'note', { name: 'later' }), card('d', 'doc', { text: 'later' })] });
-assert.deepStrictEqual(json(parseBoard(four)), four, 'a format 4 board is not upgraded, and keeps v 4');
-assert.deepStrictEqual(json(storedBoard(open(four))), four, 'and saves back as format 4');
+const later = board('b-later', {
+  v: BOARD_FORMAT + 1,
+  cards: [card('n', 'note', { name: 'later' }), card('d', 'doc', { text: 'later' })],
+});
+assert.deepStrictEqual(json(parseBoard(later)), later, 'a board of a later format is not upgraded, and keeps its v');
+assert.deepStrictEqual(json(storedBoard(open(later))), later, 'and saves back in that format');
 
 // a template and a copy hold cards outside a board, and say their format the same way
 const held = () => [

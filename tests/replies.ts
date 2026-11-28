@@ -22,6 +22,9 @@
 //   beside it is wider; those cards land in other places again.
 // - Board format (#550): a template she saves says its format, `v`. A checklist's heading and a doc's title are `title`,
 //   and she writes them as `title`, so those cards say it where they said `text`.
+// - Board format (#550): a colour, a collection and a screen are named `name`, a section's words are its `name` too, and
+//   an icon holds its glyph as `icon`. She writes a colour's name as `name`, so those cards say it where they said
+//   `label`, a collection's header says it where it said `text`, and the recorded boards say v 4.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -128,7 +131,7 @@ await page.evaluate(() =>
       add: [
         { type: 'todo', title: 'Trip', items: ['tickets', { t: 'bags', done: true }] },
         { type: 'title', text: 'A heading' },
-        { type: 'swatch', hex: '#336699', label: 'Sea' },
+        { type: 'swatch', hex: '#336699', name: 'Sea' },
         { type: 'doc', title: 'Notes doc', body: '# Notes\n\nHello' },
         { type: 'font', font: 'Lora', sample: 'The quick fox' },
         {
@@ -153,7 +156,7 @@ await page.evaluate(() =>
         { id: 'i1', in: '' },
         { id: 'u3', text: 'Loose idea, edited' },
         { id: 'd1', body: '# Plan\n\nSecond draft' },
-        { id: 's1', hex: '#AA5500', label: 'Rust' },
+        { id: 's1', hex: '#AA5500', name: 'Rust' },
         { id: 'gone', text: 'Not here' },
       ],
       remove: ['n3', 'u4'],

@@ -166,7 +166,7 @@ export async function look(t: Smoke) {
     const overlaps = top.filter((a, i) =>
       top.slice(i + 1).some(b => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h),
     ).length;
-    const risks = kanbans.find(k => k.text?.startsWith('9 ·'));
+    const risks = kanbans.find(k => k.name?.startsWith('9 ·'));
     return {
       sections: cards.filter(c => c.type === 'section').length,
       kanbans: kanbans.length,
@@ -218,7 +218,7 @@ export async function collectionCount(t: Smoke) {
   const state = () =>
     page.evaluate(() => {
       const M = window.__fenmyr,
-        c = M.board.cards.find(x => x.type === 'coll' && x.text === 'Count me'),
+        c = M.board.cards.find(x => x.type === 'coll' && x.name === 'Count me'),
         badge = document.querySelector(`[data-id="${c?.id}"] .coll-head .kb-n`),
         btn = document.querySelector('#selbar [data-sb="count"]');
       return {
@@ -232,7 +232,7 @@ export async function collectionCount(t: Smoke) {
   const select = () =>
     page.evaluate(() => {
       const M = window.__fenmyr,
-        c = M.board.cards.find(x => x.type === 'coll' && x.text === 'Count me');
+        c = M.board.cards.find(x => x.type === 'coll' && x.name === 'Count me');
       if (c) {
         M.selectOnly([c.id]);
         M.fit([c]);

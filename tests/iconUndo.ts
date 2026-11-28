@@ -11,7 +11,7 @@ const l = await launch({
 const { page } = l;
 const icons = () =>
   page.evaluate(() =>
-    (window.__fenmyr.curBoard()?.cards ?? []).flatMap(c => (c.type === 'icon' ? [c.name ?? ''] : [])),
+    (window.__fenmyr.curBoard()?.cards ?? []).flatMap(c => (c.type === 'icon' ? [c.icon ?? ''] : [])),
   );
 
 try {

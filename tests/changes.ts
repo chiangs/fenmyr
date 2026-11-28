@@ -18,7 +18,7 @@ const note = (id: string, x: number, y: number, text = id): Card => ({
 });
 const board = (): BoardLists => ({
   cards: [
-    { id: 'kb', type: 'coll', x: 0, y: 0, w: 300, h: 400, r: 0, color: 'sky', text: 'Backlog', kids: ['k1', 'k2'] },
+    { id: 'kb', type: 'coll', x: 0, y: 0, w: 300, h: 400, r: 0, color: 'sky', name: 'Backlog', kids: ['k1', 'k2'] },
     note('k1', 14, 66),
     note('k2', 14, 218),
     note('a', 500, 0),
@@ -105,7 +105,7 @@ const replied = (from: BoardLists) => {
       h: 700,
       r: 0,
       color: 'pink',
-      text: 'Phases',
+      name: 'Phases',
       kanban: true,
       colNames: ['To do', 'Doing', 'Done'],
       kids: [...filed, 'nk'],
@@ -190,7 +190,7 @@ assert.deepStrictEqual(
 
 const renamed = listsOf(after4),
   ph = find(renamed, 'ph');
-if (ph.type === 'coll') ph.text = 'Stages';
+if (ph.type === 'coll') ph.name = 'Stages';
 const unit = planUndo(record4, renamed, new Set());
 assert.deepStrictEqual(
   ['ph', 'a', 'td', 'dc', 'nk'].map(id => unit.lists.cards.find(c => c.id === id)),
@@ -224,7 +224,7 @@ const lines = (from: BoardLists, to: BoardLists, named: string[]) =>
   summaryLines(recordOf(from, to), changeSet(recordOf(from, to), { named: new Set(named), skipped: [] }));
 const later = listsOf(board());
 later.cards.push(
-  { id: 'lt', type: 'coll', x: 0, y: 900, w: 300, h: 200, r: 0, color: 'sky', text: 'Later', kids: ['c'] },
+  { id: 'lt', type: 'coll', x: 0, y: 900, w: 300, h: 200, r: 0, color: 'sky', name: 'Later', kids: ['c'] },
   { id: 'em', type: 'coll', x: 400, y: 900, w: 300, h: 200, r: 0, color: 'sky', kids: [] },
 );
 Object.assign(find(later, 'c'), { x: 14, y: 966 });

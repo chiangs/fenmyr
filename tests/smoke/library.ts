@@ -292,7 +292,7 @@ async function vaultTasks(t: Smoke) {
         { type: 'todo', title: 'Card for Max', items: ['Write it'], in: 'Xmas gifts', column: 'Max' },
       ],
     });
-    const k = b.cards.find(c => c.type === 'coll' && c.text === 'Xmas gifts');
+    const k = b.cards.find(c => c.type === 'coll' && c.name === 'Xmas gifts');
     if (k?.type !== 'coll') return { made: false, columns: false, sub: false, due: false };
     const [a, c] = k.kids.map(id => b.cards.find(x => x.id === id));
     if (a?.type !== 'todo' || !c) return { made: true, columns: false, sub: false, due: false };
