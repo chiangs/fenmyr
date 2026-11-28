@@ -26,8 +26,7 @@ const saidIn = (m: ChatMsg) => {
 // how far a card's words are cut when the board has to be shortened to fit: a card's text, and a doc's body
 const CUT = { text: 300, body: 600 };
 
-const words = (c: Card) =>
-  c.type === 'note' && c.rich ? canonical(c.text ?? '') : c.text || titleOf(c) || swatchName(c) || '';
+const words = (c: Card) => (c.type === 'note' && c.rich ? canonical(c.text ?? '') : c.text || swatchName(c) || '');
 const upTo = (s: string, n: number, cut: boolean) => (cut ? s.slice(0, n) : s);
 
 /** Whether cutting the card's words short would lose any of them. A vault note sends none, so it is never long. */
@@ -46,6 +45,7 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         w: Math.round(c.w),
         h: Math.round(c.h),
         color: c.color,
+        title: titleOf(c),
         text: upTo(words(c), CUT.text, cut),
         font: c.font,
         name: c.name,

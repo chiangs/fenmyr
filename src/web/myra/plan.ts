@@ -1,3 +1,5 @@
+import { hasTitle } from '../../shared/cardTitle.ts';
+import { isTitled } from '../../shared/cardTypes.ts';
 import type { BoardLists } from '../../shared/changes.ts';
 import type { Card, CardOf, Link } from '../../shared/model.ts';
 import type { MyraReply } from '../../shared/myraReply.ts';
@@ -114,18 +116,19 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     placeInColumn(s, c.id, column);
   };
   for (const o of r.add ?? []) {
-    const c = card(MYRA_ADDS.find(t => t === o.type) ?? 'note', {
+    const type = MYRA_ADDS.find(t => t === o.type) ?? 'note';
+    const c = card(type, {
       font: o.type === 'font' ? o.font || o.text : o.font ? String(o.font) : undefined,
       body: o.type === 'doc' ? o.body || '' : undefined,
       ...place(o),
-      text: o.type === 'font' ? o.sample || '' : o.text || '',
+      ...(isTitled(type) ? { title: o.title } : {}),
+      ...(hasWords(type) ? { text: o.type === 'font' ? o.sample || '' : o.text || '' } : {}),
       color: o.color && COLOR_NAMES.includes(o.color) ? o.color : 'white',
       hex: o.hex,
       items: o.items
         ? o.items.map(t => (typeof t === 'string' ? { t, done: false } : { t: t.t, done: t.done === true }))
         : undefined,
       tagText: o.tag ?? undefined,
-      name: o.name,
     });
     if (c.type === 'swatch' && o.label != null) c.label = o.label;
     if (c.type === 'note' && o.text) keepMyraText(c, o.text);
@@ -224,11 +227,15 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
   return { skipped: [...skipped], touched: [...touched] };
 }
 
+// Her `text` is the words of a card. A checklist, a doc, a canvas and a link have none under that name: their title is
+// `title`, and a doc's words are its `body`.
+const hasWords = (type: string) => !['todo', 'doc', 'canvas', 'link'].includes(type);
+
 function edit(c: Card, o: Edit) {
+  if (o.title != null && hasTitle(c)) c.title = o.title;
   if (o.text != null) {
-    if (c.type === 'link') c.title = o.text;
-    else if (c.type === 'note') keepMyraText(c, o.text);
-    else c.text = o.text;
+    if (c.type === 'note') keepMyraText(c, o.text);
+    else if (hasWords(c.type)) c.text = o.text;
   }
   if (o.description != null && (c.type === 'link' || c.type === 'spotify')) c.description = o.description;
   if (o.body != null && c.type === 'doc') {
@@ -265,7 +272,6 @@ function edit(c: Card, o: Edit) {
     if (o.size === 'm') delete c.fs;
     else c.fs = o.size;
   }
-  if (o.name != null && c.type === 'note') c.name = o.name;
 }
 
 // a tied card that lost its partners (she removed them) is just an ordinary item again
