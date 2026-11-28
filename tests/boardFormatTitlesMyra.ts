@@ -89,9 +89,9 @@ try {
       'Zqmemo Myra',
       'Zqvideo Myra',
       'Zqsong Myra',
-      'Zqvault Myra',
+      'Zqvault',
     ],
-    'an edit with a title lands in the title of each',
+    'an edit with a title lands in the title of each, but a vault note keeps its file’s',
   );
   assert.deepStrictEqual(
     [

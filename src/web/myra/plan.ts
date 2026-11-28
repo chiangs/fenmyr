@@ -232,7 +232,8 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
 const hasWords = (type: string) => !['todo', 'doc', 'canvas', 'link'].includes(type);
 
 function edit(c: Card, o: Edit) {
-  if (o.title != null && hasTitle(c)) c.title = o.title;
+  // a vault note's title is its file's, which she can't rename from here
+  if (o.title != null && hasTitle(c) && c.type !== 'vnote') c.title = o.title;
   if (o.text != null) {
     if (c.type === 'note') keepMyraText(c, o.text);
     else if (hasWords(c.type)) c.text = o.text;
