@@ -2,6 +2,7 @@ import { buildLine } from '../../shared/build.ts';
 import type { ChatMsg } from '../../shared/chat.ts';
 import { type Card, type Link, swatchName } from '../../shared/model.ts';
 import { arrowOf } from '../../shared/wireArrow.ts';
+import { cleanLabel } from '../../shared/wireLabel.ts';
 import { appState, session } from '../core/state.ts';
 import { hasDue } from '../features/due.ts';
 import { myTpls } from '../features/templates.ts';
@@ -62,11 +63,14 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         cut: (cut && isLong(c)) || undefined,
       };
 
-// A wire is the two cards it joins, and with an arrowhead, which ends have one: "end" at the second card, "both" at
-// each. Without one it stays a pair, which costs her less of her window.
+// A wire is the two cards it joins; with an arrowhead, which ends have one ("end" at the second card, "both" at each);
+// and with words, those. Without any of them it stays a pair, which costs her less of her window.
 const wireOf = (l: Link) => {
-  const arrow = arrowOf(l);
-  return arrow === 'none' ? [l.a, l.b] : { a: l.a, b: l.b, arrow };
+  const arrow = arrowOf(l),
+    label = cleanLabel(l.label);
+  return arrow === 'none' && !label
+    ? [l.a, l.b]
+    : { a: l.a, b: l.b, ...(arrow === 'none' ? {} : { arrow }), ...(label ? { label } : {}) };
 };
 
 /** short: the cards whose words go cut short. drop: the cards left out, and the links that touch them. */

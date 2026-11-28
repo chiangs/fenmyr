@@ -1,6 +1,7 @@
 import { typesWith } from '../../shared/cardTypes.ts';
-import { type Card, readCards, readLinks } from '../../shared/model.ts';
+import { type Card, readCards } from '../../shared/model.ts';
 import type { Template } from '../../shared/ops.ts';
+import { readLinks } from '../../shared/readLinks.ts';
 import { copyOf, uid } from '../core/base.ts';
 import { byId, session } from '../core/state.ts';
 import { onFrame } from '../wireframe/tilt.ts';

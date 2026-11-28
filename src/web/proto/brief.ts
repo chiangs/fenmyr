@@ -1,5 +1,6 @@
 import type { Card, Link } from '../../shared/model.ts';
 import { type Arrow, arrowOf } from '../../shared/wireArrow.ts';
+import { cleanLabel } from '../../shared/wireLabel.ts';
 
 const round = Math.round;
 
@@ -15,7 +16,7 @@ function layout(c: Card, screens: ReadonlyMap<string, Card>) {
 /** The wireframe screens among `cards`, by id, which `brief` measures each piece's place from. */
 export const screensOf = (cards: readonly Card[]) => new Map(cards.filter(c => c.type === 'frame').map(c => [c.id, c]));
 
-type Wire = { to: string; arrow: Arrow };
+type Wire = { to: string; arrow: Arrow; label?: string };
 
 /** The wires between `cards`, each under the card it starts from, which `brief` lists them on. A wire to a card that is
  *  not among them is left out: the builder has nothing to read at its other end. */
@@ -23,7 +24,10 @@ export function wiresOf(cards: readonly Card[], links: readonly Link[]) {
   const sent = new Set(cards.map(c => c.id)),
     from = new Map<string, Wire[]>();
   for (const l of links)
-    if (sent.has(l.a) && sent.has(l.b)) from.set(l.a, [...(from.get(l.a) ?? []), { to: l.b, arrow: arrowOf(l) }]);
+    if (sent.has(l.a) && sent.has(l.b)) {
+      const label = cleanLabel(l.label);
+      from.set(l.a, [...(from.get(l.a) ?? []), { to: l.b, arrow: arrowOf(l), ...(label ? { label } : {}) }]);
+    }
   return from;
 }
 

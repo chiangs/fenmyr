@@ -15,8 +15,17 @@ export async function check(name: string, run: () => Promise<void> | void) {
   }
 }
 
-// what a wire keeps besides its ends and its arrowhead, so a copy that rebuilds a wire field by field loses something
-export const STYLE = { bend: 40, w: 4, color: '#4f8fc9', dash: true, pa: { u: 1, v: 0.5 }, pb: { u: 0, v: 0.5 } };
+// what a wire keeps besides its ends and its arrowhead, so a copy that rebuilds a wire field by field loses something:
+// its style, and the words on it
+export const STYLE = {
+  bend: 40,
+  w: 4,
+  color: '#4f8fc9',
+  dash: true,
+  pa: { u: 1, v: 0.5 },
+  pb: { u: 0, v: 0.5 },
+  label: 'talks to',
+};
 export const BOTH: Link = { id: 'wb', a: 'A', b: 'B', arrow: 'both', ...STYLE };
 const note = (id: string, x: number, y: number) => ({
   id,
@@ -87,11 +96,11 @@ export function wireKit(page: Page) {
         arrow = hit?.previousElementSibling?.classList.contains('w-arrow') ? hit.previousElementSibling : null,
         line = arrow ? arrow.previousElementSibling : (hit?.previousElementSibling ?? null),
         nums = (d: string | null | undefined) => (d ?? '').match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [],
-        [x0, y0, , , x2, y2] = nums(line?.getAttribute('d')),
+        [x0, y0, cx, cy, x2, y2] = nums(line?.getAttribute('d')),
         // a head is `M left L tip L right`, six numbers, the tip the third pair
         head = nums(arrow?.getAttribute('d')),
         tips = Array.from({ length: head.length / 6 }, (_, i) => [head[i * 6 + 2], head[i * 6 + 3]]);
-      return { start: [x0, y0], end: [x2, y2], tips, d: arrow?.getAttribute('d') ?? '' };
+      return { start: [x0, y0], ctrl: [cx, cy], end: [x2, y2], tips, d: arrow?.getAttribute('d') ?? '' };
     }, id);
   const heads = async (id: string) => {
     const w = await drawn(id);
@@ -99,5 +108,16 @@ export function wireKit(page: Page) {
       t[0] === w.start[0] && t[1] === w.start[1] ? 'start' : t[0] === w.end[0] && t[1] === w.end[1] ? 'end' : '?',
     );
   };
-  return { board, links, link, ids, open, select, drawn, heads };
+  // a point of the board on the screen, and how large the board is drawn: a board opens fitted, so its own view is not
+  // what the page shows
+  const onScreen = (x: number, y: number) =>
+    page.evaluate(
+      ({ x, y }) => {
+        const world = document.getElementById('world'),
+          m = new DOMMatrix(world ? getComputedStyle(world).transform : undefined);
+        return { x: m.a * x + m.e, y: m.d * y + m.f, z: m.a };
+      },
+      { x, y },
+    );
+  return { board, links, link, ids, open, select, drawn, heads, onScreen };
 }
