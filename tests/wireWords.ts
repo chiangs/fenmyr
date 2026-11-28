@@ -66,7 +66,7 @@ const board = {
     note('B', 480, 0),
     note('C', 0, 260),
     note('D', 480, 260),
-    note('N', 800, 0, { name: 'A name line' }),
+    note('N', 800, 0, { name: 'A name line', tagText: 'a card label' }),
   ],
   links: [
     // level and straight: its middle is the middle of the line
@@ -170,11 +170,11 @@ await check(
 );
 
 await check(
-  'the words are on the board’s background and in its ink, not the wire’s colour, in a note name’s font',
+  'the words are on the board’s background and in its ink, not the wire’s colour, in a card label’s font',
   async () => {
     const paint = await page.evaluate(() => {
       const e = document.querySelector('.wire-label[data-wire="wb"]'),
-        name = document.querySelector('.card[data-id="N"] .nname'),
+        name = document.querySelector('.card[data-id="N"] .tag'),
         probe = Object.assign(document.createElement('span'), { style: 'color: var(--ink)' });
       document.body.append(probe);
       if (!e || !name) return null;
@@ -191,7 +191,7 @@ await check(
       probe.remove();
       return out;
     });
-    assert(paint, 'the box and the name are there');
+    assert(paint, 'the box and the card label are there');
     assert.strictEqual(
       paint.backing,
       paint.board,
@@ -200,17 +200,21 @@ await check(
     assert.strictEqual(paint.backing, 'rgb(216, 232, 255)', 'which is the one this board was given');
     assert.strictEqual(paint.ink, paint.boardInk, 'the words are in the board’s ink');
     assert.notStrictEqual(paint.ink, 'rgb(220, 75, 62)', 'and not in the wire’s own colour');
-    assert.strictEqual(paint.font, paint.nameFont, `the font is the one a note’s name has (${paint.nameFont})`);
+    assert.strictEqual(paint.font, paint.nameFont, `the font is the one a card’s label has (${paint.nameFont})`);
     assert.strictEqual(paint.size, '15px', 'at 15px');
   },
 );
 
-await check('the font is one declaration the name and the words share, not a copy', async () => {
+await check('the font is one declaration a card’s label and a wire’s share, not a copy', async () => {
   const shared = await page.evaluate(() => {
     const found: string[] = [];
     for (const sheet of document.styleSheets)
       for (const r of sheet.cssRules)
-        if (r instanceof CSSStyleRule && r.selectorText.includes('.wire-label') && r.selectorText.includes('.nname'))
+        if (
+          r instanceof CSSStyleRule &&
+          r.selectorText.includes('.wire-label') &&
+          r.selectorText.includes('.card .tag')
+        )
           found.push(r.style.font);
     return found;
   });
@@ -218,7 +222,7 @@ await check('the font is one declaration the name and the words share, not a cop
   assert.match(shared[0] ?? '', /700/, 'and it sets the font');
   const css = fs.readFileSync(path.join(ROOT, 'web/style.css'), 'utf8');
   assert.strictEqual(
-    css.split('700 calc(15px * var(--fs, 1))/1.3 var(--font)').length - 1,
+    css.split('700 15px/1.2 var(--hand)').length - 1,
     1,
     'the declaration is written once in the stylesheet',
   );

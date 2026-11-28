@@ -55,7 +55,7 @@ const aline = (a: Arrow) => {
 export const wireKey = (lw: Link) =>
   `w${lw.id}${lw.bend}${lw.dash}${arrowOf(lw)}${!!(lw.pa || lw.pb)}${lw.w}${lw.color}${cleanLabel(lw.label)}`;
 
-// the bar for a selected connector: colour, weight, curved or straight, dashes, arrowheads, words, ends
+// the bar for a selected connector: colour, weight, curved or straight, dashes, arrowheads, label, ends
 function wireBarHtml(lw: Link) {
   const cw = wireColor(lw),
     ww = wireW(lw),
@@ -104,7 +104,7 @@ function wireBarHtml(lw: Link) {
         tb('dash', 'Dashed', !!lw.dash, 'Dashed line') +
         arrowTrig +
         tb('flip', 'Flip', false, flipTip, !flips) +
-        tb('words', 'Words', !!cleanLabel(lw.label), 'Write words on the line (or double-click it)'),
+        tb('label', 'Label', !!cleanLabel(lw.label), 'Label the line (or double-click it)'),
     ) +
     (lw.pa || lw.pb
       ? G(3, sep + tb('auto', 'Auto ends', false, 'Let the line choose where it meets each card again'))
@@ -172,7 +172,7 @@ function initWireBar(place: () => void) {
         });
         return;
       }
-      if (a === 'words') {
+      if (a === 'label') {
         editWireWords(l.id);
         return;
       }

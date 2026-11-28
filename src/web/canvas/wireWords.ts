@@ -87,7 +87,7 @@ export function editWireWords(id: string) {
   input.className = 'wire-label-in';
   input.dataset.noClear = ''; // the words are short and Escape takes them back, so the × that other fields have is in the way
   input.value = cleanLabel(l.label);
-  input.setAttribute('aria-label', 'Words on the wire');
+  input.setAttribute('aria-label', 'Wire label');
   input.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Enter' || e.key === 'Escape') {
