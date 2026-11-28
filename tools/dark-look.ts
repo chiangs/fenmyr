@@ -50,7 +50,7 @@ export const BOARD = {
       h: 140,
       url: 'https://example.com',
       title: 'Example',
-      desc: 'A page',
+      description: 'A page',
     },
     { ...at, id: 'sc', type: 'section', x: 860, y: 300, w: 400, h: 240, name: 'Plan' },
     {

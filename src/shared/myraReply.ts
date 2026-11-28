@@ -93,7 +93,7 @@ const reply = z.looseObject({
     z.looseObject({
       ...cardFields,
       id: z.string(),
-      desc: txt,
+      description: txt,
       size: txt,
       bold: opt(z.boolean()),
       italic: opt(z.boolean()),

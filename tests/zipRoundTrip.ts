@@ -7,6 +7,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { openZip } from '../src/shared/fenmyrZip.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
@@ -178,7 +179,7 @@ const copyOfVideo = path.basename(
   String(rec((Array.isArray(root.cards) ? root.cards : []).map(rec).find(c => c.id === 'vd')).src),
 );
 const normal = (b: Record<string, unknown>, ids: Record<string, string>) => {
-  const { id, name, folder, parent, view, kind, proto, chat, chats, ...rest } = b;
+  const { id, name, folder, parent, view, kind, proto, chat, chats, v, ...rest } = b;
   const text = JSON.stringify(rest).replaceAll(`fenmyrmedia://media/${copyOfVideo}`, `fenmyrmedia://media/${video}`);
   return JSON.parse(text, (k, v) => (k === 'board' && typeof v === 'string' ? ids[v] : v));
 };
@@ -191,6 +192,7 @@ for (const [id, copy] of [
   const before = exported.find(b => b.id === id);
   assert.ok(before, `board ${id} was on disk`);
   assert.deepStrictEqual(normal(copy, now), normal(before, { r2: 'KID', r3: 'DEEP' }), `${id} came back as it went`);
+  assert.strictEqual(copy.v, BOARD_FORMAT, `${id} says its format, as the files written by hand do not`);
 }
 assert.notStrictEqual(copyOfVideo, video, 'the video has a name of its own');
 assert.ok(

@@ -1,6 +1,7 @@
 // The library the tests of folder and project zips start from: Acme, with a folder that holds a folder, a folder of
 // prototypes, a board with a canvas and a video, and a project of its own repo and vault; and Garden beside it.
 import type { Page } from 'playwright';
+import { BOARD_FORMAT } from '../../src/shared/boardFormat.ts';
 import type { Folder, Project } from '../../src/shared/model.ts';
 import { card } from './zipKit.ts';
 
@@ -80,11 +81,15 @@ const rec = (v: unknown): Rec => (typeof v === 'object' && v !== null ? { ...v }
 
 // A board as it was before, ready to be compared with its copy: its id, folder and parent are the copy's own, the chats
 // are left out unless ticked, its canvas
-// cards point at the copies, and its video has the name the copy gave it.
+// cards point at the copies, its video has the name the copy gave it, and the copy says its format, as the board files
+// these tests write by hand do not.
 export function asCopied(original: Rec, ids: Record<string, string>, video: string) {
-  const { id, folder, parent, kind, proto, chat, chats, ...rest } = original;
+  const { id, folder, parent, kind, proto, chat, chats, v: _format, ...rest } = original;
   const text = JSON.stringify(rest).replaceAll(`fenmyrmedia://media/${VIDEO}`, `fenmyrmedia://media/${video}`);
-  return JSON.parse(text, (k, v) => (k === 'board' && typeof v === 'string' ? (ids[v] ?? v) : v));
+  return {
+    ...JSON.parse(text, (k, v) => (k === 'board' && typeof v === 'string' ? (ids[v] ?? v) : v)),
+    v: BOARD_FORMAT,
+  };
 }
 export function ofCopy(copy: Rec) {
   const { id, folder, parent, kind, proto, chat, chats, ...rest } = copy;

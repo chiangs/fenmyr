@@ -85,7 +85,7 @@ export async function spotifyFill(c: Card, url: string) {
       if (p.title && !/^open\.spotify\.com$/i.test(p.title)) title = p.title.replace(/\s*[|·-]\s*Spotify\s*$/i, '');
       if (!image && p.image) image = p.image;
     } catch {}
-  Object.assign(c, { title, image, desc: `${SP_DESC[s2.kind]} on Spotify` });
+  Object.assign(c, { title, image, description: `${SP_DESC[s2.kind]} on Spotify` });
   renderCard(c);
   save();
   return true;
@@ -105,7 +105,7 @@ export async function linkCard(url: string, at?: Point | null, toTray?: boolean)
     if (toTray) renderTray();
     return c;
   }
-  const c = card('link', { url, title: url, desc: '' });
+  const c = card('link', { url, title: url, description: '' });
   if (toTray) session.board.tray.unshift(c);
   else {
     Object.assign(c, at || {});
@@ -113,7 +113,7 @@ export async function linkCard(url: string, at?: Point | null, toTray?: boolean)
   }
   try {
     const p = await Fenmyr.linkPreview(url);
-    Object.assign(c, { title: p.title || url, desc: p.desc || url, image: p.image || '' });
+    Object.assign(c, { title: p.title || url, description: p.desc || url, image: p.image || '' });
     if (toTray) renderTray();
     else renderCard(c);
     save();

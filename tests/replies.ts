@@ -20,6 +20,7 @@
 //   Garden itself first; her folders.create makes a folder as /folder does and she says so after her words.
 // - Zoom leaves the bottom bar: her box is the whole bar, so her joined chat opens 32 px further left and the board
 //   beside it is wider; those cards land in other places again.
+// - Board format (#550): a template she saves says its format, `v`.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';

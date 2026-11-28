@@ -1,3 +1,4 @@
+import { BOARD_FORMAT, formatOf } from '../../shared/boardFormat.ts';
 import { type Card, isRecord, type Link, readCards, swatchName } from '../../shared/model.ts';
 import { readLinks } from '../../shared/readLinks.ts';
 import { layoutAll } from '../cards/kanban.ts';
@@ -23,11 +24,11 @@ const CLIP = 'fenmyr:clip';
 export let lastClip: { cards: Card[]; links: Link[]; from: string; text: string } | null = null;
 let pasteN = 0;
 
-// the copy kept from an earlier session, read back like a board file
+// the copy kept from an earlier session, read back like a board file; it carries the format its cards were written in
 function readClip(raw: unknown) {
   if (!isRecord(raw)) return null;
   return {
-    cards: readCards(raw.cards),
+    cards: readCards(raw.cards, formatOf(raw)),
     links: readLinks(raw.links),
     from: typeof raw.from === 'string' ? raw.from : '',
     text: typeof raw.text === 'string' ? raw.text : '',
@@ -88,7 +89,7 @@ export function copyCards() {
   lastClip = { cards, links, from: session.board.id, text };
   pasteN = 0;
   try {
-    localStorage.setItem(CLIP, JSON.stringify(lastClip));
+    localStorage.setItem(CLIP, JSON.stringify({ ...lastClip, v: BOARD_FORMAT }));
   } catch (_e) {} // big pictures may not fit; the copy still works while the app is open
   return lastClip;
 }

@@ -1,5 +1,6 @@
 // Library and board files keep what they had, keep the prototype fields when they're sound, and drop them when not.
 import assert from 'node:assert';
+import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { DRAFT_MAX } from '../src/shared/chat.ts';
 import { parseBoard, parseLibrary, storedBoard } from '../src/shared/model.ts';
 import { githubOf, readRepoLink, repoClash, repoNameFor, splitBuildReply } from '../src/shared/repos.ts';
@@ -18,7 +19,11 @@ assert.deepStrictEqual(
 );
 
 const oldBoard = { id: 'b1', name: 'Plan', cards: [], links: [], tray: [], chat: [{ who: 'me', text: 'hi', t: 1 }] };
-assert.deepStrictEqual(json(parseBoard(oldBoard)), oldBoard, 'a board from before prototypes saves back unchanged');
+assert.deepStrictEqual(
+  json(parseBoard(oldBoard)),
+  { ...oldBoard, v: BOARD_FORMAT },
+  'a board from before prototypes saves back unchanged, except that it now says its format',
+);
 
 const set = { added: ['a'], moved: ['b'], removed: ['c'], relaid: { kb: ['k1', 'kb'] }, links: { added: ['l1'] } };
 const everyKind = [
@@ -36,6 +41,7 @@ const everyKind = [
   },
 ];
 const withActs = (acts: unknown) => ({
+  v: BOARD_FORMAT,
   id: 'b1',
   name: 'Plan',
   cards: [],
@@ -120,6 +126,7 @@ assert.deepStrictEqual(
   'what she read keeps only sound notes and http or https pages under 2048 characters, without bidi controls in titles; a missing list reads as empty, and an empty one goes',
 );
 const earlier = {
+  v: BOARD_FORMAT,
   id: 'b1',
   name: 'Plan',
   chats: [{ id: 'c1', title: 'Before', t: 1, msgs: withActs(everyKind).chat }],
@@ -287,7 +294,7 @@ assert.strictEqual(
 );
 assert.deepStrictEqual(
   json(parseBoard(json(storedBoard(withDraft({ text: 'round trip' }))))),
-  withDraft({ text: 'round trip' }),
+  { ...withDraft({ text: 'round trip' }), v: BOARD_FORMAT },
   'a draft saves and reads back unchanged',
 );
 
@@ -324,7 +331,7 @@ assert.strictEqual(
 );
 assert.deepStrictEqual(
   json(parseBoard(json(storedBoard(withDraft({ text: 't', pasted: [{ id: 'p1', text: long }] }))))),
-  withDraft({ text: 't', pasted: [{ id: 'p1', text: long }] }),
+  { ...withDraft({ text: 't', pasted: [{ id: 'p1', text: long }] }), v: BOARD_FORMAT },
   'a pasted text saves and reads back unchanged',
 );
 // a hand-written board file with no card or tray list must not leave an undefined key, which would overwrite the empty

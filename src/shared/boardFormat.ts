@@ -1,0 +1,67 @@
+// The format a board file, a template or a copy was written in, and how an older one is brought up to date. A record with
+// no `v` is format 1. Renaming a part of a card is a row in the steps below, so a rename adds a line, not code.
+import type { CardType } from './cardTypes.ts';
+
+// type: the kind of card it applies to, or '*' for every kind
+type CardRename = { type: CardType | '*'; from: string; to: string };
+type BoardRename = { from: string; to: string };
+
+type Renames = { cards: readonly CardRename[]; board: readonly BoardRename[] };
+
+// One step per format: STEPS[0] takes format 1 to 2, STEPS[1] takes 2 to 3, and so on. A change to what a part is called
+// is a new step, never a row added to a step that has shipped, since a board already saved in that step's format would
+// skip it. Within a step the rows apply in order. A part moves only when its new name is free, and the old name is always
+// dropped, so reading a record twice gives what reading it once did. A board row renames a part of the board itself.
+const STEPS: readonly Renames[] = [
+  // #550: a link's or a Spotify card's note
+  {
+    cards: [
+      { type: 'link', from: 'desc', to: 'description' },
+      { type: 'spotify', from: 'desc', to: 'description' },
+    ],
+    board: [],
+  },
+];
+
+export const BOARD_FORMAT = STEPS.length + 1;
+
+// model.ts imports this file, so it can't import its isRecord back
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+// A positive whole number is a format; anything else, including no `v`, is the first.
+export function formatOf(record: { v?: unknown }): number {
+  const { v } = record;
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : 1;
+}
+
+// The format to write a record in: this build's, unless the record came from a newer one, whose own is kept so it isn't
+// taken for this one's.
+export const writtenFormat = (record: { v?: unknown }) => Math.max(formatOf(record), BOARD_FORMAT);
+
+function rename(record: Record<string, unknown>, from: string, to: string) {
+  if (!Object.hasOwn(record, from)) return;
+  if (!Object.hasOwn(record, to)) record[to] = record[from];
+  delete record[from];
+}
+
+// A card as it was written in `format`, taken through each step after it. A current or newer one is left as it is, and so
+// is what isn't a card record. Tests pass steps of their own, so the machinery is proved beyond the one step there is.
+export function upgradeCard(raw: unknown, format: number, steps: readonly Renames[] = STEPS): unknown {
+  if (format > steps.length || !isObject(raw)) return raw;
+  const card = { ...raw };
+  for (const step of steps.slice(format - 1))
+    for (const row of step.cards) if (row.type === '*' || row.type === card.type) rename(card, row.from, row.to);
+  return card;
+}
+
+// A board file as it was written, with its cards and tray and its own parts brought up to date and `v` set. A newer one
+// keeps its `v` and every part.
+export function upgradeBoard(raw: Record<string, unknown>, steps: readonly Renames[] = STEPS): Record<string, unknown> {
+  const format = formatOf(raw);
+  if (format > steps.length) return raw;
+  const board: Record<string, unknown> = { ...raw, v: steps.length + 1 };
+  for (const key of ['cards', 'tray'])
+    if (Array.isArray(board[key])) board[key] = board[key].map(c => upgradeCard(c, format, steps));
+  for (const step of steps.slice(format - 1)) for (const row of step.board) rename(board, row.from, row.to);
+  return board;
+}

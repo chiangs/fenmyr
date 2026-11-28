@@ -1,14 +1,1 @@
-{
-  "wires-both": "The connector bar's last button is named Label, not Words.",
-  "wires-dark-both": "The connector bar's last button is named Label, not Words.",
-  "wires-picker": "The connector bar's last button is named Label, not Words.",
-  "wires-dark-picker": "The connector bar's last button is named Label, not Words.",
-  "wire-words-board": "The labels on the wires are in the card label's handwritten font, which the reference does not use for them (it used a note name's).",
-  "wire-words-whole": "The labels on the wires are in the card label's handwritten font, which the reference does not use for them (it used a note name's).",
-  "wire-words-selected": "The labels on the wires are in the card label's handwritten font, which the reference does not use for them (it used a note name's). The connector bar's last button is named Label, not Words.",
-  "wire-words-edit": "The labels on the wires are in the card label's handwritten font, which the reference does not use for them (it used a note name's). The connector bar's last button is named Label, not Words.",
-  "wire-words-dark-board": "The labels on the wires are in the card label's handwritten font, which the reference does not use for them (it used a note name's).",
-  "wire-words-dark-whole": "The labels on the wires are in the card label's handwritten font, which the reference does not use for them (it used a note name's).",
-  "wire-words-dark-selected": "The labels on the wires are in the card label's handwritten font, which the reference does not use for them (it used a note name's). The connector bar's last button is named Label, not Words.",
-  "wire-words-dark-edit": "The labels on the wires are in the card label's handwritten font, which the reference does not use for them (it used a note name's). The connector bar's last button is named Label, not Words."
-}
+{}

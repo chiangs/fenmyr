@@ -167,7 +167,7 @@ try {
     canvas: { text: words },
     shape: { text: words },
     font: { text: words },
-    link: { url: 'https://example.com/page', title: words, desc: words },
+    link: { url: 'https://example.com/page', title: words, description: words },
     audio: { title: words, text: words },
     vnote: { title: words },
     coll: { text: words },
