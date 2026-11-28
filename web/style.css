@@ -75,7 +75,8 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
 .wire-label.on { box-shadow: 0 0 0 2px rgb(from var(--select) r g b / .35); }
 .wire-label.dim { opacity: .14; }
 .wire-label.editing { cursor: text; box-shadow: 0 0 0 2px var(--select); }
-.wire-label-in { display: block; field-sizing: content; min-width: 3ch; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; text-align: center; user-select: text; }
+/* the (0,3,1) beats the room every text field keeps for its ×, which these don't have */
+.wire-labels .wire-label input.wire-label-in { display: block; field-sizing: content; min-width: 3ch; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; text-align: center; user-select: text; }
 /* the context bar's and the bottom bar's own colours; #251 turns these into per-theme tokens */
 :root {
   --sb-bg-10: #6bcb77;

@@ -95,6 +95,12 @@ await check(
     );
     assert.strictEqual(await cardCount(), before, 'no note was made');
     await page.keyboard.type('  reports to  ');
+    assert(await page.locator('#clrBtn').isHidden(), 'the × other fields have is not over these words');
+    assert.strictEqual(
+      await page.locator(field).evaluate(e => getComputedStyle(e).paddingRight),
+      '0px',
+      'and no room is kept for it',
+    );
     await page.keyboard.press('Enter');
     await still(page);
     assert.strictEqual(await words('plain'), 'reports to', 'Enter keeps them, trimmed');
