@@ -18,7 +18,7 @@ const KEYS = ['white', 'pink', 'butter', 'mint', 'lilac', 'sky', 'peach'],
     color,
     text: 'x',
   })),
-  doc = { id: 'd', type: 'doc', x: 0, y: 200, w: 200, h: 100, r: 0, text: 'x' },
+  doc = { id: 'd', type: 'doc', x: 0, y: 200, w: 200, h: 100, r: 0, title: 'x' },
   app = await launch({ boards: [{ id: 'b', name: 'B', cards: [...cards, doc], links: [], tray: [] }], open: 'b' });
 
 const hex = (rgb: string) => {

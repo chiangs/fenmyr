@@ -40,19 +40,19 @@ const roadmap = mk('r1', 'Roadmap', {
     card('au', 'audio', { src: MEMO, dur: 3, ready: true, title: 'Memo' }),
     card('vd', 'video', { src: `fenmyrmedia://media/${video}`, title: 'Clip', dur: 1, vw: 64, vh: 48, poster: PNG }),
     card('bu', 'video', { src: 'beta/welcome.mp4', title: 'Welcome' }),
-    card('c1', 'canvas', { text: 'Plans', board: 'r2' }),
-    card('c2', 'canvas', { text: 'Plans', board: 'r2' }),
-    card('c3', 'canvas', { text: 'Lost', board: 'nowhere' }),
-    card('g1', 'doc', { text: 'Rules', body: 'Never use gradients.', role: 'rules', ignoreRepo: true }),
-    card('g2', 'doc', { text: 'Design', body: 'Square corners.', role: 'design' }),
+    card('c1', 'canvas', { title: 'Plans', board: 'r2' }),
+    card('c2', 'canvas', { title: 'Plans', board: 'r2' }),
+    card('c3', 'canvas', { title: 'Lost', board: 'nowhere' }),
+    card('g1', 'doc', { title: 'Rules', body: 'Never use gradients.', role: 'rules', ignoreRepo: true }),
+    card('g2', 'doc', { title: 'Design', body: 'Square corners.', role: 'design' }),
   ],
   links: [{ id: 'l1', a: 'n1', b: 'lk' }],
-  tray: [card('tn', 'note', { text: 'In Unsorted' }), card('tc', 'canvas', { text: 'Deep', board: 'r3' })],
+  tray: [card('tn', 'note', { text: 'In Unsorted' }), card('tc', 'canvas', { title: 'Deep', board: 'r3' })],
   trayLinks: [{ id: 't1', a: 'tn', b: 'tn' }],
 });
 const plans = mk('r2', 'Plans', {
   parent: 'r1',
-  cards: [card('p1', 'note', { text: 'A plan' }), card('p2', 'canvas', { text: 'Deep', board: 'r3' })],
+  cards: [card('p1', 'note', { text: 'A plan' }), card('p2', 'canvas', { title: 'Deep', board: 'r3' })],
 });
 const deep = mk('r3', 'Deep', {
   parent: 'r2',

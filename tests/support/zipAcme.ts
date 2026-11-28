@@ -25,7 +25,7 @@ export const BOARDS = [
     cards: [
       card('rn', 'note', { text: 'First note', tags: ['q4'] }),
       card('rv', 'video', { src: `fenmyrmedia://media/${VIDEO}`, title: 'Clip', dur: 1, vw: 64, vh: 48 }),
-      card('rc', 'canvas', { text: 'Detail', board: 'r2' }),
+      card('rc', 'canvas', { title: 'Detail', board: 'r2' }),
     ],
     tray: [card('rt', 'note', { text: 'In Unsorted' })],
   }),
