@@ -4,7 +4,7 @@
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
-import { still } from './support/settled.ts';
+import { rect, still } from './support/settled.ts';
 import { board, card } from './support/zipKit.ts';
 
 const at = (id: string, type: string, x: number, y: number, w: number, h: number, more: Record<string, unknown>) =>
@@ -95,8 +95,7 @@ try {
   await page.waitForFunction(() => !document.getElementById('mChat')?.checkVisibility({ visibilityProperty: true }));
   for (const [k, id] of IDS.entries()) {
     await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
-    const box = await page.locator(`#cards [data-id="${id}"] ${AT[id]}`).first().boundingBox();
-    assert.ok(box, `${id} is on the board`);
+    const box = await rect(page, `#cards [data-id="${id}"] ${AT[id]}`);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
     await page.getByText('Export as image', { exact: true }).click();
     await page.waitForFunction(k => Reflect.get(window, 'exported').length > k, k);

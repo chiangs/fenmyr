@@ -128,12 +128,25 @@ try {
   assert.notStrictEqual(glyphs[0], glyphs[1], 'each icon draws the glyph it holds, not the same one');
 
   // the bar of a selected icon names its glyph, and follows it when it is swapped for another
-  const glyphOnBar = () => page.locator('#selbar [data-chicon]').first().getAttribute('aria-label');
+  const glyphOnBar = async (want: string) => {
+    const read = () => page.locator('#selbar [data-chicon]').first().getAttribute('aria-label');
+    // the bar is drawn a frame after the card changes, and later still when motion starts late
+    await page
+      .waitForFunction(w => document.querySelector('#selbar [data-chicon]')?.getAttribute('aria-label') === w, want, {
+        timeout: 3000,
+      })
+      .catch(() => {});
+    return read();
+  };
   await page.evaluate(() => {
     window.__fenmyr.selectOnly(['ic']);
     window.__fenmyr.applyToolbar();
   });
-  assert.strictEqual(await glyphOnBar(), 'Change icon, star', 'the bar of an icon says which glyph it is');
+  assert.strictEqual(
+    await glyphOnBar('Change icon, star'),
+    'Change icon, star',
+    'the bar of an icon says which glyph it is',
+  );
   await page.evaluate(() => {
     const c = window.__fenmyr.curBoard().cards.find(x => x.id === 'ic');
     if (c?.type !== 'icon') return;
@@ -141,7 +154,11 @@ try {
     window.__fenmyr.renderCard(c);
     window.__fenmyr.applyToolbar();
   });
-  assert.strictEqual(await glyphOnBar(), 'Change icon, bell', 'and says so again once the glyph is swapped');
+  assert.strictEqual(
+    await glyphOnBar('Change icon, bell'),
+    'Change icon, bell',
+    'and says so again once the glyph is swapped',
+  );
   await page.evaluate(() => {
     const c = window.__fenmyr.curBoard().cards.find(x => x.id === 'ic');
     if (c?.type === 'icon') c.icon = 'star';
