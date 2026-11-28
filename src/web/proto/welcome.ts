@@ -69,7 +69,7 @@ export const guideCards = (x: number, y: number): Card[] => [
 ];
 
 export function prototypeWelcome(): Card[] {
-  const note = (i: number, title: string, text: string, color: string, r: number, tagText = '') =>
+  const note = (i: number, title: string, text: string, color: string, r: number, label = '') =>
     card('note', {
       x: LEFT,
       y: topOf(i),
@@ -79,7 +79,7 @@ export function prototypeWelcome(): Card[] {
       title,
       text,
       color,
-      ...(tagText ? { tagText } : {}),
+      ...(label ? { label } : {}),
     });
   return [
     note(0, 'A new prototype? Exciting!', WHAT_WE_BUILD, 'butter', -1, 'Welcome!'),

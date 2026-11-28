@@ -129,7 +129,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       items: o.items
         ? o.items.map(t => (typeof t === 'string' ? { t, done: false } : { t: t.t, done: t.done === true }))
         : undefined,
-      tagText: o.tag ?? undefined,
+      label: o.label ?? undefined,
     });
     if (hasName(c) && o.name != null) c.name = o.name;
     if (c.type === 'note' && o.text) keepMyraText(c, o.text);
@@ -206,7 +206,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
           h: p.h,
           x: p.x ?? base.x + (k % 4) * 270,
           y: p.y ?? base.y + Math.floor(k / 4) * 560,
-          tagText: p.caption,
+          label: p.caption,
         }),
       );
     });
@@ -253,9 +253,9 @@ function edit(c: Card, o: Edit) {
     }));
   }
   if (o.color && COLOR_NAMES.includes(o.color)) c.color = o.color;
-  if (o.tag !== undefined) {
-    if (o.tag) c.tagText = o.tag;
-    else delete c.tagText;
+  if (o.label !== undefined) {
+    if (o.label) c.label = o.label;
+    else delete c.label;
   }
   if (Array.isArray(o.tags) && c.type === 'note') {
     c.tags = cleanTags(o.tags).map(existingTag);

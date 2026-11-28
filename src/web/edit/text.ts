@@ -67,8 +67,8 @@ export function editField(el: HTMLElement, t: HTMLElement, set: (text: string) =
 export function editTag(c: Card) {
   const el = cardEl(c.id);
   if (!el) return;
-  if (!c.tagText) {
-    c.tagText = 'label';
+  if (!c.label) {
+    c.label = 'label';
     renderCard(c);
     selectOnly([c.id]);
   }
@@ -78,10 +78,10 @@ export function editTag(c: Card) {
   editField(
     e2,
     tag,
-    v => (c.tagText = v.trim()),
+    v => (c.label = v.trim()),
     () => {
-      if (!c.tagText) {
-        delete c.tagText;
+      if (!c.label) {
+        delete c.label;
         renderCard(c);
         selectOnly([c.id]);
         save();
