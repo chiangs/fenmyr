@@ -1,6 +1,6 @@
 // What Myra is told about making boards, folders and projects: boards.create is in her reply format, and projects.create
 // is said to open a dialog the person finishes, so she never claims to have made the project. Filing and moving make no
-// project, and move's project is the only one looked in.
+// project, and move's project is the only one looked in. A link's note is her description.
 import assert from 'node:assert';
 import { ask } from '../src/host/prompts.ts';
 import { MAX_MADE } from '../src/shared/myraReply.ts';
@@ -28,8 +28,10 @@ for (const has of [
   '"folders": {"create": [{"name": "folder name", "project": "project name or null"}]',
   '"file": [{"folder": "folder name", "project": "an existing project\'s name, or null to take it out of its project"}]',
   '"move": [{"board": "board id", "folder": "folder name, or null to take it out of its folder", "project": "optional: an existing project\'s name, the only one to look for the folder in"}]',
+  '"description": "a link\'s note"',
 ])
   assert.ok(prompt.includes(has), `her reply format keeps ${has}`);
+assert.ok(!prompt.includes('"desc"'), 'a link’s note is her description, and no reply key is called desc');
 
 const library = prompt.slice(prompt.indexOf('"library" is their whole Fenmyr'));
 for (const says of [

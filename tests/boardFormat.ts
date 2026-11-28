@@ -1,14 +1,17 @@
 // A board, a template and a copy say which format they were written in (`v`; none means 1), and opening one from an older
 // format renames what it called things then. Format 1 to 2 renames a link's and a Spotify card's `desc` to `description`.
 // A record of the current format is left as it is, even with a stray old name in it, and one from a newer format is left
-// as it is with its own `v`. The first half has no app running; the second opens one for what the page reads and writes.
+// as it is with its own `v`. Myra's reply check and the words of her summary read it as description too. No app runs here;
+// tests/boardFormatPage.ts opens one.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT, formatOf, upgradeBoard, upgradeCard } from '../src/shared/boardFormat.ts';
+import { summaryLines } from '../src/shared/changeSummary.ts';
+import { changeSet, listsOf, recordOf } from '../src/shared/changes.ts';
 import { FORMAT, readZip } from '../src/shared/fenmyrZip.ts';
-import { parseBoard, readCards, storedBoard } from '../src/shared/model.ts';
-import { launch } from './support/launch.ts';
+import { type Card, parseBoard, readCards, storedBoard } from '../src/shared/model.ts';
+import { parseReply } from '../src/shared/myraReply.ts';
 import { board, byId, card, manifestFor, rec, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
@@ -76,7 +79,7 @@ assert.strictEqual(
 );
 
 // a format that isn't a positive whole number is the first
-for (const v of [0, -1, 1.5, '2', null, true, Number.NaN])
+for (const v of [0, -1, 1.5, 2.5, Number.POSITIVE_INFINITY, '2', null, true, Number.NaN])
   assert.strictEqual(
     byId(parseBoard({ ...old, v }) ?? {}, 'l').description,
     'Zqdesc',
@@ -165,6 +168,37 @@ assert.deepStrictEqual(
   'and so is a newer one, with its own v',
 );
 
+// Myra: her reply check reads a link's note as description and only as words, and a link whose description she changed
+// reads as reworded
+assert.deepStrictEqual(
+  [
+    parseReply({ edit: [{ id: 'l', description: 'Zq' }] }).edit?.[0]?.description,
+    parseReply({ edit: [{ id: 'l', description: 7 }] }).edit?.[0]?.description,
+  ],
+  ['Zq', undefined],
+  'her reply check reads description as words',
+);
+const linkWith = (description: string): Card => ({
+  id: 'lk',
+  type: 'link',
+  x: 0,
+  y: 0,
+  w: 260,
+  h: 140,
+  url: 'https://example.com/page',
+  title: 'Example',
+  description,
+});
+const [wasLink, nowLink] = [linkWith('Zq before'), linkWith('Zq after')].map(c =>
+  listsOf({ cards: [c], tray: [], links: [], trayLinks: [] }),
+);
+const reworded = wasLink && nowLink && recordOf(wasLink, nowLink);
+assert.deepStrictEqual(
+  reworded && summaryLines(reworded, changeSet(reworded, { named: new Set(['lk']), skipped: [] })),
+  ['✎ 1 link reworded'],
+  'a link with only its description changed reads as reworded',
+);
+
 // a template and a copy hold cards outside a board, and say their format the same way
 const held = [link('l', { desc: 'Zqdesc' })];
 assert.strictEqual(
@@ -216,132 +250,4 @@ assert.deepStrictEqual(
   'and each board in it is the current format',
 );
 
-// the page: a link shows its description, and what it writes carries v
-const stale = {
-  id: 'lk',
-  type: 'link',
-  x: 100,
-  y: 300,
-  w: 260,
-  h: 140,
-  r: 0,
-  url: 'https://example.com/page',
-  title: 'Example',
-};
-const onPage = board('b1', {
-  cards: [card('n1', 'note', { x: 100, y: 100, text: 'Delete me', r: 0 }), { ...stale, desc: 'Zqold description' }],
-  tray: [{ ...stale, id: 'tk', desc: 'Zqtray description' }],
-  view: { x: 0, y: 0, z: 1 },
-});
-const l = await launch({ boards: [onPage], open: 'b1' });
-const { page } = l;
-const dir = (name: string) => path.join(l.data, 'fenmyr', name);
-const read = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
-const cardsOnPage = (): Promise<Record<string, unknown>[]> =>
-  page.evaluate(() => JSON.parse(JSON.stringify(window.__fenmyr.curBoard()?.cards ?? [])));
-const reload = async () => {
-  await page.reload();
-  await page.waitForFunction(() => window.__fenmyr?.curBoard() && document.querySelector('#cards .card'));
-};
-const linkTitled = async (title: string) =>
-  (await cardsOnPage()).find(c => c.type === 'link' && c.title === title) ?? {};
-try {
-  assert.strictEqual(
-    await page.locator('#cards [data-id="lk"] .meta span').textContent(),
-    'Zqold description',
-    'a link on a format 1 board shows its description',
-  );
-  assert.strictEqual(
-    await page.evaluate(() => window.__fenmyr.curBoard()?.v),
-    BOARD_FORMAT,
-    'and the board is open as the current format',
-  );
-
-  await page.evaluate(() => window.__fenmyr.selectOnly(['n1']));
-  await page.keyboard.press('Delete');
-  await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-    polling: 50,
-  });
-  const onDisk = read(path.join(dir('boards'), 'b1.json'));
-  assert.strictEqual(onDisk.v, BOARD_FORMAT, 'the board file it writes says its format');
-  assert.deepStrictEqual(
-    [byId(onDisk, 'lk').description, trayOf(onDisk, 'tk').description, JSON.stringify(onDisk).includes('"desc"')],
-    ['Zqold description', 'Zqtray description', false],
-    'with description on the link and the one in its tray, and no desc',
-  );
-
-  // a template: the one it writes, and the ones it reads
-  await page.evaluate(() => window.__fenmyr.selectOnly(['lk']));
-  const made = await page.evaluate(async () => {
-    const t = await window.__fenmyr.saveAsTemplate('Mine', ['lk'], { desc: '', mode: 'add' });
-    return t ? JSON.parse(JSON.stringify(t)) : null;
-  });
-  assert.ok(made, 'a template is saved');
-  const tplFile = read(path.join(dir('templates'), `${made.id}.json`));
-  assert.deepStrictEqual(
-    [made.v, tplFile.v, byId(tplFile, 'lk').description],
-    [BOARD_FORMAT, BOARD_FORMAT, 'Zqold description'],
-    'a template says its format, in the file too',
-  );
-  const tpl = (title: string, more: Record<string, unknown>) => ({
-    id: `t-${title}`,
-    name: title,
-    mode: 'add',
-    links: [],
-    cards: [link('a', { title, ...more })],
-  });
-  await page.evaluate(t => window.__fenmyr.useTemplate(t, 'add'), tpl('Zqtplold', { desc: 'from format 1' }));
-  await page.evaluate(t => window.__fenmyr.useTemplate(t, 'add'), {
-    ...tpl('Zqtplnow', { desc: 'stray' }),
-    v: BOARD_FORMAT,
-  });
-  const [fromOld, fromNow] = [await linkTitled('Zqtplold'), await linkTitled('Zqtplnow')];
-  assert.deepStrictEqual(
-    [fromOld.description, 'desc' in fromOld],
-    ['from format 1', false],
-    'a format 1 template is upgraded when it is used',
-  );
-  assert.deepStrictEqual(
-    [fromNow.desc, 'description' in fromNow],
-    ['stray', false],
-    'one that says it is the current format is not',
-  );
-
-  // a copy: the one it writes, and the ones it reads back after the app is opened again
-  await page.evaluate(() => {
-    window.__fenmyr.selectOnly(['lk']);
-    window.__fenmyr.copyCards();
-  });
-  const clip = await page.evaluate(() => JSON.parse(localStorage.getItem('fenmyr:clip') ?? 'null'));
-  assert.deepStrictEqual(
-    [clip?.v, clip?.cards?.[0]?.description],
-    [BOARD_FORMAT, 'Zqold description'],
-    'a copy says its format',
-  );
-  const keep = (v: unknown, title: string, more: Record<string, unknown>) =>
-    page.evaluate(([clip]) => localStorage.setItem('fenmyr:clip', JSON.stringify(clip)), [
-      { v, from: 'elsewhere', text: title, links: [], cards: [link('c', { title, ...more })] },
-    ] as const);
-  await keep(undefined, 'Zqcopyold', { desc: 'from format 1' });
-  await reload();
-  await page.evaluate(() => window.__fenmyr.pasteCards());
-  const pasted = await linkTitled('Zqcopyold');
-  assert.deepStrictEqual(
-    [pasted.description, 'desc' in pasted],
-    ['from format 1', false],
-    'a copy kept from format 1 is upgraded when it is pasted',
-  );
-  await keep(BOARD_FORMAT, 'Zqcopynow', { desc: 'stray' });
-  await reload();
-  await page.evaluate(() => window.__fenmyr.pasteCards());
-  const same = await linkTitled('Zqcopynow');
-  assert.deepStrictEqual(
-    [same.desc, 'description' in same],
-    ['stray', false],
-    'a copy that says it is the current format is not',
-  );
-  assert.deepStrictEqual(l.errors, [], 'and the page raised no error');
-  console.log('BOARD FORMAT OK');
-} finally {
-  await l.close();
-}
+console.log('BOARD FORMAT OK');
