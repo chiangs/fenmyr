@@ -70,7 +70,7 @@ function textOf(c: Card) {
 
 // What every card holds, including the label pill on its edge, then what its type adds. Lower case, as the query is.
 export const findText = (c: Card) =>
-  [textOf(c), nameOf(c), titleOf(c), ...(c.tags ?? []).map(t => `#${t}`), c.tagText, ...ownWords(c)]
+  [textOf(c), nameOf(c), titleOf(c), ...(c.tags ?? []).map(t => `#${t}`), c.label, ...ownWords(c)]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();

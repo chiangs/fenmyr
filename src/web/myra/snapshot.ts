@@ -55,7 +55,7 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         description: 'description' in c ? c.description : undefined,
         body: 'body' in c && c.body ? upTo(c.body, CUT.body, cut) : undefined,
         shape: 'shape' in c ? c.shape : undefined,
-        label: c.tagText,
+        label: c.label,
         tags: (c.tags || []).length ? c.tags : undefined,
         due: hasDue(c) ? c.due : undefined,
         items: 'items' in c && c.items ? c.items.map(i => i.t) : undefined,

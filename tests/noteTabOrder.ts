@@ -37,8 +37,7 @@ const where = (p: Page) =>
     if (e.matches('.tag')) return `${id}:label`;
     return e.matches('.body > .text') ? `${id}:body` : 'outside';
   });
-const stored = (p: Page, id: string) =>
-  p.evaluate(id => window.__fenmyr.board.cards.find(x => x.id === id)?.tagText, id);
+const stored = (p: Page, id: string) => p.evaluate(id => window.__fenmyr.board.cards.find(x => x.id === id)?.label, id);
 const words = (p: Page, id: string) => p.evaluate(id => window.__fenmyr.board.cards.find(x => x.id === id)?.text, id);
 const startAtBody = async (id: string) => {
   await page.locator(`#cards [data-id="${id}"] .text`).dblclick();

@@ -22,7 +22,7 @@ const cardFields = {
   sample: txt,
   hex: txt,
   name: txt,
-  tag: z.catch(z.optional(z.nullable(z.string())), undefined),
+  label: z.catch(z.optional(z.nullable(z.string())), undefined),
   tags: opt(z.array(z.string())),
   due: z.catch(z.optional(z.nullable(z.string())), undefined),
   in: z.catch(z.optional(z.nullable(z.string())), undefined),

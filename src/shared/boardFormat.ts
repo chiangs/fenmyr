@@ -44,6 +44,9 @@ const STEPS: readonly Renames[] = [
     ],
     board: [],
   },
+  // #550: the label a person writes on top of a card is its label. A colour's own label became its name in the step
+  // before, so a colour in format 1 or 2 ends with both.
+  { cards: [{ type: '*', from: 'tagText', to: 'label' }], board: [] },
 ];
 
 export const BOARD_FORMAT = STEPS.length + 1;

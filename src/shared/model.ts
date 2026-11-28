@@ -140,7 +140,8 @@ type CardBase = {
   fs?: string | number;
   due?: string;
   tags?: string[];
-  tagText?: string;
+  // the little handwritten label above a card, for the types that offer one (not `noLabel` in cardTypes.ts)
+  label?: string;
   // the height someone gave a note or checklist themselves; fitting the words never shrinks it below this
   userH?: number;
   bold?: boolean;

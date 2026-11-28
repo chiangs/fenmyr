@@ -166,13 +166,13 @@ async function tags(t: Smoke) {
       {
         say: 'ok',
         add: [
-          { type: 'note', title: 'Login fails', text: 'Steps to reproduce', tags: ['BUG', '#ui', '12'], tag: '#31' },
+          { type: 'note', title: 'Login fails', text: 'Steps to reproduce', tags: ['BUG', '#ui', '12'], label: '#31' },
         ],
       },
       'q',
     );
     const m = M.board.cards.find(x => x.type === 'note' && x.title === 'Login fails');
-    return { ...res, myraTags: m?.tags, myraLabel: m?.tagText, board: M.board.tags };
+    return { ...res, myraTags: m?.tags, myraLabel: m?.label, board: M.board.tags };
   });
   await page.keyboard.press('Escape');
   t.checkAll('tags', {

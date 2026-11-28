@@ -26,6 +26,8 @@
 //   an icon holds its glyph as `icon`. She writes a colour's name as `name`, so those cards say it where they said
 //   `label`, a collection's header says it where it said `text`, a colour she adds has no empty text, and the recorded
 //   boards say v 4.
+// - Board format (#550): the pill on top of a card is `label`, and she writes it as `label`, so a picture's caption says it
+//   where it said `tagText`, and the recorded boards say v 5.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';

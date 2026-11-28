@@ -222,7 +222,7 @@ export function startEdit(id: string, target?: Element | null) {
         'keydown',
         ev => {
           if (ev.key !== 'Tab' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-          if (!ev.shiftKey && !c.tagText) return;
+          if (!ev.shiftKey && !c.label) return;
           ev.preventDefault();
           ev.stopImmediatePropagation();
           t.onblur = null;

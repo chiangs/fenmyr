@@ -156,8 +156,8 @@ try {
   // shows as the words it is.
   const words = inject(1);
   const hostile = everyOfflineCard();
-  // the board is in format 1, so a colour's name is its label here and the words of a collection and a section are their text:
-  // opening it moves them to name
+  // the board is in format 1, so a colour's name is its label here, the words of a collection and a section are their text and
+  // a card's pill is its tagText: opening it moves them to name and label
   const named: Record<string, Record<string, unknown>> = {
     note: { title: words, text: words, tags: [words], tagText: words },
     myranote: { title: words, text: words },

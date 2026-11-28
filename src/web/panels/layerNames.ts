@@ -40,7 +40,7 @@ function ownName(c: Card): string {
     case 'todo':
       return lyText(c.title) || lyText(c.items?.[0]?.t);
     case 'image':
-      return c.tagText || 'Image';
+      return c.label || 'Image';
     case 'link':
       return c.title || (c.url ? host(c.url) : 'Link');
     case 'doc':

@@ -59,7 +59,7 @@ export const picture = group({
     G(
       2,
       btn('crop', 'crop', 'Crop') +
-        btn('tag', 'caption', one.tagText ? 'Remove the caption' : 'Add a caption', !!one.tagText),
+        btn('tag', 'caption', one.label ? 'Remove the caption' : 'Add a caption', !!one.label),
     ),
   init: () =>
     onBar('sb', (a, [one]) => {
@@ -72,13 +72,13 @@ export const tag = group({
     const c = one(ctx);
     return c && !NO_LABEL.includes(c.type) ? c : null;
   },
-  html: one => G(6, btn('tag', 'tag', one.tagText ? 'Remove the label' : 'Add a label', !!one.tagText)),
+  html: one => G(6, btn('tag', 'tag', one.label ? 'Remove the label' : 'Add a label', !!one.label)),
   init: () =>
     onBar('sb', (a, cs) => {
       const [one] = cs;
       if (a !== 'tag') return;
-      if (one.tagText) {
-        delete one.tagText;
+      if (one.label) {
+        delete one.label;
         redraw(cs);
       } else editTag(one);
     }),

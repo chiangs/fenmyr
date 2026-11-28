@@ -194,13 +194,13 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
       const t = el.querySelector('.sp-head span');
       if (t) t.textContent = c.title || 'Spotify';
       const tg = el.querySelector(':scope > .tag');
-      if (tg) tg.textContent = c.tagText || '';
-      if (!!tg === !!c.tagText) return el;
+      if (tg) tg.textContent = c.label || '';
+      if (!!tg === !!c.label) return el;
     }
   }
   const body = c.type === 'unknown' ? unknownCard(c) : inner(c),
-    tagText = esc(c.tagText),
-    label = c.tagText ? `<div class="tag">${tagText}</div>` : '',
+    tagText = esc(c.label),
+    label = c.label ? `<div class="tag">${tagText}</div>` : '',
     due = dueChip(c),
     addTag = soloTagAdd(c),
     tilt = TILTS(c) ? '<i class="rot-h" title="Drag to tilt"></i>' : '';

@@ -1,8 +1,8 @@
 // Myra and the name of a card (format 4): she is shown it as `name` for a colour, a section, a collection and a screen, and
 // her `text` is a card's words only, so a colour's name is no longer read out of it; an edit with a `name` renames each; an
 // add of a colour with one names it; and her old keys for a name, `label` on a colour and `text` on a section or a
-// collection, are not read, so nothing keeps an alias. `label` is left to the pill on a card's edge, which she still reads
-// as `label` and writes as `tag`. The prompt says which key is which.
+// collection, are not read as one, so nothing keeps an alias. `label` is left to the pill on a card's edge, which she reads
+// and writes as `label` (tests/boardFormatLabelMyra.ts). The prompt says which key is which.
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
@@ -18,7 +18,7 @@ const onPage = board('b1', {
     at('co', 'coll', 480, { name: 'Zqcollection', kids: [], w: 288, h: 200 }),
     at('fr', 'frame', 800, { name: 'Zqscreen' }),
     at('ic', 'icon', 1040, { icon: 'star', w: 28, h: 28 }),
-    at('n1', 'note', 0, { title: 'Zqnote', text: 'Zqnotebody', tagText: 'Zqpill', y: 400 }),
+    at('n1', 'note', 0, { title: 'Zqnote', text: 'Zqnotebody', label: 'Zqpill', y: 400 }),
   ],
   view: { x: 0, y: 0, z: 1 },
 });
@@ -95,15 +95,15 @@ try {
   // her old keys are not read: no alias
   await edit('sw', { label: 'Zqold way' });
   assert.deepStrictEqual(
-    [(await stored('sw')).name, has(await stored('sw'), 'label')],
-    ['sw Myra', [false]],
-    'her old label for a colour’s name is not read',
+    [(await stored('sw')).name, (await stored('sw')).label],
+    ['sw Myra', 'Zqold way'],
+    'her old label for a colour’s name is not read as its name: it is the pill, as it is on any card',
   );
-  await edit('n1', { label: 'Zqold way', tag: 'new pill' });
+  await edit('n1', { name: 'Zqold way', label: 'new pill' });
   assert.deepStrictEqual(
-    [(await stored('n1')).tagText, has(await stored('n1'), 'label')],
+    [(await stored('n1')).label, has(await stored('n1'), 'name')],
     ['new pill', [false]],
-    'and gives a note no label: its pill is still her tag',
+    'and gives a note no name: its pill is her label',
   );
   for (const id of ['sec', 'co', 'fr']) await edit(id, { text: 'Zqold way' });
   assert.deepStrictEqual(
@@ -128,7 +128,7 @@ try {
     add: [
       { type: 'swatch', hex: '#336699', name: 'Zqadded colour', x: 0, y: 700 },
       { type: 'swatch', hex: '#996633', label: 'Zqold way', text: 'Zqnot a name', x: 200, y: 700 },
-      { type: 'note', name: 'Zqold way', text: 'Zqkept words', label: 'Zqnot a pill', x: 400, y: 700 },
+      { type: 'note', name: 'Zqold way', text: 'Zqkept words', x: 400, y: 700 },
     ],
     collections: [
       { name: 'Zqadded collection', x: 0, y: 900 },
@@ -154,15 +154,15 @@ try {
   );
   const oldColour = all.find(c => c.hex === '#996633') ?? {};
   assert.deepStrictEqual(
-    [oldColour.type, has(oldColour, 'name', 'label', 'text')],
-    ['swatch', [false, false, false]],
-    'one she adds with a label and text has no name, no label and no text',
+    [oldColour.type, has(oldColour, 'name', 'text'), oldColour.label],
+    ['swatch', [false, false], 'Zqold way'],
+    'one she adds with a label and text has no name and no text: the label is the pill, as on any card',
   );
   const oldNote = added('Zqkept words');
   assert.deepStrictEqual(
-    [oldNote.type, has(oldNote, 'name', 'label')],
-    ['note', [false, false]],
-    'a note she adds with a name and a label has neither',
+    [oldNote.type, has(oldNote, 'name')],
+    ['note', [false]],
+    'a note she adds with a name has none',
   );
   assert.deepStrictEqual(
     [added('Zqadded collection').type, added('Zqadded collection').name, has(added('Zqadded collection'), 'text')],

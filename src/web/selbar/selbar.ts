@@ -50,7 +50,7 @@ const KEY_FIELDS = [
   'color',
   'head',
   'count',
-  'tagText',
+  'label',
   'hideName',
   'hideHex',
   'url',
