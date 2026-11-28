@@ -1,12 +1,13 @@
 // The Fenmyr zip: what is in it, what is left out, and how a set of its files is read. Boards, folders and projects share
-// this one format, so a zip never needs migrating. The host streams the zip to and from disk (src/host/fenmyrZip.ts);
-// the browser and the tests build and open it here, whole, with the same checks.
+// this one layout, which FORMAT numbers. The boards inside carry their own `v` (src/shared/boardFormat.ts), and opening a
+// zip upgrades each one, so a zip from an older build opens. The host streams the zip to and from disk
+// (src/host/fenmyrZip.ts); the browser and the tests build and open it here, whole, with the same checks.
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import type { AppBuild } from './buildStamp.ts';
 import { heldMedia, KEEP_ALL, mediaNameIn, stripBoard, stripStructure, without } from './fenmyrStrip.ts';
 import { type Folder, isRecord, type Project, parseBoard, type StoredBoard } from './model.ts';
 
-// bumped only when the layout changes; a zip with a higher number is refused
+// bumped only when the layout of the zip changes, not a board's format; a zip with a higher number is refused
 export const FORMAT = 1;
 const MANIFEST = 'fenmyr.json';
 // one board file or the manifest, once unpacked: more than a page can parse, and the bound on a zip bomb

@@ -23,6 +23,8 @@ export type BoardSummary = {
 export type Template = {
   id: string;
   name: string;
+  // the format its cards were written in (src/shared/boardFormat.ts)
+  v?: number;
   desc?: string;
   mode?: string;
   cards: unknown[];

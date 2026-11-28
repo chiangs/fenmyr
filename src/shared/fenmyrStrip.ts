@@ -74,6 +74,7 @@ export const STRIP: readonly StripRule[] = [
 export const KEPT = {
   board: [
     'id',
+    'v',
     'name',
     'color',
     'cards',

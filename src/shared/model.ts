@@ -1,3 +1,4 @@
+import { upgradeBoard, upgradeCard, writtenFormat } from './boardFormat.ts';
 import { type CardType, type GuideRole, guideFields, isCardType, sizeOf } from './cardTypes.ts';
 import { type ChatDraft, type ChatMsg, readChats, readDraft, readMsgs, type SavedChat } from './chat.ts';
 import { type Capture, type Proto, readProto, readRepoLink } from './repos.ts';
@@ -194,6 +195,7 @@ export type VaultGrant = { vault: string; folders: string[]; ai: boolean; write:
 
 type BoardBase = {
   id: string;
+  v?: number; // the format it was written in (src/shared/boardFormat.ts)
   name: string;
   color?: string;
   cards: Card[];
@@ -233,8 +235,8 @@ function storedCard(card: object): object {
   return copy;
 }
 
-export function storedBoard<T extends { cards?: object[]; tray?: object[] }>(board: T): T {
-  return { ...board, cards: board.cards?.map(storedCard), tray: board.tray?.map(storedCard) };
+export function storedBoard<T extends { cards?: object[]; tray?: object[]; v?: number }>(board: T): T & { v: number } {
+  return { ...board, v: writtenFormat(board), cards: board.cards?.map(storedCard), tray: board.tray?.map(storedCard) };
 }
 
 // A board as read from disk: older or hand-written files can lack any list, and opening one fills them in.
@@ -285,8 +287,9 @@ export const isCardOf = <T extends CardType>(x: unknown, type: T): x is CardOf<T
 // A colour's name. Another card's label pill is its tagText, so no other type has one to read.
 export const swatchName = (c: Card) => (c.type === 'swatch' ? c.label : undefined);
 
-// cards kept somewhere other than a board (a template), read the same way
-export const readCards = (x: unknown): Card[] => (Array.isArray(x) ? x.map(readCard).filter(c => c !== null) : []);
+// cards kept somewhere other than a board (a template, a copy), read the same way; format is the one it was written in
+export const readCards = (x: unknown, format: number): Card[] =>
+  Array.isArray(x) ? x.map(c => readCard(upgradeCard(c, format))).filter(c => c !== null) : [];
 
 // Anything saved back after opening a board is all it keeps, so a card missing a number gets a default instead of being
 // dropped, and a card this build can't read (a type it doesn't know, or a shape that fails the check) is kept as a
@@ -310,13 +313,14 @@ function readCard(x: unknown): Card | null {
 }
 
 // A board file read from disk.
-export function parseBoard(raw: unknown): StoredBoard | null {
-  if (!isRecord(raw) || typeof raw.id !== 'string') return null;
+export function parseBoard(file: unknown): StoredBoard | null {
+  if (!isRecord(file) || typeof file.id !== 'string') return null;
+  const raw = upgradeBoard(file);
   const cards = (x: unknown[]) => x.map(readCard).filter(c => c !== null);
   const proto = raw.kind === 'prototype' ? readProto(raw.proto) : null;
   const board: StoredBoard = {
     ...raw,
-    id: raw.id,
+    id: file.id,
     ...(proto ? { kind: 'prototype', proto } : { kind: undefined, proto: undefined }),
   };
   // a missing list is left out, not set to undefined: openBoard spreads the board over its empty lists, and an undefined key would replace them

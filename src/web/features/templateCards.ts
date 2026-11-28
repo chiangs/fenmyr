@@ -1,3 +1,4 @@
+import { BOARD_FORMAT, formatOf } from '../../shared/boardFormat.ts';
 import { typesWith } from '../../shared/cardTypes.ts';
 import { type Card, readCards } from '../../shared/model.ts';
 import type { Template } from '../../shared/ops.ts';
@@ -41,14 +42,14 @@ export function templateFrom(cs: Card[]) {
     return o;
   });
   const links = copyOf(session.board.links.filter(l => ids.has(l.a) && ids.has(l.b)));
-  return { cards, links };
+  return { v: BOARD_FORMAT, cards, links };
 }
 
 // fresh ids for everything, so a template can be used again and again
 export function instantiate(t: Template, dx: number, dy: number) {
   const ids: Record<string, string> = {},
     grp: Record<string, string> = {},
-    source = readCards(copyOf(t.cards));
+    source = readCards(copyOf(t.cards), formatOf(t));
   source.forEach(c => {
     ids[c.id] = uid();
   });
