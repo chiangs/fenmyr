@@ -91,7 +91,7 @@ const stored = (id: string) =>
   page.evaluate(id => {
     const c = window.__fenmyr.board.cards.find(c => c.id === id),
       note = c?.type === 'note' ? c : undefined;
-    return { text: note?.text ?? '', rich: note?.rich, name: note?.name, bold: c?.bold, tags: c?.tags ?? [] };
+    return { text: note?.text ?? '', rich: note?.rich, name: note?.title, bold: c?.bold, tags: c?.tags ?? [] };
   }, id);
 
 async function blur() {

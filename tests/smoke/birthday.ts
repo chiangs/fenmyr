@@ -39,7 +39,7 @@ export async function birthday(t: Smoke) {
     });
   const bdayNotes = () =>
     page.evaluate(
-      re => window.__fenmyr.board.cards.filter(c => c.type === 'note' && new RegExp(re).test(c.name || '')).length,
+      re => window.__fenmyr.board.cards.filter(c => c.type === 'note' && new RegExp(re).test(c.title || '')).length,
       BDAY_NOTE.source,
     );
   await page.evaluate(() => {
@@ -111,7 +111,7 @@ export async function birthday(t: Smoke) {
   });
   await page.waitForTimeout(3200);
   const noteInfo = await page.evaluate(() => {
-    const n = window.__fenmyr.board.cards.filter(c => c.type === 'note' && /Happy birthday/.test(c.name || '')).pop();
+    const n = window.__fenmyr.board.cards.filter(c => c.type === 'note' && /Happy birthday/.test(c.title || '')).pop();
     return n?.type === 'note' ? { text: n.text, img: n.myraImg, mv: n.myraMv } : undefined;
   });
   const day = await page.evaluate(() => ({
@@ -170,7 +170,9 @@ export async function birthday(t: Smoke) {
       texts: string[] = [];
     for (let i = 0; i < 8; i++) {
       await M.celebrateBirthday({ kind: 'today', year: 2027, days: 0, date: new Date() }, true);
-      texts.push(M.board.cards.filter(c => c.type === 'note' && /Happy birthday/.test(c.name || '')).pop()?.text ?? '');
+      texts.push(
+        M.board.cards.filter(c => c.type === 'note' && /Happy birthday/.test(c.title || '')).pop()?.text ?? '',
+      );
     }
     return texts;
   });

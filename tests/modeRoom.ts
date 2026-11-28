@@ -177,7 +177,7 @@ for (const [tool, id] of pickers) {
 await check('with a doc open, find’s hidden bar does not lift her chat', async () => {
   await page.evaluate(() => {
     const b = window.__fenmyr.board;
-    b.cards.push({ id: 'doc', type: 'doc', x: 300, y: 300, w: 200, h: 260, r: 0, color: 'white', text: 'Plan' });
+    b.cards.push({ id: 'doc', type: 'doc', x: 300, y: 300, w: 200, h: 260, r: 0, color: 'white', title: 'Plan' });
     window.__fenmyr.renderAll();
   });
   await page.locator('.card[data-id="doc"]').dblclick();

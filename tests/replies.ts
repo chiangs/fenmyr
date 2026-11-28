@@ -20,7 +20,8 @@
 //   Garden itself first; her folders.create makes a folder as /folder does and she says so after her words.
 // - Zoom leaves the bottom bar: her box is the whole bar, so her joined chat opens 32 px further left and the board
 //   beside it is wider; those cards land in other places again.
-// - Board format (#550): a template she saves says its format, `v`.
+// - Board format (#550): a template she saves says its format, `v`. A checklist's heading and a doc's title are `title`,
+//   and she writes them as `title`, so those cards say it where they said `text`.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -125,10 +126,10 @@ await page.evaluate(() =>
         { name: 'Loose ends', color: 'butter' },
       ],
       add: [
-        { type: 'todo', text: 'Trip', items: ['tickets', { t: 'bags', done: true }] },
+        { type: 'todo', title: 'Trip', items: ['tickets', { t: 'bags', done: true }] },
         { type: 'title', text: 'A heading' },
         { type: 'swatch', hex: '#336699', label: 'Sea' },
-        { type: 'doc', text: 'Notes doc', body: '# Notes\n\nHello' },
+        { type: 'doc', title: 'Notes doc', body: '# Notes\n\nHello' },
         { type: 'font', font: 'Lora', sample: 'The quick fox' },
         {
           text: 'Filed note',
@@ -145,7 +146,7 @@ await page.evaluate(() =>
       place: [{ id: 'u1' }],
       move: [{ id: 'n1', x: 40, y: 1100, color: 'pink' }],
       edit: [
-        { id: 't1', text: 'Errands today', items: ['milk', 'eggs'] },
+        { id: 't1', title: 'Errands today', items: ['milk', 'eggs'] },
         { id: 'n2', text: 'Second note, longer', tags: ['idea'], due: '2026-12-02', size: 'l' },
         { id: 'k1', text: 'Write the brief and send it round to the whole team before Friday, so they can read it' },
         { id: 'n4', in: 'Loose ends' },

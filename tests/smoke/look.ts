@@ -173,7 +173,7 @@ export async function look(t: Smoke) {
       todos: cards.filter(c => c.type === 'todo').length,
       overlaps,
       risks: risks?.kids.length === 6 && risks.colNames?.join() === 'To assess,High impact,Medium impact,Low impact',
-      due: !!cards.find(c => c.type === 'note' && c.name === 'T-0'),
+      due: !!cards.find(c => c.type === 'note' && c.title === 'T-0'),
       // frosted sections sit behind the collections they hold (in front, they would blur the collection headers)
       behind: (() => {
         const z = (cls: string) =>

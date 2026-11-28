@@ -85,8 +85,8 @@ assert.deepStrictEqual(
 const asked = (): BoardLists => {
   const l = board();
   l.cards.push(
-    { id: 'td', type: 'todo', x: 0, y: 600, w: 240, h: 180, r: 0, color: 'white', text: 'Jobs', items: [] },
-    { id: 'dc', type: 'doc', x: 300, y: 600, w: 240, h: 52, r: 0, text: 'Plan', body: '' },
+    { id: 'td', type: 'todo', x: 0, y: 600, w: 240, h: 180, r: 0, color: 'white', title: 'Jobs', items: [] },
+    { id: 'dc', type: 'doc', x: 300, y: 600, w: 240, h: 52, r: 0, title: 'Plan', body: '' },
   );
   l.links.push({ id: 'L4', a: 'c', b: 'a' });
   return l;

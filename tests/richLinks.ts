@@ -89,7 +89,7 @@ async function edit(text: string) {
       cards = f.board.cards,
       id = `n${Date.now()}`;
     for (let i = cards.length - 1; i >= 0; i--) if (cards[i]?.id !== 'linked') cards.splice(i, 1);
-    cards.push({ id, type: 'note', x: 520, y: 60, w: 320, h: 160, r: 0, color: 'white', name: '', text });
+    cards.push({ id, type: 'note', x: 520, y: 60, w: 320, h: 160, r: 0, color: 'white', title: '', text });
     Object.assign(cards.at(-1) ?? {}, { rich: true });
     f.renderAll();
     return id;

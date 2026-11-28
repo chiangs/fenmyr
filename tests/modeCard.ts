@@ -322,7 +322,7 @@ await check('clean mode and an open doc hide drawing’s card', async () => {
   await key('Escape');
   await page.evaluate(() => {
     const b = window.__fenmyr.board;
-    b.cards.push({ id: 'doc', type: 'doc', x: 300, y: 300, w: 200, h: 260, r: 0, color: 'white', text: 'Plan' });
+    b.cards.push({ id: 'doc', type: 'doc', x: 300, y: 300, w: 200, h: 260, r: 0, color: 'white', title: 'Plan' });
     window.__fenmyr.renderAll();
   });
   await view(0, 0);

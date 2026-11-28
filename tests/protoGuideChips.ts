@@ -78,10 +78,10 @@ await page.evaluate(
   {
     repo,
     note,
-    rules: doc('or', 0, 200, { text: 'Rules', body: 'Never use gradients.', role: 'rules' }),
+    rules: doc('or', 0, 200, { title: 'Rules', body: 'Never use gradients.', role: 'rules' }),
     noRepo: [
-      doc('nd', 300, 200, { text: 'Design', body: 'Square corners.', role: 'design', ignoreRepo: true }),
-      doc('nr', 0, 200, { text: 'Rules', role: 'rules', ignoreRepo: true }),
+      doc('nd', 300, 200, { title: 'Design', body: 'Square corners.', role: 'design', ignoreRepo: true }),
+      doc('nr', 0, 200, { title: 'Rules', role: 'rules', ignoreRepo: true }),
     ],
   },
 );
@@ -144,7 +144,7 @@ const until = (want: string[]) =>
   );
 
 const card = (role: Role, more: Partial<CardOf<'doc'>>) =>
-  doc(`g-${role}`, role === 'rules' ? 0 : 300, 200, { text: role === 'rules' ? 'Rules' : 'Design', role, ...more });
+  doc(`g-${role}`, role === 'rules' ? 0 : 300, 200, { title: role === 'rules' ? 'Rules' : 'Design', role, ...more });
 // The strip with this document's card as the row says, and the other document with no card at all.
 async function show(role: Role, row: Row) {
   const had = await page.evaluate(() => window.__fenmyr.curBoard()?.cards.map(c => c.id) ?? []);

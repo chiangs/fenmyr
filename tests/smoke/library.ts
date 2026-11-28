@@ -283,13 +283,13 @@ async function vaultTasks(t: Smoke) {
       add: [
         {
           type: 'todo',
-          text: 'Buy a gift for Ruth',
+          title: 'Buy a gift for Ruth',
           items: ['Pick a shop', { t: 'Wrap it', done: true }],
           due: '2026-12-20',
           in: 'Xmas gifts',
           column: 'Ruth',
         },
-        { type: 'todo', text: 'Card for Max', items: ['Write it'], in: 'Xmas gifts', column: 'Max' },
+        { type: 'todo', title: 'Card for Max', items: ['Write it'], in: 'Xmas gifts', column: 'Max' },
       ],
     });
     const k = b.cards.find(c => c.type === 'coll' && c.text === 'Xmas gifts');
