@@ -230,7 +230,7 @@ function edit(c: Card, o: Edit) {
     else if (c.type === 'note') keepMyraText(c, o.text);
     else c.text = o.text;
   }
-  if (o.desc != null) c.desc = o.desc;
+  if (o.description != null && (c.type === 'link' || c.type === 'spotify')) c.description = o.description;
   if (o.body != null && c.type === 'doc') {
     c.body = o.body;
     c.doc = undefined;

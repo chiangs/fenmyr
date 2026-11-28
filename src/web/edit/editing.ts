@@ -175,9 +175,9 @@ export function startEdit(id: string, target?: Element | null) {
     return;
   }
   if (c.type === 'link') {
-    const desc = target?.closest('.meta span');
-    return editIn(desc ? '.meta span' : '.meta b', v => {
-      if (desc) c.desc = v;
+    const description = target?.closest('.meta span');
+    return editIn(description ? '.meta span' : '.meta b', v => {
+      if (description) c.description = v;
       else c.title = v;
     });
   }

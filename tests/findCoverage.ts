@@ -31,7 +31,7 @@ const EXAMPLES = {
     tagText: 'Zqcaption',
     capture: { commit: 'abc1234def', device: 'Zqphone', width: 390, at: Date.UTC(2026, 10, 20, 9, 30) },
   },
-  link: { url: 'https://zqsite.example/page', title: 'Zqlinktitle', desc: 'Zqlinkdesc', tagText: 'Zqlinklabel' },
+  link: { url: 'https://zqsite.example/page', title: 'Zqlinktitle', description: 'Zqlinkdesc', tagText: 'Zqlinklabel' },
   swatch: { hex: '#c0ffee', label: 'Zqcolour' },
   coll: {
     text: 'Zqcollection',

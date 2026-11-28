@@ -51,7 +51,7 @@ export function wireLinkInput(c: CardOf<'link'>) {
     Object.assign(c, {
       url,
       title: p.title || host(url),
-      desc: p.desc || host(url),
+      description: p.desc || host(url),
       image: p.image || '',
       loading: false,
       draft: '',

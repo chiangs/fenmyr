@@ -308,8 +308,8 @@ function link(c: CardOf<'link'>) {
     thumb = c.image ? `background-image:url('${image}')` : '',
     domain = esc(host(c.url)),
     title = esc(c.title || c.url),
-    desc = esc(c.desc || host(c.url));
-  return `<div class="thumb" style="${thumb}"></div><div class="meta"><i class="fav" style="background-image:url('https://www.google.com/s2/favicons?sz=64&domain=${domain}')"></i><div><b>${title}</b><span>${desc}</span></div></div>`;
+    description = esc(c.description || host(c.url));
+  return `<div class="thumb" style="${thumb}"></div><div class="meta"><i class="fav" style="background-image:url('https://www.google.com/s2/favicons?sz=64&domain=${domain}')"></i><div><b>${title}</b><span>${description}</span></div></div>`;
 }
 
 function todo(c: CardOf<'todo'>) {

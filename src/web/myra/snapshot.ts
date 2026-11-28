@@ -49,7 +49,7 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         font: c.font,
         name: c.name,
         kids: 'kids' in c ? c.kids : undefined,
-        desc: c.desc,
+        description: 'description' in c ? c.description : undefined,
         body: 'body' in c && c.body ? upTo(c.body, CUT.body, cut) : undefined,
         shape: 'shape' in c ? c.shape : undefined,
         label: c.tagText,

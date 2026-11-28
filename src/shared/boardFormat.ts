@@ -14,7 +14,10 @@ type Renames = { cards: readonly CardRename[]; board: readonly BoardRename[] };
 // is always dropped, so reading a record twice gives what reading it once did. A board row renames a part of the board
 // itself, not of a card.
 const FORMAT_1_TO_2: Renames = {
-  cards: [],
+  cards: [
+    { type: 'link', from: 'desc', to: 'description' },
+    { type: 'spotify', from: 'desc', to: 'description' },
+  ],
   board: [],
 };
 

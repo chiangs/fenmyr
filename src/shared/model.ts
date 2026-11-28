@@ -32,7 +32,7 @@ type CardFields = {
     // set when it's a capture of a prototype's preview
     capture?: Capture;
   };
-  link: { url?: string; image?: string; loading?: boolean; draft?: string };
+  link: { url?: string; description?: string; image?: string; loading?: boolean; draft?: string };
   // label: the colour's name; autoName: the name follows the colour until someone names it
   swatch: { hex: string; label?: string; hideName?: boolean; hideHex?: boolean; autoName?: boolean };
   coll: {
@@ -82,6 +82,7 @@ type CardFields = {
   spotify: {
     url?: string;
     title?: string;
+    description?: string;
     image?: string;
     kind?: string;
     sid?: string;
@@ -131,7 +132,6 @@ type CardBase = {
   name?: string;
   text?: string;
   title?: string;
-  desc?: string;
   hex?: string;
   font?: string;
   // a named text size (s, l, xl) or the exact scale left by Shift-resizing

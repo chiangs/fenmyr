@@ -16,7 +16,7 @@ function ownWords(c: Card): (string | undefined)[] {
     case 'todo':
       return [...(c.items ?? []).map(i => i.t), wordsIn(dueChip(c))];
     case 'link':
-      return [c.desc, c.draft, c.url];
+      return [c.description, c.draft, c.url];
     case 'swatch':
       return [c.label, c.hex];
     case 'coll':
