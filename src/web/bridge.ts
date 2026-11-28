@@ -315,9 +315,9 @@ const browser: Omit<FenmyrApi, 'native' | 'platform'> = {
     return JSON.stringify({
       say: "Here's a little starter set! (This is pretend Myra in the browser. In the desktop app I think with Claude Code.)",
       add: [
-        { type: 'note', text: 'What is this for?', color: 'butter' },
-        { type: 'note', text: 'Who will see it?', color: 'mint' },
-        { type: 'note', text: 'What does done look like?', color: 'lilac' },
+        { type: 'note', body: 'What is this for?', color: 'butter' },
+        { type: 'note', body: 'Who will see it?', color: 'mint' },
+        { type: 'note', body: 'What does done look like?', color: 'lilac' },
       ],
     });
   },
