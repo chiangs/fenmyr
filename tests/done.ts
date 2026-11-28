@@ -139,7 +139,7 @@ try {
   assert.deepStrictEqual(
     await page.evaluate(() =>
       (window.__fenmyr.curBoard()?.cards ?? []).map(c => {
-        if (c.type === 'note') return [c.name, c.tagText ?? ''];
+        if (c.type === 'note') return [c.title, c.tagText ?? ''];
         if (c.type === 'doc') return [c.type, c.role ?? ''];
         return [c.type, c.type === 'stamp' ? (c.src ?? '') : ''];
       }),

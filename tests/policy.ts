@@ -157,14 +157,14 @@ try {
   const words = inject(1);
   const hostile = everyOfflineCard();
   const named: Record<string, Record<string, unknown>> = {
-    note: { name: words, text: words, tags: [words], tagText: words },
-    myranote: { name: words, text: words },
-    todo: { text: words, items: [{ t: words, done: false }] },
+    note: { title: words, text: words, tags: [words], tagText: words },
+    myranote: { title: words, text: words },
+    todo: { title: words, items: [{ t: words, done: false }] },
     swatch: { label: words },
     text: { text: words },
     title: { text: words },
-    doc: { text: words },
-    canvas: { text: words },
+    doc: { title: words },
+    canvas: { title: words },
     shape: { text: words },
     font: { text: words },
     link: { url: 'https://example.com/page', title: words, description: words },

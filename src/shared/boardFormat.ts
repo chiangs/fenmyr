@@ -21,6 +21,16 @@ const STEPS: readonly Renames[] = [
     ],
     board: [],
   },
+  // #550: a note's name, and the words at the top of a checklist, a doc and a canvas, are all their title
+  {
+    cards: [
+      { type: 'note', from: 'name', to: 'title' },
+      { type: 'todo', from: 'text', to: 'title' },
+      { type: 'doc', from: 'text', to: 'title' },
+      { type: 'canvas', from: 'text', to: 'title' },
+    ],
+    board: [],
+  },
 ];
 
 export const BOARD_FORMAT = STEPS.length + 1;

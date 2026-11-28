@@ -1,3 +1,6 @@
+// These boards are in format 1 on purpose, with a note's name and a checklist's, doc's and canvas's text, and no `v`: opening
+// one upgrades it, and `npm run visual` opens the same board in the base build, which may not read the newer names. A board
+// that must show a rename is made in the test that is about it.
 import { PIECES } from '../../src/web/wireframe/pieces.ts';
 import type { Board } from '../support/launch.ts';
 

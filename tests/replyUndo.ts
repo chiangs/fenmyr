@@ -145,7 +145,7 @@ await check(
       say: 'ok',
       add: [{ text: 'P' }],
       move: [{ id: 'n1', x: 40, y: 1000 }],
-      edit: [{ id: 't1', text: 'Renamed' }],
+      edit: [{ id: 't1', title: 'Renamed' }],
       remove: ['n3'],
     };
     const seen = await page.evaluate(async r => {
@@ -189,7 +189,7 @@ await check(
           add: [{ text: 'Filed', in: 'kb' }],
           move: [{ id: 'n1', x: 40, y: 1000 }],
           edit: [
-            { id: 't1', text: 'Errands today' },
+            { id: 't1', title: 'Errands today' },
             {
               id: 'k1',
               text: 'Write the brief and send it round to the whole team before Friday, so they can read it',

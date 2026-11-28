@@ -376,7 +376,7 @@ const starter = await page.evaluate(() =>
       body = el?.querySelector('.body')?.getBoundingClientRect();
     return [
       {
-        name: c.name,
+        name: c.title,
         text: c.text ?? '',
         numbered: el?.querySelectorAll('ol > li').length,
         fits: !!words && !!body && words.bottom <= body.bottom,

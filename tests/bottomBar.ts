@@ -279,7 +279,7 @@ await check('with a doc open the tools and Myra’s box hide, and her chat shows
       h: 260,
       r: 0,
       color: 'white',
-      text: 'Plan',
+      title: 'Plan',
     });
     window.__fenmyr.renderAll();
   });

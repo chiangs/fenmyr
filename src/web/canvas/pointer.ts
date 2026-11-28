@@ -98,7 +98,7 @@ export function init16() {
     )
       return;
     const w = toWorld(e.clientX, e.clientY),
-      c = card('note', { name: '', color: newNoteColor() });
+      c = card('note', { title: '', color: newNoteColor() });
     c.x = snapTo(w.x - c.w / 2);
     c.y = snapTo(w.y - c.h / 2);
     addCard(c);

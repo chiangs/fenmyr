@@ -1,3 +1,4 @@
+import { hasTitle } from '../../shared/cardTitle.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { openCanvas, renameChild } from '../cards/canvas.ts';
@@ -38,15 +39,16 @@ export function startEdit(id: string, target?: Element | null) {
     if (f) editField(el, f, set, done);
   };
   if (target?.closest('.tag')) return editTag(c);
+  const setTitle = (v: string) => {
+    if (hasTitle(c)) c.title = v;
+  };
   const nm = target?.closest('.nname') ? field('.nname') : null;
-  if (nm) {
-    editField(el, nm, v => {
-      c.name = v;
-    });
+  if (nm && c.type === 'note') {
+    editField(el, nm, setTitle);
     nm.addEventListener(
       'keydown',
       ev => {
-        if ((ev.key === 'Enter' || ev.key === 'Tab') && !ev.shiftKey && c.type === 'note') {
+        if ((ev.key === 'Enter' || ev.key === 'Tab') && !ev.shiftKey) {
           ev.preventDefault();
           ev.stopImmediatePropagation();
           nm.onblur = null;
@@ -97,15 +99,13 @@ export function startEdit(id: string, target?: Element | null) {
     openCanvas(c);
     return;
   }
-  if (c.type === 'doc') return editIn('.text', setText);
+  if (c.type === 'doc') return editIn('.text', setTitle);
   if (c.type === 'vnote') return openVNote(c);
-  if (c.type === 'canvas') return editIn('.text', setText, () => renameChild(c));
+  if (c.type === 'canvas') return editIn('.text', setTitle, () => renameChild(c));
   if (c.type === 'link' && !c.url) return wireLinkInput(c);
   if (c.type === 'audio') {
     if (target?.closest('.au-tx') && c.text) return editIn('.au-tx', setText);
-    return editIn('.au-top .text', v => {
-      c.title = v;
-    });
+    return editIn('.au-top .text', setTitle);
   }
   const li = closestTo(target ?? null, 'li', HTMLElement),
     sp = li?.querySelector('span');
@@ -183,7 +183,7 @@ export function startEdit(id: string, target?: Element | null) {
   }
   if (c.type === 'image') return editTag(c);
   if (c.type === 'swatch') return openColor(c);
-  if (c.type === 'todo') return editIn('.head', setText);
+  if (c.type === 'todo') return editIn('.head', setTitle);
   const t = field('.text');
   if (!t) return;
   session.editing = id;

@@ -74,7 +74,7 @@ export async function nestBoard(id: string, intoId: string, at?: { x: number; y:
     const cards = (pb.cards ??= []);
     const x = at ? at.x : cards.length ? Math.max(...cards.map(c => c.x + c.w)) + 60 : 0,
       y = at ? at.y : cards.length ? Math.min(...cards.map(c => c.y)) : 0;
-    cards.push(card('canvas', { x, y, text: kid.name, board: id }));
+    cards.push(card('canvas', { x, y, title: kid.name, board: id }));
   });
   chirp(`Moved “${kid.name}” inside “${into.name}” ✦`, 3000);
   return true;

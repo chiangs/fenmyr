@@ -11,7 +11,7 @@ const board = {
   id: 'b',
   name: 'Held',
   cards: [
-    { ...base, id: 'list', type: 'todo', x: -300, h: 120, text: 'Errands', items: [{ t: 'Milk', done: false }] },
+    { ...base, id: 'list', type: 'todo', x: -300, h: 120, title: 'Errands', items: [{ t: 'Milk', done: false }] },
     { ...base, id: 'plain', type: 'note', x: 0, text: 'A plain note' },
     {
       ...base,

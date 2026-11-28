@@ -17,7 +17,7 @@ const note = (id: string, y: number, h: number, name: string, text: string, rich
   text,
   ...(rich ? { rich: true } : {}),
 });
-const doc = (id: string, y: number) => ({ id, type: 'doc', x: 420, y, w: 240, h: 52, r: 0, text: id, body: 'Notes' });
+const doc = (id: string, y: number) => ({ id, type: 'doc', x: 420, y, w: 240, h: 52, r: 0, title: id, body: 'Notes' });
 const RICH = note(
   'rich',
   20,

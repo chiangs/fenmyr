@@ -53,9 +53,9 @@ assert.strictEqual(await nameShown(page, 'n'), true, 'the name line shows once t
 await page.keyboard.type('!');
 const stored = await page.evaluate(() => {
   const c = window.__fenmyr.board.cards.find(x => x.id === 'n');
-  return { text: c?.text, name: c?.name ?? '' };
+  return { text: c?.text, title: c?.type === 'note' ? (c.title ?? '') : null };
 });
-assert.strictEqual(stored.name, '', 'nothing was typed into the name');
+assert.strictEqual(stored.title, '', 'nothing was typed into the title');
 assert.ok(stored.text?.endsWith('!'), 'what was typed went on the end of the words');
 
 // a click followed at once by a double-click: the name line the typing opens sits under the pointer for the last click

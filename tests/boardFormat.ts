@@ -1,5 +1,6 @@
 // A board, a template and a copy say which format they were written in (`v`; none means 1), and opening one from an older
-// format renames what it called things then. Format 1 to 2 renames a link's and a Spotify card's `desc` to `description`.
+// format renames what it called things then. Format 1 to 2 renames a link's and a Spotify card's `desc` to `description`
+// (format 2 to 3 is in tests/boardFormatTitles.ts).
 // A record of the current format is left as it is, even with a stray old name in it, and one from a newer format is left
 // as it is with its own `v`. Myra's reply check and the words of her summary read it as description too. No app runs here;
 // tests/boardFormatPage.ts opens one.
@@ -27,7 +28,7 @@ const open = (raw: unknown) => {
 const trayOf = (b: Record<string, unknown>, id: string) =>
   (Array.isArray(b.tray) ? b.tray : []).map(rec).find(c => c.id === id) ?? {};
 
-assert.strictEqual(BOARD_FORMAT, 2, 'the format this build writes');
+assert.strictEqual(BOARD_FORMAT, 3, 'the format this build writes');
 
 // a board from before the format had a version
 const old = board('b1', {
@@ -101,13 +102,17 @@ const current = board('b3', {
   cards: [link('l', { desc: 'stray' })],
   tray: [link('t', { desc: 'tray' })],
 });
-assert.deepStrictEqual(json(parseBoard(current)), current, 'a format 2 board is not touched, a stray desc and all');
+assert.deepStrictEqual(
+  json(parseBoard(current)),
+  current,
+  'a board of the current format is not touched, a stray desc and all',
+);
 assert.deepStrictEqual(json(storedBoard(open(current))), current, 'and it saves back the same');
 
 // a newer format is left as it is, and keeps its own v
-const newer = board('b4', { v: 3, cards: [link('l', { desc: 'later' })], tray: [link('t', { desc: 'later' })] });
-assert.deepStrictEqual(json(parseBoard(newer)), newer, 'a format 3 board is not upgraded, and keeps v 3');
-assert.deepStrictEqual(json(storedBoard(open(newer))), newer, 'and saves back as format 3');
+const newer = board('b4', { v: 4, cards: [link('l', { desc: 'later' })], tray: [link('t', { desc: 'later' })] });
+assert.deepStrictEqual(json(parseBoard(newer)), newer, 'a format 4 board is not upgraded, and keeps v 4');
+assert.deepStrictEqual(json(storedBoard(open(newer))), newer, 'and saves back as format 4');
 assert.deepStrictEqual(json(storedBoard(json(newer))), newer, 'whether or not it was read first');
 
 // the machinery, with one step of its own, since the table holds a card rename only so far
@@ -136,7 +141,7 @@ assert.deepStrictEqual(
   { id: 't', type: 'todo', c: 1, x: 2 },
   'a row for one type leaves the others',
 );
-assert.deepStrictEqual(upgradeCard(note, BOARD_FORMAT, rows), note, 'a card of the current format is left as it is');
+assert.deepStrictEqual(upgradeCard(note, rows.length + 1, rows), note, 'a card of the current format is left as it is');
 assert.deepStrictEqual(upgradeCard(note, 3, rows), note, 'so is one of a newer format');
 assert.deepStrictEqual(
   [upgradeCard('text', 1, rows), upgradeCard(null, 1, rows), upgradeCard([1], 1, rows)],
@@ -151,7 +156,7 @@ assert.deepStrictEqual(
   upgradeBoard(file, rows),
   {
     id: 'b',
-    v: BOARD_FORMAT,
+    v: rows.length + 1,
     wires: [1],
     kept: 6,
     cards: [{ id: 'n', type: 'note', c: 1, y: 2, q: 'already' }],
@@ -232,7 +237,7 @@ assert.strictEqual(
 assert.deepStrictEqual(
   [
     byId({ cards: readCards(held, formatOf({ v: BOARD_FORMAT })) }, 'l').desc,
-    'description' in rec(readCards(held, 2)[0]),
+    'description' in rec(readCards(held, BOARD_FORMAT)[0]),
   ],
   ['Zqdesc', false],
   'one of the current format is not',
@@ -260,7 +265,7 @@ assert.strictEqual(trayOf(fromOldZip ?? {}, 't').description, 'Zqtray', 'and one
 const [stays, later] = fromZip({ b3: current, b4: newer });
 assert.deepStrictEqual(
   [stays, later].map(b => json(b).v),
-  [BOARD_FORMAT, 3],
+  [BOARD_FORMAT, 4],
   'a zip’s boards of the current or a newer format keep their v',
 );
 assert.strictEqual(byId(stays ?? {}, 'l').desc, 'stray', 'and the current one is not touched');

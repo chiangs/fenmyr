@@ -14,7 +14,7 @@ const cardFields = {
   type: txt,
   x: num,
   y: num,
-  name: txt,
+  title: txt,
   text: txt,
   color: txt,
   font: txt,

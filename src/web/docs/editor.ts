@@ -173,8 +173,8 @@ export let imgPick: HTMLInputElement;
 export function openDoc(c: DocCard) {
   if (docCard && docCard !== c) syncDoc();
   docCard = c;
-  titleField().value = c.text || '';
-  $('dvWhere').textContent = `${session.board.name} › ${c.text || 'Untitled'}`;
+  titleField().value = c.title || '';
+  $('dvWhere').textContent = `${session.board.name} › ${c.title || 'Untitled'}`;
   showGuide(c);
   $('docview').classList.add('on');
   stage.classList.add('doc-open');
@@ -189,7 +189,7 @@ export function openDoc(c: DocCard) {
     $('dvSaved').textContent = '';
   }
   $('dvPage').scrollTop = 0;
-  setTimeout(() => (c.text ? e?.commands.focus('end') : titleField().focus()), 250);
+  setTimeout(() => (c.title ? e?.commands.focus('end') : titleField().focus()), 250);
 }
 
 export function closeDoc() {
@@ -276,8 +276,8 @@ export function init53() {
 
   titleField().oninput = () => {
     if (!docCard) return;
-    docCard.text = titleField().value;
-    $('dvWhere').textContent = `${session.board.name} › ${docCard.text || 'Untitled'}`;
+    docCard.title = titleField().value;
+    $('dvWhere').textContent = `${session.board.name} › ${docCard.title || 'Untitled'}`;
     renderCard(docCard);
     save();
   };

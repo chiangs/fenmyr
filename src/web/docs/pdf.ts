@@ -66,7 +66,7 @@ export function docPrintHTML(paper: string) {
   const doc = docCard,
     body = glue(ed ? ed.getHTML() : doc ? docHTML(doc) : ''),
     first = (ed ? ed.state.doc.firstChild?.textContent : '') || '',
-    named = (doc?.text || '').trim();
+    named = (doc?.title || '').trim();
   // no double title when the doc already starts with it
   const title = named && first.trim().toLowerCase() !== named.toLowerCase() ? named : '';
   const dfont = (settings.defaultFont || '').trim().replace(/"/g, ''),

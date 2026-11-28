@@ -26,13 +26,13 @@ const when = (on: unknown, html: string) => (on ? html : '');
 const cls = (name: string, on: unknown) => (on ? ` ${name}` : '');
 
 function note(c: CardOf<'note'>) {
-  const name = esc(c.name || ''),
+  const title = esc(c.title || ''),
     text = htmlOf(c),
     mv = cls(`mv-${c.myraMv}`, c.myraMv),
     img = esc(c.myraImg || 'stamps/myra-wave.png'),
     head = c.myra
-      ? `<div class="nm-head"><img class="nmyra${mv}" src="${img}" alt=""><div class="nname">${name}</div></div>`
-      : `<div class="nname">${name}</div>`,
+      ? `<div class="nm-head"><img class="nmyra${mv}" src="${img}" alt=""><div class="nname">${title}</div></div>`
+      : `<div class="nname">${title}</div>`,
     tags = when((c.tags || []).length, tagChips(c));
   return `${head}<div class="text">${text}</div>${tags}`;
 }
@@ -313,7 +313,7 @@ function link(c: CardOf<'link'>) {
 }
 
 function todo(c: CardOf<'todo'>) {
-  const text = esc(c.text),
+  const title = esc(c.title),
     close = Icon('close'),
     items = (c.items || [])
       .map((it, i) => {
@@ -323,7 +323,7 @@ function todo(c: CardOf<'todo'>) {
         return `<li class="${done}" data-i="${i}"><input type="checkbox" ${checked}><span>${words}</span><button class="li-x" data-act="item-x" title="Remove" aria-label="Remove this item">${close}</button></li>`;
       })
       .join('');
-  return `<div class="head">${text}</div><ul>${items}</ul><button class="add-item" data-act="item">+ add</button>`;
+  return `<div class="head">${title}</div><ul>${items}</ul><button class="add-item" data-act="item">+ add</button>`;
 }
 
 function swatch(c: CardOf<'swatch'>) {
@@ -347,8 +347,8 @@ export function inner(c: Card): string {
     case 'doc':
       return docPill(c);
     case 'canvas': {
-      const text = esc(c.text);
-      return `<div class="cv-head">${CIC.canvas}<span class="text">${text}</span></div><div class="cv-prev"><em>empty canvas</em></div>`;
+      const title = esc(c.title);
+      return `<div class="cv-head">${CIC.canvas}<span class="text">${title}</span></div><div class="cv-prev"><em>empty canvas</em></div>`;
     }
     case 'shape':
       return shapeSVG(c) + textCard('text', c.text || '');

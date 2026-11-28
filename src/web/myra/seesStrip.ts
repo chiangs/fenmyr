@@ -1,4 +1,5 @@
 import { kindOf, MAX_FILES } from '../../shared/askFiles.ts';
+import { titleOf } from '../../shared/cardTitle.ts';
 import { labelOf } from '../../shared/cardTypes.ts';
 import { DRAFT_MAX } from '../../shared/chat.ts';
 import { swatchName } from '../../shared/model.ts';
@@ -46,7 +47,9 @@ const pastes = (added: readonly Added[]) => added.flatMap(a => (a.kind === 'past
 function oneLabel(): string | null {
   const one = session.sel.size === 1 ? session.board.cards.find(c => session.sel.has(c.id)) : undefined;
   if (!one) return null;
-  const words = String(one.name || one.text || one.title || swatchName(one) || '')
+  const words = String(
+    one.name || (one.type === 'note' && one.title) || one.text || titleOf(one) || swatchName(one) || '',
+  )
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 34);

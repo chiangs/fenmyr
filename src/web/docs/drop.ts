@@ -16,16 +16,16 @@ import { type DocCard, docCard, ed, editorBundle, syncDoc } from './editor.ts';
 const WORDY = typesWith('wordy');
 
 function cardWords(c: Card) {
-  if (c.type === 'note') return [c.name, plainOf(c)].filter(x => (x || '').trim()).join('\n');
+  if (c.type === 'note') return [c.title, plainOf(c)].filter(x => (x || '').trim()).join('\n');
   if (c.type === 'todo')
-    return [(c.text || '').trim(), ...(c.items || []).map(i => (i.done ? '☑ ' : '☐ ') + i.t)]
+    return [(c.title || '').trim(), ...(c.items || []).map(i => (i.done ? '☑ ' : '☐ ') + i.t)]
       .filter(Boolean)
       .join('\n');
   if (c.type === 'link') return [c.title, c.url].filter(Boolean).join('\n');
   if (c.type === 'swatch') return `${c.label || ''} ${c.hex.toUpperCase()}`.trim();
   if (c.type === 'audio') return [c.title, c.text].filter(Boolean).join('\n');
   if (c.type === 'spotify') return [c.title, c.description].filter(Boolean).join(' · ');
-  if (c.type === 'doc') return [c.text, c.body].filter(x => (x || '').trim()).join('\n');
+  if (c.type === 'doc') return [c.title, c.body].filter(x => (x || '').trim()).join('\n');
   return c.text || '';
 }
 
@@ -36,9 +36,9 @@ const lead = (words: string | undefined) => {
 };
 
 function cardHTML(c: Card) {
-  if (c.type === 'note') return lead(c.name) + (c.rich ? docsHtmlOf(c.text ?? '') : mdToHTML(c.text));
+  if (c.type === 'note') return lead(c.title) + (c.rich ? docsHtmlOf(c.text ?? '') : mdToHTML(c.text));
   if (c.type === 'todo') {
-    const first = lead(c.text),
+    const first = lead(c.title),
       items = taskItems(c.items);
     return `${first}<ul data-type="taskList">${items}</ul>`;
   }
@@ -52,9 +52,12 @@ function cardHTML(c: Card) {
       hex = c.hex.toUpperCase();
     return `<p><span style="color: ${c.hex}">■</span> ${label} <code>${hex}</code></p>`;
   }
+  if (c.type === 'doc') {
+    const docTitle = esc(c.title);
+    return (c.title ? `<h2>${docTitle}</h2>` : '') + docHTML(c);
+  }
   const heading = esc(c.text);
   if (c.type === 'title') return `<h2>${heading}</h2>`;
-  if (c.type === 'doc') return (c.text ? `<h2>${heading}</h2>` : '') + docHTML(c);
   return mdToHTML(cardWords(c));
 }
 
@@ -110,7 +113,7 @@ export function dropIntoDoc(t: 'page' | DocCard, cs: Card[], e: MouseEvent) {
   renderCard(doc);
   renderWires();
   save();
-  say(`Copied ${cs.length === 1 ? 'that' : `${cs.length} cards`} into “${doc.text || 'Untitled'}” ✦`, 6000, [
+  say(`Copied ${cs.length === 1 ? 'that' : `${cs.length} cards`} into “${doc.title || 'Untitled'}” ✦`, 6000, [
     {
       label: 'Undo',
       run: () => {

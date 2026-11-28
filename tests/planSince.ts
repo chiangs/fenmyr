@@ -159,11 +159,11 @@ await check(
 async function herDoc(title: string) {
   await page.evaluate(async t => {
     const body = `# ${t}\n\n- Who it is for\n- **Why** it matters`;
-    await window.__fenmyr.applyMyra({ say: 'A brief.', add: [{ type: 'doc', text: t, body, x: 300, y: 950 }] }, 'q');
+    await window.__fenmyr.applyMyra({ say: 'A brief.', add: [{ type: 'doc', title: t, body, x: 300, y: 950 }] }, 'q');
   }, title);
   await settle(page, 400);
   const id = await page.evaluate(
-    t => window.__fenmyr.curBoard().cards.find(c => c.type === 'doc' && c.text === t)?.id ?? '',
+    t => window.__fenmyr.curBoard().cards.find(c => c.type === 'doc' && c.title === t)?.id ?? '',
     title,
   );
   await planned({ say: 'Rewrote the brief.', add: notes(10), edit: [{ id, body: 'Her new brief' }] });

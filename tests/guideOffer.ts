@@ -82,8 +82,8 @@ try {
           text: `Note ${n}`,
         }));
         const own: Card[] = [
-          { id: `${id}-r`, type: 'doc', x: 0, y: -400, w: 240, h: 52, text: 'Our rules', role: 'rules' },
-          { id: `${id}-d`, type: 'doc', x: 300, y: -400, w: 240, h: 52, text: 'Our design', role: 'design' },
+          { id: `${id}-r`, type: 'doc', x: 0, y: -400, w: 240, h: 52, title: 'Our rules', role: 'rules' },
+          { id: `${id}-d`, type: 'doc', x: 300, y: -400, w: 240, h: 52, title: 'Our design', role: 'design' },
         ];
         await window.Fenmyr.save({
           id,
@@ -121,7 +121,7 @@ try {
   await page.waitForFunction(() => window.__fenmyr.curBoard()?.cards.some(c => c.type === 'doc'));
   const added = await cardsOf();
   assert.deepStrictEqual(
-    roleDocs(added).map(c => [c.role, c.text, c.body ?? '']),
+    roleDocs(added).map(c => [c.role, c.title, c.body ?? '']),
     [
       ['rules', 'This prototype’s rules', ''],
       ['design', 'This prototype’s design', ''],

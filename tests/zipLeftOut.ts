@@ -35,7 +35,7 @@ const secret = mk('t1', 'Private', {
     card('i', 'image', { src: 'data:image/png;base64,AAAA', capture: { commit: 'abc123', dir: 'prototypes/x' } }),
     card('vd', 'video', { src: `fenmyrmedia://media/${video}`, title: 'Clip', text: 'WORDS-SAID', dur: 2 }),
     card('bu', 'video', { src: 'beta/welcome.mp4', title: 'Welcome' }),
-    card('c', 'canvas', { text: 'Inner', board: 't2' }),
+    card('c', 'canvas', { title: 'Inner', board: 't2' }),
   ],
   chat: [{ who: 'me', text: 'CHAT-SECRET', t: 1 }],
   chats: [{ id: 'old', title: 'Old chat', t: 1, msgs: [{ who: 'me', text: 'OLD-CHAT-SECRET', t: 1 }] }],

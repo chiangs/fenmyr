@@ -115,7 +115,7 @@ try {
         y,
         w: 240,
         h: 52,
-        text: `Our ${role}`,
+        title: `Our ${role}`,
         role,
       });
       await window.Fenmyr.save({
@@ -143,7 +143,7 @@ try {
   const notes = fresh.filter(c => c.type === 'note'),
     guides = roleDocs(fresh);
   assert.deepStrictEqual(
-    guides.map(c => [c.role, c.text, c.body ?? '', c.ignoreRepo ?? false]),
+    guides.map(c => [c.role, c.title, c.body ?? '', c.ignoreRepo ?? false]),
     [
       ['rules', 'This prototype’s rules', '', false],
       ['design', 'This prototype’s design', '', false],
@@ -269,7 +269,7 @@ try {
   // a doc with no role has no band, and the band comes back for one that has a role
   await page.evaluate(() => {
     const H = window.__fenmyr;
-    H.board.cards.push({ id: 'plaindoc', type: 'doc', x: 0, y: 3000, w: 240, h: 52, text: 'Meeting notes' });
+    H.board.cards.push({ id: 'plaindoc', type: 'doc', x: 0, y: 3000, w: 240, h: 52, title: 'Meeting notes' });
     H.renderAll();
   });
   await open('plaindoc');

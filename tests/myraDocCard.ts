@@ -30,7 +30,7 @@ const keeping = prompt.slice(start, prompt.indexOf('DUE DATES:', start));
 for (const says of [
   'writing meant to be kept (a spec, a decision record, a plan, research findings, a comparison, a write-up)',
   'put it on the board as one "doc" card, not only in the chat',
-  'its title in "text" and its full text in "body"',
+  'its title in "title" and its full text in "body"',
   '"body" is Markdown',
   'In "say", tell them in a sentence or two that it is on the board as a doc',
   "don't repeat its text there",
@@ -53,7 +53,7 @@ await page.evaluate(
   ([say, title, body]) => {
     window.Fenmyr.ask = async (q: string) =>
       JSON.stringify(
-        q.startsWith('Write') ? { say, add: [{ type: 'doc', text: title, body }] } : { say: 'A calm blue works well.' },
+        q.startsWith('Write') ? { say, add: [{ type: 'doc', title, body }] } : { say: 'A calm blue works well.' },
       );
   },
   [SAY, TITLE, BODY],
@@ -68,7 +68,7 @@ const docs = () =>
     title =>
       window.__fenmyr
         .curBoard()
-        .cards.flatMap(c => (c.type === 'doc' && c.text === title ? [{ text: c.text, body: c.body }] : [])),
+        .cards.flatMap(c => (c.type === 'doc' && c.title === title ? [{ text: c.title, body: c.body }] : [])),
     TITLE,
   );
 const cardCount = () => page.evaluate(() => window.__fenmyr.curBoard().cards.length);
@@ -89,7 +89,7 @@ assert.deepStrictEqual(await buttonsUnder(SAY), ['Show on board', 'Undo'], 'her 
 
 await page.locator('#mcList .mc-msg', { hasText: SAY }).locator('.m-acts button', { hasText: 'Undo' }).click();
 await page.waitForFunction(
-  title => !window.__fenmyr.curBoard().cards.some(c => c.type === 'doc' && c.text === title),
+  title => !window.__fenmyr.curBoard().cards.some(c => c.type === 'doc' && c.title === title),
   TITLE,
 );
 assert.strictEqual(await cardCount(), before, 'Undo takes the doc card away');

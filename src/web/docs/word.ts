@@ -43,13 +43,13 @@ export async function downloadWord() {
     if (!docx) throw new Error("the Word maker didn't load");
     const bundle = editorBundle(),
       bytes = await docx.toDocx(ed ? ed.getJSON() : doc.doc || bundle.generateJSON(docHTML(doc), bundle.extensions()), {
-        title: (doc.text || '').trim(),
+        title: (doc.title || '').trim(),
         paper,
       });
     let b64 = '';
     for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     b64 = btoa(b64);
-    const name = await Fenmyr.saveFile(b64, (doc.text || 'Document').trim() || 'Document', 'docx');
+    const name = await Fenmyr.saveFile(b64, (doc.title || 'Document').trim() || 'Document', 'docx');
     if (name) say(`Saved “${name}” ✦`, 5000);
   } catch (err) {
     say(`I couldn't make the Word file: ${messageOf(err)}`, 8000);
@@ -64,7 +64,7 @@ export async function downloadPDF() {
   const paper = paperSize();
   $('dvSaved').textContent = 'making your PDF…';
   try {
-    const name = await Fenmyr.docPDF(docPrintHTML(paper), (docCard.text || 'Document').trim() || 'Document', paper);
+    const name = await Fenmyr.docPDF(docPrintHTML(paper), (docCard.title || 'Document').trim() || 'Document', paper);
     if (name) say(`Saved “${name}” ✦`, 5000);
   } catch (err) {
     say(`I couldn't make the PDF: ${messageOf(err)}`, 8000);

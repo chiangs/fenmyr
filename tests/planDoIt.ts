@@ -108,7 +108,8 @@ await check('after Do it her count and glow cover only the cards that landed', a
   await chat();
   const named = ['n1', 'n2', 'n3', 'n4', 'k1', 'k2', 'i1', 't1', 'd1', 'kb', 'ideas'];
   await planned({
-    edit: named.map(id => ({ id, text: `New words for ${id}` })),
+    // a checklist and a doc have their words in a title
+    edit: named.map(id => ({ id, [id === 't1' || id === 'd1' ? 'title' : 'text']: `New words for ${id}` })),
     move: [{ id: 's1', x: 1200, y: 900 }],
   });
   await page.locator('#cards .card[data-id="n1"]').dblclick();

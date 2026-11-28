@@ -26,7 +26,7 @@ const doc = (
   y: 200,
   w: 240,
   h: 52,
-  text: id,
+  title: id,
   body: 'r'.repeat(chars),
   role,
   ...more,

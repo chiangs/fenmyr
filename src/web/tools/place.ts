@@ -56,17 +56,17 @@ export function newCard(type: string, more: PlaceExtra): Card | null {
     case 'audio':
       return card('audio', { r: 0 });
     case 'doc':
-      return card('doc', { text: '', body: '' });
+      return card('doc', { title: '', body: '' });
     case 'canvas':
-      return card('canvas', { text: '' });
+      return card('canvas', { title: '' });
     case 'link':
       return card('link', { url: '' });
     case 'shape':
       return card('shape', { shape: more.shape, fill: 'gray', text: '', r: 0 });
     case 'note':
-      return card('note', { name: '', color: newNoteColor() });
+      return card('note', { title: '', color: newNoteColor() });
     case 'todo':
-      return card('todo', { text: '', items: [{ t: 'first thing', done: false }] });
+      return card('todo', { title: '', items: [{ t: 'first thing', done: false }] });
     case 'title':
       return card('title', { text: '' });
     case 'coll':

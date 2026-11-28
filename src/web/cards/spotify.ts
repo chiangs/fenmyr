@@ -1,3 +1,4 @@
+import { titleOf } from '../../shared/cardTitle.ts';
 import { type Card, isRecord } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
@@ -55,7 +56,8 @@ export async function spotifyFill(c: Card, url: string) {
   const s2 = spotifyOf(url);
   if (!s2) return false;
   const spotifyURL = `https://open.spotify.com/${s2.kind}/${s2.sid}`;
-  let title = c.title && !/^https?:/.test(c.title) ? c.title : 'Spotify',
+  const was = titleOf(c);
+  let title = was && !/^https?:/.test(was) ? was : 'Spotify',
     image = 'image' in c ? (c.image ?? '') : '';
   Object.assign(c, {
     type: 'spotify',
@@ -193,7 +195,7 @@ export async function pictureForNote(c: Card, files: File[]) {
       const t = el?.querySelector(selector);
       return t instanceof HTMLElement ? t.innerText : undefined;
     },
-    hasWords = !![shown('.text') ?? c.text, shown('.nname') ?? c.name].join('').trim() || (c.tags || []).length;
+    hasWords = !![shown('.text') ?? c.text, shown('.nname') ?? titleOf(c)].join('').trim() || (c.tags || []).length;
   if (session.editing === c.id) endEdit();
   const pics: Card[] = [];
   for (const f of files) if (f.type.startsWith('image/')) pics.push(await imageCardFrom(f));

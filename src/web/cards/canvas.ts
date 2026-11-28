@@ -9,7 +9,7 @@ import { newBoard } from '../model/boards.ts';
 // ---------- canvases: a board inside this board, like a folder you can open ----------
 export async function openCanvas(c: CardOf<'canvas'>) {
   if (!c.board) {
-    const child = newBoard(c.text || 'Untitled canvas');
+    const child = newBoard(c.title || 'Untitled canvas');
     child.parent = session.board.id;
     child.folder = session.board.folder || null;
     c.board = child.id;
@@ -26,8 +26,8 @@ export async function openCanvas(c: CardOf<'canvas'>) {
 export async function renameChild(c: CardOf<'canvas'>) {
   if (!c.board) return;
   const b = await Fenmyr.load(c.board);
-  if (b && c.text && b.name !== c.text) {
-    b.name = c.text;
+  if (b && c.title && b.name !== c.title) {
+    b.name = c.title;
     await Fenmyr.save(b);
     refreshBoards();
   }

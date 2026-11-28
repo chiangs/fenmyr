@@ -25,7 +25,7 @@ const howToHeight = async () => {
   await page.click('#tplPick [data-tpl="kanban"]');
   await still(page);
   return page.evaluate(
-    () => window.__fenmyr.curBoard().cards.find(c => c.type === 'note' && c.name === 'Myra’s how-to')?.h,
+    () => window.__fenmyr.curBoard().cards.find(c => c.type === 'note' && c.title === 'Myra’s how-to')?.h,
   );
 };
 

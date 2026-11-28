@@ -14,6 +14,13 @@ type Point = { x: number; y: number };
 
 let trayN: number | null = null;
 
+// the words a card shows in Unsorted: a link's title or address, the title of a checklist, doc or canvas, else its words
+function trayWords(c: Card) {
+  if (c.type === 'link') return c.title || c.url;
+  if (c.type === 'todo' || c.type === 'doc' || c.type === 'canvas') return c.title;
+  return c.text;
+}
+
 export function renderTray() {
   if (window.__phone?.on) setTimeout(window.__phone.count);
   // Unsorted turned off in Settings: still say when something lands there, with a way to see it
@@ -37,7 +44,7 @@ export function renderTray() {
     d.dataset.id = c.id;
     d.style.setProperty('--tilt', `${(c.r ?? 0) / 2}deg`);
     const src = c.type === 'image' ? esc(c.src) : '';
-    d.innerHTML = c.type === 'image' ? `<img src="${src}">` : esc(c.type === 'link' ? c.title || c.url : c.text);
+    d.innerHTML = c.type === 'image' ? `<img src="${src}">` : esc(trayWords(c));
     list.appendChild(d);
   });
 }
