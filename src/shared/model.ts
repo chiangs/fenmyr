@@ -22,8 +22,8 @@ type RecordingFields = {
 
 type CardFields = {
   // rich: text is in the note dialect (src/web/richtext/dialect.ts)
-  note: { myra?: boolean; myraMv?: string; myraImg?: string; rich?: true };
-  todo: { items?: { t: string; done?: boolean }[] };
+  note: { title?: string; myra?: boolean; myraMv?: string; myraImg?: string; rich?: true };
+  todo: { title?: string; items?: { t: string; done?: boolean }[] };
   title: { text?: string };
   image: {
     src?: string;
@@ -32,7 +32,7 @@ type CardFields = {
     // set when it's a capture of a prototype's preview
     capture?: Capture;
   };
-  link: { url?: string; description?: string; image?: string; loading?: boolean; draft?: string };
+  link: { url?: string; title?: string; description?: string; image?: string; loading?: boolean; draft?: string };
   // label: the colour's name; autoName: the name follows the colour until someone names it
   swatch: { hex: string; label?: string; hideName?: boolean; hideHex?: boolean; autoName?: boolean };
   coll: {
@@ -47,8 +47,8 @@ type CardFields = {
     colNames?: string[];
     colLimit?: number[];
   };
-  doc: { doc?: unknown; body?: string; role?: GuideRole; ignoreRepo?: true };
-  canvas: { text?: string; board?: string };
+  doc: { title?: string; doc?: unknown; body?: string; role?: GuideRole; ignoreRepo?: true };
+  canvas: { title?: string; board?: string };
   // squig: a line's style (straight, wavy, zigzag, loopy); waves, round and wobble shape it; lw: its width
   shape: {
     shape?: string;
@@ -60,8 +60,9 @@ type CardFields = {
     lw?: number;
   };
   stamp: { src?: string; emoji?: string; mv?: string };
-  audio: RecordingFields & { ready?: boolean; wave?: number[] };
+  audio: RecordingFields & { title?: string; ready?: boolean; wave?: number[] };
   video: RecordingFields & {
+    title?: string;
     muted?: boolean;
     txShown?: boolean;
     saving?: boolean;
@@ -99,6 +100,7 @@ type CardFields = {
   icon: { name?: string; fill?: string };
   font: { font?: string; text?: string };
   vnote: {
+    title?: string;
     vault?: string;
     path?: string;
     excerpt?: string;
@@ -131,7 +133,6 @@ type CardBase = {
   group?: string;
   name?: string;
   text?: string;
-  title?: string;
   hex?: string;
   font?: string;
   // a named text size (s, l, xl) or the exact scale left by Shift-resizing

@@ -72,7 +72,7 @@ async function swapIn(id: string) {
   session.board.cards.forEach(c => {
     if (c.type === 'canvas' && c.board) {
       const kb = appState.boardList.find(x => x.id === c.board);
-      if (kb && kb.name !== c.text) c.text = kb.name;
+      if (kb && kb.name !== c.title) c.title = kb.name;
     }
   });
   const field = $('boardName');

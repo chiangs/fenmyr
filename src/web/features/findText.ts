@@ -1,3 +1,4 @@
+import { titleOf } from '../../shared/cardTitle.ts';
 import type { Card, Link } from '../../shared/model.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { captureTag } from '../proto/capture.ts';
@@ -67,7 +68,7 @@ function textOf(c: Card) {
 
 // What every card holds, including the label pill on its edge, then what its type adds. Lower case, as the query is.
 export const findText = (c: Card) =>
-  [textOf(c), c.name, c.title, ...(c.tags ?? []).map(t => `#${t}`), c.tagText, ...ownWords(c)]
+  [textOf(c), c.name, titleOf(c), ...(c.tags ?? []).map(t => `#${t}`), c.tagText, ...ownWords(c)]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();

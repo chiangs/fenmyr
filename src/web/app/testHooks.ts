@@ -165,7 +165,7 @@ const makeHooks = () => ({
   PIECE_GROUPS,
   newNote: (x = 0, y = 0) => {
     const w = centerWorld(),
-      c = card('note', { color: 'white', name: '' });
+      c = card('note', { color: 'white', title: '' });
     c.x = w.x + x;
     c.y = w.y + y;
     addCard(c);

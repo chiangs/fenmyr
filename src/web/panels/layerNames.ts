@@ -33,20 +33,20 @@ function ownName(c: Card): string {
     case 'vnote':
       return c.title || 'Vault note';
     case 'note':
-      return lyText(c.name) || lyText(plainOf(c));
+      return lyText(c.title) || lyText(plainOf(c));
     case 'text':
     case 'title':
       return lyText(c.text);
     case 'todo':
-      return lyText(c.text) || lyText(c.items?.[0]?.t);
+      return lyText(c.title) || lyText(c.items?.[0]?.t);
     case 'image':
       return c.tagText || 'Image';
     case 'link':
       return c.title || (c.url ? host(c.url) : 'Link');
     case 'doc':
-      return c.text || 'Doc';
+      return c.title || 'Doc';
     case 'canvas':
-      return c.text || 'Canvas';
+      return c.title || 'Canvas';
     case 'swatch':
       return c.label || (c.hex || '').toUpperCase();
     case 'shape':

@@ -55,7 +55,7 @@ export const guideCards = (x: number, y: number): Card[] => [
     y,
     w: W,
     r: -0.5,
-    text: 'This prototype’s rules',
+    title: 'This prototype’s rules',
     role: 'rules',
   }),
   card('doc', {
@@ -63,20 +63,20 @@ export const guideCards = (x: number, y: number): Card[] => [
     y: y + DOC_H + GAP,
     w: W,
     r: 0.5,
-    text: 'This prototype’s design',
+    title: 'This prototype’s design',
     role: 'design',
   }),
 ];
 
 export function prototypeWelcome(): Card[] {
-  const note = (i: number, name: string, text: string, color: string, r: number, tagText = '') =>
+  const note = (i: number, title: string, text: string, color: string, r: number, tagText = '') =>
     card('note', {
       x: LEFT,
       y: topOf(i),
       w: W,
       h: HEIGHTS[i] ?? 400,
       r,
-      name,
+      title,
       text,
       color,
       ...(tagText ? { tagText } : {}),

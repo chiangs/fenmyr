@@ -1,3 +1,4 @@
+import { titleOf } from '../../shared/cardTitle.ts';
 import { type Card, isRecord } from '../../shared/model.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { cardsEl } from '../core/dom.ts';
@@ -127,7 +128,7 @@ export const dueHeld: DueItem[] = [];
 export function dueIndex(force = false) {
   if (!session.board) return;
   const mine = session.board.cards.filter(c => hasDue(c) && dueDate(c.due)),
-    sig = `${mine.map(c => `${c.id}|${c.due}|${c.name || c.text || ''}`).join('\n')}|${session.board.name}`;
+    sig = `${mine.map(c => `${c.id}|${c.due}|${titleOf(c) || c.text || ''}`).join('\n')}|${session.board.name}`;
   if (!force && dueSigs.get(session.board.id) === sig) return;
   dueSigs.set(session.board.id, sig); // saving happens all the time; only a change to the due notes touches the index
   const idx = readIndex();
@@ -141,7 +142,7 @@ export function dueIndex(force = false) {
       c: c.id,
       d,
       t: at.getTime(),
-      n: String(c.name || plainOf(c) || 'Note')
+      n: String(titleOf(c) || plainOf(c) || 'Note')
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 60),

@@ -1,4 +1,5 @@
 import { buildLine } from '../../shared/build.ts';
+import { titleOf } from '../../shared/cardTitle.ts';
 import type { ChatMsg } from '../../shared/chat.ts';
 import { type Card, type Link, swatchName } from '../../shared/model.ts';
 import { arrowOf } from '../../shared/wireArrow.ts';
@@ -26,7 +27,7 @@ const saidIn = (m: ChatMsg) => {
 const CUT = { text: 300, body: 600 };
 
 const words = (c: Card) =>
-  c.type === 'note' && c.rich ? canonical(c.text ?? '') : c.text || c.title || swatchName(c) || '';
+  c.type === 'note' && c.rich ? canonical(c.text ?? '') : c.text || titleOf(c) || swatchName(c) || '';
 const upTo = (s: string, n: number, cut: boolean) => (cut ? s.slice(0, n) : s);
 
 /** Whether cutting the card's words short would lose any of them. A vault note sends none, so it is never long. */

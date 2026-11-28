@@ -21,7 +21,7 @@ export async function rewrite(how: string) {
   const job = startJob({ kind: 'rewriting' });
   $('dvSaved').textContent = 'Myra is rewriting…';
   try {
-    const out = ((await Fenmyr.rewrite(text, how, docCard?.text || '', around)) || '').trim();
+    const out = ((await Fenmyr.rewrite(text, how, docCard?.title || '', around)) || '').trim();
     if (!out) throw new Error('Myra came back empty-handed');
     const multi = /\n/.test(out);
     e.chain()

@@ -198,7 +198,7 @@ export function buildScreen(raw: unknown, x: number, y: number) {
       w: W,
       h: 120,
       text: str(spec.note),
-      name: str(spec.name),
+      title: str(spec.name),
       color: 'butter',
       r: 0,
     });
