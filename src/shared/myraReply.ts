@@ -102,11 +102,12 @@ const reply = z.looseObject({
     }),
   ),
   remove: list(words),
-  // arrow: "end" for an arrowhead at b, "both" for one at each end; any other value leaves the wire without one
+  // arrow: "end" for an arrowhead at b, "both" for one at each end; any other value leaves the wire without one. label:
+  // the words on it
   connect: list(
     z.union([
       z.tuple([z.string(), z.string()]),
-      z.looseObject({ a: z.string(), b: z.string(), arrow: opt(z.enum(['end', 'both'])) }),
+      z.looseObject({ a: z.string(), b: z.string(), arrow: opt(z.enum(['end', 'both'])), label: txt }),
     ]),
   ),
   screens: list(z.unknown()),

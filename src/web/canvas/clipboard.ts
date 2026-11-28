@@ -1,4 +1,5 @@
-import { type Card, isRecord, type Link, readCards, readLinks, swatchName } from '../../shared/model.ts';
+import { type Card, isRecord, type Link, readCards, swatchName } from '../../shared/model.ts';
+import { readLinks } from '../../shared/readLinks.ts';
 import { layoutAll } from '../cards/kanban.ts';
 import { copyOf as plainCopy, uid } from '../core/base.ts';
 import { stage } from '../core/dom.ts';

@@ -2,6 +2,7 @@ import type { BoardLists } from '../../shared/changes.ts';
 import type { Card, CardOf, Link } from '../../shared/model.ts';
 import type { MyraReply } from '../../shared/myraReply.ts';
 import { setArrow } from '../../shared/wireArrow.ts';
+import { setLabel } from '../../shared/wireLabel.ts';
 import { boxOf, nearestEmptySpot } from '../canvas/emptySpot.ts';
 import { pullFromTray } from '../canvas/tray.ts';
 import { arrange, COLL } from '../cards/collection.ts';
@@ -170,6 +171,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     if (!byId(a) || !byId(z)) continue;
     const wire: Link = { id: uid(), a, b: z };
     if (!Array.isArray(p) && p.arrow) setArrow(wire, p.arrow);
+    if (!Array.isArray(p) && p.label) setLabel(wire, p.label);
     b.links.push(wire);
   }
   // wireframes: real screens built from the pieces, left to right, with arrows for the flow

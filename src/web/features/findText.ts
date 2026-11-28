@@ -1,4 +1,5 @@
-import type { Card } from '../../shared/model.ts';
+import type { Card, Link } from '../../shared/model.ts';
+import { cleanLabel } from '../../shared/wireLabel.ts';
 import { captureTag } from '../proto/capture.ts';
 import { plainOf } from '../richtext/render.ts';
 import { dueChip } from './due.ts';
@@ -70,3 +71,6 @@ export const findText = (c: Card) =>
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
+
+// What a wire draws: its words. Lower case, as the query is.
+export const findWireText = (l: Link) => cleanLabel(l.label).toLowerCase();

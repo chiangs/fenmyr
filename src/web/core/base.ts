@@ -1,4 +1,3 @@
-import type { Card } from '../../shared/model.ts';
 import { PASTELS } from '../settings/themes.ts';
 import { session } from './state.ts';
 
@@ -37,7 +36,9 @@ export const queryWords = (q: unknown) =>
 
 export const hasAll = (words: string[], text: string) => words.every(w => text.includes(w));
 
-type FindState = { on: boolean; hits: Card[]; i: number; set: Set<string> | null; cur: string | null };
+/** Where Find stops: a card, or a wire, which it finds by its words and which sits where they are drawn. */
+export type FindHit = { id: string; wire: boolean; at: { x: number; y: number; w: number; h: number } };
+type FindState = { on: boolean; hits: FindHit[]; i: number; set: Set<string> | null; cur: string | null };
 export const find: FindState = { on: false, hits: [], i: 0, set: null, cur: null };
 export function init4() {
   session.view = { x: 0, y: 0, z: 1 };

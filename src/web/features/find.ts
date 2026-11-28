@@ -1,11 +1,12 @@
-import type { Card } from '../../shared/model.ts';
+import type { Link } from '../../shared/model.ts';
 import { hold } from '../myra/status.ts';
 import { elementById, textField } from '../ui/dom.ts';
 
 const findField = () => elementById('fbQ', HTMLInputElement);
 
-import { selectOnly } from '../canvas/selection.ts';
-import { find, hasAll, queryWords } from '../core/base.ts';
+import { selectOnly, selectWire } from '../canvas/selection.ts';
+import { wordsAt } from '../canvas/wireWords.ts';
+import { type FindHit, find, hasAll, queryWords } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { byId, session } from '../core/state.ts';
 import { setChatText } from '../myra/chatInput.ts';
@@ -13,16 +14,35 @@ import { myraOpen } from '../myra/chatWindow.ts';
 import { glideTo } from '../myra/greet.ts';
 import { reply } from '../myra/say.ts';
 import { floatModeBar } from '../selbar/float.ts';
-import { findText } from './findText.ts';
+import { findText, findWireText } from './findText.ts';
 import { applyDim } from './focus.ts';
 import { cleanTag } from './tags.ts';
 
-const readingOrder = (a: Card, b: Card) => Math.round(a.y / 90) - Math.round(b.y / 90) || a.x - b.x;
+const readingOrder = (a: FindHit, b: FindHit) => Math.round(a.at.y / 90) - Math.round(b.at.y / 90) || a.at.x - b.at.x;
+
+// a wire's place is the middle of it, where its words are drawn, and Find brings that part of the board into view
+const wireHit = (l: Link): FindHit[] => {
+  const at = wordsAt(l);
+  return at ? [{ id: l.id, wire: true, at: { x: at.x - 90, y: at.y - 14, w: 180, h: 28 } }] : [];
+};
+
+// "2 cards and 1 wire": what the hits are, for Myra to say
+function foundWhat() {
+  const wires = find.hits.filter(h => h.wire).length,
+    cards = find.hits.length - wires,
+    count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+  return [cards && count(cards, 'card'), wires && count(wires, 'wire')].filter(Boolean).join(' and ');
+}
 
 function findRun(keep: boolean) {
   const words = queryWords(findField().value);
   find.hits = words.length
-    ? session.board.cards.filter(c => !c.hidden && hasAll(words, findText(c))).sort(readingOrder)
+    ? [
+        ...session.board.cards
+          .filter(c => !c.hidden && hasAll(words, findText(c)))
+          .map(c => ({ id: c.id, wire: false, at: c })),
+        ...session.board.links.filter(l => hasAll(words, findWireText(l))).flatMap(wireHit),
+      ].sort(readingOrder)
     : [];
   find.i = keep && find.i < find.hits.length ? find.i : 0;
   find.cur = find.hits[find.i]?.id || null;
@@ -39,8 +59,11 @@ function findRun(keep: boolean) {
   elementById('fbPrev', HTMLButtonElement).disabled = elementById('fbNext', HTMLButtonElement).disabled =
     find.hits.length < 2;
   applyDim();
-  const cur = find.cur ? byId(find.cur) : undefined;
-  if (cur) glideTo([cur]);
+  const cur = find.hits[find.i];
+  // a wire it is on is selected, which shows its words whole; a card it is on leaves no wire selected
+  if (cur?.wire) selectWire(cur.id);
+  else if (session.selWire) selectWire(null);
+  if (cur) glideTo([cur.at]);
   return find.hits.length;
 }
 
@@ -85,11 +108,7 @@ export function slashFind(arg: string) {
     return reply('Type what to look for in the find bar ✦');
   }
   const n = findOpen(q);
-  reply(
-    n
-      ? `Found ${n} ${n === 1 ? 'card' : 'cards'} for “${q}”. Step through them with the find bar ✦`
-      : `Nothing for “${q}”.`,
-  );
+  reply(n ? `Found ${foundWhat()} for “${q}”. Step through them with the find bar ✦` : `Nothing for “${q}”.`);
 }
 
 export function slashTag(arg: string) {
@@ -111,11 +130,7 @@ export function slashTag(arg: string) {
         : 'No tags on this board yet. Type # in a note to add one ✦',
     );
   const n = findOpen(`#${t}`);
-  reply(
-    n
-      ? `Found ${n} ${n === 1 ? 'card' : 'cards'} tagged #${t}. Step through them with the find bar ✦`
-      : `Nothing tagged #${t}.`,
-  );
+  reply(n ? `Found ${foundWhat()} tagged #${t}. Step through them with the find bar ✦` : `Nothing tagged #${t}.`);
 }
 
 // Ctrl+F: Myra's chat opens ready to search. A draft in her box stays, so the find bar opens on its own.

@@ -1,7 +1,9 @@
 import type { Card, Link } from '../../shared/model.ts';
 import { arrowOf } from '../../shared/wireArrow.ts';
-import { wires } from '../core/dom.ts';
+import { wireHandles, wires } from '../core/dom.ts';
 import { byId, session } from '../core/state.ts';
+import { closestTo } from '../ui/dom.ts';
+import { drawWireWords, isTyping, warmWords } from './wireWords.ts';
 
 type Point = { x: number; y: number };
 type Pin = { u: number; v: number };
@@ -80,7 +82,8 @@ function arrowPath(c1: Point, p2: Point, ww: number) {
   return `M${lx} ${ly} L${tip.x} ${tip.y} L${rx} ${ry}`;
 }
 
-// one connector: its line, arrow and invisible wide hit area; selected, a glow behind it and its handles
+// one connector: its line, arrow and invisible wide hit area, and selected, a glow behind it; its handles are drawn apart,
+// above its words
 function wireMarkup(l: Link, a: Card, b: Card, on: boolean) {
   const g = wireGeom(l, a, b),
     p0 = shift(g.p0),
@@ -112,7 +115,10 @@ function wireMarkup(l: Link, a: Card, b: Card, on: boolean) {
     ends = on
       ? `<circle class="w-end" data-end="a" data-wire="${l.id}" cx="${p0.x}" cy="${p0.y}" r="6"/><circle class="w-end" data-end="b" data-wire="${l.id}" cx="${p2.x}" cy="${p2.y}" r="6"/><circle class="w-bend" data-wire="${l.id}" cx="${hd.x}" cy="${hd.y}" r="7"/>`
       : '';
-  return `${lineHalo}${arrowHalo}<path class="w${dash}" style="${sty}${ds}" d="${d}"/>${arrow}<path class="w-hit" style="stroke-width:${hitW}" data-wire="${l.id}" d="${d}"/>${ends}`;
+  return {
+    line: `${lineHalo}${arrowHalo}<path class="w${dash}" style="${sty}${ds}" d="${d}"/>${arrow}<path class="w-hit" style="stroke-width:${hitW}" data-wire="${l.id}" d="${d}"/>`,
+    ends,
+  };
 }
 
 // the line that follows the pointer while you draw a new connector
@@ -125,17 +131,26 @@ function liveMarkup(a: Point, b: Point) {
 }
 
 export function renderWires(live?: { a: Point; b: Point }) {
-  let h = '';
+  let h = '',
+    ends = '';
   for (const l of session.board.links) {
     const a = byId(l.a),
       b = byId(l.b);
-    if (a && b) h += wireMarkup(l, a, b, session.selWire === l.id);
+    if (!a || !b) continue;
+    const m = wireMarkup(l, a, b, session.selWire === l.id);
+    h += m.line;
+    if (!isTyping(l.id)) ends += m.ends;
   }
   if (live) h += liveMarkup(live.a, live.b);
   wires.innerHTML = h;
+  wireHandles.innerHTML = ends;
+  drawWireWords();
 }
 
 export function init11() {
   // ---------- connectors: curved lines from edge to edge; select one to bend it, re-attach it, or restyle it ----------
   session.selWire = null;
+  const warm = (on: boolean) => (e: PointerEvent) => warmWords(closestTo(e.target, '.w-hit')?.dataset.wire, on);
+  wires.addEventListener('pointerover', warm(true));
+  wires.addEventListener('pointerout', warm(false));
 }

@@ -4,7 +4,7 @@
 // for an arrow at one end and keeps both when it is forced. A stored arrow is read as true, false or both and nothing
 // else.
 import assert from 'node:assert';
-import { readLinks } from '../src/shared/model.ts';
+import { readLinks } from '../src/shared/readLinks.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 import { BOTH, beforeBoard, check, STYLE, wireKit, wiresBoard } from './support/wireKit.ts';

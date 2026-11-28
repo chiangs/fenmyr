@@ -1,4 +1,4 @@
-// A wire of both is kept whole, with its style, by every path that carries a wire: a save and a reload, undo and redo
+// A wire of both is kept whole, with its style and the words on it, by every path that carries a wire: a save and a reload, undo and redo
 // (a change and a delete), an Alt-drag copy, copy and paste and a paste of the copy read back after a reload, a template
 // of its cards as saved and as used, Duplicate on its board, and a zip out and in.
 import assert from 'node:assert';

@@ -174,7 +174,7 @@ export type CardOf<T extends CardType> = Extract<Card, { type: T }>;
 
 export type View = { x: number; y: number; z: number };
 // pa, pb: an end pinned to a spot on its card's edge (fractions of its width and height); bend: how far it curves;
-// w: its weight (2, 4 or 6) and color its colour
+// w: its weight (2, 4 or 6) and color its colour; label: its words (src/shared/wireLabel.ts)
 export type Link = {
   id: string;
   a: string;
@@ -186,6 +186,7 @@ export type Link = {
   w?: number;
   color?: string;
   dash?: boolean;
+  label?: string;
 };
 
 // What a board or project may read from one vault: '' in folders is the whole vault; ai lets Myra send matching notes to Claude.
@@ -286,17 +287,6 @@ export const swatchName = (c: Card) => (c.type === 'swatch' ? c.label : undefine
 
 // cards kept somewhere other than a board (a template), read the same way
 export const readCards = (x: unknown): Card[] => (Array.isArray(x) ? x.map(readCard).filter(c => c !== null) : []);
-
-export function readLinks(x: unknown): Link[] {
-  if (!Array.isArray(x)) return [];
-  return x
-    .filter(isRecord)
-    .flatMap(({ arrow, ...l }) =>
-      typeof l.id === 'string' && typeof l.a === 'string' && typeof l.b === 'string'
-        ? [{ ...l, id: l.id, a: l.a, b: l.b, ...(typeof arrow === 'boolean' || arrow === 'both' ? { arrow } : {}) }]
-        : [],
-    );
-}
 
 // Anything saved back after opening a board is all it keeps, so a card missing a number gets a default instead of being
 // dropped, and a card this build can't read (a type it doesn't know, or a shape that fails the check) is kept as a
