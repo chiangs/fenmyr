@@ -19,6 +19,7 @@ const onPage = board('b1', {
     at('c1', 'canvas', 780, 140, { title: 'Zqcanvas' }),
     at('au', 'audio', 1020, 140, { title: 'Zqmemo', text: 'Zqtranscript' }),
     at('lk', 'link', 60, 380, { url: 'https://example.com/page', title: 'Zqlink' }),
+    at('n2', 'note', 300, 380, { body: 'Zqwordsonly', due: '2099-12-29' }),
   ],
   tray: [
     at('tn', 'note', 0, 0, { title: 'Zqtraynote', body: 'Zqtraybody' }),
@@ -28,7 +29,7 @@ const onPage = board('b1', {
 });
 const l = await launch({ boards: [onPage], open: 'b1', claude: true });
 const { page } = l;
-const IDS = ['n1', 't1', 'd1', 'c1', 'au', 'lk'] as const;
+const IDS = ['n1', 't1', 'd1', 'c1', 'au', 'lk', 'n2'] as const;
 try {
   // Unsorted shows a note's words, a link's title, and the heading of a checklist
   assert.deepStrictEqual(
@@ -58,8 +59,9 @@ try {
       'Canvas · “Zqcanvas”',
       'Voice memo · “Zqtranscript”',
       'Link · “Zqlink”',
+      'Note · “Zqwordsonly”',
     ],
-    'the chip names a card by its title, but for a recording, which keeps its transcript first',
+    'the chip names a card by its title, but for a recording, which keeps its transcript first, and a note with none by its body',
   );
 
   // what a copy puts on the clipboard as text
@@ -73,7 +75,7 @@ try {
   }, IDS);
   assert.deepStrictEqual(
     copied,
-    ['Zqnotebody', 'Zqlist', 'Zqdoc', 'Zqcanvas', 'Zqtranscript', 'Zqlink'],
+    ['Zqnotebody', 'Zqlist', 'Zqdoc', 'Zqcanvas', 'Zqtranscript', 'Zqlink', 'Zqwordsonly'],
     'a copy’s text is a card’s words, else its title',
   );
 
@@ -99,16 +101,16 @@ try {
   }
   assert.deepStrictEqual(
     await page.evaluate(() => Reflect.get(window, 'exported')),
-    ['Zqnote', 'Zqlist', 'Zqdoc', 'Zqcanvas', 'Zqtranscript', 'Zqlink'],
-    'an image of a card is saved under its title, but for a recording, which keeps its transcript first',
+    ['Zqnote', 'Zqlist', 'Zqdoc', 'Zqcanvas', 'Zqtranscript', 'Zqlink', 'Zqwordsonly'],
+    'an image of a card is saved under its title, but for a recording, which keeps its transcript first, and a note with none under its body',
   );
 
   // what a reminder calls a card that is due
   const reminders = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('fenmyr:due') ?? '{}')));
   assert.deepStrictEqual(
     reminders.map(r => (typeof r === 'object' && r !== null && 'n' in r ? r.n : null)).sort(),
-    ['Zqlist', 'Zqnote'],
-    'a reminder for a note or a checklist is named by its title',
+    ['Zqlist', 'Zqnote', 'Zqwordsonly'],
+    'a reminder for a note or a checklist is named by its title, and for a note with none by its body',
   );
   assert.deepStrictEqual(l.errors, [], 'the page raised no error');
   console.log('BOARD FORMAT TITLES NAMES OK');
