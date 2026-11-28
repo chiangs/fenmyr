@@ -1,3 +1,4 @@
+import { nameOf } from '../../shared/cardNamed.ts';
 import { titleOf } from '../../shared/cardTitle.ts';
 import type { Card, Link } from '../../shared/model.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
@@ -19,7 +20,7 @@ function ownWords(c: Card): (string | undefined)[] {
     case 'link':
       return [c.description, c.draft, c.url];
     case 'swatch':
-      return [c.label, c.hex];
+      return [c.hex];
     case 'coll':
       return c.colNames ?? [];
     case 'font':
@@ -28,6 +29,8 @@ function ownWords(c: Card): (string | undefined)[] {
       return [...(c.props ?? []).map(([key, value]) => `${key} ${value}`), c.excerpt];
     case 'box':
       return [c.img];
+    case 'icon':
+      return [c.icon];
     case 'image':
       return [wordsIn(captureTag(c))];
     case 'doc':
@@ -43,7 +46,6 @@ function ownWords(c: Card): (string | undefined)[] {
     case 'frame':
     case 'section':
     case 'text':
-    case 'icon':
     case 'path':
     case 'unknown':
       return [];
@@ -68,7 +70,7 @@ function textOf(c: Card) {
 
 // What every card holds, including the label pill on its edge, then what its type adds. Lower case, as the query is.
 export const findText = (c: Card) =>
-  [textOf(c), c.name, titleOf(c), ...(c.tags ?? []).map(t => `#${t}`), c.tagText, ...ownWords(c)]
+  [textOf(c), nameOf(c), titleOf(c), ...(c.tags ?? []).map(t => `#${t}`), c.tagText, ...ownWords(c)]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();

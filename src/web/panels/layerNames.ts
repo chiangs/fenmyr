@@ -29,7 +29,7 @@ function ownName(c: Card): string {
     case 'frame':
       return c.name || 'Screen';
     case 'coll':
-      return c.name || c.text || (c.kanban ? 'Kanban' : 'Collection');
+      return c.name || (c.kanban ? 'Kanban' : 'Collection');
     case 'vnote':
       return c.title || 'Vault note';
     case 'note':
@@ -48,7 +48,7 @@ function ownName(c: Card): string {
     case 'canvas':
       return c.title || 'Canvas';
     case 'swatch':
-      return c.label || (c.hex || '').toUpperCase();
+      return c.name || (c.hex || '').toUpperCase();
     case 'shape':
       return SHAPE_N[c.shape || 'rect'] ?? '';
     case 'path':
@@ -56,7 +56,7 @@ function ownName(c: Card): string {
     case 'stamp':
       return 'Stamp';
     case 'icon':
-      return c.name || 'Icon';
+      return c.icon || 'Icon';
     case 'audio':
       return 'Voice memo';
     case 'video':
@@ -75,7 +75,7 @@ function ownName(c: Card): string {
 }
 
 export function layerName(c: Card) {
-  if (c.type === 'section') return lyText(c.text) || 'Section';
+  if (c.type === 'section') return lyText(c.name) || 'Section';
   if (c.ln) return c.ln;
   return ownName(c) || PLAIN_NAMES[c.type] || c.type;
 }
@@ -92,7 +92,7 @@ export function layerIcon(c: Card) {
     const hex = esc(c.hex);
     return `<i class="ly-sw" style="background:${hex}"></i>`;
   }
-  if (c.type === 'icon') return Icon(c.name || 'star');
+  if (c.type === 'icon') return Icon(c.icon || 'star');
   return toolIcon(c.type) || LICON[c.type] || CIC[c.type] || LICON.box || '';
 }
 

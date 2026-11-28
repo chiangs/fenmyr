@@ -1,7 +1,8 @@
 import { buildLine } from '../../shared/build.ts';
+import { nameOf } from '../../shared/cardNamed.ts';
 import { titleOf } from '../../shared/cardTitle.ts';
 import type { ChatMsg } from '../../shared/chat.ts';
-import { type Card, type Link, swatchName } from '../../shared/model.ts';
+import type { Card, Link } from '../../shared/model.ts';
 import { arrowOf } from '../../shared/wireArrow.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { appState, session } from '../core/state.ts';
@@ -26,7 +27,7 @@ const saidIn = (m: ChatMsg) => {
 // how far a card's words are cut when the board has to be shortened to fit: a card's text, and a doc's body
 const CUT = { text: 300, body: 600 };
 
-const words = (c: Card) => (c.type === 'note' && c.rich ? canonical(c.text ?? '') : c.text || swatchName(c) || '');
+const words = (c: Card) => (c.type === 'note' && c.rich ? canonical(c.text ?? '') : c.text || '');
 const upTo = (s: string, n: number, cut: boolean) => (cut ? s.slice(0, n) : s);
 
 /** Whether cutting the card's words short would lose any of them. A vault note sends none, so it is never long. */
@@ -48,7 +49,8 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         title: titleOf(c),
         text: upTo(words(c), CUT.text, cut),
         font: c.font,
-        name: c.name,
+        name: nameOf(c),
+        icon: 'icon' in c ? c.icon : undefined,
         kids: 'kids' in c ? c.kids : undefined,
         description: 'description' in c ? c.description : undefined,
         body: 'body' in c && c.body ? upTo(c.body, CUT.body, cut) : undefined,

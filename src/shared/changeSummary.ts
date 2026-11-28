@@ -8,7 +8,7 @@ import type { Card } from './model.ts';
 type Named = { type: string };
 
 // fields that hold a card's words: an edit that changed only these (and the layout they pushed) rewords it
-const WORDS = new Set(['text', 'name', 'title', 'body', 'label', 'items', 'description', 'doc']);
+const WORDS = new Set(['text', 'name', 'title', 'body', 'items', 'description', 'doc']);
 const LAYOUT = new Set(['x', 'y', 'w', 'h', 'r', 'kids', 'colOf']);
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -22,7 +22,7 @@ function counted(cards: readonly Named[]) {
 }
 
 function collectionLine(c: Extract<Card, { type: 'coll' }>) {
-  const name = c.text?.trim() ? `, ${c.text.trim()}` : '',
+  const name = c.name?.trim() ? `, ${c.name.trim()}` : '',
     cards = c.kids.length ? plural(c.kids.length, 'card') : '',
     columns = c.kanban ? plural(c.colNames?.length ?? 0, 'column') : '',
     inside = [columns, cards].filter(Boolean).join(' and '),

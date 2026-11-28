@@ -243,7 +243,7 @@ function swapTo(name: string, keyed: boolean) {
   if (picker.for.placed) joinLast();
   else remember();
   icons.forEach(c => {
-    c.name = name;
+    c.icon = name;
     renderCard(c);
   });
   selectOnly(icons.map(c => c.id));

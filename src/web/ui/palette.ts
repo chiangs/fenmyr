@@ -84,7 +84,7 @@ export function renderPalette() {
           p.name = v;
           for (const c of session.board.cards) {
             if (c.type !== 'swatch' || c.hex !== p.hex) continue;
-            c.label = v;
+            c.name = v;
             renderCard(c);
           }
         }
@@ -148,13 +148,13 @@ export function renderPalette() {
     };
     r.onclick = () => {
       if (name.isContentEditable) return;
-      addAtCenter('swatch', { hex: p.hex, label: p.name });
+      addAtCenter('swatch', { hex: p.hex, name: p.name });
     };
     r.oncontextmenu = e => {
       e.preventDefault();
       e.stopPropagation();
       boardMenu(e, [
-        { label: 'Add to the board', run: () => addAtCenter('swatch', { hex: p.hex, label: p.name }) },
+        { label: 'Add to the board', run: () => addAtCenter('swatch', { hex: p.hex, name: p.name }) },
         { label: 'Rename', run: rename },
         { label: 'Change colour…', run: recolor },
         '-',

@@ -23,7 +23,7 @@ export type PieceItem = {
   sw?: number;
   radius?: number;
   img?: string;
-  name?: string;
+  icon?: string;
 };
 type Style = Omit<PieceItem, 'type' | 'x' | 'y' | 'w' | 'h'>;
 
@@ -74,13 +74,13 @@ export const B = (x: number, y: number, w: number, h: number, o: Style = {}): Pi
   ...o,
 });
 
-export const IC = (x: number, y: number, name: string, s = 24, o: Style = {}): PieceItem => ({
+export const IC = (x: number, y: number, icon: string, s = 24, o: Style = {}): PieceItem => ({
   type: 'icon',
   x,
   y,
   w: s,
   h: s,
-  name,
+  icon,
   color: '#3f3f46',
   ...o,
 });

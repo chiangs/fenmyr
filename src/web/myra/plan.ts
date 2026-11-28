@@ -1,5 +1,6 @@
+import { hasName } from '../../shared/cardNamed.ts';
 import { hasTitle } from '../../shared/cardTitle.ts';
-import { isTitled } from '../../shared/cardTypes.ts';
+import { isNamed, isTitled } from '../../shared/cardTypes.ts';
 import type { BoardLists } from '../../shared/changes.ts';
 import type { Card, CardOf, Link } from '../../shared/model.ts';
 import type { MyraReply } from '../../shared/myraReply.ts';
@@ -91,7 +92,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
   for (const o of r.collections ?? []) {
     const s = card('coll', {
       ...place(o),
-      text: o.name || o.text || '',
+      name: o.name || '',
       color: o.color && COLL[o.color] ? o.color : 'pink',
       kids: [],
       r: 0,
@@ -107,7 +108,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
   const collFor = (k: string) =>
     byId(k)?.type === 'coll'
       ? byId(k)
-      : made[k.toLowerCase()] || colls().find(s => s.text?.toLowerCase() === k.toLowerCase());
+      : made[k.toLowerCase()] || colls().find(s => s.name?.toLowerCase() === k.toLowerCase());
   const file = (c: Card, k: string, column?: string | number) => {
     const s = collFor(k);
     if (s?.type !== 'coll' || c.id === s.id) return;
@@ -130,7 +131,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
         : undefined,
       tagText: o.tag ?? undefined,
     });
-    if (c.type === 'swatch' && o.label != null) c.label = o.label;
+    if (hasName(c) && o.name != null) c.name = o.name;
     if (c.type === 'note' && o.text) keepMyraText(c, o.text);
     if (c.type === 'note' && cleanTags(o.tags).length) c.tags = cleanTags(o.tags).map(existingTag);
     if (hasDue(c) && o.due && dueDate(o.due)) c.due = o.due;
@@ -228,8 +229,9 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
 }
 
 // Her `text` is the words of a card. A checklist, a doc, a canvas and a link have none under that name: their title is
-// `title`, and a doc's words are its `body`.
-const hasWords = (type: string) => !['todo', 'doc', 'canvas', 'link'].includes(type);
+// `title`, and a doc's words are its `body`. Nor have a colour, a section, a collection and a screen: they are called by
+// their `name`.
+const hasWords = (type: string) => !['todo', 'doc', 'canvas', 'link'].includes(type) && !isNamed(type);
 
 function edit(c: Card, o: Edit) {
   // a vault note's title is its file's, which she can't rename from here
@@ -264,7 +266,7 @@ function edit(c: Card, o: Edit) {
     else delete c.due;
   }
   if (o.hex && /^#[0-9a-f]{6}$/i.test(o.hex)) c.hex = o.hex.toLowerCase();
-  if (o.label != null && c.type === 'swatch') c.label = o.label;
+  if (o.name != null && hasName(c)) c.name = o.name;
   if (o.bold !== undefined) c.bold = o.bold;
   if (o.italic !== undefined) c.italic = o.italic;
   if (o.under !== undefined) c.under = o.under;

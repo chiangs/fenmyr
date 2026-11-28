@@ -36,7 +36,7 @@ const fillable = (c: Card) =>
   ANY_FILL.includes(c.type) &&
   !(c.type === 'box' && c.src) &&
   !(c.type === 'path' && !c.closed) &&
-  !(c.type === 'icon' && !iconClosed(c.name || 'star'));
+  !(c.type === 'icon' && !iconClosed(c.icon || 'star'));
 const takesFill = (c: Card): c is CardOf<'box' | 'frame' | 'path' | 'icon'> =>
   c.type === 'box' || c.type === 'frame' || c.type === 'path' || c.type === 'icon';
 const isTextFill = (c: Card) => TEXT_COLOUR.includes(c.type);

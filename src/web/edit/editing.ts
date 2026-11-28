@@ -1,3 +1,4 @@
+import { hasName } from '../../shared/cardNamed.ts';
 import { hasTitle } from '../../shared/cardTitle.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
@@ -84,12 +85,12 @@ export function startEdit(id: string, target?: Element | null) {
   const setText = (v: string) => {
     c.text = v;
   };
-  if (c.type === 'coll') return editIn('.coll-head .text', setText);
-  if (c.type === 'frame')
-    return editIn('.fr-name', v => {
-      c.name = v;
-    });
-  if (c.type === 'section') return editIn('.sec-name .text', setText);
+  const setName = (v: string) => {
+    if (hasName(c)) c.name = v;
+  };
+  if (c.type === 'coll') return editIn('.coll-head .text', setName);
+  if (c.type === 'frame') return editIn('.fr-name', setName);
+  if (c.type === 'section') return editIn('.sec-name .text', setName);
   if (c.type === 'font') return editIn('.fs-sample', setText);
   if (c.type === 'doc' && target && !target.closest('.text')) {
     openDoc(c);

@@ -75,6 +75,7 @@
     "src/shared/build.ts": "A build’s events as the host sends them, the record its prototype’s chat keeps, and how a build reads in words.",
     "src/shared/boardFormat.ts": "The format a board, template or copy was written in (v), and the table of renames that brings an older one up to date when it is read.",
     "src/shared/buildStamp.ts": "What a build knows about itself, as the host reports it, and the one line and the details that name it in About, the exports and Myra’s answers.",
+    "src/shared/cardNamed.ts": "A card’s name, for the card types that have one (a colour, a section, a collection and a screen): whether a card has one, what it is, and what an icon is called by.",
     "src/shared/cardTitle.ts": "A card’s title, for the card types that have one: whether a card has one, and what it is.",
     "src/shared/cardTypes.ts": "The one table of facts about each kind of card: size, label and which kinds share a trait.",
     "src/shared/fenmyrStrip.ts": "What a Fenmyr zip leaves out and when: the one table of fields that never go, that go unless ticked, and that stay, and the cut that reads it.",

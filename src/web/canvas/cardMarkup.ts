@@ -221,11 +221,11 @@ function font(c: CardOf<'font'>) {
 }
 
 function coll(c: CardOf<'coll'>) {
-  const text = esc(c.text),
+  const name = esc(c.name),
     heads = when(c.kanban, '<div class="kb-heads"></div>'),
     empty = when(!(c.kids || []).length && !c.kanban, '<div class="coll-empty">Drop cards here</div>'),
     badge = when(!!c.count && c.head !== false, countBadge((c.kids || []).length));
-  return `<div class="coll-head"><span class="text">${text}</span>${badge}</div><div class="coll-frame"></div>${heads}${empty}`;
+  return `<div class="coll-head"><span class="text">${name}</span>${badge}</div><div class="coll-frame"></div>${heads}${empty}`;
 }
 
 // the crop box while cropping, placed as fractions of the picture
@@ -327,9 +327,9 @@ function todo(c: CardOf<'todo'>) {
 }
 
 function swatch(c: CardOf<'swatch'>) {
-  const label = esc(c.label || c.hex.toUpperCase()),
+  const shown = esc(c.name || c.hex.toUpperCase()),
     hex = esc(c.hex.toUpperCase()),
-    name = when(!c.hideName, `<b>${label}</b>`),
+    name = when(!c.hideName, `<b>${shown}</b>`),
     code = when(!c.hideHex, `<span>${hex}</span>`);
   return `<div class="chipcol"></div><div class="hex">${name}${code}</div>`;
 }
@@ -369,7 +369,7 @@ export function inner(c: Card): string {
       return `<div class="fr-body"></div><div class="fr-name">${name}</div>`;
     }
     case 'section': {
-      const name = esc(c.text || 'Section');
+      const name = esc(c.name || 'Section');
       return `<div class="sec-glass"></div><div class="sec-name"><span class="text">${name}</span></div>`;
     }
     case 'box':
@@ -377,7 +377,7 @@ export function inner(c: Card): string {
     case 'font':
       return font(c);
     case 'icon':
-      return Icon(c.name || 'star', { cls: 'ci', fill: !!c.fill && c.fill !== 'none' });
+      return Icon(c.icon || 'star', { cls: 'ci', fill: !!c.fill && c.fill !== 'none' });
     case 'text':
       return textCard('text tx', c.text || '');
     case 'coll':

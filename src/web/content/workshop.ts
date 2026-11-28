@@ -70,7 +70,7 @@ export function workshopPlanning(card: Make) {
       case 'coll': {
         const kids = notesIn(g.notes, color);
         return [
-          card('coll', { x, y, text: g.name, color, kids: kids.map(k => k.id), cols: g.span === 2 ? 2 : 1, r: 0 }),
+          card('coll', { x, y, name: g.name, color, kids: kids.map(k => k.id), cols: g.span === 2 ? 2 : 1, r: 0 }),
           ...kids,
         ];
       }
@@ -87,7 +87,7 @@ export function workshopPlanning(card: Make) {
           card('coll', {
             x,
             y,
-            text: g.name,
+            name: g.name,
             color,
             kanban: true,
             kids: kids.map(k => k.id),
@@ -120,7 +120,7 @@ export function workshopPlanning(card: Make) {
         w: ph.cols * UNIT - 12 + SEC_PAD * 2,
         h: bottom + SEC_TOP + SEC_PAD,
         r: 0,
-        text: ph.title,
+        name: ph.title,
         color: ph.color,
       }),
     );

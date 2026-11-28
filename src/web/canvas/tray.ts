@@ -14,10 +14,12 @@ type Point = { x: number; y: number };
 
 let trayN: number | null = null;
 
-// the words a card shows in Unsorted: a link's title or address, the title of a checklist, doc or canvas, else its words
+// the words a card shows in Unsorted: a link's title or address, the title of a checklist, doc or canvas, the name of a
+// section or collection, else its words
 function trayWords(c: Card) {
   if (c.type === 'link') return c.title || c.url;
   if (c.type === 'todo' || c.type === 'doc' || c.type === 'canvas') return c.title;
+  if (c.type === 'section' || c.type === 'coll') return c.name;
   return c.text;
 }
 

@@ -1,3 +1,4 @@
+import { nameOf } from '../../shared/cardNamed.ts';
 import type { Card } from '../../shared/model.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { $ } from '../core/dom.ts';
@@ -43,7 +44,7 @@ export function drawScreenHints() {
       const x = f.x + f.w / 2,
         y = f.y + f.h / 2,
         id = f.id,
-        name = esc(`Add pieces to ${f.name || 'this screen'}`);
+        name = esc(`Add pieces to ${nameOf(f) || 'this screen'}`);
       return `<div class="screen-hint" style="left:${x}px;top:${y}px"><button type="button" data-hint="${id}" aria-label="${name}">Add pieces</button><span>or press R for a box,<br>X for text</span></div>`;
     })
     .join('');

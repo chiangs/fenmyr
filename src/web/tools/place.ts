@@ -40,7 +40,7 @@ export function newCard(type: string, more: PlaceExtra): Card | null {
   const dev = more.device && DEVICES[more.device];
   switch (type) {
     case 'icon':
-      return card('icon', { name: more.name || 'star', color: '#27272a', w: 28, h: 28, r: 0 });
+      return card('icon', { icon: more.name || 'star', color: '#27272a', w: 28, h: 28, r: 0 });
     case 'frame':
       return card('frame', {
         name: more.device === 'Desktop' ? 'Desktop' : 'Screen',
@@ -70,9 +70,9 @@ export function newCard(type: string, more: PlaceExtra): Card | null {
     case 'title':
       return card('title', { text: '' });
     case 'coll':
-      return card('coll', { text: '', color: 'pink', kids: [], cols: 1 });
+      return card('coll', { name: '', color: 'pink', kids: [], cols: 1 });
     case 'swatch':
-      return card('swatch', { hex: '#f6b45e', label: 'Pink' });
+      return card('swatch', { hex: '#f6b45e', name: 'Pink' });
     case 'box':
     case 'video':
       return card(type);
@@ -217,7 +217,7 @@ export function placeAt(w: Point) {
   }
   if (window.__phone?.on) centreOnTap(c, w);
   if (c.type === 'swatch') {
-    c.label = colorName(c.hex);
+    c.name = colorName(c.hex);
     c.autoName = true;
   }
   if (c.type === 'canvas') {

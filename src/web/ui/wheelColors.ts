@@ -15,7 +15,7 @@ export function boardColorRows(starter: string[], every: boolean) {
   const saved = take(palette().map(p => ({ hex: p.hex.toLowerCase(), name: p.name ?? '' })));
   const cards = take(
     session.board.cards.flatMap(c =>
-      c.type === 'swatch' && c.hex ? [{ hex: c.hex.toLowerCase(), name: c.label || c.hex.toUpperCase() }] : [],
+      c.type === 'swatch' && c.hex ? [{ hex: c.hex.toLowerCase(), name: c.name || c.hex.toUpperCase() }] : [],
     ),
   );
   const count = new Map<string, number>();

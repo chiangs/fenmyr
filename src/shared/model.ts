@@ -33,9 +33,10 @@ type CardFields = {
     capture?: Capture;
   };
   link: { url?: string; title?: string; description?: string; image?: string; loading?: boolean; draft?: string };
-  // label: the colour's name; autoName: the name follows the colour until someone names it
-  swatch: { hex: string; label?: string; hideName?: boolean; hideHex?: boolean; autoName?: boolean };
+  // autoName: the name follows the colour until someone names it
+  swatch: { hex: string; name?: string; hideName?: boolean; hideHex?: boolean; autoName?: boolean };
   coll: {
+    name?: string;
     kids: string[];
     cols?: number;
     kanban?: boolean;
@@ -94,10 +95,11 @@ type CardFields = {
   ink: { pts: InkPoint[]; pen?: string; size?: number | string; ink?: string; ow: number; oh: number };
   // device: the screen it's sized for (iPhone, Desktop…)
   frame: { name?: string; device?: string; fill?: string };
-  section: { text?: string };
+  section: { name?: string };
   box: { img?: string; src?: string; fill?: string; opacity?: number };
   text: { text?: string; size?: number; weight?: number };
-  icon: { name?: string; fill?: string };
+  // icon: the id of the glyph it draws
+  icon: { icon?: string; fill?: string };
   font: { font?: string; text?: string };
   vnote: {
     title?: string;
@@ -131,7 +133,6 @@ type CardBase = {
   onFrame?: string;
   // cards grouped together share this id and move as one
   group?: string;
-  name?: string;
   text?: string;
   hex?: string;
   font?: string;
@@ -284,9 +285,6 @@ function isCard(x: unknown): x is Card {
 }
 
 export const isCardOf = <T extends CardType>(x: unknown, type: T): x is CardOf<T> => isCard(x) && x.type === type;
-
-// A colour's name. Another card's label pill is its tagText, so no other type has one to read.
-export const swatchName = (c: Card) => (c.type === 'swatch' ? c.label : undefined);
 
 // cards kept somewhere other than a board (a template, a copy), read the same way; format is the one it was written in
 export const readCards = (x: unknown, format: number): Card[] =>
