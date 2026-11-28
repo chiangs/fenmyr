@@ -82,6 +82,11 @@ await check(
     await dblclickAt(at.along);
     await still(page);
     assert.strictEqual(await page.locator(field).count(), 1, 'the words are typed in a box');
+    assert.strictEqual(
+      await page.locator('#wireHandles circle').count(),
+      0,
+      'with no handle over the words being typed',
+    );
     assert(await page.locator(field).evaluate(e => e === document.activeElement), 'which has the keyboard');
     const r = await rect(page, '#wireLabels .wire-label.editing');
     assert(
@@ -94,6 +99,11 @@ await check(
     await still(page);
     assert.strictEqual(await words('plain'), 'reports to', 'Enter keeps them, trimmed');
     assert.strictEqual(await page.locator(field).count(), 0, 'the box is closed');
+    assert.strictEqual(
+      await page.locator('#wireHandles circle').count(),
+      3,
+      'and the selected wire has its handles again',
+    );
     assert.deepStrictEqual(await boxes(), ['plain', 'said'], 'and the words are drawn');
     assert.strictEqual(await page.locator('.wire-label[data-wire="plain"]').textContent(), 'reports to', 'as typed');
     assert.strictEqual(await cardCount(), before, 'still no note');

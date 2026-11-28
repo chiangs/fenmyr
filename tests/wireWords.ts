@@ -95,7 +95,19 @@ const old = {
   tray: [],
   view: { x: 300, y: 250, z: 1 },
 };
-const l = await launch({ boards: [board, old], open: 'words' });
+// two wires whose words sit on the same spot
+const over = {
+  id: 'over',
+  name: 'Over',
+  cards: [note('A', 0, 0), note('B', 480, 0)],
+  links: [
+    { id: 'o1', a: 'A', b: 'B', bend: 0, label: 'first words' },
+    { id: 'o2', a: 'B', b: 'A', bend: 0, label: 'second words' },
+  ],
+  tray: [],
+  view: { x: 300, y: 250, z: 1 },
+};
+const l = await launch({ boards: [board, old, over], open: 'words' });
 const { page } = l;
 const { link, links, select, open, drawn, heads, onScreen } = wireKit(page);
 const deselect = () => page.evaluate(() => window.__fenmyr.selectWire(null));
@@ -334,6 +346,26 @@ await check(
       ['o1', 'o2', 'o3'],
       'every wire is still there, as it was stored',
     );
+  },
+);
+
+await check(
+  'words that overlap: the last drawn is on top, and the selected wire’s words come to the front',
+  async () => {
+    await open('over');
+    const w = await box('o1');
+    assert(w, 'both are drawn');
+    const topAt = (x: number, y: number) =>
+      page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('data-wire') ?? null, { x, y });
+    // left of the middle, where the selected wire’s bend handle is not
+    const at = { x: w.cx - 25, y: w.cy };
+    assert.strictEqual(await topAt(at.x, at.y), 'o2', 'the one drawn last is on top');
+    await select('o1');
+    await still(page);
+    assert.strictEqual(await topAt(at.x, at.y), 'o1', 'a selected wire’s words come to the front, whole');
+    await deselect();
+    await still(page);
+    assert.strictEqual(await topAt(at.x, at.y), 'o2', 'and go back when it is let go');
   },
 );
 

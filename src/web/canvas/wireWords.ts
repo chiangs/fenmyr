@@ -24,6 +24,9 @@ export function wordsAt(l: Link) {
 // when the edit ends or put back by Escape.
 let typing: { id: string; was: string; input: HTMLInputElement } | null = null;
 
+/** Whether the words of this wire are being typed, while its handles are kept off them. */
+export const isTyping = (id: string) => typing?.id === id;
+
 const boxOf = (id: string) =>
   [...wireLabels.children].find((e): e is HTMLElement => e instanceof HTMLElement && e.dataset.wire === id);
 

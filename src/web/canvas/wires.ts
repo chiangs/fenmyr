@@ -3,7 +3,7 @@ import { arrowOf } from '../../shared/wireArrow.ts';
 import { wireHandles, wires } from '../core/dom.ts';
 import { byId, session } from '../core/state.ts';
 import { closestTo } from '../ui/dom.ts';
-import { drawWireWords, warmWords } from './wireWords.ts';
+import { drawWireWords, isTyping, warmWords } from './wireWords.ts';
 
 type Point = { x: number; y: number };
 type Pin = { u: number; v: number };
@@ -139,7 +139,7 @@ export function renderWires(live?: { a: Point; b: Point }) {
     if (!a || !b) continue;
     const m = wireMarkup(l, a, b, session.selWire === l.id);
     h += m.line;
-    ends += m.ends;
+    if (!isTyping(l.id)) ends += m.ends;
   }
   if (live) h += liveMarkup(live.a, live.b);
   wires.innerHTML = h;

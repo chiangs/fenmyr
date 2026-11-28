@@ -71,7 +71,7 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
    the wire does, and show whole while the pointer is on them or on the wire, and while it is selected or typed in. */
 .wire-labels { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; }
 .wire-label { position: absolute; box-sizing: border-box; max-width: var(--wl-max, none); transform: translate(-50%, -50%); padding: 1px 8px; border-radius: 10px; corner-shape: squircle; background: var(--board, var(--html-bg)); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; pointer-events: auto; cursor: pointer; user-select: none; }
-.wire-label:is(:hover, .hot, .on, .editing) { max-width: none; overflow: visible; }
+.wire-label:is(:hover, .hot, .on, .editing) { z-index: 1; max-width: none; overflow: visible; }   /* and on top of any words that overlap them */
 .wire-label.on { box-shadow: 0 0 0 2px rgb(from var(--select) r g b / .35); }
 .wire-label.dim { opacity: .14; }
 .wire-label.editing { cursor: text; box-shadow: 0 0 0 2px var(--select); }
