@@ -110,19 +110,21 @@ assert.deepStrictEqual(json(parseBoard(newer)), newer, 'a format 3 board is not 
 assert.deepStrictEqual(json(storedBoard(open(newer))), newer, 'and saves back as format 3');
 assert.deepStrictEqual(json(storedBoard(json(newer))), newer, 'whether or not it was read first');
 
-// the machinery, with rows of its own, since the table holds a card rename only so far
-const rows = {
-  cards: [
-    { type: '*', from: 'a', to: 'b' },
-    { type: '*', from: 'b', to: 'c' },
-    { type: 'note', from: 'x', to: 'y' },
-    { type: 'note', from: 'p', to: 'q' },
-  ],
-  board: [
-    { from: 'links', to: 'wires' },
-    { from: 'old', to: 'kept' },
-  ],
-} as const;
+// the machinery, with one step of its own, since the table holds a card rename only so far
+const rows = [
+  {
+    cards: [
+      { type: '*', from: 'a', to: 'b' },
+      { type: '*', from: 'b', to: 'c' },
+      { type: 'note', from: 'x', to: 'y' },
+      { type: 'note', from: 'p', to: 'q' },
+    ],
+    board: [
+      { from: 'links', to: 'wires' },
+      { from: 'old', to: 'kept' },
+    ],
+  },
+] as const;
 const note = { id: 'n', type: 'note', a: 1, x: 2, p: 3, q: 'already' };
 assert.deepStrictEqual(
   upgradeCard(note, 1, rows),
@@ -166,6 +168,27 @@ assert.deepStrictEqual(
   upgradeBoard({ ...file, v: 3 }, rows),
   { ...file, v: 3 },
   'and so is a newer one, with its own v',
+);
+// two steps: a record saved in the format between them takes only the second, which is why a later rename is a new step
+const steps = [
+  { cards: [{ type: 'note', from: 'name', to: 'title' }], board: [{ from: 'links', to: 'wires' }] },
+  { cards: [{ type: 'note', from: 'text', to: 'body' }], board: [{ from: 'tray', to: 'held' }] },
+] as const;
+const mid = { id: 'n', type: 'note', name: 'kept as it is', text: 'words' };
+assert.deepStrictEqual(
+  upgradeCard(mid, 2, steps),
+  { id: 'n', type: 'note', name: 'kept as it is', body: 'words' },
+  'a card saved in format 2 takes the step from 2 to 3 and not the one from 1 to 2',
+);
+assert.deepStrictEqual(
+  upgradeCard(mid, 1, steps),
+  { id: 'n', type: 'note', title: 'kept as it is', body: 'words' },
+  'a card saved in format 1 takes both steps, in order',
+);
+assert.deepStrictEqual(
+  upgradeBoard({ id: 'b', v: 2, links: [1], tray: [mid] }, steps),
+  { id: 'b', v: 3, links: [1], held: [{ id: 'n', type: 'note', name: 'kept as it is', body: 'words' }] },
+  'a board saved in format 2 takes only the later step, for its cards and its own parts, and opens as format 3',
 );
 
 // Myra: her reply check reads a link's note as description and only as words, and a link whose description she changed
