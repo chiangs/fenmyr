@@ -215,7 +215,7 @@ await check('words typed right after another change are a step of their own', as
   await still(page);
   await page.evaluate(() => {
     document.querySelector<HTMLElement>('#selbar [data-wb="dash"]')?.click();
-    document.querySelector<HTMLElement>('#selbar [data-wb="words"]')?.click();
+    document.querySelector<HTMLElement>('#selbar [data-wb="label"]')?.click();
   });
   await typed('right after');
   await page.keyboard.press('Enter');
@@ -255,12 +255,12 @@ await check(
   },
 );
 
-await check('the bar’s Words button types the words too, and is on when the wire has some', async () => {
-  const words$ = '#selbar [data-wb="words"]';
+await check('the bar’s Label button types the label too, and is on when the wire has some', async () => {
+  const words$ = '#selbar [data-wb="label"]';
   await select('plain');
   await still(page);
   assert(await page.locator(words$).evaluate(e => e.classList.contains('on')), 'on, for a wire with words');
-  assert.strictEqual(await page.locator(words$).innerText(), 'Words', 'named for what it is');
+  assert.strictEqual(await page.locator(words$).innerText(), 'Label', 'named for what it is');
   await page.click(words$);
   await still(page);
   assert.strictEqual(await page.locator(field).inputValue(), 'reports to', 'it opens the words to change');
@@ -271,7 +271,7 @@ await check('the bar’s Words button types the words too, and is on when the wi
   assert.strictEqual(await words('plain'), 'manages', 'Enter keeps them');
   // a wire with none: the button is off, and writing words turns it on
   await select('said');
-  await page.click('#selbar [data-wb="words"]');
+  await page.click('#selbar [data-wb="label"]');
   await typed('');
   await page.keyboard.press('Enter');
   await still(page);
