@@ -174,9 +174,15 @@ const words = (c: Named, k: string) => {
 };
 
 // what a person calls a card: its title or its name, else its own words, else its kind. An icon is called by the glyph it
-// draws, and a card of a type with neither has only its words.
+// draws, and a card of a type with neither has only its words, which a note keeps as its body.
 const calledBy = (type: string) =>
-  isTitled(type) ? ['title', 'text'] : isNamed(type) ? ['name'] : type === 'icon' ? ['icon'] : ['text'];
+  isTitled(type)
+    ? ['title', type === 'note' ? 'body' : 'text']
+    : isNamed(type)
+      ? ['name']
+      : type === 'icon'
+        ? ['icon']
+        : ['text'];
 
 export function cardName(c: Named) {
   const own = calledBy(c.type)

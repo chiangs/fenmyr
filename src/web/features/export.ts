@@ -17,7 +17,7 @@ import { exportZip } from '../library/zipExport.ts';
 import { DL } from '../myra/chat.ts';
 import { removeSelected } from '../myra/helpers.ts';
 import { chirp, say } from '../myra/say.ts';
-import { plainOf } from '../richtext/render.ts';
+import { plainWordsOf } from '../richtext/render.ts';
 import { selCards } from '../selbar/selected.ts';
 import { applyColors } from '../settings/colors.ts';
 import { addCard } from '../tools/penEdit.ts';
@@ -133,7 +133,7 @@ export const cardName = (cs: Card[]) => {
     name = one
       ? nameOrGlyph(one) ||
         (one.type === 'note' && one.title) ||
-        plainOf(one) ||
+        plainWordsOf(one) ||
         titleOf(one) ||
         KIND_NAMES[one.type] ||
         'Card'

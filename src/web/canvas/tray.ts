@@ -1,3 +1,4 @@
+import { mainWords } from '../../shared/cardWords.ts';
 import type { BoardLists } from '../../shared/changes.ts';
 import type { Card } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
@@ -20,7 +21,7 @@ function trayWords(c: Card) {
   if (c.type === 'link') return c.title || c.url;
   if (c.type === 'todo' || c.type === 'doc' || c.type === 'canvas') return c.title;
   if (c.type === 'section' || c.type === 'coll') return c.name;
-  return c.text;
+  return mainWords(c);
 }
 
 export function renderTray() {

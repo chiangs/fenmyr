@@ -36,7 +36,7 @@ const lead = (words: string | undefined) => {
 };
 
 function cardHTML(c: Card) {
-  if (c.type === 'note') return lead(c.title) + (c.rich ? docsHtmlOf(c.text ?? '') : mdToHTML(c.text));
+  if (c.type === 'note') return lead(c.title) + (c.rich ? docsHtmlOf(c.body ?? '') : mdToHTML(c.body));
   if (c.type === 'todo') {
     const first = lead(c.title),
       items = taskItems(c.items);

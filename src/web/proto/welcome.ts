@@ -77,7 +77,7 @@ export function prototypeWelcome(): Card[] {
       h: HEIGHTS[i] ?? 400,
       r,
       title,
-      text,
+      body: text,
       color,
       ...(label ? { label } : {}),
     });

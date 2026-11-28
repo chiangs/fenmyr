@@ -284,7 +284,7 @@ export async function celebrateBirthday(due: BirthdayDue, demo = false) {
       myraImg: 'stamps/myra-party.png',
       myraMv: 'spin',
       title,
-      text: words,
+      body: words,
       color: 'butter',
       w: 260,
       h: 190,

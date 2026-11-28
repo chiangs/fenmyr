@@ -1,5 +1,6 @@
 import { nameOf } from '../../shared/cardNamed.ts';
 import { titleOf } from '../../shared/cardTitle.ts';
+import { mainWords } from '../../shared/cardWords.ts';
 import type { Card, Link } from '../../shared/model.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { captureTag } from '../proto/capture.ts';
@@ -56,15 +57,15 @@ function ownWords(c: Card): (string | undefined)[] {
   }
 }
 
-// A rich note's text is stored as markup, so it is read as the words it draws. Reading it means parsing it, and Find reads
-// every card on each keystroke, so the words are kept until the note's text changes.
-const drawn = new WeakMap<Card, { text: string | undefined; words: string }>();
+// A rich note's body is stored as markup, so it is read as the words it draws. Reading it means parsing it, and Find reads
+// every card on each keystroke, so the words are kept until the note's body changes.
+const drawn = new WeakMap<Card, { body: string | undefined; words: string }>();
 function textOf(c: Card) {
-  if (c.type !== 'note' || !c.rich) return c.text;
+  if (c.type !== 'note' || !c.rich) return mainWords(c);
   const kept = drawn.get(c);
-  if (kept && kept.text === c.text) return kept.words;
+  if (kept && kept.body === c.body) return kept.words;
   const words = plainOf(c);
-  drawn.set(c, { text: c.text, words });
+  drawn.set(c, { body: c.body, words });
   return words;
 }
 

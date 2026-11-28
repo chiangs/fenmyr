@@ -78,6 +78,7 @@
     "src/shared/cardNamed.ts": "A card’s name, for the card types that have one (a colour, a section, a collection and a screen): whether a card has one, what it is, and what an icon is called by.",
     "src/shared/cardTitle.ts": "A card’s title, for the card types that have one: whether a card has one, and what it is.",
     "src/shared/cardTypes.ts": "The one table of facts about each kind of card: size, label and which kinds share a trait.",
+    "src/shared/cardWords.ts": "A card’s main words as it stores them: a note’s body, or the text of the types that keep their words there.",
     "src/shared/fenmyrStrip.ts": "What a Fenmyr zip leaves out and when: the one table of fields that never go, that go unless ticked, and that stay, and the cut that reads it.",
     "src/shared/fenmyrZip.ts": "The Fenmyr zip format for boards, folders and projects: its manifest, how a set of unzipped files is read and refused, and the zip itself built and opened in memory.",
     "src/shared/changeSummary.ts": "The words for what a Myra reply changed (“Changed on the board”), what a plan she landed left alone, and what her Undo put back.",

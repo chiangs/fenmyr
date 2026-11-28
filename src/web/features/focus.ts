@@ -71,7 +71,7 @@ export function init18() {
     if (/^https?:\/\//.test(v)) linkCard(v, null, true);
     else if (onBoard) return writeOnBoard(v);
     else {
-      session.board.tray.unshift(card('note', { text: v }));
+      session.board.tray.unshift(card('note', { body: v }));
       renderTray();
       save();
     }

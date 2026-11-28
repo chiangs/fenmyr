@@ -17,17 +17,17 @@ export const TEMPLATES: Record<string, () => Starter> = {
         x: 0,
         y: 60,
         title: 'The feeling',
-        text: 'Three words for how this should feel',
+        body: 'Three words for how this should feel',
         color: 'butter',
       }),
       card('note', {
         x: 250,
         y: 60,
         title: 'Things I love',
-        text: 'Drop images here, or paste them in ✦',
+        body: 'Drop images here, or paste them in ✦',
         color: 'pink',
       }),
-      card('note', { x: 500, y: 60, title: 'Colours', text: 'Pull them straight from an image ✦', color: 'mint' }),
+      card('note', { x: 500, y: 60, title: 'Colours', body: 'Pull them straight from an image ✦', color: 'mint' }),
       card('swatch', { x: 0, y: 260, hex: '#f0b04a', name: 'cloudberry' }),
       card('swatch', { x: 130, y: 260, hex: '#7fb86a', name: 'moss' }),
       card('swatch', { x: 260, y: 260, hex: '#6fa3d6', name: 'fjord' }),
@@ -48,7 +48,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         h: 230,
         r: 1.5,
         title: 'Myra’s how-to',
-        text: 'Gather what feels right before you decide anything.\n\nDrop images in, pull colours from them, and write the feeling in three words. Then ask me to find what the pictures have in common.',
+        body: 'Gather what feels right before you decide anything.\n\nDrop images in, pull colours from them, and write the feeling in three words. Then ask me to find what the pictures have in common.',
         color: 'white',
         myra: true,
       }),
@@ -62,21 +62,21 @@ export const TEMPLATES: Record<string, () => Starter> = {
         x: 0,
         y: 60,
         title: 'Who it’s for',
-        text: 'The one kind of person you picture using it',
+        body: 'The one kind of person you picture using it',
         color: 'sky',
       }),
       card('note', {
         x: 250,
         y: 60,
         title: 'The problem',
-        text: 'What is hard for them right now, in their words?',
+        body: 'What is hard for them right now, in their words?',
         color: 'pink',
       }),
       card('note', {
         x: 500,
         y: 60,
         title: 'The one thing',
-        text: 'What it does better than anything else',
+        body: 'What it does better than anything else',
         color: 'butter',
       }),
       card('todo', {
@@ -93,7 +93,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         x: 280,
         y: 260,
         title: 'Others like it',
-        text: 'What they do well, and what they miss',
+        body: 'What they do well, and what they miss',
         color: 'lilac',
       }),
       card('note', {
@@ -103,7 +103,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         h: 230,
         r: 1.5,
         title: 'Myra’s how-to',
-        text: 'Start with the person, then the problem, then the one thing. Keep the screens list short: just the ones someone sees in their first minute.\n\nWhen it feels right, turn each screen into a wireframe.',
+        body: 'Start with the person, then the problem, then the one thing. Keep the screens list short: just the ones someone sees in their first minute.\n\nWhen it feels right, turn each screen into a wireframe.',
         color: 'white',
         myra: true,
       }),
@@ -125,7 +125,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         w: 300,
         h: 150,
         title: 'Vision',
-        text: 'Anyone who loves picking berries can find their way back to the good spots, every season.',
+        body: 'Anyone who loves picking berries can find their way back to the good spots, every season.',
         color: 'sky',
       }),
       n('o', {
@@ -134,48 +134,48 @@ export const TEMPLATES: Record<string, () => Starter> = {
         w: 300,
         h: 130,
         title: 'Objective · this quarter',
-        text: 'Make the first trip with Bog Notes feel effortless',
+        body: 'Make the first trip with Bog Notes feel effortless',
         color: 'butter',
       }),
       n('k1', {
         x: 240,
         y: 450,
         title: 'Key result 1',
-        text: '70% of new people save a spot on their first trip',
+        body: '70% of new people save a spot on their first trip',
         color: 'mint',
       }),
-      n('k2', { x: 480, y: 450, title: 'Key result 2', text: '8 in 10 say the first trip was easy', color: 'mint' }),
+      n('k2', { x: 480, y: 450, title: 'Key result 2', body: '8 in 10 say the first trip was easy', color: 'mint' }),
       n('k3', {
         x: 720,
         y: 450,
         title: 'Key result 3',
-        text: 'Fewer than 5% give up when the signal drops',
+        body: 'Fewer than 5% give up when the signal drops',
         color: 'mint',
       }),
       n('p1', {
         x: 110,
         y: 690,
         title: 'Opportunity',
-        text: '“My hands are full, I forget to save the spot”',
+        body: '“My hands are full, I forget to save the spot”',
         color: 'lilac',
       }),
       n('p2', {
         x: 350,
         y: 690,
         title: 'Opportunity',
-        text: '“I can’t tell if a spot is worth saving”',
+        body: '“I can’t tell if a spot is worth saving”',
         color: 'lilac',
       }),
-      n('s1', { x: 0, y: 900, title: 'Solution', text: 'Save with one tap, or a shake', color: 'peach' }),
+      n('s1', { x: 0, y: 900, title: 'Solution', body: 'Save with one tap, or a shake', color: 'peach' }),
       n('s2', {
         x: 240,
         y: 900,
         title: 'Solution',
-        text: 'Save automatically where you stop for a while',
+        body: 'Save automatically where you stop for a while',
         color: 'peach',
       }),
-      n('s3', { x: 480, y: 900, title: 'Solution', text: 'Rate the spot after you pick', color: 'peach' }),
-      n('e1', { x: 0, y: 1110, title: 'Test first', text: 'Try auto-save with 5 pickers this weekend', color: 'pink' }),
+      n('s3', { x: 480, y: 900, title: 'Solution', body: 'Rate the spot after you pick', color: 'peach' }),
+      n('e1', { x: 0, y: 1110, title: 'Test first', body: 'Try auto-save with 5 pickers this weekend', color: 'pink' }),
       card('note', {
         x: 900,
         y: 60,
@@ -183,7 +183,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         h: 390,
         r: 1.5,
         title: 'Myra’s how-to',
-        text: how,
+        body: how,
         color: 'white',
         myra: true,
       }),
@@ -207,9 +207,9 @@ export const TEMPLATES: Record<string, () => Starter> = {
     const how =
       'Fill the boxes together, one note per thought. Write over my prompts with your own words.\n\nThe top two rows say why this exists and who it’s for. The middle row sets the edges: what’s in, what’s out, and what could go wrong. The bottom row is how you’ll start.\n\nWhen something is unclear, put it in Decisions needed and give it an owner. Ask me to tidy it up or draft a first version from a few sentences.';
     const note = (x: number, y: number, title: string, text: string, color: string, o: Partial<CardOf<'note'>> = {}) =>
-      card('note', { x, y, w: 230, title, text, color, ...o });
+      card('note', { x, y, w: 230, title, body: text, color, ...o });
     const coll = (x: number, y: number, name: string, color: string, texts: string[]) => {
-      const kids = texts.map(t => card('note', { text: t, color, r: 0 }));
+      const kids = texts.map(t => card('note', { body: t, color, r: 0 }));
       return [card('coll', { x, y, name, color, kids: kids.map(k => k.id), cols: 1, r: 0 }), ...kids];
     };
     const todo = (x: number, y: number, title: string, items: string[]) =>
@@ -240,7 +240,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         h: 390,
         r: 1.5,
         title: 'Myra’s how-to',
-        text: how,
+        body: how,
         color: 'white',
         myra: true,
       }),
@@ -249,7 +249,8 @@ export const TEMPLATES: Record<string, () => Starter> = {
   },
   // the first board: ideas ripening into a plan, with a few things to try. Short enough that nobody feels they must tidy it up.
   'My first board': () => {
-    const n = (text: string, color: string, o: Partial<CardOf<'note'>> = {}) => card('note', { text, color, ...o }),
+    const n = (text: string, color: string, o: Partial<CardOf<'note'>> = {}) =>
+        card('note', { body: text, color, ...o }),
       raw = [
         n('A map of my favourite bogs', 'butter', { r: 0 }),
         n('Which boots stay dry?', 'butter', { r: 0 }),
@@ -304,7 +305,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         'a name for the app?',
         'buy a bigger bucket',
         'plan the spring trip',
-      ].map(t => card('note', { text: t })),
+      ].map(t => card('note', { body: t })),
     };
   },
   'Brain dump': () => ({
@@ -314,7 +315,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         x: 0,
         y: 60,
         title: 'Myra’s how-to',
-        text: `Empty your head into Unsorted with ${OS === 'mac' ? '⌘' : 'Ctrl+'}K: one thought each, no tidying.\n\nWhen you’re done, ask me to sort them into groups ✦`,
+        body: `Empty your head into Unsorted with ${OS === 'mac' ? '⌘' : 'Ctrl+'}K: one thought each, no tidying.\n\nWhen you’re done, ask me to sort them into groups ✦`,
         color: 'butter',
         myra: true,
         w: 260,
@@ -327,7 +328,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
       'that font from the cafe menu',
       'reply to Sam',
       'plan the spring trip',
-    ].map(t => card('note', { text: t })),
+    ].map(t => card('note', { body: t })),
   }),
 };
 

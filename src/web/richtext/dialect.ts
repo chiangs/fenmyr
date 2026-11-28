@@ -1,4 +1,4 @@
-// The dialect a rich note's `text` is stored in: a small Markdown that older versions and Myra can read as it is.
+// The dialect a rich note's `body` is stored in: a small Markdown that older versions and Myra can read as it is.
 //   inline  **bold**  *italic*  ~~strike~~  <u>underline</u>  [label](address)
 //   block   a line; "- " bullet; "3. " numbered, the first number of a list kept and the rest counted on from it;
 //           two spaces of indent per level; a continuation row indented under its item

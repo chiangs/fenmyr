@@ -29,7 +29,7 @@ export function placeFramework(key: string) {
     }
     made.push(coll, ...kids);
   };
-  const inside = (n: FrameworkNote) => card('note', { text: n.text, color: n.color || 'white', r: 0 });
+  const inside = (n: FrameworkNote) => card('note', { body: n.text, color: n.color || 'white', r: 0 });
   for (const it of F.items) {
     const at = { x: it.x, y: it.y };
     switch (it.t) {
@@ -37,7 +37,7 @@ export function placeFramework(key: string) {
         made.push(addCard(card('title', { ...at, text: it.text }), true));
         break;
       case 'note': {
-        const c = addCard(card('note', { ...at, text: it.text, title: it.name, color: it.color || 'white' }), true);
+        const c = addCard(card('note', { ...at, body: it.text, title: it.name, color: it.color || 'white' }), true);
         made.push(c);
         if (it.key) keyed[it.key] = c;
         break;
@@ -51,7 +51,7 @@ export function placeFramework(key: string) {
               h: 300,
               r: 1.5,
               title: 'Myra’s how-to',
-              text: it.text,
+              body: it.text,
               color: 'white',
               myra: true,
             }),
