@@ -278,6 +278,16 @@ try {
         await still(page);
         return (await cardsNow()).filter(c => !had.has(c.id)).map(c => c.type);
       };
+      // saved before the older templates are used: a screen keeps the cards on it, and theirs may land there
+      const made = await page.evaluate(() =>
+        window.__fenmyr.saveAsTemplate('Zq types', ['td', 'co', 'fr', 'bt'], { desc: '', mode: 'add' }),
+      );
+      assert.ok(made, 'a template is saved from the four kinds');
+      assert.deepStrictEqual(
+        [made.v, made.cards.map(c => rec(c).type).sort()],
+        [BOARD_FORMAT, ['bigTitle', 'checklist', 'collection', 'screen']],
+        'it says the current format and holds the new ids',
+      );
       assert.deepStrictEqual(
         await used(tpl(undefined, ['todo', 'coll', 'frame', 'title'])),
         ['checklist', 'collection', 'screen', 'bigTitle'],
@@ -287,15 +297,6 @@ try {
         await used(tpl(8, ['todo', 'coll', 'frame', 'title'])),
         ['checklist', 'collection', 'screen', 'bigTitle'],
         'and one of format 8',
-      );
-      const made = await page.evaluate(() =>
-        window.__fenmyr.saveAsTemplate('Zq types', ['td', 'co', 'fr', 'bt'], { desc: '', mode: 'add' }),
-      );
-      assert.ok(made, 'a template is saved from the four kinds');
-      assert.deepStrictEqual(
-        [made.v, made.cards.map(c => rec(c).type).sort()],
-        [BOARD_FORMAT, ['bigTitle', 'checklist', 'collection', 'screen']],
-        'it says the current format and holds the new ids',
       );
       const file = rec(JSON.parse(fs.readFileSync(path.join(dir('templates'), `${made.id}.json`), 'utf8')));
       assert.deepStrictEqual(
