@@ -63,13 +63,13 @@ const card = (id: string) =>
     return c && { x: c.x, y: c.y, w: c.w, h: c.h };
   }, id);
 const notes = (n: number, more: (i: number) => object = () => ({})) =>
-  Array.from({ length: n }, (_, i) => ({ type: 'note', text: `Task ${i + 1}`, ...more(i) }));
+  Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Task ${i + 1}`, ...more(i) }));
 // a new kanban of twelve, a note reworded and a note removed
 const BIG = {
   say: 'I’ve sorted these into phases.',
   collections: [{ name: 'Phases', kanban: true, columns: ['To do', 'Doing', 'Done'] }],
   add: notes(12, i => ({ in: 'Phases', column: i % 3 })),
-  edit: [{ id: 'n1', text: 'First, reworded' }],
+  edit: [{ id: 'n1', body: 'First, reworded' }],
   remove: ['n4'],
 };
 // eleven notes far from where the board is shown
@@ -123,7 +123,7 @@ await check('a click and a marquee through the preview reach the card and the bo
   await chat();
   await planned({
     say: 'One here, and the fourth note gone.',
-    add: [{ type: 'note', text: 'Here', x: 300, y: 330 }],
+    add: [{ type: 'note', body: 'Here', x: 300, y: 330 }],
     remove: ['n4'],
   });
   await page.keyboard.press('Escape');

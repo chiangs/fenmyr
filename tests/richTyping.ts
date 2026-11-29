@@ -32,9 +32,21 @@ async function fresh(n: Note) {
     const f = window.__fenmyr,
       cards = f.board.cards,
       id = `n${Date.now()}`,
-      { rich, ...rest } = n;
+      { rich, text, ...rest } = n;
     for (let i = cards.length - 1; i >= 0; i--) if (cards[i]?.id !== 'keep') cards.splice(i, 1);
-    cards.push({ id, type: 'note', x: 120, y: 60, w: 260, h: 160, r: 0, color: 'white', name: '', ...rest });
+    cards.push({
+      id,
+      type: 'note',
+      x: 120,
+      y: 60,
+      w: 260,
+      h: 160,
+      r: 0,
+      color: 'white',
+      name: '',
+      body: text,
+      ...rest,
+    });
     if (rich !== false) Object.assign(cards.at(-1) ?? {}, { rich: true });
     f.renderAll();
     Object.assign(f.view, { x: 160, y: 140, z: 1 });
@@ -91,7 +103,7 @@ const stored = (id: string) =>
   page.evaluate(id => {
     const c = window.__fenmyr.board.cards.find(c => c.id === id),
       note = c?.type === 'note' ? c : undefined;
-    return { text: note?.text ?? '', rich: note?.rich, name: note?.title, bold: c?.bold, tags: c?.tags ?? [] };
+    return { text: note?.body ?? '', rich: note?.rich, name: note?.title, bold: c?.bold, tags: c?.tags ?? [] };
   }, id);
 
 async function blur() {

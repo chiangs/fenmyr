@@ -28,6 +28,8 @@
 //   boards say v 4.
 // - Board format (#550): the pill on top of a card is `label`, and she writes it as `label`, so a picture's caption says it
 //   where it said `tagText`, and the recorded boards say v 5.
+// - Board format (#550): a note's words are its `body`, and she writes them as `body`, so a note says it where it said
+//   `text`, and the recorded boards say v 6.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -138,29 +140,29 @@ await page.evaluate(() =>
         { type: 'doc', title: 'Notes doc', body: '# Notes\n\nHello' },
         { type: 'font', font: 'Lora', sample: 'The quick fox' },
         {
-          text: 'Filed note',
+          body: 'Filed note',
           in: 'Sprint',
           column: 'Next',
           tags: ['idea', 'new one'],
           due: '2026-12-01',
           color: 'mint',
         },
-        { text: 'Into the backlog', in: 'kb', column: 'Done' },
-        { text: 'Placed note', x: 1300, y: 100 },
+        { body: 'Into the backlog', in: 'kb', column: 'Done' },
+        { body: 'Placed note', x: 1300, y: 100 },
       ],
       titles: [{ text: 'Big title' }],
       place: [{ id: 'u1' }],
       move: [{ id: 'n1', x: 40, y: 1100, color: 'pink' }],
       edit: [
         { id: 't1', title: 'Errands today', items: ['milk', 'eggs'] },
-        { id: 'n2', text: 'Second note, longer', tags: ['idea'], due: '2026-12-02', size: 'l' },
-        { id: 'k1', text: 'Write the brief and send it round to the whole team before Friday, so they can read it' },
+        { id: 'n2', body: 'Second note, longer', tags: ['idea'], due: '2026-12-02', size: 'l' },
+        { id: 'k1', body: 'Write the brief and send it round to the whole team before Friday, so they can read it' },
         { id: 'n4', in: 'Loose ends' },
         { id: 'i1', in: '' },
-        { id: 'u3', text: 'Loose idea, edited' },
+        { id: 'u3', body: 'Loose idea, edited' },
         { id: 'd1', body: '# Plan\n\nSecond draft' },
         { id: 's1', hex: '#AA5500', name: 'Rust' },
-        { id: 'gone', text: 'Not here' },
+        { id: 'gone', body: 'Not here' },
       ],
       remove: ['n3', 'u4'],
       connect: [['n1', 'n2'], { a: 'n2', b: 'n3' }],
@@ -230,7 +232,7 @@ await page.evaluate(async () => {
         move: [{ board: 'library', folder: 'Plans', project: 'Garden' }],
       },
       useTemplate: { name: 'Starter', mode: 'add' },
-      add: [{ text: 'For the template' }],
+      add: [{ body: 'For the template' }],
       saveTemplate: { name: 'From new', fromNew: true, description: 'Made by Myra' },
       editTemplate: { name: 'Old name', newName: 'New name', description: 'Renamed', mode: 'new' },
     },
@@ -270,10 +272,10 @@ result.buttons = { ...(await shot(page)), anim: await page.evaluate(() => window
 // when that changes nothing: a card in a kanban goes back to its column, and an edit can repeat what it says.
 await open(page, 'counted');
 for (const r of [
-  { add: [{ text: 'One' }], move: [{ id: 'n1', x: 50, y: 1100 }], edit: [{ id: 'n1', text: 'Moved and edited' }] },
+  { add: [{ body: 'One' }], move: [{ id: 'n1', x: 50, y: 1100 }], edit: [{ id: 'n1', body: 'Moved and edited' }] },
   { remove: ['n2'] },
   { move: [{ id: 'k1', x: 2000, y: 2000 }] },
-  { edit: [{ id: 'n3', text: 'Third note' }] },
+  { edit: [{ id: 'n3', body: 'Third note' }] },
 ])
   await page.evaluate(async r => {
     await window.__fenmyr.applyMyra(r, 'go');
@@ -286,7 +288,7 @@ await open(page, 'newBoard');
 await page.evaluate(async () => {
   await window.__fenmyr.saveAsTemplate('Fresh', ['t1'], { mode: 'new' });
   await window.__fenmyr.applyMyra(
-    { say: 'A new board.', useTemplate: { name: 'Fresh', mode: 'new' }, add: [{ text: 'On the new board' }] },
+    { say: 'A new board.', useTemplate: { name: 'Fresh', mode: 'new' }, add: [{ body: 'On the new board' }] },
     'start fresh',
   );
 });

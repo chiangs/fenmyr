@@ -26,7 +26,8 @@ const trayOf = (b: Record<string, unknown>, id: string) =>
   (Array.isArray(b.tray) ? b.tray : []).map(rec).find(c => c.id === id) ?? {};
 const keys = (c: Record<string, unknown>, ...names: string[]) => names.map(k => k in c);
 
-assert.strictEqual(BOARD_FORMAT, 5, 'the format this build writes');
+// the number itself is pinned in tests/boardFormatBody.ts, the test of the newest step
+assert.ok(BOARD_FORMAT >= 5, 'the format this build writes is after the label step');
 
 // every kind of card, so a type the table gains is moved too: the row is for all of them, and none is skipped
 const TYPES = [
@@ -111,7 +112,7 @@ assert.deepStrictEqual(
   'a card in Unsorted has its pill as label',
 );
 assert.deepStrictEqual(
-  [byId(withTray, 'n').title, byId(withTray, 'n').text, byId(withTray, 'n').label],
+  [byId(withTray, 'n').title, byId(withTray, 'n').body, byId(withTray, 'n').label],
   ['Zqnote', 'Zqwords', 'Zqpill'],
   'a format 1 board takes the earlier steps too, and the pill and the title end up where they belong',
 );

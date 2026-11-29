@@ -268,7 +268,7 @@ try {
 
   await check('an answer already on its way when Stop is pressed is dropped whole', async () => {
     // a reply that would change a card and say so, which Claude Code gives after Stop has been pressed
-    reply({ say: 'Reworded it!', edit: [{ id: 'n1', text: 'Reworded by a late answer' }] });
+    reply({ say: 'Reworded it!', edit: [{ id: 'n1', body: 'Reworded by a late answer' }] });
     fs.writeFileSync(hold, '');
     await forget();
     const board = await cards(),

@@ -1,5 +1,5 @@
 import { titleOf } from '../../shared/cardTitle.ts';
-import { type Card, isRecord } from '../../shared/model.ts';
+import { type Card, type CardOf, isRecord } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { renderTray } from '../canvas/tray.ts';
@@ -189,18 +189,18 @@ export async function addImages(files: File[], at?: { x: number; y: number } | n
 
 // a picture meant for a note becomes a card of its own, so a card never mixes kinds: an empty note turns into the picture,
 // a note with words gets it beside it, joined by a connector (in the connector style you last chose)
-export async function pictureForNote(c: Card, files: File[]) {
+export async function pictureForNote(c: CardOf<'note'>, files: File[]) {
   const el = cardEl(c.id),
     shown = (selector: string) => {
       const t = el?.querySelector(selector);
       return t instanceof HTMLElement ? t.innerText : undefined;
     },
-    hasWords = !![shown('.text') ?? c.text, shown('.nname') ?? titleOf(c)].join('').trim() || (c.tags || []).length;
+    hasWords = !![shown('.text') ?? c.body, shown('.nname') ?? titleOf(c)].join('').trim() || (c.tags || []).length;
   if (session.editing === c.id) endEdit();
   const pics: Card[] = [];
   for (const f of files) if (f.type.startsWith('image/')) pics.push(await imageCardFrom(f));
   if (!pics.length) return;
-  let anchor = c;
+  let anchor: Card = c;
   const made: Card[] = [];
   const first = pics.shift();
   if (first && hasWords) pics.unshift(first);

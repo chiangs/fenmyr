@@ -51,10 +51,10 @@ const said = () =>
 const card = (id: string) =>
   page.evaluate(id => {
     const c = window.__fenmyr.curBoard().cards.find(x => x.id === id);
-    return c && { x: c.x, y: c.y, text: 'text' in c ? c.text : undefined, kids: c.type === 'coll' ? c.kids : [] };
+    return c && { x: c.x, y: c.y, body: 'body' in c ? c.body : undefined, kids: c.type === 'coll' ? c.kids : [] };
   }, id);
 const notes = (n: number, more: object = {}) =>
-  Array.from({ length: n }, (_, i) => ({ type: 'note', text: `Idea ${i + 1}`, ...more }));
+  Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}`, ...more }));
 
 await check(
   'a collection they dragged since the plan takes the cards she files into it, where they put it',
@@ -109,8 +109,8 @@ await check('after Do it her count and glow cover only the cards that landed', a
   const named = ['n1', 'n2', 'n3', 'n4', 'k1', 'k2', 'i1', 't1', 'd1', 'kb', 'ideas'];
   const KEY: Record<string, string> = { t1: 'title', d1: 'title', kb: 'name', ideas: 'name' };
   await planned({
-    // a checklist and a doc have their words in a title, and a collection its in a name
-    edit: named.map(id => ({ id, [KEY[id] ?? 'text']: `New words for ${id}` })),
+    // a checklist and a doc have their words in a title, and a collection its in a name; a note's are its body
+    edit: named.map(id => ({ id, [KEY[id] ?? 'body']: `New words for ${id}` })),
     move: [{ id: 's1', x: 1200, y: 900 }],
   });
   await page.locator('#cards .card[data-id="n1"]').dblclick();
@@ -129,7 +129,7 @@ await check('after Do it her count and glow cover only the cards that landed', a
     await said(),
     'Done! I touched 11 cards. I left “First note and theirs” as you have it, since it changed after my plan.',
   );
-  assert.strictEqual((await card('n1'))?.text, 'First note and theirs', 'their words stay');
+  assert.strictEqual((await card('n1'))?.body, 'First note and theirs', 'their words stay');
 });
 
 await check(
@@ -143,7 +143,7 @@ await check(
       window.__fenmyr.renderAll();
     });
     await doIt();
-    assert.deepStrictEqual(await card('n3'), { x: 520, y: 500, text: 'Third note', kids: [] }, 'the card stays');
+    assert.deepStrictEqual(await card('n3'), { x: 520, y: 500, body: 'Third note', kids: [] }, 'the card stays');
     const links = await page.evaluate(() => window.__fenmyr.curBoard().links.map(x => x.id));
     assert.deepStrictEqual(links.filter(id => id === 'L2' || id === 'L9').sort(), ['L2', 'L9'], 'with both connectors');
     assert.strictEqual(await said(), 'I left “Third note” as you have it, since it changed after my plan.');
@@ -179,7 +179,7 @@ await check(
     assert.deepStrictEqual(under, ['Changed on the board', ['Show on board', 'Undo']], 'with what changed and Undo');
     assert.strictEqual(
       await page.evaluate(
-        () => window.__fenmyr.curBoard().cards.filter(c => c.type === 'note' && /^Idea /.test(c.text ?? '')).length,
+        () => window.__fenmyr.curBoard().cards.filter(c => c.type === 'note' && /^Idea /.test(c.body ?? '')).length,
       ),
       11,
       'the cards stay',
@@ -207,7 +207,7 @@ await check('a failure after the board took the plan keeps it, with Done and Und
   await doIt();
   assert.strictEqual(
     await page.evaluate(
-      () => window.__fenmyr.curBoard().cards.filter(c => c.type === 'note' && /^Idea /.test(c.text ?? '')).length,
+      () => window.__fenmyr.curBoard().cards.filter(c => c.type === 'note' && /^Idea /.test(c.body ?? '')).length,
     ),
     11,
     'the board keeps the plan',

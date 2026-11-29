@@ -72,7 +72,7 @@ const { page } = l;
 const { sentFor } = askStandIn(l);
 
 type Sent = {
-  cards: { id: string; text: string; selected?: true; cut?: true }[];
+  cards: { id: string; body: string; selected?: true; cut?: true }[];
   unsorted: unknown[];
   cutToFit?: { left: number; shortened: number };
 };
@@ -114,7 +114,7 @@ await page.waitForFunction(() => document.getElementById('mChat')?.checkVisibili
 // a board that fits goes whole, with nothing said under her reply
 await ask('whole');
 const whole = await sentBoard('whole');
-assert.strictEqual(whole.cards.find(c => c.id === 'n0')?.text.length, 2_000, 'the 2,000-character note went whole');
+assert.strictEqual(whole.cards.find(c => c.id === 'n0')?.body.length, 2_000, 'the 2,000-character note went whole');
 assert.strictEqual(whole.cutToFit, undefined, 'and nothing says it was cut');
 assert.deepStrictEqual(await boxes(), [], 'her reply shows no box');
 assert.strictEqual(await buttons(), 0, 'and no button');
@@ -126,7 +126,7 @@ await ask('shortened');
 const shortened = await sentBoard('shortened');
 assert.strictEqual(shortened.cards.length, 120, 'every card was sent');
 assert(
-  shortened.cards.every(c => c.text.length === 300),
+  shortened.cards.every(c => c.body.length === 300),
   'each of them cut to 300 characters',
 );
 assert(
@@ -177,7 +177,7 @@ await page.evaluate(() => window.__fenmyr.selectOnly(['n5']));
 await ask('one whole');
 const oneWhole = await sentBoard('one whole');
 const five = oneWhole.cards.find(c => c.id === 'n5');
-assert.strictEqual(five?.text.length, LONG, 'the selected long card went whole');
+assert.strictEqual(five?.body.length, LONG, 'the selected long card went whole');
 assert.strictEqual(five?.cut, undefined, 'and is not marked cut');
 assert.deepStrictEqual(oneWhole.cutToFit, { left: 0, shortened: 119 }, 'while the other 119 were shortened');
 
@@ -189,11 +189,11 @@ const dropped = await sentBoard('dropped');
 const sentIds = new Set(dropped.cards.map(c => c.id));
 const missing = huge.filter(c => !sentIds.has(c.id)).map(c => c.id);
 assert(
-  dropped.cards.some(c => c.id === 'n599' && c.selected && c.text.length === 300),
+  dropped.cards.some(c => c.id === 'n599' && c.selected && c.body.length === 300),
   'the selected card was sent, marked selected',
 );
 assert(missing.length > 0 && missing.length < 600, `some cards were left out and some sent: ${missing.length} left`);
-const cut = dropped.cards.filter(c => c.text.length === 300 && huge.some(h => h.id === c.id && h.text.length > 300));
+const cut = dropped.cards.filter(c => c.body.length === 300 && huge.some(h => h.id === c.id && h.text.length > 300));
 assert(cut.length >= 2, `a few of the long notes were sent, cut: ${cut.length}`);
 assert.deepStrictEqual(
   dropped.cutToFit,

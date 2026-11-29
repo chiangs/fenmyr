@@ -222,9 +222,9 @@ export const SCENES: Scene[] = [
           {
             say: 'A new column, and one note gone.',
             collections: [{ name: 'Phases', kanban: true, columns: ['To do', 'Doing', 'Done'] }],
-            add: [0, 1, 2].map(i => ({ type: 'note', text: `Task ${i + 1}`, in: 'Phases', column: i })),
+            add: [0, 1, 2].map(i => ({ type: 'note', body: `Task ${i + 1}`, in: 'Phases', column: i })),
             edit: [
-              { id: 'lay1', text: 'Write the brief, and then read it out loud to someone who was not in the room' },
+              { id: 'lay1', body: 'Write the brief, and then read it out loud to someone who was not in the room' },
             ],
             remove: ['todo'],
           },

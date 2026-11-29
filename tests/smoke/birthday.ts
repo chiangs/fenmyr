@@ -112,7 +112,7 @@ export async function birthday(t: Smoke) {
   await page.waitForTimeout(3200);
   const noteInfo = await page.evaluate(() => {
     const n = window.__fenmyr.board.cards.filter(c => c.type === 'note' && /Happy birthday/.test(c.title || '')).pop();
-    return n?.type === 'note' ? { text: n.text, img: n.myraImg, mv: n.myraMv } : undefined;
+    return n?.type === 'note' ? { text: n.body, img: n.myraImg, mv: n.myraMv } : undefined;
   });
   const day = await page.evaluate(() => ({
       hat: window.__fenmyr.hatOn(),
@@ -170,9 +170,8 @@ export async function birthday(t: Smoke) {
       texts: string[] = [];
     for (let i = 0; i < 8; i++) {
       await M.celebrateBirthday({ kind: 'today', year: 2027, days: 0, date: new Date() }, true);
-      texts.push(
-        M.board.cards.filter(c => c.type === 'note' && /Happy birthday/.test(c.title || '')).pop()?.text ?? '',
-      );
+      const made = M.board.cards.filter(c => c.type === 'note' && /Happy birthday/.test(c.title || '')).pop();
+      texts.push(made?.type === 'note' ? (made.body ?? '') : '');
     }
     return texts;
   });

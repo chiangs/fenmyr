@@ -83,7 +83,7 @@ export function startEdit(id: string, target?: Element | null) {
     return;
   }
   const setText = (v: string) => {
-    c.text = v;
+    if (c.type === 'font' || c.type === 'audio') c.text = v;
   };
   const setName = (v: string) => {
     if (hasName(c)) c.name = v;

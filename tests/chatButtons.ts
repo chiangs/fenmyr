@@ -129,7 +129,7 @@ const storedActs = (text: string) =>
 await check('a reply that changes the board keeps what it changed, and the cards as they were', async () => {
   const done = await page.evaluate(() =>
     window.__fenmyr.applyMyra(
-      { say: 'Changed.', add: [{ text: 'A new one' }], edit: [{ id: 'n1', text: 'Now edited' }], next: ['Again'] },
+      { say: 'Changed.', add: [{ body: 'A new one' }], edit: [{ id: 'n1', body: 'Now edited' }], next: ['Again'] },
       'q',
     ),
   );
@@ -137,12 +137,12 @@ await check('a reply that changes the board keeps what it changed, and the cards
   const record = await page.evaluate(id => window.__fenmyr.replyRecord(id), done.reply);
   const n1 = record?.cards.find(d => d.id === 'n1');
   assert.deepStrictEqual(
-    [n1?.was?.item.type === 'note' && n1.was.item.text, n1?.now?.item.type === 'note' && n1.now.item.text],
+    [n1?.was?.item.type === 'note' && n1.was.item.body, n1?.now?.item.type === 'note' && n1.now.item.body],
     ['First note', 'Now edited'],
     'an edited card is kept as it was and as it is',
   );
   assert.ok(
-    record?.cards.some(d => d.was === null && d.now?.item.type === 'note' && d.now.item.text === 'A new one'),
+    record?.cards.some(d => d.was === null && d.now?.item.type === 'note' && d.now.item.body === 'A new one'),
     'an added card is kept as not there before',
   );
   const changes = (await storedActs('Changed.')).filter(a => a.kind === 'changes');
@@ -183,7 +183,7 @@ await check('the before-states of the last 20 replies are kept, until another bo
   const ids = await page.evaluate(async () => {
     const out: string[] = [];
     for (let i = 0; i < 21; i++) {
-      const done = await window.__fenmyr.applyMyra({ say: `Reply ${i}.`, add: [{ text: `Card ${i}` }] }, 'q');
+      const done = await window.__fenmyr.applyMyra({ say: `Reply ${i}.`, add: [{ body: `Card ${i}` }] }, 'q');
       if (done) out.push(done.reply);
     }
     return out;

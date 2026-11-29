@@ -75,7 +75,7 @@ assert.deepStrictEqual(
   'an icon holds its glyph as icon, and has no name',
 );
 assert.deepStrictEqual(
-  [byId(opened, 'n').title, byId(opened, 'n').text, byId(opened, 't').title],
+  [byId(opened, 'n').title, byId(opened, 'n').body, byId(opened, 't').title],
   ['Zqnote', 'Zqnotebody', 'Zqlist'],
   'a format 1 board takes the earlier steps too',
 );

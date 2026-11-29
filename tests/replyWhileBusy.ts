@@ -66,7 +66,7 @@ const kidsOf = (id: string) =>
       coll = b.cards.find(c => c.id === id);
     return (coll?.type === 'coll' ? coll.kids : []).map(k => {
       const c = b.cards.find(x => x.id === k);
-      return c?.type === 'note' ? c.text : k;
+      return c?.type === 'note' ? c.body : k;
     });
   }, id);
 async function typeInto(selector: string, words: string) {
@@ -76,12 +76,12 @@ async function typeInto(selector: string, words: string) {
 }
 
 await check('a card dragged while her reply arrives takes her words and colour, where they drop it', async () => {
-  const asked = answered({ say: 'ok', edit: [{ id: 'n2', text: 'Reworded second', color: 'pink' }] }, 800);
+  const asked = answered({ say: 'ok', edit: [{ id: 'n2', body: 'Reworded second', color: 'pink' }] }, 800);
   await dragThrough('#cards .card[data-id="n2"]');
   await asked;
   const n2 = await page.evaluate(() => {
     const c = window.__fenmyr.curBoard().cards.find(x => x.id === 'n2');
-    return c?.type === 'note' ? { text: c.text, color: c.color, x: c.x } : null;
+    return c?.type === 'note' ? { text: c.body, color: c.color, x: c.x } : null;
   });
   assert.deepStrictEqual([n2?.text, n2?.color], ['Reworded second', 'pink'], 'her words and colour');
   assert(n2 && n2.x > 400, 'where they dropped it');
@@ -89,7 +89,7 @@ await check('a card dragged while her reply arrives takes her words and colour, 
 
 await check('a collection dragged while her reply arrives takes the note she files into it', async () => {
   await open('dragColl');
-  const asked = answered({ say: 'ok', add: [{ text: 'Into ideas', in: 'ideas' }] }, 800);
+  const asked = answered({ say: 'ok', add: [{ body: 'Into ideas', in: 'ideas' }] }, 800);
   // short of the right column, where Unsorted starts under the tools, so it is dropped on the board
   await dragThrough('#cards .card[data-id="ideas"] .coll-head', 60);
   await asked;
@@ -103,7 +103,7 @@ await check(
   async () => {
     await open('name');
     const asked = answered(
-      { say: 'ok', add: [{ text: 'Filed into ideas', in: 'ideas' }], edit: [{ id: 'n1', in: 'ideas' }] },
+      { say: 'ok', add: [{ body: 'Filed into ideas', in: 'ideas' }], edit: [{ id: 'n1', in: 'ideas' }] },
       1200,
     );
     await typeInto('#cards .card[data-id="ideas"] .coll-head .text', ' too');
@@ -120,14 +120,14 @@ await check(
 
 await check("typing a kanban column's name while she adds a card to it: the card lands in that column", async () => {
   await open('column');
-  const asked = answered({ say: 'ok', add: [{ text: 'New task', in: 'kb', column: 1 }] }, 1200);
+  const asked = answered({ say: 'ok', add: [{ body: 'New task', in: 'kb', column: 1 }] }, 1200);
   await page.locator('#cards .card[data-id="kb"] .kb-h .text').nth(1).dblclick();
   await page.keyboard.type('Doing now');
   await asked;
   const seen = await page.evaluate(() => {
     const b = window.__fenmyr.curBoard(),
       kb = b.cards.find(c => c.id === 'kb'),
-      made = b.cards.find(c => c.type === 'note' && c.text === 'New task');
+      made = b.cards.find(c => c.type === 'note' && c.body === 'New task');
     return { editing: window.__fenmyr.editing, column: made && kb?.type === 'coll' ? kb.colOf?.[made.id] : null };
   });
   assert.deepStrictEqual(seen, { editing: 'kb', column: 1 }, 'in the column, with its name still being typed');
@@ -162,7 +162,7 @@ await check(
     const lost = page.evaluate(() =>
       window.__fenmyr
         // @ts-expect-error a connection the reply check would never let through, so planning it throws
-        .applyMyra({ say: 'boom', add: [{ text: 'Lost' }], images: [{ url: 'a' }], connect: [null] }, 'q')
+        .applyMyra({ say: 'boom', add: [{ body: 'Lost' }], images: [{ url: 'a' }], connect: [null] }, 'q')
         .then(
           r => r,
           e => String(e),

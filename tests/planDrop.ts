@@ -48,7 +48,7 @@ const eleven = async () => {
   await page.evaluate(() =>
     window.__fenmyr.answerMyra({
       say: 'Eleven.',
-      add: Array.from({ length: 11 }, (_, i) => ({ type: 'note', text: `Idea ${i + 1}` })),
+      add: Array.from({ length: 11 }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}` })),
     }),
   );
   await settle(page, 600);

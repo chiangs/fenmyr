@@ -2,7 +2,7 @@ import type { Card } from '../../shared/model.ts';
 import { applyView } from '../canvas/view.ts';
 import { $, cardsEl, stage, world } from '../core/dom.ts';
 import { byId, session } from '../core/state.ts';
-import { plainOf } from '../richtext/render.ts';
+import { plainWordsOf } from '../richtext/render.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { initLayerIcons, LICON, layerIcon, layerName, lyText } from './layerNames.ts';
 
@@ -99,7 +99,7 @@ const groupName = (ids: string[]) => {
   if (cs[0]?.gn) return cs[0].gn;
   const t = cs
     .filter(c => ['text', 'title', 'note'].includes(c.type))
-    .map(c => lyText(plainOf(c)))
+    .map(c => lyText(plainWordsOf(c)))
     .filter(Boolean)[0];
   return t || (cs.some(c => c.type === 'box' && c.img) ? 'Image spot' : 'Group');
 };

@@ -49,7 +49,7 @@ export function workshopPlanning(card: Make) {
   const frames: Card[] = [],
     cards: Card[] = [];
   const notesIn = (notes: Note[], color: string) =>
-    notes.map(n => card('note', { title: n.name, text: n.text ?? '', color, r: 0 }));
+    notes.map(n => card('note', { title: n.name, body: n.text ?? '', color, r: 0 }));
   // one group of cards at (x, y); the collections and kanbans fill themselves when they are drawn
   const build = (g: Group, x: number, y: number, color: string): Card[] => {
     switch (g.k) {
@@ -66,7 +66,7 @@ export function workshopPlanning(card: Make) {
           }),
         ];
       case 'note':
-        return [card('note', { x, y, w: 260, h: groupH(g), title: g.name, text: g.text, rich: g.rich, color, r: 0 })];
+        return [card('note', { x, y, w: 260, h: groupH(g), title: g.name, body: g.text, rich: g.rich, color, r: 0 })];
       case 'coll': {
         const kids = notesIn(g.notes, color);
         return [
@@ -136,7 +136,7 @@ export function workshopPlanning(card: Make) {
       h: 340,
       r: 1.5,
       title: 'Myra’s how-to',
-      text: HOW_TO,
+      body: HOW_TO,
       color: 'white',
       myra: true,
     }),
@@ -146,7 +146,7 @@ export function workshopPlanning(card: Make) {
       w: 360,
       h: 330,
       title: SNAPSHOT.name,
-      text: SNAPSHOT.text ?? '',
+      body: SNAPSHOT.text ?? '',
       color: 'butter',
       r: 0,
     }),

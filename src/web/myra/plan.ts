@@ -132,7 +132,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       label: o.label ?? undefined,
     });
     if (hasName(c) && o.name != null) c.name = o.name;
-    if (c.type === 'note' && o.text) keepMyraText(c, o.text);
+    if (c.type === 'note' && o.body) keepMyraText(c, o.body);
     if (c.type === 'note' && cleanTags(o.tags).length) c.tags = cleanTags(o.tags).map(existingTag);
     if (hasDue(c) && o.due && dueDate(o.due)) c.due = o.due;
     add(c);
@@ -228,18 +228,16 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
   return { skipped: [...skipped], touched: [...touched] };
 }
 
-// Her `text` is the words of a card. A checklist, a doc, a canvas and a link have none under that name: their title is
-// `title`, and a doc's words are its `body`. Nor have a colour, a section, a collection and a screen: they are called by
-// their `name`.
-const hasWords = (type: string) => !['todo', 'doc', 'canvas', 'link'].includes(type) && !isNamed(type);
+// Her `text` is a card's words, for the kinds that keep them under that name. A note's words and a doc's are its `body`,
+// and a checklist, a canvas and a link have their `title` in its place. Nor have a colour, a section, a collection and a
+// screen: they are called by their `name`.
+const hasWords = (type: string) => !['note', 'todo', 'doc', 'canvas', 'link'].includes(type) && !isNamed(type);
 
 function edit(c: Card, o: Edit) {
   // a vault note's title is its file's, which she can't rename from here
   if (o.title != null && hasTitle(c) && c.type !== 'vnote') c.title = o.title;
-  if (o.text != null) {
-    if (c.type === 'note') keepMyraText(c, o.text);
-    else if (hasWords(c.type)) c.text = o.text;
-  }
+  if (o.text != null && hasWords(c.type)) c.text = o.text;
+  if (o.body != null && c.type === 'note') keepMyraText(c, o.body);
   if (o.description != null && (c.type === 'link' || c.type === 'spotify')) c.description = o.description;
   if (o.body != null && c.type === 'doc') {
     c.body = o.body;

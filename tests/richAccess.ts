@@ -86,7 +86,7 @@ const editing = () => page.evaluate(() => window.__fenmyr.editing);
 const stored = (id: string) =>
   page.evaluate(id => {
     const c = window.__fenmyr.board.cards.find(c => c.id === id);
-    return c?.type === 'note' ? c.text : undefined;
+    return c?.type === 'note' ? c.body : undefined;
   }, id);
 const pressed = (k: string) =>
   page.evaluate(k => document.querySelector(`#selbar [data-ts="${k}"], #selbar [data-fmt="${k}"]`)?.ariaPressed, k);

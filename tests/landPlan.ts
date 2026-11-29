@@ -4,6 +4,7 @@
 // they put it, and is named when she meant to move it; one a dragged collection re-laid takes her change whole; and
 // landing it again changes nothing more.
 import assert from 'node:assert';
+import { mainWords } from '../src/shared/cardWords.ts';
 import { type BoardLists, landedTouched, listsOf, recordOf } from '../src/shared/changes.ts';
 import type { Card } from '../src/shared/model.ts';
 import { planDo } from '../src/shared/replyUndo.ts';
@@ -17,7 +18,7 @@ const note = (id: string, x: number, y: number): Card => ({
   h: 140,
   r: 0,
   color: 'white',
-  text: id,
+  body: id,
 });
 const tied = (id: string, x: number, tie: string): Card => ({ ...note(id, x, 0), tie });
 const board = (): BoardLists => ({
@@ -56,9 +57,9 @@ const planned = (from: BoardLists) => {
   if (kb.type === 'coll') kb.kids.push('a');
   Object.assign(kb, { h: 620 });
   Object.assign(find(l, 'a'), { x: 14, y: 430 });
-  Object.assign(find(l, 'k1'), { text: 'Longer words', h: 200 });
+  Object.assign(find(l, 'k1'), { body: 'Longer words', h: 200 });
   Object.assign(find(l, 'k2'), { y: 278 });
-  Object.assign(find(l, 'b'), { text: 'Reworded' });
+  Object.assign(find(l, 'b'), { body: 'Reworded' });
   l.cards = l.cards.filter(c => c.id !== 'c');
   l.links = l.links.filter(x => x.id !== 'L2');
   l.tray = l.tray.filter(c => c !== u5 && c.id !== 'u1');
@@ -88,10 +89,10 @@ assert.deepStrictEqual(again.lists, landed.lists, 'landing it again changes noth
 assert.strictEqual(again.undone, 0, 'and lands nothing');
 
 const theirs = board();
-Object.assign(find(theirs, 'b'), { text: 'Their words' });
+Object.assign(find(theirs, 'b'), { body: 'Their words' });
 const left = planDo(record, theirs, new Set()),
   rest = listsOf(plan);
-Object.assign(find(rest, 'b'), { text: 'Their words' });
+Object.assign(find(rest, 'b'), { body: 'Their words' });
 assert.deepStrictEqual(ids(left.skipped), ['b'], 'a card the person changed since is named');
 assert.deepStrictEqual(left.lists, rest, 'it stays as they have it, and the rest lands as planned');
 const leftAgain = planDo(record, left.lists, new Set());
@@ -103,7 +104,7 @@ for (const [changed, words] of [
   ['k1', 'Their words'],
 ] as const) {
   const since = board();
-  Object.assign(find(since, changed), { text: words });
+  Object.assign(find(since, changed), { body: words });
   const whole = planDo(record, since, new Set());
   assert.deepStrictEqual(ids(whole.skipped), [changed], `${changed} changed since is named`);
   for (const id of ['kb', 'k1', 'k2', 'a'])
@@ -218,7 +219,7 @@ assert.deepStrictEqual(
   'a collection they dragged and widened takes the cards she files into it, where they put it, at their width',
 );
 assert.deepStrictEqual(
-  [find(moved.lists, 'k1').type === 'note' && find(moved.lists, 'k1').text, find(moved.lists, 'a').x],
+  [mainWords(find(moved.lists, 'k1')), find(moved.lists, 'a').x],
   ['Longer words', 14],
   'her words for a card in it land, and the card she files lands in it',
 );
@@ -230,7 +231,7 @@ assert.deepStrictEqual(
 assert.deepStrictEqual(planDo(record, moved.lists, new Set()).undone, 0, 'landing that again changes nothing more');
 assert.deepStrictEqual(ids(moved.theirPlace), [], 'none of them was a card she meant to move');
 const herMove = listsOf(board());
-Object.assign(find(herMove, 'b'), { x: 1500, y: 900, text: 'Reworded' });
+Object.assign(find(herMove, 'b'), { x: 1500, y: 900, body: 'Reworded' });
 const overruled = planDo(recordOf(board(), herMove), dragged, new Set());
 assert.deepStrictEqual(
   [ids(overruled.skipped), ids(overruled.theirPlace)],
@@ -250,7 +251,7 @@ assert.deepStrictEqual(
   'a note they resized takes her words at the size they gave it',
 );
 const movedAndRetyped = board();
-Object.assign(find(movedAndRetyped, 'b'), { x: 850, text: 'Their words' });
+Object.assign(find(movedAndRetyped, 'b'), { x: 850, body: 'Their words' });
 assert.deepStrictEqual(
   ids(planDo(record, movedAndRetyped, new Set()).skipped),
   ['b'],

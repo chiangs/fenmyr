@@ -17,8 +17,8 @@ const REPLY = {
     { id: 't1', in: 'Phases' },
     { id: 'd1', in: 'Phases' },
     { id: 'n3', in: 'Phases' },
-    { id: 'n1', text: 'First, reworded' },
-    { id: 'n2', text: 'Second, reworded' },
+    { id: 'n1', body: 'First, reworded' },
+    { id: 'n2', body: 'Second, reworded' },
   ],
   remove: ['n4'],
   next: ['Name the columns'],
@@ -141,14 +141,14 @@ await check(
     await page.evaluate(() => {
       const c = window.__fenmyr.curBoard().cards.find(x => x.id === 'n1');
       if (c?.type !== 'note') throw new Error('no n1');
-      c.text = 'Mine';
+      c.body = 'Mine';
       window.__fenmyr.renderCard(c);
     });
     const mine = await boardJSON(page);
     await tap('Sorted into phases.', 'Undo');
     await settle(page, 500);
     const expected = JSON.parse(before);
-    for (const c of expected.cards) if (c.id === 'n1') c.text = 'Mine';
+    for (const c of expected.cards) if (c.id === 'n1') c.body = 'Mine';
     assert.deepStrictEqual(JSON.parse(await boardJSON(page)), expected, 'everything else is as it was');
     assert.strictEqual(
       await lastSaid(),
@@ -229,14 +229,14 @@ await check(
     await chat(true);
     await replyWith({
       say: 'Added one.',
-      add: [{ type: 'note', text: 'Fresh idea' }],
-      edit: [{ id: 'n2', text: 'Two' }],
+      add: [{ type: 'note', body: 'Fresh idea' }],
+      edit: [{ id: 'n2', body: 'Two' }],
     });
     await settle(page, 600);
     const was = JSON.parse(await boardJSON(page));
     await page.evaluate(() => {
       const b = window.__fenmyr.curBoard(),
-        fresh = b.cards.find(c => c.type === 'note' && c.text === 'Fresh idea');
+        fresh = b.cards.find(c => c.type === 'note' && c.body === 'Fresh idea');
       if (!fresh) throw new Error('no new note');
       b.links.push({ id: 'mine', a: fresh.id, b: 'n1' });
       window.__fenmyr.renderAll();
@@ -253,7 +253,7 @@ await check(
       was.cards.map((c: { id: string }) => c.id),
       'and so is the card',
     );
-    assert.strictEqual(now.cards.find((c: { id: string }) => c.id === 'n2')?.text, 'Second note', 'the rest goes back');
+    assert.strictEqual(now.cards.find((c: { id: string }) => c.id === 'n2')?.body, 'Second note', 'the rest goes back');
     assert.strictEqual(
       await lastSaid(),
       'I’ve put back what that reply changed, apart from “Fresh idea”, which has changed since. I’ve left it as it is.',
@@ -266,12 +266,12 @@ await check('Undo of a reply whose card a later reply changed does not say the p
   await replyWith({
     say: 'First go.',
     edit: [
-      { id: 'n1', text: 'One' },
-      { id: 'n2', text: 'Two' },
+      { id: 'n1', body: 'One' },
+      { id: 'n2', body: 'Two' },
     ],
   });
   await settle(page, 600);
-  await replyWith({ say: 'Second go.', edit: [{ id: 'n1', text: 'One again' }] });
+  await replyWith({ say: 'Second go.', edit: [{ id: 'n1', body: 'One again' }] });
   await settle(page, 600);
   await tap('First go.', 'Undo');
   await settle(page, 300);

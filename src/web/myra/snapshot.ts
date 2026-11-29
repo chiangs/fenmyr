@@ -24,15 +24,21 @@ const saidIn = (m: ChatMsg) => {
   return block?.kind === 'build' ? buildLine(block, liveOf(block.build)) : m.text;
 };
 
-// how far a card's words are cut when the board has to be shortened to fit: a card's text, and a doc's body
-const CUT = { text: 300, body: 600 };
+// how far a card's words are cut when the board has to be shortened to fit: a note's body, a card's text, and a doc's body
+const CUT = { note: 300, text: 300, body: 600 };
 
-const words = (c: Card) => (c.type === 'note' && c.rich ? canonical(c.text ?? '') : c.text || '');
+// the words she sees as `text`: a note has none, its words are its body
+const textOf = (c: Card) => (c.type === 'note' ? '' : (c.text ?? ''));
+// a note's body is shown in the markers she writes in, a doc's as it is stored
+const bodyOf = (c: Card) => {
+  if (c.type === 'note') return c.rich ? canonical(c.body ?? '') : (c.body ?? '');
+  return 'body' in c ? (c.body ?? '') : '';
+};
+const bodyCut = (c: Card) => (c.type === 'note' ? CUT.note : CUT.body);
 const upTo = (s: string, n: number, cut: boolean) => (cut ? s.slice(0, n) : s);
 
 /** Whether cutting the card's words short would lose any of them. A vault note sends none, so it is never long. */
-export const isLong = (c: Card) =>
-  c.type !== 'vnote' && (words(c).length > CUT.text || ('body' in c && !!c.body && c.body.length > CUT.body));
+export const isLong = (c: Card) => c.type !== 'vnote' && (textOf(c).length > CUT.text || bodyOf(c).length > bodyCut(c));
 
 /** A card as Myra reads it, with its words whole or, when `cut`, shortened. */
 export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
@@ -47,13 +53,13 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         h: Math.round(c.h),
         color: c.color,
         title: titleOf(c),
-        text: upTo(words(c), CUT.text, cut),
+        text: c.type === 'note' ? undefined : upTo(textOf(c), CUT.text, cut),
         font: c.font,
         name: nameOf(c),
         icon: 'icon' in c ? c.icon : undefined,
         kids: 'kids' in c ? c.kids : undefined,
         description: 'description' in c ? c.description : undefined,
-        body: 'body' in c && c.body ? upTo(c.body, CUT.body, cut) : undefined,
+        body: bodyOf(c) ? upTo(bodyOf(c), bodyCut(c), cut) : undefined,
         shape: 'shape' in c ? c.shape : undefined,
         label: c.label,
         tags: (c.tags || []).length ? c.tags : undefined,

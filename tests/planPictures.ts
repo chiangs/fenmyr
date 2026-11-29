@@ -24,7 +24,7 @@ async function check(name: string, run: () => Promise<void>) {
   }
 }
 const notes = (n: number, more: (i: number) => object) =>
-  Array.from({ length: n }, (_, i) => ({ type: 'note', text: `On screen ${i}`, ...more(i) }));
+  Array.from({ length: n }, (_, i) => ({ type: 'note', body: `On screen ${i}`, ...more(i) }));
 // six notes over the screen and five beside it
 const OVER = {
   say: 'Notes on the screen.',

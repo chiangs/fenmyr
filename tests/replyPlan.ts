@@ -61,7 +61,7 @@ const press = async (label: string) => {
   await settle(page, 600);
 };
 const notes = (n: number, more: object = {}) =>
-  Array.from({ length: n }, (_, i) => ({ type: 'note', text: `Idea ${i + 1}`, ...more }));
+  Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}`, ...more }));
 // every board file written from now on, as its lists
 const watchSaves = () =>
   page.evaluate(() => {
@@ -138,10 +138,10 @@ await check('Do it lands the held reply with no second request, and the board is
   await ask('Gather a sprint');
   assert.deepStrictEqual((await plan())?.lines, ['+ 1 collection, Sprint, with 11 cards', '− 1 note removed']);
   const shape = (json: string | null) => {
-    const b: { cards: { id: string; x: number; y: number; text?: string; kids?: string[] }[] } = JSON.parse(json ?? '');
+    const b: { cards: { id: string; x: number; y: number; body?: string; kids?: string[] }[] } = JSON.parse(json ?? '');
     const inside = new Set(b.cards.flatMap(c => c.kids ?? []));
     return b.cards
-      .map(c => (inside.has(c.id) ? { id: c.id, text: c.text } : { id: c.id, x: c.x, y: c.y, kids: c.kids }))
+      .map(c => (inside.has(c.id) ? { id: c.id, body: c.body } : { id: c.id, x: c.x, y: c.y, kids: c.kids }))
       .sort((a, b) => a.id.localeCompare(b.id));
   };
   const held = await page.evaluate(() => JSON.stringify(window.__fenmyr.heldLists()));

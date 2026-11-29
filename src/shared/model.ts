@@ -21,8 +21,8 @@ type RecordingFields = {
 };
 
 type CardFields = {
-  // rich: text is in the note dialect (src/web/richtext/dialect.ts)
-  note: { title?: string; myra?: boolean; myraMv?: string; myraImg?: string; rich?: true };
+  // rich: body is in the note dialect (src/web/richtext/dialect.ts)
+  note: { title?: string; body?: string; myra?: boolean; myraMv?: string; myraImg?: string; rich?: true };
   todo: { title?: string; items?: { t: string; done?: boolean }[] };
   title: { text?: string };
   image: {

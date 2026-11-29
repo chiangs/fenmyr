@@ -166,12 +166,12 @@ try {
 
   await check('cards in the same reply stay on the board she was asked on, and the new board is empty', async () => {
     await startOn('a');
-    await answer({ say: 'Both.', add: [{ text: 'On the old board' }], boards: { create: ['Fresh'] } });
+    await answer({ say: 'Both.', add: [{ body: 'On the old board' }], boards: { create: ['Fresh'] } });
     await ask('a note and a board');
     assert.strictEqual(await openName(), 'Fresh');
     assert.strictEqual(await page.evaluate(() => window.__fenmyr.curBoard().cards.length), 0);
     const old = await page.evaluate(async () =>
-      ((await window.Fenmyr.load('a'))?.cards ?? []).map(c => ('text' in c ? c.text : '')),
+      ((await window.Fenmyr.load('a'))?.cards ?? []).map(c => ('body' in c ? c.body : '')),
     );
     assert.ok(old.includes('On the old board'), 'the note is on the board it was asked on');
   });

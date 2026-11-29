@@ -76,7 +76,7 @@ const note = (page: Page, id: string) =>
       body = el?.querySelector('.text'),
       bottom = (e: Element | null | undefined) => e?.getBoundingClientRect().bottom ?? 0;
     return {
-      text: c?.text,
+      text: c?.type === 'note' ? c.body : undefined,
       rich: c?.type === 'note' ? c.rich : undefined,
       tags: c?.tags ?? [],
       html: body?.innerHTML ?? '',
@@ -262,10 +262,11 @@ assert.deepStrictEqual(
 );
 const file: unknown = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', 'rich.json'), 'utf8'));
 const saved = typeof file === 'object' && file && 'cards' in file && Array.isArray(file.cards) ? file.cards : [];
+const { text: words, ...oldRest } = old;
 assert.deepStrictEqual(
   saved.find(c => c.id === 'old'),
-  old,
-  'a note saved before rich text is saved back unchanged',
+  { ...oldRest, body: words },
+  'a note saved before rich text is saved back unchanged, but for its words being its body',
 );
 assert.strictEqual((await note(page, 'old')).html, before.html, 'and still looks the same');
 assert.deepStrictEqual(l.errors, []);

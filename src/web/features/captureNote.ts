@@ -15,7 +15,7 @@ import { cardEl } from '../ui/dom.ts';
 let pending: string | null = null;
 
 export function writeOnBoard(text: string) {
-  const c = card('note', { text, title: '', color: newNoteColor() });
+  const c = card('note', { body: text, title: '', color: newNoteColor() });
   addCard(c);
   placeInView([c]);
   selectOnly([c.id]);
@@ -34,7 +34,7 @@ function finish(id: string) {
   pending = null;
   const c = byId(id);
   if (c?.type !== 'note' || placed(id)) return;
-  if (!c.text?.trim() && !c.title?.trim()) {
+  if (!c.body?.trim() && !c.title?.trim()) {
     session.board.cards = session.board.cards.filter(x => x.id !== id);
     cardEl(id)?.remove();
     session.sel.delete(id);

@@ -55,7 +55,7 @@ try {
       y,
       w: 220,
       h: 140,
-      text: id,
+      body: id,
     });
     await window.Fenmyr.save({
       id: 'pb',

@@ -58,9 +58,9 @@ for (const [id, title] of [
 assert.strictEqual(trayOf(opened, 'tn').title, 'Zqtray', 'and a note in the tray');
 assert.deepStrictEqual(keys(byId(opened, 'n'), 'name'), [false], 'a note has no name any more');
 assert.deepStrictEqual(
-  [byId(opened, 'n').text, byId(opened, 'both').text, byId(opened, 'bare').text],
+  [byId(opened, 'n').body, byId(opened, 'both').body, byId(opened, 'bare').body],
   ['Zqnotebody', 'Zqbothbody', 'Zqbare'],
-  'and it keeps its words in text',
+  'and it keeps its words, as body',
 );
 assert.deepStrictEqual(
   [keys(byId(opened, 't'), 'text'), keys(byId(opened, 'd'), 'text'), keys(byId(opened, 'c'), 'text')],
@@ -227,7 +227,7 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(
   [
-    called('note', { text: 'Zqwords\nsecond line' }),
+    called('note', { body: 'Zqwords\nsecond line' }),
     called('todo', { title: '' }),
     called('doc'),
     called('title', { text: 'Zqbig' }),
@@ -259,7 +259,7 @@ for (const [type, label] of [
 // Myra's reply check reads title as words, on an add and on an edit, and only as words
 assert.deepStrictEqual(
   [
-    parseReply({ add: [{ type: 'note', title: 'Zq', text: 'body' }] }).add?.[0]?.title,
+    parseReply({ add: [{ type: 'note', title: 'Zq', body: 'body' }] }).add?.[0]?.title,
     parseReply({ edit: [{ id: 'n', title: 'Zq' }] }).edit?.[0]?.title,
     parseReply({ add: [{ type: 'note', title: 7 }] }).add?.[0]?.title,
     parseReply({ edit: [{ id: 'n', title: ['a'] }] }).edit?.[0]?.title,

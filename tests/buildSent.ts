@@ -72,7 +72,7 @@ try {
       y,
       w: 220,
       h: 140,
-      text,
+      body: text,
     });
     const cards: Card[] = [
       {

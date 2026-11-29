@@ -1,3 +1,4 @@
+import type { Card } from '../../shared/model.ts';
 import { esc } from '../ui/dom.ts';
 import { parse } from './dialect.ts';
 import {
@@ -118,7 +119,7 @@ const rowDivs = (rows: Rows) =>
     .join('');
 const editBlockHtml = (b: Block) => (b.kind === 'list' ? listHtml(b.entries, editRowsHtml) : rowDivs(b.rows));
 
-type Note = { readonly text?: string; readonly rich?: boolean };
+type Note = { readonly body?: string; readonly rich?: boolean };
 
 export const renderForEditing = (doc: Doc) => blocks(doc).map(editBlockHtml).join('');
 
@@ -128,7 +129,7 @@ const TIGHT = ' style="margin:0"';
 const clipRowsHtml = (rows: Rows) => rows.map(runsHtml).join('<br>') || '<br>';
 const clipBlockHtml = (b: Block) => (b.kind === 'list' ? listHtml(b.entries, clipRowsHtml, TIGHT) : rowDivs(b.rows));
 export const clipboardHtmlOf = (note: Note) =>
-  blocks(note.rich ? parse(note.text ?? '') : textDoc(note.text ?? ''))
+  blocks(note.rich ? parse(note.body ?? '') : textDoc(note.body ?? ''))
     .map(clipBlockHtml)
     .join('');
 
@@ -145,14 +146,14 @@ export const docsHtmlOf = (text: string) => blocks(parse(text)).map(docsBlockHtm
 
 // pre-wrap hides a plain note's last newline, so the editor leaves it out too.
 export const editHtmlOf = (note: Note) =>
-  renderForEditing(note.rich ? parse(note.text ?? '') : textDoc((note.text ?? '').replace(/\n$/, '')));
+  renderForEditing(note.rich ? parse(note.body ?? '') : textDoc((note.body ?? '').replace(/\n$/, '')));
 
 const HTML_BY_TEXT_MAX = 2000;
 const htmlByText = new Map<string, string>();
 
 export function htmlOf(note: Note) {
-  if (!note.rich) return esc(note.text);
-  const text = note.text ?? '';
+  if (!note.rich) return esc(note.body);
+  const text = note.body ?? '';
   let html = htmlByText.get(text);
   if (html === undefined) {
     html = render(parse(text));
@@ -178,7 +179,7 @@ const plainWords = (runs: readonly Run[]) =>
     .join('');
 
 export function plainOf(note: Note) {
-  const text = note.text ?? '';
+  const text = note.body ?? '';
   if (!note.rich) return text;
   const doc = parse(text),
     indents = indentLevels(doc);
@@ -189,3 +190,6 @@ export function plainOf(note: Note) {
     })
     .join('\n');
 }
+
+// what a card says as plain words: a note's with its formatting read out, else the text it holds
+export const plainWordsOf = (c: Card) => (c.type === 'note' ? plainOf(c) : (c.text ?? ''));

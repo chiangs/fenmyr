@@ -156,7 +156,7 @@ assert.deepStrictEqual(nearestEmptySpot(size, { x: 0, y: 90 }, [block]), { x: -5
     const id = H.newNote(),
       c = H.board.cards.find(k => k.id === id);
     if (!c) throw new Error('no new note');
-    c.text = 'The quick brown fox\nsecond line of words';
+    if (c.type === 'note') c.body = 'The quick brown fox\nsecond line of words';
     c.r = 0;
     H.renderCard(c);
     H.selectOnly([]);

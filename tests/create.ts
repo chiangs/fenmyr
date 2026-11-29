@@ -155,7 +155,7 @@ try {
           board: {
             id: 'mine',
             name: 'Mine',
-            cards: [{ id: 'far', type: 'note', x: 4000, y: 3000, w: 220, h: 120, r: 0, color: 'white', text: 'Far' }],
+            cards: [{ id: 'far', type: 'note', x: 4000, y: 3000, w: 220, h: 120, r: 0, color: 'white', body: 'Far' }],
             links: [],
             tray: [],
             view: { x: 160, y: 140, z: 1 },

@@ -19,11 +19,11 @@ async function check(name: string, run: () => Promise<void>) {
   }
 }
 const notes = (n: number, more: (i: number) => object) =>
-  Array.from({ length: n }, (_, i) => ({ type: 'note', text: `Task ${i + 1}`, ...more(i) }));
+  Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Task ${i + 1}`, ...more(i) }));
 // a note reworded and one removed below the Backlog kanban, and eleven notes filed into Ideas beside it
 const PLAN: MyraReply = {
   say: 'Sorted.',
-  edit: [{ id: 'n1', text: 'Hers, reworded' }],
+  edit: [{ id: 'n1', body: 'Hers, reworded' }],
   remove: ['n3'],
   add: notes(11, i => ({ text: `Packed ${i}`, in: 'ideas' })),
   connect: [['n2', 'n4']],

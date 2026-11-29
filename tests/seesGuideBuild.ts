@@ -12,7 +12,7 @@ import { freshRepo } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-guide-build-');
-const note = (i: number): Card => ({ id: `n${i}`, type: 'note', x: i * 260, y: 0, w: 220, h: 140, text: `Note ${i}` });
+const note = (i: number): Card => ({ id: `n${i}`, type: 'note', x: i * 260, y: 0, w: 220, h: 140, body: `Note ${i}` });
 // `chars` of words: 2.5 characters are a token
 const doc = (
   id: string,

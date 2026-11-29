@@ -107,8 +107,8 @@ try {
       // its newest build is from before Commit named its build
       proto: { ...proto, build: 'old' },
       cards: [
-        { id: 'n1', type: 'note', x: 0, y: 0, w: 220, h: 120, text: 'Checkout: show the total first' },
-        { id: 'n2', type: 'note', x: 260, y: 0, w: 220, h: 120, text: 'Card fields' },
+        { id: 'n1', type: 'note', x: 0, y: 0, w: 220, h: 120, body: 'Checkout: show the total first' },
+        { id: 'n2', type: 'note', x: 260, y: 0, w: 220, h: 120, body: 'Card fields' },
       ],
       links: [],
       tray: [],

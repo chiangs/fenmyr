@@ -51,7 +51,7 @@ const REPLIES = {
   },
   BROKEN: {
     say: 'Here are two notes.',
-    add: [{ text: 'Kept one' }, { text: 'Kept two' }],
+    add: [{ body: 'Kept one' }, { body: 'Kept two' }],
     offerPrototype: 'one please',
   },
 };
@@ -216,7 +216,7 @@ try {
       'named as she offered, in Acme’s prototyping folder',
     );
     assert.ok(fs.existsSync(path.join(acme, 'prototypes/checkout/src/App.tsx')), 'its code is in the repo');
-    const brought = b.cards.filter(c => c.text === 'First note' || c.text === 'Second note');
+    const brought = b.cards.filter(c => c.type === 'note' && (c.body === 'First note' || c.body === 'Second note'));
     assert.strictEqual(brought.length, 2, 'copies of the two cards are on it');
     assert.ok(
       brought.every(c => c.id !== 'n1' && c.id !== 'n2'),
@@ -325,7 +325,9 @@ try {
     const line = await lineOf('Here are two notes.');
     assert.ok(line, 'her line shows');
     assert.strictEqual(line.head, null, 'with no offer card');
-    const texts = await l.page.evaluate(() => window.__fenmyr.curBoard().cards.map(c => c.text));
+    const texts = await l.page.evaluate(() =>
+      window.__fenmyr.curBoard().cards.map(c => (c.type === 'note' ? c.body : undefined)),
+    );
     assert.ok(texts.includes('Kept one') && texts.includes('Kept two'), 'and her notes are on the board');
   });
 

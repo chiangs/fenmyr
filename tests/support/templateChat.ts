@@ -114,7 +114,15 @@ export function templateChat(page: Page) {
         name: skip === null ? b.name : '',
         folder: b.folder ?? null,
         cards: cs.map(c =>
-          [c.type, 'text' in c ? c.text : '', 'name' in c ? c.name : '', c.x - x0, c.y - y0, c.w, c.h].join('|'),
+          [
+            c.type,
+            (c.type === 'note' ? c.body : 'text' in c ? c.text : '') ?? '',
+            'name' in c ? c.name : '',
+            c.x - x0,
+            c.y - y0,
+            c.w,
+            c.h,
+          ].join('|'),
         ),
       };
     }, skip);

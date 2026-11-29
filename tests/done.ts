@@ -174,7 +174,7 @@ try {
       y: 200,
       w: 220,
       h: 120,
-      text: 'Checkout: show the total first',
+      body: 'Checkout: show the total first',
     });
     H.renderAll();
     H.selectOnly(['n1']);

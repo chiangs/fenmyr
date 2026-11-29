@@ -13,8 +13,8 @@ type Paste = { readonly kind: 'rich'; readonly doc: Doc } | { readonly kind: 'pl
 
 const LIMIT = 50_000;
 
-function setNoteText(c: Note, text: string, rich: boolean) {
-  c.text = text;
+function setNoteBody(c: Note, body: string, rich: boolean) {
+  c.body = body;
   if (rich) c.rich = true;
   else delete c.rich;
 }
@@ -24,15 +24,15 @@ const wordsIn = (doc: Doc) => doc.map(l => wordsOf(l.runs)).join('\n');
 export function keepEditedText(c: Note, t: HTMLElement) {
   const doc = docFromDom(t, 'editor'),
     rich = !!c.rich || hasFormatting(doc);
-  setNoteText(c, rich ? serialise(doc) : wordsIn(doc), rich);
+  setNoteBody(c, rich ? serialise(doc) : wordsIn(doc), rich);
 }
 
 // Myra answers in Markdown, where a star with no word against it is just a star, so her words go through the importer.
 // A note she gives no formatting keeps the kind it was.
 export function keepMyraText(c: Note, words: string) {
   const doc = docFromMarkdown(words, 'strict');
-  if (doc && hasFormatting(doc)) setNoteText(c, serialise(doc), true);
-  else setNoteText(c, c.rich ? serialise(textDoc(words)) : words, !!c.rich);
+  if (doc && hasFormatting(doc)) setNoteBody(c, serialise(doc), true);
+  else setNoteBody(c, c.rich ? serialise(textDoc(words)) : words, !!c.rich);
 }
 
 function readPaste(clip: DataTransfer, asPlain: boolean): Paste {
@@ -87,7 +87,7 @@ export function pasteIntoNote(t: HTMLElement, clip: DataTransfer, asPlain: boole
   if (html) document.execCommand('insertHTML', false, breakBefore(t, doc) + html);
 }
 
-export function pastedNote(clip: DataTransfer): { text: string; rich?: true } {
+export function pastedNote(clip: DataTransfer): { body: string; rich?: true } {
   const p = pasted(clip, false);
-  return p.kind === 'rich' ? { text: serialise(p.doc), rich: true } : { text: p.words.trim() };
+  return p.kind === 'rich' ? { body: serialise(p.doc), rich: true } : { body: p.words.trim() };
 }

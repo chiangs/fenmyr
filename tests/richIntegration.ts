@@ -80,11 +80,11 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-richmyra-')),
   sent = path.join(work, 'prompt.txt');
 fs.mkdirSync(bin);
 const REPLIES: Record<string, unknown> = {
-  'write a trip list': { say: 'Here it is.', add: [{ type: 'note', text: LIST }] },
-  'add a sleeping bag': { say: 'Added.', edit: [{ id: 'packing', text: PACKED }] },
-  'say the plan back': { say: 'Kept.', edit: [{ id: 'spaced', text: '__SHOWN__' }] },
-  'work out the sums': { say: 'Sums.', add: [{ type: 'note', text: SUMS }] },
-  'mention the discount': { say: 'Done.', edit: [{ id: 'sale', text: 'Price: *50% off' }] },
+  'write a trip list': { say: 'Here it is.', add: [{ type: 'note', body: LIST }] },
+  'add a sleeping bag': { say: 'Added.', edit: [{ id: 'packing', body: PACKED }] },
+  'say the plan back': { say: 'Kept.', edit: [{ id: 'spaced', body: '__SHOWN__' }] },
+  'work out the sums': { say: 'Sums.', add: [{ type: 'note', body: SUMS }] },
+  'mention the discount': { say: 'Done.', edit: [{ id: 'sale', body: 'Price: *50% off' }] },
 };
 fs.writeFileSync(
   path.join(bin, 'claude'),
@@ -95,7 +95,7 @@ const prompt = fs.readFileSync(0, 'utf8');
 fs.writeFileSync(${JSON.stringify(sent)}, prompt);
 const replies = ${JSON.stringify(REPLIES)};
 const key = Object.keys(replies).find(k => prompt.includes('The person asked you: ' + k));
-const shown = /"id":\\s*"spaced"[^}]*?"text":\\s*("(?:[^"\\\\]|\\\\.)*")/.exec(prompt);
+const shown = /"id":\\s*"spaced"[^}]*?"body":\\s*("(?:[^"\\\\]|\\\\.)*")/.exec(prompt);
 const reply = JSON.stringify(replies[key] ?? { say: 'Hm?' }).replace('"__SHOWN__"', shown ? shown[1] : '""');
 console.log(JSON.stringify({ type: 'result', is_error: false, result: reply }));
 `,
@@ -113,7 +113,7 @@ const { page } = l;
 const stored = (id: string) =>
   page.evaluate(id => {
     const c = window.__fenmyr.board.cards.find(c => c.id === id);
-    return c?.type === 'note' ? { text: c.text, rich: c.rich, tags: c.tags ?? [] } : null;
+    return c?.type === 'note' ? { text: c.body, rich: c.rich, tags: c.tags ?? [] } : null;
   }, id);
 const drawn = (id: string) =>
   page.evaluate(id => {
@@ -235,10 +235,10 @@ assert.deepStrictEqual(
 const pasted = await page.evaluate(() => window.__fenmyr.newNote(0, 300));
 await page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.text'), pasted);
 await page.keyboard.press('Control+v');
-await page.waitForFunction(
-  id => !!window.__fenmyr.board.cards.find(c => c.id === id && c.type === 'note')?.text,
-  pasted,
-);
+await page.waitForFunction(id => {
+  const c = window.__fenmyr.board.cards.find(c => c.id === id);
+  return c?.type === 'note' && !!c.body;
+}, pasted);
 assert.deepStrictEqual(
   (await stored(pasted))?.text,
   `${PACKED}\nCall the plumber`,
@@ -263,7 +263,7 @@ const open = async (id: string) => {
   await calm(page);
 };
 const richTexts = () =>
-  page.evaluate(() => window.__fenmyr.board.cards.flatMap(c => (c.type === 'note' && c.rich ? [c.text] : [])));
+  page.evaluate(() => window.__fenmyr.board.cards.flatMap(c => (c.type === 'note' && c.rich ? [c.body] : [])));
 await copy(['packing']);
 await open('other');
 await page.keyboard.press('Control+v');
@@ -377,7 +377,7 @@ const starter = await page.evaluate(() =>
     return [
       {
         name: c.title,
-        text: c.text ?? '',
+        text: c.body ?? '',
         numbered: el?.querySelectorAll('ol > li').length,
         fits: !!words && !!body && words.bottom <= body.bottom,
       },

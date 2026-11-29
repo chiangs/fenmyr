@@ -144,7 +144,7 @@ async function tags(t: Smoke) {
   const first = await page.evaluate(() => {
     const M = window.__fenmyr,
       c = M.board.cards.find(x => x.id === M.editing);
-    return { text: c?.text, tags: c?.tags };
+    return { text: c?.type === 'note' ? c.body : undefined, tags: c?.tags };
   });
   await page.keyboard.press('Escape');
   await page.evaluate(() => window.__fenmyr.newNote(-100, 600));
@@ -158,7 +158,7 @@ async function tags(t: Smoke) {
     const M = window.__fenmyr,
       c = M.board.cards.find(x => x.id === M.editing);
     const res = {
-      text: c?.text,
+      text: c?.type === 'note' ? c.body : undefined,
       tags: c?.tags,
       chips: c ? document.querySelectorAll(`[data-id="${c.id}"] .ntags i`).length : 0,
     };
@@ -166,7 +166,7 @@ async function tags(t: Smoke) {
       {
         say: 'ok',
         add: [
-          { type: 'note', title: 'Login fails', text: 'Steps to reproduce', tags: ['BUG', '#ui', '12'], label: '#31' },
+          { type: 'note', title: 'Login fails', body: 'Steps to reproduce', tags: ['BUG', '#ui', '12'], label: '#31' },
         ],
       },
       'q',

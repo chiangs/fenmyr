@@ -9,7 +9,15 @@ import { readMsgs } from '../src/shared/chat.ts';
 import type { Card } from '../src/shared/model.ts';
 
 const base = { w: 220, h: 140, r: 0 };
-const note = (id: string, x = 0, text = id): Card => ({ ...base, id, type: 'note', x, y: 0, color: 'white', text });
+const note = (id: string, x = 0, text = id): Card => ({
+  ...base,
+  id,
+  type: 'note',
+  x,
+  y: 0,
+  color: 'white',
+  body: text,
+});
 const vnote = (id: string, text = id): Card => ({ ...base, id, type: 'vnote', x: 0, y: 900, vault: 'v', text });
 const frame = (id: string): Card => ({ ...base, id, type: 'frame', x: 0, y: 0, w: 393, h: 852 });
 const piece = (id: string, onFrame: string): Card => ({ ...base, id, type: 'text', x: 10, y: 10, onFrame, text: id });

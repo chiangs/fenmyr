@@ -1,5 +1,5 @@
 // Myra and the title of a card (format 3): she is shown it as `title` for a note, a checklist, a doc, a canvas, a link, a
-// voice memo, a video and a Spotify card, and her `text` is a card's words only; an edit with a `title` lands in the
+// voice memo, a video and a Spotify card, and her `text` is the words of a card made of text, not a note's, which are `body`; an edit with a `title` lands in the
 // card's title; an add with one makes the card with it; and her old keys for a title, `name` on a note and `text` on a
 // checklist, doc, canvas or link, are not read, so nothing keeps an alias. The prompt says which key is which.
 import assert from 'node:assert';
@@ -12,7 +12,7 @@ const at = (id: string, type: string, x: number, more: Record<string, unknown>) 
 const onPage = board('b1', {
   v: BOARD_FORMAT,
   cards: [
-    at('n1', 'note', 0, { title: 'Zqnote', text: 'Zqnotebody' }),
+    at('n1', 'note', 0, { title: 'Zqnote', body: 'Zqnotebody' }),
     at('t1', 'todo', 240, { title: 'Zqlist', items: [{ t: 'Zqitem' }] }),
     at('d1', 'doc', 480, { title: 'Zqdoc', body: 'Zqdocbody' }),
     at('c1', 'canvas', 720, { title: 'Zqcanvas' }),
@@ -54,9 +54,10 @@ try {
   );
   assert.deepStrictEqual(
     ['n1', 't1', 'd1', 'c1', 'lk', 'au'].map(id => seen(id).text),
-    ['Zqnotebody', '', '', '', '', 'Zqtranscript'],
-    'and text is only the words: a note’s, a recording’s, and none for the rest',
+    [undefined, '', '', '', '', 'Zqtranscript'],
+    'and text is only the words of a card made of it: a recording’s, and none for a note, whose words are its body, or the rest',
   );
+  assert.strictEqual(seen('n1').body, 'Zqnotebody', 'a note’s words are shown as body');
   assert.deepStrictEqual(
     [seen('n1').name, seen('d1').body, seen('lk').description, seen('sc').name],
     [undefined, 'Zqdocbody', 'Zqdescription', 'Zqscreen'],
@@ -102,23 +103,23 @@ try {
       has(await stored('lk'), 'name', 'text'),
     ],
     [
-      [false, true],
+      [false, false],
       [false, false],
       [false, false],
       [false, false],
       [false, false],
     ],
-    'and writes neither a name nor, but for a note’s words, any text',
+    'and writes neither a name nor any text',
   );
-  assert.strictEqual((await stored('n1')).text, 'Zqnotebody', 'a note’s words are left as they were');
+  assert.strictEqual((await stored('n1')).body, 'Zqnotebody', 'a note’s words are left as they were');
 
-  // her text is a card's words: a note's body and a recording's transcript change, and no other card is given any
-  await edit('n1', { text: 'Zqnote words Myra' });
+  // her body is a note's words and her text a recording's transcript, and no other card is given any
+  await edit('n1', { body: 'Zqnote words Myra' });
   await edit('au', { text: 'Zqtranscript Myra' });
   assert.deepStrictEqual(
-    [(await stored('n1')).text, (await stored('n1')).title, (await stored('au')).text, (await stored('au')).title],
+    [(await stored('n1')).body, (await stored('n1')).title, (await stored('au')).text, (await stored('au')).title],
     ['Zqnote words Myra', 'Zqnote Myra', 'Zqtranscript Myra', 'Zqmemo Myra'],
-    'her text changes a note’s words and a memo’s transcript, and not their titles',
+    'her body changes a note’s words and her text a memo’s transcript, and not their titles',
   );
   for (const id of ['t1', 'd1', 'c1', 'lk']) await edit(id, { text: 'Zqold way' });
   assert.deepStrictEqual(
@@ -142,10 +143,10 @@ try {
   await apply({
     say: 'Done',
     add: [
-      { type: 'note', title: 'Zqadded note', text: 'Zqadded words', x: 0, y: 700 },
+      { type: 'note', title: 'Zqadded note', body: 'Zqadded words', x: 0, y: 700 },
       { type: 'todo', title: 'Zqadded list', items: ['a'], x: 240, y: 700 },
       { type: 'doc', title: 'Zqadded doc', body: 'B', x: 480, y: 700 },
-      { type: 'note', name: 'Zqold way', text: 'Zqkept words', x: 720, y: 700 },
+      { type: 'note', name: 'Zqold way', body: 'Zqkept words', x: 720, y: 700 },
       { type: 'font', font: 'Figtree', sample: 'Zqsample', title: 'Zqnot a title', x: 960, y: 700 },
     ],
     titles: [{ text: 'Zqbig title', x: 0, y: 900 }],
@@ -153,7 +154,7 @@ try {
   const all = await cardsOnPage();
   const added = (word: string) => all.find(c => JSON.stringify(c).includes(word)) ?? {};
   assert.deepStrictEqual(
-    [added('Zqadded note').title, added('Zqadded note').text, has(added('Zqadded note'), 'name')],
+    [added('Zqadded note').title, added('Zqadded note').body, has(added('Zqadded note'), 'name')],
     ['Zqadded note', 'Zqadded words', [false]],
     'a note she adds with a title has it, and its words',
   );

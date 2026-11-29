@@ -96,7 +96,7 @@ try {
       folder: 'pf',
       kind: 'prototype',
       proto,
-      cards: [{ id: 'n1', type: 'note', x: 0, y: 0, w: 220, h: 120, text: 'Checkout: show the total first' }],
+      cards: [{ id: 'n1', type: 'note', x: 0, y: 0, w: 220, h: 120, body: 'Checkout: show the total first' }],
       links: [],
       tray: [],
       // builds from before they were named, with a Commit that doesn't name its build either
@@ -155,7 +155,7 @@ try {
 
   const made = await page.evaluate(() =>
     window.__fenmyr.applyMyra(
-      { say: 'Made it.', add: [{ text: 'On board one' }], newPrototype: { name: 'Shop', project: 'Acme' } },
+      { say: 'Made it.', add: [{ body: 'On board one' }], newPrototype: { name: 'Shop', project: 'Acme' } },
       'q',
     ),
   );
@@ -167,7 +167,7 @@ try {
   assert.ok(line, 'her line lands on the new prototype');
   assert.deepStrictEqual(line.acts ?? [], [], 'without what the reply changed on board one');
   assert.ok(
-    fileOf('one').cards.some((c: { text?: string }) => c.text === 'On board one'),
+    fileOf('one').cards.some((c: { body?: string }) => c.body === 'On board one'),
     'which board one keeps',
   );
   assert.deepStrictEqual(l.errors, []);

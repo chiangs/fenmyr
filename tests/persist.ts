@@ -41,7 +41,7 @@ assert.deepStrictEqual(
   [],
 );
 assert('rec' in note, 'an interrupted recording is found by its saved rec flag');
-assert('text' in note, 'content is kept');
+assert('body' in note, 'content is kept');
 console.log('PERSIST OK');
 
 // A prototype board keeps its chat with chat saving off, and switching the setting again clears plain boards only.

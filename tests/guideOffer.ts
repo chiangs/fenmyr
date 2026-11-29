@@ -79,7 +79,7 @@ try {
           y: (Math.floor(n / 3) - 1) * 220,
           w: 220,
           h: 140,
-          text: `Note ${n}`,
+          body: `Note ${n}`,
         }));
         const own: Card[] = [
           { id: `${id}-r`, type: 'doc', x: 0, y: -400, w: 240, h: 52, title: 'Our rules', role: 'rules' },

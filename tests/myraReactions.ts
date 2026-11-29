@@ -27,7 +27,7 @@ const todo = (id: string, x: number, n: number) => ({
   items: Array.from({ length: n }, (_, i) => ({ t: `Step ${i + 1}`, done: i < n - 1 })),
 });
 const notes = (prefix: string, n: number, y: number) =>
-  Array.from({ length: n }, (_, i) => ({ ...base, id: `${prefix}${i}`, type: 'note', x: i * 60, y, text: prefix }));
+  Array.from({ length: n }, (_, i) => ({ ...base, id: `${prefix}${i}`, type: 'note', x: i * 60, y, body: prefix }));
 const board = {
   id: 'b',
   name: 'Reactions',
@@ -92,7 +92,7 @@ async function planned() {
     window.Fenmyr.ask = async () =>
       JSON.stringify({
         say: 'Filed eleven ideas.',
-        add: Array.from({ length: 11 }, (_, i) => ({ type: 'note', text: `Idea ${i + 1}` })),
+        add: Array.from({ length: 11 }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}` })),
       });
     await window.__fenmyr.ask('q');
   });

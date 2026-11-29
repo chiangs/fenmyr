@@ -37,12 +37,12 @@ async function check(name: string, run: () => Promise<void>) {
   }
 }
 
-const notes = Array.from({ length: 11 }, (_, i) => ({ type: 'note', text: `Idea ${i + 1}` }));
+const notes = Array.from({ length: 11 }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}` }));
 // Claude's eleven ideas, as the check that holds a big reply as a plan sees them
 const eleven = () => page.evaluate(r => window.__fenmyr.answerMyra(r, 'Eleven ideas'), { say: 'Eleven.', add: notes });
 const ideas = () =>
   page.evaluate(
-    () => window.__fenmyr.curBoard().cards.filter(c => c.type === 'note' && /^Idea /.test(c.text ?? '')).length,
+    () => window.__fenmyr.curBoard().cards.filter(c => c.type === 'note' && /^Idea /.test(c.body ?? '')).length,
   );
 const rows = () =>
   page.evaluate(() =>

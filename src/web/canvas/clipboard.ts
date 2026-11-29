@@ -12,7 +12,7 @@ import { homeAt } from '../library/home.ts';
 import { removeSelected } from '../myra/helpers.ts';
 import { chirp } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
-import { clipboardHtmlOf, plainOf } from '../richtext/render.ts';
+import { clipboardHtmlOf, plainWordsOf } from '../richtext/render.ts';
 import { selCards } from '../selbar/selected.ts';
 import { closestTo } from '../ui/dom.ts';
 import { onFrame } from '../wireframe/tilt.ts';
@@ -56,11 +56,11 @@ function gather(from: Card[]) {
 
 type Clip = { cards: Card[]; text: string };
 
-const wordsOf = (c: Card) => plainOf(c) || titleOf(c) || nameOrGlyph(c) || '';
+const wordsOf = (c: Card) => plainWordsOf(c) || titleOf(c) || nameOrGlyph(c) || '';
 // Only a copy with a rich note in it carries HTML, so copying plain cards stays as it was.
 const clipHtml = (cards: Card[]) =>
   cards.some(c => c.type === 'note' && c.rich)
-    ? cards.map(c => clipboardHtmlOf(c.type === 'note' && c.rich ? c : { text: wordsOf(c) })).join('')
+    ? cards.map(c => clipboardHtmlOf(c.type === 'note' && c.rich ? c : { body: wordsOf(c) })).join('')
     : '';
 
 function putClip(e: ClipboardEvent, r: Clip) {

@@ -10,7 +10,7 @@ import { launch, settle } from './support/launch.ts';
 import { freshRepo, ignoreNewBoards, openPrototype } from './support/prototype.ts';
 
 const { repo } = freshRepo('fenmyr-proto-path-');
-const note = { id: 'n1', type: 'note', x: 40, y: 40, w: 220, h: 120, text: 'A note' };
+const note = { id: 'n1', type: 'note', x: 40, y: 40, w: 220, h: 120, body: 'A note' };
 const l = await launch({ boards: [{ id: 'one', name: 'One', cards: [note], links: [], tray: [] }], clock: true });
 const { page } = l;
 await ignoreNewBoards(page);
