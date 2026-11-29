@@ -66,7 +66,7 @@ import { settings } from '../settings/settings.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { openVaultPicker } from '../vault/ask.ts';
-import { refreshVNotes } from '../vault/notes.ts';
+import { refreshVaultNotes } from '../vault/notes.ts';
 import { editVaultAccess } from '../vault/vaults.ts';
 import { PIECE_GROUPS } from '../wireframe/pieceGroups.ts';
 import { PIECES } from '../wireframe/pieces.ts';
@@ -180,7 +180,7 @@ const makeHooks = () => ({
   renderCard,
   openVaultPicker,
   editVaultAccess,
-  refreshVNotes,
+  refreshVaultNotes,
   saveWithDialog,
   saveAsTemplate,
   useTemplate,

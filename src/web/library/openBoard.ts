@@ -16,7 +16,7 @@ import { askAboutCopy } from '../repo/copy.ts';
 import { closeColor } from '../ui/colorPicker.ts';
 import { renderPalette } from '../ui/palette.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
-import { refreshVNotes, vnFull } from '../vault/notes.ts';
+import { refreshVaultNotes, vaultNoteFull } from '../vault/notes.ts';
 import { holdBoards } from './boardWrites.ts';
 import { miniCache } from './homeTiles.ts';
 import { refreshBoards } from './rowMenu.ts';
@@ -42,7 +42,7 @@ async function swapIn(id: string) {
   // words typed while that saved still belong to this board. The call saves them before the board is swapped, with no await between.
   void leaveDraft();
   miniCache.clear();
-  vnFull.clear();
+  vaultNoteFull.clear();
   appState.histOpen = false;
   findClose(undefined);
   setExpanded(false);
@@ -79,7 +79,7 @@ async function swapIn(id: string) {
   if (field instanceof HTMLInputElement) field.value = session.board.name;
   renderAll();
   refreshBoards();
-  refreshVNotes();
+  refreshVaultNotes();
   applyToolbar();
   try {
     localStorage.setItem('fenmyr:last', id);

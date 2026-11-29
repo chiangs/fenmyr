@@ -10,7 +10,7 @@ import { setTab } from '../settings/colors.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
-import { refreshVNotes } from './notes.ts';
+import { refreshVaultNotes } from './notes.ts';
 
 type AccessChoice = { follow: boolean; grants: VaultGrant[] };
 
@@ -242,7 +242,7 @@ export async function editVaultAccess(kind: 'project' | 'board', obj: Project | 
     if (!r) return;
     obj.vaults = r.grants;
     await saveLib();
-    refreshVNotes();
+    refreshVaultNotes();
     applyToolbar();
     chirp(
       r.grants.length
@@ -267,7 +267,7 @@ export async function editVaultAccess(kind: 'project' | 'board', obj: Project | 
   else b.vaultAccess = r.grants;
   if (session.board && session.board.id === b.id) {
     save();
-    refreshVNotes();
+    refreshVaultNotes();
     applyToolbar();
   } else await Fenmyr.save(b);
   chirp(r.follow ? `“${b.name}” follows its project ✦` : `Saved: “${b.name}” has its own vault access ✦`, 3500);

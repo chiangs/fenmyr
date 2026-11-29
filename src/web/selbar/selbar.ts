@@ -20,7 +20,7 @@ import { group } from './group.ts';
 import { lineStyle } from './lineStyle.ts';
 import { opacity } from './opacity.ts';
 import { drawOverlays } from './overlays.ts';
-import { canvas, crop, doc, due, imageSpot, label, link, picture, spotify, swatch, tags, vnote } from './own.ts';
+import { canvas, colour, crop, doc, due, image, imageSpot, label, link, spotify, tags, vaultNote } from './own.ts';
 import { changeIcon } from './pieceIcon.ts';
 import { size, syncSize } from './pieceSize.ts';
 import { pieces } from './pieces.ts';
@@ -97,14 +97,14 @@ const GROUPS = [
   changeIcon,
   collColours,
   noteColours,
-  swatch,
+  colour,
   imageSpot,
-  picture,
+  image,
   label,
   tags,
   due,
   doc,
-  vnote,
+  vaultNote,
   canvas,
   link,
   spotify,

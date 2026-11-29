@@ -14,7 +14,7 @@ import { holdForEdit } from '../myra/held.ts';
 import { editHtmlOf } from '../richtext/render.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { cardEl, closestTo } from '../ui/dom.ts';
-import { openVNote } from '../vault/notes.ts';
+import { openVaultNote } from '../vault/notes.ts';
 import { keepEditedText } from './noteBody.ts';
 import { wireNoteKeys } from './noteKeys.ts';
 
@@ -98,7 +98,7 @@ export function startEdit(id: string, target?: Element | null) {
     return;
   }
   if (c.type === 'doc') return editIn('.text', setTitle);
-  if (c.type === 'vaultNote') return openVNote(c);
+  if (c.type === 'vaultNote') return openVaultNote(c);
   if (c.type === 'canvas') return editIn('.text', setTitle, () => renameChild(c));
   if (c.type === 'link' && !c.url) return wireLinkInput(c);
   if (c.type === 'voiceMemo') {

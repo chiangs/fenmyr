@@ -17,7 +17,7 @@ import { fmtT, live, PAUSE, PLAY, players, warmMic, warmT } from './audio.ts';
 import { privacy, videoAct } from './video.ts';
 import { videoAudio } from './wav.ts';
 
-type AudioCard = CardOf<'voiceMemo'>;
+type VoiceMemoCard = CardOf<'voiceMemo'>;
 type DeviceKind = [kind: MediaDeviceKind, title: string, setting: 'micId' | 'camId'];
 const errorName = (e: unknown) => (e instanceof Error ? e.name : '');
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -114,7 +114,7 @@ export async function readyToRecord() {
   return true;
 }
 
-async function record(c: AudioCard) {
+async function record(c: VoiceMemoCard) {
   let stream = appState.warm?.active ? appState.warm : null;
   appState.warm = null;
   clearTimeout(warmT);
@@ -259,7 +259,7 @@ async function record(c: AudioCard) {
   })();
 }
 
-export async function transcribe(c: AudioCard | CardOf<'video'>) {
+export async function transcribe(c: VoiceMemoCard | CardOf<'video'>) {
   try {
     const text = await Fenmyr.transcribe(c.type === 'video' ? await videoAudio(c) : (c.src ?? ''));
     c.transcript = (text || '').trim();
@@ -274,12 +274,15 @@ export async function transcribe(c: AudioCard | CardOf<'video'>) {
   if (c.transcript && (!settings.ai || appState.haveClaude === false)) say(`Your ${what} is written out ✦`, 4000);
   else if (c.transcript)
     say(`Your ${what} is written out ✦ Want me to turn it into notes?`, 6000, [
-      { label: 'Turn into notes', run: () => (c.type === 'video' ? videoAct(c, 'vd-notes') : audioAct(c, 'au-notes')) },
+      {
+        label: 'Turn into notes',
+        run: () => (c.type === 'video' ? videoAct(c, 'vd-notes') : voiceMemoAct(c, 'au-notes')),
+      },
       { label: 'Not now', ghost: true, run: () => {} },
     ]);
 }
 
-export function audioAct(c: AudioCard, act: string, e?: MouseEvent) {
+export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
   const L = live.get(c.id),
     el = cardEl(c.id);
   if (act === 'au-stop' && L) {

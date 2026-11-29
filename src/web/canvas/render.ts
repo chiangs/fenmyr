@@ -11,7 +11,7 @@ import { dueChip } from '../features/due.ts';
 import { isDim } from '../features/focus.ts';
 import { soloTagAdd } from '../features/tags.ts';
 import { mini } from '../library/homeTiles.ts';
-import { fitAudio } from '../media/audio.ts';
+import { fitVoiceMemo } from '../media/audio.ts';
 import { setupVideo } from '../media/video.ts';
 import { wireLayers } from '../panels/layerEvents.ts';
 import { layersSoon } from '../panels/layers.ts';
@@ -168,7 +168,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   if (c.type === 'doc') el.classList.toggle('has-body', !!(c.body || '').trim());
   if (c.type === 'voiceMemo') {
     el.classList.toggle('paused', !!c.paused);
-    if (!c.rec) requestAnimationFrame(() => fitAudio(c, el));
+    if (!c.rec) requestAnimationFrame(() => fitVoiceMemo(c, el));
   }
   if (c.type === 'stamp') {
     el.style.setProperty('--sz', `${c.w}px`);

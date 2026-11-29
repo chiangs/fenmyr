@@ -18,7 +18,15 @@ const note = (id: string, x = 0, text = id): Card => ({
   color: 'white',
   body: text,
 });
-const vnote = (id: string, title = id): Card => ({ ...base, id, type: 'vaultNote', x: 0, y: 900, vault: 'v', title });
+const vaultNote = (id: string, title = id): Card => ({
+  ...base,
+  id,
+  type: 'vaultNote',
+  x: 0,
+  y: 900,
+  vault: 'v',
+  title,
+});
 const frame = (id: string): Card => ({ ...base, id, type: 'screen', x: 0, y: 0, w: 393, h: 852 });
 const piece = (id: string, onFrame: string): Card => ({ ...base, id, type: 'text', x: 10, y: 10, onFrame, text: id });
 const coll = (id: string, kids: string[], x = 0): Card => ({ ...base, id, type: 'collection', x, y: 0, kids });
@@ -75,7 +83,7 @@ assert.deepStrictEqual(
   'a new collection with six notes filed in it is seven cards',
 );
 
-const read = many(12, i => vnote(`v${i}`));
+const read = many(12, i => vaultNote(`v${i}`));
 assert.deepStrictEqual(adding(read), { cards: 0, removed: 0 }, 'notes she read and put on the board never count');
 assert.strictEqual(asksFirst(adding([...read, ...many(10, i => note(`n${i}`, i * 240))])), false);
 const edited = listsOf(lists(read));

@@ -12,7 +12,7 @@ import { closestTo } from '../ui/dom.ts';
 import { pathD, penT } from './pen.ts';
 import { vecDown, vecHit, vecMove, vecToggle, vecUp } from './penPointer.ts';
 
-type PathCard = CardOf<'penShape'>;
+type PenShapeCard = CardOf<'penShape'>;
 export type Point = { x: number; y: number };
 // the little dot inside a picked corner that sets its roundness, and the way it slides
 type RadiusDot = Point & { ux: number; uy: number };
@@ -51,7 +51,7 @@ export let vec: {
   drag: Drag | null;
   last?: { i: number; t: number } | null;
 } | null = null;
-export const vecCard = (): PathCard | null => {
+export const vecCard = (): PenShapeCard | null => {
   const c = vec ? byId(vec.id) : undefined;
   return c?.type === 'penShape' ? c : null;
 };
@@ -154,7 +154,7 @@ export function endVec() {
   }
 }
 
-export function refit(c: PathCard) {
+export function refit(c: PenShapeCard) {
   // keep the card's box snug around its points and handles
   const xs = c.pts.flatMap(q => [q.x, q.ix ?? q.x, q.ox ?? q.x]),
     ys = c.pts.flatMap(q => [q.y, q.iy ?? q.y, q.oy ?? q.y]);
@@ -178,7 +178,7 @@ export function refit(c: PathCard) {
   c.h = c.oh = h;
 }
 
-export const vecRadiusDot = (c: PathCard, i: number): RadiusDot | null => {
+export const vecRadiusDot = (c: PenShapeCard, i: number): RadiusDot | null => {
   const n = c.pts.length,
     q = c.pts[i],
     a = c.pts[(i - 1 + n) % n],

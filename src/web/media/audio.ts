@@ -21,7 +21,7 @@ export const live = new Map<string, Recording>();
 export const players = new Map<string, HTMLAudioElement>();
 export let MIC = '';
 
-export function fitAudio(c: Card, el: HTMLElement) {
+export function fitVoiceMemo(c: Card, el: HTMLElement) {
   const b = el.querySelector('.body');
   if (!(b instanceof HTMLElement)) return;
   b.style.height = 'auto';
