@@ -2393,7 +2393,7 @@ body[data-tb="l"] .m-pill { height: 58px; }
 .pen-live .pl-handle { stroke: var(--select, var(--select)); opacity: .6; } .pen-live .pl-hdot { fill: var(--select, var(--select)); }
 .pen-live .pl-pt { fill: var(--snow); stroke: var(--select, var(--select)); } .pen-live .pl-pt.close { fill: var(--select, var(--select)); }
 .card.penShape > .card-paper { display: none; } .card.penShape .card-content { padding: 0; overflow: visible; }
-.card.penShape svg.pth { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.card.penShape svg.pen-shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 /* No fill: hollow letters (the stroke draws them), and a crossed-out swatch in the menus */
 .card.no-fill :is(.text, .note-body), .card.no-fill .tx { -webkit-text-fill-color: transparent; }
 .sb-nofill, .sb-cur.sb-none { background: var(--snow) linear-gradient(135deg, transparent 45%, var(--rec) 45% 55%, transparent 55%) !important; box-shadow: inset 0 0 0 1.5px rgb(from var(--shade) r g b / .14) !important; }

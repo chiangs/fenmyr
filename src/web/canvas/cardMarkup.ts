@@ -197,7 +197,7 @@ function penShape(c: CardOf<'penShape'>) {
         : style === 'dot'
           ? ` stroke-dasharray="0 ${(c.dg ?? 6) + sw}"`
           : '';
-  return `<svg class="pth" viewBox="0 0 ${c.ow} ${c.oh}" preserveAspectRatio="none"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${dashes} vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg class="pen-shape" viewBox="0 0 ${c.ow} ${c.oh}" preserveAspectRatio="none"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${dashes} vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 function drawing(c: CardOf<'drawing'>) {
