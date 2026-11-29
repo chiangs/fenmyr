@@ -149,8 +149,8 @@ one.wires.push({ id: 'L9', a: 'sh', b: 'a' });
 find(one, 'b').color = 'pink';
 assert.deepStrictEqual(
   summaryLines(recordOf(before4, one), changeSet(recordOf(before4, one), { named: new Set(['b']), skipped: [] })),
-  ['+ 1 note, “Ship it”', '+ 1 connector', '✎ 1 note changed'],
-  'one new card is named, a connector is counted, and a new colour is a change, not a rewording',
+  ['+ 1 note, “Ship it”', '+ 1 wire', '✎ 1 note changed'],
+  'one new card is named, a wire is counted, and a new colour is a change, not a rewording',
 );
 assert.deepStrictEqual(
   countLines({ added: ['x', 'y'], moved: ['m'], removed: ['r'] }),

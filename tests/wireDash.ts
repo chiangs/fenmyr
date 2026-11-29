@@ -71,7 +71,7 @@ await check('the Dashed button says a dash is an optional or maybe path', async 
   await page.waitForFunction(() => document.querySelector('.sb-tipbub')?.classList.contains('on'));
   assert.strictEqual(
     await page.locator('.sb-tipbub').innerText(),
-    'Dashed line: an optional or maybe path',
+    'Dashed wire: an optional or maybe path',
     'the bubble over the button names what a dash means',
   );
   await page.evaluate(() => window.__fenmyr.selectOnly([]));

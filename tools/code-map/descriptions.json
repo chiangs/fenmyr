@@ -774,7 +774,7 @@
     "tests/keymap.ts": "The shortcut list in Settings → Board: a check that presses every shortcut's keys, the handler and tables agreeing on tool letters, and the list shown in groups with R and X under Wireframe.",
     "tests/toolbarTable.ts": "The toolbar table: tools in line order, groups, mistakes named, the tuck order and the panel's rows read from small tables, and in the real app a button, Settings row and ··· name for every row.",
     "tests/tips.ts": "Every data-tip tooltip: one look, its data-tip-at place, its surface's colours and delay, whole in the window in each look and chat size, and named by an aria-label.",
-    "tests/typeNames.ts": "Checks that the selection bar, Layers, the accessible name, the chip for what Myra sees, the tool’s ghost and Myra’s summary call a Big title, an Image and a Screen by one name.",
+    "tests/typeNames.ts": "Checks that the selection bar, Layers, the accessible name, the chip for what Myra sees, the tool’s ghost and Myra’s summary call a Big title, an Image, a Screen and a wire each by one name.",
     "tests/typeFields.ts": "Tests the number fields in Type ▾ and Fill’s Opacity: a typed number lands once, whole, within each end, and a blank one changes nothing.",
     "tests/update.ts": "Tests that the updater follows each channel against a stand-in GitHub: commits for Every change, release tags for Stable and Beta with a beta before its release, and the AppImage’s latest release.",
     "tests/updateChannel.ts": "Tests the Channel row in About: only a clone install shows it, Stable or Beta until chosen, saved choices read back, a switch runs a fresh check, and a beta moves to Stable only with a newer release.",

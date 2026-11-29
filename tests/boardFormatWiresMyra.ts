@@ -79,8 +79,8 @@ try {
     'with the cards in Unsorted as unsorted',
   );
   assert.ok(
-    (await lines()).some(t => t.includes('+ 1 connector')),
-    'the change an older chat kept, made in format 7 as links, is shown as one connector added',
+    (await lines()).some(t => t.includes('+ 1 wire')),
+    'the change an older chat kept, made in format 7 as links, is shown as one wire added',
   );
 
   // what she draws: her connect, between the cards on the board
@@ -100,11 +100,11 @@ try {
   );
   assert.deepStrictEqual(
     [
-      (await lines()).some(t => t.includes('+ 2 connectors')),
+      (await lines()).some(t => t.includes('+ 2 wires')),
       await page.evaluate(() => 'links' in window.__fenmyr.curBoard() || 'trayLinks' in window.__fenmyr.curBoard()),
     ],
     [true, false],
-    'she says two connectors were added, and the board has no links of its own',
+    'she says two wires were added, and the board has no links of its own',
   );
   assert.strictEqual(await page.locator('.wires path.w-hit').count(), 4, 'and the page draws all four wires');
 

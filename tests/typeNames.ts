@@ -4,7 +4,7 @@
 // for its name.
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
-import { summaryLines } from '../src/shared/changeSummary.ts';
+import { countLines, summaryLines } from '../src/shared/changeSummary.ts';
 import { type BoardLists, changeSet, recordOf } from '../src/shared/changes.ts';
 import type { Card } from '../src/shared/model.ts';
 import { launch } from './support/launch.ts';
@@ -88,6 +88,15 @@ try {
   await page.click('#mcClose');
   await page.waitForFunction(() => !document.getElementById('mChat')?.checkVisibility({ visibilityProperty: true }));
 
+  await page.evaluate(() => {
+    window.__fenmyr.selectOnly([]);
+    window.__fenmyr.selectWire('w1');
+  });
+  await still(page);
+  assert.strictEqual(await heading(), 'Wire', `the selection bar's heading for a wire`);
+  await page.evaluate(() => window.__fenmyr.selectOnly([]));
+  await still(page);
+
   // what a tool carries over the board names what a click will place
   for (const { tool, ghost, hint, type } of KINDS) {
     if (ghost === null) continue;
@@ -145,4 +154,11 @@ for (const { type, nouns } of KINDS) {
     `two of them she added are counted as ${nouns[1]}`,
   );
 }
+assert.deepStrictEqual(said(lists([], 1)), ['+ 1 wire'], 'one wire she drew');
+assert.deepStrictEqual(said(lists([], 2)), ['+ 2 wires'], 'two wires she drew');
+assert.deepStrictEqual(
+  countLines({ added: ['a'], wires: { added: ['w'] } }),
+  ['+ 1 card', '+ 1 wire'],
+  'the counts kept for a reply from before the summary was say a wire',
+);
 console.log('TYPE NAMES OK');
