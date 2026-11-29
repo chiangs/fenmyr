@@ -19,8 +19,8 @@ for (const c of board.cards) {
   await page.evaluate(id => window.__fenmyr.selectOnly([id]), c.id);
   await still(page);
   const seen = await page.evaluate(id => {
-    const offered = !!document.querySelector('#selbar.on [data-sb="tag"]'),
-      label = document.querySelector(`.card[data-id="${id}"] .tag`),
+    const offered = !!document.querySelector('#selbar.on [data-sb="label"]'),
+      label = document.querySelector(`.card[data-id="${id}"] .card-label`),
       box = label?.getBoundingClientRect(),
       shown = !!label && !!box && box.width > 0 && box.height > 0 && getComputedStyle(label).visibility !== 'hidden';
     return { offered, shown };

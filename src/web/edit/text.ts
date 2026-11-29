@@ -73,7 +73,7 @@ export function editLabel(c: Card) {
     selectOnly([c.id]);
   }
   const e2 = cardEl(c.id),
-    labelEl = e2?.querySelector('.tag');
+    labelEl = e2?.querySelector('.card-label');
   if (!e2 || !(labelEl instanceof HTMLElement)) return;
   editField(
     e2,

@@ -56,7 +56,7 @@ for (const theme of THEMES) {
         return {
           board: getComputedStyle(document.body).getPropertyValue('--board').trim(),
           labels: ['white', 'butter'].map(id => {
-            const label = document.querySelector(`.card[data-id="${id}"] .tag`);
+            const label = document.querySelector(`.card[data-id="${id}"] .card-label`);
             if (!label) return null;
             const css = getComputedStyle(label);
             return { text: paint(css.color), fill: paint(css.backgroundColor) };

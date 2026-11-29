@@ -37,7 +37,7 @@ const cardsOnPage = (): Promise<Record<string, unknown>[]> =>
 const stored = async (id: string) => (await cardsOnPage()).find(c => c.id === id) ?? {};
 const has = (c: Record<string, unknown>, ...keys: string[]) => keys.map(k => k in c);
 const pill = (id: string) =>
-  page.evaluate(id => document.querySelector(`#cards [data-id="${id}"] > .tag`)?.textContent ?? null, id);
+  page.evaluate(id => document.querySelector(`#cards [data-id="${id}"] > .card-label`)?.textContent ?? null, id);
 const select = async (id: string) => {
   await page.evaluate(id => {
     window.__fenmyr.selectOnly([id]);
@@ -48,7 +48,7 @@ const select = async (id: string) => {
 // the shared tooltip moves a button's title to data-tt once it has seen it
 const barTip = () =>
   page.evaluate(() => {
-    const b = document.querySelector('#selbar [data-sb="tag"]');
+    const b = document.querySelector('#selbar [data-sb="label"]');
     return b?.getAttribute('data-tt') ?? b?.getAttribute('title') ?? null;
   });
 const blur = () =>
@@ -107,7 +107,7 @@ try {
     window.__fenmyr.selectOnly([]);
     window.__fenmyr.applyToolbar();
   });
-  await page.dblclick('#cards [data-id="n1"] > .tag');
+  await page.dblclick('#cards [data-id="n1"] > .card-label');
   await page.keyboard.press('Control+A');
   await page.keyboard.type('Zqpill edited');
   await blur();
@@ -117,7 +117,7 @@ try {
     ['Zqpill edited', 'Zqpill edited', [false]],
     'a pill is edited in place into label',
   );
-  await page.dblclick('#cards [data-id="n1"] > .tag');
+  await page.dblclick('#cards [data-id="n1"] > .card-label');
   await page.keyboard.press('Control+A');
   await page.keyboard.press('Backspace');
   await blur();
@@ -131,7 +131,7 @@ try {
   // the bar adds and removes it
   await select('n2');
   assert.strictEqual(await barTip(), 'Add a label', 'the bar of a note with none offers to add one');
-  await page.click('#selbar [data-sb="tag"]');
+  await page.click('#selbar [data-sb="label"]');
   await page.keyboard.press('Control+A');
   await page.keyboard.type('Zqadded');
   await blur();
@@ -143,7 +143,7 @@ try {
   );
   await select('n2');
   assert.strictEqual(await barTip(), 'Remove the label', 'the bar then offers to remove it');
-  await page.click('#selbar [data-sb="tag"]');
+  await page.click('#selbar [data-sb="label"]');
   await still(page);
   assert.deepStrictEqual(
     [await pill('n2'), has(await stored('n2'), 'label')],
@@ -152,7 +152,7 @@ try {
   );
   await select('im');
   assert.strictEqual(await barTip(), 'Remove the caption', 'a picture’s bar says caption where it has one');
-  await page.click('#selbar [data-sb="tag"]');
+  await page.click('#selbar [data-sb="label"]');
   await still(page);
   assert.deepStrictEqual(
     [await pill('im'), has(await stored('im'), 'label')],
@@ -169,7 +169,7 @@ try {
   await page
     .waitForFunction(
       () => {
-        const b = document.querySelector('#selbar [data-sb="tag"]');
+        const b = document.querySelector('#selbar [data-sb="label"]');
         return (b?.getAttribute('data-tt') ?? b?.getAttribute('title')) === 'Remove the label';
       },
       undefined,
@@ -281,10 +281,10 @@ const four = board('b4', {
 const k = await launch({ boards: [four], open: 'b4' });
 try {
   const seen = await k.page.evaluate(() =>
-    ['n', 'sw'].map(id => document.querySelector(`#cards [data-id="${id}"] > .tag`)?.textContent ?? null),
+    ['n', 'sw'].map(id => document.querySelector(`#cards [data-id="${id}"] > .card-label`)?.textContent ?? null),
   );
   assert.deepStrictEqual(seen, ['Zqfourpill', 'Zqfourswatch'], 'a format 4 board draws its pills');
-  await k.page.dblclick('#cards [data-id="n"] > .tag');
+  await k.page.dblclick('#cards [data-id="n"] > .card-label');
   await k.page.keyboard.press('Control+A');
   await k.page.keyboard.type('Zqfourpill moved');
   await k.page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));

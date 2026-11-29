@@ -38,7 +38,7 @@ export function startEdit(id: string, target?: Element | null) {
     const f = field(selector);
     if (f) editField(el, f, set, done);
   };
-  if (target?.closest('.tag')) return editLabel(c);
+  if (target?.closest('.card-label')) return editLabel(c);
   const setTitle = (v: string) => {
     if (hasTitle(c)) c.title = v;
   };

@@ -14,7 +14,7 @@ import { flipVaultNote, openVaultNote } from '../vault/notes.ts';
 import { btn, caret, closeSbPops, G, ICON, pop, redraw } from './barKit.ts';
 import { group, onBar, one, only } from './group.ts';
 
-// wireframe pieces hide their label (`.card.wf .tag`), so they are offered none either
+// wireframe pieces hide their label (`.card.wf .card-label`), so they are offered none either
 const NO_LABEL = [...typesWith('noLabel'), ...typesWith('wireframe')];
 
 export const colour = group({
@@ -59,7 +59,7 @@ export const image = group({
     G(
       2,
       btn('crop', 'crop', 'Crop') +
-        btn('tag', 'caption', one.label ? 'Remove the caption' : 'Add a caption', !!one.label),
+        btn('label', 'caption', one.label ? 'Remove the caption' : 'Add a caption', !!one.label),
     ),
   init: () =>
     onBar('sb', (a, [one]) => {
@@ -72,11 +72,11 @@ export const label = group({
     const c = one(ctx);
     return c && !NO_LABEL.includes(c.type) ? c : null;
   },
-  html: one => G(6, btn('tag', 'tag', one.label ? 'Remove the label' : 'Add a label', !!one.label)),
+  html: one => G(6, btn('label', 'tag', one.label ? 'Remove the label' : 'Add a label', !!one.label)),
   init: () =>
     onBar('sb', (a, cs) => {
       const [one] = cs;
-      if (a !== 'tag') return;
+      if (a !== 'label') return;
       if (one.label) {
         delete one.label;
         redraw(cs);

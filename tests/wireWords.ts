@@ -174,7 +174,7 @@ await check(
   async () => {
     const paint = await page.evaluate(() => {
       const e = document.querySelector('.wire-label[data-wire="wb"]'),
-        name = document.querySelector('.card[data-id="N"] .tag'),
+        name = document.querySelector('.card[data-id="N"] .card-label'),
         probe = Object.assign(document.createElement('span'), { style: 'color: var(--ink)' });
       document.body.append(probe);
       if (!e || !name) return null;
@@ -213,7 +213,7 @@ await check('the font is one declaration a card’s label and a wire’s share, 
         if (
           r instanceof CSSStyleRule &&
           r.selectorText.includes('.wire-label') &&
-          r.selectorText.includes('.card .tag')
+          r.selectorText.includes('.card .card-label')
         )
           found.push(r.style.font);
     return found;
