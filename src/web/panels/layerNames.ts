@@ -1,7 +1,7 @@
 import type { CardType } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { CIC, host } from '../cards/shapes.ts';
-import { plainOf } from '../richtext/render.ts';
+import { calledAs } from '../richtext/render.ts';
 import { pxSrc } from '../tools/stamps.ts';
 import { esc } from '../ui/dom.ts';
 
@@ -29,32 +29,32 @@ const PLAIN_NAMES: Partial<Record<CardType, string>> = {
   checklist: 'Checklist',
 };
 
-// what a card shows as in the list, from its own words where it has some
+// a shape, a voice memo and a font are listed by what they are, whatever words they hold
+const BY_KIND = new Set<CardType>(['shape', 'voiceMemo', 'font']);
+
+// what a card shows as in the list: what it is called by, else a name for what it is
 function ownName(c: Card): string {
+  const called = BY_KIND.has(c.type) ? '' : lyText(calledAs(c));
+  if (called) return called;
   switch (c.type) {
     case 'screen':
-      return c.name || 'Screen';
+      return 'Screen';
     case 'collection':
-      return c.name || (c.kanban ? 'Kanban' : 'Collection');
+      return c.kanban ? 'Kanban' : 'Collection';
     case 'vaultNote':
-      return c.title || 'Vault note';
-    case 'note':
-      return lyText(c.title) || lyText(plainOf(c));
-    case 'text':
-    case 'bigTitle':
-      return lyText(c.text);
+      return 'Vault note';
     case 'checklist':
-      return lyText(c.title) || lyText(c.items?.[0]?.t);
+      return lyText(c.items?.[0]?.t);
     case 'image':
-      return c.label || 'Image';
+      return 'Image';
     case 'link':
-      return c.title || (c.url ? host(c.url) : 'Link');
+      return c.url ? host(c.url) : 'Link';
     case 'doc':
-      return c.title || 'Doc';
+      return 'Doc';
     case 'canvas':
-      return c.title || 'Canvas';
+      return 'Canvas';
     case 'colour':
-      return c.name || (c.hex || '').toUpperCase();
+      return (c.hex || '').toUpperCase();
     case 'shape':
       return SHAPE_N[c.shape || 'rect'] ?? '';
     case 'penShape':
@@ -62,13 +62,13 @@ function ownName(c: Card): string {
     case 'stamp':
       return 'Stamp';
     case 'icon':
-      return c.icon || 'Icon';
+      return 'Icon';
     case 'voiceMemo':
       return 'Voice memo';
     case 'video':
-      return c.title || 'Video';
+      return 'Video';
     case 'spotify':
-      return c.title || 'Spotify';
+      return 'Spotify';
     case 'drawing':
       return 'Drawing';
     case 'box':

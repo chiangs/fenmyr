@@ -7,8 +7,7 @@
 // and Myra's side is tests/boardFormatBodyMyra.ts.
 import assert from 'node:assert';
 import { BOARD_FORMAT, upgradeBoard, upgradeCard } from '../src/shared/boardFormat.ts';
-import { cardName } from '../src/shared/cardTypes.ts';
-import { mainWords } from '../src/shared/cardWords.ts';
+import { cardName, mainWords } from '../src/shared/cardTypes.ts';
 import { summaryLines } from '../src/shared/changeSummary.ts';
 import { changeSet, listsOf, recordOf } from '../src/shared/changes.ts';
 import { buildZip, readZip } from '../src/shared/fenmyrZip.ts';

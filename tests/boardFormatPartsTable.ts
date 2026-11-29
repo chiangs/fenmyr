@@ -1,18 +1,17 @@
-// The card-type table says where each kind of card keeps its own words: its `words` trait names the part, a note's body, a
+// The card-type table says where each kind of card keeps its own words: its part flagged `main` is the one, a note's body, a
 // font's sample, a voice memo's and a video's transcript, and a big title's, a shape's and a text's text. What a card is
 // called, its main words and where an edit writes them read the table, with no list of their own, so each type gives its
 // words from its own part and from no other. The step that moves the words is tests/boardFormatParts.ts.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
-import { type CardType, cardName, wordsKeyOf } from '../src/shared/cardTypes.ts';
-import { mainWords, setMainWords } from '../src/shared/cardWords.ts';
+import { type CardType, cardName, mainKeyOf, mainWords, setMainWords } from '../src/shared/cardTypes.ts';
 import { type Card, readCards } from '../src/shared/model.ts';
 import { card, rec } from './support/zipKit.ts';
 
-// the card-type table: the `words` trait names the part each type keeps its own words in, and every type is in this list,
+// the card-type table: the part flagged `main` is the one each type keeps its own words in, and every type is in this list,
 // so a type added later fails tsc until its row is here
-const KEEPS: Record<CardType, ReturnType<typeof wordsKeyOf>> = {
+const KEEPS: Record<CardType, ReturnType<typeof mainKeyOf>> = {
   note: 'body',
   checklist: undefined,
   bigTitle: 'text',
@@ -39,7 +38,7 @@ const KEEPS: Record<CardType, ReturnType<typeof wordsKeyOf>> = {
   unknown: undefined,
 };
 assert.deepStrictEqual(
-  Object.entries(KEEPS).map(([type]) => [type, wordsKeyOf(type)]),
+  Object.entries(KEEPS).map(([type]) => [type, mainKeyOf(type)]),
   Object.entries(KEEPS),
   'the table says a note keeps its words as body, a font as sample, a voice memo and a video as transcript, and a big title, a shape and a text as text',
 );
@@ -50,7 +49,7 @@ assert.deepStrictEqual(
   ['bigTitle', 'shape', 'text'],
   'so text is kept by a big title, a shape and a text, and by no other type',
 );
-assert.strictEqual(wordsKeyOf('hologram'), undefined, 'a type it does not know keeps no words');
+assert.strictEqual(mainKeyOf('hologram'), undefined, 'a type it does not know keeps no words');
 
 // every part holds a different word, so a reader that takes the wrong part shows it
 const WORDS = { text: 'Zqtext', body: 'Zqbody', sample: 'Zqsample', transcript: 'Zqtranscript' };
@@ -128,7 +127,11 @@ const source = (path: string) => fs.readFileSync(new URL(`../${path}`, import.me
 assert.deepStrictEqual(
   [
     /hasWords/.test(source('src/web/myra/plan.ts')),
-    /'note'/.test(source('src/shared/cardWords.ts')),
+    /'note'/.test(
+      source('src/shared/cardTypes.ts')
+        .split('export function mainWords')[1]
+        ?.split('export function setMainWords')[0] ?? "'note'",
+    ),
     /\bc\.text\b/.test(source('src/web/richtext/render.ts')),
     /'body' : 'text'|\? 'body'/.test(source('src/shared/cardTypes.ts')),
   ],

@@ -1,4 +1,4 @@
-import { nameOf } from '../../shared/cardNamed.ts';
+import { nameOf } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { $ } from '../core/dom.ts';

@@ -1,4 +1,4 @@
-import { titleOf } from '../../shared/cardTitle.ts';
+import { titleOf } from '../../shared/cardTypes.ts';
 import { type Card, type CardOf, isRecord } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';

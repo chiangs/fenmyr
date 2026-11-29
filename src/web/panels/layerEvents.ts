@@ -1,4 +1,4 @@
-import { hasName } from '../../shared/cardNamed.ts';
+import { hasName } from '../../shared/cardTypes.ts';
 import type { CardOf } from '../../shared/model.ts';
 import { renderAll, renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';

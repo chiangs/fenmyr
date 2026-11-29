@@ -1,8 +1,5 @@
 import { buildLine } from '../../shared/build.ts';
-import { nameOf } from '../../shared/cardNamed.ts';
-import { titleOf } from '../../shared/cardTitle.ts';
-import { wordsKeyOf } from '../../shared/cardTypes.ts';
-import { mainWords } from '../../shared/cardWords.ts';
+import { mainKeyOf, mainWords, nameOf, titleOf } from '../../shared/cardTypes.ts';
 import type { ChatMsg } from '../../shared/chat.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { arrowOf } from '../../shared/wireArrow.ts';
@@ -33,9 +30,9 @@ const CUT = { note: 300, plain: 300, body: 600 };
 const upTo = (s: string, n: number, cut: boolean) => (cut ? s.slice(0, n) : s);
 
 // the words she sees as `text`, `sample` or `transcript`, by the part that holds them: a note's are its body, so it has none
-const ownText = (c: Card) => (wordsKeyOf(c.type) === 'body' ? '' : (mainWords(c) ?? ''));
+const ownText = (c: Card) => (mainKeyOf(c.type) === 'body' ? '' : (mainWords(c) ?? ''));
 const plainAs = (c: Card, key: 'text' | 'sample' | 'transcript', cut: boolean) =>
-  wordsKeyOf(c.type) === key ? upTo(ownText(c), CUT.plain, cut) : undefined;
+  mainKeyOf(c.type) === key ? upTo(ownText(c), CUT.plain, cut) : undefined;
 // a note's body is shown in the markers she writes in, a doc's as it is stored
 const bodyOf = (c: Card) => {
   if (c.type === 'note') return c.rich ? canonical(c.body ?? '') : (c.body ?? '');

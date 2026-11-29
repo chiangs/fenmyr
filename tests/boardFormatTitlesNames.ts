@@ -1,7 +1,8 @@
 // Where the app calls a card by its words, a title is what it calls a note, a checklist, a doc and a canvas that has one:
 // the chip that says what Myra sees, the copy's text, the name an image of it is saved under, the name a reminder gives
-// it, and what its place in Unsorted says. A note's words and a recording's transcript still come before a title where
-// they did, so none of those lines changes for a card that had words. Format 3, so no key is moved on the way in.
+// it, and what its place in Unsorted says. A card is called by its title first, a recording too (its transcript comes
+// first only in a copy's text and in Unsorted, which show a card's words), and a note with none by its body. Format 3, so
+// no key is moved on the way in.
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
@@ -57,11 +58,11 @@ try {
       'Checklist · “Zqlist”',
       'Doc · “Zqdoc”',
       'Canvas · “Zqcanvas”',
-      'Voice memo · “Zqtranscript”',
+      'Voice memo · “Zqmemo”',
       'Link · “Zqlink”',
       'Note · “Zqwordsonly”',
     ],
-    'the chip names a card by its title, but for a recording, which keeps its transcript first, and a note with none by its body',
+    'the chip names a card by its title, a recording too, and a note with none by its body',
   );
 
   // what a copy puts on the clipboard as text
@@ -101,8 +102,8 @@ try {
   }
   assert.deepStrictEqual(
     await page.evaluate(() => Reflect.get(window, 'exported')),
-    ['Zqnote', 'Zqlist', 'Zqdoc', 'Zqcanvas', 'Zqtranscript', 'Zqlink', 'Zqwordsonly'],
-    'an image of a card is saved under its title, but for a recording, which keeps its transcript first, and a note with none under its body',
+    ['Zqnote', 'Zqlist', 'Zqdoc', 'Zqcanvas', 'Zqmemo', 'Zqlink', 'Zqwordsonly'],
+    'an image of a card is saved under its title, a recording too, and a note with none under its body',
   );
 
   // what a reminder calls a card that is due

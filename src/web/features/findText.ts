@@ -1,6 +1,4 @@
-import { nameOf } from '../../shared/cardNamed.ts';
-import { titleOf } from '../../shared/cardTitle.ts';
-import { mainWords } from '../../shared/cardWords.ts';
+import { mainWords, nameOf, titleOf } from '../../shared/cardTypes.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { captureTag } from '../proto/capture.ts';
