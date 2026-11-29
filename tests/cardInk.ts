@@ -42,7 +42,7 @@ for (const theme of THEMES) {
         const read = (id: string, inner: string) => {
           const card = document.querySelector(`.card[data-id="${id}"]`);
           if (!card) return null;
-          const frame = card.querySelector('.frame') ?? card,
+          const frame = card.querySelector('.card-paper') ?? card,
             text = card.querySelector(inner) ?? card;
           return [getComputedStyle(text).color, getComputedStyle(frame).backgroundColor];
         };

@@ -91,8 +91,8 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
 
 /* ---------- cards ---------- */
 /* the colour name in the corner of a note, in the themes that print it. It sits on the frame, which no other effect uses, and out of the flow, so the card size and the export do not change */
-.card.note > .frame::after { content: var(--colour-name, none); display: var(--colour-label, none); position: absolute; right: 14px; bottom: 10px; font: 600 10px/1 var(--font); letter-spacing: .02em; color: var(--card-ink); pointer-events: none; }
-body.no-colour-names .card.note > .frame::after { display: none; }   /* Settings > Appearance > Accessibility turns the names a theme prints off */
+.card.note > .card-paper::after { content: var(--colour-name, none); display: var(--colour-label, none); position: absolute; right: 14px; bottom: 10px; font: 600 10px/1 var(--font); letter-spacing: .02em; color: var(--card-ink); pointer-events: none; }
+body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Settings > Appearance > Accessibility turns the names a theme prints off */
 .card.c-white { --card-ink: var(--card-white-ink); --card-soft: var(--card-white-soft); --card-faint: var(--card-white-faint); --card-link: var(--card-white-link); }
 .card.c-pink { --card-ink: var(--card-pink-ink); --card-soft: var(--card-pink-soft); --card-faint: var(--card-pink-faint); --card-link: var(--card-pink-link); }
 .card.c-butter { --card-ink: var(--card-butter-ink); --card-soft: var(--card-butter-soft); --card-faint: var(--card-butter-faint); --card-link: var(--card-butter-link); }
@@ -101,12 +101,12 @@ body.no-colour-names .card.note > .frame::after { display: none; }   /* Settings
 .card.c-sky { --card-ink: var(--card-sky-ink); --card-soft: var(--card-sky-soft); --card-faint: var(--card-sky-faint); --card-link: var(--card-sky-link); }
 .card.c-peach { --card-ink: var(--card-peach-ink); --card-soft: var(--card-peach-soft); --card-faint: var(--card-peach-faint); --card-link: var(--card-peach-link); }
 .card { position: absolute; border-radius: 24px; corner-shape: squircle; --tilt: 0deg; rotate: calc(var(--tilt) * var(--straight, 1)); transition: rotate .25s ease, box-shadow .2s ease, opacity .3s ease; }
-.card .frame { position: absolute; inset: 0; border-radius: 24px; corner-shape: squircle; background: var(--fill, var(--snow)); box-shadow: 0 10px 30px rgba(var(--sh), calc(.10 * var(--sh-k))), 0 1px 3px rgb(from var(--shade) r g b / .04); }
+.card .card-paper { position: absolute; inset: 0; border-radius: 24px; corner-shape: squircle; background: var(--fill, var(--snow)); box-shadow: 0 10px 30px rgba(var(--sh), calc(.10 * var(--sh-k))), 0 1px 3px rgb(from var(--shade) r g b / .04); }
 .card .card-content { position: relative; height: 100%; padding: 16px 18px; overflow: hidden; border-radius: 24px; corner-shape: squircle; }
 .card { z-index: 2; }
 /* hovering never changes the stacking: a card under the mouse popping to the top made send to back look broken */
 .card.dragging { rotate: 0deg; z-index: 50; }
-.card.dragging .frame { box-shadow: var(--card-edge, 0 0 0 0 transparent), 0 24px 50px rgba(var(--sh), calc(.22 * var(--sh-k))); }
+.card.dragging .card-paper { box-shadow: var(--card-edge, 0 0 0 0 transparent), 0 24px 50px rgba(var(--sh), calc(.22 * var(--sh-k))); }
 .card.sel::after { content: ""; position: absolute; inset: -9px; border: 2.5px solid var(--select); border-radius: 32px; corner-shape: squircle; pointer-events: none;
   box-shadow: var(--m-card-sel-ring); }   /* a sturdy frame that clears the cards' hand-cut edges */
 .card .handle { position: absolute; right: -15px; bottom: -15px; width: 14px; height: 14px; border-radius: 4px; background: var(--snow); border: 2.5px solid var(--select); box-shadow: 0 1px 4px rgb(from var(--select) r g b / .3); cursor: nwse-resize; opacity: 0; }
@@ -131,7 +131,7 @@ body.no-colour-names .card.note > .frame::after { display: none; }   /* Settings
 .card.note:not(.editing) .note-body a { cursor: pointer; }
 .note-link { position: fixed; z-index: 60; }
 /* title: big type, no frame */
-.card.bigTitle .frame { display: none; }
+.card.bigTitle .card-paper { display: none; }
 .card.bigTitle .card-content { padding: 0; overflow: visible; }
 .card.bigTitle .text { font: 800 calc(44px * var(--fs, 1))/1 var(--font); letter-spacing: -.04em; white-space: nowrap; outline: none; }
 .card.bigTitle .text:empty::before { content: "Title"; color: var(--ink-faint); }
@@ -510,7 +510,7 @@ body { --bar-b: 18px; }
 .card.note .note-body:empty::before { content: "Type something…"; }
 /* ---------- collections: a named header over a frame that stacks its cards ---------- */
 .card.collection { z-index: 1 !important; rotate: 0deg !important; }   /* above a section (glass that would blur its header), below the cards it holds */
-.card.collection > .frame { display: none; }
+.card.collection > .card-paper { display: none; }
 .card.collection > .card-content { padding: 0; overflow: visible; }
 .coll-head { position: absolute; left: 0; right: 0; top: 0; height: 40px; border-radius: 19px; corner-shape: squircle; background: var(--chead); display: grid; place-items: center; padding: 0 16px; cursor: grab; }
 .coll-head .text { font: 700 calc(15px * var(--fs, 1))/1.2 var(--font); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; outline: none; min-width: 2em; }
@@ -563,7 +563,7 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .card.link.compact .thumb { display: none; }
 .card.link.compact .meta { height: 100%; padding: 0 14px; }
 /* shapes */
-.card.shape > .frame { display: none; }
+.card.shape > .card-paper { display: none; }
 .card.shape .card-content { padding: 0; overflow: visible; display: grid; place-items: center; }
 .card.shape svg.sh { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .card.shape .text { position: relative; max-width: 80%; text-align: center; font: 600 calc(15px * var(--fs, 1))/1.3 var(--font); outline: none; white-space: pre-wrap; }
@@ -603,7 +603,7 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 .sub-boards .board-row { font-size: 13px; }
 /* full-page docs: keep the bar clear of the floating boxes on the left */
 .docview.wide .dv-bar { padding-left: calc(var(--side) + 30px); }
-.card.doc.drop-in .frame { box-shadow: 0 0 0 3px var(--select), 0 10px 30px rgba(var(--sh), calc(.1 * var(--sh-k))); }
+.card.doc.drop-in .card-paper { box-shadow: 0 0 0 3px var(--select), 0 10px 30px rgba(var(--sh), calc(.1 * var(--sh-k))); }
 .docview.drop .dv-page { box-shadow: inset 0 0 0 3px var(--select); background: var(--snow); }
 
 /* right-click menu in the left box */
@@ -640,11 +640,11 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 .sp-grid button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 16px; corner-shape: squircle; background: none; display: grid; place-items: center; font-size: 28px; line-height: 1; cursor: pointer; }
 .sp-grid button:hover { background: var(--blush); }
 /* a stamp on the board: a little sticker with a white edge */
-.card.stamp > .frame { display: none; }
+.card.stamp > .card-paper { display: none; }
 .card.stamp { rotate: var(--tilt); }   /* upright until you tilt it yourself (see renderCard) */
 .card.stamp .card-content { padding: 0; overflow: visible; display: grid; place-items: center; }
 /* a card this build can't read: it stays in the board as the file had it, and can be moved, resized and deleted */
-.card.unknown > .frame { border: 1.5px dashed color-mix(in oklab, var(--ink-faint) 70%, transparent); background: var(--surface-2); }
+.card.unknown > .card-paper { border: 1.5px dashed color-mix(in oklab, var(--ink-faint) 70%, transparent); background: var(--surface-2); }
 .unk { display: grid; place-content: center; gap: 6px; height: 100%; text-align: center; font: 500 12px/1.4 var(--font); color: var(--ink-soft); }
 .unk b { font-size: 13px; font-weight: 700; color: var(--ink); }
 .card.stamp .st { width: 100%; height: 100%; display: grid; place-items: center; filter: drop-shadow(0 0 0 var(--snow)) drop-shadow(2px 0 0 var(--snow)) drop-shadow(-2px 0 0 var(--snow)) drop-shadow(0 2px 0 var(--snow)) drop-shadow(0 -2px 0 var(--snow)) drop-shadow(0 4px 6px rgb(from var(--accent-deep) r g b / .2)); }
@@ -828,7 +828,7 @@ body:has(#rowMenu.left-of-panel, .left-of-panel.on) .mode-card { visibility: hid
 .live-ink { position: absolute; left: -5000px; top: -5000px; width: 10000px; height: 10000px; overflow: visible; pointer-events: none; }
 /* a drawing on the board: only the ink itself can be grabbed */
 .card.drawing { pointer-events: none; rotate: 0deg !important; }
-.card.drawing > .frame, .card.drawing .knob { display: none; }
+.card.drawing > .card-paper, .card.drawing .knob { display: none; }
 .card.drawing .card-content { padding: 0; overflow: visible; }
 .card.drawing svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .card.drawing svg path { pointer-events: visiblePainted; cursor: move; }
@@ -872,8 +872,8 @@ body.dark .set-body section, body.dark .row-menu .rm-sep { border-color: var(--s
 body.dark .pill-btn, body.dark .tile.add { border-color: var(--pn-dark-add-edge); }
 body.dark .cp-fields input, body.dark .capture input { background: var(--surface-2); color: var(--ink); border-color: var(--cp-line-2); }
 /* cards: white cards turn dark; pastel cards stay pastel with dark words */
-.card > .frame { box-shadow: var(--card-edge, 0 0 0 0 transparent), var(--m-card-frame-shadow); }
-body.dark .card.c-white > .frame, body.dark .card.link > .frame, body.dark .card.doc > .frame, body.dark .card.canvas > .frame, body.dark .card.voiceMemo > .frame, body.dark .card.colour > .frame, body.dark .card.image > .frame { background: var(--dark-snow) !important; }
+.card > .card-paper { box-shadow: var(--card-edge, 0 0 0 0 transparent), var(--m-card-frame-shadow); }
+body.dark .card.c-white > .card-paper, body.dark .card.link > .card-paper, body.dark .card.doc > .card-paper, body.dark .card.canvas > .card-paper, body.dark .card.voiceMemo > .card-paper, body.dark .card.colour > .card-paper, body.dark .card.image > .card-paper { background: var(--dark-snow) !important; }
 /* these frames are Snow in dark, which is light in some themes, so the words on them are Snow's */
 body.dark .card:is(.link, .doc, .canvas, .colour, .font, .voiceMemo) { --ink: var(--card-white-ink); --ink-soft: var(--card-white-soft); --ink-faint: var(--card-white-faint); color: var(--ink); }
 /* the audio card's transcript and buttons sit on dark panels, so they keep the theme's own ink */
@@ -1086,7 +1086,7 @@ body.dark .conn button:hover, body.dark .dv-back, body.dark .db-done, body.dark 
 /* ---------- wireframes ---------- */
 /* wireframe things sit straight and crisp: no tilt */
 .card.wf { rotate: 0deg !important; }
-.card.wf > .frame { display: none; }
+.card.wf > .card-paper { display: none; }
 .card.wf .card-content { padding: 0; overflow: visible; }
 .card.wf .knob { opacity: 0; }
 .card.wf:hover .knob { opacity: 1; }
@@ -2054,7 +2054,7 @@ position: absolute; left: 22px; top: 16px; top: auto; bottom: calc(100% - 50px);
 body.dark .card.section .sec-glass { background: linear-gradient(150deg, color-mix(in srgb, var(--fill) 16%, rgb(from var(--hilite) r g b / .1)), color-mix(in srgb, var(--fill) 8%, rgb(from var(--hilite) r g b / .03)));
   box-shadow: inset 0 1px 0 rgb(from var(--hilite) r g b / .28), inset 0 0 0 1.5px rgb(from var(--hilite) r g b / .14), 0 18px 50px rgb(from var(--shade) r g b / .3); }
 .sb-glass { background: linear-gradient(150deg, rgb(from var(--hilite) r g b / .9), rgb(from var(--sb-bg-6) r g b / .7)) !important; box-shadow: inset 0 0 0 1px rgb(from var(--sb-shadow) r g b / .35); }
-.card.section > .frame { display: none; }   /* no paper behind the glass */
+.card.section > .card-paper { display: none; }   /* no paper behind the glass */
 .card.section .sec-name:hover { box-shadow: 0 2px 8px rgb(from var(--sec-shadow) r g b / .1), inset 0 0 0 1.5px var(--pink-deep); }   /* the name looks clickable: double-click to rename */
 .card.section .card-content { overflow: visible; padding: 0; }   /* the name rises above the bubble when zoomed out: never clip it */
 
@@ -2392,7 +2392,7 @@ body[data-tb="l"] .m-pill { height: 58px; }
 .pen-live .pl-band { fill: none; stroke: var(--select, var(--select)); opacity: .7; }
 .pen-live .pl-handle { stroke: var(--select, var(--select)); opacity: .6; } .pen-live .pl-hdot { fill: var(--select, var(--select)); }
 .pen-live .pl-pt { fill: var(--snow); stroke: var(--select, var(--select)); } .pen-live .pl-pt.close { fill: var(--select, var(--select)); }
-.card.penShape > .frame { display: none; } .card.penShape .card-content { padding: 0; overflow: visible; }
+.card.penShape > .card-paper { display: none; } .card.penShape .card-content { padding: 0; overflow: visible; }
 .card.penShape svg.pth { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 /* No fill: hollow letters (the stroke draws them), and a crossed-out swatch in the menus */
 .card.no-fill :is(.text, .note-body), .card.no-fill .tx { -webkit-text-fill-color: transparent; }

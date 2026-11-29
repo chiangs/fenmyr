@@ -318,7 +318,7 @@ const contrast = (ids: string[]) =>
     return ids.map(id => {
       const card = document.querySelector(`#cards [data-id="${id}"]`),
         a = card?.querySelector('.note-body a'),
-        frame = card?.querySelector(':scope > .frame'),
+        frame = card?.querySelector(':scope > .card-paper'),
         [hi = 0, lo = 0] = [a, frame]
           .map(e => lum(e ? getComputedStyle(e)[e === a ? 'color' : 'backgroundColor'] : ''))
           .sort((x, y) => y - x);

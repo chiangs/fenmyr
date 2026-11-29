@@ -104,7 +104,7 @@ const look = (id: string) =>
       memoBox: css(null)?.containerType ?? null,
       strokes: el?.querySelectorAll('svg path').length ?? 0,
       pointers: css(null)?.pointerEvents ?? null,
-      frame: css(':scope > .frame')?.display ?? null,
+      frame: css(':scope > .card-paper')?.display ?? null,
       vaultBody: css('.card-content')?.display ?? null,
       gone: text('.vn-gone'),
     };

@@ -33,7 +33,7 @@ const read = async (t: Theme): Promise<Seen> => {
     const card = document.querySelector<HTMLElement>('#cards [data-id="n"]');
     const body = card?.querySelector<HTMLElement>('.card-content');
     return {
-      shadow: card ? getComputedStyle(card.querySelector('.frame') ?? card).boxShadow : '',
+      shadow: card ? getComputedStyle(card.querySelector('.card-paper') ?? card).boxShadow : '',
       rotate: card ? getComputedStyle(card).rotate : '',
       stampRotate: getComputedStyle(document.querySelector<HTMLElement>('#cards [data-id="s"]') ?? document.body)
         .rotate,

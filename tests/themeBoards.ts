@@ -64,7 +64,7 @@ for (const t of THEMES) {
   const app = await launch({ data, open: 'b', settings: look(t) });
   const fills: string[] = await app.page.evaluate(() =>
     [...document.querySelectorAll('#cards .card.note')].map(
-      c => getComputedStyle(c.querySelector('.frame') ?? c).backgroundColor,
+      c => getComputedStyle(c.querySelector('.card-paper') ?? c).backgroundColor,
     ),
   );
   assert.strictEqual(fills.length, KEYS.length, `${t.id}: every card opens`);

@@ -95,7 +95,7 @@ const look = (id: string) =>
       listStyle: css('ul')?.listStyleType ?? null,
       big: text('.text'),
       bigSize: css('.text')?.fontSize ?? null,
-      paper: css(':scope > .frame')?.display ?? null,
+      paper: css(':scope > .card-paper')?.display ?? null,
       header: text('.coll-head .text'),
       screenName: text('.fr-name'),
       screenNamePlaced: css('.fr-name')?.position ?? null,
