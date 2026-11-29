@@ -16,7 +16,7 @@ const onPage = board('b1', {
   v: BOARD_FORMAT,
   cards: [
     at('f', 'font', 0, { font: 'Figtree', sample: 'Zqsample' }),
-    at('au', 'audio', 240, { title: 'Zqmemo', transcript: 'Zqmemowords' }),
+    at('au', 'voiceMemo', 240, { title: 'Zqmemo', transcript: 'Zqmemowords' }),
     at('vd', 'video', 480, { title: 'Zqvideo', transcript: 'Zqvideowords', src: 'beta/welcome.mp4' }),
     at('bt', 'bigTitle', 720, { text: 'Zqbig' }),
     at('sh', 'shape', 960, { shape: 'rect', text: 'Zqshape' }),
@@ -230,7 +230,7 @@ const crowd = Array.from({ length: 120 }, (_, i) => {
     kind === 0
       ? { type: 'font', font: 'Figtree', sample: words(i) }
       : kind === 1
-        ? { type: 'audio', title: `Memo ${i}`, transcript: words(i) }
+        ? { type: 'voiceMemo', title: `Memo ${i}`, transcript: words(i) }
         : kind === 2
           ? { type: 'video', title: `Video ${i}`, transcript: words(i), src: 'beta/welcome.mp4' }
           : { type: 'bigTitle', text: words(i) };

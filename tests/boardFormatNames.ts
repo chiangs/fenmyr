@@ -138,7 +138,7 @@ assert.deepStrictEqual(
 // the current format, and a newer one, are left as they are
 const four = board('b4', {
   v: BOARD_FORMAT,
-  cards: [card('sw', 'swatch', { hex: '#fff', label: 'stray' }), card('sec', 'section', { text: 'stray' })],
+  cards: [card('sw', 'colour', { hex: '#fff', label: 'stray' }), card('sec', 'section', { text: 'stray' })],
 });
 assert.deepStrictEqual(
   json(parseBoard(four)),
@@ -218,7 +218,7 @@ assert.deepStrictEqual(
 
 // a template and a copy hold cards outside a board, and say their format the same way
 const held = (format: number) => [
-  card('sw', 'swatch', { hex: '#fff', label: 'Zqs' }),
+  card('sw', typeAt(format, 'swatch'), { hex: '#fff', label: 'Zqs' }),
   card('sec', 'section', { text: 'Zqsec' }),
   card('co', typeAt(format, 'coll'), { text: 'Zqcoll', kids: [] }),
   card('ic', 'icon', { name: 'bell' }),
@@ -285,9 +285,19 @@ const LATER: Record<string, string[]> = {
 };
 // and the board's own parts, which the wire step renames, are links and trayLinks still
 const LATER_BOARD = ['wires', 'trayWires'];
-// and no card has a type id the type step introduces: a checklist is a todo, a collection a coll, a screen a frame and a big
-// title a title
-const LATER_TYPES = ['checklist', 'collection', 'screen', 'bigTitle'];
+// and no card has a type id the type steps introduce: a checklist is a todo, a collection a coll, a screen a frame and a big
+// title a title, and a colour is a swatch, a voice memo an audio, a drawing an ink, a vault note a vnote and a pen shape a path
+const LATER_TYPES = [
+  'checklist',
+  'collection',
+  'screen',
+  'bigTitle',
+  'colour',
+  'voiceMemo',
+  'drawing',
+  'vaultNote',
+  'penShape',
+];
 const shared = [everyOfflineCard(), bigBoard(20, 2), richNotes(), replyBoard(), wireframeBoard()];
 const early = shared.flatMap(b => [
   ...('v' in b ? [`${b.id} has a v`] : []),

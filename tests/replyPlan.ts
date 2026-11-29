@@ -179,7 +179,7 @@ await check('reading notes never waits as a plan, however many she put on the bo
     };
   await page.evaluate(([r, ctx]) => window.__fenmyr.answerMyra(r, 'What do my notes say?', ctx), [read, ctx] as const);
   await settle(page, 600);
-  const vnotes = () => page.evaluate(() => window.__fenmyr.curBoard().cards.filter(c => c.type === 'vnote').length);
+  const vnotes = () => page.evaluate(() => window.__fenmyr.curBoard().cards.filter(c => c.type === 'vaultNote').length);
   assert.strictEqual(await vnotes(), 12, 'all twelve land at once');
   assert.strictEqual(await plan(), undefined, 'with no plan');
   await page.evaluate(r => window.__fenmyr.answerMyra(r, 'Twelve ideas'), { say: 'Twelve.', add: notes(12) });

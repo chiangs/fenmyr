@@ -13,7 +13,7 @@ const at = (id: string, type: string, x: number, more: Record<string, unknown>) 
 const onPage = board('b1', {
   v: BOARD_FORMAT,
   cards: [
-    at('sw', 'swatch', 0, { hex: '#cc7722', name: 'Zqcolour', w: 120, h: 150 }),
+    at('sw', 'colour', 0, { hex: '#cc7722', name: 'Zqcolour', w: 120, h: 150 }),
     at('sec', 'section', 240, { name: 'Zqsection' }),
     at('co', 'collection', 480, { name: 'Zqcollection', kids: [], w: 288, h: 200 }),
     at('fr', 'screen', 800, { name: 'Zqscreen' }),
@@ -126,8 +126,8 @@ try {
   await apply({
     say: 'Done',
     add: [
-      { type: 'swatch', hex: '#336699', name: 'Zqadded colour', x: 0, y: 700 },
-      { type: 'swatch', hex: '#996633', label: 'Zqold way', text: 'Zqnot a name', x: 200, y: 700 },
+      { type: 'colour', hex: '#336699', name: 'Zqadded colour', x: 0, y: 700 },
+      { type: 'colour', hex: '#996633', label: 'Zqold way', text: 'Zqnot a name', x: 200, y: 700 },
       { type: 'note', name: 'Zqold way', body: 'Zqkept words', x: 400, y: 700 },
     ],
     collections: [
@@ -149,13 +149,13 @@ try {
   const added = (word: string) => all.find(c => JSON.stringify(c).includes(word)) ?? {};
   assert.deepStrictEqual(
     [added('Zqadded colour').type, added('Zqadded colour').name, has(added('Zqadded colour'), 'label', 'text')],
-    ['swatch', 'Zqadded colour', [false, false]],
+    ['colour', 'Zqadded colour', [false, false]],
     'a colour she adds with a name has it, and no label',
   );
   const oldColour = all.find(c => c.hex === '#996633') ?? {};
   assert.deepStrictEqual(
     [oldColour.type, has(oldColour, 'name', 'text'), oldColour.label],
-    ['swatch', [false, false], 'Zqold way'],
+    ['colour', [false, false], 'Zqold way'],
     'one she adds with a label and text has no name and no text: the label is the pill, as on any card',
   );
   const oldNote = added('Zqkept words');

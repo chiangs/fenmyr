@@ -135,37 +135,30 @@ assert.deepStrictEqual(upgradeBoard(upgradeBoard(old)), upgradeBoard(old), 'upgr
 const eightRaw = board('b8', { v: 8, cards: [card('td', 'todo', { title: 'Zq' })] });
 assert.deepStrictEqual(upgradeBoard(upgradeBoard(eightRaw)), upgradeBoard(eightRaw), 'and so is a format 8 board');
 
-// every other kind of card is left as it is, in a board of format 1 and one of format 8: the step moves four ids and no more
+// every kind of card that no step moves is left as it is, in a board of format 1 and one of format 8: the step moves four ids
+// and no more (the five that format 10 gives new ids are tests/boardFormatKinds.ts's)
 const OTHERS = [
   'note',
   'image',
   'link',
-  'swatch',
   'doc',
   'canvas',
   'shape',
   'stamp',
-  'audio',
   'video',
   'spotify',
-  'ink',
   'section',
   'box',
   'text',
   'icon',
   'font',
-  'vnote',
-  'path',
 ];
 const kindsIn = (v?: number) =>
   open(
     board('bk', {
       ...(v === undefined ? {} : { v }),
       cards: [...KINDS.map(([was]) => was), ...OTHERS].map(type =>
-        card(`c-${type}`, type, {
-          ...(type === 'swatch' ? { hex: '#fff' } : {}),
-          ...(type === 'coll' ? { kids: [] } : {}),
-        }),
+        card(`c-${type}`, type, type === 'coll' ? { kids: [] } : {}),
       ),
     }),
   );

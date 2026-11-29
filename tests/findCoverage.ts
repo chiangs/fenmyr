@@ -32,7 +32,7 @@ const EXAMPLES = {
     capture: { commit: 'abc1234def', device: 'Zqphone', width: 390, at: Date.UTC(2026, 10, 20, 9, 30) },
   },
   link: { url: 'https://zqsite.example/page', title: 'Zqlinktitle', description: 'Zqlinkdesc', label: 'Zqlinklabel' },
-  swatch: { hex: '#c0ffee', name: 'Zqcolour' },
+  colour: { hex: '#c0ffee', name: 'Zqcolour' },
   collection: {
     name: 'Zqcollection',
     kids: [],
@@ -48,7 +48,7 @@ const EXAMPLES = {
   canvas: { title: 'Zqcanvas' },
   shape: { shape: 'rect', fill: 'blue', text: 'Zqshape' },
   stamp: { emoji: '⭐' },
-  audio: { title: 'Zqmemo', transcript: 'Zqmemowords', dur: 12 },
+  voiceMemo: { title: 'Zqmemo', transcript: 'Zqmemowords', dur: 12 },
   video: { title: 'Zqvideo', notIncluded: true },
   spotify: {
     title: 'Zqspotify',
@@ -56,7 +56,7 @@ const EXAMPLES = {
     kind: 'track',
     sid: 'abcdefghij12',
   },
-  ink: {
+  drawing: {
     pts: [
       [0, 0],
       [50, 40],
@@ -70,8 +70,8 @@ const EXAMPLES = {
   text: { text: 'Zqloose' },
   icon: { icon: 'star' },
   font: { font: 'Figtree', sample: 'Zqsample' },
-  vnote: { vault: 'v1', path: 'Zqvaultnote.md' },
-  path: {
+  vaultNote: { vault: 'v1', path: 'Zqvaultnote.md' },
+  penShape: {
     pts: [
       { x: 0, y: 0 },
       { x: 80, y: 0 },
@@ -95,7 +95,7 @@ const VARIANTS: Variant[] = [
   },
   { id: 'link-draft', type: 'link', draft: 'zqdraft.example/typed' },
   { id: 'link-bare', type: 'link', url: 'https://zqbare.example/page' },
-  { id: 'vnote-back', type: 'vnote', vault: 'v1', path: 'Zqvaultnote.md', side: 'back' },
+  { id: 'vnote-back', type: 'vaultNote', vault: 'v1', path: 'Zqvaultnote.md', side: 'back' },
 ];
 
 // The app's own words, which Find never matches. A text node that is exactly one of these is left out, and the reason is
@@ -111,7 +111,7 @@ const CHROME: Record<string, string> = {
   '0:12': 'an audio card’s length, worked out from its recording',
 };
 // Types whose example draws no words: pictures made of points, an icon, a stamp, and a placeholder that says only the app's own
-const WORDLESS: CardType[] = ['stamp', 'ink', 'icon', 'path', 'unknown'];
+const WORDLESS: CardType[] = ['stamp', 'drawing', 'icon', 'penShape', 'unknown'];
 // Where the words aren't one a person wrote: buttons and what they do, and the count a column or collection keeps (a count
 // would make "3" match every card that has one)
 const NOT_WORDS = 'button, [data-act], .kb-n';

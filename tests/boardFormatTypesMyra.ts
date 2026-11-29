@@ -28,7 +28,7 @@ const prompt = ask({
   plan: undefined,
 });
 for (const says of [
-  '"type": "note" | "checklist" | "bigTitle" | "swatch" | "doc" | "font"',
+  '"type": "note" | "checklist" | "bigTitle" | "colour" | "doc" | "font"',
   '"items": ["for checklist (or {"t": "...", "done": true} for one already done)"]',
   '"items": ["the full new list, for a checklist"]',
   'A "collection" card is a COLLECTION',
@@ -41,7 +41,7 @@ assert.ok(
 );
 assert.deepStrictEqual(
   [...MYRA_ADDS],
-  ['checklist', 'bigTitle', 'swatch', 'doc', 'font'],
+  ['checklist', 'bigTitle', 'colour', 'doc', 'font'],
   'the kinds she may add are named by the new ids',
 );
 

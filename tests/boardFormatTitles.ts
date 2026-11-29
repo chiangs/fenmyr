@@ -195,7 +195,7 @@ assert.deepStrictEqual(
 assert.strictEqual(byId(zipThree ?? {}, 'n').name, 'stray', 'and one of the current format is not touched');
 
 // the types that have a title are the ones that carry one: no other card is given or read for one
-const TITLED = ['note', 'checklist', 'link', 'doc', 'canvas', 'audio', 'video', 'spotify', 'vnote'];
+const TITLED = ['note', 'checklist', 'link', 'doc', 'canvas', 'voiceMemo', 'video', 'spotify', 'vaultNote'];
 assert.deepStrictEqual(typesWith('titled'), TITLED, 'the card-type table says which types have a title');
 const typed = (type: string, more: Record<string, unknown> = {}): Card => {
   const [made] = readCards([card('x', type, more)], BOARD_FORMAT);
@@ -208,11 +208,11 @@ assert.deepStrictEqual(
   'a card of each is known to have a title, and reads it',
 );
 assert.deepStrictEqual(
-  ['bigTitle', 'image', 'swatch', 'collection', 'shape', 'screen', 'section', 'icon', 'font'].map(type => [
+  ['bigTitle', 'image', 'colour', 'collection', 'shape', 'screen', 'section', 'icon', 'font'].map(type => [
     isTitled(type),
     titleOf(typed(type, { title: 'Zq' })),
   ]),
-  ['bigTitle', 'image', 'swatch', 'collection', 'shape', 'screen', 'section', 'icon', 'font'].map(() => [
+  ['bigTitle', 'image', 'colour', 'collection', 'shape', 'screen', 'section', 'icon', 'font'].map(() => [
     false,
     undefined,
   ]),

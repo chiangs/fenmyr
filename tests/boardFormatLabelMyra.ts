@@ -16,7 +16,7 @@ const onPage = board('b1', {
     at('n2', 'note', 240, { title: 'Zqbare', body: 'Zqbarebody' }),
     at('im', 'image', 480, { src: 'stamps/myra-happy.png', label: 'Zqcaption' }),
     at('td', 'todo', 720, { title: 'Zqlist', items: [{ t: 'one', done: false }] }),
-    at('sw', 'swatch', 960, { hex: '#cc7722', name: 'Zqcolour', w: 120, h: 150 }),
+    at('sw', 'colour', 960, { hex: '#cc7722', name: 'Zqcolour', w: 120, h: 150 }),
   ],
   view: { x: 0, y: 0, z: 1 },
 });

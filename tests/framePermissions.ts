@@ -22,13 +22,13 @@ try {
   await page.mouse.click(760, 420);
   await page.click('.card [data-act="au-start"]');
   await page.waitForFunction(() => {
-    const c = window.__fenmyr.curBoard()?.cards.find(card => card.type === 'audio');
-    return c?.type === 'audio' && c.rec === true && !c.starting && !c.count;
+    const c = window.__fenmyr.curBoard()?.cards.find(card => card.type === 'voiceMemo');
+    return c?.type === 'voiceMemo' && c.rec === true && !c.starting && !c.count;
   });
   await page.click('.card [data-act="au-stop"]');
   await page.waitForFunction(() => {
-    const c = window.__fenmyr.curBoard()?.cards.find(card => card.type === 'audio');
-    return c?.type === 'audio' && c.rec === false && !!c.src?.startsWith('data:audio');
+    const c = window.__fenmyr.curBoard()?.cards.find(card => card.type === 'voiceMemo');
+    return c?.type === 'voiceMemo' && c.rec === false && !!c.src?.startsWith('data:audio');
   });
 
   const refused = ['microphone', 'clipboardRead', 'clipboardWrite'] as const;
