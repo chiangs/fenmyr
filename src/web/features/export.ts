@@ -1,5 +1,3 @@
-import { nameOrGlyph } from '../../shared/cardNamed.ts';
-import { titleOf } from '../../shared/cardTitle.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import { renderCard, TILTS } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
@@ -17,7 +15,7 @@ import { exportZip } from '../library/zipExport.ts';
 import { DL } from '../myra/chat.ts';
 import { removeSelected } from '../myra/helpers.ts';
 import { chirp, say } from '../myra/say.ts';
-import { plainWordsOf } from '../richtext/render.ts';
+import { calledAs } from '../richtext/render.ts';
 import { selCards } from '../selbar/selected.ts';
 import { applyColors } from '../settings/colors.ts';
 import { addCard } from '../tools/penEdit.ts';
@@ -130,14 +128,7 @@ export function boardMenu(e: { clientX: number; clientY: number }, items: MenuIt
 const KIND_NAMES: Record<string, string> = { image: 'Image', stamp: 'Stamp', shape: 'Shape' };
 export const cardName = (cs: Card[]) => {
   const one = cs.length === 1 ? cs[0] : undefined,
-    name = one
-      ? nameOrGlyph(one) ||
-        (one.type === 'note' && one.title) ||
-        plainWordsOf(one) ||
-        titleOf(one) ||
-        KIND_NAMES[one.type] ||
-        'Card'
-      : `${session.board.name} – ${cs.length} cards`;
+    name = one ? calledAs(one) || KIND_NAMES[one.type] || 'Card' : `${session.board.name} – ${cs.length} cards`;
   return name.slice(0, 60).trim() || 'Card';
 };
 export function init43() {

@@ -1,7 +1,4 @@
-import { hasName } from '../../shared/cardNamed.ts';
-import { hasTitle } from '../../shared/cardTitle.ts';
-import { isTitled, wordsKeyOf } from '../../shared/cardTypes.ts';
-import { setMainWords } from '../../shared/cardWords.ts';
+import { hasName, hasPart, hasTitle, mainKeyOf, setMainWords } from '../../shared/cardTypes.ts';
 import type { BoardLists } from '../../shared/changes.ts';
 import type { Card, CardOf, Wire } from '../../shared/model.ts';
 import type { MyraReply } from '../../shared/myraReply.ts';
@@ -123,7 +120,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       font: o.type === 'font' ? o.font || o.text : o.font ? String(o.font) : undefined,
       body: o.type === 'doc' ? o.body || '' : undefined,
       ...place(o),
-      ...(isTitled(type) ? { title: o.title } : {}),
+      ...(hasPart(type, 'title') ? { title: o.title } : {}),
       color: o.color && COLOR_NAMES.includes(o.color) ? o.color : 'white',
       hex: o.hex,
       items: o.items
@@ -132,7 +129,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       label: o.label ?? undefined,
     });
     if (hasName(c) && o.name != null) c.name = o.name;
-    const words = wordsKeyOf(type);
+    const words = mainKeyOf(type);
     if (words && words !== 'body') setMainWords(c, o[words] || '');
     if (c.type === 'note' && o.body) keepMyraText(c, o.body);
     if (c.type === 'note' && cleanTags(o.tags).length) c.tags = cleanTags(o.tags).map(existingTag);
@@ -234,7 +231,7 @@ function edit(c: Card, o: Edit) {
   // a vault note's title is its file's, which she can't rename from here
   if (o.title != null && hasTitle(c) && c.type !== 'vaultNote') c.title = o.title;
   // she names a card's own words as they are stored: `text`, `sample` or `transcript`, and a note's and a doc's `body` below
-  const words = wordsKeyOf(c.type);
+  const words = mainKeyOf(c.type);
   if (words && words !== 'body' && o[words] != null) setMainWords(c, o[words]);
   if (o.body != null && c.type === 'note') keepMyraText(c, o.body);
   if (o.description != null && (c.type === 'link' || c.type === 'spotify')) c.description = o.description;

@@ -5,8 +5,7 @@
 // tests/boardFormatTitlesPage.ts opens one.
 import assert from 'node:assert';
 import { BOARD_FORMAT, upgradeBoard } from '../src/shared/boardFormat.ts';
-import { hasTitle, titleOf } from '../src/shared/cardTitle.ts';
-import { cardName, isTitled, typesWith } from '../src/shared/cardTypes.ts';
+import { cardName, hasPart, hasTitle, titleOf, typesWithPart } from '../src/shared/cardTypes.ts';
 import { summaryLines } from '../src/shared/changeSummary.ts';
 import { changeSet, listsOf, recordOf } from '../src/shared/changes.ts';
 import { readZip } from '../src/shared/fenmyrZip.ts';
@@ -196,7 +195,7 @@ assert.strictEqual(byId(zipThree ?? {}, 'n').name, 'stray', 'and one of the curr
 
 // the types that have a title are the ones that carry one: no other card is given or read for one
 const TITLED = ['note', 'checklist', 'link', 'doc', 'canvas', 'voiceMemo', 'video', 'spotify', 'vaultNote'];
-assert.deepStrictEqual(typesWith('titled'), TITLED, 'the card-type table says which types have a title');
+assert.deepStrictEqual(typesWithPart('title'), TITLED, 'the card-type table says which types have a title');
 const typed = (type: string, more: Record<string, unknown> = {}): Card => {
   const [made] = readCards([card('x', type, more)], BOARD_FORMAT);
   assert.strictEqual(made?.type, type, `a ${type} card reads as one`);
@@ -209,7 +208,7 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(
   ['bigTitle', 'image', 'colour', 'collection', 'shape', 'screen', 'section', 'icon', 'font'].map(type => [
-    isTitled(type),
+    hasPart(type, 'title'),
     titleOf(typed(type, { title: 'Zq' })),
   ]),
   ['bigTitle', 'image', 'colour', 'collection', 'shape', 'screen', 'section', 'icon', 'font'].map(() => [

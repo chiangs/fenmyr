@@ -1,4 +1,4 @@
-import { mainWords } from '../../shared/cardWords.ts';
+import { calledBy, mainWords, partText } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { esc } from '../ui/dom.ts';
 import { parse } from './dialect.ts';
@@ -194,3 +194,7 @@ export function plainOf(note: Note) {
 
 // what a card says as plain words: a note's with its formatting read out, else the words its type keeps
 export const plainWordsOf = (c: Card) => (c.type === 'note' ? plainOf(c) : (mainWords(c) ?? ''));
+
+/** What a card is called, as a person reads it: a note's body is its words with the formatting read out. */
+export const calledAs = (c: Card) =>
+  calledBy(c, (card, key) => (card.type === 'note' && key === 'body' ? plainOf(card).trim() : partText(card, key)));

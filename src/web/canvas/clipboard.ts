@@ -1,6 +1,4 @@
 import { BOARD_FORMAT } from '../../shared/boardFormat.ts';
-import { nameOrGlyph } from '../../shared/cardNamed.ts';
-import { titleOf } from '../../shared/cardTitle.ts';
 import { type Card, isRecord, type Wire } from '../../shared/model.ts';
 import { readCopy } from '../../shared/readCopy.ts';
 import { layoutAll } from '../cards/kanban.ts';
@@ -12,7 +10,7 @@ import { homeAt } from '../library/home.ts';
 import { removeSelected } from '../myra/helpers.ts';
 import { chirp } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
-import { clipboardHtmlOf, plainWordsOf } from '../richtext/render.ts';
+import { calledAs, clipboardHtmlOf, plainWordsOf } from '../richtext/render.ts';
 import { selCards } from '../selbar/selected.ts';
 import { closestTo } from '../ui/dom.ts';
 import { onFrame } from '../wireframe/tilt.ts';
@@ -55,7 +53,7 @@ function gather(from: Card[]) {
 
 type Clip = { cards: Card[]; text: string };
 
-const wordsOf = (c: Card) => plainWordsOf(c) || titleOf(c) || nameOrGlyph(c) || '';
+const wordsOf = (c: Card) => plainWordsOf(c) || calledAs(c);
 // Only a copy with a rich note in it carries HTML, so copying plain cards stays as it was.
 const clipHtml = (cards: Card[]) =>
   cards.some(c => c.type === 'note' && c.rich)

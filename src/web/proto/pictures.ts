@@ -1,4 +1,4 @@
-import { nameOf } from '../../shared/cardNamed.ts';
+import { nameOf } from '../../shared/cardTypes.ts';
 import { MAX_PICTURES } from '../../shared/contextFit.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';

@@ -1,4 +1,4 @@
-import { nameOf } from '../../shared/cardNamed.ts';
+import { nameOf } from '../../shared/cardTypes.ts';
 import { type Card, type CardOf, isRecord } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { save, showWhatMyraMade } from '../core/history.ts';

@@ -4,8 +4,7 @@
 // itself is in tests/boardFormatNames.ts.
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
-import { hasName, nameOf } from '../src/shared/cardNamed.ts';
-import { cardName, isNamed, typesWith } from '../src/shared/cardTypes.ts';
+import { cardName, hasName, hasPart, nameOf, typesWithPart } from '../src/shared/cardTypes.ts';
 import { summaryLines } from '../src/shared/changeSummary.ts';
 import { changeSet, listsOf, recordOf } from '../src/shared/changes.ts';
 import { type Card, readCards } from '../src/shared/model.ts';
@@ -16,7 +15,7 @@ import { card, rec } from './support/zipKit.ts';
 // the types that have a name are the ones that carry one: no other card is given or read for one
 const NAMED = ['colour', 'collection', 'screen', 'section'];
 assert.deepStrictEqual(
-  typesWith('named').sort(),
+  typesWithPart('name').sort(),
   [...NAMED].sort(),
   'the card-type table says which types have a name',
 );
@@ -46,7 +45,7 @@ const OTHERS = [
   'font',
 ];
 assert.deepStrictEqual(
-  OTHERS.map(type => [isNamed(type), nameOf(typed(type, { name: 'Zq' }))]),
+  OTHERS.map(type => [hasPart(type, 'name'), nameOf(typed(type, { name: 'Zq' }))]),
   OTHERS.map(() => [false, undefined]),
   'and no other card has one, whatever it says',
 );

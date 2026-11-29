@@ -1,11 +1,9 @@
 import { kindOf, MAX_FILES } from '../../shared/askFiles.ts';
-import { nameOrGlyph } from '../../shared/cardNamed.ts';
-import { titleOf } from '../../shared/cardTitle.ts';
 import { labelOf } from '../../shared/cardTypes.ts';
-import { mainWords } from '../../shared/cardWords.ts';
 import { DRAFT_MAX } from '../../shared/chat.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
+import { calledAs } from '../richtext/render.ts';
 import { settings } from '../settings/settings.ts';
 import { closestTo, esc } from '../ui/dom.ts';
 import { aiGrants } from '../vault/ask.ts';
@@ -48,10 +46,7 @@ const pastes = (added: readonly Added[]) => added.flatMap(a => (a.kind === 'past
 function oneLabel(): string | null {
   const one = session.sel.size === 1 ? session.board.cards.find(c => session.sel.has(c.id)) : undefined;
   if (!one) return null;
-  const words = String(nameOrGlyph(one) || (one.type === 'note' && one.title) || mainWords(one) || titleOf(one) || '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 34);
+  const words = calledAs(one).replace(/\s+/g, ' ').trim().slice(0, 34);
   const type = labelOf(one.type);
   return words && words !== type ? `${type} · “${words}”` : type;
 }

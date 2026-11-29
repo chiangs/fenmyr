@@ -1,4 +1,4 @@
-import { mainWords } from '../../shared/cardWords.ts';
+import { calledBy, mainWords } from '../../shared/cardTypes.ts';
 import type { BoardLists } from '../../shared/changes.ts';
 import type { Card } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
@@ -15,13 +15,9 @@ type Point = { x: number; y: number };
 
 let trayN: number | null = null;
 
-// the words a card shows in Unsorted: a link's title or address, the title of a checklist, doc or canvas, the name of a
-// section or collection, else its words
+// the words a card shows in Unsorted: its own words, else what it is called by, else a link's address
 function trayWords(c: Card) {
-  if (c.type === 'link') return c.title || c.url;
-  if (c.type === 'checklist' || c.type === 'doc' || c.type === 'canvas') return c.title;
-  if (c.type === 'section' || c.type === 'collection') return c.name;
-  return mainWords(c);
+  return mainWords(c) || calledBy(c) || (c.type === 'link' ? c.url : '');
 }
 
 export function renderTray() {

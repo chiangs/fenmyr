@@ -1,11 +1,10 @@
-// The one place facts about each kind of card live.
+// The one place facts about each kind of card live: what each kind is (CARD_TYPES) and what it is made of (PARTS).
+import type { Card, CardOf } from './model.ts';
+
 type Traits = {
   label: string;
   size?: readonly [width: number, height: number];
   wordy?: boolean; // its words can drop into a doc
-  titled?: boolean; // it has a title, stored as `title`
-  named?: boolean; // it has a name, stored as `name`
-  words?: 'body' | 'text' | 'sample' | 'transcript'; // it has words of its own besides a title, stored under this name
   fillable?: boolean; // the selection bar offers the note colours
   anyFill?: boolean; // the selection bar offers a fill in any colour, unless it holds a picture or is an open line or icon
   sized?: boolean; // the selection bar offers a text size
@@ -28,8 +27,6 @@ const CARD_TYPES = {
     label: 'Note',
     size: [220, 140],
     wordy: true,
-    titled: true,
-    words: 'body',
     fillable: true,
     sized: true,
     fontable: true,
@@ -38,7 +35,6 @@ const CARD_TYPES = {
     label: 'Checklist',
     size: [240, 180],
     wordy: true,
-    titled: true,
     fillable: true,
     sized: true,
     fontable: true,
@@ -47,7 +43,6 @@ const CARD_TYPES = {
     label: 'Title',
     size: [320, 50],
     wordy: true,
-    words: 'text',
     sized: true,
     fontable: true,
     strokable: true,
@@ -55,26 +50,24 @@ const CARD_TYPES = {
     measured: true,
   },
   image: { label: 'Picture', size: [260, 220], roundable: true, noLabel: true },
-  link: { label: 'Link', size: [260, 210], wordy: true, titled: true, fillable: true },
-  colour: { label: 'Colour', size: [120, 150], wordy: true, named: true, noLabel: true },
+  link: { label: 'Link', size: [260, 210], wordy: true, fillable: true },
+  colour: { label: 'Colour', size: [120, 150], wordy: true, noLabel: true },
   collection: {
     label: 'Collection',
     size: [288, 200],
     sized: true,
     fontable: true,
-    named: true,
     noRotate: true,
     noTilt: true,
     noLabel: true,
     measured: true,
   },
-  doc: { label: 'Doc', size: [240, 52], wordy: true, titled: true, notInTemplates: true },
-  canvas: { label: 'Canvas', size: [260, 180], titled: true, notInTemplates: true },
+  doc: { label: 'Doc', size: [240, 52], wordy: true, notInTemplates: true },
+  canvas: { label: 'Canvas', size: [260, 180], notInTemplates: true },
   shape: {
     label: 'Shape',
     size: [160, 160],
     wordy: true,
-    words: 'text',
     sized: true,
     fontable: true,
     strokable: true,
@@ -85,15 +78,12 @@ const CARD_TYPES = {
     label: 'Voice memo',
     size: [290, 150],
     wordy: true,
-    titled: true,
-    words: 'transcript',
     notInTemplates: true,
   },
-  video: { label: 'Video', size: [360, 246], titled: true, words: 'transcript', notInTemplates: true },
+  video: { label: 'Video', size: [360, 246], notInTemplates: true },
   spotify: {
     label: 'Spotify',
     wordy: true,
-    titled: true,
     notInTemplates: true,
     noun: ['Spotify card', 'Spotify cards'],
   },
@@ -104,12 +94,11 @@ const CARD_TYPES = {
     anyFill: true,
     strokable: true,
     roundable: true,
-    named: true,
     wireframe: true,
     noRotate: true,
     noTilt: true,
   },
-  section: { label: 'Section', named: true, noRotate: true, noTilt: true },
+  section: { label: 'Section', noRotate: true, noTilt: true },
   box: {
     label: 'Box',
     size: [160, 100],
@@ -123,7 +112,6 @@ const CARD_TYPES = {
   text: {
     label: 'Text',
     size: [220, 24],
-    words: 'text',
     fontable: true,
     strokable: true,
     textColour: true,
@@ -139,11 +127,10 @@ const CARD_TYPES = {
     wireframe: true,
     noTilt: true,
   },
-  font: { label: 'Font', size: [300, 210], words: 'sample', fontable: true },
+  font: { label: 'Font', size: [300, 210], fontable: true },
   vaultNote: {
     label: 'Vault note',
     size: [300, 270],
-    titled: true,
     fillable: true,
     sized: true,
     fontable: true,
@@ -156,12 +143,6 @@ const CARD_TYPES = {
 } as const satisfies Record<string, Traits>;
 
 export type CardType = keyof typeof CARD_TYPES;
-// the types that have a trait, as a type: a card of one is known to carry the part the trait is for
-type TypesWith<K extends keyof Traits> = {
-  [T in CardType]: (typeof CARD_TYPES)[T] extends Record<K, true> ? T : never;
-}[CardType];
-export type TitledType = TypesWith<'titled'>;
-export type NamedType = TypesWith<'named'>;
 export const isCardType = (x: unknown): x is CardType => typeof x === 'string' && Object.hasOwn(CARD_TYPES, x);
 
 // A doc card is a prototype board's own rules or design (see guides.ts) when it has one of these roles, and ignoreRepo is
@@ -174,6 +155,126 @@ const keeps = (key: string, value: unknown) =>
 export const guideFields = (doc: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(doc).filter(([key, value]) => keeps(key, value)));
 
+// What a card is made of. A part is a field a card stores, with the name people call it by wherever they meet it. `calls`: the
+// card is called by it, the first calling part that holds anything. `main`: the plain words a card keeps besides its title,
+// which typing or speaking writes, Find reads and Myra is sent as they are. `says`: words, so an edit to only these rewords
+// the card. `also`: other fields that hold the same part in another form. Parts that are not words (a date, a colour, a
+// switch) carry none of the flags. A key that is not a field of that type's card, or a type left out, fails tsc.
+type Fields<T extends CardType> = keyof CardOf<T> & string;
+type Part<T extends CardType> = {
+  readonly key: Fields<T>;
+  readonly name: string;
+  readonly calls?: true;
+  readonly main?: true;
+  readonly says?: true;
+  readonly also?: readonly Fields<T>[];
+};
+export type PartsTable = { readonly [T in CardType]: readonly Part<T>[] };
+
+const TITLE = { key: 'title', name: 'Title', calls: true, says: true } as const;
+const NAME = { key: 'name', name: 'Name', calls: true, says: true } as const;
+const TEXT = { key: 'text', name: 'Text', calls: true, main: true, says: true } as const;
+const TRANSCRIPT = { key: 'transcript', name: 'Transcript', calls: true, main: true, says: true } as const;
+const DESCRIPTION = { key: 'description', name: 'Description', says: true } as const;
+const LABEL = { key: 'label', name: 'Label' } as const;
+const TAGS = { key: 'tags', name: 'Tags' } as const;
+const DUE = { key: 'due', name: 'Due' } as const;
+
+const PARTS = {
+  note: [TITLE, { key: 'body', name: 'Body', calls: true, main: true, says: true }, TAGS, DUE, LABEL],
+  checklist: [TITLE, { key: 'items', name: 'Items', says: true }, DUE, LABEL],
+  bigTitle: [TEXT, LABEL],
+  // a picture's label is its only words, so it names the picture
+  image: [{ ...LABEL, calls: true }],
+  link: [TITLE, DESCRIPTION, { key: 'url', name: 'Address' }, LABEL],
+  colour: [NAME, { key: 'hex', name: 'Hex' }],
+  collection: [
+    NAME,
+    { key: 'colNames', name: 'Column' },
+    { key: 'head', name: 'Header' },
+    { key: 'count', name: 'Count' },
+  ],
+  doc: [TITLE, { key: 'body', name: 'Body', says: true, also: ['doc'] }, LABEL],
+  canvas: [TITLE, LABEL],
+  shape: [TEXT, LABEL],
+  stamp: [],
+  voiceMemo: [TITLE, TRANSCRIPT, LABEL],
+  video: [TITLE, TRANSCRIPT, LABEL],
+  spotify: [TITLE, DESCRIPTION, LABEL],
+  drawing: [],
+  screen: [NAME],
+  section: [NAME, LABEL],
+  box: [{ key: 'img', name: 'Image description' }],
+  text: [TEXT],
+  // an icon is called by the glyph it draws
+  icon: [{ key: 'icon', name: 'Icon', calls: true }],
+  font: [{ key: 'font', name: 'Font' }, { key: 'sample', name: 'Sample', calls: true, main: true, says: true }, LABEL],
+  vaultNote: [TITLE, TAGS, { key: 'props', name: 'Properties' }, { key: 'excerpt', name: 'Excerpt' }, LABEL],
+  penShape: [LABEL],
+  unknown: [LABEL],
+} as const satisfies PartsTable;
+
+// the types whose parts include one, as a type: a card of one is known to carry it
+type Key<T extends CardType> = (typeof PARTS)[T][number]['key'];
+type WithKey<K extends string> = { [T in CardType]: K extends Key<T> ? T : never }[CardType];
+type MainKey = { [T in CardType]: Extract<(typeof PARTS)[T][number], { main: true }>['key'] }[CardType];
+
+// a part as the readers below take it, for a card whose type is only known by its name
+type Loose = {
+  readonly key: string;
+  readonly name: string;
+  readonly calls?: true;
+  readonly main?: true;
+  readonly says?: true;
+  readonly also?: readonly string[];
+};
+/** The parts a card of this type is made of, in the order they are listed, or none for a type this build doesn't know. */
+export const partsOf = (type: string): readonly Loose[] => (Object.hasOwn(PARTS, type) ? Reflect.get(PARTS, type) : []);
+export const hasPart = (type: string, key: string) => partsOf(type).some(p => p.key === key);
+export const typesWithPart = (key: string) => Object.keys(PARTS).filter(type => hasPart(type, key));
+/** The fields of a card of this type that hold words: an edit to only these, and the layout they push, rewords it. */
+export const wordKeysOf = (type: string) => partsOf(type).flatMap(p => (p.says ? [p.key, ...(p.also ?? [])] : []));
+
+/** A card of a type that has a title, which it may not have been given yet. */
+export const hasTitle = (c: Card): c is CardOf<WithKey<'title'>> => hasPart(c.type, 'title');
+export const titleOf = (c: Card) => (hasTitle(c) ? c.title : undefined);
+/** A card of a type that has a name: a colour, a section, a collection or a screen. */
+export const hasName = (c: Card): c is CardOf<WithKey<'name'>> => hasPart(c.type, 'name');
+export const nameOf = (c: Card) => (hasName(c) ? c.name : undefined);
+
+const isMain = (p: Loose): p is Loose & { readonly key: MainKey } => !!p.main;
+/** The part a card of this type keeps its own words in, or nothing for a type with none. */
+export const mainKeyOf = (type: string) => partsOf(type).find(isMain)?.key;
+
+/** The words a card holds in its own part, as stored, or nothing for a type that has none. */
+export function mainWords(c: Card): string | undefined {
+  const key = mainKeyOf(c.type),
+    words: unknown = key && Reflect.get(c, key);
+  return typeof words === 'string' ? words : undefined;
+}
+
+/** Replaces the words in a card's own part, as typed or said, when its type keeps them there as plain text (a note's body is
+ *  not: it holds formatting, so it is written by the note's own code). */
+export function setMainWords(c: Card, words: string) {
+  const key = mainKeyOf(c.type);
+  if (key && key !== 'body') Reflect.set(c, key, words);
+}
+
+/** What a card holds in a part, as words with the spaces around them cut, or nothing when it holds none there. */
+export const partText = (c: object, key: string) => {
+  const v: unknown = Reflect.get(c, key);
+  return typeof v === 'string' ? v.trim() : '';
+};
+
+/** What a card is called by: the first of its calling parts that holds anything, as `read` gives it, or nothing. */
+export function calledBy<C extends { type: string }>(c: C, read: (c: C, key: string) => string = partText) {
+  for (const p of partsOf(c.type)) {
+    const words = p.calls ? read(c, p.key) : '';
+    if (words) return words;
+  }
+  return '';
+}
+
 const DEFAULT_SIZE = [220, 140] as const;
 const traits = (type: string): Partial<Traits> =>
   Object.hasOwn(CARD_TYPES, type) ? Reflect.get(CARD_TYPES, type) : {};
@@ -183,34 +284,12 @@ export const labelOf = (type: string) => traits(type).label ?? type;
 export const typesWith = (trait: Exclude<keyof Traits, 'label' | 'size' | 'noun'>) =>
   Object.keys(CARD_TYPES).filter(type => traits(type)[trait]);
 export const isMeasured = (type: string) => !!traits(type).measured;
-export const isTitled = (type: string) => !!traits(type).titled;
-export const isNamed = (type: string) => !!traits(type).named;
-/** The part a card of this type keeps its own words in, or nothing for a type with none. */
-export const wordsKeyOf = (type: string) => traits(type).words;
 export const isFromReading = (type: string) => !!traits(type).fromReading;
 
 type Named = { type: string };
-const words = (c: Named, k: string) => {
-  const v: unknown = Reflect.get(c, k);
-  return typeof v === 'string' ? v.trim() : '';
-};
 
-// what a person calls a card: its title or its name, else its own words, else its kind. An icon is called by the glyph it
-// draws, and a card of a type with neither has only its words.
-const calledBy = (type: string) => {
-  const own = wordsKeyOf(type),
-    kept = own ? [own] : [];
-  if (isTitled(type)) return ['title', ...kept];
-  if (isNamed(type)) return ['name'];
-  return type === 'icon' ? ['icon'] : kept;
-};
-
-export function cardName(c: Named) {
-  const own = calledBy(c.type)
-    .map(k => words(c, k))
-    .find(w => w !== '');
-  return (own?.split('\n')[0] ?? labelOf(c.type)).slice(0, 40);
-}
+// what a line with room for one name calls a card: the first line of what calls it, else its kind
+export const cardName = (c: Named) => (calledBy(c).split('\n')[0] || labelOf(c.type)).slice(0, 40);
 
 // "note" or "notes"; a kanban is a collection by type, but people call it a kanban
 export function nounOf(c: Named, n: number) {

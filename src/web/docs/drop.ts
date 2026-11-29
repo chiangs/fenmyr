@@ -1,5 +1,4 @@
-import { typesWith } from '../../shared/cardTypes.ts';
-import { mainWords } from '../../shared/cardWords.ts';
+import { mainWords, typesWith } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';

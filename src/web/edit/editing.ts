@@ -1,6 +1,4 @@
-import { hasName } from '../../shared/cardNamed.ts';
-import { hasTitle } from '../../shared/cardTitle.ts';
-import { setMainWords } from '../../shared/cardWords.ts';
+import { hasName, hasTitle, setMainWords } from '../../shared/cardTypes.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { openCanvas, renameChild } from '../cards/canvas.ts';
