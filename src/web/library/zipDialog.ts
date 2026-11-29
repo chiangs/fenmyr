@@ -9,7 +9,7 @@ export type Found = {
   folders: number;
   boards: number;
   canvases: number;
-  pictures: number;
+  images: number;
   memos: number;
   videos: number;
   videoBytes: number;
@@ -61,7 +61,7 @@ export function askExport({ name, found, native, sizeFor }: Ask) {
           found.projects && plural(found.projects, 'project'),
           found.folders && plural(found.folders, 'folder'),
           `${plural(found.boards, 'board')}${inner}`,
-          found.pictures && plural(found.pictures, 'picture'),
+          found.images && plural(found.images, 'image'),
           found.memos && plural(found.memos, 'voice memo'),
           o.videos && found.videos && plural(found.videos, 'video'),
           `about ${fmtSize(sizeFor(o))}`,

@@ -96,7 +96,7 @@ assert.match(dialog.text, /Include my chats with Myra/);
 assert.match(dialog.text, /Include the text of vault notes/);
 const withVideos = await dialog.what();
 assert.match(withVideos, /2 boards \(1 inside canvases\)/);
-assert.match(withVideos, /1 picture/);
+assert.match(withVideos, /1 image/);
 assert.match(withVideos, /1 video\b/, 'the bundled video is not counted: it is not going');
 assert.match(withVideos, /about 3 MB/);
 await dialog.tick('zxVideos', false);

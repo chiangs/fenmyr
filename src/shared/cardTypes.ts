@@ -49,7 +49,7 @@ const CARD_TYPES = {
     textColour: true,
     measured: true,
   },
-  image: { label: 'Picture', size: [260, 220], roundable: true, noLabel: true },
+  image: { label: 'Image', size: [260, 220], roundable: true, noLabel: true },
   link: { label: 'Link', size: [260, 210], wordy: true, fillable: true },
   colour: { label: 'Colour', size: [120, 150], wordy: true, noLabel: true },
   collection: {

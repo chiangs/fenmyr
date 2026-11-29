@@ -15,7 +15,7 @@ import { board, card } from './support/zipKit.ts';
 // what a sentence calls one of them and several
 type Kind = {
   id: string;
-  type: 'bigTitle';
+  type: 'bigTitle' | 'image';
   tool: string;
   name: string;
   ghost: string | null;
@@ -30,6 +30,7 @@ const KINDS: Kind[] = [
     ghost: 'Big title',
     nouns: ['big title', 'big titles'],
   },
+  { id: 'k-img', type: 'image', tool: 'image', name: 'Image', ghost: null, nouns: ['image', 'images'] },
 ];
 
 // no colour, whose name the accessible name would add
@@ -99,6 +100,8 @@ const made = (type: Kind['type'], id: string): Card => {
   switch (type) {
     case 'bigTitle':
       return { ...place(id), type, text: '' };
+    case 'image':
+      return { ...place(id), type };
     default: {
       const never: never = type;
       return never;

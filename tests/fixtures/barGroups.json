@@ -155,7 +155,7 @@
     "button sb=del \"Delete\""
   ],
   "image": [
-    "label 'Picture'",
+    "label 'Image'",
     "G2: button sb=crop \"Crop\" button sb=label \"Add a caption\"",
     "G3: button pop=corners \"Corners\" '12' { input cornersRange ; input cornersNum ; button corners=0 '0' ; button corners=4 '4' ; button corners=8 '8' ; button corners=12 '12' [on] ; button corners=16 '16' ; button corners=24 '24' ; button corners=32 '32' ; button corners=999 'Pill' }",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",

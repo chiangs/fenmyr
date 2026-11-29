@@ -140,7 +140,7 @@ export const TPL_IC: Record<string, string> = {
 // the old "Start from" boards live here now too, under the frameworks: each opens as its own new board
 // name → its line in the picker and its icon
 export const STARTERS: Record<string, [line: string, icon: string]> = {
-  Moodboard: ['Pictures, colours and fonts for a feeling', 'palette'],
+  Moodboard: ['Images, colours and fonts for a feeling', 'palette'],
   'Brain dump': ['Empty your head, then I’ll sort it', 'brain'],
   'OKRs and opportunities': ['A vision, its key results and an opportunity tree', 'tree'],
   'Product kickoff': ['Why, who for, the edges and the first steps', 'rocket'],

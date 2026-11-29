@@ -41,7 +41,7 @@ const choose = async (label: string) => {
 };
 
 const items = await menu();
-for (const label of ['Download image…', 'Copy image', 'Replace with a file…', 'Replace with the copied picture'])
+for (const label of ['Download image…', 'Copy image', 'Replace with a file…', 'Replace with the copied image'])
   assert.ok(items.includes(label), `the menu offers "${label}"`);
 await page.keyboard.press('Escape');
 
@@ -72,9 +72,9 @@ await app.evaluate(async ({ clipboard, ClipboardItem }, src) => {
   const png = new Blob([Buffer.from(src.split(',')[1] ?? '', 'base64')], { type: 'image/png' });
   await clipboard.write([new ClipboardItem({ 'image/png': png })]);
 }, tall);
-await choose('Replace with the copied picture');
+await choose('Replace with the copied image');
 const fromClip = await card();
-assert.notStrictEqual(fromClip?.src, wide, 'the copied picture replaces the old one');
+assert.notStrictEqual(fromClip?.src, wide, 'the copied image replaces the old one');
 assert.deepStrictEqual(
   { w: fromClip?.w, h: fromClip?.h, crop: fromClip?.crop },
   { w: 260, h: 536, crop: false },
@@ -86,8 +86,8 @@ await page.waitForTimeout(300);
 assert.strictEqual((await card())?.src, wide, 'one undo brings the old picture back');
 
 await app.evaluate(({ clipboard }) => clipboard.writeText('just words'));
-await choose('Replace with the copied picture');
-assert.strictEqual((await card())?.src, wide, 'with no picture on the clipboard, nothing changes');
+await choose('Replace with the copied image');
+assert.strictEqual((await card())?.src, wide, 'with no image on the clipboard, nothing changes');
 
 const file = path.join(out, 'tall.png');
 fs.writeFileSync(file, Buffer.from(tall.split(',')[1] ?? '', 'base64'));

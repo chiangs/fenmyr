@@ -79,7 +79,7 @@ await dialogsAnswer(app, zipPath, null);
 const dialog = await exportRow(page, 'Roadmap');
 assert.match(dialog.text, /Export “Roadmap”/, 'the dialog names the board');
 assert.match(dialog.text, /3 boards \(2 inside canvases\)/, 'it counts the boards and the canvases inside');
-assert.match(dialog.text, /1 picture/);
+assert.match(dialog.text, /1 image/);
 assert.match(dialog.text, /1 voice memo/);
 assert.match(dialog.text, /2 videos|1 video/, 'and the videos');
 assert.match(dialog.text, /about \d+ KB/, 'and says how big it is');

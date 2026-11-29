@@ -48,7 +48,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         h: 230,
         r: 1.5,
         title: 'Myra’s how-to',
-        body: 'Gather what feels right before you decide anything.\n\nDrop images in, pull colours from them, and write the feeling in three words. Then ask me to find what the pictures have in common.',
+        body: 'Gather what feels right before you decide anything.\n\nDrop images in, pull colours from them, and write the feeling in three words. Then ask me to find what the images have in common.',
         color: 'white',
         myra: true,
       }),
