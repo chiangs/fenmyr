@@ -1,10 +1,10 @@
 // ---------- design thinking templates: a ready-made layout with one or two examples, plus Myra's how-to note (delete it anytime) ----------
 // items: bigTitle / note / collection (a collection with example notes) / how (Myra's note). keys + wires draw arrows between items.
-export type FrameworkNote = { text: string; color?: string };
+export type FrameworkNote = { body: string; color?: string };
 type At = { x: number; y: number };
 type FrameworkItem =
   | (At & { t: 'bigTitle'; text: string })
-  | (At & { t: 'note'; text: string; name?: string; color?: string; key?: string })
+  | (At & { t: 'note'; body: string; title?: string; color?: string; key?: string })
   | (At & { t: 'how'; text: string })
   | (At & { t: 'collection'; name: string; color?: string; notes: FrameworkNote[] })
   | (At & {
@@ -29,10 +29,10 @@ export const FRAMEWORKS: Record<string, Framework> = {
         name: 'Raw notes',
         color: 'white',
         notes: [
-          { text: '“I never know which bog has berries this week”' },
-          { text: '“I lose signal halfway up the hill”' },
-          { text: 'Skipped the tutorial, then got lost' },
-          { text: '“I forget where my good spot was”' },
+          { body: '“I never know which bog has berries this week”' },
+          { body: '“I lose signal halfway up the hill”' },
+          { body: 'Skipped the tutorial, then got lost' },
+          { body: '“I forget where my good spot was”' },
         ],
       },
       {
@@ -42,8 +42,8 @@ export const FRAMEWORKS: Record<string, Framework> = {
         name: 'People can’t find their way back',
         color: 'pink',
         notes: [
-          { text: '“I lose signal halfway up the hill”', color: 'pink' },
-          { text: '“I forget where my good spot was”', color: 'pink' },
+          { body: '“I lose signal halfway up the hill”', color: 'pink' },
+          { body: '“I forget where my good spot was”', color: 'pink' },
         ],
       },
       {
@@ -52,7 +52,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 90,
         name: 'Name a theme',
         color: 'mint',
-        notes: [{ text: 'Drag notes that feel alike in here', color: 'mint' }],
+        notes: [{ body: 'Drag notes that feel alike in here', color: 'mint' }],
       },
       {
         t: 'how',
@@ -73,8 +73,8 @@ export const FRAMEWORKS: Record<string, Framework> = {
         key: 'o',
         x: 330,
         y: 90,
-        name: 'Outcome',
-        text: 'More first trips end with a saved spot',
+        title: 'Outcome',
+        body: 'More first trips end with a saved spot',
         color: 'sky',
       },
       {
@@ -82,8 +82,8 @@ export const FRAMEWORKS: Record<string, Framework> = {
         key: 'p1',
         x: 120,
         y: 300,
-        name: 'Opportunity',
-        text: '“My hands are full, I forget to save the spot”',
+        title: 'Opportunity',
+        body: '“My hands are full, I forget to save the spot”',
         color: 'butter',
       },
       {
@@ -91,28 +91,28 @@ export const FRAMEWORKS: Record<string, Framework> = {
         key: 'p2',
         x: 540,
         y: 300,
-        name: 'Opportunity',
-        text: '“I can’t tell if a spot is worth saving”',
+        title: 'Opportunity',
+        body: '“I can’t tell if a spot is worth saving”',
         color: 'butter',
       },
-      { t: 'note', key: 's1', x: 0, y: 510, name: 'Solution', text: 'Save with one tap, or a shake', color: 'mint' },
+      { t: 'note', key: 's1', x: 0, y: 510, title: 'Solution', body: 'Save with one tap, or a shake', color: 'mint' },
       {
         t: 'note',
         key: 's2',
         x: 240,
         y: 510,
-        name: 'Solution',
-        text: 'Save automatically where you stop for a while',
+        title: 'Solution',
+        body: 'Save automatically where you stop for a while',
         color: 'mint',
       },
-      { t: 'note', key: 's3', x: 540, y: 510, name: 'Solution', text: 'Rate the spot after you pick', color: 'mint' },
+      { t: 'note', key: 's3', x: 540, y: 510, title: 'Solution', body: 'Rate the spot after you pick', color: 'mint' },
       {
         t: 'note',
         key: 'e1',
         x: 0,
         y: 720,
-        name: 'Test',
-        text: 'Try auto-save with 5 pickers this weekend',
+        title: 'Test',
+        body: 'Try auto-save with 5 pickers this weekend',
         color: 'lilac',
       },
       {
@@ -143,7 +143,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 90,
         name: '⚡ Quick wins',
         color: 'mint',
-        notes: [{ text: 'A “save this spot” button', color: 'mint' }],
+        notes: [{ body: 'A “save this spot” button', color: 'mint' }],
       },
       {
         t: 'collection',
@@ -151,7 +151,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 90,
         name: '🚀 Big bets',
         color: 'sky',
-        notes: [{ text: 'Maps that work offline', color: 'sky' }],
+        notes: [{ body: 'Maps that work offline', color: 'sky' }],
       },
       {
         t: 'collection',
@@ -159,7 +159,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 360,
         name: '🧺 Fill-ins',
         color: 'butter',
-        notes: [{ text: 'Berry stamps for the map', color: 'butter' }],
+        notes: [{ body: 'Berry stamps for the map', color: 'butter' }],
       },
       {
         t: 'collection',
@@ -167,7 +167,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 360,
         name: '💤 Skip for now',
         color: 'pink',
-        notes: [{ text: 'Custom map themes', color: 'pink' }],
+        notes: [{ body: 'Custom map themes', color: 'pink' }],
       },
       {
         t: 'how',
@@ -183,14 +183,14 @@ export const FRAMEWORKS: Record<string, Framework> = {
     line: 'What they say, think, do and feel',
     items: [
       { t: 'bigTitle', x: 0, y: 0, text: 'Empathy map' },
-      { t: 'note', x: 245, y: 90, name: 'Who', text: 'Liv, who picks cloudberries every August', color: 'lilac' },
+      { t: 'note', x: 245, y: 90, title: 'Who', body: 'Liv, who picks cloudberries every August', color: 'lilac' },
       {
         t: 'collection',
         x: 0,
         y: 270,
         name: 'Says',
         color: 'sky',
-        notes: [{ text: '“I just want to find my spot again”', color: 'sky' }],
+        notes: [{ body: '“I just want to find my spot again”', color: 'sky' }],
       },
       {
         t: 'collection',
@@ -198,7 +198,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 270,
         name: 'Thinks',
         color: 'lilac',
-        notes: [{ text: 'Will the berries still be there?', color: 'lilac' }],
+        notes: [{ body: 'Will the berries still be there?', color: 'lilac' }],
       },
       {
         t: 'collection',
@@ -206,7 +206,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 520,
         name: 'Does',
         color: 'butter',
-        notes: [{ text: 'Takes photos of trees as landmarks', color: 'butter' }],
+        notes: [{ body: 'Takes photos of trees as landmarks', color: 'butter' }],
       },
       {
         t: 'collection',
@@ -214,7 +214,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 520,
         name: 'Feels',
         color: 'pink',
-        notes: [{ text: 'Anxious when the signal drops', color: 'pink' }],
+        notes: [{ body: 'Anxious when the signal drops', color: 'pink' }],
       },
       {
         t: 'how',
@@ -237,8 +237,8 @@ export const FRAMEWORKS: Record<string, Framework> = {
         name: '1 · Hears berries are ripe',
         color: 'sky',
         notes: [
-          { text: 'A friend posts a full bucket', color: 'white' },
-          { text: '😊 Excited', color: 'mint' },
+          { body: 'A friend posts a full bucket', color: 'white' },
+          { body: '😊 Excited', color: 'mint' },
         ],
       },
       {
@@ -248,8 +248,8 @@ export const FRAMEWORKS: Record<string, Framework> = {
         name: '2 · Plans the trip',
         color: 'lilac',
         notes: [
-          { text: 'Checks three forums', color: 'white' },
-          { text: '😩 “Which bog is best?”', color: 'pink' },
+          { body: 'Checks three forums', color: 'white' },
+          { body: '😩 “Which bog is best?”', color: 'pink' },
         ],
       },
       {
@@ -258,7 +258,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 90,
         name: '3 · On the bog',
         color: 'butter',
-        notes: [{ text: 'Picks until the bucket is full', color: 'white' }],
+        notes: [{ body: 'Picks until the bucket is full', color: 'white' }],
       },
       {
         t: 'collection',
@@ -266,7 +266,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 90,
         name: '4 · Back home',
         color: 'mint',
-        notes: [{ text: 'Wants to remember the spot', color: 'white' }],
+        notes: [{ body: 'Wants to remember the spot', color: 'white' }],
       },
       {
         t: 'how',
@@ -288,7 +288,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 90,
         name: 'Problems we heard',
         color: 'pink',
-        notes: [{ text: 'People lose their good spots between seasons', color: 'pink' }],
+        notes: [{ body: 'People lose their good spots between seasons', color: 'pink' }],
       },
       {
         t: 'collection',
@@ -297,8 +297,8 @@ export const FRAMEWORKS: Record<string, Framework> = {
         name: 'How might we…',
         color: 'butter',
         notes: [
-          { text: 'HMW help people remember a spot without stopping to pick up the phone?', color: 'butter' },
-          { text: 'HMW make coming back next year feel easy?', color: 'butter' },
+          { body: 'HMW help people remember a spot without stopping to pick up the phone?', color: 'butter' },
+          { body: 'HMW make coming back next year feel easy?', color: 'butter' },
         ],
       },
       {
@@ -324,12 +324,12 @@ export const FRAMEWORKS: Record<string, Framework> = {
           {
             name: 'To do',
             notes: [
-              { text: 'Scout the east bog', color: 'butter' },
-              { text: 'Buy a second bucket', color: 'white' },
+              { body: 'Scout the east bog', color: 'butter' },
+              { body: 'Buy a second bucket', color: 'white' },
             ],
           },
-          { name: 'Doing', limit: 3, notes: [{ text: 'Mark last year’s good spots', color: 'sky' }] },
-          { name: 'Done', notes: [{ text: 'Pack boots and mosquito net', color: 'mint' }] },
+          { name: 'Doing', limit: 3, notes: [{ body: 'Mark last year’s good spots', color: 'sky' }] },
+          { name: 'Done', notes: [{ body: 'Pack boots and mosquito net', color: 'mint' }] },
         ],
       },
       {
@@ -352,7 +352,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 90,
         name: '🌱 Start · what to try',
         color: 'mint',
-        notes: [{ text: 'Share the research earlier', color: 'mint' }],
+        notes: [{ body: 'Share the research earlier', color: 'mint' }],
       },
       {
         t: 'collection',
@@ -360,7 +360,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 90,
         name: '✋ Stop · what to drop',
         color: 'peach',
-        notes: [{ text: 'Rushed handoffs to engineering', color: 'peach' }],
+        notes: [{ body: 'Rushed handoffs to engineering', color: 'peach' }],
       },
       {
         t: 'collection',
@@ -368,7 +368,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         y: 90,
         name: '🫐 Continue · what’s working',
         color: 'pink',
-        notes: [{ text: 'Testing every Friday kept us honest', color: 'pink' }],
+        notes: [{ body: 'Testing every Friday kept us honest', color: 'pink' }],
       },
       {
         t: 'how',

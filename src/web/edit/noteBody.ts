@@ -21,7 +21,7 @@ function setNoteBody(c: Note, body: string, rich: boolean) {
 
 const wordsIn = (doc: Doc) => doc.map(l => wordsOf(l.runs)).join('\n');
 
-export function keepEditedText(c: Note, t: HTMLElement) {
+export function keepEditedBody(c: Note, t: HTMLElement) {
   const doc = docFromDom(t, 'editor'),
     rich = !!c.rich || hasFormatting(doc);
   setNoteBody(c, rich ? serialise(doc) : wordsIn(doc), rich);
@@ -29,7 +29,7 @@ export function keepEditedText(c: Note, t: HTMLElement) {
 
 // Myra answers in Markdown, where a star with no word against it is just a star, so her words go through the importer.
 // A note she gives no formatting keeps the kind it was.
-export function keepMyraText(c: Note, words: string) {
+export function keepMyraBody(c: Note, words: string) {
   const doc = docFromMarkdown(words, 'strict');
   if (doc && hasFormatting(doc)) setNoteBody(c, serialise(doc), true);
   else setNoteBody(c, c.rich ? serialise(textDoc(words)) : words, !!c.rich);

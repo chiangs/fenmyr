@@ -1,7 +1,7 @@
 // The rest of the Workshop planning starter: Prepare, Run, Follow up, and the closing row (risks, compliance, optional modules, version log).
 import type { Group, Note, Phase } from './workshopData.ts';
 
-const row = (name: string, text: string): Note => ({ name, text });
+const row = (title: string, body: string): Note => ({ title, body });
 
 export const LATE_PHASES: Phase[] = [
   {
@@ -52,7 +52,7 @@ export const LATE_PHASES: Phase[] = [
       },
       {
         k: 'checklist',
-        text: '6.2 · Materials',
+        title: '6.2 · Materials',
         col: 3,
         items: [
           'Sticky notes (multiple colours), markers, dot stickers',
@@ -70,7 +70,7 @@ export const LATE_PHASES: Phase[] = [
       },
       {
         k: 'checklist',
-        text: '6.4 · Meetings to schedule',
+        title: '6.4 · Meetings to schedule',
         col: 2,
         items: [
           'Kick-off / briefing with sponsor',
@@ -90,7 +90,7 @@ export const LATE_PHASES: Phase[] = [
     groups: [
       {
         k: 'checklist',
-        text: '7 · Before (arrive early)',
+        title: '7 · Before (arrive early)',
         col: 0,
         items: [
           'Room set; tech tested; materials laid out; catering arranged',
@@ -100,7 +100,7 @@ export const LATE_PHASES: Phase[] = [
       },
       {
         k: 'checklist',
-        text: '7 · During',
+        title: '7 · During',
         col: 1,
         items: [
           'Open with sponsor; state purpose, outcomes, ground rules',
@@ -113,7 +113,7 @@ export const LATE_PHASES: Phase[] = [
       },
       {
         k: 'checklist',
-        text: '7 · Close',
+        title: '7 · Close',
         col: 2,
         items: [
           'Read back decisions, actions, owners, due dates',
@@ -163,14 +163,14 @@ export const LATE_PHASES: Phase[] = [
       },
       {
         k: 'note',
-        name: 'Suggested exit questions',
+        title: 'Suggested exit questions',
         col: 3,
-        text: '1. Did we achieve the purpose? (1–5)\n2. What was most valuable?\n3. What should change?\n4. Are you clear on your next action?',
+        body: '1. Did we achieve the purpose? (1–5)\n2. What was most valuable?\n3. What should change?\n4. Are you clear on your next action?',
         rich: true,
       },
       {
         k: 'checklist',
-        text: '8.2 · Outputs and actions',
+        title: '8.2 · Outputs and actions',
         col: 2,
         items: [
           'Summary document (decisions, outputs, rationale) issued within 48 hrs–1 week',
@@ -224,7 +224,7 @@ export const RISKS: Group = {
 };
 export const COMPLIANCE: Group = {
   k: 'checklist',
-  text: 'Data & compliance flags',
+  title: 'Data & compliance flags',
   col: 0,
   items: [
     'Personal data (attendee lists, dietary/accessibility needs, photos, recordings): confirm lawful basis and consent; consult the Data Privacy Officer if unsure',
@@ -234,9 +234,9 @@ export const COMPLIANCE: Group = {
     'Contractual or regulated content: route to Legal / Compliance',
   ],
 };
-export const MODULES: { text: string; items: string[] }[] = [
+export const MODULES: { title: string; items: string[] }[] = [
   {
-    text: 'A · Client discovery / co-creation',
+    title: 'A · Client discovery / co-creation',
     items: [
       'Client sponsor and stakeholder map; political sensitivities noted',
       'Research/inputs gathered beforehand (interviews, data, current-state)',
@@ -249,7 +249,7 @@ export const MODULES: { text: string; items: string[] }[] = [
     ],
   },
   {
-    text: 'B · Internal team / alignment',
+    title: 'B · Internal team / alignment',
     items: [
       'Psychological safety and ground rules; hierarchy effects managed',
       'Link to team goals/OKRs/roadmap',
@@ -258,7 +258,7 @@ export const MODULES: { text: string; items: string[] }[] = [
     ],
   },
   {
-    text: 'C · Training / enablement',
+    title: 'C · Training / enablement',
     items: [
       'Learning objectives written as observable outcomes',
       'Participant baseline (skills, experience) assessed',
@@ -270,7 +270,7 @@ export const MODULES: { text: string; items: string[] }[] = [
     ],
   },
   {
-    text: 'D · Hybrid / remote add-ons',
+    title: 'D · Hybrid / remote add-ons',
     items: [
       'Shorter blocks, more breaks (screen fatigue); avoid sessions over ~3 hours without a long break',
       'Digital facilitation roles (host, chat monitor)',
@@ -282,6 +282,6 @@ export const MODULES: { text: string; items: string[] }[] = [
   },
 ];
 export const VERSION_LOG: Note = {
-  name: '11 · Version log & lessons learned',
-  text: 'Date · Workshop · What I’d change in the template\n\n',
+  title: '11 · Version log & lessons learned',
+  body: 'Date · Workshop · What I’d change in the template\n\n',
 };

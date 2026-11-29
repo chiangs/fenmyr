@@ -30,10 +30,10 @@ const app = await launch({
 });
 const { page } = app;
 
-const nameShown = (p: Page, id: string) =>
+const titleShown = (p: Page, id: string) =>
   p.evaluate(id => {
-    const name = document.querySelector(`#cards [data-id="${id}"] .nname`);
-    return !!name && getComputedStyle(name).display !== 'none';
+    const titleEl = document.querySelector(`#cards [data-id="${id}"] .nname`);
+    return !!titleEl && getComputedStyle(titleEl).display !== 'none';
   }, id);
 const focus = (p: Page) =>
   p.evaluate(() => {
@@ -43,12 +43,12 @@ const focus = (p: Page) =>
 
 await page.locator('#cards [data-id="m"] .text').click();
 await page.waitForFunction(() => document.querySelector('#cards [data-id="m"].sel'));
-assert.strictEqual(await nameShown(page, 'm'), false, 'a selected note with no name shows no empty name line');
+assert.strictEqual(await titleShown(page, 'm'), false, 'a selected note with no name shows no empty name line');
 
 await page.locator('#cards [data-id="n"] .text').dblclick();
 await page.waitForFunction(() => window.__fenmyr.editing === 'n');
 assert.strictEqual(await focus(page), 'words', 'a double-click on the words of a nameless note types in the words');
-assert.strictEqual(await nameShown(page, 'n'), true, 'the name line shows once the note is being typed in');
+assert.strictEqual(await titleShown(page, 'n'), true, 'the name line shows once the note is being typed in');
 
 await page.keyboard.type('!');
 const stored = await page.evaluate(() => {

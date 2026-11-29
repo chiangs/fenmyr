@@ -15,7 +15,7 @@ import { editHtmlOf } from '../richtext/render.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { cardEl, closestTo } from '../ui/dom.ts';
 import { openVaultNote } from '../vault/notes.ts';
-import { keepEditedText } from './noteBody.ts';
+import { keepEditedBody } from './noteBody.ts';
 import { wireNoteKeys } from './noteKeys.ts';
 
 // note text boxes already listening for Tab and Shift+Tab to the label and the name
@@ -42,16 +42,16 @@ export function startEdit(id: string, target?: Element | null) {
   const setTitle = (v: string) => {
     if (hasTitle(c)) c.title = v;
   };
-  const nm = target?.closest('.nname') ? field('.nname') : null;
-  if (nm && c.type === 'note') {
-    editField(el, nm, setTitle);
-    nm.addEventListener(
+  const titleEl = target?.closest('.nname') ? field('.nname') : null;
+  if (titleEl && c.type === 'note') {
+    editField(el, titleEl, setTitle);
+    titleEl.addEventListener(
       'keydown',
       ev => {
         if ((ev.key === 'Enter' || ev.key === 'Tab') && !ev.shiftKey) {
           ev.preventDefault();
           ev.stopImmediatePropagation();
-          nm.onblur = null;
+          titleEl.onblur = null;
           endEdit();
           save();
           startEdit(c.id);
@@ -203,7 +203,7 @@ export function startEdit(id: string, target?: Element | null) {
   t.oninput = e => {
     // a note's words are kept when the composition ends
     if (c.type === 'note' && e instanceof InputEvent && e.isComposing) return;
-    if (c.type === 'note') keepEditedText(c, t);
+    if (c.type === 'note') keepEditedBody(c, t);
     else setMainWords(c, t.innerText.replace(/\n$/, ''));
     fitText(c);
     save();

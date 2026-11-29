@@ -206,10 +206,10 @@ export const TEMPLATES: Record<string, () => Starter> = {
     // the questions a team answers together before building anything; the starter prompts are meant to be written over
     const how =
       'Fill the boxes together, one note per thought. Write over my prompts with your own words.\n\nThe top two rows say why this exists and who it’s for. The middle row sets the edges: what’s in, what’s out, and what could go wrong. The bottom row is how you’ll start.\n\nWhen something is unclear, put it in Decisions needed and give it an owner. Ask me to tidy it up or draft a first version from a few sentences.';
-    const note = (x: number, y: number, title: string, text: string, color: string, o: Partial<CardOf<'note'>> = {}) =>
-      card('note', { x, y, w: 230, title, body: text, color, ...o });
-    const collection = (x: number, y: number, name: string, color: string, texts: string[]) => {
-      const kids = texts.map(t => card('note', { body: t, color, r: 0 }));
+    const note = (x: number, y: number, title: string, body: string, color: string, o: Partial<CardOf<'note'>> = {}) =>
+      card('note', { x, y, w: 230, title, body, color, ...o });
+    const collection = (x: number, y: number, name: string, color: string, bodies: string[]) => {
+      const kids = bodies.map(t => card('note', { body: t, color, r: 0 }));
       return [card('collection', { x, y, name, color, kids: kids.map(k => k.id), cols: 1, r: 0 }), ...kids];
     };
     const checklist = (x: number, y: number, title: string, items: string[]) =>
@@ -252,8 +252,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
   },
   // the first board: ideas ripening into a plan, with a few things to try. Short enough that nobody feels they must tidy it up.
   'My first board': () => {
-    const n = (text: string, color: string, o: Partial<CardOf<'note'>> = {}) =>
-        card('note', { body: text, color, ...o }),
+    const n = (body: string, color: string, o: Partial<CardOf<'note'>> = {}) => card('note', { body, color, ...o }),
       raw = [
         n('A map of my favourite bogs', 'butter', { r: 0 }),
         n('Which boots stay dry?', 'butter', { r: 0 }),

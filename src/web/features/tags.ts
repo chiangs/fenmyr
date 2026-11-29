@@ -2,7 +2,7 @@ import type { Card, CardOf } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
-import { keepEditedText } from '../edit/noteBody.ts';
+import { keepEditedBody } from '../edit/noteBody.ts';
 import { fitText } from '../edit/text.ts';
 import { cardEl, closestTo, esc } from '../ui/dom.ts';
 import { initTagAdd } from './tagAdd.ts';
@@ -235,7 +235,7 @@ export function wireTagTyping(c: CardOf<'note'>, t: HTMLElement) {
     sl?.removeAllRanges();
     sl?.addRange(r);
     close();
-    keepEditedText(c, t);
+    keepEditedBody(c, t);
     addTag(c, name);
   };
   t.addEventListener('input', () => {

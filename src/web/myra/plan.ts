@@ -9,7 +9,7 @@ import { pullFromTray } from '../canvas/tray.ts';
 import { arrange, COLLECTION_COLOURS } from '../cards/collection.ts';
 import { kanbanFields, placeInColumn } from '../cards/kanban.ts';
 import { COLOR_NAMES, uid } from '../core/base.ts';
-import { keepMyraText } from '../edit/noteBody.ts';
+import { keepMyraBody } from '../edit/noteBody.ts';
 import { dueDate, hasDue } from '../features/due.ts';
 import { cleanTags, existingTag } from '../features/tags.ts';
 import { card } from '../model/boards.ts';
@@ -131,7 +131,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     if (hasName(c) && o.name != null) c.name = o.name;
     const words = mainKeyOf(type);
     if (words && words !== 'body') setMainWords(c, o[words] || '');
-    if (c.type === 'note' && o.body) keepMyraText(c, o.body);
+    if (c.type === 'note' && o.body) keepMyraBody(c, o.body);
     if (c.type === 'note' && cleanTags(o.tags).length) c.tags = cleanTags(o.tags).map(existingTag);
     if (hasDue(c) && o.due && dueDate(o.due)) c.due = o.due;
     add(c);
@@ -234,7 +234,7 @@ function edit(c: Card, o: Edit) {
   // she names a card's own words as they are stored: `text`, `sample` or `transcript`, and a note's and a doc's `body` below
   const words = mainKeyOf(c.type);
   if (words && words !== 'body' && o[words] != null) setMainWords(c, o[words]);
-  if (o.body != null && c.type === 'note') keepMyraText(c, o.body);
+  if (o.body != null && c.type === 'note') keepMyraBody(c, o.body);
   if (o.description != null && (c.type === 'link' || c.type === 'spotify')) c.description = o.description;
   if (o.body != null && c.type === 'doc') {
     c.body = o.body;

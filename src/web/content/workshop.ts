@@ -17,10 +17,10 @@ const ROW_GAP = 130;
 
 // How tall cards come out, to stack groups without overlapping. A guess: collections grow to fit what they hold.
 const lines = (t: string, per: number) => t.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / per)), 0);
-const noteH = (n: Note) => 48 + 24 * lines(n.name, 26) + (n.text ? 10 + 22 * lines(n.text, 29) : 24);
+const noteH = (n: Note) => 48 + 24 * lines(n.title, 26) + (n.body ? 10 + 22 * lines(n.body, 29) : 24);
 // a checklist card does not grow with its items, so it is given the height they need
-const checklistH = (g: { text: string; items: string[] }) =>
-  76 + 22 * lines(g.text, 22) + g.items.reduce((n, t) => n + 18 * lines(t, 21) + 6, 0);
+const checklistH = (g: { title: string; items: string[] }) =>
+  76 + 22 * lines(g.title, 22) + g.items.reduce((n, t) => n + 18 * lines(t, 21) + 6, 0);
 const stackH = (notes: Note[]) => notes.reduce((n, k) => n + noteH(k) + 12, 0);
 const groupH = (g: Group): number => {
   switch (g.k) {
@@ -39,7 +39,7 @@ const groupH = (g: Group): number => {
     case 'checklist':
       return checklistH(g);
     case 'note':
-      return 70 + 22 * lines(g.text, 29) + 24 * lines(g.name, 26);
+      return 70 + 22 * lines(g.body, 29) + 24 * lines(g.title, 26);
   }
 };
 const spanOf = (g: Group) => (g.k === 'kanban' ? g.span : g.k === 'collection' ? (g.span ?? 1) : 1);
@@ -49,7 +49,7 @@ export function workshopPlanning(card: Make) {
   const frames: Card[] = [],
     cards: Card[] = [];
   const notesIn = (notes: Note[], color: string) =>
-    notes.map(n => card('note', { title: n.name, body: n.text ?? '', color, r: 0 }));
+    notes.map(n => card('note', { title: n.title, body: n.body ?? '', color, r: 0 }));
   // one group of cards at (x, y); the collections and kanbans fill themselves when they are drawn
   const build = (g: Group, x: number, y: number, color: string): Card[] => {
     switch (g.k) {
@@ -60,13 +60,13 @@ export function workshopPlanning(card: Make) {
             y,
             w: 240,
             h: checklistH(g),
-            title: g.text,
+            title: g.title,
             items: g.items.map(t => ({ t, done: false })),
             r: 0,
           }),
         ];
       case 'note':
-        return [card('note', { x, y, w: 260, h: groupH(g), title: g.name, body: g.text, rich: g.rich, color, r: 0 })];
+        return [card('note', { x, y, w: 260, h: groupH(g), title: g.title, body: g.body, rich: g.rich, color, r: 0 })];
       case 'collection': {
         const kids = notesIn(g.notes, color);
         return [
@@ -153,8 +153,8 @@ export function workshopPlanning(card: Make) {
       y: 30,
       w: 360,
       h: 330,
-      title: SNAPSHOT.name,
-      body: SNAPSHOT.text ?? '',
+      title: SNAPSHOT.title,
+      body: SNAPSHOT.body ?? '',
       color: 'butter',
       r: 0,
     }),
@@ -166,15 +166,15 @@ export function workshopPlanning(card: Make) {
       title: 'Optional modules (keep only what applies)',
       color: 'white',
       cols: 4,
-      groups: MODULES.map((m, i): Group => ({ k: 'checklist', text: m.text, items: m.items, col: i })),
+      groups: MODULES.map((m, i): Group => ({ k: 'checklist', title: m.title, items: m.items, col: i })),
     },
     {
       title: 'Lessons learned',
       color: 'white',
       cols: 1,
       groups: [
-        { k: 'note', name: VERSION_LOG.name, text: VERSION_LOG.text ?? '', col: 0 },
-        { k: 'note', name: 'Before you share it', text: FOOTER, col: 0 },
+        { k: 'note', title: VERSION_LOG.title, body: VERSION_LOG.body ?? '', col: 0 },
+        { k: 'note', title: 'Before you share it', body: FOOTER, col: 0 },
       ],
     },
   ];
