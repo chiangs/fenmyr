@@ -10,7 +10,7 @@ import { chirp } from '../myra/say.ts';
 import { LY, layersSoon } from '../panels/layers.ts';
 import { selCards } from '../selbar/selected.ts';
 import { cardEl } from '../ui/dom.ts';
-import { onFrame } from './tilt.ts';
+import { onScreen } from './tilt.ts';
 
 // ---------- stacking: bring to front / forward, send backward / to back. Later in board.cards = higher on the board, and Layers lists it top-first ----------
 // groups move as one, a frame brings everything on it along, and a card on a frame never goes behind its frame
@@ -26,7 +26,7 @@ export function restack(where: 'front' | 'back' | 'forward' | 'backward') {
   cs.forEach(c => {
     ids.add(c.id);
     if (c.type === 'screen' && !boxes)
-      onFrame(c).forEach(k => {
+      onScreen(c).forEach(k => {
         ids.add(k.id);
       });
   });

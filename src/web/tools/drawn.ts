@@ -3,7 +3,7 @@ import { selectOnly } from '../canvas/selection.ts';
 import { save } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
-import { fileIntoFrame } from '../wireframe/tilt.ts';
+import { fileIntoScreen } from '../wireframe/tilt.ts';
 import { addCard } from './penEdit.ts';
 import type { placing } from './place.ts';
 import { drawScreen, makeScreen } from './screenTool.ts';
@@ -30,7 +30,7 @@ export function finishDrawn(make: Drawn, a: Point, b: Point) {
       const size = click ? CLICK_BOX : { w: Math.round(r.w), h: Math.round(r.h) },
         c = card('box', { x: r.x, y: r.y, ...size, r: 0, fill: '#e4e4e7', radius: 6 });
       addCard(c);
-      fileIntoFrame([c]);
+      fileIntoScreen([c]);
       selectOnly([c.id]);
       save();
       return;

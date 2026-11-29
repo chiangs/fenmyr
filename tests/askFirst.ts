@@ -27,7 +27,7 @@ const vaultNote = (id: string, title = id): Card => ({
   vault: 'v',
   title,
 });
-const frame = (id: string): Card => ({ ...base, id, type: 'screen', x: 0, y: 0, w: 393, h: 852 });
+const screen = (id: string): Card => ({ ...base, id, type: 'screen', x: 0, y: 0, w: 393, h: 852 });
 const piece = (id: string, onFrame: string): Card => ({ ...base, id, type: 'text', x: 10, y: 10, onFrame, text: id });
 const collection = (id: string, kids: string[], x = 0): Card => ({ ...base, id, type: 'collection', x, y: 0, kids });
 const lists = (cards: Card[], tray: Card[] = []): BoardLists => ({ cards, tray, wires: [] });
@@ -50,7 +50,7 @@ lessTray.tray = lessTray.tray.filter(c => c.id !== 'u2');
 assert.deepStrictEqual(weighed(tray, lessTray), { cards: 0, removed: 1 });
 assert.strictEqual(asksFirst(weighed(tray, lessTray)), true, 'removing one card from Unsorted waits as a plan');
 
-const screens = many(3, s => [frame(`f${s}`), ...many(20, p => piece(`f${s}p${p}`, `f${s}`))]).flat();
+const screens = many(3, s => [screen(`f${s}`), ...many(20, p => piece(`f${s}p${p}`, `f${s}`))]).flat();
 assert.deepStrictEqual(adding(screens), { cards: 3, removed: 0 }, 'three screens of 20 pieces are three cards');
 const reworded = listsOf(lists(screens));
 for (const c of reworded.cards) if (c.type === 'text') c.text = 'New words';

@@ -170,7 +170,7 @@ export async function look(t: Smoke) {
     return {
       sections: cards.filter(c => c.type === 'section').length,
       kanbans: kanbans.length,
-      todos: cards.filter(c => c.type === 'checklist').length,
+      checklists: cards.filter(c => c.type === 'checklist').length,
       overlaps,
       risks: risks?.kids.length === 6 && risks.colNames?.join() === 'To assess,High impact,Medium impact,Low impact',
       due: !!cards.find(c => c.type === 'note' && c.title === 'T-0'),
@@ -201,7 +201,7 @@ export async function look(t: Smoke) {
     opens: opened.name && opened.cards >= 110,
     sections: workshop.sections === 9,
     kanbans: workshop.kanbans === 4,
-    todos: workshop.todos === 16,
+    checklists: workshop.checklists === 16,
     noOverlap: workshop.overlaps === 0,
     risks: workshop.risks,
     timeline: workshop.due,

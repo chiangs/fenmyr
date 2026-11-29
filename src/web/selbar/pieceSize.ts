@@ -8,7 +8,7 @@ import { save } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
 import { keyedButton } from '../input/keyed.ts';
 import { closestTo, esc, htmlIn, oneIn } from '../ui/dom.ts';
-import { fileIntoFrame, onFrame } from '../wireframe/tilt.ts';
+import { fileIntoScreen, onScreen } from '../wireframe/tilt.ts';
 import { DEVICES, type Device, isDevice } from '../wireframe/wireframes.ts';
 import { caret, closeSbPops, FOLD_PIECE, G, inVisit, pop } from './barKit.ts';
 import { fontLabel, fontTargets } from './fontPop.ts';
@@ -153,11 +153,11 @@ const ownerOf = (el: Element) => sizeOf(byId(el.closest<HTMLElement>('[data-size
 function moveTo(c: Card, axis: 'x' | 'y', n: number) {
   if (parentOf(c.id)) return [];
   const d = n - c[axis],
-    moved = c.type === 'screen' ? [c, ...onFrame(c)] : [c];
+    moved = c.type === 'screen' ? [c, ...onScreen(c)] : [c];
   moved.forEach(k => {
     k[axis] += d;
   });
-  if (c.type !== 'screen') fileIntoFrame([c]);
+  if (c.type !== 'screen') fileIntoScreen([c]);
   return moved;
 }
 

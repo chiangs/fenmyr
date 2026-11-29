@@ -5,7 +5,7 @@ import type { Template } from '../../shared/ops.ts';
 import { readCopy } from '../../shared/readCopy.ts';
 import { copyOf, uid } from '../core/base.ts';
 import { byId, session } from '../core/state.ts';
-import { onFrame } from '../wireframe/tilt.ts';
+import { onScreen } from '../wireframe/tilt.ts';
 
 // ---------- the cards in a template: copied out of a board, and copied back in with fresh ids ----------
 const NO_KEEP = typesWith('notInTemplates');
@@ -19,7 +19,7 @@ export function templateFrom(cs: Card[]) {
         if (kid) all.add(kid);
       }
     if (c.type === 'screen')
-      onFrame(c).forEach(k => {
+      onScreen(c).forEach(k => {
         all.add(k);
       });
   });

@@ -217,8 +217,8 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
 function keepOnScreens() {
   const at = new Map(session.board.cards.map((c, i) => [c.id, i]));
   const before = (c: Card) => {
-    const frame = c.onFrame ? at.get(c.onFrame) : undefined;
-    return frame !== undefined && (at.get(c.id) ?? 0) < frame;
+    const screen = c.onFrame ? at.get(c.onFrame) : undefined;
+    return screen !== undefined && (at.get(c.id) ?? 0) < screen;
   };
   if (!session.board.cards.some(before)) return;
   const kids = new Map<string, Card[]>();

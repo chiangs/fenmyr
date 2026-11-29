@@ -10,7 +10,7 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { cardEl, closestTo, esc, htmlIn, oneIn } from '../ui/dom.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
-import { isLocalFont, loadFont, onFrame, useFont } from '../wireframe/tilt.ts';
+import { isLocalFont, loadFont, onScreen, useFont } from '../wireframe/tilt.ts';
 import { FONTS } from '../wireframe/wireframes.ts';
 import { closeSbPops, focusBar, rebuildBar } from './barKit.ts';
 import { showUse, USE_NOTE, USE_ROW, useTyped } from './fontUse.ts';
@@ -23,7 +23,7 @@ const FONTABLE = typesWith('fontable'),
 /** What a font pick changes: every text on a selected screen, and every other selected card that takes a font. */
 export function fontTargets(cs: readonly Card[]): Card[] {
   const all = cs.flatMap(c => {
-    if (c.type === 'screen') return onFrame(c).filter(k => k.type === 'text');
+    if (c.type === 'screen') return onScreen(c).filter(k => k.type === 'text');
     return FONTABLE.includes(c.type) ? [c] : [];
   });
   return [...new Set(all)];

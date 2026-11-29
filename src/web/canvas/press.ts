@@ -12,7 +12,7 @@ import { penDown, penT } from '../tools/pen.ts';
 import { placeAt, placing, stopPlacing } from '../tools/place.ts';
 import { cardEl, closestTo } from '../ui/dom.ts';
 import { inSection } from '../wireframe/sections.ts';
-import { groupOf, onFrame } from '../wireframe/tilt.ts';
+import { groupOf, onScreen } from '../wireframe/tilt.ts';
 import { WF } from '../wireframe/wireframes.ts';
 import { anchorOf, mrot, realBox, rhFor, tiltOf, toWorld } from './handles.ts';
 import { clearStuckDrag, targetHas, targetId } from './pointerKit.ts';
@@ -246,7 +246,7 @@ export function onPress(e: PointerEvent) {
             ids.add(k);
           });
         if (c?.type === 'screen')
-          onFrame(c).forEach(k => {
+          onScreen(c).forEach(k => {
             ids.add(k.id);
           });
       });
@@ -293,7 +293,7 @@ export function onPress(e: PointerEvent) {
             ids.add(k);
           });
         if (c?.type === 'screen')
-          onFrame(c).forEach(k => {
+          onScreen(c).forEach(k => {
             ids.add(k.id);
           });
       });

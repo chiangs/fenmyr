@@ -6,7 +6,7 @@ import { appState, session } from '../core/state.ts';
 import { keyedButton } from '../input/keyed.ts';
 import { strikeHammer } from '../myra/held.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
-import { frameTip } from '../repo/start.ts';
+import { screenTip } from '../repo/start.ts';
 import { selCards } from '../selbar/selected.ts';
 import { snapTo } from '../settings/licenses.ts';
 import { closestTo, htmlIn, isTyping } from '../ui/dom.ts';
@@ -72,7 +72,7 @@ function land(c: Card) {
   addCard(c);
   strikeHammer();
   selectOnly([c.id]);
-  frameTip();
+  screenTip();
 }
 
 /** A device's screen where the ghost showed it, or centred on the point; on a phone, centred on the tap. */

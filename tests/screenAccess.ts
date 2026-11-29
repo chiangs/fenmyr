@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { launch, settle } from './support/launch.ts';
 
 const far = { id: 'far', type: 'note', x: -4000, y: -4000, w: 220, h: 120, r: 0, color: 'white', text: 'far away' };
-const frame = (id: string, x: number, name: string) => ({
+const screen = (id: string, x: number, name: string) => ({
   id,
   type: 'screen',
   x,
@@ -19,8 +19,8 @@ const frame = (id: string, x: number, name: string) => ({
 });
 const cards = [
   far,
-  frame('plain', 0, 'Screen'),
-  frame('named', 500, 'Sign in'),
+  screen('plain', 0, 'Screen'),
+  screen('named', 500, 'Sign in'),
   { id: 'note', type: 'note', x: 1000, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'Note' },
 ];
 const l = await launch({

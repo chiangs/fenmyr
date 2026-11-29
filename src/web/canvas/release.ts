@@ -13,7 +13,7 @@ import { finishDrawn } from '../tools/drawn.ts';
 import { drawPen, penT } from '../tools/pen.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { cardEl } from '../ui/dom.ts';
-import { fileIntoFrame } from '../wireframe/tilt.ts';
+import { fileIntoScreen } from '../wireframe/tilt.ts';
 import { selKey, toWorld } from './handles.ts';
 import { overTray } from './pointerKit.ts';
 import { renderCard } from './render.ts';
@@ -114,7 +114,7 @@ export function onRelease(e: PointerEvent) {
             }
           });
       }
-      if (!skip.size) fileIntoFrame(d.start.map(s2 => s2.c).filter(c => c.type !== 'screen' && !parentOf(c.id)));
+      if (!skip.size) fileIntoScreen(d.start.map(s2 => s2.c).filter(c => c.type !== 'screen' && !parentOf(c.id)));
       save();
       renderWires();
     } else if (

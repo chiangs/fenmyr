@@ -24,7 +24,7 @@ type Facts = {
   docs: number;
   links: number;
   pictures: number;
-  frames: number;
+  screens: number;
   selected: number;
   unsorted: number;
   mobbin: boolean;
@@ -58,7 +58,7 @@ function factsOf(input: StarterInput): Facts {
     docs: count('doc'),
     links: count('link'),
     pictures: count('image'),
-    frames: count('screen'),
+    screens: count('screen'),
     selected: input.selected,
     unsorted: input.unsorted,
     mobbin: input.mobbin,
@@ -89,14 +89,14 @@ const BOARD: readonly Starter[] = [
   { when: f => f.docs >= 1, text: f => (f.docs === 1 ? 'Sum up my doc' : `Sum up my ${f.docs} docs`) },
   { when: f => f.links >= 3, text: f => `Group my ${f.links} links by topic` },
   { when: f => f.pictures >= 3, text: say('Make a mood board from my pictures') },
-  { when: f => f.frames >= 1, text: say('Wireframe the next screen') },
+  { when: f => f.screens >= 1, text: say('Wireframe the next screen') },
   { when: f => f.cards > 0 && f.cards < 3, text: say('What should I add next?') },
   { when: f => f.cards >= 3, text: say('What am I missing?') },
   { when: f => f.cards >= 3, text: say('Make a checklist from this board') },
   { when: f => f.cards === 0, text: say('Help me plan a project') },
   { when: f => f.cards === 0, text: say('Brainstorm ideas with me') },
   { when: f => f.cards === 0, text: say('Set up a kanban for this week') },
-  { when: f => f.mobbin && (f.cards === 0 || f.frames >= 1), text: say('Find onboarding screens on Mobbin') },
+  { when: f => f.mobbin && (f.cards === 0 || f.screens >= 1), text: say('Find onboarding screens on Mobbin') },
 ];
 
 // A prototype board starts from the wireframes and notes the person brings.
@@ -105,7 +105,7 @@ const PROTOTYPE: readonly Starter[] = [
   { when: f => f.selected >= 2, text: say('Sum up what these cards say') },
   { when: f => f.cards >= 1 && f.selected === 0, text: say('Sum up what’s on the board') },
   { when: () => true, text: say('What should the first screen show?') },
-  { when: f => f.frames >= 1, text: say('Build the first screen from my wireframes') },
+  { when: f => f.screens >= 1, text: say('Build the first screen from my wireframes') },
   { when: f => f.cards >= 1, text: say('What am I missing?') },
   { when: f => f.mobbin, text: say('Find onboarding screens on Mobbin') },
 ];

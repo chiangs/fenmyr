@@ -22,7 +22,7 @@ import { openColor } from '../ui/colorPicker.ts';
 import { toggleSwap } from '../wireframe/piecePick.ts';
 import { PIECES } from '../wireframe/pieces.ts';
 import { placePiece } from '../wireframe/placePiece.ts';
-import { fileIntoFrame } from '../wireframe/tilt.ts';
+import { fileIntoScreen } from '../wireframe/tilt.ts';
 import { DEVICES, type Device, WF } from '../wireframe/wireframes.ts';
 import { addCard } from './penEdit.ts';
 import type { Stamp } from './stamps.ts';
@@ -236,7 +236,7 @@ export function placeAt(w: Point) {
     dropInto(t, [c.id], w);
     save();
   }
-  if (WF.includes(type)) fileIntoFrame([c]);
+  if (WF.includes(type)) fileIntoScreen([c]);
   // the Icon tool lands a star and asks for its glyph straight away
   if (c.type === 'icon' && !more.name) toggleSwap([c.id], true);
   if (['note', 'todo', 'title', 'doc', 'canvas', 'text'].includes(type)) startEdit(c.id); // ready to type right away, so the first letters never act as shortcuts
