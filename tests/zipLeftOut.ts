@@ -184,7 +184,7 @@ assert.deepStrictEqual(
   [undefined, undefined, true],
   'the video card is marked',
 );
-assert.deepStrictEqual([gone.title, gone.text], ['Clip', 'WORDS-SAID'], 'and keeps its name and its words');
+assert.deepStrictEqual([gone.title, gone.transcript], ['Clip', 'WORDS-SAID'], 'and keeps its name and its words');
 assert.strictEqual(cardOf(on.boards.t1, 'v').notIncluded, undefined, 'a note whose text came is not marked');
 assert.deepStrictEqual(on.manifest.left, { videos: 1, chats: false, vaultText: 0, missingCanvases: 0 });
 

@@ -1,7 +1,7 @@
 // Myra and a note's words (format 6): she is shown them as `body`, a note's and a doc's alike, with a rich note's formatting
 // in the markers she writes in, and a note has no `text` for her; an edit with a `body` changes a note's words, and an add
 // with one makes the note with them; a `body` with formatting makes the note rich; and her old key for them, `text`, is not
-// read on a note, so nothing keeps an alias. Her `text` is still the words of a big title and a recording's transcript. The
+// read on a note, so nothing keeps an alias. Her `text` is still the words of a big title, and a recording's are its transcript. The
 // prompt says which key is which (tests/myraPrompt.ts).
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
@@ -19,7 +19,7 @@ const onPage = board('b1', {
     at('rn', 'note', 240, { body: RICH, rich: true }),
     at('bt', 'title', 480, { text: 'Zqbig' }),
     at('d1', 'doc', 720, { title: 'Zqdoc', body: 'Zqdocbody' }),
-    at('au', 'audio', 960, { title: 'Zqmemo', text: 'Zqtranscript' }),
+    at('au', 'audio', 960, { title: 'Zqmemo', transcript: 'Zqtranscript' }),
   ],
   view: { x: 0, y: 0, z: 1 },
 });
@@ -56,9 +56,9 @@ try {
     'and a note has no text for her',
   );
   assert.deepStrictEqual(
-    [seen('bt').text, has(seen('bt'), 'body'), seen('au').text, has(seen('au'), 'body')],
-    ['Zqbig', [false], 'Zqtranscript', [false]],
-    'a big title’s words and a recording’s are still her text, and they have no body',
+    [seen('bt').text, has(seen('bt'), 'body'), seen('au').transcript, has(seen('au'), 'body', 'text')],
+    ['Zqbig', [false], 'Zqtranscript', [false, false]],
+    'a big title’s words are still her text, a recording’s are her transcript, and neither has a body',
   );
 
   // what she changes
@@ -93,11 +93,11 @@ try {
   await edit('n1', { body: '' });
   assert.strictEqual((await stored('n1')).body, '', 'an empty body empties a note');
   await edit('bt', { text: 'Zqbig Myra' });
-  await edit('au', { text: 'Zqtranscript Myra' });
+  await edit('au', { transcript: 'Zqtranscript Myra' });
   assert.deepStrictEqual(
-    [(await stored('bt')).text, has(await stored('bt'), 'body'), (await stored('au')).text],
+    [(await stored('bt')).text, has(await stored('bt'), 'body'), (await stored('au')).transcript],
     ['Zqbig Myra', [false], 'Zqtranscript Myra'],
-    'her text changes a big title’s words and a memo’s transcript',
+    'her text changes a big title’s words and her transcript a memo’s',
   );
   await edit('d1', { body: 'Zqdocbody Myra' });
   assert.strictEqual((await stored('d1')).body, 'Zqdocbody Myra', 'and her body a doc’s, as it did');

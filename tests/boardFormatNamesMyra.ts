@@ -52,8 +52,8 @@ try {
   );
   assert.deepStrictEqual(
     NAMED.map(id => seen(id).text),
-    ['', '', '', ''],
-    'and text is only the words: none, where a colour’s name and a section’s and a collection’s used to be',
+    [undefined, undefined, undefined, undefined],
+    'and has no text for her, where a colour’s name and a section’s and a collection’s used to be',
   );
   assert.deepStrictEqual(
     [seen('sw').label, seen('n1').label, seen('n1').name, seen('n1').title],

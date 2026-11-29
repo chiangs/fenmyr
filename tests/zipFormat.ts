@@ -52,7 +52,7 @@ const fullBoard = {
       src: 'fenmyrmedia://media/a.mp4',
       poster: 'data:image/jpeg;base64,xx',
       title: 'Clip',
-      text: 'words',
+      transcript: 'words',
     }),
     card('bundled', 'video', { src: 'beta/welcome.mp4', title: 'Welcome' }),
     card('n', 'vnote', { vault: 'v1', path: 'a.md', title: 'Note', excerpt: 'secret', props: [['k', 'v']] }),
@@ -121,7 +121,7 @@ const videoCut = noCut(),
 for (const k of ['src', 'poster'])
   assert.strictEqual(byId(plain, 'v')[k], undefined, `a left-out video loses its ${k}`);
 assert.deepStrictEqual(
-  [byId(plain, 'v').title, byId(plain, 'v').text],
+  [byId(plain, 'v').title, byId(plain, 'v').transcript],
   ['Clip', 'words'],
   'and keeps its name and words',
 );

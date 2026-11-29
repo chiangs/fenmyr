@@ -1,10 +1,10 @@
 // Format 5 to 6 stores a note's words as `body`, where they were `text`: one row for the note, as a doc's words already were
 // its body. A board of format 1 takes this step after the others, one of format 5 takes only this one, one of the current
-// format is left as it is, and a template and a copy are read the same way. Every other kind of card keeps its `text`: a
-// big title, a shape and a text are made of it, and a font's sample and a recording's words are still held there. What a
-// card is called and whether an edit reads as reworded follow the new key, the builder is sent it as it is, and Myra's reply
-// check reads `body`. No app runs here; tests/boardFormatBodyPage.ts opens one, and Myra's side is
-// tests/boardFormatBodyMyra.ts.
+// format is left as it is, and a template and a copy are read the same way. No other kind of card has its words moved by
+// this step: a big title, a shape and a text keep their `text`, and a font's sample and a recording's words are moved by the
+// next one (tests/boardFormatParts.ts). What a card is called and whether an edit reads as reworded follow the new key, the
+// builder is sent it as it is, and Myra's reply check reads `body`. No app runs here; tests/boardFormatBodyPage.ts opens one,
+// and Myra's side is tests/boardFormatBodyMyra.ts.
 import assert from 'node:assert';
 import { BOARD_FORMAT, upgradeBoard, upgradeCard } from '../src/shared/boardFormat.ts';
 import { cardName } from '../src/shared/cardTypes.ts';
@@ -29,7 +29,7 @@ const trayOf = (b: Record<string, unknown>, id: string) =>
   (Array.isArray(b.tray) ? b.tray : []).map(rec).find(c => c.id === id) ?? {};
 const keys = (c: Record<string, unknown>, ...names: string[]) => names.map(k => k in c);
 
-assert.strictEqual(BOARD_FORMAT, 6, 'the format this build writes');
+assert.ok(BOARD_FORMAT >= 6, 'the format this build writes is after the note step');
 
 // a note as a board of format 1 holds it: its title as name, its words as text, its pill as tagText
 const RICH = 'Zq **bold** and a [link](https://example.com)\n- one\n  - two';
@@ -86,7 +86,8 @@ assert.deepStrictEqual(
   'the steps before it do not run again: a stray name stays, and the title and label are as they were',
 );
 
-// every other kind of card keeps its text, in format 5 and in format 1, where it is not what an earlier step moved
+// every other kind of card keeps its text, in format 5 and in format 1, where it is not what a step moved: the font, the
+// memo and the video are left out, as the step after this one moves theirs
 const OTHERS = [
   'todo',
   'title',
@@ -98,8 +99,6 @@ const OTHERS = [
   'canvas',
   'shape',
   'stamp',
-  'audio',
-  'video',
   'spotify',
   'ink',
   'frame',
@@ -107,7 +106,6 @@ const OTHERS = [
   'box',
   'text',
   'icon',
-  'font',
   'vnote',
   'path',
 ];
@@ -128,12 +126,12 @@ assert.deepStrictEqual(
   OTHERS.map(type => [`Zq ${type}`, [false]]),
   'a format 5 board gives no other kind of card a body, and takes no text from any',
 );
-const MADE_OF_TEXT = ['title', 'shape', 'text', 'font', 'audio', 'video'];
+const MADE_OF_TEXT = ['title', 'shape', 'text'];
 const first = open(board('b1', { cards: MADE_OF_TEXT.map(type => asType(type, { text: `Zq ${type}` })) }));
 assert.deepStrictEqual(
   MADE_OF_TEXT.map(type => [byId(first, `c-${type}`).text, keys(byId(first, `c-${type}`), 'body')]),
   MADE_OF_TEXT.map(type => [`Zq ${type}`, [false]]),
-  'and a format 1 board keeps the text of a big title, a shape, a text, a font, a voice memo and a video',
+  'and a format 1 board keeps the text of a big title, a shape and a text',
 );
 
 // a card of a type this build does not know is kept whole, its text and all
@@ -182,7 +180,7 @@ assert.deepStrictEqual(
 const heldCards = () => [
   card('n', 'note', { name: 'Zqname', text: 'Zqnote', rich: true }),
   card('bt', 'title', { text: 'Zqbig' }),
-  card('f', 'font', { font: 'Figtree', text: 'Zqsample' }),
+  card('f', 'shape', { text: 'Zqshape' }),
 ];
 const ends = (format: number) =>
   readCards(heldCards(), format)
@@ -193,7 +191,7 @@ assert.deepStrictEqual(
   [
     [undefined, 'Zqname', 'Zqnote', undefined],
     [undefined, undefined, undefined, 'Zqbig'],
-    [undefined, undefined, undefined, 'Zqsample'],
+    [undefined, undefined, undefined, 'Zqshape'],
   ],
   'a format 5 template or copy has its note’s words moved, and no other text',
 );
@@ -202,7 +200,7 @@ assert.deepStrictEqual(
   [
     ['Zqname', undefined, 'Zqnote', undefined],
     [undefined, undefined, undefined, 'Zqbig'],
-    [undefined, undefined, undefined, 'Zqsample'],
+    [undefined, undefined, undefined, 'Zqshape'],
   ],
   'and a format 1 one takes the steps before too: a note’s name is its title',
 );
@@ -211,7 +209,7 @@ assert.deepStrictEqual(
   [
     [undefined, 'Zqname', undefined, 'Zqnote'],
     [undefined, undefined, undefined, 'Zqbig'],
-    [undefined, undefined, undefined, 'Zqsample'],
+    [undefined, undefined, undefined, 'Zqshape'],
   ],
   'one of the current format is left as it is',
 );
@@ -277,15 +275,13 @@ assert.deepStrictEqual(
   'and each of the ones with notes holds a note’s words as text, so visual opens them through the step',
 );
 assert.deepStrictEqual(
-  protoBuildCards
-    .filter(c => c.type === 'note')
-    .map(c => [c.id, 'text' in c && !!c.text && 'body' in c && c.body === c.text]),
+  protoBuildCards.filter(c => c.type === 'note').map(c => [c.id, c.type === 'note' && !!c.body && !('text' in c)]),
   [
     ['c1', true],
     ['c2', true],
     ['c3', true],
   ],
-  'and the notes the visual check of a prototype’s build seeds hold both keys with the same words, since a save stamps this format on them and the base may read only text',
+  'and the notes the visual check of a prototype’s build seeds hold their words as body and no text, since a save stamps this format on them',
 );
 
 // what a card is called by its words: a note by its title, else its body, and never a stray text; a card made of text by it
@@ -297,8 +293,8 @@ assert.deepStrictEqual(
     called('note', { text: 'Zqstray' }),
     called('note'),
     called('title', { text: 'Zqbig', body: 'Zqstray' }),
-    called('audio', { text: 'Zqtranscript' }),
-    called('font', { text: 'Zqsample' }),
+    called('audio', { transcript: 'Zqtranscript' }),
+    called('font', { sample: 'Zqsample' }),
   ],
   ['Zqtitle', 'Zqbody', 'Note', 'Note', 'Zqbig', 'Zqtranscript', 'Zqsample'],
   'a note is called by its title, then the first line of its body, and a card made of text by its text as before',
@@ -313,7 +309,7 @@ assert.deepStrictEqual(
     mainWords(typed('note', { body: 'Zqbody', text: 'Zqstray' })),
     mainWords(typed('note', { text: 'Zqstray' })),
     mainWords(typed('title', { text: 'Zqbig', body: 'Zqstray' })),
-    mainWords(typed('audio', { text: 'Zqtranscript' })),
+    mainWords(typed('audio', { transcript: 'Zqtranscript' })),
     mainWords(typed('doc', { title: 'Zqdoc', body: 'Zqdocbody' })),
   ],
   ['Zqbody', undefined, 'Zqbig', 'Zqtranscript', undefined],
