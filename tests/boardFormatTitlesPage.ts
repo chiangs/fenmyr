@@ -215,6 +215,8 @@ try {
 
   // cards dragged onto the doc bring their titles, in its body
   const drag = async (from: string, to: string) => {
+    // a box read while the view still glides is not where the app maps the mouse
+    await still(page);
     const a = await page.locator(`#cards [data-id="${from}"]`).boundingBox(),
       b = await page.locator(`#cards [data-id="${to}"]`).boundingBox();
     assert.ok(a && b, 'both cards are on the board');

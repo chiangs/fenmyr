@@ -254,6 +254,8 @@ try {
 
   // a note dropped on a doc brings its words, plain and rich, into its body
   const drag = async (from: string, to: string) => {
+    // a paste above glides the view to the card it placed, and a box read mid-glide is not where the app maps the mouse
+    await still(page);
     const a = await page.locator(`#cards [data-id="${from}"]`).boundingBox(),
       b = await page.locator(`#cards [data-id="${to}"]`).boundingBox();
     assert.ok(a && b, 'both cards are on the board');
