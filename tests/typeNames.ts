@@ -11,14 +11,16 @@ import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 import { board, card } from './support/zipKit.ts';
 
-// what each kind is called, its toolbar tool, what the tool's ghost says (a tool that opens a file picker has none), and
-// what a sentence calls one of them and several
+// what each kind is called, its toolbar tool, what the tool carries over the board (a tool that opens a file picker carries
+// nothing; the screen tool's ghost is named for the device, and its hint says what a click places), and what a sentence
+// calls one of them and several
 type Kind = {
   id: string;
-  type: 'bigTitle' | 'image';
+  type: 'bigTitle' | 'image' | 'screen';
   tool: string;
   name: string;
   ghost: string | null;
+  hint: string | null;
   nouns: [one: string, many: string];
 };
 const KINDS: Kind[] = [
@@ -28,9 +30,19 @@ const KINDS: Kind[] = [
     tool: 'title',
     name: 'Big title',
     ghost: 'Big title',
+    hint: null,
     nouns: ['big title', 'big titles'],
   },
-  { id: 'k-img', type: 'image', tool: 'image', name: 'Image', ghost: null, nouns: ['image', 'images'] },
+  { id: 'k-img', type: 'image', tool: 'image', name: 'Image', ghost: null, hint: null, nouns: ['image', 'images'] },
+  {
+    id: 'k-scr',
+    type: 'screen',
+    tool: 'frame',
+    name: 'Screen',
+    ghost: 'iPhone',
+    hint: 'Click for an iPhone screen, or drag any size · Esc to cancel',
+    nouns: ['screen', 'screens'],
+  },
 ];
 
 // no colour, whose name the accessible name would add
@@ -76,8 +88,8 @@ try {
   await page.click('#mcClose');
   await page.waitForFunction(() => !document.getElementById('mChat')?.checkVisibility({ visibilityProperty: true }));
 
-  // the ghost a tool carries over the board names what a click will place
-  for (const { tool, ghost, type } of KINDS) {
+  // what a tool carries over the board names what a click will place
+  for (const { tool, ghost, hint, type } of KINDS) {
     if (ghost === null) continue;
     await page.click(`#tools [data-add="${tool}"]`);
     await page.waitForFunction(() => document.getElementById('ghost')?.classList.contains('on'));
@@ -86,6 +98,12 @@ try {
       ghost,
       `the ghost of a ${type} being placed`,
     );
+    if (hint !== null)
+      assert.strictEqual(
+        await page.evaluate(() => document.getElementById('placeHint')?.textContent ?? null),
+        hint,
+        `the hint while a ${type} is placed`,
+      );
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.getElementById('ghost')?.classList.contains('on'));
   }
@@ -101,6 +119,8 @@ const made = (type: Kind['type'], id: string): Card => {
     case 'bigTitle':
       return { ...place(id), type, text: '' };
     case 'image':
+      return { ...place(id), type };
+    case 'screen':
       return { ...place(id), type };
     default: {
       const never: never = type;

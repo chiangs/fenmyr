@@ -26,45 +26,23 @@ const SHAPE_N: Record<string, string> = {
 // a shape, a voice memo and a font are listed by what they are, whatever words they hold
 const BY_KIND = new Set<CardType>(['shape', 'voiceMemo', 'font']);
 
-// what a card shows as in the list: what it is called by, else a name for what it is
+// what a card shows as in the list: what it is called by, else what its kind is called, except where a card tells more
 function ownName(c: Card): string {
   const called = BY_KIND.has(c.type) ? '' : lyText(calledAs(c));
   if (called) return called;
   switch (c.type) {
-    case 'screen':
-      return 'Screen';
     case 'collection':
       return c.kanban ? 'Kanban' : 'Collection';
-    case 'vaultNote':
-      return 'Vault note';
     case 'checklist':
       return lyText(c.items?.[0]?.t);
-    case 'image':
-      return 'Image';
     case 'link':
       return c.url ? host(c.url) : 'Link';
-    case 'doc':
-      return 'Doc';
-    case 'canvas':
-      return 'Canvas';
     case 'colour':
       return (c.hex || '').toUpperCase();
     case 'shape':
       return SHAPE_N[c.shape || 'rect'] ?? '';
     case 'penShape':
       return c.closed ? 'Pen shape' : 'Pen line';
-    case 'stamp':
-      return 'Stamp';
-    case 'icon':
-      return 'Icon';
-    case 'voiceMemo':
-      return 'Voice memo';
-    case 'video':
-      return 'Video';
-    case 'spotify':
-      return 'Spotify';
-    case 'drawing':
-      return 'Drawing';
     case 'box':
       return c.img ? 'Image spot' : 'Box';
     case 'font':
