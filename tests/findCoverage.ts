@@ -181,7 +181,7 @@ const l = await launch({
 });
 try {
   const { page } = l;
-  await page.evaluate(() => window.__fenmyr.refreshVNotes());
+  await page.evaluate(() => window.__fenmyr.refreshVaultNotes());
   await page.waitForFunction(n => document.querySelectorAll('#cards .card').length === n, cards.length);
   await still(page);
 

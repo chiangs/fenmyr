@@ -6,7 +6,7 @@ import { appState, byId, session } from '../core/state.ts';
 import { endEdit, startEdit } from '../edit/editing.ts';
 import { linkUnder } from '../edit/noteLinks.ts';
 import { fitText } from '../edit/text.ts';
-import { audioAct } from '../media/devices.ts';
+import { voiceMemoAct } from '../media/devices.ts';
 import { videoAct } from '../media/video.ts';
 import { card } from '../model/boards.ts';
 import { react } from '../myra/react.ts';
@@ -17,7 +17,7 @@ import { settings } from '../settings/settings.ts';
 import { endPen, penT } from '../tools/pen.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { cardEl, closestTo } from '../ui/dom.ts';
-import { flipVNote, openVNote, toggleVNFull } from '../vault/notes.ts';
+import { flipVaultNote, openVaultNote, toggleVaultNoteFull } from '../vault/notes.ts';
 import { onDragMove } from './dragMove.ts';
 import { stepZoom, toWorld, viewSoon, zoomAt } from './handles.ts';
 import { clearStuckDrag } from './pointerKit.ts';
@@ -70,10 +70,10 @@ export function init16() {
     // The empty name line shows while a note is typed in, and a double-click on it moves the typing there. Starting to
     // type shifts the words down, so the event's own target is used, and clicks in the same gesture that started the
     // typing are not taken for it.
-    const nameLine = closestTo(e.target, '.card.editing .nname:not([contenteditable="true"])');
-    if (nameLine && Date.now() - (appState.lastTap.t ?? 0) >= DOUBLE_TAP_MS) {
+    const titleLine = closestTo(e.target, '.card.editing .nname:not([contenteditable="true"])');
+    if (titleLine && Date.now() - (appState.lastTap.t ?? 0) >= DOUBLE_TAP_MS) {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-      startEdit(closestTo(nameLine, '.card')?.dataset.id ?? '', nameLine);
+      startEdit(closestTo(titleLine, '.card')?.dataset.id ?? '', titleLine);
       return;
     }
     const hitEl = document.elementFromPoint(e.clientX, e.clientY),
@@ -128,12 +128,12 @@ export function init16() {
       act = closestTo(e.target, '[data-act]')?.dataset.act;
     if (!c) return;
     if (c.type === 'video' && act?.startsWith('vd-')) return videoAct(c, act, e);
-    if (c.type === 'voiceMemo' && act?.startsWith('au-')) return audioAct(c, act, e);
+    if (c.type === 'voiceMemo' && act?.startsWith('au-')) return voiceMemoAct(c, act, e);
     if (act === 'colors') pullColors(c);
     if (c.type === 'vaultNote') {
-      if (act === 'vn-open') return openVNote(c);
-      if (act === 'vn-flip') return flipVNote(c);
-      if (act === 'vn-full') return toggleVNFull(c);
+      if (act === 'vn-open') return openVaultNote(c);
+      if (act === 'vn-flip') return flipVaultNote(c);
+      if (act === 'vn-full') return toggleVaultNoteFull(c);
     }
     if (c.type !== 'checklist') return;
     if (act === 'item') {

@@ -11,7 +11,7 @@ import type { SayAction } from '../myra/say.ts';
 import { say } from '../myra/say.ts';
 import { startJob } from '../myra/status.ts';
 import { settings } from '../settings/settings.ts';
-import { onFrame } from '../wireframe/tilt.ts';
+import { onScreen } from '../wireframe/tilt.ts';
 
 type Spot = CardOf<'box'>;
 type Made = { id: string; url: string; svg: string };
@@ -28,7 +28,7 @@ export const spotsIn = (cs: Card[]) => {
   const ids = new Set<string>();
   cs.forEach(c => {
     if (c.type === 'screen')
-      onFrame(c).forEach(k => {
+      onScreen(c).forEach(k => {
         ids.add(k.id);
       });
     else ids.add(c.id);

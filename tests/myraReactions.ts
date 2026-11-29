@@ -17,7 +17,7 @@ fs.mkdirSync(path.join(repo, 'prototypes'));
 fs.writeFileSync(path.join(repo, 'prototypes', 'design.md'), 'x\n');
 
 const base = { x: 0, y: 0, w: 220, h: 140, r: 0, color: 'white' };
-const todo = (id: string, x: number, n: number) => ({
+const checklist = (id: string, x: number, n: number) => ({
   ...base,
   id,
   type: 'checklist',
@@ -32,9 +32,9 @@ const board = {
   id: 'b',
   name: 'Reactions',
   cards: [
-    todo('short', 0, 3),
-    todo('long', 260, 10),
-    todo('again', 520, 2),
+    checklist('short', 0, 3),
+    checklist('long', 260, 10),
+    checklist('again', 520, 2),
     ...notes('del', 5, -600),
     ...notes('few', 4, -800),
     ...notes('cut', 5, -1000),

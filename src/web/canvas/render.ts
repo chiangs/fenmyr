@@ -1,6 +1,6 @@
 import { labelOf, typesWith } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
-import { COLL, parentOf } from '../cards/collection.ts';
+import { COLLECTION_COLOURS, parentOf } from '../cards/collection.ts';
 import { layoutAll } from '../cards/kanban.ts';
 import { wireLinkInput } from '../cards/links.ts';
 import { spEmbed } from '../cards/spotify.ts';
@@ -11,7 +11,7 @@ import { dueChip } from '../features/due.ts';
 import { isDim } from '../features/focus.ts';
 import { soloTagAdd } from '../features/tags.ts';
 import { mini } from '../library/homeTiles.ts';
-import { fitAudio } from '../media/audio.ts';
+import { fitVoiceMemo } from '../media/audio.ts';
 import { setupVideo } from '../media/video.ts';
 import { wireLayers } from '../panels/layerEvents.ts';
 import { layersSoon } from '../panels/layers.ts';
@@ -168,7 +168,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   if (c.type === 'doc') el.classList.toggle('has-body', !!(c.body || '').trim());
   if (c.type === 'voiceMemo') {
     el.classList.toggle('paused', !!c.paused);
-    if (!c.rec) requestAnimationFrame(() => fitAudio(c, el));
+    if (!c.rec) requestAnimationFrame(() => fitVoiceMemo(c, el));
   }
   if (c.type === 'stamp') {
     el.style.setProperty('--sz', `${c.w}px`);
@@ -182,7 +182,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     });
   if (c.type === 'link' && !c.url) setTimeout(() => wireLinkInput(c), 0);
   if (c.type === 'collection') {
-    const t = (c.color && COLL[c.color]) || COLL.pink;
+    const t = (c.color && COLLECTION_COLOURS[c.color]) || COLLECTION_COLOURS.pink;
     el.style.setProperty('--chead', t?.[0] ?? '');
     el.style.setProperty('--cframe', t?.[1] ?? '');
     el.classList.toggle('nohead', c.head === false);
@@ -193,14 +193,14 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     if (fr instanceof HTMLElement && fr.dataset.src === spEmbed(c)) {
       const t = el.querySelector('.sp-head span');
       if (t) t.textContent = c.title || 'Spotify';
-      const tg = el.querySelector(':scope > .tag');
-      if (tg) tg.textContent = c.label || '';
-      if (!!tg === !!c.label) return el;
+      const labelEl = el.querySelector(':scope > .tag');
+      if (labelEl) labelEl.textContent = c.label || '';
+      if (!!labelEl === !!c.label) return el;
     }
   }
   const body = c.type === 'unknown' ? unknownCard(c) : inner(c),
-    tagText = esc(c.label),
-    label = c.label ? `<div class="tag">${tagText}</div>` : '',
+    labelText = esc(c.label),
+    label = c.label ? `<div class="tag">${labelText}</div>` : '',
     due = dueChip(c),
     addTag = soloTagAdd(c),
     tilt = TILTS(c) ? '<i class="rot-h" title="Drag to tilt"></i>' : '';
@@ -217,8 +217,8 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
 function keepOnScreens() {
   const at = new Map(session.board.cards.map((c, i) => [c.id, i]));
   const before = (c: Card) => {
-    const frame = c.onFrame ? at.get(c.onFrame) : undefined;
-    return frame !== undefined && (at.get(c.id) ?? 0) < frame;
+    const screen = c.onFrame ? at.get(c.onFrame) : undefined;
+    return screen !== undefined && (at.get(c.id) ?? 0) < screen;
   };
   if (!session.board.cards.some(before)) return;
   const kids = new Map<string, Card[]>();

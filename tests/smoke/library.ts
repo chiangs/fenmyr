@@ -108,7 +108,7 @@ async function vaults(t: Smoke) {
     await T.wait(300);
     const lessAgain = !words().includes('ZZ-END');
     M.board.vaultAccess = [];
-    await M.refreshVNotes();
+    await M.refreshVaultNotes();
     const blocked = c?.type === 'vaultNote' && !!c.blocked && !c.excerpt && !c.tags?.length;
     return { ...first, side, beforeFull, fullShown, fullSaved, lessAgain, blocked };
   }, vp);

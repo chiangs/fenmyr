@@ -1,16 +1,16 @@
 // The words of the Workshop planning starter: what each phase holds, in the order of the template it comes from.
-// Rows of the original tables are notes (name = the row, text = the blanks to fill in); lists of checks are checklists.
-export type Note = { name: string; text?: string };
+// Rows of the original tables are notes (title = the row, body = the blanks to fill in); lists of checks are checklists.
+export type Note = { title: string; body?: string };
 export type Group =
   | { k: 'collection'; name: string; notes: Note[]; col: number; span?: 1 | 2 }
-  | { k: 'checklist'; text: string; items: string[]; col: number }
-  | { k: 'note'; name: string; text: string; rich?: true; col: number }
+  | { k: 'checklist'; title: string; items: string[]; col: number }
+  | { k: 'note'; title: string; body: string; rich?: true; col: number }
   | { k: 'kanban'; name: string; cols: { name: string; notes?: Note[] }[]; col: number; span: 2 | 3 | 4 };
 export type Phase = { title: string; color: string; cols: number; groups: Group[] };
 
 export const SNAPSHOT: Note = {
-  name: 'Workshop snapshot (fill last, keep at the top)',
-  text: [
+  title: 'Workshop snapshot (fill last, keep at the top)',
+  body: [
     'Workshop name:',
     'Type (client discovery / internal / training / hybrid):',
     'Date(s) & time (with time zone):',
@@ -30,8 +30,8 @@ export const HOW_TO =
 export const FOOTER =
   'Review and adapt before sharing externally. This template is guidance, not legal, financial, or regulatory advice; consult Legal, Compliance, or the Data Privacy Officer where relevant.';
 
-const q = (name: string): Note => ({ name });
-const row = (name: string, text: string): Note => ({ name, text });
+const q = (title: string): Note => ({ title });
+const row = (title: string, body: string): Note => ({ title, body });
 
 export const EARLY_PHASES: Phase[] = [
   {
@@ -58,7 +58,7 @@ export const EARLY_PHASES: Phase[] = [
       },
       {
         k: 'checklist',
-        text: 'Define checks',
+        title: 'Define checks',
         col: 0,
         items: ['Purpose and outcomes agreed with sponsor', 'Workshop-vs-alternative question honestly answered'],
       },
@@ -75,7 +75,7 @@ export const EARLY_PHASES: Phase[] = [
       },
       {
         k: 'checklist',
-        text: 'Participant checks',
+        title: 'Participant checks',
         col: 2,
         items: [
           'Right voices in the room (decision-makers, doers, users, sceptics)',
@@ -125,7 +125,7 @@ export const EARLY_PHASES: Phase[] = [
       },
       {
         k: 'checklist',
-        text: '4.1 · Venue (in person)',
+        title: '4.1 · Venue (in person)',
         col: 2,
         items: [
           'Room size fits group plus movement and breakouts',
@@ -141,7 +141,7 @@ export const EARLY_PHASES: Phase[] = [
       },
       {
         k: 'checklist',
-        text: '4.2 · Virtual / hybrid',
+        title: '4.2 · Virtual / hybrid',
         col: 3,
         items: [
           'Platform chosen and approved by all parties (client security rules checked)',
@@ -247,7 +247,7 @@ export const EARLY_PHASES: Phase[] = [
       },
       {
         k: 'checklist',
-        text: 'Design checks',
+        title: 'Design checks',
         col: 0,
         items: [
           'Every block ties to an outcome from Define',

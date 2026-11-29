@@ -11,7 +11,7 @@ import { editedNoteBody } from './typingFocus.ts';
 /** What a context bar is about. Worked out from the board every frame and never stored, so it can't go stale. */
 export type BarContext =
   | { kind: 'selection'; cards: Card[]; crop: boolean; typing: boolean }
-  | { kind: 'connector'; wire: Wire; ends: readonly [Card, Card] }
+  | { kind: 'wire'; wire: Wire; ends: readonly [Card, Card] }
   /** Find is on: its bar sits just above the bottom bar. */
   | { kind: 'find' };
 /** What the selection bar shows: never find, which has a bar of its own. */
@@ -29,13 +29,13 @@ function settingsWheelUp() {
   );
 }
 
-/** A selected connector, else the selected cards. Null at Home, with nothing selected, or under Settings' colour wheel. */
+/** A selected wire, else the selected cards. Null at Home, with nothing selected, or under Settings' colour wheel. */
 export function barContext(): SelBarContext | null {
   if (homeAt) return null;
   const wire = session.selWire ? wireById(session.selWire) : undefined,
     a = wire && byId(wire.a),
     b = wire && byId(wire.b);
-  if (wire && a && b) return { kind: 'connector', wire, ends: [a, b] };
+  if (wire && a && b) return { kind: 'wire', wire, ends: [a, b] };
   const cards = selCards(),
     one = cards.length === 1 ? cards[0] : undefined;
   if (!cards.length || settingsWheelUp()) return null;

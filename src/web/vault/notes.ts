@@ -32,12 +32,12 @@ export function openNote(vaultId: string, rel: string) {
   Fenmyr.openURL(obsLink(v, rel));
 }
 
-export const openVNote = (c: VaultNote) => openNote(c.vault ?? '', c.path ?? '');
+export const openVaultNote = (c: VaultNote) => openNote(c.vault ?? '', c.path ?? '');
 
 // each card remembers its own side; the back holds the stored excerpt, and the full text only while you ask for it (never saved)
-export const vnFull = new Map<string, { body: string; truncated: boolean }>();
+export const vaultNoteFull = new Map<string, { body: string; truncated: boolean }>();
 
-export function flipVNote(c: VaultNote) {
+export function flipVaultNote(c: VaultNote) {
   remember();
   const body = cardsEl.querySelector(`[data-id="${c.id}"] .body`);
   const swap = () => {
@@ -56,9 +56,9 @@ export function flipVNote(c: VaultNote) {
   else swap();
 }
 
-export async function toggleVNFull(c: VaultNote) {
-  if (vnFull.has(c.id)) {
-    vnFull.delete(c.id);
+export async function toggleVaultNoteFull(c: VaultNote) {
+  if (vaultNoteFull.has(c.id)) {
+    vaultNoteFull.delete(c.id);
     renderCard(c);
     return;
   }
@@ -71,7 +71,7 @@ export async function toggleVNFull(c: VaultNote) {
   }
   try {
     const n = await Fenmyr.vaultNote(vault, path, g.folders, true);
-    vnFull.set(c.id, { body: n.body || '', truncated: !!n.truncated });
+    vaultNoteFull.set(c.id, { body: n.body || '', truncated: !!n.truncated });
     renderCard(c);
   } catch (e) {
     const why = messageOf(e);
@@ -80,7 +80,7 @@ export async function toggleVNFull(c: VaultNote) {
 }
 
 // a small, safe markdown for the back of the card: headings, lists, tasks, quotes, bold, italic, code; [[links]] show as their words
-export function vnMd(src: unknown) {
+export function vaultNoteMarkdown(src: unknown) {
   const inl = (t: string | undefined) =>
     esc(t)
       .replace(/!\[\[[^\]]*\]\]/g, '')
@@ -152,7 +152,7 @@ const grantFor = (b: Board, vaultId: string, rel: string): VaultGrant | undefine
   );
 
 // each card re-reads its note when the board opens. If the board may no longer read it (or it became private), the card forgets what it had shown
-export async function refreshVNotes(b = session.board) {
+export async function refreshVaultNotes(b = session.board) {
   const cs = b.cards.filter(c => c.type === 'vaultNote').filter(c => !c.unlinked);
   if (!cs.length) return;
   await loadVaults();
@@ -174,7 +174,7 @@ export async function refreshVNotes(b = session.board) {
         missing: false,
       });
     } catch (e) {
-      vnFull.delete(c.id);
+      vaultNoteFull.delete(c.id);
       const miss = /missing/.test(messageOf(e));
       Object.assign(c, { blocked: !miss, missing: miss, tags: [], props: [], excerpt: '' });
     }

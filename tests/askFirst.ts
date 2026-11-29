@@ -18,10 +18,18 @@ const note = (id: string, x = 0, text = id): Card => ({
   color: 'white',
   body: text,
 });
-const vnote = (id: string, title = id): Card => ({ ...base, id, type: 'vaultNote', x: 0, y: 900, vault: 'v', title });
-const frame = (id: string): Card => ({ ...base, id, type: 'screen', x: 0, y: 0, w: 393, h: 852 });
+const vaultNote = (id: string, title = id): Card => ({
+  ...base,
+  id,
+  type: 'vaultNote',
+  x: 0,
+  y: 900,
+  vault: 'v',
+  title,
+});
+const screen = (id: string): Card => ({ ...base, id, type: 'screen', x: 0, y: 0, w: 393, h: 852 });
 const piece = (id: string, onFrame: string): Card => ({ ...base, id, type: 'text', x: 10, y: 10, onFrame, text: id });
-const coll = (id: string, kids: string[], x = 0): Card => ({ ...base, id, type: 'collection', x, y: 0, kids });
+const collection = (id: string, kids: string[], x = 0): Card => ({ ...base, id, type: 'collection', x, y: 0, kids });
 const lists = (cards: Card[], tray: Card[] = []): BoardLists => ({ cards, tray, wires: [] });
 const many = <T>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i));
 
@@ -42,7 +50,7 @@ lessTray.tray = lessTray.tray.filter(c => c.id !== 'u2');
 assert.deepStrictEqual(weighed(tray, lessTray), { cards: 0, removed: 1 });
 assert.strictEqual(asksFirst(weighed(tray, lessTray)), true, 'removing one card from Unsorted waits as a plan');
 
-const screens = many(3, s => [frame(`f${s}`), ...many(20, p => piece(`f${s}p${p}`, `f${s}`))]).flat();
+const screens = many(3, s => [screen(`f${s}`), ...many(20, p => piece(`f${s}p${p}`, `f${s}`))]).flat();
 assert.deepStrictEqual(adding(screens), { cards: 3, removed: 0 }, 'three screens of 20 pieces are three cards');
 const reworded = listsOf(lists(screens));
 for (const c of reworded.cards) if (c.type === 'text') c.text = 'New words';
@@ -54,7 +62,7 @@ assert.deepStrictEqual(
 
 const kids = many(8, i => ({ ...note(`k${i}`), x: 14, y: 60 + i * 150 }));
 const board = lists([
-  coll(
+  collection(
     'c',
     kids.map(k => k.id),
   ),
@@ -65,7 +73,7 @@ for (const c of shifted.cards) Object.assign(c, { x: c.x + 500 });
 assert.deepStrictEqual(weighed(board, shifted, ['c']), { cards: 1, removed: 0 }, 'a moved collection is one card');
 assert.deepStrictEqual(
   adding([
-    coll(
+    collection(
       'c',
       kids.slice(0, 6).map(k => k.id),
     ),
@@ -75,7 +83,7 @@ assert.deepStrictEqual(
   'a new collection with six notes filed in it is seven cards',
 );
 
-const read = many(12, i => vnote(`v${i}`));
+const read = many(12, i => vaultNote(`v${i}`));
 assert.deepStrictEqual(adding(read), { cards: 0, removed: 0 }, 'notes she read and put on the board never count');
 assert.strictEqual(asksFirst(adding([...read, ...many(10, i => note(`n${i}`, i * 240))])), false);
 const edited = listsOf(lists(read));
@@ -90,9 +98,9 @@ assert.deepStrictEqual(
   'editing them does',
 );
 
-const linked = listsOf(lists(many(2, i => note(`n${i}`, i * 240))));
-linked.wires.push({ id: 'L1', a: 'n0', b: 'n1' });
-assert.deepStrictEqual(weighed(lists(many(2, i => note(`n${i}`, i * 240))), linked), { cards: 0, removed: 0 });
+const wired = listsOf(lists(many(2, i => note(`n${i}`, i * 240))));
+wired.wires.push({ id: 'L1', a: 'n0', b: 'n1' });
+assert.deepStrictEqual(weighed(lists(many(2, i => note(`n${i}`, i * 240))), wired), { cards: 0, removed: 0 });
 
 assert.strictEqual(leftLine([]), '', 'nothing left, nothing to say');
 assert.strictEqual(

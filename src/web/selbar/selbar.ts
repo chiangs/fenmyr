@@ -9,7 +9,7 @@ import { initScreenHints } from '../wireframe/screenHint.ts';
 import { arrange } from './arrange.ts';
 import { initBarKeys, keepFocus } from './barKeys.ts';
 import { closeSbPops, endVisit, foldSelbar, initIcons, initPops, initTips, snapSoon } from './barKit.ts';
-import { collColours, noteColours } from './colours.ts';
+import { collectionColours, noteColours } from './colours.ts';
 import { type BarContext, barContext, barPaused, type SelBarContext } from './context.ts';
 import { corners } from './corners.ts';
 import { grouping, moreAndDelete, newSection, prototype, section, tilt } from './end.ts';
@@ -20,7 +20,7 @@ import { group } from './group.ts';
 import { lineStyle } from './lineStyle.ts';
 import { opacity } from './opacity.ts';
 import { drawOverlays } from './overlays.ts';
-import { canvas, crop, doc, due, imageSpot, link, picture, spotify, swatch, tag, tags, vnote } from './own.ts';
+import { canvas, colour, crop, doc, due, image, imageSpot, label, link, spotify, tags, vaultNote } from './own.ts';
 import { changeIcon } from './pieceIcon.ts';
 import { size, syncSize } from './pieceSize.ts';
 import { pieces } from './pieces.ts';
@@ -74,37 +74,37 @@ function cardKey(c: Card) {
   return `${fields}${(c.tags || []).join('|')}${Math.round(c.r || 0)}${!!c.tilted}${!!r.cropEdit}${!!r.src}`;
 }
 
-const nameOf = (cs: Card[]) => {
+const headingOf = (cs: Card[]) => {
   const one = cs.length === 1 ? cs[0] : undefined;
   if (!one) return `${cs.length} selected`;
   // a kanban is a collection drawn as columns, and named for how it looks
   return one.type === 'collection' && one.kanban ? 'Kanban' : labelOf(one.type);
 };
 
-const label = group({
-  on: ctx => (ctx.kind === 'connector' ? 'Connector' : ctx.crop ? 'Crop' : nameOf(ctx.cards)),
+const heading = group({
+  on: ctx => (ctx.kind === 'wire' ? 'Connector' : ctx.crop ? 'Crop' : headingOf(ctx.cards)),
   html: words => `<span class="sb-label">${words}</span>`,
 });
 
 // Every group the bar can show, in the order it shows them. Each one says for itself whether it shows.
 const GROUPS = [
-  label,
+  heading,
   pieces,
   arrange,
   size,
   font,
   type,
   changeIcon,
-  collColours,
+  collectionColours,
   noteColours,
-  swatch,
+  colour,
   imageSpot,
-  picture,
-  tag,
+  image,
+  label,
   tags,
   due,
   doc,
-  vnote,
+  vaultNote,
   canvas,
   link,
   spotify,
@@ -156,7 +156,7 @@ function drawCards(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'selection
   snapSoon();
 }
 
-function drawWire(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'connector' }>) {
+function drawWire(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'wire' }>) {
   const key = wireKey(ctx.wire) + Math.round(innerWidth / 30);
   if (bar.dataset.key === key) return;
   bar.dataset.key = key;
@@ -186,7 +186,7 @@ function drawBar(bar: HTMLElement, ctx: SelBarContext | null) {
     case 'selection':
       show(true);
       return drawCards(bar, ctx);
-    case 'connector':
+    case 'wire':
       show(true);
       return drawWire(bar, ctx);
     default: {

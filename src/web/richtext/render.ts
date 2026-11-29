@@ -143,7 +143,7 @@ const paragraphs = (rows: Rows) =>
     .map(r => wrap('p', runsHtml(r)))
     .join('');
 const docsBlockHtml = (b: Block) => (b.kind === 'list' ? listHtml(b.entries, docsRowsHtml) : paragraphs(b.rows));
-export const docsHtmlOf = (text: string) => blocks(parse(text)).map(docsBlockHtml).join('');
+export const docsHtmlOf = (body: string) => blocks(parse(body)).map(docsBlockHtml).join('');
 
 // pre-wrap hides a plain note's last newline, so the editor leaves it out too.
 export const editHtmlOf = (note: Note) =>
@@ -154,12 +154,12 @@ const htmlByText = new Map<string, string>();
 
 export function htmlOf(note: Note) {
   if (!note.rich) return esc(note.body);
-  const text = note.body ?? '';
-  let html = htmlByText.get(text);
+  const body = note.body ?? '';
+  let html = htmlByText.get(body);
   if (html === undefined) {
-    html = render(parse(text));
+    html = render(parse(body));
     if (htmlByText.size >= HTML_BY_TEXT_MAX) htmlByText.delete(htmlByText.keys().next().value ?? '');
-    htmlByText.set(text, html);
+    htmlByText.set(body, html);
   }
   return html;
 }
@@ -180,9 +180,9 @@ const plainWords = (runs: readonly Run[]) =>
     .join('');
 
 export function plainOf(note: Note) {
-  const text = note.body ?? '';
-  if (!note.rich) return text;
-  const doc = parse(text),
+  const body = note.body ?? '';
+  if (!note.rich) return body;
+  const doc = parse(body),
     indents = indentLevels(doc);
   return doc
     .map((line, i) => {

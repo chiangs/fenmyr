@@ -5,19 +5,19 @@ import { offerFill, spotsIn } from '../cards/imageFill.ts';
 import { $ } from '../core/dom.ts';
 import { byId } from '../core/state.ts';
 import { openDoc } from '../docs/editor.ts';
-import { editTag } from '../edit/text.ts';
+import { editLabel } from '../edit/text.ts';
 import { hasDue, setDue } from '../features/due.ts';
 import { tagEditor } from '../features/tags.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { closestTo, esc } from '../ui/dom.ts';
-import { flipVNote, openVNote } from '../vault/notes.ts';
+import { flipVaultNote, openVaultNote } from '../vault/notes.ts';
 import { btn, caret, closeSbPops, G, ICON, pop, redraw } from './barKit.ts';
 import { group, onBar, one, only } from './group.ts';
 
 // wireframe pieces hide their label (`.card.wf .tag`), so they are offered none either
 const NO_LABEL = [...typesWith('noLabel'), ...typesWith('wireframe')];
 
-export const swatch = group({
+export const colour = group({
   on: ctx => only(ctx, 'colour'),
   html: one =>
     G(
@@ -53,7 +53,7 @@ export const imageSpot = group({
 });
 
 // a picture's caption is its label, so the label's handler adds and removes it
-export const picture = group({
+export const image = group({
   on: ctx => only(ctx, 'image'),
   html: one =>
     G(
@@ -67,7 +67,7 @@ export const picture = group({
     }),
 });
 
-export const tag = group({
+export const label = group({
   on: ctx => {
     const c = one(ctx);
     return c && !NO_LABEL.includes(c.type) ? c : null;
@@ -80,7 +80,7 @@ export const tag = group({
       if (one.label) {
         delete one.label;
         redraw(cs);
-      } else editTag(one);
+      } else editLabel(one);
     }),
 });
 
@@ -169,13 +169,13 @@ export const doc = group({
     }),
 });
 
-export const vnote = group({
+export const vaultNote = group({
   on: ctx => only(ctx, 'vaultNote'),
   html: () => btn('vnflip', 'flip', 'Flip the card') + btn('vnopen', 'open', 'Open in Obsidian'),
   init: () =>
     onBar('sb', (a, [one]) => {
-      if (a === 'vnflip' && one.type === 'vaultNote') flipVNote(one);
-      if (a === 'vnopen' && one.type === 'vaultNote') openVNote(one);
+      if (a === 'vnflip' && one.type === 'vaultNote') flipVaultNote(one);
+      if (a === 'vnopen' && one.type === 'vaultNote') openVaultNote(one);
     }),
 });
 

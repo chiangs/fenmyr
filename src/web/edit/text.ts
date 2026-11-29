@@ -64,7 +64,7 @@ export function editField(el: HTMLElement, t: HTMLElement, set: (text: string) =
   };
 }
 
-export function editTag(c: Card) {
+export function editLabel(c: Card) {
   const el = cardEl(c.id);
   if (!el) return;
   if (!c.label) {
@@ -73,11 +73,11 @@ export function editTag(c: Card) {
     selectOnly([c.id]);
   }
   const e2 = cardEl(c.id),
-    tag = e2?.querySelector('.tag');
-  if (!e2 || !(tag instanceof HTMLElement)) return;
+    labelEl = e2?.querySelector('.tag');
+  if (!e2 || !(labelEl instanceof HTMLElement)) return;
   editField(
     e2,
-    tag,
+    labelEl,
     v => (c.label = v.trim()),
     () => {
       if (!c.label) {
@@ -90,11 +90,11 @@ export function editTag(c: Card) {
   );
   // Shift+Tab goes back up to a note's words; Tab leaves the card
   if (c.type === 'note')
-    tag.addEventListener('keydown', ev => {
+    labelEl.addEventListener('keydown', ev => {
       if (ev.key !== 'Tab' || !ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return;
       ev.preventDefault();
       ev.stopImmediatePropagation();
-      tag.blur();
+      labelEl.blur();
       startEdit(c.id);
     });
 }

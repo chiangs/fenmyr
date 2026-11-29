@@ -28,7 +28,7 @@ export type Tint = {
   // set to offer HSL, RGB and hex, and to hear which one the person picks
   format?: { value: ColourFormat; pick: (f: ColourFormat) => void };
 };
-type Swatch = CardOf<'colour'>;
+type ColourCard = CardOf<'colour'>;
 const hexField = () => elementById('cpHex', HTMLInputElement);
 let fmt: ColourFormat = 'hex';
 const showHex = (hex: string) => {
@@ -40,7 +40,7 @@ const nameField = () => elementById('cpName', HTMLInputElement);
 
 // ---------- colors: the editor beside a color card, and the board's own palette ----------
 // the wheel works in HSV: hue = angle, saturation = distance from the middle, value = the brightness slider
-let colorCard: Swatch | Tint | null = null;
+let colorCard: ColourCard | Tint | null = null;
 let hsv = { h: 330, s: 0.4, v: 1 };
 
 const hsv2rgb = (h: number, s: number, v: number): Rgb => {
@@ -142,7 +142,7 @@ function placeColorPop(c: Card) {
 // the wheel's colors: two easy rows, or every color on the board (remembered while the app is open)
 let cpAll = false;
 
-export function openColor(c: Swatch | Tint) {
+export function openColor(c: ColourCard | Tint) {
   const tint = 'tint' in c ? c : null;
   fmt = tint?.format?.value ?? 'hex';
   $('cpop').classList.toggle('fmt', !!tint?.format);

@@ -6,10 +6,10 @@ import { setArrow } from '../../shared/wireArrow.ts';
 import { setLabel } from '../../shared/wireLabel.ts';
 import { boxOf, nearestEmptySpot } from '../canvas/emptySpot.ts';
 import { pullFromTray } from '../canvas/tray.ts';
-import { arrange, COLL } from '../cards/collection.ts';
+import { arrange, COLLECTION_COLOURS } from '../cards/collection.ts';
 import { kanbanFields, placeInColumn } from '../cards/kanban.ts';
 import { COLOR_NAMES, uid } from '../core/base.ts';
-import { keepMyraText } from '../edit/noteBody.ts';
+import { keepMyraBody } from '../edit/noteBody.ts';
 import { dueDate, hasDue } from '../features/due.ts';
 import { cleanTags, existingTag } from '../features/tags.ts';
 import { card } from '../model/boards.ts';
@@ -47,10 +47,10 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       for (const c of cs) touched.add(c.id);
     },
     byId = (id: string) => b.cards.find(c => c.id === id),
-    colls = () => b.cards.filter((c): c is Collection => c.type === 'collection'),
-    parentOf = (id: string) => colls().find(s => s.kids.includes(id)),
+    collections = () => b.cards.filter((c): c is Collection => c.type === 'collection'),
+    parentOf = (id: string) => collections().find(s => s.kids.includes(id)),
     arrangeAll = () => {
-      for (const s of colls()) arrange(s, b.cards);
+      for (const s of collections()) arrange(s, b.cards);
     },
     typedIn = (id: string) => {
       if (id === view.editing) skipped.add(id);
@@ -91,7 +91,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     const s = card('collection', {
       ...place(o),
       name: o.name || '',
-      color: o.color && COLL[o.color] ? o.color : 'pink',
+      color: o.color && COLLECTION_COLOURS[o.color] ? o.color : 'pink',
       kids: [],
       r: 0,
       ...kanbanFields(o),
@@ -103,12 +103,12 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     const from = parentOf(c.id);
     if (from) from.kids = from.kids.filter(x => x !== c.id);
   };
-  const collFor = (k: string) =>
+  const collectionFor = (k: string) =>
     byId(k)?.type === 'collection'
       ? byId(k)
-      : made[k.toLowerCase()] || colls().find(s => s.name?.toLowerCase() === k.toLowerCase());
+      : made[k.toLowerCase()] || collections().find(s => s.name?.toLowerCase() === k.toLowerCase());
   const file = (c: Card, k: string, column?: string | number) => {
-    const s = collFor(k);
+    const s = collectionFor(k);
     if (s?.type !== 'collection' || c.id === s.id) return;
     leaveCollection(c);
     s.kids.push(c.id);
@@ -131,7 +131,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     if (hasName(c) && o.name != null) c.name = o.name;
     const words = mainKeyOf(type);
     if (words && words !== 'body') setMainWords(c, o[words] || '');
-    if (c.type === 'note' && o.body) keepMyraText(c, o.body);
+    if (c.type === 'note' && o.body) keepMyraBody(c, o.body);
     if (c.type === 'note' && cleanTags(o.tags).length) c.tags = cleanTags(o.tags).map(existingTag);
     if (hasDue(c) && o.due && dueDate(o.due)) c.due = o.due;
     add(c);
@@ -234,7 +234,7 @@ function edit(c: Card, o: Edit) {
   // she names a card's own words as they are stored: `text`, `sample` or `transcript`, and a note's and a doc's `body` below
   const words = mainKeyOf(c.type);
   if (words && words !== 'body' && o[words] != null) setMainWords(c, o[words]);
-  if (o.body != null && c.type === 'note') keepMyraText(c, o.body);
+  if (o.body != null && c.type === 'note') keepMyraBody(c, o.body);
   if (o.description != null && (c.type === 'link' || c.type === 'spotify')) c.description = o.description;
   if (o.body != null && c.type === 'doc') {
     c.body = o.body;

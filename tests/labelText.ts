@@ -55,16 +55,16 @@ for (const theme of THEMES) {
         const paint = (css: string) => window.__paint(css).slice(0, 3);
         return {
           board: getComputedStyle(document.body).getPropertyValue('--board').trim(),
-          tags: ['white', 'butter'].map(id => {
-            const tag = document.querySelector(`.card[data-id="${id}"] .tag`);
-            if (!tag) return null;
-            const css = getComputedStyle(tag);
+          labels: ['white', 'butter'].map(id => {
+            const label = document.querySelector(`.card[data-id="${id}"] .tag`);
+            if (!label) return null;
+            const css = getComputedStyle(label);
             return { text: paint(css.color), fill: paint(css.backgroundColor) };
           }),
         };
       });
       assert.strictEqual(seen.board === surface, caelestia, `${what}: Caelestia is ${caelestia ? 'on' : 'off'}`);
-      for (const [i, tag] of seen.tags.entries()) {
+      for (const [i, tag] of seen.labels.entries()) {
         assert(tag, `${what}: note ${i} has a label`);
         const got = contrast(hex(tag.text), hex(tag.fill)),
           need = TEXT[theme.target];

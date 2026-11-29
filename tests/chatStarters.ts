@@ -43,9 +43,9 @@ assert.deepStrictEqual(
 );
 
 const kids = many(4, note),
-  coll: Card = { id: 'c', type: 'collection', ...at, kids: kids.map(k => k.id) };
+  collection: Card = { id: 'c', type: 'collection', ...at, kids: kids.map(k => k.id) };
 assert.deepStrictEqual(
-  of([...kids, coll, note(), note()]),
+  of([...kids, collection, note(), note()]),
   ['What am I missing?', 'Make a checklist from this board'],
   'notes in a collection are not loose',
 );
@@ -65,7 +65,7 @@ assert.strictEqual(
   'three ideas in Unsorted',
 );
 
-const todo = (done: boolean[], due?: string): Card => ({
+const checklist = (done: boolean[], due?: string): Card => ({
   id: `t${n++}`,
   type: 'checklist',
   ...at,
@@ -73,7 +73,7 @@ const todo = (done: boolean[], due?: string): Card => ({
   ...(due ? { due } : {}),
 });
 assert.deepStrictEqual(
-  of([todo([false, false, true]), todo([false, false, false, true])]),
+  of([checklist([false, false, true]), checklist([false, false, false, true])]),
   ['Which of my 5 open tasks comes first?', 'What should I add next?'],
   'unticked items across checklists are counted, ticked ones are not',
 );
@@ -90,12 +90,12 @@ assert.strictEqual(
 );
 assert.strictEqual(of([note({ due: '2026-11-08' })])[0], 'What’s due this week?', 'due today is not overdue');
 assert.deepStrictEqual(
-  of([todo([true, true], '2026-11-01')]),
+  of([checklist([true, true], '2026-11-01')]),
   ['What should I add next?'],
   'a checklist with every item ticked is not due',
 );
 assert.strictEqual(
-  of([todo([true, false], '2026-11-01')])[0],
+  of([checklist([true, false], '2026-11-01')])[0],
   'What’s due or overdue?',
   'a checklist with an unticked item still is',
 );
@@ -105,7 +105,7 @@ assert.deepStrictEqual(of([note({ due: 'soon' })]), ['What should I add next?'],
 const lane = many(3, note),
   kanban: Card = { id: 'k', type: 'collection', ...at, kanban: true, kids: lane.map(k => k.id) };
 assert.ok(of([...lane, kanban]).includes('What should move next on my kanban?'), 'a kanban board asks what moves next');
-assert.ok(!of([...kids, coll]).some(l => /kanban/.test(l)), 'a plain collection is not a kanban');
+assert.ok(!of([...kids, collection]).some(l => /kanban/.test(l)), 'a plain collection is not a kanban');
 
 const doc = (): Card => ({ id: `d${n++}`, type: 'doc', ...at });
 assert.strictEqual(of([doc()])[0], 'Sum up my doc', 'one doc');
@@ -113,9 +113,9 @@ assert.strictEqual(of([doc(), doc()])[0], 'Sum up my 2 docs', 'two docs');
 
 const link = (): Card => ({ id: `l${n++}`, type: 'link', ...at });
 const pic = (): Card => ({ id: `p${n++}`, type: 'image', ...at });
-const frame = (): Card => ({ id: `f${n++}`, type: 'screen', ...at });
+const screen = (): Card => ({ id: `f${n++}`, type: 'screen', ...at });
 assert.deepStrictEqual(
-  of([...many(4, link), ...many(3, pic), frame()]),
+  of([...many(4, link), ...many(3, pic), screen()]),
   [
     'Group my 4 links by topic',
     'Make a mood board from my pictures',
@@ -124,7 +124,7 @@ assert.deepStrictEqual(
   ],
   'links, pictures and frames, and never more than four',
 );
-assert.ok(of([frame()], { mobbin: true }).includes('Find onboarding screens on Mobbin'), 'Mobbin with a frame');
+assert.ok(of([screen()], { mobbin: true }).includes('Find onboarding screens on Mobbin'), 'Mobbin with a frame');
 assert.ok(
   !of(many(3, note), { mobbin: true }).includes('Find onboarding screens on Mobbin'),
   'no Mobbin for plain notes',
@@ -133,7 +133,7 @@ assert.ok(
 const proto = { prototype: true };
 assert.deepStrictEqual(of([], proto), ['What should the first screen show?'], 'an empty prototype board');
 assert.deepStrictEqual(
-  of([note(), frame()], { ...proto, mobbin: true }),
+  of([note(), screen()], { ...proto, mobbin: true }),
   [
     'Sum up what’s on the board',
     'What should the first screen show?',

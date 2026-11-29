@@ -3,7 +3,7 @@ import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { parentOf } from '../cards/collection.ts';
 import { colorName } from '../cards/colorNames.ts';
-import { collAt, dropInto } from '../cards/kanban.ts';
+import { collectionAt, dropInto } from '../cards/kanban.ts';
 import { shapeSVG } from '../cards/shapes.ts';
 import { clamp } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
@@ -22,7 +22,7 @@ import { openColor } from '../ui/colorPicker.ts';
 import { toggleSwap } from '../wireframe/piecePick.ts';
 import { PIECES } from '../wireframe/pieces.ts';
 import { placePiece } from '../wireframe/placePiece.ts';
-import { fileIntoFrame } from '../wireframe/tilt.ts';
+import { fileIntoScreen } from '../wireframe/tilt.ts';
 import { DEVICES, type Device, WF } from '../wireframe/wireframes.ts';
 import { addCard } from './penEdit.ts';
 import type { Stamp } from './stamps.ts';
@@ -231,12 +231,12 @@ export function placeAt(w: Point) {
   selectOnly([c.id]);
   if (type === 'note' && session.board.cards.filter(x => x.type === 'note' && !parentOf(x.id)).length === 6)
     tip("That's a lot of loose notes! Want me to sort them into collections? Just ask ✦");
-  const t = type !== 'coll' && collAt(w, new Set([c.id]));
+  const t = type !== 'coll' && collectionAt(w, new Set([c.id]));
   if (t) {
     dropInto(t, [c.id], w);
     save();
   }
-  if (WF.includes(type)) fileIntoFrame([c]);
+  if (WF.includes(type)) fileIntoScreen([c]);
   // the Icon tool lands a star and asks for its glyph straight away
   if (c.type === 'icon' && !more.name) toggleSwap([c.id], true);
   if (['note', 'todo', 'title', 'doc', 'canvas', 'text'].includes(type)) startEdit(c.id); // ready to type right away, so the first letters never act as shortcuts

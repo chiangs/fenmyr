@@ -13,7 +13,7 @@ import { centerWorld } from '../panels/zoomMenu.ts';
 import { calledAs, clipboardHtmlOf, plainWordsOf } from '../richtext/render.ts';
 import { selCards } from '../selbar/selected.ts';
 import { closestTo } from '../ui/dom.ts';
-import { onFrame } from '../wireframe/tilt.ts';
+import { onScreen } from '../wireframe/tilt.ts';
 import { renderCard } from './render.ts';
 import { selectOnly } from './selection.ts';
 import { renderWires } from './wires.ts';
@@ -44,7 +44,7 @@ function gather(from: Card[]) {
       c.kids.forEach(k => {
         take(byId(k));
       });
-    if (c.type === 'screen') onFrame(c).forEach(take);
+    if (c.type === 'screen') onScreen(c).forEach(take);
     if (c.group) session.board.cards.filter(x => x.group === c.group).forEach(take);
   };
   from.forEach(take);
@@ -106,8 +106,8 @@ function copyOf(c: Card, map: Record<string, string>, gmap: Record<string, strin
       );
   }
   if (n.onFrame) {
-    const frame = map[n.onFrame];
-    if (frame) n.onFrame = frame;
+    const screen = map[n.onFrame];
+    if (screen) n.onFrame = screen;
     else delete n.onFrame;
   }
   if (n.group) n.group = gmap[n.group] ??= uid();

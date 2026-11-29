@@ -86,10 +86,10 @@ const newPrototype = async (name: string) => {
   await create(name);
 };
 // screens picked on the plain board, brought to a new prototype as Prototype this does
-const prototypeFrom = async (name: string, frames: string[]) => {
+const prototypeFrom = async (name: string, screens: string[]) => {
   await page.evaluate(() => window.__fenmyr.openBoard('plain'));
   await page.waitForFunction(() => window.__fenmyr.curBoard()?.id === 'plain');
-  await page.evaluate(ids => window.__fenmyr.selectOnly(ids), frames);
+  await page.evaluate(ids => window.__fenmyr.selectOnly(ids), screens);
   // the bar stands aside while the wireframe pieces are out, so its button is pressed from the page
   await page.waitForSelector('[data-sb="prototype"]', { state: 'attached' });
   await page.evaluate(() => document.querySelector<HTMLElement>('[data-sb="prototype"]')?.click());

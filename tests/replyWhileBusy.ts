@@ -63,8 +63,8 @@ async function dragThrough(selector: string, right = 150) {
 const kidsOf = (id: string) =>
   page.evaluate(id => {
     const b = window.__fenmyr.curBoard(),
-      coll = b.cards.find(c => c.id === id);
-    return (coll?.type === 'collection' ? coll.kids : []).map(k => {
+      collection = b.cards.find(c => c.id === id);
+    return (collection?.type === 'collection' ? collection.kids : []).map(k => {
       const c = b.cards.find(x => x.id === k);
       return c?.type === 'note' ? c.body : k;
     });

@@ -11,7 +11,7 @@ import type { Box } from '../selbar/place.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { newCard } from '../tools/place.ts';
 import { PIECES } from './pieces.ts';
-import { fileIntoFrame } from './tilt.ts';
+import { fileIntoScreen } from './tilt.ts';
 
 type Point = { x: number; y: number };
 type Screen = CardOf<'screen'>;
@@ -33,12 +33,12 @@ function makeRoom(f: Card, bottom: number, tabKids: Card[]) {
   });
 }
 
-// frame: the screen to add it to; center: put its middle at w instead of its corner
-export function placePiece(name: string | undefined, w: Point, opts: { frame?: Screen; center?: boolean } = {}) {
+// screen: the screen to add it to; center: put its middle at w instead of its corner
+export function placePiece(name: string | undefined, w: Point, opts: { screen?: Screen; center?: boolean } = {}) {
   const P = name ? PIECES[name] : undefined;
   if (!P) return [];
   const f =
-      opts.frame ||
+      opts.screen ||
       [...session.board.cards]
         .reverse()
         .find(f => f.type === 'screen' && w.x > f.x && w.x < f.x + f.w && w.y > f.y && w.y < f.y + f.h),
@@ -58,7 +58,7 @@ export function placePiece(name: string | undefined, w: Point, opts: { frame?: S
     if (P.bar === 'top') oy = Math.max(f.y, oy);
     if (P.bar === 'bottom') oy = Math.min(f.y + f.h - 64, Math.max(f.y, oy));
   }
-  const tabKids = f && opts.frame ? tabBarOf(f) : [];
+  const tabKids = f && opts.screen ? tabBarOf(f) : [];
   const g = uid(),
     made = items.map(it => {
       const c = card(it.type, { ...it, x: ox + it.x, y: oy + it.y, r: 0, group: g });
@@ -66,8 +66,8 @@ export function placePiece(name: string | undefined, w: Point, opts: { frame?: S
       renderCard(c, true);
       return c;
     });
-  if (f && opts.frame && !P.bar) makeRoom(f, oy + bh, tabKids);
-  fileIntoFrame(made);
+  if (f && opts.screen && !P.bar) makeRoom(f, oy + bh, tabKids);
+  fileIntoScreen(made);
   selectOnly(made.map(c => c.id));
   renderWires();
   save();
@@ -98,7 +98,7 @@ export function addToScreen(f: Screen, what: { kind: 'piece' | 'icon'; name: str
       made = placePiece(
         what.name,
         { x: x + 14 / z, y: P.bar === 'bottom' ? f.y + f.h : P.bar === 'top' ? f.y : y + 14 / z },
-        { frame: f },
+        { screen: f },
       );
       break;
     }
@@ -109,7 +109,7 @@ export function addToScreen(f: Screen, what: { kind: 'piece' | 'icon'; name: str
       c.y = nextSlot(f, false);
       makeRoom(f, c.y + c.h, tabBarOf(f));
       addCard(c);
-      fileIntoFrame([c]);
+      fileIntoScreen([c]);
       selectOnly([c.id]);
       made = [c];
       break;

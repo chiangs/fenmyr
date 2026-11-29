@@ -28,7 +28,7 @@ import { openVaultPicker } from '../vault/ask.ts';
 import { editVaultAccess } from '../vault/vaults.ts';
 import { makeSection, renameSection } from '../wireframe/sections.ts';
 import { groupSel, restack } from '../wireframe/stack.ts';
-import { groupOf, onFrame, removeSection } from '../wireframe/tilt.ts';
+import { groupOf, onScreen, removeSection } from '../wireframe/tilt.ts';
 import { saveWithDialog } from './templates.ts';
 
 // ---------- export: right-click a card (or the empty board) to save it as an image or PDF ----------
@@ -45,7 +45,7 @@ async function exportCards(cs: Card[], name: string, pdf: boolean) {
         if (kid) all.add(kid);
       }
     if (c.type === 'screen')
-      onFrame(c).forEach(k => {
+      onScreen(c).forEach(k => {
         all.add(k);
       });
   });

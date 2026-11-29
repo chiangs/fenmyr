@@ -44,13 +44,13 @@ function cardHTML(c: Card) {
   }
   if (c.type === 'link') {
     const url = esc(c.url),
-      name = esc(c.title || c.url);
-    return `<p><a href="${url}">${name}</a></p>`;
+      title = esc(c.title || c.url);
+    return `<p><a href="${url}">${title}</a></p>`;
   }
   if (c.type === 'colour') {
-    const label = esc(c.name || ''),
+    const name = esc(c.name || ''),
       hex = c.hex.toUpperCase();
-    return `<p><span style="color: ${c.hex}">■</span> ${label} <code>${hex}</code></p>`;
+    return `<p><span style="color: ${c.hex}">■</span> ${name} <code>${hex}</code></p>`;
   }
   if (c.type === 'doc') {
     const docTitle = esc(c.title);

@@ -1,5 +1,5 @@
-import { CGAP, CPAD, CW, layoutColl } from '../cards/collection.ts';
-import { collAt } from '../cards/kanban.ts';
+import { CGAP, CPAD, CW, layoutCollection } from '../cards/collection.ts';
+import { collectionAt } from '../cards/kanban.ts';
 import { clamp } from '../core/base.ts';
 import { $, cardsEl, stage, world } from '../core/dom.ts';
 import { appState, byId, session } from '../core/state.ts';
@@ -66,7 +66,7 @@ export function onDragMove(e: PointerEvent) {
     if (dt && dt !== 'page') {
       cardEl(dt.id)?.classList.add('drop-in');
     } else if (loose.length && !skip.size) {
-      const t = collAt(w, skip);
+      const t = collectionAt(w, skip);
       if (t) cardEl(t.s.id)?.classList.add(t.side ? 'drop-col' : 'drop-in');
     }
   }
@@ -76,7 +76,7 @@ export function onDragMove(e: PointerEvent) {
     if (!c || !el) return;
     if (c.type === 'collection' && !c.kanban) {
       c.cols = Math.max(1, Math.round((d.w0 + w.x - d.sx - CPAD * 2 + CGAP) / (CW + CGAP)));
-      layoutColl(c);
+      layoutCollection(c);
       renderWires();
       return;
     }

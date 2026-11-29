@@ -105,10 +105,10 @@ export function removeSection(secs: Card[]) {
 }
 
 // what's on a screen: anything whose middle sits inside it
-export const onFrame = (f: Card) =>
+export const onScreen = (f: Card) =>
   session.board.cards.filter(c => c.id !== f.id && c.type !== 'screen' && c.onFrame === f.id);
 
-export function fileIntoFrame(cs: Card[]) {
+export function fileIntoScreen(cs: Card[]) {
   cs.forEach(c => {
     const mx = c.x + c.w / 2,
       my = c.y + c.h / 2,

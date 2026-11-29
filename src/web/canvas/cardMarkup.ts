@@ -15,7 +15,7 @@ import { inkPath } from '../tools/ink.ts';
 import { pathD } from '../tools/pen.ts';
 import { pxSrc } from '../tools/stamps.ts';
 import { esc } from '../ui/dom.ts';
-import { vnFull, vnMd } from '../vault/notes.ts';
+import { vaultNoteFull, vaultNoteMarkdown } from '../vault/notes.ts';
 import { isLocalFont, useFont } from '../wireframe/tilt.ts';
 import { docPill } from './docPill.ts';
 import { videoGone, whyGone } from './notIncluded.ts';
@@ -133,13 +133,13 @@ function video(c: CardOf<'video'>) {
   return videoCamera(c);
 }
 
-function audioReady(c: CardOf<'voiceMemo'>) {
+function voiceMemoReady(c: CardOf<'voiceMemo'>) {
   const title = esc(c.title || 'Voice memo'),
     mic = esc(devName(appState.warm?.getAudioTracks?.()[0], 'Microphone'));
   return `<div class="au-top"><span class="au-mic">${MIC}</span><span class="text">${title}</span></div><button class="au-start" data-act="au-start"><span class="au-rec"></span>Start recording</button><button class="au-dev" data-act="au-dev">${MIC}<span>${mic}</span><i>▾</i></button>`;
 }
 
-function audioRecording(c: CardOf<'voiceMemo'>) {
+function voiceMemoRecording(c: CardOf<'voiceMemo'>) {
   const waiting = c.count || c.starting,
     dot = cls('wait', waiting),
     state =
@@ -161,7 +161,7 @@ function audioRecording(c: CardOf<'voiceMemo'>) {
   return `<div class="au-top"><span class="au-dot${dot}"></span><b>${state}</b><span class="au-time">0:00</span></div>${meter}<div class="au-acts"><button data-act="au-pause">${pause}</button><button data-act="au-stop" class="solid">Stop</button></div>`;
 }
 
-function audioMemo(c: CardOf<'voiceMemo'>) {
+function voiceMemoRecorded(c: CardOf<'voiceMemo'>) {
   const title = esc(c.title || 'Voice memo'),
     bars = (c.wave || Array(40).fill(0.2))
       .map(v => {
@@ -181,10 +181,10 @@ function audioMemo(c: CardOf<'voiceMemo'>) {
   );
 }
 
-const audio = (c: CardOf<'voiceMemo'>) =>
-  c.ready && !c.rec && !c.src ? audioReady(c) : c.rec ? audioRecording(c) : audioMemo(c);
+const voiceMemo = (c: CardOf<'voiceMemo'>) =>
+  c.ready && !c.rec && !c.src ? voiceMemoReady(c) : c.rec ? voiceMemoRecording(c) : voiceMemoRecorded(c);
 
-function path(c: CardOf<'penShape'>) {
+function penShape(c: CardOf<'penShape'>) {
   const d = pathD(c.pts, c.closed, c.radius || 0, c.ow / Math.max(1, c.w)),
     fill = c.closed && c.fill ? c.fill : 'none',
     sw = c.sw ?? 0,
@@ -200,7 +200,7 @@ function path(c: CardOf<'penShape'>) {
   return `<svg class="pth" viewBox="0 0 ${c.ow} ${c.oh}" preserveAspectRatio="none"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${dashes} vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-function ink(c: CardOf<'drawing'>) {
+function drawing(c: CardOf<'drawing'>) {
   const strokes = inkPath(c.pts, c.pen ?? 'pen', c.size, c.ink, true);
   return `<svg viewBox="0 0 ${c.ow} ${c.oh}" preserveAspectRatio="none">${strokes}</svg>`;
 }
@@ -253,10 +253,10 @@ function image(c: CardOf<'image'>) {
   return `<div class="imgwrap"><img src="${src}" alt="" style="${st}">${ui}</div>${tag}${pull}`;
 }
 
-function vnote(c: CardOf<'vaultNote'>) {
+function vaultNote(c: CardOf<'vaultNote'>) {
   const gone = c.blocked || c.missing || c.notIncluded,
     back = c.side === 'back',
-    full = vnFull.get(c.id),
+    full = vaultNoteFull.get(c.id),
     sm = c.props ?? [],
     notebook = Icon('notebook'),
     title = esc(c.title || 'Note'),
@@ -291,7 +291,7 @@ function vnote(c: CardOf<'vaultNote'>) {
       propRow = when(props, `<div class="vn-props text">${props}</div>`);
     return `${head}${tagRow}${propRow}<div class="vn-fill"></div>${foot}`;
   }
-  const md = full ? vnMd(full.body) : '',
+  const md = full ? vaultNoteMarkdown(full.body) : '',
     cut = when(full?.truncated, '<p class="vn-cut">That is the first part. The rest is in the note.</p>'),
     excerpt = esc(c.excerpt || ''),
     body = full ? `<div class="vn-md text">${md}${cut}</div>` : `<div class="vn-ex text">${excerpt}</div>`;
@@ -326,7 +326,7 @@ function checklist(c: CardOf<'checklist'>) {
   return `<div class="head">${title}</div><ul>${items}</ul><button class="add-item" data-act="item">+ add</button>`;
 }
 
-function swatch(c: CardOf<'colour'>) {
+function colour(c: CardOf<'colour'>) {
   const shown = esc(c.name || c.hex.toUpperCase()),
     hex = esc(c.hex.toUpperCase()),
     name = when(!c.hideName, `<b>${shown}</b>`),
@@ -359,11 +359,11 @@ export function inner(c: Card): string {
     case 'video':
       return video(c);
     case 'voiceMemo':
-      return audio(c);
+      return voiceMemo(c);
     case 'penShape':
-      return path(c);
+      return penShape(c);
     case 'drawing':
-      return ink(c);
+      return drawing(c);
     case 'screen': {
       const name = esc(c.name || 'Screen');
       return `<div class="fr-body"></div><div class="fr-name">${name}</div>`;
@@ -387,13 +387,13 @@ export function inner(c: Card): string {
     case 'image':
       return image(c);
     case 'vaultNote':
-      return vnote(c);
+      return vaultNote(c);
     case 'link':
       return link(c);
     case 'checklist':
       return checklist(c);
     case 'colour':
-      return swatch(c);
+      return colour(c);
   }
   return '';
 }

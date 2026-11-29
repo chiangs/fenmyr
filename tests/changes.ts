@@ -270,9 +270,9 @@ const onlyHers = listsOf(board());
 onlyHers.cards.push(note('h1', 0, 900, 'Hers'), note('h2', 300, 900, 'Also hers'));
 const hersRecord = recordOf(board(), onlyHers);
 onlyHers.wires.push({ id: 'P4', a: 'h1', b: 'a' });
-const linked = planUndo(hersRecord, onlyHers, new Set());
+const wired = planUndo(hersRecord, onlyHers, new Set());
 assert.deepStrictEqual(
-  [linked.undone, linked.skipped.map(c => c.id), undoLine(linked)],
+  [wired.undone, wired.skipped.map(c => c.id), undoLine(wired)],
   [
     1,
     ['h1'],
@@ -281,9 +281,9 @@ assert.deepStrictEqual(
   'a card of hers the person drew a connector to is named',
 );
 onlyHers.wires.push({ id: 'P5', a: 'h2', b: 'h1' });
-const linkedBoth = planUndo(hersRecord, onlyHers, new Set());
+const wiredBoth = planUndo(hersRecord, onlyHers, new Set());
 assert.deepStrictEqual(
-  [linkedBoth.undone, undoLine(linkedBoth)],
+  [wiredBoth.undone, undoLine(wiredBoth)],
   [0, '“Hers” and “Also hers” have changed since that reply, so I’ve left the board as it is.'],
   'when connectors are the only change since, she names the cards they touch',
 );
@@ -298,12 +298,12 @@ assert.deepStrictEqual(
   [fromTray, false],
   'a card she took out of Unsorted stays on the board with a connector the person drew to it',
 );
-const intoColl = listsOf(after4);
-intoColl.wires.push({ id: 'P3', a: 'nk', b: 'b' });
-const kept3 = planUndo(record4, intoColl, new Set());
+const intoCollection = listsOf(after4);
+intoCollection.wires.push({ id: 'P3', a: 'nk', b: 'b' });
+const kept3 = planUndo(record4, intoCollection, new Set());
 assert.deepStrictEqual(
   [['ph', 'nk', 'a', 'td', 'dc'].map(id => find(kept3.lists, id)), kept3.lists.wires.some(l => l.id === 'P3')],
-  [['ph', 'nk', 'a', 'td', 'dc'].map(id => find(intoColl, id)), true],
+  [['ph', 'nk', 'a', 'td', 'dc'].map(id => find(intoCollection, id)), true],
   'a card in a collection she made keeps a connector the person drew, and so does the collection with its cards',
 );
 assert.deepStrictEqual(

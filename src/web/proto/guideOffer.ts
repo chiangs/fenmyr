@@ -9,7 +9,7 @@ import { addCard } from '../tools/penEdit.ts';
 import { guideCards } from './welcome.ts';
 
 // Prototypes made before they came with rules and design cards: after a build, Myra offers the two cards once per
-// board, as she offers wireframes once (frameTip). Any answer, or none, has been the offer.
+// board, as she offers wireframes once (screenTip). Any answer, or none, has been the offer.
 const OFFERED = 'fenmyr:guidesOffered';
 // stored in place of a board's id, it stands for all of them: no board is offered the cards
 const EVERY_BOARD = '*';

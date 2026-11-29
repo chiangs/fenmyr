@@ -37,13 +37,13 @@ function addedSteps(
   made: ReadonlySet<string>,
   movedIn: readonly Placed<Card>[],
 ): Step[] {
-  const colls = added.flatMap(p => (p.item.type === 'collection' ? [p.item] : [])),
+  const collections = added.flatMap(p => (p.item.type === 'collection' ? [p.item] : [])),
     rest = added.flatMap(p => (p.item.type !== 'collection' && !made.has(p.in ?? '') ? [p.item] : [])),
     [one] = rest,
     name = one && rest.length === 1 && cardName(one) !== labelOf(one.type) ? `, “${cardName(one)}”` : '',
-    filed = (coll: string) => [...added, ...movedIn].flatMap(p => (p.in === coll ? [p.item.id] : []));
+    filed = (collectionId: string) => [...added, ...movedIn].flatMap(p => (p.in === collectionId ? [p.item.id] : []));
   return [
-    ...colls.map(c => ({ line: collectionLine(c), cards: [c.id, ...filed(c.id)] })),
+    ...collections.map(c => ({ line: collectionLine(c), cards: [c.id, ...filed(c.id)] })),
     ...(rest.length ? [{ line: `+ ${counted(rest)}${name}`, cards: rest.map(c => c.id) }] : []),
   ];
 }

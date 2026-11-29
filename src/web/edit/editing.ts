@@ -2,20 +2,20 @@ import { hasName, hasTitle, setMainWords } from '../../shared/cardTypes.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { openCanvas, renameChild } from '../cards/canvas.ts';
-import { layoutColl } from '../cards/collection.ts';
+import { layoutCollection } from '../cards/collection.ts';
 import { wireLinkInput } from '../cards/links.ts';
 import { cardsEl } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
 import { openDoc } from '../docs/editor.ts';
-import { editField, editTag, fitText } from '../edit/text.ts';
+import { editField, editLabel, fitText } from '../edit/text.ts';
 import { wireTagTyping } from '../features/tags.ts';
 import { holdForEdit } from '../myra/held.ts';
 import { editHtmlOf } from '../richtext/render.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { cardEl, closestTo } from '../ui/dom.ts';
-import { openVNote } from '../vault/notes.ts';
-import { keepEditedText } from './noteBody.ts';
+import { openVaultNote } from '../vault/notes.ts';
+import { keepEditedBody } from './noteBody.ts';
 import { wireNoteKeys } from './noteKeys.ts';
 
 // note text boxes already listening for Tab and Shift+Tab to the label and the name
@@ -38,20 +38,20 @@ export function startEdit(id: string, target?: Element | null) {
     const f = field(selector);
     if (f) editField(el, f, set, done);
   };
-  if (target?.closest('.tag')) return editTag(c);
+  if (target?.closest('.tag')) return editLabel(c);
   const setTitle = (v: string) => {
     if (hasTitle(c)) c.title = v;
   };
-  const nm = target?.closest('.nname') ? field('.nname') : null;
-  if (nm && c.type === 'note') {
-    editField(el, nm, setTitle);
-    nm.addEventListener(
+  const titleEl = target?.closest('.nname') ? field('.nname') : null;
+  if (titleEl && c.type === 'note') {
+    editField(el, titleEl, setTitle);
+    titleEl.addEventListener(
       'keydown',
       ev => {
         if ((ev.key === 'Enter' || ev.key === 'Tab') && !ev.shiftKey) {
           ev.preventDefault();
           ev.stopImmediatePropagation();
-          nm.onblur = null;
+          titleEl.onblur = null;
           endEdit();
           save();
           startEdit(c.id);
@@ -75,7 +75,7 @@ export function startEdit(id: string, target?: Element | null) {
         },
         () => {
           names[k] = names[k] || `Column ${k + 1}`;
-          layoutColl(c);
+          layoutCollection(c);
           save();
         },
       );
@@ -98,7 +98,7 @@ export function startEdit(id: string, target?: Element | null) {
     return;
   }
   if (c.type === 'doc') return editIn('.text', setTitle);
-  if (c.type === 'vaultNote') return openVNote(c);
+  if (c.type === 'vaultNote') return openVaultNote(c);
   if (c.type === 'canvas') return editIn('.text', setTitle, () => renameChild(c));
   if (c.type === 'link' && !c.url) return wireLinkInput(c);
   if (c.type === 'voiceMemo') {
@@ -179,7 +179,7 @@ export function startEdit(id: string, target?: Element | null) {
       else c.title = v;
     });
   }
-  if (c.type === 'image') return editTag(c);
+  if (c.type === 'image') return editLabel(c);
   if (c.type === 'colour') return openColor(c);
   if (c.type === 'checklist') return editIn('.head', setTitle);
   const t = field('.text');
@@ -203,7 +203,7 @@ export function startEdit(id: string, target?: Element | null) {
   t.oninput = e => {
     // a note's words are kept when the composition ends
     if (c.type === 'note' && e instanceof InputEvent && e.isComposing) return;
-    if (c.type === 'note') keepEditedText(c, t);
+    if (c.type === 'note') keepEditedBody(c, t);
     else setMainWords(c, t.innerText.replace(/\n$/, ''));
     fitText(c);
     save();
@@ -226,7 +226,7 @@ export function startEdit(id: string, target?: Element | null) {
           endEdit();
           save();
           if (ev.shiftKey) startEdit(c.id, cardsEl.querySelector(`[data-id="${c.id}"] .nname`));
-          else editTag(c);
+          else editLabel(c);
         },
         true,
       );
