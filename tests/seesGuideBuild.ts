@@ -77,7 +77,7 @@ await page.evaluate(
       kind: 'prototype',
       proto,
       cards,
-      links: [],
+      wires: [],
       tray: [],
       chat,
     });

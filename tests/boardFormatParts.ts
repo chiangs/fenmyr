@@ -17,7 +17,7 @@ const open = (raw: unknown) => {
 };
 const keys = (c: Record<string, unknown>, ...names: string[]) => names.map(k => k in c);
 
-assert.strictEqual(BOARD_FORMAT, 7, 'the format this build writes');
+assert.ok(BOARD_FORMAT >= 7, 'the format this build writes is after the font and recording step');
 
 // the six kinds of card this step is about, as a board of format 1 holds them: a note's title as name, its words and a
 // font's sample and a recording's words and a big title's and a shape's all as text, its pill as tagText

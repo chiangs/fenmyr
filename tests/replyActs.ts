@@ -39,7 +39,7 @@ async function check(name: string, run: () => Promise<void>) {
 const boardJSON = (p: Page) =>
   p.evaluate(() => {
     const b = window.__fenmyr.curBoard();
-    return JSON.stringify({ cards: b.cards, links: b.links, tray: b.tray, trayLinks: b.trayLinks ?? [] });
+    return JSON.stringify({ cards: b.cards, wires: b.wires, tray: b.tray, trayWires: b.trayWires ?? [] });
   });
 const under = (text: string) =>
   page.evaluate(text => {
@@ -238,14 +238,14 @@ await check(
       const b = window.__fenmyr.curBoard(),
         fresh = b.cards.find(c => c.type === 'note' && c.body === 'Fresh idea');
       if (!fresh) throw new Error('no new note');
-      b.links.push({ id: 'mine', a: fresh.id, b: 'n1' });
+      b.wires.push({ id: 'mine', a: fresh.id, b: 'n1' });
       window.__fenmyr.renderAll();
     });
     await tap('Added one.', 'Undo');
     await settle(page, 300);
     const now = JSON.parse(await boardJSON(page));
     assert.ok(
-      now.links.some((l: { id: string }) => l.id === 'mine'),
+      now.wires.some((l: { id: string }) => l.id === 'mine'),
       'the connector the person drew is still there',
     );
     assert.deepStrictEqual(

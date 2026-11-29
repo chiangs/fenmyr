@@ -46,7 +46,8 @@ const boardRows = STRIP.filter(r => r.from === 'board');
 const fullBoard = {
   ...board('b1', { color: 'mint', palette: [{ hex: '#ffffff' }], tags: ['x'], bg: 'dots', view: { x: 1, y: 2, z: 1 } }),
   ...Object.fromEntries(boardRows.flatMap(r => r.fields.map(f => [f, sample(f)]))),
-  trayLinks: [],
+  wires: [],
+  trayWires: [],
   cards: [
     card('v', 'video', {
       src: 'fenmyrmedia://media/a.mp4',

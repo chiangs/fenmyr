@@ -320,7 +320,7 @@ await check('a prototype adds what a build from its cards would take', async () 
         kind: 'prototype',
         proto: made,
         cards,
-        links: [],
+        wires: [],
         tray: [],
         chat: [{ who: 'myra', text: '', t: 1, acts: chat }],
       });

@@ -20,9 +20,9 @@ export async function pictures(t: Smoke) {
     page.evaluate(() => {
       const M = window.__fenmyr;
       M.board.cards.length = 0;
-      M.board.links.length = 0;
+      M.board.wires.length = 0;
       M.board.tray.length = 0;
-      delete M.board.trayLinks;
+      delete M.board.trayWires;
       M.renderAll();
       M.renderTray();
     });
@@ -32,10 +32,10 @@ export async function pictures(t: Smoke) {
       return {
         types: M.board.cards.map(c => c.type).join(),
         text: M.board.cards.find(c => c.type === 'note')?.body,
-        links: M.board.links.length,
-        w: M.board.links[0]?.w,
+        wires: M.board.wires.length,
+        w: M.board.wires[0]?.w,
         tray: M.board.tray.map(c => c.type + (c.tie ? '*' : '')).join(),
-        trayLinks: (M.board.trayLinks || []).length,
+        trayWires: (M.board.trayWires || []).length,
         inline: document.querySelectorAll('.card .text img').length,
       };
     });
@@ -95,7 +95,7 @@ export async function pictures(t: Smoke) {
   await paste();
   await page.waitForTimeout(800);
   await page.evaluate(() => {
-    const l = window.__fenmyr.board.links[0];
+    const l = window.__fenmyr.board.wires[0];
     if (l) l.w = 6;
   });
   await selectAll();
@@ -134,7 +134,7 @@ export async function pictures(t: Smoke) {
       { id: 'g1', type: 'note', x: 0, y: 0, w: 220, h: 140, color: 'white', body: 'one', r: 0, group: 'G' },
       { id: 'g2', type: 'image', x: 400, y: 0, w: 220, h: 140, src, r: 0, group: 'G' },
     );
-    M.board.links.push({ id: 'gl', a: 'g1', b: 'g2' });
+    M.board.wires.push({ id: 'gl', a: 'g1', b: 'g2' });
     M.renderAll();
     M.fit(M.board.cards);
     M.selectOnly(['g1']);
@@ -152,20 +152,20 @@ export async function pictures(t: Smoke) {
   await pull();
   const afterUndo = await snap();
   t.checkAll('notePics', {
-    beside: a.types === 'note,image' && a.text === 'hello' && a.links === 1 && !a.inline,
-    replaced: d.types === 'image' && d.links === 0,
+    beside: a.types === 'note,image' && a.text === 'hello' && a.wires === 1 && !a.inline,
+    replaced: d.types === 'image' && d.wires === 0,
     tied:
-      away.types === '' && away.tray.split(',').every(x => x.endsWith('*')) && away.trayLinks === 1 && away.links === 0,
+      away.types === '' && away.tray.split(',').every(x => x.endsWith('*')) && away.trayWires === 1 && away.wires === 0,
     noDup: images === 4,
     joinsGroup: grouped === 3,
-    undoKeepsLinks:
-      undone.tray.split(',').length === 3 && afterUndo.links === 2 && afterUndo.types.split(',').length === 3,
+    undoKeepsWires:
+      undone.tray.split(',').length === 3 && afterUndo.wires === 2 && afterUndo.types.split(',').length === 3,
     together:
       back.types.split(',').sort().join() === 'image,note' &&
-      back.links === 1 &&
+      back.wires === 1 &&
       back.w === 6 &&
       back.tray === '' &&
-      back.trayLinks === 0,
+      back.trayWires === 0,
   });
   await clear();
 }

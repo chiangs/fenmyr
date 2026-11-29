@@ -97,7 +97,7 @@ try {
       kind: 'prototype',
       proto,
       cards: [{ id: 'n1', type: 'note', x: 0, y: 0, w: 220, h: 120, body: 'Checkout: show the total first' }],
-      links: [],
+      wires: [],
       tray: [],
       // builds from before they were named, with a Commit that doesn't name its build either
       chat: ['aaa', 'bbb'].map((snapshot, t) => ({

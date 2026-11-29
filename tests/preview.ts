@@ -62,7 +62,7 @@ try {
       kind: 'prototype',
       proto: react,
       cards: [],
-      links: [],
+      wires: [],
       tray: [],
     });
     await window.Fenmyr.save({
@@ -72,7 +72,7 @@ try {
       kind: 'prototype',
       proto: plain,
       cards: [],
-      links: [],
+      wires: [],
       tray: [],
     });
     return react.dir;

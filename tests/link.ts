@@ -174,7 +174,7 @@ try {
 
   // two screens on a board outside any project: Myra offers to prototype them, once
   await page.evaluate(async () => {
-    await window.Fenmyr.save({ id: 'sketch', name: 'Sketches', cards: [], links: [], tray: [] });
+    await window.Fenmyr.save({ id: 'sketch', name: 'Sketches', cards: [], wires: [], tray: [] });
     await window.__fenmyr.refreshBoards();
   });
   await page.click('#boards .board-row:has-text("Sketches")');

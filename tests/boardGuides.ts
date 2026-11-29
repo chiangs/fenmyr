@@ -105,7 +105,7 @@ try {
         name: 'Sketches',
         folder: 'fa',
         cards: [{ id: 'fr', type: 'frame', x: 0, y: 0, w: 393, h: 852, device: 'iPhone', radius: 44, name: 'Pay' }],
-        links: [],
+        wires: [],
         tray: [],
       });
       const guide = (id: string, role: 'rules' | 'design', y: number): Card => ({
@@ -125,7 +125,7 @@ try {
         kind: 'prototype',
         proto: { dir: 'prototypes/loose', stack: 'react' },
         cards: [guide('lr', 'rules', 0), guide('ld', 'design', 100)],
-        links: [],
+        wires: [],
         tray: [],
       });
       await window.__fenmyr.refreshBoards();

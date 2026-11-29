@@ -41,7 +41,6 @@ export const board = (id: string, more: Record<string, unknown> = {}) => ({
   id,
   name: id,
   cards: [],
-  links: [],
   tray: [],
   ...more,
 });

@@ -31,7 +31,7 @@ const chat = () => page.evaluate(() => document.getElementById('mPill')?.click()
 const lists = () =>
   page.evaluate(() => {
     const b = window.__fenmyr.curBoard();
-    return JSON.stringify({ cards: b.cards, links: b.links, tray: b.tray, trayLinks: b.trayLinks });
+    return JSON.stringify({ cards: b.cards, wires: b.wires, tray: b.tray, trayWires: b.trayWires });
   });
 const plan = () =>
   page.evaluate(lead => {

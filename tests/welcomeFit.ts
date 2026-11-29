@@ -161,7 +161,7 @@ try {
           radius: 44,
           name: `Screen ${id}`,
         })),
-        links: [],
+        wires: [],
         tray: [],
       });
       await window.__fenmyr.refreshBoards();

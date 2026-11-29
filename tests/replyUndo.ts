@@ -29,7 +29,7 @@ const { page } = l;
 const boardJSON = (p: Page) =>
   p.evaluate(() => {
     const b = window.__fenmyr.curBoard();
-    return JSON.stringify({ cards: b.cards, links: b.links, tray: b.tray, trayLinks: b.trayLinks });
+    return JSON.stringify({ cards: b.cards, wires: b.wires, tray: b.tray, trayWires: b.trayWires });
   });
 const onBoard = (p: Page, words: string[]) =>
   p.evaluate(
@@ -156,7 +156,7 @@ await check(
         return real(b);
       };
       const b = window.__fenmyr.curBoard(),
-        json = () => JSON.stringify({ cards: b.cards, links: b.links, tray: b.tray, trayLinks: b.trayLinks }),
+        json = () => JSON.stringify({ cards: b.cards, wires: b.wires, tray: b.tray, trayWires: b.trayWires }),
         drawn = () => document.querySelectorAll('#cards .card').length,
         was = { json: json(), saved: document.getElementById('saved')?.textContent, drawn: drawn() };
       const preview = await window.__fenmyr.previewMyra(r);
@@ -212,7 +212,7 @@ await check(
       { kb: ['kb', 'k2'], ideas: ['ideas'] },
       'what the layout shifted, by collection',
     );
-    assert.strictEqual(set.links.added.length, 1);
+    assert.strictEqual(set.wires.added.length, 1);
     assert.deepStrictEqual(set.skipped, []);
   },
 );

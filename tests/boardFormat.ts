@@ -224,7 +224,7 @@ const linkWith = (description: string): Card => ({
   description,
 });
 const [wasLink, nowLink] = [linkWith('Zq before'), linkWith('Zq after')].map(c =>
-  listsOf({ cards: [c], tray: [], links: [], trayLinks: [] }),
+  listsOf({ cards: [c], tray: [], wires: [], trayWires: [] }),
 );
 const reworded = wasLink && nowLink && recordOf(wasLink, nowLink);
 assert.deepStrictEqual(

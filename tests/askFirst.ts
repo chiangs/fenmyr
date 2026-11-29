@@ -22,7 +22,7 @@ const vnote = (id: string, title = id): Card => ({ ...base, id, type: 'vnote', x
 const frame = (id: string): Card => ({ ...base, id, type: 'frame', x: 0, y: 0, w: 393, h: 852 });
 const piece = (id: string, onFrame: string): Card => ({ ...base, id, type: 'text', x: 10, y: 10, onFrame, text: id });
 const coll = (id: string, kids: string[], x = 0): Card => ({ ...base, id, type: 'coll', x, y: 0, kids });
-const lists = (cards: Card[], tray: Card[] = []): BoardLists => ({ cards, tray, links: [] });
+const lists = (cards: Card[], tray: Card[] = []): BoardLists => ({ cards, tray, wires: [] });
 const many = <T>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i));
 
 // weighs a reply that turns `before` into `after`; named: the cards it names to move or edit
@@ -91,7 +91,7 @@ assert.deepStrictEqual(
 );
 
 const linked = listsOf(lists(many(2, i => note(`n${i}`, i * 240))));
-linked.links.push({ id: 'L1', a: 'n0', b: 'n1' });
+linked.wires.push({ id: 'L1', a: 'n0', b: 'n1' });
 assert.deepStrictEqual(weighed(lists(many(2, i => note(`n${i}`, i * 240))), linked), { cards: 0, removed: 0 });
 
 assert.strictEqual(leftLine([]), '', 'nothing left, nothing to say');

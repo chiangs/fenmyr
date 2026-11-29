@@ -22,7 +22,7 @@ const fresh = async (id: string, z = 0.25) => {
   await page.keyboard.press('Escape');
   await page.evaluate(
     async ([id, z]) => {
-      await window.Fenmyr.save({ id, name: id, cards: [], links: [], tray: [], view: { x: 0, y: 0, z } });
+      await window.Fenmyr.save({ id, name: id, cards: [], wires: [], tray: [], view: { x: 0, y: 0, z } });
       await window.__fenmyr.refreshBoards();
       await window.__fenmyr.openBoard(id);
       Object.assign(window.__fenmyr.view, { x: 0, y: 0, z });

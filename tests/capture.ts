@@ -78,14 +78,14 @@ await capture('tied', 'Shift+Enter');
 await page.evaluate(() => {
   const b = window.__fenmyr.curBoard(),
     note = b.cards.find(c => c.type === 'note');
-  if (note) b.links.push({ id: 'l1', a: note.id, b: 'far' });
+  if (note) b.wires.push({ id: 'l1', a: note.id, b: 'far' });
 });
 await finishEditing();
 assert.deepStrictEqual((await where()).board, ['tied'], 'a note connected while it was written stays on the board');
 await page.evaluate(() => {
   const b = window.__fenmyr.curBoard();
   b.cards = b.cards.filter(c => c.type !== 'note');
-  b.links = [];
+  b.wires = [];
   window.__fenmyr.renderAll();
 });
 

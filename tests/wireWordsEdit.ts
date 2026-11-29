@@ -33,10 +33,10 @@ const board = {
 };
 const l = await launch({ boards: [board], open: 'edit' });
 const { page } = l;
-const { link, links, select, drawn, onScreen } = wireKit(page);
+const { wireNow, wiresNow, select, drawn, onScreen } = wireKit(page);
 
 const cardCount = () => page.evaluate(() => window.__fenmyr.curBoard().cards.length);
-const words = async (id: string) => (await link(id))?.label;
+const words = async (id: string) => (await wireNow(id))?.label;
 const field = '#wireLabels .wire-label.editing input';
 const boxes = () =>
   page.evaluate(() =>
@@ -143,7 +143,7 @@ await check('Escape puts back what was there, a click away keeps what was typed,
   assert.strictEqual(await words('said'), 'approves', 'Escape puts back the words');
   assert.strictEqual(await page.locator('.wire-label[data-wire="said"]').textContent(), 'approves', 'and draws them');
   assert.strictEqual(await page.locator(field).count(), 0, 'the box is closed');
-  assert.strictEqual((await link('said'))?.arrow, 'both', 'the wire is as it was');
+  assert.strictEqual((await wireNow('said'))?.arrow, 'both', 'the wire is as it was');
 
   await dblclickWords('said');
   await typed('signs off');
@@ -159,7 +159,7 @@ await check('words emptied are taken off, and the key goes with them', async () 
   await page.keyboard.press('Enter');
   await still(page);
   assert.strictEqual(await words('said'), undefined, 'the words are gone');
-  const wire = await link('said');
+  const wire = await wireNow('said');
   assert(wire && !('label' in wire), 'and no empty key is left');
   assert.deepStrictEqual(await boxes(), ['plain'], 'and no box is drawn for them');
   assert.strictEqual(wire.arrow, 'both', 'the wire keeps its arrows');
@@ -188,7 +188,7 @@ await check('one edit is one undo step, and redo makes it again', async () => {
   assert.strictEqual(await words('said'), 'one two three', 'the words are changed');
   await undo();
   assert.strictEqual(await words('said'), 'approves', 'one undo puts back all of what was typed');
-  assert.strictEqual((await link('said'))?.arrow, 'both', 'and the wire is as it was');
+  assert.strictEqual((await wireNow('said'))?.arrow, 'both', 'and the wire is as it was');
   await redo();
   assert.strictEqual(await words('said'), 'one two three', 'and redo types it again');
   await undo();
@@ -220,24 +220,24 @@ await check('words typed right after another change are a step of their own', as
   await typed('right after');
   await page.keyboard.press('Enter');
   await still(page);
-  const both = await link('plain');
+  const both = await wireNow('plain');
   assert.deepStrictEqual([both?.label, both?.dash], ['right after', true], 'both changes were made');
   await undo();
-  const one = await link('plain');
+  const one = await wireNow('plain');
   assert.deepStrictEqual(
     [one?.label, one?.dash],
     ['reports to', true],
     'one undo takes back the words, not the dashes',
   );
   await undo();
-  assert.strictEqual((await link('plain'))?.dash, undefined, 'and the next takes back the dashes');
+  assert.strictEqual((await wireNow('plain'))?.dash, undefined, 'and the next takes back the dashes');
 });
 
 await check(
   'the keys typed in the box are not the board’s, and a double-click on bare board still makes a note',
   async () => {
     const before = await cardCount(),
-      wires = (await links()).length;
+      wires = (await wiresNow()).length;
     await dblclickWords('said');
     await typed('n t Delete');
     for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
@@ -245,7 +245,7 @@ await check(
     assert.strictEqual(await page.locator(field).inputValue(), 'n t Del', 'the keys went to the words');
     await page.keyboard.press('Escape');
     await still(page);
-    assert.strictEqual((await links()).length, wires, 'no wire was deleted');
+    assert.strictEqual((await wiresNow()).length, wires, 'no wire was deleted');
     assert.strictEqual(await cardCount(), before, 'and nothing was made');
     await page.mouse.dblclick(1000, 700);
     await still(page);

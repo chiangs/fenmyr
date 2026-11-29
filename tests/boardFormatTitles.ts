@@ -246,7 +246,7 @@ for (const [type, label] of [
   ['canvas', 'canvas'],
 ] as const) {
   const [before, after] = ['Zq before', 'Zq after'].map(title =>
-    listsOf({ cards: [typed(type, { id: 'x', title })], tray: [], links: [], trayLinks: [] }),
+    listsOf({ cards: [typed(type, { id: 'x', title })], tray: [], wires: [], trayWires: [] }),
   );
   const change = before && after && recordOf(before, after);
   assert.deepStrictEqual(

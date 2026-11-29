@@ -109,7 +109,7 @@ try {
           if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
           await window.__fenmyr.openBoard('a');
           window.__fenmyr.openHome('folder:f1');
-          const board = { id: name, name, cards: [], links: [], tray: [], view: { x: 160, y: 140, z: 1 } };
+          const board = { id: name, name, cards: [], wires: [], tray: [], view: { x: 160, y: 140, z: 1 } };
           await window.__fenmyr.createBoard({ project: 'p1', folder: 'f1' }, how ? { board, open: how } : { board });
         },
         [id, open] as const,
@@ -156,7 +156,7 @@ try {
             id: 'mine',
             name: 'Mine',
             cards: [{ id: 'far', type: 'note', x: 4000, y: 3000, w: 220, h: 120, r: 0, color: 'white', body: 'Far' }],
-            links: [],
+            wires: [],
             tray: [],
             view: { x: 160, y: 140, z: 1 },
           },

@@ -120,7 +120,7 @@ try {
         kind: 'prototype',
         proto: { ...proto, build: 'without' },
         cards,
-        links: [],
+        wires: [],
         tray: [],
         chat,
       });

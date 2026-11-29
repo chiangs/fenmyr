@@ -69,7 +69,7 @@ const myra = {
 const l = await launch({ boards: [myra], open: 'myra', claude: true });
 const { page } = l;
 const { sentFor, send, reply } = askStandIn(l);
-const { links, ids, heads } = wireKit(page);
+const { wiresNow, ids, heads } = wireKit(page);
 
 const asked = async (q: string) => {
   await send(q);
@@ -77,7 +77,7 @@ const asked = async (q: string) => {
   const line = prompt.split('\n').find(s => s.startsWith('{"today"'));
   assert(line, 'the prompt holds the board');
   const sent: unknown = JSON.parse(line);
-  return { prompt, links: rec(sent).links };
+  return { prompt, wires: rec(sent).wires };
 };
 
 await check(
@@ -88,7 +88,7 @@ await check(
     await still(page);
     const sent = await asked('what do the wires say?');
     assert.deepStrictEqual(
-      sent.links,
+      sent.wires,
       [
         ['P', 'Q'],
         { a: 'Q', b: 'R', arrow: 'end' },
@@ -109,7 +109,7 @@ await check(
     );
     assert.match(
       sent.prompt,
-      /"links" are the wires between cards: a pair \[a, b\] has no arrowhead and no words/,
+      /"wires" are the lines between cards: a pair \[a, b\] has no arrowhead and no words/,
       'and how to read one',
     );
     assert.match(
@@ -138,7 +138,7 @@ await check('her connect makes wires of the end, of both and of none, and drops 
   const had = await ids();
   await page.evaluate(() => window.__fenmyr.ask('join them'));
   await still(page);
-  const made = (await links()).filter(x => !had.has(x.id));
+  const made = (await wiresNow()).filter(x => !had.has(x.id));
   assert.deepStrictEqual(
     made.map(x => [x.a, x.b, x.arrow, x.label]),
     [

@@ -4,13 +4,13 @@
 // for an arrow at one end and keeps both when it is forced. A stored arrow is read as true, false or both and nothing
 // else.
 import assert from 'node:assert';
-import { readLinks } from '../src/shared/readLinks.ts';
+import { readWires } from '../src/shared/readWires.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 import { BOTH, beforeBoard, check, STYLE, wireKit, wiresBoard } from './support/wireKit.ts';
 
 await check('a stored arrow is read as what it is: the end, both, or none', () => {
-  const read = readLinks(
+  const read = readWires(
     [true, false, 'both', 'yes', 1, null, undefined].map((arrow, i) => ({
       id: `r${i}`,
       a: 'a',
@@ -40,11 +40,11 @@ await check('a stored arrow is read as what it is: the end, both, or none', () =
 
 const l = await launch({ boards: [wiresBoard, beforeBoard], open: 'wires' });
 const { page } = l;
-const { links, link, open, select, drawn, heads } = wireKit(page);
+const { wiresNow, wireNow, open, select, drawn, heads } = wireKit(page);
 
 await check('a board from before opens and draws as it did: the end, none, none', async () => {
   await open('before');
-  assert.deepStrictEqual(await links(), beforeBoard.links, 'its wires are as they were stored');
+  assert.deepStrictEqual(await wiresNow(), beforeBoard.links, 'its wires are as they were stored');
   assert.deepStrictEqual(
     [await heads('o1'), await heads('o2'), await heads('o3')],
     [['end'], [], []],
@@ -95,7 +95,7 @@ await check('the bar’s picker sets none, the end or both, and shows which the 
   );
   await page.click('#selbar [data-wb="arrow:both"]');
   await still(page);
-  assert.strictEqual((await link('we'))?.arrow, 'both', 'both is stored as both');
+  assert.strictEqual((await wireNow('we'))?.arrow, 'both', 'both is stored as both');
   assert.deepStrictEqual(await heads('we'), ['start', 'end'], 'and drawn with two heads');
   assert.strictEqual(await shownHeads(), 2, 'the trigger draws two');
   assert.strictEqual(
@@ -104,12 +104,12 @@ await check('the bar’s picker sets none, the end or both, and shows which the 
     'and it is the one on',
   );
   await picked('none');
-  const none = await link('we');
+  const none = await wireNow('we');
   assert(none && !('arrow' in none), 'none leaves no arrow stored');
   assert.deepStrictEqual(await heads('we'), [], 'and draws none');
   assert.strictEqual(await shownHeads(), 0, 'the trigger draws none');
   await picked('end');
-  assert.strictEqual((await link('we'))?.arrow, true, 'the end is stored as true, as it always was');
+  assert.strictEqual((await wireNow('we'))?.arrow, true, 'the end is stored as true, as it always was');
   assert.deepStrictEqual(await heads('we'), ['end'], 'and draws one at the end');
   assert.strictEqual(await shownHeads(), 1, 'the trigger draws one');
 });
@@ -118,7 +118,7 @@ await check('Flip swaps an arrow at one end and is off for both and for none', a
   assert(await flip().isEnabled(), 'Flip is on for an arrow at one end');
   await flip().click();
   await still(page);
-  const flipped = await link('we');
+  const flipped = await wireNow('we');
   assert.deepStrictEqual(
     [flipped?.a, flipped?.b, flipped?.arrow],
     ['D', 'C', true],
@@ -129,7 +129,7 @@ await check('Flip swaps an arrow at one end and is off for both and for none', a
   await picked('none');
   assert(await flip().isDisabled(), 'and for none');
   await picked('end');
-  const back = await link('we');
+  const back = await wireNow('we');
   assert.deepStrictEqual([back?.a, back?.b], ['D', 'C'], 'a click on the disabled Flip changed nothing');
 });
 
@@ -143,7 +143,7 @@ await check('Flip, even forced on a wire of both, keeps both, its style and its 
     });
     await flip().click();
     await still(page);
-    const w = await link('wb');
+    const w = await wireNow('wb');
     const swapped = i === 0;
     assert.deepStrictEqual(
       [w?.a, w?.b, w?.arrow],
@@ -152,7 +152,7 @@ await check('Flip, even forced on a wire of both, keeps both, its style and its 
     );
     assert.deepStrictEqual(w?.pa, swapped ? STYLE.pb : STYLE.pa, 'with the pins going with their cards');
   }
-  assert.deepStrictEqual(await link('wb'), BOTH, 'flipped twice, the wire is as it was');
+  assert.deepStrictEqual(await wireNow('wb'), BOTH, 'flipped twice, the wire is as it was');
   assert.deepStrictEqual(await heads('wb'), ['start', 'end'], 'and still has two heads');
 });
 

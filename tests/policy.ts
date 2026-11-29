@@ -52,7 +52,7 @@ try {
       kind: 'prototype',
       proto,
       cards: [],
-      links: [],
+      wires: [],
       tray: [],
     });
     return proto.dir;
