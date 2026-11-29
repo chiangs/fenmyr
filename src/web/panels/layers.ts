@@ -7,7 +7,7 @@ import { cardEl, esc } from '../ui/dom.ts';
 import { initLayerIcons, LICON, layerIcon, layerName, lyText } from './layerNames.ts';
 
 // ---------- layers: every piece on the board, top of the stack first (like Figma). Frames and collections fold open, groups stay together ----------
-// key: a card id, or 'g:' and a group id; inColl: the collection a card sits in, which it can be reordered within
+// key: a card id, or 'g:' and a group id; inCollection: the collection a card sits in, which it can be reordered within
 export type LayerNode = {
   key: string;
   kind: 'group' | 'card';
