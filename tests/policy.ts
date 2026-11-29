@@ -8,26 +8,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { everyOfflineCard } from './fixtures/boards.ts';
 import { launch } from './support/launch.ts';
-
-// A voice memo is stored as a data: URL and played from one, so media-src must allow it. It is silent and tiny: a 44-byte
-// header, then the samples.
-function silentWav(samples: number) {
-  const bytes = samples * 2,
-    head = Buffer.alloc(44);
-  head.write('RIFF', 0);
-  head.writeUInt32LE(36 + bytes, 4);
-  head.write('WAVEfmt ', 8);
-  head.writeUInt32LE(16, 16);
-  head.writeUInt16LE(1, 20);
-  head.writeUInt16LE(1, 22);
-  head.writeUInt32LE(8000, 24);
-  head.writeUInt32LE(16000, 28);
-  head.writeUInt16LE(2, 32);
-  head.writeUInt16LE(16, 34);
-  head.write('data', 36);
-  head.writeUInt32LE(bytes, 40);
-  return `data:audio/wav;base64,${Buffer.concat([head, Buffer.alloc(bytes)]).toString('base64')}`;
-}
+import { silentWav } from './support/silentWav.ts';
 
 // Markup that would run a script if it reached the page as HTML: the image can't load, and its error handler sets a
 // number a test can read. The number says which route let it through.
