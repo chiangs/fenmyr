@@ -480,6 +480,7 @@
     "tests/buildButtons.ts": "Checks the buttons under Myra's build lines once stored: only the newest Undo this build, and Commit and Undo this build only on their prototype.",
     "tests/buildContextLine.ts": "Checks that a build’s block says what the builder was given and how much of the context it took, lists what was left out and selects it, and that a live build keeps it.",
     "tests/buildElsewhere.ts": "Checks that a build lands in its own prototype's chat while another board is open, a failed build can be undone, and a change to a board as it opens is kept.",
+    "tests/buildPicturesOnce.ts": "Tests that a build sends each picture once: a board of notes and ordinary images fits whole, and no card in the list carries a data: URL or a drawing’s points.",
     "tests/buildFit.ts": "Tests that a build is sent what the window has room for: cards in ranked order, texts cut to a share and marked, a prototype’s own rules and design sharing the repo file’s share, at most 20 pictures.",
     "tests/buildPrompt.ts": "Tests that a build’s prompt follows the repo’s design and rules with the prototype’s own, which win, and that a document with Ignore on says the repo’s text is not used.",
     "tests/glideStaleFrame.ts": "Tests that a zoom glide and a Layers glide started at the end of a long task never move the view past their ends, so the board never freezes on a zoom below 0.",
