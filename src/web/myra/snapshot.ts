@@ -82,13 +82,21 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
       };
 
 // A wire is the two cards it joins; with an arrowhead, which ends have one ("end" at the second card, "both" at each);
-// and with words, those. Without any of them it stays a pair, which costs her less of her window.
+// with words, those; and dashed, `dash`, which means an optional path. Without any of them it stays a pair, which costs
+// her less of her window.
 const wireOf = (l: Wire) => {
   const arrow = arrowOf(l),
-    label = cleanLabel(l.label);
-  return arrow === 'none' && !label
+    label = cleanLabel(l.label),
+    dash = !!l.dash;
+  return arrow === 'none' && !label && !dash
     ? [l.a, l.b]
-    : { a: l.a, b: l.b, ...(arrow === 'none' ? {} : { arrow }), ...(label ? { label } : {}) };
+    : {
+        a: l.a,
+        b: l.b,
+        ...(arrow === 'none' ? {} : { arrow }),
+        ...(label ? { label } : {}),
+        ...(dash ? { dash } : {}),
+      };
 };
 
 /** short: the cards whose words go cut short. drop: the cards left out, and the wires that touch them. */
