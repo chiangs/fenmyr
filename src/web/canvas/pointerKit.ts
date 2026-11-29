@@ -14,7 +14,14 @@ export function clearStuckDrag() {
 
 export const overTray = (e: { clientX: number; clientY: number }) => {
   const r = $('tray').getBoundingClientRect();
-  return e.clientX > r.left && e.clientY > r.top && e.clientY < r.bottom && !$('tray').classList.contains('closed');
+  // all four edges: the panel can sit on either side, so one edge alone also matches the board beside it
+  return (
+    e.clientX > r.left &&
+    e.clientX < r.right &&
+    e.clientY > r.top &&
+    e.clientY < r.bottom &&
+    !$('tray').classList.contains('closed')
+  );
 };
 
 // a text size from a scale: one of the named sizes when it lands on one, otherwise the number itself
