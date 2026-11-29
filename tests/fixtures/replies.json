@@ -460,7 +460,7 @@
      "label": ""
     }
    ],
-   "links": [
+   "wires": [
     {
      "id": "L1",
      "a": "n1",
@@ -499,7 +499,7 @@
      "body": "Tied four"
     }
    ],
-   "trayLinks": [],
+   "trayWires": [],
    "tags": [
     "idea",
     "new-one"
@@ -750,7 +750,7 @@
      "excerpt": "Beta excerpt"
     }
    ],
-   "links": [
+   "wires": [
     {
      "id": "L1",
      "a": "n1",
@@ -819,7 +819,7 @@
      "body": "Tied four"
     }
    ],
-   "trayLinks": [
+   "trayWires": [
     {
      "id": "TL1",
      "a": "u1",
@@ -1071,7 +1071,7 @@
      "body": "For the template"
     }
    ],
-   "links": [
+   "wires": [
     {
      "id": "L1",
      "a": "n1",
@@ -1145,7 +1145,7 @@
      "body": "Tied four"
     }
    ],
-   "trayLinks": [
+   "trayWires": [
     {
      "id": "TL1",
      "a": "u1",
@@ -1237,7 +1237,7 @@
   },
   "templates": [
    {
-    "v": 7,
+    "v": 8,
     "cards": [
      {
       "id": "@1",
@@ -1270,7 +1270,7 @@
       "body": "For the template"
      }
     ],
-    "links": [
+    "wires": [
      {
       "id": "@4",
       "a": "@1",
@@ -1283,7 +1283,7 @@
     "mode": "add"
    },
    {
-    "v": 7,
+    "v": 8,
     "cards": [
      {
       "id": "s1",
@@ -1297,14 +1297,14 @@
       "name": "Cloudberry"
      }
     ],
-    "links": [],
+    "wires": [],
     "id": "@6",
     "name": "New name",
     "desc": "Renamed",
     "mode": "new"
    },
    {
-    "v": 7,
+    "v": 8,
     "cards": [
      {
       "id": "n1",
@@ -1327,7 +1327,7 @@
       "body": "Second note"
      }
     ],
-    "links": [
+    "wires": [
      {
       "id": "L1",
       "a": "n1",
@@ -1528,7 +1528,7 @@
      "hex": "#123456"
     }
    ],
-   "links": [
+   "wires": [
     {
      "id": "L1",
      "a": "n1",
@@ -1597,7 +1597,7 @@
      "body": "Tied four"
     }
    ],
-   "trayLinks": [
+   "trayWires": [
     {
      "id": "TL1",
      "a": "u1",
@@ -1855,7 +1855,7 @@
      "body": "One"
     }
    ],
-   "links": [
+   "wires": [
     {
      "id": "L2",
      "a": "n3",
@@ -1919,7 +1919,7 @@
      "body": "Tied four"
     }
    ],
-   "trayLinks": [
+   "trayWires": [
     {
      "id": "TL1",
      "a": "u1",
@@ -2012,9 +2012,9 @@
      "body": "On the new board"
     }
    ],
-   "links": [],
+   "wires": [],
    "tray": [],
-   "trayLinks": [],
+   "trayWires": [],
    "tags": []
   },
   "chat": [

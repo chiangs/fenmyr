@@ -96,7 +96,7 @@ export async function settle(turn: Turn, held: HeldReply, about: string | null) 
   }
   const planned = planHeld(held),
     { weight, steps } = outline(planned),
-    changes = planned.record.cards.length + planned.record.links.length > 0 || held.template?.mode === 'new',
+    changes = planned.record.cards.length + planned.record.wires.length > 0 || held.template?.mode === 'new',
     holds = changes && !skipping() && (w !== null || asksFirst(weight));
   if (w && (changes || held.reply.dropPlan)) end(w, !changes ? 'cancelled' : holds ? 'replaced' : 'superseded');
   if (holds) return hold(planned, steps);

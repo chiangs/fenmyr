@@ -71,7 +71,7 @@ try {
       kind: 'prototype',
       proto: { ...proto, device: 'desktop' },
       cards: [],
-      links: [],
+      wires: [],
       tray: [],
     });
     await window.__fenmyr.refreshBoards();

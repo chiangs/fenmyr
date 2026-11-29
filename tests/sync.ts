@@ -78,10 +78,10 @@ try {
       kind: 'prototype',
       proto,
       cards: [],
-      links: [],
+      wires: [],
       tray: [],
     });
-    await window.Fenmyr.save({ id: 'other', name: 'Notes', cards: [], links: [], tray: [] });
+    await window.Fenmyr.save({ id: 'other', name: 'Notes', cards: [], wires: [], tray: [] });
     await window.__fenmyr.refreshBoards();
     return proto.dir;
   }, repo);

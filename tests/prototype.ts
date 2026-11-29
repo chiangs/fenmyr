@@ -59,7 +59,7 @@ try {
         ],
         order: {},
       });
-      await window.Fenmyr.save({ id: 'plainboard', name: 'Research', folder: 'fa', cards: [], links: [], tray: [] });
+      await window.Fenmyr.save({ id: 'plainboard', name: 'Research', folder: 'fa', cards: [], wires: [], tray: [] });
       await window.__fenmyr.refreshBoards();
     },
     [repo, lionRepo],

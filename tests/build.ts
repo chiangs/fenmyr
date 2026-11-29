@@ -106,7 +106,7 @@ try {
           oh: 40,
         },
       ],
-      links: [],
+      wires: [],
       tray: [],
     });
     await window.__fenmyr.refreshBoards();

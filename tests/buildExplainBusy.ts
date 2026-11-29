@@ -99,7 +99,7 @@ try {
       ['pb2', 'Basket'],
     ] as const) {
       const proto = await window.Fenmyr.protoCreate({ root: repo, name, stack: 'react' });
-      await window.Fenmyr.save({ id, name, folder: 'pf', kind: 'prototype', proto, cards: [], links: [], tray: [] });
+      await window.Fenmyr.save({ id, name, folder: 'pf', kind: 'prototype', proto, cards: [], wires: [], tray: [] });
     }
     await window.__fenmyr.refreshBoards();
     await window.__fenmyr.openBoard('pb');

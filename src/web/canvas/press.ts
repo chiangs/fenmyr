@@ -1,7 +1,7 @@
 import { cropDown, cropping } from '../cards/crop.ts';
 import { stage } from '../core/dom.ts';
 import { remember, snapT } from '../core/history.ts';
-import { appState, byId, linkById, session } from '../core/state.ts';
+import { appState, byId, session, wireById } from '../core/state.ts';
 import { endEdit } from '../edit/editing.ts';
 import { linkUnder } from '../edit/noteLinks.ts';
 import { selCards } from '../selbar/selected.ts';
@@ -170,7 +170,7 @@ export function onPress(e: PointerEvent) {
   }
   const wireEl = closestTo(e.target, '[data-wire]');
   if (wireEl && !session.space) {
-    const l = linkById(wireEl.dataset.wire ?? ''),
+    const l = wireById(wireEl.dataset.wire ?? ''),
       end = wireEl.dataset.end;
     if (!l) return;
     if (wireEl.classList.contains('w-bend')) appState.drag = { mode: 'bend', l };

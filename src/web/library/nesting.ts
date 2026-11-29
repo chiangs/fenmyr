@@ -45,7 +45,7 @@ export async function unhook(id: string) {
     const cards = pb.cards ?? [];
     const gone = new Set(cards.filter(c => c.type === 'canvas' && c.board === id).map(c => c.id));
     pb.cards = cards.filter(c => !gone.has(c.id));
-    pb.links = (pb.links || []).filter(l => !gone.has(l.a) && !gone.has(l.b));
+    pb.wires = (pb.wires || []).filter(l => !gone.has(l.a) && !gone.has(l.b));
   });
 }
 

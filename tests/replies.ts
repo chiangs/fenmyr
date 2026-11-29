@@ -90,9 +90,9 @@ async function shot(page: Page) {
       board: {
         name: b.name,
         cards: b.cards,
-        links: b.links,
+        wires: b.wires,
         tray: b.tray,
-        trayLinks: b.trayLinks ?? [],
+        trayWires: b.trayWires ?? [],
         tags: b.tags ?? [],
       },
       chat,

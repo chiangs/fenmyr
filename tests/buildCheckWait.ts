@@ -115,7 +115,7 @@ try {
         kind: 'prototype',
         proto,
         cards: [card],
-        links: [],
+        wires: [],
         tray: [],
       });
       await window.__fenmyr.refreshBoards();

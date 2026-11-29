@@ -72,7 +72,7 @@ function finishSetup(tour: boolean) {
   // first run only: the example board can be swapped for an empty one
   if (appState.firstRunSetup && firstChoice === 'empty' && session.board.name === 'My first board') {
     session.board.cards = [];
-    session.board.links = [];
+    session.board.wires = [];
     session.board.tray = [];
     renderAll();
     renderTray();

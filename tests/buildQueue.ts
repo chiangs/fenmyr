@@ -99,7 +99,7 @@ try {
         ];
       for (const [id, name, root, folder] of protos) {
         const proto = await window.Fenmyr.protoCreate({ root, name, stack: 'react' });
-        await window.Fenmyr.save({ id, name, folder, kind: 'prototype', proto, cards: [], links: [], tray: [] });
+        await window.Fenmyr.save({ id, name, folder, kind: 'prototype', proto, cards: [], wires: [], tray: [] });
         made.push(proto.dir);
       }
       await window.__fenmyr.refreshBoards();

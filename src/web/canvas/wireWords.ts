@@ -1,14 +1,14 @@
-import type { Link } from '../../shared/model.ts';
+import type { Wire } from '../../shared/model.ts';
 import { cleanLabel, setLabel } from '../../shared/wireLabel.ts';
 import { find } from '../core/base.ts';
 import { wireLabels } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
-import { byId, linkById, session } from '../core/state.ts';
+import { byId, session, wireById } from '../core/state.ts';
 import { renderWires, wireGeom } from './wires.ts';
 
 /** Where a wire's words sit: the point of its curve halfway along (t = ½), so they follow its bend, and how long the wire
  *  is, which is as wide as they may be before they are cut short. Null when a card it joins is gone. */
-export function wordsAt(l: Link) {
+export function wordsAt(l: Wire) {
   const a = byId(l.a),
     b = byId(l.b);
   if (!a || !b) return null;
@@ -33,10 +33,10 @@ const boxOf = (id: string) =>
 // A box has the words as its text, or while they are typed an input. The boxes are kept from one drawing to the next and
 // only changed, so a press on one is still on it when it lets go, and the one being typed in keeps its focus.
 export function drawWireWords() {
-  if (typing && !linkById(typing.id)) typing = null;
+  if (typing && !wireById(typing.id)) typing = null;
   const had = new Map<string, HTMLElement>();
   for (const e of wireLabels.children) if (e instanceof HTMLElement) had.set(e.dataset.wire ?? '', e);
-  for (const l of session.board.links) {
+  for (const l of session.board.wires) {
     const at = wordsAt(l),
       words = cleanLabel(l.label),
       editing = typing?.id === l.id;
@@ -67,7 +67,7 @@ export const warmWords = (id: string | undefined, on: boolean) => boxOf(id ?? ''
 function finish(keep: boolean) {
   if (!typing) return;
   const { id, was, input } = typing,
-    l = linkById(id);
+    l = wireById(id);
   typing = null; // first, as drawing the words again takes the input out of the page, and that blurs it
   if (l && keep && input.value.trim() !== was) {
     remember();
@@ -80,7 +80,7 @@ function finish(keep: boolean) {
 /** Types the words of a wire where they are drawn, which is the middle of the wire. Enter or a click away keeps what was
  *  typed, Escape puts back what was there, and words emptied are taken off. */
 export function editWireWords(id: string) {
-  const l = linkById(id);
+  const l = wireById(id);
   if (!l || !wordsAt(l) || typing?.id === id) return;
   finish(true);
   const input = document.createElement('input');

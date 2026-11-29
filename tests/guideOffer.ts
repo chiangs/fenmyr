@@ -92,7 +92,7 @@ try {
           kind: 'prototype',
           proto,
           cards: id === 'has' ? [...notes, ...own] : notes,
-          links: [],
+          wires: [],
           tray: [],
         });
       }

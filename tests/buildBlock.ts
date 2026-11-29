@@ -110,7 +110,7 @@ try {
         { id: 'n1', type: 'note', x: 0, y: 0, w: 220, h: 120, body: 'Checkout: show the total first' },
         { id: 'n2', type: 'note', x: 260, y: 0, w: 220, h: 120, body: 'Card fields' },
       ],
-      links: [],
+      wires: [],
       tray: [],
       chat: [
         { who: 'me', text: 'Hello', t: 1 },

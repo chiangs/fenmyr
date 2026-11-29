@@ -25,7 +25,7 @@ export function writeOnBoard(text: string) {
 
 // Connecting it or putting it in a collection says where it belongs, so it stays.
 const placed = (id: string) =>
-  session.board.links.some(l => l.a === id || l.b === id) ||
+  session.board.wires.some(l => l.a === id || l.b === id) ||
   session.board.cards.some(k => k.type === 'coll' && k.kids.includes(id));
 
 function finish(id: string) {

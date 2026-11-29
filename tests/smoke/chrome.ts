@@ -43,7 +43,7 @@ export async function boardOrder(t: Smoke) {
       ['ob', 'Bravo'],
       ['oc', 'Charlie'],
     ])
-      await Fenmyr.save({ id: id ?? '', name, folder: 'of', cards: [], links: [] });
+      await Fenmyr.save({ id: id ?? '', name, folder: 'of', cards: [], wires: [] });
     await Fenmyr.saveFolders({ projects: [], folders: [{ id: 'of', name: 'Order folder', open: true }] });
     await window.__fenmyr.refreshBoards();
   });

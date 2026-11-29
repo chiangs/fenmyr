@@ -1,5 +1,5 @@
 // ---------- design thinking templates: a ready-made layout with one or two examples, plus Myra's how-to note (delete it anytime) ----------
-// items: title / note / coll (a collection with example notes) / how (Myra's note). keys + links draw arrows between items.
+// items: title / note / coll (a collection with example notes) / how (Myra's note). keys + wires draw arrows between items.
 export type FrameworkNote = { text: string; color?: string };
 type At = { x: number; y: number };
 type FrameworkItem =
@@ -13,7 +13,7 @@ type FrameworkItem =
       color?: string;
       cols: { name: string; limit?: number; notes?: FrameworkNote[] }[];
     });
-type Framework = { emoji: string; name: string; line: string; items: FrameworkItem[]; links?: [string, string][] };
+type Framework = { emoji: string; name: string; line: string; items: FrameworkItem[]; wires?: [string, string][] };
 
 export const FRAMEWORKS: Record<string, Framework> = {
   affinity: {
@@ -122,7 +122,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         text: 'Start at the top with the outcome you want.\n\nUnder it, add opportunities: needs and pains you heard from real people, in their words.\n\nUnder each one, a few solutions, then a small test to try first.\n\nDrag from a card’s edge to draw the lines, so you always know why you’re building something.',
       },
     ],
-    links: [
+    wires: [
       ['o', 'p1'],
       ['o', 'p2'],
       ['p1', 's1'],

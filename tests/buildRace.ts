@@ -85,7 +85,7 @@ try {
       kind: 'prototype',
       proto,
       cards: [{ id: 'n1', type: 'note', x: 0, y: 0, w: 220, h: 120, body: 'Checkout: show the total first' }],
-      links: [],
+      wires: [],
       tray: [],
     });
     await window.__fenmyr.refreshBoards();

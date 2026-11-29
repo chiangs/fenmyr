@@ -1,4 +1,4 @@
-import type { Board, Card, Folder, Link, Project } from '../../shared/model.ts';
+import type { Board, Card, Folder, Project, Wire } from '../../shared/model.ts';
 import type { Proto } from '../../shared/repos.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { appState } from '../core/state.ts';
@@ -31,7 +31,7 @@ export async function newPrototypingFolder(p: Project) {
 
 type Wish = { name: string; stack: Proto['stack']; purpose?: string; device?: Proto['device'] };
 // cards brought from another board, such as wireframe screens picked with Prototype this
-export type Seed = { cards: Card[]; links: Link[] };
+export type Seed = { cards: Card[]; wires: Wire[] };
 
 // A prototype board and its own folder of code in the repo, opened. Brought cards go beside Myra's notes, selected,
 // so asking her to build uses them. `saved` runs once the board is saved, while the board it was started from is still
@@ -50,7 +50,7 @@ export async function createPrototype(f: Folder, root: string, w: Wish, seed?: S
     proto,
     folder: f.id,
     cards: [...prototypeWelcome(), ...brought],
-    links: seed?.links ?? [],
+    wires: seed?.wires ?? [],
   };
   await Fenmyr.save(b);
   saved?.();

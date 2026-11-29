@@ -26,8 +26,8 @@ const board = (): BoardLists => ({
     note('c', 1100, 0),
   ],
   tray: [note('u1', 0, 0), note('u2', 0, 0)],
-  links: [{ id: 'L1', a: 'a', b: 'b' }],
-  trayLinks: [],
+  wires: [{ id: 'L1', a: 'a', b: 'b' }],
+  trayWires: [],
 });
 const find = (l: BoardLists, id: string) => {
   const c = [...l.cards, ...l.tray].find(x => x.id === id);
@@ -51,8 +51,8 @@ live.tray = live.tray.filter(c => c !== u1);
 live.cards.push(u1);
 live.tray = live.tray.filter(c => c.id !== 'u2');
 live.cards.push(note('new', 0, 900));
-live.links.push({ id: 'L2', a: 'a', b: 'new' });
-live.links = live.links.filter(l => l.id !== 'L1');
+live.wires.push({ id: 'L2', a: 'a', b: 'new' });
+live.wires = live.wires.filter(l => l.id !== 'L1');
 
 const record = recordOf(before, live);
 const set = changeSet(record, { named: new Set(['a', 'b', 'u1', 'u2', 'c']), skipped: ['typed'] });
@@ -61,7 +61,7 @@ assert.deepStrictEqual(set.moved, ['a'], 'a named card with only a new place is 
 assert.deepStrictEqual(set.edited, ['b'], 'a card moved and edited counts once, as edited');
 assert.deepStrictEqual(set.removed.sort(), ['c', 'u2'], 'removed from the board and from Unsorted');
 assert.deepStrictEqual(set.relaid, { kb: ['kb', 'k1', 'k2'] }, 'what the layout shifted is grouped by collection');
-assert.deepStrictEqual(set.links, { added: ['L2'], removed: ['L1'] });
+assert.deepStrictEqual(set.wires, { added: ['L2'], removed: ['L1'] });
 assert.deepStrictEqual(set.skipped, ['typed']);
 const every = [...set.added, ...set.moved, ...set.edited, ...set.removed, ...Object.values(set.relaid).flat()];
 assert.strictEqual(new Set(every).size, every.length, 'each card is in one list');
@@ -70,7 +70,7 @@ const was = record.cards.find(d => d.id === 'b')?.was?.item;
 assert(was?.type === 'note' && was.body === 'b' && was.x === 800, 'the record keeps the card as it was');
 find(live, 'a').x = 9999;
 assert.strictEqual(record.cards.find(d => d.id === 'a')?.now?.item.x, 520, 'later edits do not reach the record');
-assert.deepStrictEqual(recordOf(listsOf(live), live), { cards: [], links: [] }, 'no change, no record');
+assert.deepStrictEqual(recordOf(listsOf(live), live), { cards: [], wires: [] }, 'no change, no record');
 
 const loose = board(),
   loose0 = listsOf(loose);
@@ -88,7 +88,7 @@ const asked = (): BoardLists => {
     { id: 'td', type: 'todo', x: 0, y: 600, w: 240, h: 180, r: 0, color: 'white', title: 'Jobs', items: [] },
     { id: 'dc', type: 'doc', x: 300, y: 600, w: 240, h: 52, r: 0, title: 'Plan', body: '' },
   );
-  l.links.push({ id: 'L4', a: 'c', b: 'a' });
+  l.wires.push({ id: 'L4', a: 'c', b: 'a' });
   return l;
 };
 const replied = (from: BoardLists) => {
@@ -120,7 +120,7 @@ const replied = (from: BoardLists) => {
     if (c.type === 'note') c.body = text;
   }
   l.cards = l.cards.filter(c => c.id !== 'c');
-  l.links = l.links.filter(x => x.id !== 'L4');
+  l.wires = l.wires.filter(x => x.id !== 'L4');
   return l;
 };
 const before4 = asked(),
@@ -134,7 +134,7 @@ assert.deepStrictEqual(
 );
 const one = listsOf(before4);
 one.cards.push(note('sh', 0, 0, 'Ship it'));
-one.links.push({ id: 'L9', a: 'sh', b: 'a' });
+one.wires.push({ id: 'L9', a: 'sh', b: 'a' });
 find(one, 'b').color = 'pink';
 assert.deepStrictEqual(
   summaryLines(recordOf(before4, one), changeSet(recordOf(before4, one), { named: new Set(['b']), skipped: [] })),
@@ -207,7 +207,7 @@ const gone = listsOf(after4);
 gone.cards = gone.cards.filter(c => c.id !== 'a');
 const lone = planUndo(record4, gone, new Set());
 assert.deepStrictEqual(
-  [lone.lists.cards.some(c => c.id === 'c'), lone.lists.links.some(l => l.id === 'L4')],
+  [lone.lists.cards.some(c => c.id === 'c'), lone.lists.wires.some(l => l.id === 'L4')],
   [true, false],
   'a connector goes back only when both its cards are there',
 );
@@ -243,11 +243,11 @@ assert.deepStrictEqual(
 );
 
 const drawn = listsOf(one);
-drawn.links.push({ id: 'P1', a: 'sh', b: 'b' });
+drawn.wires.push({ id: 'P1', a: 'sh', b: 'b' });
 const kept1 = planUndo(recordOf(before4, one), drawn, new Set());
 assert.deepStrictEqual(
-  [kept1.lists.cards.some(c => c.id === 'sh'), kept1.lists.links.map(l => l.id), find(kept1.lists, 'b')],
-  [true, [...before4.links.map(l => l.id), 'P1'], find(before4, 'b')],
+  [kept1.lists.cards.some(c => c.id === 'sh'), kept1.lists.wires.map(l => l.id), find(kept1.lists, 'b')],
+  [true, [...before4.wires.map(l => l.id), 'P1'], find(before4, 'b')],
   'a card she added keeps a connector the person drew to it, and stays, while the rest goes back',
 );
 assert.strictEqual(
@@ -258,7 +258,7 @@ assert.strictEqual(
 const onlyHers = listsOf(board());
 onlyHers.cards.push(note('h1', 0, 900, 'Hers'), note('h2', 300, 900, 'Also hers'));
 const hersRecord = recordOf(board(), onlyHers);
-onlyHers.links.push({ id: 'P4', a: 'h1', b: 'a' });
+onlyHers.wires.push({ id: 'P4', a: 'h1', b: 'a' });
 const linked = planUndo(hersRecord, onlyHers, new Set());
 assert.deepStrictEqual(
   [linked.undone, linked.skipped.map(c => c.id), undoLine(linked)],
@@ -269,7 +269,7 @@ assert.deepStrictEqual(
   ],
   'a card of hers the person drew a connector to is named',
 );
-onlyHers.links.push({ id: 'P5', a: 'h2', b: 'h1' });
+onlyHers.wires.push({ id: 'P5', a: 'h2', b: 'h1' });
 const linkedBoth = planUndo(hersRecord, onlyHers, new Set());
 assert.deepStrictEqual(
   [linkedBoth.undone, undoLine(linkedBoth)],
@@ -281,17 +281,17 @@ const fromTray = listsOf(board()),
 if (!t1) throw new Error('no u1');
 fromTray.cards.push(t1);
 const trayRecord = recordOf(board(), fromTray);
-fromTray.links.push({ id: 'P2', a: 'u1', b: 'a' });
+fromTray.wires.push({ id: 'P2', a: 'u1', b: 'a' });
 assert.deepStrictEqual(
   [planUndo(trayRecord, fromTray, new Set()).lists, undoable(trayRecord, fromTray)],
   [fromTray, false],
   'a card she took out of Unsorted stays on the board with a connector the person drew to it',
 );
 const intoColl = listsOf(after4);
-intoColl.links.push({ id: 'P3', a: 'nk', b: 'b' });
+intoColl.wires.push({ id: 'P3', a: 'nk', b: 'b' });
 const kept3 = planUndo(record4, intoColl, new Set());
 assert.deepStrictEqual(
-  [['ph', 'nk', 'a', 'td', 'dc'].map(id => find(kept3.lists, id)), kept3.lists.links.some(l => l.id === 'P3')],
+  [['ph', 'nk', 'a', 'td', 'dc'].map(id => find(kept3.lists, id)), kept3.lists.wires.some(l => l.id === 'P3')],
   [['ph', 'nk', 'a', 'td', 'dc'].map(id => find(intoColl, id)), true],
   'a card in a collection she made keeps a connector the person drew, and so does the collection with its cards',
 );
@@ -308,12 +308,12 @@ assert.strictEqual(
 );
 
 const pic = (fill: string): Card => ({ id: fill, type: 'image', x: 0, y: 0, w: 10, h: 10, src: fill.repeat(2000) });
-const held = { cards: [pic('p'), pic('q')], links: [] },
-  readBack = JSON.parse(JSON.stringify({ cards: [{ ...pic('q'), src: 'r'.repeat(2000) }, pic('p')], links: [] }));
+const held = { cards: [pic('p'), pic('q')], wires: [] },
+  readBack = JSON.parse(JSON.stringify({ cards: [{ ...pic('q'), src: 'r'.repeat(2000) }, pic('p')], wires: [] }));
 shareStrings(readBack, held);
 assert.deepStrictEqual(
   readBack,
-  { cards: [{ ...pic('q'), src: 'r'.repeat(2000) }, pic('p')], links: [] },
+  { cards: [{ ...pic('q'), src: 'r'.repeat(2000) }, pic('p')], wires: [] },
   'sharing strings with the board before Ctrl+Z changes no value, whatever order the cards come back in',
 );
 console.log('CHANGES OK');

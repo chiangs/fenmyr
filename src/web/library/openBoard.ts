@@ -46,7 +46,7 @@ async function swapIn(id: string) {
   appState.histOpen = false;
   findClose(undefined);
   setExpanded(false);
-  session.board = { name: '', cards: [], links: [], tray: [], ...b };
+  session.board = { name: '', cards: [], wires: [], tray: [], ...b };
   restoreDraft();
   checkCode(session.board);
   showProto(session.board);

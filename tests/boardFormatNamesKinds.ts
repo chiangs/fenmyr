@@ -76,8 +76,8 @@ assert.deepStrictEqual(
 const [colony] = readCards([card('k', 'coll', { name: 'Zqphases', kids: [] })], BOARD_FORMAT);
 const lines = (before: Card[], after: Card[], named: string[]) => {
   const change = recordOf(
-    listsOf({ cards: before, tray: [], links: [], trayLinks: [] }),
-    listsOf({ cards: after, tray: [], links: [], trayLinks: [] }),
+    listsOf({ cards: before, tray: [], wires: [], trayWires: [] }),
+    listsOf({ cards: after, tray: [], wires: [], trayWires: [] }),
   );
   return summaryLines(change, changeSet(change, { named: new Set(named), skipped: [] }));
 };

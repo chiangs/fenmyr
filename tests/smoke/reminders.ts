@@ -68,9 +68,9 @@ async function dueDates(t: Smoke) {
       id: 'duex',
       name: 'Due elsewhere',
       cards: [],
-      links: [],
+      wires: [],
       tray: [],
-      trayLinks: [],
+      trayWires: [],
       palette: [],
     });
   });

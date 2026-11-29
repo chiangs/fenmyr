@@ -139,13 +139,13 @@ await check(
     await chat();
     await planned({ say: 'Removed the third note.', remove: ['n3'] });
     await page.evaluate(() => {
-      window.__fenmyr.curBoard().links.push({ id: 'L9', a: 'n1', b: 'n3' });
+      window.__fenmyr.curBoard().wires.push({ id: 'L9', a: 'n1', b: 'n3' });
       window.__fenmyr.renderAll();
     });
     await doIt();
     assert.deepStrictEqual(await card('n3'), { x: 520, y: 500, body: 'Third note', kids: [] }, 'the card stays');
-    const links = await page.evaluate(() => window.__fenmyr.curBoard().links.map(x => x.id));
-    assert.deepStrictEqual(links.filter(id => id === 'L2' || id === 'L9').sort(), ['L2', 'L9'], 'with both connectors');
+    const wires = await page.evaluate(() => window.__fenmyr.curBoard().wires.map(x => x.id));
+    assert.deepStrictEqual(wires.filter(id => id === 'L2' || id === 'L9').sort(), ['L2', 'L9'], 'with both connectors');
     assert.strictEqual(await said(), 'I left “Third note” as you have it, since it changed after my plan.');
     const plan = await page.evaluate(() => {
       const box = [...document.querySelectorAll('#mcList .m-summary.plan')].at(-1);
@@ -231,7 +231,7 @@ await check('Do it that fails part way puts the board back, and the plan waits t
   const lists = () =>
     page.evaluate(() => {
       const b = window.__fenmyr.curBoard();
-      return JSON.stringify({ cards: b.cards, links: b.links, tray: b.tray, trayLinks: b.trayLinks });
+      return JSON.stringify({ cards: b.cards, wires: b.wires, tray: b.tray, trayWires: b.trayWires });
     });
   const before = await lists();
   // drawing fails once the board has taken the plan

@@ -19,13 +19,14 @@ assert.deepStrictEqual(
 );
 
 const oldBoard = { id: 'b1', name: 'Plan', cards: [], links: [], tray: [], chat: [{ who: 'me', text: 'hi', t: 1 }] };
+const { links, ...oldRest } = oldBoard;
 assert.deepStrictEqual(
   json(parseBoard(oldBoard)),
-  { ...oldBoard, v: BOARD_FORMAT },
-  'a board from before prototypes saves back unchanged, except that it now says its format',
+  { ...oldRest, wires: links, v: BOARD_FORMAT },
+  'a board from before prototypes saves back unchanged, except that it now says its format and calls its wires wires',
 );
 
-const set = { added: ['a'], moved: ['b'], removed: ['c'], relaid: { kb: ['k1', 'kb'] }, links: { added: ['l1'] } };
+const set = { added: ['a'], moved: ['b'], removed: ['c'], relaid: { kb: ['k1', 'kb'] }, wires: { added: ['l1'] } };
 const everyKind = [
   { kind: 'next', text: 'Make it a list' },
   { kind: 'changes', reply: 'r1', set },
@@ -45,7 +46,7 @@ const withActs = (acts: unknown) => ({
   id: 'b1',
   name: 'Plan',
   cards: [],
-  links: [],
+  wires: [],
   tray: [],
   chat: [{ who: 'myra', text: 'Done!', t: 2, acts }],
 });
@@ -75,7 +76,7 @@ assert.deepStrictEqual(
     {
       kind: 'changes',
       reply: 'r1',
-      set: { ...set, edited: [], relaid: {}, links: { added: [], removed: [] }, skipped: [] },
+      set: { ...set, edited: [], relaid: {}, wires: { added: [], removed: [] }, skipped: [] },
     },
   ])?.acts,
   [{ kind: 'changes', reply: 'r1', set: { added: ['a'], moved: ['b'], removed: ['c'] } }],

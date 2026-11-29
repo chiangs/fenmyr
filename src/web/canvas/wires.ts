@@ -1,4 +1,4 @@
-import type { Card, Link } from '../../shared/model.ts';
+import type { Card, Wire } from '../../shared/model.ts';
 import { arrowOf } from '../../shared/wireArrow.ts';
 import { wireHandles, wires } from '../core/dom.ts';
 import { byId, session } from '../core/state.ts';
@@ -41,7 +41,7 @@ export function pinAt(c: Card, w: Point): Pin {
   return k === 0 ? { u: 0, v: r(v) } : k === 1 ? { u: 1, v: r(v) } : k === 2 ? { u: r(u), v: 0 } : { u: r(u), v: 1 };
 }
 
-export function wireGeom(l: Link, a: Card, b: Card) {
+export function wireGeom(l: Wire, a: Card, b: Card) {
   const ca = l.pa ? pinPoint(a, l.pa) : center(a),
     cb = l.pb ? pinPoint(b, l.pb) : center(b),
     p0 = l.pa ? ca : edgePoint(a, cb),
@@ -58,8 +58,8 @@ export function wireGeom(l: Link, a: Card, b: Card) {
 }
 
 // connector weight and colour; a colour from a board file is checked before it goes into the page
-export const wireW = (l: Link) => (l.w === 4 || l.w === 6 ? l.w : 2);
-export const wireColor = (l: Link) => (/^#[0-9a-f]{3,8}$/i.test(l.color || '') ? l.color : '');
+export const wireW = (l: Wire) => (l.w === 4 || l.w === 6 ? l.w : 2);
+export const wireColor = (l: Wire) => (/^#[0-9a-f]{3,8}$/i.test(l.color || '') ? l.color : '');
 
 // the drawing sits in an SVG shifted by this much, so lines off the top or left of the board still show
 const O = 5000;
@@ -84,7 +84,7 @@ function arrowPath(c1: Point, p2: Point, ww: number) {
 
 // one connector: its line, arrow and invisible wide hit area, and selected, a glow behind it; its handles are drawn apart,
 // above its words
-function wireMarkup(l: Link, a: Card, b: Card, on: boolean) {
+function wireMarkup(l: Wire, a: Card, b: Card, on: boolean) {
   const g = wireGeom(l, a, b),
     p0 = shift(g.p0),
     c1 = shift(g.c1),
@@ -133,7 +133,7 @@ function liveMarkup(a: Point, b: Point) {
 export function renderWires(live?: { a: Point; b: Point }) {
   let h = '',
     ends = '';
-  for (const l of session.board.links) {
+  for (const l of session.board.wires) {
     const a = byId(l.a),
       b = byId(l.b);
     if (!a || !b) continue;

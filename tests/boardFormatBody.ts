@@ -319,8 +319,8 @@ assert.deepStrictEqual(
 // an edit of only a note's body reads as reworded, where one of only its pill reads as changed
 const lines = (before: Card, after: Card) => {
   const change = recordOf(
-    listsOf({ cards: [before], tray: [], links: [], trayLinks: [] }),
-    listsOf({ cards: [after], tray: [], links: [], trayLinks: [] }),
+    listsOf({ cards: [before], tray: [], wires: [], trayWires: [] }),
+    listsOf({ cards: [after], tray: [], wires: [], trayWires: [] }),
   );
   return summaryLines(change, changeSet(change, { named: new Set(['x']), skipped: [] }));
 };

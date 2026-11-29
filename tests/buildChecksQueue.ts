@@ -65,7 +65,7 @@ const prototype = (id: string, name: string) =>
   page.evaluate(
     async ({ repo, id, name }) => {
       const proto = await window.Fenmyr.protoCreate({ root: repo, name, stack: 'react' });
-      await window.Fenmyr.save({ id, name, folder: 'pf', kind: 'prototype', proto, cards: [], links: [], tray: [] });
+      await window.Fenmyr.save({ id, name, folder: 'pf', kind: 'prototype', proto, cards: [], wires: [], tray: [] });
     },
     { repo, id, name },
   );

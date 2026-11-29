@@ -117,7 +117,7 @@ assert.deepStrictEqual(
   'a format 1 board takes the earlier steps too, and the pill and the title end up where they belong',
 );
 assert.deepStrictEqual(
-  rec(Array.isArray(withTray.links) ? withTray.links[0] : {}).label,
+  rec(Array.isArray(withTray.wires) ? withTray.wires[0] : {}).label,
   'Zqwire',
   'the words on a wire are its label already, and stay as they are',
 );
@@ -361,8 +361,8 @@ const typed = (type: string, more: Record<string, unknown>): Card => {
 };
 const lines = (before: Card, after: Card) => {
   const change = recordOf(
-    listsOf({ cards: [before], tray: [], links: [], trayLinks: [] }),
-    listsOf({ cards: [after], tray: [], links: [], trayLinks: [] }),
+    listsOf({ cards: [before], tray: [], wires: [], trayWires: [] }),
+    listsOf({ cards: [after], tray: [], wires: [], trayWires: [] }),
   );
   return summaryLines(change, changeSet(change, { named: new Set(['x']), skipped: [] }));
 };

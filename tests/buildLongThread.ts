@@ -147,7 +147,7 @@ try {
           kind: 'prototype',
           proto: { ...proto, build: `b${chat.length / 4 - 1}` },
           cards: [],
-          links: [],
+          wires: [],
           tray: [],
           chat,
         });

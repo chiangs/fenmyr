@@ -1,7 +1,7 @@
 import { nameOf } from '../../shared/cardNamed.ts';
 import { titleOf } from '../../shared/cardTitle.ts';
 import { mainWords } from '../../shared/cardWords.ts';
-import type { Card, Link } from '../../shared/model.ts';
+import type { Card, Wire } from '../../shared/model.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { captureTag } from '../proto/capture.ts';
 import { plainOf } from '../richtext/render.ts';
@@ -77,4 +77,4 @@ export const findText = (c: Card) =>
     .toLowerCase();
 
 // What a wire draws: its words. Lower case, as the query is.
-export const findWireText = (l: Link) => cleanLabel(l.label).toLowerCase();
+export const findWireText = (l: Wire) => cleanLabel(l.label).toLowerCase();

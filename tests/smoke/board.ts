@@ -27,7 +27,7 @@ async function connectors(t: Smoke) {
       });
     b.cards.push(mk('wA', -900, 900), mk('wB', -500, 1000));
     for (const c of b.cards.slice(-2)) M.renderCard(c);
-    b.links.push({ id: 'WL', a: 'wA', b: 'wB', arrow: true });
+    b.wires.push({ id: 'WL', a: 'wA', b: 'wB', arrow: true });
     M.selectWire('WL');
     await T.wait(400);
     const bar = T.el('#selbar'),
@@ -51,7 +51,7 @@ async function connectors(t: Smoke) {
       .join();
     T.click('#selbar [data-wb="w:6"]');
     await T.wait(300);
-    const l = b.links.find(x => x.id === 'WL');
+    const l = b.wires.find(x => x.id === 'WL');
     const set = l?.color === '#4f8fc9' && l.w === 6,
       drawn = [...document.querySelectorAll('.wires path')].some(p =>
         (p.getAttribute('style') || '').includes('stroke:#4f8fc9;stroke-width:6'),
@@ -61,7 +61,7 @@ async function connectors(t: Smoke) {
     T.click('#selbar [data-wb="reset"]');
     await T.wait(300);
     const reset = !l?.color && !l?.w && !kept() && !pathStyle().includes('stroke:#');
-    b.links = b.links.filter(x => x.id !== 'WL');
+    b.wires = b.wires.filter(x => x.id !== 'WL');
     b.cards = b.cards.filter(c => !['wA', 'wB'].includes(c.id));
     M.selectWire(null);
     return { order, weights, set, drawn, last, halo, reset };

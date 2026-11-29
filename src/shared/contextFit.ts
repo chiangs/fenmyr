@@ -36,10 +36,10 @@ export const READING_ROW = 200;
 export function rankCards<C extends { id: string; x: number; y: number }>(
   cards: readonly C[],
   selected: ReadonlySet<string>,
-  links: readonly { a: string; b: string }[],
+  wires: readonly { a: string; b: string }[],
 ): C[] {
   const wired = new Set<string>();
-  for (const { a, b } of links) {
+  for (const { a, b } of wires) {
     if (selected.has(a)) wired.add(b);
     if (selected.has(b)) wired.add(a);
   }

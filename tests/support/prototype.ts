@@ -34,7 +34,7 @@ export async function openPrototype(page: Page, repo: string) {
       kind: 'prototype',
       proto,
       cards: [],
-      links: [],
+      wires: [],
       tray: [],
     });
     await window.__fenmyr.refreshBoards();

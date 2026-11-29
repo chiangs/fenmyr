@@ -1,19 +1,19 @@
 // What one Myra reply did to a board: every card and connector it changed, as it was and as it is now. The change set,
 // the cards as they were before the reply, and an Undo all read this one record.
-import type { Card, Link } from './model.ts';
+import type { Card, Wire } from './model.ts';
 
 export type BoardLists = {
   cards: Card[];
   tray: Card[];
-  links: Link[];
-  trayLinks?: Link[] | undefined;
+  wires: Wire[];
+  trayWires?: Wire[] | undefined;
 };
 type Spot = 'board' | 'tray';
 // i: its index in that list, so an Undo puts it back in its place in the stack. in: the collection holding it, whose
 // layout sets its place and size.
 export type Placed<T> = { at: Spot; item: T; i: number; in?: string };
 type Delta<T> = { id: string; was: Placed<T> | null; now: Placed<T> | null };
-export type BoardPatch = { cards: Delta<Card>[]; links: Delta<Link>[] };
+export type BoardPatch = { cards: Delta<Card>[]; wires: Delta<Wire>[] };
 
 // Each card id is in at most one list. `relaid` maps a collection to the cards its layout shifted (the collection
 // itself among them; '' for cards in none). `skipped` holds cards she left alone: the one the person was typing in, and
@@ -24,7 +24,7 @@ export type ChangeSet = {
   edited: string[];
   removed: string[];
   relaid: Record<string, string[]>;
-  links: { added: string[]; removed: string[] };
+  wires: { added: string[]; removed: string[] };
   skipped: string[];
 };
 
@@ -69,7 +69,7 @@ export function same(a: unknown, b: unknown, drop?: ReadonlySet<string>): boolea
 }
 
 export const listsOf = (b: BoardLists): BoardLists =>
-  copy({ cards: b.cards, tray: b.tray, links: b.links, trayLinks: b.trayLinks });
+  copy({ cards: b.cards, tray: b.tray, wires: b.wires, trayWires: b.trayWires });
 
 export function holdersOf(cards: readonly Card[]) {
   const holder = new Map<string, string>();
@@ -110,14 +110,14 @@ export function recordOf(before: BoardLists, after: BoardLists): BoardPatch {
       placedById(before.cards, before.tray, holdersOf(before.cards)),
       placedById(after.cards, after.tray, holdersOf(after.cards)),
     ),
-    links: deltas(placedById(before.links, before.trayLinks ?? []), placedById(after.links, after.trayLinks ?? [])),
+    wires: deltas(placedById(before.wires, before.trayWires ?? []), placedById(after.wires, after.trayWires ?? [])),
   };
 }
 
 // the same change the other way round: what it is now becomes what it was
 export const reversed = (p: BoardPatch): BoardPatch => ({
   cards: p.cards.map(({ id, was, now }) => ({ id, was: now, now: was })),
-  links: p.links.map(({ id, was, now }) => ({ id, was: now, now: was })),
+  wires: p.wires.map(({ id, was, now }) => ({ id, was: now, now: was })),
 });
 
 // The cards a reply touched, less any its plan changes that landing left as it was. `landed` is taken before drawing,
@@ -145,7 +145,7 @@ export function changeSet(
     edited: [],
     removed: [],
     relaid: {},
-    links: { added: [], removed: [] },
+    wires: { added: [], removed: [] },
     skipped: [...skipped],
   };
   for (const { id, was, now } of record.cards) {
@@ -158,9 +158,9 @@ export function changeSet(
       set.relaid[under] = [...(set.relaid[under] ?? []), id];
     }
   }
-  for (const { id, was, now } of record.links) {
-    if (!now) set.links.removed.push(id);
-    else if (!was || (was.at === 'tray' && now.at === 'board')) set.links.added.push(id);
+  for (const { id, was, now } of record.wires) {
+    if (!now) set.wires.removed.push(id);
+    else if (!was || (was.at === 'tray' && now.at === 'board')) set.wires.added.push(id);
   }
   return set;
 }

@@ -3,7 +3,7 @@ import { hasTitle } from '../../shared/cardTitle.ts';
 import { isTitled, wordsKeyOf } from '../../shared/cardTypes.ts';
 import { setMainWords } from '../../shared/cardWords.ts';
 import type { BoardLists } from '../../shared/changes.ts';
-import type { Card, CardOf, Link } from '../../shared/model.ts';
+import type { Card, CardOf, Wire } from '../../shared/model.ts';
 import type { MyraReply } from '../../shared/myraReply.ts';
 import { setArrow } from '../../shared/wireArrow.ts';
 import { setLabel } from '../../shared/wireLabel.ts';
@@ -65,7 +65,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     const made = structuredClone(held.template.cards),
       others = [...b.cards];
     add(...made);
-    b.links.push(...structuredClone(held.template.links));
+    b.wires.push(...structuredClone(held.template.wires));
     arrangeAll();
     const { x: x0, y: y0, w, h } = boxOf(made),
       spot = nearestEmptySpot({ w, h }, view.open, others);
@@ -170,15 +170,15 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     b.cards = b.cards.filter(c => !gone.has(c.id));
     b.tray = b.tray.filter(c => !gone.has(c.id));
     tidyTies(b);
-    b.links = b.links.filter(l => !gone.has(l.a) && !gone.has(l.b));
+    b.wires = b.wires.filter(l => !gone.has(l.a) && !gone.has(l.b));
   }
   for (const p of r.connect ?? []) {
     const [a, z] = Array.isArray(p) ? p : [p.a, p.b];
     if (!byId(a) || !byId(z)) continue;
-    const wire: Link = { id: uid(), a, b: z };
+    const wire: Wire = { id: uid(), a, b: z };
     if (!Array.isArray(p) && p.arrow) setArrow(wire, p.arrow);
     if (!Array.isArray(p) && p.label) setLabel(wire, p.label);
-    b.links.push(wire);
+    b.wires.push(wire);
   }
   // wireframes: real screens built from the pieces, left to right, with arrows for the flow
   if (r.screens?.length) {
@@ -189,7 +189,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       const { f, made } = buildScreen(sp, sx, sy);
       add(...made);
       const noFlow = typeof sp === 'object' && sp !== null && 'flow' in sp && sp.flow === false;
-      if (prev && !noFlow) b.links.push({ id: uid(), a: prev.id, b: f.id, arrow: true });
+      if (prev && !noFlow) b.wires.push({ id: uid(), a: prev.id, b: f.id, arrow: true });
       prev = f;
       sx += f.w + 140;
     }
@@ -280,6 +280,6 @@ function tidyTies(b: BoardLists) {
   for (const c of b.tray) if (c.tie) n[c.tie] = (n[c.tie] || 0) + 1;
   for (const c of b.tray) if (c.tie && (n[c.tie] ?? 0) < 2) delete c.tie;
   const ids = new Set(b.tray.map(c => c.id));
-  b.trayLinks = (b.trayLinks || []).filter(l => ids.has(l.a) && ids.has(l.b));
-  if (!b.trayLinks.length) delete b.trayLinks;
+  b.trayWires = (b.trayWires || []).filter(l => ids.has(l.a) && ids.has(l.b));
+  if (!b.trayWires.length) delete b.trayWires;
 }

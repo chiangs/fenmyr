@@ -56,9 +56,9 @@ export async function startBuild(
   const about = b.cards.filter(c => !isGuide(c)),
     sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),
     picked = about.filter(c => sel.has(c.id));
-  const ranked = rankCards(picked.length || (cards && 'brought' in cards) ? picked : about, sel, b.links),
+  const ranked = rankCards(picked.length || (cards && 'brought' in cards) ? picked : about, sel, b.wires),
     screens = screensOf(b.cards),
-    wires = wiresOf(ranked, b.links);
+    wires = wiresOf(ranked, b.wires);
   const { dir, stack, purpose = '', device = '' } = b.proto,
     build = uid();
   const w: Waiting = {

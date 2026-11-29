@@ -42,7 +42,7 @@ export function setFocus(on: boolean) {
   const focus = on && session.sel.size ? new Set(session.sel) : null;
   session.focusSet = focus;
   if (focus)
-    session.board.links.forEach(l => {
+    session.board.wires.forEach(l => {
       if (focus.has(l.a)) focus.add(l.b);
       if (focus.has(l.b)) focus.add(l.a);
     });

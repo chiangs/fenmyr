@@ -1,5 +1,5 @@
 import { type CardType, sizeOf } from '../../shared/cardTypes.ts';
-import { type Board, type Card, type CardOf, isCardOf, type Link } from '../../shared/model.ts';
+import { type Board, type Card, type CardOf, isCardOf, type Wire } from '../../shared/model.ts';
 import { workshopPlanning } from '../content/workshop.ts';
 import { COLOR_NAMES, tilt, uid } from '../core/base.ts';
 import { OS } from '../platform/osWords.ts';
@@ -7,7 +7,7 @@ import { OS } from '../platform/osWords.ts';
 // the find bar next to Myra
 
 // ---------- boards ----------
-type Starter = { cards: Card[]; links?: Link[]; tray: Card[] };
+type Starter = { cards: Card[]; wires?: Wire[]; tray: Card[] };
 export const TEMPLATES: Record<string, () => Starter> = {
   'Workshop planning': () => workshopPlanning(card),
   Moodboard: () => ({
@@ -188,7 +188,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         myra: true,
       }),
     ];
-    const links = [
+    const wires = [
       ['v', 'o'],
       ['o', 'k1'],
       ['o', 'k2'],
@@ -200,7 +200,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
       ['p2', 's3'],
       ['s1', 'e1'],
     ].map(([x = '', y = '']) => ({ id: uid(), a: idOf(x), b: idOf(y), arrow: true }));
-    return { cards, links, tray: [] };
+    return { cards, wires, tray: [] };
   },
   'Product kickoff': () => {
     // the questions a team answers together before building anything; the starter prompts are meant to be written over
@@ -359,7 +359,7 @@ export function newBoard(name = 'Untitled board', tpl?: string): Board {
     name,
     color: COLOR_NAMES[1 + Math.floor(Math.random() * 6)],
     cards: [],
-    links: [],
+    wires: [],
     tray: [],
     view: { x: 160, y: 140, z: 1 },
   };
@@ -367,7 +367,7 @@ export function newBoard(name = 'Untitled board', tpl?: string): Board {
   if (tpl && make) {
     const t = make();
     b.cards = t.cards;
-    b.links = t.links || [];
+    b.wires = t.wires || [];
     b.tray = t.tray;
     b.name = tpl;
   }

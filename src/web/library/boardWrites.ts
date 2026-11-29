@@ -44,7 +44,7 @@ export function changeBoard(id: string, change: (b: Board) => boolean): Promise<
     }
     const stored = await Fenmyr.load(id);
     if (!stored) return;
-    const b: Board = { name: '', cards: [], links: [], tray: [], ...stored };
+    const b: Board = { name: '', cards: [], wires: [], tray: [], ...stored };
     if (change(b)) await Fenmyr.save(b);
   });
 }

@@ -31,11 +31,11 @@ const board = (): BoardLists => ({
     note('c', 1100, 0),
   ],
   tray: [tied('u1', 0, 'u1'), tied('u2', 240, 'u1'), tied('u3', 0, 'u3'), tied('u4', 240, 'u3'), note('u5', 0, 0)],
-  links: [
+  wires: [
     { id: 'L1', a: 'a', b: 'b' },
     { id: 'L2', a: 'b', b: 'c' },
   ],
-  trayLinks: [
+  trayWires: [
     { id: 'TL1', a: 'u1', b: 'u2' },
     { id: 'TL2', a: 'u3', b: 'u4' },
   ],
@@ -61,13 +61,13 @@ const planned = (from: BoardLists) => {
   Object.assign(find(l, 'k2'), { y: 278 });
   Object.assign(find(l, 'b'), { body: 'Reworded' });
   l.cards = l.cards.filter(c => c.id !== 'c');
-  l.links = l.links.filter(x => x.id !== 'L2');
+  l.wires = l.wires.filter(x => x.id !== 'L2');
   l.tray = l.tray.filter(c => c !== u5 && c.id !== 'u1');
   Object.assign(u5, { x: 600, y: 600 });
   l.cards.push(u5, note('new', 900, 600));
   delete find(l, 'u2').tie;
-  l.trayLinks = l.trayLinks?.filter(x => x.id !== 'TL1');
-  l.links.push({ id: 'L3', a: 'b', b: 'new' });
+  l.trayWires = l.trayWires?.filter(x => x.id !== 'TL1');
+  l.wires.push({ id: 'L3', a: 'b', b: 'new' });
   return l;
 };
 
@@ -129,10 +129,10 @@ assert.deepStrictEqual(
 );
 
 const drawn = board();
-drawn.links.push({ id: 'L9', a: 'a', b: 'c' });
+drawn.wires.push({ id: 'L9', a: 'a', b: 'c' });
 const connected = planDo(record, drawn, new Set());
 assert.deepStrictEqual(ids(connected.skipped), ['c'], 'a card the plan removes but they connected since is named');
-const has = (l: BoardLists, ...want: string[]) => want.filter(id => ![...l.cards, ...l.links].some(x => x.id === id));
+const has = (l: BoardLists, ...want: string[]) => want.filter(id => ![...l.cards, ...l.wires].some(x => x.id === id));
 assert.deepStrictEqual(
   has(connected.lists, 'c', 'L9', 'L2'),
   [],

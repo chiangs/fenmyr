@@ -8,7 +8,7 @@ export async function deleteConfirm(t: Smoke) {
       projects: [{ id: 'dp', name: 'Del project', color: 'pink', open: true }],
       folders: [{ id: 'df', name: 'Del folder', project: 'dp', open: true }],
     });
-    await Fenmyr.save({ id: 'dbd', name: 'Del board', folder: 'df', cards: [], links: [] });
+    await Fenmyr.save({ id: 'dbd', name: 'Del board', folder: 'df', cards: [], wires: [] });
     await window.__fenmyr.refreshBoards();
   });
   const asked = async (target: string) => {
@@ -75,9 +75,9 @@ export async function deleteCurrent(t: Smoke) {
         name,
         ...(folder ? { folder } : {}),
         cards: [],
-        links: [],
+        wires: [],
         tray: [],
-        trayLinks: [],
+        trayWires: [],
         palette: [],
       });
     await Fenmyr.saveFolders({ projects: [], folders: [{ id: 'dcf', name: 'DC folder', open: true }] });
@@ -135,7 +135,7 @@ export async function deleteLastBoard(t: Smoke) {
   // Open the board first: leaving the one before writes its waiting save, which would bring it back if the others were
   // removed already, and leave two boards in the library.
   await page.evaluate(async () => {
-    await Fenmyr.save({ id: 'dlast', name: 'Last one', cards: [], links: [], tray: [], trayLinks: [], palette: [] });
+    await Fenmyr.save({ id: 'dlast', name: 'Last one', cards: [], wires: [], tray: [], trayWires: [], palette: [] });
     await window.__fenmyr.refreshBoards();
     await window.__fenmyr.openBoard('dlast');
   });

@@ -3,7 +3,8 @@
 // project, and move's project is the only one looked in. A link's note is her description. A card's title is her title,
 // a colour's, section's, collection's and screen's name is her name, the little label above a card is her label, a note's
 // words and a doc's are her body, a font's sample words are her sample, what a voice memo or a video was written out as is
-// her transcript, and her text is only the words of a big title, a shape and a wireframe Text.
+// her transcript, and her text is only the words of a big title, a shape and a wireframe Text. The lines between cards are
+// her wires, in the board she is shown, and she draws them with connect.
 import assert from 'node:assert';
 import { ask } from '../src/host/prompts.ts';
 import { MAX_MADE } from '../src/shared/myraReply.ts';
@@ -40,8 +41,14 @@ for (const has of [
   '"label": "optional tiny handwritten label above the card (e.g. an issue number like #24)"',
   '"label": "the little handwritten label above a card ("" removes it)"',
   '"sample": "a short line in their product\'s voice", "label": "why it fits, 2 to 4 words"',
+  '"wires" are the lines between cards: a pair [a, b] has no arrowhead and no words, and {"a", "b", "arrow", "label"} has an "arrow"',
+  '"connect": [["card id", "card id"], {"a": "card id", "b": "card id", "arrow"',
 ])
   assert.ok(prompt.includes(has), `her reply format keeps ${has}`);
+assert.ok(
+  !prompt.includes('"links"'),
+  'the lines between cards are her wires, and no key of the board she is shown is links',
+);
 assert.ok(!prompt.includes('"desc"'), 'a link’s note is her description, and no reply key is called desc');
 const reply = prompt.slice(prompt.indexOf('Reply with ONLY one JSON object'), prompt.indexOf('PLANS:'));
 assert.ok(!reply.includes('"name": "a note'), 'no reply key called name is a note’s title: it is title');

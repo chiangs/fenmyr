@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openZip } from '../src/shared/fenmyrZip.ts';
-import type { Link } from '../src/shared/model.ts';
+import type { Wire } from '../src/shared/model.ts';
 import { launch } from './support/launch.ts';
 import { rect, still } from './support/settled.ts';
 import { BOTH, BOTH_STYLE, check, style, wireKit, wiresBoard, wiresIn } from './support/wireKit.ts';
@@ -15,7 +15,7 @@ import { exportRow, importFromHome, readBoards, saidSaved } from './support/zipU
 
 const l = await launch({ boards: [wiresBoard], open: 'wires' });
 const { page } = l;
-const { board, links, link, ids, open, select, heads } = wireKit(page);
+const { board, wiresNow, wireNow, ids, open, select, heads } = wireKit(page);
 
 const picked = async (how: 'none' | 'end' | 'both') => {
   await page.click('#selbar [data-pop="warr"]');
@@ -24,7 +24,7 @@ const picked = async (how: 'none' | 'end' | 'both') => {
 };
 // every wire of both on the board, as it stands: the one the board began with, and any a path made
 const bothWires = async (except: ReadonlySet<string> = new Set()) =>
-  (await links()).filter(x => x.arrow === 'both' && !except.has(x.id));
+  (await wiresNow()).filter(x => x.arrow === 'both' && !except.has(x.id));
 const flush = () => page.evaluate(() => window.Fenmyr.save(window.__fenmyr.curBoard()).then(() => {}));
 const reload = async () => {
   await page.reload();
@@ -36,43 +36,47 @@ await check('a wire of both survives a save and a reload', async () => {
   await flush();
   const disk = readBoards(l.data).find(b => b.id === 'wires');
   assert.deepStrictEqual(
-    wiresIn(disk?.links).find(x => x.id === 'wb'),
+    wiresIn(disk?.wires).find(x => x.id === 'wb'),
     BOTH,
     'the file holds the wire whole',
   );
   await reload();
-  assert.deepStrictEqual(await link('wb'), BOTH, 'it comes back whole');
+  assert.deepStrictEqual(await wireNow('wb'), BOTH, 'it comes back whole');
   assert.deepStrictEqual(await heads('wb'), ['start', 'end'], 'with its two heads');
-  assert.deepStrictEqual(await link('wf'), { id: 'wf', a: 'D', b: 'B', arrow: false }, 'and a wire of false as it was');
+  assert.deepStrictEqual(
+    await wireNow('wf'),
+    { id: 'wf', a: 'D', b: 'B', arrow: false },
+    'and a wire of false as it was',
+  );
 });
 
 await check('undo and redo keep a wire of both, one changed and one deleted', async () => {
   await select('wb');
   await still(page);
   await picked('none');
-  assert.strictEqual((await link('wb'))?.arrow, undefined, 'none took the arrow off');
+  assert.strictEqual((await wireNow('wb'))?.arrow, undefined, 'none took the arrow off');
   await page.keyboard.press('Control+z');
   await still(page);
-  assert.deepStrictEqual(await link('wb'), BOTH, 'undo puts both back');
+  assert.deepStrictEqual(await wireNow('wb'), BOTH, 'undo puts both back');
   assert.deepStrictEqual(await heads('wb'), ['start', 'end'], 'with two heads');
   await page.keyboard.press('Control+Shift+z');
   await still(page);
-  assert.strictEqual((await link('wb'))?.arrow, undefined, 'redo takes it off again');
+  assert.strictEqual((await wireNow('wb'))?.arrow, undefined, 'redo takes it off again');
   await page.keyboard.press('Control+z');
   await still(page);
   await select('wb');
   await page.keyboard.press('Delete');
   await still(page);
-  assert.strictEqual(await link('wb'), undefined, 'Delete removes the wire');
+  assert.strictEqual(await wireNow('wb'), undefined, 'Delete removes the wire');
   await page.keyboard.press('Control+z');
   await still(page);
-  assert.deepStrictEqual(await link('wb'), BOTH, 'and undo brings it back whole');
+  assert.deepStrictEqual(await wireNow('wb'), BOTH, 'and undo brings it back whole');
   await page.keyboard.press('Control+Shift+z');
   await still(page);
-  assert.strictEqual(await link('wb'), undefined, 'redo deletes it again');
+  assert.strictEqual(await wireNow('wb'), undefined, 'redo deletes it again');
   await page.keyboard.press('Control+z');
   await still(page);
-  assert.deepStrictEqual(await link('wb'), BOTH, 'and a last undo leaves it as it began');
+  assert.deepStrictEqual(await wireNow('wb'), BOTH, 'and a last undo leaves it as it began');
 });
 
 // the wires a path made, whichever cards they join: new ids, the style and both heads kept
@@ -84,7 +88,7 @@ const madeBy = async (how: string, path: () => Promise<void>) => {
   assert.strictEqual(made.length, 1, `${how} makes one wire of both, not ${made.length}`);
   return made[0];
 };
-const copied = (w: Link | undefined) => {
+const copied = (w: Wire | undefined) => {
   assert(w, 'there is a copy');
   assert.deepStrictEqual(style(w), BOTH_STYLE, 'it keeps its style and both ends’ arrowheads');
   assert(!['A', 'B'].includes(w.a) && !['A', 'B'].includes(w.b), 'between the copies, not the originals');
@@ -125,9 +129,9 @@ await check('a wire of both is kept by a template of its cards, as saved and as 
     window.__fenmyr.saveAsTemplate('Both ways', ['A', 'B'], { desc: '', mode: 'add' }),
   );
   assert(template, 'the template is saved');
-  assert.deepStrictEqual(wiresIn(template.links).map(style), [BOTH_STYLE], 'it holds the wire, as it was on the board');
+  assert.deepStrictEqual(wiresIn(template.wires).map(style), [BOTH_STYLE], 'it holds the wire, as it was on the board');
   const stored = await page.evaluate(async () => (await window.Fenmyr.templates()).find(t => t.name === 'Both ways'));
-  assert.deepStrictEqual(wiresIn(stored?.links).map(style), [BOTH_STYLE], 'and the host keeps it so');
+  assert.deepStrictEqual(wiresIn(stored?.wires).map(style), [BOTH_STYLE], 'and the host keeps it so');
   copied(
     await madeBy('using the template', () =>
       page.evaluate(t => window.__fenmyr.useTemplate(t, 'add').then(() => {}), template),
@@ -136,7 +140,7 @@ await check('a wire of both is kept by a template of its cards, as saved and as 
   await page.evaluate(t => window.__fenmyr.useTemplate(t, 'new').then(() => {}), template);
   await still(page);
   assert.notStrictEqual((await board()).id, 'wires', 'a template that opens as a board makes a new one');
-  assert.deepStrictEqual((await links()).map(style), [BOTH_STYLE], 'with the wire as the template held it');
+  assert.deepStrictEqual((await wiresNow()).map(style), [BOTH_STYLE], 'with the wire as the template held it');
   await open('wires');
 });
 
@@ -154,7 +158,7 @@ await check('a wire of both is kept by Duplicate on its board, and by a zip out 
   );
   const copy = readBoards(l.data).find(b => b.name === 'Wires copy');
   assert.deepStrictEqual(
-    wiresIn(copy?.links).find(x => x.id === 'wb'),
+    wiresIn(copy?.wires).find(x => x.id === 'wb'),
     BOTH,
     'the copy of the board holds the wire whole',
   );
@@ -167,7 +171,7 @@ await check('a wire of both is kept by Duplicate on its board, and by a zip out 
   const zip = openZip(new Uint8Array(fs.readFileSync(zipPath)), true);
   const inZip = rec(JSON.parse(Buffer.from(zip.json['boards/wires.json'] ?? []).toString()));
   assert.deepStrictEqual(
-    wiresIn(inZip.links).find(x => x.id === 'wb'),
+    wiresIn(inZip.wires).find(x => x.id === 'wb'),
     BOTH,
     'the zip holds it whole',
   );
@@ -175,7 +179,7 @@ await check('a wire of both is kept by Duplicate on its board, and by a zip out 
   await still(page);
   const back = readBoards(l.data).find(b => b.name === 'Wires 2');
   assert.deepStrictEqual(
-    wiresIn(back?.links).find(x => x.id === 'wb'),
+    wiresIn(back?.wires).find(x => x.id === 'wb'),
     BOTH,
     'and the board opened from it has it whole',
   );

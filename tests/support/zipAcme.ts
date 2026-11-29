@@ -14,7 +14,7 @@ const board = (id: string, name: string, folder: string, more: Record<string, un
   folder,
   color: 'mint',
   cards: [card(`${id}n`, 'note', { body: `Note on ${name}`, color: 'butter' })],
-  links: [],
+  wires: [],
   tray: [],
   view: { x: 120, y: 80, z: 1 },
   ...more,

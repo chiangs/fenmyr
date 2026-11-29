@@ -24,7 +24,7 @@ const mk = (id: string, name: string, more: Record<string, unknown>) => ({
   name,
   color: 'mint',
   cards: [],
-  links: [],
+  wires: [],
   tray: [],
   ...more,
 });
@@ -51,9 +51,9 @@ const roadmap = mk('r1', 'Roadmap', {
     card('fr', 'frame', { name: 'Home', x: 1400, y: 0 }),
     card('ic', 'icon', { icon: 'star', x: 1000, y: 900, w: 28, h: 28 }),
   ],
-  links: [{ id: 'l1', a: 'n1', b: 'lk' }],
+  wires: [{ id: 'l1', a: 'n1', b: 'lk' }],
   tray: [card('tn', 'note', { text: 'In Unsorted' }), card('tc', 'canvas', { title: 'Deep', board: 'r3' })],
-  trayLinks: [{ id: 't1', a: 'tn', b: 'tn' }],
+  trayWires: [{ id: 't1', a: 'tn', b: 'tn' }],
 });
 const plans = mk('r2', 'Plans', {
   parent: 'r1',

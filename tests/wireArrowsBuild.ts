@@ -69,7 +69,7 @@ try {
         note('done', 600),
         { id: 'rules', type: 'doc', x: 400, y: 0, w: 240, h: 52, body: 'Never use gradients.', role: 'rules' },
       ],
-      links: [
+      wires: [
         { id: 'w1', a: 'cart', b: 'pay', arrow: true, label: 'checks out' },
         { id: 'w2', a: 'pay', b: 'done', arrow: 'both', label: '  talks to  ' },
         { id: 'w3', a: 'done', b: 'cart' },

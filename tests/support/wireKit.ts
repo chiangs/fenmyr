@@ -2,7 +2,7 @@
 // the boards that hold it, and reading a wire as the page draws it. Two rows of two level cards, so the wires of a row run
 // straight across and their heads are easy to find.
 import type { Page } from 'playwright';
-import type { Link } from '../../src/shared/model.ts';
+import type { Wire } from '../../src/shared/model.ts';
 import { still } from './settled.ts';
 import { rec } from './zipKit.ts';
 
@@ -26,7 +26,7 @@ export const STYLE = {
   pb: { u: 0, v: 0.5 },
   label: 'talks to',
 };
-export const BOTH: Link = { id: 'wb', a: 'A', b: 'B', arrow: 'both', ...STYLE };
+export const BOTH: Wire = { id: 'wb', a: 'A', b: 'B', arrow: 'both', ...STYLE };
 const note = (id: string, x: number, y: number) => ({
   id,
   type: 'note',
@@ -79,9 +79,9 @@ export const wiresIn = (x: unknown) => (Array.isArray(x) ? x.map(rec) : []);
 
 export function wireKit(page: Page) {
   const board = () => page.evaluate(() => structuredClone(window.__fenmyr.curBoard()));
-  const links = async () => (await board()).links;
-  const link = async (id: string) => (await links()).find(x => x.id === id);
-  const ids = async () => new Set((await links()).map(x => x.id));
+  const wiresNow = async () => (await board()).wires;
+  const wireNow = async (id: string) => (await wiresNow()).find(x => x.id === id);
+  const ids = async () => new Set((await wiresNow()).map(x => x.id));
   const open = async (id: string) => {
     await page.evaluate(id => window.__fenmyr.openBoard(id), id);
     await page.waitForFunction(id => window.__fenmyr.curBoard().id === id, id);
@@ -119,5 +119,5 @@ export function wireKit(page: Page) {
       },
       { x, y },
     );
-  return { board, links, link, ids, open, select, drawn, heads, onScreen };
+  return { board, wiresNow, wireNow, ids, open, select, drawn, heads, onScreen };
 }

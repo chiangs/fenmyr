@@ -1,5 +1,5 @@
 import type { ContextUse } from '../../shared/contextFit.ts';
-import type { Card, Link } from '../../shared/model.ts';
+import type { Card, Wire } from '../../shared/model.ts';
 import type { MyraReply } from '../../shared/myraReply.ts';
 import type { NoteProps, Template } from '../../shared/ops.ts';
 import type { VaultTasksUsed } from '../vault/ask.ts';
@@ -46,6 +46,6 @@ export type HeldReply = {
   q: string;
   ctx: Picked;
   pictures: Picture[];
-  template: { mode: 'add'; name: string; cards: Card[]; links: Link[] } | { mode: 'new'; template: Template } | null;
+  template: { mode: 'add'; name: string; cards: Card[]; wires: Wire[] } | { mode: 'new'; template: Template } | null;
   notes: NoteUsed[];
 };

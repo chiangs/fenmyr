@@ -29,7 +29,7 @@ async function open(id: string) {
 const lists = () =>
   page.evaluate(() => {
     const b = window.__fenmyr.curBoard();
-    return JSON.stringify({ cards: b.cards, links: b.links, tray: b.tray, trayLinks: b.trayLinks });
+    return JSON.stringify({ cards: b.cards, wires: b.wires, tray: b.tray, trayWires: b.trayWires });
   });
 // Claude's answer, every time it is asked, counted
 const answer = (reply: object) =>
@@ -69,7 +69,7 @@ const watchSaves = () =>
     Reflect.set(window, 'saves', seen);
     const real = window.Fenmyr.save;
     window.Fenmyr.save = b => {
-      seen.push(JSON.stringify({ cards: b.cards, links: b.links, tray: b.tray, trayLinks: b.trayLinks }));
+      seen.push(JSON.stringify({ cards: b.cards, wires: b.wires, tray: b.tray, trayWires: b.trayWires }));
       return real(b);
     };
   });

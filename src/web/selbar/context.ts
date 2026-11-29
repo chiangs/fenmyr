@@ -1,9 +1,9 @@
-import type { Card, Link } from '../../shared/model.ts';
+import type { Card, Wire } from '../../shared/model.ts';
 import type { Drag } from '../canvas/drag.ts';
 import { cropping } from '../cards/crop.ts';
 import { find } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
-import { appState, byId, linkById, session } from '../core/state.ts';
+import { appState, byId, session, wireById } from '../core/state.ts';
 import { homeAt } from '../library/home.ts';
 import { selCards } from './selected.ts';
 import { editedNoteBody } from './typingFocus.ts';
@@ -11,7 +11,7 @@ import { editedNoteBody } from './typingFocus.ts';
 /** What a context bar is about. Worked out from the board every frame and never stored, so it can't go stale. */
 export type BarContext =
   | { kind: 'selection'; cards: Card[]; crop: boolean; typing: boolean }
-  | { kind: 'connector'; link: Link; ends: readonly [Card, Card] }
+  | { kind: 'connector'; wire: Wire; ends: readonly [Card, Card] }
   /** Find is on: its bar sits just above the bottom bar. */
   | { kind: 'find' };
 /** What the selection bar shows: never find, which has a bar of its own. */
@@ -32,10 +32,10 @@ function settingsWheelUp() {
 /** A selected connector, else the selected cards. Null at Home, with nothing selected, or under Settings' colour wheel. */
 export function barContext(): SelBarContext | null {
   if (homeAt) return null;
-  const link = session.selWire ? linkById(session.selWire) : undefined,
-    a = link && byId(link.a),
-    b = link && byId(link.b);
-  if (link && a && b) return { kind: 'connector', link, ends: [a, b] };
+  const wire = session.selWire ? wireById(session.selWire) : undefined,
+    a = wire && byId(wire.a),
+    b = wire && byId(wire.b);
+  if (wire && a && b) return { kind: 'connector', wire, ends: [a, b] };
   const cards = selCards(),
     one = cards.length === 1 ? cards[0] : undefined;
   if (!cards.length || settingsWheelUp()) return null;

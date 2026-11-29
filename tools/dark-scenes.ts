@@ -41,7 +41,7 @@ const SEED_LIBRARY = (page: Page) =>
       ['ob', 'Bravo', 'of'],
       ['oc', 'Charlie', ''],
     ];
-    for (const [id, name, folder] of boards) await Fenmyr.save({ id: id ?? '', name, folder, cards: [], links: [] });
+    for (const [id, name, folder] of boards) await Fenmyr.save({ id: id ?? '', name, folder, cards: [], wires: [] });
     await Fenmyr.saveFolders({
       projects: [{ id: 'pj', name: 'Project one', color: 'sky', open: true }],
       folders: [{ id: 'of', name: 'Order folder', project: 'pj', open: true }],

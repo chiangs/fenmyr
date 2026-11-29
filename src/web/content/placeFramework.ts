@@ -98,10 +98,10 @@ export function placeFramework(key: string) {
       }
     }
   }
-  for (const [a, b] of F.links || []) {
+  for (const [a, b] of F.wires || []) {
     const from = keyed[a],
       to = keyed[b];
-    if (from && to) session.board.links.push({ id: uid(), a: from.id, b: to.id, arrow: true });
+    if (from && to) session.board.wires.push({ id: uid(), a: from.id, b: to.id, arrow: true });
   }
   // notes grow to fit their words
   made

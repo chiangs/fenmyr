@@ -6,13 +6,13 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import { readLinks } from '../src/shared/readLinks.ts';
+import { readWires } from '../src/shared/readWires.ts';
 import { launch, ROOT } from './support/launch.ts';
 import { rect, still } from './support/settled.ts';
 import { check, wireKit } from './support/wireKit.ts';
 
 await check('a stored label is read as a trimmed string, and anything else is left off', () => {
-  const read = readLinks(
+  const read = readWires(
     ['approves', '  padded  ', '', '   ', 5, null, undefined, ['x'], true].map((label, i) => ({
       id: `r${i}`,
       a: 'a',
@@ -109,7 +109,7 @@ const over = {
 };
 const l = await launch({ boards: [board, old, over], open: 'words' });
 const { page } = l;
-const { link, links, select, open, drawn, heads, onScreen } = wireKit(page);
+const { wireNow, wiresNow, select, open, drawn, heads, onScreen } = wireKit(page);
 const deselect = () => page.evaluate(() => window.__fenmyr.selectWire(null));
 
 // where the box of a wire's words is on the screen, whether they are cut short, and what they say
@@ -270,7 +270,7 @@ await check('a wire of both with words keeps both heads, and a selected one keep
   assert.deepStrictEqual(await heads('wd'), ['start', 'end'], 'two heads');
   assert.strictEqual((await box('wd'))?.text, 'talks to', 'and its words');
   assert.deepStrictEqual(
-    [(await link('wd'))?.arrow, (await link('wd'))?.label],
+    [(await wireNow('wd'))?.arrow, (await wireNow('wd'))?.label],
     ['both', 'talks to'],
     'stored together',
   );
@@ -321,13 +321,13 @@ await check('a selected wire’s handles are above its words, so the bend handle
     'w-bend',
     'the handle, at the middle of the words, is what the pointer finds',
   );
-  const before = (await link('wb'))?.bend;
+  const before = (await wireNow('wb'))?.bend;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y - 40, { steps: 6 });
   await page.mouse.up();
   await still(page);
-  assert.notStrictEqual((await link('wb'))?.bend, before, 'dragging it bends the wire');
+  assert.notStrictEqual((await wireNow('wb'))?.bend, before, 'dragging it bends the wire');
   const at = await wireAt('wb'),
     w = await box('wb');
   assert(w, 'the words are still there');
@@ -346,7 +346,7 @@ await check(
       'no words are drawn: not for a wire without any, a number or a blank',
     );
     assert.deepStrictEqual(
-      (await links()).map(x => x.id),
+      (await wiresNow()).map(x => x.id),
       ['o1', 'o2', 'o3'],
       'every wire is still there, as it was stored',
     );

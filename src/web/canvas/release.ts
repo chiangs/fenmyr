@@ -219,8 +219,8 @@ export function onRelease(e: PointerEvent) {
       t = [...session.board.cards]
         .reverse()
         .find(c => c.id !== d.id && w.x > c.x && w.x < c.x + c.w && w.y > c.y && w.y < c.y + c.h);
-    if (t && !session.board.links.some(l => (l.a === d.id && l.b === t.id) || (l.b === d.id && l.a === t.id))) {
-      session.board.links.push({ id: uid(), a: d.id, b: t.id, ...(settings.wireStyle || {}) });
+    if (t && !session.board.wires.some(l => (l.a === d.id && l.b === t.id) || (l.b === d.id && l.a === t.id))) {
+      session.board.wires.push({ id: uid(), a: d.id, b: t.id, ...(settings.wireStyle || {}) });
       save();
     }
     renderWires();

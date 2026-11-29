@@ -29,9 +29,9 @@ export let snapT: ReturnType<typeof setTimeout> | undefined;
 const stateOf = () =>
   JSON.stringify({
     cards: session.board.cards,
-    links: session.board.links,
+    wires: session.board.wires,
     tray: session.board.tray,
-    trayLinks: session.board.trayLinks,
+    trayWires: session.board.trayWires,
     palette: session.board.palette,
   });
 
@@ -84,7 +84,7 @@ export function travel(dir: -1 | 1) {
   shareStrings(st, session.board);
   restoring = true;
   Object.assign(session.board, st);
-  if (!st.trayLinks) delete session.board.trayLinks;
+  if (!st.trayWires) delete session.board.trayWires;
   session.sel.clear();
   session.selWire = null;
   endEdit();
