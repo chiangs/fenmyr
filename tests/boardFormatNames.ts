@@ -82,12 +82,12 @@ assert.deepStrictEqual(
 for (const [id, field, value] of [
   ['big', 'text', 'Zqbig'],
   ['s', 'text', 'Zqshape'],
-  ['f', 'text', 'Zqsample'],
-  ['au', 'text', 'Zqtranscript'],
+  ['f', 'sample', 'Zqsample'],
+  ['au', 'transcript', 'Zqtranscript'],
   ['au', 'title', 'Zqmemo'],
   ['bx', 'img', 'Zqimage'],
 ] as const)
-  assert.strictEqual(byId(opened, id)[field], value, `${id} keeps its ${field}`);
+  assert.strictEqual(byId(opened, id)[field], value, `${id} has its ${field}`);
 assert.deepStrictEqual(
   [keys(byId(opened, 'big'), 'name'), keys(byId(opened, 's'), 'name'), keys(byId(opened, 'f'), 'name')],
   [[false], [false], [false]],

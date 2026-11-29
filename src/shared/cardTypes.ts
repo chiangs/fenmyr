@@ -5,6 +5,7 @@ type Traits = {
   wordy?: boolean; // its words can drop into a doc
   titled?: boolean; // it has a title, stored as `title`
   named?: boolean; // it has a name, stored as `name`
+  words?: 'body' | 'text' | 'sample' | 'transcript'; // it has words of its own besides a title, stored under this name
   fillable?: boolean; // the selection bar offers the note colours
   anyFill?: boolean; // the selection bar offers a fill in any colour, unless it holds a picture or is an open line or icon
   sized?: boolean; // the selection bar offers a text size
@@ -23,7 +24,16 @@ type Traits = {
 };
 
 const CARD_TYPES = {
-  note: { label: 'Note', size: [220, 140], wordy: true, titled: true, fillable: true, sized: true, fontable: true },
+  note: {
+    label: 'Note',
+    size: [220, 140],
+    wordy: true,
+    titled: true,
+    words: 'body',
+    fillable: true,
+    sized: true,
+    fontable: true,
+  },
   todo: {
     label: 'Checklist',
     size: [240, 180],
@@ -37,6 +47,7 @@ const CARD_TYPES = {
     label: 'Title',
     size: [320, 50],
     wordy: true,
+    words: 'text',
     sized: true,
     fontable: true,
     strokable: true,
@@ -63,14 +74,22 @@ const CARD_TYPES = {
     label: 'Shape',
     size: [160, 160],
     wordy: true,
+    words: 'text',
     sized: true,
     fontable: true,
     strokable: true,
     roundable: true,
   },
   stamp: { label: 'Stamp', size: [56, 56], noLabel: true },
-  audio: { label: 'Voice memo', size: [290, 150], wordy: true, titled: true, notInTemplates: true },
-  video: { label: 'Video', size: [360, 246], titled: true, notInTemplates: true },
+  audio: {
+    label: 'Voice memo',
+    size: [290, 150],
+    wordy: true,
+    titled: true,
+    words: 'transcript',
+    notInTemplates: true,
+  },
+  video: { label: 'Video', size: [360, 246], titled: true, words: 'transcript', notInTemplates: true },
   spotify: {
     label: 'Spotify',
     wordy: true,
@@ -104,6 +123,7 @@ const CARD_TYPES = {
   text: {
     label: 'Text',
     size: [220, 24],
+    words: 'text',
     fontable: true,
     strokable: true,
     textColour: true,
@@ -119,7 +139,7 @@ const CARD_TYPES = {
     wireframe: true,
     noTilt: true,
   },
-  font: { label: 'Font', size: [300, 210], fontable: true },
+  font: { label: 'Font', size: [300, 210], words: 'sample', fontable: true },
   vnote: {
     label: 'Vault note',
     size: [300, 270],
@@ -165,6 +185,8 @@ export const typesWith = (trait: Exclude<keyof Traits, 'label' | 'size' | 'noun'
 export const isMeasured = (type: string) => !!traits(type).measured;
 export const isTitled = (type: string) => !!traits(type).titled;
 export const isNamed = (type: string) => !!traits(type).named;
+/** The part a card of this type keeps its own words in, or nothing for a type with none. */
+export const wordsKeyOf = (type: string) => traits(type).words;
 export const isFromReading = (type: string) => !!traits(type).fromReading;
 
 type Named = { type: string };
@@ -174,15 +196,14 @@ const words = (c: Named, k: string) => {
 };
 
 // what a person calls a card: its title or its name, else its own words, else its kind. An icon is called by the glyph it
-// draws, and a card of a type with neither has only its words, which a note keeps as its body.
-const calledBy = (type: string) =>
-  isTitled(type)
-    ? ['title', type === 'note' ? 'body' : 'text']
-    : isNamed(type)
-      ? ['name']
-      : type === 'icon'
-        ? ['icon']
-        : ['text'];
+// draws, and a card of a type with neither has only its words.
+const calledBy = (type: string) => {
+  const own = wordsKeyOf(type),
+    kept = own ? [own] : [];
+  if (isTitled(type)) return ['title', ...kept];
+  if (isNamed(type)) return ['name'];
+  return type === 'icon' ? ['icon'] : kept;
+};
 
 export function cardName(c: Named) {
   const own = calledBy(c.type)

@@ -274,7 +274,7 @@
      "h": 210,
      "color": "white",
      "font": "Lora",
-     "text": "The quick fox"
+     "sample": "The quick fox"
     },
     {
      "id": "@8",
@@ -1237,7 +1237,7 @@
   },
   "templates": [
    {
-    "v": 6,
+    "v": 7,
     "cards": [
      {
       "id": "@1",
@@ -1283,7 +1283,7 @@
     "mode": "add"
    },
    {
-    "v": 6,
+    "v": 7,
     "cards": [
      {
       "id": "s1",
@@ -1304,7 +1304,7 @@
     "mode": "new"
    },
    {
-    "v": 6,
+    "v": 7,
     "cards": [
      {
       "id": "n1",

@@ -63,15 +63,15 @@ function spotify(c: CardOf<'spotify'>) {
 function videoPlayer(c: CardOf<'video'>) {
   const time = fmtT(c.dur || 0),
     muted = cls('off', c.muted),
-    hasText = cls('on', c.text),
+    hasText = cls('on', c.transcript),
     captions = Icon('captions', { size: 15 }),
-    words = esc(c.text || c.txNote || 'Writing it out…'),
-    waiting = c.text ? '' : ' wait',
+    words = esc(c.transcript || c.txNote || 'Writing it out…'),
+    waiting = c.transcript ? '' : ' wait',
     notesBtn = when(
       settings.ai && appState.haveClaude !== false,
       '<button data-act="vd-notes">✦ Turn into notes</button>',
     ),
-    acts = c.text
+    acts = c.transcript
       ? `<div class="vd-txt-acts">${notesBtn}<button data-act="vd-copy">Copy</button></div>`
       : when(c.needTx, '<div class="vd-txt-acts"><button data-act="vd-tx">✦ Write it out</button></div>'),
     transcript = when(c.txShown, `<div class="vd-txt"><div class="vd-txt-body${waiting}">${words}</div>${acts}</div>`);
@@ -170,9 +170,9 @@ function audioMemo(c: CardOf<'audio'>) {
       })
       .join(''),
     time = fmtT(c.dur || 0),
-    waiting = c.text ? '' : ' wait',
-    words = c.text ? esc(c.text) : esc(c.txNote || 'Writing it out…'),
-    more = c.text
+    waiting = c.transcript ? '' : ' wait',
+    words = c.transcript ? esc(c.transcript) : esc(c.txNote || 'Writing it out…'),
+    more = c.transcript
       ? '<button data-act="au-notes">✦ Turn into notes</button>'
       : when(c.needTx, '<button data-act="au-tx">✦ Write it out</button>');
   return (
@@ -215,7 +215,7 @@ function box(c: CardOf<'box'>) {
 function font(c: CardOf<'font'>) {
   const f = esc(c.font || 'Figtree'),
     where = isLocalFont(c.font) ? 'On your computer' : 'Google Fonts',
-    sample = esc(c.text || 'The quick brown fox jumps over the lazy dog');
+    sample = esc(c.sample || 'The quick brown fox jumps over the lazy dog');
   useFont(c.font);
   return `<div class="fs-aa" style="font-family:'${f}', system-ui">Aa</div><div class="fs-meta"><b>${f}</b><span class="fs-src">${where}</span></div><div class="fs-sample text" title="Double-click to try your own words" style="font-family:'${f}', system-ui">${sample}</div>`;
 }

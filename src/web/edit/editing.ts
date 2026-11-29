@@ -1,5 +1,6 @@
 import { hasName } from '../../shared/cardNamed.ts';
 import { hasTitle } from '../../shared/cardTitle.ts';
+import { setMainWords } from '../../shared/cardWords.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { openCanvas, renameChild } from '../cards/canvas.ts';
@@ -82,9 +83,7 @@ export function startEdit(id: string, target?: Element | null) {
       );
     return;
   }
-  const setText = (v: string) => {
-    if (c.type === 'font' || c.type === 'audio') c.text = v;
-  };
+  const setText = (v: string) => setMainWords(c, v);
   const setName = (v: string) => {
     if (hasName(c)) c.name = v;
   };
@@ -105,7 +104,7 @@ export function startEdit(id: string, target?: Element | null) {
   if (c.type === 'canvas') return editIn('.text', setTitle, () => renameChild(c));
   if (c.type === 'link' && !c.url) return wireLinkInput(c);
   if (c.type === 'audio') {
-    if (target?.closest('.au-tx') && c.text) return editIn('.au-tx', setText);
+    if (target?.closest('.au-tx') && c.transcript) return editIn('.au-tx', setText);
     return editIn('.au-top .text', setTitle);
   }
   const li = closestTo(target ?? null, 'li', HTMLElement),
@@ -207,7 +206,7 @@ export function startEdit(id: string, target?: Element | null) {
     // a note's words are kept when the composition ends
     if (c.type === 'note' && e instanceof InputEvent && e.isComposing) return;
     if (c.type === 'note') keepEditedText(c, t);
-    else c.text = t.innerText.replace(/\n$/, '');
+    else setMainWords(c, t.innerText.replace(/\n$/, ''));
     fitText(c);
     save();
   };

@@ -23,7 +23,7 @@ const note = (id: string, x: number, y: number): Card => ({
 const tied = (id: string, x: number, tie: string): Card => ({ ...note(id, x, 0), tie });
 const board = (): BoardLists => ({
   cards: [
-    { id: 'kb', type: 'coll', x: 0, y: 0, w: 300, h: 400, r: 0, color: 'sky', text: 'Backlog', kids: ['k1', 'k2'] },
+    { id: 'kb', type: 'coll', x: 0, y: 0, w: 300, h: 400, r: 0, color: 'sky', name: 'Backlog', kids: ['k1', 'k2'] },
     note('k1', 14, 66),
     note('k2', 14, 218),
     note('a', 500, 0),

@@ -2,7 +2,8 @@
 // is said to open a dialog the person finishes, so she never claims to have made the project. Filing and moving make no
 // project, and move's project is the only one looked in. A link's note is her description. A card's title is her title,
 // a colour's, section's, collection's and screen's name is her name, the little label above a card is her label, a note's
-// words and a doc's are her body, and her text is the words of a big title.
+// words and a doc's are her body, a font's sample words are her sample, what a voice memo or a video was written out as is
+// her transcript, and her text is only the words of a big title, a shape and a wireframe Text.
 import assert from 'node:assert';
 import { ask } from '../src/host/prompts.ts';
 import { MAX_MADE } from '../src/shared/myraReply.ts';
@@ -31,9 +32,9 @@ for (const has of [
   '"file": [{"folder": "folder name", "project": "an existing project\'s name, or null to take it out of its project"}]',
   '"move": [{"board": "board id", "folder": "folder name, or null to take it out of its folder", "project": "optional: an existing project\'s name, the only one to look for the folder in"}]',
   '"description": "a link\'s note"',
-  '"title": "a note\'s bold title, a checklist\'s heading or a doc\'s title", "text": "the words of a big title"',
+  '"title": "a note\'s bold title, a checklist\'s heading or a doc\'s title", "text": "the words of a big title", "sample": "a font card\'s sample words"',
   '"body": "a note\'s words, or a doc\'s full text, in Markdown"',
-  '"title": "a new title, for a note, checklist, doc, canvas, link, voice memo, video or Spotify card", "text": "new words, for a big title", "body": "new words, for a note or a doc"',
+  '"title": "a new title, for a note, checklist, doc, canvas, link, voice memo, video or Spotify card", "text": "new words, for a big title, a shape or a wireframe Text card", "sample": "new sample words, for a font card", "transcript": "new words for what a voice memo or a video was written out as", "body": "new words, for a note or a doc"',
   '"hex": "#rrggbb for swatch", "name": "a swatch\'s colour name"',
   '"name": "a new name, for a colour, section, collection or screen"',
   '"label": "optional tiny handwritten label above the card (e.g. an issue number like #24)"',
@@ -57,8 +58,13 @@ assert.ok(
     !prompt.includes('a note\'s "text"'),
   'nor is text said to hold a note’s words, in a reply, in the board JSON or in her formatting rules: they are body',
 );
+assert.ok(
+  !prompt.includes('or what a recording was written out as,') && !prompt.includes("a recording's text"),
+  'nor is text said to hold what a recording was written out as, nor a font’s sample: they are transcript and sample',
+);
 for (const says of [
-  'In the board JSON, in "add" and in "edit" it is always "title". "text" is never a title: it is the words of a big title, or what a recording was written out as, and a note\'s words and a doc\'s own text are "body". "name" is never a title either.',
+  'never send its whole "text", "sample", "transcript" or "body" in an "edit"',
+  'In the board JSON, in "add" and in "edit" it is always "title". "text" is never a title. It is only the words of a big title, a shape or a wireframe Text card: a font card\'s sample words are its "sample", what a voice memo or a video was written out as is its "transcript", and a note\'s words and a doc\'s own text are "body". "name" is never a title either.',
   'FORMATTING: a note\'s "body" may use a little Markdown.',
   'a note\'s "tags" are its tags, not part of its "body"',
   'Never write #tags into a note\'s "body"; put them in "tags".',

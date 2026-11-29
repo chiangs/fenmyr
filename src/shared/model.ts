@@ -16,6 +16,8 @@ type RecordingFields = {
   starting?: boolean;
   needTx?: boolean;
   paused?: boolean;
+  // the words the recording was written out as
+  transcript?: string;
   // why the words couldn't be written out, shown in place of them
   txNote?: string;
 };
@@ -52,6 +54,7 @@ type CardFields = {
   canvas: { title?: string; board?: string };
   // squig: a line's style (straight, wavy, zigzag, loopy); waves, round and wobble shape it; lw: its width
   shape: {
+    text?: string;
     shape?: string;
     fill?: string;
     squig?: string;
@@ -100,7 +103,7 @@ type CardFields = {
   text: { text?: string; size?: number; weight?: number };
   // icon: the id of the glyph it draws
   icon: { icon?: string; fill?: string };
-  font: { font?: string; text?: string };
+  font: { font?: string; sample?: string };
   vnote: {
     title?: string;
     vault?: string;
@@ -133,7 +136,6 @@ type CardBase = {
   onFrame?: string;
   // cards grouped together share this id and move as one
   group?: string;
-  text?: string;
   hex?: string;
   font?: string;
   // a named text size (s, l, xl) or the exact scale left by Shift-resizing

@@ -86,13 +86,13 @@ assert.deepStrictEqual(keys(byId(opened, 'bare'), 'title'), [false], 'a note wit
 for (const [id, field, value] of [
   ['big', 'text', 'Zqbig'],
   ['s', 'text', 'Zqshape'],
-  ['f', 'text', 'Zqsample'],
-  ['au', 'text', 'Zqtranscript'],
+  ['f', 'sample', 'Zqsample'],
+  ['au', 'transcript', 'Zqtranscript'],
   ['au', 'title', 'Zqmemo'],
   ['lk', 'title', 'Zqlink'],
   ['fr', 'name', 'Zqscreen'],
 ] as const)
-  assert.strictEqual(byId(opened, id)[field], value, `${id} keeps its ${field}`);
+  assert.strictEqual(byId(opened, id)[field], value, `${id} has its ${field}`);
 assert.strictEqual(
   byId(opened, 'lk').description,
   'Zqdesc',

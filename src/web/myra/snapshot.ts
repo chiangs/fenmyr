@@ -1,6 +1,8 @@
 import { buildLine } from '../../shared/build.ts';
 import { nameOf } from '../../shared/cardNamed.ts';
 import { titleOf } from '../../shared/cardTitle.ts';
+import { wordsKeyOf } from '../../shared/cardTypes.ts';
+import { mainWords } from '../../shared/cardWords.ts';
 import type { ChatMsg } from '../../shared/chat.ts';
 import type { Card, Link } from '../../shared/model.ts';
 import { arrowOf } from '../../shared/wireArrow.ts';
@@ -24,21 +26,26 @@ const saidIn = (m: ChatMsg) => {
   return block?.kind === 'build' ? buildLine(block, liveOf(block.build)) : m.text;
 };
 
-// how far a card's words are cut when the board has to be shortened to fit: a note's body, a card's text, and a doc's body
-const CUT = { note: 300, text: 300, body: 600 };
+// how far a card's words are cut when the board has to be shortened to fit: a note's body, a card's plain words, and a
+// doc's body
+const CUT = { note: 300, plain: 300, body: 600 };
 
-// the words she sees as `text`: a note has none, its words are its body
-const textOf = (c: Card) => (c.type === 'note' ? '' : (c.text ?? ''));
+const upTo = (s: string, n: number, cut: boolean) => (cut ? s.slice(0, n) : s);
+
+// the words she sees as `text`, `sample` or `transcript`, by the part that holds them: a note's are its body, so it has none
+const ownText = (c: Card) => (wordsKeyOf(c.type) === 'body' ? '' : (mainWords(c) ?? ''));
+const plainAs = (c: Card, key: 'text' | 'sample' | 'transcript', cut: boolean) =>
+  wordsKeyOf(c.type) === key ? upTo(ownText(c), CUT.plain, cut) : undefined;
 // a note's body is shown in the markers she writes in, a doc's as it is stored
 const bodyOf = (c: Card) => {
   if (c.type === 'note') return c.rich ? canonical(c.body ?? '') : (c.body ?? '');
   return 'body' in c ? (c.body ?? '') : '';
 };
 const bodyCut = (c: Card) => (c.type === 'note' ? CUT.note : CUT.body);
-const upTo = (s: string, n: number, cut: boolean) => (cut ? s.slice(0, n) : s);
 
 /** Whether cutting the card's words short would lose any of them. A vault note sends none, so it is never long. */
-export const isLong = (c: Card) => c.type !== 'vnote' && (textOf(c).length > CUT.text || bodyOf(c).length > bodyCut(c));
+export const isLong = (c: Card) =>
+  c.type !== 'vnote' && (ownText(c).length > CUT.plain || bodyOf(c).length > bodyCut(c));
 
 /** A card as Myra reads it, with its words whole or, when `cut`, shortened. */
 export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
@@ -53,7 +60,9 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         h: Math.round(c.h),
         color: c.color,
         title: titleOf(c),
-        text: c.type === 'note' ? undefined : upTo(textOf(c), CUT.text, cut),
+        text: plainAs(c, 'text', cut),
+        sample: plainAs(c, 'sample', cut),
+        transcript: plainAs(c, 'transcript', cut),
         font: c.font,
         name: nameOf(c),
         icon: 'icon' in c ? c.icon : undefined,

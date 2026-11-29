@@ -17,7 +17,7 @@ const onPage = board('b1', {
     at('d1', 'doc', 480, { title: 'Zqdoc', body: 'Zqdocbody' }),
     at('c1', 'canvas', 720, { title: 'Zqcanvas' }),
     at('lk', 'link', 960, { url: 'https://example.com/page', title: 'Zqlink', description: 'Zqdescription' }),
-    at('au', 'audio', 1200, { title: 'Zqmemo', text: 'Zqtranscript' }),
+    at('au', 'audio', 1200, { title: 'Zqmemo', transcript: 'Zqtranscript' }),
     at('vd', 'video', 0, { title: 'Zqvideo', y: 360 }),
     at('sp', 'spotify', 240, { url: 'https://open.spotify.com/track/abc', title: 'Zqsong', y: 360 }),
     at('vn', 'vnote', 480, { vault: 'v', path: 'a.md', title: 'Zqvault', y: 360 }),
@@ -54,9 +54,10 @@ try {
   );
   assert.deepStrictEqual(
     ['n1', 't1', 'd1', 'c1', 'lk', 'au'].map(id => seen(id).text),
-    [undefined, '', '', '', '', 'Zqtranscript'],
-    'and text is only the words of a card made of it: a recording’s, and none for a note, whose words are its body, or the rest',
+    [undefined, undefined, undefined, undefined, undefined, undefined],
+    'and none of them has any text for her: a note’s words are its body and a recording’s its transcript',
   );
+  assert.strictEqual(seen('au').transcript, 'Zqtranscript', 'a recording’s words are shown as transcript');
   assert.strictEqual(seen('n1').body, 'Zqnotebody', 'a note’s words are shown as body');
   assert.deepStrictEqual(
     [seen('n1').name, seen('d1').body, seen('lk').description, seen('sc').name],
@@ -113,13 +114,18 @@ try {
   );
   assert.strictEqual((await stored('n1')).body, 'Zqnotebody', 'a note’s words are left as they were');
 
-  // her body is a note's words and her text a recording's transcript, and no other card is given any
+  // her body is a note's words and her transcript a recording's, and no other card is given any
   await edit('n1', { body: 'Zqnote words Myra' });
-  await edit('au', { text: 'Zqtranscript Myra' });
+  await edit('au', { transcript: 'Zqtranscript Myra' });
   assert.deepStrictEqual(
-    [(await stored('n1')).body, (await stored('n1')).title, (await stored('au')).text, (await stored('au')).title],
+    [
+      (await stored('n1')).body,
+      (await stored('n1')).title,
+      (await stored('au')).transcript,
+      (await stored('au')).title,
+    ],
     ['Zqnote words Myra', 'Zqnote Myra', 'Zqtranscript Myra', 'Zqmemo Myra'],
-    'her body changes a note’s words and her text a memo’s transcript, and not their titles',
+    'her body changes a note’s words and her transcript a memo’s, and not their titles',
   );
   for (const id of ['t1', 'd1', 'c1', 'lk']) await edit(id, { text: 'Zqold way' });
   assert.deepStrictEqual(
@@ -175,7 +181,7 @@ try {
     'a note she adds with a name has no title, and no name either',
   );
   assert.deepStrictEqual(
-    [has(added('Zqsample'), 'title'), added('Zqsample').text],
+    [has(added('Zqsample'), 'title'), added('Zqsample').sample],
     [[false], 'Zqsample'],
     'a title sent for a card that has none is not kept',
   );

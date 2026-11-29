@@ -48,7 +48,7 @@ const EXAMPLES = {
   canvas: { title: 'Zqcanvas' },
   shape: { shape: 'rect', fill: 'blue', text: 'Zqshape' },
   stamp: { emoji: '⭐' },
-  audio: { title: 'Zqmemo', text: 'Zqmemowords', dur: 12 },
+  audio: { title: 'Zqmemo', transcript: 'Zqmemowords', dur: 12 },
   video: { title: 'Zqvideo', notIncluded: true },
   spotify: {
     title: 'Zqspotify',
@@ -69,7 +69,7 @@ const EXAMPLES = {
   box: { img: 'Zqboxwords' },
   text: { text: 'Zqloose' },
   icon: { icon: 'star' },
-  font: { font: 'Figtree', text: 'Zqsample' },
+  font: { font: 'Figtree', sample: 'Zqsample' },
   vnote: { vault: 'v1', path: 'Zqvaultnote.md' },
   path: {
     pts: [

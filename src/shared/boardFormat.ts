@@ -50,6 +50,16 @@ const STEPS: readonly Renames[] = [
   // #550: a note's words are its body, as a doc's already were. Nothing has written a body on a note, so the row needs no
   // `wins`.
   { cards: [{ type: 'note', from: 'text', to: 'body' }], board: [] },
+  // #550: a font's sample words are its sample, and what a voice memo or a video was written out as is its transcript. A big
+  // title, a shape and a text keep their `text`. Nothing has written either new part on a card, so the rows need no `wins`.
+  {
+    cards: [
+      { type: 'font', from: 'text', to: 'sample' },
+      { type: 'audio', from: 'text', to: 'transcript' },
+      { type: 'video', from: 'text', to: 'transcript' },
+    ],
+    board: [],
+  },
 ];
 
 export const BOARD_FORMAT = STEPS.length + 1;

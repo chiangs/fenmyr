@@ -20,6 +20,7 @@ const cardFields = {
   font: txt,
   body: txt,
   sample: txt,
+  transcript: txt,
   hex: txt,
   name: txt,
   label: z.catch(z.optional(z.nullable(z.string())), undefined),
