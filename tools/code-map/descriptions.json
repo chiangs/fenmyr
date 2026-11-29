@@ -440,6 +440,7 @@
     "tests/boardFormatPartsPage.ts": "Tests in the app that a font’s sample and a memo’s and video’s words show, are edited, written out, found, saved and zipped, that text still works on three types, and that format 6 boards upgrade.",
     "tests/boardFormatPartsTable.ts": "Tests with no app that the card-type table says where each type keeps its words, and that what a card is called, its main words and where an edit writes them read it.",
     "tests/cardParts.ts": "Tests with no app that the card-type table lists each type’s parts and the names people see, that a stray key fails tsc, and that what a card is called and whether an edit rewords it read it.",
+    "tests/partsCalled.ts": "Opens one of each card and checks that Layers, the chip for what Myra sees, a copy’s text, an exported image’s name, the due list and Unsorted call it by the first part of its type that calls it.",
     "tests/boardFormatPartsWritten.ts": "Tests in the app that writing out a memo or a video fills transcript and no text, and that a format 6 board draws a font, memo and video and saves them under sample and transcript.",
     "tests/boardFormatTitles.ts": "Tests with no app that a format 1 or 2 board, template, copy or zip has its titles moved (a note’s name, and a checklist’s, doc’s and canvas’s text, become title), and that a card is called by it.",
     "tests/boardFormatTitlesMyra.ts": "Tests in the app that Myra is shown, edits and adds a card’s title as title, and that her old name and text keys for one are not read.",
