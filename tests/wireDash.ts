@@ -1,4 +1,4 @@
-// A dashed wire means one thing: an optional or maybe path. Myra is shown a
+// A dashed wire means one thing: an optional or maybe path. The bar says so in the Dashed button's tooltip. Myra is shown a
 // dashed wire as {a, b, dash: true} (with its arrow and words, when it has them) and a solid one as before, a pair or
 // without `dash`. Her connect takes `dash`: true draws the wire dashed and keeps `dash` in the saved board, and anything
 // that is not a boolean is dropped with the wire kept. Her prompt says what a dash means and how to write one.
@@ -63,7 +63,20 @@ const myra = {
 const l = await launch({ boards: [myra], open: 'myra', claude: true });
 const { page } = l;
 const { sentFor, send, reply } = askStandIn(l);
-const { wiresNow, ids } = wireKit(page);
+const { wiresNow, ids, select } = wireKit(page);
+
+await check('the Dashed button says a dash is an optional or maybe path', async () => {
+  await select('d4');
+  await page.hover('#selbar [data-wb="dash"]');
+  await page.waitForFunction(() => document.querySelector('.sb-tipbub')?.classList.contains('on'));
+  assert.strictEqual(
+    await page.locator('.sb-tipbub').innerText(),
+    'Dashed line: an optional or maybe path',
+    'the bubble over the button names what a dash means',
+  );
+  await page.evaluate(() => window.__fenmyr.selectOnly([]));
+  await still(page);
+});
 
 const asked = async (q: string) => {
   await send(q);
