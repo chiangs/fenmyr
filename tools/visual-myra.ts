@@ -16,9 +16,6 @@ export type Group = {
   states: [string, Step][];
 };
 
-// A note's words, the way a checkout that reads them from `text` takes them and the way one that reads `body` does, so
-// `npm run visual` has both sides draw the same words.
-const words = (s: string) => ({ text: s, body: s });
 // a reply that changed the board, under her words in the open chat
 const CHANGED = {
   say: 'I’ve sorted these into phases.',
@@ -27,8 +24,8 @@ const CHANGED = {
     { id: 'todo', in: 'Phases' },
     { id: 'doc', in: 'Phases' },
     { id: 'note', in: 'Phases' },
-    { id: 't1', ...words('Reworded by Myra') },
-    { id: 't2', ...words('Also reworded') },
+    { id: 't1', body: 'Reworded by Myra' },
+    { id: 't2', body: 'Also reworded' },
   ],
   remove: ['myranote'],
   next: ['Name the columns', 'Add due dates', 'Sum up each phase'],
@@ -138,7 +135,7 @@ const panels: Group = {
 const BIG = {
   say: 'I’ve sorted these into phases.',
   collections: [{ name: 'Phases', kanban: true, columns: ['To do', 'Doing', 'Done'] }],
-  add: Array.from({ length: 12 }, (_, i) => ({ type: 'note', ...words(`Task ${i + 1}`), in: 'Phases', column: i % 3 })),
+  add: Array.from({ length: 12 }, (_, i) => ({ type: 'note', body: `Task ${i + 1}`, in: 'Phases', column: i % 3 })),
   remove: ['myranote'],
   next: ['Name the columns', 'Add due dates'],
 };
