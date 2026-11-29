@@ -21,7 +21,7 @@ const columns = (s: Collection) => ({
 // ---------- kanban: a collection whose columns have names, counts and (optionally) a limit ----------
 export function drawKanban(s: Collection, el: HTMLElement) {
   if (el.querySelector('.kb-h .text[contenteditable="true"]')) return; // typing a column name: leave the box alone, or it loses focus after each letter
-  const body = el.querySelector('.body');
+  const body = el.querySelector('.card-content');
   const host =
       el.querySelector('.kb-heads') ||
       body?.appendChild(Object.assign(document.createElement('div'), { className: 'kb-heads' })),

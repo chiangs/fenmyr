@@ -141,7 +141,7 @@ const STEPS: Step[] = [
       { name: 'pieces picker', selector: '#piecePick', props: [...BG, 'box-shadow'] },
       { name: 'Myra button glow base', selector: '#mPill', as: 'box-shadow: var(--m-base)', props: ['box-shadow'] },
       { name: 'birthday month', selector: '#obBdMonth', props: [...BG, 'color'] },
-      { name: 'spotify body', selector: '#cards [data-id="sp"] .body', props: BG },
+      { name: 'spotify body', selector: '#cards [data-id="sp"] .card-content', props: BG },
       {
         name: 'section shine',
         selector: '#cards [data-id="sc"] .sec-glass',

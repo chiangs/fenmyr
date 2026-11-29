@@ -35,7 +35,7 @@ const where = (p: Page) =>
     if (!e || !id) return 'outside';
     if (e.matches('.note-title')) return `${id}:title`;
     if (e.matches('.card-label')) return `${id}:label`;
-    return e.matches('.body > .note-body') ? `${id}:body` : 'outside';
+    return e.matches('.card-content > .note-body') ? `${id}:body` : 'outside';
   });
 const stored = (p: Page, id: string) => p.evaluate(id => window.__fenmyr.board.cards.find(x => x.id === id)?.label, id);
 const words = (p: Page, id: string) =>

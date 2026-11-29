@@ -376,7 +376,7 @@ const starter = await page.evaluate(() =>
     if (c.type !== 'note' || !c.rich) return [];
     const el = document.querySelector(`#cards [data-id="${c.id}"]`),
       words = el?.querySelector('.note-body')?.getBoundingClientRect(),
-      body = el?.querySelector('.body')?.getBoundingClientRect();
+      body = el?.querySelector('.card-content')?.getBoundingClientRect();
     return [
       {
         name: c.title,

@@ -83,7 +83,7 @@ const note = (page: Page, id: string) =>
       items: body?.querySelectorAll('li').length ?? 0,
       nested: body?.querySelectorAll(':is(ul, ol) :is(ul, ol) li').length ?? 0,
       bold: [...(body?.querySelectorAll('strong') ?? [])].map(b => b.textContent).join('|'),
-      fits: bottom(body) <= bottom(el?.querySelector('.body')),
+      fits: bottom(body) <= bottom(el?.querySelector('.card-content')),
     };
   }, id);
 const stored = async (page: Page, id: string) => {

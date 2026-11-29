@@ -48,7 +48,7 @@ const where = () =>
     if (!e || !id) return 'outside';
     if (e.matches('.note-title')) return `${id}:title`;
     if (e.matches('.card-label')) return `${id}:label`;
-    return e.matches('.body > .note-body') ? `${id}:body` : 'outside';
+    return e.matches('.card-content > .note-body') ? `${id}:body` : 'outside';
   });
 const layerNames = () =>
   page.evaluate(() => [...document.querySelectorAll('#layers .ly-n')].map(e => e.textContent ?? ''));

@@ -105,7 +105,7 @@ const look = (id: string) =>
       strokes: el?.querySelectorAll('svg path').length ?? 0,
       pointers: css(null)?.pointerEvents ?? null,
       frame: css(':scope > .frame')?.display ?? null,
-      vaultBody: css('.body')?.display ?? null,
+      vaultBody: css('.card-content')?.display ?? null,
       gone: text('.vn-gone'),
     };
   }, id);

@@ -31,7 +31,7 @@ const read = async (t: Theme): Promise<Seen> => {
   const app = await launch({ boards: [board], open: 'b', settings: { ...look(t), tilt: true } });
   const seen: Seen = await app.page.evaluate(() => {
     const card = document.querySelector<HTMLElement>('#cards [data-id="n"]');
-    const body = card?.querySelector<HTMLElement>('.body');
+    const body = card?.querySelector<HTMLElement>('.card-content');
     return {
       shadow: card ? getComputedStyle(card.querySelector('.frame') ?? card).boxShadow : '',
       rotate: card ? getComputedStyle(card).rotate : '',

@@ -29,7 +29,7 @@ export function fitNote(c: Card) {
   if (c.type !== 'note' || parentOf(c.id)) return;
   renderCard(c);
   const el = cardEl(c.id),
-    b2 = el ? oneIn(el, '.body') : null;
+    b2 = el ? oneIn(el, '.card-content') : null;
   if (!b2) return;
   b2.style.height = 'auto';
   c.h = Math.max(80, b2.offsetHeight);

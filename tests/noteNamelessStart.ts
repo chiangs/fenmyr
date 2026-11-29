@@ -38,7 +38,7 @@ const titleShown = (p: Page, id: string) =>
 const focus = (p: Page) =>
   p.evaluate(() => {
     const e = document.activeElement;
-    return e?.matches('.note-title') ? 'name' : e?.matches('.body > .note-body') ? 'words' : 'elsewhere';
+    return e?.matches('.note-title') ? 'name' : e?.matches('.card-content > .note-body') ? 'words' : 'elsewhere';
   });
 
 await page.locator('#cards [data-id="m"] .note-body').click();

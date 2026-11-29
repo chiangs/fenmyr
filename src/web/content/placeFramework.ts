@@ -108,7 +108,7 @@ export function placeFramework(key: string) {
     .filter(c => c.type === 'note' && !parentOf(c.id))
     .forEach(c => {
       const el = cardEl(c.id),
-        b = el?.querySelector('.body');
+        b = el?.querySelector('.card-content');
       if (!el || !(b instanceof HTMLElement)) return;
       b.style.height = 'auto';
       c.h = Math.max(c.h, b.offsetHeight + 8);

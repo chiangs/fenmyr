@@ -16,7 +16,7 @@ import { endEdit, startEdit } from './editing.ts';
 export function fitText(c: Card | null | undefined) {
   if (!c || !['note', 'checklist'].includes(c.type) || parentOf(c.id)) return;
   const el = cardEl(c.id),
-    b = el?.querySelector('.body');
+    b = el?.querySelector('.card-content');
   if (!el || !(b instanceof HTMLElement)) return;
   const was = el.style.height;
   el.style.height = 'auto';
@@ -45,7 +45,7 @@ export function editField(el: HTMLElement, t: HTMLElement, set: (text: string) =
   const s = getSelection();
   s?.removeAllRanges();
   s?.addRange(r);
-  const oneLine = !t.matches('.body > :is(.text, .note-body)'); // notes and titles can wrap; labels, headings and list items are one line
+  const oneLine = !t.matches('.card-content > :is(.text, .note-body)'); // notes and titles can wrap; labels, headings and list items are one line
   const fc = byId(el.dataset.id ?? '');
   t.oninput = () => {
     set(oneLine ? t.innerText.replace(/\n/g, ' ').trim() : t.innerText.replace(/\n$/, ''));

@@ -102,7 +102,7 @@ body.no-colour-names .card.note > .frame::after { display: none; }   /* Settings
 .card.c-peach { --card-ink: var(--card-peach-ink); --card-soft: var(--card-peach-soft); --card-faint: var(--card-peach-faint); --card-link: var(--card-peach-link); }
 .card { position: absolute; border-radius: 24px; corner-shape: squircle; --tilt: 0deg; rotate: calc(var(--tilt) * var(--straight, 1)); transition: rotate .25s ease, box-shadow .2s ease, opacity .3s ease; }
 .card .frame { position: absolute; inset: 0; border-radius: 24px; corner-shape: squircle; background: var(--fill, var(--snow)); box-shadow: 0 10px 30px rgba(var(--sh), calc(.10 * var(--sh-k))), 0 1px 3px rgb(from var(--shade) r g b / .04); }
-.card .body { position: relative; height: 100%; padding: 16px 18px; overflow: hidden; border-radius: 24px; corner-shape: squircle; }
+.card .card-content { position: relative; height: 100%; padding: 16px 18px; overflow: hidden; border-radius: 24px; corner-shape: squircle; }
 .card { z-index: 2; }
 /* hovering never changes the stacking: a card under the mouse popping to the top made send to back look broken */
 .card.dragging { rotate: 0deg; z-index: 50; }
@@ -132,11 +132,11 @@ body.no-colour-names .card.note > .frame::after { display: none; }   /* Settings
 .note-link { position: fixed; z-index: 60; }
 /* title: big type, no frame */
 .card.bigTitle .frame { display: none; }
-.card.bigTitle .body { padding: 0; overflow: visible; }
+.card.bigTitle .card-content { padding: 0; overflow: visible; }
 .card.bigTitle .text { font: 800 calc(44px * var(--fs, 1))/1 var(--font); letter-spacing: -.04em; white-space: nowrap; outline: none; }
 .card.bigTitle .text:empty::before { content: "Title"; color: var(--ink-faint); }
 /* image */
-.card.image .body { padding: 8px; }
+.card.image .card-content { padding: 8px; }
 .card.image img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px; corner-shape: squircle; display: block; pointer-events: none; }
 /* the "Pull colours" button on a picture: big enough to notice, the panel colour tinted with the accent (so it follows the theme, dark mode and Caelestia) */
 .card .chip { position: absolute; bottom: 14px; right: 14px; display: flex; align-items: center; gap: 7px; padding: 9px 15px 9px 12px; border-radius: var(--pill-r); corner-shape: squircle; border: 0; background: var(--m-card-chip-bg); color: var(--ink); font: 700 13.5px/1 var(--font); cursor: pointer; opacity: 0; transition: opacity .15s, transform .15s, background .15s; box-shadow: 0 0 0 1.5px var(--pink-deep), 0 8px 20px rgb(from var(--shade) r g b / .22); }
@@ -144,7 +144,7 @@ body.no-colour-names .card.note > .frame::after { display: none; }   /* Settings
 .card:hover .chip, .card.sel .chip { opacity: 1; }
 .card .chip:hover { transform: translateY(-1px); background: var(--m-card-chip-hover-bg); }
 /* link */
-.card.link .body { padding: 0; display: flex; flex-direction: column; }
+.card.link .card-content { padding: 0; display: flex; flex-direction: column; }
 .card.link .thumb { flex: 1; min-height: 0; background: var(--sky) center / cover; }
 .card.link .meta { padding: 10px 14px 12px; }
 .card.link .meta b { display: block; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -159,7 +159,7 @@ body.no-colour-names .card.note > .frame::after { display: none; }   /* Settings
 .card.checklist li.done span { text-decoration: line-through; color: var(--ink-faint); }
 .card.checklist .add-item { margin-top: 8px; font: 700 16px/1 var(--hand); color: var(--ink-soft); cursor: pointer; background: none; border: 0; padding: 0; }
 /* swatch */
-.card.colour .body { padding: 8px; display: flex; flex-direction: column; }
+.card.colour .card-content { padding: 8px; display: flex; flex-direction: column; }
 .card.colour .chipcol { flex: 1; border-radius: 16px; corner-shape: squircle; background: var(--hex); }
 .card.colour .hex { padding: 8px 4px 2px; display: grid; gap: 3px; }
 .card.colour .hex b { font: 700 12.5px/1.2 var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -511,7 +511,7 @@ body { --bar-b: 18px; }
 /* ---------- collections: a named header over a frame that stacks its cards ---------- */
 .card.collection { z-index: 1 !important; rotate: 0deg !important; }   /* above a section (glass that would blur its header), below the cards it holds */
 .card.collection > .frame { display: none; }
-.card.collection > .body { padding: 0; overflow: visible; }
+.card.collection > .card-content { padding: 0; overflow: visible; }
 .coll-head { position: absolute; left: 0; right: 0; top: 0; height: 40px; border-radius: 19px; corner-shape: squircle; background: var(--chead); display: grid; place-items: center; padding: 0 16px; cursor: grab; }
 .coll-head .text { font: 700 calc(15px * var(--fs, 1))/1.2 var(--font); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; outline: none; min-width: 2em; }
 .coll-head:has(.kb-n) { display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -540,7 +540,7 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 
 /* ---------- round 2: docs, canvases, links you type into, shapes ---------- */
 /* a doc is a little pill with a page icon */
-.card.doc .body, .card.canvas .body { padding: 0; }
+.card.doc .card-content, .card.canvas .card-content { padding: 0; }
 .card.doc .pill { display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 16px; }
 .card .cic { width: 20px; height: 20px; flex: none; color: var(--ink-soft); }
 .card.doc .text, .card.canvas .text { font: 600 14px/1.25 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; min-width: 2em; }
@@ -564,7 +564,7 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .card.link.compact .meta { height: 100%; padding: 0 14px; }
 /* shapes */
 .card.shape > .frame { display: none; }
-.card.shape .body { padding: 0; overflow: visible; display: grid; place-items: center; }
+.card.shape .card-content { padding: 0; overflow: visible; display: grid; place-items: center; }
 .card.shape svg.sh { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .card.shape .text { position: relative; max-width: 80%; text-align: center; font: 600 calc(15px * var(--fs, 1))/1.3 var(--font); outline: none; white-space: pre-wrap; }
 /* the tools' pickers open left of the panel, beside their button: openLeftOfPanel sets left and top */
@@ -642,7 +642,7 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 /* a stamp on the board: a little sticker with a white edge */
 .card.stamp > .frame { display: none; }
 .card.stamp { rotate: var(--tilt); }   /* upright until you tilt it yourself (see renderCard) */
-.card.stamp .body { padding: 0; overflow: visible; display: grid; place-items: center; }
+.card.stamp .card-content { padding: 0; overflow: visible; display: grid; place-items: center; }
 /* a card this build can't read: it stays in the board as the file had it, and can be moved, resized and deleted */
 .card.unknown > .frame { border: 1.5px dashed color-mix(in oklab, var(--ink-faint) 70%, transparent); background: var(--surface-2); }
 .unk { display: grid; place-content: center; gap: 6px; height: 100%; text-align: center; font: 500 12px/1.4 var(--font); color: var(--ink-soft); }
@@ -755,7 +755,7 @@ body.neat .card { rotate: 0deg !important; }
 body.calm .card.stamp .st img, body.calm .sp-grid img, body.calm .ws-ring img { animation: none !important; }
 
 /* ---------- voice memos ---------- */
-.card.voiceMemo .body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.card.voiceMemo .card-content { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .au-top { display: flex; align-items: center; gap: 8px; }
 .au-top b, .au-top .text { font: 700 14px/1.25 var(--font); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
 .au-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); animation: au-blink 1s ease-in-out infinite; flex: none; }
@@ -829,7 +829,7 @@ body:has(#rowMenu.left-of-panel, .left-of-panel.on) .mode-card { visibility: hid
 /* a drawing on the board: only the ink itself can be grabbed */
 .card.drawing { pointer-events: none; rotate: 0deg !important; }
 .card.drawing > .frame, .card.drawing .knob { display: none; }
-.card.drawing .body { padding: 0; overflow: visible; }
+.card.drawing .card-content { padding: 0; overflow: visible; }
 .card.drawing svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .card.drawing svg path { pointer-events: visiblePainted; cursor: move; }
 .stage.drawing .card.drawing svg path { pointer-events: none; }
@@ -879,7 +879,7 @@ body.dark .card:is(.link, .doc, .canvas, .colour, .font, .voiceMemo) { --ink: va
 /* the audio card's transcript and buttons sit on dark panels, so they keep the theme's own ink */
 .card.voiceMemo :is(.au-tx, .au-acts button) { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); color: var(--ink); }
 body.dark .card:is(.note, .checklist, .vaultNote) { --ink: var(--card-ink); --ink-soft: var(--card-soft); --ink-faint: var(--card-faint); }
-body.dark .card:is(.note, .checklist) .body { color: var(--card-ink); }
+body.dark .card:is(.note, .checklist) .card-content { color: var(--card-ink); }
 body.dark .card:is(.note, .checklist) .note-title:empty::before, body.dark .card:is(.note, .checklist) .note-body:empty::before { color: rgb(from var(--card-ink) r g b / .45); }
 body.dark .coll-head { color: var(--vn-bg); }
 body.dark .coll-frame { background: color-mix(in srgb, var(--cframe) 16%, var(--kb-bg)); }
@@ -1087,7 +1087,7 @@ body.dark .conn button:hover, body.dark .dv-back, body.dark .db-done, body.dark 
 /* wireframe things sit straight and crisp: no tilt */
 .card.wf { rotate: 0deg !important; }
 .card.wf > .frame { display: none; }
-.card.wf .body { padding: 0; overflow: visible; }
+.card.wf .card-content { padding: 0; overflow: visible; }
 .card.wf .knob { opacity: 0; }
 .card.wf:hover .knob { opacity: 1; }
 .card.wf .card-label { display: none; }
@@ -1113,7 +1113,7 @@ body.dark .conn button:hover, body.dark .dv-back, body.dark .db-done, body.dark 
 /* a wireframe box is just its shape (not one of the floating side boxes, which share the name) */
 .card.box { background: none; padding: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; flex: initial; }
 body.dark .card.box { background: none !important; }
-.card.icon .body { display: grid; place-items: center; }
+.card.icon .card-content { display: grid; place-items: center; }
 .card.icon svg.ci { width: var(--isz, 24px); height: var(--isz, 24px); color: var(--ic, var(--wf-ink)); overflow: visible; }
 /* Phosphor's lines are filled outlines, so a stroke is drawn behind each one (twice the width, half of it covered) and can't change the line weight; specific enough to beat the svg.ico rules */
 .card.icon.has-stroke svg.ci.ico .ico-r :is(path, circle, rect, ellipse, polygon, polyline, line) { stroke: var(--sk) !important; stroke-width: calc(var(--skw) * 2 * var(--isk, 1)) !important; stroke-linejoin: round; paint-order: stroke; }
@@ -1130,7 +1130,7 @@ body.dark .card.box { background: none !important; }
 .stage.far .card.wf .rot-h, .stage.far .card .knob { display: none; }
 
 /* font cards: the type itself, big */
-.card.font .body { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.card.font .card-content { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
 .fs-aa { font-size: 64px; line-height: 1; color: var(--ink); }
 .fs-meta { display: flex; align-items: baseline; gap: 8px; }
 .fs-meta b { font: 700 14px/1.2 var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1875,7 +1875,7 @@ body.dark .card.voiceMemo .au-mic { background: rgb(from var(--rec) r g b / .18)
 body.dark .grid-shapes button { box-shadow: inset 0 0 0 1.5px var(--sh-bg-2); }
 
 /* video cards: a dark little stage with the video (or your live camera, mirrored like FaceTime), and a bar underneath */
-.card.video .body { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: inherit; }
+.card.video .card-content { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: inherit; }
 .vd-stage { position: relative; flex: 1; min-height: 0; background: var(--vd-bg-2); overflow: hidden; }
 .vd-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--vd-bg-2); display: block; }
 .vd-stage.live video { object-fit: cover; transform: scaleX(-1); }   /* flip is set on the video itself (camFlip) */
@@ -1934,7 +1934,7 @@ body.dark .vd-pp { background: var(--clean-ink) !important; color: var(--vd-ink)
 .vd-start { white-space: nowrap; } .vd-file { display: grid; place-items: center; white-space: nowrap; }
 
 /* Spotify cards: a slim grab bar, then Spotify's own player. Not selected = a clear shield, so dragging never presses play */
-.card.spotify .body { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: inherit; background: var(--m-sp-body-bg); }
+.card.spotify .card-content { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: inherit; background: var(--m-sp-body-bg); }
 .sp-head { flex: none; height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 11px; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: grab; }
 .sp-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-wrap { position: relative; flex: 1; min-height: 0; margin: 0 6px 6px; border-radius: 16px; corner-shape: squircle; overflow: hidden; background: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); }
@@ -2056,7 +2056,7 @@ body.dark .card.section .sec-glass { background: linear-gradient(150deg, color-m
 .sb-glass { background: linear-gradient(150deg, rgb(from var(--hilite) r g b / .9), rgb(from var(--sb-bg-6) r g b / .7)) !important; box-shadow: inset 0 0 0 1px rgb(from var(--sb-shadow) r g b / .35); }
 .card.section > .frame { display: none; }   /* no paper behind the glass */
 .card.section .sec-name:hover { box-shadow: 0 2px 8px rgb(from var(--sec-shadow) r g b / .1), inset 0 0 0 1.5px var(--pink-deep); }   /* the name looks clickable: double-click to rename */
-.card.section .body { overflow: visible; padding: 0; }   /* the name rises above the bubble when zoomed out: never clip it */
+.card.section .card-content { overflow: visible; padding: 0; }   /* the name rises above the bubble when zoomed out: never clip it */
 
 /* tilt any card by hand: a little handle on a stalk above it, like the wireframe rotate handle */
 .card > .rot-h { position: absolute; left: 50%; top: -46px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--snow); border: 2.5px solid var(--select); cursor: grab; display: none; z-index: 6; box-shadow: 0 1px 5px rgb(from var(--select) r g b / .35);
@@ -2107,7 +2107,7 @@ body.dark .sb-tilt:hover { background: rgb(from var(--hilite) r g b / .1); }
 .tp-reset:hover { background: var(--m-tp-reset-hover-bg); }
 .tp-reset.on { background: rgb(from var(--shade) r g b / .05); color: var(--ink-soft); }   /* already straight */
 /* video controls grow with the video: everything is sized from the card's width (cqi), with a comfortable minimum */
-.card.video .body { container-type: inline-size; }
+.card.video .card-content { container-type: inline-size; }
 .card.video .vd-bar { height: clamp(50px, 15cqi, 104px); gap: clamp(8px, 2.6cqi, 18px); padding: 0 clamp(10px, 3cqi, 22px); }
 .card.video .vd-pp { width: clamp(32px, 10cqi, 70px); height: clamp(32px, 10cqi, 70px); }
 .card.video .vd-pp svg { width: clamp(12px, 3.6cqi, 26px); height: clamp(12px, 3.6cqi, 26px); }
@@ -2288,7 +2288,7 @@ body.dark .sb-weights button.on, body.dark .sb-talign button.on { background: va
 /* voice memos scale with their card: everything inside grows as the card gets wider (1 --u = 1px on a normal 290px card),
    the live waveform fills the free space, and the buttons sit at the bottom */
 .card.voiceMemo { container-type: inline-size; --u: max(.85px, min(3.2px, calc(100cqi / 290))); }
-.card.voiceMemo .body { height: 100%; box-sizing: border-box; padding: calc(14 * var(--u)) calc(16 * var(--u)); gap: calc(10 * var(--u)); }
+.card.voiceMemo .card-content { height: 100%; box-sizing: border-box; padding: calc(14 * var(--u)) calc(16 * var(--u)); gap: calc(10 * var(--u)); }
 .card.voiceMemo .au-top { gap: calc(8 * var(--u)); }
 .card.voiceMemo .au-top b, .card.voiceMemo .au-top .text { font-size: calc(14 * var(--u)); }
 .card.voiceMemo .au-dot { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
@@ -2392,7 +2392,7 @@ body[data-tb="l"] .m-pill { height: 58px; }
 .pen-live .pl-band { fill: none; stroke: var(--select, var(--select)); opacity: .7; }
 .pen-live .pl-handle { stroke: var(--select, var(--select)); opacity: .6; } .pen-live .pl-hdot { fill: var(--select, var(--select)); }
 .pen-live .pl-pt { fill: var(--snow); stroke: var(--select, var(--select)); } .pen-live .pl-pt.close { fill: var(--select, var(--select)); }
-.card.penShape > .frame { display: none; } .card.penShape .body { padding: 0; overflow: visible; }
+.card.penShape > .frame { display: none; } .card.penShape .card-content { padding: 0; overflow: visible; }
 .card.penShape svg.pth { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 /* No fill: hollow letters (the stroke draws them), and a crossed-out swatch in the menus */
 .card.no-fill :is(.text, .note-body), .card.no-fill .tx { -webkit-text-fill-color: transparent; }
@@ -2554,7 +2554,7 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .vg-sw small { display: block; margin-top: 2px; font: 400 11.5px/1.4 var(--font); color: var(--ink-soft); }
 
 /* a vault note card: dark words on the pastel card in light and dark mode, like a regular note */
-.card.vaultNote .body { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; color: var(--card-ink); }
+.card.vaultNote .card-content { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; color: var(--card-ink); }
 .vn-head { display: flex; align-items: center; gap: 7px; }
 .vn-head > svg { flex: none; width: 16px; height: 16px; opacity: .7; }
 .vn-title { flex: 1; min-width: 0; font: 700 calc(15px * var(--fs, 1))/1.25 var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2717,9 +2717,9 @@ body.following-caelestia .set-head .dv-btn { background: color-mix(in srgb, var(
 .te-sug button:hover { background: var(--blush); }
 
 /* a note's tags sit at the bottom, however tall the note gets, so the words keep the room above */
-.card.note > .body { display: flex; flex-direction: column; }
-.card.note > .body > .ntags { margin-top: auto; padding-top: 8px; }
-.card.note > .body > .note-body { flex: none; }
+.card.note > .card-content { display: flex; flex-direction: column; }
+.card.note > .card-content > .ntags { margin-top: auto; padding-top: 8px; }
+.card.note > .card-content > .note-body { flex: none; }
 
 /* picking something to place: the preview stays above every panel, and a pill says what to do */
 .place-hint { position: fixed; z-index: 9001; left: 50%; top: 16px; transform: translateX(-50%); padding: 9px 16px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--ink); color: var(--m-place-hint-ink); font: 600 12.5px/1 var(--font); pointer-events: none; box-shadow: 0 8px 22px rgb(from var(--shade) r g b / .22); }

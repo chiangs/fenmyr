@@ -111,7 +111,7 @@ export function tagChips(c: Card) {
 
 function refreshTagChips(c: Card) {
   const el = cardEl(c.id),
-    b = el?.querySelector('.body');
+    b = el?.querySelector('.card-content');
   if (!el || !b) return;
   b.querySelector('.ntags')?.remove();
   el.querySelector(':scope > .nt-add')?.remove();

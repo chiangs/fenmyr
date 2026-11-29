@@ -31,7 +31,7 @@ export function naturalHeight(c: Card, el: HTMLElement) {
   if (!['note', 'checklist'].includes(c.type)) return c.h;
   const was = el.style.height;
   el.style.height = 'auto';
-  const b = el.querySelector('.body');
+  const b = el.querySelector('.card-content');
   if (!(b instanceof HTMLElement)) {
     el.style.height = was;
     return c.h;
@@ -149,6 +149,9 @@ export function layoutCollection(s: CardOf<'collection'>) {
     paintCount(s, el);
     if (s.kanban) drawKanban(s, el);
     else if (!s.kids.length)
-      el.querySelector('.body')?.insertAdjacentHTML('beforeend', '<div class="coll-empty">Drop cards here</div>');
+      el.querySelector('.card-content')?.insertAdjacentHTML(
+        'beforeend',
+        '<div class="coll-empty">Drop cards here</div>',
+      );
   }
 }

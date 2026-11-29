@@ -367,7 +367,7 @@ await act([
 const fits = await page.evaluate(id => {
   const el = document.querySelector(`#cards [data-id="${id}"]`),
     bottom = (sel: string) => el?.querySelector(sel)?.getBoundingClientRect().bottom ?? 0;
-  return bottom('.note-body') <= bottom('.body') + 0.5;
+  return bottom('.note-body') <= bottom('.card-content') + 0.5;
 }, tall);
 assert.ok(fits, 'the note grows to fit the list while it is typed');
 await blur();

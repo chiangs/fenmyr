@@ -22,7 +22,7 @@ export const players = new Map<string, HTMLAudioElement>();
 export let MIC = '';
 
 export function fitVoiceMemo(c: Card, el: HTMLElement) {
-  const b = el.querySelector('.body');
+  const b = el.querySelector('.card-content');
   if (!(b instanceof HTMLElement)) return;
   b.style.height = 'auto';
   const h = Math.max(150, b.offsetHeight);

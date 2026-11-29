@@ -54,7 +54,7 @@ const look = (): Promise<Look> =>
 const room = (): Promise<number[]> =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('#cards .card.note')].map(n => {
-      const body = n.querySelector<HTMLElement>('.body'),
+      const body = n.querySelector<HTMLElement>('.card-content'),
         text = n.querySelector<HTMLElement>('.note-body');
       if (!body || !text) return NaN;
       return (
