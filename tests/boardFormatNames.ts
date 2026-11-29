@@ -283,15 +283,22 @@ const LATER: Record<string, string[]> = {
   coll: ['name'],
   icon: ['icon'],
 };
+// and the board's own parts, which the wire step renames, are links and trayLinks still
+const LATER_BOARD = ['wires', 'trayWires'];
 const shared = [everyOfflineCard(), bigBoard(20, 2), richNotes(), replyBoard(), wireframeBoard()];
 const early = shared.flatMap(b => [
   ...('v' in b ? [`${b.id} has a v`] : []),
+  ...LATER_BOARD.filter(k => k in b).map(k => `${b.id} holds ${k}`),
   ...[...b.cards, ...(Array.isArray(b.tray) ? b.tray : [])]
     .map(rec)
     .flatMap(c =>
       (LATER[String(c.type)] ?? []).filter(k => k in c).map(k => `${b.id}: ${c.id} (${c.type}) holds ${k}`),
     ),
 ]);
-assert.deepStrictEqual(early, [], 'the shared fixture boards are in format 1, with no part under a later name');
+assert.deepStrictEqual(
+  early,
+  [],
+  'the shared fixture boards are in format 1, with no part under a later name and no board part called wires or trayWires',
+);
 
 console.log('BOARD FORMAT NAMES OK');
