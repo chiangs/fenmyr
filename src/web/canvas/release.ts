@@ -1,6 +1,6 @@
 import type { Card } from '../../shared/model.ts';
 import { parentOf } from '../cards/collection.ts';
-import { collAt, dropInto } from '../cards/kanban.ts';
+import { collectionAt, dropInto } from '../cards/kanban.ts';
 import { tilt, uid } from '../core/base.ts';
 import { $, cardsEl, stage } from '../core/dom.ts';
 import { save } from '../core/history.ts';
@@ -100,7 +100,7 @@ export function onRelease(e: PointerEvent) {
       } // the card slides home; its words go into the doc
       if (!skip.size) {
         const ids = d.start.map(s => s.c.id),
-          t = collAt(w, skip);
+          t = collectionAt(w, skip);
         if (t) dropInto(t, ids, w);
         else
           ids.forEach(id => {

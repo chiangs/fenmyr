@@ -298,12 +298,12 @@ assert.deepStrictEqual(
   [fromTray, false],
   'a card she took out of Unsorted stays on the board with a connector the person drew to it',
 );
-const intoColl = listsOf(after4);
-intoColl.wires.push({ id: 'P3', a: 'nk', b: 'b' });
-const kept3 = planUndo(record4, intoColl, new Set());
+const intoCollection = listsOf(after4);
+intoCollection.wires.push({ id: 'P3', a: 'nk', b: 'b' });
+const kept3 = planUndo(record4, intoCollection, new Set());
 assert.deepStrictEqual(
   [['ph', 'nk', 'a', 'td', 'dc'].map(id => find(kept3.lists, id)), kept3.lists.wires.some(l => l.id === 'P3')],
-  [['ph', 'nk', 'a', 'td', 'dc'].map(id => find(intoColl, id)), true],
+  [['ph', 'nk', 'a', 'td', 'dc'].map(id => find(intoCollection, id)), true],
   'a card in a collection she made keeps a connector the person drew, and so does the collection with its cards',
 );
 assert.deepStrictEqual(

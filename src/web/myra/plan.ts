@@ -6,7 +6,7 @@ import { setArrow } from '../../shared/wireArrow.ts';
 import { setLabel } from '../../shared/wireLabel.ts';
 import { boxOf, nearestEmptySpot } from '../canvas/emptySpot.ts';
 import { pullFromTray } from '../canvas/tray.ts';
-import { arrange, COLL } from '../cards/collection.ts';
+import { arrange, COLLECTION_COLOURS } from '../cards/collection.ts';
 import { kanbanFields, placeInColumn } from '../cards/kanban.ts';
 import { COLOR_NAMES, uid } from '../core/base.ts';
 import { keepMyraText } from '../edit/noteBody.ts';
@@ -47,10 +47,10 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       for (const c of cs) touched.add(c.id);
     },
     byId = (id: string) => b.cards.find(c => c.id === id),
-    colls = () => b.cards.filter((c): c is Collection => c.type === 'collection'),
-    parentOf = (id: string) => colls().find(s => s.kids.includes(id)),
+    collections = () => b.cards.filter((c): c is Collection => c.type === 'collection'),
+    parentOf = (id: string) => collections().find(s => s.kids.includes(id)),
     arrangeAll = () => {
-      for (const s of colls()) arrange(s, b.cards);
+      for (const s of collections()) arrange(s, b.cards);
     },
     typedIn = (id: string) => {
       if (id === view.editing) skipped.add(id);
@@ -91,7 +91,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     const s = card('collection', {
       ...place(o),
       name: o.name || '',
-      color: o.color && COLL[o.color] ? o.color : 'pink',
+      color: o.color && COLLECTION_COLOURS[o.color] ? o.color : 'pink',
       kids: [],
       r: 0,
       ...kanbanFields(o),
@@ -103,12 +103,12 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     const from = parentOf(c.id);
     if (from) from.kids = from.kids.filter(x => x !== c.id);
   };
-  const collFor = (k: string) =>
+  const collectionFor = (k: string) =>
     byId(k)?.type === 'collection'
       ? byId(k)
-      : made[k.toLowerCase()] || colls().find(s => s.name?.toLowerCase() === k.toLowerCase());
+      : made[k.toLowerCase()] || collections().find(s => s.name?.toLowerCase() === k.toLowerCase());
   const file = (c: Card, k: string, column?: string | number) => {
-    const s = collFor(k);
+    const s = collectionFor(k);
     if (s?.type !== 'collection' || c.id === s.id) return;
     leaveCollection(c);
     s.kids.push(c.id);

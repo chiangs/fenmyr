@@ -5,7 +5,7 @@ import { cardEl } from '../ui/dom.ts';
 import { drawKanban } from './kanban.ts';
 
 // ---------- collections: a named header over a frame; cards inside stack in columns and the frame grows to fit ----------
-export const COLL: Record<string, string[]> = {
+export const COLLECTION_COLOURS: Record<string, string[]> = {
   pink: ['#f2a59a', '#ffe6e2'],
   butter: ['#f6c47a', '#fff0d9'],
   mint: ['#b5d69e', '#edf5e5'],
@@ -21,7 +21,7 @@ export const CGAP = 12;
 export const CHEAD = 52;
 export const KHEAD = 44;
 // KHEAD: the row of column names a kanban carries under its title
-export const colls = () => session.board.cards.filter(c => c.type === 'collection');
+export const collections = () => session.board.cards.filter(c => c.type === 'collection');
 
 export const parentOf = (id: string) =>
   session.board.cards.find((s): s is CardOf<'collection'> => s.type === 'collection' && s.kids.includes(id));
@@ -112,7 +112,7 @@ export const layoutCount = () => layouts;
 /** Whether a card's last layout measured it selected or typed in, so as tall as it is drawn then. */
 export const laidMarked = (id: string) => measuredMarked.has(id);
 
-export function layoutColl(s: CardOf<'collection'>) {
+export function layoutCollection(s: CardOf<'collection'>) {
   layouts++;
   const placed = arrange(s, session.board.cards, c => {
     const el = cardEl(c.id);

@@ -7,7 +7,7 @@ import { byId, session } from '../core/state.ts';
 import { editField } from '../edit/text.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
 import { cardEl, esc } from '../ui/dom.ts';
-import { CGAP, CHEAD, CPAD, CW, colls, countBadge, KHEAD, layoutColl, parentOf } from './collection.ts';
+import { CGAP, CHEAD, CPAD, CW, collections, countBadge, KHEAD, layoutCollection, parentOf } from './collection.ts';
 
 type Collection = CardOf<'collection'>;
 type Point = { x: number; y: number };
@@ -48,7 +48,7 @@ export function drawKanban(s: Collection, el: HTMLElement) {
 function kanbanOp(s: Collection, fn: () => void) {
   remember();
   fn();
-  layoutColl(s);
+  layoutCollection(s);
   renderWires();
   save();
 }
@@ -68,7 +68,7 @@ function renameKanbanCol(s: Collection, k: number, undoStep = true) {
       },
       () => {
         names[k] = names[k] || `Column ${k + 1}`;
-        layoutColl(s);
+        layoutCollection(s);
         save();
       },
     );
@@ -144,14 +144,14 @@ export function kanbanMenu(e: MouseEvent, s: Collection, k: number) {
 
 export function layoutAll() {
   if (!session.board) return;
-  colls().forEach(layoutColl);
+  collections().forEach(layoutCollection);
   for (const el of cardsEl.querySelectorAll('.card.inside'))
     if (el instanceof HTMLElement && !parentOf(el.dataset.id ?? '')) el.classList.remove('inside');
 }
 
 // which collection is under a point (or just to its right: dropping there adds a column)
-export function collAt(w: Point, skip: Set<string>) {
-  for (const s of [...colls()].reverse()) {
+export function collectionAt(w: Point, skip: Set<string>) {
+  for (const s of [...collections()].reverse()) {
     if (skip.has(s.id)) continue;
     if (w.y > s.y && w.y < s.y + s.h + 70) {
       if (w.x > s.x && w.x < s.x + s.w) return { s, side: false };

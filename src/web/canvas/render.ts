@@ -1,6 +1,6 @@
 import { labelOf, typesWith } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
-import { COLL, parentOf } from '../cards/collection.ts';
+import { COLLECTION_COLOURS, parentOf } from '../cards/collection.ts';
 import { layoutAll } from '../cards/kanban.ts';
 import { wireLinkInput } from '../cards/links.ts';
 import { spEmbed } from '../cards/spotify.ts';
@@ -182,7 +182,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     });
   if (c.type === 'link' && !c.url) setTimeout(() => wireLinkInput(c), 0);
   if (c.type === 'collection') {
-    const t = (c.color && COLL[c.color]) || COLL.pink;
+    const t = (c.color && COLLECTION_COLOURS[c.color]) || COLLECTION_COLOURS.pink;
     el.style.setProperty('--chead', t?.[0] ?? '');
     el.style.setProperty('--cframe', t?.[1] ?? '');
     el.classList.toggle('nohead', c.head === false);

@@ -160,8 +160,8 @@ export async function look(t: Smoke) {
   });
   const workshop = await page.evaluate(() => {
     const cards = window.__fenmyr.board.cards,
-      inColl = new Set(cards.flatMap(c => (c.type === 'collection' ? c.kids : []))),
-      top = cards.filter(c => c.type !== 'section' && c.type !== 'bigTitle' && !inColl.has(c.id)),
+      inCollection = new Set(cards.flatMap(c => (c.type === 'collection' ? c.kids : []))),
+      top = cards.filter(c => c.type !== 'section' && c.type !== 'bigTitle' && !inCollection.has(c.id)),
       kanbans = cards.flatMap(c => (c.type === 'collection' && c.kanban ? [c] : []));
     const overlaps = top.filter((a, i) =>
       top.slice(i + 1).some(b => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h),
@@ -185,16 +185,16 @@ export async function look(t: Smoke) {
   // the header of a collection and of a kanban column is what you click, not the frosted section behind it
   const headHit = await page.evaluate(async () => {
     const M = window.__fenmyr,
-      coll = M.board.cards.find(c => c.type === 'collection' && c.kanban);
-    if (!coll) return false;
+      collection = M.board.cards.find(c => c.type === 'collection' && c.kanban);
+    if (!collection) return false;
     M.view.z = 1;
-    M.view.x = innerWidth / 2 - (coll.x + coll.w / 2);
-    M.view.y = innerHeight / 2 - (coll.y + 60);
+    M.view.x = innerWidth / 2 - (collection.x + collection.w / 2);
+    M.view.y = innerHeight / 2 - (collection.y + 60);
     M.applyView();
     await new Promise(r => setTimeout(r, 400));
-    const head = document.querySelector(`[data-id="${coll.id}"] .coll-head`)?.getBoundingClientRect(),
+    const head = document.querySelector(`[data-id="${collection.id}"] .coll-head`)?.getBoundingClientRect(),
       hit = head && document.elementFromPoint(head.x + head.width / 2, head.y + head.height / 2);
-    return hit?.closest('.card')?.getAttribute('data-id') === coll.id;
+    return hit?.closest('.card')?.getAttribute('data-id') === collection.id;
   });
   t.checkAll('workshop', {
     headerClickable: headHit,

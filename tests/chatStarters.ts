@@ -43,9 +43,9 @@ assert.deepStrictEqual(
 );
 
 const kids = many(4, note),
-  coll: Card = { id: 'c', type: 'collection', ...at, kids: kids.map(k => k.id) };
+  collection: Card = { id: 'c', type: 'collection', ...at, kids: kids.map(k => k.id) };
 assert.deepStrictEqual(
-  of([...kids, coll, note(), note()]),
+  of([...kids, collection, note(), note()]),
   ['What am I missing?', 'Make a checklist from this board'],
   'notes in a collection are not loose',
 );
@@ -105,7 +105,7 @@ assert.deepStrictEqual(of([note({ due: 'soon' })]), ['What should I add next?'],
 const lane = many(3, note),
   kanban: Card = { id: 'k', type: 'collection', ...at, kanban: true, kids: lane.map(k => k.id) };
 assert.ok(of([...lane, kanban]).includes('What should move next on my kanban?'), 'a kanban board asks what moves next');
-assert.ok(!of([...kids, coll]).some(l => /kanban/.test(l)), 'a plain collection is not a kanban');
+assert.ok(!of([...kids, collection]).some(l => /kanban/.test(l)), 'a plain collection is not a kanban');
 
 const doc = (): Card => ({ id: `d${n++}`, type: 'doc', ...at });
 assert.strictEqual(of([doc()])[0], 'Sum up my doc', 'one doc');

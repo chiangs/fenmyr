@@ -1,5 +1,5 @@
 import { typesWith } from '../../shared/cardTypes.ts';
-import { COLL } from '../cards/collection.ts';
+import { COLLECTION_COLOURS } from '../cards/collection.ts';
 import { COLOR_NAMES, COLORS, colorLabel } from '../core/base.ts';
 import { remember } from '../core/history.ts';
 import { btn, colourTrig, G, pop, redraw, SEP } from './barKit.ts';
@@ -22,11 +22,11 @@ export const colorDot = (attr: string, n: string, bg: string, on: boolean) => {
   return `<button data-${attr}="${n}" title="${label}" style="background:${bg}" class="${cls}"></button>`;
 };
 
-export const collColours = group({
+export const collectionColours = group({
   on: ctx => only(ctx, 'collection'),
   html: one => {
-    const dots = Object.keys(COLL)
-        .map(n => colorDot('cc', n, COLL[n]?.[0] ?? '#fff', one.color === n))
+    const dots = Object.keys(COLLECTION_COLOURS)
+        .map(n => colorDot('cc', n, COLLECTION_COLOURS[n]?.[0] ?? '#fff', one.color === n))
         .join(''),
       head = one.head === false ? 'Show the header' : 'Hide the header',
       noHeader = one.head === false,
@@ -36,7 +36,7 @@ export const collColours = group({
           ? 'Hide the count'
           : 'Show a count of the cards';
     return (
-      G(2, colorPop(COLL[one.color ?? '']?.[0] || '#fff', dots) + SEP) +
+      G(2, colorPop(COLLECTION_COLOURS[one.color ?? '']?.[0] || '#fff', dots) + SEP) +
       btn('head', 'head', head, one.head !== false) +
       btn('count', 'count', count, !!one.count && !noHeader, noHeader)
     );

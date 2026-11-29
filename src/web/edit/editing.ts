@@ -2,7 +2,7 @@ import { hasName, hasTitle, setMainWords } from '../../shared/cardTypes.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { openCanvas, renameChild } from '../cards/canvas.ts';
-import { layoutColl } from '../cards/collection.ts';
+import { layoutCollection } from '../cards/collection.ts';
 import { wireLinkInput } from '../cards/links.ts';
 import { cardsEl } from '../core/dom.ts';
 import { save } from '../core/history.ts';
@@ -75,7 +75,7 @@ export function startEdit(id: string, target?: Element | null) {
         },
         () => {
           names[k] = names[k] || `Column ${k + 1}`;
-          layoutColl(c);
+          layoutCollection(c);
           save();
         },
       );

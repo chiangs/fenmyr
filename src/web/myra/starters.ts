@@ -36,7 +36,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}/;
 
 function factsOf(input: StarterInput): Facts {
   const { cards } = input,
-    inColl = new Set(cards.flatMap(c => (c.type === 'collection' ? c.kids : []))),
+    inCollection = new Set(cards.flatMap(c => (c.type === 'collection' ? c.kids : []))),
     count = (type: Card['type']) => cards.filter(c => c.type === type).length,
     // a checklist with every item ticked is finished, whatever its date says
     dues = cards.flatMap(c =>
@@ -47,7 +47,7 @@ function factsOf(input: StarterInput): Facts {
     );
   return {
     cards: cards.length,
-    looseNotes: cards.filter(c => c.type === 'note' && !inColl.has(c.id)).length,
+    looseNotes: cards.filter(c => c.type === 'note' && !inCollection.has(c.id)).length,
     openTasks: cards.reduce(
       (n, c) => n + (c.type === 'checklist' ? (c.items ?? []).filter(i => !i.done).length : 0),
       0,

@@ -22,12 +22,12 @@ export function placeFramework(key: string) {
   const made: Card[] = [],
     keyed: Record<string, Card> = {};
   // a collection and the notes inside it, which it lays out itself
-  const addCollection = (coll: Card, kids: Card[]) => {
-    for (const c of [coll, ...kids]) {
+  const addCollection = (collection: Card, kids: Card[]) => {
+    for (const c of [collection, ...kids]) {
       session.board.cards.push(c);
       renderCard(c, true);
     }
-    made.push(coll, ...kids);
+    made.push(collection, ...kids);
   };
   const inside = (n: FrameworkNote) => card('note', { body: n.text, color: n.color || 'white', r: 0 });
   for (const it of F.items) {

@@ -3,7 +3,7 @@ import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { parentOf } from '../cards/collection.ts';
 import { colorName } from '../cards/colorNames.ts';
-import { collAt, dropInto } from '../cards/kanban.ts';
+import { collectionAt, dropInto } from '../cards/kanban.ts';
 import { shapeSVG } from '../cards/shapes.ts';
 import { clamp } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
@@ -231,7 +231,7 @@ export function placeAt(w: Point) {
   selectOnly([c.id]);
   if (type === 'note' && session.board.cards.filter(x => x.type === 'note' && !parentOf(x.id)).length === 6)
     tip("That's a lot of loose notes! Want me to sort them into collections? Just ask ✦");
-  const t = type !== 'coll' && collAt(w, new Set([c.id]));
+  const t = type !== 'coll' && collectionAt(w, new Set([c.id]));
   if (t) {
     dropInto(t, [c.id], w);
     save();

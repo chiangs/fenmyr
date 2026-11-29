@@ -222,7 +222,7 @@ export function wireLayers() {
       tg = lyFind(r.dataset.key ?? '');
     if (!mv || !tg) return;
     remember();
-    const co = mv.inColl ? byId(mv.inColl) : undefined;
+    const co = mv.inCollection ? byId(mv.inCollection) : undefined;
     if (co?.type === 'collection' && mv.c && tg.c) {
       const moved = mv.c.id,
         k = co.kids.filter(i => i !== moved),

@@ -29,7 +29,7 @@ const vaultNote = (id: string, title = id): Card => ({
 });
 const frame = (id: string): Card => ({ ...base, id, type: 'screen', x: 0, y: 0, w: 393, h: 852 });
 const piece = (id: string, onFrame: string): Card => ({ ...base, id, type: 'text', x: 10, y: 10, onFrame, text: id });
-const coll = (id: string, kids: string[], x = 0): Card => ({ ...base, id, type: 'collection', x, y: 0, kids });
+const collection = (id: string, kids: string[], x = 0): Card => ({ ...base, id, type: 'collection', x, y: 0, kids });
 const lists = (cards: Card[], tray: Card[] = []): BoardLists => ({ cards, tray, wires: [] });
 const many = <T>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i));
 
@@ -62,7 +62,7 @@ assert.deepStrictEqual(
 
 const kids = many(8, i => ({ ...note(`k${i}`), x: 14, y: 60 + i * 150 }));
 const board = lists([
-  coll(
+  collection(
     'c',
     kids.map(k => k.id),
   ),
@@ -73,7 +73,7 @@ for (const c of shifted.cards) Object.assign(c, { x: c.x + 500 });
 assert.deepStrictEqual(weighed(board, shifted, ['c']), { cards: 1, removed: 0 }, 'a moved collection is one card');
 assert.deepStrictEqual(
   adding([
-    coll(
+    collection(
       'c',
       kids.slice(0, 6).map(k => k.id),
     ),

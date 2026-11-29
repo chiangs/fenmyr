@@ -155,11 +155,11 @@ function laidOut(lists: BoardLists) {
     if (s.type !== 'collection' || !(fresh(s) || s.kids.some(id => fresh(cards.get(id))))) continue;
     const kids = s.kids.flatMap(id => cards.get(id) ?? []),
       heights = new Map(kids.map(k => [k.id, fresh(k) ? heightOf(k) : restyled(k) ? drawnHeight(k) : k.h])),
-      coll = copy(s),
+      collection = copy(s),
       copies = kids.map(copy);
-    arrange(coll, copies, k => heights.get(k.id) ?? k.h);
-    for (const c of [coll, ...copies]) cards.set(c.id, c);
-    again.push(coll, ...copies);
+    arrange(collection, copies, k => heights.get(k.id) ?? k.h);
+    for (const c of [collection, ...copies]) cards.set(c.id, c);
+    again.push(collection, ...copies);
   }
   return { cards, again };
 }
