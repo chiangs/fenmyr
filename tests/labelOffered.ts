@@ -20,9 +20,9 @@ for (const c of board.cards) {
   await still(page);
   const seen = await page.evaluate(id => {
     const offered = !!document.querySelector('#selbar.on [data-sb="tag"]'),
-      tag = document.querySelector(`.card[data-id="${id}"] .tag`),
-      box = tag?.getBoundingClientRect(),
-      shown = !!tag && !!box && box.width > 0 && box.height > 0 && getComputedStyle(tag).visibility !== 'hidden';
+      label = document.querySelector(`.card[data-id="${id}"] .tag`),
+      box = label?.getBoundingClientRect(),
+      shown = !!label && !!box && box.width > 0 && box.height > 0 && getComputedStyle(label).visibility !== 'hidden';
     return { offered, shown };
   }, c.id);
   if (seen.offered) offeredFor.push(c.type);

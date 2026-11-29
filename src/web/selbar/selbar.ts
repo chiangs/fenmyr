@@ -20,7 +20,7 @@ import { group } from './group.ts';
 import { lineStyle } from './lineStyle.ts';
 import { opacity } from './opacity.ts';
 import { drawOverlays } from './overlays.ts';
-import { canvas, crop, doc, due, imageSpot, link, picture, spotify, swatch, tag, tags, vnote } from './own.ts';
+import { canvas, crop, doc, due, imageSpot, label, link, picture, spotify, swatch, tags, vnote } from './own.ts';
 import { changeIcon } from './pieceIcon.ts';
 import { size, syncSize } from './pieceSize.ts';
 import { pieces } from './pieces.ts';
@@ -74,21 +74,21 @@ function cardKey(c: Card) {
   return `${fields}${(c.tags || []).join('|')}${Math.round(c.r || 0)}${!!c.tilted}${!!r.cropEdit}${!!r.src}`;
 }
 
-const nameOf = (cs: Card[]) => {
+const headingOf = (cs: Card[]) => {
   const one = cs.length === 1 ? cs[0] : undefined;
   if (!one) return `${cs.length} selected`;
   // a kanban is a collection drawn as columns, and named for how it looks
   return one.type === 'collection' && one.kanban ? 'Kanban' : labelOf(one.type);
 };
 
-const label = group({
-  on: ctx => (ctx.kind === 'connector' ? 'Connector' : ctx.crop ? 'Crop' : nameOf(ctx.cards)),
+const heading = group({
+  on: ctx => (ctx.kind === 'connector' ? 'Connector' : ctx.crop ? 'Crop' : headingOf(ctx.cards)),
   html: words => `<span class="sb-label">${words}</span>`,
 });
 
 // Every group the bar can show, in the order it shows them. Each one says for itself whether it shows.
 const GROUPS = [
-  label,
+  heading,
   pieces,
   arrange,
   size,
@@ -100,7 +100,7 @@ const GROUPS = [
   swatch,
   imageSpot,
   picture,
-  tag,
+  label,
   tags,
   due,
   doc,

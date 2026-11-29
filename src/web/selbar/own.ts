@@ -5,7 +5,7 @@ import { offerFill, spotsIn } from '../cards/imageFill.ts';
 import { $ } from '../core/dom.ts';
 import { byId } from '../core/state.ts';
 import { openDoc } from '../docs/editor.ts';
-import { editTag } from '../edit/text.ts';
+import { editLabel } from '../edit/text.ts';
 import { hasDue, setDue } from '../features/due.ts';
 import { tagEditor } from '../features/tags.ts';
 import { openColor } from '../ui/colorPicker.ts';
@@ -67,7 +67,7 @@ export const picture = group({
     }),
 });
 
-export const tag = group({
+export const label = group({
   on: ctx => {
     const c = one(ctx);
     return c && !NO_LABEL.includes(c.type) ? c : null;
@@ -80,7 +80,7 @@ export const tag = group({
       if (one.label) {
         delete one.label;
         redraw(cs);
-      } else editTag(one);
+      } else editLabel(one);
     }),
 });
 

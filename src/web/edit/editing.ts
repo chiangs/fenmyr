@@ -8,7 +8,7 @@ import { cardsEl } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
 import { openDoc } from '../docs/editor.ts';
-import { editField, editTag, fitText } from '../edit/text.ts';
+import { editField, editLabel, fitText } from '../edit/text.ts';
 import { wireTagTyping } from '../features/tags.ts';
 import { holdForEdit } from '../myra/held.ts';
 import { editHtmlOf } from '../richtext/render.ts';
@@ -38,7 +38,7 @@ export function startEdit(id: string, target?: Element | null) {
     const f = field(selector);
     if (f) editField(el, f, set, done);
   };
-  if (target?.closest('.tag')) return editTag(c);
+  if (target?.closest('.tag')) return editLabel(c);
   const setTitle = (v: string) => {
     if (hasTitle(c)) c.title = v;
   };
@@ -179,7 +179,7 @@ export function startEdit(id: string, target?: Element | null) {
       else c.title = v;
     });
   }
-  if (c.type === 'image') return editTag(c);
+  if (c.type === 'image') return editLabel(c);
   if (c.type === 'colour') return openColor(c);
   if (c.type === 'checklist') return editIn('.head', setTitle);
   const t = field('.text');
@@ -226,7 +226,7 @@ export function startEdit(id: string, target?: Element | null) {
           endEdit();
           save();
           if (ev.shiftKey) startEdit(c.id, cardsEl.querySelector(`[data-id="${c.id}"] .nname`));
-          else editTag(c);
+          else editLabel(c);
         },
         true,
       );
