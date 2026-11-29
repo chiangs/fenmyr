@@ -103,11 +103,17 @@ const reply = z.looseObject({
   ),
   remove: list(words),
   // arrow: "end" for an arrowhead at b, "both" for one at each end; any other value leaves the wire without one. label:
-  // the words on it
+  // the words on it. dash: true for a dashed wire, an optional path; anything but a boolean leaves it solid
   connect: list(
     z.union([
       z.tuple([z.string(), z.string()]),
-      z.looseObject({ a: z.string(), b: z.string(), arrow: opt(z.enum(['end', 'both'])), label: txt }),
+      z.looseObject({
+        a: z.string(),
+        b: z.string(),
+        arrow: opt(z.enum(['end', 'both'])),
+        label: txt,
+        dash: opt(z.boolean()),
+      }),
     ]),
   ),
   screens: list(z.unknown()),

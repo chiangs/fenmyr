@@ -235,9 +235,11 @@ export function lyBringIntoView(ids: string[]) {
   const tx = L + (r.width - L) / 2 - ((x0 + x1) / 2) * session.view.z,
     ty = r.height / 2 - ((y0 + y1) / 2) * session.view.z,
     fx = session.view.x,
-    fy = session.view.y,
-    t0 = performance.now();
+    fy = session.view.y;
+  // on the frames' own clock, as glideView is: a frame stamped before the glide began would move the view the wrong way
+  let t0: number | undefined;
   const step = (t: number) => {
+    t0 ??= t;
     const k = Math.min(1, (t - t0) / 320),
       e = 1 - (1 - k) ** 3;
     session.view.x = fx + (tx - fx) * e;
