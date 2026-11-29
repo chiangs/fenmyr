@@ -223,7 +223,7 @@ export function wireLayers() {
     if (!mv || !tg) return;
     remember();
     const co = mv.inColl ? byId(mv.inColl) : undefined;
-    if (co?.type === 'coll' && mv.c && tg.c) {
+    if (co?.type === 'collection' && mv.c && tg.c) {
       const moved = mv.c.id,
         k = co.kids.filter(i => i !== moved),
         at = k.indexOf(tg.c.id);

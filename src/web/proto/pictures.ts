@@ -53,10 +53,10 @@ async function screen(c: Card) {
   return Fenmyr.captureArea({ x: r.left, y: r.top, w: r.width, h: r.height });
 }
 
-export const hasPicture = (c: Card) => (c.type === 'image' ? !!c.src : c.type === 'ink' || c.type === 'frame');
+export const hasPicture = (c: Card) => (c.type === 'image' ? !!c.src : c.type === 'ink' || c.type === 'screen');
 
 const pictureOf = (c: Card) =>
-  c.type === 'image' && c.src ? imageOf(c.src) : c.type === 'ink' ? drawing(c) : c.type === 'frame' ? screen(c) : null;
+  c.type === 'image' && c.src ? imageOf(c.src) : c.type === 'ink' ? drawing(c) : c.type === 'screen' ? screen(c) : null;
 
 export async function picturesOf(cards: readonly Card[]): Promise<Sent> {
   const sent: Sent = { pictures: [], unseen: [], tooBig: [], over: [] };
@@ -67,7 +67,7 @@ export async function picturesOf(cards: readonly Card[]): Promise<Sent> {
       continue;
     }
     const data = await Promise.resolve(pictureOf(c)).catch(() => undefined);
-    if (data === null && c.type === 'frame') sent.unseen.push(c.id);
+    if (data === null && c.type === 'screen') sent.unseen.push(c.id);
     else if (!data) continue;
     else if (data.length >= MAX_BYTES) sent.tooBig.push(c.id);
     else sent.pictures.push({ id: c.id, name: `${c.type} ${nameOf(c) || c.id}`, data });

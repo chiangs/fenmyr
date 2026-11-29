@@ -20,7 +20,7 @@ export let rhEl: HTMLElement;
 export let rhFor: string | null = null;
 
 export const realBox = (k: Card) => {
-  const el = k.type === 'title' ? cardEl(k.id) : null;
+  const el = k.type === 'bigTitle' ? cardEl(k.id) : null;
   return { w: el?.offsetWidth || k.w, h: el?.offsetHeight || k.h };
 };
 export let mrot: HTMLElement;
@@ -119,7 +119,7 @@ function syncRH() {
     rhFor = `g:${g}`;
     rh.classList.add('on');
     rh.style.left = `${Math.max(...cs.map(k => k.x + k.w))}px`;
-    rh.style.top = `${Math.max(...cs.map(k => k.y + (k.type === 'title' ? cardEl(k.id)?.offsetHeight || k.h : k.h)))}px`;
+    rh.style.top = `${Math.max(...cs.map(k => k.y + (k.type === 'bigTitle' ? cardEl(k.id)?.offsetHeight || k.h : k.h)))}px`;
     requestAnimationFrame(syncRH);
     return;
   }
@@ -151,10 +151,10 @@ function syncRH() {
   rh.classList.toggle('on', !!ok);
   if (ok && c) {
     const el = cardEl(c.id);
-    const h = c.type === 'title' && el ? el.offsetHeight : c.h;
+    const h = c.type === 'bigTitle' && el ? el.offsetHeight : c.h;
     // a title's real width (its saved width lags a moment after the text, size or font changes, which left the corner floating off to the side)
-    const w = c.type === 'title' && el && el.offsetWidth ? el.offsetWidth : c.w;
-    if (c.type === 'title' && !c.fixedW && Math.abs(w - c.w) > 1) c.w = w;
+    const w = c.type === 'bigTitle' && el && el.offsetWidth ? el.offsetWidth : c.w;
+    if (c.type === 'bigTitle' && !c.fixedW && Math.abs(w - c.w) > 1) c.w = w;
     // follow the card's own turn (tilt, or a wireframe's rotation) so the corner sits exactly on it
     const deg = (c.rot || 0) + (document.body.classList.contains('neat') ? 0 : c.r || 0),
       a = (deg * Math.PI) / 180,

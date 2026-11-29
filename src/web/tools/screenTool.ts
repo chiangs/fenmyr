@@ -47,7 +47,7 @@ export const wfToolOn = () => wfTool() !== null;
 function defaultDevice(): Device {
   const own = screenOf(selCards())?.device,
     last = session.board.cards
-      .map(c => (c.type === 'frame' ? c.device : undefined))
+      .map(c => (c.type === 'screen' ? c.device : undefined))
       .filter(isDevice)
       .at(-1);
   return isDevice(own) ? own : (last ?? 'iPhone');

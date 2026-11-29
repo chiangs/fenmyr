@@ -56,8 +56,8 @@ export function onDragMove(e: PointerEvent) {
     });
     renderWires();
     $('tray').classList.toggle('drop', overTray(e));
-    const loose = d.start.filter(s => s.c.type !== 'coll'),
-      skip = new Set(d.start.filter(s => s.c.type === 'coll').map(s => s.c.id));
+    const loose = d.start.filter(s => s.c.type !== 'collection'),
+      skip = new Set(d.start.filter(s => s.c.type === 'collection').map(s => s.c.id));
     cardsEl.querySelectorAll('.drop-in, .drop-col').forEach(n => {
       n.classList.remove('drop-in', 'drop-col');
     });
@@ -74,7 +74,7 @@ export function onDragMove(e: PointerEvent) {
     const c = byId(d.id),
       el = c ? cardEl(c.id) : null;
     if (!c || !el) return;
-    if (c.type === 'coll' && !c.kanban) {
+    if (c.type === 'collection' && !c.kanban) {
       c.cols = Math.max(1, Math.round((d.w0 + w.x - d.sx - CPAD * 2 + CGAP) / (CW + CGAP)));
       layoutColl(c);
       renderWires();
@@ -87,7 +87,7 @@ export function onDragMove(e: PointerEvent) {
       return;
     }
     // Shift + resize scales the whole thing: same shape, and the words (and everything inside) grow or shrink with it
-    const scaling = e.shiftKey && !['coll', 'frame', 'section'].includes(c.type);
+    const scaling = e.shiftKey && !['collection', 'screen', 'section'].includes(c.type);
     if (scaling) {
       const kx = (d.w0 + w.x - d.sx) / d.w0,
         ky = (d.h0 + w.y - d.sy) / d.h0,
@@ -102,13 +102,13 @@ export function onDragMove(e: PointerEvent) {
       c.w = Math.max(80, d.w0 + w.x - d.sx);
       c.h = Math.max(50, d.h0 + w.y - d.sy);
     }
-    if (c.type === 'title' && !c.fixedW) {
+    if (c.type === 'bigTitle' && !c.fixedW) {
       c.fixedW = true;
       el.classList.add('fixedw');
     }
-    if (c.type === 'note' || c.type === 'todo') c.userH = c.h;
+    if (c.type === 'note' || c.type === 'checklist') c.userH = c.h;
     el.style.width = `${c.w}px`;
-    if (c.type !== 'title') el.style.height = `${c.h}px`;
+    if (c.type !== 'bigTitle') el.style.height = `${c.h}px`;
     else c.h = el.offsetHeight;
     renderWires();
     if (scaling) return;
@@ -127,14 +127,14 @@ export function onDragMove(e: PointerEvent) {
         setFs(c, (it.fs0 ?? 1) * k);
       }
       if (c.type === 'text' && it.size0) c.size = Math.max(4, Math.round(it.size0 * k * 10) / 10);
-      if (c.type === 'title' && c.fixedW) c.w = Math.max(8, it.w * k);
+      if (c.type === 'bigTitle' && c.fixedW) c.w = Math.max(8, it.w * k);
       const el = cardEl(c.id);
       if (el) {
         Object.assign(el.style, {
           left: `${c.x}px`,
           top: `${c.y}px`,
           width: titleW(c),
-          height: c.type === 'title' ? 'auto' : `${c.h}px`,
+          height: c.type === 'bigTitle' ? 'auto' : `${c.h}px`,
         });
         el.style.setProperty('--fs', String(fsMul(c)));
         if (c.type === 'text') {
@@ -162,7 +162,7 @@ export function onDragMove(e: PointerEvent) {
           left: `${c.x}px`,
           top: `${c.y}px`,
           width: titleW(c),
-          height: c.type === 'title' ? 'auto' : `${c.h}px`,
+          height: c.type === 'bigTitle' ? 'auto' : `${c.h}px`,
         });
     });
     renderWires();

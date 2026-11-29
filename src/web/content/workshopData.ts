@@ -2,8 +2,8 @@
 // Rows of the original tables are notes (name = the row, text = the blanks to fill in); lists of checks are checklists.
 export type Note = { name: string; text?: string };
 export type Group =
-  | { k: 'coll'; name: string; notes: Note[]; col: number; span?: 1 | 2 }
-  | { k: 'todo'; text: string; items: string[]; col: number }
+  | { k: 'collection'; name: string; notes: Note[]; col: number; span?: 1 | 2 }
+  | { k: 'checklist'; text: string; items: string[]; col: number }
   | { k: 'note'; name: string; text: string; rich?: true; col: number }
   | { k: 'kanban'; name: string; cols: { name: string; notes?: Note[] }[]; col: number; span: 2 | 3 | 4 };
 export type Phase = { title: string; color: string; cols: number; groups: Group[] };
@@ -40,7 +40,7 @@ export const EARLY_PHASES: Phase[] = [
     cols: 4,
     groups: [
       {
-        k: 'coll',
+        k: 'collection',
         name: '1 · Purpose, outcomes, scope',
         col: 0,
         span: 2,
@@ -57,13 +57,13 @@ export const EARLY_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'todo',
+        k: 'checklist',
         text: 'Define checks',
         col: 0,
         items: ['Purpose and outcomes agreed with sponsor', 'Workshop-vs-alternative question honestly answered'],
       },
       {
-        k: 'coll',
+        k: 'collection',
         name: '2.1 · Participant map',
         col: 1,
         notes: [
@@ -74,7 +74,7 @@ export const EARLY_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'todo',
+        k: 'checklist',
         text: 'Participant checks',
         col: 2,
         items: [
@@ -85,7 +85,7 @@ export const EARLY_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'coll',
+        k: 'collection',
         name: '2.2 · Roles',
         col: 2,
         span: 2,
@@ -107,7 +107,7 @@ export const EARLY_PHASES: Phase[] = [
     cols: 4,
     groups: [
       {
-        k: 'coll',
+        k: 'collection',
         name: '3 · Time',
         col: 0,
         span: 2,
@@ -124,7 +124,7 @@ export const EARLY_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'todo',
+        k: 'checklist',
         text: '4.1 · Venue (in person)',
         col: 2,
         items: [
@@ -140,7 +140,7 @@ export const EARLY_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'todo',
+        k: 'checklist',
         text: '4.2 · Virtual / hybrid',
         col: 3,
         items: [
@@ -197,7 +197,7 @@ export const EARLY_PHASES: Phase[] = [
     cols: 4,
     groups: [
       {
-        k: 'coll',
+        k: 'collection',
         name: '5.1 · Format choices',
         col: 0,
         span: 2,
@@ -215,7 +215,7 @@ export const EARLY_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'coll',
+        k: 'collection',
         name: '5.2 · Run of show',
         col: 2,
         span: 2,
@@ -246,7 +246,7 @@ export const EARLY_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'todo',
+        k: 'checklist',
         text: 'Design checks',
         col: 0,
         items: [

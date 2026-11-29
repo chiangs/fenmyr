@@ -26,7 +26,7 @@ export function writeOnBoard(text: string) {
 // Connecting it or putting it in a collection says where it belongs, so it stays.
 const placed = (id: string) =>
   session.board.wires.some(l => l.a === id || l.b === id) ||
-  session.board.cards.some(k => k.type === 'coll' && k.kids.includes(id));
+  session.board.cards.some(k => k.type === 'collection' && k.kids.includes(id));
 
 function finish(id: string) {
   // editing hops from the text to the name and back without really ending

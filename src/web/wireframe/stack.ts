@@ -25,7 +25,7 @@ export function restack(where: 'front' | 'back' | 'forward' | 'backward') {
   const ids = new Set<string>();
   cs.forEach(c => {
     ids.add(c.id);
-    if (c.type === 'frame' && !boxes)
+    if (c.type === 'screen' && !boxes)
       onFrame(c).forEach(k => {
         ids.add(k.id);
       });
@@ -71,7 +71,7 @@ export function restack(where: 'front' | 'back' | 'forward' | 'backward') {
     after = next
       .slice(top ? next.indexOf(top) + 1 : 0)
       .map(c => cardEl(c.id))
-      .find(el => el && !el.classList.contains('coll'));
+      .find(el => el && !el.classList.contains('collection'));
   moving.forEach(c => {
     const el = cardEl(c.id);
     if (el) cardsEl.insertBefore(el, after || null);

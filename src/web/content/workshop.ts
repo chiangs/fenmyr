@@ -19,12 +19,12 @@ const ROW_GAP = 130;
 const lines = (t: string, per: number) => t.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / per)), 0);
 const noteH = (n: Note) => 48 + 24 * lines(n.name, 26) + (n.text ? 10 + 22 * lines(n.text, 29) : 24);
 // a checklist card does not grow with its items, so it is given the height they need
-const todoH = (g: { text: string; items: string[] }) =>
+const checklistH = (g: { text: string; items: string[] }) =>
   76 + 22 * lines(g.text, 22) + g.items.reduce((n, t) => n + 18 * lines(t, 21) + 6, 0);
 const stackH = (notes: Note[]) => notes.reduce((n, k) => n + noteH(k) + 12, 0);
 const groupH = (g: Group): number => {
   switch (g.k) {
-    case 'coll': {
+    case 'collection': {
       // two columns fill the shorter one first
       let left = 0,
         right = 0;
@@ -36,13 +36,13 @@ const groupH = (g: Group): number => {
     }
     case 'kanban':
       return 170 + Math.max(...g.cols.map(c => stackH(c.notes ?? [])), 200);
-    case 'todo':
-      return todoH(g);
+    case 'checklist':
+      return checklistH(g);
     case 'note':
       return 70 + 22 * lines(g.text, 29) + 24 * lines(g.name, 26);
   }
 };
-const spanOf = (g: Group) => (g.k === 'kanban' ? g.span : g.k === 'coll' ? (g.span ?? 1) : 1);
+const spanOf = (g: Group) => (g.k === 'kanban' ? g.span : g.k === 'collection' ? (g.span ?? 1) : 1);
 
 export function workshopPlanning(card: Make) {
   const tray: Card[] = [];
@@ -53,13 +53,13 @@ export function workshopPlanning(card: Make) {
   // one group of cards at (x, y); the collections and kanbans fill themselves when they are drawn
   const build = (g: Group, x: number, y: number, color: string): Card[] => {
     switch (g.k) {
-      case 'todo':
+      case 'checklist':
         return [
-          card('todo', {
+          card('checklist', {
             x,
             y,
             w: 240,
-            h: todoH(g),
+            h: checklistH(g),
             title: g.text,
             items: g.items.map(t => ({ t, done: false })),
             r: 0,
@@ -67,10 +67,18 @@ export function workshopPlanning(card: Make) {
         ];
       case 'note':
         return [card('note', { x, y, w: 260, h: groupH(g), title: g.name, body: g.text, rich: g.rich, color, r: 0 })];
-      case 'coll': {
+      case 'collection': {
         const kids = notesIn(g.notes, color);
         return [
-          card('coll', { x, y, name: g.name, color, kids: kids.map(k => k.id), cols: g.span === 2 ? 2 : 1, r: 0 }),
+          card('collection', {
+            x,
+            y,
+            name: g.name,
+            color,
+            kids: kids.map(k => k.id),
+            cols: g.span === 2 ? 2 : 1,
+            r: 0,
+          }),
           ...kids,
         ];
       }
@@ -84,7 +92,7 @@ export function workshopPlanning(card: Make) {
           });
         });
         return [
-          card('coll', {
+          card('collection', {
             x,
             y,
             name: g.name,
@@ -128,7 +136,7 @@ export function workshopPlanning(card: Make) {
   };
 
   const top = [
-    card('title', { x: 0, y: -60, text: 'Workshop planning' }),
+    card('bigTitle', { x: 0, y: -60, text: 'Workshop planning' }),
     card('note', {
       x: 0,
       y: 30,
@@ -158,7 +166,7 @@ export function workshopPlanning(card: Make) {
       title: 'Optional modules (keep only what applies)',
       color: 'white',
       cols: 4,
-      groups: MODULES.map((m, i): Group => ({ k: 'todo', text: m.text, items: m.items, col: i })),
+      groups: MODULES.map((m, i): Group => ({ k: 'checklist', text: m.text, items: m.items, col: i })),
     },
     {
       title: 'Lessons learned',

@@ -64,7 +64,7 @@ export function startEdit(id: string, target?: Element | null) {
     return;
   }
   const kh = closestTo(target ?? null, '.kb-h');
-  if (c.type === 'coll' && c.kanban && kh) {
+  if (c.type === 'collection' && c.kanban && kh) {
     const k = Number(kh.dataset.k),
       names = (c.colNames ??= []),
       text = kh.querySelector('.text');
@@ -87,8 +87,8 @@ export function startEdit(id: string, target?: Element | null) {
   const setName = (v: string) => {
     if (hasName(c)) c.name = v;
   };
-  if (c.type === 'coll') return editIn('.coll-head .text', setName);
-  if (c.type === 'frame') return editIn('.fr-name', setName);
+  if (c.type === 'collection') return editIn('.coll-head .text', setName);
+  if (c.type === 'screen') return editIn('.fr-name', setName);
   if (c.type === 'section') return editIn('.sec-name .text', setName);
   if (c.type === 'font') return editIn('.fs-sample', setText);
   if (c.type === 'doc' && target && !target.closest('.text')) {
@@ -109,7 +109,7 @@ export function startEdit(id: string, target?: Element | null) {
   }
   const li = closestTo(target ?? null, 'li', HTMLElement),
     sp = li?.querySelector('span');
-  if (li && sp instanceof HTMLElement && c.type === 'todo') {
+  if (li && sp instanceof HTMLElement && c.type === 'checklist') {
     const i = Number(li.dataset.i),
       items = (c.items ??= []);
     const edit = (j: number, end?: boolean) =>
@@ -183,7 +183,7 @@ export function startEdit(id: string, target?: Element | null) {
   }
   if (c.type === 'image') return editTag(c);
   if (c.type === 'swatch') return openColor(c);
-  if (c.type === 'todo') return editIn('.head', setTitle);
+  if (c.type === 'checklist') return editIn('.head', setTitle);
   const t = field('.text');
   if (!t) return;
   session.editing = id;

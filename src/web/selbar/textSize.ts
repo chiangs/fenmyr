@@ -1,4 +1,4 @@
-import { typesWith } from '../../shared/cardTypes.ts';
+import { type CardType, typesWith } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { renderWires } from '../canvas/wires.ts';
@@ -12,7 +12,13 @@ export const FS: Record<string, number> = { s: 0.8, m: 1, l: 1.4, xl: 2 };
 export const SIZED = typesWith('sized');
 
 // each card's normal text size in px, so a size can be shown and typed as real pixels
-export const FS_BASE: Record<string, number> = { note: 15, title: 44, todo: 22, shape: 15, coll: 15 };
+export const FS_BASE: Partial<Record<CardType, number>> = {
+  note: 15,
+  bigTitle: 44,
+  checklist: 22,
+  shape: 15,
+  collection: 15,
+};
 
 export const fsMul = (c: Card) => (typeof c.fs === 'number' ? c.fs : FS[c.fs ?? 'm'] || 1);
 export const fsPx = (c: Card) => Math.round((FS_BASE[c.type] || 15) * fsMul(c));
@@ -56,8 +62,14 @@ export function setFsPx(raw: string | number) {
 }
 
 // line height (a multiple of the text size) and letter spacing (% of the text size); each kind of card has its own normal
-const LH0: Record<string, number> = { note: 1.45, title: 1, todo: 1.35, shape: 1.3, coll: 1.2 };
-const LS0: Record<string, number> = { title: -4 };
+const LH0: Partial<Record<CardType, number>> = {
+  note: 1.45,
+  bigTitle: 1,
+  checklist: 1.35,
+  shape: 1.3,
+  collection: 1.2,
+};
+const LS0: Partial<Record<CardType, number>> = { bigTitle: -4 };
 
 export const lhOf = (c: Card) => c.lh ?? LH0[c.type] ?? 1.4;
 export const lsOf = (c: Card) => c.ls ?? LS0[c.type] ?? 0;
@@ -71,7 +83,7 @@ export function setSpacing(kind: 'lh' | 'ls', v: string) {
     else c[kind] = kind === 'lh' ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10;
     renderCard(c);
     fitText(c);
-    if (c.type === 'title') {
+    if (c.type === 'bigTitle') {
       const el = cardEl(c.id);
       if (el) c.h = el.offsetHeight;
     }

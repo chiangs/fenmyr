@@ -19,6 +19,6 @@ export const pieces = group({
   init: () =>
     onBar('pieces', id => {
       const s = byId(id);
-      if (s?.type === 'frame') togglePieces(s);
+      if (s?.type === 'screen') togglePieces(s);
     }),
 });

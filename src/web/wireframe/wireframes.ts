@@ -32,7 +32,7 @@ export function styleWF(c: Card, el: HTMLElement) {
     // the glyph is drawn in a 256 unit box, so a stroke in screen pixels is scaled by this
     el.style.setProperty('--isk', String(256 / Math.min(c.w, c.h)));
   }
-  if (c.type === 'frame') {
+  if (c.type === 'screen') {
     el.style.setProperty('--fr-fill', c.fill === 'none' ? 'transparent' : c.fill || '#ffffff');
     el.classList.toggle('no-fill', c.fill === 'none');
     el.style.setProperty('--fr-r', `${c.radius ?? 0}px`);

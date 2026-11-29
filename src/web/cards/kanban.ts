@@ -9,17 +9,17 @@ import { boardMenu, type MenuItem, when } from '../features/export.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { CGAP, CHEAD, CPAD, CW, colls, countBadge, KHEAD, layoutColl, parentOf } from './collection.ts';
 
-type Coll = CardOf<'coll'>;
+type Collection = CardOf<'collection'>;
 type Point = { x: number; y: number };
 // a kanban's column facts, made if they're missing (an older board, or a plain collection turned into one)
-const columns = (s: Coll) => ({
+const columns = (s: Collection) => ({
   names: (s.colNames ??= []),
   limits: (s.colLimit ??= []),
   colOf: (s.colOf ??= {}),
 });
 
 // ---------- kanban: a collection whose columns have names, counts and (optionally) a limit ----------
-export function drawKanban(s: Coll, el: HTMLElement) {
+export function drawKanban(s: Collection, el: HTMLElement) {
   if (el.querySelector('.kb-h .text[contenteditable="true"]')) return; // typing a column name: leave the box alone, or it loses focus after each letter
   const body = el.querySelector('.body');
   const host =
@@ -45,7 +45,7 @@ export function drawKanban(s: Coll, el: HTMLElement) {
     .join('');
 }
 
-function kanbanOp(s: Coll, fn: () => void) {
+function kanbanOp(s: Collection, fn: () => void) {
   remember();
   fn();
   layoutColl(s);
@@ -54,7 +54,7 @@ function kanbanOp(s: Coll, fn: () => void) {
 }
 
 // start typing a column's name (a new column comes up like this, with 'New column' selected)
-function renameKanbanCol(s: Coll, k: number, undoStep = true) {
+function renameKanbanCol(s: Collection, k: number, undoStep = true) {
   const el = cardEl(s.id),
     t = el?.querySelector(`.kb-h[data-k="${k}"] .text`),
     { names } = columns(s);
@@ -75,7 +75,7 @@ function renameKanbanCol(s: Coll, k: number, undoStep = true) {
   }
 }
 
-export function kanbanMenu(e: MouseEvent, s: Coll, k: number) {
+export function kanbanMenu(e: MouseEvent, s: Collection, k: number) {
   const cols = s.cols ?? 1,
     last = cols - 1,
     { names, limits, colOf } = columns(s),
@@ -161,7 +161,7 @@ export function collAt(w: Point, skip: Set<string>) {
   return null;
 }
 
-export function dropInto(t: { s: Coll; side: boolean }, ids: string[], w: Point) {
+export function dropInto(t: { s: Collection; side: boolean }, ids: string[], w: Point) {
   ids.forEach(id => {
     const from = parentOf(id);
     if (from) {
@@ -204,7 +204,7 @@ export function kanbanFields(o: {
   return { kanban: true, cols: colNames.length, colNames, colLimit: [], colOf: {} };
 }
 // file a card in a kanban's column, by the column's name or number (the first column when it is not one of them)
-export function placeInColumn(s: Coll, id: string, column: string | number | undefined) {
+export function placeInColumn(s: Collection, id: string, column: string | number | undefined) {
   if (!s.kanban) return;
   const { names, colOf } = columns(s),
     wanted = String(column ?? '').toLowerCase(),

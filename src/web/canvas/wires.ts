@@ -8,7 +8,7 @@ import { drawWireWords, isTyping, warmWords } from './wireWords.ts';
 type Point = { x: number; y: number };
 type Pin = { u: number; v: number };
 
-const center = (c: Card) => ({ x: c.x + c.w / 2, y: c.y + (c.type === 'title' ? 25 : c.h / 2) });
+const center = (c: Card) => ({ x: c.x + c.w / 2, y: c.y + (c.type === 'bigTitle' ? 25 : c.h / 2) });
 
 function edgePoint(c: Card, toward: Point) {
   // where the line from a card's center toward a point leaves the card
@@ -16,14 +16,14 @@ function edgePoint(c: Card, toward: Point) {
     dx = toward.x - m.x,
     dy = toward.y - m.y,
     hw = c.w / 2 + 6,
-    hh = (c.type === 'title' ? 25 : c.h / 2) + 6;
+    hh = (c.type === 'bigTitle' ? 25 : c.h / 2) + 6;
   const k = Math.min(Math.abs(dx) ? hw / Math.abs(dx) : Infinity, Math.abs(dy) ? hh / Math.abs(dy) : Infinity, 1);
   return { x: m.x + dx * k, y: m.y + dy * k };
 }
 
 // a pinned line end: a spot on the card's edge, kept as a fraction of its width and height, so it follows the card when it moves or resizes
 function pinPoint(c: Card, p: Pin) {
-  const h = c.type === 'title' ? 50 : c.h,
+  const h = c.type === 'bigTitle' ? 50 : c.h,
     x = c.x + p.u * c.w,
     y = c.y + p.v * h,
     o = 6;
@@ -32,7 +32,7 @@ function pinPoint(c: Card, p: Pin) {
 
 export function pinAt(c: Card, w: Point): Pin {
   // the nearest point on the card's edge to where you dropped the end
-  const h = c.type === 'title' ? 50 : c.h,
+  const h = c.type === 'bigTitle' ? 50 : c.h,
     u = Math.max(0, Math.min(1, (w.x - c.x) / c.w)),
     v = Math.max(0, Math.min(1, (w.y - c.y) / h));
   const d = [u, 1 - u, v, 1 - v],

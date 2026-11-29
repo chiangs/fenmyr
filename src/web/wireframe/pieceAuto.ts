@@ -10,7 +10,7 @@ let seen = '';
 
 /** Pieces in the bar: hides the picker open on its screen, and then selecting a screen leaves it hidden; or opens it
  *  with the cursor in its search, and selecting a screen opens it again. */
-export function togglePieces(screen: CardOf<'frame'>) {
+export function togglePieces(screen: CardOf<'screen'>) {
   const open = pickerScreen() !== screen.id;
   settings.autoPieces = open;
   keepSettings();
@@ -28,6 +28,6 @@ export function autoPieces() {
   seen = now;
   const sel = selCards(),
     s = sel.length === 1 ? sel[0] : undefined;
-  if (s?.type !== 'frame' || !settings.autoPieces || onPhone() || homeAt || pickerScreen() === s.id) return;
+  if (s?.type !== 'screen' || !settings.autoPieces || onPhone() || homeAt || pickerScreen() === s.id) return;
   openPicker(s, 'bar', false);
 }

@@ -39,7 +39,7 @@ export const LATE_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'coll',
+        k: 'collection',
         name: '6.1 · Resources',
         col: 2,
         notes: [
@@ -51,7 +51,7 @@ export const LATE_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'todo',
+        k: 'checklist',
         text: '6.2 · Materials',
         col: 3,
         items: [
@@ -69,7 +69,7 @@ export const LATE_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'todo',
+        k: 'checklist',
         text: '6.4 · Meetings to schedule',
         col: 2,
         items: [
@@ -89,7 +89,7 @@ export const LATE_PHASES: Phase[] = [
     cols: 3,
     groups: [
       {
-        k: 'todo',
+        k: 'checklist',
         text: '7 · Before (arrive early)',
         col: 0,
         items: [
@@ -99,7 +99,7 @@ export const LATE_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'todo',
+        k: 'checklist',
         text: '7 · During',
         col: 1,
         items: [
@@ -112,7 +112,7 @@ export const LATE_PHASES: Phase[] = [
         ],
       },
       {
-        k: 'todo',
+        k: 'checklist',
         text: '7 · Close',
         col: 2,
         items: [
@@ -130,7 +130,7 @@ export const LATE_PHASES: Phase[] = [
     cols: 4,
     groups: [
       {
-        k: 'coll',
+        k: 'collection',
         name: '8.1 · Feedback loops',
         col: 0,
         span: 2,
@@ -169,7 +169,7 @@ export const LATE_PHASES: Phase[] = [
         rich: true,
       },
       {
-        k: 'todo',
+        k: 'checklist',
         text: '8.2 · Outputs and actions',
         col: 2,
         items: [
@@ -223,7 +223,7 @@ export const RISKS: Group = {
   ],
 };
 export const COMPLIANCE: Group = {
-  k: 'todo',
+  k: 'checklist',
   text: 'Data & compliance flags',
   col: 0,
   items: [

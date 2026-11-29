@@ -106,7 +106,7 @@ export function removeSection(secs: Card[]) {
 
 // what's on a screen: anything whose middle sits inside it
 export const onFrame = (f: Card) =>
-  session.board.cards.filter(c => c.id !== f.id && c.type !== 'frame' && c.onFrame === f.id);
+  session.board.cards.filter(c => c.id !== f.id && c.type !== 'screen' && c.onFrame === f.id);
 
 export function fileIntoFrame(cs: Card[]) {
   cs.forEach(c => {
@@ -114,7 +114,7 @@ export function fileIntoFrame(cs: Card[]) {
       my = c.y + c.h / 2,
       f = [...session.board.cards]
         .reverse()
-        .find(f => f.type === 'frame' && f.id !== c.id && mx > f.x && mx < f.x + f.w && my > f.y && my < f.y + f.h);
+        .find(f => f.type === 'screen' && f.id !== c.id && mx > f.x && mx < f.x + f.w && my > f.y && my < f.y + f.h);
     if (f) c.onFrame = f.id;
     else delete c.onFrame;
     // landing on a screen that's above it: lift it onto the screen so it doesn't vanish underneath

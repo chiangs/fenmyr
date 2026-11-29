@@ -27,7 +27,7 @@ const readMade = (list: unknown): Made[] =>
 export const spotsIn = (cs: Card[]) => {
   const ids = new Set<string>();
   cs.forEach(c => {
-    if (c.type === 'frame')
+    if (c.type === 'screen')
       onFrame(c).forEach(k => {
         ids.add(k.id);
       });

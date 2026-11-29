@@ -1,10 +1,11 @@
+import type { CardType } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { CIC, host } from '../cards/shapes.ts';
 import { plainOf } from '../richtext/render.ts';
 import { pxSrc } from '../tools/stamps.ts';
 import { esc } from '../ui/dom.ts';
 
-export let LICON: Record<string, string> = {};
+export let LICON: Partial<Record<CardType | 'group', string>> = {};
 
 export const lyText = (s: unknown) =>
   String(s || '')
@@ -21,23 +22,28 @@ const SHAPE_N: Record<string, string> = {
   heart: 'Heart',
   line: 'Line',
 };
-const PLAIN_NAMES: Record<string, string> = { note: 'Note', text: 'Text', title: 'Title', todo: 'Checklist' };
+const PLAIN_NAMES: Partial<Record<CardType, string>> = {
+  note: 'Note',
+  text: 'Text',
+  bigTitle: 'Title',
+  checklist: 'Checklist',
+};
 
 // what a card shows as in the list, from its own words where it has some
 function ownName(c: Card): string {
   switch (c.type) {
-    case 'frame':
+    case 'screen':
       return c.name || 'Screen';
-    case 'coll':
+    case 'collection':
       return c.name || (c.kanban ? 'Kanban' : 'Collection');
     case 'vnote':
       return c.title || 'Vault note';
     case 'note':
       return lyText(c.title) || lyText(plainOf(c));
     case 'text':
-    case 'title':
+    case 'bigTitle':
       return lyText(c.text);
-    case 'todo':
+    case 'checklist':
       return lyText(c.title) || lyText(c.items?.[0]?.t);
     case 'image':
       return c.label || 'Image';
@@ -97,10 +103,18 @@ export function layerIcon(c: Card) {
 }
 
 // the very same icon as the toolbar button you made it with, so a card looks the same in both places
-const TOOL_OF: Record<string, string> = { ink: '[data-add="draw"]' };
+// A tool keeps the id a person's saved toolbar order knows it by, so the four kinds of card whose own id changed look their
+// tool up here.
+const TOOL_OF: Partial<Record<CardType, string>> = {
+  ink: '[data-add="draw"]',
+  checklist: '[data-add="todo"]',
+  bigTitle: '[data-add="title"]',
+  collection: '[data-add="coll"]',
+  screen: '[data-add="frame"]',
+};
 const toolIc: Record<string, string | null> = {};
 
-function toolIcon(type: string) {
+function toolIcon(type: CardType) {
   if (type in toolIc) return toolIc[type];
   const svg = document.querySelector(`${TOOL_OF[type] || `.tools [data-add="${type}"]`} svg`);
   if (!svg) return (toolIc[type] = null);
@@ -117,16 +131,16 @@ export function initLayerIcons() {
     path: Icon('path'),
     section: Icon('section'),
     note: Icon('note'),
-    todo: Icon('checklist'),
-    title: Icon('title'),
+    checklist: Icon('checklist'),
+    bigTitle: Icon('title'),
     text: Icon('text'),
     image: Icon('image'),
     audio: Icon('mic'),
     ink: Icon('draw'),
-    frame: Icon('screen'),
+    screen: Icon('screen'),
     box: Icon('rectangle'),
     font: Icon('font'),
-    coll: Icon('collection'),
+    collection: Icon('collection'),
     group: Icon('group'),
     shape: Icon('shapes'),
     icon: Icon('smiley'),

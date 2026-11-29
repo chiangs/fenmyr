@@ -23,7 +23,7 @@ const FONTABLE = typesWith('fontable'),
 /** What a font pick changes: every text on a selected screen, and every other selected card that takes a font. */
 export function fontTargets(cs: readonly Card[]): Card[] {
   const all = cs.flatMap(c => {
-    if (c.type === 'frame') return onFrame(c).filter(k => k.type === 'text');
+    if (c.type === 'screen') return onFrame(c).filter(k => k.type === 'text');
     return FONTABLE.includes(c.type) ? [c] : [];
   });
   return [...new Set(all)];

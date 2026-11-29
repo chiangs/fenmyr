@@ -41,12 +41,12 @@ async function exportCards(cs: Card[], name: string, pdf: boolean) {
   if (Fenmyr.web) return say('Saving images and PDFs works in the desktop app ✦', 0, DL);
   const all = new Set(cs);
   cs.forEach(c => {
-    if (c.type === 'coll')
+    if (c.type === 'collection')
       for (const k of c.kids) {
         const kid = byId(k);
         if (kid) all.add(kid);
       }
-    if (c.type === 'frame')
+    if (c.type === 'screen')
       onFrame(c).forEach(k => {
         all.add(k);
       });
@@ -159,7 +159,7 @@ export function init43() {
     if (!el && firstSel) el = cardEl(firstSel);
     const kh = el ? closestTo(under, '.kb-h') : null,
       ks = kh && el ? byId(el.dataset.id ?? '') : undefined;
-    if (kh && ks?.type === 'coll' && ks.kanban) {
+    if (kh && ks?.type === 'collection' && ks.kanban) {
       selectOnly([ks.id]);
       return kanbanMenu(e, ks, Number(kh.dataset.k));
     }
@@ -171,7 +171,7 @@ export function init43() {
         sections = cs.filter(c => c.type === 'section'),
         spots = spotsIn(cs),
         oneSection = cs.length === 1 && first?.type === 'section' ? first : undefined,
-        collections = cs.filter((c): c is CardOf<'coll'> => c.type === 'coll'),
+        collections = cs.filter((c): c is CardOf<'collection'> => c.type === 'collection'),
         countable = collections.filter(c => c.head !== false),
         counting = countable.length > 0 && countable.every(c => c.count);
       boardMenu(e, [
@@ -255,7 +255,7 @@ export function init43() {
           run: () => {
             const gm: Record<string, string> = {},
               copies = cs
-                .filter(c => c.type !== 'coll')
+                .filter(c => c.type !== 'collection')
                 .map(c => ({ ...copyOf(c), id: uid(), r: tilt(), x: c.x + 30, y: c.y + 30 }));
             copies.forEach(c => {
               if (c.group) c.group = gm[c.group] ??= uid();

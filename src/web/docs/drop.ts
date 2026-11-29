@@ -18,7 +18,7 @@ const WORDY = typesWith('wordy');
 
 function cardWords(c: Card) {
   if (c.type === 'note') return [c.title, plainOf(c)].filter(x => (x || '').trim()).join('\n');
-  if (c.type === 'todo')
+  if (c.type === 'checklist')
     return [(c.title || '').trim(), ...(c.items || []).map(i => (i.done ? '☑ ' : '☐ ') + i.t)]
       .filter(Boolean)
       .join('\n');
@@ -38,7 +38,7 @@ const lead = (words: string | undefined) => {
 
 function cardHTML(c: Card) {
   if (c.type === 'note') return lead(c.title) + (c.rich ? docsHtmlOf(c.body ?? '') : mdToHTML(c.body));
-  if (c.type === 'todo') {
+  if (c.type === 'checklist') {
     const first = lead(c.title),
       items = taskItems(c.items);
     return `${first}<ul data-type="taskList">${items}</ul>`;
@@ -57,7 +57,7 @@ function cardHTML(c: Card) {
     const docTitle = esc(c.title);
     return (c.title ? `<h2>${docTitle}</h2>` : '') + docHTML(c);
   }
-  if (c.type === 'title') {
+  if (c.type === 'bigTitle') {
     const heading = esc(c.text);
     return `<h2>${heading}</h2>`;
   }

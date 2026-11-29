@@ -57,7 +57,7 @@ export async function saveAsTemplate(
     name ||
     (cs.length === session.board.cards.length
       ? session.board.name
-      : cs.find(c => c.type === 'title')?.text || (cs.length === 1 ? cardName(cs) : 'My template'));
+      : cs.find(c => c.type === 'bigTitle')?.text || (cs.length === 1 ? cardName(cs) : 'My template'));
   const t: Template = Object.assign(templateFrom(cs), {
     id: uid(),
     name: freeName(guess),
@@ -136,7 +136,7 @@ export async function saveWithDialog(ids: string[] | null) {
     d = await templateDialog({
       name: whole
         ? session.board.name
-        : cs.find(c => c.type === 'title')?.text || (cs.length === 1 ? cardName(cs) : ''),
+        : cs.find(c => c.type === 'bigTitle')?.text || (cs.length === 1 ? cardName(cs) : ''),
       mode: whole ? 'new' : 'add',
     });
   if (!d) return;

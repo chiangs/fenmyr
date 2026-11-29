@@ -42,7 +42,7 @@ function readFired(): Record<string, string> {
 // note.due is "2026-11-04" (the end of that day; the reminder comes at 9:00) or "2026-11-04T15:30". The reminders come from a small index kept in localStorage (every note with a due date, on any board you have opened),
 // so nothing needs to open or scan the other boards, and one timer is armed for the next moment that matters: a reminder, a note turning amber (24 hours to go) or red (overdue).
 // notes and checklists can carry a due date
-export const hasDue = (c: { type: string }) => c.type === 'note' || c.type === 'todo';
+export const hasDue = (c: { type: string }) => c.type === 'note' || c.type === 'checklist';
 export const DUE_KEY = 'fenmyr:due';
 export const DUE_FIRED = 'fenmyr:dueFired';
 const DUE_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;

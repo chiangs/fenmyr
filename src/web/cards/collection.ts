@@ -21,14 +21,14 @@ export const CGAP = 12;
 export const CHEAD = 52;
 export const KHEAD = 44;
 // KHEAD: the row of column names a kanban carries under its title
-export const colls = () => session.board.cards.filter(c => c.type === 'coll');
+export const colls = () => session.board.cards.filter(c => c.type === 'collection');
 
 export const parentOf = (id: string) =>
-  session.board.cards.find((s): s is CardOf<'coll'> => s.type === 'coll' && s.kids.includes(id));
+  session.board.cards.find((s): s is CardOf<'collection'> => s.type === 'collection' && s.kids.includes(id));
 
 export function naturalHeight(c: Card, el: HTMLElement) {
   if (c.type === 'image') return Math.round(CW * (c.h / c.w));
-  if (!['note', 'todo'].includes(c.type)) return c.h;
+  if (!['note', 'checklist'].includes(c.type)) return c.h;
   const was = el.style.height;
   el.style.height = 'auto';
   const b = el.querySelector('.body');
@@ -51,7 +51,7 @@ export function countBadge(n: number, limit = 0) {
 }
 
 // the header's count follows the cards, and goes when the header or the count is switched off. Only the badge is touched, so a name being typed isn't disturbed.
-function paintCount(s: CardOf<'coll'>, el: HTMLElement) {
+function paintCount(s: CardOf<'collection'>, el: HTMLElement) {
   const head = el.querySelector('.coll-head'),
     old = head?.querySelector('.kb-n');
   if (!head) return;
@@ -65,7 +65,7 @@ function paintCount(s: CardOf<'coll'>, el: HTMLElement) {
 // a card it can't measure (not drawn yet) keeps its place, and a new card's column is kept. Without it, heights are
 // the stored ones, so a new card's column is only a guess, left for the measured layout to make. Returns the cards it
 // placed.
-export function arrange(s: CardOf<'coll'>, cards: readonly Card[], measure?: (c: Card) => number | null) {
+export function arrange(s: CardOf<'collection'>, cards: readonly Card[], measure?: (c: Card) => number | null) {
   const find = (id: string) => cards.find(c => c.id === id),
     height = measure ?? (c => (c.type === 'image' ? Math.round(CW * (c.h / c.w)) : c.h));
   s.kids = s.kids.filter(id => find(id) && id !== s.id);
@@ -96,7 +96,7 @@ export function arrange(s: CardOf<'coll'>, cards: readonly Card[], measure?: (c:
     c.x = s.x + CPAD + k * (CW + CGAP);
     c.y = s.y + top + CPAD + (colH[k] ?? 0);
     c.w = CW;
-    if (['note', 'todo'].includes(c.type)) c.h = h;
+    if (['note', 'checklist'].includes(c.type)) c.h = h;
     c.r = 0;
     colH[k] = (colH[k] ?? 0) + c.h + CGAP;
   });
@@ -112,7 +112,7 @@ export const layoutCount = () => layouts;
 /** Whether a card's last layout measured it selected or typed in, so as tall as it is drawn then. */
 export const laidMarked = (id: string) => measuredMarked.has(id);
 
-export function layoutColl(s: CardOf<'coll'>) {
+export function layoutColl(s: CardOf<'collection'>) {
   layouts++;
   const placed = arrange(s, session.board.cards, c => {
     const el = cardEl(c.id);
@@ -127,7 +127,7 @@ export function layoutColl(s: CardOf<'coll'>) {
       left: `${c.x}px`,
       top: `${c.y}px`,
       width: titleW(c),
-      height: c.type === 'title' ? 'auto' : `${c.h}px`,
+      height: c.type === 'bigTitle' ? 'auto' : `${c.h}px`,
     });
     el.classList.add('inside');
   });

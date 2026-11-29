@@ -14,7 +14,7 @@ import { PIECES } from './pieces.ts';
 import { fileIntoFrame } from './tilt.ts';
 
 type Point = { x: number; y: number };
-type Screen = CardOf<'frame'>;
+type Screen = CardOf<'screen'>;
 
 // a tab bar keeps the bottom of a screen
 const TAB_ROOM = 90;
@@ -41,7 +41,7 @@ export function placePiece(name: string | undefined, w: Point, opts: { frame?: S
       opts.frame ||
       [...session.board.cards]
         .reverse()
-        .find(f => f.type === 'frame' && w.x > f.x && w.x < f.x + f.w && w.y > f.y && w.y < f.y + f.h),
+        .find(f => f.type === 'screen' && w.x > f.x && w.x < f.x + f.w && w.y > f.y && w.y < f.y + f.h),
     M = f ? margin(f) : 24;
   const W = (P.bar || P.web) && f ? f.w : P.web ? 1200 : Math.min(P.w || 360, f ? f.w - M * 2 : Infinity),
     items = P.make(W, { byHand: true });

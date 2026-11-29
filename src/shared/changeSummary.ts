@@ -21,7 +21,7 @@ function counted(cards: readonly Named[]) {
   return nouns.size === 1 && only ? `${n} ${only}` : plural(n, 'card');
 }
 
-function collectionLine(c: Extract<Card, { type: 'coll' }>) {
+function collectionLine(c: Extract<Card, { type: 'collection' }>) {
   const name = c.name?.trim() ? `, ${c.name.trim()}` : '',
     cards = c.kids.length ? plural(c.kids.length, 'card') : '',
     columns = c.kanban ? plural(c.colNames?.length ?? 0, 'column') : '',
@@ -39,8 +39,8 @@ function addedSteps(
   made: ReadonlySet<string>,
   movedIn: readonly Placed<Card>[],
 ): Step[] {
-  const colls = added.flatMap(p => (p.item.type === 'coll' ? [p.item] : [])),
-    rest = added.flatMap(p => (p.item.type !== 'coll' && !made.has(p.in ?? '') ? [p.item] : [])),
+  const colls = added.flatMap(p => (p.item.type === 'collection' ? [p.item] : [])),
+    rest = added.flatMap(p => (p.item.type !== 'collection' && !made.has(p.in ?? '') ? [p.item] : [])),
     [one] = rest,
     name = one && rest.length === 1 && cardName(one) !== labelOf(one.type) ? `, “${cardName(one)}”` : '',
     filed = (coll: string) => [...added, ...movedIn].flatMap(p => (p.in === coll ? [p.item.id] : []));
@@ -62,7 +62,7 @@ export function summarySteps(record: BoardPatch, set: ChangeSet): Step[] {
     added = pick(set.added).flatMap(d => d.now ?? []),
     edited = pick(set.edited),
     removed = pick(set.removed).flatMap(d => d.was?.item ?? []),
-    made = new Set(added.flatMap(p => (p.item.type === 'coll' ? [p.item.id] : []))),
+    made = new Set(added.flatMap(p => (p.item.type === 'collection' ? [p.item.id] : []))),
     [moved, movedIn] = partition(pick(set.moved), d => !made.has(d.now?.in ?? '')),
     into = moved.every(d => d.now?.in && d.now.in !== d.was?.in) ? ' in' : '',
     outOf = moved.every(d => d.was?.in && !d.now?.in) ? ' out' : '',

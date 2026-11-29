@@ -25,7 +25,7 @@ export const DOUBLE_TAP_MS = 420;
 
 // a screen sized by hand, alone or with others, is no longer the device it was made as
 function sizedByHand(c: Card | undefined, w0: number, h0: number) {
-  if (c?.type === 'frame' && (c.w !== w0 || c.h !== h0)) c.device = 'Custom';
+  if (c?.type === 'screen' && (c.w !== w0 || c.h !== h0)) c.device = 'Custom';
 }
 
 // letting go: the drag lands (snaps, files into a column or a screen, goes to Unsorted) and is saved
@@ -82,7 +82,7 @@ export function onRelease(e: PointerEvent) {
         });
       } // snap the group together, keeping its shape
       const w = toWorld(e.clientX, e.clientY),
-        skip = new Set(d.start.filter(s => s.c.type === 'coll').map(s => s.c.id));
+        skip = new Set(d.start.filter(s => s.c.type === 'collection').map(s => s.c.id));
       const dt = !skip.size && docTarget(e, w, d.start);
       $('docview').classList.remove('drop');
       if (dt) {
@@ -114,7 +114,7 @@ export function onRelease(e: PointerEvent) {
             }
           });
       }
-      if (!skip.size) fileIntoFrame(d.start.map(s2 => s2.c).filter(c => c.type !== 'frame' && !parentOf(c.id)));
+      if (!skip.size) fileIntoFrame(d.start.map(s2 => s2.c).filter(c => c.type !== 'screen' && !parentOf(c.id)));
       save();
       renderWires();
     } else if (
@@ -128,7 +128,7 @@ export function onRelease(e: PointerEvent) {
       const now = Date.now(),
         id = lead.id,
         under = document.elementFromPoint(e.clientX, e.clientY);
-      if (under instanceof HTMLElement && under.matches('.card.todo li span') && !under.isContentEditable) {
+      if (under instanceof HTMLElement && under.matches('.card.checklist li span') && !under.isContentEditable) {
         appState.lastTap = {};
         startEdit(id, under);
         return;
@@ -139,7 +139,7 @@ export function onRelease(e: PointerEvent) {
         appState.lastTap = { t: now }; // when typing started: a name line it opens is not the target of the clicks that follow
         if (session.sel.size > 1 && byId(pid)?.group && session.sel.has(pid)) {
           selectOnly([pid]);
-          if (['text', 'note', 'title', 'todo'].includes(byId(pid)?.type ?? '')) startEdit(pid, under);
+          if (['text', 'note', 'bigTitle', 'checklist'].includes(byId(pid)?.type ?? '')) startEdit(pid, under);
           return;
         } // into the group: just this piece
         startEdit(pid, under);
@@ -159,7 +159,7 @@ export function onRelease(e: PointerEvent) {
     d.items.forEach(it => {
       sizedByHand(it.c, it.w, it.h);
       renderCard(it.c);
-      if (it.c.type === 'note' || it.c.type === 'todo') it.c.userH = it.c.h;
+      if (it.c.type === 'note' || it.c.type === 'checklist') it.c.userH = it.c.h;
     });
     selectOnly(d.items.map(it => it.c.id));
     save();
@@ -195,12 +195,12 @@ export function onRelease(e: PointerEvent) {
       .find(
         c =>
           c.id !== other &&
-          c.type !== 'coll' &&
+          c.type !== 'collection' &&
           c.type !== 'section' &&
           w.x > c.x - pad &&
           w.x < c.x + c.w + pad &&
           w.y > c.y - pad &&
-          w.y < c.y + (c.type === 'title' ? 50 : c.h) + pad,
+          w.y < c.y + (c.type === 'bigTitle' ? 50 : c.h) + pad,
       );
     if (t) {
       if (d.end === 'a') {

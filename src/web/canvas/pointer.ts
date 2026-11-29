@@ -135,7 +135,7 @@ export function init16() {
       if (act === 'vn-flip') return flipVNote(c);
       if (act === 'vn-full') return toggleVNFull(c);
     }
-    if (c.type !== 'todo') return;
+    if (c.type !== 'checklist') return;
     if (act === 'item') {
       c.items = c.items || [];
       c.items.push({ t: 'new thing', done: false });

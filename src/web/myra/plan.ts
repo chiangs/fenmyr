@@ -22,7 +22,7 @@ import { buildScreen } from '../wireframe/screen.ts';
 import { type HeldReply, MYRA_ADDS } from './applyTypes.ts';
 
 type Point = { x: number; y: number };
-type Coll = CardOf<'coll'>;
+type Collection = CardOf<'collection'>;
 type Box = Point & { w: number; h: number };
 // read from the screen before the board changes: the middle of the view and of its open part, the card being typed
 // in, and where the middle of the view will be once cards placed in a box are shown
@@ -50,7 +50,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       for (const c of cs) touched.add(c.id);
     },
     byId = (id: string) => b.cards.find(c => c.id === id),
-    colls = () => b.cards.filter((c): c is Coll => c.type === 'coll'),
+    colls = () => b.cards.filter((c): c is Collection => c.type === 'collection'),
     parentOf = (id: string) => colls().find(s => s.kids.includes(id)),
     arrangeAll = () => {
       for (const s of colls()) arrange(s, b.cards);
@@ -91,7 +91,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
   // collections Myra makes, and cards she files into them (by collection id, or by the name of one she just made)
   const made: Record<string, Card> = {};
   for (const o of r.collections ?? []) {
-    const s = card('coll', {
+    const s = card('collection', {
       ...place(o),
       name: o.name || '',
       color: o.color && COLL[o.color] ? o.color : 'pink',
@@ -107,12 +107,12 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     if (from) from.kids = from.kids.filter(x => x !== c.id);
   };
   const collFor = (k: string) =>
-    byId(k)?.type === 'coll'
+    byId(k)?.type === 'collection'
       ? byId(k)
       : made[k.toLowerCase()] || colls().find(s => s.name?.toLowerCase() === k.toLowerCase());
   const file = (c: Card, k: string, column?: string | number) => {
     const s = collFor(k);
-    if (s?.type !== 'coll' || c.id === s.id) return;
+    if (s?.type !== 'collection' || c.id === s.id) return;
     leaveCollection(c);
     s.kids.push(c.id);
     placeInColumn(s, c.id, column);
@@ -140,7 +140,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     add(c);
     if (o.in) file(c, o.in, o.column);
   }
-  for (const o of r.titles ?? []) add(card('title', { ...place(o), text: o.text }));
+  for (const o of r.titles ?? []) add(card('bigTitle', { ...place(o), text: o.text }));
   for (const o of r.place ?? []) {
     const c = b.tray.find(x => x.id === o.id);
     if (c) for (const m of pullFromTray(b, c, place(o))) touched.add(m.id);
@@ -242,7 +242,7 @@ function edit(c: Card, o: Edit) {
     c.body = o.body;
     c.doc = undefined;
   }
-  if (o.items && c.type === 'todo') {
+  if (o.items && c.type === 'checklist') {
     const before = c.items;
     c.items = o.items.map((t, k) => ({
       t: typeof t === 'string' ? t : t.t,

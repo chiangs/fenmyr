@@ -220,7 +220,7 @@ function font(c: CardOf<'font'>) {
   return `<div class="fs-aa" style="font-family:'${f}', system-ui">Aa</div><div class="fs-meta"><b>${f}</b><span class="fs-src">${where}</span></div><div class="fs-sample text" title="Double-click to try your own words" style="font-family:'${f}', system-ui">${sample}</div>`;
 }
 
-function coll(c: CardOf<'coll'>) {
+function collection(c: CardOf<'collection'>) {
   const name = esc(c.name),
     heads = when(c.kanban, '<div class="kb-heads"></div>'),
     empty = when(!(c.kids || []).length && !c.kanban, '<div class="coll-empty">Drop cards here</div>'),
@@ -312,7 +312,7 @@ function link(c: CardOf<'link'>) {
   return `<div class="thumb" style="${thumb}"></div><div class="meta"><i class="fav" style="background-image:url('https://www.google.com/s2/favicons?sz=64&domain=${domain}')"></i><div><b>${title}</b><span>${description}</span></div></div>`;
 }
 
-function todo(c: CardOf<'todo'>) {
+function checklist(c: CardOf<'checklist'>) {
   const title = esc(c.title),
     close = Icon('close'),
     items = (c.items || [])
@@ -364,7 +364,7 @@ export function inner(c: Card): string {
       return path(c);
     case 'ink':
       return ink(c);
-    case 'frame': {
+    case 'screen': {
       const name = esc(c.name || 'Screen');
       return `<div class="fr-body"></div><div class="fr-name">${name}</div>`;
     }
@@ -380,9 +380,9 @@ export function inner(c: Card): string {
       return Icon(c.icon || 'star', { cls: 'ci', fill: !!c.fill && c.fill !== 'none' });
     case 'text':
       return textCard('text tx', c.text || '');
-    case 'coll':
-      return coll(c);
-    case 'title':
+    case 'collection':
+      return collection(c);
+    case 'bigTitle':
       return textCard('text', c.text);
     case 'image':
       return image(c);
@@ -390,8 +390,8 @@ export function inner(c: Card): string {
       return vnote(c);
     case 'link':
       return link(c);
-    case 'todo':
-      return todo(c);
+    case 'checklist':
+      return checklist(c);
     case 'swatch':
       return swatch(c);
   }

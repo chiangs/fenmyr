@@ -68,7 +68,7 @@ const TIPPED = 'fenmyr:prototypeTip';
 // A board's second wireframe screen: Myra mentions prototypes, once per project (or once for boards in none)
 export function frameTip() {
   const b = session.board;
-  if (b.kind === 'prototype' || b.cards.filter(c => c.type === 'frame').length < 2) return;
+  if (b.kind === 'prototype' || b.cards.filter(c => c.type === 'screen').length < 2) return;
   const where = currentPlace().project ?? 'none';
   let told: unknown = [];
   try {
@@ -83,7 +83,7 @@ export function frameTip() {
     {
       label: 'Prototype these screens',
       cls: 'next',
-      run: () => prototypeThis(session.board.cards.filter(c => c.type === 'frame')),
+      run: () => prototypeThis(session.board.cards.filter(c => c.type === 'screen')),
     },
     { label: 'Not now', ghost: true, run: () => {} },
   ]);

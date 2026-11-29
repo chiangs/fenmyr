@@ -31,7 +31,7 @@ export function guessNext(r: MyraReply, added: readonly Card[]) {
       : ['Add the next screen', 'Make it a website too', 'Try a different style'];
   if (has('font')) return ['Pair these with colours', 'Show them on a landing page', 'Narrow it down to two'];
   if (has('swatch')) return ['Pick fonts that match', 'Build a page in these colours'];
-  if (has('todo')) return ['Break it into smaller steps', 'Put dates on it'];
+  if (has('checklist')) return ['Break it into smaller steps', 'Put dates on it'];
   if (added.length >= 3) return ['Group these by theme', 'What am I missing?', 'Turn this into a plan'];
   return [];
 }

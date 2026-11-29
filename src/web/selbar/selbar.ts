@@ -78,7 +78,7 @@ const nameOf = (cs: Card[]) => {
   const one = cs.length === 1 ? cs[0] : undefined;
   if (!one) return `${cs.length} selected`;
   // a kanban is a collection drawn as columns, and named for how it looks
-  return one.type === 'coll' && one.kanban ? 'Kanban' : labelOf(one.type);
+  return one.type === 'collection' && one.kanban ? 'Kanban' : labelOf(one.type);
 };
 
 const label = group({

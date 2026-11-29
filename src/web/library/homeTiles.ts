@@ -7,7 +7,7 @@ export const miniCache = new Map<string, Promise<string>>();
 
 // one card on a board's thumbnail: a title is a dark bar, anything else a block in its colour
 function miniBlock(c: Card, fill: string | undefined) {
-  if (c.type === 'title') {
+  if (c.type === 'bigTitle') {
     const y = c.y + c.h * 0.25,
       w = Math.min(c.w, 260),
       h = c.h * 0.5;
@@ -36,7 +36,7 @@ export async function mini(id: string): Promise<string> {
             ? c.hex
             : c.type === 'image'
               ? '#d9cfe0'
-              : c.type === 'title'
+              : c.type === 'bigTitle'
                 ? 'transparent'
                 : (c.color && COLORS[c.color]) || '#fff';
         const vx = x0 - 40,

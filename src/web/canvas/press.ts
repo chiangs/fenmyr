@@ -241,11 +241,11 @@ export function onPress(e: PointerEvent) {
       });
       [...ids].forEach(i => {
         const c = byId(i);
-        if (c?.type === 'coll')
+        if (c?.type === 'collection')
           (c.kids || []).forEach(k => {
             ids.add(k);
           });
-        if (c?.type === 'frame')
+        if (c?.type === 'screen')
           onFrame(c).forEach(k => {
             ids.add(k.id);
           });
@@ -288,11 +288,11 @@ export function onPress(e: PointerEvent) {
       });
       [...ids].forEach(i => {
         const c = byId(i);
-        if (c?.type === 'coll')
+        if (c?.type === 'collection')
           (c.kids || []).forEach(k => {
             ids.add(k);
           });
-        if (c?.type === 'frame')
+        if (c?.type === 'screen')
           onFrame(c).forEach(k => {
             ids.add(k.id);
           });

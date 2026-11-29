@@ -12,7 +12,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
   'Workshop planning': () => workshopPlanning(card),
   Moodboard: () => ({
     cards: [
-      card('title', { x: 0, y: -40, text: 'Moodboard' }),
+      card('bigTitle', { x: 0, y: -40, text: 'Moodboard' }),
       card('note', {
         x: 0,
         y: 60,
@@ -31,7 +31,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
       card('swatch', { x: 0, y: 260, hex: '#f0b04a', name: 'cloudberry' }),
       card('swatch', { x: 130, y: 260, hex: '#7fb86a', name: 'moss' }),
       card('swatch', { x: 260, y: 260, hex: '#6fa3d6', name: 'fjord' }),
-      card('todo', {
+      card('checklist', {
         x: 500,
         y: 240,
         title: 'Next',
@@ -57,7 +57,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
   }),
   'App plan': () => ({
     cards: [
-      card('title', { x: 0, y: -40, text: 'App plan' }),
+      card('bigTitle', { x: 0, y: -40, text: 'App plan' }),
       card('note', {
         x: 0,
         y: 60,
@@ -79,7 +79,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         body: 'What it does better than anything else',
         color: 'butter',
       }),
-      card('todo', {
+      card('checklist', {
         x: 0,
         y: 260,
         title: 'Screens',
@@ -118,7 +118,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
       n = (key: string, o: Partial<CardOf<'note'>>) => (C[key] = card('note', { w: 220, ...o })),
       idOf = (key: string) => C[key]?.id ?? '';
     const cards = [
-      card('title', { x: 120, y: -40, text: 'Vision to opportunities' }),
+      card('bigTitle', { x: 120, y: -40, text: 'Vision to opportunities' }),
       n('v', {
         x: 450,
         y: 60,
@@ -208,14 +208,14 @@ export const TEMPLATES: Record<string, () => Starter> = {
       'Fill the boxes together, one note per thought. Write over my prompts with your own words.\n\nThe top two rows say why this exists and who it’s for. The middle row sets the edges: what’s in, what’s out, and what could go wrong. The bottom row is how you’ll start.\n\nWhen something is unclear, put it in Decisions needed and give it an owner. Ask me to tidy it up or draft a first version from a few sentences.';
     const note = (x: number, y: number, title: string, text: string, color: string, o: Partial<CardOf<'note'>> = {}) =>
       card('note', { x, y, w: 230, title, body: text, color, ...o });
-    const coll = (x: number, y: number, name: string, color: string, texts: string[]) => {
+    const collection = (x: number, y: number, name: string, color: string, texts: string[]) => {
       const kids = texts.map(t => card('note', { body: t, color, r: 0 }));
-      return [card('coll', { x, y, name, color, kids: kids.map(k => k.id), cols: 1, r: 0 }), ...kids];
+      return [card('collection', { x, y, name, color, kids: kids.map(k => k.id), cols: 1, r: 0 }), ...kids];
     };
-    const todo = (x: number, y: number, title: string, items: string[]) =>
-      card('todo', { x, y, title, items: items.map(t => ({ t, done: false })) });
+    const checklist = (x: number, y: number, title: string, items: string[]) =>
+      card('checklist', { x, y, title, items: items.map(t => ({ t, done: false })) });
     const cards = [
-      card('title', { x: 0, y: -40, text: 'Product kickoff' }),
+      card('bigTitle', { x: 0, y: -40, text: 'Product kickoff' }),
       note(0, 60, 'Why now', 'What changed that makes this worth doing this quarter?', 'butter'),
       note(260, 60, 'The one-line pitch', 'For [who], who [need], [product] is a [what] that [benefit].', 'sky'),
       note(520, 60, 'What success looks like', 'In six months, what will be true that isn’t today?', 'mint'),
@@ -223,16 +223,19 @@ export const TEMPLATES: Record<string, () => Starter> = {
       note(260, 270, 'The problem', 'In their words: what is hard or annoying right now?', 'pink'),
       note(520, 270, 'Goals', 'Three things we want, in order of importance.', 'mint'),
       note(780, 270, 'Not doing', 'What we are deliberately leaving out, and why.', 'peach'),
-      ...coll(0, 500, 'In scope', 'mint', ['The smallest version that solves the problem']),
-      ...coll(330, 500, 'Out of scope', 'pink', ['Everything we can add later']),
-      ...coll(660, 500, 'Risks and open questions', 'butter', [
+      ...collection(0, 500, 'In scope', 'mint', ['The smallest version that solves the problem']),
+      ...collection(330, 500, 'Out of scope', 'pink', ['Everything we can add later']),
+      ...collection(660, 500, 'Risks and open questions', 'butter', [
         'What could make this fail?',
         'What do we still not know?',
       ]),
-      todo(0, 800, 'Decisions needed', ['Name the owner for each open question', 'Pick the date for the first review']),
+      checklist(0, 800, 'Decisions needed', [
+        'Name the owner for each open question',
+        'Pick the date for the first review',
+      ]),
       note(270, 800, 'Team and roles', 'Who does what, and who decides when we disagree?', 'white'),
-      todo(540, 800, 'Milestones', ['First clickable version', 'First test with real people', 'Launch']),
-      todo(810, 800, 'First tasks', ['Book the next meeting', 'Share this board with the team']),
+      checklist(540, 800, 'Milestones', ['First clickable version', 'First test with real people', 'Launch']),
+      checklist(810, 800, 'First tasks', ['Book the next meeting', 'Share this board with the team']),
       card('note', {
         x: 1090,
         y: 60,
@@ -260,9 +263,9 @@ export const TEMPLATES: Record<string, () => Starter> = {
     const todo = n('Scout the east bog', 'butter', { r: 0 }),
       doing = n('Mark last year’s good spots', 'sky', { r: 0 }),
       done = n('Pack boots and a mosquito net', 'mint', { r: 0 });
-    const coll = (x: number, y: number, name: string, color: string, kids: Card[]) =>
-      card('coll', { x, y, name, color, kids: kids.map(k => k.id), cols: 1, r: 0 });
-    const kb = card('coll', {
+    const collection = (x: number, y: number, name: string, color: string, kids: Card[]) =>
+      card('collection', { x, y, name, color, kids: kids.map(k => k.id), cols: 1, r: 0 });
+    const kb = card('collection', {
       x: 300,
       y: 470,
       name: 'This week',
@@ -277,15 +280,15 @@ export const TEMPLATES: Record<string, () => Starter> = {
     });
     return {
       cards: [
-        card('title', { x: 0, y: -40, text: 'My first board' }),
+        card('bigTitle', { x: 0, y: -40, text: 'My first board' }),
         n(
           'Hi, I’m Myra! This is a board: a place for ideas to ripen. Drag a berry from Unsorted onto it when an idea has found its spot, then group the rest into a plan. Or ask me to do it with you.',
           'butter',
           { x: 0, y: 60, w: 260, h: 230, r: -1.5, title: 'Myra’s how-to', myra: true },
         ),
-        coll(300, 60, 'Raw ideas', 'butter', raw),
+        collection(300, 60, 'Raw ideas', 'butter', raw),
         ...raw,
-        coll(630, 60, 'Ripe', 'mint', ripe),
+        collection(630, 60, 'Ripe', 'mint', ripe),
         ...ripe,
         card('stamp', { x: 905, y: 70, src: 'stamps/myra-love.png', mv: 'pulse', r: 6 }),
         n('Try me: open my chat and ask “Sort my unsorted ideas”.', 'sky', { x: 990, y: 60, title: 'Next', r: 1 }),
@@ -310,7 +313,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
   },
   'Brain dump': () => ({
     cards: [
-      card('title', { x: 0, y: -40, text: 'Brain dump' }),
+      card('bigTitle', { x: 0, y: -40, text: 'Brain dump' }),
       card('note', {
         x: 0,
         y: 60,
@@ -342,9 +345,9 @@ export function card<T extends CardType>(type: T, o: Partial<CardOf<T>> = {}): C
       y: 0,
       w,
       h,
-      r: type === 'title' ? 0 : tilt(),
+      r: type === 'bigTitle' ? 0 : tilt(),
       color: 'white',
-      ...(type === 'coll' ? { kids: [] } : {}),
+      ...(type === 'collection' ? { kids: [] } : {}),
       ...(type === 'swatch' ? { hex: '#ffffff' } : {}),
       // a field passed as undefined leaves the default alone, as it would when not passed at all
       ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)),

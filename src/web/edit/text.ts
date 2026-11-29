@@ -14,7 +14,7 @@ import { endEdit, startEdit } from './editing.ts';
 // but never shorter than the height you gave the card yourself (c.userH, remembered the first time typing or a resize
 // changes its height, so a card only clicked into is not changed)
 export function fitText(c: Card | null | undefined) {
-  if (!c || !['note', 'todo'].includes(c.type) || parentOf(c.id)) return;
+  if (!c || !['note', 'checklist'].includes(c.type) || parentOf(c.id)) return;
   const el = cardEl(c.id),
     b = el?.querySelector('.body');
   if (!el || !(b instanceof HTMLElement)) return;

@@ -222,7 +222,7 @@ export async function pictureForNote(c: CardOf<'note'>, files: File[]) {
   const busy = (x: number, y: number, w: number, h: number) =>
     session.board.cards.some(
       k =>
-        k.type !== 'frame' &&
+        k.type !== 'screen' &&
         k.type !== 'section' &&
         x < k.x + k.w + 12 &&
         x + w + 12 > k.x &&
