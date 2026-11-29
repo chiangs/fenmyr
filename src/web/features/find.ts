@@ -1,4 +1,4 @@
-import type { Link } from '../../shared/model.ts';
+import type { Wire } from '../../shared/model.ts';
 import { hold } from '../myra/status.ts';
 import { elementById, textField } from '../ui/dom.ts';
 
@@ -21,7 +21,7 @@ import { cleanTag } from './tags.ts';
 const readingOrder = (a: FindHit, b: FindHit) => Math.round(a.at.y / 90) - Math.round(b.at.y / 90) || a.at.x - b.at.x;
 
 // a wire's place is the middle of it, where its words are drawn, and Find brings that part of the board into view
-const wireHit = (l: Link): FindHit[] => {
+const wireHit = (l: Wire): FindHit[] => {
   const at = wordsAt(l);
   return at ? [{ id: l.id, wire: true, at: { x: at.x - 90, y: at.y - 14, w: 180, h: 28 } }] : [];
 };
@@ -41,7 +41,7 @@ function findRun(keep: boolean) {
         ...session.board.cards
           .filter(c => !c.hidden && hasAll(words, findText(c)))
           .map(c => ({ id: c.id, wire: false, at: c })),
-        ...session.board.links.filter(l => hasAll(words, findWireText(l))).flatMap(wireHit),
+        ...session.board.wires.filter(l => hasAll(words, findWireText(l))).flatMap(wireHit),
       ].sort(readingOrder)
     : [];
   find.i = keep && find.i < find.hits.length ? find.i : 0;

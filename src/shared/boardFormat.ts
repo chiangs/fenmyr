@@ -1,5 +1,6 @@
 // The format a board file, a template or a copy was written in, and how an older one is brought up to date. A record with
-// no `v` is format 1. Renaming a part of a card is a row in the steps below, so a rename adds a line, not code.
+// no `v` is format 1. Renaming a part of a card or of a board is a row in the steps below, so a rename adds a line, not
+// code.
 import type { CardType } from './cardTypes.ts';
 
 // type: the kind of card it applies to, or '*' for every kind. wins: when the card holds both, the old part's words replace
@@ -7,13 +8,15 @@ import type { CardType } from './cardTypes.ts';
 type CardRename = { type: CardType | '*'; from: string; to: string; wins?: true };
 type BoardRename = { from: string; to: string };
 
-type Renames = { cards: readonly CardRename[]; board: readonly BoardRename[] };
+// board: parts of the board itself, which a template and a copy hold too. sets: parts of the change set that a reply of
+// Myra's keeps with its button in a chat, in `chat` and in each of `chats`
+type Renames = { cards: readonly CardRename[]; board: readonly BoardRename[]; sets?: readonly BoardRename[] };
 
 // One step per format: STEPS[0] takes format 1 to 2, STEPS[1] takes 2 to 3, and so on. A change to what a part is called
 // is a new step, never a row added to a step that has shipped, since a board already saved in that step's format would
 // skip it. Within a step the rows apply in order. A part moves only when its new name is free (or the row says it wins),
 // and the old name is always dropped, so reading a record twice gives what reading it once did. A board row renames a
-// part of the board itself.
+// part of the board itself, and so of a template and a copy, which hold the same cards and wires.
 const STEPS: readonly Renames[] = [
   // #550: a link's or a Spotify card's note
   {
@@ -60,6 +63,16 @@ const STEPS: readonly Renames[] = [
     ],
     board: [],
   },
+  // #550: the lines between cards are the board's wires, in Unsorted too, and so is what a reply of Myra's added or
+  // removed of them. Nothing has written the new names on a board, a template or a copy, so the rows need no `wins`.
+  {
+    cards: [],
+    board: [
+      { from: 'links', to: 'wires' },
+      { from: 'trayLinks', to: 'trayWires' },
+    ],
+    sets: [{ from: 'links', to: 'wires' }],
+  },
 ];
 
 export const BOARD_FORMAT = STEPS.length + 1;
@@ -93,14 +106,38 @@ export function upgradeCard(raw: unknown, format: number, steps: readonly Rename
   return card;
 }
 
-// A board file as it was written, with its cards and tray and its own parts brought up to date and `v` set. A newer one
-// keeps its `v` and every part.
+function renamed(record: Record<string, unknown>, rows: readonly BoardRename[]) {
+  const copy = { ...record };
+  for (const row of rows) rename(copy, row);
+  return copy;
+}
+
+// a chat message with the change set under each of its buttons taken through `rows`; what is not a message is handed back
+function upgradeMsg(msg: unknown, rows: readonly BoardRename[]): unknown {
+  if (!isObject(msg) || !Array.isArray(msg.acts)) return msg;
+  const acts = msg.acts.map(a =>
+    isObject(a) && a.kind === 'changes' && isObject(a.set) ? { ...a, set: renamed(a.set, rows) } : a,
+  );
+  return { ...msg, acts };
+}
+
+// A board file, a template or a copy as it was written, with its cards and tray and its own parts brought up to date and
+// `v` set. A newer one keeps its `v` and every part.
 export function upgradeBoard(raw: Record<string, unknown>, steps: readonly Renames[] = STEPS): Record<string, unknown> {
   const format = formatOf(raw);
   if (format > steps.length) return raw;
-  const board: Record<string, unknown> = { ...raw, v: steps.length + 1 };
+  const board: Record<string, unknown> = { ...raw, v: steps.length + 1 },
+    later = steps.slice(format - 1),
+    sets = later.flatMap(step => step.sets ?? []);
   for (const key of ['cards', 'tray'])
     if (Array.isArray(board[key])) board[key] = board[key].map(c => upgradeCard(c, format, steps));
-  for (const step of steps.slice(format - 1)) for (const row of step.board) rename(board, row);
+  for (const step of later) for (const row of step.board) rename(board, row);
+  if (sets.length) {
+    if (Array.isArray(board.chat)) board.chat = board.chat.map(m => upgradeMsg(m, sets));
+    if (Array.isArray(board.chats))
+      board.chats = board.chats.map(c =>
+        isObject(c) && Array.isArray(c.msgs) ? { ...c, msgs: c.msgs.map(m => upgradeMsg(m, sets)) } : c,
+      );
+  }
   return board;
 }

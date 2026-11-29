@@ -168,7 +168,7 @@ export async function openPrototype(page: Page) {
       kind: 'prototype',
       proto,
       cards: [],
-      links: [],
+      wires: [],
       tray: [],
     });
     await window.__fenmyr.refreshBoards();

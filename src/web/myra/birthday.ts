@@ -227,7 +227,7 @@ async function birthdayLine(due: BirthdayDue): Promise<BirthdayLine> {
     const raw = await Promise.race([
       Fenmyr.ask(
         prompt,
-        { ...snapshot(), cards: [], links: [], unsorted: [], recentChat: [], commands: undefined },
+        { ...snapshot(), cards: [], wires: [], unsorted: [], recentChat: [], commands: undefined },
         false,
         { mobbin: false, higgs: false, web: false, canVault: false, vaultNotes: [] },
       ),

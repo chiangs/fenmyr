@@ -251,7 +251,7 @@ export function init20() {
       e.preventDefault();
     }
     if ((e.key === 'Backspace' || e.key === 'Delete') && session.selWire) {
-      session.board.links = session.board.links.filter(l => l.id !== session.selWire);
+      session.board.wires = session.board.wires.filter(l => l.id !== session.selWire);
       session.selWire = null;
       renderWires();
       save();

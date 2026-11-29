@@ -74,7 +74,7 @@ export function removeSelected(how: 'delete' | 'cut' = 'delete') {
     before = session.board.cards.length;
   session.board.cards = session.board.cards.filter(c => !gone.has(c.id));
   if (how === 'delete' && before - session.board.cards.length >= MANY_GONE) react('manyDeleted');
-  session.board.links = session.board.links.filter(l => !gone.has(l.a) && !gone.has(l.b));
+  session.board.wires = session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b));
   gone.forEach(id => {
     cardEl(id)?.remove();
   });

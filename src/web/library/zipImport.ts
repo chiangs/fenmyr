@@ -39,7 +39,7 @@ async function land(got: ImportResult, at: Place, into: Folder | undefined) {
   delete top.parent;
   delete top.view;
   for (const b of canvases) await Fenmyr.save(b);
-  await createBoard(at, { board: { name, cards: [], links: [], tray: [], ...top }, open: 'board' });
+  await createBoard(at, { board: { name, cards: [], wires: [], tray: [], ...top }, open: 'board' });
   const inside = made.boards.length - 1;
   say(report(name, got, inside ? ` with ${plural(inside, 'board')} inside it` : '', made.orphaned), 9000);
 }

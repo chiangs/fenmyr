@@ -76,4 +76,4 @@ export const appState: AppState = {
 };
 
 export const byId = (id: string) => session.board.cards.find(c => c.id === id);
-export const linkById = (id: string) => session.board.links.find(l => l.id === id);
+export const wireById = (id: string) => session.board.wires.find(l => l.id === id);

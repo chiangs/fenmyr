@@ -53,10 +53,10 @@ export function renderTray() {
 }
 
 // Unsorted keeps ideas simple: every card is its own item. But cards that were joined by connectors when they went in stay tied (c.tie, and their
-// connectors wait in board.trayLinks), so pulling one back out brings the others with it, laid out as they were, reconnected
+// connectors wait in board.trayWires), so pulling one back out brings the others with it, laid out as they were, reconnected
 export function sendToTray(cards: Card[]) {
   const ids = new Set(cards.map(c => c.id)),
-    joined = session.board.links.filter(l => ids.has(l.a) && ids.has(l.b)),
+    joined = session.board.wires.filter(l => ids.has(l.a) && ids.has(l.b)),
     up = new Map(cards.map(c => [c.id, c.id]));
   const root = (start: string) => {
     let id = start;
@@ -76,9 +76,9 @@ export function sendToTray(cards: Card[]) {
     if ((size[r] ?? 0) > 1) c.tie = r;
     else delete c.tie;
   });
-  session.board.trayLinks = [...(session.board.trayLinks || []), ...joined];
+  session.board.trayWires = [...(session.board.trayWires || []), ...joined];
   session.board.cards = session.board.cards.filter(c => !ids.has(c.id));
-  session.board.links = session.board.links.filter(l => !ids.has(l.a) && !ids.has(l.b));
+  session.board.wires = session.board.wires.filter(l => !ids.has(l.a) && !ids.has(l.b));
   cards.forEach(c => {
     session.board.tray.unshift(c);
     cardEl(c.id)?.remove();
@@ -101,9 +101,9 @@ export function pullFromTray(b: BoardLists, c: Card, at: Point) {
       m.y += dy;
     }
   });
-  const back = (b.trayLinks || []).filter(l => ids.has(l.a) && ids.has(l.b));
-  b.trayLinks = (b.trayLinks || []).filter(l => !back.includes(l));
-  b.links.push(...back);
+  const back = (b.trayWires || []).filter(l => ids.has(l.a) && ids.has(l.b));
+  b.trayWires = (b.trayWires || []).filter(l => !back.includes(l));
+  b.wires.push(...back);
   b.tray = b.tray.filter(m => !ids.has(m.id));
   members.forEach(m => {
     delete m.tie;

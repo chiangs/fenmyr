@@ -4,7 +4,7 @@ import { titleOf } from '../../shared/cardTitle.ts';
 import { wordsKeyOf } from '../../shared/cardTypes.ts';
 import { mainWords } from '../../shared/cardWords.ts';
 import type { ChatMsg } from '../../shared/chat.ts';
-import type { Card, Link } from '../../shared/model.ts';
+import type { Card, Wire } from '../../shared/model.ts';
 import { arrowOf } from '../../shared/wireArrow.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { appState, session } from '../core/state.ts';
@@ -83,7 +83,7 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
 
 // A wire is the two cards it joins; with an arrowhead, which ends have one ("end" at the second card, "both" at each);
 // and with words, those. Without any of them it stays a pair, which costs her less of her window.
-const wireOf = (l: Link) => {
+const wireOf = (l: Wire) => {
   const arrow = arrowOf(l),
     label = cleanLabel(l.label);
   return arrow === 'none' && !label
@@ -91,7 +91,7 @@ const wireOf = (l: Link) => {
     : { a: l.a, b: l.b, ...(arrow === 'none' ? {} : { arrow }), ...(label ? { label } : {}) };
 };
 
-/** short: the cards whose words go cut short. drop: the cards left out, and the links that touch them. */
+/** short: the cards whose words go cut short. drop: the cards left out, and the wires that touch them. */
 type Trim = { short: ReadonlySet<string>; drop: ReadonlySet<string> };
 const UNTRIMMED: Trim = { short: new Set(), drop: new Set() };
 
@@ -115,7 +115,7 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
     boardTags: session.board.tags || [],
     myTemplates: myTpls.map(t => t.name),
     cards: cards.map(c => brief(c, selected, trim.short.has(c.id))),
-    links: session.board.links.filter(l => !gone.has(l.a) && !gone.has(l.b)).map(wireOf),
+    wires: session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b)).map(wireOf),
     unsorted: unsorted.map(c => brief(c, selected, trim.short.has(c.id))),
     cutToFit: trim.short.size || trim.drop.size ? { left: trim.drop.size, shortened } : undefined,
     boardColors: session.board.palette,

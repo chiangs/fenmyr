@@ -1,4 +1,4 @@
-import type { Card, Link } from '../../shared/model.ts';
+import type { Card, Wire } from '../../shared/model.ts';
 import type { Device } from '../wireframe/wireframes.ts';
 
 // ---------- what the pointer is doing while a button is held: one of these at a time ----------
@@ -53,6 +53,6 @@ export type Drag =
   | { mode: 'rotate'; c: Card; cx: number; cy: number; tilt: boolean }
   | { mode: 'wire'; id: string; a: Point; b?: Point }
   | { mode: 'drawbox'; sx: number; sy: number; rect?: HTMLElement; make: Drawn }
-  | { mode: 'bend'; l: Link }
-  | { mode: 'rewire'; l: Link; end: 'a' | 'b' }
+  | { mode: 'bend'; l: Wire }
+  | { mode: 'rewire'; l: Wire; end: 'a' | 'b' }
   | { mode: 'marquee'; sx: number; sy: number; base: Set<string>; sec?: string };

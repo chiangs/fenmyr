@@ -12,14 +12,14 @@ import {
   reversed,
   same,
 } from './changes.ts';
-import type { Card, Link } from './model.ts';
+import type { Card, Wire } from './model.ts';
 
 // A card in a collection is placed and sized by it, and a title or a collection sizes itself, so those numbers are not
 // the person's doing and don't make a card count as changed.
 const LAID = new Set(['x', 'y', 'w', 'h', 'r']);
 const MEASURED = new Set(['w', 'h']);
 
-type State = Placed<Card | Link> | null | undefined;
+type State = Placed<Card | Wire> | null | undefined;
 
 function sameState(a: State, b: State, exact = false) {
   if (!a || !b) return !a && !b;
@@ -49,7 +49,7 @@ const onlyPlace = ({ was, now }: BoardPatch['cards'][number]) =>
 // place, so a collection whose name is being typed still takes the cards filed into it.
 function fates(record: BoardPatch, now: BoardLists, keep: ReadonlySet<string>, forward: boolean) {
   const cur = placedById(now.cards, now.tray, holdersOf(now.cards)),
-    curLinks = placedById(now.links, now.trayLinks ?? []),
+    curWires = placedById(now.wires, now.trayWires ?? []),
     byId = new Map(record.cards.map(d => [d.id, d])),
     cards = new Map<string, Fate>(),
     skipped: string[] = [];
@@ -75,12 +75,12 @@ function fates(record: BoardPatch, now: BoardLists, keep: ReadonlySet<string>, f
   const spotAfter = (id: string) => (cards.get(id) === 'undo' ? byId.get(id)?.was?.at : cur.get(id)?.at),
     // A connector's change fits when it joins its cards where they end up. Going forward, one the plan removes goes only
     // with a card it joins, so it stays while both its cards do.
-    fits = ({ was, now }: BoardPatch['links'][number]) =>
+    fits = ({ was, now }: BoardPatch['wires'][number]) =>
       was
         ? spotAfter(was.item.a) === was.at && spotAfter(was.item.b) === was.at
         : !forward || !now || !spotAfter(now.item.a) || !spotAfter(now.item.b),
-    linkFates = record.links.map(d => ({ d, fate: fateOf(d, curLinks.get(d.id), forward) }));
-  let linksBack: typeof record.links = [];
+    wireFates = record.wires.map(d => ({ d, fate: fateOf(d, curWires.get(d.id), forward) }));
+  let wiresBack: typeof record.wires = [];
   for (let spread = true; spread; ) {
     spread = false;
     for (const [id, fate] of cards)
@@ -88,11 +88,11 @@ function fates(record: BoardPatch, now: BoardLists, keep: ReadonlySet<string>, f
         cards.set(id, 'skip');
         spread = true;
       }
-    linksBack = linkFates.filter(({ d, fate }) => fate === 'undo' && fits(d)).map(({ d }) => d);
+    wiresBack = wireFates.filter(({ d, fate }) => fate === 'undo' && fits(d)).map(({ d }) => d);
     // Undo removes only connectors it puts back as they were, so a card it would take away from a connector the reply
     // didn't make, such as one the person drew after it, counts as changed since and stays with it.
-    const own = new Set(linksBack.map(d => d.id));
-    for (const l of curLinks.values())
+    const own = new Set(wiresBack.map(d => d.id));
+    for (const l of curWires.values())
       if (!own.has(l.item.id))
         for (const end of [l.item.a, l.item.b])
           if (cards.get(end) === 'undo' && spotAfter(end) !== l.at) {
@@ -100,12 +100,12 @@ function fates(record: BoardPatch, now: BoardLists, keep: ReadonlySet<string>, f
             spread = true;
           }
   }
-  return { cards, skipped, cur, byId, linksBack, linkFates };
+  return { cards, skipped, cur, byId, wiresBack, wireFates };
 }
 
 export function undoable(record: BoardPatch, now: BoardLists) {
-  const { cards, linksBack } = fates(record, now, new Set(), false);
-  return [...cards.values()].includes('undo') || linksBack.length > 0;
+  const { cards, wiresBack } = fates(record, now, new Set(), false);
+  return [...cards.values()].includes('undo') || wiresBack.length > 0;
 }
 
 // back: cards and connectors already as they were before the reply
@@ -125,17 +125,17 @@ function putBack<T extends { id: string }>(
 }
 
 function merge(record: BoardPatch, now: BoardLists, keep: ReadonlySet<string>, forward: boolean): Undone {
-  const { cards, skipped, cur, byId, linksBack, linkFates } = fates(record, now, keep, forward),
-    lists: BoardLists = { cards: [...now.cards], tray: [...now.tray], links: [...now.links] },
+  const { cards, skipped, cur, byId, wiresBack, wireFates } = fates(record, now, keep, forward),
+    lists: BoardLists = { cards: [...now.cards], tray: [...now.tray], wires: [...now.wires] },
     goes = record.cards.filter(d => cards.get(d.id) === 'undo'),
-    trayLinks = [...(now.trayLinks ?? [])];
+    trayWires = [...(now.trayWires ?? [])];
   putBack({ board: lists.cards, tray: lists.tray }, goes);
-  putBack({ board: lists.links, tray: trayLinks }, linksBack);
-  if (now.trayLinks || trayLinks.length) lists.trayLinks = trayLinks;
+  putBack({ board: lists.wires, tray: trayWires }, wiresBack);
+  if (now.trayWires || trayWires.length) lists.trayWires = trayWires;
   return {
     lists,
-    undone: goes.length + linksBack.length,
-    back: [...cards.values()].filter(f => f === 'back').length + linkFates.filter(l => l.fate === 'back').length,
+    undone: goes.length + wiresBack.length,
+    back: [...cards.values()].filter(f => f === 'back').length + wireFates.filter(l => l.fate === 'back').length,
     skipped: skipped.flatMap(id => cur.get(id)?.item ?? byId.get(id)?.now?.item ?? []),
   };
 }
@@ -168,7 +168,7 @@ function rebased(forward: BoardPatch, now: BoardLists) {
     if (theirs.some(k => (k === 'x' || k === 'y') && to.item[k] !== from.item[k])) theirPlace.push(d.id);
     return { id: d.id, was: { ...to, item }, now: { ...from, item: c.item } };
   };
-  return { forward: { cards: forward.cards.map(onto), links: forward.links }, theirPlace };
+  return { forward: { cards: forward.cards.map(onto), wires: forward.wires }, theirPlace };
 }
 
 // A planned reply put on the board as it is now: every card and connector it changes that is still as it was when

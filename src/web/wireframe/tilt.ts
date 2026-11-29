@@ -97,7 +97,7 @@ export function removeSection(secs: Card[]) {
   secs.forEach(c => {
     cardEl(c.id)?.remove();
   });
-  if (session.board.links) session.board.links = session.board.links.filter(l => !gone.has(l.a) && !gone.has(l.b));
+  if (session.board.wires) session.board.wires = session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b));
   selectOnly(kids);
   renderWires();
   layersSoon();

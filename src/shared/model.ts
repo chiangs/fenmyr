@@ -181,7 +181,7 @@ export type CardOf<T extends CardType> = Extract<Card, { type: T }>;
 export type View = { x: number; y: number; z: number };
 // pa, pb: an end pinned to a spot on its card's edge (fractions of its width and height); bend: how far it curves;
 // w: its weight (2, 4 or 6) and color its colour; label: its words (src/shared/wireLabel.ts)
-export type Link = {
+export type Wire = {
   id: string;
   a: string;
   b: string;
@@ -204,9 +204,9 @@ type BoardBase = {
   name: string;
   color?: string;
   cards: Card[];
-  links: Link[];
+  wires: Wire[];
   tray: Card[];
-  trayLinks?: Link[];
+  trayWires?: Wire[];
   palette?: { hex: string; name?: string }[];
   view?: View;
   folder?: string | null;

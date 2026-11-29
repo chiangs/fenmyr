@@ -144,7 +144,7 @@ export function planHeld(held: HeldReply, opened = false): Planned {
 
 // What a template that opens its own board would make there, with the rest of the reply, planned on an empty board.
 export function planNewBoard(held: HeldReply, t: Template): Pick<Planned, 'record' | 'changes'> {
-  const none = { cards: [], tray: [], links: [] },
+  const none = { cards: [], tray: [], wires: [] },
     lists = listsOf(none),
     { skipped } = planBoard(
       lists,
@@ -179,7 +179,7 @@ export async function applyHeld(turn: Turn, held: HeldReply, planned?: Planned):
   const { changes, record, touched, left } =
       planned && tpl?.mode !== 'new' ? changeBoard(planned, typingNow()) : changeBoard(planHeld(held, true), new Set()),
     id = uid(),
-    changed = record.cards.length > 0 || record.links.length > 0,
+    changed = record.cards.length > 0 || record.wires.length > 0,
     board = session.board.id;
   if (changed) keepReply(id, record);
   // a build starts once her line is in, even when drawing it failed
@@ -230,7 +230,7 @@ function changeBoard(p: Planned, keep: ReadonlySet<string>) {
     paint(p.held, before, left);
   } catch (e) {
     Object.assign(b, before);
-    if (!before.trayLinks) delete b.trayLinks;
+    if (!before.trayWires) delete b.trayWires;
     renderAll();
     throw e;
   }
@@ -259,9 +259,9 @@ function putOnBoard(b: BoardLists, lists: BoardLists) {
     };
   b.cards = lists.cards.map(kept);
   b.tray = lists.tray.map(kept);
-  b.links = lists.links;
-  if (lists.trayLinks) b.trayLinks = lists.trayLinks;
-  else delete b.trayLinks;
+  b.wires = lists.wires;
+  if (lists.trayWires) b.trayWires = lists.trayWires;
+  else delete b.trayWires;
 }
 
 function paint(held: HeldReply, before: BoardLists, skipped: ReadonlySet<string>) {

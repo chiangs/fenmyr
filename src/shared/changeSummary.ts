@@ -68,14 +68,14 @@ export function summarySteps(record: BoardPatch, set: ChangeSet): Step[] {
     outOf = moved.every(d => d.was?.in && !d.now?.in) ? ' out' : '',
     nowOf = (ds: typeof moved) => ds.flatMap(d => d.now?.item ?? []),
     ids = (ds: readonly { id: string }[]) => ds.map(d => d.id),
-    links = set.links.added.length;
+    wires = set.wires.added.length;
   return [
     ...addedSteps(
       added,
       made,
       movedIn.flatMap(d => d.now ?? []),
     ),
-    ...(links ? [{ line: `+ ${plural(links, 'connector')}`, cards: [] }] : []),
+    ...(wires ? [{ line: `+ ${plural(wires, 'connector')}`, cards: [] }] : []),
     ...(moved.length ? [{ line: `→ ${counted(nowOf(moved))} moved${into || outOf}`, cards: ids(moved) }] : []),
     ...(edited.length
       ? [
@@ -100,7 +100,7 @@ export function countLines(set: StoredChangeSet): string[] {
   const n = (l?: readonly string[]) => l?.length ?? 0;
   return [
     ...(n(set.added) ? [`+ ${plural(n(set.added), 'card')}`] : []),
-    ...(n(set.links?.added) ? [`+ ${plural(n(set.links?.added), 'connector')}`] : []),
+    ...(n(set.wires?.added) ? [`+ ${plural(n(set.wires?.added), 'connector')}`] : []),
     ...(n(set.moved) ? [`→ ${plural(n(set.moved), 'card')} moved`] : []),
     ...(n(set.edited) ? [`✎ ${plural(n(set.edited), 'card')} changed`] : []),
     ...(n(set.removed) ? [`− ${plural(n(set.removed), 'card')} removed`] : []),

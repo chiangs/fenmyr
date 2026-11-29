@@ -1,11 +1,11 @@
-import type { Link } from '../../shared/model.ts';
+import type { Wire } from '../../shared/model.ts';
 import { type Arrow, arrowOf, isArrow, setArrow } from '../../shared/wireArrow.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { renderWires, wireColor, wireW } from '../canvas/wires.ts';
 import { editWireWords } from '../canvas/wireWords.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
-import { linkById, session } from '../core/state.ts';
+import { session, wireById } from '../core/state.ts';
 import { keepSettings, settings } from '../settings/settings.ts';
 import { closestTo } from '../ui/dom.ts';
 import { caret, closeSbPops, colourTrig, G, ICON, moreHtml, openBarColor, pop } from './barKit.ts';
@@ -52,11 +52,11 @@ const aline = (a: Arrow) => {
 };
 
 // what the bar shows depends on all of these; the bar is rebuilt only when this changes
-export const wireKey = (lw: Link) =>
+export const wireKey = (lw: Wire) =>
   `w${lw.id}${lw.bend}${lw.dash}${arrowOf(lw)}${!!(lw.pa || lw.pb)}${lw.w}${lw.color}${cleanLabel(lw.label)}`;
 
 // the bar for a selected connector: colour, weight, curved or straight, dashes, arrowheads, label, ends
-function wireBarHtml(lw: Link) {
+function wireBarHtml(lw: Wire) {
   const cw = wireColor(lw),
     ww = wireW(lw),
     CARET = caret();
@@ -120,7 +120,7 @@ function initWireBar(place: () => void) {
     'click',
     e => {
       const a = closestTo(e.target, '[data-wb]')?.dataset.wb,
-        l = session.selWire ? linkById(session.selWire) : undefined;
+        l = session.selWire ? wireById(session.selWire) : undefined;
       if (!a || !l) return;
       e.stopImmediatePropagation();
       if (a === 'curve' && l.bend === 0) delete l.bend;
@@ -196,7 +196,7 @@ function initWireBar(place: () => void) {
         delete l.pb;
       }
       if (a === 'del') {
-        session.board.links = session.board.links.filter(x => x !== l);
+        session.board.wires = session.board.wires.filter(x => x !== l);
         session.selWire = null;
       }
       $('selbar').dataset.key = '';
@@ -209,7 +209,7 @@ function initWireBar(place: () => void) {
 }
 
 export const wire = group({
-  on: ctx => (ctx.kind === 'connector' ? ctx.link : null),
+  on: ctx => (ctx.kind === 'connector' ? ctx.wire : null),
   html: wireBarHtml,
   init: initWireBar,
 });

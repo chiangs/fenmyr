@@ -162,7 +162,7 @@ export async function useTemplate(t: Template, as?: string, at?: Place) {
   stopPlacing();
   const inst = instantiate(t, 0, 0);
   session.board.cards.push(...inst.cards);
-  session.board.links.push(...inst.links);
+  session.board.wires.push(...inst.wires);
   inst.cards.forEach(c => {
     renderCard(c, true);
   });

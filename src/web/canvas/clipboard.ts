@@ -1,8 +1,8 @@
-import { BOARD_FORMAT, formatOf } from '../../shared/boardFormat.ts';
+import { BOARD_FORMAT } from '../../shared/boardFormat.ts';
 import { nameOrGlyph } from '../../shared/cardNamed.ts';
 import { titleOf } from '../../shared/cardTitle.ts';
-import { type Card, isRecord, type Link, readCards } from '../../shared/model.ts';
-import { readLinks } from '../../shared/readLinks.ts';
+import { type Card, isRecord, type Wire } from '../../shared/model.ts';
+import { readCopy } from '../../shared/readCopy.ts';
 import { layoutAll } from '../cards/kanban.ts';
 import { copyOf as plainCopy, uid } from '../core/base.ts';
 import { stage } from '../core/dom.ts';
@@ -23,15 +23,14 @@ import { renderWires } from './wires.ts';
 // ---------- copy, cut and paste cards: works across boards (the clip lives in Fenmyr, plus their words go to the system clipboard) ----------
 const CLIP = 'fenmyr:clip';
 
-export let lastClip: { cards: Card[]; links: Link[]; from: string; text: string } | null = null;
+export let lastClip: { cards: Card[]; wires: Wire[]; from: string; text: string } | null = null;
 let pasteN = 0;
 
 // the copy kept from an earlier session, read back like a board file; it carries the format its cards were written in
 function readClip(raw: unknown) {
   if (!isRecord(raw)) return null;
   return {
-    cards: readCards(raw.cards, formatOf(raw)),
-    links: readLinks(raw.links),
+    ...readCopy(raw),
     from: typeof raw.from === 'string' ? raw.from : '',
     text: typeof raw.text === 'string' ? raw.text : '',
   };
@@ -85,10 +84,10 @@ export function copyCards() {
   const ids = gather(selCards());
   if (!ids.size) return null;
   const cards = session.board.cards.filter(c => ids.has(c.id)).map(c => plainCopy(c));
-  const links = session.board.links.filter(l => ids.has(l.a) && ids.has(l.b)).map(l => ({ ...l }));
+  const wires = session.board.wires.filter(l => ids.has(l.a) && ids.has(l.b)).map(l => ({ ...l }));
   const text =
     cards.map(wordsOf).filter(Boolean).join('\n') || `${cards.length} Fenmyr card${cards.length > 1 ? 's' : ''}`;
-  lastClip = { cards, links, from: session.board.id, text };
+  lastClip = { cards, wires, from: session.board.id, text };
   pasteN = 0;
   try {
     localStorage.setItem(CLIP, JSON.stringify({ ...lastClip, v: BOARD_FORMAT }));
@@ -117,7 +116,7 @@ function copyOf(c: Card, map: Record<string, string>, gmap: Record<string, strin
   return n;
 }
 
-// Copies of these cards and all they hold, with new ids and the links between them, for another board
+// Copies of these cards and all they hold, with new ids and the wires between them, for another board
 export function freshCopies(from: Card[]) {
   const ids = gather(from),
     src = session.board.cards.filter(c => ids.has(c.id)),
@@ -126,7 +125,7 @@ export function freshCopies(from: Card[]) {
   for (const c of src) map[c.id] = uid();
   return {
     cards: src.map(c => copyOf(c, map, gmap)),
-    links: session.board.links
+    wires: session.board.wires
       .filter(l => ids.has(l.a) && ids.has(l.b))
       .map(l => ({ ...l, id: uid(), a: map[l.a] ?? l.a, b: map[l.b] ?? l.b })),
   };
@@ -143,13 +142,13 @@ export function cloneForDrag() {
     map[c.id] = uid();
   });
   const fresh = src.map(c => copyOf(c, map, gmap)),
-    links = session.board.links.filter(l => map[l.a] && map[l.b]);
+    wires = session.board.wires.filter(l => map[l.a] && map[l.b]);
   session.board.cards.push(...fresh);
   fresh.forEach(c => {
     renderCard(c, true);
   });
-  links.forEach(l => {
-    session.board.links.push({ ...l, id: uid(), a: map[l.a] ?? l.a, b: map[l.b] ?? l.b });
+  wires.forEach(l => {
+    session.board.wires.push({ ...l, id: uid(), a: map[l.a] ?? l.a, b: map[l.b] ?? l.b });
   });
   layoutAll();
   renderWires();
@@ -192,8 +191,8 @@ export function pasteCards() {
   fresh.forEach(c => {
     renderCard(c, true);
   }); // all in first, so collections find the cards that belong in them
-  (c0.links || []).forEach(l => {
-    session.board.links.push({ ...l, id: uid(), a: map[l.a] ?? l.a, b: map[l.b] ?? l.b });
+  (c0.wires || []).forEach(l => {
+    session.board.wires.push({ ...l, id: uid(), a: map[l.a] ?? l.a, b: map[l.b] ?? l.b });
   });
   layoutAll();
   renderWires();

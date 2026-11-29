@@ -206,7 +206,7 @@ export async function pictureForNote(c: CardOf<'note'>, files: File[]) {
   if (first && hasWords) pics.unshift(first);
   else if (first) {
     const p = first,
-      ties = session.board.links.filter(l => l.a === c.id || l.b === c.id);
+      ties = session.board.wires.filter(l => l.a === c.id || l.b === c.id);
     p.x = c.x + c.w / 2 - p.w / 2;
     p.y = c.y + c.h / 2 - p.h / 2;
     if (c.group) p.group = c.group;
@@ -214,7 +214,7 @@ export async function pictureForNote(c: CardOf<'note'>, files: File[]) {
     removeSelected();
     addCard(p);
     ties.forEach(l => {
-      session.board.links.push({ ...l, id: uid(), a: l.a === c.id ? p.id : l.a, b: l.b === c.id ? p.id : l.b });
+      session.board.wires.push({ ...l, id: uid(), a: l.a === c.id ? p.id : l.a, b: l.b === c.id ? p.id : l.b });
     });
     anchor = p;
     made.push(p);
@@ -238,7 +238,7 @@ export async function pictureForNote(c: CardOf<'note'>, files: File[]) {
     if (anchor.group) p.group = anchor.group;
     addCard(p);
     made.push(p);
-    session.board.links.push({ id: uid(), a: anchor.id, b: p.id, ...(settings.wireStyle || {}) });
+    session.board.wires.push({ id: uid(), a: anchor.id, b: p.id, ...(settings.wireStyle || {}) });
   }
   renderWires();
   save();

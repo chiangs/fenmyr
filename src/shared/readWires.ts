@@ -1,9 +1,9 @@
-import { isRecord, type Link } from './model.ts';
+import { isRecord, type Wire } from './model.ts';
 import { cleanLabel } from './wireLabel.ts';
 
 // The wires of a board, a copy or a template as read from a file: a wire with no id or no ends can't be kept, and a field
 // that isn't what it should be is left off, so the rest of the wire still opens. A field this build doesn't know stays.
-export function readLinks(x: unknown): Link[] {
+export function readWires(x: unknown): Wire[] {
   if (!Array.isArray(x)) return [];
   return x.filter(isRecord).flatMap(({ arrow, label, ...l }) =>
     typeof l.id === 'string' && typeof l.a === 'string' && typeof l.b === 'string'

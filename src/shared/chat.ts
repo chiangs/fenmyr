@@ -97,7 +97,7 @@ export type StoredChangeSet = {
   edited?: string[];
   removed?: string[];
   relaid?: Record<string, string[]>;
-  links?: { added?: string[]; removed?: string[] };
+  wires?: { added?: string[]; removed?: string[] };
   skipped?: string[];
 };
 
@@ -151,12 +151,12 @@ const LISTS: readonly ('added' | 'moved' | 'edited' | 'removed' | 'skipped')[] =
 
 export function storedSet(set: ChangeSet): StoredChangeSet {
   const out: StoredChangeSet = {},
-    links: NonNullable<StoredChangeSet['links']> = {};
+    wires: NonNullable<StoredChangeSet['wires']> = {};
   for (const k of LISTS) if (set[k].length) out[k] = set[k];
   if (Object.keys(set.relaid).length) out.relaid = set.relaid;
-  if (set.links.added.length) links.added = set.links.added;
-  if (set.links.removed.length) links.removed = set.links.removed;
-  if (links.added || links.removed) out.links = links;
+  if (set.wires.added.length) wires.added = set.wires.added;
+  if (set.wires.removed.length) wires.removed = set.wires.removed;
+  if (wires.added || wires.removed) out.wires = wires;
   return out;
 }
 
@@ -165,30 +165,30 @@ const ids = (x: unknown): string[] | null => (x === undefined ? [] : strings(x) 
 
 function readChangeSet(x: unknown): StoredChangeSet | null {
   if (!isRecord(x)) return null;
-  const { links = {}, relaid = {} } = x;
-  if (!isRecord(links) || !isRecord(relaid)) return null;
-  const [added, moved, edited, removed, skipped, linksAdded, linksRemoved] = [
+  const { wires = {}, relaid = {} } = x;
+  if (!isRecord(wires) || !isRecord(relaid)) return null;
+  const [added, moved, edited, removed, skipped, wiresAdded, wiresRemoved] = [
     x.added,
     x.moved,
     x.edited,
     x.removed,
     x.skipped,
-    links.added,
-    links.removed,
+    wires.added,
+    wires.removed,
   ].map(ids);
   const laid: Record<string, string[]> = {};
   for (const [k, v] of Object.entries(relaid)) {
     if (!strings(v)) return null;
     laid[k] = v;
   }
-  if (!added || !moved || !edited || !removed || !skipped || !linksAdded || !linksRemoved) return null;
+  if (!added || !moved || !edited || !removed || !skipped || !wiresAdded || !wiresRemoved) return null;
   return storedSet({
     added,
     moved,
     edited,
     removed,
     relaid: laid,
-    links: { added: linksAdded, removed: linksRemoved },
+    wires: { added: wiresAdded, removed: wiresRemoved },
     skipped,
   });
 }

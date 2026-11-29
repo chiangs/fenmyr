@@ -1,8 +1,8 @@
-import { BOARD_FORMAT, formatOf } from '../../shared/boardFormat.ts';
+import { BOARD_FORMAT } from '../../shared/boardFormat.ts';
 import { typesWith } from '../../shared/cardTypes.ts';
-import { type Card, readCards } from '../../shared/model.ts';
+import type { Card } from '../../shared/model.ts';
 import type { Template } from '../../shared/ops.ts';
-import { readLinks } from '../../shared/readLinks.ts';
+import { readCopy } from '../../shared/readCopy.ts';
 import { copyOf, uid } from '../core/base.ts';
 import { byId, session } from '../core/state.ts';
 import { onFrame } from '../wireframe/tilt.ts';
@@ -41,15 +41,15 @@ export function templateFrom(cs: Card[]) {
     }
     return o;
   });
-  const links = copyOf(session.board.links.filter(l => ids.has(l.a) && ids.has(l.b)));
-  return { v: BOARD_FORMAT, cards, links };
+  const wires = copyOf(session.board.wires.filter(l => ids.has(l.a) && ids.has(l.b)));
+  return { v: BOARD_FORMAT, cards, wires };
 }
 
 // fresh ids for everything, so a template can be used again and again
 export function instantiate(t: Template, dx: number, dy: number) {
   const ids: Record<string, string> = {},
     grp: Record<string, string> = {},
-    source = readCards(copyOf(t.cards), formatOf(t));
+    { cards: source, wires } = readCopy(copyOf(t));
   source.forEach(c => {
     ids[c.id] = uid();
   });
@@ -70,8 +70,6 @@ export function instantiate(t: Template, dx: number, dy: number) {
   });
   return {
     cards,
-    links: readLinks(t.links)
-      .filter(l => ids[l.a] && ids[l.b])
-      .map(l => ({ ...l, id: uid(), a: newId(l.a), b: newId(l.b) })),
+    wires: wires.filter(l => ids[l.a] && ids[l.b]).map(l => ({ ...l, id: uid(), a: newId(l.a), b: newId(l.b) })),
   };
 }

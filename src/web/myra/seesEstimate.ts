@@ -74,7 +74,7 @@ function buildUse(sel: ReadonlySet<string>, window: number): ContextUse {
     picked = about.filter(c => sel.has(c.id)),
     cards = picked.length ? picked : about,
     screens = screensOf(b.cards),
-    wires = wiresOf(cards, b.links),
+    wires = wiresOf(cards, b.wires),
     pictures = Math.min(MAX_PICTURES, cards.filter(hasPicture).length),
     // the same charge the host makes for a card: its text and a comma
     cardTokens = cards.reduce((n, c) => n + tokensOf(JSON.stringify(brief(c, screens, wires)).length + 1), 0),

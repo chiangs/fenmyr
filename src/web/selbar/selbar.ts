@@ -157,7 +157,7 @@ function drawCards(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'selection
 }
 
 function drawWire(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'connector' }>) {
-  const key = wireKey(ctx.link) + Math.round(innerWidth / 30);
+  const key = wireKey(ctx.wire) + Math.round(innerWidth / 30);
   if (bar.dataset.key === key) return;
   bar.dataset.key = key;
   keepFocus(bar, () => {

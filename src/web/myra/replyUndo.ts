@@ -36,7 +36,7 @@ function undoReply(id: string) {
   if (plan?.undone) {
     remember();
     Object.assign(session.board, plan.lists);
-    if (!plan.lists.trayLinks) delete session.board.trayLinks;
+    if (!plan.lists.trayWires) delete session.board.trayWires;
     session.sel.clear();
     session.selWire = null;
     renderAll();

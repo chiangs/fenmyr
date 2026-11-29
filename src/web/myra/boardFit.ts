@@ -38,9 +38,9 @@ export function fitBoard(selected: ReadonlySet<string>, window: number): { board
     cut = snapshot(selected, { short, drop: new Set() });
   if (tokensOf(sizeOf(cut)) <= room) return { board: cut, use: used(cut, [], [...short]) };
 
-  // A card costs its shortened entry and a comma. The rest of the cut board, its links too, is what they share the room
+  // A card costs its shortened entry and a comma. The rest of the cut board, its wires too, is what they share the room
   // with.
-  const ranked = [...rankCards(onBoard, selected, session.board.links), ...tray],
+  const ranked = [...rankCards(onBoard, selected, session.board.wires), ...tray],
     entries = ranked.map(c => ({ id: c.id, chars: sizeOf(brief(c, selected, true)) })),
     fixed = tokensOf(sizeOf(cut) - entries.reduce((n, e) => n + e.chars + 1, 0)),
     left = fitRanked(entries, room - fixed, e => tokensOf(e.chars) + 1).left.map(e => e.id),

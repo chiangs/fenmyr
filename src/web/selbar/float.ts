@@ -58,7 +58,7 @@ function anchorFor(ctx: BarContext): Anchor {
       return { box: { l: lt.x, t: lt.y - dot, r: rb.x, b: rb.y }, prefer: 'above' };
     }
     case 'connector': {
-      const g = wireGeom(ctx.link, ...ctx.ends),
+      const g = wireGeom(ctx.wire, ...ctx.ends),
         p = toStage(g.handle);
       return { box: { l: p.x, t: p.y, r: p.x, b: p.y }, prefer: Math.abs(g.n.y) >= Math.abs(g.n.x) ? 'above' : 'left' };
     }
