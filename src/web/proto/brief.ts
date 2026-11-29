@@ -17,7 +17,7 @@ function layout(c: Card, screens: ReadonlyMap<string, Card>) {
 export const screensOf = (cards: readonly Card[]) =>
   new Map(cards.filter(c => c.type === 'screen').map(c => [c.id, c]));
 
-type WireTo = { to: string; arrow: Arrow; label?: string };
+type WireTo = { to: string; arrow: Arrow; label?: string; optional?: boolean };
 
 /** The wires between `cards`, each under the card it starts from, which `brief` lists them on. A wire to a card that is
  *  not among them is left out: the builder has nothing to read at its other end. */
@@ -27,7 +27,14 @@ export function wiresOf(cards: readonly Card[], wires: readonly Wire[]) {
   for (const l of wires)
     if (sent.has(l.a) && sent.has(l.b)) {
       const label = cleanLabel(l.label);
-      from.set(l.a, [...(from.get(l.a) ?? []), { to: l.b, arrow: arrowOf(l), ...(label ? { label } : {}) }]);
+      // a dashed wire is an optional path: the builder is told that, never how the line is drawn
+      const wire: WireTo = {
+        to: l.b,
+        arrow: arrowOf(l),
+        ...(label ? { label } : {}),
+        ...(l.dash ? { optional: true } : {}),
+      };
+      from.set(l.a, [...(from.get(l.a) ?? []), wire]);
     }
   return from;
 }

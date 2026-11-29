@@ -15,10 +15,13 @@ import { openBelow } from '../ui/popover.ts';
 
 // ---------- zoom from the menu (click the %) or the keyboard: it glides there, centered on the part of the board you're looking at ----------
 export function glideView(to: View) {
-  const from = { ...session.view },
-    t0 = performance.now();
+  const from = { ...session.view };
+  // timed on the frames' own clock: after a long task a frame is stamped before performance.now() said the glide began,
+  // and a k below 0 eases far past `from`, to a zoom below 0
+  let t0: number | undefined;
   stage.classList.add('moving');
   const step = (t: number) => {
+    t0 ??= t;
     const k = Math.min(1, (t - t0) / 260),
       e = 1 - (1 - k) ** 3;
     (['x', 'y', 'z'] as const).forEach(n => {
