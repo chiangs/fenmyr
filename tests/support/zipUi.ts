@@ -57,9 +57,13 @@ export async function importFromHome(app: ElectronApplication, page: Page, zip: 
   assert.match(await heard(page), new RegExp(`^I added “${name}”`), `Myra says what came as ${name}`);
 }
 
+// only the boards: a save writes `<id>.json.tmp` and renames it, so one read mid-save would find half a file
 export const readBoards = (data: string): Record<string, unknown>[] => {
   const dir = path.join(data, 'fenmyr', 'boards');
-  return fs.readdirSync(dir).map(f => rec(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))));
+  return fs
+    .readdirSync(dir)
+    .filter(f => f.endsWith('.json'))
+    .map(f => rec(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))));
 };
 
 // a real video to play: a few coloured frames from a canvas, recorded in the page

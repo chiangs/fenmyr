@@ -121,6 +121,7 @@ try {
   const boards = () =>
     fs
       .readdirSync(path.join(l.data, 'fenmyr', 'boards'))
+      .filter(f => f.endsWith('.json'))
       .map(f => JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', f), 'utf8')))
       .filter(b => b.kind === 'prototype')
       .map(b => [b.name, b.proto.dir, b.proto.stack, b.folder]);

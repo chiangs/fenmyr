@@ -176,6 +176,7 @@ try {
   assert.strictEqual(boardFile(first.id).folder, folder.id, 'the original stays in Acme');
   const copies = fs
     .readdirSync(path.join(l.data, 'fenmyr', 'boards'))
+    .filter(f => f.endsWith('.json'))
     .map(f => JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', f), 'utf8')))
     .filter(b => b.folder === 'pl');
   assert.strictEqual(copies.length, 1, 'one copy lands in Lioness');

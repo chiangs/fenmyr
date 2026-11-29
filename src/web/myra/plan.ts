@@ -175,6 +175,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     const wire: Wire = { id: uid(), a, b: z };
     if (!Array.isArray(p) && p.arrow) setArrow(wire, p.arrow);
     if (!Array.isArray(p) && p.label) setLabel(wire, p.label);
+    if (!Array.isArray(p) && p.dash) wire.dash = true;
     b.wires.push(wire);
   }
   // wireframes: real screens built from the pieces, left to right, with arrows for the flow
