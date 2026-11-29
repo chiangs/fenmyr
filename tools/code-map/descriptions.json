@@ -784,6 +784,8 @@
     "tests/wireArrowsBuild.ts": "What a build sends the builder of the wires between its cards: each card lists its wires with the card at the other end, which way they point and the words on them.",
     "tests/wireArrowsCarry.ts": "A wire of both with words on it is kept whole by save, undo, copy and paste, Alt-drag, templates, Duplicate and a zip out and in.",
     "tests/wireArrowsMyra.ts": "Myra’s snapshot says which end of each wire has an arrowhead and what is written on it, and her connect makes wires of the end, of both and of none, with or without words.",
+    "tests/wireDash.ts": "A dashed wire means an optional or maybe path: the Dashed button says so, Myra is shown dash: true for one and nothing for a solid wire, and her connect with dash draws it dashed and saves it.",
+    "tests/wireDashBuild.ts": "What a build tells the builder of a dashed wire: it is marked optional in its card's brief, a solid one is not, and the prompt says it is a secondary route the person can skip.",
     "tests/wireWords.ts": "A wire’s words are drawn at the middle of its line, bent or not, in the board’s colour and ink and a note name’s font, cut short with … and whole on hover or select, under the bend handle.",
     "tests/wireWordsEdit.ts": "A double-click on a wire, its words or a handle types its words in place and makes no note; Enter, a click away, Escape and emptying them, one undo step, and the bar’s Words button.",
     "tests/wireWordsFind.ts": "Find matches the words on a wire, steps to it in reading order, selects it and brings it into view, fades the words of a wire it left out, and Myra counts cards and wires apart.",

@@ -101,7 +101,7 @@ function wireBarHtml(lw: Wire) {
     G(
       2,
       sep +
-        tb('dash', 'Dashed', !!lw.dash, 'Dashed line') +
+        tb('dash', 'Dashed', !!lw.dash, 'Dashed line: an optional or maybe path') +
         arrowTrig +
         tb('flip', 'Flip', false, flipTip, !flips) +
         tb('label', 'Label', !!cleanLabel(lw.label), 'Label the line (or double-click it)'),
