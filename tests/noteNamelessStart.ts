@@ -32,13 +32,13 @@ const { page } = app;
 
 const titleShown = (p: Page, id: string) =>
   p.evaluate(id => {
-    const titleEl = document.querySelector(`#cards [data-id="${id}"] .nname`);
+    const titleEl = document.querySelector(`#cards [data-id="${id}"] .note-title`);
     return !!titleEl && getComputedStyle(titleEl).display !== 'none';
   }, id);
 const focus = (p: Page) =>
   p.evaluate(() => {
     const e = document.activeElement;
-    return e?.matches('.nname') ? 'name' : e?.matches('.body > .text') ? 'words' : 'elsewhere';
+    return e?.matches('.note-title') ? 'name' : e?.matches('.body > .text') ? 'words' : 'elsewhere';
   });
 
 await page.locator('#cards [data-id="m"] .text').click();
@@ -78,8 +78,8 @@ assert.strictEqual(await focus(page), 'words', 'three quick presses keep the typ
 
 // sleeps on purpose: the clicks that started the typing are over once the 420 ms double-tap window in canvas/release.ts has passed
 await page.waitForFunction(until => Date.now() > until, Date.now() + 600);
-await page.locator('#cards [data-id="m"] .nname').dblclick();
-await page.waitForFunction(() => document.activeElement?.matches('#cards [data-id="m"] .nname'));
+await page.locator('#cards [data-id="m"] .note-title').dblclick();
+await page.waitForFunction(() => document.activeElement?.matches('#cards [data-id="m"] .note-title'));
 assert.strictEqual(await focus(page), 'name', 'a double-click on the name line types in the name');
 
 await app.close();

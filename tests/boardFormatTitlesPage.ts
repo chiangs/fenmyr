@@ -80,8 +80,8 @@ try {
   // a format 1 board shows its titles, and holds them as title
   assert.deepStrictEqual(
     await Promise.all([
-      shown('#cards [data-id="n1"] .nname'),
-      shown('#cards [data-id="t1"] .head'),
+      shown('#cards [data-id="n1"] .note-title'),
+      shown('#cards [data-id="t1"] .checklist-title'),
       shown('#cards [data-id="d1"] .pill .text'),
       shown('#cards [data-id="c1"] .cv-head .text'),
     ]),
@@ -120,14 +120,14 @@ try {
   );
 
   // each is edited in place, and only the title changes
-  await retype('#cards [data-id="n1"] .nname', 'Zqnote edited');
+  await retype('#cards [data-id="n1"] .note-title', 'Zqnote edited');
   const note = await stored('n1');
   assert.deepStrictEqual(
     [note.title, note.body, has(note, 'name')],
     ['Zqnote edited', 'Zqnotebody', [false]],
     'a note’s title is edited in place into title, and its words are left',
   );
-  await retype('#cards [data-id="t1"] .head', 'Zqlist edited');
+  await retype('#cards [data-id="t1"] .checklist-title', 'Zqlist edited');
   const list = await stored('t1');
   assert.deepStrictEqual(
     [list.title, has(list, 'text'), list.items],

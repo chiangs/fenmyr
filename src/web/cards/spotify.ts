@@ -195,7 +195,7 @@ export async function pictureForNote(c: CardOf<'note'>, files: File[]) {
       const t = el?.querySelector(selector);
       return t instanceof HTMLElement ? t.innerText : undefined;
     },
-    hasWords = !![shown('.text') ?? c.body, shown('.nname') ?? titleOf(c)].join('').trim() || (c.tags || []).length;
+    hasWords = !![shown('.text') ?? c.body, shown('.note-title') ?? titleOf(c)].join('').trim() || (c.tags || []).length;
   if (session.editing === c.id) endEdit();
   const pics: Card[] = [];
   for (const f of files) if (f.type.startsWith('image/')) pics.push(await imageCardFrom(f));

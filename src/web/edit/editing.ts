@@ -42,7 +42,7 @@ export function startEdit(id: string, target?: Element | null) {
   const setTitle = (v: string) => {
     if (hasTitle(c)) c.title = v;
   };
-  const titleEl = target?.closest('.nname') ? field('.nname') : null;
+  const titleEl = target?.closest('.note-title') ? field('.note-title') : null;
   if (titleEl && c.type === 'note') {
     editField(el, titleEl, setTitle);
     titleEl.addEventListener(
@@ -181,7 +181,7 @@ export function startEdit(id: string, target?: Element | null) {
   }
   if (c.type === 'image') return editLabel(c);
   if (c.type === 'colour') return openColor(c);
-  if (c.type === 'checklist') return editIn('.head', setTitle);
+  if (c.type === 'checklist') return editIn('.checklist-title', setTitle);
   const t = field('.text');
   if (!t) return;
   session.editing = id;
@@ -225,7 +225,7 @@ export function startEdit(id: string, target?: Element | null) {
           t.onblur = null;
           endEdit();
           save();
-          if (ev.shiftKey) startEdit(c.id, cardsEl.querySelector(`[data-id="${c.id}"] .nname`));
+          if (ev.shiftKey) startEdit(c.id, cardsEl.querySelector(`[data-id="${c.id}"] .note-title`));
           else editLabel(c);
         },
         true,

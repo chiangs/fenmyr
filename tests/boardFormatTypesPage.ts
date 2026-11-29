@@ -90,7 +90,7 @@ const look = (id: string) =>
       text = (selector: string) => el?.querySelector(selector)?.textContent ?? null;
     return {
       kind: ['checklist', 'bigTitle', 'collection', 'screen', 'note', 'unknown'].find(k => el?.classList.contains(k)),
-      head: text('.head'),
+      head: text('.checklist-title'),
       items: [...(el?.querySelectorAll('li span') ?? [])].map(e => e.textContent),
       listStyle: css('ul')?.listStyleType ?? null,
       big: text('.text'),

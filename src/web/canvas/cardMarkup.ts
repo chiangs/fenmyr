@@ -31,8 +31,8 @@ function note(c: CardOf<'note'>) {
     mv = cls(`mv-${c.myraMv}`, c.myraMv),
     img = esc(c.myraImg || 'stamps/myra-wave.png'),
     head = c.myra
-      ? `<div class="nm-head"><img class="nmyra${mv}" src="${img}" alt=""><div class="nname">${title}</div></div>`
-      : `<div class="nname">${title}</div>`,
+      ? `<div class="nm-head"><img class="nmyra${mv}" src="${img}" alt=""><div class="note-title">${title}</div></div>`
+      : `<div class="note-title">${title}</div>`,
     tags = when((c.tags || []).length, tagChips(c));
   return `${head}<div class="text">${text}</div>${tags}`;
 }
@@ -323,7 +323,7 @@ function checklist(c: CardOf<'checklist'>) {
         return `<li class="${done}" data-i="${i}"><input type="checkbox" ${checked}><span>${words}</span><button class="li-x" data-act="item-x" title="Remove" aria-label="Remove this item">${close}</button></li>`;
       })
       .join('');
-  return `<div class="head">${title}</div><ul>${items}</ul><button class="add-item" data-act="item">+ add</button>`;
+  return `<div class="checklist-title">${title}</div><ul>${items}</ul><button class="add-item" data-act="item">+ add</button>`;
 }
 
 function colour(c: CardOf<'colour'>) {

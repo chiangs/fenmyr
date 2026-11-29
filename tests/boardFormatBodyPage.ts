@@ -46,7 +46,7 @@ const where = () =>
     const e = document.activeElement;
     const id = e?.closest('.card')?.getAttribute('data-id');
     if (!e || !id) return 'outside';
-    if (e.matches('.nname')) return `${id}:title`;
+    if (e.matches('.note-title')) return `${id}:title`;
     if (e.matches('.card-label')) return `${id}:label`;
     return e.matches('.body > .text') ? `${id}:body` : 'outside';
   });
