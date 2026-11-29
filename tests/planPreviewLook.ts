@@ -62,7 +62,7 @@ const names = async (l: Launched) => {
       const s = getComputedStyle(n),
         [hi, lo] = [lum(s.color), lum(s.backgroundColor)].sort((a, b) => b - a),
         id = n.closest<HTMLElement>('.pp-box')?.dataset.pp ?? '',
-        words = document.querySelector(`#cards .card[data-id="${id}"] .text`),
+        words = document.querySelector(`#cards .card[data-id="${id}"] :is(.text, .note-body)`),
         range = document.createRange();
       if (words) range.selectNodeContents(words);
       const lines = words ? [...range.getClientRects()] : [];

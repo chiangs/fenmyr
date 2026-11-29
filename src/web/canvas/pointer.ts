@@ -70,7 +70,7 @@ export function init16() {
     // The empty name line shows while a note is typed in, and a double-click on it moves the typing there. Starting to
     // type shifts the words down, so the event's own target is used, and clicks in the same gesture that started the
     // typing are not taken for it.
-    const titleLine = closestTo(e.target, '.card.editing .nname:not([contenteditable="true"])');
+    const titleLine = closestTo(e.target, '.card.editing .note-title:not([contenteditable="true"])');
     if (titleLine && Date.now() - (appState.lastTap.t ?? 0) >= DOUBLE_TAP_MS) {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       startEdit(closestTo(titleLine, '.card')?.dataset.id ?? '', titleLine);
@@ -128,7 +128,7 @@ export function init16() {
       act = closestTo(e.target, '[data-act]')?.dataset.act;
     if (!c) return;
     if (c.type === 'video' && act?.startsWith('vd-')) return videoAct(c, act, e);
-    if (c.type === 'voiceMemo' && act?.startsWith('au-')) return voiceMemoAct(c, act, e);
+    if (c.type === 'voiceMemo' && act?.startsWith('memo-')) return voiceMemoAct(c, act, e);
     if (act === 'colors') pullColors(c);
     if (c.type === 'vaultNote') {
       if (act === 'vn-open') return openVaultNote(c);

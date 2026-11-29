@@ -91,7 +91,7 @@ await check('a collection dragged while her reply arrives takes the note she fil
   await open('dragColl');
   const asked = answered({ say: 'ok', add: [{ body: 'Into ideas', in: 'ideas' }] }, 800);
   // short of the right column, where Unsorted starts under the tools, so it is dropped on the board
-  await dragThrough('#cards .card[data-id="ideas"] .coll-head', 60);
+  await dragThrough('#cards .card[data-id="ideas"] .collection-header', 60);
   await asked;
   const at = await page.evaluate(() => window.__fenmyr.curBoard().cards.find(c => c.id === 'ideas')?.x);
   assert(at !== undefined && at > 900, 'the collection is where they dropped it');
@@ -106,7 +106,7 @@ await check(
       { say: 'ok', add: [{ body: 'Filed into ideas', in: 'ideas' }], edit: [{ id: 'n1', in: 'ideas' }] },
       1200,
     );
-    await typeInto('#cards .card[data-id="ideas"] .coll-head .text', ' too');
+    await typeInto('#cards .card[data-id="ideas"] .collection-header .text', ' too');
     await asked;
     assert.deepStrictEqual(await kidsOf('ideas'), ['A picnic', 'Filed into ideas', 'First note'], 'both are in it');
     const seen = await page.evaluate(() => ({
@@ -139,7 +139,7 @@ await check("typing a kanban column's name while she adds a card to it: the card
 await check('typing in a card whose collection she removes: the collection goes, and the card stays', async () => {
   await open('gone');
   const asked = answered({ say: 'ok', remove: ['kb'] }, 1200);
-  await typeInto('#cards .card[data-id="k1"] .text', ' today');
+  await typeInto('#cards .card[data-id="k1"] .note-body', ' today');
   await asked;
   const seen = await page.evaluate(() => {
     const b = window.__fenmyr.curBoard();

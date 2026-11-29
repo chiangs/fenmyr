@@ -34,7 +34,7 @@ const cardsOnPage = (): Promise<Record<string, unknown>[]> =>
   page.evaluate(() => JSON.parse(JSON.stringify(window.__fenmyr.curBoard()?.cards ?? [])));
 const stored = async (id: string) => (await cardsOnPage()).find(c => c.id === id) ?? {};
 const has = (c: Record<string, unknown>, ...keys: string[]) => keys.map(k => k in c);
-const drawn = (id: string, selector = '.text') =>
+const drawn = (id: string, selector = '.note-body') =>
   page.evaluate(
     ([id, selector]) => document.querySelector(`#cards [data-id="${id}"] ${selector}`)?.textContent ?? null,
     [id, selector] as const,
@@ -46,9 +46,9 @@ const where = () =>
     const e = document.activeElement;
     const id = e?.closest('.card')?.getAttribute('data-id');
     if (!e || !id) return 'outside';
-    if (e.matches('.nname')) return `${id}:title`;
-    if (e.matches('.tag')) return `${id}:label`;
-    return e.matches('.body > .text') ? `${id}:body` : 'outside';
+    if (e.matches('.note-title')) return `${id}:title`;
+    if (e.matches('.card-label')) return `${id}:label`;
+    return e.matches('.card-content > .note-body') ? `${id}:body` : 'outside';
   });
 const layerNames = () =>
   page.evaluate(() => [...document.querySelectorAll('#layers .ly-n')].map(e => e.textContent ?? ''));
@@ -72,8 +72,8 @@ const leaveFind = async () => {
   await still(page);
 };
 const startAtBody = async (id: string) => {
-  await page.locator(`#cards [data-id="${id}"] .text`).dblclick();
-  await page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.text'), id);
+  await page.locator(`#cards [data-id="${id}"] .note-body`).dblclick();
+  await page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.note-body'), id);
 };
 const stop = async () => {
   await page.keyboard.press('Escape');
@@ -85,12 +85,12 @@ const saved = () =>
 try {
   // a format 1 board draws each note from its words, and holds them as body
   assert.deepStrictEqual(
-    await Promise.all(['n1', 'n2', 'bt'].map(id => drawn(id))),
+    await Promise.all([drawn('n1'), drawn('n2'), drawn('bt', '.text')]),
     ['Zqwords', 'Zqplain', 'Zqbig'],
     'a plain note and a big title of a format 1 board draw their words',
   );
   assert.deepStrictEqual(
-    [await drawn('rn', '.text strong'), await drawn('rn', '.text li')],
+    [await drawn('rn', '.note-body strong'), await drawn('rn', '.note-body li')],
     ['bold', 'Zqpoint'],
     'and a rich note draws its formatting and its list',
   );
@@ -136,7 +136,7 @@ try {
     ['Zq **bold** end\n- Zqpoint Zqmore', true, [false]],
     'a rich note’s are edited into body in its markup, and it stays rich',
   );
-  assert.strictEqual(await drawn('rn', '.text li'), 'Zqpoint Zqmore', 'and draw the same');
+  assert.strictEqual(await drawn('rn', '.note-body li'), 'Zqpoint Zqmore', 'and draw the same');
 
   // Tab walks the title, the words and the label, and what is typed in each lands in its own part
   await startAtBody('n1');
@@ -298,13 +298,18 @@ try {
   assert.deepStrictEqual(
     await Promise.all(
       ['n', 'bt'].map(id =>
-        k.page.evaluate(id => document.querySelector(`#cards [data-id="${id}"] .text`)?.textContent ?? null, id),
+        k.page.evaluate(
+          id =>
+            document.querySelector(`#cards [data-id="${id}"] ${id === 'bt' ? '.text' : '.note-body'}`)?.textContent ??
+            null,
+          id,
+        ),
       ),
     ),
     ['Zqfivewords', 'Zqfivebig'],
     'a format 5 board draws a note’s words and a big title’s',
   );
-  await k.page.locator('#cards [data-id="n"] .text').dblclick();
+  await k.page.locator('#cards [data-id="n"] .note-body').dblclick();
   await k.page.keyboard.press('Control+End');
   await k.page.keyboard.type(' moved');
   await k.page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));

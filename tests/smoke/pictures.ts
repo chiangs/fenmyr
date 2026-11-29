@@ -36,7 +36,7 @@ export async function pictures(t: Smoke) {
         w: M.board.wires[0]?.w,
         tray: M.board.tray.map(c => c.type + (c.tie ? '*' : '')).join(),
         trayWires: (M.board.trayWires || []).length,
-        inline: document.querySelectorAll('.card .text img').length,
+        inline: document.querySelectorAll('.card .note-body img').length,
       };
     });
   const newNote = async (words?: string) => {

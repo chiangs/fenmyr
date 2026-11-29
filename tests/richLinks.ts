@@ -42,7 +42,7 @@ const card = (id: string) =>
     return { x: c?.x, text: c?.type === 'note' ? c.body : undefined, rich: c?.type === 'note' ? c.rich : undefined };
   }, id);
 const drawn = (id: string) =>
-  page.evaluate(id => document.querySelector(`#cards [data-id="${id}"] .text`)?.innerHTML, id);
+  page.evaluate(id => document.querySelector(`#cards [data-id="${id}"] .note-body`)?.innerHTML, id);
 const blur = async () => {
   await page.mouse.click(1380, 860);
   await page.waitForTimeout(150);
@@ -50,7 +50,7 @@ const blur = async () => {
 const TAP_WAIT = 700;
 
 await watchBrowser();
-const link = page.locator('#cards [data-id="linked"] .text a');
+const link = page.locator('#cards [data-id="linked"] .note-body a');
 await link.click();
 await page.waitForTimeout(TAP_WAIT);
 assert.deepStrictEqual(await opened(), [GUIDE], 'T9: a click on a link opens its address in the browser');
@@ -94,7 +94,7 @@ async function edit(text: string) {
     f.renderAll();
     return id;
   }, text);
-  const body = page.locator(`#cards [data-id="${id}"] .text`);
+  const body = page.locator(`#cards [data-id="${id}"] .note-body`);
   await body.click();
   await page.waitForTimeout(450);
   await body.dblclick();
@@ -106,7 +106,7 @@ const type = (words: string) => page.keyboard.type(words, { delay: 20 });
 const selectWords = (id: string, words: string) =>
   page.evaluate(
     ([id, words]) => {
-      const t = document.querySelector(`#cards [data-id="${id}"] .text`),
+      const t = document.querySelector(`#cards [data-id="${id}"] .note-body`),
         walk = t && document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
       for (let n = walk?.nextNode(); n; n = walk?.nextNode()) {
         const at = n.textContent?.indexOf(words) ?? -1;
@@ -229,7 +229,7 @@ l = await launch({ data, open: 'links' });
 page = l.page;
 await watchBrowser();
 assert.strictEqual((await card(id)).text, pasted, 'reopened, the pasted link is still there');
-const reopened = page.locator(`#cards [data-id="${id}"] .text a`);
+const reopened = page.locator(`#cards [data-id="${id}"] .note-body a`);
 assert.strictEqual(await reopened.getAttribute('href'), 'https://example.com/a', 'and drawn as a link');
 await reopened.click();
 await page.waitForTimeout(TAP_WAIT);

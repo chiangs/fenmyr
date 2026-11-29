@@ -79,8 +79,8 @@ const STEPS: Step[] = [
       await idle(page);
     },
     probes: [
-      { name: 'audio play', selector: '#cards [data-id="au"] .au-play', props: [...BG, 'color'] },
-      { name: 'audio time', selector: '#cards [data-id="au"] .au-time', props: ['color'] },
+      { name: 'audio play', selector: '#cards [data-id="au"] .memo-play', props: [...BG, 'color'] },
+      { name: 'audio time', selector: '#cards [data-id="au"] .memo-time', props: ['color'] },
       { name: 'link meta', selector: '#cards [data-id="lk"] .meta span', props: ['color'] },
       { name: 'section name', selector: '#cards [data-id="sc"] .sec-name', props: [...BG, 'color'] },
     ],
@@ -141,7 +141,7 @@ const STEPS: Step[] = [
       { name: 'pieces picker', selector: '#piecePick', props: [...BG, 'box-shadow'] },
       { name: 'Myra button glow base', selector: '#mPill', as: 'box-shadow: var(--m-base)', props: ['box-shadow'] },
       { name: 'birthday month', selector: '#obBdMonth', props: [...BG, 'color'] },
-      { name: 'spotify body', selector: '#cards [data-id="sp"] .body', props: BG },
+      { name: 'spotify body', selector: '#cards [data-id="sp"] .card-content', props: BG },
       {
         name: 'section shine',
         selector: '#cards [data-id="sc"] .sec-glass',

@@ -33,9 +33,9 @@ const where = (p: Page) =>
     const e = document.activeElement;
     const id = e?.closest('.card')?.getAttribute('data-id');
     if (!e || !id) return 'outside';
-    if (e.matches('.nname')) return `${id}:title`;
-    if (e.matches('.tag')) return `${id}:label`;
-    return e.matches('.body > .text') ? `${id}:body` : 'outside';
+    if (e.matches('.note-title')) return `${id}:title`;
+    if (e.matches('.card-label')) return `${id}:label`;
+    return e.matches('.card-content > .note-body') ? `${id}:body` : 'outside';
   });
 const stored = (p: Page, id: string) => p.evaluate(id => window.__fenmyr.board.cards.find(x => x.id === id)?.label, id);
 const words = (p: Page, id: string) =>
@@ -44,8 +44,8 @@ const words = (p: Page, id: string) =>
     return c?.type === 'note' ? c.body : undefined;
   }, id);
 const startAtBody = async (id: string) => {
-  await page.locator(`#cards [data-id="${id}"] .text`).dblclick();
-  await page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.text'), id);
+  await page.locator(`#cards [data-id="${id}"] .note-body`).dblclick();
+  await page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.note-body'), id);
 };
 const stop = async () => {
   await page.keyboard.press('Escape');
@@ -86,7 +86,7 @@ await stop();
 
 await startAtBody('list');
 await page.evaluate(() => {
-  const item = document.querySelector('#cards [data-id="list"] .text li:last-child');
+  const item = document.querySelector('#cards [data-id="list"] .note-body li:last-child');
   if (item) getSelection()?.setBaseAndExtent(item, 0, item, 0);
 });
 await walk('list', ['Tab'], ['list:body'], 'Tab in a list item keeps the keyboard in the body');

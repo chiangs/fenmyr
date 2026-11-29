@@ -160,7 +160,7 @@ assert.deepStrictEqual(nearestEmptySpot(size, { x: 0, y: 90 }, [block]), { x: -5
     c.r = 0;
     H.renderCard(c);
     H.selectOnly([]);
-    const body = document.querySelector(`.card[data-id="${c.id}"] .body`),
+    const body = document.querySelector(`.card[data-id="${c.id}"] .card-content`),
       words = document.createRange();
     if (body) words.selectNodeContents(body);
     await wait(800);

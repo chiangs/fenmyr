@@ -39,12 +39,12 @@ export const vaultNoteFull = new Map<string, { body: string; truncated: boolean 
 
 export function flipVaultNote(c: VaultNote) {
   remember();
-  const body = cardsEl.querySelector(`[data-id="${c.id}"] .body`);
+  const body = cardsEl.querySelector(`[data-id="${c.id}"] .card-content`);
   const swap = () => {
     c.side = c.side === 'back' ? 'front' : 'back';
     renderCard(c);
     cardsEl
-      .querySelector(`[data-id="${c.id}"] .body`)
+      .querySelector(`[data-id="${c.id}"] .card-content`)
       ?.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(0)' }], { duration: 140 });
     save();
     $('selbar').dataset.key = '';

@@ -99,13 +99,13 @@ const look = (id: string) =>
       ),
       name: text('.hex b'),
       chip: css('.chipcol')?.backgroundColor ?? null,
-      title: text('.au-top .text') ?? text('.vn-title'),
-      words: text('.au-tx'),
+      title: text('.memo-top .text') ?? text('.vn-title'),
+      words: text('.memo-tx'),
       memoBox: css(null)?.containerType ?? null,
       strokes: el?.querySelectorAll('svg path').length ?? 0,
       pointers: css(null)?.pointerEvents ?? null,
-      frame: css(':scope > .frame')?.display ?? null,
-      vaultBody: css('.body')?.display ?? null,
+      frame: css(':scope > .card-paper')?.display ?? null,
+      vaultBody: css('.card-content')?.display ?? null,
       gone: text('.vn-gone'),
     };
   }, id);

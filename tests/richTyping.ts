@@ -58,14 +58,14 @@ async function fresh(n: Note) {
 }
 
 async function selectNote(id: string) {
-  await page.locator(`#cards [data-id="${id}"] .text`).click();
+  await page.locator(`#cards [data-id="${id}"] .note-body`).click();
   await page.waitForTimeout(450);
 }
 
 async function edit(id: string) {
   await selectNote(id);
-  await page.locator(`#cards [data-id="${id}"] .text`).dblclick();
-  await page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.text'), id);
+  await page.locator(`#cards [data-id="${id}"] .note-body`).dblclick();
+  await page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.note-body'), id);
 }
 
 const place = (id: string, caret: Caret) =>
@@ -73,7 +73,7 @@ const place = (id: string, caret: Caret) =>
     ? page.keyboard.press('Control+End')
     : page.evaluate(
         ([id, caret]) => {
-          const t = document.querySelector(`#cards [data-id="${id}"] .text`),
+          const t = document.querySelector(`#cards [data-id="${id}"] .note-body`),
             word = 'after' in caret ? caret.after : 'before' in caret ? caret.before : caret.select,
             walk = t && document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
           for (let n = walk?.nextNode(); n; n = walk?.nextNode()) {
@@ -325,7 +325,7 @@ await place(id, select('two'));
 await bar('[data-fmt="clear"]').click();
 await blur();
 assert.strictEqual((await stored(id)).text, '1. oneQ two *<u>three</u>*\n- item~~xy~~', 'and clears the selection');
-await page.locator(`#cards [data-id="${id}"] .text`).click();
+await page.locator(`#cards [data-id="${id}"] .note-body`).click();
 await page.waitForTimeout(200);
 assert.deepStrictEqual(await listButtons(), [], 'U2: once typing stops, the list buttons go');
 await bar('[data-ts="bold"]').click();
@@ -367,7 +367,7 @@ await act([
 const fits = await page.evaluate(id => {
   const el = document.querySelector(`#cards [data-id="${id}"]`),
     bottom = (sel: string) => el?.querySelector(sel)?.getBoundingClientRect().bottom ?? 0;
-  return bottom('.text') <= bottom('.body') + 0.5;
+  return bottom('.note-body') <= bottom('.card-content') + 0.5;
 }, tall);
 assert.ok(fits, 'the note grows to fit the list while it is typed');
 await blur();

@@ -99,13 +99,13 @@ try {
     await edit('#cards .card[data-id="list"] li span');
     await lookIs('clipboard', 'a clipboard while a checklist is edited');
     await clear();
-    await edit('#cards .card[data-id="k1"] .text');
+    await edit('#cards .card[data-id="k1"] .note-body');
     await lookIs('clipboard', 'a clipboard while a kanban board’s card is edited');
     await clear();
   });
 
   await check('editing any other card gives her nothing', async () => {
-    await edit('#cards .card[data-id="plain"] .text');
+    await edit('#cards .card[data-id="plain"] .note-body');
     await still(page);
     assert.strictEqual(await page.evaluate(() => window.__fenmyr.busyLook()), null, 'no prop for a plain note');
     await clear();

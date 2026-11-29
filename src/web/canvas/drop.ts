@@ -36,7 +36,7 @@ export function init23() {
       }
     }
     if (!clip) return;
-    const body = closestTo(e.target, '.card.editing .text', HTMLElement),
+    const body = closestTo(e.target, '.card.editing .note-body', HTMLElement),
       editing = body && session.editing ? byId(session.editing) : undefined;
     if (body && editing?.type === 'note') {
       e.preventDefault();

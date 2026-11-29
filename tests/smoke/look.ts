@@ -192,7 +192,7 @@ export async function look(t: Smoke) {
     M.view.y = innerHeight / 2 - (collection.y + 60);
     M.applyView();
     await new Promise(r => setTimeout(r, 400));
-    const head = document.querySelector(`[data-id="${collection.id}"] .coll-head`)?.getBoundingClientRect(),
+    const head = document.querySelector(`[data-id="${collection.id}"] .collection-header`)?.getBoundingClientRect(),
       hit = head && document.elementFromPoint(head.x + head.width / 2, head.y + head.height / 2);
     return hit?.closest('.card')?.getAttribute('data-id') === collection.id;
   });
@@ -219,7 +219,7 @@ export async function collectionCount(t: Smoke) {
     page.evaluate(() => {
       const M = window.__fenmyr,
         c = M.board.cards.find(x => x.type === 'collection' && x.name === 'Count me'),
-        badge = document.querySelector(`[data-id="${c?.id}"] .coll-head .kb-n`),
+        badge = document.querySelector(`[data-id="${c?.id}"] .collection-header .kb-n`),
         btn = document.querySelector('#selbar [data-sb="count"]');
       return {
         id: c?.id ?? '',

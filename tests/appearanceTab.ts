@@ -98,7 +98,7 @@ try {
   // the colour name a note prints at its lower right, as the page draws it
   const name = () =>
     page.evaluate(() => {
-      const frame = document.querySelector('.card.note > .frame');
+      const frame = document.querySelector('.card.note > .card-paper');
       const css = frame ? getComputedStyle(frame, '::after') : null;
       return css ? { display: css.display, content: css.content } : null;
     });
@@ -174,7 +174,7 @@ const off = await launch({
 });
 try {
   const display = await off.page.evaluate(() => {
-    const frame = document.querySelector('.card.note > .frame');
+    const frame = document.querySelector('.card.note > .card-paper');
     return frame ? getComputedStyle(frame, '::after').display : null;
   });
   assert.strictEqual(display, 'none', 'Clear with Colour names saved off prints none');

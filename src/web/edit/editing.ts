@@ -38,11 +38,11 @@ export function startEdit(id: string, target?: Element | null) {
     const f = field(selector);
     if (f) editField(el, f, set, done);
   };
-  if (target?.closest('.tag')) return editLabel(c);
+  if (target?.closest('.card-label')) return editLabel(c);
   const setTitle = (v: string) => {
     if (hasTitle(c)) c.title = v;
   };
-  const titleEl = target?.closest('.nname') ? field('.nname') : null;
+  const titleEl = target?.closest('.note-title') ? field('.note-title') : null;
   if (titleEl && c.type === 'note') {
     editField(el, titleEl, setTitle);
     titleEl.addEventListener(
@@ -85,8 +85,8 @@ export function startEdit(id: string, target?: Element | null) {
   const setName = (v: string) => {
     if (hasName(c)) c.name = v;
   };
-  if (c.type === 'collection') return editIn('.coll-head .text', setName);
-  if (c.type === 'screen') return editIn('.fr-name', setName);
+  if (c.type === 'collection') return editIn('.collection-header .text', setName);
+  if (c.type === 'screen') return editIn('.screen-name', setName);
   if (c.type === 'section') return editIn('.sec-name .text', setName);
   if (c.type === 'font') return editIn('.fs-sample', setText);
   if (c.type === 'doc' && target && !target.closest('.text')) {
@@ -102,8 +102,8 @@ export function startEdit(id: string, target?: Element | null) {
   if (c.type === 'canvas') return editIn('.text', setTitle, () => renameChild(c));
   if (c.type === 'link' && !c.url) return wireLinkInput(c);
   if (c.type === 'voiceMemo') {
-    if (target?.closest('.au-tx') && c.transcript) return editIn('.au-tx', setText);
-    return editIn('.au-top .text', setTitle);
+    if (target?.closest('.memo-tx') && c.transcript) return editIn('.memo-tx', setText);
+    return editIn('.memo-top .text', setTitle);
   }
   const li = closestTo(target ?? null, 'li', HTMLElement),
     sp = li?.querySelector('span');
@@ -181,8 +181,8 @@ export function startEdit(id: string, target?: Element | null) {
   }
   if (c.type === 'image') return editLabel(c);
   if (c.type === 'colour') return openColor(c);
-  if (c.type === 'checklist') return editIn('.head', setTitle);
-  const t = field('.text');
+  if (c.type === 'checklist') return editIn('.checklist-title', setTitle);
+  const t = field(c.type === 'note' ? '.note-body' : '.text');
   if (!t) return;
   session.editing = id;
   holdForEdit(id);
@@ -225,7 +225,7 @@ export function startEdit(id: string, target?: Element | null) {
           t.onblur = null;
           endEdit();
           save();
-          if (ev.shiftKey) startEdit(c.id, cardsEl.querySelector(`[data-id="${c.id}"] .nname`));
+          if (ev.shiftKey) startEdit(c.id, cardsEl.querySelector(`[data-id="${c.id}"] .note-title`));
           else editLabel(c);
         },
         true,

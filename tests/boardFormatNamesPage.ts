@@ -41,9 +41,9 @@ const NAME_AT: Record<string, string> = {
   sw: '.hex b',
   sw2: '.hex b',
   sec: '.sec-name .text',
-  co: '.coll-head .text',
-  co2: '.coll-head .text',
-  fr: '.fr-name',
+  co: '.collection-header .text',
+  co2: '.collection-header .text',
+  fr: '.screen-name',
 };
 const drawn = (id: string) => shown(`#cards [data-id="${id}"] ${NAME_AT[id]}`);
 const blur = () =>
@@ -175,14 +175,14 @@ try {
   assert.ok(!names.includes('Zqstale'), 'and a collection by the name its card shows, not by a stale one');
 
   // each is renamed from its own control, and only the name changes
-  await retype('#cards [data-id="co"] .coll-head .text', 'Zqheader edited');
+  await retype('#cards [data-id="co"] .collection-header .text', 'Zqheader edited');
   const coll = await stored('co');
   assert.deepStrictEqual(
     [coll.name, has(coll, 'text'), coll.kids, coll.color],
     ['Zqheader edited', [false], [], 'pink'],
     'a collection’s header is edited in place into name, and no text is written',
   );
-  await retype('#cards [data-id="fr"] .fr-name', 'Zqscreen edited');
+  await retype('#cards [data-id="fr"] .screen-name', 'Zqscreen edited');
   assert.deepStrictEqual(
     [(await stored('fr')).name, has(await stored('fr'), 'text')],
     ['Zqscreen edited', [false]],

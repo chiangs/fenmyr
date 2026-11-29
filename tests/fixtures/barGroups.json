@@ -1,7 +1,7 @@
 {
   "title": [
     "label 'Title'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' [on pressed] button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
     "G1: button al=left \"Align left\" [on] button al=center \"Centre\" button al=right \"Align right\"",
     "G5: | button sbfont=1 \"Font\" name=\"Font, Default font\" 'Default font'",
@@ -18,7 +18,7 @@
   "note": [
     "label 'Note'",
     "G2: button pop=color \"Colour\" { button c=white \"Snow\" ; button c=pink \"Lingonberry\" ; button c=butter \"Cloudberry\" [on] ; button c=mint \"Moss\" ; button c=lilac \"Heather\" ; button c=sky \"Fjord\" ; button c=peach \"Birch\" } |",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G2: button pop=tags \"Tags\" '2' { button tagx=idea \"Remove\" '×' ; button tagx=bog \"Remove\" '×' ; input }",
     "G2: button pop=due \"Due date\" { input dueD ; input dueT ; button dueQ=0 'Today' ; button dueQ=1 'Tomorrow' ; button dueQ=7 'Next week' ; button dueClear 'Clear' }",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
@@ -36,7 +36,7 @@
   "myranote": [
     "label 'Note'",
     "G2: button pop=color \"Colour\" { button c=white \"Snow\" ; button c=pink \"Lingonberry\" ; button c=butter \"Cloudberry\" ; button c=mint \"Moss\" [on] ; button c=lilac \"Heather\" ; button c=sky \"Fjord\" ; button c=peach \"Birch\" } |",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G2: button pop=tags \"Tags\" { input ; button tagadd=idea '#idea' ; button tagadd=bog '#bog' }",
     "G2: button pop=due \"Due date\" { input dueD ; input dueT ; button dueQ=0 'Today' ; button dueQ=1 'Tomorrow' ; button dueQ=7 'Next week' ; button dueClear 'Clear' }",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
@@ -54,7 +54,7 @@
   "todo": [
     "label 'Checklist'",
     "G2: button pop=color \"Colour\" { button c=white \"Snow\" [on] ; button c=pink \"Lingonberry\" ; button c=butter \"Cloudberry\" ; button c=mint \"Moss\" ; button c=lilac \"Heather\" ; button c=sky \"Fjord\" ; button c=peach \"Birch\" } |",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G2: button pop=due \"Due date\" { input dueD ; input dueT ; button dueQ=0 'Today' ; button dueQ=1 'Tomorrow' ; button dueQ=7 'Next week' ; button dueClear 'Clear' }",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
     "G1: button al=left \"Align left\" [on] button al=center \"Centre\" button al=right \"Align right\"",
@@ -90,7 +90,7 @@
   ],
   "doc": [
     "label 'Doc'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "button sb=open \"Open the doc\"",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
     "| hidden",
@@ -100,7 +100,7 @@
   ],
   "canvas": [
     "label 'Canvas'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "button sb=open \"Open this canvas\"",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
     "| hidden",
@@ -110,7 +110,7 @@
   ],
   "shape": [
     "label 'Shape'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G2: button pop=color \"Colour\" { button sf=none \"No fill\" ; button sf=gray \"Stone\" ; button sf=pink \"Lingonberry\" ; button sf=butter \"Cloudberry\" ; button sf=mint \"Moss\" ; button sf=sky \"Fjord\" ; button sf=lilac \"Heather\" ; button sf=peach \"Birch\" ; button sf=ink \"Ink\" ; label \"Any colour\" [on] ; input sfany } |",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
     "G1: button al=left \"Align left\" [on] button al=center \"Centre\" button al=right \"Align right\"",
@@ -147,7 +147,7 @@
   "font": [
     "label 'Font'",
     "G7: button sbfont=1 \"Font\" name=\"Font, Figtree\" 'Figtree'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
     "| hidden",
     "button pop=more \"More\" [hidden] {  }",
@@ -156,7 +156,7 @@
   ],
   "image": [
     "label 'Picture'",
-    "G2: button sb=crop \"Crop\" button sb=tag \"Add a caption\"",
+    "G2: button sb=crop \"Crop\" button sb=label \"Add a caption\"",
     "G3: button pop=corners \"Corners\" '12' { input cornersRange ; input cornersNum ; button corners=0 '0' ; button corners=4 '4' ; button corners=8 '8' ; button corners=12 '12' [on] ; button corners=16 '16' ; button corners=24 '24' ; button corners=32 '32' ; button corners=999 'Pill' }",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
     "| hidden",
@@ -167,7 +167,7 @@
   "link": [
     "label 'Link'",
     "G2: button pop=color \"Colour\" { button c=white \"Snow\" [on] ; button c=pink \"Lingonberry\" ; button c=butter \"Cloudberry\" ; button c=mint \"Moss\" ; button c=lilac \"Heather\" ; button c=sky \"Fjord\" ; button c=peach \"Birch\" } |",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
     "| hidden",
     "button pop=more \"More\" [hidden] {  }",
@@ -176,7 +176,7 @@
   ],
   "audio": [
     "label 'Voice memo'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
     "| hidden",
     "button pop=more \"More\" [hidden] {  }",
@@ -186,7 +186,7 @@
   "vnote": [
     "label 'Vault note'",
     "G2: button pop=color \"Colour\" { button c=white \"Snow\" [on] ; button c=pink \"Lingonberry\" ; button c=butter \"Cloudberry\" ; button c=mint \"Moss\" ; button c=lilac \"Heather\" ; button c=sky \"Fjord\" ; button c=peach \"Birch\" } |",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "button sb=vnflip \"Flip the card\"",
     "button sb=vnopen \"Open in Obsidian\"",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
@@ -202,7 +202,7 @@
   ],
   "path": [
     "label 'Pen shape'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G2: button pop=fill \"Fill\" { button bfill=none \"No fill\" ; button bfill=#ffffff \"#ffffff\" ; button bfill=#f4f4f5 \"#f4f4f5\" ; button bfill=#e4e4e7 \"#e4e4e7\" ; button bfill=#a1a1aa \"#a1a1aa\" ; button bfill=#27272a \"#27272a\" ; button bfill=#ffdcd8 \"#ffdcd8\" ; button bfill=#ffe3bd \"#ffe3bd\" ; button bfill=#e0edd3 \"#e0edd3\" ; button bfill=#d9e7f3 \"#d9e7f3\" ; button bfill=#ebe1f2 \"#ebe1f2\" ; button bfill=#f1ebe2 \"#f1ebe2\" ; button bfill=#f6b45e \"#f6b45e\" ; button bfwheel=1 \"Any colour\" }",
     "G2: button pop=stroke \"Stroke\" { input skw ; input skn name=\"Stroke width\" ; button skc=none \"No stroke\" ; button skc=#000000 \"#000000\" ; button skc=#ffffff \"#ffffff\" ; button skc=#71717a \"#71717a\" ; button skc=#a1a1aa \"#a1a1aa\" ; button skc=#ff5a6e \"#ff5a6e\" ; button skc=#f6b45e \"#f6b45e\" ; button skc=#f7b955 \"#f7b955\" ; button skc=#5fc795 \"#5fc795\" ; button skc=#4f9dff \"#4f9dff\" ; button skc=#9b7bff \"#9b7bff\" ; button skc=#e88a24 \"#e88a24\" ; button skwheel=1 \"Any colour\" ; button skd=solid 'Solid' [on] ; button skd=dash 'Dashed' ; button skd=dot 'Dotted' ; input skr=dl ; input skrn=dl name=\"Dash\" ; input skr=dg ; input skrn=dg name=\"Gap\" }",
     "G3: button pop=corners \"Corners\" '0' { input cornersRange ; input cornersNum ; button corners=0 '0' [on] ; button corners=4 '4' ; button corners=8 '8' ; button corners=12 '12' ; button corners=16 '16' ; button corners=24 '24' ; button corners=32 '32' ; button corners=999 'Pill' }",
@@ -265,7 +265,7 @@
   ],
   "section": [
     "label 'Section'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "button sb=rensection \"Rename\" 'Rename'",
     "button sb=unsection \"Remove section\" 'Remove section'",
     "|",
@@ -289,7 +289,7 @@
   ],
   "video": [
     "label 'Video'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
     "| hidden",
     "button pop=more \"More\" [hidden] {  }",
@@ -298,7 +298,7 @@
   ],
   "spotify": [
     "label 'Spotify'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "button sb=visit \"Open in Spotify\"",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
     "| hidden",
@@ -309,7 +309,7 @@
   "weblink": [
     "label 'Link'",
     "G2: button pop=color \"Colour\" { button c=white \"Snow\" [on] ; button c=pink \"Lingonberry\" ; button c=butter \"Cloudberry\" ; button c=mint \"Moss\" ; button c=lilac \"Heather\" ; button c=sky \"Fjord\" ; button c=peach \"Birch\" } |",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G2: button sb=visit \"Open the link\" button sb=relink \"Change the link\"",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
     "| hidden",
@@ -319,7 +319,7 @@
   ],
   "rect": [
     "label 'Shape'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G2: button pop=color \"Colour\" { button sf=none \"No fill\" ; button sf=gray \"Stone\" [on] ; button sf=pink \"Lingonberry\" ; button sf=butter \"Cloudberry\" ; button sf=mint \"Moss\" ; button sf=sky \"Fjord\" ; button sf=lilac \"Heather\" ; button sf=peach \"Birch\" ; button sf=ink \"Ink\" ; label \"Any colour\" ; input sfany } |",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
     "G1: button al=left \"Align left\" [on] button al=center \"Centre\" button al=right \"Align right\"",
@@ -336,7 +336,7 @@
   ],
   "line": [
     "label 'Shape'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G2: button pop=squig \"Line style\" { button sqs=straight 'Straight' [on] ; button sqs=wavy 'Wavy' ; button sqs=zigzag 'Zigzag' ; button sqs=loopy 'Loopy' ; input sq=waves ; input sqn=waves name=\"Tightness\" ; input sq=round ; input sqn=round name=\"Roundness\" ; input sq=height ; input sqn=height name=\"Height\" ; input sq=wobble ; input sqn=wobble name=\"Wobble\" ; input sq=lw ; input sqn=lw name=\"Thickness\" }",
     "G2: button pop=color \"Colour\" { button sf=gray \"Stone\" [on] ; button sf=pink \"Lingonberry\" ; button sf=butter \"Cloudberry\" ; button sf=mint \"Moss\" ; button sf=sky \"Fjord\" ; button sf=lilac \"Heather\" ; button sf=peach \"Birch\" ; button sf=ink \"Ink\" ; label \"Any colour\" ; input sfany } |",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
@@ -374,7 +374,7 @@
   ],
   "openpath": [
     "label 'Pen shape'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G2: button pop=stroke \"Stroke\" { input skw ; input skn name=\"Stroke width\" ; button skc=none \"No stroke\" [on] ; button skc=#000000 \"#000000\" ; button skc=#ffffff \"#ffffff\" ; button skc=#71717a \"#71717a\" ; button skc=#a1a1aa \"#a1a1aa\" ; button skc=#ff5a6e \"#ff5a6e\" ; button skc=#f6b45e \"#f6b45e\" ; button skc=#f7b955 \"#f7b955\" ; button skc=#5fc795 \"#5fc795\" ; button skc=#4f9dff \"#4f9dff\" ; button skc=#9b7bff \"#9b7bff\" ; button skc=#e88a24 \"#e88a24\" ; button skwheel=1 \"Any colour\" ; button skd=solid 'Solid' ; button skd=dash 'Dashed' ; button skd=dot 'Dotted' ; input skr=dl ; input skrn=dl name=\"Dash\" ; input skr=dg ; input skrn=dg name=\"Gap\" }",
     "G3: button pop=corners \"Corners\" '0' { input cornersRange ; input cornersNum ; button corners=0 '0' [on] ; button corners=4 '4' ; button corners=8 '8' ; button corners=12 '12' ; button corners=16 '16' ; button corners=24 '24' ; button corners=32 '32' ; button corners=999 'Pill' }",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
@@ -386,7 +386,7 @@
   "dated": [
     "label 'Note'",
     "G2: button pop=color \"Colour\" { button c=white \"Snow\" [on] ; button c=pink \"Lingonberry\" ; button c=butter \"Cloudberry\" ; button c=mint \"Moss\" ; button c=lilac \"Heather\" ; button c=sky \"Fjord\" ; button c=peach \"Birch\" } |",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G2: button pop=tags \"Tags\" { input ; button tagadd=idea '#idea' ; button tagadd=bog '#bog' }",
     "G2: button pop=due \"Due date\" '•' { input dueD ; input dueT ; button dueQ=0 'Today' ; button dueQ=1 'Tomorrow' ; button dueQ=7 'Next week' ; button dueClear 'Clear' }",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
@@ -403,7 +403,7 @@
   ],
   "stroked": [
     "label 'Title'",
-    "G6: button sb=tag \"Add a label\"",
+    "G6: button sb=label \"Add a label\"",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' [on pressed] button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
     "G1: button al=left \"Align left\" [on] button al=center \"Centre\" button al=right \"Align right\"",
     "G5: | button sbfont=1 \"Font\" name=\"Font, Default font\" 'Default font'",

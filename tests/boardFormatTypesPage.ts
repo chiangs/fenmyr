@@ -90,15 +90,15 @@ const look = (id: string) =>
       text = (selector: string) => el?.querySelector(selector)?.textContent ?? null;
     return {
       kind: ['checklist', 'bigTitle', 'collection', 'screen', 'note', 'unknown'].find(k => el?.classList.contains(k)),
-      head: text('.head'),
+      head: text('.checklist-title'),
       items: [...(el?.querySelectorAll('li span') ?? [])].map(e => e.textContent),
       listStyle: css('ul')?.listStyleType ?? null,
       big: text('.text'),
       bigSize: css('.text')?.fontSize ?? null,
-      paper: css(':scope > .frame')?.display ?? null,
-      header: text('.coll-head .text'),
-      screenName: text('.fr-name'),
-      screenNamePlaced: css('.fr-name')?.position ?? null,
+      paper: css(':scope > .card-paper')?.display ?? null,
+      header: text('.collection-header .text'),
+      screenName: text('.screen-name'),
+      screenNamePlaced: css('.screen-name')?.position ?? null,
     };
   }, id);
 const tray = () => page.evaluate(() => window.__fenmyr.curBoard().tray.map(c => c.type));

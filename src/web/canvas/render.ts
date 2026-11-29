@@ -193,18 +193,18 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     if (fr instanceof HTMLElement && fr.dataset.src === spEmbed(c)) {
       const t = el.querySelector('.sp-head span');
       if (t) t.textContent = c.title || 'Spotify';
-      const labelEl = el.querySelector(':scope > .tag');
+      const labelEl = el.querySelector(':scope > .card-label');
       if (labelEl) labelEl.textContent = c.label || '';
       if (!!labelEl === !!c.label) return el;
     }
   }
   const body = c.type === 'unknown' ? unknownCard(c) : inner(c),
     labelText = esc(c.label),
-    label = c.label ? `<div class="tag">${labelText}</div>` : '',
+    label = c.label ? `<div class="card-label">${labelText}</div>` : '',
     due = dueChip(c),
     addTag = soloTagAdd(c),
     tilt = TILTS(c) ? '<i class="rot-h" title="Drag to tilt"></i>' : '';
-  el.innerHTML = `<div class="frame"></div><div class="body">${body}</div>${label}${due}${addTag}<div class="knob"></div><div class="handle"></div>${tilt}`;
+  el.innerHTML = `<div class="card-paper"></div><div class="card-content">${body}</div>${label}${due}${addTag}<div class="knob"></div><div class="handle"></div>${tilt}`;
   if (c.type === 'video') setupVideo(c, el);
   if (WF.includes(c.type))
     styleWF(c, el); // after the insides exist

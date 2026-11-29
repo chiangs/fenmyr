@@ -12,7 +12,7 @@ let open: Open | null = null,
 
 // The address a press on a link in a note would follow, unless the note is being typed in.
 export function linkUnder(a: Element | null) {
-  return a?.matches('.card.note .text a[href]') && !(a instanceof HTMLElement && a.isContentEditable)
+  return a?.matches('.card.note .note-body a[href]') && !(a instanceof HTMLElement && a.isContentEditable)
     ? linkAddress(a.getAttribute('href') ?? '')
     : undefined;
 }

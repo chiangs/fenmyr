@@ -36,7 +36,7 @@ const paste = async (page: Page, html: string | null, plain: string, keys = 'Con
   await changes(page, () => page.keyboard.press(keys));
 };
 const typing = (page: Page, id: string) =>
-  page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.text'), id);
+  page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.note-body'), id);
 const newNote = async (page: Page, cardsAcross: number, cardsDown: number) => {
   const id = await page.evaluate(([x, y]) => window.__fenmyr.newNote(x, y), [
     cardsAcross * 260,
@@ -46,7 +46,7 @@ const newNote = async (page: Page, cardsAcross: number, cardsDown: number) => {
   return id;
 };
 const editBody = async (page: Page, id: string) => {
-  await page.locator(`#cards [data-id="${id}"] .text`).dblclick();
+  await page.locator(`#cards [data-id="${id}"] .note-body`).dblclick();
   await typing(page, id);
   await page.keyboard.press('Control+End');
 };
@@ -73,7 +73,7 @@ const note = (page: Page, id: string) =>
   page.evaluate(id => {
     const c = window.__fenmyr.board.cards.find(c => c.id === id),
       el = document.querySelector(`#cards [data-id="${id}"]`),
-      body = el?.querySelector('.text'),
+      body = el?.querySelector('.note-body'),
       bottom = (e: Element | null | undefined) => e?.getBoundingClientRect().bottom ?? 0;
     return {
       text: c?.type === 'note' ? c.body : undefined,
@@ -83,7 +83,7 @@ const note = (page: Page, id: string) =>
       items: body?.querySelectorAll('li').length ?? 0,
       nested: body?.querySelectorAll(':is(ul, ol) :is(ul, ol) li').length ?? 0,
       bold: [...(body?.querySelectorAll('strong') ?? [])].map(b => b.textContent).join('|'),
-      fits: bottom(body) <= bottom(el?.querySelector('.body')),
+      fits: bottom(body) <= bottom(el?.querySelector('.card-content')),
     };
   }, id);
 const stored = async (page: Page, id: string) => {
