@@ -104,7 +104,7 @@ try {
         id: 'plain',
         name: 'Sketches',
         folder: 'fa',
-        cards: [{ id: 'fr', type: 'frame', x: 0, y: 0, w: 393, h: 852, device: 'iPhone', radius: 44, name: 'Pay' }],
+        cards: [{ id: 'fr', type: 'screen', x: 0, y: 0, w: 393, h: 852, device: 'iPhone', radius: 44, name: 'Pay' }],
         wires: [],
         tray: [],
       });
@@ -307,7 +307,7 @@ try {
   const brought = await cardsOf();
   assert.strictEqual(roleDocs(brought).length, 2, 'a prototype made from a screen has the two cards too');
   assert(
-    brought.some(c => c.type === 'frame'),
+    brought.some(c => c.type === 'screen'),
     'with the screen beside them',
   );
   assert.deepStrictEqual(overlaps(brought), [], 'and none overlaps another');

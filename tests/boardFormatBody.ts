@@ -17,7 +17,7 @@ import { parseReply } from '../src/shared/myraReply.ts';
 import { brief, screensOf, wiresOf } from '../src/web/proto/brief.ts';
 import { bigBoard, everyOfflineCard, replyBoard, richNotes, wireframeBoard } from './fixtures/boards.ts';
 import { protoBuildCards } from './fixtures/protoBuild.ts';
-import { board, byId, card, manifestFor, rec, zipOf } from './support/zipKit.ts';
+import { board, byId, card, manifestFor, rec, typeAt, typeNow, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
 const open = (raw: unknown) => {
@@ -118,7 +118,7 @@ const asType = (type: string, more: Record<string, unknown>) =>
 const held = open(board('b5', { v: 5, cards: OTHERS.map(type => asType(type, { text: `Zq ${type}` })) }));
 assert.deepStrictEqual(
   OTHERS.map(type => rec(byId(held, `c-${type}`)).type),
-  OTHERS,
+  OTHERS.map(typeNow),
   'each kind of card opens as itself, so the step is tried on every one',
 );
 assert.deepStrictEqual(
@@ -171,19 +171,19 @@ assert.deepStrictEqual(
   [upgradeCard({ type: 'note', text: 'a' }, 5), upgradeCard({ type: 'title', text: 'a' }, 5)],
   [
     { type: 'note', body: 'a' },
-    { type: 'title', text: 'a' },
+    { type: 'bigTitle', text: 'a' },
   ],
   'a note’s words move, and a big title’s do not',
 );
 
 // a template and a copy hold cards outside a board, and say their format the same way
-const heldCards = () => [
+const heldCards = (format: number) => [
   card('n', 'note', { name: 'Zqname', text: 'Zqnote', rich: true }),
-  card('bt', 'title', { text: 'Zqbig' }),
+  card('bt', typeAt(format, 'title'), { text: 'Zqbig' }),
   card('f', 'shape', { text: 'Zqshape' }),
 ];
 const ends = (format: number) =>
-  readCards(heldCards(), format)
+  readCards(heldCards(format), format)
     .map(c => rec(c))
     .map(c => [c.title, c.name, c.body, c.text]);
 assert.deepStrictEqual(
@@ -292,7 +292,7 @@ assert.deepStrictEqual(
     called('note', { body: 'Zqbody\nsecond line' }),
     called('note', { text: 'Zqstray' }),
     called('note'),
-    called('title', { text: 'Zqbig', body: 'Zqstray' }),
+    called('bigTitle', { text: 'Zqbig', body: 'Zqstray' }),
     called('audio', { transcript: 'Zqtranscript' }),
     called('font', { sample: 'Zqsample' }),
   ],
@@ -308,7 +308,7 @@ assert.deepStrictEqual(
   [
     mainWords(typed('note', { body: 'Zqbody', text: 'Zqstray' })),
     mainWords(typed('note', { text: 'Zqstray' })),
-    mainWords(typed('title', { text: 'Zqbig', body: 'Zqstray' })),
+    mainWords(typed('bigTitle', { text: 'Zqbig', body: 'Zqstray' })),
     mainWords(typed('audio', { transcript: 'Zqtranscript' })),
     mainWords(typed('doc', { title: 'Zqdoc', body: 'Zqdocbody' })),
   ],
@@ -340,7 +340,7 @@ const sent = readCards(
   [
     card('n', 'note', { title: 'Zqnote', body: 'Zqwords', label: 'Zqpill' }),
     card('o', 'note', { text: 'Zqolder' }),
-    card('bt', 'title', { text: 'Zqbig' }),
+    card('bt', 'bigTitle', { text: 'Zqbig' }),
   ],
   BOARD_FORMAT,
 );
@@ -370,7 +370,7 @@ assert.deepStrictEqual(
     parseReply({ edit: [{ id: 'n', body: '' }] }).edit?.[0]?.body,
     parseReply({ add: [{ type: 'note', body: 7 }] }).add?.[0]?.body,
     parseReply({ edit: [{ id: 'n', body: ['a'] }] }).edit?.[0]?.body,
-    parseReply({ add: [{ type: 'title', text: 'Zq' }] }).add?.[0]?.text,
+    parseReply({ add: [{ type: 'bigTitle', text: 'Zq' }] }).add?.[0]?.text,
     parseReply({ titles: [{ text: 'Zq' }] }).titles?.[0]?.text,
   ],
   ['Zq', 'Zq', '', undefined, undefined, 'Zq', 'Zq'],

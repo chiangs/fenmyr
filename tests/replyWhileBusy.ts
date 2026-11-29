@@ -64,7 +64,7 @@ const kidsOf = (id: string) =>
   page.evaluate(id => {
     const b = window.__fenmyr.curBoard(),
       coll = b.cards.find(c => c.id === id);
-    return (coll?.type === 'coll' ? coll.kids : []).map(k => {
+    return (coll?.type === 'collection' ? coll.kids : []).map(k => {
       const c = b.cards.find(x => x.id === k);
       return c?.type === 'note' ? c.body : k;
     });
@@ -111,7 +111,9 @@ await check(
     assert.deepStrictEqual(await kidsOf('ideas'), ['A picnic', 'Filed into ideas', 'First note'], 'both are in it');
     const seen = await page.evaluate(() => ({
       editing: window.__fenmyr.editing,
-      name: window.__fenmyr.curBoard().cards.flatMap(c => (c.id === 'ideas' && c.type === 'coll' ? [c.name] : []))[0],
+      name: window.__fenmyr
+        .curBoard()
+        .cards.flatMap(c => (c.id === 'ideas' && c.type === 'collection' ? [c.name] : []))[0],
     }));
     assert.deepStrictEqual(seen, { editing: 'ideas', name: 'Ideas too' }, 'and they are still typing its name');
     await page.keyboard.press('Escape');
@@ -128,7 +130,7 @@ await check("typing a kanban column's name while she adds a card to it: the card
     const b = window.__fenmyr.curBoard(),
       kb = b.cards.find(c => c.id === 'kb'),
       made = b.cards.find(c => c.type === 'note' && c.body === 'New task');
-    return { editing: window.__fenmyr.editing, column: made && kb?.type === 'coll' ? kb.colOf?.[made.id] : null };
+    return { editing: window.__fenmyr.editing, column: made && kb?.type === 'collection' ? kb.colOf?.[made.id] : null };
   });
   assert.deepStrictEqual(seen, { editing: 'kb', column: 1 }, 'in the column, with its name still being typed');
   await page.keyboard.press('Escape');

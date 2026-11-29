@@ -156,7 +156,7 @@ try {
     await page.keyboard.press('Enter');
     await heard(mark, 'kanban');
     assert.ok(
-      await page.evaluate(() => window.__fenmyr.curBoard().cards.some(c => c.type === 'coll' && c.kanban)),
+      await page.evaluate(() => window.__fenmyr.curBoard().cards.some(c => c.type === 'collection' && c.kanban)),
       'a Kanban is on the board',
     );
     assert.ok((await cardCount()) > before);

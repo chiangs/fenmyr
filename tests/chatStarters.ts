@@ -43,7 +43,7 @@ assert.deepStrictEqual(
 );
 
 const kids = many(4, note),
-  coll: Card = { id: 'c', type: 'coll', ...at, kids: kids.map(k => k.id) };
+  coll: Card = { id: 'c', type: 'collection', ...at, kids: kids.map(k => k.id) };
 assert.deepStrictEqual(
   of([...kids, coll, note(), note()]),
   ['What am I missing?', 'Make a checklist from this board'],
@@ -67,7 +67,7 @@ assert.strictEqual(
 
 const todo = (done: boolean[], due?: string): Card => ({
   id: `t${n++}`,
-  type: 'todo',
+  type: 'checklist',
   ...at,
   items: done.map((d, i) => ({ t: `item ${i}`, done: d })),
   ...(due ? { due } : {}),
@@ -103,7 +103,7 @@ assert.deepStrictEqual(of([note({ due: '2026-11-16' })]), ['What should I add ne
 assert.deepStrictEqual(of([note({ due: 'soon' })]), ['What should I add next?'], 'a due that is not a date does not');
 
 const lane = many(3, note),
-  kanban: Card = { id: 'k', type: 'coll', ...at, kanban: true, kids: lane.map(k => k.id) };
+  kanban: Card = { id: 'k', type: 'collection', ...at, kanban: true, kids: lane.map(k => k.id) };
 assert.ok(of([...lane, kanban]).includes('What should move next on my kanban?'), 'a kanban board asks what moves next');
 assert.ok(!of([...kids, coll]).some(l => /kanban/.test(l)), 'a plain collection is not a kanban');
 
@@ -113,7 +113,7 @@ assert.strictEqual(of([doc(), doc()])[0], 'Sum up my 2 docs', 'two docs');
 
 const link = (): Card => ({ id: `l${n++}`, type: 'link', ...at });
 const pic = (): Card => ({ id: `p${n++}`, type: 'image', ...at });
-const frame = (): Card => ({ id: `f${n++}`, type: 'frame', ...at });
+const frame = (): Card => ({ id: `f${n++}`, type: 'screen', ...at });
 assert.deepStrictEqual(
   of([...many(4, link), ...many(3, pic), frame()]),
   [

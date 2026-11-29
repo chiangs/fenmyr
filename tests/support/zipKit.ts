@@ -16,6 +16,11 @@ export const build: AppBuild = {
   prerelease: true,
   short: 'aaaaaaa',
 };
+// the four kinds of card whose id changed in format 9, as they were called before it and as a card of one is called now
+export const typeNow = (type: string) =>
+  ({ todo: 'checklist', coll: 'collection', frame: 'screen', title: 'bigTitle' })[type] ?? type;
+// what a card of a kind that was called `type` before format 9 is called in a board written in `format`
+export const typeAt = (format: number, type: string) => (format < 9 ? type : typeNow(type));
 export const rec = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? { ...v } : {});
 export const card = (id: string, type: string, more: Record<string, unknown> = {}) => ({
   id,

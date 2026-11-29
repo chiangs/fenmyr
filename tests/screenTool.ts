@@ -9,7 +9,7 @@ import { calm } from './support/calm.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 
-assert.strictEqual(nounOf({ type: 'frame' }, 2), 'screens', 'two frames are called screens');
+assert.strictEqual(nounOf({ type: 'screen' }, 2), 'screens', 'two frames are called screens');
 
 const far = { id: 'far', type: 'note', x: -4000, y: -4000, w: 220, h: 120, r: 0, color: 'white', text: 'far away' };
 // each screen placed is selected, and the Pieces picker it would open sits where the next one is placed
@@ -61,7 +61,7 @@ const last = () =>
   page.evaluate(() => {
     const c = window.__fenmyr.curBoard()?.cards.at(-1);
     if (!c) return null;
-    const own = c.type === 'frame' ? { name: c.name, device: c.device, radius: c.radius } : {};
+    const own = c.type === 'screen' ? { name: c.name, device: c.device, radius: c.radius } : {};
     return {
       type: c.type,
       w: c.w,
@@ -123,7 +123,7 @@ try {
   await click(0.4, 0.3);
   assert.deepStrictEqual(
     await last(),
-    { type: 'frame', w: 393, h: 852, name: 'Screen', device: 'iPhone', radius: 44, selected: true, on: null },
+    { type: 'screen', w: 393, h: 852, name: 'Screen', device: 'iPhone', radius: 44, selected: true, on: null },
     'a click places an iPhone screen, selected',
   );
   assert.strictEqual(await label(), 'Screen', 'the bar calls it a screen');
@@ -155,14 +155,14 @@ try {
   await click(0.4, 0.2);
   assert.deepStrictEqual(
     await last(),
-    { type: 'frame', w: 834, h: 1194, name: 'Screen', device: 'iPad', radius: 20, selected: true, on: null },
+    { type: 'screen', w: 834, h: 1194, name: 'Screen', device: 'iPad', radius: 20, selected: true, on: null },
     'a click places an iPad screen',
   );
   await key('w');
   await drag(0.7, 0.6, 4, 3);
   assert.deepStrictEqual(
     await last(),
-    { type: 'frame', w: 834, h: 1194, name: 'Screen', device: 'iPad', radius: 20, selected: true, on: null },
+    { type: 'screen', w: 834, h: 1194, name: 'Screen', device: 'iPad', radius: 20, selected: true, on: null },
     'zoomed out, a press that slips a few pixels is still a click',
   );
   await key('r');
@@ -183,7 +183,7 @@ try {
   await click(0.3, 0.2);
   assert.deepStrictEqual(
     await last(),
-    { type: 'frame', w: 1440, h: 1024, name: 'Desktop', device: 'Desktop', radius: 10, selected: true, on: null },
+    { type: 'screen', w: 1440, h: 1024, name: 'Desktop', device: 'Desktop', radius: 10, selected: true, on: null },
     'a click places a Desktop screen named Desktop',
   );
   await key('Escape');
@@ -224,14 +224,14 @@ try {
   );
   assert.deepStrictEqual(
     await last(),
-    { type: 'frame', w: 300, h: 500, name: 'Screen', device: 'Custom', radius: 0, selected: true, on: null },
+    { type: 'screen', w: 300, h: 500, name: 'Screen', device: 'Custom', radius: 0, selected: true, on: null },
     'a drag draws a Custom screen of its size',
   );
   await key('w');
   await drag(0.6, 0.1, 20, 20);
   assert.deepStrictEqual(
     await last(),
-    { type: 'frame', w: 120, h: 120, name: 'Screen', device: 'Custom', radius: 0, selected: true, on: null },
+    { type: 'screen', w: 120, h: 120, name: 'Screen', device: 'Custom', radius: 0, selected: true, on: null },
     'a small drag makes 120 × 120',
   );
 
@@ -352,7 +352,7 @@ try {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await key('w');
   await key('Enter');
-  assert.strictEqual(await last().then(c => c?.type), 'frame', 'on a prototype board W makes a screen');
+  assert.strictEqual(await last().then(c => c?.type), 'screen', 'on a prototype board W makes a screen');
 
   await page.evaluate(() => window.__fenmyr.openBoard('first'));
   await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(390, 844));
@@ -387,7 +387,7 @@ try {
       : null;
   });
   assert.ok(
-    centre?.type === 'frame' && Math.abs(centre.x - tap.x) < 2 && Math.abs(centre.y - tap.y) < 2,
+    centre?.type === 'screen' && Math.abs(centre.x - tap.x) < 2 && Math.abs(centre.y - tap.y) < 2,
     `a tap places a screen centred on it: ${JSON.stringify({ centre, tap })}`,
   );
   assert.deepStrictEqual(l.errors, []);

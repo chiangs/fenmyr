@@ -14,7 +14,7 @@ const onPage = board('b1', {
   v: BOARD_FORMAT,
   cards: [
     at('n1', 'note', 60, 140, { title: 'Zqnote', body: 'Zqnotebody', due: '2099-12-31' }),
-    at('t1', 'todo', 300, 140, { title: 'Zqlist', items: [{ t: 'Zqitem' }], due: '2099-12-30' }),
+    at('t1', 'checklist', 300, 140, { title: 'Zqlist', items: [{ t: 'Zqitem' }], due: '2099-12-30' }),
     at('d1', 'doc', 540, 140, { title: 'Zqdoc', body: 'Zqdocbody' }),
     at('c1', 'canvas', 780, 140, { title: 'Zqcanvas' }),
     at('au', 'audio', 1020, 140, { title: 'Zqmemo', transcript: 'Zqtranscript' }),
@@ -23,7 +23,7 @@ const onPage = board('b1', {
   ],
   tray: [
     at('tn', 'note', 0, 0, { title: 'Zqtraynote', body: 'Zqtraybody' }),
-    at('tt', 'todo', 0, 0, { title: 'Zqtraylist' }),
+    at('tt', 'checklist', 0, 0, { title: 'Zqtraylist' }),
   ],
   view: { x: 0, y: 0, z: 1 },
 });

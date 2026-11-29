@@ -14,7 +14,7 @@ import { type Card, parseBoard, readCards, storedBoard } from '../src/shared/mod
 import { parseReply } from '../src/shared/myraReply.ts';
 import { brief, screensOf, wiresOf } from '../src/web/proto/brief.ts';
 import { bigBoard, everyOfflineCard, replyBoard, richNotes, wireframeBoard } from './fixtures/boards.ts';
-import { board, byId, card, manifestFor, rec, zipOf } from './support/zipKit.ts';
+import { board, byId, card, manifestFor, rec, typeNow, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
 const open = (raw: unknown) => {
@@ -68,7 +68,7 @@ const pilled = (format: number, key = 'tagText') => ({
 const opened = open(board('b1', { cards: TYPES.map(type => asType(type, { tagText: `Zq ${type}` })) }));
 assert.deepStrictEqual(
   TYPES.map(type => rec(byId(opened, `c-${type}`)).type),
-  TYPES,
+  TYPES.map(typeNow),
   'each kind of card opens as itself, so the row is tried on every one',
 );
 assert.deepStrictEqual(
@@ -77,7 +77,7 @@ assert.deepStrictEqual(
   'a format 1 board opens with each card’s pill as label, whatever its type, and none as tagText',
 );
 assert.deepStrictEqual(
-  typesWith('noLabel').filter(type => !TYPES.includes(type)),
+  typesWith('noLabel').filter(type => !TYPES.map(typeNow).includes(type)),
   [],
   'the types the bar offers no label for are among them: a picture’s caption is its pill, and a stray one is moved too',
 );

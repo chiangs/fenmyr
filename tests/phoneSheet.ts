@@ -74,11 +74,11 @@ try {
     assert.ok(!(await sheetOpen()), 'the sheet closes');
     assert.deepStrictEqual(await row(), { inDock: true, shown: true, lit: ['iPhone'] }, 'the row shows in the dock');
     await tap(0.5, 0.4);
-    assert.strictEqual((await newest())?.type, 'frame', 'a tap places a screen');
+    assert.strictEqual((await newest())?.type, 'screen', 'a tap places a screen');
   });
 
   await check("the strip's Pieces opens the picker, and a pick lands in the screen", async () => {
-    const screen = await page.evaluate(() => window.__fenmyr.curBoard()?.cards.find(c => c.type === 'frame')?.id);
+    const screen = await page.evaluate(() => window.__fenmyr.curBoard()?.cards.find(c => c.type === 'screen')?.id);
     assert.ok(screen, 'a screen to add to');
     await page.evaluate(id => window.__fenmyr.selectOnly([id]), screen);
     await settle(page, 300);

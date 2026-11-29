@@ -11,7 +11,7 @@ import { freshRepo, openPrototype } from './support/prototype.ts';
 const board = (id: string, w: number, h: number, device: string, radius: number) => ({
   id,
   name: id,
-  cards: [{ id: 'S', type: 'frame', x: 0, y: 0, w, h, r: 0, device, radius, name: 'Sign in', fill: '#ffffff' }],
+  cards: [{ id: 'S', type: 'screen', x: 0, y: 0, w, h, r: 0, device, radius, name: 'Sign in', fill: '#ffffff' }],
   links: [],
   tray: [],
 });

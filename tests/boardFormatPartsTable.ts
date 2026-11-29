@@ -14,12 +14,12 @@ import { card, rec } from './support/zipKit.ts';
 // so a type added later fails tsc until its row is here
 const KEEPS: Record<CardType, ReturnType<typeof wordsKeyOf>> = {
   note: 'body',
-  todo: undefined,
-  title: 'text',
+  checklist: undefined,
+  bigTitle: 'text',
   image: undefined,
   link: undefined,
   swatch: undefined,
-  coll: undefined,
+  collection: undefined,
   doc: undefined,
   canvas: undefined,
   shape: 'text',
@@ -28,7 +28,7 @@ const KEEPS: Record<CardType, ReturnType<typeof wordsKeyOf>> = {
   video: 'transcript',
   spotify: undefined,
   ink: undefined,
-  frame: undefined,
+  screen: undefined,
   section: undefined,
   box: undefined,
   text: 'text',
@@ -47,7 +47,7 @@ assert.deepStrictEqual(
   Object.entries(KEEPS)
     .filter(([, key]) => key === 'text')
     .map(([type]) => type),
-  ['title', 'shape', 'text'],
+  ['bigTitle', 'shape', 'text'],
   'so text is kept by a big title, a shape and a text, and by no other type',
 );
 assert.strictEqual(wordsKeyOf('hologram'), undefined, 'a type it does not know keeps no words');
@@ -70,20 +70,20 @@ assert.deepStrictEqual(
 );
 const named = (type: string, more: Record<string, unknown> = WORDS) => cardName({ type, ...more });
 assert.deepStrictEqual(
-  ['note', 'audio', 'video', 'font', 'title', 'shape', 'text'].map(type => [type, named(type)]),
+  ['note', 'audio', 'video', 'font', 'bigTitle', 'shape', 'text'].map(type => [type, named(type)]),
   [
     ['note', 'Zqbody'],
     ['audio', 'Zqtranscript'],
     ['video', 'Zqtranscript'],
     ['font', 'Zqsample'],
-    ['title', 'Zqtext'],
+    ['bigTitle', 'Zqtext'],
     ['shape', 'Zqtext'],
     ['text', 'Zqtext'],
   ],
   'a card with no title or name is called by the part its type keeps its words in',
 );
 assert.deepStrictEqual(
-  ['todo', 'link', 'doc', 'canvas', 'spotify', 'image', 'stamp', 'box', 'path'].map(type => named(type)),
+  ['checklist', 'link', 'doc', 'canvas', 'spotify', 'image', 'stamp', 'box', 'path'].map(type => named(type)),
   ['Checklist', 'Link', 'Doc', 'Canvas', 'Spotify', 'Picture', 'Stamp', 'Box', 'Pen shape'],
   'and a card whose type keeps none is called by its kind, whatever else it holds',
 );
@@ -102,7 +102,7 @@ const writtenNote = made('note');
 setMainWords(writtenNote, 'Zqnew');
 const writtenVideo = made('video');
 setMainWords(writtenVideo, 'Zqnew');
-const writtenBig = made('title');
+const writtenBig = made('bigTitle');
 setMainWords(writtenBig, 'Zqnew');
 const writtenDoc = made('doc');
 setMainWords(writtenDoc, 'Zqnew');

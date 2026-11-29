@@ -24,7 +24,7 @@ const NAMES: [id: string, name: string][] = [
 const cards = [
   card('butter', 'note', 0, { color: 'butter', text: 'hello' }),
   card('mint', 'note', 260, { color: 'mint', text: 'there' }),
-  card('sky', 'todo', 520, { color: 'sky', items: [{ t: 'one', done: false }] }),
+  card('sky', 'checklist', 520, { color: 'sky', items: [{ t: 'one', done: false }] }),
   card('plain', 'note', 780, { text: 'no colour' }),
 ];
 const app = await launch({ boards: [{ id: 'b', name: 'B', cards, links: [], tray: [] }], open: 'b' });

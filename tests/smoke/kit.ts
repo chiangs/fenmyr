@@ -120,7 +120,7 @@ export const pose = (t: Smoke) => t.page.evaluate(() => window.__fenmyr.currentP
 export async function openPicker(t: Smoke) {
   await t.page.evaluate(() => {
     const M = window.__fenmyr,
-      f = M.board.cards.findLast(c => c.type === 'frame');
+      f = M.board.cards.findLast(c => c.type === 'screen');
     if (!f) throw new Error('no screen');
     M.selectOnly([f.id]);
     M.fit([f]);

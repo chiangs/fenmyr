@@ -17,7 +17,7 @@ const board = {
   id: 'bar',
   name: 'Bar',
   cards: [
-    at('title', 'title', 0, -200, 320, 50, { text: 'A title' }),
+    at('title', 'bigTitle', 0, -200, 320, 50, { text: 'A title' }),
     at('note', 'note', 0, 0, 220, 140, { name: '', text: 'Plan the week', rich: true, color: 'butter' }),
     at('pic', 'image', 400, 0, 260, 220, { src: 'stamps/myra-happy.png' }),
     at('wf', 'box', 800, 0, 160, 100),

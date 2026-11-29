@@ -353,7 +353,7 @@ assert.deepStrictEqual(kept2?.tray, [], 'and an empty tray list stays an empty l
 // a card this build can't read is kept, as a placeholder that holds it, and is written back as it was read, apart from its id,
 // where it is and how big
 const alien = { id: 'a1', type: 'zorblax', x: 10, y: 20, w: 100, h: 50, glitter: { n: [1, 2] }, text: 'words' };
-const broken = { id: 'a2', type: 'coll', x: 1, y: 2, w: 3, h: 4, kids: [1, 2] };
+const broken = { id: 'a2', type: 'collection', x: 1, y: 2, w: 3, h: 4, kids: [1, 2] };
 const unreadable = parseBoard({ id: 'b5', cards: [alien, broken, { type: 'note', text: 'no id' }], tray: [alien] });
 assert.deepStrictEqual(
   unreadable?.cards?.map(c => [c.id, c.type]),

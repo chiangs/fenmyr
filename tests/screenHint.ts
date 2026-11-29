@@ -72,7 +72,7 @@ try {
   const button = await page.locator('#screenHints [data-hint="empty"]').boundingBox();
   if (!button) throw new Error('no hint');
   const screens = () =>
-    page.evaluate(() => window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'frame').length ?? 0);
+    page.evaluate(() => window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'screen').length ?? 0);
   const before = await screens();
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('w');

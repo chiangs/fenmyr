@@ -9,7 +9,7 @@ import { BOARD_FORMAT, upgradeBoard, upgradeCard } from '../src/shared/boardForm
 import { buildZip, readZip } from '../src/shared/fenmyrZip.ts';
 import { parseBoard, readCards, storedBoard } from '../src/shared/model.ts';
 import { bigBoard, everyOfflineCard, replyBoard, richNotes, wireframeBoard } from './fixtures/boards.ts';
-import { board, byId, card, manifestFor, rec, zipOf } from './support/zipKit.ts';
+import { board, byId, card, manifestFor, rec, typeAt, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
 const open = (raw: unknown) => {
@@ -145,7 +145,7 @@ assert.deepStrictEqual(
   four,
   'a board of the current format is not touched, a stray label and all',
 );
-const later = board('b5', { v: BOARD_FORMAT + 1, cards: [card('co', 'coll', { text: 'later', kids: [] })] });
+const later = board('b5', { v: BOARD_FORMAT + 1, cards: [card('co', 'collection', { text: 'later', kids: [] })] });
 assert.deepStrictEqual(json(parseBoard(later)), later, 'a board of a later format is not upgraded, and keeps its v');
 assert.deepStrictEqual(json(storedBoard(open(later))), later, 'and saves back in that format');
 
@@ -217,13 +217,13 @@ assert.deepStrictEqual(
 );
 
 // a template and a copy hold cards outside a board, and say their format the same way
-const held = () => [
+const held = (format: number) => [
   card('sw', 'swatch', { hex: '#fff', label: 'Zqs' }),
   card('sec', 'section', { text: 'Zqsec' }),
-  card('co', 'coll', { text: 'Zqcoll', kids: [] }),
+  card('co', typeAt(format, 'coll'), { text: 'Zqcoll', kids: [] }),
   card('ic', 'icon', { name: 'bell' }),
 ];
-const heldAs = (format: number) => readCards(held(), format).map(c => rec(c));
+const heldAs = (format: number) => readCards(held(format), format).map(c => rec(c));
 assert.deepStrictEqual(
   heldAs(3).map(c => [c.name, c.icon, c.label, c.text]),
   [
@@ -285,20 +285,24 @@ const LATER: Record<string, string[]> = {
 };
 // and the board's own parts, which the wire step renames, are links and trayLinks still
 const LATER_BOARD = ['wires', 'trayWires'];
+// and no card has a type id the type step introduces: a checklist is a todo, a collection a coll, a screen a frame and a big
+// title a title
+const LATER_TYPES = ['checklist', 'collection', 'screen', 'bigTitle'];
 const shared = [everyOfflineCard(), bigBoard(20, 2), richNotes(), replyBoard(), wireframeBoard()];
 const early = shared.flatMap(b => [
   ...('v' in b ? [`${b.id} has a v`] : []),
   ...LATER_BOARD.filter(k => k in b).map(k => `${b.id} holds ${k}`),
   ...[...b.cards, ...(Array.isArray(b.tray) ? b.tray : [])]
     .map(rec)
-    .flatMap(c =>
-      (LATER[String(c.type)] ?? []).filter(k => k in c).map(k => `${b.id}: ${c.id} (${c.type}) holds ${k}`),
-    ),
+    .flatMap(c => [
+      ...(LATER_TYPES.includes(String(c.type)) ? [`${b.id}: ${c.id} is a ${c.type}`] : []),
+      ...(LATER[String(c.type)] ?? []).filter(k => k in c).map(k => `${b.id}: ${c.id} (${c.type}) holds ${k}`),
+    ]),
 ]);
 assert.deepStrictEqual(
   early,
   [],
-  'the shared fixture boards are in format 1, with no part under a later name and no board part called wires or trayWires',
+  'the shared fixture boards are in format 1, with no part under a later name, no board part called wires or trayWires and no card of a later type id',
 );
 
 console.log('BOARD FORMAT NAMES OK');

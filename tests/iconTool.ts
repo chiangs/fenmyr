@@ -7,7 +7,7 @@ import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' };
-const screen = { id: 'S', type: 'frame', x: 700, y: -100, w: 393, h: 852, r: 0, device: 'iPhone', name: 'Screen' };
+const screen = { id: 'S', type: 'screen', x: 700, y: -100, w: 393, h: 852, r: 0, device: 'iPhone', name: 'Screen' };
 const board = { id: 'b', name: 'Icons', cards: [note, screen], links: [], tray: [], view: { x: 300, y: 200, z: 1 } };
 // the order a person saved before Icon was a tool
 const saved = TOOLBAR.tools.map(t => t.id).filter(id => id !== 'icon');

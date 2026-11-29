@@ -12,7 +12,7 @@ import { changeSet, listsOf, recordOf } from '../src/shared/changes.ts';
 import { readZip } from '../src/shared/fenmyrZip.ts';
 import { type Card, parseBoard, readCards, storedBoard } from '../src/shared/model.ts';
 import { parseReply } from '../src/shared/myraReply.ts';
-import { board, byId, card, manifestFor, rec, zipOf } from './support/zipKit.ts';
+import { board, byId, card, manifestFor, rec, typeAt, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
 const open = (raw: unknown) => {
@@ -134,7 +134,7 @@ assert.deepStrictEqual(
 // the current format, and a newer one, are left as they are
 const three = board('b3', {
   v: BOARD_FORMAT,
-  cards: [card('n', 'note', { name: 'stray', text: 'words' }), card('t', 'todo', { text: 'stray' })],
+  cards: [card('n', 'note', { name: 'stray', text: 'words' }), card('t', 'checklist', { text: 'stray' })],
 });
 assert.deepStrictEqual(
   json(parseBoard(three)),
@@ -149,12 +149,12 @@ assert.deepStrictEqual(json(parseBoard(later)), later, 'a board of a later forma
 assert.deepStrictEqual(json(storedBoard(open(later))), later, 'and saves back in that format');
 
 // a template and a copy hold cards outside a board, and say their format the same way
-const held = () => [
+const held = (format: number) => [
   card('n', 'note', { name: 'Zqn' }),
-  card('t', 'todo', { text: 'Zqt' }),
+  card('t', typeAt(format, 'todo'), { text: 'Zqt' }),
   card('lk', 'link', { desc: 'Zqd' }),
 ];
-const heldAs = (format: number) => readCards(held(), format).map(c => rec(c));
+const heldAs = (format: number) => readCards(held(format), format).map(c => rec(c));
 assert.deepStrictEqual(
   heldAs(2).map(c => [c.title, c.description, c.desc]),
   [
@@ -195,7 +195,7 @@ assert.deepStrictEqual(
 assert.strictEqual(byId(zipThree ?? {}, 'n').name, 'stray', 'and one of the current format is not touched');
 
 // the types that have a title are the ones that carry one: no other card is given or read for one
-const TITLED = ['note', 'todo', 'link', 'doc', 'canvas', 'audio', 'video', 'spotify', 'vnote'];
+const TITLED = ['note', 'checklist', 'link', 'doc', 'canvas', 'audio', 'video', 'spotify', 'vnote'];
 assert.deepStrictEqual(typesWith('titled'), TITLED, 'the card-type table says which types have a title');
 const typed = (type: string, more: Record<string, unknown> = {}): Card => {
   const [made] = readCards([card('x', type, more)], BOARD_FORMAT);
@@ -208,11 +208,14 @@ assert.deepStrictEqual(
   'a card of each is known to have a title, and reads it',
 );
 assert.deepStrictEqual(
-  ['title', 'image', 'swatch', 'coll', 'shape', 'frame', 'section', 'icon', 'font'].map(type => [
+  ['bigTitle', 'image', 'swatch', 'collection', 'shape', 'screen', 'section', 'icon', 'font'].map(type => [
     isTitled(type),
     titleOf(typed(type, { title: 'Zq' })),
   ]),
-  ['title', 'image', 'swatch', 'coll', 'shape', 'frame', 'section', 'icon', 'font'].map(() => [false, undefined]),
+  ['bigTitle', 'image', 'swatch', 'collection', 'shape', 'screen', 'section', 'icon', 'font'].map(() => [
+    false,
+    undefined,
+  ]),
   'and no other card has one, whatever it says',
 );
 
@@ -228,11 +231,11 @@ assert.deepStrictEqual(
 assert.deepStrictEqual(
   [
     called('note', { body: 'Zqwords\nsecond line' }),
-    called('todo', { title: '' }),
+    called('checklist', { title: '' }),
     called('doc'),
-    called('title', { text: 'Zqbig' }),
-    called('frame', { name: 'Zqscreen' }),
-    called('coll', { name: 'Zqlayer', text: 'Zqheader' }),
+    called('bigTitle', { text: 'Zqbig' }),
+    called('screen', { name: 'Zqscreen' }),
+    called('collection', { name: 'Zqlayer', text: 'Zqheader' }),
   ],
   ['Zqwords', 'Checklist', 'Doc', 'Zqbig', 'Zqscreen', 'Zqlayer'],
   'a card without one is called its words, a screen or collection its name, else its kind',
@@ -241,7 +244,7 @@ assert.deepStrictEqual(
 // an edit that changes only a title reads as reworded, for a checklist, a doc and a canvas as for a note
 for (const [type, label] of [
   ['note', 'note'],
-  ['todo', 'checklist'],
+  ['checklist', 'checklist'],
   ['doc', 'doc'],
   ['canvas', 'canvas'],
 ] as const) {

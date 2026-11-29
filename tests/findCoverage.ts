@@ -19,13 +19,13 @@ type Variant = { [T in CardType]: { id: string; type: T } & Example<T> }[CardTyp
 // Every word is made up (Zq…) so none can be found by chance on another card
 const EXAMPLES = {
   note: { body: 'Zqnote words', title: 'Zqnotename', label: 'Zqnotelabel', tags: ['zqtag'], due: '2020-01-01' },
-  todo: {
+  checklist: {
     title: 'Zqchecklist',
     items: [{ t: 'Zqitemone', done: true }, { t: 'Zqitemtwo' }],
     label: 'Zqlistlabel',
     due: '2020-01-01',
   },
-  title: { text: 'Zqtitle' },
+  bigTitle: { text: 'Zqtitle' },
   image: {
     src: 'stamps/myra-happy.png',
     label: 'Zqcaption',
@@ -33,7 +33,7 @@ const EXAMPLES = {
   },
   link: { url: 'https://zqsite.example/page', title: 'Zqlinktitle', description: 'Zqlinkdesc', label: 'Zqlinklabel' },
   swatch: { hex: '#c0ffee', name: 'Zqcolour' },
-  coll: {
+  collection: {
     name: 'Zqcollection',
     kids: [],
     kanban: true,
@@ -64,7 +64,7 @@ const EXAMPLES = {
     ow: 50,
     oh: 40,
   },
-  frame: { name: 'Zqscreen' },
+  screen: { name: 'Zqscreen' },
   section: { name: 'Zqsection' },
   box: { img: 'Zqboxwords' },
   text: { text: 'Zqloose' },
@@ -164,7 +164,7 @@ const board = {
   name: 'Every card',
   cards,
   // a wire between two cards, with words on it, which Find must match as it does a card's
-  links: [{ id: 'ex-wire', a: 'ex-note', b: 'ex-todo', label: 'Zqwirewords here' }],
+  links: [{ id: 'ex-wire', a: 'ex-note', b: 'ex-checklist', label: 'Zqwirewords here' }],
   tray: [],
   view: { x: 100, y: 100, z: 0.4 },
   vaultAccess: [{ vault: 'v1', folders: [''], ai: false, write: false, writeTo: '' }],

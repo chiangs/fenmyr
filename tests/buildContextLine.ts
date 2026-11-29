@@ -58,7 +58,7 @@ const cards: Card[] = [
   note('n2', 260, 'Card fields'),
   note('n3', 520, 'Coupon codes'),
   note('n4', 780, 'Receipts by email'),
-  { id: 'scr', type: 'frame', x: 1040, y: 0, w: 393, h: 852, device: 'iPhone', radius: 44, name: 'Pay screen' },
+  { id: 'scr', type: 'screen', x: 1040, y: 0, w: 393, h: 852, device: 'iPhone', radius: 44, name: 'Pay screen' },
 ];
 
 // 12 cards and 2 pictures of 9,000 and 9,568 tokens, with the request and design.md, take 20,068 of 1,000,000

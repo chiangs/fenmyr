@@ -90,7 +90,7 @@ try {
       note('n0', -2000, 9000, 'Lowest'),
       {
         id: 'scr',
-        type: 'frame',
+        type: 'screen',
         x: 1000,
         y: 0,
         w: 393,
@@ -187,7 +187,7 @@ try {
   assert(second, 'the builder was run again');
   const seen = sections(second);
   assert.strictEqual(seen.pictures.split('\n').length, 1, 'a screen in view sends one picture');
-  assert.match(seen.pictures, /\/1\.png \(frame Checkout screen\)$/, 'of the screen');
+  assert.match(seen.pictures, /\/1\.png \(screen Checkout screen\)$/, 'of the screen');
   assert.strictEqual(seen.cards.length, 103, 'and every card still goes');
 } finally {
   await l.close();

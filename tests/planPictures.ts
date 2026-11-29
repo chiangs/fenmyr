@@ -9,7 +9,7 @@ import { still } from './support/settled.ts';
 import { pictureWhenStill } from './support/stillPicture.ts';
 
 const board = replyBoard('pictures', 'pictures');
-board.cards.push({ id: 'f1', type: 'frame', x: 1300, y: 400, w: 390, h: 600, r: 0, color: 'white', name: 'Login' });
+board.cards.push({ id: 'f1', type: 'screen', x: 1300, y: 400, w: 390, h: 600, r: 0, color: 'white', name: 'Login' });
 const l = await launch({ boards: [board], open: 'pictures', claude: true });
 const { page, app } = l;
 

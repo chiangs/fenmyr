@@ -18,7 +18,7 @@ const onPage = board('b1', {
     at('f', 'font', 0, { font: 'Figtree', sample: 'Zqsample' }),
     at('au', 'audio', 240, { title: 'Zqmemo', transcript: 'Zqmemowords' }),
     at('vd', 'video', 480, { title: 'Zqvideo', transcript: 'Zqvideowords', src: 'beta/welcome.mp4' }),
-    at('bt', 'title', 720, { text: 'Zqbig' }),
+    at('bt', 'bigTitle', 720, { text: 'Zqbig' }),
     at('sh', 'shape', 960, { shape: 'rect', text: 'Zqshape' }),
     at('tx', 'text', 1200, { text: 'Zqloose' }),
     at('n1', 'note', 0, { y: 400, title: 'Zqnote', body: 'Zqnotebody' }),
@@ -177,7 +177,7 @@ try {
       { type: 'font', font: 'Figtree', sample: 'Zqaddedsample', x: 0, y: 700 },
       { type: 'font', font: 'Lora', text: 'Zqoldsample', x: 300, y: 700 },
       { type: 'font', font: 'Figtree', sample: 'Zqboth', text: 'Zqoldboth', transcript: 'Zqnot here', x: 600, y: 700 },
-      { type: 'title', text: 'Zqaddedbig', sample: 'Zqnot here', x: 900, y: 700 },
+      { type: 'bigTitle', text: 'Zqaddedbig', sample: 'Zqnot here', x: 900, y: 700 },
       { type: 'note', title: 'Zqaddednote', body: 'Zqaddedbody', sample: 'Zqnot here', x: 1200, y: 700 },
     ],
     titles: [{ text: 'Zqtitlesbig', x: 0, y: 900 }],
@@ -202,12 +202,12 @@ try {
   );
   assert.deepStrictEqual(
     [added('Zqaddedbig').type, added('Zqaddedbig').text, has(added('Zqaddedbig'), 'sample')],
-    ['title', 'Zqaddedbig', [false]],
+    ['bigTitle', 'Zqaddedbig', [false]],
     'a big title she adds has its words in text, and a sample on it is not read',
   );
   assert.deepStrictEqual(
     [added('Zqtitlesbig').type, added('Zqtitlesbig').text],
-    ['title', 'Zqtitlesbig'],
+    ['bigTitle', 'Zqtitlesbig'],
     'and so does one she adds as a group title',
   );
   assert.deepStrictEqual(
@@ -233,7 +233,7 @@ const crowd = Array.from({ length: 120 }, (_, i) => {
         ? { type: 'audio', title: `Memo ${i}`, transcript: words(i) }
         : kind === 2
           ? { type: 'video', title: `Video ${i}`, transcript: words(i), src: 'beta/welcome.mp4' }
-          : { type: 'title', text: words(i) };
+          : { type: 'bigTitle', text: words(i) };
   return card(`c${i}`, String(more.type), {
     ...more,
     x: (i % 10) * 260,

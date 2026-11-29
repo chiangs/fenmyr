@@ -17,7 +17,7 @@ const onPage = board('b1', {
   cards: [
     at('n1', 'note', 0, { title: 'Zqnote', body: 'Zqnotebody', label: 'Zqpill' }),
     at('rn', 'note', 240, { body: RICH, rich: true }),
-    at('bt', 'title', 480, { text: 'Zqbig' }),
+    at('bt', 'bigTitle', 480, { text: 'Zqbig' }),
     at('d1', 'doc', 720, { title: 'Zqdoc', body: 'Zqdocbody' }),
     at('au', 'audio', 960, { title: 'Zqmemo', transcript: 'Zqtranscript' }),
   ],
@@ -130,7 +130,7 @@ try {
       { type: 'note', title: 'Zqadded', body: 'Zqaddedbody', x: 0, y: 700 },
       { type: 'note', title: 'Zqold key', text: 'Zqoldwords', x: 300, y: 700 },
       { type: 'note', title: 'Zqrich', body: 'Zq **bold** list\n- one', x: 600, y: 700 },
-      { type: 'title', text: 'Zqaddedbig', x: 900, y: 700 },
+      { type: 'bigTitle', text: 'Zqaddedbig', x: 900, y: 700 },
       { type: 'doc', title: 'Zqadded doc', body: 'Zqaddeddocbody', x: 1200, y: 700 },
     ],
     titles: [{ text: 'Zqtitlesbig', x: 0, y: 900 }],
@@ -155,12 +155,12 @@ try {
   );
   assert.deepStrictEqual(
     [added('Zqaddedbig').type, added('Zqaddedbig').text, has(added('Zqaddedbig'), 'body')],
-    ['title', 'Zqaddedbig', [false]],
+    ['bigTitle', 'Zqaddedbig', [false]],
     'a big title she adds has its words in text',
   );
   assert.deepStrictEqual(
     [added('Zqtitlesbig').type, added('Zqtitlesbig').text],
-    ['title', 'Zqtitlesbig'],
+    ['bigTitle', 'Zqtitlesbig'],
     'and so does one she adds as a group title',
   );
   assert.deepStrictEqual(

@@ -23,7 +23,17 @@ const zorblax = {
   glitter: { colours: ['a', 'b'], n: 3 },
 };
 // a type it knows, but a collection whose cards aren't ids
-const broken = { id: 'u2', type: 'coll', x: 100, y: 300, w: 288, h: 200, ...at, kids: [1, 2], name: 'broken coll' };
+const broken = {
+  id: 'u2',
+  type: 'collection',
+  x: 100,
+  y: 300,
+  w: 288,
+  h: 200,
+  ...at,
+  kids: [1, 2],
+  name: 'broken coll',
+};
 const trayCard = { id: 'u3', type: 'qxvtray', x: 0, y: 0, w: 100, h: 60, data: [1, 2, 3] };
 const board = {
   id: 'b',
