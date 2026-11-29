@@ -71,37 +71,44 @@ export function readKnobs(raw: string): Record<string, Knob> {
   );
 }
 
-const field = (key: string, k: Exclude<Knob, { kind: 'custom' }>) => {
+// `values` are the ones shown; readonly draws the controls of a capture, which can't be moved
+const field = (
+  key: string,
+  k: Exclude<Knob, { kind: 'custom' }>,
+  values: Record<string, unknown>,
+  readonly = false,
+) => {
   const label = esc(k.label),
-    name = esc(key);
+    name = esc(key),
+    off = readonly ? ' disabled' : '';
   switch (k.kind) {
     case 'choice': {
       const buttons = k.options
         .map(o => {
           const v = esc(o),
-            on = o === current[key] ? ' on' : '';
-          return `<button class="kb-opt${on}" data-k="${name}" data-v="${v}">${v}</button>`;
+            on = o === values[key] ? ' on' : '';
+          return `<button class="kb-opt${on}" data-k="${name}" data-v="${v}"${off}>${v}</button>`;
         })
         .join('');
       return `<div class="kb"><span>${label}</span><div class="seg">${buttons}</div></div>`;
     }
     case 'number': {
-      const v = num(current[key], k.value),
+      const v = num(values[key], k.value),
         shown = esc(`${v}${k.unit}`);
-      return `<label class="kb"><span>${label}<b>${shown}</b></span><input type="range" data-k="${name}" min="${k.min}" max="${k.max}" step="${k.step}" value="${v}"></label>`;
+      return `<label class="kb"><span>${label}<b>${shown}</b></span><input type="range" data-k="${name}" min="${k.min}" max="${k.max}" step="${k.step}" value="${v}"${off}></label>`;
     }
     case 'text': {
-      const v = esc(str(current[key], k.value));
-      return `<label class="kb"><span>${label}</span><input type="text" data-k="${name}" value="${v}"></label>`;
+      const v = esc(str(values[key], k.value));
+      return `<label class="kb"><span>${label}</span><input type="text" data-k="${name}" value="${v}"${off}></label>`;
     }
     case 'colour': {
-      const hex = readColour(str(current[key], k.value)) ?? '#000000',
+      const hex = readColour(str(values[key], k.value)) ?? '#000000',
         shown = esc(writeColour(hex, formats[key] ?? 'hsl'));
-      return `<div class="kb"><span>${label}<b>${shown}</b></span><button class="kb-colour" data-colour="${name}" style="background:${hex}" title="Choose a colour"></button></div>`;
+      return `<div class="kb"><span>${label}<b>${shown}</b></span><button class="kb-colour" data-colour="${name}" style="background:${hex}" title="Choose a colour"${off}></button></div>`;
     }
     case 'toggle': {
-      const checked = current[key] === true ? ' checked' : '';
-      return `<label class="kb kb-toggle"><span>${label}</span><input type="checkbox" class="tgl" data-k="${name}"${checked}></label>`;
+      const checked = values[key] === true ? ' checked' : '';
+      return `<label class="kb kb-toggle"><span>${label}</span><input type="checkbox" class="tgl" data-k="${name}"${checked}${off}></label>`;
     }
     default: {
       const unhandled: never = k;
@@ -123,11 +130,25 @@ function drawActs(el: HTMLElement) {
 }
 
 function draw(el: HTMLElement) {
-  const shown = Object.entries(knobs).flatMap(([key, k]) => (k.kind === 'custom' ? [] : [field(key, k)])),
+  const shown = Object.entries(knobs).flatMap(([key, k]) => (k.kind === 'custom' ? [] : [field(key, k, current)])),
     fields = shown.join('');
+  el.classList.remove('then');
   el.hidden = !Object.keys(knobs).length;
   el.innerHTML = `${fields}<div class="kb-acts"></div>`;
   drawActs(el);
+}
+
+// The controls of a capture, as its commit's src/tweaks.json had them and only to look at: what is live (the controls,
+// what was moved and not kept) is left as it is, to come back with Back to latest.
+export function showCaptured(el: HTMLElement, raw: string) {
+  const then = readKnobs(raw),
+    values = Object.fromEntries(Object.entries(then).map(([key, k]) => [key, k.value])),
+    shown = Object.entries(then).flatMap(([key, k]) => (k.kind === 'custom' ? [] : [field(key, k, values, true)]));
+  el.oninput = null;
+  el.onclick = null;
+  el.classList.add('then');
+  el.hidden = !shown.length;
+  el.innerHTML = shown.join('');
 }
 
 export function sendTweaks(frame: HTMLIFrameElement | null) {
