@@ -5,7 +5,7 @@ import type { CardType } from './cardTypes.ts';
 
 // Every kind of card as it was called up to format 8, which is what the rows of the steps name: a step runs on a card as
 // it was written in the format before it, so these stay as they are when a kind is renamed. A rename adds the new id to
-// CardType and leaves this list alone.
+// CardType and leaves this list alone. The five kinds the format 10 step renames kept their ids through format 9.
 type StoredType =
   | 'note'
   | 'todo'
@@ -121,6 +121,20 @@ const STEPS: readonly Renames[] = [
       { from: 'coll', to: 'collection' },
       { from: 'frame', to: 'screen' },
       { from: 'title', to: 'bigTitle' },
+    ],
+  },
+  // #550: the other five go by the name people see too: a swatch is a colour, an audio a voice memo, an ink a drawing, a
+  // vnote a vault note and a path a pen shape. The ids of the step before are still the first four's, so a card is only ever
+  // retyped by the row of the step it was written in.
+  {
+    cards: [],
+    board: [],
+    types: [
+      { from: 'swatch', to: 'colour' },
+      { from: 'audio', to: 'voiceMemo' },
+      { from: 'ink', to: 'drawing' },
+      { from: 'vnote', to: 'vaultNote' },
+      { from: 'path', to: 'penShape' },
     ],
   },
 ];

@@ -40,7 +40,7 @@ export function pullColors(c: Card & { src?: string }) {
     const hex = (c3: Rgb) => `#${c3.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
     picks.forEach((p, i) => {
       addCard(
-        card('swatch', {
+        card('colour', {
           x: c.x + c.w + 30 + i * 128,
           y: c.y + (i % 2) * 18,
           hex: hex(p),

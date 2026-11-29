@@ -68,7 +68,7 @@ export function showPop(kind: string, btn: Element | null) {
     ...new Set(
       (session.board.palette || [])
         .map(x => x.hex)
-        .concat(session.board.cards.flatMap(c => (c.type === 'swatch' ? [c.hex] : []))),
+        .concat(session.board.cards.flatMap(c => (c.type === 'colour' ? [c.hex] : []))),
     ),
   ].slice(0, 14);
   if (kind === 'style') {

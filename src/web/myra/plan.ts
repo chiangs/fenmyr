@@ -214,7 +214,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     });
   }
   held.notes.forEach((n, k) => {
-    const c = card('vnote', {
+    const c = card('vaultNote', {
       vault: n.vaultId,
       path: n.rel,
       title: n.title,
@@ -232,7 +232,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
 
 function edit(c: Card, o: Edit) {
   // a vault note's title is its file's, which she can't rename from here
-  if (o.title != null && hasTitle(c) && c.type !== 'vnote') c.title = o.title;
+  if (o.title != null && hasTitle(c) && c.type !== 'vaultNote') c.title = o.title;
   // she names a card's own words as they are stored: `text`, `sample` or `transcript`, and a note's and a doc's `body` below
   const words = wordsKeyOf(c.type);
   if (words && words !== 'body' && o[words] != null) setMainWords(c, o[words]);

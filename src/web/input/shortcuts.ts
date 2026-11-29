@@ -124,7 +124,7 @@ export function init20() {
         e.stopImmediatePropagation();
         const c = vecCard(),
           picked = vec.sel;
-        if (c?.type === 'path' && c.pts.length - picked.size >= 2) {
+        if (c?.type === 'penShape' && c.pts.length - picked.size >= 2) {
           remember();
           c.pts = c.pts.filter((_, i) => !picked.has(i));
           if (c.pts.length < 3) c.closed = undefined;

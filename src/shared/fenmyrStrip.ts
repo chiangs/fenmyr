@@ -10,7 +10,7 @@ export const KEEP_ALL: ExportOptions = { videos: true, chats: true, vaultText: t
 type StripRule = {
   from: 'board' | 'card' | 'project' | 'folder';
   // the kind of card, for the card rows
-  type?: 'image' | 'vnote' | 'video';
+  type?: 'image' | 'vaultNote' | 'video';
   fields: readonly string[];
   // never: always left out. Otherwise it goes unless this option is on.
   keep: 'never' | keyof ExportOptions;
@@ -42,7 +42,7 @@ export const STRIP: readonly StripRule[] = [
   },
   {
     from: 'card',
-    type: 'vnote',
+    type: 'vaultNote',
     fields: ['vault', 'path'],
     keep: 'never',
     mark: 'unlinked',
@@ -50,7 +50,7 @@ export const STRIP: readonly StripRule[] = [
   },
   {
     from: 'card',
-    type: 'vnote',
+    type: 'vaultNote',
     fields: ['excerpt', 'props'],
     keep: 'vaultText',
     mark: 'notIncluded',

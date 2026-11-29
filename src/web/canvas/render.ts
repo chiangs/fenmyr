@@ -154,7 +154,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   // see the colour gets the cue the printed label gives
   el.setAttribute('role', 'group');
   el.setAttribute('aria-label', named ? `${labelOf(c.type)}, ${colorLabel(named)}` : labelOf(c.type));
-  if (c.type === 'swatch') el.style.setProperty('--hex', c.hex);
+  if (c.type === 'colour') el.style.setProperty('--hex', c.hex);
   el.style.setProperty('--fs', String(fsMul(c)));
   el.classList.toggle('has-font', !!c.font && SIZED.includes(c.type));
   if (c.font && SIZED.includes(c.type)) {
@@ -166,7 +166,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     el.classList.toggle(`t-no${k}`, c[k] === false);
   }
   if (c.type === 'doc') el.classList.toggle('has-body', !!(c.body || '').trim());
-  if (c.type === 'audio') {
+  if (c.type === 'voiceMemo') {
     el.classList.toggle('paused', !!c.paused);
     if (!c.rec) requestAnimationFrame(() => fitAudio(c, el));
   }

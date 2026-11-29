@@ -17,7 +17,7 @@ import { fmtT, live, PAUSE, PLAY, players, warmMic, warmT } from './audio.ts';
 import { privacy, videoAct } from './video.ts';
 import { videoAudio } from './wav.ts';
 
-type AudioCard = CardOf<'audio'>;
+type AudioCard = CardOf<'voiceMemo'>;
 type DeviceKind = [kind: MediaDeviceKind, title: string, setting: 'micId' | 'camId'];
 const errorName = (e: unknown) => (e instanceof Error ? e.name : '');
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));

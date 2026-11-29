@@ -36,7 +36,7 @@ function ownName(c: Card): string {
       return c.name || 'Screen';
     case 'collection':
       return c.name || (c.kanban ? 'Kanban' : 'Collection');
-    case 'vnote':
+    case 'vaultNote':
       return c.title || 'Vault note';
     case 'note':
       return lyText(c.title) || lyText(plainOf(c));
@@ -53,23 +53,23 @@ function ownName(c: Card): string {
       return c.title || 'Doc';
     case 'canvas':
       return c.title || 'Canvas';
-    case 'swatch':
+    case 'colour':
       return c.name || (c.hex || '').toUpperCase();
     case 'shape':
       return SHAPE_N[c.shape || 'rect'] ?? '';
-    case 'path':
+    case 'penShape':
       return c.closed ? 'Pen shape' : 'Pen line';
     case 'stamp':
       return 'Stamp';
     case 'icon':
       return c.icon || 'Icon';
-    case 'audio':
+    case 'voiceMemo':
       return 'Voice memo';
     case 'video':
       return c.title || 'Video';
     case 'spotify':
       return c.title || 'Spotify';
-    case 'ink':
+    case 'drawing':
       return 'Drawing';
     case 'box':
       return c.img ? 'Image spot' : 'Box';
@@ -94,7 +94,7 @@ export function layerIcon(c: Card) {
       emoji = esc(c.emoji || '⭐');
     return s ? `<img src="${src}" alt="">` : `<span class="ly-emo">${emoji}</span>`;
   }
-  if (c.type === 'swatch') {
+  if (c.type === 'colour') {
     const hex = esc(c.hex);
     return `<i class="ly-sw" style="background:${hex}"></i>`;
   }
@@ -103,10 +103,13 @@ export function layerIcon(c: Card) {
 }
 
 // the very same icon as the toolbar button you made it with, so a card looks the same in both places
-// A tool keeps the id a person's saved toolbar order knows it by, so the four kinds of card whose own id changed look their
-// tool up here.
+// A tool keeps the id a person's saved toolbar order knows it by, so a kind of card whose own id is not its tool's looks its
+// tool up here. The colour card draws its own chip, and the pen shape has no tool icon of its own: the Pen tool makes the
+// line, and its layer shows the shape.
 const TOOL_OF: Partial<Record<CardType, string>> = {
-  ink: '[data-add="draw"]',
+  drawing: '[data-add="draw"]',
+  voiceMemo: '[data-add="audio"]',
+  vaultNote: '[data-add="vnote"]',
   checklist: '[data-add="todo"]',
   bigTitle: '[data-add="title"]',
   collection: '[data-add="coll"]',
@@ -128,15 +131,15 @@ function toolIcon(type: CardType) {
 // the icons drawn once the icon set has loaded
 export function initLayerIcons() {
   LICON = {
-    path: Icon('path'),
+    penShape: Icon('path'),
     section: Icon('section'),
     note: Icon('note'),
     checklist: Icon('checklist'),
     bigTitle: Icon('title'),
     text: Icon('text'),
     image: Icon('image'),
-    audio: Icon('mic'),
-    ink: Icon('draw'),
+    voiceMemo: Icon('mic'),
+    drawing: Icon('draw'),
     screen: Icon('screen'),
     box: Icon('rectangle'),
     font: Icon('font'),

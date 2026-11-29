@@ -106,7 +106,7 @@ function syncRH() {
     c = ids.length === 1 ? byId(ids[0] ?? '') : null;
   const ok =
     c &&
-    !['ink'].includes(c.type) &&
+    !['drawing'].includes(c.type) &&
     session.editing !== c.id &&
     !drawOn &&
     !(appState.drag && appState.drag.mode === 'move') &&
@@ -132,7 +132,7 @@ function syncRH() {
     !cropping &&
     !session.editing;
   if (multi) {
-    const cs = ids.map(byId).filter((k): k is Card => !!k && !k.locked && k.type !== 'ink');
+    const cs = ids.map(byId).filter((k): k is Card => !!k && !k.locked && k.type !== 'drawing');
     if (cs.length > 1) {
       const R = realBox;
       rhFor = 'm';

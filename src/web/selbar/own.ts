@@ -18,7 +18,7 @@ import { group, onBar, one, only } from './group.ts';
 const NO_LABEL = [...typesWith('noLabel'), ...typesWith('wireframe')];
 
 export const swatch = group({
-  on: ctx => only(ctx, 'swatch'),
+  on: ctx => only(ctx, 'colour'),
   html: one =>
     G(
       2,
@@ -29,7 +29,7 @@ export const swatch = group({
   init: () =>
     onBar('sb', (a, cs) => {
       const [one] = cs;
-      if (one.type !== 'swatch') return;
+      if (one.type !== 'colour') return;
       if (a === 'hidename') {
         one.hideName = !one.hideName;
         redraw(cs);
@@ -170,12 +170,12 @@ export const doc = group({
 });
 
 export const vnote = group({
-  on: ctx => only(ctx, 'vnote'),
+  on: ctx => only(ctx, 'vaultNote'),
   html: () => btn('vnflip', 'flip', 'Flip the card') + btn('vnopen', 'open', 'Open in Obsidian'),
   init: () =>
     onBar('sb', (a, [one]) => {
-      if (a === 'vnflip' && one.type === 'vnote') flipVNote(one);
-      if (a === 'vnopen' && one.type === 'vnote') openVNote(one);
+      if (a === 'vnflip' && one.type === 'vaultNote') flipVNote(one);
+      if (a === 'vnopen' && one.type === 'vaultNote') openVNote(one);
     }),
 });
 

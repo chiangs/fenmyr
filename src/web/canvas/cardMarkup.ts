@@ -133,13 +133,13 @@ function video(c: CardOf<'video'>) {
   return videoCamera(c);
 }
 
-function audioReady(c: CardOf<'audio'>) {
+function audioReady(c: CardOf<'voiceMemo'>) {
   const title = esc(c.title || 'Voice memo'),
     mic = esc(devName(appState.warm?.getAudioTracks?.()[0], 'Microphone'));
   return `<div class="au-top"><span class="au-mic">${MIC}</span><span class="text">${title}</span></div><button class="au-start" data-act="au-start"><span class="au-rec"></span>Start recording</button><button class="au-dev" data-act="au-dev">${MIC}<span>${mic}</span><i>▾</i></button>`;
 }
 
-function audioRecording(c: CardOf<'audio'>) {
+function audioRecording(c: CardOf<'voiceMemo'>) {
   const waiting = c.count || c.starting,
     dot = cls('wait', waiting),
     state =
@@ -161,7 +161,7 @@ function audioRecording(c: CardOf<'audio'>) {
   return `<div class="au-top"><span class="au-dot${dot}"></span><b>${state}</b><span class="au-time">0:00</span></div>${meter}<div class="au-acts"><button data-act="au-pause">${pause}</button><button data-act="au-stop" class="solid">Stop</button></div>`;
 }
 
-function audioMemo(c: CardOf<'audio'>) {
+function audioMemo(c: CardOf<'voiceMemo'>) {
   const title = esc(c.title || 'Voice memo'),
     bars = (c.wave || Array(40).fill(0.2))
       .map(v => {
@@ -181,10 +181,10 @@ function audioMemo(c: CardOf<'audio'>) {
   );
 }
 
-const audio = (c: CardOf<'audio'>) =>
+const audio = (c: CardOf<'voiceMemo'>) =>
   c.ready && !c.rec && !c.src ? audioReady(c) : c.rec ? audioRecording(c) : audioMemo(c);
 
-function path(c: CardOf<'path'>) {
+function path(c: CardOf<'penShape'>) {
   const d = pathD(c.pts, c.closed, c.radius || 0, c.ow / Math.max(1, c.w)),
     fill = c.closed && c.fill ? c.fill : 'none',
     sw = c.sw ?? 0,
@@ -200,7 +200,7 @@ function path(c: CardOf<'path'>) {
   return `<svg class="pth" viewBox="0 0 ${c.ow} ${c.oh}" preserveAspectRatio="none"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${dashes} vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-function ink(c: CardOf<'ink'>) {
+function ink(c: CardOf<'drawing'>) {
   const strokes = inkPath(c.pts, c.pen ?? 'pen', c.size, c.ink, true);
   return `<svg viewBox="0 0 ${c.ow} ${c.oh}" preserveAspectRatio="none">${strokes}</svg>`;
 }
@@ -253,7 +253,7 @@ function image(c: CardOf<'image'>) {
   return `<div class="imgwrap"><img src="${src}" alt="" style="${st}">${ui}</div>${tag}${pull}`;
 }
 
-function vnote(c: CardOf<'vnote'>) {
+function vnote(c: CardOf<'vaultNote'>) {
   const gone = c.blocked || c.missing || c.notIncluded,
     back = c.side === 'back',
     full = vnFull.get(c.id),
@@ -326,7 +326,7 @@ function checklist(c: CardOf<'checklist'>) {
   return `<div class="head">${title}</div><ul>${items}</ul><button class="add-item" data-act="item">+ add</button>`;
 }
 
-function swatch(c: CardOf<'swatch'>) {
+function swatch(c: CardOf<'colour'>) {
   const shown = esc(c.name || c.hex.toUpperCase()),
     hex = esc(c.hex.toUpperCase()),
     name = when(!c.hideName, `<b>${shown}</b>`),
@@ -358,11 +358,11 @@ export function inner(c: Card): string {
       return spotify(c);
     case 'video':
       return video(c);
-    case 'audio':
+    case 'voiceMemo':
       return audio(c);
-    case 'path':
+    case 'penShape':
       return path(c);
-    case 'ink':
+    case 'drawing':
       return ink(c);
     case 'screen': {
       const name = esc(c.name || 'Screen');
@@ -386,13 +386,13 @@ export function inner(c: Card): string {
       return textCard('text', c.text);
     case 'image':
       return image(c);
-    case 'vnote':
+    case 'vaultNote':
       return vnote(c);
     case 'link':
       return link(c);
     case 'checklist':
       return checklist(c);
-    case 'swatch':
+    case 'colour':
       return swatch(c);
   }
   return '';

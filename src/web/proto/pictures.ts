@@ -24,7 +24,7 @@ async function imageOf(src: string) {
   return asData(await (await fetch(src)).blob());
 }
 
-function drawing(c: CardOf<'ink'>) {
+function drawing(c: CardOf<'drawing'>) {
   const scale = Math.min(1, 1200 / Math.max(c.ow, c.oh, 1)),
     canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(c.ow * scale));
@@ -53,10 +53,16 @@ async function screen(c: Card) {
   return Fenmyr.captureArea({ x: r.left, y: r.top, w: r.width, h: r.height });
 }
 
-export const hasPicture = (c: Card) => (c.type === 'image' ? !!c.src : c.type === 'ink' || c.type === 'screen');
+export const hasPicture = (c: Card) => (c.type === 'image' ? !!c.src : c.type === 'drawing' || c.type === 'screen');
 
 const pictureOf = (c: Card) =>
-  c.type === 'image' && c.src ? imageOf(c.src) : c.type === 'ink' ? drawing(c) : c.type === 'screen' ? screen(c) : null;
+  c.type === 'image' && c.src
+    ? imageOf(c.src)
+    : c.type === 'drawing'
+      ? drawing(c)
+      : c.type === 'screen'
+        ? screen(c)
+        : null;
 
 export async function picturesOf(cards: readonly Card[]): Promise<Sent> {
   const sent: Sent = { pictures: [], unseen: [], tooBig: [], over: [] };

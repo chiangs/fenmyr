@@ -12,7 +12,7 @@ import { closestTo } from '../ui/dom.ts';
 import { pathD, penT } from './pen.ts';
 import { vecDown, vecHit, vecMove, vecToggle, vecUp } from './penPointer.ts';
 
-type PathCard = CardOf<'path'>;
+type PathCard = CardOf<'penShape'>;
 export type Point = { x: number; y: number };
 // the little dot inside a picked corner that sets its roundness, and the way it slides
 type RadiusDot = Point & { ux: number; uy: number };
@@ -53,7 +53,7 @@ export let vec: {
 } | null = null;
 export const vecCard = (): PathCard | null => {
   const c = vec ? byId(vec.id) : undefined;
-  return c?.type === 'path' ? c : null;
+  return c?.type === 'penShape' ? c : null;
 };
 
 function shapeToPath(c: CardOf<'shape'>) {
@@ -95,7 +95,7 @@ function shapeToPath(c: CardOf<'shape'>) {
   const fill = c.fill === 'none' ? 'none' : SHAPE_FILL[c.fill || 'gray'] || c.fill,
     rad = c.shape === 'rect' || !c.shape ? (c.radius ?? 10) : c.radius;
   Object.assign(c, {
-    type: 'path',
+    type: 'penShape',
     pts,
     closed: true,
     ow: W,
@@ -116,7 +116,7 @@ function startVec(id: string) {
   if (first.type === 'shape' && !shapeToPath(first)) return;
   // a shape is a path now, so look it up again as one
   const c = byId(id);
-  if (c?.type !== 'path') return;
+  if (c?.type !== 'penShape') return;
   const sx = c.w / c.ow,
     sy = c.h / c.oh;
   if (Math.abs(sx - 1) > 1e-6 || Math.abs(sy - 1) > 1e-6) {
@@ -146,7 +146,7 @@ export function endVec() {
   vec = null;
   stage.classList.remove('vec-mode');
   const c = byId(id);
-  if (c?.type === 'path') {
+  if (c?.type === 'penShape') {
     refit(c);
     renderCard(c);
     selectOnly([id]);
@@ -305,7 +305,7 @@ export function init12() {
       if (
         c &&
         !c.locked &&
-        (c.type === 'path' || (c.type === 'shape' && ['rect', 'tri', 'star', 'circle'].includes(c.shape || 'rect')))
+        (c.type === 'penShape' || (c.type === 'shape' && ['rect', 'tri', 'star', 'circle'].includes(c.shape || 'rect')))
       ) {
         e.preventDefault();
         e.stopImmediatePropagation();

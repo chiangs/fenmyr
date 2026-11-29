@@ -128,9 +128,9 @@ export function init16() {
       act = closestTo(e.target, '[data-act]')?.dataset.act;
     if (!c) return;
     if (c.type === 'video' && act?.startsWith('vd-')) return videoAct(c, act, e);
-    if (c.type === 'audio' && act?.startsWith('au-')) return audioAct(c, act, e);
+    if (c.type === 'voiceMemo' && act?.startsWith('au-')) return audioAct(c, act, e);
     if (act === 'colors') pullColors(c);
-    if (c.type === 'vnote') {
+    if (c.type === 'vaultNote') {
       if (act === 'vn-open') return openVNote(c);
       if (act === 'vn-flip') return flipVNote(c);
       if (act === 'vn-full') return toggleVNFull(c);

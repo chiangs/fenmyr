@@ -7,7 +7,7 @@ export function videoGone(c: CardOf<'video'>) {
   return `<div class="vd-stage"><div class="vd-msg"><b>Video not included in this file</b></div></div><div class="vd-bar"><span class="vd-title">${title}</span></div>`;
 }
 
-export const whyGone = (c: CardOf<'vnote'>) =>
+export const whyGone = (c: CardOf<'vaultNote'>) =>
   c.notIncluded
     ? 'Text not included'
     : c.missing

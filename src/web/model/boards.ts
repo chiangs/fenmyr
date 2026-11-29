@@ -28,9 +28,9 @@ export const TEMPLATES: Record<string, () => Starter> = {
         color: 'pink',
       }),
       card('note', { x: 500, y: 60, title: 'Colours', body: 'Pull them straight from an image ✦', color: 'mint' }),
-      card('swatch', { x: 0, y: 260, hex: '#f0b04a', name: 'cloudberry' }),
-      card('swatch', { x: 130, y: 260, hex: '#7fb86a', name: 'moss' }),
-      card('swatch', { x: 260, y: 260, hex: '#6fa3d6', name: 'fjord' }),
+      card('colour', { x: 0, y: 260, hex: '#f0b04a', name: 'cloudberry' }),
+      card('colour', { x: 130, y: 260, hex: '#7fb86a', name: 'moss' }),
+      card('colour', { x: 260, y: 260, hex: '#6fa3d6', name: 'fjord' }),
       card('checklist', {
         x: 500,
         y: 240,
@@ -348,7 +348,7 @@ export function card<T extends CardType>(type: T, o: Partial<CardOf<T>> = {}): C
       r: type === 'bigTitle' ? 0 : tilt(),
       color: 'white',
       ...(type === 'collection' ? { kids: [] } : {}),
-      ...(type === 'swatch' ? { hex: '#ffffff' } : {}),
+      ...(type === 'colour' ? { hex: '#ffffff' } : {}),
       // a field passed as undefined leaves the default alone, as it would when not passed at all
       ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)),
     };

@@ -159,11 +159,11 @@ body.no-colour-names .card.note > .frame::after { display: none; }   /* Settings
 .card.checklist li.done span { text-decoration: line-through; color: var(--ink-faint); }
 .card.checklist .add-item { margin-top: 8px; font: 700 16px/1 var(--hand); color: var(--ink-soft); cursor: pointer; background: none; border: 0; padding: 0; }
 /* swatch */
-.card.swatch .body { padding: 8px; display: flex; flex-direction: column; }
-.card.swatch .chipcol { flex: 1; border-radius: 16px; corner-shape: squircle; background: var(--hex); }
-.card.swatch .hex { padding: 8px 4px 2px; display: grid; gap: 3px; }
-.card.swatch .hex b { font: 700 12.5px/1.2 var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card.swatch .hex span { font: 500 10px/1 var(--font); letter-spacing: .06em; color: var(--ink-soft); }
+.card.colour .body { padding: 8px; display: flex; flex-direction: column; }
+.card.colour .chipcol { flex: 1; border-radius: 16px; corner-shape: squircle; background: var(--hex); }
+.card.colour .hex { padding: 8px 4px 2px; display: grid; gap: 3px; }
+.card.colour .hex b { font: 700 12.5px/1.2 var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.colour .hex span { font: 500 10px/1 var(--font); letter-spacing: .06em; color: var(--ink-soft); }
 
 /* ---------- toolbar, top, zoom ---------- */
 .top { position: absolute; left: calc(var(--side) + 34px); top: 22px; display: flex; align-items: baseline; gap: 10px; z-index: 10; }
@@ -755,11 +755,11 @@ body.neat .card { rotate: 0deg !important; }
 body.calm .card.stamp .st img, body.calm .sp-grid img, body.calm .ws-ring img { animation: none !important; }
 
 /* ---------- voice memos ---------- */
-.card.audio .body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.card.voiceMemo .body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .au-top { display: flex; align-items: center; gap: 8px; }
 .au-top b, .au-top .text { font: 700 14px/1.25 var(--font); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
 .au-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); animation: au-blink 1s ease-in-out infinite; flex: none; }
-.card.audio.paused .au-dot { animation: none; background: var(--ink-faint); }
+.card.voiceMemo.paused .au-dot { animation: none; background: var(--ink-faint); }
 @keyframes au-blink { 50% { opacity: .25; } }
 .au-time { font: 600 11.5px/1 var(--font); color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .au-live { width: 100%; height: 34px; display: block; }
@@ -827,15 +827,15 @@ body:has(#rowMenu.left-of-panel, .left-of-panel.on) .mode-card { visibility: hid
 .stage.erasing .erase-ring { display: block; }
 .live-ink { position: absolute; left: -5000px; top: -5000px; width: 10000px; height: 10000px; overflow: visible; pointer-events: none; }
 /* a drawing on the board: only the ink itself can be grabbed */
-.card.ink { pointer-events: none; rotate: 0deg !important; }
-.card.ink > .frame, .card.ink .knob { display: none; }
-.card.ink .body { padding: 0; overflow: visible; }
-.card.ink svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.card.ink svg path { pointer-events: visiblePainted; cursor: move; }
-.stage.drawing .card.ink svg path { pointer-events: none; }
-.card.ink.sel .handle { pointer-events: auto; }
-.card.ink.sel::after { border-style: dashed; }
-.card.ink.fading { transition: opacity .25s; opacity: 0; }
+.card.drawing { pointer-events: none; rotate: 0deg !important; }
+.card.drawing > .frame, .card.drawing .knob { display: none; }
+.card.drawing .body { padding: 0; overflow: visible; }
+.card.drawing svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.card.drawing svg path { pointer-events: visiblePainted; cursor: move; }
+.stage.drawing .card.drawing svg path { pointer-events: none; }
+.card.drawing.sel .handle { pointer-events: auto; }
+.card.drawing.sel::after { border-style: dashed; }
+.card.drawing.fading { transition: opacity .25s; opacity: 0; }
 /* play/pause icons for voice memos (drawn, so they sit dead center) */
 .au-play svg { width: 13px; height: 13px; fill: var(--m-au-play-fill); display: block; }
 .au-play, .au-play.on { padding: 0; }
@@ -873,12 +873,12 @@ body.dark .pill-btn, body.dark .tile.add { border-color: var(--pn-dark-add-edge)
 body.dark .cp-fields input, body.dark .capture input { background: var(--surface-2); color: var(--ink); border-color: var(--cp-line-2); }
 /* cards: white cards turn dark; pastel cards stay pastel with dark words */
 .card > .frame { box-shadow: var(--card-edge, 0 0 0 0 transparent), var(--m-card-frame-shadow); }
-body.dark .card.c-white > .frame, body.dark .card.link > .frame, body.dark .card.doc > .frame, body.dark .card.canvas > .frame, body.dark .card.audio > .frame, body.dark .card.swatch > .frame, body.dark .card.image > .frame { background: var(--dark-snow) !important; }
+body.dark .card.c-white > .frame, body.dark .card.link > .frame, body.dark .card.doc > .frame, body.dark .card.canvas > .frame, body.dark .card.voiceMemo > .frame, body.dark .card.colour > .frame, body.dark .card.image > .frame { background: var(--dark-snow) !important; }
 /* these frames are Snow in dark, which is light in some themes, so the words on them are Snow's */
-body.dark .card:is(.link, .doc, .canvas, .swatch, .font, .audio) { --ink: var(--card-white-ink); --ink-soft: var(--card-white-soft); --ink-faint: var(--card-white-faint); color: var(--ink); }
+body.dark .card:is(.link, .doc, .canvas, .colour, .font, .voiceMemo) { --ink: var(--card-white-ink); --ink-soft: var(--card-white-soft); --ink-faint: var(--card-white-faint); color: var(--ink); }
 /* the audio card's transcript and buttons sit on dark panels, so they keep the theme's own ink */
-.card.audio :is(.au-tx, .au-acts button) { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); color: var(--ink); }
-body.dark .card:is(.note, .checklist, .vnote) { --ink: var(--card-ink); --ink-soft: var(--card-soft); --ink-faint: var(--card-faint); }
+.card.voiceMemo :is(.au-tx, .au-acts button) { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); color: var(--ink); }
+body.dark .card:is(.note, .checklist, .vaultNote) { --ink: var(--card-ink); --ink-soft: var(--card-soft); --ink-faint: var(--card-faint); }
 body.dark .card:is(.note, .checklist) .body { color: var(--card-ink); }
 body.dark .card:is(.note, .checklist) .nname:empty::before, body.dark .card:is(.note, .checklist) .text:empty::before { color: rgb(from var(--card-ink) r g b / .45); }
 body.dark .coll-head { color: var(--vn-bg); }
@@ -1855,13 +1855,13 @@ body.dark .board-font .dp-row:hover { background: rgb(from var(--hilite) r g b /
 body.dark .board-font .dp-search { background: rgb(from var(--hilite) r g b / .06); color: var(--clean-ink); }
 
 /* a voice memo waits for you: a big friendly Start recording button */
-.card.audio .au-mic { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; background: var(--mic-bg); color: var(--rec); vertical-align: middle; }
+.card.voiceMemo .au-mic { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; background: var(--mic-bg); color: var(--rec); vertical-align: middle; }
 .au-start { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; margin-top: 12px; padding: 12px 16px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--rec); color: var(--snow);
   font: 700 14px/1 var(--font); cursor: pointer; box-shadow: 0 6px 16px rgb(from var(--rec) r g b / .28); transition: transform .15s, box-shadow .15s; }
 .au-start:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgb(from var(--rec) r g b / .34); }
 .au-start:active { transform: scale(.98); }
 .au-rec { width: 10px; height: 10px; border-radius: 50%; background: var(--snow); box-shadow: 0 0 0 3px rgb(from var(--snow) r g b / .35); }
-body.dark .card.audio .au-mic { background: rgb(from var(--rec) r g b / .18); }
+body.dark .card.voiceMemo .au-mic { background: rgb(from var(--rec) r g b / .18); }
 
 /* grid shapes: the dot color, cut into a tiny repeating shape */
 .grid.shaped { background-image: none; background-color: var(--dot); -webkit-mask-image: var(--gm); mask-image: var(--gm); -webkit-mask-repeat: repeat; mask-repeat: repeat; }
@@ -2287,24 +2287,24 @@ body.dark .sb-weights button.on, body.dark .sb-talign button.on { background: va
 .sb-fsbox { display: grid; width: 230px; } .sb-fsbox .sb-sizelist { min-width: 0; }
 /* voice memos scale with their card: everything inside grows as the card gets wider (1 --u = 1px on a normal 290px card),
    the live waveform fills the free space, and the buttons sit at the bottom */
-.card.audio { container-type: inline-size; --u: max(.85px, min(3.2px, calc(100cqi / 290))); }
-.card.audio .body { height: 100%; box-sizing: border-box; padding: calc(14 * var(--u)) calc(16 * var(--u)); gap: calc(10 * var(--u)); }
-.card.audio .au-top { gap: calc(8 * var(--u)); }
-.card.audio .au-top b, .card.audio .au-top .text { font-size: calc(14 * var(--u)); }
-.card.audio .au-dot { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
-.card.audio .au-time { font-size: calc(11.5 * var(--u)); }
-.card.audio .au-live { flex: 1 1 auto; height: auto; min-height: calc(34 * var(--u)); }
-.card.audio .au-count { flex: 1 1 auto; height: auto; min-height: calc(34 * var(--u)); font-size: calc(30 * var(--u)); }
-.card.audio .au-count.soft { font-size: calc(16 * var(--u)); } .card.audio .au-count.soft i { width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
-.card.audio .au-row { gap: calc(10 * var(--u)); }
-.card.audio .au-play { width: calc(32 * var(--u)); height: calc(32 * var(--u)); } .card.audio .au-play svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); }
-.card.audio .au-wave { height: calc(30 * var(--u)); gap: calc(2 * var(--u)); }
-.card.audio .au-tx { font-size: calc(13 * var(--u)); padding: calc(9 * var(--u)) calc(11 * var(--u)); border-radius: calc(12 * var(--u)); }
-.card.audio .au-acts { margin-top: auto; gap: calc(6 * var(--u)); }
-.card.audio .au-acts button { padding: calc(7 * var(--u)) calc(12 * var(--u)); font-size: calc(11.5 * var(--u)); }
-.card.audio .au-mic { width: calc(24 * var(--u)); height: calc(24 * var(--u)); margin-right: calc(6 * var(--u)); }
-.card.audio .au-mic svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
-.card.audio .au-start { margin-top: auto; padding: calc(12 * var(--u)) calc(16 * var(--u)); gap: calc(9 * var(--u)); font-size: calc(13.5 * var(--u)); }
+.card.voiceMemo { container-type: inline-size; --u: max(.85px, min(3.2px, calc(100cqi / 290))); }
+.card.voiceMemo .body { height: 100%; box-sizing: border-box; padding: calc(14 * var(--u)) calc(16 * var(--u)); gap: calc(10 * var(--u)); }
+.card.voiceMemo .au-top { gap: calc(8 * var(--u)); }
+.card.voiceMemo .au-top b, .card.voiceMemo .au-top .text { font-size: calc(14 * var(--u)); }
+.card.voiceMemo .au-dot { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
+.card.voiceMemo .au-time { font-size: calc(11.5 * var(--u)); }
+.card.voiceMemo .au-live { flex: 1 1 auto; height: auto; min-height: calc(34 * var(--u)); }
+.card.voiceMemo .au-count { flex: 1 1 auto; height: auto; min-height: calc(34 * var(--u)); font-size: calc(30 * var(--u)); }
+.card.voiceMemo .au-count.soft { font-size: calc(16 * var(--u)); } .card.voiceMemo .au-count.soft i { width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
+.card.voiceMemo .au-row { gap: calc(10 * var(--u)); }
+.card.voiceMemo .au-play { width: calc(32 * var(--u)); height: calc(32 * var(--u)); } .card.voiceMemo .au-play svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); }
+.card.voiceMemo .au-wave { height: calc(30 * var(--u)); gap: calc(2 * var(--u)); }
+.card.voiceMemo .au-tx { font-size: calc(13 * var(--u)); padding: calc(9 * var(--u)) calc(11 * var(--u)); border-radius: calc(12 * var(--u)); }
+.card.voiceMemo .au-acts { margin-top: auto; gap: calc(6 * var(--u)); }
+.card.voiceMemo .au-acts button { padding: calc(7 * var(--u)) calc(12 * var(--u)); font-size: calc(11.5 * var(--u)); }
+.card.voiceMemo .au-mic { width: calc(24 * var(--u)); height: calc(24 * var(--u)); margin-right: calc(6 * var(--u)); }
+.card.voiceMemo .au-mic svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+.card.voiceMemo .au-start { margin-top: auto; padding: calc(12 * var(--u)) calc(16 * var(--u)); gap: calc(9 * var(--u)); font-size: calc(13.5 * var(--u)); }
 /* remove a checklist item: a little × that shows when you hover the item */
 .card.checklist li { position: relative; }
 .card.checklist .li-x { flex: none; display: grid; place-items: center; width: calc(18px * var(--fs, 1)); height: calc(18px * var(--fs, 1)); margin-top: 1px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink-faint); cursor: pointer; opacity: 0; transition: opacity .12s, background .12s, color .12s; }
@@ -2392,8 +2392,8 @@ body[data-tb="l"] .m-pill { height: 58px; }
 .pen-live .pl-band { fill: none; stroke: var(--select, var(--select)); opacity: .7; }
 .pen-live .pl-handle { stroke: var(--select, var(--select)); opacity: .6; } .pen-live .pl-hdot { fill: var(--select, var(--select)); }
 .pen-live .pl-pt { fill: var(--snow); stroke: var(--select, var(--select)); } .pen-live .pl-pt.close { fill: var(--select, var(--select)); }
-.card.path > .frame { display: none; } .card.path .body { padding: 0; overflow: visible; }
-.card.path svg.pth { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.card.penShape > .frame { display: none; } .card.penShape .body { padding: 0; overflow: visible; }
+.card.penShape svg.pth { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 /* No fill: hollow letters (the stroke draws them), and a crossed-out swatch in the menus */
 .card.no-fill .text, .card.no-fill .tx { -webkit-text-fill-color: transparent; }
 .sb-nofill, .sb-cur.sb-none { background: var(--snow) linear-gradient(135deg, transparent 45%, var(--rec) 45% 55%, transparent 55%) !important; box-shadow: inset 0 0 0 1.5px rgb(from var(--shade) r g b / .14) !important; }
@@ -2424,7 +2424,7 @@ body.myra-calm :is(#goo, .m-pill, #mPill).hopping, body.myra-calm #goo.hopping, 
 
 
 /* shapes, pen shapes and titles keep their place in the stack on hover, so a shape you sent behind your words never pops over them */
-.card:is(.path, .shape, .bigTitle):hover { z-index: 2; }
+.card:is(.penShape, .shape, .bigTitle):hover { z-index: 2; }
 /* turn several things together: one dot above the whole selection */
 #mrot { position: absolute; width: 16px; height: 16px; margin: -42px 0 0 -8px; border-radius: 50%; background: var(--snow); border: 2px solid var(--select, var(--select)); cursor: grab; display: none; z-index: 60; scale: var(--iz, 1); transform-origin: 50% calc(100% + 26px); box-shadow: 0 1px 4px rgb(from var(--shade) r g b / .15); }
 #mrot.on { display: block; }
@@ -2554,7 +2554,7 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .vg-sw small { display: block; margin-top: 2px; font: 400 11.5px/1.4 var(--font); color: var(--ink-soft); }
 
 /* a vault note card: dark words on the pastel card in light and dark mode, like a regular note */
-.card.vnote .body { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; color: var(--card-ink); }
+.card.vaultNote .body { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; color: var(--card-ink); }
 .vn-head { display: flex; align-items: center; gap: 7px; }
 .vn-head > svg { flex: none; width: 16px; height: 16px; opacity: .7; }
 .vn-title { flex: 1; min-width: 0; font: 700 calc(15px * var(--fs, 1))/1.25 var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
