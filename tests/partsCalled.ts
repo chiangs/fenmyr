@@ -286,8 +286,21 @@ const onPage = board('b1', {
   tray: ROWS.map(([id, type, more], k) => card(`t_${id}`, type, { ...at(k), ...more })),
   view: { x: 60, y: 40, z: 0.42 },
 });
-const l = await launch({ boards: [onPage], open: 'b1', claude: true });
+// Spotify's player is a page from Spotify, and what it logs (a React error at times) would count as this page's. So the
+// app opens on another board, Spotify is answered with an empty page, and only then is the board with the player opened.
+const l = await launch({
+  boards: [
+    onPage,
+    board('b0', { v: BOARD_FORMAT, name: 'Zq first', cards: [card('n0', 'note', { ...at(0), title: 'Zqfirst' })] }),
+  ],
+  open: 'b0',
+  claude: true,
+});
 const { page } = l;
+await l.app.context().route(/open\.spotify\.com/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+await page.evaluate(() => window.__fenmyr.openBoard('b1'));
+await page.waitForFunction(() => window.__fenmyr.curBoard()?.id === 'b1' && document.querySelector('#cards .card'));
+await still(page);
 const ids = ROWS.map(([id]) => id);
 const lists: Record<string, Map<string, string | null>> = Object.fromEntries(SURFACES.map(s => [s, new Map()]));
 const put = (surface: string | undefined, id: string, words: string | null) => lists[surface ?? '']?.set(id, words);
