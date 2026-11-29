@@ -444,7 +444,7 @@
     "tests/boardFormatPartsWritten.ts": "Tests in the app that writing out a memo or a video fills transcript and no text, and that a format 6 board draws a font, memo and video and saves them under sample and transcript.",
     "tests/boardFormatTitles.ts": "Tests with no app that a format 1 or 2 board, template, copy or zip has its titles moved (a note’s name, and a checklist’s, doc’s and canvas’s text, become title), and that a card is called by it.",
     "tests/boardFormatTitlesMyra.ts": "Tests in the app that Myra is shown, edits and adds a card’s title as title, and that her old name and text keys for one are not read.",
-    "tests/boardFormatTitlesNames.ts": "Tests in the app that Myra’s chip, a copy’s text, a saved image’s name, a reminder and Unsorted call a note, checklist, doc and canvas by its title, and a recording by its transcript first.",
+    "tests/boardFormatTitlesNames.ts": "Tests in the app that Myra’s chip, a copy’s text, a saved image’s name, a reminder and Unsorted call a note, checklist, doc, canvas and recording by its title.",
     "tests/boardFormatTitlesPage.ts": "Tests in the app that a note, checklist, doc and canvas show, edit, find, name in Layers, drop into a doc and download under their title, and that format 2 templates and copies are upgraded.",
     "tests/boardFormatTypes.ts": "Tests with no app the step that gives four kinds of card new type ids: formats 1 and 8, Unsorted, templates, copies, change sets, a zip, the builder’s brief and the rows of types.",
     "tests/boardFormatTypesMyra.ts": "Tests in the app that Myra is told and shown the new type ids, adds and edits cards by them, makes a note of an old id, and that Undo and an older reply’s Show on board work with them.",
