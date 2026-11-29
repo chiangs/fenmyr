@@ -764,6 +764,7 @@
     "tests/canvasColourKeys.ts": "Canvas has Alt+C and Colour has O: each puts its tool in hand with drawing down, a click drops its card, neither acts while typing or with another modifier, and no two tools share a key.",
     "tests/iconKey.ts": "The Icon tool has Alt+I: it puts the tool in hand with drawing down, a click drops an icon and opens the picker, it does nothing while typing or with another modifier, and no two tools share a key.",
     "tests/scrollbars.ts": "Every scrollbar is thin: no rule asks for the wide default, and real bars on plain boxes, the app's scrolling classes and a textarea measure the same as a thin one.",
+    "tests/trayOverEdges.ts": "Tests that Unsorted takes a card or picture only where the panel is, on either side: beside it a card stays on the board, a card dragged out lands there, and the panel lights only under the pointer.",
     "tests/trayThumb.ts": "A picture in the Unsorted list is a thumbnail: a tall one is cut off at a set height, and a short one keeps its own.",
     "tests/toolPanel.ts": "The tools as a panel at the top right and the bottom bar centred: where each sits, popups opening left of the panel, tucking by rows, group rows, and Just the board.",
     "tests/toolKeyColumn.ts": "Settings → Layout: each tool's key in a right-aligned keycap left of its switch, spelled as its tooltip spells it, in one column that ends at one edge, empty for a tool with none, never wrapping.",
