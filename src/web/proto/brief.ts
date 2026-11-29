@@ -32,12 +32,18 @@ export function wiresOf(cards: readonly Card[], wires: readonly Wire[]) {
   return from;
 }
 
+// A picture is sent as its own file, named with its card's id, and a drawing's picture carries its points, so the card
+// list leaves out both: sent again as text they would fill the room the pictures need.
+const carriedByPicture = (c: Card, k: string, v: unknown) =>
+  (c.type === 'drawing' && k === 'pts') || (typeof v === 'string' && v.startsWith('data:'));
+
 // what the builder reads from the board: the selected cards, or all of them, without positions or styling, but for a
 // wireframe's layout and the wires drawn from the card
 export const brief = (c: Card, screens: ReadonlyMap<string, Card>, wires: ReadonlyMap<string, WireTo[]>) => ({
   ...Object.fromEntries(
     Object.entries(c).filter(
-      ([k, v]) => !['x', 'y', 'w', 'h', 'r', 'rot', 'color'].includes(k) && v !== '' && v != null,
+      ([k, v]) =>
+        !['x', 'y', 'w', 'h', 'r', 'rot', 'color'].includes(k) && v !== '' && v != null && !carriedByPicture(c, k, v),
     ),
   ),
   ...layout(c, screens),
