@@ -13,7 +13,7 @@ const onPage = board('b1', {
   v: BOARD_FORMAT,
   cards: [
     at('n1', 'note', 0, { title: 'Zqnote', body: 'Zqnotebody' }),
-    at('t1', 'todo', 240, { title: 'Zqlist', items: [{ t: 'Zqitem' }] }),
+    at('t1', 'checklist', 240, { title: 'Zqlist', items: [{ t: 'Zqitem' }] }),
     at('d1', 'doc', 480, { title: 'Zqdoc', body: 'Zqdocbody' }),
     at('c1', 'canvas', 720, { title: 'Zqcanvas' }),
     at('lk', 'link', 960, { url: 'https://example.com/page', title: 'Zqlink', description: 'Zqdescription' }),
@@ -21,7 +21,7 @@ const onPage = board('b1', {
     at('vd', 'video', 0, { title: 'Zqvideo', y: 360 }),
     at('sp', 'spotify', 240, { url: 'https://open.spotify.com/track/abc', title: 'Zqsong', y: 360 }),
     at('vn', 'vnote', 480, { vault: 'v', path: 'a.md', title: 'Zqvault', y: 360 }),
-    at('sc', 'frame', 720, { name: 'Zqscreen', y: 360 }),
+    at('sc', 'screen', 720, { name: 'Zqscreen', y: 360 }),
   ],
   view: { x: 0, y: 0, z: 1 },
 });
@@ -150,7 +150,7 @@ try {
     say: 'Done',
     add: [
       { type: 'note', title: 'Zqadded note', body: 'Zqadded words', x: 0, y: 700 },
-      { type: 'todo', title: 'Zqadded list', items: ['a'], x: 240, y: 700 },
+      { type: 'checklist', title: 'Zqadded list', items: ['a'], x: 240, y: 700 },
       { type: 'doc', title: 'Zqadded doc', body: 'B', x: 480, y: 700 },
       { type: 'note', name: 'Zqold way', body: 'Zqkept words', x: 720, y: 700 },
       { type: 'font', font: 'Figtree', sample: 'Zqsample', title: 'Zqnot a title', x: 960, y: 700 },

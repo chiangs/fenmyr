@@ -44,7 +44,7 @@ const look = (): Promise<Look> =>
       z: window.__fenmyr.view.z,
       codeFolded: !!document.querySelector('[data-p="code"].folded'),
       cards: [...document.querySelectorAll('#cards .card')].map(c => ({
-        type: ['note', 'stamp', 'doc', 'frame'].find(t => c.classList.contains(t)) ?? '',
+        type: ['note', 'stamp', 'doc', 'screen'].find(t => c.classList.contains(t)) ?? '',
         box: box(c),
       })),
     };
@@ -152,7 +152,7 @@ try {
         folder: 'fa',
         cards: ['a', 'b', 'c'].map((id, i) => ({
           id,
-          type: 'frame',
+          type: 'screen',
           x: i * 433,
           y: 0,
           w: 393,
@@ -198,7 +198,7 @@ try {
     const brought = await look();
     assertAllInView(brought, `a prototype made from ${screens.length} screens at ${size}`, NEW + screens.length);
     assert(
-      brought.cards.filter(c => c.type === 'frame').length === screens.length,
+      brought.cards.filter(c => c.type === 'screen').length === screens.length,
       `${size}: the screens are on the board`,
     );
   }

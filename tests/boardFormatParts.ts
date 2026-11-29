@@ -7,7 +7,7 @@ import assert from 'node:assert';
 import { BOARD_FORMAT, upgradeBoard, upgradeCard } from '../src/shared/boardFormat.ts';
 import { buildZip, readZip } from '../src/shared/fenmyrZip.ts';
 import { parseBoard, readCards, storedBoard } from '../src/shared/model.ts';
-import { board, byId, card, manifestFor, rec, zipOf } from './support/zipKit.ts';
+import { board, byId, card, manifestFor, rec, typeAt, typeNow, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
 const open = (raw: unknown) => {
@@ -168,7 +168,7 @@ const held = open(
 );
 assert.deepStrictEqual(
   OTHERS.map(type => rec(byId(held, `c-${type}`)).type),
-  OTHERS,
+  OTHERS.map(typeNow),
   'each other kind of card opens as itself, so the step is tried on every one',
 );
 assert.deepStrictEqual(
@@ -208,15 +208,15 @@ assert.deepStrictEqual(
 assert.deepStrictEqual(json(storedBoard(open(saved))), saved, 'what it saved reads back and saves the same');
 
 // a template and a copy hold cards outside a board, and say their format the same way
-const heldCards = () => [
+const heldCards = (format: number) => [
   card('f', 'font', { font: 'Figtree', text: 'Zqsample' }),
   card('au', 'audio', { title: 'Zqmemo', text: 'Zqmemowords' }),
   card('vd', 'video', { title: 'Zqvideo', text: 'Zqvideowords' }),
-  card('bt', 'title', { text: 'Zqbig' }),
+  card('bt', typeAt(format, 'title'), { text: 'Zqbig' }),
   card('sh', 'shape', { text: 'Zqshape' }),
 ];
 const ends = (format: number) =>
-  readCards(heldCards(), format)
+  readCards(heldCards(format), format)
     .map(c => rec(c))
     .map(c => [c.sample, c.transcript, c.text]);
 assert.deepStrictEqual(

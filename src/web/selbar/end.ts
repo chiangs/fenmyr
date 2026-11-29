@@ -48,7 +48,7 @@ export const newSection = group({
 export const prototype = group({
   on: ctx => {
     const cs = cards(ctx);
-    return cs?.some(c => c.type === 'frame') && session.board.kind !== 'prototype' ? cs : null;
+    return cs?.some(c => c.type === 'screen') && session.board.kind !== 'prototype' ? cs : null;
   },
   html: () =>
     G(

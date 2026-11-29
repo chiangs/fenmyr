@@ -56,7 +56,7 @@ export const pickerFor = () => picker?.for ?? null;
 
 function boundScreen() {
   const s = picker?.for.kind === 'add' ? byId(picker.for.screen) : undefined;
-  return s?.type === 'frame' ? s : null;
+  return s?.type === 'screen' ? s : null;
 }
 
 // the icons a swap changes, while every one is still on the board
@@ -86,7 +86,7 @@ function showView(view: View) {
 }
 
 /** Opens the picker on a screen, docked beside it, with the cursor in its search unless `focus` is false. */
-export function openPicker(screen: CardOf<'frame'>, from: 'bar' | 'hint', focus = true) {
+export function openPicker(screen: CardOf<'screen'>, from: 'bar' | 'hint', focus = true) {
   const fresh = !picker || picker.for.kind === 'swap',
     view = picker?.for.kind === 'add' ? picker.view : 'pieces';
   picker = { for: { kind: 'add', screen: screen.id }, view, from, loose: [] };
@@ -207,7 +207,7 @@ function freeArea(): Box | null {
 const meets = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
 
 // When the picker covers all of its screen that is in view, the view moves to show the screen's top beside or above it.
-function showScreen(s: CardOf<'frame'>) {
+function showScreen(s: CardOf<'screen'>) {
   const a = freeArea();
   if (!a) return;
   const { x, y, z } = session.view,

@@ -22,7 +22,7 @@ board.cards.push(
   piece('fbox', 'empty', 510, 100),
   {
     id: 'col',
-    type: 'coll',
+    type: 'collection',
     x: 2600,
     y: 0,
     w: 300,
@@ -35,7 +35,7 @@ board.cards.push(
   },
   {
     id: 'cscr',
-    type: 'frame',
+    type: 'screen',
     x: 2620,
     y: 60,
     w: 393,

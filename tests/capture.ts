@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { launch } from './support/launch.ts';
 
 // the launcher waits for a card, so the board has one, well away from the middle of the view
-const far = { id: 'far', type: 'title', x: 4000, y: 4000, w: 200, h: 60, r: 0, text: 'Far away' };
+const far = { id: 'far', type: 'bigTitle', x: 4000, y: 4000, w: 200, h: 60, r: 0, text: 'Far away' };
 const l = await launch({ boards: [{ id: 'b1', name: 'Capture', cards: [far], links: [], tray: [] }], open: 'b1' });
 const { page } = l;
 

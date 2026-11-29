@@ -282,20 +282,20 @@ async function vaultTasks(t: Smoke) {
       collections: [{ name: 'Xmas gifts', kanban: true, columns: ['Ruth', 'Max'], x: 0, y: 900 }],
       add: [
         {
-          type: 'todo',
+          type: 'checklist',
           title: 'Buy a gift for Ruth',
           items: ['Pick a shop', { t: 'Wrap it', done: true }],
           due: '2026-12-20',
           in: 'Xmas gifts',
           column: 'Ruth',
         },
-        { type: 'todo', title: 'Card for Max', items: ['Write it'], in: 'Xmas gifts', column: 'Max' },
+        { type: 'checklist', title: 'Card for Max', items: ['Write it'], in: 'Xmas gifts', column: 'Max' },
       ],
     });
-    const k = b.cards.find(c => c.type === 'coll' && c.name === 'Xmas gifts');
-    if (k?.type !== 'coll') return { made: false, columns: false, sub: false, due: false };
+    const k = b.cards.find(c => c.type === 'collection' && c.name === 'Xmas gifts');
+    if (k?.type !== 'collection') return { made: false, columns: false, sub: false, due: false };
     const [a, c] = k.kids.map(id => b.cards.find(x => x.id === id));
-    if (a?.type !== 'todo' || !c) return { made: true, columns: false, sub: false, due: false };
+    if (a?.type !== 'checklist' || !c) return { made: true, columns: false, sub: false, due: false };
     return {
       made: k.kanban === true && k.colNames?.join() === 'Ruth,Max',
       columns: k.colOf?.[a.id] === 0 && k.colOf?.[c.id] === 1,

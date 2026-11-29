@@ -9,7 +9,7 @@ import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
-import { board, byId, card, rec } from './support/zipKit.ts';
+import { board, byId, card, rec, typeAt } from './support/zipKit.ts';
 
 const at = (id: string, type: string, x: number, y: number, w: number, h: number, more: Record<string, unknown>) =>
   card(id, type, { x, y, w, h, r: 0, ...more });
@@ -322,7 +322,7 @@ try {
     mode: 'add',
     links: [],
     v,
-    cards: [card('a', 'coll', { kids: [], ...more })],
+    cards: [card('a', typeAt(v, 'coll'), { kids: [], ...more })],
   });
   const usedAs = async (v: number, more: Record<string, unknown>) => {
     const before = (await cardsOnPage()).length;

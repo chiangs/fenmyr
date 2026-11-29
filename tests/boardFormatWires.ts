@@ -57,18 +57,18 @@ const oldCards = () => [
 ];
 const newCards = () => [
   card('n', 'note', { title: 'Zqtitle', body: 'Zqwords', label: 'Zqpill' }),
-  card('td', 'todo', { title: 'Zqchecklist', items: [] }),
+  card('td', 'checklist', { title: 'Zqchecklist', items: [] }),
   card('dc', 'doc', { title: 'Zqdoc', body: 'Zqdocbody' }),
   card('cv', 'canvas', { title: 'Zqcanvas', board: 'x' }),
   card('sw', 'swatch', { hex: '#ffffff', name: 'Zqcolour' }),
   card('se', 'section', { name: 'Zqsection' }),
-  card('co', 'coll', { name: 'Zqcollection', kids: [] }),
+  card('co', 'collection', { name: 'Zqcollection', kids: [] }),
   card('ic', 'icon', { icon: 'star' }),
   card('f', 'font', { font: 'Figtree', sample: 'Zqsample' }),
   card('au', 'audio', { title: 'Zqmemo', transcript: 'Zqmemowords' }),
   card('vd', 'video', { title: 'Zqclip', transcript: 'Zqclipwords' }),
   card('lk', 'link', { url: 'https://example.com', description: 'Zqdesc' }),
-  card('bt', 'title', { text: 'Zqbig' }),
+  card('bt', 'bigTitle', { text: 'Zqbig' }),
 ];
 const unsorted = () => [
   card('tn', 'note', { name: 'Zqtray', text: 'Zqtraywords' }),

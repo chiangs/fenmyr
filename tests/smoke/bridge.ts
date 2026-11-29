@@ -12,7 +12,7 @@ export async function bridge(t: Smoke) {
         name: H.board.name,
         cards: H.board.cards.length,
         tray: H.board.tray.length,
-        kanban: H.board.cards.some(c => c.type === 'coll' && c.kanban),
+        kanban: H.board.cards.some(c => c.type === 'collection' && c.kanban),
       }; // the first board people see
     // a number that isn't one is saved as 0
     const note = { id: 'c1', type: 'note' as const, x: 0, y: 0, w: 220, h: 140, body: 'hi', bad: NaN },

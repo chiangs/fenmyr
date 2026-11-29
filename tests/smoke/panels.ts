@@ -172,9 +172,9 @@ async function placing(t: Smoke) {
   }
   const st = await page.evaluate(() => {
     const cards = window.__fenmyr.board.cards,
-      f = cards.find(c => c.type === 'frame');
+      f = cards.find(c => c.type === 'screen');
     return {
-      outside: cards.filter(c => c.type !== 'frame' && !c.onFrame).length,
+      outside: cards.filter(c => c.type !== 'screen' && !c.onFrame).length,
       inside: !!f && cards.filter(c => c.onFrame === f.id).every(c => c.y >= f.y && c.y + c.h <= f.y + f.h + 1),
     };
   });
@@ -184,7 +184,7 @@ async function placing(t: Smoke) {
     c0 = (await sel()).cards,
     to = await page.evaluate(() => {
       const M = window.__fenmyr,
-        f = M.board.cards.find(c => c.type === 'frame'),
+        f = M.board.cards.find(c => c.type === 'screen'),
         r = window.__t.el('#stage').getBoundingClientRect();
       if (!f) throw new Error('no screen');
       return { x: (f.x + f.w / 2) * M.view.z + M.view.x + r.left, y: (f.y + f.h / 2) * M.view.z + M.view.y + r.top };

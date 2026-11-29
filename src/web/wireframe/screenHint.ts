@@ -18,7 +18,7 @@ let drawn = '';
 function emptyScreens(cards: readonly Card[]) {
   return cards.filter(
     (f, i) =>
-      f.type === 'frame' &&
+      f.type === 'screen' &&
       !cards.some((c, j) => {
         const x = c.x + c.w / 2,
           y = c.y + c.h / 2;
@@ -59,7 +59,7 @@ export function initScreenHints() {
   for (const t of ['pointerdown', 'dblclick']) layer.addEventListener(t, e => e.stopPropagation());
   layer.addEventListener('click', e => {
     const s = byId(closestTo(e.target, '[data-hint]')?.dataset.hint ?? '');
-    if (s?.type !== 'frame') return;
+    if (s?.type !== 'screen') return;
     selectOnly([s.id]);
     openPicker(s, 'hint');
   });

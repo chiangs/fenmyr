@@ -37,8 +37,8 @@ const fillable = (c: Card) =>
   !(c.type === 'box' && c.src) &&
   !(c.type === 'path' && !c.closed) &&
   !(c.type === 'icon' && !iconClosed(c.icon || 'star'));
-const takesFill = (c: Card): c is CardOf<'box' | 'frame' | 'path' | 'icon'> =>
-  c.type === 'box' || c.type === 'frame' || c.type === 'path' || c.type === 'icon';
+const takesFill = (c: Card): c is CardOf<'box' | 'screen' | 'path' | 'icon'> =>
+  c.type === 'box' || c.type === 'screen' || c.type === 'path' || c.type === 'icon';
 const isTextFill = (c: Card) => TEXT_COLOUR.includes(c.type);
 // an icon's colour has no hollow version, so No fill is left out wherever one is selected
 const colourTip = (cs: readonly Card[]) => (cs.every(c => c.type === 'icon') ? 'Colour' : 'Text colour');
@@ -53,7 +53,7 @@ function autoBorder(c: Card, was: string | null | undefined) {
 const fillOf = (c: Card) =>
   c.type === 'box'
     ? c.fill || '#e4e4e7'
-    : c.type === 'frame'
+    : c.type === 'screen'
       ? c.fill || '#ffffff'
       : c.type === 'path'
         ? c.fill
@@ -90,8 +90,8 @@ function boxFillHtml(cs: [Card, ...Card[]]) {
 
 // the colour a new card of its kind has: an icon's and wireframe text's is set (tools/place.ts), a title has none of
 // its own and follows the theme
-const defaultOf = (c: Card) => (c.type === 'title' ? '' : '#27272a');
-const colourOf = (c: Card) => (c.type === 'title' ? c.tc || '' : c.color || '#27272a');
+const defaultOf = (c: Card) => (c.type === 'bigTitle' ? '' : '#27272a');
+const colourOf = (c: Card) => (c.type === 'bigTitle' ? c.tc || '' : c.color || '#27272a');
 const allDefault = (cs: readonly Card[]) => cs.every(c => colourOf(c) === defaultOf(c));
 // the trigger's dot: the colour, or the theme's ink for a title that follows it (No fill crosses it out instead)
 const dotColour = (v: string) => (v && v !== 'none' ? v : 'var(--ink)');
@@ -160,11 +160,11 @@ function setTextFill(v: string) {
     first = cs[0];
   if (!first) return;
   cs.forEach(c => {
-    const el = cardEl(c.id)?.querySelector(c.type === 'title' ? '.text' : '.tx'),
-      had = c.type === 'title' ? c.tc : c.color,
+    const el = cardEl(c.id)?.querySelector(c.type === 'bigTitle' ? '.text' : '.tx'),
+      had = c.type === 'bigTitle' ? c.tc : c.color,
       to = v === 'default' ? defaultOf(c) : v;
     if (to === 'none' && had !== 'none') autoBorder(c, had && had !== 'none' ? had : el && getComputedStyle(el).color);
-    if (c.type === 'title') {
+    if (c.type === 'bigTitle') {
       if (to === '') delete c.tc;
       else c.tc = to;
     } else c.color = to;
@@ -253,7 +253,7 @@ function initTextFill() {
         was = cs.map(c => ({ tc: c.tc, color: c.color, stroke: c.stroke, sw: c.sw }));
       openBarColor({
         title: colourTip(cs),
-        hex: cssToHex((first?.type === 'title' ? first.tc : first?.color) ?? '') || '#27272a',
+        hex: cssToHex((first?.type === 'bigTitle' ? first.tc : first?.color) ?? '') || '#27272a',
         presets: TEXT_FILLS,
         apply: hex => setTextFill(hex),
         reset: () => {

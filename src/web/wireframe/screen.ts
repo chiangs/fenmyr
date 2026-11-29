@@ -112,7 +112,7 @@ export function buildScreen(raw: unknown, x: number, y: number) {
     W = num(spec.w) || dev[0],
     phone = !device || /iPhone|Android/.test(device),
     webFirst = items.some(it => /^(header|hero|features|footer)$/i.test(str(it.piece)));
-  const f = card('frame', {
+  const f = card('screen', {
     x,
     y,
     w: W,

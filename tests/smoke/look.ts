@@ -68,7 +68,7 @@ export async function look(t: Smoke) {
     await T.wait(300);
     T.click('#setTabs [data-tab="appearance"]');
     await T.wait(200);
-    const before = fam('.card.title .text');
+    const before = fam('.card.bigTitle .text');
     T.click('#defaultFontBtn');
     await T.wait(200);
     const pick = T.all('#fontPop .dp-font').find(
@@ -79,7 +79,7 @@ export async function look(t: Smoke) {
     await T.wait(300);
     const chosen =
       !!name &&
-      fam('.card.title .text').includes(name) &&
+      fam('.card.bigTitle .text').includes(name) &&
       fam('.box').includes('Figtree') &&
       !fam('.box').includes(name) &&
       T.text('#defaultFontBtn') === name;
@@ -87,7 +87,7 @@ export async function look(t: Smoke) {
     await T.wait(200);
     T.click('#fontPop [data-bfont=""]');
     await T.wait(300);
-    const back = fam('.card.title .text') === before;
+    const back = fam('.card.bigTitle .text') === before;
     T.click('#setClose');
     await T.wait(200);
     return { chosen, back };
@@ -160,9 +160,9 @@ export async function look(t: Smoke) {
   });
   const workshop = await page.evaluate(() => {
     const cards = window.__fenmyr.board.cards,
-      inColl = new Set(cards.flatMap(c => (c.type === 'coll' ? c.kids : []))),
-      top = cards.filter(c => c.type !== 'section' && c.type !== 'title' && !inColl.has(c.id)),
-      kanbans = cards.flatMap(c => (c.type === 'coll' && c.kanban ? [c] : []));
+      inColl = new Set(cards.flatMap(c => (c.type === 'collection' ? c.kids : []))),
+      top = cards.filter(c => c.type !== 'section' && c.type !== 'bigTitle' && !inColl.has(c.id)),
+      kanbans = cards.flatMap(c => (c.type === 'collection' && c.kanban ? [c] : []));
     const overlaps = top.filter((a, i) =>
       top.slice(i + 1).some(b => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h),
     ).length;
@@ -170,7 +170,7 @@ export async function look(t: Smoke) {
     return {
       sections: cards.filter(c => c.type === 'section').length,
       kanbans: kanbans.length,
-      todos: cards.filter(c => c.type === 'todo').length,
+      todos: cards.filter(c => c.type === 'checklist').length,
       overlaps,
       risks: risks?.kids.length === 6 && risks.colNames?.join() === 'To assess,High impact,Medium impact,Low impact',
       due: !!cards.find(c => c.type === 'note' && c.title === 'T-0'),
@@ -178,14 +178,14 @@ export async function look(t: Smoke) {
       behind: (() => {
         const z = (cls: string) =>
           Number(getComputedStyle(document.querySelector(`#cards > .card.${cls}`) ?? document.body).zIndex);
-        return z('section') < z('coll');
+        return z('section') < z('collection');
       })(),
     };
   });
   // the header of a collection and of a kanban column is what you click, not the frosted section behind it
   const headHit = await page.evaluate(async () => {
     const M = window.__fenmyr,
-      coll = M.board.cards.find(c => c.type === 'coll' && c.kanban);
+      coll = M.board.cards.find(c => c.type === 'collection' && c.kanban);
     if (!coll) return false;
     M.view.z = 1;
     M.view.x = innerWidth / 2 - (coll.x + coll.w / 2);
@@ -218,12 +218,12 @@ export async function collectionCount(t: Smoke) {
   const state = () =>
     page.evaluate(() => {
       const M = window.__fenmyr,
-        c = M.board.cards.find(x => x.type === 'coll' && x.name === 'Count me'),
+        c = M.board.cards.find(x => x.type === 'collection' && x.name === 'Count me'),
         badge = document.querySelector(`[data-id="${c?.id}"] .coll-head .kb-n`),
         btn = document.querySelector('#selbar [data-sb="count"]');
       return {
         id: c?.id ?? '',
-        saved: c?.type === 'coll' ? !!c.count : null,
+        saved: c?.type === 'collection' ? !!c.count : null,
         shown: badge?.textContent ?? null,
         tip: badge?.getAttribute('title') ?? null,
         btn: btn instanceof HTMLButtonElement ? { on: btn.classList.contains('on'), disabled: btn.disabled } : null,
@@ -232,7 +232,7 @@ export async function collectionCount(t: Smoke) {
   const select = () =>
     page.evaluate(() => {
       const M = window.__fenmyr,
-        c = M.board.cards.find(x => x.type === 'coll' && x.name === 'Count me');
+        c = M.board.cards.find(x => x.type === 'collection' && x.name === 'Count me');
       if (c) {
         M.selectOnly([c.id]);
         M.fit([c]);
@@ -241,7 +241,7 @@ export async function collectionCount(t: Smoke) {
       M.placeSelbar();
     });
   const menu = async () => {
-    const box = await page.locator('.card.coll:has-text("Count me")').boundingBox();
+    const box = await page.locator('.card.collection:has-text("Count me")').boundingBox();
     if (!box) throw new Error('no collection');
     await page.mouse.click(box.x + 20, box.y + 20, { button: 'right' }); // the header, or the frame when the header is hidden
     await page.waitForTimeout(250);

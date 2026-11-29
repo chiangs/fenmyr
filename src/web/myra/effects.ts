@@ -125,7 +125,10 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
       break;
     }
     case 'offerFill':
-      setTimeout(() => offerFill(spotsIn(session.board.cards.filter(c => c.type === 'frame').slice(-e.screens))), 1500);
+      setTimeout(
+        () => offerFill(spotsIn(session.board.cards.filter(c => c.type === 'screen').slice(-e.screens))),
+        1500,
+      );
       break;
     case 'newPrototype':
       out.acts.push(...(await applyNewPrototype(e.want)));

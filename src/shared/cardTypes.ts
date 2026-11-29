@@ -34,7 +34,7 @@ const CARD_TYPES = {
     sized: true,
     fontable: true,
   },
-  todo: {
+  checklist: {
     label: 'Checklist',
     size: [240, 180],
     wordy: true,
@@ -43,7 +43,7 @@ const CARD_TYPES = {
     sized: true,
     fontable: true,
   },
-  title: {
+  bigTitle: {
     label: 'Title',
     size: [320, 50],
     wordy: true,
@@ -57,7 +57,7 @@ const CARD_TYPES = {
   image: { label: 'Picture', size: [260, 220], roundable: true, noLabel: true },
   link: { label: 'Link', size: [260, 210], wordy: true, titled: true, fillable: true },
   swatch: { label: 'Colour', size: [120, 150], wordy: true, named: true, noLabel: true },
-  coll: {
+  collection: {
     label: 'Collection',
     size: [288, 200],
     sized: true,
@@ -98,7 +98,7 @@ const CARD_TYPES = {
     noun: ['Spotify card', 'Spotify cards'],
   },
   ink: { label: 'Drawing', size: [10, 10], noRotate: true, noTilt: true, noLabel: true },
-  frame: {
+  screen: {
     label: 'Screen',
     size: [393, 852],
     anyFill: true,
@@ -214,7 +214,7 @@ export function cardName(c: Named) {
 
 // "note" or "notes"; a kanban is a collection by type, but people call it a kanban
 export function nounOf(c: Named, n: number) {
-  const kanban = c.type === 'coll' && Reflect.get(c, 'kanban') === true,
+  const kanban = c.type === 'collection' && Reflect.get(c, 'kanban') === true,
     low = labelOf(c.type).toLowerCase(),
     [one, many] = kanban ? ['kanban', 'kanbans'] : (traits(c.type).noun ?? [low, `${low}s`]);
   return n === 1 ? one : many;

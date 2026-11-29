@@ -10,7 +10,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
-import { board, byId, card, rec } from './support/zipKit.ts';
+import { board, byId, card, rec, typeAt } from './support/zipKit.ts';
 
 const at = (id: string, type: string, x: number, y: number, w: number, h: number, more: Record<string, unknown>) =>
   card(id, type, { x, y, w, h, r: 0, ...more });
@@ -282,7 +282,7 @@ try {
 
   const keep = (v: number, more: Record<string, unknown>) =>
     page.evaluate(([clip]) => localStorage.setItem('fenmyr:clip', JSON.stringify(clip)), [
-      { v, from: 'elsewhere', text: 'x', links: [], cards: [card('c', 'todo', more)] },
+      { v, from: 'elsewhere', text: 'x', links: [], cards: [card('c', typeAt(v, 'todo'), more)] },
     ] as const);
   const pasted = async (v: number, more: Record<string, unknown>) => {
     await keep(v, more);

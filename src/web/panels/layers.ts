@@ -33,12 +33,12 @@ function layerTree() {
   [...cardsEl.children].forEach((el, i) => {
     if (el instanceof HTMLElement && el.dataset.id) z.set(el.dataset.id, i);
   });
-  const inColl = new Set(session.board.cards.flatMap(c => (c.type === 'coll' ? c.kids : []))),
-    frames = new Set(session.board.cards.filter(c => c.type === 'frame').map(c => c.id));
+  const inColl = new Set(session.board.cards.flatMap(c => (c.type === 'collection' ? c.kids : []))),
+    frames = new Set(session.board.cards.filter(c => c.type === 'screen').map(c => c.id));
   const secs = session.board.cards.filter(c => c.type === 'section').sort((a, b) => a.w * a.h - b.w * b.h),
     secOf = new Map<string, string>();
   session.board.cards.forEach(c => {
-    if (inColl.has(c.id) || (c.onFrame && frames.has(c.onFrame) && c.type !== 'frame')) return;
+    if (inColl.has(c.id) || (c.onFrame && frames.has(c.onFrame) && c.type !== 'screen')) return;
     const mx = c.x + c.w / 2,
       my = c.y + c.h / 2;
     const s = secs.find(
@@ -75,11 +75,13 @@ function layerTree() {
   const nodeOf = (c: Card): LayerNode => {
     const n: LayerNode = { key: c.id, kind: 'card', c, ids: [c.id], kids: [] };
     if (c.type === 'section') n.kids = nodesFor(session.board.cards.filter(k => secOf.get(k.id) === c.id)); // like a folder: what's inside sits under it
-    if (c.type === 'frame')
+    if (c.type === 'screen')
       n.kids = nodesFor(
-        session.board.cards.filter(k => k.id !== c.id && k.type !== 'frame' && k.onFrame === c.id && !inColl.has(k.id)),
+        session.board.cards.filter(
+          k => k.id !== c.id && k.type !== 'screen' && k.onFrame === c.id && !inColl.has(k.id),
+        ),
       );
-    if (c.type === 'coll')
+    if (c.type === 'collection')
       n.kids = c.kids
         .map(byId)
         .filter(k => k !== undefined)
@@ -88,7 +90,7 @@ function layerTree() {
   };
   return nodesFor(
     session.board.cards.filter(
-      c => !inColl.has(c.id) && !secOf.has(c.id) && !(c.onFrame && frames.has(c.onFrame) && c.type !== 'frame'),
+      c => !inColl.has(c.id) && !secOf.has(c.id) && !(c.onFrame && frames.has(c.onFrame) && c.type !== 'screen'),
     ),
   );
 }
@@ -98,7 +100,7 @@ const groupName = (ids: string[]) => {
   const cs = ids.map(byId).filter(c => c !== undefined);
   if (cs[0]?.gn) return cs[0].gn;
   const t = cs
-    .filter(c => ['text', 'title', 'note'].includes(c.type))
+    .filter(c => ['text', 'bigTitle', 'note'].includes(c.type))
     .map(c => lyText(plainWordsOf(c)))
     .filter(Boolean)[0];
   return t || (cs.some(c => c.type === 'box' && c.img) ? 'Image spot' : 'Group');
@@ -132,7 +134,7 @@ export function renderLayers() {
       whole = n.kind === 'group' || !c,
       name = esc(whole ? groupName(n.ids) : layerName(c)),
       icon = whole ? (LICON.group ?? '') : layerIcon(c),
-      holds = c?.type === 'frame' || c?.type === 'coll' || c?.type === 'section' || n.kind === 'group',
+      holds = c?.type === 'screen' || c?.type === 'collection' || c?.type === 'section' || n.kind === 'group',
       classes =
         (n.ids.every(i => session.sel.has(i)) ? ' on' : '') +
         (hidden ? ' off' : '') +

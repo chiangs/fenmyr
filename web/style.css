@@ -131,10 +131,10 @@ body.no-colour-names .card.note > .frame::after { display: none; }   /* Settings
 .card.note:not(.editing) .text a { cursor: pointer; }
 .note-link { position: fixed; z-index: 60; }
 /* title: big type, no frame */
-.card.title .frame { display: none; }
-.card.title .body { padding: 0; overflow: visible; }
-.card.title .text { font: 800 calc(44px * var(--fs, 1))/1 var(--font); letter-spacing: -.04em; white-space: nowrap; outline: none; }
-.card.title .text:empty::before { content: "Title"; color: var(--ink-faint); }
+.card.bigTitle .frame { display: none; }
+.card.bigTitle .body { padding: 0; overflow: visible; }
+.card.bigTitle .text { font: 800 calc(44px * var(--fs, 1))/1 var(--font); letter-spacing: -.04em; white-space: nowrap; outline: none; }
+.card.bigTitle .text:empty::before { content: "Title"; color: var(--ink-faint); }
 /* image */
 .card.image .body { padding: 8px; }
 .card.image img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px; corner-shape: squircle; display: block; pointer-events: none; }
@@ -150,14 +150,14 @@ body.no-colour-names .card.note > .frame::after { display: none; }   /* Settings
 .card.link .meta b { display: block; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card.link .meta span { display: block; margin-top: 3px; font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* checklist */
-.card.todo .head { font: 700 calc(22px * var(--fs, 1))/1 var(--hand); margin-bottom: 8px; outline: none; }
-.card.todo .head:empty::before { content: "to do"; color: var(--ink-faint); }
-.card.todo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.card.todo li { display: flex; gap: 8px; align-items: flex-start; font-size: calc(14px * var(--fs, 1)); line-height: 1.35; }
-.card.todo li input { margin: 2px 0 0; accent-color: var(--pink-deep); }
-.card.todo li span { outline: none; flex: 1; }
-.card.todo li.done span { text-decoration: line-through; color: var(--ink-faint); }
-.card.todo .add-item { margin-top: 8px; font: 700 16px/1 var(--hand); color: var(--ink-soft); cursor: pointer; background: none; border: 0; padding: 0; }
+.card.checklist .head { font: 700 calc(22px * var(--fs, 1))/1 var(--hand); margin-bottom: 8px; outline: none; }
+.card.checklist .head:empty::before { content: "to do"; color: var(--ink-faint); }
+.card.checklist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.card.checklist li { display: flex; gap: 8px; align-items: flex-start; font-size: calc(14px * var(--fs, 1)); line-height: 1.35; }
+.card.checklist li input { margin: 2px 0 0; accent-color: var(--pink-deep); }
+.card.checklist li span { outline: none; flex: 1; }
+.card.checklist li.done span { text-decoration: line-through; color: var(--ink-faint); }
+.card.checklist .add-item { margin-top: 8px; font: 700 16px/1 var(--hand); color: var(--ink-soft); cursor: pointer; background: none; border: 0; padding: 0; }
 /* swatch */
 .card.swatch .body { padding: 8px; display: flex; flex-direction: column; }
 .card.swatch .chipcol { flex: 1; border-radius: 16px; corner-shape: squircle; background: var(--hex); }
@@ -509,9 +509,9 @@ body { --bar-b: 18px; }
 .card.note .nname:empty::before { content: "Name"; color: var(--ink-faint); font-weight: 600; }
 .card.note .text:empty::before { content: "Type something…"; }
 /* ---------- collections: a named header over a frame that stacks its cards ---------- */
-.card.coll { z-index: 1 !important; rotate: 0deg !important; }   /* above a section (glass that would blur its header), below the cards it holds */
-.card.coll > .frame { display: none; }
-.card.coll > .body { padding: 0; overflow: visible; }
+.card.collection { z-index: 1 !important; rotate: 0deg !important; }   /* above a section (glass that would blur its header), below the cards it holds */
+.card.collection > .frame { display: none; }
+.card.collection > .body { padding: 0; overflow: visible; }
 .coll-head { position: absolute; left: 0; right: 0; top: 0; height: 40px; border-radius: 19px; corner-shape: squircle; background: var(--chead); display: grid; place-items: center; padding: 0 16px; cursor: grab; }
 .coll-head .text { font: 700 calc(15px * var(--fs, 1))/1.2 var(--font); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; outline: none; min-width: 2em; }
 .coll-head:has(.kb-n) { display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -520,12 +520,12 @@ body.dark .coll-head .kb-n { color: var(--coll-ink); }   /* the header stays col
 .coll-head .text:empty::before { content: "Name…"; color: rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .45); }
 .coll-frame { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; border-radius: 30px; corner-shape: squircle; background: var(--cframe); }
 .coll-frame::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; }
-.card.coll.nohead .coll-head { display: none; }
-.card.coll.nohead .coll-frame { top: 0; }
+.card.collection.nohead .coll-head { display: none; }
+.card.collection.nohead .coll-frame { top: 0; }
 .coll-empty { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; display: grid; place-items: center; font: 600 12px/1 var(--font); color: rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .45); pointer-events: none; }
-.card.coll.nohead .coll-empty { top: 0; }
-.card.coll.drop-in .coll-frame { box-shadow: 0 0 0 3px var(--select); }
-.card.coll.drop-col .coll-frame { box-shadow: 6px 0 0 0 var(--select); }
+.card.collection.nohead .coll-empty { top: 0; }
+.card.collection.drop-in .coll-frame { box-shadow: 0 0 0 3px var(--select); }
+.card.collection.drop-col .coll-frame { box-shadow: 6px 0 0 0 var(--select); }
 .kb-heads { position: absolute; inset: 0; pointer-events: none; }
 .kb-lane { position: absolute; border-radius: 22px; corner-shape: squircle; background: color-mix(in srgb, var(--chead) 22%, transparent); }
 .kb-h { position: absolute; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px; pointer-events: auto; cursor: grab; font: 700 calc(13px * var(--fs, 1))/1 var(--font); color: color-mix(in oklab, var(--blush) 4%, var(--ink)); }
@@ -534,7 +534,7 @@ body.dark .kb-h { color: var(--coll-ink); }
 .kb-n { flex: none; font: 600 11px/1 var(--font); padding: 4px 8px; border-radius: 10px; corner-shape: squircle; background: color-mix(in srgb, var(--chead) 55%, white); }
 .kb-h.over .kb-n { background: var(--coral); color: var(--snow); }
 body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg)); }
-.card.coll.sel::after { inset: -6px; }
+.card.collection.sel::after { inset: -6px; }
 .card.inside { rotate: 0deg !important; }
 .card.inside.dragging { rotate: -1.5deg !important; }
 
@@ -878,9 +878,9 @@ body.dark .card.c-white > .frame, body.dark .card.link > .frame, body.dark .card
 body.dark .card:is(.link, .doc, .canvas, .swatch, .font, .audio) { --ink: var(--card-white-ink); --ink-soft: var(--card-white-soft); --ink-faint: var(--card-white-faint); color: var(--ink); }
 /* the audio card's transcript and buttons sit on dark panels, so they keep the theme's own ink */
 .card.audio :is(.au-tx, .au-acts button) { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); color: var(--ink); }
-body.dark .card:is(.note, .todo, .vnote) { --ink: var(--card-ink); --ink-soft: var(--card-soft); --ink-faint: var(--card-faint); }
-body.dark .card:is(.note, .todo) .body { color: var(--card-ink); }
-body.dark .card:is(.note, .todo) .nname:empty::before, body.dark .card:is(.note, .todo) .text:empty::before { color: rgb(from var(--card-ink) r g b / .45); }
+body.dark .card:is(.note, .checklist, .vnote) { --ink: var(--card-ink); --ink-soft: var(--card-soft); --ink-faint: var(--card-faint); }
+body.dark .card:is(.note, .checklist) .body { color: var(--card-ink); }
+body.dark .card:is(.note, .checklist) .nname:empty::before, body.dark .card:is(.note, .checklist) .text:empty::before { color: rgb(from var(--card-ink) r g b / .45); }
 body.dark .coll-head { color: var(--vn-bg); }
 body.dark .coll-frame { background: color-mix(in srgb, var(--cframe) 16%, var(--kb-bg)); }
 body.dark .wires path.w { stroke: var(--wires-ink); }
@@ -1092,8 +1092,8 @@ body.dark .conn button:hover, body.dark .dv-back, body.dark .db-done, body.dark 
 .card.wf:hover .knob { opacity: 1; }
 .card.wf .tag { display: none; }
 /* screens stack like any card (bring one to the front and it covers loose notes); their pieces always sit above them */
-.card.frame .fr-name { position: absolute; left: 2px; bottom: calc(100% + 6px); font: 600 12px/1 var(--font); color: var(--ink-soft); white-space: nowrap; outline: none; cursor: text; }
-.card.frame .fr-body { position: absolute; inset: 0; border-radius: var(--fr-r, 0); background: var(--fr-fill, var(--snow)); box-shadow: 0 0 0 1px rgb(from var(--shade) r g b / .08), 0 14px 40px rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .12); }
+.card.screen .fr-name { position: absolute; left: 2px; bottom: calc(100% + 6px); font: 600 12px/1 var(--font); color: var(--ink-soft); white-space: nowrap; outline: none; cursor: text; }
+.card.screen .fr-body { position: absolute; inset: 0; border-radius: var(--fr-r, 0); background: var(--fr-fill, var(--snow)); box-shadow: 0 0 0 1px rgb(from var(--shade) r g b / .08), 0 14px 40px rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .12); }
 .card.box .bx { position: absolute; inset: 0; }
 .card.text .tx { white-space: pre-wrap; word-break: break-word; outline: none; min-height: 1em; }
 .card.text .tx:empty::before { content: "Text"; color: var(--wf-faint); }
@@ -1125,7 +1125,7 @@ body.dark .card.box { background: none !important; }
 .card.wf .rot-h::after { content: ""; position: absolute; left: 50%; top: 12px; width: 2px; height: 14px; margin-left: -1px; background: var(--select); }
 .card.wf.sel .rot-h { display: block; }
 .card.wf.grouped.sel::after { border-style: dashed; }
-.card.frame .rot-h { display: none !important; }
+.card.screen .rot-h { display: none !important; }
 .stage.moving .world { will-change: transform; }
 .stage.far .card.wf .rot-h, .stage.far .card .knob { display: none; }
 
@@ -1141,7 +1141,7 @@ body.dark .card.box { background: none !important; }
 .card.just-made::before { content: ""; position: absolute; inset: -10px; border-radius: 32px; corner-shape: squircle; pointer-events: none; z-index: -1; animation: just-made 1.9s ease-out both; }
 @keyframes just-made { 0% { box-shadow: 0 0 0 0 rgb(from color-mix(in oklch, var(--accent-text) 12%, var(--accent-wash)) r g b / 0); } 18% { box-shadow: 0 0 0 6px rgb(from color-mix(in oklch, var(--accent-text) 12%, var(--accent-wash)) r g b / .55), 0 0 34px 8px rgb(from color-mix(in oklch, var(--accent-text) 12%, var(--accent-wash)) r g b / .45); } 100% { box-shadow: 0 0 0 14px rgb(from color-mix(in oklch, var(--accent-text) 12%, var(--accent-wash)) r g b / 0), 0 0 40px 10px rgb(from color-mix(in oklch, var(--accent-text) 12%, var(--accent-wash)) r g b / 0); } }
 .card.wf.just-made::before { border-radius: 6px; }
-.card.frame.just-made::before { border-radius: calc(var(--fr-r, 0px) + 10px); }
+.card.screen.just-made::before { border-radius: calc(var(--fr-r, 0px) + 10px); }
 
 /* image spots: what picture goes here, until it's filled */
 .bx-ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; text-align: center; color: var(--bx-ink); pointer-events: none; overflow: hidden; }
@@ -1346,8 +1346,8 @@ body.tint-panels .box, body.tint-panels .tools, body.tint-panels .tray, body.tin
 body.tint-panels .shapepick, body.tint-panels .tplpick, body.tint-panels .wheel-stamps, body.tint-panels .stamp-pick, body.tint-panels .row-menu, body.tint-panels .m-pill, body.tint-panels .m-chat, body.tint-panels .m-bubble { background: var(--panel) !important; }
 body.tint-panels.panel-dark .box, body.tint-panels.panel-dark .tools, body.tint-panels.panel-dark .tray, body.tint-panels.panel-dark .find-bar, body.tint-panels.panel-dark .m-pill { color: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); }
 /* a dark board in light mode (or a light one in dark mode): the words that sit right on the board follow it */
-body.board-dark #boardName, body.board-dark .card.title .text, body.board-dark .crumbs, body.board-dark .saved { color: color-mix(in oklab, var(--ink-faint) 12%, var(--snow)); }
-body.board-light #boardName, body.board-light .card.title .text, body.board-light .crumbs { color: var(--on-pastel); }
+body.board-dark #boardName, body.board-dark .card.bigTitle .text, body.board-dark .crumbs, body.board-dark .saved { color: color-mix(in oklab, var(--ink-faint) 12%, var(--snow)); }
+body.board-light #boardName, body.board-light .card.bigTitle .text, body.board-light .crumbs { color: var(--on-pastel); }
 .col-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 2px 0 6px; }
 .col-chip { display: grid; justify-items: center; gap: 7px; padding: 12px 6px 10px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-col-chip-bg); cursor: pointer; font: 600 12px/1 var(--font); color: var(--ink); transition: transform .2s; }
 .col-chip:hover { transform: translateY(-2px); }
@@ -2255,10 +2255,10 @@ body.dark .sbc-top input[type=number], body.dark .sbc-chips button { background:
 #tools svg[viewBox="0 0 24 24"] *, .selbar svg[viewBox="0 0 24 24"] :is(path, rect, circle, line, polyline, polygon, ellipse) { stroke-width: 1.8 !important; }
 @media (max-resolution: 1.5dppx) { #tools svg[viewBox="0 0 24 24"] *, .selbar svg[viewBox="0 0 24 24"] :is(path, rect, circle, line, polyline, polygon, ellipse) { stroke-width: 2.1 !important; } }
 /* a title you've resized keeps its width and its words wrap onto more lines (an untouched title stays on one line) */
-.card.title.fixedw .text { white-space: pre-wrap; overflow-wrap: break-word; line-height: 1.04; }
+.card.bigTitle.fixedw .text { white-space: pre-wrap; overflow-wrap: break-word; line-height: 1.04; }
 /* text alignment for notes, titles, checklists, shapes and collections */
-.card.note .text, .card.title .text, .card.todo .head, .card.shape .text, .card.coll .coll-head .text { text-align: var(--ta, left); }
-.card.coll .coll-head:has(.text) { justify-content: var(--ta, flex-start); }
+.card.note .text, .card.bigTitle .text, .card.checklist .head, .card.shape .text, .card.collection .coll-head .text { text-align: var(--ta, left); }
+.card.collection .coll-head:has(.text) { justify-content: var(--ta, flex-start); }
 .selbar .sb-align { gap: 0; }
 .selbar .sb-align button { display: grid; place-items: center; width: 34px; }
 .selbar .sb-align svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
@@ -2306,16 +2306,16 @@ body.dark .sb-weights button.on, body.dark .sb-talign button.on { background: va
 .card.audio .au-mic svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
 .card.audio .au-start { margin-top: auto; padding: calc(12 * var(--u)) calc(16 * var(--u)); gap: calc(9 * var(--u)); font-size: calc(13.5 * var(--u)); }
 /* remove a checklist item: a little × that shows when you hover the item */
-.card.todo li { position: relative; }
-.card.todo .li-x { flex: none; display: grid; place-items: center; width: calc(18px * var(--fs, 1)); height: calc(18px * var(--fs, 1)); margin-top: 1px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink-faint); cursor: pointer; opacity: 0; transition: opacity .12s, background .12s, color .12s; }
-.card.todo .li-x svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
-.card.todo li:hover .li-x, .card.todo li:focus-within .li-x { opacity: 1; }
-.card.todo .li-x:hover { background: rgb(from var(--rec) r g b / .12); color: var(--danger); }
-.card.todo li span:empty::before { content: "New item"; color: var(--ink-faint); }
+.card.checklist li { position: relative; }
+.card.checklist .li-x { flex: none; display: grid; place-items: center; width: calc(18px * var(--fs, 1)); height: calc(18px * var(--fs, 1)); margin-top: 1px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink-faint); cursor: pointer; opacity: 0; transition: opacity .12s, background .12s, color .12s; }
+.card.checklist .li-x svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.card.checklist li:hover .li-x, .card.checklist li:focus-within .li-x { opacity: 1; }
+.card.checklist .li-x:hover { background: rgb(from var(--rec) r g b / .12); color: var(--danger); }
+.card.checklist li span:empty::before { content: "New item"; color: var(--ink-faint); }
 /* a checklist's boxes and "+ add" grow with its text size too */
-.card.todo li input { width: calc(13px * var(--fs, 1)); height: calc(13px * var(--fs, 1)); margin-top: calc(3px * var(--fs, 1)); }
-.card.todo .add-item { font-size: calc(16px * var(--fs, 1)); }
-.card.todo li { gap: calc(8px * var(--fs, 1)); }
+.card.checklist li input { width: calc(13px * var(--fs, 1)); height: calc(13px * var(--fs, 1)); margin-top: calc(3px * var(--fs, 1)); }
+.card.checklist .add-item { font-size: calc(16px * var(--fs, 1)); }
+.card.checklist li { gap: calc(8px * var(--fs, 1)); }
 /* line height + letter spacing set per card */
 .card.has-lh :is(.text, .head, li, .nname) { line-height: var(--lh) !important; }
 .card.has-ls :is(.text, .head, li span, .nname) { letter-spacing: var(--ls) !important; }
@@ -2352,7 +2352,7 @@ body[data-tb="l"] .m-pill { height: 58px; }
 .row-menu.tb-menu .tbm-row { display: flex; align-items: center; gap: 10px; } .row-menu.tb-menu .tbm-row svg { width: 18px; height: 18px; flex: none; }
 .set-tblist { max-height: none; margin-top: 4px; }
 /* strokes: screens get a border on the screen itself; letters (titles, wireframe text, icons) get an outline drawn behind the fill, so the letters stay full weight */
-.card.title.has-stroke .text, .card.text.has-stroke .tx { -webkit-text-stroke: calc(var(--skw) * 2) var(--sk); paint-order: stroke fill; }
+.card.bigTitle.has-stroke .text, .card.text.has-stroke .tx { -webkit-text-stroke: calc(var(--skw) * 2) var(--sk); paint-order: stroke fill; }
 .sb-skcur { background: none !important; box-shadow: inset 0 0 0 3px var(--c, var(--sb-shadow-4)) !important; }
 .sb-skcur.none { box-shadow: inset 0 0 0 1.5px var(--ink-faint) !important; background: linear-gradient(135deg, transparent 46%, var(--rec) 46% 54%, transparent 54%) !important; }
 .sb-stroke { gap: 12px; } .sb-stroke .sb-fills { justify-content: flex-start; }
@@ -2402,7 +2402,7 @@ body[data-tb="l"] .m-pill { height: 58px; }
 .sb-fills .sb-nofill.on { box-shadow: 0 0 0 2px var(--panel, var(--hilite)), 0 0 0 4px var(--select) !important; }
 /* the glyph that tells Fill, Colour and Stroke apart sits a little smaller than the dot beside it */
 .selbar .sb-poptrig svg.sb-glyph { width: 16px !important; height: 16px !important; }
-.card.frame.no-fill .fr-body { box-shadow: none; }
+.card.screen.no-fill .fr-body { box-shadow: none; }
 .pen-live .pl-rdot { fill: var(--snow); stroke: var(--rec); }
 .stage.vec-mode, .stage.vec-mode .card { cursor: default; }
 /* Calmest: Myra in soft, muted colors */
@@ -2424,7 +2424,7 @@ body.myra-calm :is(#goo, .m-pill, #mPill).hopping, body.myra-calm #goo.hopping, 
 
 
 /* shapes, pen shapes and titles keep their place in the stack on hover, so a shape you sent behind your words never pops over them */
-.card:is(.path, .shape, .title):hover { z-index: 2; }
+.card:is(.path, .shape, .bigTitle):hover { z-index: 2; }
 /* turn several things together: one dot above the whole selection */
 #mrot { position: absolute; width: 16px; height: 16px; margin: -42px 0 0 -8px; border-radius: 50%; background: var(--snow); border: 2px solid var(--select, var(--select)); cursor: grab; display: none; z-index: 60; scale: var(--iz, 1); transform-origin: 50% calc(100% + 26px); box-shadow: 0 1px 4px rgb(from var(--shade) r g b / .15); }
 #mrot.on { display: block; }

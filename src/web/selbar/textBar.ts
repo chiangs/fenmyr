@@ -40,7 +40,7 @@ const CASES = [
 ];
 
 // bold is on by default for titles and collection names, off for everything else
-const isOn = (c: Card, k: Style) => c[k] ?? (k === 'bold' && ['title', 'coll'].includes(c.type));
+const isOn = (c: Card, k: Style) => c[k] ?? (k === 'bold' && ['bigTitle', 'collection'].includes(c.type));
 const isStyle = (k: string | undefined): k is Style =>
   k === 'bold' || k === 'italic' || k === 'under' || k === 'strike';
 

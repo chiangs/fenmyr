@@ -18,7 +18,18 @@ const note = (id: string, x: number, y: number, text = id): Card => ({
 });
 const board = (): BoardLists => ({
   cards: [
-    { id: 'kb', type: 'coll', x: 0, y: 0, w: 300, h: 400, r: 0, color: 'sky', name: 'Backlog', kids: ['k1', 'k2'] },
+    {
+      id: 'kb',
+      type: 'collection',
+      x: 0,
+      y: 0,
+      w: 300,
+      h: 400,
+      r: 0,
+      color: 'sky',
+      name: 'Backlog',
+      kids: ['k1', 'k2'],
+    },
     note('k1', 14, 66),
     note('k2', 14, 218),
     note('a', 500, 0),
@@ -85,7 +96,7 @@ assert.deepStrictEqual(
 const asked = (): BoardLists => {
   const l = board();
   l.cards.push(
-    { id: 'td', type: 'todo', x: 0, y: 600, w: 240, h: 180, r: 0, color: 'white', title: 'Jobs', items: [] },
+    { id: 'td', type: 'checklist', x: 0, y: 600, w: 240, h: 180, r: 0, color: 'white', title: 'Jobs', items: [] },
     { id: 'dc', type: 'doc', x: 300, y: 600, w: 240, h: 52, r: 0, title: 'Plan', body: '' },
   );
   l.wires.push({ id: 'L4', a: 'c', b: 'a' });
@@ -98,7 +109,7 @@ const replied = (from: BoardLists) => {
   l.cards.push(
     {
       id: 'ph',
-      type: 'coll',
+      type: 'collection',
       x: 1200,
       y: 0,
       w: 900,
@@ -190,7 +201,7 @@ assert.deepStrictEqual(
 
 const renamed = listsOf(after4),
   ph = find(renamed, 'ph');
-if (ph.type === 'coll') ph.name = 'Stages';
+if (ph.type === 'collection') ph.name = 'Stages';
 const unit = planUndo(record4, renamed, new Set());
 assert.deepStrictEqual(
   ['ph', 'a', 'td', 'dc', 'nk'].map(id => unit.lists.cards.find(c => c.id === id)),
@@ -224,8 +235,8 @@ const lines = (from: BoardLists, to: BoardLists, named: string[]) =>
   summaryLines(recordOf(from, to), changeSet(recordOf(from, to), { named: new Set(named), skipped: [] }));
 const later = listsOf(board());
 later.cards.push(
-  { id: 'lt', type: 'coll', x: 0, y: 900, w: 300, h: 200, r: 0, color: 'sky', name: 'Later', kids: ['c'] },
-  { id: 'em', type: 'coll', x: 400, y: 900, w: 300, h: 200, r: 0, color: 'sky', kids: [] },
+  { id: 'lt', type: 'collection', x: 0, y: 900, w: 300, h: 200, r: 0, color: 'sky', name: 'Later', kids: ['c'] },
+  { id: 'em', type: 'collection', x: 400, y: 900, w: 300, h: 200, r: 0, color: 'sky', kids: [] },
 );
 Object.assign(find(later, 'c'), { x: 14, y: 966 });
 assert.deepStrictEqual(
@@ -235,7 +246,7 @@ assert.deepStrictEqual(
 );
 const out = listsOf(board()),
   kb = find(out, 'kb');
-if (kb.type === 'coll') kb.kids = ['k2'];
+if (kb.type === 'collection') kb.kids = ['k2'];
 assert.deepStrictEqual(
   lines(board(), out, ['k1']),
   ['→ 1 note moved out'],

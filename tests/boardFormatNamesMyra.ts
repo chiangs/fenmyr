@@ -15,8 +15,8 @@ const onPage = board('b1', {
   cards: [
     at('sw', 'swatch', 0, { hex: '#cc7722', name: 'Zqcolour', w: 120, h: 150 }),
     at('sec', 'section', 240, { name: 'Zqsection' }),
-    at('co', 'coll', 480, { name: 'Zqcollection', kids: [], w: 288, h: 200 }),
-    at('fr', 'frame', 800, { name: 'Zqscreen' }),
+    at('co', 'collection', 480, { name: 'Zqcollection', kids: [], w: 288, h: 200 }),
+    at('fr', 'screen', 800, { name: 'Zqscreen' }),
     at('ic', 'icon', 1040, { icon: 'star', w: 28, h: 28 }),
     at('n1', 'note', 0, { title: 'Zqnote', body: 'Zqnotebody', label: 'Zqpill', y: 400 }),
   ],
@@ -166,13 +166,13 @@ try {
   );
   assert.deepStrictEqual(
     [added('Zqadded collection').type, added('Zqadded collection').name, has(added('Zqadded collection'), 'text')],
-    ['coll', 'Zqadded collection', [false]],
+    ['collection', 'Zqadded collection', [false]],
     'a collection she adds is named by its name, and has no text',
   );
-  const oldColl = all.find(c => c.type === 'coll' && c.y === 900 && c.x !== 0) ?? {};
+  const oldColl = all.find(c => c.type === 'collection' && c.y === 900 && c.x !== 0) ?? {};
   assert.deepStrictEqual(
     [oldColl.type, oldColl.name, has(oldColl, 'text')],
-    ['coll', '', [false]],
+    ['collection', '', [false]],
     'and one she names with text has no name, and no text',
   );
   assert.strictEqual(added('Zqadded screen').name, 'Zqadded screen', 'a screen she adds has its name');

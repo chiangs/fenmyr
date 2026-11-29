@@ -25,7 +25,7 @@ const ARRANGE: [string, string, string, string][] = [
 
 /** What the align buttons line things up against: two or more units with each other, or one unit sitting on a screen
  *  with that screen. A unit is a group selected whole, or any other card on its own. */
-type Arrange = { ref: 'each other'; units: Card[][] } | { ref: 'screen'; unit: Card[]; screen: CardOf<'frame'> };
+type Arrange = { ref: 'each other'; units: Card[][] } | { ref: 'screen'; unit: Card[]; screen: CardOf<'screen'> };
 
 function unitsOf(cs: readonly Card[]): Card[][] {
   const ids = new Set(cs.map(c => c.id)),
@@ -81,7 +81,7 @@ function arrangeHtml(a: Arrange) {
 }
 
 // What to move and the box to line it up in: the unlocked units and the space they fill, or one unit and its screen.
-type Target = { units: Card[][]; ref: CardOf<'frame'> | null };
+type Target = { units: Card[][]; ref: CardOf<'screen'> | null };
 function targetOf(a: Arrange): Target | null {
   switch (a.ref) {
     case 'each other': {
@@ -113,10 +113,10 @@ function arrangeAs(how: string, from: Element) {
 function place(t: Target, how: string) {
   const cs = t.units.flat();
   // real sizes right now (a title's saved width catches up a moment after it changes, which made the first click land off-center)
-  const W = (c: Card) => (c.type === 'title' ? cardEl(c.id)?.offsetWidth || c.w : c.w),
-    H = (c: Card) => (c.type === 'title' ? cardEl(c.id)?.offsetHeight || c.h : c.h);
+  const W = (c: Card) => (c.type === 'bigTitle' ? cardEl(c.id)?.offsetWidth || c.w : c.w),
+    H = (c: Card) => (c.type === 'bigTitle' ? cardEl(c.id)?.offsetHeight || c.h : c.h);
   cs.forEach(c => {
-    if (c.type === 'title') {
+    if (c.type === 'bigTitle') {
       c.w = W(c);
       c.h = H(c);
     }

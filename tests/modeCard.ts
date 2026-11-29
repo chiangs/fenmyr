@@ -249,7 +249,7 @@ await check('the Pieces picker keeps clear of the Wireframe column', async () =>
   await page.evaluate(() => {
     window.__fenmyr.board.cards.push({
       id: 'scr',
-      type: 'frame',
+      type: 'screen',
       x: 0,
       y: 0,
       w: 393,

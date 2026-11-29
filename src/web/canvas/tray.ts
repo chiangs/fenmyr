@@ -19,8 +19,8 @@ let trayN: number | null = null;
 // section or collection, else its words
 function trayWords(c: Card) {
   if (c.type === 'link') return c.title || c.url;
-  if (c.type === 'todo' || c.type === 'doc' || c.type === 'canvas') return c.title;
-  if (c.type === 'section' || c.type === 'coll') return c.name;
+  if (c.type === 'checklist' || c.type === 'doc' || c.type === 'canvas') return c.title;
+  if (c.type === 'section' || c.type === 'collection') return c.name;
   return mainWords(c);
 }
 

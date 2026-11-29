@@ -16,7 +16,7 @@ import { group, one } from './group.ts';
 
 type Field = 'name' | 'x' | 'y' | 'w' | 'h' | 'rot' | 'isz';
 type SizeOf =
-  | { kind: 'screen'; c: CardOf<'frame'> }
+  | { kind: 'screen'; c: CardOf<'screen'> }
   | { kind: 'box'; c: CardOf<'box'> }
   | { kind: 'text'; c: CardOf<'text'> }
   | { kind: 'icon'; c: CardOf<'icon'> };
@@ -42,7 +42,7 @@ const isField = (k: unknown): k is Field => typeof k === 'string' && Object.hasO
 
 function sizeOf(c: Card | null | undefined): SizeOf | null {
   switch (c?.type) {
-    case 'frame':
+    case 'screen':
       return { kind: 'screen', c };
     case 'box':
       return { kind: 'box', c };
@@ -55,7 +55,7 @@ function sizeOf(c: Card | null | undefined): SizeOf | null {
   }
 }
 
-const deviceOf = (c: CardOf<'frame'>): Device | 'Custom' => (isDevice(c.device) ? c.device : 'Custom');
+const deviceOf = (c: CardOf<'screen'>): Device | 'Custom' => (isDevice(c.device) ? c.device : 'Custom');
 
 function triggerOf(s: SizeOf) {
   switch (s.kind) {
@@ -78,7 +78,7 @@ const readOf = (s: SizeOf) => `${tipOf(s)}, ${triggerOf(s)}`;
 function shownOf(c: Card, f: Field): string {
   switch (f) {
     case 'name':
-      return c.type === 'frame' ? (c.name ?? '') : '';
+      return c.type === 'screen' ? (c.name ?? '') : '';
     case 'x':
     case 'y':
     case 'w':
@@ -104,7 +104,7 @@ function fieldHtml(c: Card, f: Field) {
   return `<label class="sbz-f ${wide}"><span aria-hidden="true">${shown}</span><input data-size="${f}" type="${type}" value="${value}" aria-label="${read}" spellcheck="false"${off}></label>`;
 }
 
-function devicesHtml(c: CardOf<'frame'>) {
+function devicesHtml(c: CardOf<'screen'>) {
   const cur = deviceOf(c),
     off = c.locked ? ' disabled' : '';
   const rows = ['Custom', ...Object.keys(DEVICES)].map(d => {
@@ -118,7 +118,7 @@ function devicesHtml(c: CardOf<'frame'>) {
 }
 
 // the fonts of every text on the screen, opening the font picker for all of them; none while it holds no text
-function fontRowHtml(c: CardOf<'frame'>) {
+function fontRowHtml(c: CardOf<'screen'>) {
   const ts = fontTargets([c]);
   if (!ts.length) return '';
   const { name, style } = fontLabel(ts),
@@ -153,18 +153,18 @@ const ownerOf = (el: Element) => sizeOf(byId(el.closest<HTMLElement>('[data-size
 function moveTo(c: Card, axis: 'x' | 'y', n: number) {
   if (parentOf(c.id)) return [];
   const d = n - c[axis],
-    moved = c.type === 'frame' ? [c, ...onFrame(c)] : [c];
+    moved = c.type === 'screen' ? [c, ...onFrame(c)] : [c];
   moved.forEach(k => {
     k[axis] += d;
   });
-  if (c.type !== 'frame') fileIntoFrame([c]);
+  if (c.type !== 'screen') fileIntoFrame([c]);
   return moved;
 }
 
 /** Puts a typed value on the card, and returns every card it moved or changed. */
 function setField(c: Card, f: Field, raw: string): Card[] {
   if (f === 'name') {
-    if (c.type === 'frame') c.name = raw;
+    if (c.type === 'screen') c.name = raw;
     return [c];
   }
   const n = Math.round(Number(raw));
@@ -176,7 +176,7 @@ function setField(c: Card, f: Field, raw: string): Card[] {
     case 'w':
     case 'h':
       c[f] = Math.max(8, n);
-      if (c.type === 'frame') c.device = 'Custom';
+      if (c.type === 'screen') c.device = 'Custom';
       return [c];
     case 'rot':
       c.rot = n;

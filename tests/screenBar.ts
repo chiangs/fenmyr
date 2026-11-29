@@ -21,8 +21,8 @@ const card = (id: string): Promise<Shot> =>
       w: c.w,
       h: c.h,
       radius: c.radius,
-      device: c.type === 'frame' ? c.device : undefined,
-      name: c.type === 'frame' ? c.name : undefined,
+      device: c.type === 'screen' ? c.device : undefined,
+      name: c.type === 'screen' ? c.name : undefined,
     };
   }, id);
 const select = async (ids: string[]) => {

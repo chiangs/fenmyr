@@ -187,7 +187,7 @@ try {
   // are down
   await page.evaluate(() => {
     const raf = window.requestAnimationFrame.bind(window),
-      screens = () => window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'frame').length ?? 0;
+      screens = () => window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'screen').length ?? 0;
     window.requestAnimationFrame = cb => {
       if (screens() < 2) return (setTimeout(() => raf(cb), 150), 0);
       window.requestAnimationFrame = raf;
@@ -213,7 +213,7 @@ try {
     /Want to see these working\?/.test(document.getElementById('mSay')?.textContent ?? ''),
   );
   await page.evaluate(() => {
-    const frame = window.__fenmyr.curBoard()?.cards.find(c => c.type === 'frame');
+    const frame = window.__fenmyr.curBoard()?.cards.find(c => c.type === 'screen');
     if (frame) window.__fenmyr.selectOnly([frame.id]);
   });
   // the selection bar draws on the next frame
@@ -227,7 +227,7 @@ try {
   await page.waitForFunction(() => window.__fenmyr.curBoard()?.name === 'From sketches');
   const made = await page.evaluate(() => {
     const b = window.__fenmyr.curBoard(),
-      frames = b?.cards.filter(c => c.type === 'frame') ?? [];
+      frames = b?.cards.filter(c => c.type === 'screen') ?? [];
     return { frames: frames.length, selected: frames.every(f => window.__fenmyr.sel.includes(f.id)), kind: b?.kind };
   });
   assert.deepStrictEqual(
@@ -240,7 +240,7 @@ try {
   await page.waitForTimeout(500);
   assert.deepStrictEqual(
     await page.evaluate(() => ({
-      screens: window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'frame').length,
+      screens: window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'screen').length,
       tip:
         !!document.getElementById('mBubble')?.classList.contains('on') &&
         /Want to see these working/.test(document.getElementById('mSay')?.textContent ?? ''),

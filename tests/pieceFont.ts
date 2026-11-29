@@ -6,7 +6,7 @@ import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
 
 const board = wireframeBoard();
-board.cards.push({ id: 'ttl', type: 'title', x: 0, y: 1300, w: 320, h: 50, r: 0, color: 'white', text: 'A title' });
+board.cards.push({ id: 'ttl', type: 'bigTitle', x: 0, y: 1300, w: 320, h: 50, r: 0, color: 'white', text: 'A title' });
 // the picker that selecting a screen opens would fold its device dropdown into ···, and this reaches the Font row in it
 const l = await launch({ boards: [board], open: 'wire', settings: { autoPieces: false } });
 const { page } = l;

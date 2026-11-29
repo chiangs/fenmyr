@@ -33,7 +33,7 @@ const NO_TILT = typesWith('noTilt');
 export const TILTS = (c: Card) => !NO_TILT.includes(c.type);
 // strokes: boxes and screens get a border (solid or dashed); titles, wireframe text and icons get an outline around the letters
 const STROKABLE = typesWith('strokable');
-export const STROKE_TEXT = ['title', 'text', 'icon'];
+export const STROKE_TEXT = ['bigTitle', 'text', 'icon'];
 
 export const canStroke = (c: Card) => STROKABLE.includes(c.type) && !(c.type === 'shape' && c.shape === 'line');
 
@@ -41,7 +41,7 @@ export const canStroke = (c: Card) => STROKABLE.includes(c.type) && !(c.type ===
 export const skStyle = (c: { sdash?: boolean | string }) => (c.sdash === true ? 'dash' : c.sdash || 'solid');
 
 export function applyStroke(c: Card, el: HTMLElement) {
-  if (c.type === 'title') {
+  if (c.type === 'bigTitle') {
     const t = oneIn(el, '.text');
     if (t) t.style.color = c.tc && c.tc !== 'none' ? c.tc : '';
   } // a title's own text color (applied after its text is drawn)
@@ -55,7 +55,7 @@ export function applyStroke(c: Card, el: HTMLElement) {
     el.style.removeProperty('--sk');
     el.style.removeProperty('--skw');
   }
-  if (c.type !== 'box' && c.type !== 'frame') return;
+  if (c.type !== 'box' && c.type !== 'screen') return;
   let svg = el.querySelector(':scope > .sk-svg');
   if (!on) {
     svg?.remove();
@@ -70,7 +70,7 @@ export function applyStroke(c: Card, el: HTMLElement) {
   }
   const st = skStyle(c),
     w = c.sw ?? 0,
-    r = Math.max(0, (c.type === 'frame' ? (c.radius ?? 0) : c.radius || 0) - w / 2),
+    r = Math.max(0, (c.type === 'screen' ? (c.radius ?? 0) : c.radius || 0) - w / 2),
     rect = svg?.firstElementChild;
   if (!rect) return;
   rect.setAttribute('rx', String(r));
@@ -84,7 +84,7 @@ export function applyStroke(c: Card, el: HTMLElement) {
   rect.setAttribute('stroke-linecap', st === 'dot' ? 'round' : c.cap === 'round' ? 'round' : 'butt');
 }
 
-export const titleW = (c: Card) => (c.type === 'title' && !c.fixedW ? 'max-content' : `${c.w}px`);
+export const titleW = (c: Card) => (c.type === 'bigTitle' && !c.fixedW ? 'max-content' : `${c.w}px`);
 
 export function renderCard(c: Card, pop?: boolean) {
   let el = cardEl(c.id);
@@ -109,14 +109,14 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     left: `${c.x}px`,
     top: `${c.y}px`,
     width: titleW(c),
-    height: c.type === 'title' ? 'auto' : `${c.h}px`,
+    height: c.type === 'bigTitle' ? 'auto' : `${c.h}px`,
   });
   el.classList.toggle('ly-off', !!c.hidden);
   el.classList.toggle('ly-lock', !!c.locked);
   el.classList.toggle('fixedw', !!c.fixedW);
   applyStroke(c, el);
-  if (c.type === 'title' || c.type === 'text')
-    el.classList.toggle('no-fill', (c.type === 'title' ? c.tc : c.color) === 'none');
+  if (c.type === 'bigTitle' || c.type === 'text')
+    el.classList.toggle('no-fill', (c.type === 'bigTitle' ? c.tc : c.color) === 'none');
   if (SIZED.includes(c.type)) {
     el.style.setProperty('--ta', c.align || 'left');
     el.style.setProperty(
@@ -136,7 +136,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     else el.style.removeProperty('--ls');
     el.classList.toggle('has-ls', c.ls != null);
   }
-  if (c.type === 'title')
+  if (c.type === 'bigTitle')
     requestAnimationFrame(() => {
       if (!el.isConnected) return;
       if (!c.fixedW && el.offsetWidth) c.w = el.offsetWidth;
@@ -181,7 +181,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
       if (p && svg) p.innerHTML = svg;
     });
   if (c.type === 'link' && !c.url) setTimeout(() => wireLinkInput(c), 0);
-  if (c.type === 'coll') {
+  if (c.type === 'collection') {
     const t = (c.color && COLL[c.color]) || COLL.pink;
     el.style.setProperty('--chead', t?.[0] ?? '');
     el.style.setProperty('--cframe', t?.[1] ?? '');
@@ -244,12 +244,12 @@ export function renderAll() {
   applyColors();
   cardsEl.innerHTML = '';
   session.board.cards
-    .filter(c => c.type === 'coll')
+    .filter(c => c.type === 'collection')
     .forEach(c => {
       renderCard(c);
     });
   session.board.cards
-    .filter(c => c.type !== 'coll')
+    .filter(c => c.type !== 'collection')
     .forEach(c => {
       renderCard(c);
     });

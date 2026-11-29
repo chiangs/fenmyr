@@ -23,7 +23,18 @@ const note = (id: string, x: number, y: number): Card => ({
 const tied = (id: string, x: number, tie: string): Card => ({ ...note(id, x, 0), tie });
 const board = (): BoardLists => ({
   cards: [
-    { id: 'kb', type: 'coll', x: 0, y: 0, w: 300, h: 400, r: 0, color: 'sky', name: 'Backlog', kids: ['k1', 'k2'] },
+    {
+      id: 'kb',
+      type: 'collection',
+      x: 0,
+      y: 0,
+      w: 300,
+      h: 400,
+      r: 0,
+      color: 'sky',
+      name: 'Backlog',
+      kids: ['k1', 'k2'],
+    },
     note('k1', 14, 66),
     note('k2', 14, 218),
     note('a', 500, 0),
@@ -54,7 +65,7 @@ const planned = (from: BoardLists) => {
   const l = listsOf(from),
     kb = find(l, 'kb'),
     u5 = find(l, 'u5');
-  if (kb.type === 'coll') kb.kids.push('a');
+  if (kb.type === 'collection') kb.kids.push('a');
   Object.assign(kb, { h: 620 });
   Object.assign(find(l, 'a'), { x: 14, y: 430 });
   Object.assign(find(l, 'k1'), { body: 'Longer words', h: 200 });
@@ -175,7 +186,7 @@ const whole = (from: () => BoardLists, change: (l: BoardLists, kb: Card) => void
 whole(
   board,
   (l, kb) => {
-    if (kb.type === 'coll') kb.kids.push('new', 'a');
+    if (kb.type === 'collection') kb.kids.push('new', 'a');
     Object.assign(kb, { h: 700 });
     Object.assign(find(l, 'a'), { x: 14, y: 530 });
     l.cards.push(note('new', 14, 370));
@@ -186,8 +197,8 @@ whole(
 whole(
   kanban,
   (l, kb) => {
-    if (kb.type === 'coll') kb.kids.push('new');
-    if (kb.type === 'coll' && kb.colOf) kb.colOf.new = 1;
+    if (kb.type === 'collection') kb.kids.push('new');
+    if (kb.type === 'collection' && kb.colOf) kb.colOf.new = 1;
     l.cards.push(note('new', 300, 66));
   },
   'kb',
@@ -261,7 +272,7 @@ assert.deepStrictEqual(
 // A card in a collection is placed by it, so dragging the collection is not moving the card.
 const out = listsOf(board()),
   outOf = find(out, 'kb');
-if (outOf.type === 'coll') outOf.kids = ['k2'];
+if (outOf.type === 'collection') outOf.kids = ['k2'];
 Object.assign(outOf, { h: 220 });
 Object.assign(find(out, 'k1'), { x: 1500, y: 1100 });
 Object.assign(find(out, 'k2'), { y: 66 });

@@ -10,7 +10,7 @@ import { pictureWhenStill } from './support/stillPicture.ts';
 
 const screen = (id: string, x: number, name: string) => ({
   id,
-  type: 'frame',
+  type: 'screen',
   x,
   y: 0,
   w: 393,

@@ -14,12 +14,12 @@ const onPage = board('b1', {
   cards: [
     at('sw', 'swatch', 60, 140, 120, 150, { hex: '#c0ffee', name: 'Zqcolour' }),
     at('sec', 'section', 60, 360, 300, 180, { name: 'Zqsection' }),
-    at('co', 'coll', 400, 140, 288, 200, { name: 'Zqcollection', kids: [] }),
-    at('fr', 'frame', 740, 100, 240, 420, { name: 'Zqscreen', device: 'Custom' }),
+    at('co', 'collection', 400, 140, 288, 200, { name: 'Zqcollection', kids: [] }),
+    at('fr', 'screen', 740, 100, 240, 420, { name: 'Zqscreen', device: 'Custom' }),
     at('ic', 'icon', 1040, 140, 28, 28, { icon: 'star' }),
   ],
   tray: [
-    at('tco', 'coll', 0, 0, 288, 200, { name: 'Zqtraycoll', kids: [] }),
+    at('tco', 'collection', 0, 0, 288, 200, { name: 'Zqtraycoll', kids: [] }),
     at('tsec', 'section', 0, 0, 300, 180, { name: 'Zqtraysec' }),
   ],
   view: { x: 0, y: 0, z: 1 },

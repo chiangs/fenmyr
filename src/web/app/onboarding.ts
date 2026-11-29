@@ -26,7 +26,7 @@ type TourStep = {
   try?: string;
   done?: (at: Counts) => boolean;
 };
-const screens = () => session.board.cards.filter(c => c.type === 'frame').length;
+const screens = () => session.board.cards.filter(c => c.type === 'screen').length;
 const nameField = () => elementById('obName', HTMLInputElement);
 const each = (selector: string, f: (el: HTMLElement) => void) => {
   for (const el of document.querySelectorAll(selector)) if (el instanceof HTMLElement) f(el);

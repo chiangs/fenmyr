@@ -6,7 +6,7 @@ import { launch, settle } from './support/launch.ts';
 const far = { id: 'far', type: 'note', x: -4000, y: -4000, w: 220, h: 120, r: 0, color: 'white', text: 'far away' };
 const frame = (id: string, x: number, name: string) => ({
   id,
-  type: 'frame',
+  type: 'screen',
   x,
   y: 0,
   w: 393,

@@ -19,9 +19,9 @@ const note = (id: string, x = 0, text = id): Card => ({
   body: text,
 });
 const vnote = (id: string, title = id): Card => ({ ...base, id, type: 'vnote', x: 0, y: 900, vault: 'v', title });
-const frame = (id: string): Card => ({ ...base, id, type: 'frame', x: 0, y: 0, w: 393, h: 852 });
+const frame = (id: string): Card => ({ ...base, id, type: 'screen', x: 0, y: 0, w: 393, h: 852 });
 const piece = (id: string, onFrame: string): Card => ({ ...base, id, type: 'text', x: 10, y: 10, onFrame, text: id });
-const coll = (id: string, kids: string[], x = 0): Card => ({ ...base, id, type: 'coll', x, y: 0, kids });
+const coll = (id: string, kids: string[], x = 0): Card => ({ ...base, id, type: 'collection', x, y: 0, kids });
 const lists = (cards: Card[], tray: Card[] = []): BoardLists => ({ cards, tray, wires: [] });
 const many = <T>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i));
 

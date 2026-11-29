@@ -1,16 +1,54 @@
 // The format a board file, a template or a copy was written in, and how an older one is brought up to date. A record with
-// no `v` is format 1. Renaming a part of a card or of a board is a row in the steps below, so a rename adds a line, not
-// code.
+// no `v` is format 1. Renaming a part of a card or of a board, or the id of a kind of card, is a row in the steps below, so
+// a rename adds a line, not code.
 import type { CardType } from './cardTypes.ts';
+
+// Every kind of card as it was called up to format 8, which is what the rows of the steps name: a step runs on a card as
+// it was written in the format before it, so these stay as they are when a kind is renamed. A rename adds the new id to
+// CardType and leaves this list alone.
+type StoredType =
+  | 'note'
+  | 'todo'
+  | 'title'
+  | 'image'
+  | 'link'
+  | 'swatch'
+  | 'coll'
+  | 'doc'
+  | 'canvas'
+  | 'shape'
+  | 'stamp'
+  | 'audio'
+  | 'video'
+  | 'spotify'
+  | 'ink'
+  | 'frame'
+  | 'section'
+  | 'box'
+  | 'text'
+  | 'icon'
+  | 'font'
+  | 'vnote'
+  | 'path'
+  | 'unknown';
 
 // type: the kind of card it applies to, or '*' for every kind. wins: when the card holds both, the old part's words replace
 // the new part's, unless they are empty; for a card whose old part was the one drawn and the new one a stray
-type CardRename = { type: CardType | '*'; from: string; to: string; wins?: true };
+type CardRename = { type: StoredType | '*'; from: string; to: string; wins?: true };
 type BoardRename = { from: string; to: string };
+// a kind of card that goes by another id: `from` is what the format before the step calls it, `to` what it is called now
+type TypeRename = { from: StoredType; to: CardType };
 
 // board: parts of the board itself, which a template and a copy hold too. sets: parts of the change set that a reply of
-// Myra's keeps with its button in a chat, in `chat` and in each of `chats`
-type Renames = { cards: readonly CardRename[]; board: readonly BoardRename[]; sets?: readonly BoardRename[] };
+// Myra's keeps with its button in a chat, in `chat` and in each of `chats`. types: kinds of card that are given another id,
+// wherever a card is held (a board's cards and Unsorted, a template, a copy, a zip); the rows of `cards` in the same step
+// still name a card as it was, so they run first. A change set holds only card ids, so a rename of a kind needs no `sets`.
+type Renames = {
+  cards: readonly CardRename[];
+  board: readonly BoardRename[];
+  sets?: readonly BoardRename[];
+  types?: readonly TypeRename[];
+};
 
 // One step per format: STEPS[0] takes format 1 to 2, STEPS[1] takes 2 to 3, and so on. A change to what a part is called
 // is a new step, never a row added to a step that has shipped, since a board already saved in that step's format would
@@ -73,6 +111,18 @@ const STEPS: readonly Renames[] = [
     ],
     sets: [{ from: 'links', to: 'wires' }],
   },
+  // #550: four kinds of card go by the name people see: a to-do is a checklist, a coll a collection, a frame a screen and a
+  // title a big title. Nothing has stored the new ids, so the rows need no `wins`.
+  {
+    cards: [],
+    board: [],
+    types: [
+      { from: 'todo', to: 'checklist' },
+      { from: 'coll', to: 'collection' },
+      { from: 'frame', to: 'screen' },
+      { from: 'title', to: 'bigTitle' },
+    ],
+  },
 ];
 
 export const BOARD_FORMAT = STEPS.length + 1;
@@ -101,8 +151,12 @@ function rename(record: Record<string, unknown>, { from, to, wins }: { from: str
 export function upgradeCard(raw: unknown, format: number, steps: readonly Renames[] = STEPS): unknown {
   if (format > steps.length || !isObject(raw)) return raw;
   const card = { ...raw };
-  for (const step of steps.slice(format - 1))
+  for (const step of steps.slice(format - 1)) {
     for (const row of step.cards) if (row.type === '*' || row.type === card.type) rename(card, row);
+    // found before it is changed, so one row's new id is never taken for another row's old one
+    const retyped = step.types?.find(row => row.from === card.type);
+    if (retyped) card.type = retyped.to;
+  }
   return card;
 }
 

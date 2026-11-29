@@ -119,7 +119,7 @@ export function addAtCenter<T extends CardType>(type: T, extra: Partial<CardOf<T
   c.y = p.y - c.h / 2 + (Math.random() * 60 - 30);
   addCard(c);
   selectOnly([c.id]);
-  if (['note', 'title', 'todo'].includes(type)) startEdit(c.id);
+  if (['note', 'bigTitle', 'checklist'].includes(type)) startEdit(c.id);
   return c;
 }
 export function init14() {

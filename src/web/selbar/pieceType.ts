@@ -298,7 +298,7 @@ const SIZED = typesWith('sized');
 export const font = group({
   on: ctx => {
     const cs = cards(ctx);
-    if (!cs || cs.some(c => SIZED.includes(c.type) || c.type === 'frame')) return null;
+    if (!cs || cs.some(c => SIZED.includes(c.type) || c.type === 'screen')) return null;
     const ts = fontTargets(cs);
     return ts.length ? ts : null;
   },

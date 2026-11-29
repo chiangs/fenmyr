@@ -165,7 +165,7 @@ export function showWhatMyraMade(made: Card[]) {
   const cs = [...new Set(made)].filter(c => session.board.cards.includes(c));
   if (!cs.length) return;
   const inView = !bringIntoView(cs);
-  const glow = cs.filter(c => !WF.includes(c.type) || c.type === 'frame' || !c.onFrame); // whole screens glow, not every word on them
+  const glow = cs.filter(c => !WF.includes(c.type) || c.type === 'screen' || !c.onFrame); // whole screens glow, not every word on them
   setTimeout(
     () =>
       glow.forEach(c => {

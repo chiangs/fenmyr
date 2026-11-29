@@ -23,7 +23,7 @@ export const colorDot = (attr: string, n: string, bg: string, on: boolean) => {
 };
 
 export const collColours = group({
-  on: ctx => only(ctx, 'coll'),
+  on: ctx => only(ctx, 'collection'),
   html: one => {
     const dots = Object.keys(COLL)
         .map(n => colorDot('cc', n, COLL[n]?.[0] ?? '#fff', one.color === n))
@@ -48,11 +48,11 @@ export const collColours = group({
     });
     onBar('sb', (a, cs) => {
       const [one] = cs;
-      if (a === 'head' && one.type === 'coll') {
+      if (a === 'head' && one.type === 'collection') {
         one.head = one.head === false;
         redraw(cs);
       }
-      if (a === 'count' && one.type === 'coll' && one.head !== false) {
+      if (a === 'count' && one.type === 'collection' && one.head !== false) {
         remember();
         one.count = !one.count;
         redraw(cs);

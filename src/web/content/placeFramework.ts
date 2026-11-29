@@ -33,8 +33,8 @@ export function placeFramework(key: string) {
   for (const it of F.items) {
     const at = { x: it.x, y: it.y };
     switch (it.t) {
-      case 'title':
-        made.push(addCard(card('title', { ...at, text: it.text }), true));
+      case 'bigTitle':
+        made.push(addCard(card('bigTitle', { ...at, text: it.text }), true));
         break;
       case 'note': {
         const c = addCard(card('note', { ...at, body: it.text, title: it.name, color: it.color || 'white' }), true);
@@ -69,7 +69,7 @@ export function placeFramework(key: string) {
             colOf[kid.id] = k;
           }
         });
-        const board = card('coll', {
+        const board = card('collection', {
           ...at,
           name: it.name,
           color: it.color || 'white',
@@ -84,10 +84,10 @@ export function placeFramework(key: string) {
         addCollection(board, kids);
         break;
       }
-      case 'coll': {
+      case 'collection': {
         const kids = it.notes.map(inside);
         addCollection(
-          card('coll', { ...at, name: it.name, color: it.color, kids: kids.map(k => k.id), cols: 1, r: 0 }),
+          card('collection', { ...at, name: it.name, color: it.color, kids: kids.map(k => k.id), cols: 1, r: 0 }),
           kids,
         );
         break;

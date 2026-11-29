@@ -24,7 +24,7 @@ const lookIs = async (want: string | null, what: string) => {
   assert.strictEqual(await look(), want, what);
 };
 const screens = () =>
-  page.evaluate(() => window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'frame').length ?? 0);
+  page.evaluate(() => window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'screen').length ?? 0);
 
 // The rows her hammer's head covers on a sprite of her own, `ms` after it struck; calm: in calm mode
 const hammerRows = (ms: number, calm = false) =>
@@ -64,7 +64,7 @@ try {
     await lookIs('hammer', 'the hammer is out');
     await page.mouse.click(700, 760);
     await page.waitForFunction(
-      n => (window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'frame').length ?? 0) > n,
+      n => (window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'screen').length ?? 0) > n,
       before,
     );
     const placing = await page.evaluate(() => document.getElementById('stage')?.classList.contains('placing'));

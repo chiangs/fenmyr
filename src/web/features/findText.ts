@@ -16,13 +16,13 @@ function ownWords(c: Card): (string | undefined)[] {
   switch (c.type) {
     case 'note':
       return [wordsIn(dueChip(c))];
-    case 'todo':
+    case 'checklist':
       return [...(c.items ?? []).map(i => i.t), wordsIn(dueChip(c))];
     case 'link':
       return [c.description, c.draft, c.url];
     case 'swatch':
       return [c.hex];
-    case 'coll':
+    case 'collection':
       return c.colNames ?? [];
     case 'font':
       return [c.font];
@@ -36,7 +36,7 @@ function ownWords(c: Card): (string | undefined)[] {
       return [wordsIn(captureTag(c))];
     case 'doc':
       return [wordsIn(c.body ?? '')];
-    case 'title':
+    case 'bigTitle':
     case 'canvas':
     case 'shape':
     case 'stamp':
@@ -44,7 +44,7 @@ function ownWords(c: Card): (string | undefined)[] {
     case 'video':
     case 'spotify':
     case 'ink':
-    case 'frame':
+    case 'screen':
     case 'section':
     case 'text':
     case 'path':

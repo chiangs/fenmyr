@@ -42,7 +42,7 @@ export function newCard(type: string, more: PlaceExtra): Card | null {
     case 'icon':
       return card('icon', { icon: more.name || 'star', color: '#27272a', w: 28, h: 28, r: 0 });
     case 'frame':
-      return card('frame', {
+      return card('screen', {
         name: more.device === 'Desktop' ? 'Desktop' : 'Screen',
         device: more.device || 'Custom',
         w: dev ? dev[0] : 393,
@@ -66,11 +66,11 @@ export function newCard(type: string, more: PlaceExtra): Card | null {
     case 'note':
       return card('note', { title: '', color: newNoteColor() });
     case 'todo':
-      return card('todo', { title: '', items: [{ t: 'first thing', done: false }] });
+      return card('checklist', { title: '', items: [{ t: 'first thing', done: false }] });
     case 'title':
-      return card('title', { text: '' });
+      return card('bigTitle', { text: '' });
     case 'coll':
-      return card('coll', { name: '', color: 'pink', kids: [], cols: 1 });
+      return card('collection', { name: '', color: 'pink', kids: [], cols: 1 });
     case 'swatch':
       return card('swatch', { hex: '#f6b45e', name: 'Pink' });
     case 'box':
@@ -209,7 +209,7 @@ export function placeAt(w: Point) {
   if (!c) return;
   c.x = snapTo(w.x - 14 / session.view.z);
   c.y = snapTo(w.y - 14 / session.view.z);
-  if (c.type === 'coll') c.r = 0;
+  if (c.type === 'collection') c.r = 0;
   if (c.type === 'link') c.h = 52;
   if (c.type === 'shape' && more.shape === 'line') {
     c.w = 200;

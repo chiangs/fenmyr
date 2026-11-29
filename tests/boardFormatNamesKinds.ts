@@ -14,7 +14,7 @@ import { brief, screensOf } from '../src/web/proto/brief.ts';
 import { card, rec } from './support/zipKit.ts';
 
 // the types that have a name are the ones that carry one: no other card is given or read for one
-const NAMED = ['swatch', 'coll', 'frame', 'section'];
+const NAMED = ['swatch', 'collection', 'screen', 'section'];
 assert.deepStrictEqual(
   typesWith('named').sort(),
   [...NAMED].sort(),
@@ -32,8 +32,8 @@ assert.deepStrictEqual(
 );
 const OTHERS = [
   'note',
-  'todo',
-  'title',
+  'checklist',
+  'bigTitle',
   'image',
   'link',
   'doc',
@@ -61,19 +61,19 @@ assert.deepStrictEqual(
 assert.deepStrictEqual(
   [
     called('swatch', { hex: '#fff' }),
-    called('coll', { text: 'Zqheader' }),
+    called('collection', { text: 'Zqheader' }),
     called('section', { label: 'Zqlabel' }),
-    called('frame'),
+    called('screen'),
     called('icon', { icon: 'star', name: 'Zqstray' }),
     called('icon'),
-    called('title', { text: 'Zqbig', name: 'Zqstray' }),
+    called('bigTitle', { text: 'Zqbig', name: 'Zqstray' }),
   ],
   ['Colour', 'Collection', 'Section', 'Screen', 'star', 'Icon', 'Zqbig'],
   'one with no name is called its kind, whatever else it holds, and a card of another type its words',
 );
 
 // the summary of what a reply did names a new collection by its name, and an edit of only a name reads as reworded
-const [colony] = readCards([card('k', 'coll', { name: 'Zqphases', kids: [] })], BOARD_FORMAT);
+const [colony] = readCards([card('k', 'collection', { name: 'Zqphases', kids: [] })], BOARD_FORMAT);
 const lines = (before: Card[], after: Card[], named: string[]) => {
   const change = recordOf(
     listsOf({ cards: before, tray: [], wires: [], trayWires: [] }),
@@ -88,9 +88,9 @@ assert.deepStrictEqual(
 );
 for (const [type, label] of [
   ['swatch', 'colour'],
-  ['coll', 'collection'],
+  ['collection', 'collection'],
   ['section', 'section'],
-  ['frame', 'screen'],
+  ['screen', 'screen'],
 ] as const) {
   const [before, after] = ['Zq before', 'Zq after'].map(name => typed(type, { id: 'x', name }));
   assert.deepStrictEqual(
@@ -106,8 +106,8 @@ const sent = readCards(
   [
     card('sw', 'swatch', { hex: '#c0ffee', name: 'Zqcolour' }),
     card('sec', 'section', { name: 'Zqsection' }),
-    card('co', 'coll', { name: 'Zqcollection', kids: [] }),
-    card('fr', 'frame', { name: 'Zqscreen' }),
+    card('co', 'collection', { name: 'Zqcollection', kids: [] }),
+    card('fr', 'screen', { name: 'Zqscreen' }),
     card('ic', 'icon', { icon: 'star', onFrame: 'fr' }),
   ],
   BOARD_FORMAT,

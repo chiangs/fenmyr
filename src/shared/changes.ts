@@ -73,7 +73,7 @@ export const listsOf = (b: BoardLists): BoardLists =>
 
 export function holdersOf(cards: readonly Card[]) {
   const holder = new Map<string, string>();
-  for (const c of cards) if (c.type === 'coll') for (const k of c.kids) holder.set(k, c.id);
+  for (const c of cards) if (c.type === 'collection') for (const k of c.kids) holder.set(k, c.id);
   return holder;
 }
 
@@ -154,7 +154,7 @@ export function changeSet(
     else if (was.at !== now.at || !onlyShape(was.item, now.item)) set.edited.push(id);
     else if (named.has(id)) set.moved.push(id);
     else {
-      const under = now.item.type === 'coll' ? id : (now.in ?? '');
+      const under = now.item.type === 'collection' ? id : (now.in ?? '');
       set.relaid[under] = [...(set.relaid[under] ?? []), id];
     }
   }

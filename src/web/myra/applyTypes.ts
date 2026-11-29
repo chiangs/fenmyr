@@ -6,7 +6,7 @@ import type { VaultTasksUsed } from '../vault/ask.ts';
 import type { Sees } from './sees.ts';
 
 // the kinds of card she can add; anything else she names becomes a note
-export const MYRA_ADDS = ['todo', 'title', 'swatch', 'doc', 'font'] as const;
+export const MYRA_ADDS = ['checklist', 'bigTitle', 'swatch', 'doc', 'font'] as const;
 
 // her actions: say, add cards, move cards, place unsorted ideas, add titles, connect cards
 export type NoteUsed = {

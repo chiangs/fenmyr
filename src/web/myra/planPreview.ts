@@ -152,7 +152,7 @@ function laidOut(lists: BoardLists) {
     fresh = (c: Card | undefined) => !!c && board.get(c.id) !== c,
     restyled = (c: Card) => laidMarked(c.id) !== marked(c.id);
   for (const s of lists.cards) {
-    if (s.type !== 'coll' || !(fresh(s) || s.kids.some(id => fresh(cards.get(id))))) continue;
+    if (s.type !== 'collection' || !(fresh(s) || s.kids.some(id => fresh(cards.get(id))))) continue;
     const kids = s.kids.flatMap(id => cards.get(id) ?? []),
       heights = new Map(kids.map(k => [k.id, fresh(k) ? heightOf(k) : restyled(k) ? drawnHeight(k) : k.h])),
       coll = copy(s),
@@ -174,7 +174,7 @@ function drawnHeight(c: Card) {
 // once for each look, since that copy doesn't change while the plan waits.
 function heightOf(c: Card) {
   if (c.type === 'image') return Math.round(CW * (c.h / c.w));
-  if (c.type !== 'note' && c.type !== 'todo') return c.h;
+  if (c.type !== 'note' && c.type !== 'checklist') return c.h;
   const key = `${c.id}|${c.w}|${session.sel.has(c.id)}`,
     known = measured.h.get(key);
   if (known !== undefined) return known;

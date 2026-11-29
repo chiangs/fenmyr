@@ -13,12 +13,12 @@ const NO_KEEP = typesWith('notInTemplates');
 export function templateFrom(cs: Card[]) {
   const all = new Set(cs);
   cs.forEach(c => {
-    if (c.type === 'coll')
+    if (c.type === 'collection')
       for (const k of c.kids) {
         const kid = byId(k);
         if (kid) all.add(kid);
       }
-    if (c.type === 'frame')
+    if (c.type === 'screen')
       onFrame(c).forEach(k => {
         all.add(k);
       });
@@ -35,7 +35,7 @@ export function templateFrom(cs: Card[]) {
       for (const k of ['src', 'crop', 'cropEdit']) delete o[k];
     }
     if (c.type === 'link') delete o.image;
-    if (c.type === 'coll') {
+    if (c.type === 'collection') {
       o.kids = c.kids.filter(k => ids.has(k));
       if (c.colOf) o.colOf = Object.fromEntries(Object.entries(c.colOf).filter(([k]) => ids.has(k)));
     }
@@ -56,7 +56,7 @@ export function instantiate(t: Template, dx: number, dy: number) {
   const newId = (id: string) => ids[id] ?? '';
   const cards: Card[] = source.map(c => {
     const o = { ...c, id: newId(c.id), x: c.x + dx, y: c.y + dy };
-    if (o.type === 'coll') {
+    if (o.type === 'collection') {
       o.kids = o.kids.map(newId).filter(Boolean);
       if (o.colOf)
         o.colOf = Object.fromEntries(

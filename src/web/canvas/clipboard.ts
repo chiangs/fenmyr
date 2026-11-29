@@ -42,11 +42,11 @@ function gather(from: Card[]) {
   const take = (c: Card | undefined) => {
     if (!c || ids.has(c.id)) return;
     ids.add(c.id);
-    if (c.type === 'coll')
+    if (c.type === 'collection')
       c.kids.forEach(k => {
         take(byId(k));
       });
-    if (c.type === 'frame') onFrame(c).forEach(take);
+    if (c.type === 'screen') onFrame(c).forEach(take);
     if (c.group) session.board.cards.filter(x => x.group === c.group).forEach(take);
   };
   from.forEach(take);
@@ -98,7 +98,7 @@ export function copyCards() {
 // a fresh copy of a card, pointing at the copies of whatever it holds (collection cards, frame contents, its group)
 function copyOf(c: Card, map: Record<string, string>, gmap: Record<string, string>): Card {
   const n = { ...plainCopy(c), id: map[c.id] ?? uid() };
-  if (n.type === 'coll') {
+  if (n.type === 'collection') {
     n.kids = n.kids.map(k => map[k] ?? '').filter(Boolean);
     if (n.colOf)
       n.colOf = Object.fromEntries(
@@ -197,7 +197,7 @@ export function pasteCards() {
   layoutAll();
   renderWires();
   save();
-  const inside = new Set(fresh.flatMap(c => (c.type === 'coll' ? c.kids : [])));
+  const inside = new Set(fresh.flatMap(c => (c.type === 'collection' ? c.kids : [])));
   const freshIds = new Set(fresh.map(c => c.id));
   selectOnly(fresh.filter(c => !inside.has(c.id) && !(c.onFrame && freshIds.has(c.onFrame))).map(c => c.id)); // select the tops, not every card inside them
   if (c0.from !== session.board.id) chirp(`Pasted ${fresh.length} card${fresh.length > 1 ? 's' : ''} ✦`, 2200);

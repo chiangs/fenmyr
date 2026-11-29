@@ -20,7 +20,7 @@ const base = { x: 0, y: 0, w: 220, h: 140, r: 0, color: 'white' };
 const todo = (id: string, x: number, n: number) => ({
   ...base,
   id,
-  type: 'todo',
+  type: 'checklist',
   x,
   y: 400,
   h: 60 + n * 28,

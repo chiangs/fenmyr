@@ -51,7 +51,7 @@ const said = () =>
 const card = (id: string) =>
   page.evaluate(id => {
     const c = window.__fenmyr.curBoard().cards.find(x => x.id === id);
-    return c && { x: c.x, y: c.y, body: 'body' in c ? c.body : undefined, kids: c.type === 'coll' ? c.kids : [] };
+    return c && { x: c.x, y: c.y, body: 'body' in c ? c.body : undefined, kids: c.type === 'collection' ? c.kids : [] };
   }, id);
 const notes = (n: number, more: object = {}) =>
   Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}`, ...more }));

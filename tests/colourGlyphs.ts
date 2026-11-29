@@ -27,7 +27,7 @@ const board = {
       stroke: '#27272a',
       sw: 2,
     }),
-    at('ti', 'title', 200, {
+    at('ti', 'bigTitle', 200, {
       text: 'Coloured',
       h: 56,
       w: 300,
@@ -35,7 +35,7 @@ const board = {
       stroke: '#ff5a6e',
       sw: 1,
     }),
-    at('plain', 'title', 200, { y: 200, text: 'Plain', h: 56, w: 300 }),
+    at('plain', 'bigTitle', 200, { y: 200, text: 'Plain', h: 56, w: 300 }),
     at('bx', 'box', 600, { fill: '#e4e4e7', stroke: '#27272a', sw: 2 }),
   ],
   links: [],

@@ -32,7 +32,7 @@ const note = (id: string, text: string, more: Record<string, unknown> = {}) => (
 });
 const lane = (id: string, kids: string[], more: Record<string, unknown>) => ({
   id,
-  type: 'coll',
+  type: 'collection',
   y: 400,
   w: 288,
   h: 200,

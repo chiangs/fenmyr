@@ -25,8 +25,8 @@ type RecordingFields = {
 type CardFields = {
   // rich: body is in the note dialect (src/web/richtext/dialect.ts)
   note: { title?: string; body?: string; myra?: boolean; myraMv?: string; myraImg?: string; rich?: true };
-  todo: { title?: string; items?: { t: string; done?: boolean }[] };
-  title: { text?: string };
+  checklist: { title?: string; items?: { t: string; done?: boolean }[] };
+  bigTitle: { text?: string };
   image: {
     src?: string;
     crop?: { x: number; y: number; w: number; h: number };
@@ -37,7 +37,7 @@ type CardFields = {
   link: { url?: string; title?: string; description?: string; image?: string; loading?: boolean; draft?: string };
   // autoName: the name follows the colour until someone names it
   swatch: { hex: string; name?: string; hideName?: boolean; hideHex?: boolean; autoName?: boolean };
-  coll: {
+  collection: {
     name?: string;
     kids: string[];
     cols?: number;
@@ -97,7 +97,7 @@ type CardFields = {
   // pts: x, y and when it was drawn (ms); size: a number, or s / m / l in older drawings
   ink: { pts: InkPoint[]; pen?: string; size?: number | string; ink?: string; ow: number; oh: number };
   // device: the screen it's sized for (iPhone, Desktop…)
-  frame: { name?: string; device?: string; fill?: string };
+  screen: { name?: string; device?: string; fill?: string };
   section: { name?: string };
   box: { img?: string; src?: string; fill?: string; opacity?: number };
   text: { text?: string; size?: number; weight?: number };
@@ -283,7 +283,7 @@ function isCard(x: unknown): x is Card {
   if (![x.x, x.y, x.w, x.h].every(isNum)) return false;
   if (x.type === 'unknown') return isRecord(x.original);
   if (x.type === 'swatch') return typeof x.hex === 'string';
-  if (x.type === 'coll') return Array.isArray(x.kids) && x.kids.every(k => typeof k === 'string');
+  if (x.type === 'collection') return Array.isArray(x.kids) && x.kids.every(k => typeof k === 'string');
   return true;
 }
 
@@ -307,7 +307,7 @@ function readCard(x: unknown): Card | null {
       ...(x.type === 'doc' ? guideFields(x) : x),
       ...place,
       ...(x.type === 'swatch' && typeof x.hex !== 'string' ? { hex: '#ffffff' } : {}),
-      ...(x.type === 'coll' && !Array.isArray(x.kids) ? { kids: [] } : {}),
+      ...(x.type === 'collection' && !Array.isArray(x.kids) ? { kids: [] } : {}),
     };
   // a placeholder that went through a copy or a move comes back as it was
   if (type && isCard(filled)) return filled;

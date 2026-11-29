@@ -39,7 +39,7 @@ board.cards.push(
   at('dated', 'note', 0, 1400, 220, 140, { name: '', text: 'Due soon', due: '2030-01-02T09:30' }),
   at('ga', 'note', 300, 1400, 220, 140, { name: '', text: 'Grouped a', group: 'g1' }),
   at('gb', 'note', 560, 1400, 220, 140, { name: '', text: 'Grouped b', group: 'g1' }),
-  at('stroked', 'title', 820, 1400, 320, 50, { text: 'Outlined', stroke: '#27272a', sw: 2 }),
+  at('stroked', 'bigTitle', 820, 1400, 320, 50, { text: 'Outlined', stroke: '#27272a', sw: 2 }),
 );
 
 const SINGLES = board.cards.map(c => c.id).filter(id => id !== 'ga' && id !== 'gb');

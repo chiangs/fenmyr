@@ -30,6 +30,9 @@
 //   where it said `tagText`, and the recorded boards say v 5.
 // - Board format (#550): a note's words are its `body`, and she writes them as `body`, so a note says it where it said
 //   `text`, and the recorded boards say v 6.
+// - Board format (#550): a checklist, a collection, a screen and a big title have the ids `checklist`, `collection`, `screen`
+//   and `bigTitle`, and she adds a checklist and a big title by them, so those cards say them where they said todo, coll,
+//   frame and title, and the recorded boards say v 9.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -134,8 +137,8 @@ await page.evaluate(() =>
         { name: 'Loose ends', color: 'butter' },
       ],
       add: [
-        { type: 'todo', title: 'Trip', items: ['tickets', { t: 'bags', done: true }] },
-        { type: 'title', text: 'A heading' },
+        { type: 'checklist', title: 'Trip', items: ['tickets', { t: 'bags', done: true }] },
+        { type: 'bigTitle', text: 'A heading' },
         { type: 'swatch', hex: '#336699', name: 'Sea' },
         { type: 'doc', title: 'Notes doc', body: '# Notes\n\nHello' },
         { type: 'font', font: 'Lora', sample: 'The quick fox' },
