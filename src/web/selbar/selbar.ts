@@ -82,7 +82,7 @@ const headingOf = (cs: Card[]) => {
 };
 
 const heading = group({
-  on: ctx => (ctx.kind === 'connector' ? 'Connector' : ctx.crop ? 'Crop' : headingOf(ctx.cards)),
+  on: ctx => (ctx.kind === 'wire' ? 'Connector' : ctx.crop ? 'Crop' : headingOf(ctx.cards)),
   html: words => `<span class="sb-label">${words}</span>`,
 });
 
@@ -156,7 +156,7 @@ function drawCards(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'selection
   snapSoon();
 }
 
-function drawWire(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'connector' }>) {
+function drawWire(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'wire' }>) {
   const key = wireKey(ctx.wire) + Math.round(innerWidth / 30);
   if (bar.dataset.key === key) return;
   bar.dataset.key = key;
@@ -186,7 +186,7 @@ function drawBar(bar: HTMLElement, ctx: SelBarContext | null) {
     case 'selection':
       show(true);
       return drawCards(bar, ctx);
-    case 'connector':
+    case 'wire':
       show(true);
       return drawWire(bar, ctx);
     default: {

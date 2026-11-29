@@ -209,7 +209,7 @@ function initWireBar(place: () => void) {
 }
 
 export const wire = group({
-  on: ctx => (ctx.kind === 'connector' ? ctx.wire : null),
+  on: ctx => (ctx.kind === 'wire' ? ctx.wire : null),
   html: wireBarHtml,
   init: initWireBar,
 });

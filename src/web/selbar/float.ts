@@ -57,7 +57,7 @@ function anchorFor(ctx: BarContext): Anchor {
         dot = canTurn(ctx.cards) ? TURN_DOT : 0;
       return { box: { l: lt.x, t: lt.y - dot, r: rb.x, b: rb.y }, prefer: 'above' };
     }
-    case 'connector': {
+    case 'wire': {
       const g = wireGeom(ctx.wire, ...ctx.ends),
         p = toStage(g.handle);
       return { box: { l: p.x, t: p.y, r: p.x, b: p.y }, prefer: Math.abs(g.n.y) >= Math.abs(g.n.x) ? 'above' : 'left' };
