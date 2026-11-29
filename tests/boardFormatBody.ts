@@ -277,13 +277,15 @@ assert.deepStrictEqual(
   'and each of the ones with notes holds a note’s words as text, so visual opens them through the step',
 );
 assert.deepStrictEqual(
-  protoBuildCards.filter(c => c.type === 'note').map(c => [c.id, 'text' in c, 'body' in c]),
+  protoBuildCards
+    .filter(c => c.type === 'note')
+    .map(c => [c.id, 'text' in c && !!c.text && 'body' in c && c.body === c.text]),
   [
-    ['c1', true, false],
-    ['c2', true, false],
-    ['c3', true, false],
+    ['c1', true],
+    ['c2', true],
+    ['c3', true],
   ],
-  'so are the notes the visual check of a prototype’s build seeds',
+  'and the notes the visual check of a prototype’s build seeds hold both keys with the same words, since a save stamps this format on them and the base may read only text',
 );
 
 // what a card is called by its words: a note by its title, else its body, and never a stray text; a card made of text by it
