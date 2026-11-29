@@ -32,17 +32,22 @@ try {
   const { page } = l;
   const k = await kit(page);
   // what is in hand, and whether drawing is on, once the page has stopped moving
+  // the card a tool makes goes by another id than the tool's where the tool keeps the id a saved toolbar order knows
+  const CARD_OF: Record<string, string> = { swatch: 'colour' };
   const look = async (id: string) => {
     await still(page);
-    return page.evaluate(id => {
-      const held = [...(document.getElementById('ghost')?.classList ?? [])].filter(c => c !== 'ghost' && c !== 'on');
-      return {
-        held: held.join(' '),
-        lit: !!document.querySelector(`#tools [data-add="${id}"]`)?.classList.contains('on'),
-        drawing: !!document.getElementById('stage')?.classList.contains('drawing'),
-        cards: window.__fenmyr.board.cards.filter(c => c.type === id).length,
-      };
-    }, id);
+    return page.evaluate(
+      ([id, type]) => {
+        const held = [...(document.getElementById('ghost')?.classList ?? [])].filter(c => c !== 'ghost' && c !== 'on');
+        return {
+          held: held.join(' '),
+          lit: !!document.querySelector(`#tools [data-add="${id}"]`)?.classList.contains('on'),
+          drawing: !!document.getElementById('stage')?.classList.contains('drawing'),
+          cards: window.__fenmyr.board.cards.filter(c => c.type === type).length,
+        };
+      },
+      [id, CARD_OF[id] ?? id] as const,
+    );
   };
 
   for (const { id, name, press, tip, others } of TOOLS) {
