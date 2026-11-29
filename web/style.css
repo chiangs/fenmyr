@@ -3004,6 +3004,7 @@ body.proto .tools { --tools-w: min(clamp(48px, var(--slot-w) - var(--side) - 62p
 .pv-line.warn { color: var(--proto-ink-2); }
 .pv-knobs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; padding: 8px 10px; border-bottom: 1px solid rgb(from var(--accent-deep) r g b / .1); }
 .pv-knobs[hidden] { display: none; }
+.pv-knobs.then { opacity: .7; }   /* a capture's controls are only to look at */
 .kb { display: grid; gap: 5px; min-width: 120px; font: 600 11px/1 var(--font); color: var(--ink-soft); text-transform: uppercase; letter-spacing: .04em; }
 .kb span { display: flex; justify-content: space-between; gap: 8px; }
 .kb b { font-weight: 500; text-transform: none; color: var(--ink); }

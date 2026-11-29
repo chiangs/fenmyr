@@ -10,7 +10,7 @@ import { type Built, buildPreview } from './bundle.ts';
 import { takeCapture } from './capture.ts';
 import { renderCode, showSource } from './code.ts';
 import { renderGitBar } from './gitbar.ts';
-import { loadKnobs, sendTweaks, tweakFromFrame } from './knobs.ts';
+import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
 
 // The preview pane: the prototype running in a frame that may run scripts and submit forms, and nothing else, at a
 // device's width or any width dragged to, scaled down to fit when the pane is narrower. What happens inside comes back
@@ -100,7 +100,7 @@ function showLog() {
   el.scrollTop = el.scrollHeight;
 }
 
-// the banner over a capture's commit, and what's off while it shows: pointing and the controls, which are today's
+// the banner over a capture's commit, and what's off while it shows: pointing, and the controls, which show the capture's
 function showViewing(problem: string) {
   const el = $('pr-preview'),
     then = el.querySelector<HTMLElement>('.pv-then'),
@@ -109,7 +109,9 @@ function showViewing(problem: string) {
   if (!then) return;
   then.hidden = !viewing;
   const when = viewing ? new Date(viewing.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '',
-    words = viewing ? `Showing ${viewing.commit.slice(0, 7)}, captured ${when}. Your files are unchanged.` : '';
+    words = viewing
+      ? `Showing ${viewing.commit.slice(0, 7)} with the controls as they were, captured ${when}. Your files are unchanged.`
+      : '';
   child(then, 'span').textContent = problem || words;
 }
 
@@ -167,7 +169,7 @@ async function draw(gen: number): Promise<Drawn | null> {
   html = built.html;
   const f = frame(),
     knobs = child($('pr-preview'), '.pv-knobs');
-  if (then) knobs.hidden = true;
+  if (then) showCaptured(knobs, then['src/tweaks.json'] ?? '{}');
   else
     await loadKnobs(knobs, { root, dir, files }, frame, () => {
       if (board) renderGitBar(board);
@@ -178,8 +180,9 @@ async function draw(gen: number): Promise<Drawn | null> {
   const running = new Promise<void>(done => {
     ran = () => done();
     if (!f) return;
-    // a fresh frame starts with the saved values, so it's given the ones moved but not yet kept
-    f.onload = () => sendTweaks(f);
+    // A fresh frame starts with the saved values, so it's given the ones moved but not yet kept. A capture's frame starts
+    // with its commit's values, and today's would overwrite them.
+    f.onload = then ? null : () => sendTweaks(f);
     f.src = built.url;
   });
   showLog();
@@ -227,7 +230,8 @@ addEventListener('message', e => {
   if (d.type === 'ran') ran();
   if (d.type === 'error') logged({ kind: 'error', text: d.where ? `${text} (${String(d.where)})` : text });
   if (d.type === 'console') logged({ kind: d.level === 'error' ? 'error' : d.level === 'warn' ? 'warn' : 'log', text });
-  if (d.type === 'tweak') tweakFromFrame(child($('pr-preview'), '.pv-knobs'), String(d.key), String(d.value));
+  if (d.type === 'tweak' && !viewing)
+    tweakFromFrame(child($('pr-preview'), '.pv-knobs'), String(d.key), String(d.value));
   if (d.type === 'point') {
     const field = textField('mcInput'),
       said = text ? ` “${text}”` : '';
