@@ -482,6 +482,7 @@
     "tests/buildElsewhere.ts": "Checks that a build lands in its own prototype's chat while another board is open, a failed build can be undone, and a change to a board as it opens is kept.",
     "tests/buildFit.ts": "Tests that a build is sent what the window has room for: cards in ranked order, texts cut to a share and marked, a prototype’s own rules and design sharing the repo file’s share, at most 20 pictures.",
     "tests/buildPrompt.ts": "Tests that a build’s prompt follows the repo’s design and rules with the prototype’s own, which win, and that a document with Ignore on says the repo’s text is not used.",
+    "tests/glideStaleFrame.ts": "Tests that a zoom glide and a Layers glide started at the end of a long task never move the view past their ends, so the board never freezes on a zoom below 0.",
     "tests/guideOffer.ts": "Checks Myra’s once-only offer of the rules and design cards to a prototype made before them: after a build, Add them, Not now, a second build, and a board that has them.",
     "tests/guides.ts": "Tests that a board’s own rules and design are read from its doc cards by role in reading order, trimmed, with Ignore on when any card has it, and that the host reads a damaged request as no text.",
     "tests/buildHost.ts": "Tests the host's build events with a fake code agent: the snapshot, lines added and removed, next steps, one build per repo and a stopped build ending as a failure that says so.",
