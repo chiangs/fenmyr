@@ -40,7 +40,7 @@ const CARD_TYPES = {
     fontable: true,
   },
   bigTitle: {
-    label: 'Title',
+    label: 'Big title',
     size: [320, 50],
     wordy: true,
     sized: true,

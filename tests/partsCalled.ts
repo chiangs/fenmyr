@@ -82,7 +82,7 @@ const ROWS: Row[] = [
     'Note',
     '',
   ],
-  ['bt', 'bigTitle', { text: 'ZqBig' }, 'ZqBig', 'Title · “ZqBig”', 'ZqBig', 'ZqBig', null, 'ZqBig'],
+  ['bt', 'bigTitle', { text: 'ZqBig' }, 'ZqBig', 'Big title · “ZqBig”', 'ZqBig', 'ZqBig', null, 'ZqBig'],
   [
     'i1',
     'image',

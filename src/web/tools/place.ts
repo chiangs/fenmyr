@@ -88,7 +88,7 @@ export let mouse: Point = { x: 0, y: 0 };
 const PLACE: Record<string, [label: string, size: [number, number]]> = {
   note: ['Note', [220, 120]],
   todo: ['Checklist', [240, 170]],
-  title: ['Title', [300, 56]],
+  title: ['Big title', [300, 56]],
   coll: ['Collection', [288, 200]],
   swatch: ['Colour', [120, 150]],
   doc: ['Doc', [240, 52]],

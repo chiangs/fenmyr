@@ -1,6 +1,6 @@
 {
   "title": [
-    "label 'Title'",
+    "label 'Big title'",
     "G6: button sb=label \"Add a label\"",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' [on pressed] button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
     "G1: button al=left \"Align left\" [on] button al=center \"Centre\" button al=right \"Align right\"",
@@ -402,7 +402,7 @@
     "button sb=del \"Delete\""
   ],
   "stroked": [
-    "label 'Title'",
+    "label 'Big title'",
     "G6: button sb=label \"Add a label\"",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' [on pressed] button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
     "G1: button al=left \"Align left\" [on] button al=center \"Centre\" button al=right \"Align right\"",

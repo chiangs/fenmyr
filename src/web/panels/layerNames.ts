@@ -1,4 +1,4 @@
-import type { CardType } from '../../shared/cardTypes.ts';
+import { type CardType, labelOf } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { CIC, host } from '../cards/shapes.ts';
 import { calledAs } from '../richtext/render.ts';
@@ -21,12 +21,6 @@ const SHAPE_N: Record<string, string> = {
   star: 'Star',
   heart: 'Heart',
   line: 'Line',
-};
-const PLAIN_NAMES: Partial<Record<CardType, string>> = {
-  note: 'Note',
-  text: 'Text',
-  bigTitle: 'Title',
-  checklist: 'Checklist',
 };
 
 // a shape, a voice memo and a font are listed by what they are, whatever words they hold
@@ -83,7 +77,7 @@ function ownName(c: Card): string {
 export function layerName(c: Card) {
   if (c.type === 'section') return lyText(c.name) || 'Section';
   if (c.ln) return c.ln;
-  return ownName(c) || PLAIN_NAMES[c.type] || c.type;
+  return ownName(c) || labelOf(c.type);
 }
 
 export function layerIcon(c: Card) {
