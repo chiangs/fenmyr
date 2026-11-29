@@ -1,14 +1,12 @@
 // What Myra says a reply did to the board ("Changed on the board"), what a plan left alone, and what she says after
 // Undo puts it back.
-import { cardName, labelOf, nounOf } from './cardTypes.ts';
+import { cardName, labelOf, nounOf, wordKeysOf } from './cardTypes.ts';
 import type { BoardPatch, ChangeSet, Placed } from './changes.ts';
 import type { StoredChangeSet } from './chat.ts';
 import type { Card } from './model.ts';
 
 type Named = { type: string };
 
-// fields that hold a card's words: an edit that changed only these (and the layout they pushed) rewords it
-const WORDS = new Set(['text', 'sample', 'transcript', 'name', 'title', 'body', 'items', 'description', 'doc']);
 const LAYOUT = new Set(['x', 'y', 'w', 'h', 'r', 'kids', 'colOf']);
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -50,10 +48,11 @@ function addedSteps(
   ];
 }
 
+// an edit that changed only a card's words (and the layout they pushed) rewords it
 const reworded = (a: Card, b: Card) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .filter(k => !LAYOUT.has(k) && JSON.stringify(Reflect.get(a, k)) !== JSON.stringify(Reflect.get(b, k)))
-    .every(k => WORDS.has(k));
+    .every(k => wordKeysOf(a.type).includes(k));
 
 // Worded when the reply lands, from the cards as they were then, so a card deleted later still reads as added.
 export function summarySteps(record: BoardPatch, set: ChangeSet): Step[] {

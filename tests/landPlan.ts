@@ -4,7 +4,7 @@
 // they put it, and is named when she meant to move it; one a dragged collection re-laid takes her change whole; and
 // landing it again changes nothing more.
 import assert from 'node:assert';
-import { mainWords } from '../src/shared/cardWords.ts';
+import { mainWords } from '../src/shared/cardTypes.ts';
 import { type BoardLists, landedTouched, listsOf, recordOf } from '../src/shared/changes.ts';
 import type { Card } from '../src/shared/model.ts';
 import { planDo } from '../src/shared/replyUndo.ts';

@@ -278,7 +278,10 @@ try {
         await still(page);
         return (await cardsNow()).filter(c => !had.has(c.id)).map(c => c.type);
       };
-      // saved before the older templates are used: a screen keeps the cards on it, and theirs may land there
+      // A screen saved as a template keeps the cards on it. On b1 the checks before this placed and pasted cards where
+      // the view was, some of them onto its screen, so the template is saved from b8, which holds only the four kinds,
+      // and before the older templates below put cards on it.
+      await open('b8');
       const made = await page.evaluate(() =>
         window.__fenmyr.saveAsTemplate('Zq types', ['td', 'co', 'fr', 'bt'], { desc: '', mode: 'add' }),
       );

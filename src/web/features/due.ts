@@ -1,5 +1,4 @@
-import { titleOf } from '../../shared/cardTitle.ts';
-import { mainWords } from '../../shared/cardWords.ts';
+import { calledBy, hasPart } from '../../shared/cardTypes.ts';
 import { type Card, isRecord } from '../../shared/model.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { cardsEl } from '../core/dom.ts';
@@ -9,7 +8,7 @@ import { closeHome } from '../library/home.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { bdNow } from '../myra/birthday.ts';
 import { chirp, reply, say } from '../myra/say.ts';
-import { plainWordsOf } from '../richtext/render.ts';
+import { calledAs } from '../richtext/render.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { osNotify } from './timer.ts';
 
@@ -42,7 +41,7 @@ function readFired(): Record<string, string> {
 // note.due is "2026-11-04" (the end of that day; the reminder comes at 9:00) or "2026-11-04T15:30". The reminders come from a small index kept in localStorage (every note with a due date, on any board you have opened),
 // so nothing needs to open or scan the other boards, and one timer is armed for the next moment that matters: a reminder, a note turning amber (24 hours to go) or red (overdue).
 // notes and checklists can carry a due date
-export const hasDue = (c: { type: string }) => c.type === 'note' || c.type === 'checklist';
+export const hasDue = (c: { type: string }) => hasPart(c.type, 'due');
 export const DUE_KEY = 'fenmyr:due';
 export const DUE_FIRED = 'fenmyr:dueFired';
 const DUE_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
@@ -129,7 +128,7 @@ export const dueHeld: DueItem[] = [];
 export function dueIndex(force = false) {
   if (!session.board) return;
   const mine = session.board.cards.filter(c => hasDue(c) && dueDate(c.due)),
-    sig = `${mine.map(c => `${c.id}|${c.due}|${titleOf(c) || mainWords(c) || ''}`).join('\n')}|${session.board.name}`;
+    sig = `${mine.map(c => `${c.id}|${c.due}|${calledBy(c)}`).join('\n')}|${session.board.name}`;
   if (!force && dueSigs.get(session.board.id) === sig) return;
   dueSigs.set(session.board.id, sig); // saving happens all the time; only a change to the due notes touches the index
   const idx = readIndex();
@@ -143,10 +142,7 @@ export function dueIndex(force = false) {
       c: c.id,
       d,
       t: at.getTime(),
-      n: String(titleOf(c) || plainWordsOf(c) || 'Note')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 60),
+      n: (calledAs(c) || 'Note').replace(/\s+/g, ' ').trim().slice(0, 60),
       bn: session.board.name,
     };
   });
