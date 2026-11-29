@@ -277,7 +277,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
   if (act === 'vd-wake') camOn(c);
   // writing out what was said: the words open under the video, with Turn into notes and Copy
   if (act === 'vd-tx') {
-    if (c.text) return;
+    if (c.transcript) return;
     if (!c.txShown) {
       c.txShown = true;
       c.h += 120;
@@ -291,12 +291,12 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
   }
   if (act === 'vd-notes') {
     ask(
-      `This is what I said in a video I recorded (card ${c.id}). Turn it into short notes on the board, placed just to the right of that card, grouped if there are a few ideas:\n"${c.text}"`,
+      `This is what I said in a video I recorded (card ${c.id}). Turn it into short notes on the board, placed just to the right of that card, grouped if there are a few ideas:\n"${c.transcript}"`,
     );
     return;
   }
   if (act === 'vd-copy') {
-    navigator.clipboard?.writeText(c.text || '').then(
+    navigator.clipboard?.writeText(c.transcript || '').then(
       () => chirp('Copied ✦', 1600),
       () => {},
     );

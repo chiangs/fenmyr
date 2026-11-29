@@ -262,8 +262,8 @@ async function record(c: AudioCard) {
 export async function transcribe(c: AudioCard | CardOf<'video'>) {
   try {
     const text = await Fenmyr.transcribe(c.type === 'video' ? await videoAudio(c) : (c.src ?? ''));
-    c.text = (text || '').trim();
-    c.txNote = c.text ? '' : "I couldn't make out any words in that one.";
+    c.transcript = (text || '').trim();
+    c.txNote = c.transcript ? '' : "I couldn't make out any words in that one.";
   } catch (e) {
     c.txNote = messageOf(e);
   }
@@ -271,8 +271,8 @@ export async function transcribe(c: AudioCard | CardOf<'video'>) {
   renderCard(c);
   save();
   const what = c.type === 'video' ? 'video' : 'voice memo';
-  if (c.text && (!settings.ai || appState.haveClaude === false)) say(`Your ${what} is written out ✦`, 4000);
-  else if (c.text)
+  if (c.transcript && (!settings.ai || appState.haveClaude === false)) say(`Your ${what} is written out ✦`, 4000);
+  else if (c.transcript)
     say(`Your ${what} is written out ✦ Want me to turn it into notes?`, 6000, [
       { label: 'Turn into notes', run: () => (c.type === 'video' ? videoAct(c, 'vd-notes') : audioAct(c, 'au-notes')) },
       { label: 'Not now', ghost: true, run: () => {} },
@@ -340,7 +340,7 @@ export function audioAct(c: AudioCard, act: string, e?: MouseEvent) {
   }
   if (act === 'au-notes')
     ask(
-      `This is a voice memo I recorded (card ${c.id}). Turn it into short notes on the board, placed just to the right of that card, grouped if there are a few ideas:\n"${c.text}"`,
+      `This is a voice memo I recorded (card ${c.id}). Turn it into short notes on the board, placed just to the right of that card, grouped if there are a few ideas:\n"${c.transcript}"`,
     );
   if (act === 'au-play' || act === 'au-seek') {
     let p = players.get(c.id);

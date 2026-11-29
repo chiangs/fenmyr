@@ -1,6 +1,7 @@
 import { hasName } from '../../shared/cardNamed.ts';
 import { hasTitle } from '../../shared/cardTitle.ts';
-import { isNamed, isTitled } from '../../shared/cardTypes.ts';
+import { isTitled, wordsKeyOf } from '../../shared/cardTypes.ts';
+import { setMainWords } from '../../shared/cardWords.ts';
 import type { BoardLists } from '../../shared/changes.ts';
 import type { Card, CardOf, Link } from '../../shared/model.ts';
 import type { MyraReply } from '../../shared/myraReply.ts';
@@ -123,7 +124,6 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       body: o.type === 'doc' ? o.body || '' : undefined,
       ...place(o),
       ...(isTitled(type) ? { title: o.title } : {}),
-      ...(hasWords(type) ? { text: o.type === 'font' ? o.sample || '' : o.text || '' } : {}),
       color: o.color && COLOR_NAMES.includes(o.color) ? o.color : 'white',
       hex: o.hex,
       items: o.items
@@ -132,6 +132,8 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       label: o.label ?? undefined,
     });
     if (hasName(c) && o.name != null) c.name = o.name;
+    const words = wordsKeyOf(type);
+    if (words && words !== 'body') setMainWords(c, o[words] || '');
     if (c.type === 'note' && o.body) keepMyraText(c, o.body);
     if (c.type === 'note' && cleanTags(o.tags).length) c.tags = cleanTags(o.tags).map(existingTag);
     if (hasDue(c) && o.due && dueDate(o.due)) c.due = o.due;
@@ -228,15 +230,12 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
   return { skipped: [...skipped], touched: [...touched] };
 }
 
-// Her `text` is a card's words, for the kinds that keep them under that name. A note's words and a doc's are its `body`,
-// and a checklist, a canvas and a link have their `title` in its place. Nor have a colour, a section, a collection and a
-// screen: they are called by their `name`.
-const hasWords = (type: string) => !['note', 'todo', 'doc', 'canvas', 'link'].includes(type) && !isNamed(type);
-
 function edit(c: Card, o: Edit) {
   // a vault note's title is its file's, which she can't rename from here
   if (o.title != null && hasTitle(c) && c.type !== 'vnote') c.title = o.title;
-  if (o.text != null && hasWords(c.type)) c.text = o.text;
+  // she names a card's own words as they are stored: `text`, `sample` or `transcript`, and a note's and a doc's `body` below
+  const words = wordsKeyOf(c.type);
+  if (words && words !== 'body' && o[words] != null) setMainWords(c, o[words]);
   if (o.body != null && c.type === 'note') keepMyraText(c, o.body);
   if (o.description != null && (c.type === 'link' || c.type === 'spotify')) c.description = o.description;
   if (o.body != null && c.type === 'doc') {

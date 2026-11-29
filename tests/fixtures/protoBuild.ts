@@ -9,18 +9,8 @@ const SNAPSHOT = 'a'.repeat(40);
 const T = Date.UTC(2026, 10, 2, 9, 30);
 const REQUEST = 'Make the checkout form, with the total first.';
 
-// A note's words are `text` and `body` here on purpose: `npm run visual` seeds these through a save, which stamps this build's
-// format on them, so this build reads a note by its body, and the base build it is compared with may read only `text`.
-const note = (id: string, x: number, text: string): Card => ({
-  id,
-  type: 'note',
-  x,
-  y: 40,
-  w: 220,
-  h: 120,
-  text,
-  body: text,
-});
+// A note's words are its `body`: `npm run visual` seeds these through a save, which stamps this build's format on them.
+const note = (id: string, x: number, body: string): Card => ({ id, type: 'note', x, y: 40, w: 220, h: 120, body });
 export const protoBuildCards: Card[] = [
   note('c1', 40, 'Checkout: show the total first'),
   note('c2', 300, 'Card number, expiry and CVC'),

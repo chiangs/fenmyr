@@ -12,13 +12,13 @@ const first = board('b1', {
 });
 const l = await launch({ boards: [first], open: 'b1' });
 const { page } = l;
-type Seen = { id: string; type: string; title?: string; body?: string; text?: string };
+type Seen = { id: string; type: string; title?: string; body?: string; hasText: boolean };
 const notes = (): Promise<Seen[]> =>
   page.evaluate(() =>
     window.__fenmyr
       .curBoard()
       .cards.flatMap(c =>
-        c.type === 'note' ? [{ id: c.id, type: c.type, title: c.title, body: c.body, text: c.text }] : [],
+        c.type === 'note' ? [{ id: c.id, type: c.type, title: c.title, body: c.body, hasText: 'text' in c }] : [],
       ),
   );
 const drawnWords = () =>
@@ -38,7 +38,7 @@ const wrong = async (what: string, before: string[]) => {
   const words = now.filter(c => typeof c.body === 'string' && c.body !== '');
   return [
     ...(words.length ? [] : [`${what} made no note with words`]),
-    ...now.filter(c => 'text' in c && c.text !== undefined).map(c => `${what}: ${c.id} holds text`),
+    ...now.filter(c => c.hasText).map(c => `${what}: ${c.id} holds text`),
     ...((await drawnWords()) >= words.length ? [] : [`${what} draws fewer notes with words than it made`]),
   ];
 };
@@ -75,7 +75,7 @@ try {
   );
   const party = (await notes()).filter(c => !before.includes(c.id) && /Happy birthday/.test(c.title ?? ''));
   assert.deepStrictEqual(
-    party.map(c => [typeof c.body === 'string' && c.body !== '', 'text' in c && c.text !== undefined]),
+    party.map(c => [typeof c.body === 'string' && c.body !== '', c.hasText]),
     [[true, false]],
     'and the note she makes on a birthday has its words as body',
   );

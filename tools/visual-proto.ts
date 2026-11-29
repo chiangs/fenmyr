@@ -66,14 +66,14 @@ const seeded =
 // · ignored", dashed, and a design card with words, so its chip is "Repo + board design", a button. These are the two
 // longest chips the strip draws, so the strip is as full as the guides make it. The cards are saved with the board, and a
 // checkout that doesn't know them shows them as docs and the strip as it always was.
-const doc = (id: string, x: number, text: string, more: Partial<CardOf<'doc'>>): CardOf<'doc'> => ({
+const doc = (id: string, x: number, title: string, more: Partial<CardOf<'doc'>>): CardOf<'doc'> => ({
   id,
   type: 'doc',
   x,
   y: 0,
   w: 240,
   h: 52,
-  text,
+  title,
   ...more,
 });
 const guideCards = [

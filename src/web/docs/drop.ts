@@ -1,4 +1,5 @@
 import { typesWith } from '../../shared/cardTypes.ts';
+import { mainWords } from '../../shared/cardWords.ts';
 import type { Card } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
@@ -23,10 +24,10 @@ function cardWords(c: Card) {
       .join('\n');
   if (c.type === 'link') return [c.title, c.url].filter(Boolean).join('\n');
   if (c.type === 'swatch') return `${c.name || ''} ${c.hex.toUpperCase()}`.trim();
-  if (c.type === 'audio') return [c.title, c.text].filter(Boolean).join('\n');
+  if (c.type === 'audio') return [c.title, c.transcript].filter(Boolean).join('\n');
   if (c.type === 'spotify') return [c.title, c.description].filter(Boolean).join(' · ');
   if (c.type === 'doc') return [c.title, c.body].filter(x => (x || '').trim()).join('\n');
-  return c.text || '';
+  return mainWords(c) || '';
 }
 
 // a bold first line, when there is one
@@ -56,8 +57,10 @@ function cardHTML(c: Card) {
     const docTitle = esc(c.title);
     return (c.title ? `<h2>${docTitle}</h2>` : '') + docHTML(c);
   }
-  const heading = esc(c.text);
-  if (c.type === 'title') return `<h2>${heading}</h2>`;
+  if (c.type === 'title') {
+    const heading = esc(c.text);
+    return `<h2>${heading}</h2>`;
+  }
   return mdToHTML(cardWords(c));
 }
 

@@ -1,3 +1,4 @@
+import { mainWords } from '../../shared/cardWords.ts';
 import type { Card } from '../../shared/model.ts';
 import { esc } from '../ui/dom.ts';
 import { parse } from './dialect.ts';
@@ -191,5 +192,5 @@ export function plainOf(note: Note) {
     .join('\n');
 }
 
-// what a card says as plain words: a note's with its formatting read out, else the text it holds
-export const plainWordsOf = (c: Card) => (c.type === 'note' ? plainOf(c) : (c.text ?? ''));
+// what a card says as plain words: a note's with its formatting read out, else the words its type keeps
+export const plainWordsOf = (c: Card) => (c.type === 'note' ? plainOf(c) : (mainWords(c) ?? ''));
