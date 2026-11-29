@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { myraHome } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-link-')));
 const folder = path.join(work, 'acme');
@@ -237,8 +238,11 @@ try {
     'the screens are copied into a new prototype, selected for Myra to build from',
   );
   await page.evaluate(() => window.__fenmyr.openBoard('sketch'));
+  // she hops home from the prototype's header, over this board, and a click that lands on her is not a click on it
+  await myraHome(page);
   await placeScreen(0.55, 500);
-  await page.waitForTimeout(500);
+  // she says it, if she does, as the screen lands
+  await page.waitForFunction(() => window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'screen').length === 3);
   assert.deepStrictEqual(
     await page.evaluate(() => ({
       screens: window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'screen').length,

@@ -3,7 +3,7 @@
 import assert from 'node:assert';
 import { type Edges, near, openBar } from './support/bar.ts';
 import * as hop from './support/flight.ts';
-import { still } from './support/settled.ts';
+import { myraHome, still } from './support/settled.ts';
 
 const { l, page, frames, check, done } = await openBar();
 // The lag knob also delays style changes that have no transition. Her hop sets her slot's transform every frame, so a
@@ -33,13 +33,7 @@ const setChat = async (open: boolean) => {
   );
   await still(page);
 };
-const home = async () => {
-  await page.waitForFunction(() => {
-    const transform = document.getElementById('gooSlot')?.style.transform;
-    return transform === '' || transform === 'translate(0px, 0px)';
-  });
-  await still(page);
-};
+const home = () => myraHome(page);
 const overlaps = (a: Edges, b: Edges) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 // fits the board to these cards (all of them by default), then where they sit on screen together
 const fitAll = async (ids?: string[]) => {

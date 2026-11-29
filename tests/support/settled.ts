@@ -90,3 +90,14 @@ export async function rect(page: Page, selector: string): Promise<Rect> {
   if (!box) throw new Error(`rect: nothing on the page matches ${selector}`);
   return box;
 }
+
+// Her hop is drawn by script, a frame at a time, so still() cannot see it, and while she is in the air a press under her
+// is a press on her, not on the board. She is home when her slot has no offset left. Leaving a prototype board sends
+// her from its docked header across the board to her box.
+export async function myraHome(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const transform = document.getElementById('gooSlot')?.style.transform;
+    return transform === '' || transform === 'translate(0px, 0px)';
+  });
+  await still(page);
+}
