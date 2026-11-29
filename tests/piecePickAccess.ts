@@ -70,7 +70,7 @@ const contrast = () =>
       return 0.2126 * r + 0.7152 * gr + 0.0722 * b;
     };
     const button = document.querySelector('#screenHints [data-hint="two"]'),
-      body = document.querySelector('#cards [data-id="two"] .fr-body');
+      body = document.querySelector('#cards [data-id="two"] .screen-paper');
     if (!(button instanceof HTMLElement) || !body) return 0;
     const board = [document.getElementById('stage'), document.body, document.documentElement]
         .map(e => rgba(e ? getComputedStyle(e).backgroundColor : ''))

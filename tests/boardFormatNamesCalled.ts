@@ -32,7 +32,7 @@ const AT: Record<(typeof IDS)[number], string> = {
   sw: '.hex',
   sec: '.sec-name',
   co: '.collection-header',
-  fr: '.fr-name',
+  fr: '.screen-name',
   ic: 'svg',
 };
 try {

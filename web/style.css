@@ -1092,8 +1092,8 @@ body.dark .conn button:hover, body.dark .dv-back, body.dark .db-done, body.dark 
 .card.wf:hover .knob { opacity: 1; }
 .card.wf .card-label { display: none; }
 /* screens stack like any card (bring one to the front and it covers loose notes); their pieces always sit above them */
-.card.screen .fr-name { position: absolute; left: 2px; bottom: calc(100% + 6px); font: 600 12px/1 var(--font); color: var(--ink-soft); white-space: nowrap; outline: none; cursor: text; }
-.card.screen .fr-body { position: absolute; inset: 0; border-radius: var(--fr-r, 0); background: var(--fr-fill, var(--snow)); box-shadow: 0 0 0 1px rgb(from var(--shade) r g b / .08), 0 14px 40px rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .12); }
+.card.screen .screen-name { position: absolute; left: 2px; bottom: calc(100% + 6px); font: 600 12px/1 var(--font); color: var(--ink-soft); white-space: nowrap; outline: none; cursor: text; }
+.card.screen .screen-paper { position: absolute; inset: 0; border-radius: var(--fr-r, 0); background: var(--fr-fill, var(--snow)); box-shadow: 0 0 0 1px rgb(from var(--shade) r g b / .08), 0 14px 40px rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .12); }
 .card.box .bx { position: absolute; inset: 0; }
 .card.text .tx { white-space: pre-wrap; word-break: break-word; outline: none; min-height: 1em; }
 .card.text .tx:empty::before { content: "Text"; color: var(--wf-faint); }
@@ -2402,7 +2402,7 @@ body[data-tb="l"] .m-pill { height: 58px; }
 .sb-fills .sb-nofill.on { box-shadow: 0 0 0 2px var(--panel, var(--hilite)), 0 0 0 4px var(--select) !important; }
 /* the glyph that tells Fill, Colour and Stroke apart sits a little smaller than the dot beside it */
 .selbar .sb-poptrig svg.sb-glyph { width: 16px !important; height: 16px !important; }
-.card.screen.no-fill .fr-body { box-shadow: none; }
+.card.screen.no-fill .screen-paper { box-shadow: none; }
 .pen-live .pl-rdot { fill: var(--snow); stroke: var(--rec); }
 .stage.vec-mode, .stage.vec-mode .card { cursor: default; }
 /* Calmest: Myra in soft, muted colors */

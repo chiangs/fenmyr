@@ -366,7 +366,7 @@ export function inner(c: Card): string {
       return drawing(c);
     case 'screen': {
       const name = esc(c.name || 'Screen');
-      return `<div class="fr-body"></div><div class="fr-name">${name}</div>`;
+      return `<div class="screen-paper"></div><div class="screen-name">${name}</div>`;
     }
     case 'section': {
       const name = esc(c.name || 'Section');

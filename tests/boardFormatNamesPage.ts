@@ -43,7 +43,7 @@ const NAME_AT: Record<string, string> = {
   sec: '.sec-name .text',
   co: '.collection-header .text',
   co2: '.collection-header .text',
-  fr: '.fr-name',
+  fr: '.screen-name',
 };
 const drawn = (id: string) => shown(`#cards [data-id="${id}"] ${NAME_AT[id]}`);
 const blur = () =>
@@ -182,7 +182,7 @@ try {
     ['Zqheader edited', [false], [], 'pink'],
     'a collection’s header is edited in place into name, and no text is written',
   );
-  await retype('#cards [data-id="fr"] .fr-name', 'Zqscreen edited');
+  await retype('#cards [data-id="fr"] .screen-name', 'Zqscreen edited');
   assert.deepStrictEqual(
     [(await stored('fr')).name, has(await stored('fr'), 'text')],
     ['Zqscreen edited', [false]],

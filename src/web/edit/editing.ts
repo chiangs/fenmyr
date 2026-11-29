@@ -86,7 +86,7 @@ export function startEdit(id: string, target?: Element | null) {
     if (hasName(c)) c.name = v;
   };
   if (c.type === 'collection') return editIn('.collection-header .text', setName);
-  if (c.type === 'screen') return editIn('.fr-name', setName);
+  if (c.type === 'screen') return editIn('.screen-name', setName);
   if (c.type === 'section') return editIn('.sec-name .text', setName);
   if (c.type === 'font') return editIn('.fs-sample', setText);
   if (c.type === 'doc' && target && !target.closest('.text')) {

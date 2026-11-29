@@ -97,8 +97,8 @@ const look = (id: string) =>
       bigSize: css('.text')?.fontSize ?? null,
       paper: css(':scope > .card-paper')?.display ?? null,
       header: text('.collection-header .text'),
-      screenName: text('.fr-name'),
-      screenNamePlaced: css('.fr-name')?.position ?? null,
+      screenName: text('.screen-name'),
+      screenNamePlaced: css('.screen-name')?.position ?? null,
     };
   }, id);
 const tray = () => page.evaluate(() => window.__fenmyr.curBoard().tray.map(c => c.type));
