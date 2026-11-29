@@ -85,7 +85,7 @@ export function startEdit(id: string, target?: Element | null) {
   const setName = (v: string) => {
     if (hasName(c)) c.name = v;
   };
-  if (c.type === 'collection') return editIn('.coll-head .text', setName);
+  if (c.type === 'collection') return editIn('.collection-header .text', setName);
   if (c.type === 'screen') return editIn('.fr-name', setName);
   if (c.type === 'section') return editIn('.sec-name .text', setName);
   if (c.type === 'font') return editIn('.fs-sample', setText);

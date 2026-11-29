@@ -96,7 +96,7 @@ const look = (id: string) =>
       big: text('.text'),
       bigSize: css('.text')?.fontSize ?? null,
       paper: css(':scope > .card-paper')?.display ?? null,
-      header: text('.coll-head .text'),
+      header: text('.collection-header .text'),
       screenName: text('.fr-name'),
       screenNamePlaced: css('.fr-name')?.position ?? null,
     };

@@ -512,20 +512,20 @@ body { --bar-b: 18px; }
 .card.collection { z-index: 1 !important; rotate: 0deg !important; }   /* above a section (glass that would blur its header), below the cards it holds */
 .card.collection > .card-paper { display: none; }
 .card.collection > .card-content { padding: 0; overflow: visible; }
-.coll-head { position: absolute; left: 0; right: 0; top: 0; height: 40px; border-radius: 19px; corner-shape: squircle; background: var(--chead); display: grid; place-items: center; padding: 0 16px; cursor: grab; }
-.coll-head .text { font: 700 calc(15px * var(--fs, 1))/1.2 var(--font); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; outline: none; min-width: 2em; }
-.coll-head:has(.kb-n) { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.coll-head:has(.kb-n) .text { min-width: 0; flex: 1; }   /* the name takes the room, so the count sits at the right edge like a kanban column's */
-body.dark .coll-head .kb-n { color: var(--coll-ink); }   /* the header stays coloured in dark mode, but its count is the kanban's dark badge with light text */
-.coll-head .text:empty::before { content: "Name…"; color: rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .45); }
-.coll-frame { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; border-radius: 30px; corner-shape: squircle; background: var(--cframe); }
-.coll-frame::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; }
-.card.collection.nohead .coll-head { display: none; }
-.card.collection.nohead .coll-frame { top: 0; }
-.coll-empty { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; display: grid; place-items: center; font: 600 12px/1 var(--font); color: rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .45); pointer-events: none; }
-.card.collection.nohead .coll-empty { top: 0; }
-.card.collection.drop-in .coll-frame { box-shadow: 0 0 0 3px var(--select); }
-.card.collection.drop-col .coll-frame { box-shadow: 6px 0 0 0 var(--select); }
+.collection-header { position: absolute; left: 0; right: 0; top: 0; height: 40px; border-radius: 19px; corner-shape: squircle; background: var(--chead); display: grid; place-items: center; padding: 0 16px; cursor: grab; }
+.collection-header .text { font: 700 calc(15px * var(--fs, 1))/1.2 var(--font); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; outline: none; min-width: 2em; }
+.collection-header:has(.kb-n) { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.collection-header:has(.kb-n) .text { min-width: 0; flex: 1; }   /* the name takes the room, so the count sits at the right edge like a kanban column's */
+body.dark .collection-header .kb-n { color: var(--coll-ink); }   /* the header stays coloured in dark mode, but its count is the kanban's dark badge with light text */
+.collection-header .text:empty::before { content: "Name…"; color: rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .45); }
+.collection-paper { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; border-radius: 30px; corner-shape: squircle; background: var(--cframe); }
+.collection-paper::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; }
+.card.collection.nohead .collection-header { display: none; }
+.card.collection.nohead .collection-paper { top: 0; }
+.collection-empty { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; display: grid; place-items: center; font: 600 12px/1 var(--font); color: rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .45); pointer-events: none; }
+.card.collection.nohead .collection-empty { top: 0; }
+.card.collection.drop-in .collection-paper { box-shadow: 0 0 0 3px var(--select); }
+.card.collection.drop-col .collection-paper { box-shadow: 6px 0 0 0 var(--select); }
 .kb-heads { position: absolute; inset: 0; pointer-events: none; }
 .kb-lane { position: absolute; border-radius: 22px; corner-shape: squircle; background: color-mix(in srgb, var(--chead) 22%, transparent); }
 .kb-h { position: absolute; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px; pointer-events: auto; cursor: grab; font: 700 calc(13px * var(--fs, 1))/1 var(--font); color: color-mix(in oklab, var(--blush) 4%, var(--ink)); }
@@ -881,8 +881,8 @@ body.dark .card:is(.link, .doc, .canvas, .colour, .font, .voiceMemo) { --ink: va
 body.dark .card:is(.note, .checklist, .vaultNote) { --ink: var(--card-ink); --ink-soft: var(--card-soft); --ink-faint: var(--card-faint); }
 body.dark .card:is(.note, .checklist) .card-content { color: var(--card-ink); }
 body.dark .card:is(.note, .checklist) .note-title:empty::before, body.dark .card:is(.note, .checklist) .note-body:empty::before { color: rgb(from var(--card-ink) r g b / .45); }
-body.dark .coll-head { color: var(--vn-bg); }
-body.dark .coll-frame { background: color-mix(in srgb, var(--cframe) 16%, var(--kb-bg)); }
+body.dark .collection-header { color: var(--vn-bg); }
+body.dark .collection-paper { background: color-mix(in srgb, var(--cframe) 16%, var(--kb-bg)); }
 body.dark .wires path.w { stroke: var(--wires-ink); }
 /* Myra's chat goes dark with the room */
 body.dark .m-pill, body.dark .m-bubble { background: rgb(from var(--chat-bg-4) r g b / .97); color: var(--hilite); box-shadow: 0 12px 30px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
@@ -2257,8 +2257,8 @@ body.dark .sbc-top input[type=number], body.dark .sbc-chips button { background:
 /* a title you've resized keeps its width and its words wrap onto more lines (an untouched title stays on one line) */
 .card.bigTitle.fixedw .text { white-space: pre-wrap; overflow-wrap: break-word; line-height: 1.04; }
 /* text alignment for notes, titles, checklists, shapes and collections */
-.card.note .note-body, .card.bigTitle .text, .card.checklist .checklist-title, .card.shape .text, .card.collection .coll-head .text { text-align: var(--ta, left); }
-.card.collection .coll-head:has(.text) { justify-content: var(--ta, flex-start); }
+.card.note .note-body, .card.bigTitle .text, .card.checklist .checklist-title, .card.shape .text, .card.collection .collection-header .text { text-align: var(--ta, left); }
+.card.collection .collection-header:has(.text) { justify-content: var(--ta, flex-start); }
 .selbar .sb-align { gap: 0; }
 .selbar .sb-align button { display: grid; place-items: center; width: 34px; }
 .selbar .sb-align svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
@@ -2432,7 +2432,7 @@ body.myra-calm :is(#goo, .m-pill, #mPill).hopping, body.myra-calm #goo.hopping, 
 #mrot::before { content: ""; position: absolute; inset: -10px; }   /* a bigger grab area */
 .card .rot-h { display: none !important; }   /* the one turn dot (#mrot) above the selection replaces the per-card handle */
 /* Case: uppercase / lowercase / title case, shown without changing what you typed */
-.card :is(.text, .note-body, .checklist-title, li span, .note-title, .coll-head .text) { text-transform: var(--tt, none); }
+.card :is(.text, .note-body, .checklist-title, li span, .note-title, .collection-header .text) { text-transform: var(--tt, none); }
 .sb-cases { grid-template-columns: repeat(4, 1fr); }
 .sb-cases button { flex-direction: column; gap: 3px !important; padding: 7px 2px !important; }
 .sb-cases button b { font: 700 14px/1 var(--font); } .sb-cases button small { font: 600 9.5px/1 var(--font); color: var(--ink-soft); white-space: nowrap; }

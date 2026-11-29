@@ -223,9 +223,9 @@ function font(c: CardOf<'font'>) {
 function collection(c: CardOf<'collection'>) {
   const name = esc(c.name),
     heads = when(c.kanban, '<div class="kb-heads"></div>'),
-    empty = when(!(c.kids || []).length && !c.kanban, '<div class="coll-empty">Drop cards here</div>'),
+    empty = when(!(c.kids || []).length && !c.kanban, '<div class="collection-empty">Drop cards here</div>'),
     badge = when(!!c.count && c.head !== false, countBadge((c.kids || []).length));
-  return `<div class="coll-head"><span class="text">${name}</span>${badge}</div><div class="coll-frame"></div>${heads}${empty}`;
+  return `<div class="collection-header"><span class="text">${name}</span>${badge}</div><div class="collection-paper"></div>${heads}${empty}`;
 }
 
 // the crop box while cropping, placed as fractions of the picture

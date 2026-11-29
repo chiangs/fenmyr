@@ -52,7 +52,7 @@ export function countBadge(n: number, limit = 0) {
 
 // the header's count follows the cards, and goes when the header or the count is switched off. Only the badge is touched, so a name being typed isn't disturbed.
 function paintCount(s: CardOf<'collection'>, el: HTMLElement) {
-  const head = el.querySelector('.coll-head'),
+  const head = el.querySelector('.collection-header'),
     old = head?.querySelector('.kb-n');
   if (!head) return;
   if (!s.count || s.head === false) return void old?.remove();
@@ -145,13 +145,13 @@ export function layoutCollection(s: CardOf<'collection'>) {
   }
   if (el) {
     Object.assign(el.style, { left: `${s.x}px`, top: `${s.y}px`, width: `${s.w}px`, height: `${s.h}px` });
-    el.querySelector('.coll-empty')?.remove();
+    el.querySelector('.collection-empty')?.remove();
     paintCount(s, el);
     if (s.kanban) drawKanban(s, el);
     else if (!s.kids.length)
       el.querySelector('.card-content')?.insertAdjacentHTML(
         'beforeend',
-        '<div class="coll-empty">Drop cards here</div>',
+        '<div class="collection-empty">Drop cards here</div>',
       );
   }
 }

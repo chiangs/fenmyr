@@ -41,8 +41,8 @@ const NAME_AT: Record<string, string> = {
   sw: '.hex b',
   sw2: '.hex b',
   sec: '.sec-name .text',
-  co: '.coll-head .text',
-  co2: '.coll-head .text',
+  co: '.collection-header .text',
+  co2: '.collection-header .text',
   fr: '.fr-name',
 };
 const drawn = (id: string) => shown(`#cards [data-id="${id}"] ${NAME_AT[id]}`);
@@ -175,7 +175,7 @@ try {
   assert.ok(!names.includes('Zqstale'), 'and a collection by the name its card shows, not by a stale one');
 
   // each is renamed from its own control, and only the name changes
-  await retype('#cards [data-id="co"] .coll-head .text', 'Zqheader edited');
+  await retype('#cards [data-id="co"] .collection-header .text', 'Zqheader edited');
   const coll = await stored('co');
   assert.deepStrictEqual(
     [coll.name, has(coll, 'text'), coll.kids, coll.color],

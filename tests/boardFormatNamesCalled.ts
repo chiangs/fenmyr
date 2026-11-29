@@ -31,7 +31,7 @@ const IDS = ['sw', 'sec', 'co', 'fr', 'ic'] as const;
 const AT: Record<(typeof IDS)[number], string> = {
   sw: '.hex',
   sec: '.sec-name',
-  co: '.coll-head',
+  co: '.collection-header',
   fr: '.fr-name',
   ic: 'svg',
 };
