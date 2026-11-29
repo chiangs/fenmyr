@@ -24,7 +24,7 @@ export function noteChecks(page: Page, k: Kit): Record<string, Check> {
   const focused = () =>
     page.evaluate(() => {
       const e = document.activeElement;
-      return e?.matches('.note-title') ? 'title' : e?.matches('.body > .text') ? 'words' : 'elsewhere';
+      return e?.matches('.note-title') ? 'title' : e?.matches('.body > .note-body') ? 'words' : 'elsewhere';
     });
   const nested = () => count(':is(ul, ol) :is(ul, ol) li');
   const items = (list: string) => count(`${list} li`);

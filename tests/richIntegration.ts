@@ -117,7 +117,7 @@ const stored = (id: string) =>
   }, id);
 const drawn = (id: string) =>
   page.evaluate(id => {
-    const t = document.querySelector(`#cards [data-id="${id}"] .text`);
+    const t = document.querySelector(`#cards [data-id="${id}"] .note-body`);
     return {
       words: t?.textContent ?? '',
       items: t?.querySelectorAll('li').length ?? 0,
@@ -233,7 +233,10 @@ assert.deepStrictEqual(
   'I-2: and, for other apps, HTML with the list and emphasis drawn from the markers',
 );
 const pasted = await page.evaluate(() => window.__fenmyr.newNote(0, 300));
-await page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.text'), pasted);
+await page.waitForFunction(
+  id => window.__fenmyr.editing === id && document.activeElement?.matches('.note-body'),
+  pasted,
+);
 await page.keyboard.press('Control+v');
 await page.waitForFunction(id => {
   const c = window.__fenmyr.board.cards.find(c => c.id === id);
@@ -282,16 +285,16 @@ assert.deepStrictEqual(l.errors, []);
 const editBody = async (id: string) => {
   await page.keyboard.press('Escape');
   await calm(page);
-  await page.locator(`#cards [data-id="${id}"] .text`).click();
+  await page.locator(`#cards [data-id="${id}"] .note-body`).click();
   await page.waitForFunction(id => window.__fenmyr.sel.includes(id), id);
   await still(page);
-  await page.locator(`#cards [data-id="${id}"] .text`).dblclick();
-  await page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.text'), id);
+  await page.locator(`#cards [data-id="${id}"] .note-body`).dblclick();
+  await page.waitForFunction(id => window.__fenmyr.editing === id && document.activeElement?.matches('.note-body'), id);
 };
 const caretAfter = (id: string, word: string) =>
   page.evaluate(
     ([id, word]) => {
-      const t = document.querySelector(`#cards [data-id="${id}"] .text`),
+      const t = document.querySelector(`#cards [data-id="${id}"] .note-body`),
         walk = t && document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
       for (let n = walk?.nextNode(); n; n = walk?.nextNode()) {
         const at = n.textContent?.indexOf(word) ?? -1;
@@ -337,7 +340,7 @@ const fit = (id: string, next: string, holder: string) =>
     ([id, next, holder]) => {
       const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect(),
         card = box(`#cards [data-id="${id}"]`),
-        words = box(`#cards [data-id="${id}"] .text`),
+        words = box(`#cards [data-id="${id}"] .note-body`),
         after = box(`#cards [data-id="${next}"]`),
         around = box(`#cards [data-id="${holder}"]`);
       return {
@@ -353,7 +356,7 @@ assert.deepStrictEqual(await fit('inColl', 'collNext', 'coll'), allFit, 'D4: a l
 assert.deepStrictEqual(await fit('inLane', 'laneNext', 'kb'), allFit, 'D4: and in a Kanban column');
 assert.match(
   await page.evaluate(() => {
-    const t = document.querySelector('#cards [data-id="empty"] .text');
+    const t = document.querySelector('#cards [data-id="empty"] .note-body');
     return t ? getComputedStyle(t, '::before').content : '';
   }),
   /Type something/,
@@ -372,7 +375,7 @@ const starter = await page.evaluate(() =>
   window.__fenmyr.board.cards.flatMap(c => {
     if (c.type !== 'note' || !c.rich) return [];
     const el = document.querySelector(`#cards [data-id="${c.id}"]`),
-      words = el?.querySelector('.text')?.getBoundingClientRect(),
+      words = el?.querySelector('.note-body')?.getBoundingClientRect(),
       body = el?.querySelector('.body')?.getBoundingClientRect();
     return [
       {

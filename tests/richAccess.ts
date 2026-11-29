@@ -98,7 +98,7 @@ const keys = async (...list: string[]) => {
 };
 async function edit(id: string) {
   await page.keyboard.press('Escape');
-  const body = page.locator(`#cards [data-id="${id}"] .text`);
+  const body = page.locator(`#cards [data-id="${id}"] .note-body`);
   await body.click();
   await page.waitForFunction(id => window.__fenmyr.sel.includes(id), id);
   await still(page);
@@ -108,19 +108,19 @@ async function edit(id: string) {
 }
 
 assert.deepStrictEqual(
-  await rolesIn('#cards [data-id="read"] .text'),
+  await rolesIn('#cards [data-id="read"] .note-body'),
   { list: 3, listitem: 3, strong: 1, emphasis: 1, link: 1 },
   'U6: a rich note reads as real lists, strong and emphasised words, and a link',
 );
 assert.deepStrictEqual(
-  await ax('#cards [data-id="read"] .text a'),
+  await ax('#cards [data-id="read"] .note-body a'),
   { role: 'link', name: 'the guide', multiline: undefined, pressed: undefined },
   'the link is named by its words',
 );
 
 await edit('typed');
 assert.deepStrictEqual(
-  await ax('#cards [data-id="typed"] .text'),
+  await ax('#cards [data-id="typed"] .note-body'),
   { role: 'textbox', name: 'Note text', multiline: true, pressed: undefined },
   'while typed in, the body is a named multi-line text field',
 );
@@ -200,7 +200,7 @@ await page.keyboard.type(' #ur', { delay: 30 });
 await page.waitForSelector('#tagPop.on');
 const suggested = () =>
   page.evaluate(() => {
-    const t = document.querySelector('#cards [data-id="typed"] .text'),
+    const t = document.querySelector('#cards [data-id="typed"] .note-body'),
       id = t?.getAttribute('aria-activedescendant'),
       o = id ? document.getElementById(id) : null;
     return {
@@ -227,7 +227,7 @@ assert.deepStrictEqual(
 
 await edit('read');
 await page.evaluate(() => {
-  const a = document.querySelector('#cards [data-id="read"] .text a');
+  const a = document.querySelector('#cards [data-id="read"] .note-body a');
   if (a?.firstChild) getSelection()?.collapse(a.firstChild, 3);
 });
 await keys('Control+k');
@@ -265,9 +265,9 @@ await l.app.evaluate(({ shell }) => {
 const opened = () => l.app.evaluate((): string[] => Reflect.get(globalThis, '__opened'));
 const frame = () => page.evaluate(() => new Promise(r => requestAnimationFrame(r)));
 const url = page.url();
-await page.locator('#cards [data-id="read"] .text a').focus();
+await page.locator('#cards [data-id="read"] .note-body a').focus();
 await keys('Enter');
-await page.locator('#cards [data-id="mail"] .text a').focus();
+await page.locator('#cards [data-id="mail"] .note-body a').focus();
 await keys('Enter');
 // the host opens a link a moment after the key
 const deadline = Date.now() + 10_000;
@@ -282,7 +282,7 @@ const onScreen = async (selector: string) => {
   const b = await page.locator(selector).boundingBox();
   return !!b && b.x > 0 && b.x + b.width < 1440 && b.y > 0 && b.y + b.height < 900;
 };
-const FAR = '#cards [data-id="far"] .text a';
+const FAR = '#cards [data-id="far"] .note-body a';
 await page.evaluate(() => {
   Object.assign(window.__fenmyr.view, { x: 0, y: 0, z: 1 });
   window.__fenmyr.applyView();
@@ -300,7 +300,7 @@ await page.evaluate(() => {
   window.__fenmyr.applyView();
 });
 const before = await view();
-await page.locator('#cards [data-id="read"] .text a').click();
+await page.locator('#cards [data-id="read"] .note-body a').click();
 await calm(page);
 assert.deepStrictEqual(
   await view(),
@@ -317,7 +317,7 @@ const contrast = (ids: string[]) =>
     };
     return ids.map(id => {
       const card = document.querySelector(`#cards [data-id="${id}"]`),
-        a = card?.querySelector('.text a'),
+        a = card?.querySelector('.note-body a'),
         frame = card?.querySelector(':scope > .frame'),
         [hi = 0, lo = 0] = [a, frame]
           .map(e => lum(e ? getComputedStyle(e)[e === a ? 'color' : 'backgroundColor'] : ''))

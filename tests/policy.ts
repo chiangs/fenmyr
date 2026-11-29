@@ -210,7 +210,7 @@ try {
       await attack.page.evaluate(
         ({ said, added }) =>
           [...document.querySelectorAll('#mcList .mc-msg')].some(m => m.firstChild?.textContent === said) &&
-          [...document.querySelectorAll('#cards .card .text')].some(t => t.textContent === added),
+          [...document.querySelectorAll('#cards .card .note-body')].some(t => t.textContent === added),
         { said, added },
       ),
       'her line and her note show as words',

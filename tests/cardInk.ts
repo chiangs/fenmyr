@@ -46,7 +46,7 @@ for (const theme of THEMES) {
             text = card.querySelector(inner) ?? card;
           return [getComputedStyle(text).color, getComputedStyle(frame).backgroundColor];
         };
-        return [...['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6'].map(id => read(id, '.text')), read('d', '.text')];
+        return [...['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6'].map(id => read(id, '.note-body')), read('d', '.text')];
       },
       [theme.mode === 'dark', name === 'default' ? '' : `theme-${name}`, vars] as const,
     );

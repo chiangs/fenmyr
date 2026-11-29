@@ -8,7 +8,7 @@ let held: Away | null = null;
 
 function noteBodyInFocus() {
   const t = document.activeElement;
-  return t instanceof HTMLElement && t.isContentEditable && t.matches('.card.note .text') ? t : null;
+  return t instanceof HTMLElement && t.isContentEditable && t.matches('.card.note .note-body') ? t : null;
 }
 
 // the note body being typed in, still while F10 has moved focus to the formatting buttons

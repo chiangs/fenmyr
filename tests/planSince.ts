@@ -136,7 +136,7 @@ await check(
     });
     for (const id of ['n3', 'k1']) {
       await page.keyboard.press('Escape');
-      await page.locator(`#cards .card[data-id="${id}"] .text`).dblclick();
+      await page.locator(`#cards .card[data-id="${id}"] .note-body`).dblclick();
       assert.strictEqual(await page.evaluate(() => window.__fenmyr.editing), id, `they are in ${id}`);
       await page.keyboard.press('Escape');
       await settle(page, 300);

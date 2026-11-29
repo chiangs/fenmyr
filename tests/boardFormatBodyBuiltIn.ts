@@ -24,7 +24,8 @@ const notes = (): Promise<Seen[]> =>
 const drawnWords = () =>
   page.evaluate(
     () =>
-      [...document.querySelectorAll('#cards .card.note .text')].filter(e => (e.textContent ?? '').trim() !== '').length,
+      [...document.querySelectorAll('#cards .card.note .note-body')].filter(e => (e.textContent ?? '').trim() !== '')
+        .length,
   );
 const rows = (attr: string) =>
   page.evaluate(

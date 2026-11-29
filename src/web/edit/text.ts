@@ -45,7 +45,7 @@ export function editField(el: HTMLElement, t: HTMLElement, set: (text: string) =
   const s = getSelection();
   s?.removeAllRanges();
   s?.addRange(r);
-  const oneLine = !t.matches('.body > .text'); // notes and titles can wrap; labels, headings and list items are one line
+  const oneLine = !t.matches('.body > :is(.text, .note-body)'); // notes and titles can wrap; labels, headings and list items are one line
   const fc = byId(el.dataset.id ?? '');
   t.oninput = () => {
     set(oneLine ? t.innerText.replace(/\n/g, ' ').trim() : t.innerText.replace(/\n$/, ''));

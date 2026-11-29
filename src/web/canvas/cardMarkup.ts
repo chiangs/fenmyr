@@ -34,7 +34,7 @@ function note(c: CardOf<'note'>) {
       ? `<div class="nm-head"><img class="nmyra${mv}" src="${img}" alt=""><div class="note-title">${title}</div></div>`
       : `<div class="note-title">${title}</div>`,
     tags = when((c.tags || []).length, tagChips(c));
-  return `${head}<div class="text">${text}</div>${tags}`;
+  return `${head}<div class="note-body">${text}</div>${tags}`;
 }
 
 function stamp(c: CardOf<'stamp'>) {

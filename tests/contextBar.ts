@@ -27,7 +27,7 @@ const barText = () =>
   page.evaluate(() => [...document.querySelectorAll('#selbar.on > *')].map(e => e.textContent?.trim() ?? ''));
 
 await view(300, 300);
-const body = page.locator('#cards [data-id="note"] .text');
+const body = page.locator('#cards [data-id="note"] .note-body');
 await body.click();
 await barUp();
 await still(page);
@@ -247,7 +247,7 @@ await check('starting to type in a note does not move its bar', async () => {
   await view(500, 400);
   await select(['note']);
   const before = (await shape('note')).bar?.t ?? NaN;
-  await page.locator('#cards [data-id="note"] .text').dblclick();
+  await page.locator('#cards [data-id="note"] .note-body').dblclick();
   await page.waitForFunction(() => window.__fenmyr.editing === 'note');
   await frames();
   const during = (await shape('note')).bar?.t;

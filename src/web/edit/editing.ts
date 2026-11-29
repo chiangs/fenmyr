@@ -182,7 +182,7 @@ export function startEdit(id: string, target?: Element | null) {
   if (c.type === 'image') return editLabel(c);
   if (c.type === 'colour') return openColor(c);
   if (c.type === 'checklist') return editIn('.checklist-title', setTitle);
-  const t = field('.text');
+  const t = field(c.type === 'note' ? '.note-body' : '.text');
   if (!t) return;
   session.editing = id;
   holdForEdit(id);

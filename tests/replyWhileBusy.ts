@@ -139,7 +139,7 @@ await check("typing a kanban column's name while she adds a card to it: the card
 await check('typing in a card whose collection she removes: the collection goes, and the card stays', async () => {
   await open('gone');
   const asked = answered({ say: 'ok', remove: ['kb'] }, 1200);
-  await typeInto('#cards .card[data-id="k1"] .text', ' today');
+  await typeInto('#cards .card[data-id="k1"] .note-body', ' today');
   await asked;
   const seen = await page.evaluate(() => {
     const b = window.__fenmyr.curBoard();
