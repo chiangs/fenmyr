@@ -28,7 +28,7 @@ export type Tint = {
   // set to offer HSL, RGB and hex, and to hear which one the person picks
   format?: { value: ColourFormat; pick: (f: ColourFormat) => void };
 };
-type Swatch = CardOf<'swatch'>;
+type Swatch = CardOf<'colour'>;
 const hexField = () => elementById('cpHex', HTMLInputElement);
 let fmt: ColourFormat = 'hex';
 const showHex = (hex: string) => {
@@ -324,7 +324,7 @@ export function init57() {
 
   $('cpDone').onclick = closeColor;
 
-  closeOnOutsidePress('.cpop, .card.swatch, [data-col]', () => $('cpop').classList.contains('on'), closeColor);
+  closeOnOutsidePress('.cpop, .card.colour, [data-col]', () => $('cpop').classList.contains('on'), closeColor);
 
   $('cpReset').onclick = () => {
     if (colorCard && 'tint' in colorCard) {

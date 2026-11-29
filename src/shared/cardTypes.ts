@@ -56,7 +56,7 @@ const CARD_TYPES = {
   },
   image: { label: 'Picture', size: [260, 220], roundable: true, noLabel: true },
   link: { label: 'Link', size: [260, 210], wordy: true, titled: true, fillable: true },
-  swatch: { label: 'Colour', size: [120, 150], wordy: true, named: true, noLabel: true },
+  colour: { label: 'Colour', size: [120, 150], wordy: true, named: true, noLabel: true },
   collection: {
     label: 'Collection',
     size: [288, 200],
@@ -81,7 +81,7 @@ const CARD_TYPES = {
     roundable: true,
   },
   stamp: { label: 'Stamp', size: [56, 56], noLabel: true },
-  audio: {
+  voiceMemo: {
     label: 'Voice memo',
     size: [290, 150],
     wordy: true,
@@ -97,7 +97,7 @@ const CARD_TYPES = {
     notInTemplates: true,
     noun: ['Spotify card', 'Spotify cards'],
   },
-  ink: { label: 'Drawing', size: [10, 10], noRotate: true, noTilt: true, noLabel: true },
+  drawing: { label: 'Drawing', size: [10, 10], noRotate: true, noTilt: true, noLabel: true },
   screen: {
     label: 'Screen',
     size: [393, 852],
@@ -140,7 +140,7 @@ const CARD_TYPES = {
     noTilt: true,
   },
   font: { label: 'Font', size: [300, 210], words: 'sample', fontable: true },
-  vnote: {
+  vaultNote: {
     label: 'Vault note',
     size: [300, 270],
     titled: true,
@@ -150,7 +150,7 @@ const CARD_TYPES = {
     notInTemplates: true,
     fromReading: true,
   },
-  path: { label: 'Pen shape', anyFill: true, strokable: true, roundable: true },
+  penShape: { label: 'Pen shape', anyFill: true, strokable: true, roundable: true },
   // a card this build can't read, kept as it was so the next save writes it back: it can be moved, resized and deleted
   unknown: { label: 'Unknown card', noRotate: true, noTilt: true, notInTemplates: true },
 } as const satisfies Record<string, Traits>;

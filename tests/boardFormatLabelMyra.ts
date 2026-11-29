@@ -15,8 +15,8 @@ const onPage = board('b1', {
     at('n1', 'note', 0, { title: 'Zqnote', body: 'Zqnotebody', label: 'Zqpill' }),
     at('n2', 'note', 240, { title: 'Zqbare', body: 'Zqbarebody' }),
     at('im', 'image', 480, { src: 'stamps/myra-happy.png', label: 'Zqcaption' }),
-    at('td', 'todo', 720, { title: 'Zqlist', items: [{ t: 'one', done: false }] }),
-    at('sw', 'swatch', 960, { hex: '#cc7722', name: 'Zqcolour', w: 120, h: 150 }),
+    at('td', 'checklist', 720, { title: 'Zqlist', items: [{ t: 'one', done: false }] }),
+    at('sw', 'colour', 960, { hex: '#cc7722', name: 'Zqcolour', w: 120, h: 150 }),
   ],
   view: { x: 0, y: 0, z: 1 },
 });
@@ -103,7 +103,7 @@ try {
       { type: 'note', title: 'Zqadded', body: 'Zqaddedbody', label: '#24', x: 0, y: 700 },
       { type: 'note', title: 'Zqold', body: 'Zqoldbody', tag: '#25', x: 300, y: 700 },
       { type: 'font', font: 'Figtree', sample: 'Zqsample', label: 'Zqwhy it fits', x: 600, y: 700 },
-      { type: 'todo', title: 'Zqtodo', items: ['one'], label: '', x: 900, y: 700 },
+      { type: 'checklist', title: 'Zqtodo', items: ['one'], label: '', x: 900, y: 700 },
     ],
   });
   const all = await cardsOnPage();

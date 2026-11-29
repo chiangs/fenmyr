@@ -100,10 +100,10 @@ export function startEdit(id: string, target?: Element | null) {
     return;
   }
   if (c.type === 'doc') return editIn('.text', setTitle);
-  if (c.type === 'vnote') return openVNote(c);
+  if (c.type === 'vaultNote') return openVNote(c);
   if (c.type === 'canvas') return editIn('.text', setTitle, () => renameChild(c));
   if (c.type === 'link' && !c.url) return wireLinkInput(c);
-  if (c.type === 'audio') {
+  if (c.type === 'voiceMemo') {
     if (target?.closest('.au-tx') && c.transcript) return editIn('.au-tx', setText);
     return editIn('.au-top .text', setTitle);
   }
@@ -182,7 +182,7 @@ export function startEdit(id: string, target?: Element | null) {
     });
   }
   if (c.type === 'image') return editTag(c);
-  if (c.type === 'swatch') return openColor(c);
+  if (c.type === 'colour') return openColor(c);
   if (c.type === 'checklist') return editIn('.head', setTitle);
   const t = field('.text');
   if (!t) return;

@@ -14,7 +14,7 @@ import { type Card, parseBoard, readCards, storedBoard } from '../src/shared/mod
 import { parseReply } from '../src/shared/myraReply.ts';
 import { brief, screensOf, wiresOf } from '../src/web/proto/brief.ts';
 import { bigBoard, everyOfflineCard, replyBoard, richNotes, wireframeBoard } from './fixtures/boards.ts';
-import { board, byId, card, manifestFor, rec, typeNow, zipOf } from './support/zipKit.ts';
+import { board, byId, card, manifestFor, rec, typeAt, typeNow, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
 const open = (raw: unknown) => {
@@ -129,7 +129,7 @@ const colours = (format: number | undefined, more: Record<string, unknown>) =>
       open(
         board('c', {
           ...(format === undefined ? {} : { v: format }),
-          cards: [card('sw', 'swatch', { hex: '#fff', ...more })],
+          cards: [card('sw', typeAt(format ?? 1, 'swatch'), { hex: '#fff', ...more })],
         }),
       ),
       'sw',
@@ -215,13 +215,13 @@ assert.deepStrictEqual(
 );
 
 // a template and a copy hold cards outside a board, and say their format the same way
-const held = (colour: Record<string, unknown>) => [
+const held = (format: number, colour: Record<string, unknown>) => [
   card('n', 'note', { tagText: 'Zqnote' }),
   card('i', 'image', { tagText: 'Zqcaption' }),
-  card('sw', 'swatch', { hex: '#fff', tagText: 'Zqpill', ...colour }),
+  card('sw', typeAt(format, 'swatch'), { hex: '#fff', tagText: 'Zqpill', ...colour }),
 ];
 const ends = (format: number, colour: Record<string, unknown>) =>
-  readCards(held(colour), format)
+  readCards(held(format, colour), format)
     .map(c => rec(c))
     .map(c => [c.name, c.label, c.tagText]);
 assert.deepStrictEqual(

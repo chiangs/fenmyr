@@ -63,7 +63,7 @@ async function swapIn(id: string) {
   closeColor();
   renderPalette();
   session.board.cards.forEach(c => {
-    if (c.type === 'audio' && c.rec) {
+    if (c.type === 'voiceMemo' && c.rec) {
       c.rec = false;
       c.paused = false;
       if (!c.src) c.txNote = 'This recording got interrupted. Tap Replace to record again.';

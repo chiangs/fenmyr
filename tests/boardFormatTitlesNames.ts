@@ -17,7 +17,7 @@ const onPage = board('b1', {
     at('t1', 'checklist', 300, 140, { title: 'Zqlist', items: [{ t: 'Zqitem' }], due: '2099-12-30' }),
     at('d1', 'doc', 540, 140, { title: 'Zqdoc', body: 'Zqdocbody' }),
     at('c1', 'canvas', 780, 140, { title: 'Zqcanvas' }),
-    at('au', 'audio', 1020, 140, { title: 'Zqmemo', transcript: 'Zqtranscript' }),
+    at('au', 'voiceMemo', 1020, 140, { title: 'Zqmemo', transcript: 'Zqtranscript' }),
     at('lk', 'link', 60, 380, { url: 'https://example.com/page', title: 'Zqlink' }),
     at('n2', 'note', 300, 380, { body: 'Zqwordsonly', due: '2099-12-29' }),
   ],

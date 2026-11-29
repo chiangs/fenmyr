@@ -344,7 +344,7 @@ try {
 
   const keep = (v: number, more: Record<string, unknown>) =>
     page.evaluate(([clip]) => localStorage.setItem('fenmyr:clip', JSON.stringify(clip)), [
-      { v, from: 'elsewhere', text: 'x', links: [], cards: [card('c', 'swatch', { hex: '#fff', ...more })] },
+      { v, from: 'elsewhere', text: 'x', links: [], cards: [card('c', typeAt(v, 'swatch'), { hex: '#fff', ...more })] },
     ] as const);
   const pasted = async (v: number, more: Record<string, unknown>) => {
     await keep(v, more);

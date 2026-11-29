@@ -45,12 +45,12 @@ const bodyCut = (c: Card) => (c.type === 'note' ? CUT.note : CUT.body);
 
 /** Whether cutting the card's words short would lose any of them. A vault note sends none, so it is never long. */
 export const isLong = (c: Card) =>
-  c.type !== 'vnote' && (ownText(c).length > CUT.plain || bodyOf(c).length > bodyCut(c));
+  c.type !== 'vaultNote' && (ownText(c).length > CUT.plain || bodyOf(c).length > bodyCut(c));
 
 /** A card as Myra reads it, with its words whole or, when `cut`, shortened. */
 export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
-  c.type === 'vnote'
-    ? { id: c.id, type: 'vnote', x: Math.round(c.x), y: Math.round(c.y), w: Math.round(c.w), h: Math.round(c.h) }
+  c.type === 'vaultNote'
+    ? { id: c.id, type: 'vaultNote', x: Math.round(c.x), y: Math.round(c.y), w: Math.round(c.w), h: Math.round(c.h) }
     : {
         id: c.id,
         type: c.type,

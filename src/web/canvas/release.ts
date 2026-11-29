@@ -119,7 +119,7 @@ export function onRelease(e: PointerEvent) {
       renderWires();
     } else if (
       d.start.length === 1 &&
-      lead?.type === 'swatch' &&
+      lead?.type === 'colour' &&
       document.elementFromPoint(e.clientX, e.clientY)?.closest('.chipcol')
     )
       openColor(lead); // only the color itself opens the wheel; the rest of the card just selects it

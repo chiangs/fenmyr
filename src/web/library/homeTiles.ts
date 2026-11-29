@@ -32,7 +32,7 @@ export async function mini(id: string): Promise<string> {
           x1 = Math.max(...cs.map(c => c.x + c.w)),
           y1 = Math.max(...cs.map(c => c.y + c.h));
         const fill = (c: Card) =>
-          c.type === 'swatch'
+          c.type === 'colour'
             ? c.hex
             : c.type === 'image'
               ? '#d9cfe0'

@@ -13,7 +13,7 @@ import { addCard } from '../tools/penEdit.ts';
 import { esc } from '../ui/dom.ts';
 import { activeGrants, loadVaults, vaultById } from './vaults.ts';
 
-type VaultNote = CardOf<'vnote'>;
+type VaultNote = CardOf<'vaultNote'>;
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // ---------- vault notes on a board: a card that shows a note's title, tags, properties and first lines, and opens it in Obsidian ----------
@@ -153,7 +153,7 @@ const grantFor = (b: Board, vaultId: string, rel: string): VaultGrant | undefine
 
 // each card re-reads its note when the board opens. If the board may no longer read it (or it became private), the card forgets what it had shown
 export async function refreshVNotes(b = session.board) {
-  const cs = b.cards.filter(c => c.type === 'vnote').filter(c => !c.unlinked);
+  const cs = b.cards.filter(c => c.type === 'vaultNote').filter(c => !c.unlinked);
   if (!cs.length) return;
   await loadVaults();
   let changed = false;
@@ -189,7 +189,7 @@ export async function refreshVNotes(b = session.board) {
 export async function addVaultNote(g: VaultGrant, rel: string) {
   const n = await Fenmyr.vaultNote(g.vault, rel, g.folders),
     w = centerWorld(),
-    c = card('vnote', {
+    c = card('vaultNote', {
       vault: g.vault,
       path: rel,
       title: n.title,

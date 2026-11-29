@@ -109,7 +109,7 @@ export function onPress(e: PointerEvent) {
     }
   }
   if (targetId(e) === 'rh' && rhFor === 'm' && e.button === 0) {
-    const cs = selCards().filter(c => !c.locked && c.type !== 'ink');
+    const cs = selCards().filter(c => !c.locked && c.type !== 'drawing');
     if (cs.length > 1) {
       remember();
       const items = cs.map(c => {

@@ -56,9 +56,9 @@ const fullBoard = {
       transcript: 'words',
     }),
     card('bundled', 'video', { src: 'beta/welcome.mp4', title: 'Welcome' }),
-    card('n', 'vnote', { vault: 'v1', path: 'a.md', title: 'Note', excerpt: 'secret', props: [['k', 'v']] }),
+    card('n', 'vaultNote', { vault: 'v1', path: 'a.md', title: 'Note', excerpt: 'secret', props: [['k', 'v']] }),
     card('i', 'image', { src: 'data:image/png;base64,xx', capture: { commit: 'abc' } }),
-    card('u', 'unknown', { original: { id: 'u', type: 'vnote', path: 'b.md', excerpt: 'hidden' } }),
+    card('u', 'unknown', { original: { id: 'u', type: 'vaultNote', path: 'b.md', excerpt: 'hidden' } }),
   ],
 };
 
@@ -100,7 +100,7 @@ assert.strictEqual(byId(byDefault, 'v').src, 'fenmyrmedia://media/a.mp4', 'a vid
 assert.deepStrictEqual(cut, { videos: 0, chats: true, vaultText: 2 }, 'what it cost: chats, and two notes');
 assert.deepStrictEqual(
   rec(byId(byDefault, 'u').original),
-  { id: 'u', type: 'vnote', unlinked: true, notIncluded: true },
+  { id: 'u', type: 'vaultNote', unlinked: true, notIncluded: true },
   'a card this build could not read is cut the same way',
 );
 

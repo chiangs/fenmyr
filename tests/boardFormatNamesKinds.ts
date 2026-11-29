@@ -14,7 +14,7 @@ import { brief, screensOf } from '../src/web/proto/brief.ts';
 import { card, rec } from './support/zipKit.ts';
 
 // the types that have a name are the ones that carry one: no other card is given or read for one
-const NAMED = ['swatch', 'collection', 'screen', 'section'];
+const NAMED = ['colour', 'collection', 'screen', 'section'];
 assert.deepStrictEqual(
   typesWith('named').sort(),
   [...NAMED].sort(),
@@ -40,7 +40,7 @@ const OTHERS = [
   'canvas',
   'shape',
   'stamp',
-  'audio',
+  'voiceMemo',
   'video',
   'icon',
   'font',
@@ -60,7 +60,7 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(
   [
-    called('swatch', { hex: '#fff' }),
+    called('colour', { hex: '#fff' }),
     called('collection', { text: 'Zqheader' }),
     called('section', { label: 'Zqlabel' }),
     called('screen'),
@@ -87,7 +87,7 @@ assert.deepStrictEqual(
   'a collection she adds is told with its name',
 );
 for (const [type, label] of [
-  ['swatch', 'colour'],
+  ['colour', 'colour'],
   ['collection', 'collection'],
   ['section', 'section'],
   ['screen', 'screen'],
@@ -104,7 +104,7 @@ for (const [type, label] of [
 // name as name and an icon's glyph as icon, with no word for it to map
 const sent = readCards(
   [
-    card('sw', 'swatch', { hex: '#c0ffee', name: 'Zqcolour' }),
+    card('sw', 'colour', { hex: '#c0ffee', name: 'Zqcolour' }),
     card('sec', 'section', { name: 'Zqsection' }),
     card('co', 'collection', { name: 'Zqcollection', kids: [] }),
     card('fr', 'screen', { name: 'Zqscreen' }),
@@ -128,10 +128,10 @@ assert.deepStrictEqual(
 // Myra's reply check reads name as words, on an add, an edit and a collection, and only as words
 assert.deepStrictEqual(
   [
-    parseReply({ add: [{ type: 'swatch', hex: '#fff', name: 'Zq' }] }).add?.[0]?.name,
+    parseReply({ add: [{ type: 'colour', hex: '#fff', name: 'Zq' }] }).add?.[0]?.name,
     parseReply({ edit: [{ id: 's', name: 'Zq' }] }).edit?.[0]?.name,
     parseReply({ collections: [{ name: 'Zq' }] }).collections?.[0]?.name,
-    parseReply({ add: [{ type: 'swatch', name: 7 }] }).add?.[0]?.name,
+    parseReply({ add: [{ type: 'colour', name: 7 }] }).add?.[0]?.name,
     parseReply({ edit: [{ id: 's', name: ['a'] }] }).edit?.[0]?.name,
   ],
   ['Zq', 'Zq', 'Zq', undefined, undefined],

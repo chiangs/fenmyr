@@ -36,7 +36,7 @@ type CardFields = {
   };
   link: { url?: string; title?: string; description?: string; image?: string; loading?: boolean; draft?: string };
   // autoName: the name follows the colour until someone names it
-  swatch: { hex: string; name?: string; hideName?: boolean; hideHex?: boolean; autoName?: boolean };
+  colour: { hex: string; name?: string; hideName?: boolean; hideHex?: boolean; autoName?: boolean };
   collection: {
     name?: string;
     kids: string[];
@@ -64,7 +64,7 @@ type CardFields = {
     lw?: number;
   };
   stamp: { src?: string; emoji?: string; mv?: string };
-  audio: RecordingFields & { title?: string; ready?: boolean; wave?: number[] };
+  voiceMemo: RecordingFields & { title?: string; ready?: boolean; wave?: number[] };
   video: RecordingFields & {
     title?: string;
     muted?: boolean;
@@ -95,7 +95,7 @@ type CardFields = {
     draft?: string;
   };
   // pts: x, y and when it was drawn (ms); size: a number, or s / m / l in older drawings
-  ink: { pts: InkPoint[]; pen?: string; size?: number | string; ink?: string; ow: number; oh: number };
+  drawing: { pts: InkPoint[]; pen?: string; size?: number | string; ink?: string; ow: number; oh: number };
   // device: the screen it's sized for (iPhone, Desktop…)
   screen: { name?: string; device?: string; fill?: string };
   section: { name?: string };
@@ -104,7 +104,7 @@ type CardFields = {
   // icon: the id of the glyph it draws
   icon: { icon?: string; fill?: string };
   font: { font?: string; sample?: string };
-  vnote: {
+  vaultNote: {
     title?: string;
     vault?: string;
     path?: string;
@@ -118,7 +118,7 @@ type CardFields = {
     // the zip this came from never carries the vault link, so there is nothing to read the note from again
     unlinked?: true;
   };
-  path: { pts: PathPoint[]; closed?: boolean; fill?: string; ow: number; oh: number };
+  penShape: { pts: PathPoint[]; closed?: boolean; fill?: string; ow: number; oh: number };
   // a card this build can't read, as it was in the file: written back as it was, with this card's id and place and size
   unknown: { original: Record<string, unknown> };
 };
@@ -282,7 +282,7 @@ function isCard(x: unknown): x is Card {
   if (!isRecord(x) || typeof x.id !== 'string' || !isCardType(x.type)) return false;
   if (![x.x, x.y, x.w, x.h].every(isNum)) return false;
   if (x.type === 'unknown') return isRecord(x.original);
-  if (x.type === 'swatch') return typeof x.hex === 'string';
+  if (x.type === 'colour') return typeof x.hex === 'string';
   if (x.type === 'collection') return Array.isArray(x.kids) && x.kids.every(k => typeof k === 'string');
   return true;
 }
@@ -306,7 +306,7 @@ function readCard(x: unknown): Card | null {
     filled = {
       ...(x.type === 'doc' ? guideFields(x) : x),
       ...place,
-      ...(x.type === 'swatch' && typeof x.hex !== 'string' ? { hex: '#ffffff' } : {}),
+      ...(x.type === 'colour' && typeof x.hex !== 'string' ? { hex: '#ffffff' } : {}),
       ...(x.type === 'collection' && !Array.isArray(x.kids) ? { kids: [] } : {}),
     };
   // a placeholder that went through a copy or a move comes back as it was

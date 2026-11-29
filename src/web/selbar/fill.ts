@@ -35,10 +35,10 @@ const ANY_FILL = typesWith('anyFill'),
 const fillable = (c: Card) =>
   ANY_FILL.includes(c.type) &&
   !(c.type === 'box' && c.src) &&
-  !(c.type === 'path' && !c.closed) &&
+  !(c.type === 'penShape' && !c.closed) &&
   !(c.type === 'icon' && !iconClosed(c.icon || 'star'));
-const takesFill = (c: Card): c is CardOf<'box' | 'screen' | 'path' | 'icon'> =>
-  c.type === 'box' || c.type === 'screen' || c.type === 'path' || c.type === 'icon';
+const takesFill = (c: Card): c is CardOf<'box' | 'screen' | 'penShape' | 'icon'> =>
+  c.type === 'box' || c.type === 'screen' || c.type === 'penShape' || c.type === 'icon';
 const isTextFill = (c: Card) => TEXT_COLOUR.includes(c.type);
 // an icon's colour has no hollow version, so No fill is left out wherever one is selected
 const colourTip = (cs: readonly Card[]) => (cs.every(c => c.type === 'icon') ? 'Colour' : 'Text colour');
@@ -55,7 +55,7 @@ const fillOf = (c: Card) =>
     ? c.fill || '#e4e4e7'
     : c.type === 'screen'
       ? c.fill || '#ffffff'
-      : c.type === 'path'
+      : c.type === 'penShape'
         ? c.fill
         : c.type === 'icon'
           ? c.fill || 'none'

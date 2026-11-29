@@ -158,7 +158,7 @@ function eraseAt(e: PointerEvent) {
     r = (pen.sizes.eraser || 28) / 2 / session.view.z;
   let hit = false; // the eraser is a size on screen, like the ring you see
   session.board.cards.forEach(c => {
-    if (c.type !== 'ink') return;
+    if (c.type !== 'drawing') return;
     {
       const sx = c.w / c.ow,
         sy = c.h / c.oh,
@@ -305,7 +305,19 @@ export function init50() {
       w = Math.max(...xs) - x0 + pad,
       h = Math.max(...ys) - y0 + pad;
     const pts = s2.pts.map((p): InkPoint => [+(p[0] - x0).toFixed(1), +(p[1] - y0).toFixed(1), Math.round(p[2] ?? 0)]);
-    const c = card('ink', { x: x0, y: y0, w, h, ow: w, oh: h, r: 0, pts, pen: s2.tool, size: s2.size, ink: s2.color });
+    const c = card('drawing', {
+      x: x0,
+      y: y0,
+      w,
+      h,
+      ow: w,
+      oh: h,
+      r: 0,
+      pts,
+      pen: s2.tool,
+      size: s2.size,
+      ink: s2.color,
+    });
     session.board.cards.push(c);
     renderCard(c);
     save();

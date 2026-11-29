@@ -12,7 +12,7 @@ const at = (id: string, type: string, x: number, y: number, w: number, h: number
 const onPage = board('b1', {
   v: BOARD_FORMAT,
   cards: [
-    at('sw', 'swatch', 60, 140, 120, 150, { hex: '#c0ffee', name: 'Zqcolour' }),
+    at('sw', 'colour', 60, 140, 120, 150, { hex: '#c0ffee', name: 'Zqcolour' }),
     at('sec', 'section', 60, 360, 300, 180, { name: 'Zqsection' }),
     at('co', 'collection', 400, 140, 288, 200, { name: 'Zqcollection', kids: [] }),
     at('fr', 'screen', 740, 100, 240, 420, { name: 'Zqscreen', device: 'Custom' }),

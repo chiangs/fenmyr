@@ -19,7 +19,7 @@ const onPage = board('b1', {
     at('rn', 'note', 240, { body: RICH, rich: true }),
     at('bt', 'bigTitle', 480, { text: 'Zqbig' }),
     at('d1', 'doc', 720, { title: 'Zqdoc', body: 'Zqdocbody' }),
-    at('au', 'audio', 960, { title: 'Zqmemo', transcript: 'Zqtranscript' }),
+    at('au', 'voiceMemo', 960, { title: 'Zqmemo', transcript: 'Zqtranscript' }),
   ],
   view: { x: 0, y: 0, z: 1 },
 });

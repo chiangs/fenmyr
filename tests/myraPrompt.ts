@@ -36,7 +36,7 @@ for (const has of [
   '"title": "a note\'s bold title, a checklist\'s heading or a doc\'s title", "text": "the words of a big title", "sample": "a font card\'s sample words"',
   '"body": "a note\'s words, or a doc\'s full text, in Markdown"',
   '"title": "a new title, for a note, checklist, doc, canvas, link, voice memo, video or Spotify card", "text": "new words, for a big title, a shape or a wireframe Text card", "sample": "new sample words, for a font card", "transcript": "new words for what a voice memo or a video was written out as", "body": "new words, for a note or a doc"',
-  '"hex": "#rrggbb for swatch", "name": "a swatch\'s colour name"',
+  '"hex": "#rrggbb for colour", "name": "a colour\'s name"',
   '"name": "a new name, for a colour, section, collection or screen"',
   '"label": "optional tiny handwritten label above the card (e.g. an issue number like #24)"',
   '"label": "the little handwritten label above a card ("" removes it)"',

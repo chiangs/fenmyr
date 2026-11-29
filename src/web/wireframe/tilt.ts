@@ -134,7 +134,7 @@ type Snap = { d: number; at: number; o: Box };
 
 export function snapWF(start: { c: Card; x: number; y: number }[], dx: number, dy: number) {
   const moving = new Set(start.map(s => s.c.id)),
-    mine = start.filter(s => s.c.type !== 'ink').map(s => ({ ...s, c: { ...s.c, ...realBox(s.c) } }));
+    mine = start.filter(s => s.c.type !== 'drawing').map(s => ({ ...s, c: { ...s.c, ...realBox(s.c) } }));
   $('guides').innerHTML = '';
   if (!mine.length || session.space) return { dx, dy };
   const x0 = Math.min(...mine.map(s => s.x)) + dx,
@@ -146,7 +146,7 @@ export function snapWF(start: { c: Card; x: number; y: number }[], dx: number, d
       .filter(
         c =>
           !moving.has(c.id) &&
-          c.type !== 'ink' &&
+          c.type !== 'drawing' &&
           !c.hidden &&
           Math.abs(c.x - x0) < near &&
           Math.abs(c.y - y0) < near &&

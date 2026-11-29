@@ -18,24 +18,24 @@ const KEEPS: Record<CardType, ReturnType<typeof wordsKeyOf>> = {
   bigTitle: 'text',
   image: undefined,
   link: undefined,
-  swatch: undefined,
+  colour: undefined,
   collection: undefined,
   doc: undefined,
   canvas: undefined,
   shape: 'text',
   stamp: undefined,
-  audio: 'transcript',
+  voiceMemo: 'transcript',
   video: 'transcript',
   spotify: undefined,
-  ink: undefined,
+  drawing: undefined,
   screen: undefined,
   section: undefined,
   box: undefined,
   text: 'text',
   icon: undefined,
   font: 'sample',
-  vnote: undefined,
-  path: undefined,
+  vaultNote: undefined,
+  penShape: undefined,
   unknown: undefined,
 };
 assert.deepStrictEqual(
@@ -70,10 +70,10 @@ assert.deepStrictEqual(
 );
 const named = (type: string, more: Record<string, unknown> = WORDS) => cardName({ type, ...more });
 assert.deepStrictEqual(
-  ['note', 'audio', 'video', 'font', 'bigTitle', 'shape', 'text'].map(type => [type, named(type)]),
+  ['note', 'voiceMemo', 'video', 'font', 'bigTitle', 'shape', 'text'].map(type => [type, named(type)]),
   [
     ['note', 'Zqbody'],
-    ['audio', 'Zqtranscript'],
+    ['voiceMemo', 'Zqtranscript'],
     ['video', 'Zqtranscript'],
     ['font', 'Zqsample'],
     ['bigTitle', 'Zqtext'],
@@ -83,13 +83,13 @@ assert.deepStrictEqual(
   'a card with no title or name is called by the part its type keeps its words in',
 );
 assert.deepStrictEqual(
-  ['checklist', 'link', 'doc', 'canvas', 'spotify', 'image', 'stamp', 'box', 'path'].map(type => named(type)),
+  ['checklist', 'link', 'doc', 'canvas', 'spotify', 'image', 'stamp', 'box', 'penShape'].map(type => named(type)),
   ['Checklist', 'Link', 'Doc', 'Canvas', 'Spotify', 'Picture', 'Stamp', 'Box', 'Pen shape'],
   'and a card whose type keeps none is called by its kind, whatever else it holds',
 );
 assert.deepStrictEqual(
   [
-    named('audio', { title: 'Zqmemo', ...WORDS }),
+    named('voiceMemo', { title: 'Zqmemo', ...WORDS }),
     named('note', { title: 'Zqnote', ...WORDS }),
     named('font', { ...WORDS, sample: '  ' }),
   ],

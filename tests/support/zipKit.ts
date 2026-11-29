@@ -16,11 +16,25 @@ export const build: AppBuild = {
   prerelease: true,
   short: 'aaaaaaa',
 };
-// the four kinds of card whose id changed in format 9, as they were called before it and as a card of one is called now
-export const typeNow = (type: string) =>
-  ({ todo: 'checklist', coll: 'collection', frame: 'screen', title: 'bigTitle' })[type] ?? type;
-// what a card of a kind that was called `type` before format 9 is called in a board written in `format`
-export const typeAt = (format: number, type: string) => (format < 9 ? type : typeNow(type));
+// the kinds of card whose id changed, as they were called before and as a card of one is called now, with the first format
+// that writes the new id: four in format 9, five in format 10
+const RETYPED: Record<string, { now: string; from: number }> = {
+  todo: { now: 'checklist', from: 9 },
+  coll: { now: 'collection', from: 9 },
+  frame: { now: 'screen', from: 9 },
+  title: { now: 'bigTitle', from: 9 },
+  swatch: { now: 'colour', from: 10 },
+  audio: { now: 'voiceMemo', from: 10 },
+  ink: { now: 'drawing', from: 10 },
+  vnote: { now: 'vaultNote', from: 10 },
+  path: { now: 'penShape', from: 10 },
+};
+export const typeNow = (type: string) => RETYPED[type]?.now ?? type;
+// what a card of a kind that was called `type` before its id changed is called in a board written in `format`
+export const typeAt = (format: number, type: string) => {
+  const moved = RETYPED[type];
+  return moved && format >= moved.from ? moved.now : type;
+};
 export const rec = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? { ...v } : {});
 export const card = (id: string, type: string, more: Record<string, unknown> = {}) => ({
   id,

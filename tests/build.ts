@@ -93,7 +93,7 @@ try {
         },
         {
           id: 'k1',
-          type: 'ink',
+          type: 'drawing',
           x: 450,
           y: 0,
           w: 40,

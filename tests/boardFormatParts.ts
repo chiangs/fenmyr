@@ -210,7 +210,7 @@ assert.deepStrictEqual(json(storedBoard(open(saved))), saved, 'what it saved rea
 // a template and a copy hold cards outside a board, and say their format the same way
 const heldCards = (format: number) => [
   card('f', 'font', { font: 'Figtree', text: 'Zqsample' }),
-  card('au', 'audio', { title: 'Zqmemo', text: 'Zqmemowords' }),
+  card('au', typeAt(format, 'audio'), { title: 'Zqmemo', text: 'Zqmemowords' }),
   card('vd', 'video', { title: 'Zqvideo', text: 'Zqvideowords' }),
   card('bt', typeAt(format, 'title'), { text: 'Zqbig' }),
   card('sh', 'shape', { text: 'Zqshape' }),

@@ -15,7 +15,7 @@ import { layerName } from './layerNames.ts';
 import { type LayerNode, LY, lyAll, lyBringIntoView, lyFind, lyFlash, lyHL, renderLayers } from './layers.ts';
 
 // a colour's new name goes to its board colour too, and stops following the colour
-function nameColour(c: CardOf<'swatch'>, name: string) {
+function nameColour(c: CardOf<'colour'>, name: string) {
   const p = session.board.palette?.find(x => x.hex === c.hex);
   c.autoName = false;
   if (p) {
@@ -151,7 +151,7 @@ export function wireLayers() {
             // the name the card draws, so the list and the board agree
             if (v && v !== c.name) {
               c.name = v;
-              if (c.type === 'swatch') nameColour(c, v);
+              if (c.type === 'colour') nameColour(c, v);
               renderCard(c);
             }
           } else c.ln = v && v !== layerName({ ...c, ln: '' }) ? v : undefined;

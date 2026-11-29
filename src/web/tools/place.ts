@@ -54,7 +54,7 @@ export function newCard(type: string, more: PlaceExtra): Card | null {
     case 'text':
       return card('text', { text: '', size: 18, weight: 500, font: 'Figtree', color: '#27272a', r: 0 });
     case 'audio':
-      return card('audio', { r: 0 });
+      return card('voiceMemo', { r: 0 });
     case 'doc':
       return card('doc', { title: '', body: '' });
     case 'canvas':
@@ -72,7 +72,7 @@ export function newCard(type: string, more: PlaceExtra): Card | null {
     case 'coll':
       return card('collection', { name: '', color: 'pink', kids: [], cols: 1 });
     case 'swatch':
-      return card('swatch', { hex: '#f6b45e', name: 'Pink' });
+      return card('colour', { hex: '#f6b45e', name: 'Pink' });
     case 'box':
     case 'video':
       return card(type);
@@ -216,7 +216,7 @@ export function placeAt(w: Point) {
     c.h = 24;
   }
   if (window.__phone?.on) centreOnTap(c, w);
-  if (c.type === 'swatch') {
+  if (c.type === 'colour') {
     c.name = colorName(c.hex);
     c.autoName = true;
   }
@@ -241,8 +241,8 @@ export function placeAt(w: Point) {
   if (c.type === 'icon' && !more.name) toggleSwap([c.id], true);
   if (['note', 'todo', 'title', 'doc', 'canvas', 'text'].includes(type)) startEdit(c.id); // ready to type right away, so the first letters never act as shortcuts
   if (type === 'coll') startEdit(c.id);
-  if (c.type === 'swatch') setTimeout(() => openColor(c), 60);
-  if (c.type === 'audio') {
+  if (c.type === 'colour') setTimeout(() => openColor(c), 60);
+  if (c.type === 'voiceMemo') {
     c.ready = true;
     renderCard(c);
     selectOnly([c.id]);

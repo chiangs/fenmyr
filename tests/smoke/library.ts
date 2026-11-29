@@ -80,20 +80,20 @@ async function vaults(t: Smoke) {
       await T.wait(600);
     };
     await add('trip');
-    const c = M.board.cards.find(x => x.type === 'vnote'),
+    const c = M.board.cards.find(x => x.type === 'vaultNote'),
       first = {
         names: names.join(),
         title: c?.title,
         tags: c?.tags?.join(),
-        shown: !!document.querySelector('.card.vnote .vn-title')?.textContent,
+        shown: !!document.querySelector('.card.vaultNote .vn-title')?.textContent,
         tool: !T.el('[data-add="vnote"]').hidden || tool0,
       };
     // flip to the back, ask for the full text: shown, but never stored on the card
     M.openVaultPicker();
     await T.waitFor('#vpQ');
     await add('long');
-    const lc = M.board.cards.find(x => x.type === 'vnote' && x.title === 'Long');
-    if (lc?.type !== 'vnote') throw new Error('the long note was not added');
+    const lc = M.board.cards.find(x => x.type === 'vaultNote' && x.title === 'Long');
+    if (lc?.type !== 'vaultNote') throw new Error('the long note was not added');
     const el = () => T.el(`[data-id="${lc.id}"]`),
       words = () => el().textContent ?? '';
     T.click(`[data-id="${lc.id}"] .vn-flip`);
@@ -109,7 +109,7 @@ async function vaults(t: Smoke) {
     const lessAgain = !words().includes('ZZ-END');
     M.board.vaultAccess = [];
     await M.refreshVNotes();
-    const blocked = c?.type === 'vnote' && !!c.blocked && !c.excerpt && !c.tags?.length;
+    const blocked = c?.type === 'vaultNote' && !!c.blocked && !c.excerpt && !c.tags?.length;
     return { ...first, side, beforeFull, fullShown, fullSaved, lessAgain, blocked };
   }, vp);
   await page.evaluate(async () => {
@@ -187,7 +187,7 @@ async function vaultAI(t: Smoke) {
     const M = window.__fenmyr,
       v = (await Fenmyr.vaults())[0];
     if (!v) throw new Error('no vault');
-    const n = M.board.cards.filter(c => c.type === 'vnote').length;
+    const n = M.board.cards.filter(c => c.type === 'vaultNote').length;
     await M.applyMyra(
       {
         say: 'ok',
@@ -213,7 +213,7 @@ async function vaultAI(t: Smoke) {
         ],
       },
     );
-    const now = M.board.cards.filter(c => c.type === 'vnote').length;
+    const now = M.board.cards.filter(c => c.type === 'vaultNote').length;
     M.board.vaultAccess = [];
     M.applyToolbar();
     return now - n;

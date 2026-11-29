@@ -47,7 +47,7 @@ try {
   await w.page.locator('#cards [data-id="au"] [data-act="au-tx"]').click();
   await w.page.waitForFunction(() => {
     const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'au');
-    return c?.type === 'audio' && c.transcript === 'Zqheard in the memo';
+    return c?.type === 'voiceMemo' && c.transcript === 'Zqheard in the memo';
   });
   assert.deepStrictEqual(
     [
@@ -73,7 +73,7 @@ try {
   await w.page.locator('#cards [data-id="quiet"] [data-act="au-tx"]').click();
   await w.page.waitForFunction(() => {
     const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'quiet');
-    return c?.type === 'audio' && !!c.txNote;
+    return c?.type === 'voiceMemo' && !!c.txNote;
   });
   assert.deepStrictEqual(
     await there('quiet').then(c => [c.transcript, has(c, 'text'), c.txNote]),

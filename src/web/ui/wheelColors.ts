@@ -15,12 +15,12 @@ export function boardColorRows(starter: string[], every: boolean) {
   const saved = take(palette().map(p => ({ hex: p.hex.toLowerCase(), name: p.name ?? '' })));
   const cards = take(
     session.board.cards.flatMap(c =>
-      c.type === 'swatch' && c.hex ? [{ hex: c.hex.toLowerCase(), name: c.name || c.hex.toUpperCase() }] : [],
+      c.type === 'colour' && c.hex ? [{ hex: c.hex.toLowerCase(), name: c.name || c.hex.toUpperCase() }] : [],
     ),
   );
   const count = new Map<string, number>();
   for (const c of session.board.cards) {
-    if (c.type === 'swatch') continue;
+    if (c.type === 'colour') continue;
     for (const v of [c.color, 'fill' in c ? c.fill : undefined, c.stroke]) {
       const h = norm(v);
       if (h) count.set(h, (count.get(h) || 0) + 1);

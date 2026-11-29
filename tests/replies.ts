@@ -33,6 +33,9 @@
 // - Board format (#550): a checklist, a collection, a screen and a big title have the ids `checklist`, `collection`, `screen`
 //   and `bigTitle`, and she adds a checklist and a big title by them, so those cards say them where they said todo, coll,
 //   frame and title, and the recorded boards say v 9.
+// - Board format (#550): a colour, a voice memo, a drawing, a vault note and a pen shape have the ids `colour`, `voiceMemo`,
+//   `drawing`, `vaultNote` and `penShape`, and she adds a colour by it, so those cards say them where they said swatch,
+//   audio, ink, vnote and path, and the recorded boards say v 10.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -139,7 +142,7 @@ await page.evaluate(() =>
       add: [
         { type: 'checklist', title: 'Trip', items: ['tickets', { t: 'bags', done: true }] },
         { type: 'bigTitle', text: 'A heading' },
-        { type: 'swatch', hex: '#336699', name: 'Sea' },
+        { type: 'colour', hex: '#336699', name: 'Sea' },
         { type: 'doc', title: 'Notes doc', body: '# Notes\n\nHello' },
         { type: 'font', font: 'Lora', sample: 'The quick fox' },
         {
@@ -262,7 +265,7 @@ for (const r of [
   { say: 'Shall I, and then?', confirm: 'Yes', next: ['After that'] },
   { say: 'Maybe the vault?', offerVault: true },
   { say: 'What next? 🎉', next: ['Do this 🎉', 'Then that', 'And more', 'Too many'] },
-  { say: 'A swatch for you.', add: [{ type: 'swatch', hex: '#123456' }] },
+  { say: 'A swatch for you.', add: [{ type: 'colour', hex: '#123456' }] },
   { say: 'Tea time 👋', timer: { minutes: 5, purpose: 'Tea' }, animate: 'happy' },
 ])
   await page.evaluate(async r => {

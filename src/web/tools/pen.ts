@@ -16,7 +16,7 @@ const f = (v: number) => +v.toFixed(2);
 
 // ---------- adding things ----------
 // ---------- the Pen: click to drop points (straight lines), click-and-drag for a smooth curve, click the first point to close a shape;
-// Enter, Esc or a double-click finishes an open line. The result is a 'path' card you can move, resize, tilt, stroke and fill ----------
+// Enter, Esc or a double-click finishes an open line. The result is a 'penShape' card you can move, resize, tilt, stroke and fill ----------
 // round the sharp corners of a polyline: each corner is cut back by up to r along both sides and joined with a soft curve
 export function roundedD(pts: Point[], closed: boolean, r: number) {
   const n = pts.length,
@@ -144,7 +144,7 @@ export function endPen(keep = true, closed = false) {
     return o;
   };
   remember();
-  const c = card('path', {
+  const c = card('penShape', {
     x: x0,
     y: y0,
     w,

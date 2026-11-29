@@ -53,7 +53,7 @@ function strokeHtml(stk: Card[], f: Card) {
     '#4f9dff',
     '#9b7bff',
     ...(session.board.palette || []).map(p => p.hex),
-    ...session.board.cards.flatMap(c => (c.type === 'swatch' && c.hex ? [c.hex] : [])),
+    ...session.board.cards.flatMap(c => (c.type === 'colour' && c.hex ? [c.hex] : [])),
   ].slice(0, 18);
   const dots = [...new Set(SK.map(v => v.toLowerCase()))]
       .map(v => {
