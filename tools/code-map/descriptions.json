@@ -750,7 +750,7 @@
     "tests/support/paint.ts": "Installs window.__paint, which turns any computed colour into the pixel it paints, so tests can read oklab() and color() results as numbers.",
     "tests/support/prototype.ts": "Makes a fresh repo and opens a prototype board in it, for tests.",
     "tests/support/ref.ts": "Checks out another branch to compare against.",
-    "tests/support/settled.ts": "still() waits for the page's animations and transitions to end and rect() reads a box after it, so a test never reads mid-motion.",
+    "tests/support/settled.ts": "still() waits for the page's animations and transitions to end, rect() reads a box after it, and myraHome() waits for her scripted hop to land, so a test never reads or presses mid-motion.",
     "tests/support/silentWav.ts": "A silent WAV as a data: URL, for a voice memo or a video that needs a sound to play or to write out.",
     "tests/support/tipSeen.ts": "Shows a control's tooltip by hover or keyboard focus and checks it: its look, place, colours and delay, and that it is whole in the window and not cut by an ancestor, with a picture on request.",
     "tests/support/stillPicture.ts": "Makes the stand-in host wait for the page's finite animations to end before it takes a picture, so a transition delay in the tests cannot put what the app hides after the picture.",
