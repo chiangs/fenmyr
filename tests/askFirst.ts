@@ -98,9 +98,9 @@ assert.deepStrictEqual(
   'editing them does',
 );
 
-const linked = listsOf(lists(many(2, i => note(`n${i}`, i * 240))));
-linked.wires.push({ id: 'L1', a: 'n0', b: 'n1' });
-assert.deepStrictEqual(weighed(lists(many(2, i => note(`n${i}`, i * 240))), linked), { cards: 0, removed: 0 });
+const wired = listsOf(lists(many(2, i => note(`n${i}`, i * 240))));
+wired.wires.push({ id: 'L1', a: 'n0', b: 'n1' });
+assert.deepStrictEqual(weighed(lists(many(2, i => note(`n${i}`, i * 240))), wired), { cards: 0, removed: 0 });
 
 assert.strictEqual(leftLine([]), '', 'nothing left, nothing to say');
 assert.strictEqual(

@@ -270,9 +270,9 @@ const onlyHers = listsOf(board());
 onlyHers.cards.push(note('h1', 0, 900, 'Hers'), note('h2', 300, 900, 'Also hers'));
 const hersRecord = recordOf(board(), onlyHers);
 onlyHers.wires.push({ id: 'P4', a: 'h1', b: 'a' });
-const linked = planUndo(hersRecord, onlyHers, new Set());
+const wired = planUndo(hersRecord, onlyHers, new Set());
 assert.deepStrictEqual(
-  [linked.undone, linked.skipped.map(c => c.id), undoLine(linked)],
+  [wired.undone, wired.skipped.map(c => c.id), undoLine(wired)],
   [
     1,
     ['h1'],
@@ -281,9 +281,9 @@ assert.deepStrictEqual(
   'a card of hers the person drew a connector to is named',
 );
 onlyHers.wires.push({ id: 'P5', a: 'h2', b: 'h1' });
-const linkedBoth = planUndo(hersRecord, onlyHers, new Set());
+const wiredBoth = planUndo(hersRecord, onlyHers, new Set());
 assert.deepStrictEqual(
-  [linkedBoth.undone, undoLine(linkedBoth)],
+  [wiredBoth.undone, undoLine(wiredBoth)],
   [0, '“Hers” and “Also hers” have changed since that reply, so I’ve left the board as it is.'],
   'when connectors are the only change since, she names the cards they touch',
 );
