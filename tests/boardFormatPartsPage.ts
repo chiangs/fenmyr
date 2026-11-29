@@ -91,7 +91,7 @@ try {
   assert.deepStrictEqual(
     [
       await drawn('f1', '.fs-sample'),
-      await drawn('au', '.au-tx'),
+      await drawn('au', '.memo-tx'),
       await drawn('vd', '.vd-txt-body'),
       await drawn('bt', '.text'),
       await drawn('sh', '.text'),
@@ -132,9 +132,9 @@ try {
     ['Zqsample edited', 'Zqsample edited', [false]],
     'a font’s sample is edited in place into sample, and writes no text',
   );
-  await editIn('au', '.au-tx', 'Zqmemowords edited');
+  await editIn('au', '.memo-tx', 'Zqmemowords edited');
   assert.deepStrictEqual(
-    [await drawn('au', '.au-tx'), (await stored('au')).transcript, has(await stored('au'), 'text')],
+    [await drawn('au', '.memo-tx'), (await stored('au')).transcript, has(await stored('au'), 'text')],
     ['Zqmemowords edited', 'Zqmemowords edited', [false]],
     'a memo’s words are edited in place into transcript, and write no text',
   );
@@ -177,7 +177,7 @@ try {
       const list: unknown = Reflect.get(window, key);
       return Array.isArray(list) ? list.map(String) : [];
     }, key);
-  await page.locator('#cards [data-id="au"] [data-act="au-notes"]').click();
+  await page.locator('#cards [data-id="au"] [data-act="memo-notes"]').click();
   await page.locator('#cards [data-id="vd"] [data-act="vd-notes"]').click();
   await page.locator('#cards [data-id="vd"] [data-act="vd-copy"]').click();
   await page.waitForFunction(() => {
@@ -274,7 +274,7 @@ try {
     'the board that came back from the zip holds the sample and the transcripts under their new names',
   );
   assert.deepStrictEqual(
-    [await drawn('f1', '.fs-sample'), await drawn('au', '.au-tx'), await drawn('vd', '.vd-txt-body')],
+    [await drawn('f1', '.fs-sample'), await drawn('au', '.memo-tx'), await drawn('vd', '.vd-txt-body')],
     ['Zqsample edited', 'Zqmemowords edited', 'Zqvideowords'],
     'and opens drawing them',
   );

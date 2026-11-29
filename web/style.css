@@ -756,29 +756,29 @@ body.calm .card.stamp .st img, body.calm .sp-grid img, body.calm .ws-ring img { 
 
 /* ---------- voice memos ---------- */
 .card.voiceMemo .card-content { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.au-top { display: flex; align-items: center; gap: 8px; }
-.au-top b, .au-top .text { font: 700 14px/1.25 var(--font); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
-.au-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); animation: au-blink 1s ease-in-out infinite; flex: none; }
-.card.voiceMemo.paused .au-dot { animation: none; background: var(--ink-faint); }
-@keyframes au-blink { 50% { opacity: .25; } }
-.au-time { font: 600 11.5px/1 var(--font); color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.au-live { width: 100%; height: 34px; display: block; }
-.au-row { display: flex; align-items: center; gap: 10px; }
-.au-play { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: var(--ink); color: var(--ink-inverse); font-size: 11px; cursor: pointer; display: grid; place-items: center; padding-left: 2px; }
-.au-play.on { padding-left: 0; }
-.au-wave { flex: 1; height: 30px; display: flex; align-items: center; gap: 2px; cursor: pointer; }
-.au-wave i { flex: 1; min-width: 2px; border-radius: 2px; background: var(--ink-faint); }
-.au-wave i.past { background: var(--pink-deep); }
-.au-tx { font: 400 13px/1.5 var(--font); color: var(--ink); white-space: pre-wrap; outline: none; padding: 9px 11px; border-radius: 16px; corner-shape: squircle; background: color-mix(in oklab, var(--ink-faint) 8%, var(--surface)); }
-.au-tx.wait { color: var(--ink-soft); font-style: italic; }
-.au-acts { display: flex; gap: 6px; flex-wrap: wrap; }
-.au-acts button { padding: 7px 12px; border-radius: var(--pill-r); corner-shape: squircle; border: 1.5px solid color-mix(in oklab, var(--on-accent) 8%, var(--snow)); background: var(--snow); font: 600 11.5px/1 var(--font); color: var(--ink); cursor: pointer; }
-.au-acts button:hover { border-color: var(--ink); }
-.au-acts button.solid { background: var(--rec); border-color: var(--rec); color: var(--snow); }
+.memo-top { display: flex; align-items: center; gap: 8px; }
+.memo-top b, .memo-top .text { font: 700 14px/1.25 var(--font); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
+.memo-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); animation: memo-blink 1s ease-in-out infinite; flex: none; }
+.card.voiceMemo.paused .memo-dot { animation: none; background: var(--ink-faint); }
+@keyframes memo-blink { 50% { opacity: .25; } }
+.memo-time { font: 600 11.5px/1 var(--font); color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.memo-live { width: 100%; height: 34px; display: block; }
+.memo-row { display: flex; align-items: center; gap: 10px; }
+.memo-play { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: var(--ink); color: var(--ink-inverse); font-size: 11px; cursor: pointer; display: grid; place-items: center; padding-left: 2px; }
+.memo-play.on { padding-left: 0; }
+.memo-wave { flex: 1; height: 30px; display: flex; align-items: center; gap: 2px; cursor: pointer; }
+.memo-wave i { flex: 1; min-width: 2px; border-radius: 2px; background: var(--ink-faint); }
+.memo-wave i.past { background: var(--pink-deep); }
+.memo-tx { font: 400 13px/1.5 var(--font); color: var(--ink); white-space: pre-wrap; outline: none; padding: 9px 11px; border-radius: 16px; corner-shape: squircle; background: color-mix(in oklab, var(--ink-faint) 8%, var(--surface)); }
+.memo-tx.wait { color: var(--ink-soft); font-style: italic; }
+.memo-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.memo-acts button { padding: 7px 12px; border-radius: var(--pill-r); corner-shape: squircle; border: 1.5px solid color-mix(in oklab, var(--on-accent) 8%, var(--snow)); background: var(--snow); font: 600 11.5px/1 var(--font); color: var(--ink); cursor: pointer; }
+.memo-acts button:hover { border-color: var(--ink); }
+.memo-acts button.solid { background: var(--rec); border-color: var(--rec); color: var(--snow); }
 .ghost.audio span { top: 50%; transform: translateY(-50%); }
-.au-wave { min-width: 0; }
-.au-wave i { min-width: 1px; }
-.au-time { flex: none; }
+.memo-wave { min-width: 0; }
+.memo-wave i { min-width: 1px; }
+.memo-time { flex: none; }
 
 .row-menu .rm-sep { height: 1px; margin: 4px 6px; background: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); }
 /* while exporting: just the cards, no app around them */
@@ -837,8 +837,8 @@ body:has(#rowMenu.left-of-panel, .left-of-panel.on) .mode-card { visibility: hid
 .card.drawing.sel::after { border-style: dashed; }
 .card.drawing.fading { transition: opacity .25s; opacity: 0; }
 /* play/pause icons for voice memos (drawn, so they sit dead center) */
-.au-play svg { width: 13px; height: 13px; fill: var(--m-au-play-fill); display: block; }
-.au-play, .au-play.on { padding: 0; }
+.memo-play svg { width: 13px; height: 13px; fill: var(--m-au-play-fill); display: block; }
+.memo-play, .memo-play.on { padding: 0; }
 
 /* segmented choices in settings */
 .seg { display: flex; flex: none; padding: 3px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--surface-2); }
@@ -865,8 +865,8 @@ body.dark .stamp-pick, body.dark .row-menu, body.dark .cover-menu, body.dark .se
 body.dark .tray-item, body.dark .ghost, body.dark kbd:not(.keycap), body.dark .home-back { background: var(--surface) !important; color: var(--ink); }
 body.dark .box { background: rgb(from var(--pn-dark-box) r g b / .96) !important; }
 body.dark .board-row:hover, body.dark .node-head:hover, body.dark .brand:hover, body.dark .pal:hover, body.dark .home-row, body.dark .dv-btn, body.dark .tile-art, body.dark .seg,
-body.dark .card.canvas .cv-prev, body.dark .au-tx, body.dark .tile.folder .tile-art .back, body.dark .tile.folder .tile-art .tab { background: var(--surface-2) !important; }
-body.dark .tile.folder .tile-art .front, body.dark .seg button.on, body.dark .au-acts button, body.dark .crumbs button:hover, body.dark .home-crumbs button:hover { background: var(--dark-line) !important; color: var(--ink); }
+body.dark .card.canvas .cv-prev, body.dark .memo-tx, body.dark .tile.folder .tile-art .back, body.dark .tile.folder .tile-art .tab { background: var(--surface-2) !important; }
+body.dark .tile.folder .tile-art .front, body.dark .seg button.on, body.dark .memo-acts button, body.dark .crumbs button:hover, body.dark .home-crumbs button:hover { background: var(--dark-line) !important; color: var(--ink); }
 .home { background-color: var(--m-home-bg); }
 body.dark .set-body section, body.dark .row-menu .rm-sep { border-color: var(--set-dark-line); }
 body.dark .pill-btn, body.dark .tile.add { border-color: var(--pn-dark-add-edge); }
@@ -877,7 +877,7 @@ body.dark .card.c-white > .card-paper, body.dark .card.link > .card-paper, body.
 /* these frames are Snow in dark, which is light in some themes, so the words on them are Snow's */
 body.dark .card:is(.link, .doc, .canvas, .colour, .font, .voiceMemo) { --ink: var(--card-white-ink); --ink-soft: var(--card-white-soft); --ink-faint: var(--card-white-faint); color: var(--ink); }
 /* the audio card's transcript and buttons sit on dark panels, so they keep the theme's own ink */
-.card.voiceMemo :is(.au-tx, .au-acts button) { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); color: var(--ink); }
+.card.voiceMemo :is(.memo-tx, .memo-acts button) { --ink: var(--ink-page); --ink-soft: var(--ink-soft-page); color: var(--ink); }
 body.dark .card:is(.note, .checklist, .vaultNote) { --ink: var(--card-ink); --ink-soft: var(--card-soft); --ink-faint: var(--card-faint); }
 body.dark .card:is(.note, .checklist) .card-content { color: var(--card-ink); }
 body.dark .card:is(.note, .checklist) .note-title:empty::before, body.dark .card:is(.note, .checklist) .note-body:empty::before { color: rgb(from var(--card-ink) r g b / .45); }
@@ -902,7 +902,7 @@ body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: 
 .crop-box i[data-h="sw"] { left: -2px; bottom: -2px; cursor: nesw-resize; border-radius: 6px 6px 6px 2px; } .crop-box i[data-h="se"] { right: -2px; bottom: -2px; cursor: nwse-resize; border-radius: 6px 6px 2px 6px; }
 .card.image .imgwrap:has(.crop-ui) { border-radius: 0; }
 .conns + .set-row { margin-top: 6px; }
-.au-count { height: 34px; display: grid; place-items: center; font: 800 30px/1 var(--font); color: var(--accent-text); animation: pop .5s cubic-bezier(.2, .9, .3, 1.4); }
+.memo-count { height: 34px; display: grid; place-items: center; font: 800 30px/1 var(--font); color: var(--accent-text); animation: pop .5s cubic-bezier(.2, .9, .3, 1.4); }
 
 /* ---------- Myra's chat window ---------- */
 /* chatWindow.ts places it in window pixels, joined to the tools or wide above the bar, leaving room for the timer over it */
@@ -996,8 +996,8 @@ body.proto .m-chat.writing .mc-grip { display: none; }
 body.dark .m-chat { background: rgb(from var(--chat-bg-6) r g b / .98); box-shadow: 0 20px 50px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
 .mc-msg.me { color: var(--m-mc-msg-me-ink); }
 body.dark .mc-msg .m-acts button { color: var(--chat-ink); }
-.au-dot.wait { animation: none; background: var(--ink-faint); }
-.au-count.soft { font-size: 16px; font-weight: 700; color: var(--ink-soft); }
+.memo-dot.wait { animation: none; background: var(--ink-faint); }
+.memo-count.soft { font-size: 16px; font-weight: 700; color: var(--ink-soft); }
 .m-chat .mc-msg.typing { flex-direction: row; align-items: center; }
 /* Myra is drawn at the bottom of her canvas (headroom for her hop), so lift her to sit visually centered */
 .m-pill canvas { transform: translateY(-4px); }
@@ -1076,12 +1076,12 @@ body.dark .top.covered { background: rgb(from var(--pn-dark-top) r g b / .88); b
 body.following-caelestia .top.covered { background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--ink); }
 .top.covered { padding-bottom: 26px; }
 .top.covered .saved { top: auto; bottom: 9px; left: 15px; }
-.au-count.soft { display: flex; gap: 5px; align-items: center; justify-content: center; }
-.au-count.soft i { width: 7px; height: 7px; border-radius: 50%; background: var(--pink-deep); animation: mc-dot 1s ease-in-out infinite; }
-.au-count.soft i:nth-child(2) { animation-delay: .15s; } .au-count.soft i:nth-child(3) { animation-delay: .3s; }
+.memo-count.soft { display: flex; gap: 5px; align-items: center; justify-content: center; }
+.memo-count.soft i { width: 7px; height: 7px; border-radius: 50%; background: var(--pink-deep); animation: mc-dot 1s ease-in-out infinite; }
+.memo-count.soft i:nth-child(2) { animation-delay: .15s; } .memo-count.soft i:nth-child(3) { animation-delay: .3s; }
 /* dark mode: anything filled with "ink" (which turns light in dark mode) gets dark text, so nothing is white on white */
 body.dark .sb-sizes button.on, body.dark .selbar .sb-txt.on, body.dark .cp-acts .solid, body.dark .home-close:hover, body.dark .set-btn:hover,
-body.dark .conn button:hover, body.dark .dv-back, body.dark .db-done, body.dark .au-play { background: var(--sb-bg); color: var(--sb-ink-2); border-color: var(--sb-bg); }
+body.dark .conn button:hover, body.dark .dv-back, body.dark .db-done, body.dark .memo-play { background: var(--sb-bg); color: var(--sb-ink-2); border-color: var(--sb-bg); }
 .sb-sizes button.on i { background: var(--m-sb-sizes-button-on-i-bg); }
 /* ---------- wireframes ---------- */
 /* wireframe things sit straight and crisp: no tilt */
@@ -1855,13 +1855,13 @@ body.dark .board-font .dp-row:hover { background: rgb(from var(--hilite) r g b /
 body.dark .board-font .dp-search { background: rgb(from var(--hilite) r g b / .06); color: var(--clean-ink); }
 
 /* a voice memo waits for you: a big friendly Start recording button */
-.card.voiceMemo .au-mic { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; background: var(--mic-bg); color: var(--rec); vertical-align: middle; }
-.au-start { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; margin-top: 12px; padding: 12px 16px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--rec); color: var(--snow);
+.card.voiceMemo .memo-mic { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; background: var(--mic-bg); color: var(--rec); vertical-align: middle; }
+.memo-start { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; margin-top: 12px; padding: 12px 16px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--rec); color: var(--snow);
   font: 700 14px/1 var(--font); cursor: pointer; box-shadow: 0 6px 16px rgb(from var(--rec) r g b / .28); transition: transform .15s, box-shadow .15s; }
-.au-start:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgb(from var(--rec) r g b / .34); }
-.au-start:active { transform: scale(.98); }
-.au-rec { width: 10px; height: 10px; border-radius: 50%; background: var(--snow); box-shadow: 0 0 0 3px rgb(from var(--snow) r g b / .35); }
-body.dark .card.voiceMemo .au-mic { background: rgb(from var(--rec) r g b / .18); }
+.memo-start:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgb(from var(--rec) r g b / .34); }
+.memo-start:active { transform: scale(.98); }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--snow); box-shadow: 0 0 0 3px rgb(from var(--snow) r g b / .35); }
+body.dark .card.voiceMemo .memo-mic { background: rgb(from var(--rec) r g b / .18); }
 
 /* grid shapes: the dot color, cut into a tiny repeating shape */
 .grid.shaped { background-image: none; background-color: var(--dot); -webkit-mask-image: var(--gm); mask-image: var(--gm); -webkit-mask-repeat: repeat; mask-repeat: repeat; }
@@ -1947,11 +1947,11 @@ body.exporting .sp-frame { visibility: hidden; }
 /* which camera / microphone: a small pill on the card, a menu of devices */
 .vd-dev { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 6px 10px; border: 0; border-radius: 134px; corner-shape: squircle;
   background: rgb(from var(--shade) r g b / .5); color: var(--snow); font: 600 11px/1 var(--font); cursor: pointer; backdrop-filter: blur(6px); }
-.vd-dev span, .au-dev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vd-dev i, .au-dev i { font-style: normal; opacity: .7; }
+.vd-dev span, .memo-dev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vd-dev i, .memo-dev i { font-style: normal; opacity: .7; }
 .vd-dev:hover { background: rgb(from var(--shade) r g b / .7); }
-.au-dev { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 9px; padding: 5px 8px; border: 0; border-radius: 134px; corner-shape: squircle; background: none;
+.memo-dev { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 9px; padding: 5px 8px; border: 0; border-radius: 134px; corner-shape: squircle; background: none;
   font: 500 11.5px/1.3 var(--font); color: var(--ink-soft); cursor: pointer; }
-.au-dev:hover { background: rgb(from var(--accent-deep) r g b / .07); color: var(--ink); } .au-dev svg { width: 13px; height: 13px; flex: none; }
+.memo-dev:hover { background: rgb(from var(--accent-deep) r g b / .07); color: var(--ink); } .memo-dev svg { width: 13px; height: 13px; flex: none; }
 .row-menu .dm-h { font: 700 10.5px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); pointer-events: none; }
 .row-menu .dm-ck { display: inline-block; width: 16px; color: var(--accent-text); font-weight: 700; }
 
@@ -2289,22 +2289,22 @@ body.dark .sb-weights button.on, body.dark .sb-talign button.on { background: va
    the live waveform fills the free space, and the buttons sit at the bottom */
 .card.voiceMemo { container-type: inline-size; --u: max(.85px, min(3.2px, calc(100cqi / 290))); }
 .card.voiceMemo .card-content { height: 100%; box-sizing: border-box; padding: calc(14 * var(--u)) calc(16 * var(--u)); gap: calc(10 * var(--u)); }
-.card.voiceMemo .au-top { gap: calc(8 * var(--u)); }
-.card.voiceMemo .au-top b, .card.voiceMemo .au-top .text { font-size: calc(14 * var(--u)); }
-.card.voiceMemo .au-dot { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
-.card.voiceMemo .au-time { font-size: calc(11.5 * var(--u)); }
-.card.voiceMemo .au-live { flex: 1 1 auto; height: auto; min-height: calc(34 * var(--u)); }
-.card.voiceMemo .au-count { flex: 1 1 auto; height: auto; min-height: calc(34 * var(--u)); font-size: calc(30 * var(--u)); }
-.card.voiceMemo .au-count.soft { font-size: calc(16 * var(--u)); } .card.voiceMemo .au-count.soft i { width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
-.card.voiceMemo .au-row { gap: calc(10 * var(--u)); }
-.card.voiceMemo .au-play { width: calc(32 * var(--u)); height: calc(32 * var(--u)); } .card.voiceMemo .au-play svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); }
-.card.voiceMemo .au-wave { height: calc(30 * var(--u)); gap: calc(2 * var(--u)); }
-.card.voiceMemo .au-tx { font-size: calc(13 * var(--u)); padding: calc(9 * var(--u)) calc(11 * var(--u)); border-radius: calc(12 * var(--u)); }
-.card.voiceMemo .au-acts { margin-top: auto; gap: calc(6 * var(--u)); }
-.card.voiceMemo .au-acts button { padding: calc(7 * var(--u)) calc(12 * var(--u)); font-size: calc(11.5 * var(--u)); }
-.card.voiceMemo .au-mic { width: calc(24 * var(--u)); height: calc(24 * var(--u)); margin-right: calc(6 * var(--u)); }
-.card.voiceMemo .au-mic svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
-.card.voiceMemo .au-start { margin-top: auto; padding: calc(12 * var(--u)) calc(16 * var(--u)); gap: calc(9 * var(--u)); font-size: calc(13.5 * var(--u)); }
+.card.voiceMemo .memo-top { gap: calc(8 * var(--u)); }
+.card.voiceMemo .memo-top b, .card.voiceMemo .memo-top .text { font-size: calc(14 * var(--u)); }
+.card.voiceMemo .memo-dot { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
+.card.voiceMemo .memo-time { font-size: calc(11.5 * var(--u)); }
+.card.voiceMemo .memo-live { flex: 1 1 auto; height: auto; min-height: calc(34 * var(--u)); }
+.card.voiceMemo .memo-count { flex: 1 1 auto; height: auto; min-height: calc(34 * var(--u)); font-size: calc(30 * var(--u)); }
+.card.voiceMemo .memo-count.soft { font-size: calc(16 * var(--u)); } .card.voiceMemo .memo-count.soft i { width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
+.card.voiceMemo .memo-row { gap: calc(10 * var(--u)); }
+.card.voiceMemo .memo-play { width: calc(32 * var(--u)); height: calc(32 * var(--u)); } .card.voiceMemo .memo-play svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); }
+.card.voiceMemo .memo-wave { height: calc(30 * var(--u)); gap: calc(2 * var(--u)); }
+.card.voiceMemo .memo-tx { font-size: calc(13 * var(--u)); padding: calc(9 * var(--u)) calc(11 * var(--u)); border-radius: calc(12 * var(--u)); }
+.card.voiceMemo .memo-acts { margin-top: auto; gap: calc(6 * var(--u)); }
+.card.voiceMemo .memo-acts button { padding: calc(7 * var(--u)) calc(12 * var(--u)); font-size: calc(11.5 * var(--u)); }
+.card.voiceMemo .memo-mic { width: calc(24 * var(--u)); height: calc(24 * var(--u)); margin-right: calc(6 * var(--u)); }
+.card.voiceMemo .memo-mic svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+.card.voiceMemo .memo-start { margin-top: auto; padding: calc(12 * var(--u)) calc(16 * var(--u)); gap: calc(9 * var(--u)); font-size: calc(13.5 * var(--u)); }
 /* remove a checklist item: a little × that shows when you hover the item */
 .card.checklist li { position: relative; }
 .card.checklist .li-x { flex: none; display: grid; place-items: center; width: calc(18px * var(--fs, 1)); height: calc(18px * var(--fs, 1)); margin-top: 1px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink-faint); cursor: pointer; opacity: 0; transition: opacity .12s, background .12s, color .12s; }

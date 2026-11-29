@@ -79,8 +79,8 @@ const STEPS: Step[] = [
       await idle(page);
     },
     probes: [
-      { name: 'audio play', selector: '#cards [data-id="au"] .au-play', props: [...BG, 'color'] },
-      { name: 'audio time', selector: '#cards [data-id="au"] .au-time', props: ['color'] },
+      { name: 'audio play', selector: '#cards [data-id="au"] .memo-play', props: [...BG, 'color'] },
+      { name: 'audio time', selector: '#cards [data-id="au"] .memo-time', props: ['color'] },
       { name: 'link meta', selector: '#cards [data-id="lk"] .meta span', props: ['color'] },
       { name: 'section name', selector: '#cards [data-id="sc"] .sec-name', props: [...BG, 'color'] },
     ],

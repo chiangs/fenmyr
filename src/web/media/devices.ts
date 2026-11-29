@@ -221,7 +221,7 @@ async function record(c: VoiceMemoCard) {
     recorder.start(250);
   })();
   const cv = () => {
-      const el = cardsEl.querySelector(`[data-id="${c.id}"] .au-live`);
+      const el = cardsEl.querySelector(`[data-id="${c.id}"] .memo-live`);
       return el instanceof HTMLCanvasElement ? el : null;
     },
     data = new Uint8Array(an.frequencyBinCount);
@@ -253,7 +253,7 @@ async function record(c: VoiceMemoCard) {
         g.fill();
       }
     }
-    const t = el?.querySelector('.au-time');
+    const t = el?.querySelector('.memo-time');
     if (t && !c.paused) t.textContent = fmtT((Date.now() - L.start - L.paused) / 1000);
     requestAnimationFrame(draw);
   })();
@@ -276,7 +276,7 @@ export async function transcribe(c: VoiceMemoCard | CardOf<'video'>) {
     say(`Your ${what} is written out ✦ Want me to turn it into notes?`, 6000, [
       {
         label: 'Turn into notes',
-        run: () => (c.type === 'video' ? videoAct(c, 'vd-notes') : voiceMemoAct(c, 'au-notes')),
+        run: () => (c.type === 'video' ? videoAct(c, 'vd-notes') : voiceMemoAct(c, 'memo-notes')),
       },
       { label: 'Not now', ghost: true, run: () => {} },
     ]);
@@ -285,7 +285,7 @@ export async function transcribe(c: VoiceMemoCard | CardOf<'video'>) {
 export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
   const L = live.get(c.id),
     el = cardEl(c.id);
-  if (act === 'au-stop' && L) {
+  if (act === 'memo-stop' && L) {
     if (L.recorder.state !== 'inactive') L.recorder.stop();
     else {
       L.stream.getTracks().forEach(t => {
@@ -301,8 +301,8 @@ export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
       save();
     }
   } // stopped before it began
-  if (act === 'au-pause' && L && L.recorder.state === 'inactive') return;
-  if (act === 'au-pause' && L) {
+  if (act === 'memo-pause' && L && L.recorder.state === 'inactive') return;
+  if (act === 'memo-pause' && L) {
     if (c.paused) {
       L.recorder.resume();
       L.paused += Date.now() - L.pausedAt;
@@ -313,17 +313,17 @@ export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
     c.paused = !c.paused;
     renderCard(c);
   }
-  if (act === 'au-start') {
+  if (act === 'memo-start') {
     readyToRecord().then(ok => {
       if (ok) record(c);
     });
     return;
   }
-  if (act === 'au-tx') {
+  if (act === 'memo-tx') {
     transcribe(c);
     return;
   }
-  if (act === 'au-dev' && e) {
+  if (act === 'memo-dev' && e) {
     devicePick(e, [['audioinput', 'Microphone', 'micId']], async () => {
       if (appState.warm) {
         appState.warm.getTracks().forEach(t => {
@@ -336,23 +336,23 @@ export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
     });
     return;
   }
-  if (act === 'au-replace') {
+  if (act === 'memo-replace') {
     players.get(c.id)?.pause();
     players.delete(c.id);
     record(c);
   }
-  if (act === 'au-notes')
+  if (act === 'memo-notes')
     ask(
       `This is a voice memo I recorded (card ${c.id}). Turn it into short notes on the board, placed just to the right of that card, grouped if there are a few ideas:\n"${c.transcript}"`,
     );
-  if (act === 'au-play' || act === 'au-seek') {
+  if (act === 'memo-play' || act === 'memo-seek') {
     let p = players.get(c.id);
     if (!p) {
       p = new Audio(c.src);
       players.set(c.id, p);
     }
-    if (act === 'au-seek' && e) {
-      const wave = el?.querySelector('.au-wave');
+    if (act === 'memo-seek' && e) {
+      const wave = el?.querySelector('.memo-wave');
       if (!wave) return;
       const r = wave.getBoundingClientRect();
       p.currentTime = clamp((e.clientX - r.left) / r.width, 0, 1) * (c.dur || p.duration || 0);
@@ -363,11 +363,11 @@ export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
       const e2 = cardEl(c.id);
       if (!e2) return;
       const f = (p.currentTime || 0) / (c.dur || p.duration || 1);
-      e2.querySelectorAll('.au-wave i').forEach((b, i, all) => {
+      e2.querySelectorAll('.memo-wave i').forEach((b, i, all) => {
         b.classList.toggle('past', i / all.length < f);
       });
-      const time = e2.querySelector('.au-time'),
-        pb = e2.querySelector('.au-play');
+      const time = e2.querySelector('.memo-time'),
+        pb = e2.querySelector('.memo-play');
       if (time) time.textContent = `${fmtT(p.currentTime || 0)} / ${fmtT(c.dur || 0)}`;
       if (!pb) return;
       pb.innerHTML = p.paused ? PLAY : PAUSE;

@@ -116,7 +116,7 @@ function videoCamera(c: CardOf<'video'>) {
     fileLabel = c.vert ? Icon('upload', { size: 16 }) : 'Use a video file',
     bar = c.rec
       ? '<button class="vd-stop" data-act="vd-stop"><i></i>Stop</button>'
-      : `<button class="vd-start" data-act="vd-start"><span class="au-rec"></span>${startLabel}</button><button class="vd-file" data-act="vd-file" title="Use a video file">${fileLabel}</button>`;
+      : `<button class="vd-start" data-act="vd-start"><span class="rec-dot"></span>${startLabel}</button><button class="vd-file" data-act="vd-file" title="Use a video file">${fileLabel}</button>`;
   return (
     `<div class="vd-stage live"><video class="vd-live"></video>${notice}${count}${recDot}${device}${flip}${shape}</div>` +
     `<div class="vd-bar">${bar}</div>`
@@ -136,7 +136,7 @@ function video(c: CardOf<'video'>) {
 function voiceMemoReady(c: CardOf<'voiceMemo'>) {
   const title = esc(c.title || 'Voice memo'),
     mic = esc(devName(appState.warm?.getAudioTracks?.()[0], 'Microphone'));
-  return `<div class="au-top"><span class="au-mic">${MIC}</span><span class="text">${title}</span></div><button class="au-start" data-act="au-start"><span class="au-rec"></span>Start recording</button><button class="au-dev" data-act="au-dev">${MIC}<span>${mic}</span><i>▾</i></button>`;
+  return `<div class="memo-top"><span class="memo-mic">${MIC}</span><span class="text">${title}</span></div><button class="memo-start" data-act="memo-start"><span class="rec-dot"></span>Start recording</button><button class="memo-dev" data-act="memo-dev">${MIC}<span>${mic}</span><i>▾</i></button>`;
 }
 
 function voiceMemoRecording(c: CardOf<'voiceMemo'>) {
@@ -155,10 +155,10 @@ function voiceMemoRecording(c: CardOf<'voiceMemo'>) {
     soft = cls('soft', typeof c.count === 'string'),
     counting = c.count === 'connecting' ? '<i></i><i></i><i></i>' : c.count || '',
     meter = waiting
-      ? `<div class="au-count${soft}">${counting}</div>`
-      : '<canvas class="au-live" width="520" height="68"></canvas>',
+      ? `<div class="memo-count${soft}">${counting}</div>`
+      : '<canvas class="memo-live" width="520" height="68"></canvas>',
     pause = c.paused ? 'Resume' : 'Pause';
-  return `<div class="au-top"><span class="au-dot${dot}"></span><b>${state}</b><span class="au-time">0:00</span></div>${meter}<div class="au-acts"><button data-act="au-pause">${pause}</button><button data-act="au-stop" class="solid">Stop</button></div>`;
+  return `<div class="memo-top"><span class="memo-dot${dot}"></span><b>${state}</b><span class="memo-time">0:00</span></div>${meter}<div class="memo-acts"><button data-act="memo-pause">${pause}</button><button data-act="memo-stop" class="solid">Stop</button></div>`;
 }
 
 function voiceMemoRecorded(c: CardOf<'voiceMemo'>) {
@@ -173,11 +173,11 @@ function voiceMemoRecorded(c: CardOf<'voiceMemo'>) {
     waiting = c.transcript ? '' : ' wait',
     words = c.transcript ? esc(c.transcript) : esc(c.txNote || 'Writing it out…'),
     more = c.transcript
-      ? '<button data-act="au-notes">✦ Turn into notes</button>'
-      : when(c.needTx, '<button data-act="au-tx">✦ Write it out</button>');
+      ? '<button data-act="memo-notes">✦ Turn into notes</button>'
+      : when(c.needTx, '<button data-act="memo-tx">✦ Write it out</button>');
   return (
-    `<div class="au-top"><span class="text">${title}</span></div><div class="au-row"><button class="au-play" data-act="au-play">${PLAY}</button><div class="au-wave" data-act="au-seek">${bars}</div><span class="au-time">${time}</span></div>` +
-    `<div class="au-tx${waiting}">${words}</div><div class="au-acts"><button data-act="au-replace">Replace</button>${more}</div>`
+    `<div class="memo-top"><span class="text">${title}</span></div><div class="memo-row"><button class="memo-play" data-act="memo-play">${PLAY}</button><div class="memo-wave" data-act="memo-seek">${bars}</div><span class="memo-time">${time}</span></div>` +
+    `<div class="memo-tx${waiting}">${words}</div><div class="memo-acts"><button data-act="memo-replace">Replace</button>${more}</div>`
   );
 }
 

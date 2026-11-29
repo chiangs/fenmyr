@@ -114,7 +114,7 @@ try {
       };
       return out;
     });
-    await memo.page.click('[data-id="audio"] .au-play');
+    await memo.page.click('[data-id="audio"] .memo-play');
     await memo.page.waitForFunction(o => o.playing > 0 || o.failed, seen);
     assert.deepStrictEqual(await seen.jsonValue(), { playing: 1, failed: '' }, 'the voice memo starts playing');
     assert.deepStrictEqual(memo.errors, [], 'playing a voice memo breaks no policy');

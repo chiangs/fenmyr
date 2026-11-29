@@ -102,8 +102,8 @@ export function startEdit(id: string, target?: Element | null) {
   if (c.type === 'canvas') return editIn('.text', setTitle, () => renameChild(c));
   if (c.type === 'link' && !c.url) return wireLinkInput(c);
   if (c.type === 'voiceMemo') {
-    if (target?.closest('.au-tx') && c.transcript) return editIn('.au-tx', setText);
-    return editIn('.au-top .text', setTitle);
+    if (target?.closest('.memo-tx') && c.transcript) return editIn('.memo-tx', setText);
+    return editIn('.memo-top .text', setTitle);
   }
   const li = closestTo(target ?? null, 'li', HTMLElement),
     sp = li?.querySelector('span');

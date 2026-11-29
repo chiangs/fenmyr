@@ -44,7 +44,7 @@ try {
     let n = 0;
     window.Fenmyr.transcribe = async () => ['Zqheard in the memo', 'Zqheard in the video', ''][n++] ?? '';
   });
-  await w.page.locator('#cards [data-id="au"] [data-act="au-tx"]').click();
+  await w.page.locator('#cards [data-id="au"] [data-act="memo-tx"]').click();
   await w.page.waitForFunction(() => {
     const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'au');
     return c?.type === 'voiceMemo' && c.transcript === 'Zqheard in the memo';
@@ -52,7 +52,7 @@ try {
   assert.deepStrictEqual(
     [
       await there('au').then(c => has(c, 'text', 'needTx')),
-      await w.page.locator('#cards [data-id="au"] .au-tx').textContent(),
+      await w.page.locator('#cards [data-id="au"] .memo-tx').textContent(),
     ],
     [[false, true], 'Zqheard in the memo'],
     'writing out a memo stores what was heard as transcript, and draws it',
@@ -70,7 +70,7 @@ try {
     [[false], 'Zqheard in the video'],
     'and so does writing out a video',
   );
-  await w.page.locator('#cards [data-id="quiet"] [data-act="au-tx"]').click();
+  await w.page.locator('#cards [data-id="quiet"] [data-act="memo-tx"]').click();
   await w.page.waitForFunction(() => {
     const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'quiet');
     return c?.type === 'voiceMemo' && !!c.txNote;
@@ -122,7 +122,7 @@ try {
     await Promise.all([
       ...[
         ['f', '.fs-sample'],
-        ['au', '.au-tx'],
+        ['au', '.memo-tx'],
         ['vd', '.vd-txt-body'],
         ['bt', '.text'],
       ].map(([id, selector]) =>
