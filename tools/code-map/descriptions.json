@@ -674,6 +674,7 @@
     "tests/protoReading.ts": "Tests that an earlier chat read on a prototype keeps its place and focus while what Myra sees changes.",
     "tests/protoThread.ts": "Tests that a prototype board keeps one chat: no New chat, /clear answers, earlier chats open read-only, and 500 messages kept.",
     "tests/prototype.ts": "Tests prototyping folders and new prototypes, names and shared files.",
+    "tests/runTests.ts": "Checks run-tests.ts refuses a bad --repeat or --changed with a message, and that --changed against a ref with no new test files lists and runs nothing.",
     "tests/replies.ts": "Pins what each kind of Myra reply does to the board, her chat, the library and templates.",
     "tests/reply.ts": "Checks a malformed reply from Myra loses only its bad fields.",
     "tests/replyActs.ts": "Checks what shows under a reply that changed the board in the real app: its summary, Show on board, and Undo with Ctrl+Z, a board reopened and her bubble.",

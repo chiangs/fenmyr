@@ -61,6 +61,29 @@ jobs:
       - name: Tests
         run: node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
+  # A new test proven only on a fast machine can reach CI with a timing bug. Each test file a pull request adds or
+  # changes runs 5 times with every transition starting 50 ms late, so the bug shows here before it flakes elsewhere.
+  burn-in:
+    name: Burn-in ${{ matrix.part }}/${{ strategy.job-total }}
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: *container
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - *packages
+      - *checkout
+      - *trust
+      - *dependencies
+      - *build
+      - name: Run each added or changed test 5 times with the motion lag
+        env:
+          BASE: ${{ github.base_ref }}
+        run: node tools/run-tests.ts --changed "origin/$BASE" --repeat 5 --lag 50 --shard ${{ matrix.part }}/${{ strategy.job-total }}
+
   install:
     runs-on: ubuntu-latest
     timeout-minutes: 15
