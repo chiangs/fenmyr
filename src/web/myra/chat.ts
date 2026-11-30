@@ -35,6 +35,7 @@ import { reply } from './say.ts';
 import { askFilesOf, type Sees } from './sees.ts';
 import { initSeesAdd } from './seesAdd.ts';
 import { takeSees } from './seesStrip.ts';
+import { chatSketches, sketchPictures } from './sketchSees.ts';
 import { initSlashMenu, slash } from './slash.ts';
 import { initStatus, noteSignIn, paintStatus, startJob } from './status.ts';
 import { initStop } from './stopWork.ts';
@@ -247,8 +248,13 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
   const canVault = !ctx.asked && aiGrants(session.board).length > 0;
   let reached = false;
   try {
+    const picked = new Set(sees.sel),
+      sketches = await sketchPictures(
+        chatSketches(session.board.cards, picked, session.board.wires),
+        session.board.cards,
+      );
     if (run.stopped) return;
-    const { board, use } = fitBoard(new Set(sees.sel), windowOf(modelLists(), settings.myraModel));
+    const { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), sketches.length);
     ctx.use = use;
     const asking = Fenmyr.ask(
       (window.myraName && window.myraName !== 'Myra'
@@ -268,6 +274,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
         vaultNotes: ctx.used.map(n => ({ vault: n.vault, path: n.rel, title: n.title, tags: n.tags, text: n.text })),
         ...(ctx.tasks ? { vaultTasks: { items: ctx.tasks.items, summary: ctx.tasks.summary } } : {}),
         ...(files.length ? { files } : {}),
+        ...(sketches.length ? { sketches } : {}),
         ...(plan ? { plan: plan.ask } : {}),
         id: run.id,
       },

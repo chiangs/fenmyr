@@ -5,7 +5,7 @@ import { nameOf } from './cardTypes.ts';
 import type { Card } from './model.ts';
 import { penW } from './pen.ts';
 
-type Box = { x: number; y: number; w: number; h: number };
+export type Box = { x: number; y: number; w: number; h: number };
 
 export type Sketch = {
   // the container's id, else the id of its first stroke in board order
@@ -42,7 +42,8 @@ const near = (a: Stroke, b: Stroke) => {
   return gap(a.box.x, a.box.w, b.box.x, b.box.w) <= reach && gap(a.box.y, a.box.h, b.box.y, b.box.h) <= reach;
 };
 
-function union(a: Box, b: Box): Box {
+/** The smallest box holding both. */
+export function union(a: Box, b: Box): Box {
   const x = Math.min(a.x, b.x),
     y = Math.min(a.y, b.y);
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
@@ -115,13 +116,9 @@ export function sketchesOf(cards: readonly Card[]): Sketch[] {
   return [...sketches.values()];
 }
 
-/** Sketches in the order to offer them: the selected ones, then those wired to a selected card, then the named ones, then
- * the rest, each tier with the most recently drawn first. The input is left as it is. */
-export function rankSketches(
-  sketches: readonly Sketch[],
-  selected: ReadonlySet<string>,
-  wires: readonly { a: string; b: string }[],
-): Sketch[] {
+type Wires = readonly { a: string; b: string }[];
+
+function tiered(sketches: readonly Sketch[], selected: ReadonlySet<string>, wires: Wires) {
   const wired = new Set<string>();
   for (const w of wires) {
     if (selected.has(w.a)) wired.add(w.b);
@@ -133,8 +130,18 @@ export function rankSketches(
     if (ids.some(id => wired.has(id))) return 1;
     return s.in ? 2 : 3;
   };
-  return sketches
-    .map(s => ({ s, tier: tier(s) }))
-    .sort((a, b) => a.tier - b.tier || b.s.last - a.s.last)
+  return sketches.map(s => ({ s, tier: tier(s) })).sort((a, b) => a.tier - b.tier || b.s.last - a.s.last);
+}
+
+/** Sketches in the order to offer them: the selected ones, then those wired to a selected card, then the named ones, then
+ * the rest, each tier with the most recently drawn first. The input is left as it is. */
+export function rankSketches(sketches: readonly Sketch[], selected: ReadonlySet<string>, wires: Wires): Sketch[] {
+  return tiered(sketches, selected, wires).map(e => e.s);
+}
+
+/** The sketches a selection is about, in the order to offer them: the selected ones, then those wired to a selected card. */
+export function aboutSelection(sketches: readonly Sketch[], selected: ReadonlySet<string>, wires: Wires): Sketch[] {
+  return tiered(sketches, selected, wires)
+    .filter(e => e.tier < 2)
     .map(e => e.s);
 }

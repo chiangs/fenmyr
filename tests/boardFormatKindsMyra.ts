@@ -121,12 +121,17 @@ try {
     [
       ['sw', 'colour'],
       ['au', 'voiceMemo'],
-      ['ik', 'drawing'],
+      [undefined, 'sketch'],
       ['vn', 'vaultNote'],
       ['pt', 'penShape'],
       ['n', 'note'],
     ],
-    'she is shown a colour, a voice memo, a drawing, a vault note and a pen shape by their new ids',
+    'she is shown a colour, a voice memo, a drawing as a sketch, a vault note and a pen shape by their new ids',
+  );
+  assert.deepStrictEqual(
+    list(seen.cards).find(c => c.type === 'sketch')?.strokes,
+    ['ik'],
+    'and the sketch lists the drawing by its id, which is the one she acts on',
   );
   assert.deepStrictEqual(
     list(seen.unsorted).map(c => [c.id, c.type]),

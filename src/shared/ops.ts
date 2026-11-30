@@ -192,6 +192,9 @@ export type Ops = {
       vaultTasks?: { items: VaultTaskForMyra[]; summary: string };
       /** Pictures and text files added to this message; the host checks them against src/shared/askFiles.ts. */
       files?: AskFile[];
+      /** Pictures of the pen strokes the question is about, each named after its sketch, up to MAX_CHAT_SKETCHES; the app
+       *  made them, so the host leaves out one that isn't a PNG within the size limit without telling the person. */
+      sketches?: AskFile[];
       plan?: PlanAsk;
       /** Made by the window, so askStop can name this ask. Without one it can't be stopped. */
       id?: string;
