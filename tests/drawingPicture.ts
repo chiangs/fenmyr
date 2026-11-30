@@ -1,6 +1,7 @@
 // A drawing's picture, as a build is sent it, looks the way the canvas draws it: a white pen on the board's own colour is
 // white inside a dark outline, not white on white, and a butter highlighter is butter let through to the paper, not
-// black or missing. The PNGs are read from the files the host saves for the builder, while a build holds.
+// black or missing, multiplied into the paper on a light board and not on a dark one, where multiply would turn it nearly
+// black. The PNGs are read from the files the host saves for the builder, while a build holds.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,7 +15,7 @@ import { still } from './support/settled.ts';
 const { repo } = freshRepo('fenmyr-drawing-picture-');
 const git = (...args: string[]) =>
   execFileSync('git', ['-C', repo, '-c', 'user.name=T', '-c', 'user.email=t@e.st', ...args]).toString();
-const l = await launch({ claude: true });
+const l = await launch({ claude: true, settings: { theme: 'light' } });
 const standIn = buildStandIn(l);
 const { page } = l;
 
@@ -140,14 +141,43 @@ try {
     `with a dark outline above and below it, not on its own: dark rows ${dark}`,
   );
 
-  const inButter = await sketched(butter, 'Drawn butter.');
   const hex = INKS.butter ?? '',
-    ink = [1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16));
-  // the canvas draws a highlighter at .38 over the paper
-  const seen = paper.map((p, i) => p * 0.62 + (ink[i] ?? 0) * 0.38),
-    middle = inButter.column[Math.floor(inButter.h / 2)] ?? [];
-  assert.ok(near(middle, seen, 6), `the butter highlighter is ${seen.map(Math.round)} on this paper, not ${middle}`);
+    ink = [1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16)),
+    middleOf = (seen: { h: number; column: Pixel[] }) => seen.column[Math.floor(seen.h / 2)] ?? [],
+    apart = (a: Pixel, b: Pixel) => a.reduce((sum, v, i) => sum + Math.abs(v - (b[i] ?? 0)), 0);
+  // light board: multiply puts paper·ink/255 over the paper at .38, so each channel is paper·(1 - .38) + .38·paper·ink/255
+  const multiplied = paper.map((p, i) => p * (0.62 + (0.38 * (ink[i] ?? 0)) / 255)),
+    // without multiply it is the ink itself at .38
+    plain = paper.map((p, i) => p * 0.62 + (ink[i] ?? 0) * 0.38),
+    middle = middleOf(await sketched(butter, 'Drawn butter.'));
+  assert.ok(
+    near(middle, multiplied, 2),
+    `the butter highlighter is ${multiplied.map(Math.round)} on this paper, not ${middle}`,
+  );
+  assert.ok(
+    apart(middle, multiplied) < apart(middle, plain),
+    `multiplied into the paper, not laid plain over it (${plain.map(Math.round)}): ${middle}`,
+  );
   assert.ok((middle[0] ?? 0) - (middle[2] ?? 0) > 40, `and butter-coloured: ${middle}`);
+
+  // a dark board gets no multiply, so the ink is laid over the paper at .38 as it always was. The mode is chosen in Settings,
+  // which sets the board's colour too, and the paper is the one the picture itself has in its corner
+  await page.click('#gearBtn');
+  await page.click('#setTabs [data-tab="appearance"]');
+  await page.click('#settings [data-seg="theme"] [data-v="dark"]');
+  await still(page);
+  const atNight = await sketched(
+      drawing('butterDark', { pen: 'hi', size: 'm', ink: 'butter' }),
+      'Drawn butter at night.',
+    ),
+    night = atNight.corner,
+    laid = night.map((p, i) => p * 0.62 + (ink[i] ?? 0) * 0.38),
+    inDark = middleOf(atNight);
+  assert.ok(
+    night.every((v, i) => v < (paper[i] ?? 0) / 2),
+    `the board is dark: ${night}`,
+  );
+  assert.ok(near(inDark, laid, 2), `the butter highlighter is ${laid.map(Math.round)} on a dark paper, not ${inDark}`);
 } finally {
   await l.close();
 }

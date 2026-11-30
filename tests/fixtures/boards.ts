@@ -149,7 +149,12 @@ function bmp(w: number, h: number, seed: number): string {
 
 const KINDS = ['note', 'note', 'note', 'todo', 'title', 'swatch', 'shape', 'text'] as const;
 
-export function bigBoard(n = 500, pictures = 10): FixtureBoard {
+// Highlighters are drawing cards that blend with what is under them, so a board with some costs more to draw than one
+// without. Each is a wavy stroke two cards long, laid across the grid of cards.
+const HI_INKS = ['butter', 'mint', 'sky'] as const;
+const HI_STROKE = Array.from({ length: 24 }, (_, j) => [10 + j * 20, 30 + Math.sin(j / 3) * 12, j * 40]);
+
+export function bigBoard(n = 500, pictures = 10, highlighters = 0): FixtureBoard {
   const cards: Card[] = [];
   for (let i = 0; i < n; i++) {
     const type = KINDS[i % KINDS.length] ?? 'note',
@@ -199,6 +204,18 @@ export function bigBoard(n = 500, pictures = 10): FixtureBoard {
   }
   for (let i = 0; i < pictures; i++)
     cards.push(at(`p${i}`, 'image', i * 300, -400, 260, 220, { src: bmp(320, 320, i + 1) }));
+  // (i * 7) % 22 and (i * 11) % 18 repeat every 198 strokes, so no two of up to that many start in the same place
+  for (let i = 0; i < highlighters; i++)
+    cards.push(
+      at(`h${i}`, 'drawing', ((i * 7) % 22) * 260 + 60, ((i * 11) % 18) * 220 + 40, 480, 60, {
+        pen: 'hi',
+        size: 'm',
+        ink: HI_INKS[i % HI_INKS.length],
+        ow: 480,
+        oh: 60,
+        pts: HI_STROKE,
+      }),
+    );
   return {
     id: 'big',
     name: 'Big board',

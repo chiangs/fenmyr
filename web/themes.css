@@ -511,6 +511,7 @@ body {
   --m-fname-bg: var(--snow);
   --m-fname-ink: currentcolor;
   --m-gear-tip-bg: var(--ink);
+  --m-hi-blend: multiply;
   --m-home-bg: var(--bg, var(--pn-home));
   --m-home-img: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
   --m-lic-item-bg: var(--blush);
@@ -835,6 +836,7 @@ body.dark {
   --m-fname-bg: var(--dark-line);
   --m-fname-ink: var(--ink);
   --m-gear-tip-bg: var(--pn-dark-tip);
+  --m-hi-blend: normal;
   --m-home-bg: var(--pn-dark-home);
   --m-home-img: radial-gradient(var(--pn-dark-home-dot) 1.2px, transparent 1.2px);
   --m-lic-item-bg: var(--surface-2);

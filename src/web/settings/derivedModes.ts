@@ -1,6 +1,8 @@
-// Area colours that differ between light and dark, folded out of `body.dark` rules in style.css: the rule now reads the
-// token, and the token is one thing in light and another in dark. Written as expressions of the core tokens, so a theme
-// that sets those sets these too. tools/themes-css.ts writes them into web/themes.css with the rest of DERIVED.
+// Area values that differ between light and dark, folded out of `body.dark` rules in style.css: the rule now reads the
+// token, and the token is one thing in light and another in dark. Colours and shadows are written as expressions of the core
+// tokens, so a theme that sets those sets these too. The highlighter's blend is a plain keyword, picked by the mode and not
+// by the theme, because multiply over a dark board turns a highlighter nearly black. tools/themes-css.ts writes them
+// into web/themes.css with the rest of DERIVED.
 export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-au-play-fill': ['var(--ink-inverse)', 'var(--au-bg-3)'],
   '--m-bd-pick-select-option-bg': ['var(--snow)', 'var(--bd-bg)'],
@@ -60,6 +62,7 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-fname-bg': ['var(--snow)', 'var(--dark-line)'],
   '--m-fname-ink': ['currentcolor', 'var(--ink)'],
   '--m-gear-tip-bg': ['var(--ink)', 'var(--pn-dark-tip)'],
+  '--m-hi-blend': ['multiply', 'normal'],
   '--m-home-bg': ['var(--bg, var(--pn-home))', 'var(--pn-dark-home)'],
   '--m-home-img': [
     'radial-gradient(var(--dot) 1.2px, transparent 1.2px)',

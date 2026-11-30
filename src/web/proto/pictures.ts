@@ -27,12 +27,13 @@ async function imageOf(src: string) {
 }
 
 // Strokes as the canvas draws them. The board's colour is the paper because the pen's ink is chosen to read on it: light
-// ink on a dark board.
+// ink on a dark board. The highlighter's blend is the mode's, so it multiplies on a light board and doesn't on a dark one.
 export async function strokesPicture(strokes: readonly CardOf<'drawing'>[]) {
   const look = getComputedStyle(document.body),
     { svg, w, h } = sketchSvg(strokes, {
       paper: look.backgroundColor,
       penInk: look.getPropertyValue('--pen-ink').trim(),
+      blend: look.getPropertyValue('--m-hi-blend').trim(),
     }),
     img = new Image();
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

@@ -8,7 +8,7 @@ import { penW } from '../src/shared/pen.ts';
 import { sketchPictureSize, sketchSvg } from '../src/web/proto/sketchSvg.ts';
 import { INKS } from '../src/web/tools/ink.ts';
 
-const colours = { paper: 'rgb(250, 247, 242)', penInk: 'rgb(12, 34, 56)' };
+const colours = { paper: 'rgb(250, 247, 242)', penInk: 'rgb(12, 34, 56)', blend: 'multiply' };
 const ink = INKS.ink;
 assert.ok(ink, 'the table has the dark ink');
 
@@ -83,10 +83,27 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(paints(drawn(stroke('a', { ink: 'butter' }))), [INKS.butter], 'another ink has none');
 
-// the highlighter lets the page show through, the others don't. The canvas draws it at .38 as it reads its markup in
-// HTML, which keeps the first of two style attributes, so the picture has no multiply either
-assert.match(drawn(stroke('a', { pen: 'hi' })), /opacity="\.38"/, 'a highlighter is see-through');
-for (const pen of ['pen', 'marker']) assert.ok(!drawn(stroke('a', { pen })).includes('opacity'), `a ${pen} is solid`);
+// the highlighter lets the page show through, the others don't: it is drawn at .38, and its box takes the blend the mode gave
+// (the canvas puts it on the card), so the path keeps the one style attribute it has, with its colour. An SVG read as XML
+// refuses a second one, and the HTML parser drops it
+const styles = (svg: string) => [...svg.matchAll(/<(\w+)[^>]* style="([^"]*)"/g)].map(m => [m[1], m[2]]);
+for (const blend of ['multiply', 'normal']) {
+  const hi = sketchSvg([stroke('a', { pen: 'hi', ink: 'butter' })], { ...colours, blend }).svg;
+  assert.match(hi, /opacity="\.38"/, `a highlighter is see-through with ${blend}`);
+  assert.deepStrictEqual(
+    styles(hi),
+    [
+      ['svg', `mix-blend-mode:${blend}`],
+      ['path', `stroke:${INKS.butter}`],
+    ],
+    `a highlighter’s box has the ${blend} blend the mode gave and its path has one style`,
+  );
+}
+for (const pen of ['pen', 'marker']) {
+  const solid = drawn(stroke('a', { pen }));
+  assert.ok(!solid.includes('opacity'), `a ${pen} is solid`);
+  assert.ok(!solid.includes('mix-blend-mode'), `and a ${pen} is not blended`);
+}
 
 // the box is the strokes' union; each sits where it is in it, at its card's size, from its original size's points
 const first = stroke('a', { x: -50, y: -20, w: 200, h: 100, ow: 80, oh: 40 }),

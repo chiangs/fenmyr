@@ -892,6 +892,10 @@ body:has(#rowMenu.left-of-panel, .left-of-panel.on) .mode-card { visibility: hid
 .card.drawing.sel .handle { pointer-events: auto; }
 .card.drawing.sel::after { border-style: dashed; }
 .card.drawing.fading { transition: opacity .25s; opacity: 0; }
+/* a highlighter blends with what is under it, as on paper. The card is its own stacking context, so a blend on its path would
+   have only the card's own pixels to blend with: it sits on the card. Multiply in light, plain in dark (--m-hi-blend), where
+   multiply over a dark board goes nearly black */
+.card.drawing.ink-hi { mix-blend-mode: var(--m-hi-blend); }
 /* play/pause icons for voice memos (drawn, so they sit dead center) */
 .memo-play svg { width: 13px; height: 13px; fill: var(--m-au-play-fill); display: block; }
 .memo-play, .memo-play.on { padding: 0; }
