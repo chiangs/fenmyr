@@ -29,7 +29,7 @@ export const inSection = (s: Card) =>
       c.y + c.h / 2 < s.y + s.h,
   );
 
-export function makeSection(cs = selCards(), look?: CardOf<'section'>['look']) {
+export function makeSection(cs: Card[], look?: CardOf<'section'>['look']) {
   cs = cs.filter(c => !parentOf(c.id));
   if (!cs.length || !session.board) return;
   remember();
@@ -65,6 +65,16 @@ export function nameSketch(strokes: Card[]) {
     sec = home?.in?.kind === 'section' ? byId(home.in.id) : undefined;
   if (sec?.type === 'section' && sec.look === 'sketch') renameSection(sec);
   else makeSection(strokes, 'sketch');
+}
+
+/** True when there is at least one card and every one is a pen stroke: the selection that is named as a sketch. */
+export const allStrokes = (cs: readonly Card[]) => cs.length > 0 && cs.every(c => c.type === 'drawing');
+
+/** The one rule behind ⌥⌘G, the right-click menu and the selection bar: strokes only are named as a sketch, anything
+ * else gets a glass section. */
+export function wrapSelection(cs = selCards()) {
+  if (allStrokes(cs)) nameSketch(cs);
+  else makeSection(cs);
 }
 
 // rename: the name tab becomes editable with the old name selected, ready to type over

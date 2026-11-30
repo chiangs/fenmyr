@@ -4,12 +4,13 @@ import { remember } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { removeSelected } from '../myra/helpers.ts';
 import { prototypeThis } from '../repo/start.ts';
-import { makeSection, nameSketch, renameSection } from '../wireframe/sections.ts';
+import { allStrokes, makeSection, nameSketch, renameSection } from '../wireframe/sections.ts';
 import { groupSel } from '../wireframe/stack.ts';
 import { openTiltPop, removeSection } from '../wireframe/tilt.ts';
 import { btn, G, moreHtml, redraw, SEP } from './barKit.ts';
 import { colorDot, colorPop } from './colours.ts';
-import { cards, every, group, many, onBar, one, only } from './group.ts';
+import type { SelBarContext } from './context.ts';
+import { cards, group, many, onBar, one, only } from './group.ts';
 
 // Reset lives in the tilt box
 export const tilt = group({
@@ -31,7 +32,10 @@ export const tilt = group({
     }),
 });
 
-const strokes = every(c => c.type === 'drawing');
+const strokes = (ctx: SelBarContext) => {
+  const cs = cards(ctx);
+  return cs && allStrokes(cs) ? cs : null;
+};
 
 // this and Prototype this tuck into ··· before the text controls do. Pen strokes get Name sketch in its place
 export const newSection = group({

@@ -59,7 +59,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
 
   { id: 'group', keys: '⌘G', does: 'Group the selected cards', group: 'arrange' },
   { id: 'ungroup', keys: '⇧⌘G', does: 'Ungroup', group: 'arrange' },
-  { id: 'section', keys: '⌥⌘G', does: 'Create a section around the selected cards', group: 'arrange' },
+  {
+    id: 'section',
+    keys: '⌥⌘G',
+    does: 'Create a section around the selected cards, or name selected pen strokes as a sketch',
+    group: 'arrange',
+  },
   { id: 'front', keys: '⇧⌘]', does: 'Bring to front', group: 'arrange' },
   { id: 'forward', keys: '⌘]', does: 'Bring forward', group: 'arrange' },
   { id: 'backward', keys: '⌘[', does: 'Send backward', group: 'arrange' },

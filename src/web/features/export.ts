@@ -26,7 +26,7 @@ import { tintPicker } from '../ui/palette.ts';
 import { keepOnScreen, removeOnOutsidePress } from '../ui/popover.ts';
 import { openVaultPicker } from '../vault/ask.ts';
 import { editVaultAccess } from '../vault/vaults.ts';
-import { makeSection, renameSection } from '../wireframe/sections.ts';
+import { allStrokes, renameSection, wrapSelection } from '../wireframe/sections.ts';
 import { groupSel, restack } from '../wireframe/stack.ts';
 import { groupOf, onScreen, removeSection } from '../wireframe/tilt.ts';
 import { saveWithDialog } from './templates.ts';
@@ -164,7 +164,8 @@ export function init43() {
         oneSection = cs.length === 1 && first?.type === 'section' ? first : undefined,
         collections = cs.filter((c): c is CardOf<'collection'> => c.type === 'collection'),
         countable = collections.filter(c => c.head !== false),
-        counting = countable.length > 0 && countable.every(c => c.count);
+        counting = countable.length > 0 && countable.every(c => c.count),
+        wrapLabel = allStrokes(cs) ? 'Name sketch  ⌥⌘G' : 'Create section  ⌥⌘G';
       boardMenu(e, [
         ...(cs.length === 1 && first?.type === 'image' ? imageMenu(first, cardName(cs)) : []),
         ...when(cs.length > 1 && !cs.every(c => c.group && c.group === first?.group), [
@@ -188,7 +189,7 @@ export function init43() {
             },
           ],
         ),
-        ...when(!oneSection, [{ label: 'Create section  ⌥⌘G', run: () => makeSection(cs) }]),
+        ...when(!oneSection, [{ label: wrapLabel, run: () => wrapSelection(cs) }]),
         ...(oneSection ? [{ label: 'Rename section', run: () => renameSection(oneSection) }] : []),
         ...when(sections.length > 0, [{ label: 'Remove section', run: () => removeSection(sections) }]),
         ...when(collections.length > 0, [
