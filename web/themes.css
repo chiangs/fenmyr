@@ -520,6 +520,8 @@ body {
   --m-m-acts-button-bg: var(--ink);
   --m-m-acts-button-line: var(--ink);
   --m-m-bubble-small-ink: var(--pink-deep);
+  --m-m-chat-bg: var(--snow);
+  --m-m-pill-bg: var(--snow);
   --m-mc-msg-me-bg: color-mix(in oklab, var(--accent-tint) 32%, var(--ink-inverse));
   --m-mc-msg-me-ink: currentcolor;
   --m-mc-msg-myra-bg: color-mix(in oklab, var(--snow) 4%, var(--surface-2));
@@ -844,6 +846,8 @@ body.dark {
   --m-m-acts-button-bg: var(--snow);
   --m-m-acts-button-line: var(--hilite);
   --m-m-bubble-small-ink: var(--chat-ink-2);
+  --m-m-chat-bg: rgb(from var(--chat-bg-6) r g b / .98);
+  --m-m-pill-bg: rgb(from var(--chat-bg-4) r g b / .97);
   --m-mc-msg-me-bg: var(--chat-bg-3);
   --m-mc-msg-me-ink: var(--hilite);
   --m-mc-msg-myra-bg: var(--chat-bg-7);
