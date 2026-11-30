@@ -98,7 +98,7 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 
 **On the board**
 
-- Notes with formatting, links, tags and a Due; big titles, checklists, docs, collections, kanbans, sections, and canvases (a board inside a board).
+- Notes with formatting, links, tags and when they're due; big titles, checklists, docs, collections, kanbans, sections, and canvases (a board inside a board).
 - Links with previews, images with crop, voice memos written out on your computer, videos, colours, shapes, stamps, drawing, the Pen and curved wires.
 - Wireframes: press **W** and pick a device for a screen, then add parts from the **Pieces** picker beside it.
 - **Ctrl+K** drops an idea into Unsorted without losing your place, **Ctrl+F** finds anything a card shows, and **F** focuses on what you're working on.
