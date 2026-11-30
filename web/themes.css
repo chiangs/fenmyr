@@ -605,6 +605,9 @@ body {
   --m-tools-bg: var(--snow);
   --m-tools-button-after-bg: var(--ink);
   --m-tools-button-after-ink: var(--ink-inverse);
+  --m-top-covered-bg: rgb(from var(--pn-top) r g b / .86);
+  --m-top-covered-phone-shadow: 0 6px 18px rgba(var(--sh), calc(.1 * var(--sh-k)));
+  --m-top-covered-shadow: 0 6px 20px rgba(var(--sh), calc(.12 * var(--sh-k)));
   --m-tp-chips-button-bg: rgb(from var(--shade) r g b / .04);
   --m-tp-chips-button-on-ink: var(--snow);
   --m-tp-in-input-bg: rgb(from var(--shade) r g b / .05);
@@ -932,6 +935,9 @@ body.dark {
   --m-tools-bg: var(--surface);
   --m-tools-button-after-bg: var(--sb-bg);
   --m-tools-button-after-ink: var(--sb-ink-2);
+  --m-top-covered-bg: rgb(from var(--pn-dark-top) r g b / .88);
+  --m-top-covered-phone-shadow: 0 6px 20px rgb(from var(--shade) r g b / .35);
+  --m-top-covered-shadow: 0 6px 20px rgb(from var(--shade) r g b / .35);
   --m-tp-chips-button-bg: rgb(from var(--hilite) r g b / .07);
   --m-tp-chips-button-on-ink: var(--hilite);
   --m-tp-in-input-bg: rgb(from var(--hilite) r g b / .08);

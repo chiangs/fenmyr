@@ -213,6 +213,22 @@ const STEPS: Step[] = [
       { name: 'status', selector: '#mChat .mc-status', props: ['color'] },
     ],
   },
+  {
+    name: 'the board heading, a card slid under it',
+    run: async page => {
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => {
+        const v = window.__fenmyr.view;
+        v.x = 280;
+        v.y = -60;
+        v.z = 1;
+        window.__fenmyr.applyView(0);
+      });
+      await page.waitForSelector('.top.covered');
+      await idle(page);
+    },
+    probes: [{ name: 'heading', selector: '.top', props: [...BG, 'box-shadow'] }],
+  },
 ];
 
 async function pixel(page: Page, selector: string, at: number) {

@@ -1135,8 +1135,8 @@ body.dark .card.shape .text { color: var(--hilite); }
 .sf-any input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
 /* the board name stays readable when a card slides under it */
 .top { transition: background .2s, box-shadow .2s, padding .2s; border-radius: var(--pill-r); corner-shape: squircle; }
-.top.covered { background: rgb(from var(--pn-top) r g b / .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 20px rgba(var(--sh), calc(.12 * var(--sh-k))); padding: 8px 14px 10px; margin: -8px 0 0 -14px; }
-body.dark .top.covered { background: rgb(from var(--pn-dark-top) r g b / .88); box-shadow: 0 6px 20px rgb(from var(--shade) r g b / .35); }
+.top.covered { background: var(--m-top-covered-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--m-top-covered-shadow); padding: 8px 14px 10px; margin: -8px 0 0 -14px; }
+body.phone .top.covered { box-shadow: var(--m-top-covered-phone-shadow); }   /* the phone bar keeps its own shadow, which a covered heading deepens in dark as it always did */
 /* following Caelestia: the title bar over cards takes the panel colour, like the other panels */
 body.following-caelestia .top.covered { background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--ink); }
 .top.covered { padding-bottom: 26px; }
