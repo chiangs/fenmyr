@@ -42,6 +42,13 @@ A test that passes with the fix reverted proves nothing. Rewrite it.
 A new test goes in a new file in `tests/` with its line in `tools/code-map/descriptions.json`, and nothing else.
 `tools/run-tests.ts` finds it for `npm test` and for CI's parallel parts. Run it alone with `npm test -- <name>`.
 
+When what it checks needs no window (a parse, a table, wording worked out from data), write it as a plain Node test
+with `node:assert`, as `tests/boardFormat.ts` does. It can't race the app. Start Electron only for what has to be drawn,
+clicked or measured.
+
+Before pushing, run `node tools/run-tests.ts --changed origin/main --repeat 5 --lag 50`. CI's Burn-in job runs the same
+on the pull request, and a test that passes once on this machine can still fail there.
+
 ## Traps
 
 - **Update bar.** The app's update checker shows a bar when the branch's upstream has commits HEAD lacks. That breaks
