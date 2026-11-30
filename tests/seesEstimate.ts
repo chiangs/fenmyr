@@ -5,15 +5,17 @@
 // to "Board · trimmed" and the tooltip counts the cards that would be shortened and left out, the same cards a send then
 // shortens and leaves out (the stand-in Claude Code keeps the board it was given). Selecting cards changes the estimate,
 // and so does a model with a bigger window. A prototype adds what a build from the cards would take, from the pictures,
-// the cards, and design.md and myra.md as its newest build was sent them, and says when a build would leave some out.
-// With the chat closed nothing is worked out.
+// each at the size it has, the cards, and design.md and myra.md as its newest build was sent them, and says when a build
+// would leave some out. With the chat closed nothing is worked out.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { ChatAction } from '../src/shared/chat.ts';
+import { pictureTokens } from '../src/shared/contextFit.ts';
 import type { Card } from '../src/shared/model.ts';
 import { launch } from './support/launch.ts';
 import { check, modelKit } from './support/modelKit.ts';
 import { pasteIntoChat } from './support/paste.ts';
+import { png } from './support/png.ts';
 import { freshRepo } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 import { tipKit } from './support/tipSeen.ts';
@@ -36,17 +38,23 @@ const small = [note(0, 80), note(1, 80), note(2, 80)];
 const huge = Array.from({ length: 600 }, (_, i) => note(i, i % 60 === 7 ? LONG : 300));
 const longOnes = huge.filter((_, i) => i % 60 === 7).map(c => c.id);
 
-// A prototype of 22 pictures, 3 notes and the design the builder was sent before: a build reads 20 pictures at 4,784
-// tokens, so it takes more than the quarter of the window a build may fill
+// A prototype of 22 pictures of 1,600 by 1,200 px, 3 notes, a small stamp and the design the builder was sent before: a
+// build reads 20 pictures at 2,494 tokens each, so with the design it takes more than the quarter of the window a build
+// may fill
+const BIG = pictureTokens(1_600, 1_200);
+const bigPicture = png(1_600, 1_200);
+// a file, which is no data: URL to read: its size is the picture's own once it has loaded, 128 by 128
+const stamp: Card = { id: 'stamp', type: 'image', x: 0, y: 700, w: 120, h: 120, src: 'stamps/myra-happy.png' };
 const { work, repo } = freshRepo('fenmyr-estimate-');
 const proto = [
   ...Array.from(
     { length: 22 },
-    (_, i): Card => ({ id: `im${i}`, type: 'image', x: i * 40, y: 400, w: 120, h: 90, src: 'stamps/myra-happy.png' }),
+    (_, i): Card => ({ id: `im${i}`, type: 'image', x: i * 40, y: 400, w: 120, h: 90, src: bigPicture }),
   ),
   note(0, 80),
   note(1, 80),
   note(2, 80),
+  stamp,
 ];
 const T = Date.UTC(2026, 10, 2, 9, 30);
 const before: ChatAction = {
@@ -333,12 +341,17 @@ await check('a prototype adds what a build from its cards would take', async () 
   assert(dir, 'the prototype was made');
   await page.waitForFunction(() => window.__fenmyr?.curBoard()?.id === 'pb');
   const all = await estimated(huge0.tip);
-  // 20 of the 22 pictures, which is all a build takes, are 4,784 tokens each, 47.8% of the window, and design.md and
+  // 20 of the 22 pictures, which is all a build takes, are 2,494 tokens each, 24.9% of the window, and design.md and
   // myra.md 5.0% more, which is more than the quarter a build may fill
   assert.match(
     lines(all.tip).at(-2) ?? '',
-    /^A build from these cards: about 5[234]% of the context$/,
+    /^A build from these cards: about (30|31)% of the context$/,
     'every card, the pictures up to 20, and the design the newest build was sent',
+  );
+  assert.deepStrictEqual(
+    await page.evaluate(() => window.__fenmyr.buildUse([], 200_000).parts.find(p => p.kind === 'pictures')),
+    { kind: 'pictures', tokens: 20 * BIG, count: 20 },
+    'each picture is charged by its size, not at the most a picture can cost',
   );
   assert.strictEqual(lines(all.tip).at(-1), 'A build would leave some out to fit');
   assert.strictEqual(all.trimmed, true, 'the chip is marked trimmed for it');
@@ -363,6 +376,18 @@ await check('a prototype adds what a build from its cards would take', async () 
     'and takes the 5% the newest build’s design.md and myra.md took, with the notes under 1%',
   );
   assert(!notes.tip.includes('leave some out'));
+
+  // a picture that is a file has no bytes to read until it is fetched, so it costs what it loaded as: the stamp is 128 by
+  // 128, five squares by five
+  await page.waitForFunction(
+    () => !!document.querySelector<HTMLImageElement>('#cards [data-id="stamp"] img')?.naturalWidth,
+  );
+  assert.strictEqual(pictureTokens(128, 128), 25, 'a stamp costs 25');
+  assert.deepStrictEqual(
+    await page.evaluate(() => window.__fenmyr.buildUse(['stamp'], 200_000).parts.find(p => p.kind === 'pictures')),
+    { kind: 'pictures', tokens: 25, count: 1 },
+    'a loaded picture is charged by its own size',
+  );
 });
 
 fs.rmSync(work, { recursive: true, force: true });

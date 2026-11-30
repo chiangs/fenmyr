@@ -56,6 +56,7 @@ import { dozeCheck, idleCheck, idleState } from '../myra/idle.ts';
 import { perched, perchGoo } from '../myra/perch.ts';
 import { forgetReactions, lastReaction, react } from '../myra/react.ts';
 import { replyRecord } from '../myra/replyMemory.ts';
+import { buildUse } from '../myra/seesEstimate.ts';
 import { nextBoards, peekSees } from '../myra/seesStrip.ts';
 import { snapshot } from '../myra/snapshot.ts';
 import { startJob } from '../myra/status.ts';
@@ -106,6 +107,8 @@ const makeHooks = () => ({
   changeBoard,
   curBoard: () => session.board,
   nextBoards,
+  // what a build from the cards `sel` would take of a window of `window` tokens, as the chip's tooltip works it out
+  buildUse: (sel: readonly string[], window: number) => buildUse(new Set(sel), window),
   draftBoards,
 
   refreshBoards: () => refreshBoards(),

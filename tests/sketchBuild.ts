@@ -2,9 +2,13 @@
 // a scribble of 30 loose strokes, a wireframe screen with 3 strokes drawn on it and a section named Login with 2 strokes
 // far apart inside it is sent 3 pictures (the scribble, the screen and the section's strokes) and 1 sketch entry, no
 // drawing entry, and the screen and the section each say how many strokes they hold, so no id is listed twice. With the screen out of
-// view, its strokes are sent on their own. The chip's estimate counts the same 3 pictures.
+// view, its strokes are sent on their own. The chip's estimate counts the same 3 pictures and charges them what the build
+// then is charged for them, to the token: each sketch by the size it is drawn at and the screen by the device pixels the
+// host captures, on a display of 1.25 pixels to a CSS pixel and with the board zoomed out so that the screen's size in
+// device pixels is not a whole number. With the screen out of view the estimate still counts it, so it is never less than the build's charge.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
+import { PICTURE_TOKENS } from '../src/shared/contextFit.ts';
 import { type Card, isRecord } from '../src/shared/model.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { calm } from './support/calm.ts';
@@ -15,7 +19,12 @@ import { still } from './support/settled.ts';
 const { repo } = freshRepo('fenmyr-sketch-build-');
 const git = (...args: string[]) =>
   execFileSync('git', ['-C', repo, '-c', 'user.name=T', '-c', 'user.email=t@e.st', ...args]).toString();
-const l = await launch({ claude: true });
+// 1.25 device pixels to a CSS pixel, so a picture taken of the screen is not the size of its rect, on a screen big enough
+// for the window to stay 1440 by 900 CSS pixels, where the prototype's canvas is not folded away
+const l = await launch({
+  claude: true,
+  flags: ['--force-device-scale-factor=1.25', '--ozone-override-screen-size=1800,1125'],
+});
 const standIn = buildStandIn(l);
 const { page } = l;
 
@@ -55,13 +64,31 @@ const landed = (reply: string) =>
     t => [...document.querySelectorAll('#mcList .mc-msg')].some(m => m.firstChild?.textContent === t),
     reply,
   );
-const look = async (x: number) => {
-  await page.evaluate(x => {
-    Object.assign(window.__fenmyr.view, { x, y: 0, z: 1 });
-    window.__fenmyr.applyView();
-  }, x);
+const look = async (x: number, z = 1) => {
+  await page.evaluate(
+    ([x, z]) => {
+      Object.assign(window.__fenmyr.view, { x, y: 0, z });
+      window.__fenmyr.applyView();
+    },
+    [x, z],
+  );
   await calm(page);
 };
+// the pictures part of what a build from every card would take, as the chip works it out, and of what the newest build was
+// charged by the host for the pictures it was sent
+const WINDOW = 200_000;
+const estimated = () =>
+  page.evaluate(w => window.__fenmyr.buildUse([], w).parts.find(p => p.kind === 'pictures'), WINDOW);
+const charged = () =>
+  page.evaluate(() =>
+    window.__fenmyr
+      .curBoard()
+      ?.chat?.flatMap(m =>
+        (m.acts ?? []).flatMap(a => ('kind' in a && a.kind === 'build' && a.start?.use ? [a.start.use] : [])),
+      )
+      .at(-1)
+      ?.parts.find(p => p.kind === 'pictures'),
+  );
 const screenInView = () =>
   page.evaluate(() => {
     const r = document.querySelector('#cards .card[data-id="scr"]')?.getBoundingClientRect();
@@ -116,9 +143,9 @@ try {
   await look(0);
   assert(await screenInView(), 'the screen is in view');
 
-  // The chat opens with a prototype. Its chip says what a build would take with nothing selected: 3 pictures at 4,784
-  // tokens are 7.2% of the 200,000 window, and the few cards under 1% more. A picture for every stroke would be the 20
-  // a build takes, 47.8%.
+  // The chat opens with a prototype. Its chip says what a build would take with nothing selected: 3 pictures, each at
+  // the size it will be sent, are a few hundred tokens, under 1% of the 200,000 window with the few cards. A picture of
+  // every stroke would be the 20 a build takes, and each at the most a picture can cost would be 7.2% for the 3.
   await page.waitForFunction(() => document.getElementById('mChat')?.checkVisibility({ visibilityProperty: true }));
   await still(page);
   await page.waitForFunction(
@@ -126,11 +153,23 @@ try {
     CHIP,
   );
   const tip = await page.evaluate(sel => document.querySelector<HTMLElement>(sel)?.dataset.tip ?? '', CHIP);
-  assert.match(tip, /A build from these cards: about 7% of the context/, `3 pictures, not 20: ${tip}`);
+  assert.match(
+    tip,
+    /A build from these cards: under 1% of the context/,
+    `3 pictures, not 20, and not at the most: ${tip}`,
+  );
+  const guess = await estimated();
+  assert.strictEqual(guess?.count, 3, 'the estimate counts the 3 pictures');
+  assert(guess.tokens < PICTURE_TOKENS, `and all 3 cost less than one at the most: ${guess.tokens}`);
 
   standIn.next({ files: { 'src/App.tsx': 'export const App = () => <h1>One</h1>;\n' }, reply: 'First.' });
   await build('Build it.');
   await landed('First.');
+  assert.deepStrictEqual(
+    await charged(),
+    guess,
+    'the build is charged for its pictures what the estimate said, to the token',
+  );
   const first = sent(standIn.builds()[0] ?? '');
   assert.deepStrictEqual(
     first.names,
@@ -167,12 +206,36 @@ try {
   await build('Build it again.');
   await landed('Second.');
   const second = sent(standIn.builds()[1] ?? '');
+  const [guessed, paid] = [await estimated(), await charged()];
+  assert.strictEqual(guessed?.count, paid?.count, 'the estimate counts the 3 pictures the build sent');
+  assert(
+    guessed && paid && guessed.tokens >= paid.tokens,
+    `it still counts the screen, so it is never under what the build was charged: ${guessed?.tokens} for ${paid?.tokens}`,
+  );
   assert.deepStrictEqual(
     second.names,
     ['sketch Login', 'sketch on Home', 'sketch sc0'],
     'the screen’s strokes are sent drawn alone, and the screen’s own picture is not',
   );
   assert.strictEqual(second.entries.find(c => c.type === 'screen')?.sketched, 3, 'and it still says how many');
+
+  // zoomed out the screen is 210 by 350 CSS pixels, 262.5 by 437.5 device pixels, and the picture is taken at whole ones
+  await look(0, 0.7);
+  assert(await screenInView(), 'the screen is in view again, smaller');
+  const small = await page.evaluate(
+    () => document.querySelector('#cards .card[data-id="scr"]')?.getBoundingClientRect().width,
+  );
+  assert(small && Math.abs(small - 210) < 0.5, `at 70% it is about 210 px wide: ${small}`);
+  const zoomed = await estimated();
+  standIn.next({ files: { 'src/App.tsx': 'export const App = () => <h1>Three</h1>;\n' }, reply: 'Third.' });
+  await build('Build it a third time.');
+  await landed('Third.');
+  assert.deepStrictEqual(
+    await charged(),
+    zoomed,
+    'the screen is charged what its picture was, taken at the rounded size',
+  );
+  assert.notDeepStrictEqual(zoomed, guess, 'which is not what it cost at full size');
 } finally {
   await l.close();
 }

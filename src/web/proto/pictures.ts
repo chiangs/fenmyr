@@ -1,7 +1,9 @@
 import { nameOf } from '../../shared/cardTypes.ts';
-import { MAX_PICTURES } from '../../shared/contextFit.ts';
+import { MAX_PICTURES, PICTURE_TOKENS, pictureTokens } from '../../shared/contextFit.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';
+import { pictureCost } from '../../shared/pictureSize.ts';
+import { type Box, union } from '../../shared/sketches.ts';
 import { cardEl } from '../ui/dom.ts';
 import { idOf, type SendItem } from './sketchSend.ts';
 import { sketchPictureSize, sketchSvg } from './sketchSvg.ts';
@@ -55,6 +57,40 @@ async function screen(c: Card) {
 
 export const hasPicture = (c: SendItem) =>
   c.type === 'image' ? !!c.src : c.type === 'screen' || c.type === 'sketched' || c.type === 'sketch';
+
+// the picture of these strokes is drawn at the size sketchSvg gives their joined box
+function strokesTokens(strokes: readonly CardOf<'drawing'>[]) {
+  const [first, ...rest] = strokes;
+  if (!first) return 0;
+  const box = rest.reduce<Box>(union, first);
+  return pictureTokens(...sketchPictureSize(box.w, box.h));
+}
+
+// What the model is charged for an image card's picture: the data: URL goes as it is, anything else is fetched, so its size
+// is the image's own, once it has loaded.
+function imageTokens(src: string, id: string) {
+  if (src.startsWith('data:image/')) return pictureCost(src);
+  const img = cardEl(id)?.querySelector('img');
+  return img?.naturalWidth && img.naturalHeight ? pictureTokens(img.naturalWidth, img.naturalHeight) : PICTURE_TOKENS;
+}
+
+// A screen is captured in device pixels at the size the host rounds its rect to. One out of view is counted too, since the
+// view moves and the estimate isn't made again; one not drawn is counted at the most a picture costs.
+function screenTokens(c: Card) {
+  const r = cardEl(c.id)?.getBoundingClientRect();
+  if (!r) return PICTURE_TOKENS;
+  const pixels = (n: number) => Math.round(Math.round(n) * devicePixelRatio);
+  return pictureTokens(pixels(r.width), pixels(r.height));
+}
+
+/** What the model would be charged for the picture `pictureOf` makes of an item, worked out without making it, so an
+ *  estimate and the build's own fit price a picture alike. 0 for an item with no picture. */
+export function pictureEstimate(c: SendItem): number {
+  if (c.type === 'image') return c.src ? imageTokens(c.src, c.id) : 0;
+  if (c.type === 'sketch' || (c.type === 'sketched' && c.container.type === 'section')) return strokesTokens(c.strokes);
+  const on = c.type === 'sketched' ? c.container : c;
+  return on.type === 'screen' ? screenTokens(on) : 0;
+}
 
 type Shot = { name: string; data: string };
 const shot = (name: string, data: string | null): Shot | null => (data ? { name, data } : null);
