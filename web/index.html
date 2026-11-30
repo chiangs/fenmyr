@@ -22,12 +22,12 @@
 
 <aside class="side side-r" id="sideR" aria-label="Right widgets">
   <!-- the zoom widget: a card like the others that you can move; the percentage opens the zoom menu -->
-  <section class="box" data-box="zoom">
+  <section class="box vitre" data-box="zoom">
     <header><div class="label">Zoom</div><button class="zoom" id="zoom" title="Zoom" aria-haspopup="menu">100%</button></header>
   </section>
 </aside>
 <aside class="side" id="side">
-  <section class="box" data-box="boards">
+  <section class="box vitre" data-box="boards">
     <header><div class="brand" id="brand" title="Home: all projects"><svg class="brand-mark" data-ico="fenmyr-mark" width="28" height="28"></svg><span>Fenmyr</span></div><button class="mini gear" id="gearBtn" aria-label="Settings" data-tip="Settings"><svg data-ico="settings" width="17" height="17"></svg></button><button class="mini" title="Minimise">–</button></header>
       <button class="web-pill web-only get-app" title="Download the desktop app">Web demo · <b>Get the app ↗</b></button>
     <div class="box-body">
@@ -37,11 +37,11 @@
       <div class="new-row"><button class="pill-btn" id="newProject">+ Project</button><button class="pill-btn" id="newFolder">+ Folder</button><button class="pill-btn" id="newBoard">+ Board</button></div>
     </div>
   </section>
-  <section class="box" data-box="layers">
+  <section class="box vitre" data-box="layers">
     <header><div class="label">Layers <b class="ly-count" id="layerCount"></b></div><button class="mini" title="Minimise">–</button></header>
     <div class="box-body"><div class="layers" id="layers"></div></div>
   </section>
-  <section class="box" data-box="colors">
+  <section class="box vitre" data-box="colors">
     <header><div class="label">Board colours</div><button class="mini" title="Minimise">–</button></header>
     <div class="box-body"><div class="palette" id="palette"></div></div>
   </section>
@@ -125,7 +125,7 @@
 
 
 
-  <aside class="tray" id="tray">
+  <aside class="tray vitre" id="tray">
     <div class="tray-head"><span class="label">Unsorted</span><b id="trayCount">0</b><button class="mini" id="trayMin" title="Minimise">–</button></div>
     <div class="tray-hint">Your berries are waiting to grow. Drag one onto the board ✦</div>
     <div class="tray-list" id="trayList"></div>
@@ -141,7 +141,7 @@
   </section>
 
   <!-- the bar for what's selected floats beside it; on a phone it moves into the dock as a strip -->
-  <div class="selbar" id="selbar" role="group" aria-label="Selection"></div>
+  <div class="selbar vitre" id="selbar" role="group" aria-label="Selection"></div>
   <!-- the mode bar: find's field -->
   <div class="modebar" id="modebar">
     <div class="find-bar" id="findBar" role="search" hidden>
