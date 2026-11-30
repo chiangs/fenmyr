@@ -111,9 +111,9 @@ body.dark {
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
   --vitre-tint: 60%;
-  --vitre-sheen-1: 9%;
-  --vitre-sheen-2: 3%;
-  --vitre-sheen-3: 1%;
+  --vitre-sheen-1: 4%;
+  --vitre-sheen-2: 1%;
+  --vitre-sheen-3: 0%;
   --vitre-dim: 0.42;
   --card-white: #38332d;
   --card-white-ink: #f6f2ec;
@@ -348,9 +348,9 @@ body.dark.theme-polar-night {
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
   --vitre-tint: 60%;
-  --vitre-sheen-1: 9%;
-  --vitre-sheen-2: 3%;
-  --vitre-sheen-3: 1%;
+  --vitre-sheen-1: 4%;
+  --vitre-sheen-2: 1%;
+  --vitre-sheen-3: 0%;
   --vitre-dim: 0.42;
   --card-white: #2b3644;
   --card-white-ink: #eef2f6;

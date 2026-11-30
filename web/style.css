@@ -202,18 +202,32 @@ body:not(.phone) .vitre::after {
 }
 /* soft and faint ink are too faint over a dark board: what sits on glass reads --vitre-ink (the ink, or the light ink of a dark panel colour, as the host's own colour does below). The selection bar's controls read --sb-ink, and its popovers are solid, so they keep the soft one */
 body:not(.phone) .vitre { --vitre-ink: var(--ink); }
-body.tint-panels.panel-dark:not(.phone) .vitre { --vitre-ink: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); --vitre-dim: .42; }   /* and a dark panel darkens the board behind it as the dark themes' glass does (themes.ts), or light ink sits on a grey wash */
+body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick) { --vitre-ink: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); --vitre-dim: .42; }   /* and a dark panel darkens the board behind it as the dark themes' glass does (themes.ts), or light ink sits on a grey wash */
 body:not(.phone) .vitre :is(.ic, .label, .mini, .tray-hint, .ly-ic, .ly-b, .ly-count, .ly-tw, .ly-empty, .pal small, .palette-empty, .folder-empty, .node-head .chev, .node-head small, .f-btn) { color: var(--vitre-ink); }
 body:not(.phone) .vitre .board-row.proto > span::after { color: var(--vitre-ink); }
 body:not(.phone) .vitre .zoom { color: var(--ink); }   /* the zoom percentage sits on its own pale pill, which a dark panel colour does not darken */
+/* the flyouts' own soft and faint ink is read off the same board; a control that is hovered or lit sits on its own pill and keeps its ink */
+body:not(.phone) .shapepick.vitre button:not(:hover, .on),
+body:not(.phone) .stamp-pick.vitre .sp-tabs button:not(.on),
+body:not(.phone) .drawbar.vitre :is(.db-tool:not(:hover, .on), .sc-dev:not(:hover, .on), .fb-b:not(:hover), .dbs-val),
+body:not(.phone) .tplpick.vitre :is(.tp-h, .tp-t b, .tp-t small, .tp-none),
+body:not(.phone) .piece-pick.vitre :is(.pk-tabs button:not([aria-pressed="true"]), .pk-x:not(:hover), .pk-h, .pk-none, .pk-th, .pk-cell:not(:hover)) { color: var(--vitre-ink); }
+body:not(.phone) .tplpick.vitre .tp-k { color: var(--vitre-ink); opacity: 1; }   /* the caption's accent colour and its .8 opacity fall below 4.5:1 over some boards */
+body:not(.phone) :is(.tplpick, .piece-pick).vitre input::placeholder { color: color-mix(in oklab, var(--ink) 80%, transparent); }   /* --ink, not --vitre-ink: the field keeps its own light fill under a dark panel colour */
 body:not(.phone) .selbar.vitre { --sb-ink: var(--vitre-ink); }
 body:not(.phone) .selbar.vitre .sb-pop { --sb-ink: var(--ink-soft); }
 .tools.vitre { --vitre-fill: var(--m-tools-bg); }
 .box.vitre { --vitre-fill: var(--m-box-bg); position: relative; }   /* .box alone is the wireframe card's class too; its ::before and ::after need a positioned host */
 .tray.vitre { --vitre-fill: var(--m-tray-bg); }
 .selbar.vitre { --vitre-fill: var(--m-selbar-bg); }
-/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead */
-body.tint-panels:not(.phone) .vitre { --vitre-fill: var(--panel); background: none !important; }
+.shapepick.vitre { --vitre-fill: var(--m-shapepick-bg); }
+.wheel-stamps.vitre { --vitre-fill: var(--m-wheel-stamps-bg); }
+.stamp-pick.vitre { --vitre-fill: var(--m-stamp-pick-bg); }
+.tplpick.vitre { --vitre-fill: var(--m-ob-panel-bg); }
+.piece-pick.vitre { --vitre-fill: var(--m-piece-pick-bg); }
+body:not(.phone) .drawbar.vitre { --vitre-fill: var(--m-drawbar-bg); position: relative; }   /* in the bar's column it is not positioned, and its layers need a host that is */
+/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass */
+body.tint-panels:not(.phone) .vitre:not(.piece-pick) { --vitre-fill: var(--panel); background: none !important; }
 /* a card dragged over the tray fills it with --blush and rings it (.drop, further down), which the glass would wash out: the tray is solid, with the ring on its top layer, while the card is over it */
 body:not(.phone) .tray.vitre.drop { --vitre-fill: var(--blush); --vitre-tint: 100%; --vitre-sheen-1: 0%; --vitre-sheen-2: 0%; --vitre-sheen-3: 0%; --vitre-see-1: none; --vitre-see-2: none; background: none !important; }
 body:not(.phone) .tray.vitre.drop::after { box-shadow: inset 0 0 0 1.5px var(--accent-soft); }

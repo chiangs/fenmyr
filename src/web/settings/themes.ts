@@ -198,7 +198,7 @@ export const THEMES: Theme[] = [
     straight: false,
     target: 'aa',
     ring: false,
-    glass: { tint: 60, sheen: [9, 3, 1], dim: 0.42 },
+    glass: { tint: 60, sheen: [4, 1, 0], dim: 0.42 },
     solid: false,
     tokens: {
       bg: '#12100d',
@@ -312,7 +312,7 @@ export const THEMES: Theme[] = [
     straight: false,
     target: 'aa',
     ring: false,
-    glass: { tint: 60, sheen: [9, 3, 1], dim: 0.42 },
+    glass: { tint: 60, sheen: [4, 1, 0], dim: 0.42 },
     solid: false,
     tokens: derive('dark', 'aa', {
       bg: '#0e1621',

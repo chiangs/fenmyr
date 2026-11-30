@@ -56,7 +56,7 @@
      the panel's pickers open; on a phone it moves into the bottom bar as a strip. It shares the mode bar's class. -->
 <div class="modebar mode-card" id="modeCard">
   <!-- drawing: pens, sizes, colors, eraser -->
-  <div class="drawbar" id="drawbar" hidden>
+  <div class="drawbar vitre" id="drawbar" hidden>
     <button class="db-done" data-db="done" title="Done drawing (Esc)">Done</button><span class="sb-sep"></span>
     <button class="db-tool on" data-pen="pen" title="Pen: smooth ink that widens as you slow down"><svg data-ico="pen"></svg></button>
     <button class="db-tool" data-pen="marker" title="Marker: bold and even"><svg data-ico="marker"></svg></button>
@@ -68,7 +68,7 @@
     <div class="db-colors" id="dbColors"></div>
   </div>
   <!-- the wireframe tools: one chip per device, lit for the screen a click places, then Box and Text for the bare board; it wears drawing's bar -->
-  <div class="drawbar screenbar" id="screenbar" role="group" aria-label="Wireframe" hidden>
+  <div class="drawbar screenbar vitre" id="screenbar" role="group" aria-label="Wireframe" hidden>
     <span class="sc-devs" id="scDevs"></span><span class="sb-sep"></span>
     <button type="button" class="db-tool sc-tool" data-wft="box" aria-pressed="false" aria-label="Box · R" title="Box · R: drag to draw"><svg data-ico="rectangle" width="18" height="18"></svg></button>
     <button type="button" class="db-tool sc-tool" data-wft="text" aria-pressed="false" aria-label="Text · X" title="Text · X"><svg data-ico="text" width="18" height="18"></svg></button>
@@ -178,15 +178,15 @@
   <!-- the hint that opens when a tool is picked: at body level, since inside the board it sat under the panes of a prototype board -->
   <div class="place-hint" id="placeHint" hidden></div>
   <!-- stamps: a wheel of favorites; the middle opens every stamp -->
-  <div class="wheel-stamps" id="stampWheel"><div class="ws-ring" id="wsRing"></div><button class="ws-mid" id="wsMid" title="All stamps">+</button></div>
-  <div class="stamp-pick" id="stampPick">
+  <div class="wheel-stamps vitre" id="stampWheel"><div class="ws-ring" id="wsRing"></div><button class="ws-mid" id="wsMid" title="All stamps">+</button></div>
+  <div class="stamp-pick vitre" id="stampPick">
     <div class="sp-tabs"><button data-tab="myra" class="on">Myra</button><button data-tab="moving">Moving Myra</button><button data-tab="emoji">Emoji</button></div>
     <div class="sp-grid" id="spGrid"></div>
   </div>
   <!-- design thinking templates: affinity map, opportunity map… -->
-  <div class="tplpick" id="tplPick"></div>
+  <div class="tplpick vitre" id="tplPick"></div>
   <!-- shapes: pick one, then place it -->
-  <div class="shapepick" id="shapePick">
+  <div class="shapepick vitre" id="shapePick">
     <button data-shape="line" title="Line"><svg data-ico="line"></svg></button>
     <button data-shape="rect" title="Rectangle"><svg data-ico="rectangle"></svg></button>
     <button data-shape="circle" title="Circle"><svg data-ico="circle"></svg></button>
@@ -409,7 +409,7 @@
 </div>
 
 <!-- the Pieces picker: docked beside the screen it adds to, and open across picks -->
-<div class="piece-pick" id="piecePick" role="dialog" aria-label="Pieces" hidden>
+<div class="piece-pick vitre" id="piecePick" role="dialog" aria-label="Pieces" hidden>
   <div class="pk-head">
     <div class="pk-tabs" role="group" aria-label="Show"><button type="button" data-pk-view="pieces" aria-pressed="true">Pieces</button><button type="button" data-pk-view="icons" aria-pressed="false">Icons</button></div><span class="pk-title" hidden>Change icon</span>
     <button type="button" class="pk-x" data-pk-close title="Close" aria-label="Close">×</button>
