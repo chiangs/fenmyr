@@ -12,6 +12,7 @@ import { capture, chipsOf, NO_FLIPS, type SeesInput, toggle } from '../src/web/m
 import { contrast } from '../src/web/ui/color.ts';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch } from './support/launch.ts';
+import { installPaint } from './support/paint.ts';
 import { still } from './support/settled.ts';
 
 const input = (more: Partial<SeesInput> = {}): SeesInput => ({
@@ -64,6 +65,7 @@ const l = await launch({
   settings: { webAccess: true },
 });
 const { page } = l;
+await installPaint(page);
 
 async function check(name: string, run: () => Promise<void>) {
   try {
@@ -174,8 +176,24 @@ await check('× on the selection leaves the cards out of that message and keeps 
             .map(n => Math.round(Number(n)).toString(16).padStart(2, '0'))
             .join('')}`;
       let el = t instanceof Element ? t : null;
-      while (el && /rgba\(.*, 0\)|transparent/.test(getComputedStyle(el).backgroundColor)) el = el.parentElement;
-      return [hex(t ? getComputedStyle(t).color : ''), hex(el ? getComputedStyle(el).backgroundColor : '')];
+      while (
+        el &&
+        !el.classList.contains('vitre') &&
+        /rgba\(.*, 0\)|transparent/.test(getComputedStyle(el).backgroundColor)
+      )
+        el = el.parentElement;
+      // a glass panel paints its fill in a layer behind it, not as its background: the ground is that fill at full strength,
+      // as the glass tints it over the board
+      const probe = document.createElement('i');
+      if (el?.classList.contains('vitre')) {
+        el.append(probe);
+        probe.style.backgroundColor = 'rgb(from var(--vitre-fill) r g b / 1)';
+      }
+      const ground = el
+        ? window.__paint(getComputedStyle(probe.isConnected ? probe : el).backgroundColor)
+        : [0, 0, 0, 1];
+      probe.remove();
+      return [hex(t ? getComputedStyle(t).color : ''), hex(ground.join(','))];
     });
     await page.evaluate(() => document.body.classList.remove('dark'));
     assert.ok(
