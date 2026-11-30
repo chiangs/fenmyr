@@ -500,6 +500,7 @@ body {
   --m-dbs-knob-bg: var(--snow);
   --m-dbs-track-bg: var(--dbs-bg-2);
   --m-dp-pdf-bg: var(--dp-bg);
+  --m-drawbar-bg: var(--snow);
   --m-dt-a-bg: var(--ink);
   --m-dt-b-ink: var(--ink-soft);
   --m-dt-myra-bg: var(--ink);
@@ -576,10 +577,12 @@ body {
   --m-sh-panel-bg: var(--snow);
   --m-sh-tabs-button-on-bg: var(--snow);
   --m-sh-tabs-button-on-ink: var(--ink);
+  --m-shapepick-bg: var(--snow);
   --m-popup-bg: var(--panel, var(--snow));
   --m-slash-menu-button-on-bg: rgb(from var(--shade) r g b / .06);
   --m-sm-sig-ink: color-mix(in oklab, var(--accent-soft) 76%, var(--ink));
   --m-sp-body-bg: var(--snow);
+  --m-stamp-pick-bg: var(--snow);
   --m-su-icon-bg: var(--snow);
   --m-svg-ico-ico-d-ink: currentcolor;
   --m-tag-add-ta-in-bg: rgb(from var(--shade) r g b / .05);
@@ -626,6 +629,7 @@ body {
   --m-web-pill-ink: var(--web-ink-2);
   --m-wg-slot-bg: rgb(from var(--wg-bg) r g b / .25);
   --m-wg-slot-on-bg: rgb(from var(--wg-bg) r g b / .7);
+  --m-wheel-stamps-bg: var(--snow);
   --m-ws-mid-bg: var(--ws-bg);
   --m-ws-mid-hover-bg: var(--ws-bg-2);
   --m-ws-mid-ink: var(--ink);
@@ -819,6 +823,7 @@ body.dark {
   --m-dbs-knob-bg: var(--coll-ink);
   --m-dbs-track-bg: rgb(from var(--hilite) r g b / .1);
   --m-dp-pdf-bg: rgb(from var(--hilite) r g b / .07);
+  --m-drawbar-bg: var(--surface);
   --m-dt-a-bg: var(--coll-ink);
   --m-dt-b-ink: var(--dt-ink);
   --m-dt-myra-bg: var(--dt-bg-3);
@@ -895,10 +900,12 @@ body.dark {
   --m-sh-panel-bg: var(--sh-bg-6);
   --m-sh-tabs-button-on-bg: var(--sh-bg-3);
   --m-sh-tabs-button-on-ink: var(--hilite);
+  --m-shapepick-bg: var(--surface);
   --m-popup-bg: var(--surface);
   --m-slash-menu-button-on-bg: rgb(from var(--hilite) r g b / .1);
   --m-sm-sig-ink: var(--web-ink);
   --m-sp-body-bg: var(--dark-raised);
+  --m-stamp-pick-bg: var(--surface);
   --m-su-icon-bg: var(--su-bg);
   --m-svg-ico-ico-d-ink: var(--ink);
   --m-tag-add-ta-in-bg: rgb(from var(--hilite) r g b / .08);
@@ -945,6 +952,7 @@ body.dark {
   --m-web-pill-ink: var(--web-ink);
   --m-wg-slot-bg: rgb(from var(--hilite) r g b / .04);
   --m-wg-slot-on-bg: rgb(from var(--anim-shadow-2) r g b / .18);
+  --m-wheel-stamps-bg: var(--surface);
   --m-ws-mid-bg: var(--ws-bg-3);
   --m-ws-mid-hover-bg: var(--ws-bg-4);
   --m-ws-mid-ink: var(--ink);
