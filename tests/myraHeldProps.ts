@@ -37,6 +37,11 @@ const board = {
 };
 const l = await launch({ boards: [board], open: 'b' });
 const { page } = l;
+// The lag knob also delays style changes that have no transition, and the app focuses the chat's input as it opens, so
+// the chat is shown at once: focus() on a box still held hidden does nothing, and Ctrl+F's typing would go nowhere.
+const CHANGES_AT_ONCE = '#myra.chat #mChat, #myra.chat #mChat *';
+if (process.env.FENMYR_MOTION_DELAY)
+  await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
 
 const failed: string[] = [];
 async function check(name: string, run: () => Promise<void>) {

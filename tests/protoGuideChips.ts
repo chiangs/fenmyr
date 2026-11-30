@@ -34,7 +34,7 @@ const l = await launch({
   claude: true,
 });
 const { page } = l;
-const { shown } = tipKit(page);
+const { shown, delayRead } = tipKit(page);
 
 // Three boards, saved as a person's would be: a prototype in a project with a repo, an ordinary board in the same
 // project that holds a rules card, and a prototype in a project with no repo, whose design card says Ignore and whose
@@ -280,7 +280,7 @@ await check('every chip’s tooltip is whole and reached from the keyboard', asy
     assert.strictEqual(tip.opacity, 1, `${what}: it shows`);
     assert.strictEqual(tip.text, text, `${what}: it says so`);
     assert(tip.paintsLike.bg && tip.paintsLike.ink, `${what}: the chat's colours`);
-    assert.strictEqual(tip.delay, '0.25s', `${what}: the shared delay`);
+    assert.strictEqual(tip.delay, delayRead('0.25s'), `${what}: the shared delay`);
     assert.strictEqual(gap, 8, `${what}: 8 px below its chip, not ${gap}`);
     assert.deepStrictEqual(tip.clippedBy, [], `${what}: cut by ${tip.clippedBy.join(', ')}`);
     assert(

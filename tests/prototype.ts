@@ -19,6 +19,12 @@ fs.writeFileSync(path.join(repo, 'prototypes', 'design.md'), '# Our own design n
 
 const l = await launch();
 const { page } = l;
+// The lag knob also delays style changes that have no transition, so the board's column and the panels over it would
+// read their old size for the lag. A new prototype measures them at once to fit its cards and folds the code column when
+// they are too small to read, so those elements change at once.
+const CHANGES_AT_ONCE = '.pr-pane, body.proto .stage, body.proto .side, body.proto .tools, body.proto .mode-card';
+if (process.env.FENMYR_MOTION_DELAY)
+  await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
 const library = () => JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'folders.json'), 'utf8'));
 const boardFile = (id: string) =>
   JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${id}.json`), 'utf8'));
