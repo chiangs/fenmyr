@@ -103,7 +103,7 @@ Myra's greeting (when the app opens, and on the first focus after midnight) is b
 greeter('myfeature', 20, c => c.firstToday ? { text: 'One thing worth saying today ✦', acts: [{ label: 'Show me', run: () => showIt() }] } : null);
 ```
 
-- `order` sorts the lines (the hello is 0, due dates 10). At most three lines are shown, in one bubble that also goes into the chat.
+- `order` sorts the lines (the hello is 0, the due line 10). At most three lines are shown, in one bubble that also goes into the chat.
 - `c` has `why` (`'start'` or `'newday'`), `firstToday`, `now` and `name`. `daily(id)` is true once per calendar day for anything that should only be said once.
 - Keep it quick and synchronous: read what is already in memory (never scan boards or wait on the network). Return nothing when there is nothing to say.
 
