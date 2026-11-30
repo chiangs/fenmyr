@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type Launched, launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
+import { still } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-done-')));
 const repo = path.join(work, 'acme'),
@@ -48,6 +49,12 @@ const env = { PATH: `${bin}:${process.env.PATH ?? ''}` };
 
 let l: Launched = await launch({ data, env });
 let page = l.page;
+// The lag knob also delays style changes that have no transition. The app fits a new prototype's cards the moment it
+// opens, from the stage and the panels as they are then, so a delay on the columns, the stage or the panels would fit
+// them to the board as it was before (tests/welcomeFit.ts).
+const CHANGES_AT_ONCE = '.pr-pane, .stage, .stage header.top, .side, .tools, .mode-card';
+if (process.env.FENMYR_MOTION_DELAY)
+  await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
 let stage = 0;
 const shot = async (name: string) => {
   stage++;
@@ -154,6 +161,7 @@ try {
     ],
     'it starts with Myra’s three notes on how to begin, and her bouncing on the first, and its own rules and design',
   );
+  await still(page);
   assert.ok(
     await page.evaluate(() => {
       const note = document.querySelector('#cards .card.note')?.getBoundingClientRect(),
