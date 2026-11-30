@@ -197,6 +197,19 @@ const GROUPS: Record<string, Group> = {
   ...WIRE_GROUPS,
 };
 
+// The tiles first drawn at start-up keep their rounded-corner anti-aliasing from whichever raster they got, and one run in
+// four draws a sidebar box 26 px differently with the same layout and colours; a full repaint makes every run draw it alike.
+async function repaintAll(page: Page) {
+  await page.evaluate(async () => {
+    const frames = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    document.body.style.visibility = 'hidden';
+    void document.body.offsetHeight;
+    await frames();
+    document.body.style.visibility = '';
+    await frames();
+  });
+}
+
 async function shoot(dir: string, out: string) {
   fs.mkdirSync(out, { recursive: true });
   for (const [name, group] of Object.entries(GROUPS)) {
@@ -222,6 +235,7 @@ async function shoot(dir: string, out: string) {
     await l.page.addStyleTag({
       content: FROZEN_MOTION + HIDDEN_RANDOM_CANVASES + HIDDEN_UPDATE_STATE + HIDDEN_TIMED_BUBBLE,
     });
+    await repaintAll(l.page);
     for (const [state, step] of group.states) {
       await step(l.page);
       await settle(l.page, 500);
