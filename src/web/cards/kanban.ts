@@ -1,3 +1,4 @@
+import { partName, partWord } from '../../shared/cardTypes.ts';
 import type { CardOf } from '../../shared/model.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { clamp } from '../core/base.ts';
@@ -11,6 +12,8 @@ import { CGAP, CHEAD, CPAD, CW, collections, countBadge, KHEAD, layoutCollection
 
 type Collection = CardOf<'collection'>;
 type Point = { x: number; y: number };
+const COLUMN = partName('collection', 'colNames'),
+  column = partWord('collection', 'colNames');
 // a kanban's column facts, made if they're missing (an older board, or a plain collection turned into one)
 const columns = (s: Collection) => ({
   names: (s.colNames ??= []),
@@ -63,11 +66,12 @@ function renameKanbanCol(s: Collection, k: number, undoStep = true) {
     editField(
       el,
       t,
+      COLUMN,
       v => {
         names[k] = v;
       },
       () => {
-        names[k] = names[k] || `Column ${k + 1}`;
+        names[k] = names[k] || `${COLUMN} ${k + 1}`;
         layoutCollection(s);
         save();
       },
@@ -97,15 +101,15 @@ export function kanbanMenu(e: MouseEvent, s: Collection, k: number) {
         }
       });
   const items: MenuItem[] = [
-    { label: 'Rename column', run: () => renameKanbanCol(s, k) },
+    { label: `Rename ${column}`, run: () => renameKanbanCol(s, k) },
     ...when(k > 0, [{ label: 'Move left', run: () => move(-1) }]),
     ...when(k < last, [{ label: 'Move right', run: () => move(1) }]),
     {
-      label: 'Add a column after',
+      label: `Add a ${column} after`,
       run: () =>
         kanbanOp(s, () => {
           s.cols = cols + 1;
-          names.splice(k + 1, 0, 'New column');
+          names.splice(k + 1, 0, `New ${column}`);
           limits.splice(k + 1, 0, 0);
           for (const [id, at] of Object.entries(colOf)) if (at > k) colOf[id] = at + 1;
           setTimeout(() => renameKanbanCol(s, k + 1, false), 0);
@@ -125,7 +129,7 @@ export function kanbanMenu(e: MouseEvent, s: Collection, k: number) {
     ...when(cols > 1, [
       '-',
       {
-        label: 'Delete column',
+        label: `Delete ${column}`,
         danger: true,
         run: () =>
           kanbanOp(s, () => {

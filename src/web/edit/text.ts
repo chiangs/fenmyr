@@ -1,3 +1,4 @@
+import { partName, partWord } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
@@ -33,8 +34,23 @@ export function fitText(c: Card | null | undefined) {
   }
 }
 
+// A field reads as a text field to a screen reader only while it can be typed in, and then by the name of the part it holds.
+export const FIELD_ATTRS = ['role', 'aria-multiline', 'aria-label'];
+export function nameField(t: HTMLElement, name: string, multiline: boolean) {
+  t.setAttribute('role', 'textbox');
+  t.setAttribute('aria-label', name);
+  if (multiline) t.setAttribute('aria-multiline', 'true');
+}
+
 // any words on a card can be edited: double-click the bit you want (text, list heading, a list item, the little label, a link's title or note)
-export function editField(el: HTMLElement, t: HTMLElement, set: (text: string) => void, done?: () => void) {
+// `name` is what the part is called (a list item has none)
+export function editField(
+  el: HTMLElement,
+  t: HTMLElement,
+  name: string | null,
+  set: (text: string) => void,
+  done?: () => void,
+) {
   session.editing = el.dataset.id ?? null;
   holdForEdit(session.editing);
   el.classList.add('editing');
@@ -46,6 +62,7 @@ export function editField(el: HTMLElement, t: HTMLElement, set: (text: string) =
   s?.removeAllRanges();
   s?.addRange(r);
   const oneLine = !t.matches('.card-content > :is(.text, .note-body)'); // notes and titles can wrap; labels, headings and list items are one line
+  if (name) nameField(t, name, !oneLine);
   const fc = byId(el.dataset.id ?? '');
   t.oninput = () => {
     set(oneLine ? t.innerText.replace(/\n/g, ' ').trim() : t.innerText.replace(/\n$/, ''));
@@ -68,7 +85,7 @@ export function editLabel(c: Card) {
   const el = cardEl(c.id);
   if (!el) return;
   if (!c.label) {
-    c.label = 'label';
+    c.label = partWord(c.type, 'label');
     renderCard(c);
     selectOnly([c.id]);
   }
@@ -78,6 +95,7 @@ export function editLabel(c: Card) {
   editField(
     e2,
     labelEl,
+    partName(c.type, 'label'),
     v => (c.label = v.trim()),
     () => {
       if (!c.label) {
