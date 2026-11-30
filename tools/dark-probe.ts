@@ -190,6 +190,29 @@ const STEPS: Step[] = [
       },
     ],
   },
+  {
+    name: 'Myra, her button and her closed chat',
+    run: async page => {
+      await page.keyboard.press('Escape');
+      await idle(page);
+    },
+    probes: [
+      { name: 'button', selector: '#mPill', props: [...BG, 'color'] },
+      { name: 'button words', selector: '#mPill .m-ask', props: ['color'] },
+      { name: 'chat', selector: '#mChat', props: [...BG, 'color', 'box-shadow'] },
+    ],
+  },
+  {
+    name: 'Myra, her chat open',
+    run: async page => {
+      await page.locator('#mPill').click();
+    },
+    probes: [
+      { name: 'chat', selector: '#mChat', props: [...BG, 'color', 'box-shadow'] },
+      { name: 'button', selector: '#mPill', props: BG },
+      { name: 'status', selector: '#mChat .mc-status', props: ['color'] },
+    ],
+  },
 ];
 
 async function pixel(page: Page, selector: string, at: number) {

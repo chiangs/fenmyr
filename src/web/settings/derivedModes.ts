@@ -75,6 +75,8 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-m-acts-button-bg': ['var(--ink)', 'var(--snow)'],
   '--m-m-acts-button-line': ['var(--ink)', 'var(--hilite)'],
   '--m-m-bubble-small-ink': ['var(--pink-deep)', 'var(--chat-ink-2)'],
+  '--m-m-chat-bg': ['var(--snow)', 'rgb(from var(--chat-bg-6) r g b / .98)'],
+  '--m-m-pill-bg': ['var(--snow)', 'rgb(from var(--chat-bg-4) r g b / .97)'],
   '--m-mc-msg-me-bg': ['color-mix(in oklab, var(--accent-tint) 32%, var(--ink-inverse))', 'var(--chat-bg-3)'],
   '--m-mc-msg-me-ink': ['currentcolor', 'var(--hilite)'],
   '--m-mc-msg-myra-bg': ['color-mix(in oklab, var(--snow) 4%, var(--surface-2))', 'var(--chat-bg-7)'],

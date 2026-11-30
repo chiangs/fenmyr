@@ -81,14 +81,14 @@
 <!-- Myra: her box, her chat, her bubble -->
   <div class="myra" id="myra">
     <!-- Myra's chat window -->
-    <section class="m-chat" id="mChat" aria-labelledby="mcHeadName">
+    <section class="m-chat vitre" id="mChat" aria-labelledby="mcHeadName">
       <div class="mc-head"><span class="mc-perch" id="mcPerch"><canvas id="mcGoo" width="34" height="32" aria-hidden="true"></canvas><svg class="mc-ic" data-ico="myra-chat" width="28" height="28"></svg></span><b id="mcHeadName">Myra</b><span class="mc-titles"><span class="mc-top"><b id="mcBoardName"></b><button class="mc-btn" id="mcChanges" title="What the last build changed" hidden></button></span><span class="mc-sub"><span id="mcStack"></span><span class="mc-status" id="mcStatus"><span id="mcStatusSay" role="status"></span><span id="mcStatusMore" aria-hidden="true"></span></span></span></span><button class="mc-btn" id="mcHist" title="Earlier chats on this board" aria-label="Earlier chats" hidden><svg data-ico="clock" width="15" height="15"></svg></button><button class="mc-btn" id="mcNew" title="Start a fresh chat">New chat</button><button class="mc-btn x" id="mcClose" title="Close (Esc)" aria-label="Close"><svg data-ico="caret-down" width="16" height="16"></svg></button></div>
       <div class="mc-sees" id="mcSees" role="group" aria-label="What goes with your next message"></div>
       <div class="mc-list" id="mcList"></div>
       <form class="mc-form" id="mcForm"><textarea id="mcInput" rows="1" placeholder="Ask Myra… “group these by theme”" spellcheck="true" aria-describedby="mcHint"></textarea><div class="mc-foot"><span class="mc-lines" id="mcLines" hidden></span><span class="mc-hint" id="mcHint">⌘↩ to send</span><button type="button" class="mc-model" id="mcModel" aria-haspopup="menu" aria-expanded="false" aria-label="Default" data-tip-at="above-end"><span id="mcModelText">Default</span><svg data-ico="caret-up" width="10" height="10"></svg></button><button type="button" class="mc-expand" id="mcExpand" aria-pressed="false" aria-label="Expand to write" data-tip="Expand to write" data-tip-at="above"><svg class="in-small" data-ico="expand" width="15" height="15"></svg><svg class="in-writing" data-ico="shrink" width="15" height="15"></svg></button><button class="mc-send" id="mcSend" data-tip="Send (⌘↩)" data-tip-at="above-end" aria-label="Send"><span class="ms-go" aria-hidden="true">↑</span><span class="ms-stop" aria-hidden="true"></span></button><span class="mc-heard" id="mcSendSay" role="status"></span></div></form>
     </section>
     <div class="m-bubble" id="mBubble"><small>myra</small><p id="mSay"></p><div class="m-parts" id="mActs"></div></div>
-    <button type="button" class="m-pill" id="mPill" aria-controls="mChat" aria-expanded="false">
+    <button type="button" class="m-pill vitre" id="mPill" aria-controls="mChat" aria-expanded="false">
       <span class="goo-slot" id="gooSlot"><canvas id="goo" width="64" height="56"></canvas></span>
       <span class="m-ask">Ask <span id="mName">Myra</span>…</span>
       <span class="m-draft" id="mDraft" hidden></span>
@@ -318,7 +318,7 @@
         <label class="set-row"><div><b>Colour names</b><small>Print each note's colour name at the lower right of the card, so colour isn't the only thing that tells notes apart.</small></div><input type="checkbox" class="tgl" data-set="colourNames"></label>
         <label class="set-row"><div><b>Thicker focus ring</b><small>Draw a thick ring around the control you are on with the keyboard, and around a selected card, so you can always see where you are.</small></div><input type="checkbox" class="tgl" data-set="thickFocus"></label>
         <label class="set-row"><div><b>Straight cards</b><small>Sit every card upright, whatever tilt it was given, so the edges line up. A stamp keeps its tilt.</small></div><input type="checkbox" class="tgl" data-set="straightCards"></label>
-        <label class="set-row"><div><b>Solid panels</b><small>Keep the toolbar, side panels, tray and selection bar solid instead of see-through, so the board doesn't show behind text.</small></div><input type="checkbox" class="tgl" data-set="solidPanels"></label>
+        <label class="set-row"><div><b>Solid panels</b><small>Keep the toolbar, panels, selection bar and Myra's chat solid instead of see-through, so the board doesn't show behind text.</small></div><input type="checkbox" class="tgl" data-set="solidPanels"></label>
       </section>
       <section data-tab="general"><h3>About you</h3>
         <label class="set-row"><div><b>Your name</b><small>Shown on your cursor, in Myra's colour</small></div><input class="set-input" id="setName" maxlength="24" placeholder="Your name" spellcheck="false"></label>

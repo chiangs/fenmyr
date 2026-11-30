@@ -533,6 +533,7 @@
     "tests/support/zipKit.ts": "Boards, cards, manifests and in-memory zips for the tests of the Fenmyr zip.",
     "tests/support/zipAcme.ts": "The library the tests of folder and project zips start from: a project with nested folders, a prototyping folder, a board with a canvas and a video, and a second project.",
     "tests/support/zipUi.ts": "Drives the zip’s export dialog and Home’s import button the way a person does, and records a small video to play.",
+    "tests/myraGlass.ts": "Checks Myra’s button and her floating chat blur the board behind them with the glass ink on their soft text, and are solid on a phone, docked on a prototype board and in Clear.",
     "tests/myraHeldProps.ts": "Checks Myra’s palette, magnifying glass and clipboard follow what the person holds, work wins over them, and on a phone the chat’s header shows her.",
     "tests/myraWireframeProps.ts": "Checks Myra holds a hammer while the screen tool is in hand, strikes as a screen lands, and holds a ruler while the Pieces picker is open.",
     "tests/unsortedWish.ts": "A dragged Unsorted height comes back when the open chat closes or the window grows again after trimming it.",

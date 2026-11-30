@@ -216,6 +216,9 @@ body:not(.phone) .tplpick.vitre .tp-k { color: var(--vitre-ink); opacity: 1; }  
 body:not(.phone) :is(.tplpick, .piece-pick).vitre input::placeholder { color: color-mix(in oklab, var(--ink) 80%, transparent); }   /* --ink, not --vitre-ink: the field keeps its own light fill under a dark panel colour */
 body:not(.phone) .selbar.vitre { --sb-ink: var(--vitre-ink); }
 body:not(.phone) .selbar.vitre .sb-pop { --sb-ink: var(--ink-soft); }
+body:not(.phone) .m-pill.vitre .m-ask { color: var(--vitre-ink); }   /* "Ask Myra…" was the box's ink at 70% */
+/* the words and icons of her chat that sit on the glass itself, soft or full: the bubbles, the suggestions and the input keep their own fills and inks, and a hovered or focused control keeps the colour that goes with its own highlight */
+body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs-lead, .mcs-chip:not(.trimmed), .mcs-add, .mcs-open, .mc-empty, .mc-empty b, .mc-ideas button, .mh-top, .mh-open, .mh-open small, .mh-del):not(:hover, :focus-visible) { color: var(--vitre-ink); }
 .tools.vitre { --vitre-fill: var(--m-tools-bg); }
 .box.vitre { --vitre-fill: var(--m-box-bg); position: relative; }   /* .box alone is the wireframe card's class too; its ::before and ::after need a positioned host */
 .tray.vitre { --vitre-fill: var(--m-tray-bg); }
@@ -226,6 +229,8 @@ body:not(.phone) .selbar.vitre .sb-pop { --sb-ink: var(--ink-soft); }
 .tplpick.vitre { --vitre-fill: var(--m-ob-panel-bg); }
 .piece-pick.vitre { --vitre-fill: var(--m-piece-pick-bg); }
 body:not(.phone) .drawbar.vitre { --vitre-fill: var(--m-drawbar-bg); position: relative; }   /* in the bar's column it is not positioned, and its layers need a host that is */
+.m-pill.vitre { --vitre-fill: var(--m-m-pill-bg); position: relative; }   /* her box is not positioned, and its glass layers need a positioned host */
+.m-chat.vitre { --vitre-fill: var(--m-m-chat-bg); }   /* proto/layout.ts takes .vitre off her chat while it is docked on a prototype board, where it has a panel of its own */
 /* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass */
 body.tint-panels:not(.phone) .vitre:not(.piece-pick) { --vitre-fill: var(--panel); background: none !important; }
 /* a card dragged over the tray fills it with --blush and rings it (.drop, further down), which the glass would wash out: the tray is solid, with the ring on its top layer, while the card is over it */
@@ -907,7 +912,7 @@ body:has(#rowMenu.left-of-panel, .left-of-panel.on) .mode-card { visibility: hid
 #noteColors button.rand, #obNotes button.rand { background: conic-gradient(var(--notecolors-bg), var(--notecolors-bg-2), var(--notecolors-bg-3), var(--notecolors-bg-4), var(--notecolors-bg), var(--notecolors-bg)); }
 
 /* Myra's chat: white in light mode, dark in dark mode */
-.m-pill { background: var(--snow); color: var(--ink); box-shadow: 0 12px 30px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); }
+.m-pill { background: var(--m-m-pill-bg); color: var(--ink); box-shadow: 0 12px 30px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); }
 .m-bubble { background: var(--snow); color: var(--ink); box-shadow: 0 12px 30px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); }
 .m-bubble small { color: var(--m-m-bubble-small-ink); }
 .m-acts button { border-color: var(--m-m-acts-button-line); background: var(--m-m-acts-button-bg); color: var(--surface); }
@@ -944,7 +949,8 @@ body.dark .collection-header { color: var(--vn-bg); }
 body.dark .collection-paper { background: color-mix(in srgb, var(--cframe) 16%, var(--kb-bg)); }
 body.dark .wires path.w { stroke: var(--wires-ink); }
 /* Myra's chat goes dark with the room */
-body.dark .m-pill, body.dark .m-bubble { background: rgb(from var(--chat-bg-4) r g b / .97); color: var(--hilite); box-shadow: 0 12px 30px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
+body.dark .m-pill { color: var(--hilite); box-shadow: 0 12px 30px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
+body.dark .m-bubble { background: rgb(from var(--chat-bg-4) r g b / .97); color: var(--hilite); box-shadow: 0 12px 30px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
 body.dark .m-acts button { color: var(--chat-ink); }
 body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: var(--sb-ink-4); }
 
@@ -965,7 +971,7 @@ body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: 
 
 /* ---------- Myra's chat window ---------- */
 /* chatWindow.ts places it in window pixels, joined to the tools or wide above the bar, leaving room for the timer over it */
-.m-chat { position: fixed; left: var(--chat-l); top: var(--chat-t); width: var(--chat-w); height: var(--chat-h); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: squircle; background: var(--snow); color: var(--ink);
+.m-chat { position: fixed; left: var(--chat-l); top: var(--chat-t); width: var(--chat-w); height: var(--chat-h); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-m-chat-bg); color: var(--ink);
   box-shadow: 0 20px 50px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); opacity: 0; pointer-events: none; transform: translateY(10px) scale(.97); transform-origin: 0 100%; transition: opacity .18s, transform .28s cubic-bezier(.2, .9, .3, 1.2); }
 .m-chat[data-place="wide"] { transform-origin: 50% 100%; }
 .myra.chat .m-chat { opacity: 1; pointer-events: auto; transform: none; }
@@ -1052,7 +1058,7 @@ body:is(.calm, .myra-calm) .mc-send > span { transition: none; }
 body.proto .m-chat.writing .mc-grip { display: none; }
 /* a touch screen has no Ctrl key, so Send is the way */
 @media (pointer: coarse) { .mc-hint, .mm-key { display: none; } }
-body.dark .m-chat { background: rgb(from var(--chat-bg-6) r g b / .98); box-shadow: 0 20px 50px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
+body.dark .m-chat { box-shadow: 0 20px 50px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
 .mc-msg.me { color: var(--m-mc-msg-me-ink); }
 body.dark .mc-msg .m-acts button { color: var(--chat-ink); }
 .memo-dot.wait { animation: none; background: var(--ink-faint); }
