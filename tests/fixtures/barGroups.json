@@ -214,6 +214,7 @@
   ],
   "ink": [
     "label 'Drawing'",
+    "G9: | button sb=sketch \"Name these strokes as one sketch\" 'Name sketch'",
     "| hidden",
     "button pop=more \"More\" [hidden] {  }",
     "|",

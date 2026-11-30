@@ -12,7 +12,7 @@ import { closeSbPops, endVisit, foldSelbar, initIcons, initPops, initTips, snapS
 import { collectionColours, noteColours } from './colours.ts';
 import { type BarContext, barContext, barPaused, type SelBarContext } from './context.ts';
 import { corners } from './corners.ts';
-import { grouping, moreAndDelete, newSection, prototype, section, tilt } from './end.ts';
+import { grouping, moreAndDelete, newSection, newSketch, prototype, section, tilt } from './end.ts';
 import { fill, iconFill, shapeFill, textColour } from './fill.ts';
 import { barRoom, floatBar, floatModeBar, floatModeCard } from './float.ts';
 import { initFontPop } from './fontPop.ts';
@@ -119,6 +119,7 @@ const GROUPS = [
   corners,
   tilt,
   newSection,
+  newSketch,
   prototype,
   section,
   grouping,
