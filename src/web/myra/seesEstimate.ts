@@ -8,7 +8,6 @@ import {
   num,
   type Part,
   type PartKind,
-  PICTURE_TOKENS,
   roomOf,
   shareWords,
   tokensOf,
@@ -16,6 +15,7 @@ import {
   windowOf,
 } from '../../shared/contextFit.ts';
 import { guidesOf, isGuide } from '../../shared/guides.ts';
+import { pictureCost } from '../../shared/pictureSize.ts';
 import { session } from '../core/state.ts';
 import { brief, screensOf, wiresOf } from '../proto/brief.ts';
 import { hasPicture, pictureEstimate } from '../proto/pictures.ts';
@@ -46,7 +46,7 @@ function addedTokens(a: Added): number {
     case 'paste':
       return tokensOf(a.text.length);
     case 'file':
-      return kindOf(a.name) === 'picture' ? PICTURE_TOKENS : tokensOf(bytesOf(a.data));
+      return kindOf(a.name) === 'picture' ? pictureCost(a.data) : tokensOf(bytesOf(a.data));
     default: {
       const never: never = a;
       throw new Error(`unknown added ${String(never)}`);
