@@ -121,7 +121,7 @@ assert.deepStrictEqual(
 await edit('typed');
 assert.deepStrictEqual(
   await ax('#cards [data-id="typed"] .note-body'),
-  { role: 'textbox', name: 'Note text', multiline: true, pressed: undefined },
+  { role: 'textbox', name: 'Body', multiline: true, pressed: undefined },
   'while typed in, the body is a named multi-line text field',
 );
 await page.hover('#selbar [data-fmt="bullets"]');
