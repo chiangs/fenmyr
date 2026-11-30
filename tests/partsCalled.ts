@@ -79,7 +79,7 @@ const ROWS: Row[] = [
     'Checklist',
     '1 Fenmyr card',
     'Card',
-    'Note',
+    'Checklist',
     '',
   ],
   ['bt', 'bigTitle', { text: 'ZqBig' }, 'ZqBig', 'Big title · “ZqBig”', 'ZqBig', 'ZqBig', null, 'ZqBig'],
