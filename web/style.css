@@ -181,6 +181,34 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 .tools button:hover { background: var(--blush); }
 .tools .ic { flex: none; color: var(--ink-soft); }
 .tools button:hover .ic { color: var(--ink); }
+/* The glass (#589): a surface with .vitre paints its fill as two layers behind its content, so the blurred board shows through.
+   The tokens (--vitre-*) come from the theme table through themes.css, which is where Clear and Lantern turn it solid. A surface
+   names its own fill in --vitre-fill; rgb(from … r g b) drops that fill's alpha, so the tint is the same colour in light and dark.
+   A solid surface also sets --vitre-see-1 and -2 to none, so its opaque fill costs no blur and nothing shows through the
+   antialiased edge of a rounded corner.
+   Nothing between the surface and the board may have a filter, mask, will-change, backdrop-filter or an opacity below 1: that
+   makes it the backdrop root, and the layers then blur nothing. */
+body:not(.phone) .vitre { isolation: isolate; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body:not(.phone) .vitre::before, body:not(.phone) .vitre::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; corner-shape: inherit; pointer-events: none; }
+body:not(.phone) .vitre::before { backdrop-filter: var(--vitre-see-1, blur(3px) saturate(1.8) brightness(var(--vitre-dim))); }
+body:not(.phone) .vitre::after {
+  background:
+    linear-gradient(135deg,
+      color-mix(in oklab, var(--snow) var(--vitre-sheen-1), transparent) 0%,
+      color-mix(in oklab, var(--snow) var(--vitre-sheen-2), transparent) 42%,
+      color-mix(in oklab, var(--snow) var(--vitre-sheen-3), transparent) 100%),
+    color-mix(in oklab, rgb(from var(--vitre-fill) r g b) var(--vitre-tint), transparent);
+  backdrop-filter: var(--vitre-see-2, blur(6px));
+}
+/* soft ink is too faint over a dark board */
+body:not(.phone) .vitre :is(.ic, .label) { color: var(--ink); }
+.tools.vitre { --vitre-fill: var(--m-tools-bg); }
+/* a panel colour chosen in Settings paints the toolbar with !important, which would leave it opaque: the glass takes that colour as its fill instead */
+body.tint-panels:not(.phone) .tools.vitre { --vitre-fill: var(--panel); background: none !important; }
+/* reduced transparency, more contrast and forced colours show every glass surface solid; set on the surface itself, they win over the theme's */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .vitre { --vitre-tint: 100%; --vitre-sheen-1: 0%; --vitre-sheen-2: 0%; --vitre-sheen-3: 0%; --vitre-see-1: none; --vitre-see-2: none; }
+}
 /* the zoom widget: a card like the others, with the percentage as a button in its header, one width at every zoom so the card never shifts */
 .zoom { flex: none; width: 64px; height: 24px; padding: 0; border-radius: 8px; background: var(--blush); color: var(--ink-soft); text-align: center; }
 button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }

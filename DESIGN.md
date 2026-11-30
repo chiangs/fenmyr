@@ -80,6 +80,17 @@ People can set a default font for board text and docs. Menus and panels keep Fig
 - The floating panels on each side are `--side` wide (232 px).
 - Text stays sharp at every zoom step. Any new effect on cards must keep it sharp.
 
+## Glass
+
+Some surfaces on a desktop show the board through them, blurred and lightly lit, like the header of fenmyr.com. Four are meant to: the toolbar, the left panels, the tray and the selection bar. Only the toolbar so far. Myra's chat, the find bar, menus and popovers stay solid, and so does everything on a phone.
+
+- A surface opts in with the class `.vitre` and names its own fill in `--vitre-fill` (the toolbar's is `--m-tools-bg`, its light and dark fill in one token). `web/style.css` draws two layers behind its content: a blur of the board, then the fill tinted over it with a white highlight. Because the tint is the surface's own fill, it needs no dark-mode rule.
+- The look is data. `glass` in each theme of `src/web/settings/themes.ts` holds `tint` (the percent of the fill kept), `sheen` (the highlight's three stops) and `dim` (how far the board behind is darkened, so a light card doesn't wash out the icons in dark mode). `tools/themes-css.ts` writes them as `--vitre-tint`, `--vitre-sheen-1` to `-3` and `--vitre-dim`. No selector names a theme.
+- Clear and Lantern show the glass solid (`solid` in the table): the fill at 100%, no highlight and no blur, so a surface paints as it did before and costs no blur. Reduced transparency, more contrast and forced colours do the same in every theme.
+- Icons and labels on glass use `--ink`. `--ink-soft` is too faint over a dark board.
+- There is no ripple. A displacement filter inside `backdrop-filter` made typing on the 500-card board 43 to 61% slower in `tests/perf.ts`. Blur, tint and highlight cost nothing measurable.
+- Mind the backdrop root. A glass layer sees only what is painted inside the nearest ancestor that has a `filter`, a `mask`, `will-change`, a `backdrop-filter` or an `opacity` below 1, and that includes the surface itself. Give such a thing to a parent of glass and it blurs nothing and shows a flat tint. A fade on the surface does the same until it ends.
+
 ## Icons
 
 Icons are Phosphor, plus Fenmyr's own in `tools/icons/custom.ts`. Ask for them by Fenmyr name with `Icon('note')`, never by pack name.
