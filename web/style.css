@@ -2211,7 +2211,6 @@ body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { backgr
 #selbar:not(.typing) .sb-typing { display: none; }
 .selbar .sb-sizes.sb-style { padding: 0 3px; gap: 0; }
 .selbar .sb-sizes.sb-style button { background: none; }
-.selbar .sb-sizes.sb-style button:hover { background: rgb(from var(--sb-bg-2) r g b / .1); }
 .selbar .sb-sizes.sb-style button.on { background: var(--m-sb-style-on-bg); color: color-mix(in oklab, var(--accent-wash) 8%, var(--surface)); }
 .selbar > .sb-ic:hover, .selbar > .sb-g > .sb-ic:hover, .selbar .sb-poptrig:hover, .selbar .sb-tilt:hover, .selbar .sb-font:hover { background: var(--blush); }
 .selbar .sb-ic:disabled { opacity: .35; cursor: default; }   /* e.g. the count, while the header is hidden */
@@ -2223,7 +2222,7 @@ body.dark .sb-glass { background: rgb(from var(--sb-shadow) r g b / .2) !importa
 .selbar { background: var(--m-selbar-bg); box-shadow: var(--m-selbar-shadow); }
 body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
 .selbar { --pill: rgba(255, 255, 255, .7); }
-.selbar .sb-sizes.sb-style button:hover { background: rgb(from var(--snow) r g b / .9); }
+.selbar .sb-sizes.sb-style button:not(.on):hover { background: var(--m-sb-style-hover-bg); }   /* a chosen button keeps its ink fill under the pointer: a pale hover there hides its pale words */
 /* ---------- one look for every selection bar: same icon size, color and line weight; same text size and color ---------- */
 .selbar { --sb-icon: 19px; --sb-ink: var(--ink-soft); --sb-on: var(--ink); --sb-text: 600 12.5px/1 var(--font); }
 .selbar svg:not(.sb-caret):not(.sb-dots3) { width: var(--sb-icon) !important; height: var(--sb-icon) !important; }
