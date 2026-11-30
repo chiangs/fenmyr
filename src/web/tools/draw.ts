@@ -1,4 +1,5 @@
 import { type InkPoint, isRecord } from '../../shared/model.ts';
+import { PEN_SIZE, penW } from '../../shared/pen.ts';
 import { toWorld } from '../canvas/handles.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
@@ -9,7 +10,7 @@ import { session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { hold } from '../myra/status.ts';
 import { cardEl, closestTo, htmlIn } from '../ui/dom.ts';
-import { INKS, inkPath, PEN_SIZE, penW } from './ink.ts';
+import { INKS, inkPath } from './ink.ts';
 import { stopPlacing } from './place.ts';
 
 // the drawing in progress: points with times, and the pen it's drawn with

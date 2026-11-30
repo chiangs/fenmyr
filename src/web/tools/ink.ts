@@ -1,4 +1,5 @@
 import type { InkPoint } from '../../shared/model.ts';
+import { penW } from '../../shared/pen.ts';
 
 // ---------- ink: how a drawn line looks. A soft pen that swells where you slowed down, a marker and a highlighter ----------
 type Sample = { x: number; y: number; v?: number };
@@ -14,15 +15,6 @@ export const INKS: Record<string, string> = {
   lilac: '#a98ad6',
   white: '#ffffff',
 };
-
-export const PEN_SIZE: Record<string, Record<string, number>> = {
-  pen: { s: 5, m: 9, l: 16 },
-  marker: { s: 4, m: 8, l: 14 },
-  hi: { s: 14, m: 24, l: 38 },
-};
-
-export const penW = (tool: string | undefined, size: number | string | undefined) =>
-  typeof size === 'number' ? size : (PEN_SIZE[tool ?? 'pen'] || PEN_SIZE.pen)?.[size ?? 'm'] || 9;
 
 // a filled ribbon around the line: wider where you slowed down, thin at the start and end, with a little breathing wobble
 function butter(raw: InkPoint[], finished: boolean, BASE: number) {
