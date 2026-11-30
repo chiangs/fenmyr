@@ -110,7 +110,7 @@ try {
     );
     await page.waitForFunction(() => Reflect.get(window, 'sketched') === true);
     const prompt = standIn.builds()[was] ?? '',
-      file = /(\S+\.png) \(drawing \w+\)/.exec(prompt)?.[1];
+      file = /(\S+\.png) \(sketch \w+\)/.exec(prompt)?.[1];
     assert.ok(file, `${card.id} is sent as a picture: ${prompt.split('PICTURES OF THEM')[1]?.slice(0, 500)}`);
     const seen = await looked(file);
     standIn.release();

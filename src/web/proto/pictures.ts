@@ -3,10 +3,11 @@ import { MAX_PICTURES } from '../../shared/contextFit.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';
 import { cardEl } from '../ui/dom.ts';
+import { idOf, type SendItem } from './sketchSend.ts';
 import { sketchSvg } from './sketchSvg.ts';
 
-// What the builder sees of the cards, not just their words: image cards as they are, drawings drawn out, and wireframe
-// screens captured as they look on the canvas, in the cards' order up to the most a build takes. A card whose picture
+// What the builder sees of the cards, not just their words: image cards as they are, sketches drawn out, and wireframe
+// screens captured as they look on the canvas, in the items' order up to the most a build takes. An item whose picture
 // isn't sent is named by why, so the host can say so: its screen was out of view, the picture was too big, or the build
 // had its pictures already. A picture that can't be read is left out without a word.
 type Sent = Pick<Ops['protoBuild']['args'], 'pictures' | 'unseen' | 'tooBig' | 'over'>;
@@ -25,11 +26,14 @@ async function imageOf(src: string) {
   return asData(await (await fetch(src)).blob());
 }
 
-// A drawing as the canvas draws it. The board's colour is the paper because the pen's ink is chosen to read on it: light
+// Strokes as the canvas draws them. The board's colour is the paper because the pen's ink is chosen to read on it: light
 // ink on a dark board.
-async function drawing(c: CardOf<'drawing'>) {
+async function sketch(strokes: readonly CardOf<'drawing'>[]) {
   const look = getComputedStyle(document.body),
-    { svg, w, h } = sketchSvg([c], { paper: look.backgroundColor, penInk: look.getPropertyValue('--pen-ink').trim() }),
+    { svg, w, h } = sketchSvg(strokes, {
+      paper: look.backgroundColor,
+      penInk: look.getPropertyValue('--pen-ink').trim(),
+    }),
     img = new Image();
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await img.decode();
@@ -50,30 +54,48 @@ async function screen(c: Card) {
   return Fenmyr.captureArea({ x: r.left, y: r.top, w: r.width, h: r.height });
 }
 
-export const hasPicture = (c: Card) => (c.type === 'image' ? !!c.src : c.type === 'drawing' || c.type === 'screen');
+export const hasPicture = (c: SendItem) =>
+  c.type === 'image' ? !!c.src : c.type === 'screen' || c.type === 'sketched' || c.type === 'sketch';
 
-const pictureOf = (c: Card) =>
-  c.type === 'image' && c.src
-    ? imageOf(c.src)
-    : c.type === 'drawing'
-      ? drawing(c)
-      : c.type === 'screen'
-        ? screen(c)
-        : null;
+type Shot = { name: string; data: string };
+const shot = (name: string, data: string | null): Shot | null => (data ? { name, data } : null);
+const named = (c: Card) => nameOf(c) || c.id;
 
-export async function picturesOf(cards: readonly Card[]): Promise<Sent> {
+// an item's picture, 'unseen' for a screen that isn't in view, or null when there is nothing to send
+async function pictureOf(c: SendItem): Promise<Shot | 'unseen' | null> {
+  if (c.type === 'image') return c.src ? shot(`image ${named(c)}`, await imageOf(c.src)) : null;
+  if (c.type === 'sketch') return shot(`sketch ${c.name || c.sketch.id}`, await sketch(c.strokes));
+  if (c.type === 'sketched' && c.container.type === 'section')
+    return shot(`sketch ${named(c.container)}`, await sketch(c.strokes));
+  const on = c.type === 'sketched' ? c.container : c;
+  if (on.type !== 'screen') return null;
+  const data = await screen(on);
+  return data === null ? 'unseen' : shot(`screen ${named(on)}`, data);
+}
+
+export async function picturesOf(items: readonly SendItem[]): Promise<Sent> {
   const sent: Sent = { pictures: [], unseen: [], tooBig: [], over: [] };
-  for (const c of cards) {
+  for (const c of items) {
     if (!hasPicture(c)) continue;
+    const id = idOf(c);
     if (sent.pictures.length >= MAX_PICTURES) {
-      sent.over.push(c.id);
+      sent.over.push(id);
       continue;
     }
-    const data = await Promise.resolve(pictureOf(c)).catch(() => undefined);
-    if (data === null && c.type === 'screen') sent.unseen.push(c.id);
-    else if (!data) continue;
-    else if (data.length >= MAX_BYTES) sent.tooBig.push(c.id);
-    else sent.pictures.push({ id: c.id, name: `${c.type} ${nameOf(c) || c.id}`, data });
+    let got = await pictureOf(c).catch(() => null);
+    if (got === 'unseen') {
+      sent.unseen.push(id);
+      // the screen's own picture would have shown its strokes, so they go on their own
+      got =
+        c.type === 'sketched'
+          ? await sketch(c.strokes)
+              .then(data => shot(`sketch on ${named(c.container)}`, data))
+              .catch(() => null)
+          : null;
+    }
+    if (!got) continue;
+    if (got.data.length >= MAX_BYTES) sent.tooBig.push(id);
+    else sent.pictures.push({ id, name: got.name, data: got.data });
   }
   return sent;
 }
