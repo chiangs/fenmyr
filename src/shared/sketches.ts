@@ -116,6 +116,17 @@ export function sketchesOf(cards: readonly Card[]): Sketch[] {
   return [...sketches.values()];
 }
 
+/** A sketch nothing has named: pen strokes loose on the board, or in a sketch's own section whose name is still empty.
+ *  A glass section or a screen holding strokes is a container the person made for something else, so the sketch is
+ *  taken to be named by it. `cards` is the board's, for the section's look. */
+export function isUnnamed(sketch: Sketch, cards: readonly Card[]) {
+  if (!sketch.in) return true;
+  if (sketch.in.kind !== 'section' || sketch.in.name) return false;
+  const id = sketch.in.id,
+    section = cards.find(c => c.id === id);
+  return section?.type === 'section' && section.look === 'sketch';
+}
+
 type Wires = readonly { a: string; b: string }[];
 
 function tiered(sketches: readonly Sketch[], selected: ReadonlySet<string>, wires: Wires) {

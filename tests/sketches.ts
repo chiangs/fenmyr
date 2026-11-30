@@ -1,10 +1,10 @@
 // Pen strokes gather into sketches: a stroke inside a section or a screen goes with that container, the smallest one when
 // they nest, and loose strokes join while their boxes are near, by more for a wider pen. Hidden strokes are left out. Then
-// the order they are offered in: selected, wired to a selected card, named, then the rest, newest drawn first. No app
-// runs here.
+// the order they are offered in: selected, wired to a selected card, named, then the rest, newest drawn first. Which are
+// unnamed: loose, or in a sketch's own section with no name. No app runs here.
 import assert from 'node:assert';
 import type { Card } from '../src/shared/model.ts';
-import { aboutSelection, rankSketches, type Sketch, sketchesOf } from '../src/shared/sketches.ts';
+import { aboutSelection, isUnnamed, rankSketches, type Sketch, sketchesOf } from '../src/shared/sketches.ts';
 
 type Pen = { pen?: string; size?: number | string; hidden?: boolean };
 
@@ -276,3 +276,44 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(about([]), [], 'with nothing selected, none');
 assert.deepStrictEqual(about(['old']), ['old'], 'a selected stroke brings its sketch alone');
+
+// a sketch is unnamed when loose, or in a sketch's own section with no name yet; a glass section or a screen names it
+const withLook = (id: string, name: string | undefined, look?: 'sketch'): Card => ({
+  id,
+  type: 'section',
+  x: 0,
+  y: 0,
+  w: 500,
+  h: 500,
+  r: 0,
+  ...(name === undefined ? {} : { name }),
+  ...(look ? { look } : {}),
+});
+const unnamed = (cards: Card[]) => sketchesOf(cards).map(s => isUnnamed(s, cards));
+assert.deepStrictEqual(unnamed([stroke('a', 0, 0)]), [true], 'a loose sketch');
+assert.deepStrictEqual(
+  unnamed([withLook('k', '', 'sketch'), stroke('a', 100, 100)]),
+  [true],
+  'a sketch section with an empty name',
+);
+assert.deepStrictEqual(
+  unnamed([withLook('k', undefined, 'sketch'), stroke('a', 100, 100)]),
+  [true],
+  'and one with no name at all',
+);
+assert.deepStrictEqual(
+  unnamed([withLook('k', 'Login', 'sketch'), stroke('a', 100, 100)]),
+  [false],
+  'a sketch section with a name',
+);
+assert.deepStrictEqual(
+  unnamed([withLook('k', '', undefined), stroke('a', 100, 100)]),
+  [false],
+  'a glass section is not a sketch’s',
+);
+assert.deepStrictEqual(unnamed([screen('s', 0, 0), stroke('a', 100, 100)]), [false], 'a screen names its strokes');
+assert.deepStrictEqual(
+  unnamed([withLook('k', 'Login', 'sketch'), stroke('a', 100, 100), stroke('b', 3000, 3000)]),
+  [false, true],
+  'each sketch is told on its own',
+);

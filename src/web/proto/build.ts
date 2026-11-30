@@ -6,6 +6,7 @@ import { uid } from '../core/base.ts';
 import { appState, session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
 import { react } from '../myra/react.ts';
+import { askToName } from '../myra/sketchAsk.ts';
 import { noteHeard, noteStatus, startJob } from '../myra/status.ts';
 import { addStoppable } from '../myra/stop.ts';
 import { rootOf } from '../repo/codeFolder.ts';
@@ -31,7 +32,7 @@ import {
 import { offerGuides } from './guideOffer.ts';
 import { picturesOf } from './pictures.ts';
 import { previewErrors } from './preview.ts';
-import { idOf, sendList } from './sketchSend.ts';
+import { idOf, sendList, sketchesSent } from './sketchSend.ts';
 import { beforeBuild } from './sync.ts';
 
 // Myra's "build": a request waits its turn behind any build running or waiting, then the host writes the code with
@@ -88,7 +89,8 @@ export async function startBuild(
   };
   if (w.waited) noteHeard(waitsWords(b.name));
   enqueue(w);
-  void changeBoard(b.id, asked(w));
+  // after the block, so her line comes below it
+  void changeBoard(b.id, asked(w)).then(() => askToName(sketchesSent(items, b.cards), 'build'));
   void pump();
 }
 

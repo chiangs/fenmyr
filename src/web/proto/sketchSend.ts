@@ -49,3 +49,10 @@ export function sendList(ranked: readonly Card[], board: readonly Card[]): SendI
   }
   return items;
 }
+
+/** The sketches `items` hold: each sketch item, and the sketch of each sent section or screen that holds one. A sketch has
+ *  the id of its container, which is the id an item carries. */
+export function sketchesSent(items: readonly SendItem[], board: readonly Card[]): Sketch[] {
+  const sent = new Set(items.map(idOf));
+  return sketchesOf(board).filter(s => sent.has(s.id));
+}

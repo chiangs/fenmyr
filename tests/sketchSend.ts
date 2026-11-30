@@ -2,11 +2,11 @@
 // scribble however many of its strokes were asked about, none for a stroke hidden; a screen that is sent says how many
 // strokes are drawn on it and its strokes are not sent twice; a screen that is not sent leaves its strokes' sketch, named
 // after the screen and placed inside it; a wire to a loose stroke goes to its sketch, and one to a stroke in a section is
-// left out, since the sketch has the section's id.
+// left out, since the sketch has the section's id; and which sketches a build holds, for asking for their names.
 import assert from 'node:assert';
 import type { Card, Wire } from '../src/shared/model.ts';
 import { brief, screensOf, wiresOf } from '../src/web/proto/brief.ts';
-import { idOf, sendList } from '../src/web/proto/sketchSend.ts';
+import { idOf, sendList, sketchesSent } from '../src/web/proto/sketchSend.ts';
 
 const stroke = (id: string, x: number, y: number, hidden?: boolean): Card => ({
   id,
@@ -123,4 +123,15 @@ assert.deepStrictEqual(
   { id: 'sec', type: 'section', name: 'Login', sketched: 1, wires: [{ to: 'n', arrow: 'none' }] },
   'and a sent section is one entry that keeps its own wires and says how many strokes it holds',
 );
+
+// the sketches a build holds, for naming: the scribble, the screen's and the section's, and none for a card or a stroke
+// that was left out
+const heldIds = (...ids: string[]) => sketchesSent(sendList(byId(...ids), board), board).map(k => k.id);
+assert.deepStrictEqual(
+  heldIds('n', 's2', 'scr', 'on2', 'sec', 'in1', 'gone'),
+  ['s1', 'scr', 'sec'],
+  'a loose sketch, and each sent screen and section that holds strokes, are sketches sent, once each',
+);
+assert.deepStrictEqual(heldIds('n'), [], 'a card alone sends no sketch');
+assert.deepStrictEqual(heldIds('in1'), ['sec'], 'a stroke in a section that is not sent is still its section’s sketch');
 console.log('SKETCH SEND OK');
