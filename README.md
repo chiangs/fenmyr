@@ -24,7 +24,7 @@ A canvas for growing ideas, from the first note to a working prototype, with Myr
 
 <img src="assets/readme/myra-hello.png" align="right" width="102" alt="Myra, a pixel cloudberry, hops and beams">
 
-Fenmyr is a free, open-source canvas for Linux and the Mac. Spread notes, pictures, links, checklists, docs and wireframes across an endless board, then ask Myra, a pixel cloudberry who thinks with Claude Code on your computer, to sort, plan and build. When an idea is ready, a prototype board turns its cards into a working app, kept in your own git repo.
+Fenmyr is a free, open-source canvas for Linux and the Mac. Spread notes, images, links, checklists, docs and wireframes across an endless board, then ask Myra, a pixel cloudberry who thinks with Claude Code on your computer, to sort, plan and build. When an idea is ready, a prototype board turns its cards into a working app, kept in your own git repo.
 
 Your boards are plain files on your computer. Fenmyr needs no account, and its AI is optional: it runs only when you ask.
 
@@ -98,8 +98,8 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 
 **On the board**
 
-- Notes with formatting, links, tags and due dates; titles, checklists, docs, collections, kanbans, sections, and canvases (a board inside a board).
-- Links with previews, images with crop, voice memos written out on your computer, videos, colours, shapes, stamps, drawing, the Pen and curved connectors.
+- Notes with formatting, links, tags and when they're due; big titles, checklists, docs, collections, kanbans, sections, and canvases (a board inside a board).
+- Links with previews, images with crop, voice memos written out on your computer, videos, colours, shapes, stamps, drawing, the Pen and curved wires.
 - Wireframes: press **W** and pick a device for a screen, then add parts from the **Pieces** picker beside it.
 - **Ctrl+K** drops an idea into Unsorted without losing your place, **Ctrl+F** finds anything a card shows, and **F** focuses on what you're working on.
 - Templates (**Alt+T**), including Kanban, OKRs and opportunities, Product kickoff and Workshop planning, and your own.
@@ -116,7 +116,7 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 
 - She adds, edits, sorts and connects cards, and makes collections, boards, folders and projects from plain words.
 - She explores fonts with type specimens from your computer or Google Fonts, sketches a flow you describe as wireframe screens, and builds a landing page in your colours and fonts.
-- She rewrites the words you select in a doc, sets timers, and reminds you of due dates, even for notes on other boards.
+- She rewrites the words you select in a doc, sets timers, and reminds you of what is due, even for notes on other boards.
 - You choose her model and effort, how chatty she is, and how much she moves.
 - Optional helpers through your Claude account: web search, **Mobbin** for real app screens, and **Higgsfield** for generated pictures. Higgsfield costs credits, so Myra always shows the price and your balance and waits for your yes, and that check can't be turned off.
 
@@ -228,7 +228,7 @@ printf 'whisper/\npending-update/\nwindow.json\nusage.json\nupdate.log\n*.tmp\n'
 git init && git add -A && git commit -m "My boards"
 ```
 
-Then commit now and then. For a backup off your computer, add a private remote, since boards can hold your notes and pictures. Pictures are saved inside each board's file, so boards with many large pictures make a big repository; you may also want to ignore `media/`, which holds videos. To keep boards in step between computers, a synced folder such as Syncthing or Nextcloud suits better than git.
+Then commit now and then. For a backup off your computer, add a private remote, since boards can hold your notes and images. Images are saved inside each board's file, so boards with many large images make a big repository; you may also want to ignore `media/`, which holds videos. To keep boards in step between computers, a synced folder such as Syncthing or Nextcloud suits better than git.
 
 </details>
 

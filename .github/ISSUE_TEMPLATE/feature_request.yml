@@ -22,7 +22,7 @@ body:
     attributes:
       label: Where in Fenmyr
       options:
-        - Board, cards and connectors
+        - Board, cards and wires
         - Notes and formatting
         - Myra
         - Unsorted and quick capture
