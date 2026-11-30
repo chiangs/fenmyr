@@ -201,6 +201,8 @@ function dockChat(on: boolean) {
   const chat = $('mChat'),
     home = on ? $('prChat') : $('myra');
   if (chat.parentElement !== home) home.prepend(chat);
+  // docked, it is a panel of its own beside the preview, with no board behind it to show through
+  chat.classList.toggle('vitre', !on);
   const slot = $('gooSlot'),
     spot = on ? $('mcPerch') : $('mPill');
   if (slot.parentElement !== spot) spot.prepend(slot);
