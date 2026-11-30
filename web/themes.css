@@ -427,9 +427,9 @@ body.dark.theme-lantern {
   --card-edge: inset 0 0 0 1.5px var(--border);
   --straight: 1;
   --vitre-tint: 62%;
-  --vitre-sheen-1: 24%;
-  --vitre-sheen-2: 9%;
-  --vitre-sheen-3: 5%;
+  --vitre-sheen-1: 4%;
+  --vitre-sheen-2: 1%;
+  --vitre-sheen-3: 0%;
   --vitre-dim: 1;
   --card-white: #d9dde2;
   --card-white-ink: #101214;
