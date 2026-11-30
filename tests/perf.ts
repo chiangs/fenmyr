@@ -50,7 +50,8 @@ function pssMB(pid: number, workingSetKB: number) {
 }
 
 async function measure(dir: string): Promise<Metrics> {
-  const big = bigBoard();
+  // with highlighters on it: each blends with what is under it, which a board of notes alone doesn't measure
+  const big = bigBoard(500, 10, 100);
   const l = await launch({ dir, boards: [everyOfflineCard(), big], open: 'every' });
   const { page, app } = l;
   const cdp = await app.context().newCDPSession(page);

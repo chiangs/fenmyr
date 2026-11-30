@@ -4,12 +4,10 @@ import { INKS, inkPath } from '../tools/ink.ts';
 
 // Drawing cards as one SVG picture, drawn the way the canvas draws each one: the same inkPath, in a box stretched from
 // the card's original size to its current one. The page's CSS variables don't reach an SVG loaded as an image, so the
-// two colours the canvas takes from them are given in, and none is left in the markup.
-type Colours = { paper: string; penInk: string };
-
-// A highlighter's path gets two style attributes from inkPath. The page's HTML parser keeps the first, which is the look
-// the canvas has, but an SVG loaded as an image is read as XML, which refuses the whole picture over the second.
-const oneStyle = (markup: string) => markup.replace(/( style="[^"]*")([^>]*) style="[^"]*"/g, '$1$2');
+// two colours the canvas takes from them are given in, and none is left in the markup. So is the highlighter's blend, which
+// the canvas puts on the card (.ink-hi in style.css) and the picture on the stroke's box: every stroke is in the one SVG
+// over the paper, so the box is what multiplies with it.
+type Colours = { paper: string; penInk: string; blend: string };
 
 // Claude's docs say a picture under 200 px may be misread, and a sketched button is smaller than that, so a sketch's
 // picture is drawn at least 400 px on its long edge. An SVG is vector, so drawing it bigger stays sharp. 1,200 px is the
@@ -35,11 +33,12 @@ export function sketchSvg(strokes: readonly CardOf<'drawing'>[], colours: Colour
     outline = INKS.ink ?? colours.penInk;
   const inner = strokes.map(c => {
     const pen = c.pen ?? 'pen',
-      halo = c.ink === 'white' ? oneStyle(inkPath(c.pts, pen, penW(pen, c.size) + 3, outline, true)) : '',
-      ink = oneStyle(inkPath(c.pts, pen, c.size, c.ink, true)),
+      halo = c.ink === 'white' ? inkPath(c.pts, pen, penW(pen, c.size) + 3, outline, true) : '',
+      ink = inkPath(c.pts, pen, c.size, c.ink, true),
       x = c.x - left,
-      y = c.y - top;
-    return `<svg x="${x}" y="${y}" width="${c.w}" height="${c.h}" viewBox="0 0 ${c.ow} ${c.oh}" preserveAspectRatio="none" overflow="visible">${halo}${ink}</svg>`;
+      y = c.y - top,
+      blend = pen === 'hi' ? ` style="mix-blend-mode:${colours.blend}"` : '';
+    return `<svg x="${x}" y="${y}" width="${c.w}" height="${c.h}" viewBox="0 0 ${c.ow} ${c.oh}" preserveAspectRatio="none" overflow="visible"${blend}>${halo}${ink}</svg>`;
   });
   const paper = `<rect width="${w}" height="${h}" fill="${colours.paper}"/>`,
     body = inner.join('').replaceAll('var(--pen-ink)', colours.penInk),

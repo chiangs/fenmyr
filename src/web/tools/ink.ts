@@ -116,7 +116,9 @@ export function inkPath(
     const d = butter(pts, finished, w);
     return `<path style="fill:${col}" d="${d}"/>`;
   }
-  const look = tool === 'hi' ? ' opacity=".38" style="mix-blend-mode:multiply"' : '',
+  // The highlighter's blend isn't set here. A path's blend would reach only its own card, which is a stacking context of its
+  // own, so on the canvas the blend sits on the card (.ink-hi in style.css) and in a sketch's picture on the stroke's box.
+  const look = tool === 'hi' ? ' opacity=".38"' : '',
     d = centerline(pts);
   return `<path fill="none" style="stroke:${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${look} d="${d}"/>`;
 }
