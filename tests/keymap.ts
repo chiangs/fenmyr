@@ -7,6 +7,7 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
+import { partsOf } from '../src/shared/cardTypes.ts';
 import { SHORTCUT_GROUPS, SHORTCUTS, TOOL_KEYS } from '../src/web/input/keymap.ts';
 import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { PIECE_GROUPS } from '../src/web/wireframe/pieceGroups.ts';
@@ -35,6 +36,27 @@ for (const g of SHORTCUT_GROUPS)
   assert.ok(
     SHORTCUTS.some(s => s.group === g.id),
     `the group ${g.id} has an entry`,
+  );
+
+// the Tab order names a note's parts, and Delete names the wire, as the parts table and the bar do (#549): a note's body
+// was "the words" and a wire was a "link"
+const says = (id: string) => SHORTCUTS.find(s => s.id === id)?.does;
+const noteNames = Object.fromEntries(partsOf('note').map(p => [p.key, p.name.toLowerCase()]));
+assert.strictEqual(
+  says('noteNext'),
+  `Go from the ${noteNames.title} to the ${noteNames.body}, then to the ${noteNames.label}`,
+  'Tab goes from a note’s title to its body, then to its label, named as the parts table names them',
+);
+assert.strictEqual(
+  says('notePrevious'),
+  `Go back from the ${noteNames.label} to the ${noteNames.body}, then to the ${noteNames.title}`,
+  'and Shift+Tab goes back, by the same names',
+);
+assert.strictEqual(says('delete'), 'Delete the selected cards or wire', 'Delete takes a wire, not a "link"');
+for (const s of SHORTCUTS)
+  assert.ok(
+    !/\bthe words\b|\bconnector\b|\bcaption\b|\bdue date\b/i.test(s.does),
+    `${s.id}: "${s.does}" uses a retired name for a part`,
   );
 
 // tools: the toolbar table's letters and the key-only tools' make the handler's list
