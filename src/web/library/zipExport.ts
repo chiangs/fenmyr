@@ -31,7 +31,7 @@ function survey({ boards, roots, projects, folders }: Gathered, videoBytes: numb
     folders: folders.length,
     boards: boards.length,
     canvases: boards.length - roots,
-    pictures: cards.filter(c => c.type === 'image' && c.src).length,
+    images: cards.filter(c => c.type === 'image' && c.src).length,
     memos: cards.filter(c => c.type === 'voiceMemo' && c.src).length,
     // a video bundled with the app goes as its address, so it isn't one of the videos that are going
     videos: cards.filter(c => c.type === 'video' && heldMedia(c)).length,

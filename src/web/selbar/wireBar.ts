@@ -69,14 +69,14 @@ function wireBarHtml(lw: Wire) {
   const curCls = cw ? '' : ' sb-wdef',
     curStyle = cw ? `background:${cw}` : '',
     trig = colourTrig('pen', `<i class="sb-cur${curCls}" style="${curStyle}"></i>`);
-  const colorTrig = pop('wcol', trig, `<div class="sb-dots">${dots}</div>`, 'Line colour');
+  const colorTrig = pop('wcol', trig, `<div class="sb-dots">${dots}</div>`, 'Wire colour');
   const weights = WEIGHTS.map(([n, t]) => {
     const cls = ww === n ? 'on' : '',
       line = wline(n);
     return `<button data-wb="w:${n}" class="${cls}">${line}<span>${t}</span></button>`;
   }).join('');
   const current = wline(ww);
-  const weightTrig = pop('wwt', `${current}${CARET}`, `<div class="sb-sizelist">${weights}</div>`, 'Line weight');
+  const weightTrig = pop('wwt', `${current}${CARET}`, `<div class="sb-sizelist">${weights}</div>`, 'Wire weight');
   const heads = arrowOf(lw),
     arrows = ARROW_NAMES.map(([a, t]) => {
       const cls = heads === a ? 'on' : '',
@@ -95,19 +95,19 @@ function wireBarHtml(lw: Wire) {
     G(
       1,
       sep +
-        tb('curve', 'Curved', lw.bend !== 0, 'Curved line (drag the middle dot to bend it)') +
-        tb('straight', 'Straight', lw.bend === 0, 'Straight line'),
+        tb('curve', 'Curved', lw.bend !== 0, 'Curved wire (drag the middle dot to bend it)') +
+        tb('straight', 'Straight', lw.bend === 0, 'Straight wire'),
     ) +
     G(
       2,
       sep +
-        tb('dash', 'Dashed', !!lw.dash, 'Dashed line: an optional or maybe path') +
+        tb('dash', 'Dashed', !!lw.dash, 'Dashed wire: an optional or maybe path') +
         arrowTrig +
         tb('flip', 'Flip', false, flipTip, !flips) +
-        tb('label', 'Label', !!cleanLabel(lw.label), 'Label the line (or double-click it)'),
+        tb('label', 'Label', !!cleanLabel(lw.label), 'Label the wire (or double-click it)'),
     ) +
     (lw.pa || lw.pb
-      ? G(3, sep + tb('auto', 'Auto ends', false, 'Let the line choose where it meets each card again'))
+      ? G(3, sep + tb('auto', 'Auto ends', false, 'Let the wire choose where it meets each card again'))
       : '') +
     (lw.w || lw.color ? G(3, sep + tb('reset', 'Reset', false, 'Back to the default weight and colour')) : '') +
     moreHtml() +
@@ -154,7 +154,7 @@ function initWireBar(place: () => void) {
       }
       if (a === 'colcustom') {
         openBarColor({
-          title: 'Line colour',
+          title: 'Wire colour',
           hex: wireColor(l) || '#6b6259',
           presets: ['#3b342d', '#ffffff', '#dc4b3e', '#f0b04a', '#6fae5a', '#4f8fc9', '#a98ad6', '#c9b49a'],
           apply: hex => {

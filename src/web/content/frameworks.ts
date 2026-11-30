@@ -119,7 +119,7 @@ export const FRAMEWORKS: Record<string, Framework> = {
         t: 'how',
         x: 900,
         y: 90,
-        text: 'Start at the top with the outcome you want.\n\nUnder it, add opportunities: needs and pains you heard from real people, in their words.\n\nUnder each one, a few solutions, then a small test to try first.\n\nDrag from a card’s edge to draw the lines, so you always know why you’re building something.',
+        text: 'Start at the top with the outcome you want.\n\nUnder it, add opportunities: needs and pains you heard from real people, in their words.\n\nUnder each one, a few solutions, then a small test to try first.\n\nDrag from a card’s edge to draw the wires, so you always know why you’re building something.',
       },
     ],
     wires: [

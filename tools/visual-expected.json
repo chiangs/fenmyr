@@ -1,1 +1,12 @@
-{}
+{
+  "export-dialog": "The dialog counts the board's Image cards as 1 image, not 1 picture.",
+  "template-menu": "The Moodboard template's line says Images, colours and fonts for a feeling, not Pictures.",
+  "wires-both": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left.",
+  "wires-dark-both": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left.",
+  "wires-picker": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left. The arrowheads menu under the bar moves with it.",
+  "wires-dark-picker": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left. The arrowheads menu under the bar moves with it.",
+  "wire-words-selected": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left.",
+  "wire-words-edit": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left.",
+  "wire-words-dark-selected": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left.",
+  "wire-words-dark-edit": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left."
+}

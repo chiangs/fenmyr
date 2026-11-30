@@ -1,7 +1,7 @@
 // How a waiting plan's preview reads. Its name sits on the top edge of its first box, in place of that box's own, the
 // way a group's name sits on its outline, so it is plainly part of the preview and never over a card it leaves alone.
 // Each other box's name sits on the box's top edge on its own fill, clear of the card's words and readable in light and
-// dark. Screen readers skip the layer, and hovering a step with no boxes, such as a connector, dims none of the others.
+// dark. Screen readers skip the layer, and hovering a step with no boxes, such as a wire, dims none of the others.
 import assert from 'node:assert';
 import type { MyraReply } from '../src/shared/myraReply.ts';
 import { replyBoard } from './fixtures/boards.ts';
@@ -137,7 +137,7 @@ await check('screen readers skip the preview', async () => {
 await check('hovering a step with no boxes dims none of the others', async () => {
   await page().evaluate(() => document.getElementById('mPill')?.click());
   await settle(page(), 300);
-  const step = page().locator('#mcList .m-summary.plan.waiting li', { hasText: 'connector' });
+  const step = page().locator('#mcList .m-summary.plan.waiting li', { hasText: 'wire' });
   await step.hover();
   await settle(page(), 150);
   assert.deepStrictEqual(

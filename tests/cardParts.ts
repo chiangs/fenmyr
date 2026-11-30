@@ -305,7 +305,7 @@ assert.deepStrictEqual(
     called('note', { title: 'Zq'.repeat(30) }).length,
     called('hologram', { title: 'Zq' }),
   ],
-  ['Zqbody', 'Zqwords', 'Picture', 'Zqcaption', 40, 'hologram'],
+  ['Zqbody', 'Zqwords', 'Image', 'Zqcaption', 40, 'hologram'],
   'its first line, past a part that is only spaces, and no more than 40 letters, whatever the type',
 );
 

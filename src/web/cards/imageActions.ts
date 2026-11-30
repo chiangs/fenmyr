@@ -17,7 +17,7 @@ const EXT: Record<string, string> = {
 };
 
 const pictureOf = async (c: ImageCard) => {
-  if (!c.src) throw new Error('This image card has no picture yet.');
+  if (!c.src) throw new Error('This image card has no image yet.');
   return (await fetch(c.src)).blob();
 };
 
@@ -37,7 +37,7 @@ async function asPng(b: Blob) {
   cv.height = bmp.height;
   cv.getContext('2d')?.drawImage(bmp, 0, 0);
   return new Promise<Blob>((res, rej) =>
-    cv.toBlob(p => (p ? res(p) : rej(new Error('No picture to copy.'))), 'image/png'),
+    cv.toBlob(p => (p ? res(p) : rej(new Error('No image to copy.'))), 'image/png'),
   );
 }
 
@@ -51,7 +51,7 @@ async function download(c: ImageCard, name: string) {
 async function copy(c: ImageCard) {
   const png = await asPng(await pictureOf(c));
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-  chirp('Copied the picture', 2500);
+  chirp('Copied the image', 2500);
 }
 
 // the card keeps its place and width; its height follows the new picture, and an old crop or capture no longer applies
@@ -84,7 +84,7 @@ async function fromClipboard(c: ImageCard) {
     const type = item.types.find(t => t.startsWith('image/'));
     if (type) return replace(c, new File([await item.getType(type)], 'clipboard', { type }));
   }
-  say('There’s no picture on the clipboard.', 4000);
+  say('There’s no image on the clipboard.', 4000);
 }
 
 const tryTo = (act: () => Promise<unknown>) => () =>
@@ -94,6 +94,6 @@ export const imageMenu = (c: ImageCard, name: string): MenuItem[] => [
   { label: 'Download image…', run: tryTo(() => download(c, name)) },
   { label: 'Copy image', run: tryTo(() => copy(c)) },
   { label: 'Replace with a file…', run: () => fromFile(c) },
-  { label: 'Replace with the copied picture', run: tryTo(() => fromClipboard(c)) },
+  { label: 'Replace with the copied image', run: tryTo(() => fromClipboard(c)) },
   '-',
 ];

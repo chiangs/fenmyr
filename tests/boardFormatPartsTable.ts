@@ -83,7 +83,7 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(
   ['checklist', 'link', 'doc', 'canvas', 'spotify', 'image', 'stamp', 'box', 'penShape'].map(type => named(type)),
-  ['Checklist', 'Link', 'Doc', 'Canvas', 'Spotify', 'Picture', 'Stamp', 'Box', 'Pen shape'],
+  ['Checklist', 'Link', 'Doc', 'Canvas', 'Spotify', 'Image', 'Stamp', 'Box', 'Pen shape'],
   'and a card whose type keeps none is called by its kind, whatever else it holds',
 );
 assert.deepStrictEqual(

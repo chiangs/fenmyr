@@ -23,7 +23,7 @@ type Facts = {
   kanbans: number;
   docs: number;
   links: number;
-  pictures: number;
+  images: number;
   screens: number;
   selected: number;
   unsorted: number;
@@ -57,7 +57,7 @@ function factsOf(input: StarterInput): Facts {
     kanbans: cards.filter(c => c.type === 'collection' && c.kanban).length,
     docs: count('doc'),
     links: count('link'),
-    pictures: count('image'),
+    images: count('image'),
     screens: count('screen'),
     selected: input.selected,
     unsorted: input.unsorted,
@@ -88,7 +88,7 @@ const BOARD: readonly Starter[] = [
   { when: f => f.openTasks >= 3, text: f => `Which of my ${f.openTasks} open tasks comes first?` },
   { when: f => f.docs >= 1, text: f => (f.docs === 1 ? 'Sum up my doc' : `Sum up my ${f.docs} docs`) },
   { when: f => f.links >= 3, text: f => `Group my ${f.links} links by topic` },
-  { when: f => f.pictures >= 3, text: say('Make a mood board from my pictures') },
+  { when: f => f.images >= 3, text: say('Make a mood board from my images') },
   { when: f => f.screens >= 1, text: say('Wireframe the next screen') },
   { when: f => f.cards > 0 && f.cards < 3, text: say('What should I add next?') },
   { when: f => f.cards >= 3, text: say('What am I missing?') },

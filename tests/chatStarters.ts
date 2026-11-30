@@ -116,13 +116,8 @@ const pic = (): Card => ({ id: `p${n++}`, type: 'image', ...at });
 const screen = (): Card => ({ id: `f${n++}`, type: 'screen', ...at });
 assert.deepStrictEqual(
   of([...many(4, link), ...many(3, pic), screen()]),
-  [
-    'Group my 4 links by topic',
-    'Make a mood board from my pictures',
-    'Wireframe the next screen',
-    'What am I missing?',
-  ],
-  'links, pictures and frames, and never more than four',
+  ['Group my 4 links by topic', 'Make a mood board from my images', 'Wireframe the next screen', 'What am I missing?'],
+  'links, images and frames, and never more than four',
 );
 assert.ok(of([screen()], { mobbin: true }).includes('Find onboarding screens on Mobbin'), 'Mobbin with a frame');
 assert.ok(

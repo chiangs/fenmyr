@@ -48,7 +48,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         h: 230,
         r: 1.5,
         title: 'Myra’s how-to',
-        body: 'Gather what feels right before you decide anything.\n\nDrop images in, pull colours from them, and write the feeling in three words. Then ask me to find what the pictures have in common.',
+        body: 'Gather what feels right before you decide anything.\n\nDrop images in, pull colours from them, and write the feeling in three words. Then ask me to find what the images have in common.',
         color: 'white',
         myra: true,
       }),
@@ -113,7 +113,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
   'OKRs and opportunities': () => {
     // a vision, the objective under it, key results, then one result opened up into an opportunity solution tree
     const how =
-      'Start at the top: one sentence for where this is all going.\n\nUnder it, this quarter’s objective and three key results you can measure. Then pick ONE key result and grow its tree: the opportunities you heard from people, a few solutions for each, and a small test to run first.\n\nDrag from a card’s edge to draw more lines. Ask me to fill it in for your product and I’ll swap my examples for yours.';
+      'Start at the top: one sentence for where this is all going.\n\nUnder it, this quarter’s objective and three key results you can measure. Then pick ONE key result and grow its tree: the opportunities you heard from people, a few solutions for each, and a small test to run first.\n\nDrag from a card’s edge to draw more wires. Ask me to fill it in for your product and I’ll swap my examples for yours.';
     const C: Record<string, Card> = {},
       n = (key: string, o: Partial<CardOf<'note'>>) => (C[key] = card('note', { w: 220, ...o })),
       idOf = (key: string) => C[key]?.id ?? '';

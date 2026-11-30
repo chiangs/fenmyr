@@ -1,4 +1,4 @@
-import type { CardType } from '../../shared/cardTypes.ts';
+import { type CardType, labelOf } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { CIC, host } from '../cards/shapes.ts';
 import { calledAs } from '../richtext/render.ts';
@@ -22,55 +22,27 @@ const SHAPE_N: Record<string, string> = {
   heart: 'Heart',
   line: 'Line',
 };
-const PLAIN_NAMES: Partial<Record<CardType, string>> = {
-  note: 'Note',
-  text: 'Text',
-  bigTitle: 'Title',
-  checklist: 'Checklist',
-};
 
 // a shape, a voice memo and a font are listed by what they are, whatever words they hold
 const BY_KIND = new Set<CardType>(['shape', 'voiceMemo', 'font']);
 
-// what a card shows as in the list: what it is called by, else a name for what it is
+// what a card shows as in the list: what it is called by, else what its kind is called, except where a card tells more
 function ownName(c: Card): string {
   const called = BY_KIND.has(c.type) ? '' : lyText(calledAs(c));
   if (called) return called;
   switch (c.type) {
-    case 'screen':
-      return 'Screen';
     case 'collection':
       return c.kanban ? 'Kanban' : 'Collection';
-    case 'vaultNote':
-      return 'Vault note';
     case 'checklist':
       return lyText(c.items?.[0]?.t);
-    case 'image':
-      return 'Image';
     case 'link':
       return c.url ? host(c.url) : 'Link';
-    case 'doc':
-      return 'Doc';
-    case 'canvas':
-      return 'Canvas';
     case 'colour':
       return (c.hex || '').toUpperCase();
     case 'shape':
       return SHAPE_N[c.shape || 'rect'] ?? '';
     case 'penShape':
       return c.closed ? 'Pen shape' : 'Pen line';
-    case 'stamp':
-      return 'Stamp';
-    case 'icon':
-      return 'Icon';
-    case 'voiceMemo':
-      return 'Voice memo';
-    case 'video':
-      return 'Video';
-    case 'spotify':
-      return 'Spotify';
-    case 'drawing':
-      return 'Drawing';
     case 'box':
       return c.img ? 'Image spot' : 'Box';
     case 'font':
@@ -83,7 +55,7 @@ function ownName(c: Card): string {
 export function layerName(c: Card) {
   if (c.type === 'section') return lyText(c.name) || 'Section';
   if (c.ln) return c.ln;
-  return ownName(c) || PLAIN_NAMES[c.type] || c.type;
+  return ownName(c) || labelOf(c.type);
 }
 
 export function layerIcon(c: Card) {

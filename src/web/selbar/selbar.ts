@@ -82,7 +82,7 @@ const headingOf = (cs: Card[]) => {
 };
 
 const heading = group({
-  on: ctx => (ctx.kind === 'wire' ? 'Connector' : ctx.crop ? 'Crop' : headingOf(ctx.cards)),
+  on: ctx => (ctx.kind === 'wire' ? 'Wire' : ctx.crop ? 'Crop' : headingOf(ctx.cards)),
   html: words => `<span class="sb-label">${words}</span>`,
 });
 

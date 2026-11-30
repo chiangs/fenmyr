@@ -1,6 +1,6 @@
 {
   "title": [
-    "label 'Title'",
+    "label 'Big title'",
     "G6: button sb=label \"Add a label\"",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' [on pressed] button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
     "G1: button al=left \"Align left\" [on] button al=center \"Centre\" button al=right \"Align right\"",
@@ -155,7 +155,7 @@
     "button sb=del \"Delete\""
   ],
   "image": [
-    "label 'Picture'",
+    "label 'Image'",
     "G2: button sb=crop \"Crop\" button sb=label \"Add a caption\"",
     "G3: button pop=corners \"Corners\" '12' { input cornersRange ; input cornersNum ; button corners=0 '0' ; button corners=4 '4' ; button corners=8 '8' ; button corners=12 '12' [on] ; button corners=16 '16' ; button corners=24 '24' ; button corners=32 '32' ; button corners=999 'Pill' }",
     "G3: | button sb=tiltpop \"Tilt\" '0°'",
@@ -402,7 +402,7 @@
     "button sb=del \"Delete\""
   ],
   "stroked": [
-    "label 'Title'",
+    "label 'Big title'",
     "G6: button sb=label \"Add a label\"",
     "G1: | button ts=bold \"Bold · Ctrl+B\" name=\"Bold\" 'B' [on pressed] button ts=italic \"Italic · Ctrl+I\" name=\"Italic\" 'I' button ts=under \"Underline · Ctrl+U\" name=\"Underline\" 'U' button ts=strike \"Strikethrough\" 'S'",
     "G1: button al=left \"Align left\" [on] button al=center \"Centre\" button al=right \"Align right\"",
@@ -711,10 +711,10 @@
     "button sb=del \"Delete\""
   ],
   "connector": [
-    "label 'Connector'",
-    "G0: button pop=wcol \"Line colour\" { button wb=col: \"Default (follows the theme)\" [on] ; button wb=col:#3b342d \"Ink\" ; button wb=col:#ffffff \"Snow\" ; button wb=col:#dc4b3e \"Lingonberry\" ; button wb=col:#f0b04a \"Cloudberry\" ; button wb=col:#6fae5a \"Moss\" ; button wb=col:#4f8fc9 \"Fjord\" ; button wb=col:#a98ad6 \"Heather\" ; button wb=col:#c9b49a \"Birch\" ; button wb=colcustom \"Pick another colour…\" } button pop=wwt \"Line weight\" { button wb=w:2 'Regular' [on] ; button wb=w:4 'Medium' ; button wb=w:6 'Bold' }",
-    "G1: | button wb=curve \"Curved line (drag the middle dot to bend it)\" 'Curved' [on] button wb=straight \"Straight line\" 'Straight'",
-    "G2: | button wb=dash \"Dashed line: an optional or maybe path\" 'Dashed' button pop=warr \"Arrowheads\" { button wb=arrow:none 'No arrow' ; button wb=arrow:end 'Arrow at the end' [on] ; button wb=arrow:both 'Arrows at both ends' } button wb=flip \"Swap which end has the arrow\" 'Flip' button wb=label \"Label the line (or double-click it)\" 'Label'",
+    "label 'Wire'",
+    "G0: button pop=wcol \"Wire colour\" { button wb=col: \"Default (follows the theme)\" [on] ; button wb=col:#3b342d \"Ink\" ; button wb=col:#ffffff \"Snow\" ; button wb=col:#dc4b3e \"Lingonberry\" ; button wb=col:#f0b04a \"Cloudberry\" ; button wb=col:#6fae5a \"Moss\" ; button wb=col:#4f8fc9 \"Fjord\" ; button wb=col:#a98ad6 \"Heather\" ; button wb=col:#c9b49a \"Birch\" ; button wb=colcustom \"Pick another colour…\" } button pop=wwt \"Wire weight\" { button wb=w:2 'Regular' [on] ; button wb=w:4 'Medium' ; button wb=w:6 'Bold' }",
+    "G1: | button wb=curve \"Curved wire (drag the middle dot to bend it)\" 'Curved' [on] button wb=straight \"Straight wire\" 'Straight'",
+    "G2: | button wb=dash \"Dashed wire: an optional or maybe path\" 'Dashed' button pop=warr \"Arrowheads\" { button wb=arrow:none 'No arrow' ; button wb=arrow:end 'Arrow at the end' [on] ; button wb=arrow:both 'Arrows at both ends' } button wb=flip \"Swap which end has the arrow\" 'Flip' button wb=label \"Label the wire (or double-click it)\" 'Label'",
     "| hidden",
     "button pop=more \"More\" [hidden] {  }",
     "|",
