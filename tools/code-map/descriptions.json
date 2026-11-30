@@ -588,6 +588,7 @@
     "tests/gridNone.ts": "Tests Grid shape as the one setting for the grid: None and each shape through the picker, the board, the cursor preview and the saved setting, and the row’s place in Settings.",
     "tests/heldSwap.ts": "With the screen tool held and the Pieces picker open, a heart dragged from the grid swaps the tool in hand and lands as a heart.",
     "tests/homeEmpty.ts": "Checks what each level of Home says when it is empty: no project, no folder, no board, no prototype. It names the tile and the slash command, and goes once something is added.",
+    "tests/homeThumbOpen.ts": "Checks that Home draws the open board's thumbnail from what is on screen: a card dragged just before the click is drawn where it now is, though the save has not reached disk.",
     "tests/iconTool.ts": "The Icon tool in the main toolbar after Draw, not the Wireframe row: a click lands a star and opens the picker, on a screen it joins it, Enter twice places one, and a saved toolbar order gets it too.",
     "tests/iconUndo.ts": "The Icon tool: placing its star and picking the glyph undo as one step.",
     "tests/imageActions.ts": "An image card's right-click actions in the real app: download, copy, and replace from a file or the clipboard.",
