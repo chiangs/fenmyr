@@ -448,6 +448,7 @@ body {
   --m-bd-pick-select-option-bg: var(--snow);
   --m-bd-pick-select-option-ink: var(--ink);
   --m-bd-select-bg: color-mix(in oklab, var(--on-accent) 4%, var(--snow));
+  --m-box-bg: rgb(from var(--hilite) r g b / .9);
   --m-card-chip-bg: color-mix(in srgb, var(--panel, var(--snow)) 72%, var(--pink-deep) 28%);
   --m-card-chip-hover-bg: color-mix(in srgb, var(--panel, var(--snow)) 56%, var(--pink-deep) 44%);
   --m-card-frame-shadow: 0 10px 30px rgba(var(--sh), calc(.10 * var(--sh-k))), 0 1px 3px rgb(from var(--shade) r g b / .04);
@@ -529,6 +530,7 @@ body {
   --m-sbz-f-input-bg: rgb(from var(--shade) r g b / .05);
   --m-sbz-fontrow-bg: rgb(from var(--shade) r g b / .04);
   --m-sec-shine: linear-gradient(180deg, rgb(from var(--hilite) r g b / .45), rgb(from var(--hilite) r g b / 0));
+  --m-selbar-bg: rgb(from var(--hilite) r g b / .55);
   --m-selbar-pill: rgba(128, 110, 92, .075);
   --m-selbar-shadow: inset 0 1px 0 rgb(from var(--hilite) r g b / .95), inset 0 0 0 1px rgb(from var(--hilite) r g b / .6), 0 10px 30px rgb(from var(--sec-shadow) r g b / .16);
   --m-set-btn-hot-bg: var(--ink);
@@ -538,6 +540,7 @@ body {
   --m-set-panel-bg: var(--snow);
   --m-set-update-ready-bg: color-mix(in oklab, var(--ok) 16%, var(--surface));
   --m-settings-bg: rgb(from var(--set-scrim) r g b / .18);
+  --m-sh-body-tools-in-sheet-bg: transparent;
   --m-sh-body-tools-in-sheet-button-bg: var(--tl-bg);
   --m-sh-grab-i-bg: color-mix(in oklab, var(--dot) 84%, var(--snow));
   --m-sh-panel-bg: var(--snow);
@@ -562,6 +565,7 @@ body {
   --m-tilt-pop-shadow: 0 16px 40px rgb(from var(--dbs-shadow) r g b / .2), 0 0 0 1px rgb(from var(--shade) r g b / .05);
   --m-timer-chip-bg: var(--snow);
   --m-timer-chip-ink: var(--ink);
+  --m-tools-bg: var(--snow);
   --m-tools-button-after-bg: var(--ink);
   --m-tools-button-after-ink: var(--ink-inverse);
   --m-tp-chips-button-bg: rgb(from var(--shade) r g b / .04);
@@ -572,6 +576,7 @@ body {
   --m-tplpick-button-hover-tp-e-bg: var(--snow);
   --m-tplpick-shadow: 0 10px 28px rgba(var(--sh), calc(.18 * var(--sh-k)));
   --m-tplpick-tp-search-bg: var(--vd-bg);
+  --m-tray-bg: rgb(from var(--hilite) r g b / .82);
   --m-ub-go-bg: var(--ink);
   --m-ub-go-ink: color-mix(in oklab, var(--accent-wash) 8%, var(--surface));
   --m-ub-link-ink: var(--ink-soft);
@@ -762,6 +767,7 @@ body.dark {
   --m-bd-pick-select-option-bg: var(--bd-bg);
   --m-bd-pick-select-option-ink: var(--bd-ink-2);
   --m-bd-select-bg: rgb(from var(--hilite) r g b / .08);
+  --m-box-bg: rgb(from var(--pn-dark-box) r g b / .96);
   --m-card-chip-bg: color-mix(in srgb, var(--panel, var(--dark-raised)) 72%, var(--pink-deep) 28%);
   --m-card-chip-hover-bg: color-mix(in srgb, var(--panel, var(--dark-raised)) 56%, var(--pink-deep) 44%);
   --m-card-frame-shadow: 0 10px 30px rgb(from var(--shade) r g b / .35);
@@ -843,6 +849,7 @@ body.dark {
   --m-sbz-f-input-bg: rgb(from var(--hilite) r g b / .08);
   --m-sbz-fontrow-bg: rgb(from var(--hilite) r g b / .08);
   --m-sec-shine: linear-gradient(180deg, rgb(from var(--hilite) r g b / .05), rgb(from var(--hilite) r g b / 0));
+  --m-selbar-bg: var(--surface);
   --m-selbar-pill: rgb(from var(--hilite) r g b / .09);
   --m-selbar-shadow: inset 0 1px 0 rgb(from var(--hilite) r g b / .16), inset 0 0 0 1px rgb(from var(--hilite) r g b / .08), 0 10px 30px rgb(from var(--shade) r g b / .35);
   --m-set-btn-hot-bg: var(--set-light-ink);
@@ -852,6 +859,7 @@ body.dark {
   --m-set-panel-bg: var(--surface);
   --m-set-update-ready-bg: var(--set-dark-ready);
   --m-settings-bg: rgb(from var(--shade) r g b / .45);
+  --m-sh-body-tools-in-sheet-bg: var(--surface);
   --m-sh-body-tools-in-sheet-button-bg: rgb(from var(--hilite) r g b / .05);
   --m-sh-grab-i-bg: var(--sh-bg-2);
   --m-sh-panel-bg: var(--sh-bg-6);
@@ -876,6 +884,7 @@ body.dark {
   --m-tilt-pop-shadow: 0 16px 40px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .1);
   --m-timer-chip-bg: rgb(from var(--clean-bg-2) r g b / .97);
   --m-timer-chip-ink: var(--hilite);
+  --m-tools-bg: var(--surface);
   --m-tools-button-after-bg: var(--sb-bg);
   --m-tools-button-after-ink: var(--sb-ink-2);
   --m-tp-chips-button-bg: rgb(from var(--hilite) r g b / .07);
@@ -886,6 +895,7 @@ body.dark {
   --m-tplpick-button-hover-tp-e-bg: var(--ob-line);
   --m-tplpick-shadow: 0 10px 28px rgb(from var(--shade) r g b / .45);
   --m-tplpick-tp-search-bg: rgb(from var(--hilite) r g b / .08);
+  --m-tray-bg: var(--surface);
   --m-ub-go-bg: var(--clean-ink);
   --m-ub-go-ink: var(--vd-ink);
   --m-ub-link-ink: var(--ub-ink);
