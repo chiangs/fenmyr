@@ -1,8 +1,10 @@
 // Runs every test in tests/, or the ones named, each as its own node process, one at a time, and keeps going past a
 // failure. `--shard 2/4` runs the second of four parts, balanced on the seconds each test last took in CI. `--lag 50`
 // starts every CSS transition and animation 50 ms late, so a test that waits a fixed time for motion fails.
-//   node tools/run-tests.ts [--shard i/n] [--lag ms] [name ...]    run them
-//   node tools/run-tests.ts --list [--shard i/n]                   print the files a run would take, one per line
+// `--changed origin/main` takes only the test files added or changed since that ref, and `--repeat 5` runs each one five
+// times in a row: CI's Burn-in job uses both, so a new test is tried on a slow machine before it can flake there.
+//   node tools/run-tests.ts [--shard i/n] [--lag ms] [--changed ref] [--repeat n] [name ...]    run them
+//   node tools/run-tests.ts --list [--shard i/n] [--changed ref]   print the files a run would take, one per line
 //   gh run view <id> --log | node tools/run-tests.ts --write-times    refresh tools/test-times.json from a run's log
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -17,8 +19,8 @@ const RESULT = /(tests\/[\w.-]+\.ts) passed in ([\d.]+)s/g;
 
 type Shard = { index: number; count: number };
 type Mode =
-  | { kind: 'run'; shard: Shard | null; lag: number | null; names: string[] }
-  | { kind: 'list'; shard: Shard | null }
+  | { kind: 'run'; shard: Shard | null; lag: number | null; changed: string | null; repeat: number; names: string[] }
+  | { kind: 'list'; shard: Shard | null; changed: string | null }
   | { kind: 'write-times' };
 type Load = { seconds: number; tests: string[] };
 
@@ -35,9 +37,22 @@ function parseLag(text: string | undefined): number {
   return Number(text);
 }
 
+function parseRepeat(text: string | undefined): number {
+  if (!/^\d+$/.test(text ?? '') || Number(text) < 1)
+    throw new Error(`--repeat takes a whole number of runs such as 5, not ${text}`);
+  return Number(text);
+}
+
+function parseRef(text: string | undefined): string {
+  if (!text || text.startsWith('--')) throw new Error(`--changed takes a git ref such as origin/main, not ${text}`);
+  return text;
+}
+
 function parseArgs(args: string[]): Mode {
   let shard: Shard | null = null,
     lag: number | null = null,
+    changed: string | null = null,
+    repeat = 1,
     list = false;
   const names: string[] = [],
     rest = [...args];
@@ -48,10 +63,14 @@ function parseArgs(args: string[]): Mode {
     else if (arg.startsWith('--shard=')) shard = parseShard(arg.slice('--shard='.length));
     else if (arg === '--lag') lag = parseLag(rest.shift());
     else if (arg.startsWith('--lag=')) lag = parseLag(arg.slice('--lag='.length));
+    else if (arg === '--repeat') repeat = parseRepeat(rest.shift());
+    else if (arg.startsWith('--repeat=')) repeat = parseRepeat(arg.slice('--repeat='.length));
+    else if (arg === '--changed') changed = parseRef(rest.shift());
+    else if (arg.startsWith('--changed=')) changed = parseRef(arg.slice('--changed='.length));
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else names.push(arg);
   }
-  return list ? { kind: 'list', shard } : { kind: 'run', shard, lag, names };
+  return list ? { kind: 'list', shard, changed } : { kind: 'run', shard, lag, changed, repeat, names };
 }
 
 const allTests = () =>
@@ -61,6 +80,17 @@ const allTests = () =>
     .map(f => `tests/${f}`)
     .filter(f => !SKIPPED.has(f))
     .sort();
+
+// Three dots: what this branch changed since it left `ref`, not what `ref` has gained since. A deleted file has nothing to run.
+function changedTests(ref: string): string[] {
+  const r = spawnSync('git', ['diff', '--name-only', '--diff-filter=AM', `${ref}...HEAD`, '--', 'tests'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  if (r.status !== 0) throw new Error(`git diff against ${ref} failed: ${r.stderr.trim() || r.error?.message}`);
+  const all = new Set(allTests());
+  return r.stdout.split('\n').filter(f => all.has(f));
+}
 
 function readTimes(): Record<string, number> {
   const raw: unknown = fs.existsSync(TIMES) ? JSON.parse(fs.readFileSync(TIMES, 'utf8')) : {};
@@ -93,29 +123,33 @@ function pick(tests: string[], names: string[]): string[] {
   return [...new Set(wanted)];
 }
 
-function run(tests: string[], lag: number | null) {
+function run(tests: string[], lag: number | null, repeat: number) {
   const env = lag === null ? process.env : { ...process.env, FENMYR_MOTION_DELAY: String(lag) };
   const inActions = process.env.GITHUB_ACTIONS === 'true';
   const descriptions = readDescriptions().files;
-  const failed: string[] = [];
+  const failedRuns = new Map<string, number>();
   const started = performance.now();
   for (const file of tests) {
-    const title = `${file}: ${descriptions[file] ?? 'no description'}`;
-    console.log(inActions ? `::group::${title}` : `\n${title}`);
-    const begin = performance.now();
-    const r = spawnSync(process.execPath, [file], { cwd: ROOT, env, stdio: 'inherit' });
-    const seconds = ((performance.now() - begin) / 1000).toFixed(1);
-    if (inActions) console.log('::endgroup::');
-    const outcome = r.status === 0 ? 'passed' : `failed (${r.error?.message ?? r.signal ?? `exit ${r.status}`})`;
-    console.log(`${file} ${outcome} in ${seconds}s`);
-    if (r.status === 0) continue;
-    failed.push(file);
-    if (inActions) console.log(`::error title=${file} failed::${title}`);
+    for (let i = 1; i <= repeat; i++) {
+      const described = `${file}: ${descriptions[file] ?? 'no description'}`;
+      const title = repeat > 1 ? `${described} (run ${i} of ${repeat})` : described;
+      console.log(inActions ? `::group::${title}` : `\n${title}`);
+      const begin = performance.now();
+      const r = spawnSync(process.execPath, [file], { cwd: ROOT, env, stdio: 'inherit' });
+      const seconds = ((performance.now() - begin) / 1000).toFixed(1);
+      if (inActions) console.log('::endgroup::');
+      const outcome = r.status === 0 ? 'passed' : `failed (${r.error?.message ?? r.signal ?? `exit ${r.status}`})`;
+      console.log(`${file} ${outcome} in ${seconds}s`);
+      if (r.status === 0) continue;
+      failedRuns.set(file, (failedRuns.get(file) ?? 0) + 1);
+      if (inActions) console.log(`::error title=${file} failed::${title}`);
+    }
   }
   const total = ((performance.now() - started) / 1000).toFixed(0);
-  console.log(`\nPassed ${tests.length - failed.length}, failed ${failed.length}, in ${total}s.`);
-  if (!failed.length) return;
-  console.log(`Failed:\n${failed.map(f => `  ${f}`).join('\n')}`);
+  console.log(`\nPassed ${tests.length - failedRuns.size}, failed ${failedRuns.size}, in ${total}s.`);
+  if (!failedRuns.size) return;
+  const lines = [...failedRuns].map(([f, n]) => (repeat > 1 ? `  ${f} (${n} of ${repeat} runs)` : `  ${f}`));
+  console.log(`Failed:\n${lines.join('\n')}`);
   process.exitCode = 1;
 }
 
@@ -129,17 +163,28 @@ function writeTimes(log: string) {
   console.log(`${path.relative(ROOT, TIMES)}: ${Object.keys(sorted).length} of ${tests.size} tests timed`);
 }
 
+// Names choose among the files the other options took, so `--changed` with a name that did not change runs nothing.
+function chosen(names: string[], changed: string | null, shard: Shard | null): string[] {
+  const all = allTests();
+  const base = changed === null ? all : changedTests(changed);
+  const named = names.length ? pick(all, names).filter(t => base.includes(t)) : base;
+  return shard ? shardOf(named, shard) : named;
+}
+
 const mode = parseArgs(process.argv.slice(2));
 switch (mode.kind) {
   case 'write-times':
     writeTimes(fs.readFileSync(0, 'utf8'));
     break;
   case 'list':
-    console.log((mode.shard ? shardOf(allTests(), mode.shard) : allTests()).join('\n'));
+    for (const t of chosen([], mode.changed, mode.shard)) console.log(t);
     break;
   case 'run': {
-    const tests = mode.names.length ? pick(allTests(), mode.names) : allTests();
-    run(mode.shard ? shardOf(tests, mode.shard) : tests, mode.lag);
+    const tests = chosen(mode.names, mode.changed, mode.shard);
+    const part = mode.shard ? ` in part ${mode.shard.index}/${mode.shard.count}` : '';
+    if (mode.changed !== null && !tests.length)
+      console.log(`No test files added or changed since ${mode.changed}${part}.`);
+    else run(tests, mode.lag, mode.repeat);
     break;
   }
   default: {
