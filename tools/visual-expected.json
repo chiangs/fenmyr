@@ -1,5 +1,8 @@
 {
   "rich-notes": "Only the words differ. An empty note's body says Type something… again, where #579 made it say Body.",
   "rich-select": "Only the words differ. An empty note's body says Type something… again, where #579 made it say Body.",
-  "reply-chat": "Only the words differ. A link card with no address asks Add a link… again, where #579 made it say Address."
+  "reply-chat": "Only the words differ. A link card with no address asks Add a link… again, where #579 made it say Address.",
+  "caelestia-board": "Only the words differ. The empty link card asks Add a link… again, where #579 made it say Address. At this zoom it is 40 to 66 px, around the stray limit.",
+  "caelestia-chat": "Only the words differ. The empty link card asks Add a link… again, where #579 made it say Address. At this zoom it is 40 to 66 px, around the stray limit.",
+  "caelestia-select-note": "Only the words differ. The empty link card asks Add a link… again, where #579 made it say Address. At this zoom it is 40 to 66 px, around the stray limit."
 }
