@@ -88,6 +88,6 @@ function sketchBrief(
 // wireframe's layout and the wires drawn from the card
 export function brief(item: SendItem, screens: ReadonlyMap<string, Card>, wires: ReadonlyMap<string, WireTo[]>) {
   if (item.type === 'sketch') return sketchBrief(item, screens, wires);
-  if (item.type === 'sketched') return { ...cardBrief(item.screen, screens, wires), sketched: item.strokes.length };
+  if (item.type === 'sketched') return { ...cardBrief(item.container, screens, wires), sketched: item.strokes.length };
   return cardBrief(item, screens, wires);
 }

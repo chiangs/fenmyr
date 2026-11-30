@@ -65,7 +65,9 @@ const named = (c: Card) => nameOf(c) || c.id;
 async function pictureOf(c: SendItem): Promise<Shot | 'unseen' | null> {
   if (c.type === 'image') return c.src ? shot(`image ${named(c)}`, await imageOf(c.src)) : null;
   if (c.type === 'sketch') return shot(`sketch ${c.name || c.sketch.id}`, await sketch(c.strokes));
-  const on = c.type === 'sketched' ? c.screen : c;
+  if (c.type === 'sketched' && c.container.type === 'section')
+    return shot(`sketch ${named(c.container)}`, await sketch(c.strokes));
+  const on = c.type === 'sketched' ? c.container : c;
   if (on.type !== 'screen') return null;
   const data = await screen(on);
   return data === null ? 'unseen' : shot(`screen ${named(on)}`, data);
@@ -87,7 +89,7 @@ export async function picturesOf(items: readonly SendItem[]): Promise<Sent> {
       got =
         c.type === 'sketched'
           ? await sketch(c.strokes)
-              .then(data => shot(`sketch on ${named(c.screen)}`, data))
+              .then(data => shot(`sketch on ${named(c.container)}`, data))
               .catch(() => null)
           : null;
     }

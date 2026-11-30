@@ -1,7 +1,7 @@
 // A build is sent pen strokes as sketches: one picture and one entry for each, not one for every stroke. A board of a note,
 // a scribble of 30 loose strokes, a wireframe screen with 3 strokes drawn on it and a section named Login with 2 strokes
-// far apart inside it is sent 3 pictures (the scribble, the screen and the section's sketch) and 2 sketch entries, no
-// drawing entry, and the screen says how many strokes it carries, since its own picture shows them. With the screen out of
+// far apart inside it is sent 3 pictures (the scribble, the screen and the section's strokes) and 1 sketch entry, no
+// drawing entry, and the screen and the section each say how many strokes they hold, so no id is listed twice. With the screen out of
 // view, its strokes are sent on their own. The chip's estimate counts the same 3 pictures.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
@@ -139,18 +139,20 @@ try {
   );
   assert.deepStrictEqual(
     first.entries.map(c => c.type),
-    ['note', 'screen', 'section', 'sketch', 'sketch'],
-    'with an entry for each card and each sketch, the section’s where its first stroke ranks, and none for a drawing',
+    ['note', 'screen', 'section', 'sketch'],
+    'with an entry for each card and the loose sketch, and none for a drawing',
   );
-  assert.strictEqual((first.list.match(/"type":"sketch"/g) ?? []).length, 2, 'two sketch entries');
+  assert.strictEqual(new Set(first.entries.map(c => c.id)).size, first.entries.length, 'and no id twice');
   assert(!first.list.includes('"type":"drawing"') && !first.list.includes('"pts"'), 'and no stroke');
   assert.deepStrictEqual(
     first.entries.filter(c => c.type === 'sketch'),
-    [
-      { id: 'sec', type: 'sketch', name: 'Login', strokes: 2 },
-      { id: 'sc0', type: 'sketch', strokes: 30 },
-    ],
-    'the section’s sketch is called after it, and the scribble, which has no name, has none',
+    [{ id: 'sc0', type: 'sketch', strokes: 30 }],
+    'the scribble, which has no name, has none',
+  );
+  assert.strictEqual(
+    first.entries.find(c => c.type === 'section')?.sketched,
+    2,
+    'the section says how many strokes it holds, and its picture is them',
   );
   assert.strictEqual(
     first.entries.find(c => c.type === 'screen')?.sketched,

@@ -52,10 +52,9 @@ assert.deepStrictEqual(
     ['note', 'n', 0],
     ['sketch', 's1', 3],
     ['sketched', 'scr', 2],
-    ['section', 'sec', 0],
-    ['sketch', 'sec', 1],
+    ['sketched', 'sec', 1],
   ],
-  'a sketch goes once, whole, at its first stroke’s place; the screen’s strokes go with its picture; a hidden stroke goes nowhere',
+  'a sketch goes once, whole, at its first stroke’s place; a sent section or screen is its sketch’s one entry, so no id is listed twice; a hidden stroke goes nowhere',
 );
 assert.deepStrictEqual(
   summary(byId('s3')),
@@ -101,7 +100,7 @@ assert.deepStrictEqual(
 );
 
 // a wire to a stroke goes to its sketch, the other way too; two strokes of one sketch wired together say nothing; a wire
-// to a stroke on the section, whose sketch has the section’s id, is left out
+// to a stroke in the section is left out: the section's own wires are what it is wired by
 const items = sent('n', 's2', 'sec', 'in1'),
   wires = wiresOf(items, [
     wire('w1', 'n', 's3'),
@@ -113,8 +112,7 @@ const items = sent('n', 's2', 'sec', 'in1'),
 assert.deepStrictEqual(wires.get('n'), [{ to: 's1', arrow: 'none' }], 'a note’s wire to a stroke goes to its sketch');
 assert.deepStrictEqual(wires.get('s1'), [{ to: 'n', arrow: 'none' }], 'a sketch’s own wire is listed under its id');
 assert.deepStrictEqual(wires.get('sec'), [{ to: 'n', arrow: 'none' }], 'and the section keeps only its own');
-const asked = (id: string) =>
-  brief(items.find(i => idOf(i) === id && i.type === 'sketch') ?? note('x'), screens, wires);
+const asked = (id: string) => brief(items.find(i => idOf(i) === id) ?? note('x'), screens, wires);
 assert.deepStrictEqual(
   asked('s1'),
   { id: 's1', type: 'sketch', strokes: 3, wires: [{ to: 'n', arrow: 'none' }] },
@@ -122,7 +120,7 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(
   asked('sec'),
-  { id: 'sec', type: 'sketch', name: 'Login', strokes: 1 },
-  'but the section’s wires are not the section’s sketch’s',
+  { id: 'sec', type: 'section', name: 'Login', sketched: 1, wires: [{ to: 'n', arrow: 'none' }] },
+  'and a sent section is one entry that keeps its own wires and says how many strokes it holds',
 );
 console.log('SKETCH SEND OK');
