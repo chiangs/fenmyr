@@ -44,6 +44,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 - Only Fenmyr's own window can use the microphone, clipboard and notifications, and a prototype's preview runs on its own locked-down page.
 - An install from the code chooses Stable, Beta or Every change in Settings → About, which also shows the commit Fenmyr was built from.
 - On a Mac, shortcuts read as ⌘, and installing from the code builds Fenmyr on your Mac.
+- The toolbar, side panels, tray and selection bar are frosted glass on a desktop, so the board shows through. Clear and Lantern keep them solid, and Settings → Appearance → Accessibility → Solid panels changes that.
 
 ## October 2026 · 1.0.0
 

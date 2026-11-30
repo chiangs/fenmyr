@@ -1045,8 +1045,8 @@ body.theme-clear:not(.no-straight),
 body.dark.theme-lantern:not(.no-straight) {
   --straight: 0;
 }
-body.theme-clear,
-body.dark.theme-lantern {
+body.theme-clear:not(.no-solid-panels),
+body.dark.theme-lantern:not(.no-solid-panels) {
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
   --vitre-sheen-2: 0%;

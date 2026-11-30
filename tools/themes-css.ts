@@ -14,6 +14,7 @@ import {
   LABEL_VAR,
   RING,
   RING_OFF,
+  SOLID_OFF,
   STRAIGHT_OFF,
   THEMES,
   type Theme,
@@ -76,9 +77,9 @@ const straightBlock = () => {
 };
 
 // A theme that shows its glass solid keeps the surface's whole fill and drops the highlight and the blurs, so the surface
-// paints as an opaque panel does and costs no blur.
+// paints as an opaque panel does and costs no blur, unless Settings has turned Solid panels off.
 const solidBlock = () => {
-  const on = THEMES.filter(t => t.solid).map(selectorOf);
+  const on = THEMES.filter(t => t.solid).map(t => `${selectorOf(t)}:not(.${SOLID_OFF})`);
   const lines = [
     '--vitre-tint: 100%',
     '--vitre-sheen-1: 0%',
