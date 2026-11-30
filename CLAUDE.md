@@ -72,6 +72,8 @@ To work on another branch while the app runs, use a worktree (next to the rules 
 
 Put it in a new file in `tests/` and give it a line in `tools/code-map/descriptions.json`. Nothing else lists the tests: `tools/run-tests.ts` finds them, and CI splits them into parallel parts balanced on the times in `tools/test-times.json`. A new test counts as an average one there until the times are refreshed with `gh run view <run id> --log | node tools/run-tests.ts --write-times`. A new or changed test file also runs 5 times with the lag in the Burn-in job on its pull request.
 
+A test that needs no window is a plain Node test. It imports a module that touches no page, such as one in `src/shared/`, and checks it with `node:assert`, as `tests/boardFormat.ts` and `tests/askFirst.ts` do. It takes under a second and can't race the app's motion, because nothing moves. Start Electron only for what has to be drawn, clicked or measured: wording worked out from data, a table's entries or a board-format step need none of that. Tests that already start Electron stay as they are. Nothing checks this, because whether a test needs a window is a judgement.
+
 ## Rules
 
 Each rule names the check that enforces it.
