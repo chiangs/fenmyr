@@ -1,4 +1,3 @@
-import { partName } from '../../shared/cardTypes.ts';
 import type { CardOf } from '../../shared/model.ts';
 import type { LinkPreview } from '../../shared/ops.ts';
 import { renderCard } from '../canvas/render.ts';
@@ -15,9 +14,8 @@ import { spotifyFill, spotifyOf } from './spotify.ts';
 export function linkMarkup(c: CardOf<'link'>) {
   if (!c.url) {
     const loading = c.loading ? ' loading' : '',
-      draft = esc(c.draft || ''),
-      address = partName('link', 'url');
-    return `<div class="link-in${loading}">${CIC.link}<input placeholder="${address}" value="${draft}" spellcheck="false"></div>`;
+      draft = esc(c.draft || '');
+    return `<div class="link-in${loading}">${CIC.link}<input placeholder="Add a link…" value="${draft}" spellcheck="false"></div>`;
   }
   const image = esc(c.image),
     thumb = c.image ? `background-image:url('${image}')` : '',

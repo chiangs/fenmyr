@@ -121,7 +121,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 
 /* note */
 .card.note .note-body { font-size: calc(15px * var(--fs, 1)); line-height: 1.45; white-space: pre-wrap; word-break: break-word; outline: none; min-height: 1em; }
-.card.note .note-body:empty::before { content: "Body"; color: var(--ink-faint); }
+.card.note .note-body:empty::before { content: "Type something…"; color: var(--ink-faint); }
 .card.note .note-body :is(ul, ol) { margin: 0; padding-inline-start: 1.3em; }
 /* markers outside the words would stay at the left edge while centred or right-aligned words move away from them */
 @container style(--ta: center) or style(--ta: right) { .card.note .note-body :is(ul, ol) { list-style-position: inside; } }

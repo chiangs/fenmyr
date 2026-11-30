@@ -26,7 +26,8 @@ const CARDS: Record<CardType, Spec[]> = {
       id: 'note',
       edits: [
         { part: 'title', under: '.note-title' },
-        { part: 'body', under: '.note-body', lines: true },
+        // an empty body invites typing rather than naming the part; its accessible name is still Body
+        { part: 'body', under: '.note-body', placeholder: 'Type something…', lines: true },
       ],
     },
   ],
@@ -325,11 +326,11 @@ try {
     scan(`${type}: the tooltip on ${under}`, [tip]);
   }
 
-  // a link with no address yet asks for it in a box, which is named for the part
+  // a link with no address yet asks for one in a box, which invites it rather than naming the part
   const box = await page.evaluate(() =>
     document.querySelector('#cards [data-id="link"] .link-in input')?.getAttribute('placeholder'),
   );
-  expect('a link with no address: its box asks for', box, called('link', 'url'));
+  expect('a link with no address: its box asks for', box, 'Add a link…');
 
   // a wire's Label button, and its field
   await page.evaluate(() => {
