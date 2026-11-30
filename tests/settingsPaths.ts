@@ -7,6 +7,7 @@ import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { newestSection } from './support/newestSection.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
@@ -78,18 +79,11 @@ const tracked = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], {
   )
   .filter(f => !f.startsWith('tools/editor/') && fs.existsSync(path.join(ROOT, f)));
 
-// only the newest section of WHATSNEW.md: from its first "## " to its second
-const newest = (body: string) => {
-  const lines = body.split('\n');
-  const starts = lines.flatMap((l, i) => (l.startsWith('## ') ? [i] : []));
-  return lines.map((l, i) => ((starts[0] ?? 0) <= i && i < (starts[1] ?? lines.length) ? l : ''));
-};
-
 const wrong: string[] = [];
 let read = 0;
 for (const file of tracked) {
   const body = fs.readFileSync(path.join(ROOT, file), 'utf8');
-  const lines = file === 'WHATSNEW.md' ? newest(body) : body.split('\n');
+  const lines = file === 'WHATSNEW.md' ? newestSection(body) : body.split('\n');
   lines.forEach((line, i) => {
     for (const m of line.matchAll(/(\w+ )?Settings(?=\s*\**\s*→)/g)) {
       if (m[1] && /^(System|Windows|macOS) $/.test(m[1])) continue;

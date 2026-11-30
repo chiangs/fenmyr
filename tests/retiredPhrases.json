@@ -1,0 +1,16 @@
+{
+  "reviewed": [
+    {
+      "file": "README.md",
+      "rule": "connector",
+      "line": "Skills, plugins, connectors and your sign-in work as usual",
+      "reason": "Claude connectors, the add-ons in a Claude account that Myra's requests keep using, not a line between two cards."
+    },
+    {
+      "file": "README.md",
+      "rule": "connector",
+      "line": "add them as connectors in your Claude account",
+      "reason": "Mobbin and Higgsfield are Claude connectors, added at claude.ai/settings/connectors, not a line between two cards."
+    }
+  ]
+}
