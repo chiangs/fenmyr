@@ -1,5 +1,6 @@
 import type { Card } from '../../shared/model.ts';
 import { COLORS } from '../core/base.ts';
+import { session } from '../core/state.ts';
 import { child } from '../ui/dom.ts';
 import { FBTN_OF } from './sidebarRows.ts';
 
@@ -24,7 +25,9 @@ export async function mini(id: string): Promise<string> {
   if (!miniCache.has(id))
     miniCache.set(
       id,
-      Fenmyr.load(id).then(b => {
+      // the open board is drawn as the person sees it: disk can lag it by an unsaved edit, or by a title's width
+      // measured after the last save
+      (session.board?.id === id ? Promise.resolve(session.board) : Fenmyr.load(id)).then(b => {
         const cs = b?.cards || [];
         if (!cs.length) return '';
         const x0 = Math.min(...cs.map(c => c.x)),

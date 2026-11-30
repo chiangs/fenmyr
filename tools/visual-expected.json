@@ -4,5 +4,8 @@
   "reply-chat": "Only the words differ. A link card with no address asks Add a link… again, where #579 made it say Address.",
   "caelestia-board": "Only the words differ. The empty link card asks Add a link… again, where #579 made it say Address. At this zoom it is 40 to 66 px, around the stray limit.",
   "caelestia-chat": "Only the words differ. The empty link card asks Add a link… again, where #579 made it say Address. At this zoom it is 40 to 66 px, around the stray limit.",
-  "caelestia-select-note": "Only the words differ. The empty link card asks Add a link… again, where #579 made it say Address. At this zoom it is 40 to 66 px, around the stray limit."
+  "caelestia-select-note": "Only the words differ. The empty link card asks Add a link… again, where #579 made it say Address. At this zoom it is 40 to 66 px, around the stray limit.",
+  "home": "Home now draws the open board's thumbnail from memory, where the base reads it from disk, and the title's width there depends on timing: 203 or 320 depending on whether a debounced save lands before the width is measured. This head always draws the width the board shows.",
+  "home-empty-project": "Home now draws the open board's thumbnail from memory, where the base reads it from disk, and the title's width there depends on timing: 203 or 320 depending on whether a debounced save lands before the width is measured. This head always draws the width the board shows.",
+  "home-empty-dark-all": "Home now draws the open board's thumbnail from memory, where the base reads it from disk, and the title's width there depends on timing: 203 or 320 depending on whether a debounced save lands before the width is measured. This head always draws the width the board shows."
 }
