@@ -1,5 +1,5 @@
-// A note with no name starts typing in its words when double-clicked. Selecting it must not push the words down, or the
-// second click lands on the empty name line instead. The "Name" line shows once the note is being typed in.
+// A note with no title starts typing in its body when double-clicked. Selecting it must not push the body down, or the
+// second click lands on the empty title line instead. The "Title" line shows once the note is being typed in.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { launch } from './support/launch.ts';

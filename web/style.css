@@ -121,7 +121,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 
 /* note */
 .card.note .note-body { font-size: calc(15px * var(--fs, 1)); line-height: 1.45; white-space: pre-wrap; word-break: break-word; outline: none; min-height: 1em; }
-.card.note .note-body:empty::before { content: "type something…"; color: var(--ink-faint); }
+.card.note .note-body:empty::before { content: "Body"; color: var(--ink-faint); }
 .card.note .note-body :is(ul, ol) { margin: 0; padding-inline-start: 1.3em; }
 /* markers outside the words would stay at the left edge while centred or right-aligned words move away from them */
 @container style(--ta: center) or style(--ta: right) { .card.note .note-body :is(ul, ol) { list-style-position: inside; } }
@@ -134,7 +134,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 .card.bigTitle .card-paper { display: none; }
 .card.bigTitle .card-content { padding: 0; overflow: visible; }
 .card.bigTitle .text { font: 800 calc(44px * var(--fs, 1))/1 var(--font); letter-spacing: -.04em; white-space: nowrap; outline: none; }
-.card.bigTitle .text:empty::before { content: "Title"; color: var(--ink-faint); }
+.card.bigTitle .text:empty::before { content: "Text"; color: var(--ink-faint); }
 /* image */
 .card.image .card-content { padding: 8px; }
 .card.image img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px; corner-shape: squircle; display: block; pointer-events: none; }
@@ -149,9 +149,12 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 .card.link .meta { padding: 10px 14px 12px; }
 .card.link .meta b { display: block; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card.link .meta span { display: block; margin-top: 3px; font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.link .meta :is(b, span):empty::before { color: var(--ink-faint); }
+.card.link .meta b:empty::before { content: "Title"; }
+.card.link .meta span:empty::before { content: "Description"; }
 /* checklist */
 .card.checklist .checklist-title { font: 700 calc(22px * var(--fs, 1))/1 var(--hand); margin-bottom: 8px; outline: none; }
-.card.checklist .checklist-title:empty::before { content: "to do"; color: var(--ink-faint); }
+.card.checklist .checklist-title:empty::before { content: "Title"; color: var(--ink-faint); }
 .card.checklist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .card.checklist li { display: flex; gap: 8px; align-items: flex-start; font-size: calc(14px * var(--fs, 1)); line-height: 1.35; }
 .card.checklist li input { margin: 2px 0 0; accent-color: var(--pink-deep); }
@@ -502,12 +505,11 @@ body { --bar-b: 18px; }
 .ghost.coll::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 40px; border-radius: 19px; corner-shape: squircle; background: var(--accent-wash); opacity: .9; }
 .ghost.coll::after { content: ""; position: absolute; left: 0; right: 0; top: 52px; bottom: 0; border-radius: 24px; corner-shape: squircle; background: color-mix(in oklab, var(--accent-text) 8%, var(--snow)); opacity: .9; box-shadow: 0 14px 34px rgba(var(--sh), calc(.18 * var(--sh-k))); }
 .ghost.coll span { top: 13px; left: 50%; transform: translateX(-50%); z-index: 1; color: var(--ink); }
-/* notes have a name above the words */
+/* notes have a title above the body */
 .card.note .note-title { font: 700 calc(15px * var(--fs, 1))/1.3 var(--font); margin-bottom: 6px; outline: none; min-height: 1em; }
 .card.note .note-title:empty { display: none; }
 .card.note.editing .note-title:empty { display: block; }
-.card.note .note-title:empty::before { content: "Name"; color: var(--ink-faint); font-weight: 600; }
-.card.note .note-body:empty::before { content: "Type something…"; }
+.card.note .note-title:empty::before { content: "Title"; color: var(--ink-faint); font-weight: 600; }
 /* ---------- collections: a named header over a frame that stacks its cards ---------- */
 .card.collection { z-index: 1 !important; rotate: 0deg !important; }   /* above a section (glass that would blur its header), below the cards it holds */
 .card.collection > .card-paper { display: none; }
@@ -517,7 +519,7 @@ body { --bar-b: 18px; }
 .collection-header:has(.kb-n) { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .collection-header:has(.kb-n) .text { min-width: 0; flex: 1; }   /* the name takes the room, so the count sits at the right edge like a kanban column's */
 body.dark .collection-header .kb-n { color: var(--coll-ink); }   /* the header stays coloured in dark mode, but its count is the kanban's dark badge with light text */
-.collection-header .text:empty::before { content: "Name…"; color: rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .45); }
+.collection-header .text:empty::before { content: "Name"; color: rgb(from color-mix(in oklab, var(--ink-soft) 32%, var(--on-accent)) r g b / .45); }
 .collection-paper { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; border-radius: 30px; corner-shape: squircle; background: var(--cframe); }
 .collection-paper::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; }
 .card.collection.nohead .collection-header { display: none; }
@@ -544,12 +546,12 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .card.doc .pill { display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 16px; }
 .card .cic { width: 20px; height: 20px; flex: none; color: var(--ink-soft); }
 .card.doc .text, .card.canvas .text { font: 600 14px/1.25 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; min-width: 2em; }
-.card.doc .text:empty::before { content: "Untitled"; color: var(--ink-faint); }
+.card.doc .text:empty::before { content: "Title"; color: var(--ink-faint); }
 .card.doc .guide-tag { flex: none; padding: 3px 8px; border-radius: var(--pill-r); corner-shape: squircle; background: color-mix(in oklab, var(--ink) 8%, transparent); color: var(--ink-soft); font: 600 11px/1.2 var(--font); white-space: nowrap; }
 .card.doc.has-body .pill::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-soft); margin-left: auto; flex: none; }
 /* a canvas card: a board inside this board */
 .card.canvas .cv-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 8px; }
-.card.canvas .text:empty::before { content: "Untitled canvas"; color: var(--ink-faint); }
+.card.canvas .text:empty::before { content: "Title"; color: var(--ink-faint); }
 .card.canvas .cv-prev { position: absolute; left: 12px; right: 12px; top: 48px; bottom: 12px; border-radius: 16px; corner-shape: squircle; background: color-mix(in oklab, var(--ink-faint) 8%, var(--surface)); display: grid; place-items: center; overflow: hidden; }
 .card.canvas .cv-prev svg { width: 100%; height: 100%; }
 .card.canvas .cv-prev em { font: 600 12px/1 var(--font); color: var(--ink-faint); font-style: normal; }
@@ -2046,6 +2048,7 @@ position: absolute; left: 22px; top: 16px; top: auto; bottom: calc(100% - 50px);
 }
 .card.section .sec-name::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--fill) 40%, var(--pink-deep)); }
 .card.section .sec-name .text { outline: none; min-width: 1ch; }
+.card.section .sec-name .text:empty::before { content: "Name"; color: var(--ink-faint); }
 .card.section.sel::after { border-radius: 65px; corner-shape: squircle; }
 /* selected: just the app’s usual blue outline (no extra pink one) */
 .card.section.pop { animation: secIn .5s cubic-bezier(.3, 1.4, .5, 1); }

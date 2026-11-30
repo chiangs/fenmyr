@@ -1,3 +1,4 @@
+import { partName } from '../../shared/cardTypes.ts';
 import type { CardOf } from '../../shared/model.ts';
 import type { LinkPreview } from '../../shared/ops.ts';
 import { renderCard } from '../canvas/render.ts';
@@ -5,11 +6,27 @@ import { selectOnly } from '../canvas/selection.ts';
 import { save } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { removeSelected } from '../myra/helpers.ts';
-import { cardEl } from '../ui/dom.ts';
-import { host } from './shapes.ts';
+import { cardEl, esc } from '../ui/dom.ts';
+import { CIC, host } from './shapes.ts';
 import { spotifyFill, spotifyOf } from './spotify.ts';
 
 // ---------- links: type or paste right into the card, then it fills in the site's name and picture ----------
+// what a link card draws: the box for its address until it has one, then its picture, title and description
+export function linkMarkup(c: CardOf<'link'>) {
+  if (!c.url) {
+    const loading = c.loading ? ' loading' : '',
+      draft = esc(c.draft || ''),
+      address = partName('link', 'url');
+    return `<div class="link-in${loading}">${CIC.link}<input placeholder="${address}" value="${draft}" spellcheck="false"></div>`;
+  }
+  const image = esc(c.image),
+    thumb = c.image ? `background-image:url('${image}')` : '',
+    domain = esc(host(c.url)),
+    title = esc(c.title || c.url),
+    description = esc(c.description || host(c.url));
+  return `<div class="thumb" style="${thumb}"></div><div class="meta"><i class="fav" style="background-image:url('https://www.google.com/s2/favicons?sz=64&domain=${domain}')"></i><div><b>${title}</b><span>${description}</span></div></div>`;
+}
+
 export function wireLinkInput(c: CardOf<'link'>) {
   const el = cardEl(c.id),
     inp = el?.querySelector('.link-in input');

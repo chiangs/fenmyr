@@ -1,7 +1,8 @@
 import type { Card, CardOf } from '../../shared/model.ts';
 import { countBadge } from '../cards/collection.ts';
 import { cropping } from '../cards/crop.ts';
-import { CIC, host, shapeSVG } from '../cards/shapes.ts';
+import { linkMarkup } from '../cards/links.ts';
+import { CIC, shapeSVG } from '../cards/shapes.ts';
 import { spEmbed } from '../cards/spotify.ts';
 import { appState } from '../core/state.ts';
 import { tagChips } from '../features/tags.ts';
@@ -298,20 +299,6 @@ function vaultNote(c: CardOf<'vaultNote'>) {
   return `${head}${body}${foot}`;
 }
 
-function link(c: CardOf<'link'>) {
-  if (!c.url) {
-    const loading = cls('loading', c.loading),
-      draft = esc(c.draft || '');
-    return `<div class="link-in${loading}">${CIC.link}<input placeholder="Add a link…" value="${draft}" spellcheck="false"></div>`;
-  }
-  const image = esc(c.image),
-    thumb = c.image ? `background-image:url('${image}')` : '',
-    domain = esc(host(c.url)),
-    title = esc(c.title || c.url),
-    description = esc(c.description || host(c.url));
-  return `<div class="thumb" style="${thumb}"></div><div class="meta"><i class="fav" style="background-image:url('https://www.google.com/s2/favicons?sz=64&domain=${domain}')"></i><div><b>${title}</b><span>${description}</span></div></div>`;
-}
-
 function checklist(c: CardOf<'checklist'>) {
   const title = esc(c.title),
     close = Icon('close'),
@@ -389,7 +376,7 @@ export function inner(c: Card): string {
     case 'vaultNote':
       return vaultNote(c);
     case 'link':
-      return link(c);
+      return linkMarkup(c);
     case 'checklist':
       return checklist(c);
     case 'colour':
