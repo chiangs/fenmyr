@@ -1,4 +1,4 @@
-import { typesWith } from '../../shared/cardTypes.ts';
+import { partWord, typesWith } from '../../shared/cardTypes.ts';
 import { COLLECTION_COLOURS } from '../cards/collection.ts';
 import { COLOR_NAMES, COLORS, colorLabel } from '../core/base.ts';
 import { remember } from '../core/history.ts';
@@ -28,17 +28,19 @@ export const collectionColours = group({
     const dots = Object.keys(COLLECTION_COLOURS)
         .map(n => colorDot('cc', n, COLLECTION_COLOURS[n]?.[0] ?? '#fff', one.color === n))
         .join(''),
-      head = one.head === false ? 'Show the header' : 'Hide the header',
+      header = partWord('collection', 'head'),
+      count = partWord('collection', 'count'),
       noHeader = one.head === false,
-      count = noHeader
-        ? 'Show the header to count its cards'
+      headTip = noHeader ? `Show the ${header}` : `Hide the ${header}`,
+      countTip = noHeader
+        ? `Show the ${header} to count its cards`
         : one.count
-          ? 'Hide the count'
-          : 'Show a count of the cards';
+          ? `Hide the ${count}`
+          : `Show a ${count} of the cards`;
     return (
       G(2, colorPop(COLLECTION_COLOURS[one.color ?? '']?.[0] || '#fff', dots) + SEP) +
-      btn('head', 'head', head, one.head !== false) +
-      btn('count', 'count', count, !!one.count && !noHeader, noHeader)
+      btn('head', 'head', headTip, one.head !== false) +
+      btn('count', 'count', countTip, !!one.count && !noHeader, noHeader)
     );
   },
   init: () => {

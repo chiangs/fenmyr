@@ -1,4 +1,5 @@
-import { typesWith } from '../../shared/cardTypes.ts';
+import { partName, partWord, typesWith } from '../../shared/cardTypes.ts';
+import type { Card } from '../../shared/model.ts';
 import { openCanvas } from '../cards/canvas.ts';
 import { endCrop, startCrop } from '../cards/crop.ts';
 import { offerFill, spotsIn } from '../cards/imageFill.ts';
@@ -19,13 +20,16 @@ const NO_LABEL = [...typesWith('noLabel'), ...typesWith('wireframe')];
 
 export const colour = group({
   on: ctx => only(ctx, 'colour'),
-  html: one =>
-    G(
+  html: one => {
+    const nameTip = `${one.hideName ? 'Show' : 'Hide'} the ${partWord('colour', 'name')}`,
+      hexTip = `${one.hideHex ? 'Show' : 'Hide'} the ${partWord('colour', 'hex')}`;
+    return G(
       2,
       btn('pick', 'color', 'Change the colour') +
-        btn('hidename', 'name', one.hideName ? 'Show the name' : 'Hide the name', !one.hideName) +
-        btn('hidehex', 'hex', one.hideHex ? 'Show the hex' : 'Hide the hex', !one.hideHex),
-    ),
+        btn('hidename', 'name', nameTip, !one.hideName) +
+        btn('hidehex', 'hex', hexTip, !one.hideHex),
+    );
+  },
   init: () =>
     onBar('sb', (a, cs) => {
       const [one] = cs;
@@ -52,15 +56,16 @@ export const imageSpot = group({
   init: () => onBar('fill', (_, cs) => offerFill(spotsIn(cs))),
 });
 
-// a picture's caption is its label, so the label's handler adds and removes it
+// what the label's button says, on a picture as on every other card
+const labelTip = (one: Card) => {
+  const label = partWord(one.type, 'label');
+  return one.label ? `Remove the ${label}` : `Add a ${label}`;
+};
+
+// a picture's label has a button of its own, which the label's handler below answers
 export const image = group({
   on: ctx => only(ctx, 'image'),
-  html: one =>
-    G(
-      2,
-      btn('crop', 'crop', 'Crop') +
-        btn('label', 'caption', one.label ? 'Remove the caption' : 'Add a caption', !!one.label),
-    ),
+  html: one => G(2, btn('crop', 'crop', 'Crop') + btn('label', 'caption', labelTip(one), !!one.label)),
   init: () =>
     onBar('sb', (a, [one]) => {
       if (a === 'crop' && one.type === 'image') startCrop(one);
@@ -72,7 +77,7 @@ export const label = group({
     const c = one(ctx);
     return c && !NO_LABEL.includes(c.type) ? c : null;
   },
-  html: one => G(6, btn('label', 'tag', one.label ? 'Remove the label' : 'Add a label', !!one.label)),
+  html: one => G(6, btn('label', 'tag', labelTip(one), !!one.label)),
   init: () =>
     onBar('sb', (a, cs) => {
       const [one] = cs;
@@ -91,10 +96,11 @@ export const tags = group({
       count = n ? `<b>${n}</b>` : '',
       icon = ICON.tags ?? '',
       editor = tagEditor(one),
+      tagsName = partName('note', 'tags'),
       CARET = caret();
     return G(
       2,
-      pop('tags', `${icon}${count}${CARET}`, `<div class="sb-tags" data-for="${one.id}">${editor}</div>`, 'Tags'),
+      pop('tags', `${icon}${count}${CARET}`, `<div class="sb-tags" data-for="${one.id}">${editor}</div>`, tagsName),
     );
   },
 });
@@ -146,6 +152,7 @@ export const due = group({
       set = one.due ? '<b>•</b>' : '',
       day = esc((one.due || '').slice(0, 10)),
       time = esc((one.due || '').slice(11)),
+      dueName = partName(one.type, 'due'),
       CARET = caret();
     return G(
       2,
@@ -153,7 +160,7 @@ export const due = group({
         'due',
         `${cal}${set}${CARET}`,
         `<div class="sb-due" data-for="${one.id}"><div class="sd-row"><label><span>Date</span><input type="date" data-due-d value="${day}"></label><label><span>Time</span><input type="time" data-due-t value="${time}"></label></div><div class="sd-chips"><button data-due-q="0">Today</button><button data-due-q="1">Tomorrow</button><button data-due-q="7">Next week</button><button data-due-clear>Clear</button></div></div>`,
-        'Due date',
+        dueName,
       ),
     );
   },
