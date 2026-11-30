@@ -5,7 +5,7 @@
 import assert from 'node:assert';
 import type { CardOf, InkPoint } from '../src/shared/model.ts';
 import { penW } from '../src/shared/pen.ts';
-import { sketchSvg } from '../src/web/proto/sketchSvg.ts';
+import { sketchPictureSize, sketchSvg } from '../src/web/proto/sketchSvg.ts';
 import { INKS } from '../src/web/tools/ink.ts';
 
 const colours = { paper: 'rgb(250, 247, 242)', penInk: 'rgb(12, 34, 56)' };
@@ -129,5 +129,15 @@ for (const pen of ['pen', 'marker', 'hi'])
         !drawn(stroke('a', { pen, ink: own, pts })).includes('var('),
         `${own ?? 'no ink'} ${pen} has no variable`,
       );
+
+// a sketch's picture is drawn with its long edge at least 400 px, so Claude can read it, and at most 1,200
+assert.deepStrictEqual(sketchPictureSize(210, 80), [400, 152], 'a small sketch is drawn bigger, its shape kept');
+assert.deepStrictEqual(sketchPictureSize(80, 210), [152, 400], 'whichever way it lies');
+assert.deepStrictEqual(sketchPictureSize(600, 300), [600, 300], 'one between the two is drawn as it is');
+assert.deepStrictEqual(sketchPictureSize(3_000, 1_000), [1_200, 400], 'a big one is drawn smaller');
+assert.deepStrictEqual(sketchPictureSize(400, 20), [400, 20], 'exactly 400 is left alone');
+assert.deepStrictEqual(sketchPictureSize(1_200, 50), [1_200, 50], 'and exactly 1,200');
+assert.deepStrictEqual(sketchPictureSize(300, 1), [400, 1], 'a thin line keeps a pixel of height');
+assert.deepStrictEqual(sketchPictureSize(0, 0), [1, 1], 'and no box a pixel');
 
 console.log('SKETCH SVG OK');

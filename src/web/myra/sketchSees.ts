@@ -1,7 +1,9 @@
 import { type AskFile, MAX_CHAT_SKETCHES } from '../../shared/askFiles.ts';
+import { pictureTokens } from '../../shared/contextFit.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { aboutSelection, type Box, type Sketch, sketchesOf, union } from '../../shared/sketches.ts';
 import { strokesPicture } from '../proto/pictures.ts';
+import { sketchPictureSize } from '../proto/sketchSvg.ts';
 
 // What Myra is sent of pen strokes. Every stroke is a drawing card, and listed one by one a scribble would take an entry
 // each, so she reads a sketch as one entry that lists its strokes' ids, which are the ids she acts on, and is sent a
@@ -97,6 +99,11 @@ export function chatSketches(board: readonly Card[], selected: ReadonlySet<strin
   const newest = all.reduce<Sketch | undefined>((best, s) => (!best || s.last > best.last ? s : best), undefined);
   return newest ? [newest] : [];
 }
+
+/** What the pictures of `sketches` cost the model, each by the size `strokesPicture` draws it at. A sketch's box is the one
+ *  its picture shows: the strokes' boxes joined, as `sketchSvg` joins them. */
+export const sketchTokens = (sketches: readonly Sketch[]) =>
+  sketches.reduce((n, s) => n + pictureTokens(...sketchPictureSize(s.box.w, s.box.h)), 0);
 
 /** The pictures of `sketches` as files to send with a message, each named after its sketch: its container's name, or its
  *  first stroke's id, the same ids the board lists. One that can't be drawn is left out. */

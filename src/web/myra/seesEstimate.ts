@@ -24,7 +24,7 @@ import { settings } from '../settings/settings.ts';
 import { fitBoard } from './boardFit.ts';
 import { modelLists } from './modelPicker.ts';
 import type { Added } from './sees.ts';
-import { chatSketches } from './sketchSees.ts';
+import { chatSketches, sketchTokens } from './sketchSees.ts';
 
 // What the next message would take of the model's window, worked out before it is sent so the person can narrow it
 // first. It reads the board the way a send does, through the same fit, so what it says is what the send will do.
@@ -100,7 +100,8 @@ function buildUse(sel: ReadonlySet<string>, window: number): ContextUse {
 export function estimateNext(sel: readonly string[], added: readonly Added[]): Estimate {
   const window = windowOf(modelLists(), settings.myraModel),
     selected = new Set(sel),
-    { use } = fitBoard(selected, window, chatSketches(session.board.cards, selected, session.board.wires).length),
+    drawn = chatSketches(session.board.cards, selected, session.board.wires),
+    { use } = fitBoard(selected, window, { count: drawn.length, tokens: sketchTokens(drawn) }),
     files = added.filter(a => a.kind !== 'note'),
     tokens = added.reduce((n, a) => n + addedTokens(a), 0),
     fileParts: Part[] = files.length ? [{ kind: 'files', tokens, count: files.length }] : [],
