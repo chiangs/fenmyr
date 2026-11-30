@@ -31,6 +31,7 @@ import {
 import { offerGuides } from './guideOffer.ts';
 import { picturesOf } from './pictures.ts';
 import { previewErrors } from './preview.ts';
+import { idOf, sendList } from './sketchSend.ts';
 import { beforeBuild } from './sync.ts';
 
 // Myra's "build": a request waits its turn behind any build running or waiting, then the host writes the code with
@@ -57,8 +58,9 @@ export async function startBuild(
     sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),
     picked = about.filter(c => sel.has(c.id));
   const ranked = rankCards(picked.length || (cards && 'brought' in cards) ? picked : about, sel, b.wires),
+    items = sendList(ranked, b.cards),
     screens = screensOf(b.cards),
-    wires = wiresOf(ranked, b.wires);
+    wires = wiresOf(items, b.wires);
   const { dir, stack, purpose = '', device = '' } = b.proto,
     build = uid();
   const w: Waiting = {
@@ -66,7 +68,7 @@ export async function startBuild(
     board: b.id,
     root,
     request,
-    cards: ranked.length,
+    cards: items.length,
     args: {
       root,
       dir,
@@ -74,12 +76,12 @@ export async function startBuild(
       request,
       purpose,
       device,
-      cards: ranked.map(c => ({ id: c.id, text: JSON.stringify(brief(c, screens, wires)) })),
+      cards: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires)) })),
       guides: guidesOf(b.cards),
       build,
       board: b.id,
     },
-    pictures: picturesOf(ranked),
+    pictures: picturesOf(items),
     waited: waitsTurn(),
     // Stop ends it from now, whether it waits or runs, until it has ended whichever way
     off: addStoppable({ board: b.id, stop: () => stopBuild(build) }),

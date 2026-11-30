@@ -19,6 +19,7 @@ import { guidesOf, isGuide } from '../../shared/guides.ts';
 import { session } from '../core/state.ts';
 import { brief, screensOf, wiresOf } from '../proto/brief.ts';
 import { hasPicture } from '../proto/pictures.ts';
+import { sendList } from '../proto/sketchSend.ts';
 import { settings } from '../settings/settings.ts';
 import { fitBoard } from './boardFit.ts';
 import { modelLists } from './modelPicker.ts';
@@ -72,15 +73,15 @@ function buildUse(sel: ReadonlySet<string>, window: number): ContextUse {
   const b = session.board,
     about = b.cards.filter(c => !isGuide(c)),
     picked = about.filter(c => sel.has(c.id)),
-    cards = picked.length ? picked : about,
+    items = sendList(picked.length ? picked : about, b.cards),
     screens = screensOf(b.cards),
-    wires = wiresOf(cards, b.wires),
-    pictures = Math.min(MAX_PICTURES, cards.filter(hasPicture).length),
+    wires = wiresOf(items, b.wires),
+    pictures = Math.min(MAX_PICTURES, items.filter(hasPicture).length),
     // the same charge the host makes for a card: its text and a comma
-    cardTokens = cards.reduce((n, c) => n + tokensOf(JSON.stringify(brief(c, screens, wires)).length + 1), 0),
+    cardTokens = items.reduce((n, c) => n + tokensOf(JSON.stringify(brief(c, screens, wires)).length + 1), 0),
     before = b.chat?.flatMap(m => m.acts ?? []).findLast((a): a is BuildRecord => a.kind === 'build' && !!a.start?.use)
       ?.start?.use;
-  const parts: Part[] = [{ kind: 'cards', tokens: cardTokens, count: cards.length }];
+  const parts: Part[] = [{ kind: 'cards', tokens: cardTokens, count: items.length }];
   if (pictures) parts.push({ kind: 'pictures', tokens: pictures * PICTURE_TOKENS, count: pictures });
   const guides = guidesOf(b.cards);
   for (const role of GUIDE_ROLES) {

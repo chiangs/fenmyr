@@ -14,6 +14,7 @@ import { isCardOf, parseBoard, readCards, storedBoard } from '../src/shared/mode
 import { readCopy } from '../src/shared/readCopy.ts';
 import { brief, screensOf } from '../src/web/proto/brief.ts';
 import { hasPicture } from '../src/web/proto/pictures.ts';
+import { sendList } from '../src/web/proto/sketchSend.ts';
 import { board, byId, card, manifestFor, rec, typeAt, typeNow, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
@@ -374,9 +375,9 @@ assert.deepStrictEqual(
   'the builder reads a colour, a voice memo, a drawing, a vault note and a pen shape by their new ids',
 );
 assert.deepStrictEqual(
-  sent.map(c => hasPicture(c)),
+  sendList(sent, sent).map(c => hasPicture(c)),
   [false, false, true, false, false, false],
-  'and a drawing is the one of them it is sent a picture of',
+  'and a drawing is the one of them it is sent a picture of, as a sketch',
 );
 
 console.log('BOARD FORMAT KINDS OK');

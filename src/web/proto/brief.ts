@@ -1,6 +1,7 @@
 import type { Card, Wire } from '../../shared/model.ts';
 import { type Arrow, arrowOf } from '../../shared/wireArrow.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
+import { idOf, type SendItem, type SketchItem } from './sketchSend.ts';
 
 const round = Math.round;
 
@@ -19,40 +20,74 @@ export const screensOf = (cards: readonly Card[]) =>
 
 type WireTo = { to: string; arrow: Arrow; label?: string; optional?: boolean };
 
-/** The wires between `cards`, each under the card it starts from, which `brief` lists them on. A wire to a card that is
- *  not among them is left out: the builder has nothing to read at its other end. */
-export function wiresOf(cards: readonly Card[], wires: readonly Wire[]) {
-  const sent = new Set(cards.map(c => c.id)),
+/** The wires between `items`, each under the id it starts from, which `brief` lists them on. A wire to a card that is
+ *  not among them is left out: the builder has nothing to read at its other end. A wire to a stroke goes to its sketch,
+ *  unless the sketch is in a section or on a screen: its id is that container's, which a wire to the container already
+ *  uses, so the two could not be told apart. */
+export function wiresOf(items: readonly SendItem[], wires: readonly Wire[]) {
+  const sent = new Map<string, string>(),
     from = new Map<string, WireTo[]>();
-  for (const l of wires)
-    if (sent.has(l.a) && sent.has(l.b)) {
+  for (const item of items) {
+    if (item.type !== 'sketch') sent.set(idOf(item), idOf(item));
+    else if (!item.sketch.in) for (const id of item.sketch.strokes) sent.set(id, item.sketch.id);
+  }
+  for (const l of wires) {
+    const a = sent.get(l.a),
+      b = sent.get(l.b);
+    if (a !== undefined && b !== undefined && a !== b) {
       const label = cleanLabel(l.label);
       // a dashed wire is an optional path: the builder is told that, never how the line is drawn
       const wire: WireTo = {
-        to: l.b,
+        to: b,
         arrow: arrowOf(l),
         ...(label ? { label } : {}),
         ...(l.dash ? { optional: true } : {}),
       };
-      from.set(l.a, [...(from.get(l.a) ?? []), wire]);
+      from.set(a, [...(from.get(a) ?? []), wire]);
     }
+  }
   return from;
 }
 
-// A picture is sent as its own file, named with its card's id, and a drawing's picture carries its points, so the card
-// list leaves out both: sent again as text they would fill the room the pictures need.
-const carriedByPicture = (c: Card, k: string, v: unknown) =>
-  (c.type === 'drawing' && k === 'pts') || (typeof v === 'string' && v.startsWith('data:'));
+// A picture is sent as its own file, named with its card's id, so the card list leaves out the picture itself: sent again
+// as text it would fill the room the pictures need.
+const carriedByPicture = (v: unknown) => typeof v === 'string' && v.startsWith('data:');
 
-// what the builder reads from the board: the selected cards, or all of them, without positions or styling, but for a
-// wireframe's layout and the wires drawn from the card
-export const brief = (c: Card, screens: ReadonlyMap<string, Card>, wires: ReadonlyMap<string, WireTo[]>) => ({
+const cardBrief = (c: Card, screens: ReadonlyMap<string, Card>, wires: ReadonlyMap<string, WireTo[]>) => ({
   ...Object.fromEntries(
     Object.entries(c).filter(
       ([k, v]) =>
-        !['x', 'y', 'w', 'h', 'r', 'rot', 'color'].includes(k) && v !== '' && v != null && !carriedByPicture(c, k, v),
+        !['x', 'y', 'w', 'h', 'r', 'rot', 'color'].includes(k) && v !== '' && v != null && !carriedByPicture(v),
     ),
   ),
   ...layout(c, screens),
   ...(wires.has(c.id) ? { wires: wires.get(c.id) } : {}),
 });
+
+// A sketch's strokes are a picture, so the entry says only how many, and where it is on a screen that isn't sent.
+function sketchBrief(
+  { sketch, strokes, name }: SketchItem,
+  screens: ReadonlyMap<string, Card>,
+  wires: ReadonlyMap<string, WireTo[]>,
+) {
+  const screen = sketch.in?.kind === 'screen' ? screens.get(sketch.in.id) : undefined,
+    { x, y, w, h } = sketch.box,
+    // a section's sketch shares its id with the section, whose wires are the section's own
+    wired = sketch.in ? undefined : wires.get(sketch.id);
+  return {
+    id: sketch.id,
+    type: 'sketch',
+    ...(name ? { name } : {}),
+    strokes: strokes.length,
+    ...(screen ? { at: { x: round(x - screen.x), y: round(y - screen.y), w: round(w), h: round(h) } } : {}),
+    ...(wired ? { wires: wired } : {}),
+  };
+}
+
+// what the builder reads from the board: the selected cards, or all of them, without positions or styling, but for a
+// wireframe's layout and the wires drawn from the card
+export function brief(item: SendItem, screens: ReadonlyMap<string, Card>, wires: ReadonlyMap<string, WireTo[]>) {
+  if (item.type === 'sketch') return sketchBrief(item, screens, wires);
+  if (item.type === 'sketched') return { ...cardBrief(item.screen, screens, wires), sketched: item.strokes.length };
+  return cardBrief(item, screens, wires);
+}
