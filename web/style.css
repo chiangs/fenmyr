@@ -202,7 +202,8 @@ body:not(.phone) .vitre::after {
 }
 /* soft and faint ink are too faint over a dark board: what sits on glass reads --vitre-ink (the ink, or the light ink of a dark panel colour, as the host's own colour does below). The selection bar's controls read --sb-ink, and its popovers are solid, so they keep the soft one */
 body:not(.phone) .vitre { --vitre-ink: var(--ink); }
-body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick) { --vitre-ink: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); --vitre-dim: .42; }   /* and a dark panel darkens the board behind it as the dark themes' glass does (themes.ts), or light ink sits on a grey wash */
+body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick, .top),
+body.following-caelestia.panel-dark:not(.phone) .top.vitre { --vitre-ink: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); --vitre-dim: .42; }   /* and a dark panel darkens the board behind it as the dark themes' glass does (themes.ts), or light ink sits on a grey wash */
 body:not(.phone) .vitre :is(.ic, .label, .mini, .tray-hint, .ly-ic, .ly-b, .ly-count, .ly-tw, .ly-empty, .pal small, .palette-empty, .folder-empty, .node-head .chev, .node-head small, .f-btn) { color: var(--vitre-ink); }
 body:not(.phone) .vitre .board-row.proto > span::after { color: var(--vitre-ink); }
 body:not(.phone) .vitre .zoom { color: var(--ink); }   /* the zoom percentage sits on its own pale pill, which a dark panel colour does not darken */
@@ -231,8 +232,10 @@ body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs
 body:not(.phone) .drawbar.vitre { --vitre-fill: var(--m-drawbar-bg); position: relative; }   /* in the bar's column it is not positioned, and its layers need a host that is */
 .m-pill.vitre { --vitre-fill: var(--m-m-pill-bg); position: relative; }   /* her box is not positioned, and its glass layers need a positioned host */
 .m-chat.vitre { --vitre-fill: var(--m-m-chat-bg); }   /* proto/layout.ts takes .vitre off her chat while it is docked on a prototype board, where it has a panel of its own */
-/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass */
-body.tint-panels:not(.phone) .vitre:not(.piece-pick) { --vitre-fill: var(--panel); background: none !important; }
+.top.vitre { --vitre-fill: var(--m-top-covered-bg); }
+/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour */
+body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top),
+body.following-caelestia:not(.phone) .top.vitre { --vitre-fill: var(--panel); background: none !important; }
 /* a card dragged over the tray fills it with --blush and rings it (.drop, further down), which the glass would wash out: the tray is solid, with the ring on its top layer, while the card is over it */
 body:not(.phone) .tray.vitre.drop { --vitre-fill: var(--blush); --vitre-tint: 100%; --vitre-sheen-1: 0%; --vitre-sheen-2: 0%; --vitre-sheen-3: 0%; --vitre-see-1: none; --vitre-see-2: none; background: none !important; }
 body:not(.phone) .tray.vitre.drop::after { box-shadow: inset 0 0 0 1.5px var(--accent-soft); }
@@ -1133,12 +1136,16 @@ body.dark .card.shape .text { color: var(--hilite); }
 .sf-any { position: relative; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; background: conic-gradient(var(--sf-bg), var(--sf-bg-2), var(--sf-bg-3), var(--sf-bg-4), var(--sf-bg-5), var(--sf-bg)); box-shadow: inset 0 0 0 1px rgb(from var(--shade) r g b / .1); flex: none; }
 .sf-any.on { background: var(--any); box-shadow: 0 0 0 2px var(--snow), 0 0 0 3.5px var(--select); }
 .sf-any input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
-/* the board name stays readable when a card slides under it */
-.top { transition: background .2s, box-shadow .2s, padding .2s; border-radius: var(--pill-r); corner-shape: squircle; }
-.top.covered { background: rgb(from var(--pn-top) r g b / .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 20px rgba(var(--sh), calc(.12 * var(--sh-k))); padding: 8px 14px 10px; margin: -8px 0 0 -14px; }
-body.dark .top.covered { background: rgb(from var(--pn-dark-top) r g b / .88); box-shadow: 0 6px 20px rgb(from var(--shade) r g b / .35); }
-/* following Caelestia: the title bar over cards takes the panel colour, like the other panels */
-body.following-caelestia .top.covered { background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--ink); }
+/* the board name stays readable when a card slides under it: its two glass layers are drawn only then (.covered, set by checkTitleCover in selbar/overlays.ts). They fade on their own opacity, not the heading's, so the heading is no backdrop root and the blur shows from the first frame of the fade, and they are hidden once it ends, because a blur layer that is merely clear still redraws the keys legend's edges a pixel differently. A phone keeps its bar */
+.top { transition: box-shadow .2s, padding .2s; border-radius: var(--pill-r); corner-shape: squircle; }
+.top.covered { box-shadow: var(--m-top-covered-shadow); padding: 8px 14px 10px; margin: -8px 0 0 -14px; }
+body.phone .top.covered { box-shadow: var(--m-top-covered-phone-shadow); }   /* the phone bar keeps its own shadow, which a covered heading deepens in dark as it always did */
+body:not(.phone) .top.vitre::before, body:not(.phone) .top.vitre::after { opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+body:not(.phone) .top.vitre.covered::before, body:not(.phone) .top.vitre.covered::after { opacity: 1; visibility: visible; }
+/* the plate's glass lets a dark card show through, where soft and faint ink fall to 2:1 and a board colour's light ink to nothing. Bare, the words sit on the board and keep theirs. #boardName is an id, which only an id beats */
+body:not(.phone) .top.vitre.covered :is(.crumbs, .crumbs i, .saved, #boardName) { color: var(--vitre-ink); }
+/* following Caelestia on a phone: the bar over cards takes the panel colour (on a desktop the glass takes it as its fill, above) */
+body.following-caelestia:where(.phone) .top.covered { background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--ink); }
 .top.covered { padding-bottom: 26px; }
 .top.covered .saved { top: auto; bottom: 9px; left: 15px; }
 .memo-count.soft { display: flex; gap: 5px; align-items: center; justify-content: center; }
