@@ -26,11 +26,11 @@ const prompt = ask({
 
 const start = prompt.indexOf('KEEPING WRITING:');
 assert.ok(start >= 0, 'she is given a section on writing meant to be kept');
-const keeping = prompt.slice(start, prompt.indexOf('DUE DATES:', start));
+const keeping = prompt.slice(start, prompt.indexOf('DUE:', start));
 for (const says of [
   'writing meant to be kept (a spec, a decision record, a plan, research findings, a comparison, a write-up)',
   'put it on the board as one "doc" card, not only in the chat',
-  'its title in "title" and its full text in "body"',
+  'its title in "title" and its body in "body"',
   '"body" is Markdown',
   'In "say", tell them in a sentence or two that it is on the board as a doc',
   "don't repeat its text there",
@@ -38,7 +38,7 @@ for (const says of [
 ])
   assert.ok(keeping.includes(says), `she is told: ${says}`);
 assert.ok(
-  prompt.includes('"body": "a note\'s words, or a doc\'s full text, in Markdown"'),
+  prompt.includes('"body": "a note\'s or a doc\'s body, in Markdown"'),
   'her reply format says a doc’s body is Markdown',
 );
 
