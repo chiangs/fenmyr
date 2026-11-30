@@ -1,3 +1,4 @@
+import { partWord } from '../../shared/cardTypes.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import { countBadge } from '../cards/collection.ts';
 import { cropping } from '../cards/crop.ts';
@@ -216,9 +217,10 @@ function box(c: CardOf<'box'>) {
 function font(c: CardOf<'font'>) {
   const f = esc(c.font || 'Figtree'),
     where = isLocalFont(c.font) ? 'On your computer' : 'Google Fonts',
-    sample = esc(c.sample || 'The quick brown fox jumps over the lazy dog');
+    sample = esc(c.sample || 'The quick brown fox jumps over the lazy dog'),
+    tip = `Double-click to type your own ${partWord('font', 'sample')}`;
   useFont(c.font);
-  return `<div class="fs-aa" style="font-family:'${f}', system-ui">Aa</div><div class="fs-meta"><b>${f}</b><span class="fs-src">${where}</span></div><div class="fs-sample text" title="Double-click to try your own words" style="font-family:'${f}', system-ui">${sample}</div>`;
+  return `<div class="fs-aa" style="font-family:'${f}', system-ui">Aa</div><div class="fs-meta"><b>${f}</b><span class="fs-src">${where}</span></div><div class="fs-sample text" title="${tip}" style="font-family:'${f}', system-ui">${sample}</div>`;
 }
 
 function collection(c: CardOf<'collection'>) {
@@ -261,7 +263,9 @@ function vaultNote(c: CardOf<'vaultNote'>) {
     sm = c.props ?? [],
     notebook = Icon('notebook'),
     title = esc(c.title || 'Note'),
-    flipTip = back ? 'Show the title and tags' : 'Show the content',
+    flipTip = back
+      ? `Show the ${partWord('vaultNote', 'title')} and ${partWord('vaultNote', 'tags')}`
+      : 'Show the content',
     refresh = Icon('refresh'),
     head = `<div class="vn-head">${notebook}<span class="vn-title text">${title}</span><button class="vn-flip" data-act="vn-flip" title="${flipTip}">${refresh}</button></div>`,
     fullLabel = full ? 'Show less' : 'Show full text',
