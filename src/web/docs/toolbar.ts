@@ -34,7 +34,7 @@ export function buildTools() {
     tb('task', DICON.task, 'Checklist', 'dt-fold f3'),
     '<span class="dt-sep"></span>',
     pop('link', DICON.link, 'Link · ⌘K', 'dt-fold f2'),
-    tb('image', DICON.image, 'Add a picture', 'dt-fold f1'),
+    tb('image', DICON.image, 'Add an image', 'dt-fold f1'),
     pop('more', DICON.more, 'More: line spacing, tables, dividers…'),
     `<button type="button" class="dt-myra dt-round" data-pop="myra" data-tip="Myra" data-tip-at="below-end" aria-label="Ask Myra about your selection">${DICON.myra}</button>`,
   ].join('');
