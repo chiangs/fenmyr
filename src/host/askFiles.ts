@@ -6,6 +6,7 @@ import {
   FILE_KINDS,
   type FileKind,
   kindOf,
+  MAX_CHAT_SKETCHES,
   MAX_FILES,
   NOT_SENT,
   tooBig,
@@ -69,6 +70,20 @@ export function parseFiles(list: unknown): Added[] {
   const raw = Array.isArray(list) ? list : [];
   if (raw.length > MAX_FILES) throw refuse(tooMany);
   return raw.map(parseOne);
+}
+
+/** Reads the pictures of pen strokes the window drew for a question. The app made them, not the person, so one that is
+ *  wrong is left out without a word, and there are never more than MAX_CHAT_SKETCHES. Never throws. */
+export function parseSketches(list: unknown): Added[] {
+  const kept: Added[] = [];
+  for (const f of Array.isArray(list) ? list : []) {
+    if (kept.length >= MAX_CHAT_SKETCHES) break;
+    try {
+      const one = parseOne(f);
+      if (one.ext === 'png') kept.push(one);
+    } catch (_e) {}
+  }
+  return kept;
 }
 
 /** Writes the files into a folder of their own under ASK_ROOT, named by number so a name can't reach outside it. */

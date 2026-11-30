@@ -16,6 +16,7 @@ import { FONTS } from '../wireframe/wireframes.ts';
 import { birthdayFacts } from './birthday.ts';
 import { chatKeep, chatLog } from './chatLog.ts';
 import { SLASH } from './greet.ts';
+import { boardSketches } from './sketchSees.ts';
 
 // a line as she reads it back: a build's block has no words of its own, so it reads as how the build went
 const saidIn = (m: ChatMsg) => {
@@ -44,7 +45,11 @@ const bodyCut = (c: Card) => (c.type === 'note' ? CUT.note : CUT.body);
 export const isLong = (c: Card) =>
   c.type !== 'vaultNote' && (ownText(c).length > CUT.plain || bodyOf(c).length > bodyCut(c));
 
-/** A card as Myra reads it, with its words whole or, when `cut`, shortened. */
+/** Whether a snapshot sends the card. A card the app can't read is left out: she has nothing she could act on. So is a
+ *  hidden stroke, which is in no sketch. */
+export const sendable = (c: Card) => c.type !== 'unknown' && !(c.type === 'drawing' && c.hidden);
+
+/** A card as Myra reads it, with its words whole or, when `cut`, shortened. A stroke is read as part of its sketch. */
 export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
   c.type === 'vaultNote'
     ? { id: c.id, type: 'vaultNote', x: Math.round(c.x), y: Math.round(c.y), w: Math.round(c.w), h: Math.round(c.h) }
@@ -105,23 +110,23 @@ const UNTRIMMED: Trim = { short: new Set(), drop: new Set() };
 // her window gives up; with any, she is told in "cutToFit" so she doesn't say a card isn't there.
 export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim = UNTRIMMED) {
   const build = currentBuild();
-  // a card the app can't read is left out: she has nothing she could act on
   const gone = new Set([
-    ...[...session.board.cards, ...session.board.tray].filter(c => c.type === 'unknown').map(c => c.id),
+    ...[...session.board.cards, ...session.board.tray].filter(c => !sendable(c)).map(c => c.id),
     ...trim.drop,
   ]);
   const shown = (cards: Card[]) => cards.filter(c => !gone.has(c.id));
   const cards = shown(session.board.cards),
     unsorted = shown(session.board.tray);
-  const shortened = [...cards, ...unsorted].filter(c => trim.short.has(c.id) && isLong(c)).length;
+  const shortened = [...cards, ...unsorted].filter(c => trim.short.has(c.id) && isLong(c)).length,
+    entry = (c: Card) => brief(c, selected, trim.short.has(c.id));
   return {
     today: `${new Date().toDateString()}, ${new Date().toTimeString().slice(0, 5)}`,
     name: session.board.name,
     boardTags: session.board.tags || [],
     myTemplates: myTpls.map(t => t.name),
-    cards: cards.map(c => brief(c, selected, trim.short.has(c.id))),
+    cards: boardSketches(cards, session.board.cards, selected, entry),
     wires: session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b)).map(wireOf),
-    unsorted: unsorted.map(c => brief(c, selected, trim.short.has(c.id))),
+    unsorted: boardSketches(unsorted, session.board.tray, selected, entry),
     cutToFit: trim.short.size || trim.drop.size ? { left: trim.drop.size, shortened } : undefined,
     boardColors: session.board.palette,
     fontsOnThisComputer: FONTS.filter(f => !/^(\.|Apple |System|STIX|Noto Sans [A-Z][a-z]+ [A-Z])/.test(f)).slice(

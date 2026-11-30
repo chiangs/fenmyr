@@ -12,7 +12,7 @@ import type {
   VaultNoteForMyra,
   VaultTaskForMyra,
 } from '../shared/ops.ts';
-import { ASK_ROOT, parseFiles, writeFiles } from './askFiles.ts';
+import { ASK_ROOT, parseFiles, parseSketches, writeFiles } from './askFiles.ts';
 import { type Offer, offerArgs } from './connectors.ts';
 import { modelArgs, parseChoice } from './models.ts';
 import P from './paths.ts';
@@ -262,18 +262,20 @@ export function askStop(id: string): boolean {
   return stop !== undefined;
 }
 export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
-  const added = parseFiles(a.files);
+  const added = parseFiles(a.files),
+    sketches = parseSketches(a.sketches),
+    pictures = [...added, ...sketches];
   const confirmed = Boolean(a.confirmed),
     mobbin = a.mobbin === undefined || Boolean(a.mobbin),
     higgs = a.higgs === undefined || Boolean(a.higgs),
     web = Boolean(a.web);
   const offer: Offer = { builtin: [], grants: [] };
-  if (added.length) offer.builtin.push('Read');
+  if (pictures.length) offer.builtin.push('Read');
   if (web) offer.builtin.push('WebSearch', 'WebFetch');
   if (mobbin) offer.grants.push({ connector: 'mobbin', use: 'search' });
   // the generator is only switched on after the person taps "yes" in the app: spending credits needs their say-so
   if (confirmed && higgs) offer.grants.push({ connector: 'higgsfield', use: 'generate' });
-  const written = added.length ? writeFiles(added) : null;
+  const written = pictures.length ? writeFiles(pictures) : null;
   // her tone settings and slash commands go in the prompt, not in the board data
   const snapshot: Record<string, unknown> = isRecord(a.board) ? a.board : {};
   const { myraStyle, commands, ...board } = snapshot;
@@ -290,7 +292,9 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
     vaultTasks: parseVaultTasks(a.vaultTasks),
     canVault: Boolean(a.canVault),
     prototype: isRecord(board.prototype),
-    files: written?.files ?? [],
+    // written in the order they were given: the person's files, then the sketches
+    files: written?.files.slice(0, added.length) ?? [],
+    sketches: written?.files.slice(added.length) ?? [],
     plan: parsePlan(a.plan),
   });
   // listed before the first wait, so a stop that comes while Claude Code is still being found takes it too

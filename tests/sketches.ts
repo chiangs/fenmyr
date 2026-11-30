@@ -4,7 +4,7 @@
 // runs here.
 import assert from 'node:assert';
 import type { Card } from '../src/shared/model.ts';
-import { rankSketches, type Sketch, sketchesOf } from '../src/shared/sketches.ts';
+import { aboutSelection, rankSketches, type Sketch, sketchesOf } from '../src/shared/sketches.ts';
 
 type Pen = { pen?: string; size?: number | string; hidden?: boolean };
 
@@ -266,3 +266,13 @@ assert.deepStrictEqual(
   'a wire from a selected card to the section does too',
 );
 assert.deepStrictEqual(rank(['n'], [{ a: 'n', b: 'a' }]), ['s1', 's2'], 'and so does one to a stroke in it');
+
+// what a selection is about is the first two tiers of the ranking: selected, then wired, and no other
+const about = (selected: string[], wires = [wire]) => ids(aboutSelection(sketches, new Set(selected), wires));
+assert.deepStrictEqual(
+  about(['picked', 'target']),
+  ['picked', 'wired'],
+  'the selected and the wired, in ranking order',
+);
+assert.deepStrictEqual(about([]), [], 'with nothing selected, none');
+assert.deepStrictEqual(about(['old']), ['old'], 'a selected stroke brings its sketch alone');

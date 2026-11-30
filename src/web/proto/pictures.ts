@@ -28,7 +28,7 @@ async function imageOf(src: string) {
 
 // Strokes as the canvas draws them. The board's colour is the paper because the pen's ink is chosen to read on it: light
 // ink on a dark board.
-async function sketch(strokes: readonly CardOf<'drawing'>[]) {
+export async function strokesPicture(strokes: readonly CardOf<'drawing'>[]) {
   const look = getComputedStyle(document.body),
     { svg, w, h } = sketchSvg(strokes, {
       paper: look.backgroundColor,
@@ -64,9 +64,9 @@ const named = (c: Card) => nameOf(c) || c.id;
 // an item's picture, 'unseen' for a screen that isn't in view, or null when there is nothing to send
 async function pictureOf(c: SendItem): Promise<Shot | 'unseen' | null> {
   if (c.type === 'image') return c.src ? shot(`image ${named(c)}`, await imageOf(c.src)) : null;
-  if (c.type === 'sketch') return shot(`sketch ${c.name || c.sketch.id}`, await sketch(c.strokes));
+  if (c.type === 'sketch') return shot(`sketch ${c.name || c.sketch.id}`, await strokesPicture(c.strokes));
   if (c.type === 'sketched' && c.container.type === 'section')
-    return shot(`sketch ${named(c.container)}`, await sketch(c.strokes));
+    return shot(`sketch ${named(c.container)}`, await strokesPicture(c.strokes));
   const on = c.type === 'sketched' ? c.container : c;
   if (on.type !== 'screen') return null;
   const data = await screen(on);
@@ -88,7 +88,7 @@ export async function picturesOf(items: readonly SendItem[]): Promise<Sent> {
       // the screen's own picture would have shown its strokes, so they go on their own
       got =
         c.type === 'sketched'
-          ? await sketch(c.strokes)
+          ? await strokesPicture(c.strokes)
               .then(data => shot(`sketch on ${named(c.container)}`, data))
               .catch(() => null)
           : null;
