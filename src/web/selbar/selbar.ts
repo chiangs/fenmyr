@@ -2,6 +2,7 @@ import { labelOf } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
 import { syncScreenBar } from '../tools/screenTool.ts';
+import { initSketchNudge } from '../tools/sketchNudge.ts';
 import { syncMore } from '../ui/toolbarConfig.ts';
 import { autoPieces } from '../wireframe/pieceAuto.ts';
 import { initPiecePick, syncPicker } from '../wireframe/piecePick.ts';
@@ -213,6 +214,7 @@ export function init56() {
   initFontPop();
   initPiecePick();
   initScreenHints();
+  initSketchNudge();
 
   (function tick() {
     syncScreenBar();
