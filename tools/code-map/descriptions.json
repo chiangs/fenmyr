@@ -726,7 +726,7 @@
     "tests/sketchAsk.ts": "Checks Myra says once, in one line, that a question or a build includes sketches with no names, with a Show me button that steps through them, cycling, and mentions each sketch only once.",
     "tests/sketchChat.ts": "Checks Myra’s chat sees pen strokes as sketches: no drawing entry, a scribble and a section each listing their strokes, no id twice, up to 3 sketch pictures, the estimate, and a removed stroke.",
     "tests/sketchNudge.ts": "Checks the offer to name a sketch: none while drawing, one when the Pen is put away, a click names those strokes, × Escape or a change takes it down, once per sketch, and none in a named section.",
-    "tests/sketchSection.ts": "Checks Name sketch: only strokes selected offer it, a click makes a sketch section 14 px round them open for its name, it draws as a dashed outline in light and dark, and it survives a reload.",
+    "tests/sketchSection.ts": "Checks Name sketch: only strokes offer it, and a click, Ctrl+Alt+G or the right-click menu makes a dashed sketch section 14 px round them, open for its name; else glass. Survives a reload.",
     "tests/sketchSees.ts": "Tests with no app what Myra’s chat is sent of pen strokes: a sketch’s entry, a section’s strokes, strokes left out, the cards drawn over, and which sketches get pictures.",
     "tests/sketches.ts": "Checks pen strokes gather into sketches: by container (smallest wins), by a pen’s reach, hidden ones left out, then ranked selected, wired, named, newest, and which sketches are unnamed.",
     "tests/sketchSend.ts": "Tests with no app what a build is sent of pen strokes: a sketch whole where its first stroke ranks, a screen’s strokes not twice, a sketch of an unsent screen, and a wire to a stroke.",

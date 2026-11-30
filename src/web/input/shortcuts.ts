@@ -29,7 +29,7 @@ import { closeColor } from '../ui/colorPicker.ts';
 import { clickIn, closestTo, isTyping } from '../ui/dom.ts';
 import { toPointer } from '../ui/toolbar.ts';
 import { closePicker, pickerFor } from '../wireframe/piecePick.ts';
-import { makeSection } from '../wireframe/sections.ts';
+import { wrapSelection } from '../wireframe/sections.ts';
 import { groupSel, restack } from '../wireframe/stack.ts';
 import { initKeyed, keyedButton } from './keyed.ts';
 import { TOOL_KEYS } from './keymap.ts';
@@ -260,7 +260,7 @@ export function init20() {
     if ((e.key === 'Backspace' || e.key === 'Delete') && session.sel.size) removeSelected();
     if ((e.metaKey || e.ctrlKey) && e.altKey && e.code === 'KeyG' && session.sel.size) {
       e.preventDefault();
-      makeSection();
+      wrapSelection();
       return;
     }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'g' && session.sel.size) {

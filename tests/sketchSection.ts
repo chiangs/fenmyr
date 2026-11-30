@@ -1,7 +1,9 @@
 // Name sketch (#564). With only pen strokes selected the selection bar offers Name sketch in place of Create section, and
 // a click makes a section with look: sketch exactly 14 px around those strokes, drawn as a dashed outline with a small name
 // tag and no glass in light and in dark, and opens its name for typing. Typing Sign up and Enter names the sketch, a note
-// among the selection brings Create section back, and the look is still there after a reload.
+// among the selection brings Create section back, and the look is still there after a reload. The same rule holds for
+// Ctrl+Alt+G and the right-click menu: strokes only make a sketch section and the menu says Name sketch, anything else
+// makes a glass section and the menu says Create section.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,9 +34,22 @@ const cards: Card[] = [
   // far from the three, and so not part of their sketch
   stroke('far', 1000, 100),
   { id: 'n1', type: 'note', x: 100, y: 500, w: 220, h: 140, body: 'A note' },
+  // three more trios, one for the keys and one for the menu, each apart from the rest so they sketch alone, and a note
+  // with a stroke beside it that nothing else is near
+  stroke('k1', 100, 250),
+  stroke('k2', 180, 280),
+  stroke('k3', 260, 250),
+  stroke('m1', 500, 250),
+  stroke('m2', 580, 280),
+  stroke('m3', 660, 250),
+  { id: 'n2', type: 'note', x: 1400, y: 250, w: 220, h: 140, body: 'Another note' },
+  stroke('c1', 1660, 280),
   { id: 'glass', type: 'section', x: 700, y: 400, w: 400, h: 240, name: 'Glass' },
 ];
 const MINE = ['a1', 'a2', 'a3'];
+const BY_KEY = ['k1', 'k2', 'k3'];
+const BY_MENU = ['m1', 'm2', 'm3'];
+const MIXED = ['n2', 'c1'];
 
 const l = await launch({
   boards: [{ id: 'sk', name: 'Sketch', cards, links: [], tray: [] }],
@@ -208,6 +223,91 @@ await check('after a save and a reload the section is still a sketch', async () 
   assert(s && s.type === 'section');
   assert.deepStrictEqual([s.look, s.name], ['sketch', 'Sign up'], 'it reads back as a sketch named Sign up');
   assert.strictEqual(await count(`#cards .card.section.look-sketch[data-id="${s.id}"]`), 1, 'and is drawn as one');
+});
+
+// the same choice from the keys and the menu: the new section is the one id that was not there before
+const sectionIds = async () => (await sections()).map(c => c.id);
+const madeSince = async (before: string[]) => {
+  await page.waitForFunction(
+    n => window.__fenmyr.board.cards.filter(c => c.type === 'section').length > n,
+    before.length,
+  );
+  const s = (await sections()).find(c => !before.includes(c.id));
+  assert(s && s.type === 'section', 'a section was made');
+  return s;
+};
+const around = (ids: string[], pad: { side: number; top: number; bottom: number }) => {
+  const mine = cards.filter(c => ids.includes(c.id)),
+    [x0, y0] = [Math.min(...mine.map(c => c.x)), Math.min(...mine.map(c => c.y))],
+    [x1, y1] = [Math.max(...mine.map(c => c.x + c.w)), Math.max(...mine.map(c => c.y + c.h))];
+  return [x0 - pad.side, y0 - pad.top, x1 - x0 + pad.side * 2, y1 - y0 + pad.top + pad.bottom];
+};
+const SKETCH_PADS = { side: PAD, top: PAD, bottom: PAD };
+// a glass section leaves 36 px at the sides and the bottom and 58 above for its name
+const GLASS_PADS = { side: 36, top: 58, bottom: 36 };
+const nameOpen = (id: string) =>
+  page.waitForFunction(
+    id => window.__fenmyr.editing === id && !!document.activeElement?.matches('.card.section .sec-name .text'),
+    id,
+  );
+const finishName = async (name: string) => {
+  await page.keyboard.type(name);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__fenmyr.editing === null);
+};
+const menuFor = async (id: string) => {
+  const box = await rect(page, `#cards [data-id="${id}"]`);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
+  await page.waitForSelector('#rowMenu button');
+  return (await page.locator('#rowMenu button').allTextContents()).map(t => t.trim());
+};
+// the key is written in Mac symbols and the app spells it out for the computer it runs on
+const WRAP_ITEM = /^(Name sketch|Create section)\s+(⌥⌘G|Ctrl\+Alt\+G)$/;
+const wrapItem = (items: string[]) => items.filter(t => WRAP_ITEM.test(t));
+
+await check('Ctrl+Alt+G on three strokes makes a sketch section round exactly them, open for its name', async () => {
+  const before = await sectionIds();
+  await pick(BY_KEY);
+  await page.keyboard.press('Control+Alt+g');
+  const s = await madeSince(before);
+  assert.strictEqual(s.look, 'sketch', 'its look is a sketch, not glass');
+  assert.deepStrictEqual([s.x, s.y, s.w, s.h], around(BY_KEY, SKETCH_PADS), '14 px round the three strokes');
+  await nameOpen(s.id);
+  const sketch = sketchesOf(await page.evaluate(() => window.__fenmyr.board.cards)).find(k => k.in?.id === s.id);
+  assert.deepStrictEqual(sketch?.strokes, BY_KEY, 'and it holds those three strokes and no others');
+  await finishName('By key');
+});
+
+await check('the right-click menu on three selected strokes says Name sketch and makes a sketch section', async () => {
+  const before = await sectionIds();
+  await pick(BY_MENU);
+  const items = await menuFor('m1');
+  assert.strictEqual(wrapItem(items).length, 1, `one item wraps the selection: ${items.join(' | ')}`);
+  assert.match(wrapItem(items)[0] ?? '', /^Name sketch\s+(⌥⌘G|Ctrl\+Alt\+G)$/, 'and it says Name sketch');
+  await page.locator('#rowMenu button', { hasText: 'Name sketch' }).click();
+  const s = await madeSince(before);
+  assert.strictEqual(s.look, 'sketch', 'its look is a sketch, not glass');
+  assert.deepStrictEqual([s.x, s.y, s.w, s.h], around(BY_MENU, SKETCH_PADS), '14 px round the three strokes');
+  await nameOpen(s.id);
+  await finishName('By menu');
+});
+
+await check('a note and a stroke say Create section in the menu, and Ctrl+Alt+G makes glass', async () => {
+  const before = await sectionIds();
+  await pick(MIXED);
+  const items = await menuFor('n2');
+  assert.strictEqual(wrapItem(items).length, 1, `one item wraps the selection: ${items.join(' | ')}`);
+  assert.match(wrapItem(items)[0] ?? '', /^Create section\s+(⌥⌘G|Ctrl\+Alt\+G)$/, 'and it says Create section');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('rowMenu'));
+  await pick(MIXED);
+  await page.keyboard.press('Control+Alt+g');
+  const s = await madeSince(before);
+  assert.strictEqual(s.look, undefined, 'it has no look, so it is glass');
+  assert.strictEqual(s.name, 'Section', 'named Section until it is renamed');
+  assert.deepStrictEqual([s.x, s.y, s.w, s.h], around(MIXED, GLASS_PADS), 'with the glass section’s room round both');
+  await nameOpen(s.id);
+  await finishName('Both');
 });
 
 assert.deepStrictEqual(l.errors, [], 'the page logged no error');
