@@ -23,6 +23,15 @@ const hex = (rgb: string) => {
     .join('')}`;
 };
 
+// The lag knob also delays style changes that have no transition. rings() reads each control's outline the moment it
+// focuses it, so a delay on the focused control would show it the outline it had before: the initial 3 px width, which
+// reads as the thick ring.
+const CHANGES_AT_ONCE = ':focus-visible';
+const focusAtOnce = async (page: Page) => {
+  if (process.env.FENMYR_MOTION_DELAY)
+    await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
+};
+
 type Seen = { control: string; style: string; width: string; color: string; offset: string };
 // every visible control that takes focus, focused the way a keyboard does, and the ring it draws
 const rings = (page: Page): Promise<Seen[]> =>
@@ -62,6 +71,7 @@ let seen = 0;
 for (const t of THEMES.filter(x => ['clear-light', 'lantern-dark', 'midsummer-light'].includes(x.id))) {
   const app = await launch({ boards: [board], open: board.id, settings: look(t) });
   const { page } = app;
+  await focusAtOnce(page);
   const scenes: [string, () => Promise<void>][] = [
     ['board', async () => void (await page.evaluate(() => window.__fenmyr.selectOnly(['note'])))],
     ['settings', () => page.locator('#gearBtn').click()],
@@ -120,6 +130,7 @@ for (const t of THEMES.filter(x => ['clear-light', 'lantern-dark', 'midsummer-li
   const t = THEMES.find(x => x.id === 'clear-light');
   assert(t, 'Clear is a theme');
   const app = await launch({ boards: [board], open: board.id, settings: { ...look(t), thickFocus: false } });
+  await focusAtOnce(app.page);
   await app.page.evaluate(() => window.__fenmyr.selectOnly(['note']));
   await still(app.page);
   const thick = (await rings(app.page)).filter(f => f.style !== 'none' && f.width === RING.width);
