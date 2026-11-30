@@ -1,4 +1,40 @@
+import type { Page } from 'playwright';
+import { still } from '../support/settled.ts';
 import type { Smoke } from './kit.ts';
+
+const WAIT = 8000;
+
+// The page has finished what an open or a delete began: the sidebar draws the board that is open, and after a delete
+// no row still names what went. The row goes last, once the file is removed and the sidebar is drawn again. A wait that
+// runs out is left to the check that reads the state, so it fails by name.
+async function opened(page: Page, id: string, name: string) {
+  await page
+    .waitForFunction(
+      a =>
+        window.__fenmyr.board.id === a.id &&
+        document.querySelector('#boards .board-row.on')?.textContent?.trim() === a.name,
+      { id, name },
+      { timeout: WAIT },
+    )
+    .catch(() => undefined);
+  await still(page);
+}
+
+async function deleted(page: Page, gone: string, was = '') {
+  await page
+    .waitForFunction(
+      ({ gone, was }) => {
+        const shown = [...document.querySelectorAll('#boards .board-row, #boards .node-head')];
+        const open = document.querySelector('#boards .board-row.on')?.textContent?.trim();
+        const left = !was || (window.__fenmyr.board.id !== was && open === window.__fenmyr.board.name);
+        return left && !shown.some(e => e.textContent?.includes(gone));
+      },
+      { gone, was },
+      { timeout: WAIT },
+    )
+    .catch(() => undefined);
+  await still(page);
+}
 
 // deleting a project, a folder or a board asks the same question: both lines, the name on the red button, cancel closes it
 export async function deleteConfirm(t: Smoke) {
@@ -48,7 +84,7 @@ export async function deleteConfirm(t: Smoke) {
     cancelCloses: closed,
   });
   await page.locator('#rowMenu [data-m="yes"]').click();
-  await page.waitForTimeout(500);
+  await deleted(page, 'Del board');
   t.checkAll('deleteConfirmDeletes', {
     gone: (await page.locator('.board-row:has-text("Del board")').count()) === 0,
   });
@@ -87,33 +123,44 @@ export async function deleteCurrent(t: Smoke) {
       (await page.locator(`${scope} .board-row`).allTextContents()).map(x => x.trim()),
     current = () => page.evaluate(() => window.__fenmyr.board.name),
     onDisk = (id: string) => page.evaluate(async id => (await Fenmyr.list()).some(b => b.id === id), id),
-    del = async (target: string) => {
+    // gone is the name on the row or folder that goes. The rows of scope are read in the same task as the click that
+    // confirms, because the open board's autosave (400 ms after an edit) moves it to the top of the list, and a read
+    // that waits for the click on a slow runner finds the list in the old order while the app uses the new one.
+    del = async (target: string, gone: string, scope = '') => {
+      const was = await page.evaluate(() => window.__fenmyr.board.id);
       await page.locator(target).first().click({ button: 'right' });
       await page.locator('#rowMenu [data-m="del"]').click();
-      await page.locator('#rowMenu [data-m="yes"]').click();
-      await page.waitForTimeout(1500);
+      const listed = await page.evaluate(scope => {
+        const names = [...document.querySelectorAll(`${scope} .board-row`)].map(e => e.textContent?.trim() ?? '');
+        document.querySelector<HTMLElement>('#rowMenu [data-m="yes"]')?.click();
+        return names;
+      }, scope);
+      await deleted(page, gone, was);
+      return listed;
     };
   // 1) the open board, with an edit still waiting to save, among the loose boards: the next one down opens
   await page.evaluate(() => window.__fenmyr.openBoard('dc2'));
-  await page.waitForTimeout(700);
+  await opened(page, 'dc2', 'DC Two');
   await page.evaluate(() => window.__fenmyr.newNote(0, 0));
   await page.keyboard.type('unsaved words');
   await page.keyboard.press('Escape');
-  const loose = await rows('.loose-zone'),
+  const loose = await del('.loose-zone .board-row:has-text("DC Two")', 'DC Two', '.loose-zone'),
     at = loose.indexOf('DC Two'),
     expected1 = loose[at + 1] ?? loose[at - 1];
-  await del('.loose-zone .board-row:has-text("DC Two")');
+  // sleeps on purpose: the note's save waits 400 ms (history.ts), and if the delete left it waiting it would write the
+  // deleted board back after that, so the disk is read once that time has passed
+  await page.waitForTimeout(600);
   const first = { now: await current(), disk: await onDisk('dc2'), rows: await rows('#boards') };
   // 2) the last board of a folder: the one above it opens
   const inFolder = await rows('.node.folder:has-text("DC folder")'),
     last = inFolder[inFolder.length - 1] ?? '',
     lastId = last === 'DCF A' ? 'dca' : 'dcb';
   await page.evaluate(id => window.__fenmyr.openBoard(id), lastId);
-  await page.waitForTimeout(700);
-  await del(`.node.folder .board-row:has-text("${last}")`);
+  await opened(page, lastId, last);
+  await del(`.node.folder .board-row:has-text("${last}")`, last);
   const second = { now: await current(), expected: inFolder[inFolder.length - 2] };
   // 3) the folder the open board is in: the first board left in the sidebar opens
-  await del('.node.folder > .node-head:has-text("DC folder")');
+  await del('.node.folder > .node-head:has-text("DC folder")', 'DC folder');
   const remaining = await rows('#boards'),
     third = { now: await current(), expected: remaining[0] };
   t.checkAll('deleteCurrent', {
@@ -139,20 +186,23 @@ export async function deleteLastBoard(t: Smoke) {
     await window.__fenmyr.refreshBoards();
     await window.__fenmyr.openBoard('dlast');
   });
-  await page.waitForTimeout(700);
+  await opened(page, 'dlast', 'Last one');
   await page.evaluate(async () => {
     for (const b of await Fenmyr.list()) if (b.id !== 'dlast') await Fenmyr.remove(b.id);
     await Fenmyr.saveFolders({ projects: [], folders: [] });
     await window.__fenmyr.refreshBoards();
   });
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.querySelectorAll('#boards .board-row').length === 1, null, {
+    timeout: WAIT,
+  });
+  await still(page);
   // an earlier check leaves Myra quiet, and a quiet Myra doesn't chirp
   await page.evaluate(() => window.__fenmyr.setGreet(false, 'normal'));
   const was = await page.evaluate(() => window.__fenmyr.board.id);
   await page.locator('.loose-zone .board-row').first().click({ button: 'right' });
   await page.locator('#rowMenu [data-m="del"]').click();
   await page.locator('#rowMenu [data-m="yes"]').click();
-  await page.waitForTimeout(1500);
+  await deleted(page, 'Last one', was);
   const after = await page.evaluate(async () => ({
     id: window.__fenmyr.board.id,
     name: window.__fenmyr.board.name,
