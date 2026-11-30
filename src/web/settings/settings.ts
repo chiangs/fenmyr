@@ -36,6 +36,8 @@ const DEFAULTS = {
   thickFocus: true,
   // whether a theme that sits its cards straight (Clear, Lantern) does; a stamp keeps the tilt it was given
   straightCards: true,
+  // whether a theme that shows its glass surfaces solid (Clear, Lantern) does; off lets them be see-through like the others
+  solidPanels: true,
   winButtons: false,
   webAccess: false,
   caelestia: true,

@@ -138,6 +138,8 @@ export const RING = { width: '3px', offset: '2px' };
 export const RING_OFF = 'no-thick-focus';
 // and the one that lets a tilted card show its tilt in a theme that sits its cards straight
 export const STRAIGHT_OFF = 'no-straight';
+// and the one that gives the glass surfaces of a theme that shows them solid their see-through look back
+export const SOLID_OFF = 'no-solid-panels';
 
 export const CARD_VAR_NAMES = Object.keys(PASTELS).flatMap(k =>
   cardVars(k, { fill: '', ink: '', soft: '', faint: '', link: '', deep: '' }).map(([name]) => name),

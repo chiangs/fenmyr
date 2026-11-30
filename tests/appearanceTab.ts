@@ -68,6 +68,7 @@ try {
     '[data-set="colourNames"]',
     '[data-set="thickFocus"]',
     '[data-set="straightCards"]',
+    '[data-set="solidPanels"]',
     // what the Board tab used to hold about how the board looks
     '#defaultFontBtn',
     '[data-col="accent"]',
@@ -125,13 +126,14 @@ try {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('fenmyr:settings') || '{}'));
   assert.strictEqual(saved.colourNames, false, 'and it is saved');
 
-  // the thicker focus ring and straight cards are options the same themes offer: on to begin with, each turned off on its
+  // the thicker focus ring, straight cards and solid panels are options the same themes offer: on to begin with, each turned off on its
   // own, and kept
   const optionOf = (key: string) => page.locator(`[data-set="${key}"]`);
   const bodyHas = (cls: string) => page.evaluate(c => document.body.classList.contains(c), cls);
   for (const [key, off] of [
     ['thickFocus', 'no-thick-focus'],
     ['straightCards', 'no-straight'],
+    ['solidPanels', 'no-solid-panels'],
   ] as const) {
     assert.strictEqual(await optionOf(key).isChecked(), true, `${key} is on in Clear`);
     assert.strictEqual(await bodyHas(off), false, `and ${off} is not set`);
@@ -153,9 +155,9 @@ try {
   assert.strictEqual(await printed(), false, 'and Lantern prints no name');
   await page.click('[data-set="colourNames"]');
   assert.strictEqual(await printed(), true, 'turning it on again prints it in Lantern');
-  for (const key of ['thickFocus', 'straightCards'])
+  for (const key of ['thickFocus', 'straightCards', 'solidPanels'])
     assert.strictEqual(await optionOf(key).isChecked(), false, `${key} is still off in Lantern`);
-  for (const key of ['thickFocus', 'straightCards']) await optionOf(key).click();
+  for (const key of ['thickFocus', 'straightCards', 'solidPanels']) await optionOf(key).click();
 
   // a theme that doesn't print names doesn't start to because the switch is on
   await page.click('#themeDark [data-v="default"]');
