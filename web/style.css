@@ -30,7 +30,7 @@ kbd { font: 500 11px/1 var(--font); padding: 3px 6px; border-radius: 6px; backgr
 }
 /* ---------- the floating boxes on the left ---------- */
 .side { position: fixed; left: 14px; top: 14px; bottom: 14px; width: var(--side); z-index: 20; display: flex; flex-direction: column; gap: 10px; pointer-events: none; overflow: auto; scrollbar-width: none; }
-.box { pointer-events: auto; background: rgb(from var(--hilite) r g b / .9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: var(--pill-r); corner-shape: squircle; box-shadow: 0 8px 28px rgba(var(--sh), calc(.12 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.05 * var(--sh-k))); padding: 12px; flex: none; }
+.box { pointer-events: auto; background: var(--m-box-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: var(--pill-r); corner-shape: squircle; box-shadow: 0 8px 28px rgba(var(--sh), calc(.12 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.05 * var(--sh-k))); padding: 12px; flex: none; }
 .box header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; padding: 0 2px 0 6px; }
 .box .box-body { padding-top: 8px; }
 .box.min .box-body { display: none; }
@@ -176,7 +176,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
    the top right of a prototype's board. A grid of the buttons, as many columns as fit; toolbarConfig.ts marks the first
    button of each group .tb-start, which starts a row under a hairline, and writes the panel's height to --tools-h, which
    starts the right widgets under it. */
-.tools { --tb-w: 40px; --tb-h: 38px; --tools-w: var(--side); position: fixed; top: var(--tools-t); right: 34px; width: var(--tools-w); display: grid; grid-template-columns: repeat(auto-fill, var(--tb-w)); justify-content: space-between; align-items: end; gap: 2px; padding: 8px 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--snow); box-shadow: 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k))); z-index: 21; }
+.tools { --tb-w: 40px; --tb-h: 38px; --tools-w: var(--side); position: fixed; top: var(--tools-t); right: 34px; width: var(--tools-w); display: grid; grid-template-columns: repeat(auto-fill, var(--tb-w)); justify-content: space-between; align-items: end; gap: 2px; padding: 8px 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-tools-bg); box-shadow: 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k))); z-index: 21; }
 .tools button { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font-size: 13px; font-weight: 500; cursor: pointer; }
 .tools button:hover { background: var(--blush); }
 .tools .ic { flex: none; color: var(--ink-soft); }
@@ -186,7 +186,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* ---------- unsorted tray ---------- */
-.tray { position: absolute; right: 16px; top: 16px; bottom: 16px; width: 230px; padding: 14px; border-radius: var(--pill-r); corner-shape: squircle; background: rgb(from var(--hilite) r g b / .82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(var(--sh), calc(.12 * var(--sh-k))); z-index: 10; display: flex; flex-direction: column; transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
+.tray { position: absolute; right: 16px; top: 16px; bottom: 16px; width: 230px; padding: 14px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-tray-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(var(--sh), calc(.12 * var(--sh-k))); z-index: 10; display: flex; flex-direction: column; transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
 .tray.closed { transform: translateX(calc(100% - 46px)); }
 .tray-head { display: flex; justify-content: space-between; align-items: center; min-height: 24px; cursor: pointer; }
 .tray-head b { font: 700 12px/1 var(--font); padding: 4px 8px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--accent-wash); }
@@ -862,10 +862,9 @@ body.dark { --sh: 0, 0, 0; --sh-k: 2.2;   /* dark mode: plain dark shadows, not 
 
   }
 body.dark, body.dark .stage { background: var(--body-bg); }
-body.dark .box, body.dark .tools, body.dark .tray, body.dark .selbar, body.dark .find-bar, body.dark .drawbar, body.dark .cpop, body.dark .capture, body.dark .shapepick, body.dark .wheel-stamps,
+body.dark .find-bar, body.dark .drawbar, body.dark .cpop, body.dark .capture, body.dark .shapepick, body.dark .wheel-stamps,
 body.dark .stamp-pick, body.dark .row-menu, body.dark .cover-menu, body.dark .set-panel, body.dark .docview, body.dark .tile, body.dark .tile.folder .paper, body.dark .tile.project .mf,
 body.dark .tray-item, body.dark .ghost, body.dark kbd:not(.keycap), body.dark .home-back { background: var(--surface) !important; color: var(--ink); }
-body.dark .box { background: rgb(from var(--pn-dark-box) r g b / .96) !important; }
 body.dark .board-row:hover, body.dark .node-head:hover, body.dark .brand:hover, body.dark .pal:hover, body.dark .home-row, body.dark .dv-btn, body.dark .tile-art, body.dark .seg,
 body.dark .card.canvas .cv-prev, body.dark .memo-tx, body.dark .tile.folder .tile-art .back, body.dark .tile.folder .tile-art .tab { background: var(--surface-2) !important; }
 body.dark .tile.folder .tile-art .front, body.dark .seg button.on, body.dark .memo-acts button, body.dark .crumbs button:hover, body.dark .home-crumbs button:hover { background: var(--dark-line) !important; color: var(--ink); }
@@ -1555,7 +1554,7 @@ body.phone .sheet { display: block; position: fixed; inset: 0; z-index: 70; poin
 .sh-body .tray.in-sheet .tray-list { max-height: none; }
 .sh-body .tray-item { padding: 14px 16px; font-size: 16px; }
 /* the toolbar as a grid of big buttons with their names */
-.sh-body .tools.in-sheet.shown { position: static; display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 8px; width: auto; padding: 4px 0 6px; background: none; box-shadow: none; transform: none; border-radius: 0; }
+.sh-body .tools.in-sheet.shown { position: static; display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 8px; width: auto; padding: 4px 0 6px; background: var(--m-sh-body-tools-in-sheet-bg); box-shadow: none; transform: none; border-radius: 0; }
 .sh-body .tools.in-sheet button { display: grid; justify-items: center; align-content: center; gap: 7px; width: auto; height: 78px; border-radius: 24px; corner-shape: squircle; background: var(--m-sh-body-tools-in-sheet-button-bg); }
 .sh-body .tools.in-sheet button .ic { width: 24px; height: 24px; }
 .sh-body .tools.in-sheet button::after { content: attr(data-name); position: static; display: block; translate: none !important; opacity: 1; padding: 0; background: none; box-shadow: none; color: var(--ink-soft); font: 600 11.5px/1 var(--font); white-space: nowrap; }
@@ -2181,11 +2180,10 @@ body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { backgr
 .sb-morebody > .sb-g > * { background: var(--pill); border-radius: var(--pill-r); corner-shape: squircle; }
 body.dark .sb-glass { background: rgb(from var(--sb-shadow) r g b / .2) !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1px rgb(from var(--sb-shadow-3) r g b / .35) !important; }
 /* the selection bar itself is frosted glass (the pills inside stay as they are) */
-.selbar { background: rgb(from var(--hilite) r g b / .55); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+.selbar { background: var(--m-selbar-bg); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: var(--m-selbar-shadow); }
 .selbar { --pill: rgba(255, 255, 255, .7); }
 .selbar .sb-sizes.sb-style button:hover { background: rgb(from var(--snow) r g b / .9); }
-/* in dark its background is the dark surface (body.dark .selbar, in the dark mode section) */
 /* ---------- one look for every selection bar: same icon size, color and line weight; same text size and color ---------- */
 .selbar { --sb-icon: 19px; --sb-ink: var(--ink-soft); --sb-on: var(--ink); --sb-text: 600 12.5px/1 var(--font); }
 .selbar svg:not(.sb-caret):not(.sb-dots3) { width: var(--sb-icon) !important; height: var(--sb-icon) !important; }
