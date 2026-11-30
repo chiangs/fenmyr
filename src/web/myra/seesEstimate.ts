@@ -18,7 +18,7 @@ import {
 import { guidesOf, isGuide } from '../../shared/guides.ts';
 import { session } from '../core/state.ts';
 import { brief, screensOf, wiresOf } from '../proto/brief.ts';
-import { hasPicture } from '../proto/pictures.ts';
+import { hasPicture, pictureEstimate } from '../proto/pictures.ts';
 import { sendList } from '../proto/sketchSend.ts';
 import { settings } from '../settings/settings.ts';
 import { fitBoard } from './boardFit.ts';
@@ -66,24 +66,25 @@ const PARTS: Record<GuideRole, { repo: PartKind; board: PartKind }> = {
   design: { repo: 'design', board: 'boardDesign' },
 };
 
-// What a build from these cards would read, as a build sends it: each card's brief, the pictures a build takes, the
-// board's own rules and design as they are now, and design.md and myra.md as the board's newest build was sent them,
-// unless the board ignores one. The board's rules and design cards are not among the cards, since a build is given their
-// words as those parts. The request and the preview's errors aren't known yet.
-function buildUse(sel: ReadonlySet<string>, window: number): ContextUse {
+// What a build from these cards would read, as a build sends it: each card's brief, the pictures a build takes, each at
+// the size it would be sent at, the board's own rules and design as they are now, and design.md and myra.md as the
+// board's newest build was sent them, unless the board ignores one. The board's rules and design cards are not among
+// the cards, since a build is given their words as those parts. The request and the preview's errors aren't known yet.
+export function buildUse(sel: ReadonlySet<string>, window: number): ContextUse {
   const b = session.board,
     about = b.cards.filter(c => !isGuide(c)),
     picked = about.filter(c => sel.has(c.id)),
     items = sendList(picked.length ? picked : about, b.cards),
     screens = screensOf(b.cards),
     wires = wiresOf(items, b.wires),
-    pictures = Math.min(MAX_PICTURES, items.filter(hasPicture).length),
+    shots = items.filter(hasPicture).slice(0, MAX_PICTURES),
     // the same charge the host makes for a card: its text and a comma
     cardTokens = items.reduce((n, c) => n + tokensOf(JSON.stringify(brief(c, screens, wires)).length + 1), 0),
     before = b.chat?.flatMap(m => m.acts ?? []).findLast((a): a is BuildRecord => a.kind === 'build' && !!a.start?.use)
       ?.start?.use;
   const parts: Part[] = [{ kind: 'cards', tokens: cardTokens, count: items.length }];
-  if (pictures) parts.push({ kind: 'pictures', tokens: pictures * PICTURE_TOKENS, count: pictures });
+  if (shots.length)
+    parts.push({ kind: 'pictures', tokens: shots.reduce((n, c) => n + pictureEstimate(c), 0), count: shots.length });
   const guides = guidesOf(b.cards);
   for (const role of GUIDE_ROLES) {
     const { repo, board } = PARTS[role],

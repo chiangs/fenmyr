@@ -5,12 +5,16 @@
 // design share their document's share with the repo's text: the board's is cut first and wins, the repo's gets what is
 // left, and with Ignore on the repo's text is not used at all. At most twenty pictures are
 // sent, those past that and those that don't fit are named, and what the window said of the pictures it couldn't take
-// passes through. The cards are always one valid JSON array, and the parts never add up to more than the room.
+// passes through. Each picture is charged by the size its bytes give, so a small sketch leaves room for more, and one
+// whose size can't be read is charged at the most a picture can cost. The cards are always one valid JSON array, and
+// the parts never add up to more than the room.
 import assert from 'node:assert';
 import { type Fitted, fitBuild, type Sent, TEXT_SHARE } from '../src/host/buildFit.ts';
-import { MAX_PICTURES, PICTURE_TOKENS, roomOf, tokensOf, usedTokens } from '../src/shared/contextFit.ts';
+import { MAX_PICTURES, PICTURE_TOKENS, pictureTokens, roomOf, tokensOf, usedTokens } from '../src/shared/contextFit.ts';
 import type { BoardGuides } from '../src/shared/guides.ts';
 import { isRecord } from '../src/shared/model.ts';
+import { pictureCost } from '../src/shared/pictureSize.ts';
+import { png } from './support/png.ts';
 
 const noGuides: BoardGuides = {
   rules: { text: '', ignoreRepo: false },
@@ -35,8 +39,12 @@ const card = (id: string, chars: number) => {
   const bare = JSON.stringify({ id, t: '' }).length;
   return { id, text: JSON.stringify({ id, t: 'x'.repeat(chars - bare) }) };
 };
+// bytes that give no size, so the picture is charged at the most
 const picture = (i: number) => ({ id: `p${i}`, name: `image ${i}`, data: 'data:image/png;base64,AAAA' });
 const pictures = (n: number) => Array.from({ length: n }, (_, i) => picture(i));
+const sized = (id: string, w: number, h: number) => ({ id, name: `sketch ${id}`, data: png(w, h) });
+// n sketches of a small button, which cost 24 tokens each
+const buttons = (n: number) => Array.from({ length: n }, (_, i) => sized(`b${i}`, 210, 80));
 const ids = (xs: readonly { id: string }[]) => xs.map(x => x.id);
 const part = (f: Fitted, kind: string) => f.use.parts.find(p => p.kind === kind);
 // the ids of the cards in what the builder is sent, which must be a JSON array of records
@@ -255,7 +263,7 @@ assert.deepStrictEqual(wideShots.use.pictures, ['p20', 'p21', 'p22', 'p23', 'p24
 assert.deepStrictEqual(
   part(wideShots, 'pictures'),
   { kind: 'pictures', tokens: 20 * PICTURE_TOKENS, count: 20 },
-  'each is counted at its worst',
+  'each whose size can’t be read is counted at its worst',
 );
 assert.deepStrictEqual(wideShots.pictures[3], picture(3), 'a picture is sent as it came');
 assert.deepStrictEqual(
@@ -286,6 +294,57 @@ assert.deepStrictEqual(part(crowdedOut, 'pictures'), { kind: 'pictures', tokens:
 assert.deepStrictEqual(crowdedOut.use.pictures, ['p0', 'p1'], 'and both are named');
 assert.equal(part(fitBuild(blank, 1_000_000), 'pictures'), undefined, 'with no picture offered the part is not listed');
 
+// a picture is charged by its size: twenty sketched buttons of 24 tokens each are 480, where twenty at the most would be
+// 95,680, and a small window that held one picture at the most holds all twenty
+assert.equal(pictureTokens(210, 80), 24, 'a sketched button costs 24');
+const smallButtons = fitBuild({ ...blank, pictures: buttons(25) }, SMALL);
+assert.deepStrictEqual(
+  ids(smallButtons.pictures),
+  ids(buttons(20)),
+  'all twenty fit a window that held one at the most',
+);
+assert.deepStrictEqual(
+  smallButtons.use.pictures,
+  ids(buttons(25).slice(20)),
+  'and only the five past twenty are named',
+);
+assert.deepStrictEqual(
+  part(smallButtons, 'pictures'),
+  { kind: 'pictures', tokens: 480, count: 20 },
+  'at what they cost',
+);
+assert.deepStrictEqual(smallButtons.pictures[0], buttons(1)[0], 'a picture is sent as it came');
+
+// each picture takes its own size, and the room's edge is where its cost says: 1000 by 1000 is 1,296 tokens, one more
+// column of squares is not
+const edge = 1_296 * 4;
+assert.equal(roomOf(edge), 1_296, 'a window whose room is exactly one picture');
+assert.deepStrictEqual(
+  ids(fitBuild({ ...blank, pictures: [sized('fits', 1_000, 1_000)] }, edge).pictures),
+  ['fits'],
+  'a picture that costs exactly the room goes',
+);
+const over = fitBuild({ ...blank, pictures: [sized('over', 1_009, 1_000)] }, edge);
+assert.equal(pictureTokens(1_009, 1_000), 1_332, 'a picture a few pixels wider costs 1,332');
+assert.deepStrictEqual([ids(over.pictures), over.use.pictures], [[], ['over']], 'and does not, and is named');
+
+// a mix: the unreadable one is charged the most, and a smaller one after it still goes in
+const mixedShots = fitBuild(
+  { ...blank, pictures: [picture(0), picture(1), sized('s', 210, 80), sized('t', 200, 100)] },
+  SMALL,
+);
+assert.deepStrictEqual(
+  ids(mixedShots.pictures),
+  ['p0', 's', 't'],
+  'the second unreadable one is left out, the small ones go',
+);
+assert.deepStrictEqual(mixedShots.use.pictures, ['p1'], 'and is named');
+assert.deepStrictEqual(
+  part(mixedShots, 'pictures'),
+  { kind: 'pictures', tokens: PICTURE_TOKENS + 24 + 32, count: 3 },
+  'the part adds up what each kept one was charged',
+);
+
 // what the window knew of the pictures it couldn't take passes through
 const known = fitBuild({ ...blank, unseen: ['s1', 's2'], tooBig: ['t1'] }, SMALL);
 assert.deepStrictEqual([known.use.unseen, known.use.tooBig], [['s1', 's2'], ['t1']], 'unseen and tooBig are kept');
@@ -305,7 +364,7 @@ const everything: Sent = {
     design: { text: 'h'.repeat(90_000), ignoreRepo: false },
   },
   cards: [card('a', 300), card('b', 30_000), card('c', 700), card('d', 70_000), card('e', 40)],
-  pictures: pictures(30),
+  pictures: [...pictures(5), ...Array.from({ length: 25 }, (_, i) => sized(`s${i}`, 300 + i * 90, 200 + i * 60))],
 };
 for (const window of [20_000, 40_000, 200_000, 1_000_000]) {
   const f = fitBuild(everything, window);
@@ -319,6 +378,11 @@ for (const window of [20_000, 40_000, 200_000, 1_000_000]) {
     f.use.left.length + (part(f, 'cards')?.count ?? 0),
     5,
     `every card is kept or left at ${window}`,
+  );
+  assert.equal(
+    part(f, 'pictures')?.tokens,
+    f.pictures.reduce((n, p) => n + pictureCost(p.data), 0),
+    `the pictures part is what each kept picture costs at ${window}`,
   );
 }
 

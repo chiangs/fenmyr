@@ -9,6 +9,7 @@ import assert from 'node:assert';
 import { pictureTokens } from '../src/shared/contextFit.ts';
 import type { Card } from '../src/shared/model.ts';
 import { isRecord } from '../src/shared/model.ts';
+import { pictureSize } from '../src/shared/pictureSize.ts';
 import { askStandIn } from './support/askStandIn.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
@@ -213,12 +214,10 @@ await check('the question’s context use charges each picture by the size it wa
   await ask('fifth');
   const { sketches } = await sentWith('fifth');
   assert.strictEqual(sketches.length, 3, 'three pictures went');
-  // a PNG's size is the two big-endian u32s that follow its signature and the IHDR tag
   const sent = sketches.map(s => {
-    const png = Buffer.from(s.b64, 'base64'),
-      w = png.readUInt32BE(16),
-      h = png.readUInt32BE(20);
-    return { name: s.name, w, h, tokens: pictureTokens(w, h) };
+    const size = pictureSize(`data:image/png;base64,${s.b64}`);
+    assert(size, `${s.name} is a picture with a size`);
+    return { name: s.name, w: size[0], h: size[1], tokens: pictureTokens(...size) };
   });
   console.log(`pictures sent: ${sent.map(s => `${s.name} ${s.w}x${s.h} = ${s.tokens} tokens`).join(', ')}`);
   for (const s of sent)

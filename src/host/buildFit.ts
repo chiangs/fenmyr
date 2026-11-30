@@ -4,11 +4,11 @@ import {
   fitRanked,
   MAX_PICTURES,
   type Part,
-  PICTURE_TOKENS,
   roomOf,
   tokensOf,
 } from '../shared/contextFit.ts';
 import type { BoardGuide, BoardGuides } from '../shared/guides.ts';
+import { pictureCost } from '../shared/pictureSize.ts';
 
 type Card = { id: string; text: string };
 type Picture = { id: string; name: string; data: string };
@@ -78,8 +78,8 @@ function guided(repo: string, guide: BoardGuide, share: number) {
 
 /** Fits what a build is sent to the part of the model's window the board may fill, and records what that took and what
  *  was left out. The texts are cut first, then the cards are kept in their ranked order while each still fits, then the
- *  pictures with what the cards left. A card or picture that doesn't fit is left out whole, and a smaller one after it
- *  can still go in. */
+ *  pictures with what the cards left, each charged by the size its bytes say, or at the most a picture can cost when they
+ *  don't. A card or picture that doesn't fit is left out whole, and a smaller one after it can still go in. */
 export function fitBuild(s: Sent, window: number): Fitted {
   const room = roomOf(window),
     chars = room * CHARS_PER_TOKEN,
@@ -110,18 +110,20 @@ export function fitBuild(s: Sent, window: number): Fitted {
   const { kept, left } = fitRanked(s.cards, room - spent, cost);
   const cardTokens = kept.reduce((sum, c) => sum + cost(c), 0);
 
-  const within = s.pictures.slice(0, MAX_PICTURES),
+  // each picture is priced once
+  const within = s.pictures.slice(0, MAX_PICTURES).map(picture => ({ picture, tokens: pictureCost(picture.data) })),
     beyond = s.pictures.slice(MAX_PICTURES),
-    shots = fitRanked(within, room - spent - cardTokens, () => PICTURE_TOKENS);
+    shots = fitRanked(within, room - spent - cardTokens, priced => priced.tokens),
+    pictureTokens = shots.kept.reduce((sum, priced) => sum + priced.tokens, 0);
   const pictureParts: Part[] = s.pictures.length
-    ? [{ kind: 'pictures', tokens: shots.kept.length * PICTURE_TOKENS, count: shots.kept.length }]
+    ? [{ kind: 'pictures', tokens: pictureTokens, count: shots.kept.length }]
     : [];
 
   const use: ContextUse = {
     window,
     parts: [requestPart, { kind: 'cards', tokens: cardTokens, count: kept.length }, ...pictureParts, ...texts],
     left: left.map(c => c.id),
-    pictures: [...s.over, ...beyond.map(p => p.id), ...shots.left.map(p => p.id)],
+    pictures: [...s.over, ...beyond.map(p => p.id), ...shots.left.map(priced => priced.picture.id)],
     shortened: [],
     unseen: s.unseen,
     tooBig: s.tooBig,
@@ -137,7 +139,7 @@ export function fitBuild(s: Sent, window: number): Fitted {
     boardDesign: design.board.text,
     ignoreRepo: { rules: s.guides.rules.ignoreRepo, design: s.guides.design.ignoreRepo },
     cards: kept.length ? `[${kept.map(c => c.text).join(',\n')}]` : '',
-    pictures: shots.kept,
+    pictures: shots.kept.map(priced => priced.picture),
     use,
   };
 }
