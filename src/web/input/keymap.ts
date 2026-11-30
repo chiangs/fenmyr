@@ -10,7 +10,7 @@
 //                  an entry.
 //
 // The handlers themselves stay where they are: input/shortcuts.ts, edit/noteKeys.ts and features/find.ts.
-import { partsOf } from '../../shared/cardTypes.ts';
+import { partWord } from '../../shared/cardTypes.ts';
 import { TOOLBAR } from '../ui/toolbarTable.ts';
 
 type ShortcutGroup = { id: string; heading: string; note?: string };
@@ -36,14 +36,9 @@ const GROUPS = [
 export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = GROUPS;
 
 // A note's parts as the parts table calls them, so the Tab order reads as the selection bar and the placeholders do
-function noteName(key: string) {
-  const part = partsOf('note').find(p => p.key === key);
-  if (!part) throw new Error(`the parts table gives a note no ${key}`);
-  return part.name.toLowerCase();
-}
-const TITLE = noteName('title'),
-  BODY = noteName('body'),
-  LABEL = noteName('label');
+const TITLE = partWord('note', 'title'),
+  BODY = partWord('note', 'body'),
+  LABEL = partWord('note', 'label');
 
 export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'pan', keys: 'Space', does: 'Hold and drag to pan', group: 'around' },

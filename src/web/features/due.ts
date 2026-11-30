@@ -1,4 +1,4 @@
-import { calledBy, hasPart, labelOf, nounOf, partsOf, typesWithPart } from '../../shared/cardTypes.ts';
+import { calledBy, hasPart, labelOf, nounOf, partName, typesWithPart } from '../../shared/cardTypes.ts';
 import { type Card, isRecord } from '../../shared/model.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { cardsEl } from '../core/dom.ts';
@@ -68,7 +68,7 @@ function cardsDue(items: readonly DueItem[]) {
 const DUE_ON = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(
   typesWithPart('due').map(type => nounOf({ type }, 1)),
 );
-const DUE_NAME = partsOf('note').find(p => p.key === 'due')?.name ?? 'Due';
+const DUE_NAME = partName('note', 'due');
 
 export const lsRead = (k: string, d: unknown): unknown => {
   try {
