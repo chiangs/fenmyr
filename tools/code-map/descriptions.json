@@ -165,7 +165,7 @@
     "src/web/edit/noteLinks.ts": "Links in notes: the Ctrl+K link box, and opening a link with a click or Enter.",
     "src/web/edit/text.ts": "Editable fields and note height: a note grows and shrinks to fit its words.",
     "src/web/features/captureNote.ts": "Shift+Enter in quick capture: a note to write out on the board, which goes to Unsorted when you finish.",
-    "src/web/features/due.ts": "Due dates on notes and checklists: the reminder index, the timer and the due chip.",
+    "src/web/features/due.ts": "The Due of a note or a checklist: the reminder index, the timer, the chip, and Myra’s lines about what is due.",
     "src/web/features/duration.ts": "Understands durations typed as words, such as 25m, 1h30 or half an hour.",
     "src/web/features/export.ts": "Right-click menus, including saving a card or the board as an image or PDF.",
     "src/web/features/find.ts": "The find bar just above the bottom bar, with live search and stepping, and /find, /tag and Ctrl+F.",
@@ -893,6 +893,7 @@
     "tests/boardsSaved.ts": "Settings, General shows the board count with Locally saved, or Local files linked to a remote repo once a project is linked, and a note under it that Myra and a repo send information along.",
     "tests/contextFit.ts": "Tests that what Myra is sent from a board follows the model’s window, is cut in ranked order, and says every cut in words.",
     "tests/dueCues.ts": "An overdue chip has its own icon and says Overdue, so its red is not the only cue; a chip that turns overdue while the board is open gets both, and one that is not overdue keeps the clock.",
+    "tests/dueKinds.ts": "Myra says what is due by its kind (notes, checklists, or cards for a mix), says what can have a Due when nothing does, and the Workshop starter says Due.",
     "src/web/settings/shortcutList.ts": "The Keyboard shortcuts list in Settings → Board: a block per group with its entries, each a description and its keys in a keycap."
   }
 }

@@ -1,4 +1,4 @@
-import { calledBy, hasPart } from '../../shared/cardTypes.ts';
+import { calledBy, hasPart, labelOf, nounOf, partsOf, typesWithPart } from '../../shared/cardTypes.ts';
 import { type Card, isRecord } from '../../shared/model.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { cardsEl } from '../core/dom.ts';
@@ -12,8 +12,9 @@ import { calledAs } from '../richtext/render.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { osNotify } from './timer.ts';
 
-// one note with a due date, on any board: b the board, c the card, d its due, t when to remind, n its words, bn the board's name
-export type DueItem = { b: string; c: string; d: string; t: number; n: string; bn: string };
+// one card with a due, on any board: b the board, c the card, k its type ('' in an entry from before the index kept it), d its
+// due, t when to remind, n what it is called, bn the board's name
+export type DueItem = { b: string; c: string; k: string; d: string; t: number; n: string; bn: string };
 type DueIndex = Record<string, DueItem>;
 
 export function readIndex(): DueIndex {
@@ -22,9 +23,17 @@ export function readIndex(): DueIndex {
   if (!isRecord(raw)) return out;
   for (const [k, it] of Object.entries(raw)) {
     if (!isRecord(it)) continue;
-    const { b, c, d, t, n, bn } = it;
+    const { b, c, k: kind, d, t, n, bn } = it;
     if (typeof b === 'string' && typeof c === 'string' && typeof d === 'string' && typeof t === 'number')
-      out[k] = { b, c, d, t, n: typeof n === 'string' ? n : 'Note', bn: typeof bn === 'string' ? bn : '' };
+      out[k] = {
+        b,
+        c,
+        k: typeof kind === 'string' ? kind : '',
+        d,
+        t,
+        n: typeof n === 'string' ? n : 'Card',
+        bn: typeof bn === 'string' ? bn : '',
+      };
   }
   return out;
 }
@@ -37,14 +46,29 @@ function readFired(): Record<string, string> {
 }
 
 // ---------- slash commands: a list of what Myra can do right here, no thinking needed (typing / opens it; Ctrl+F starts /find) ----------
-// ---------- due dates on notes: a chip on the card's bottom edge, a reminder when it comes due ----------
-// note.due is "2026-11-04" (the end of that day; the reminder comes at 9:00) or "2026-11-04T15:30". The reminders come from a small index kept in localStorage (every note with a due date, on any board you have opened),
-// so nothing needs to open or scan the other boards, and one timer is armed for the next moment that matters: a reminder, a note turning amber (24 hours to go) or red (overdue).
-// notes and checklists can carry a due date
+// ---------- a Due on a note or a checklist: a chip on the card's bottom edge, a reminder when it comes due ----------
+// A card's due is "2026-11-04" (the end of that day; the reminder comes at 9:00) or "2026-11-04T15:30". The reminders come from a small index kept in localStorage (every card with a due, on any board you have opened),
+// so nothing needs to open or scan the other boards, and one timer is armed for the next moment that matters: a reminder, a chip turning amber (24 hours to go) or red (overdue).
+// the types whose parts table gives them a Due: a note and a checklist
 export const hasDue = (c: { type: string }) => hasPart(c.type, 'due');
 export const DUE_KEY = 'fenmyr:due';
 export const DUE_FIRED = 'fenmyr:dueFired';
 const DUE_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
+
+// What the cards due are called in a sentence: "2 checklists" when they are all one kind, else "3 cards", which is also what
+// an entry from before the index kept the kind says. A card that was due when it was last seen can be gone, so one is told
+// by its kind too.
+const kindOf = (it: DueItem, n = 1) => (it.k ? nounOf({ type: it.k }, n) : n === 1 ? 'card' : 'cards');
+function cardsDue(items: readonly DueItem[]) {
+  const [first] = items,
+    same = first && items.every(it => it.k === first.k);
+  return `${items.length} ${first && same ? kindOf(first, items.length) : 'cards'}`;
+}
+// what can have a Due ("note or checklist") and what the part is called, both from the parts table
+const DUE_ON = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(
+  typesWithPart('due').map(type => nounOf({ type }, 1)),
+);
+const DUE_NAME = partsOf('note').find(p => p.key === 'due')?.name ?? 'Due';
 
 export const lsRead = (k: string, d: unknown): unknown => {
   try {
@@ -142,7 +166,8 @@ export function dueIndex(force = false) {
       c: c.id,
       d,
       t: at.getTime(),
-      n: (calledAs(c) || 'Note').replace(/\s+/g, ' ').trim().slice(0, 60),
+      k: c.type,
+      n: (calledAs(c) || labelOf(c.type)).replace(/\s+/g, ' ').trim().slice(0, 60),
       bn: session.board.name,
     };
   });
@@ -216,7 +241,7 @@ export async function dueJump(it: DueItem) {
   if (c) {
     selectOnly([c.id]);
     showWhatMyraMade([c]);
-  } else chirp('That note is no longer on its board ✦', 3500);
+  } else chirp(`That ${kindOf(it)} is no longer on its board ✦`, 3500);
 }
 
 export function dueAnnounce(items: DueItem[]) {
@@ -232,13 +257,13 @@ export function dueAnnounce(items: DueItem[]) {
     return;
   }
   const text =
-    `${items.length} notes are due ✦\n` +
+    `${cardsDue(items)} are due ✦\n` +
     items
       .slice(0, 6)
       .map(it => `• ${it.n}${where(it)}`)
       .join('\n');
   say(text, 0, [{ label: 'Show me', run: () => dueJump(first) }], true);
-  osNotify('Due', `${items.length} notes are due`);
+  osNotify('Due', `${cardsDue(items)} are due`);
 }
 
 export function slashDue(arg?: string) {
@@ -247,7 +272,7 @@ export function slashDue(arg?: string) {
     now = bdNow(),
     when = (it: DueItem) => dueDate(it.d) ?? new Date(0),
     day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-  if (!idx.length) return reply('Nothing has a due date yet. Pick a note and use the calendar button ✦');
+  if (!idx.length) return reply(`No ${DUE_ON} has a ${DUE_NAME} yet. Pick one and use the calendar button ✦`);
   const over = idx.filter(it => when(it) < now),
     soon = idx.filter(it => when(it) >= now && (only !== 'today' || day(when(it)) === day(now))).slice(0, 8),
     line = (it: DueItem) =>

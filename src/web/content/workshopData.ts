@@ -25,7 +25,7 @@ export const SNAPSHOT: Note = {
 };
 
 export const HOW_TO =
-  'Work from left to right: Define, Design, Prepare, Run, Follow up. Tick items as you go.\n\nAnything you can’t answer is a risk: add it to the risks at the bottom. Delete the optional modules that don’t apply.\n\nSet a due date on a milestone or an action (the calendar button) and I’ll remind you. Once you know the purpose, ask me to fill in the snapshot or draft the run of show ✦';
+  'Work from left to right: Define, Design, Prepare, Run, Follow up. Tick items as you go.\n\nAnything you can’t answer is a risk: add it to the risks at the bottom. Delete the optional modules that don’t apply.\n\nGive a milestone or an action a Due (the calendar button) and I’ll remind you. Once you know the purpose, ask me to fill in the snapshot or draft the run of show ✦';
 
 export const FOOTER =
   'Review and adapt before sharing externally. This template is guidance, not legal, financial, or regulatory advice; consult Legal, Compliance, or the Data Privacy Officer where relevant.';

@@ -187,7 +187,7 @@ export const LATE_PHASES: Phase[] = [
         col: 0,
         span: 3,
         cols: [
-          { name: 'To do', notes: [row('First action', 'Owner:\nDue: (set a due date on this note)')] },
+          { name: 'To do', notes: [row('First action', 'Owner:\nDue: (use the calendar button)')] },
           { name: 'Doing' },
           { name: 'Done' },
         ],
