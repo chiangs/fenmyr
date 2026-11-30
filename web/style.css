@@ -30,7 +30,7 @@ kbd { font: 500 11px/1 var(--font); padding: 3px 6px; border-radius: 6px; backgr
 }
 /* ---------- the floating boxes on the left ---------- */
 .side { position: fixed; left: 14px; top: 14px; bottom: 14px; width: var(--side); z-index: 20; display: flex; flex-direction: column; gap: 10px; pointer-events: none; overflow: auto; scrollbar-width: none; }
-.box { pointer-events: auto; background: var(--m-box-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: var(--pill-r); corner-shape: squircle; box-shadow: 0 8px 28px rgba(var(--sh), calc(.12 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.05 * var(--sh-k))); padding: 12px; flex: none; }
+.box { pointer-events: auto; background: var(--m-box-bg); border-radius: var(--pill-r); corner-shape: squircle; box-shadow: 0 8px 28px rgba(var(--sh), calc(.12 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.05 * var(--sh-k))); padding: 12px; flex: none; }
 .box header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; padding: 0 2px 0 6px; }
 .box .box-body { padding-top: 8px; }
 .box.min .box-body { display: none; }
@@ -183,7 +183,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 .tools button:hover .ic { color: var(--ink); }
 /* The glass (#589): a surface with .vitre paints its fill as two layers behind its content, so the blurred board shows through.
    The tokens (--vitre-*) come from the theme table through themes.css, which is where Clear and Lantern turn it solid. A surface
-   names its own fill in --vitre-fill; rgb(from … r g b) drops that fill's alpha, so the tint is the same colour in light and dark.
+   names its own fill in --vitre-fill; rgb(from … r g b / 1) takes only that fill's colour, so every surface is tinted by the same --vitre-tint, however see-through its old fill was (the selection bar's was 55%), and the same in light and dark.
    A solid surface also sets --vitre-see-1 and -2 to none, so its opaque fill costs no blur and nothing shows through the
    antialiased edge of a rounded corner.
    Nothing between the surface and the board may have a filter, mask, will-change, backdrop-filter or an opacity below 1: that
@@ -197,14 +197,26 @@ body:not(.phone) .vitre::after {
       color-mix(in oklab, var(--snow) var(--vitre-sheen-1), transparent) 0%,
       color-mix(in oklab, var(--snow) var(--vitre-sheen-2), transparent) 42%,
       color-mix(in oklab, var(--snow) var(--vitre-sheen-3), transparent) 100%),
-    color-mix(in oklab, rgb(from var(--vitre-fill) r g b) var(--vitre-tint), transparent);
+    color-mix(in oklab, rgb(from var(--vitre-fill) r g b / 1) var(--vitre-tint), transparent);
   backdrop-filter: var(--vitre-see-2, blur(6px));
 }
-/* soft ink is too faint over a dark board */
-body:not(.phone) .vitre :is(.ic, .label) { color: var(--ink); }
+/* soft and faint ink are too faint over a dark board: what sits on glass reads --vitre-ink (the ink, or the light ink of a dark panel colour, as the host's own colour does below). The selection bar's controls read --sb-ink, and its popovers are solid, so they keep the soft one */
+body:not(.phone) .vitre { --vitre-ink: var(--ink); }
+body.tint-panels.panel-dark:not(.phone) .vitre { --vitre-ink: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); --vitre-dim: .42; }   /* and a dark panel darkens the board behind it as the dark themes' glass does (themes.ts), or light ink sits on a grey wash */
+body:not(.phone) .vitre :is(.ic, .label, .mini, .tray-hint, .ly-ic, .ly-b, .ly-count, .ly-tw, .ly-empty, .pal small, .palette-empty, .folder-empty, .node-head .chev, .node-head small, .f-btn) { color: var(--vitre-ink); }
+body:not(.phone) .vitre .board-row.proto > span::after { color: var(--vitre-ink); }
+body:not(.phone) .vitre .zoom { color: var(--ink); }   /* the zoom percentage sits on its own pale pill, which a dark panel colour does not darken */
+body:not(.phone) .selbar.vitre { --sb-ink: var(--vitre-ink); }
+body:not(.phone) .selbar.vitre .sb-pop { --sb-ink: var(--ink-soft); }
 .tools.vitre { --vitre-fill: var(--m-tools-bg); }
-/* a panel colour chosen in Settings paints the toolbar with !important, which would leave it opaque: the glass takes that colour as its fill instead */
-body.tint-panels:not(.phone) .tools.vitre { --vitre-fill: var(--panel); background: none !important; }
+.box.vitre { --vitre-fill: var(--m-box-bg); position: relative; }   /* .box alone is the wireframe card's class too; its ::before and ::after need a positioned host */
+.tray.vitre { --vitre-fill: var(--m-tray-bg); }
+.selbar.vitre { --vitre-fill: var(--m-selbar-bg); }
+/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead */
+body.tint-panels:not(.phone) .vitre { --vitre-fill: var(--panel); background: none !important; }
+/* a card dragged over the tray fills it with --blush and rings it (.drop, further down), which the glass would wash out: the tray is solid, with the ring on its top layer, while the card is over it */
+body:not(.phone) .tray.vitre.drop { --vitre-fill: var(--blush); --vitre-tint: 100%; --vitre-sheen-1: 0%; --vitre-sheen-2: 0%; --vitre-sheen-3: 0%; --vitre-see-1: none; --vitre-see-2: none; background: none !important; }
+body:not(.phone) .tray.vitre.drop::after { box-shadow: inset 0 0 0 1.5px var(--accent-soft); }
 /* reduced transparency, more contrast and forced colours show every glass surface solid; set on the surface itself, they win over the theme's */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .vitre { --vitre-tint: 100%; --vitre-sheen-1: 0%; --vitre-sheen-2: 0%; --vitre-sheen-3: 0%; --vitre-see-1: none; --vitre-see-2: none; }
@@ -214,7 +226,7 @@ body.tint-panels:not(.phone) .tools.vitre { --vitre-fill: var(--panel); backgrou
 button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* ---------- unsorted tray ---------- */
-.tray { position: absolute; right: 16px; top: 16px; bottom: 16px; width: 230px; padding: 14px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-tray-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(var(--sh), calc(.12 * var(--sh-k))); z-index: 10; display: flex; flex-direction: column; transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
+.tray { position: absolute; right: 16px; top: 16px; bottom: 16px; width: 230px; padding: 14px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-tray-bg); box-shadow: 0 10px 30px rgba(var(--sh), calc(.12 * var(--sh-k))); z-index: 10; display: flex; flex-direction: column; transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
 .tray.closed { transform: translateX(calc(100% - 46px)); }
 .tray-head { display: flex; justify-content: space-between; align-items: center; min-height: 24px; cursor: pointer; }
 .tray-head b { font: 700 12px/1 var(--font); padding: 4px 8px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--accent-wash); }
@@ -1140,7 +1152,7 @@ body.dark .conn button:hover, body.dark .dv-back, body.dark .db-done, body.dark 
 /* short windows: the hints step aside so they don't crowd the left boxes */
 @media (max-height: 800px) { .keys { display: none; } .side { bottom: 16px; } }
 /* a wireframe box is just its shape (not one of the floating side boxes, which share the name) */
-.card.box { background: none; padding: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; flex: initial; }
+.card.box { background: none; padding: 0; box-shadow: none; border-radius: 0; flex: initial; }
 body.dark .card.box { background: none !important; }
 .card.icon .card-content { display: grid; place-items: center; }
 .card.icon svg.ci { width: var(--isz, 24px); height: var(--isz, 24px); color: var(--ic, var(--wf-ink)); overflow: visible; }
@@ -1571,7 +1583,7 @@ body.phone .sheet { display: block; position: fixed; inset: 0; z-index: 70; poin
 .sh-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; min-height: 0; }
 .sh-body > .in-sheet:not(.shown) { display: none !important; }
 /* panels, unboxed inside the sheet */
-.sh-body .box.in-sheet, .sh-body .tray.in-sheet { position: static; width: auto; max-height: none; margin: 0; padding: 0 2px; background: none !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; }
+.sh-body .box.in-sheet, .sh-body .tray.in-sheet { position: static; width: auto; max-height: none; margin: 0; padding: 0 2px; background: none !important; box-shadow: none !important; border-radius: 0; }
 .sh-body .box.in-sheet > header { display: none; } .sh-body .box.in-sheet .box-body { padding-top: 0; display: block !important; }
 .sh-body .box[data-box="boards"].in-sheet > header { display: flex; margin-bottom: 8px; }
 .sh-body .box[data-box="boards"].in-sheet > header .mini:not(.gear) { display: none; }
@@ -2207,9 +2219,9 @@ body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { backgr
 .selbar .sb-label { padding: 0 6px 0 10px; }
 .sb-morebody > .sb-g > * { background: var(--pill); border-radius: var(--pill-r); corner-shape: squircle; }
 body.dark .sb-glass { background: rgb(from var(--sb-shadow) r g b / .2) !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1px rgb(from var(--sb-shadow-3) r g b / .35) !important; }
-/* the selection bar itself is frosted glass (the pills inside stay as they are) */
-.selbar { background: var(--m-selbar-bg); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: var(--m-selbar-shadow); }
+/* the selection bar itself is frosted glass (the pills inside stay as they are); on a desktop it is .vitre, and only the phone's bar in the dock blurs with its own filter */
+.selbar { background: var(--m-selbar-bg); box-shadow: var(--m-selbar-shadow); }
+body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
 .selbar { --pill: rgba(255, 255, 255, .7); }
 .selbar .sb-sizes.sb-style button:hover { background: rgb(from var(--snow) r g b / .9); }
 /* ---------- one look for every selection bar: same icon size, color and line weight; same text size and color ---------- */
