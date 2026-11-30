@@ -11,6 +11,30 @@
       "rule": "connector",
       "line": "add them as connectors in your Claude account",
       "reason": "Mobbin and Higgsfield are Claude connectors, added at claude.ai/settings/connectors, not a line between two cards."
+    },
+    {
+      "file": "src/host/prompts.ts",
+      "rule": "caption",
+      "line": "never ask for hints, captions or notes about the prototype on screen",
+      "reason": "Captions on the screen of the prototype the builder writes, text inside the product being built, not the pill on a card."
+    },
+    {
+      "file": "src/host/prompts.ts",
+      "rule": "caption",
+      "line": "\"caption\": \"App name · what the screen is\"",
+      "reason": "The name of the \"caption\" key in the images of her reply, which is her reply format and stays as it is (#550), not prose that names the pill."
+    },
+    {
+      "file": "src/host/prompts.ts",
+      "rule": "caption",
+      "line": "with a short \"caption\"",
+      "reason": "Names the same \"caption\" key of her reply's images, in quotes as the key, not prose that names the pill."
+    },
+    {
+      "file": "src/host/prompts.ts",
+      "rule": "caption",
+      "line": "no captions naming states or screens",
+      "reason": "Captions in the product the builder writes, which the prompt forbids, not the pill on a card."
     }
   ]
 }
