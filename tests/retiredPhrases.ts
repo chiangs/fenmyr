@@ -2,17 +2,18 @@
 // Title, Body, Label, Tags, Due, Wire, Image, Big title. A word scan can't hold that, since "name" or "tag" alone is
 // right most of the time, so this finds retired phrases: "connector" for a wire, "Due date", "caption" or "tag" for a
 // card's label, "the name of a note", "a note's words", "Picture card", "Title card". It reads README.md, DESIGN.md,
-// CONTRIBUTING.md, docs/*.md, the issue forms in .github/ISSUE_TEMPLATE, the news card's source and only the newest
-// section of WHATSNEW.md, whose older lines are left as they were written. A line that is meant, such as Claude's
-// connectors, stays in tests/retiredPhrases.json with the reason, the way tools/visual-expected.json lists a changed
-// state. An entry names a file, a phrase rule and a piece of the line, so it keeps working when lines move, and it
-// fails when it covers no line or more than one, so the list can't rot.
-// Left out for now, because other work still changes them: docs/shortcuts.md, which tools/shortcuts-doc.ts writes from
-// keymap.ts, and Myra's prompt text in src/host/prompts.ts. Adding both is a follow-up for the last phase of #549.
+// CONTRIBUTING.md, docs/*.md (the shortcuts page among them, which tools/shortcuts-doc.ts writes from the keymap), the
+// issue forms in .github/ISSUE_TEMPLATE, the news card's source, only the newest section of WHATSNEW.md, whose older
+// lines are left as they were written, and the words in the quotes and templates of Myra's prompt, src/host/prompts.ts,
+// without its code and comments. A line that is meant, such as Claude's connectors, stays in tests/retiredPhrases.json
+// with the reason, the way tools/visual-expected.json lists a changed state. An entry names a file, a phrase rule and a
+// piece of the line, so it keeps working when lines move, and it fails when it covers no line or more than one, so the
+// list can't rot.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { newestSection } from './support/newestSection.ts';
+import { stringLines } from './support/stringLines.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -87,6 +88,21 @@ for (const rule of RULES) {
     assert.strictEqual([...text.matchAll(rule.pattern)].length, 0, `rule ${rule.id} matches "${text}", which is fine`);
 }
 
+// Myra's prompt is read as its quotes and templates, one entry a line: a comment saying "the name of a note" is not hers
+const SAMPLE = [
+  '// a comment about the name of a note',
+  "const a = 'the \\'caption\\' ✦\\nDue date';",
+  'const b = `Due',
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: this line is source code that has a substitution
+  'date ${1 + 1} and the name',
+  'of a note`; // and a due date',
+].join('\n');
+assert.deepStrictEqual(
+  stringLines(SAMPLE),
+  ['', "the 'caption' ✦ Due date", 'Due', 'date  and the name', 'of a note'],
+  'stringLines gives only the words in quotes and templates, each on its own line',
+);
+
 type Reviewed = { file: string; rule: string; line: string; reason: string };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -126,10 +142,16 @@ const FILES = [
   'DESIGN.md',
   'CONTRIBUTING.md',
   'WHATSNEW.md',
-  ...inFolder('docs', name => name.endsWith('.md') && name !== 'shortcuts.md'),
+  ...inFolder('docs', name => name.endsWith('.md')),
   ...inFolder('.github/ISSUE_TEMPLATE', () => true),
   'src/web/app/newsItems.ts',
+  'src/host/prompts.ts',
 ];
+// what a file is read as, line by line, when that is not all of it
+const READ_AS: Record<string, (body: string) => string[]> = {
+  'WHATSNEW.md': newestSection,
+  'src/host/prompts.ts': stringLines,
+};
 assert.ok(FILES.length >= 10, `found only ${FILES.length} files to read; a folder has moved`);
 
 const reviewed = readReviewed();
@@ -139,7 +161,7 @@ let read = 0;
 for (const file of FILES) {
   assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} is on the list to read but is gone`);
   const body = fs.readFileSync(path.join(ROOT, file), 'utf8');
-  const lines = file === 'WHATSNEW.md' ? newestSection(body) : body.split('\n');
+  const lines = (READ_AS[file] ?? (text => text.split('\n')))(body);
   lines.forEach((text, i) => {
     read += text.trim() === '' ? 0 : 1;
     for (const rule of RULES) {

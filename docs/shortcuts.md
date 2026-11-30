@@ -51,7 +51,7 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 | **Ctrl+X** | **⌘X** | Cut the selected cards |
 | **Ctrl+V** | **⌘V** | Paste |
 | **Ctrl+D** | **⌘D** | Duplicate the selected cards |
-| **Delete** | **Delete** | Delete the selected cards or link |
+| **Delete** | **Delete** | Delete the selected cards or wire |
 | **Ctrl+Z** | **⌘Z** | Undo |
 | **Ctrl+Shift+Z** | **⇧⌘Z** | Redo |
 
@@ -88,8 +88,8 @@ On the selected cards, or the words selected in a note.
 | **Ctrl+K** | **⌘K** | Add a link |
 | **Tab** | **Tab** | Indent a list item |
 | **Shift+Tab** | **⇧Tab** | Outdent a list item |
-| **Tab** | **Tab** | Go from the title to the words, then to the label |
-| **Shift+Tab** | **⇧Tab** | Go back from the label to the words, then to the title |
+| **Tab** | **Tab** | Go from the title to the body, then to the label |
+| **Shift+Tab** | **⇧Tab** | Go back from the label to the body, then to the title |
 
 ## Panels and views
 

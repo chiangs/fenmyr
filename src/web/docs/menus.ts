@@ -23,7 +23,7 @@ const FOLD_TITLES: Record<string, string> = {
   bullet: 'Bulleted list',
   ordered: 'Numbered list',
   task: 'Checklist',
-  image: 'Add a picture',
+  image: 'Add an image',
   undo: 'Undo',
   redo: 'Redo',
 };

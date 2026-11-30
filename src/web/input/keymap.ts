@@ -10,6 +10,7 @@
 //                  an entry.
 //
 // The handlers themselves stay where they are: input/shortcuts.ts, edit/noteKeys.ts and features/find.ts.
+import { partWord } from '../../shared/cardTypes.ts';
 import { TOOLBAR } from '../ui/toolbarTable.ts';
 
 type ShortcutGroup = { id: string; heading: string; note?: string };
@@ -34,6 +35,11 @@ const GROUPS = [
 
 export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = GROUPS;
 
+// A note's parts as the parts table calls them, so the Tab order reads as the selection bar and the placeholders do
+const TITLE = partWord('note', 'title'),
+  BODY = partWord('note', 'body'),
+  LABEL = partWord('note', 'label');
+
 export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'pan', keys: 'Space', does: 'Hold and drag to pan', group: 'around' },
   { id: 'zoomIn', keys: '⌘=', does: 'Zoom in', group: 'around' },
@@ -47,7 +53,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'cut', keys: '⌘X', does: 'Cut the selected cards', group: 'cards' },
   { id: 'paste', keys: '⌘V', does: 'Paste', group: 'cards' },
   { id: 'duplicate', keys: '⌘D', does: 'Duplicate the selected cards', group: 'cards' },
-  { id: 'delete', keys: 'Delete', does: 'Delete the selected cards or link', group: 'cards' },
+  { id: 'delete', keys: 'Delete', does: 'Delete the selected cards or wire', group: 'cards' },
   { id: 'undo', keys: '⌘Z', does: 'Undo', group: 'cards' },
   { id: 'redo', keys: '⇧⌘Z', does: 'Redo', group: 'cards' },
 
@@ -70,8 +76,13 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'link', keys: '⌘K', does: 'Add a link', group: 'note' },
   { id: 'indent', keys: 'Tab', does: 'Indent a list item', group: 'note' },
   { id: 'outdent', keys: '⇧Tab', does: 'Outdent a list item', group: 'note' },
-  { id: 'noteNext', keys: 'Tab', does: 'Go from the title to the words, then to the label', group: 'note' },
-  { id: 'notePrevious', keys: '⇧Tab', does: 'Go back from the label to the words, then to the title', group: 'note' },
+  { id: 'noteNext', keys: 'Tab', does: `Go from the ${TITLE} to the ${BODY}, then to the ${LABEL}`, group: 'note' },
+  {
+    id: 'notePrevious',
+    keys: '⇧Tab',
+    does: `Go back from the ${LABEL} to the ${BODY}, then to the ${TITLE}`,
+    group: 'note',
+  },
 
   { id: 'capture', keys: '⌘K', does: 'Quick capture', group: 'app' },
   { id: 'find', keys: '⌘F', does: 'Find on the board', group: 'app' },
