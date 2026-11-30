@@ -8,5 +8,8 @@
   "wire-words-selected": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left.",
   "wire-words-edit": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left.",
   "wire-words-dark-selected": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left.",
-  "wire-words-dark-edit": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left."
+  "wire-words-dark-edit": "The wire bar's heading says Wire, not Connector, so the bar is 34 px shorter and its buttons sit 34 px further left.",
+  "rich-notes": "Only the words differ. An empty note's body placeholder says Body, the table's name for it, where it said Type something…",
+  "rich-select": "Only the words differ. An empty note's body placeholder says Body, the table's name for it, where it said Type something…",
+  "reply-chat": "Only the words differ. A link card with no address has a box that says Address, the table's name for it, where it said Add a link…"
 }
