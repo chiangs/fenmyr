@@ -126,7 +126,11 @@ try {
   const paper = (paperText.match(/\d+/g) ?? []).slice(0, 3).map(Number);
 
   const inWhite = await sketched(white, 'Drawn white.');
-  assert.deepStrictEqual([inWhite.w, inWhite.h], [320, 60], 'the picture is the card’s size');
+  assert.deepStrictEqual(
+    [inWhite.w, inWhite.h],
+    [400, 75],
+    'the picture is the card’s size, drawn up to 400 px on its long edge',
+  );
   assert.ok(near(inWhite.corner, paper, 2), `on the board’s colour ${paper}, not ${inWhite.corner}`);
   const inked = inWhite.column.flatMap((p, y) => (p.every(v => v >= 253) ? [y] : [])),
     dark = inWhite.column.flatMap((p, y) => (p.every(v => v <= 110) ? [y] : []));
@@ -141,7 +145,7 @@ try {
     ink = [1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16));
   // the canvas draws a highlighter at .38 over the paper
   const seen = paper.map((p, i) => p * 0.62 + (ink[i] ?? 0) * 0.38),
-    middle = inButter.column[30] ?? [];
+    middle = inButter.column[Math.floor(inButter.h / 2)] ?? [];
   assert.ok(near(middle, seen, 6), `the butter highlighter is ${seen.map(Math.round)} on this paper, not ${middle}`);
   assert.ok((middle[0] ?? 0) - (middle[2] ?? 0) > 40, `and butter-coloured: ${middle}`);
 } finally {

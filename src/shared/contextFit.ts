@@ -3,9 +3,12 @@ import type { ModelChoice, ProviderModels } from './models.ts';
 
 /** The docs put 1M tokens at about 2.5M characters on the current tokenizer. */
 export const CHARS_PER_TOKEN = 2.5;
-/** The most one picture costs on current Claude models (high resolution, 2,576 px long edge), so a picture is counted
- *  at its worst rather than measured. */
+/** The most one picture costs on current Claude models (the high-resolution tier of Claude's vision docs, "How Claude
+ *  resizes and pads images"), so a picture whose size isn't known is counted at its worst. `pictureTokens` counts one
+ *  whose size is. */
 export const PICTURE_TOKENS = 4_784;
+/** The longest edge, in pixels, the same tier keeps: a picture with a longer one is shrunk to fit. */
+const PICTURE_MAX_EDGE = 2_576;
 /** Assumed when the model isn't known, as with Claude Code's own default. */
 export const UNKNOWN_WINDOW = 200_000;
 /** The most pictures one build sends, however big the window: each is a file the builder opens, and every one has to
@@ -17,6 +20,42 @@ export const BOARD_SHARE = 0.25;
 
 export const tokensOf = (chars: number) => Math.ceil(chars / CHARS_PER_TOKEN);
 export const roomOf = (window: number) => Math.floor(window * BOARD_SHARE);
+
+// The rule and code of Claude's vision docs, "How Claude resizes and pads images": a picture too big for the model is
+// shrunk to its limits, and each 28 px square of what is left costs a token.
+const countImageTokens = (width: number, height: number) => Math.ceil(width / 28) * Math.ceil(height / 28);
+
+// round half to even, matching the API
+function roundTiesToEven(value: number): number {
+  const floor = Math.floor(value);
+  if (value - floor !== 0.5) return Math.round(value);
+  return floor % 2 === 0 ? floor : floor + 1;
+}
+
+/** A picture's size once shrunk to the model's limits: the longest edge and the tokens it may cost. Called with the
+ *  docs' defaults it is the size of the standard tier. */
+export function resizedSize(width: number, height: number, maxEdge = 1568, maxTokens = 1568): [number, number] {
+  const fits = (w: number, h: number) =>
+    Math.ceil(w / 28) * 28 <= maxEdge && Math.ceil(h / 28) * 28 <= maxEdge && countImageTokens(w, h) <= maxTokens;
+  if (fits(width, height)) return [width, height];
+  if (height > width) {
+    const [rh, rw] = resizedSize(height, width, maxEdge, maxTokens);
+    return [rw, rh];
+  }
+  const aspectRatio = width / height;
+  let lo = 1,
+    hi = width;
+  while (lo + 1 < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (fits(mid, Math.max(roundTiesToEven(mid / aspectRatio), 1))) lo = mid;
+    else hi = mid;
+  }
+  return [lo, Math.max(roundTiesToEven(lo / aspectRatio), 1)];
+}
+
+/** What a picture of `w` by `h` pixels costs on current models, which is never more than `PICTURE_TOKENS`. */
+export const pictureTokens = (w: number, h: number) =>
+  countImageTokens(...resizedSize(w, h, PICTURE_MAX_EDGE, PICTURE_TOKENS));
 
 /** The context window of the chosen model, or `UNKNOWN_WINDOW` for a choice that names no model, a model the lists
  *  don't have, or one that doesn't say. A guess that is too small only costs words, one too big would cost a call. */

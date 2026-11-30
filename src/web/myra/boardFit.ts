@@ -1,21 +1,21 @@
-import { type ContextUse, fitRanked, PICTURE_TOKENS, rankCards, roomOf, tokensOf } from '../../shared/contextFit.ts';
+import { type ContextUse, fitRanked, rankCards, roomOf, tokensOf } from '../../shared/contextFit.ts';
 import { session } from '../core/state.ts';
 import { brief, isLong, sendable, snapshot } from './snapshot.ts';
 
 type Board = ReturnType<typeof snapshot>;
+const NO_PICTURES = { count: 0, tokens: 0 };
 const sizeOf = (x: unknown) => JSON.stringify(x).length;
 
 /** The board for a question, fitted to the model's `window`. It goes whole when it fits the room, then with every long
  *  unselected card's words cut short, then with cards left out, the ones ranked lowest first, so a selected card is the last to go.
- *  `sketches` pictures go with the question, and each takes the room of a picture. `use` says what went: nothing, for a
+ *  The `pictures` go with the question, and take their `tokens` out of the room. `use` says what went: nothing, for a
  *  board that fitted. Three snapshots at most, and one measure of each card. */
 export function fitBoard(
   selected: ReadonlySet<string>,
   window: number,
-  sketches = 0,
+  pictures: { count: number; tokens: number } = NO_PICTURES,
 ): { board: Board; use: ContextUse } {
-  const pictures = sketches * PICTURE_TOKENS,
-    room = roomOf(window) - pictures;
+  const room = roomOf(window) - pictures.tokens;
   const used = (board: Board, left: string[], shortened: string[]): ContextUse => {
     const { recentChat, ...rest } = board;
     return {
@@ -23,7 +23,7 @@ export function fitBoard(
       parts: [
         { kind: 'board', tokens: tokensOf(sizeOf(rest)), count: board.cards.length + board.unsorted.length },
         { kind: 'chat', tokens: tokensOf(sizeOf(recentChat)) },
-        ...(sketches ? [{ kind: 'pictures' as const, tokens: pictures, count: sketches }] : []),
+        ...(pictures.count ? [{ kind: 'pictures' as const, ...pictures }] : []),
       ],
       left,
       pictures: [],

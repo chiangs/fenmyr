@@ -11,6 +11,20 @@ type Colours = { paper: string; penInk: string };
 // the canvas has, but an SVG loaded as an image is read as XML, which refuses the whole picture over the second.
 const oneStyle = (markup: string) => markup.replace(/( style="[^"]*")([^>]*) style="[^"]*"/g, '$1$2');
 
+// Claude's docs say a picture under 200 px may be misread, and a sketched button is smaller than that, so a sketch's
+// picture is drawn at least 400 px on its long edge. An SVG is vector, so drawing it bigger stays sharp. 1,200 px is the
+// most, as it has always been, so a big sketch doesn't weigh down what is sent.
+const SKETCH_LEAST = 400;
+const SKETCH_MOST = 1_200;
+
+/** The size of a sketch's picture, from the size of the box of strokes it shows: the long edge brought into 400 to 1,200
+ *  px, the shape kept. */
+export function sketchPictureSize(w: number, h: number): [number, number] {
+  const long = Math.max(w, h, 1),
+    scale = Math.min(SKETCH_MOST, Math.max(SKETCH_LEAST, long)) / long;
+  return [Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))];
+}
+
 export function sketchSvg(strokes: readonly CardOf<'drawing'>[], colours: Colours) {
   if (!strokes.length) return { svg: '', w: 0, h: 0 };
   const left = Math.min(...strokes.map(c => c.x)),

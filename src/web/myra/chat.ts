@@ -36,7 +36,7 @@ import { askFilesOf, type Sees } from './sees.ts';
 import { initSeesAdd } from './seesAdd.ts';
 import { takeSees } from './seesStrip.ts';
 import { askToName } from './sketchAsk.ts';
-import { chatSketches, sketchPictures } from './sketchSees.ts';
+import { chatSketches, sketchPictures, sketchTokens } from './sketchSees.ts';
 import { initSlashMenu, slash } from './slash.ts';
 import { initStatus, noteSignIn, paintStatus, startJob } from './status.ts';
 import { initStop } from './stopWork.ts';
@@ -253,7 +253,8 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
       drawn = chatSketches(session.board.cards, picked, session.board.wires),
       sketches = await sketchPictures(drawn, session.board.cards);
     if (run.stopped) return;
-    const { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), sketches.length);
+    const pictures = { count: sketches.length, tokens: sketchTokens(drawn) },
+      { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures);
     ctx.use = use;
     const asking = Fenmyr.ask(
       (window.myraName && window.myraName !== 'Myra'

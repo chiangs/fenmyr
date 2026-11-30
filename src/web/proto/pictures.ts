@@ -4,7 +4,7 @@ import type { Card, CardOf } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';
 import { cardEl } from '../ui/dom.ts';
 import { idOf, type SendItem } from './sketchSend.ts';
-import { sketchSvg } from './sketchSvg.ts';
+import { sketchPictureSize, sketchSvg } from './sketchSvg.ts';
 
 // What the builder sees of the cards, not just their words: image cards as they are, sketches drawn out, and wireframe
 // screens captured as they look on the canvas, in the items' order up to the most a build takes. An item whose picture
@@ -37,10 +37,8 @@ export async function strokesPicture(strokes: readonly CardOf<'drawing'>[]) {
     img = new Image();
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await img.decode();
-  const scale = Math.min(1, 1200 / Math.max(w, h, 1)),
-    canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(w * scale));
-  canvas.height = Math.max(1, Math.round(h * scale));
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = sketchPictureSize(w, h);
   const g = canvas.getContext('2d');
   if (!g) return null;
   g.drawImage(img, 0, 0, canvas.width, canvas.height);
