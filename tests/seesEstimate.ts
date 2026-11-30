@@ -135,10 +135,11 @@ const openChat = async () => {
   await page.waitForFunction(() => document.getElementById('mChat')?.checkVisibility({ visibilityProperty: true }));
   await still(page);
 };
-const addFiles = (files: { name: string; type: string; text: string }[]) =>
+const addFiles = (files: { name: string; type: string; text: string; b64?: string }[]) =>
   page.evaluate(files => {
-    const dt = new DataTransfer();
-    for (const f of files) dt.items.add(new File([f.text], f.name, { type: f.type }));
+    const dt = new DataTransfer(),
+      bytes = (b64: string) => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+    for (const f of files) dt.items.add(new File([f.b64 ? bytes(f.b64) : f.text], f.name, { type: f.type }));
     document
       .getElementById('mcInput')
       ?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
@@ -212,14 +213,12 @@ await check('what is added to the message adds what it weighs, to the token', as
   await page.waitForFunction(n => document.querySelectorAll('#mcSees [data-chip="added"]').length === n, 2);
   const withFile = await estimated(withPaste.tip);
   assert.strictEqual(share(withFile.tip), s0 + 15, 'and a text file of 25,000 bytes 5% more');
-  // a picture is counted at its worst, 4,784 tokens, whatever its bytes
-  await addFiles([
-    { name: 'a.png', type: 'image/png', text: 'x' },
-    { name: 'b.png', type: 'image/png', text: 'x' },
-  ]);
+  // a picture goes by its size: two of 1,600 by 1,200 px are 2,494 tokens each, where at the most they were 4,784
+  const b64 = bigPicture.slice(bigPicture.indexOf(',') + 1);
+  await addFiles(['a.png', 'b.png'].map(name => ({ name, type: 'image/png', text: '', b64 })));
   await page.waitForFunction(n => document.querySelectorAll('#mcSees [data-chip="added"]').length === n, 4);
   const withPictures = await estimated(withFile.tip);
-  assert([4, 5].includes(share(withPictures.tip) - share(withFile.tip)), `two pictures take 4.8%: ${withPictures.tip}`);
+  assert([2, 3].includes(share(withPictures.tip) - share(withFile.tip)), `two pictures take 2.5%: ${withPictures.tip}`);
   assert.strictEqual(withPictures.trimmed, false, 'and the board is not trimmed for it');
   // taking them out takes their weight out
   while (await chips()) {
