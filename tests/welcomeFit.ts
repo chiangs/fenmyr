@@ -11,6 +11,12 @@ import { still } from './support/settled.ts';
 const { work, repo } = freshRepo('fenmyr-fit-');
 const l = await launch({ claude: true });
 const { page } = l;
+// The lag knob also delays style changes that have no transition. The app measures the stage and the panels over it
+// the moment it opens the prototype, and the code column folds at once, so a delay on the columns, the stage or the
+// panels would fit the cards to the board as it was before.
+const CHANGES_AT_ONCE = '.pr-pane, .stage, .stage header.top, .side, .tools, .mode-card';
+if (process.env.FENMYR_MOTION_DELAY)
+  await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
 
 // the smallest zoom that can be read: src/web/proto/welcome.ts
 const READABLE = 0.5;
