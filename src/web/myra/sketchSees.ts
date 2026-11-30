@@ -109,7 +109,7 @@ export async function sketchPictures(sketches: readonly Sketch[], board: readonl
         return c?.type === 'drawing' ? [c] : [];
       }),
       data = await strokesPicture(strokes).catch(() => null);
-    if (data) pictures.push({ name: `sketch ${s.in?.name || (s.strokes[0] ?? s.id)}.png`, data });
+    if (data) pictures.push({ name: `${s.in?.name || (s.strokes[0] ?? s.id)}.png`, data });
   }
   return pictures;
 }

@@ -135,7 +135,7 @@ await check('the board she reads has sketches and no drawing', async () => {
 
 await check('with nothing selected she is sent the sketch drawn last', async () => {
   const { sketches } = await sentWith('first');
-  assert.deepStrictEqual(named(sketches), ['sketch b1.png'], 'named for its first stroke, since nothing names it');
+  assert.deepStrictEqual(named(sketches), ['b1'], 'named for its first stroke, since nothing names it');
   const bytes = Buffer.from(sketches[0]?.b64 ?? '', 'base64');
   assert.deepStrictEqual([...bytes.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47], 'a PNG');
 });
@@ -144,7 +144,7 @@ await check('with the scribble selected she is sent its picture alone', async ()
   await pick(SCRIBBLE);
   await ask('second');
   const { sketches, entries } = await sentWith('second');
-  assert.deepStrictEqual(named(sketches), ['sketch sc0.png'], 'one picture, of the scribble');
+  assert.deepStrictEqual(named(sketches), ['sc0'], 'one picture, of the scribble');
   assert.strictEqual(entries[2]?.selected, true, 'and its entry is marked selected');
   assert.strictEqual(entries[1]?.selected, undefined, 'which no other is');
 });
@@ -156,7 +156,7 @@ await check('with all four sketches selected she is sent three pictures, the thr
   const { sketches } = await sentWith('third');
   assert.deepStrictEqual(
     named(sketches),
-    ['sketch Login.png', 'sketch b1.png', 'sketch sc0.png'],
+    ['Login', 'b1', 'sc0'],
     'the section’s is named for it, and the sketch over the note, drawn first, is the one left out',
   );
   // two more pictures are 9,568 tokens, 4.8% more of the window
