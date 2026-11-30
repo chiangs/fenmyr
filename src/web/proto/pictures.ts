@@ -3,6 +3,7 @@ import { MAX_PICTURES } from '../../shared/contextFit.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';
 import { cardEl } from '../ui/dom.ts';
+import { sketchSvg } from './sketchSvg.ts';
 
 // What the builder sees of the cards, not just their words: image cards as they are, drawings drawn out, and wireframe
 // screens captured as they look on the canvas, in the cards' order up to the most a build takes. A card whose picture
@@ -24,25 +25,21 @@ async function imageOf(src: string) {
   return asData(await (await fetch(src)).blob());
 }
 
-function drawing(c: CardOf<'drawing'>) {
-  const scale = Math.min(1, 1200 / Math.max(c.ow, c.oh, 1)),
+// A drawing as the canvas draws it. The board's colour is the paper because the pen's ink is chosen to read on it: light
+// ink on a dark board.
+async function drawing(c: CardOf<'drawing'>) {
+  const look = getComputedStyle(document.body),
+    { svg, w, h } = sketchSvg([c], { paper: look.backgroundColor, penInk: look.getPropertyValue('--pen-ink').trim() }),
+    img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await img.decode();
+  const scale = Math.min(1, 1200 / Math.max(w, h, 1)),
     canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(c.ow * scale));
-  canvas.height = Math.max(1, Math.round(c.oh * scale));
+  canvas.width = Math.max(1, Math.round(w * scale));
+  canvas.height = Math.max(1, Math.round(h * scale));
   const g = canvas.getContext('2d');
   if (!g) return null;
-  g.fillStyle = '#fff';
-  g.fillRect(0, 0, canvas.width, canvas.height);
-  g.strokeStyle = c.ink ?? '#222';
-  g.lineWidth = (typeof c.size === 'number' ? c.size : 4) * scale;
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
-  g.beginPath();
-  for (const [i, [x, y]] of c.pts.entries()) {
-    if (i) g.lineTo(x * scale, y * scale);
-    else g.moveTo(x * scale, y * scale);
-  }
-  g.stroke();
+  g.drawImage(img, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/png');
 }
 
