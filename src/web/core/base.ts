@@ -1,4 +1,4 @@
-import { PASTELS } from '../settings/themes.ts';
+import { PASTELS } from '../settings/cardFills.ts';
 import { session } from './state.ts';
 
 export const COLORS: Record<string, string> = { ...PASTELS };

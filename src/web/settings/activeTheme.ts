@@ -5,8 +5,9 @@ import type { CaelestiaScheme } from '../../shared/ops.ts';
 import { COLORS } from '../core/base.ts';
 import { appState } from '../core/state.ts';
 import { caelestiaTokens } from './caelestia.ts';
+import { PASTELS } from './cardFills.ts';
 import { settings } from './settings.ts';
-import { type Mode, PASTELS, type Theme, type Tokens, themeClass, themeOf } from './themes.ts';
+import { type Mode, type Theme, type Tokens, themeClass, themeOf } from './themes.ts';
 
 export const themeFor = (mode: Mode): Theme | undefined =>
   themeOf(mode, mode === 'dark' ? settings.darkTheme : settings.lightTheme);

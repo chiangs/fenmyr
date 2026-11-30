@@ -370,6 +370,7 @@
     "src/web/settings/settings.ts": "The Settings window: Myra’s colour and greeting, helpers and how the board looks.",
     "src/web/settings/activeTheme.ts": "The colour theme in use: the one chosen for the current mode, applied as a class on body and as the card colours swatches show.",
     "src/web/settings/caelestia.ts": "Follow Caelestia on top of a theme: the scheme's surfaces, text, accent, focus and card colours, kept to the contrast the theme promises, with the theme's own where they fall short.",
+    "src/web/settings/cardFills.ts": "The card colours every theme starts from: the pastels boards store, their dimmed twins for a dark board, and the deep marks a kanban column's dot is drawn in.",
     "src/web/settings/derive.ts": "Fills in the tokens a theme does not choose: ink and accent variants, status colours and card links, solved against the theme's own panel and board.",
     "src/web/settings/derived.ts": "The area colours written as mixes of the core tokens, which web/themes.css puts on body so a theme that sets the core ones sets these too.",
     "src/web/settings/themePicker.ts": "The theme picker in Settings: radio rows for light and dark, each with the theme's name and a row of its colours, moved with the arrow keys.",

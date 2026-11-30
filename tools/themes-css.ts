@@ -35,6 +35,15 @@ function blockOf(t: Theme) {
   // the card's edge, drawn in the border colour inside its frame, and how far a card's tilt is let through (0 sits straight)
   lines.push(`  --card-edge: ${t.outline ? 'inset 0 0 0 1.5px var(--border)' : '0 0 0 0 transparent'};`);
   lines.push('  --straight: 1;');
+  // the glass: how much of the surface's own fill shows, the highlight's three stops, and how far the board behind is dimmed
+  const [sheen1, sheen2, sheen3] = t.glass.sheen;
+  lines.push(
+    `  --vitre-tint: ${t.glass.tint}%;`,
+    `  --vitre-sheen-1: ${sheen1}%;`,
+    `  --vitre-sheen-2: ${sheen2}%;`,
+    `  --vitre-sheen-3: ${sheen3}%;`,
+    `  --vitre-dim: ${t.glass.dim};`,
+  );
   for (const [key, card] of Object.entries(t.tokens.cards))
     lines.push(...cardVars(key, card).map(([n, v]) => `  ${n}: ${v};`));
   return `${selectorOf(t)} {\n${lines.join('\n')}\n}`;
@@ -66,8 +75,23 @@ const straightBlock = () => {
   return on.length ? `${on.join(',\n')} {\n  --straight: 0;\n}` : '';
 };
 
+// A theme that shows its glass solid keeps the surface's whole fill and drops the highlight and the blurs, so the surface
+// paints as an opaque panel does and costs no blur.
+const solidBlock = () => {
+  const on = THEMES.filter(t => t.solid).map(selectorOf);
+  const lines = [
+    '--vitre-tint: 100%',
+    '--vitre-sheen-1: 0%',
+    '--vitre-sheen-2: 0%',
+    '--vitre-sheen-3: 0%',
+    '--vitre-see-1: none',
+    '--vitre-see-2: none',
+  ];
+  return on.length ? `${on.join(',\n')} {\n${lines.map(l => `  ${l};`).join('\n')}\n}` : '';
+};
+
 const themesCss = () =>
-  `/* Written by tools/themes-css.ts from src/web/settings/themes.ts. Change the table, not this file. */\n${[...THEMES.map(blockOf), derivedBlock(), ringBlock(), straightBlock()].filter(Boolean).join('\n')}\n`;
+  `/* Written by tools/themes-css.ts from src/web/settings/themes.ts. Change the table, not this file. */\n${[...THEMES.map(blockOf), derivedBlock(), ringBlock(), straightBlock(), solidBlock()].filter(Boolean).join('\n')}\n`;
 
 if (process.argv[2] === '--check') {
   if (!fs.existsSync(FILE) || fs.readFileSync(FILE, 'utf8') !== themesCss()) {

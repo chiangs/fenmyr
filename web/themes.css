@@ -31,6 +31,11 @@
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
+  --vitre-tint: 62%;
+  --vitre-sheen-1: 24%;
+  --vitre-sheen-2: 9%;
+  --vitre-sheen-3: 5%;
+  --vitre-dim: 1;
   --card-white: #ffffff;
   --card-white-ink: #3b342d;
   --card-white-soft: #625d57;
@@ -105,6 +110,11 @@ body.dark {
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
+  --vitre-tint: 60%;
+  --vitre-sheen-1: 9%;
+  --vitre-sheen-2: 3%;
+  --vitre-sheen-3: 1%;
+  --vitre-dim: 0.42;
   --card-white: #38332d;
   --card-white-ink: #f6f2ec;
   --card-white-soft: #c6bcae;
@@ -179,6 +189,11 @@ body.theme-midsummer {
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
+  --vitre-tint: 62%;
+  --vitre-sheen-1: 24%;
+  --vitre-sheen-2: 9%;
+  --vitre-sheen-3: 5%;
+  --vitre-dim: 1;
   --card-white: #ffffff;
   --card-white-ink: #24302a;
   --card-white-soft: #505955;
@@ -253,6 +268,11 @@ body.theme-clear {
   --colour-label: block;
   --card-edge: inset 0 0 0 1.5px var(--border);
   --straight: 1;
+  --vitre-tint: 62%;
+  --vitre-sheen-1: 24%;
+  --vitre-sheen-2: 9%;
+  --vitre-sheen-3: 5%;
+  --vitre-dim: 1;
   --card-white: #ffffff;
   --card-white-ink: #14110e;
   --card-white-soft: #43413e;
@@ -327,6 +347,11 @@ body.dark.theme-polar-night {
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
+  --vitre-tint: 60%;
+  --vitre-sheen-1: 9%;
+  --vitre-sheen-2: 3%;
+  --vitre-sheen-3: 1%;
+  --vitre-dim: 0.42;
   --card-white: #2b3644;
   --card-white-ink: #eef2f6;
   --card-white-soft: #c7ccd2;
@@ -401,6 +426,11 @@ body.dark.theme-lantern {
   --colour-label: block;
   --card-edge: inset 0 0 0 1.5px var(--border);
   --straight: 1;
+  --vitre-tint: 62%;
+  --vitre-sheen-1: 24%;
+  --vitre-sheen-2: 9%;
+  --vitre-sheen-3: 5%;
+  --vitre-dim: 1;
   --card-white: #d9dde2;
   --card-white-ink: #101214;
   --card-white-soft: #383b3d;
@@ -1014,4 +1044,13 @@ body.dark.theme-lantern:not(.no-thick-focus) .card.sel::after {
 body.theme-clear:not(.no-straight),
 body.dark.theme-lantern:not(.no-straight) {
   --straight: 0;
+}
+body.theme-clear,
+body.dark.theme-lantern {
+  --vitre-tint: 100%;
+  --vitre-sheen-1: 0%;
+  --vitre-sheen-2: 0%;
+  --vitre-sheen-3: 0%;
+  --vitre-see-1: none;
+  --vitre-see-2: none;
 }

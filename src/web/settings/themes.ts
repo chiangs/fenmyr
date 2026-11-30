@@ -1,5 +1,6 @@
 // The colour themes. Each one sets every token for its mode, and the contrast it promises: AA or AAA.
 // tests/themes.ts checks each theme against its promise, and the gaps a theme is still known to have.
+import { DARK_FILLS, DEEP, PASTELS } from './cardFills.ts';
 import { derive, onStatusOf, quiet, strongBorder } from './derive.ts';
 import type { CheckId } from './themeChecks.ts';
 
@@ -39,6 +40,9 @@ export type Tokens = {
   shade: string;
   cards: Record<string, CardColour>;
 };
+// how see-through a glass surface is: tint is the percent of the surface's own fill kept in the glass, sheen the white
+// highlight's three gradient stops in percent, and dim the brightness of the blurred board behind it (1 leaves it as it is)
+type Glass = { tint: number; sheen: [number, number, number]; dim: number };
 export type Theme = {
   id: string;
   name: string;
@@ -53,6 +57,10 @@ export type Theme = {
   labels: boolean;
   // a thicker focus ring on every control and on a selected card, for the themes made to be seen without relying on colour
   ring: boolean;
+  // the glass surfaces (the toolbar so far) of this theme, and whether they show solid: Clear and Lantern do, for people who
+  // find see-through panels hard to read
+  glass: Glass;
+  solid: boolean;
   knownGaps: CheckId[];
 };
 
@@ -120,29 +128,8 @@ const SAME = {
   onPastel: '#3f3a34',
 };
 
-// the kanban dots and other deep marks as Default has always drawn them, the same in light and in dark
-const DEEP: Record<string, string> = {
-  white: '#8f8576',
-  pink: '#e8796b',
-  butter: '#f0b04a',
-  mint: '#7fb86a',
-  lilac: '#a98ad6',
-  sky: '#6fa3d6',
-  peach: '#c9b49a',
-};
 const STATUS = [SAME.danger, SAME.warn, SAME.ok];
 
-// The card colours, keyed as boards store them; core/base.ts reads them from here. Lingonberry, Moss, Fjord and
-// Heather were nudged apart (#251) so no two look alike for any kind of colour blindness.
-export const PASTELS: Record<string, string> = {
-  white: '#ffffff',
-  pink: '#ffd7d3',
-  butter: '#ffe3bd',
-  mint: '#e2eed0',
-  lilac: '#ece0ec',
-  sky: '#d6e8fb',
-  peach: '#f1ebe2',
-};
 // whether a theme prints each note's colour name on it; style.css shows the label when this is not none
 export const LABEL_VAR = '--colour-label';
 // the focus ring of a theme with `ring`: tools/themes-css.ts writes it, and tests/focusRing.ts holds every control to it
@@ -156,16 +143,6 @@ export const CARD_VAR_NAMES = Object.keys(PASTELS).flatMap(k =>
   cardVars(k, { fill: '', ink: '', soft: '', faint: '', link: '', deep: '' }).map(([name]) => name),
 );
 
-// the same colours dimmed for a dark board, so they don't glare; Snow is a dark card there
-const DARK_FILLS: Record<string, string> = {
-  white: '#38332d',
-  pink: '#e2b0ac',
-  butter: '#e0bd8c',
-  mint: '#bccba5',
-  lilac: '#cabbca',
-  sky: '#aec5dc',
-  peach: '#cdc6bb',
-};
 // a link in a note is its own shade of the accent: the accent text is made for the panel and board, and on a pastel
 // card it falls under 4.5:1
 const cardsOf = (fills: Record<string, string>, ink: string, link: string, own: Record<string, CardColour> = {}) =>
@@ -185,6 +162,8 @@ export const THEMES: Theme[] = [
     straight: false,
     target: 'aa',
     ring: false,
+    glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
+    solid: false,
     tokens: {
       bg: '#faf7f2',
       dot: '#e4dccf',
@@ -217,6 +196,8 @@ export const THEMES: Theme[] = [
     straight: false,
     target: 'aa',
     ring: false,
+    glass: { tint: 60, sheen: [9, 3, 1], dim: 0.42 },
+    solid: false,
     tokens: {
       bg: '#12100d',
       dot: '#332d25',
@@ -259,6 +240,8 @@ export const THEMES: Theme[] = [
     straight: false,
     target: 'aa',
     ring: false,
+    glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
+    solid: false,
     tokens: derive('light', 'aa', {
       bg: '#f1f4ee',
       dot: '#cfd8c8',
@@ -292,6 +275,8 @@ export const THEMES: Theme[] = [
     straight: true,
     target: 'aaa',
     ring: true,
+    glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
+    solid: true,
     tokens: derive('light', 'aaa', {
       bg: '#f3f0e9',
       dot: '#cbc2b4',
@@ -325,6 +310,8 @@ export const THEMES: Theme[] = [
     straight: false,
     target: 'aa',
     ring: false,
+    glass: { tint: 60, sheen: [9, 3, 1], dim: 0.42 },
+    solid: false,
     tokens: derive('dark', 'aa', {
       bg: '#0e1621',
       dot: '#23303e',
@@ -358,6 +345,8 @@ export const THEMES: Theme[] = [
     straight: true,
     target: 'aaa',
     ring: true,
+    glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
+    solid: true,
     tokens: derive('dark', 'aaa', {
       bg: '#141619',
       dot: '#3a3f46',
