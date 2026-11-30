@@ -151,7 +151,7 @@ try {
     'and Remove the label takes the pill off the card and the key out of it',
   );
   await select('im');
-  assert.strictEqual(await barTip(), 'Remove the caption', 'a picture’s bar says caption where it has one');
+  assert.strictEqual(await barTip(), 'Remove the label', 'a picture’s bar says label, as every card’s does');
   await page.click('#selbar [data-sb="label"]');
   await still(page);
   assert.deepStrictEqual(

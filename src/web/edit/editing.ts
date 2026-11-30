@@ -1,4 +1,4 @@
-import { hasName, hasTitle, setMainWords } from '../../shared/cardTypes.ts';
+import { hasName, hasTitle, mainName, partName, setMainWords } from '../../shared/cardTypes.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { openCanvas, renameChild } from '../cards/canvas.ts';
@@ -8,7 +8,7 @@ import { cardsEl } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
 import { openDoc } from '../docs/editor.ts';
-import { editField, editLabel, fitText } from '../edit/text.ts';
+import { editField, editLabel, FIELD_ATTRS, fitText, nameField } from '../edit/text.ts';
 import { wireTagTyping } from '../features/tags.ts';
 import { holdForEdit } from '../myra/held.ts';
 import { editHtmlOf } from '../richtext/render.ts';
@@ -18,12 +18,10 @@ import { openVaultNote } from '../vault/notes.ts';
 import { keepEditedBody } from './noteBody.ts';
 import { wireNoteKeys } from './noteKeys.ts';
 
-// note text boxes already listening for Tab and Shift+Tab to the label and the name
+// note text boxes already listening for Tab and Shift+Tab to the label and the title
 const wiredHops = new WeakSet<HTMLElement>();
 // redrawing a body between edits would strand Chromium's undo history
 const drawnForTyping = new WeakSet<HTMLElement>();
-// a note's body reads as a text field only while it can be typed in
-const NOTE_FIELD = { role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Note text' };
 
 export function startEdit(id: string, target?: Element | null) {
   const el = cardEl(id),
@@ -34,9 +32,9 @@ export function startEdit(id: string, target?: Element | null) {
     return f instanceof HTMLElement ? f : null;
   };
   // edit the words in one part of the card
-  const editIn = (selector: string, set: (v: string) => void, done?: () => void) => {
+  const editIn = (selector: string, name: string, set: (v: string) => void, done?: () => void) => {
     const f = field(selector);
-    if (f) editField(el, f, set, done);
+    if (f) editField(el, f, name, set, done);
   };
   if (target?.closest('.card-label')) return editLabel(c);
   const setTitle = (v: string) => {
@@ -44,7 +42,7 @@ export function startEdit(id: string, target?: Element | null) {
   };
   const titleEl = target?.closest('.note-title') ? field('.note-title') : null;
   if (titleEl && c.type === 'note') {
-    editField(el, titleEl, setTitle);
+    editField(el, titleEl, partName(c.type, 'title'), setTitle);
     titleEl.addEventListener(
       'keydown',
       ev => {
@@ -61,7 +59,8 @@ export function startEdit(id: string, target?: Element | null) {
     );
     return;
   }
-  const kh = closestTo(target ?? null, '.kb-h');
+  const kh = closestTo(target ?? null, '.kb-h'),
+    column = partName('collection', 'colNames');
   if (c.type === 'collection' && c.kanban && kh) {
     const k = Number(kh.dataset.k),
       names = (c.colNames ??= []),
@@ -70,11 +69,12 @@ export function startEdit(id: string, target?: Element | null) {
       editField(
         el,
         text,
+        column,
         v => {
           names[k] = v;
         },
         () => {
-          names[k] = names[k] || `Column ${k + 1}`;
+          names[k] = names[k] || `${column} ${k + 1}`;
           layoutCollection(c);
           save();
         },
@@ -85,10 +85,10 @@ export function startEdit(id: string, target?: Element | null) {
   const setName = (v: string) => {
     if (hasName(c)) c.name = v;
   };
-  if (c.type === 'collection') return editIn('.collection-header .text', setName);
-  if (c.type === 'screen') return editIn('.screen-name', setName);
-  if (c.type === 'section') return editIn('.sec-name .text', setName);
-  if (c.type === 'font') return editIn('.fs-sample', setText);
+  if (c.type === 'collection') return editIn('.collection-header .text', partName(c.type, 'name'), setName);
+  if (c.type === 'screen') return editIn('.screen-name', partName(c.type, 'name'), setName);
+  if (c.type === 'section') return editIn('.sec-name .text', partName(c.type, 'name'), setName);
+  if (c.type === 'font') return editIn('.fs-sample', partName(c.type, 'sample'), setText);
   if (c.type === 'doc' && target && !target.closest('.text')) {
     openDoc(c);
     return;
@@ -97,13 +97,13 @@ export function startEdit(id: string, target?: Element | null) {
     openCanvas(c);
     return;
   }
-  if (c.type === 'doc') return editIn('.text', setTitle);
+  if (c.type === 'doc') return editIn('.text', partName(c.type, 'title'), setTitle);
   if (c.type === 'vaultNote') return openVaultNote(c);
-  if (c.type === 'canvas') return editIn('.text', setTitle, () => renameChild(c));
+  if (c.type === 'canvas') return editIn('.text', partName(c.type, 'title'), setTitle, () => renameChild(c));
   if (c.type === 'link' && !c.url) return wireLinkInput(c);
   if (c.type === 'voiceMemo') {
-    if (target?.closest('.memo-tx') && c.transcript) return editIn('.memo-tx', setText);
-    return editIn('.memo-top .text', setTitle);
+    if (target?.closest('.memo-tx') && c.transcript) return editIn('.memo-tx', partName(c.type, 'transcript'), setText);
+    return editIn('.memo-top .text', partName(c.type, 'title'), setTitle);
   }
   const li = closestTo(target ?? null, 'li', HTMLElement),
     sp = li?.querySelector('span');
@@ -127,6 +127,7 @@ export function startEdit(id: string, target?: Element | null) {
     editField(
       el,
       sp,
+      null,
       v => {
         const item = items[i];
         if (item) item.t = v;
@@ -174,14 +175,18 @@ export function startEdit(id: string, target?: Element | null) {
   }
   if (c.type === 'link') {
     const description = target?.closest('.meta span');
-    return editIn(description ? '.meta span' : '.meta b', v => {
-      if (description) c.description = v;
-      else c.title = v;
-    });
+    return editIn(
+      description ? '.meta span' : '.meta b',
+      partName(c.type, description ? 'description' : 'title'),
+      v => {
+        if (description) c.description = v;
+        else c.title = v;
+      },
+    );
   }
   if (c.type === 'image') return editLabel(c);
   if (c.type === 'colour') return openColor(c);
-  if (c.type === 'checklist') return editIn('.checklist-title', setTitle);
+  if (c.type === 'checklist') return editIn('.checklist-title', partName(c.type, 'title'), setTitle);
   const t = field(c.type === 'note' ? '.note-body' : '.text');
   if (!t) return;
   session.editing = id;
@@ -191,7 +196,8 @@ export function startEdit(id: string, target?: Element | null) {
     drawnForTyping.add(t);
     t.innerHTML = editHtmlOf(c);
   }
-  if (c.type === 'note') for (const [k, v] of Object.entries(NOTE_FIELD)) t.setAttribute(k, v);
+  const own = mainName(c.type);
+  if (own) nameField(t, own, true);
   t.contentEditable = 'true';
   t.focus();
   const r = document.createRange();
@@ -247,7 +253,7 @@ export function endEdit() {
     el.classList.remove('editing');
     for (const n of el.querySelectorAll('[contenteditable]')) {
       if (n instanceof HTMLElement) n.contentEditable = 'false';
-      for (const k of Object.keys(NOTE_FIELD)) n.removeAttribute(k);
+      for (const k of FIELD_ATTRS) n.removeAttribute(k);
     }
   }
   session.editing = null;

@@ -127,7 +127,7 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(partsOf('hologram'), [], 'a type this build does not know has no parts');
 
-// the label pill is there on the types the selection bar offers it for, and on a picture, which calls it a caption
+// the label is there on the types the selection bar offers it for, and on an image, whose bar has a button of its own
 assert.deepStrictEqual(
   typesWithPart('label').sort(),
   [
@@ -174,7 +174,7 @@ const CALLS: Record<CardType, string[]> = {
 assert.deepStrictEqual(
   Object.keys(CALLS).map(type => [type, partsOf(type).flatMap(p => (p.calls ? [p.key] : []))]),
   Object.entries(CALLS),
-  'the parts that call a card by its words, a name, a glyph or a caption, in the order they are tried',
+  'the parts that call a card by its words, a name, a glyph or an image’s label, in the order they are tried',
 );
 
 // the words of each type: the ones an edit of only which rewords it

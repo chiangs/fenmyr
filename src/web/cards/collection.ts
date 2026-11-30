@@ -1,3 +1,4 @@
+import { partName } from '../../shared/cardTypes.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import { titleW } from '../canvas/render.ts';
 import { session } from '../core/state.ts';
@@ -73,7 +74,10 @@ export function arrange(s: CardOf<'collection'>, cards: readonly Card[], measure
   s.cols = cols;
   s.w = s.cols * CW + (s.cols - 1) * CGAP + CPAD * 2;
   if (s.kanban) {
-    s.colNames = Array.from({ length: s.cols }, (_, i) => s.colNames?.[i] ?? `Column ${i + 1}`);
+    s.colNames = Array.from(
+      { length: s.cols },
+      (_, i) => s.colNames?.[i] ?? `${partName('collection', 'colNames')} ${i + 1}`,
+    );
     s.colLimit = Array.from({ length: s.cols }, (_, i) => s.colLimit?.[i] || 0);
   }
   const top = (s.head === false ? 0 : CHEAD) + (s.kanban ? KHEAD : 0),

@@ -12,7 +12,7 @@ type Traits = {
   strokable?: boolean; // can have an outline
   textColour?: boolean; // the selection bar offers a colour for its letters
   roundable?: boolean; // can have round corners; of the shapes, only rectangles, triangles and stars
-  noLabel?: boolean; // the selection bar offers no label for it (a picture's caption takes the label's place)
+  noLabel?: boolean; // the selection bar's label button leaves it out (a picture has one of its own, beside Crop)
   wireframe?: boolean; // a piece of a wireframe
   noRotate?: boolean;
   noTilt?: boolean;
@@ -235,6 +235,13 @@ export const typesWithPart = (key: string) => Object.keys(PARTS).filter(type => 
 /** The fields of a card of this type that hold words: an edit to only these, and the layout they push, rewords it. */
 export const wordKeysOf = (type: string) => partsOf(type).flatMap(p => (p.says ? [p.key, ...(p.also ?? [])] : []));
 
+/** What people call one part of a card of this type, in the case the table keeps it in, wherever a surface names it. A part
+ *  the type doesn't have fails tsc. */
+export const partName = <T extends CardType>(type: T, key: Key<T>): string =>
+  partsOf(type).find(p => p.key === key)?.name ?? key;
+/** The same in the middle of a sentence: "Add a label". */
+export const partWord = <T extends CardType>(type: T, key: Key<T>) => partName(type, key).toLowerCase();
+
 /** A card of a type that has a title, which it may not have been given yet. */
 export const hasTitle = (c: Card): c is CardOf<WithKey<'title'>> => hasPart(c.type, 'title');
 export const titleOf = (c: Card) => (hasTitle(c) ? c.title : undefined);
@@ -245,6 +252,8 @@ export const nameOf = (c: Card) => (hasName(c) ? c.name : undefined);
 const isMain = (p: Loose): p is Loose & { readonly key: MainKey } => !!p.main;
 /** The part a card of this type keeps its own words in, or nothing for a type with none. */
 export const mainKeyOf = (type: string) => partsOf(type).find(isMain)?.key;
+/** What people call the part a card of this type keeps its own words in: a note's Body, a big title's Text. */
+export const mainName = (type: string) => partsOf(type).find(isMain)?.name;
 
 /** The words a card holds in its own part, as stored, or nothing for a type that has none. */
 export function mainWords(c: Card): string | undefined {

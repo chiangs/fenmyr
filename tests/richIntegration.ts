@@ -359,8 +359,8 @@ assert.match(
     const t = document.querySelector('#cards [data-id="empty"] .note-body');
     return t ? getComputedStyle(t, '::before').content : '';
   }),
-  /Type something/,
-  'D5: an empty rich note shows its placeholder',
+  /^"Body"$/,
+  'D5: an empty rich note shows its placeholder, the body’s name',
 );
 assert.deepStrictEqual(l.errors, []);
 

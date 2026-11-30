@@ -173,6 +173,9 @@ const makeHooks = () => ({
     startEdit(c.id);
     return c.id;
   },
+  // starts typing in the part of a card that this selector finds, as a double-click on it does
+  startEdit: (id: string, under?: string) =>
+    startEdit(id, under ? document.querySelector(`#cards [data-id="${id}"] ${under}`) : null),
   selectWire,
   renderTray,
   ask,

@@ -1,3 +1,4 @@
+import { partName } from '../../shared/cardTypes.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
@@ -30,7 +31,7 @@ const FIELDS: Record<SizeOf['kind'], readonly Field[]> = {
 
 // what each field shows beside it, and the name a screen reader reads for it
 const LABEL: Record<Field, readonly [shown: string, read: string]> = {
-  name: ['Name', 'Screen name'],
+  name: [partName('screen', 'name'), 'Screen name'],
   x: ['X', 'X position'],
   y: ['Y', 'Y position'],
   w: ['W', 'Width'],
