@@ -126,10 +126,12 @@ try {
     'her explanation arrives',
   );
   assert.doesNotMatch(await lastMyra(), /CARDS:/, 'the builder’s card line stays out of the chat');
-  // the build's block, with the card its code came from, then her explanation with its buttons
+  // the build's block, with the card its code came from, then her explanation with its buttons; her line between them
+  // that asks for the name of the stroke on the board is not one of the two (tests/sketchAsk.ts has it)
   const buttons = () =>
     page.evaluate(() =>
       [...document.querySelectorAll('#mcList .mc-msg.myra')]
+        .filter(m => !/sketch(es)? without/.test(m.firstChild?.textContent ?? ''))
         .slice(-2)
         .map(m => [...m.querySelectorAll('button')].map(b => b.textContent)),
     );

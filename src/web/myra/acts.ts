@@ -110,5 +110,6 @@ const VIEW: { [K in ChatAction['kind']]: (a: Extract<ChatAction, { kind: K }>) =
 
 const viewOf = <K extends ChatAction['kind']>(k: K, a: Extract<ChatAction, { kind: K }>) => VIEW[k](a);
 
-// A closure is a one-off choice, such as Yes and Not now, so clicking one takes its row.
-export const piecesOf = (a: Act): Piece[] => ('kind' in a ? viewOf(a.kind, a) : one('other', 'row', a));
+// A closure is a one-off choice, such as Yes and Not now, so clicking one takes its row, unless it says it stays.
+export const piecesOf = (a: Act): Piece[] =>
+  'kind' in a ? viewOf(a.kind, a) : one('other', a.stays ? 'stay' : 'row', a);

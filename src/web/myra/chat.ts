@@ -35,6 +35,7 @@ import { reply } from './say.ts';
 import { askFilesOf, type Sees } from './sees.ts';
 import { initSeesAdd } from './seesAdd.ts';
 import { takeSees } from './seesStrip.ts';
+import { askToName } from './sketchAsk.ts';
 import { chatSketches, sketchPictures } from './sketchSees.ts';
 import { initSlashMenu, slash } from './slash.ts';
 import { initStatus, noteSignIn, paintStatus, startJob } from './status.ts';
@@ -249,10 +250,8 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
   let reached = false;
   try {
     const picked = new Set(sees.sel),
-      sketches = await sketchPictures(
-        chatSketches(session.board.cards, picked, session.board.wires),
-        session.board.cards,
-      );
+      drawn = chatSketches(session.board.cards, picked, session.board.wires),
+      sketches = await sketchPictures(drawn, session.board.cards);
     if (run.stopped) return;
     const { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), sketches.length);
     ctx.use = use;
@@ -288,6 +287,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
     reached = true;
     noteSignIn(false);
     await settle(turn, await holdReply(parse(raw), q, ctx), plan?.id ?? null);
+    askToName(drawn, 'question');
   } catch (err) {
     // the stop killed the call, which then fails for want of an answer: that is no failure to report
     if (run.stopped) return;

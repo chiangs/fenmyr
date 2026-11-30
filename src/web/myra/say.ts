@@ -21,7 +21,15 @@ export function tip(text: string) {
 
 // a button under one of Myra's lines. held: true when it can't run yet, once it has said why; that press then takes
 // nothing away, so it works later. A run turned away only after the press resolves to HELD (replyView.ts) instead.
-export type SayAction = { label: string; cls?: string; ghost?: boolean; held?: () => boolean; run: () => unknown };
+// stays: a press takes nothing away, so it can be pressed again, as for stepping through things one at a time.
+export type SayAction = {
+  label: string;
+  cls?: string;
+  ghost?: boolean;
+  held?: () => boolean;
+  stays?: boolean;
+  run: () => unknown;
+};
 
 // keep: an answer to something you asked, so it also goes into the chat even when the chat window is closed
 export function say(text: string, ms = 6000, acts: Act[] = [], keep = false) {
