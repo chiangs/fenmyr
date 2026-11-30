@@ -70,6 +70,26 @@ const select =
     await page.mouse.move(5, 450);
   };
 
+// The section goes and the Pen draws a full stop after the words, a one-point stroke so the ink is the same every run, then
+// is put away: the strokes are a loose sketch just drawn, and the offer to name it shows. A checkout without the offer
+// draws the same strokes with nothing round them.
+const nudge: Step = async page => {
+  await page.evaluate(() => {
+    window.__fenmyr.board.cards = window.__fenmyr.board.cards.filter(c => c.id !== 'sec');
+    window.__fenmyr.renderAll();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await page.keyboard.press('p');
+  const dot = await page.evaluate(() => {
+    const r = document.getElementById('stage')?.getBoundingClientRect(),
+      v = window.__fenmyr.view;
+    return { x: (r?.left ?? 0) + v.x + 356 * v.z, y: (r?.top ?? 0) + v.y + 232 * v.z };
+  });
+  await page.mouse.click(dot.x, dot.y);
+  await page.keyboard.press('Escape');
+  await page.mouse.move(5, 450);
+};
+
 export const SKETCH_GROUPS: Record<string, Group> = {
   sketch: {
     board: sketch,
@@ -77,6 +97,7 @@ export const SKETCH_GROUPS: Record<string, Group> = {
       ['section', async () => {}],
       ['selected', select(['sec'])],
       ['bar', select(['box', 'words'])],
+      ['nudge', nudge],
     ],
   },
   'sketch-dark': { board: sketch, settings: { theme: 'dark' }, states: [['section', async () => {}]] },

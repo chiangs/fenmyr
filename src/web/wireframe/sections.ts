@@ -1,9 +1,10 @@
 import type { Card, CardOf } from '../../shared/model.ts';
+import { sketchesOf } from '../../shared/sketches.ts';
 import { renderCard } from '../canvas/render.ts';
 import { parentOf } from '../cards/collection.ts';
 import { cardsEl } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
-import { session } from '../core/state.ts';
+import { byId, session } from '../core/state.ts';
 import { startEdit } from '../edit/editing.ts';
 import { card } from '../model/boards.ts';
 import { selCards } from '../selbar/selected.ts';
@@ -12,7 +13,8 @@ import { cardEl, oneIn } from '../ui/dom.ts';
 // ---------- glass sections: a frosted bubble around a bunch of things. Anything whose middle sits inside it belongs to it,
 // so dragging something in makes it join and dragging it out makes it leave, with nothing to keep in sync. A sketch's
 // section is the same with a light look: a dashed outline close round its strokes ----------
-const PADS = { glass: { side: 36, top: 58 }, sketch: { side: 14, top: 14 } };
+export const SKETCH_PAD = 14;
+const PADS = { glass: { side: 36, top: 58 }, sketch: { side: SKETCH_PAD, top: SKETCH_PAD } };
 
 export const inSection = (s: Card) =>
   session.board.cards.filter(
@@ -55,8 +57,15 @@ export function makeSection(cs = selCards(), look?: CardOf<'section'>['look']) {
   setTimeout(() => renameSection(s), 60);
 }
 
-/** Names these pen strokes as one sketch: a light section close round them, opened for its name. */
-export const nameSketch = (strokes: Card[]) => makeSection(strokes, 'sketch');
+/** Names these pen strokes as one sketch: a light section close round them, opened for its name. Strokes that are already
+ * in a sketch's section open its name instead, not a second section inside it. */
+export function nameSketch(strokes: Card[]) {
+  const ids = strokes.map(c => c.id),
+    home = ids.length ? sketchesOf(session.board.cards).find(s => ids.every(id => s.strokes.includes(id))) : undefined,
+    sec = home?.in?.kind === 'section' ? byId(home.in.id) : undefined;
+  if (sec?.type === 'section' && sec.look === 'sketch') renameSection(sec);
+  else makeSection(strokes, 'sketch');
+}
 
 // rename: the name tab becomes editable with the old name selected, ready to type over
 export function renameSection(sec: Card) {

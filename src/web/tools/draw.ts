@@ -12,6 +12,7 @@ import { hold } from '../myra/status.ts';
 import { cardEl, closestTo, htmlIn } from '../ui/dom.ts';
 import { INKS, inkPath } from './ink.ts';
 import { stopPlacing } from './place.ts';
+import { noteStroke, penPutAway, strokeDown } from './sketchNudge.ts';
 
 // the drawing in progress: points with times, and the pen it's drawn with
 type Stroke = { pts: InkPoint[]; tool: string; size: number; color: string };
@@ -138,11 +139,13 @@ export function exitDraw() {
   $('drawbar').hidden = true;
   stage.classList.remove('drawing', 'erasing');
   if (liveSvg) liveSvg.innerHTML = '';
+  penPutAway();
 }
 
 export const O = 5000;
 
 export function drawDown(e: PointerEvent) {
+  strokeDown();
   const w = toWorld(e.clientX, e.clientY);
   stage.setPointerCapture(e.pointerId);
   if (pen.tool === 'eraser') {
@@ -322,5 +325,6 @@ export function init50() {
     session.board.cards.push(c);
     renderCard(c);
     save();
+    noteStroke(c.id);
   });
 }
