@@ -38,6 +38,9 @@ type Surface = keyof typeof SURFACE;
 // the gap between a control and its tooltip, the same for all of them
 const GAP = 8;
 const SHOTS = process.env.TIPS_SHOTS;
+// A run with every transition started late (--lag) sets every delay to the lag itself, so what a surface asks for can
+// only be read in a run without it.
+const LAG = Number(process.env.FENMYR_MOTION_DELAY ?? 0);
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 // Runs in the page. The tooltip is the ::after of its control, which has no box to ask for, so its box is worked out from
@@ -160,7 +163,11 @@ export function tipKit(page: Page) {
     assert(tip.look.fontSize >= 11 && tip.look.fontSize <= 18, `${what}: ${tip.look.fontSize} px text`);
     assert(tip.paintsLike.bg, `${what}: the ${surface} background`);
     assert(tip.paintsLike.ink, `${what}: the ${surface} ink`);
-    assert.deepStrictEqual(new Set(tip.delay.split(', ')), new Set([delay]), `${what}: it waits ${delay}`);
+    assert.deepStrictEqual(
+      new Set(tip.delay.split(', ')),
+      new Set([LAG ? `${LAG / 1000}s` : delay]),
+      `${what}: it waits ${delay}`,
+    );
     const { host } = tip,
       gap = GAP * tip.scale;
     if (at.startsWith('below')) near(tip.tip.y, bottom(host) + gap, `${what}: ${GAP} px below`, 0.6);
