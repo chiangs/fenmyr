@@ -4,12 +4,12 @@ import { remember } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { removeSelected } from '../myra/helpers.ts';
 import { prototypeThis } from '../repo/start.ts';
-import { makeSection, renameSection } from '../wireframe/sections.ts';
+import { makeSection, nameSketch, renameSection } from '../wireframe/sections.ts';
 import { groupSel } from '../wireframe/stack.ts';
 import { openTiltPop, removeSection } from '../wireframe/tilt.ts';
 import { btn, G, moreHtml, redraw, SEP } from './barKit.ts';
 import { colorDot, colorPop } from './colours.ts';
-import { cards, group, many, onBar, one, only } from './group.ts';
+import { cards, every, group, many, onBar, one, only } from './group.ts';
 
 // Reset lives in the tilt box
 export const tilt = group({
@@ -31,9 +31,11 @@ export const tilt = group({
     }),
 });
 
-// this and Prototype this tuck into ··· before the text controls do
+const strokes = every(c => c.type === 'drawing');
+
+// this and Prototype this tuck into ··· before the text controls do. Pen strokes get Name sketch in its place
 export const newSection = group({
-  on: many,
+  on: ctx => (strokes(ctx) ? null : many(ctx)),
   html: () =>
     G(
       9,
@@ -42,6 +44,19 @@ export const newSection = group({
   init: () =>
     onBar('sb', (a, cs) => {
       if (a === 'section') makeSection(cs);
+    }),
+});
+
+export const newSketch = group({
+  on: strokes,
+  html: () =>
+    G(
+      9,
+      `${SEP}<button class="sb-txt sb-glass" data-sb="sketch" title="Name these strokes as one sketch">Name sketch</button>`,
+    ),
+  init: () =>
+    onBar('sb', (a, cs) => {
+      if (a === 'sketch') nameSketch(cs);
     }),
 });
 

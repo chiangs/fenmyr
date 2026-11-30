@@ -360,7 +360,8 @@ export function inner(c: Card): string {
       return `<div class="screen-paper"></div><div class="screen-name">${name}</div>`;
     }
     case 'section': {
-      const name = esc(c.name || 'Section');
+      // a sketch's section starts with no name, so the tag shows its Name placeholder
+      const name = esc(c.look === 'sketch' ? c.name : c.name || 'Section');
       return `<div class="sec-glass"></div><div class="sec-name"><span class="text">${name}</span></div>`;
     }
     case 'box':

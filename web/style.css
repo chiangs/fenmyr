@@ -2060,6 +2060,17 @@ body.dark .card.section .sec-glass { background: linear-gradient(150deg, color-m
 .card.section > .card-paper { display: none; }   /* no paper behind the glass */
 .card.section .sec-name:hover { box-shadow: 0 2px 8px rgb(from var(--sec-shadow) r g b / .1), inset 0 0 0 1.5px var(--pink-deep); }   /* the name looks clickable: double-click to rename */
 .card.section .card-content { overflow: visible; padding: 0; }   /* the name rises above the bubble when zoomed out: never clip it */
+/* a sketch's section: a dashed outline close round its strokes and a small name tag on its edge, none of the glass. The
+   .cards in the glass rule puts it above body.dark .sec-glass, which sets the same background and shadow */
+.card.section.look-sketch, .card.section.look-sketch .sec-glass { border-radius: 14px; corner-shape: round; }
+.cards .card.section.look-sketch .sec-glass { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+  border: 1.5px dashed color-mix(in oklab, var(--ink) 40%, transparent); }
+.card.section.look-sketch .sec-glass::before { display: none; }
+.card.section.look-sketch { --m-card-section-sec-name-shadow: none; }   /* the tag's rest shadow reads this; its hover ring doesn't */
+.card.section.look-sketch .sec-name { left: 10px; bottom: calc(100% - 9px); gap: 5px; padding: 2px 8px 3px; font: 600 12px/1.2 var(--font);
+  border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent); }
+.card.section.look-sketch .sec-name::before { width: 6px; height: 6px; }
+.card.section.look-sketch.sel::after { border-radius: 14px; corner-shape: round; }
 
 /* tilt any card by hand: a little handle on a stalk above it, like the wireframe rotate handle */
 .card > .rot-h { position: absolute; left: 50%; top: -46px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--snow); border: 2.5px solid var(--select); cursor: grab; display: none; z-index: 6; box-shadow: 0 1px 5px rgb(from var(--select) r g b / .35);

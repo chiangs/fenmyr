@@ -113,6 +113,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   });
   el.classList.toggle('ly-off', !!c.hidden);
   el.classList.toggle('ly-lock', !!c.locked);
+  el.classList.toggle('look-sketch', c.type === 'section' && c.look === 'sketch');
   el.classList.toggle('fixedw', !!c.fixedW);
   applyStroke(c, el);
   if (c.type === 'bigTitle' || c.type === 'text')

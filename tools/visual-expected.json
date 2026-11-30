@@ -1,1 +1,6 @@
-{}
+{
+  "sketch-section": "A sketch section is a dashed outline with a small name tag, drawn only on this branch; main draws the same board with a glass section.",
+  "sketch-selected": "The selected sketch section is outlined with the 14 px corners of its look; main has the glass section selected.",
+  "sketch-bar": "Only strokes are selected, so the bar offers Name sketch where main offers Create section.",
+  "sketch-dark-section": "A sketch section in dark: the dashed outline and tag with no glass, where main draws glass."
+}

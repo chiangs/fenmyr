@@ -151,9 +151,16 @@ export const GUIDE_ROLES = ['rules', 'design'] as const;
 export type GuideRole = (typeof GUIDE_ROLES)[number];
 const keeps = (key: string, value: unknown) =>
   key === 'role' ? GUIDE_ROLES.some(r => r === value) : key !== 'ignoreRepo' || value === true;
-/** A doc card as read from a file, without a role that is neither word or an Ignore switch that isn't on. */
-export const guideFields = (doc: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(doc).filter(([key, value]) => keeps(key, value)));
+const filtered = (card: Record<string, unknown>, keep: (key: string, value: unknown) => boolean) =>
+  Object.fromEntries(Object.entries(card).filter(([key, value]) => keep(key, value)));
+/** A card's fields as read from a file: a doc without a role that is neither word or an Ignore switch that isn't on, and a
+ *  section without a look that isn't a sketch's. */
+export const fieldsRead = (card: Record<string, unknown>) =>
+  card.type === 'doc'
+    ? filtered(card, keeps)
+    : card.type === 'section'
+      ? filtered(card, (key, value) => key !== 'look' || value === 'sketch')
+      : card;
 
 // What a card is made of. A part is a field a card stores, with the name people call it by wherever they meet it. `calls`: the
 // card is called by it, the first calling part that holds anything. `main`: the plain words a card keeps besides its title,

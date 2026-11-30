@@ -1,4 +1,4 @@
-import type { Card } from '../../shared/model.ts';
+import type { Card, CardOf } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { parentOf } from '../cards/collection.ts';
 import { cardsEl } from '../core/dom.ts';
@@ -10,9 +10,9 @@ import { selCards } from '../selbar/selected.ts';
 import { cardEl, oneIn } from '../ui/dom.ts';
 
 // ---------- glass sections: a frosted bubble around a bunch of things. Anything whose middle sits inside it belongs to it,
-// so dragging something in makes it join and dragging it out makes it leave, with nothing to keep in sync ----------
-const SEC_PAD = 36;
-const SEC_TOP = 58;
+// so dragging something in makes it join and dragging it out makes it leave, with nothing to keep in sync. A sketch's
+// section is the same with a light look: a dashed outline close round its strokes ----------
+const PADS = { glass: { side: 36, top: 58 }, sketch: { side: 14, top: 14 } };
 
 export const inSection = (s: Card) =>
   session.board.cards.filter(
@@ -27,23 +27,25 @@ export const inSection = (s: Card) =>
       c.y + c.h / 2 < s.y + s.h,
   );
 
-export function makeSection(cs = selCards()) {
+export function makeSection(cs = selCards(), look?: CardOf<'section'>['look']) {
   cs = cs.filter(c => !parentOf(c.id));
   if (!cs.length || !session.board) return;
   remember();
   const box = cs,
+    pad = PADS[look ?? 'glass'],
     x0 = Math.min(...box.map(c => c.x)),
     y0 = Math.min(...box.map(c => c.y)),
     x1 = Math.max(...box.map(c => c.x + c.w)),
     y1 = Math.max(...box.map(c => c.y + c.h));
   const s = card('section', {
-    x: Math.round(x0 - SEC_PAD),
-    y: Math.round(y0 - SEC_TOP),
-    w: Math.round(x1 - x0 + SEC_PAD * 2),
-    h: Math.round(y1 - y0 + SEC_TOP + SEC_PAD),
+    x: Math.round(x0 - pad.side),
+    y: Math.round(y0 - pad.top),
+    w: Math.round(x1 - x0 + pad.side * 2),
+    h: Math.round(y1 - y0 + pad.top + pad.side),
     r: 0,
-    name: 'Section',
+    name: look ? '' : 'Section',
     color: 'white',
+    ...(look ? { look } : {}),
   });
   session.board.cards.unshift(s);
   renderCard(s, true);
@@ -52,6 +54,9 @@ export function makeSection(cs = selCards()) {
   save(); // behind everything it holds selectOnly([s.id]); layersSoon();
   setTimeout(() => renameSection(s), 60);
 }
+
+/** Names these pen strokes as one sketch: a light section close round them, opened for its name. */
+export const nameSketch = (strokes: Card[]) => makeSection(strokes, 'sketch');
 
 // rename: the name tab becomes editable with the old name selected, ready to type over
 export function renameSection(sec: Card) {

@@ -1,5 +1,5 @@
 import { upgradeBoard, upgradeCard, writtenFormat } from './boardFormat.ts';
-import { type CardType, type GuideRole, guideFields, isCardType, sizeOf } from './cardTypes.ts';
+import { type CardType, fieldsRead, type GuideRole, isCardType, sizeOf } from './cardTypes.ts';
 import { type ChatDraft, type ChatMsg, readChats, readDraft, readMsgs, type SavedChat } from './chat.ts';
 import { type Capture, type Proto, readProto, readRepoLink } from './repos.ts';
 
@@ -98,7 +98,8 @@ type CardFields = {
   drawing: { pts: InkPoint[]; pen?: string; size?: number | string; ink?: string; ow: number; oh: number };
   // device: the screen it's sized for (iPhone, Desktop…)
   screen: { name?: string; device?: string; fill?: string };
-  section: { name?: string };
+  // look: a sketch's section, a dashed outline round its strokes instead of the frosted glass
+  section: { name?: string; look?: 'sketch' };
   box: { img?: string; src?: string; fill?: string; opacity?: number };
   text: { text?: string; size?: number; weight?: number };
   // icon: the id of the glyph it draws
@@ -304,7 +305,7 @@ function readCard(x: unknown): Card | null {
     num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback),
     place = { x: num(x.x, 0), y: num(x.y, 0), w: num(x.w, width), h: num(x.h, height) },
     filled = {
-      ...(x.type === 'doc' ? guideFields(x) : x),
+      ...fieldsRead(x),
       ...place,
       ...(x.type === 'colour' && typeof x.hex !== 'string' ? { hex: '#ffffff' } : {}),
       ...(x.type === 'collection' && !Array.isArray(x.kids) ? { kids: [] } : {}),
