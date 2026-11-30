@@ -1,6 +1,7 @@
 name: Stress
 # Runs the tests with every transition and animation starting LAG ms late, to find the ones that wait a fixed time for
-# motion. It fails files on purpose, so it is never a gate: no pull_request or push trigger.
+# motion. A failing file turns the run red. It is slow, so it runs nightly instead of on pull requests, where the
+# Burn-in job in ci.yml runs only the tests a change adds or touches.
 on:
   schedule:
     - cron: '17 2 * * *'
@@ -35,11 +36,11 @@ jobs:
       - name: Build
         run: npm run build
       - name: Tests with every transition and animation starting late
-        continue-on-error: true   # report-only until the count of failing files is 0 (#375)
         shell: bash   # with pipefail, so a failing run still shows as failed through tee
         run: |
           node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }} --lag "$LAG" 2>&1 | tee stress.log
       - name: List the failing files in the summary
+        if: always()   # most of all when the tests failed
         run: |
           result=$(grep -E '^Passed [0-9]+, failed [0-9]+' stress.log) || {
             echo "::error title=No result::The tests did not finish, so there is no count for this part"
