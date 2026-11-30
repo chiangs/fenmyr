@@ -122,6 +122,20 @@ const STEPS: Step[] = [
       { name: 'bubble', selector: '#dbSize .dbs-bub', props: [...BG, 'box-shadow'] },
       { name: 'track', selector: '#dbSize .dbs-track', pseudo: '::before', props: BG },
       { name: 'done button', selector: '.db-done', props: [...BG, 'color'] },
+      { name: 'drawing bar', selector: '#drawbar', props: [...BG, 'color'] },
+    ],
+  },
+  {
+    name: 'the flyouts that open from the toolbar, closed',
+    run: async page => {
+      await page.keyboard.press('Escape');
+      await idle(page);
+    },
+    probes: [
+      { name: 'shapes', selector: '#shapePick', props: [...BG, 'color'] },
+      { name: 'stamp wheel', selector: '#stampWheel', props: [...BG, 'color'] },
+      { name: 'stamp picker', selector: '#stampPick', props: [...BG, 'color'] },
+      { name: 'wireframe bar', selector: '#screenbar', props: [...BG, 'color'] },
     ],
   },
   {
