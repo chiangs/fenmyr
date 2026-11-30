@@ -191,7 +191,7 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-tools-bg': ['var(--snow)', 'var(--surface)'],
   '--m-tools-button-after-bg': ['var(--ink)', 'var(--sb-bg)'],
   '--m-tools-button-after-ink': ['var(--ink-inverse)', 'var(--sb-ink-2)'],
-  '--m-top-covered-bg': ['rgb(from var(--pn-top) r g b / .86)', 'rgb(from var(--pn-dark-top) r g b / .88)'],
+  '--m-top-covered-bg': ['var(--pn-top)', 'var(--surface)'],
   '--m-top-covered-phone-shadow': [
     '0 6px 18px rgba(var(--sh), calc(.1 * var(--sh-k)))',
     '0 6px 20px rgb(from var(--shade) r g b / .35)',
