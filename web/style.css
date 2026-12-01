@@ -1724,6 +1724,8 @@ html.native .side { top: 18px; }
 .dv-sheet { width: min(816px, 100%); min-height: 1056px; margin: 0 auto; padding: 64px clamp(28px, 7%, 84px) 90px; background: var(--paper); color: var(--paper-ink); border-radius: 6px;
   box-shadow: 0 1px 2px rgb(from var(--dv-sheet-edge) r g b / .06), 0 14px 40px rgb(from var(--dv-sheet-shadow) r g b / .12); }
 .dv-sheet .dv-title { color: var(--paper-ink); }
+/* the text cursor is black on a light paper and amber on a dark one, in every theme, so it is easy to find on the page; the title and the body inherit it */
+.dv-sheet { caret-color: var(--shade); } .paper-dark .dv-sheet { caret-color: var(--caret-amber); }
 /* a prototype's rules or design doc: what it's for, the switch that leaves the repo's file out, a way to reach that file */
 .dv-guide { margin: 0 0 22px; padding: 12px 14px; border-radius: var(--pill-r); corner-shape: squircle; background: color-mix(in oklab, var(--paper-ink) 5%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--paper-ink) 12%, transparent); }
 .dv-guide-hint { margin: 0; font: 400 13px/1.5 var(--font); color: var(--paper-soft); }
@@ -1733,7 +1735,7 @@ html.native .side { top: 18px; }
 .dv-guide-btn { padding: 8px 14px; border: 0; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--paper-ink) 38%, transparent); border-radius: var(--pill-r); corner-shape: squircle; background: none; color: var(--paper-ink); font: 600 12.5px/1 var(--font); cursor: pointer; }
 .dv-guide-btn:hover { background: var(--paper-ink); color: var(--paper); }
 .dv-body { min-height: 0; white-space: normal; font: inherit; color: inherit; }
-.dv-prose { outline: none; min-height: 700px; font: 400 16px/1.7 var(--board-font, "Figtree", system-ui, sans-serif); color: var(--paper-ink); caret-color: var(--accent-mid); word-wrap: break-word; }
+.dv-prose { outline: none; min-height: 700px; font: 400 16px/1.7 var(--board-font, "Figtree", system-ui, sans-serif); color: var(--paper-ink); word-wrap: break-word; }
 .dv-prose > * + * { margin-top: .55em; }
 .dv-prose p { margin: 0; }
 .dv-prose h1 { margin: .7em 0 .25em; font-size: 36px; line-height: 1.12; font-weight: 800; letter-spacing: -.03em; }

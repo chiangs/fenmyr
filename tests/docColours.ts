@@ -303,6 +303,21 @@ for (const look of LOOKS) {
             failed.push(
               `${look.name}, ${mode}: the paper is ${show(seen.sheet)}, and the doc view says ${seen.classes}`,
             );
+          // the text cursor is black on a light paper and amber on a dark one, in every look, and stands out on the paper
+          const carets = await page.evaluate(() =>
+            ['.dv-prose', '#dvTitle'].map((s): [string, Paint] => {
+              const el = document.querySelector(s);
+              return [s, el ? window.__paint(getComputedStyle(el).caretColor) : [0, 0, 0, 0]];
+            }),
+          );
+          const caretWanted = await probe(page, paperDark ? 'var(--caret-amber)' : 'var(--shade)');
+          for (const [where, caret] of carets) {
+            const ratio = contrast(hexOf(rgbOf(caret)), hexOf(paper));
+            if (!same(caret, caretWanted) || ratio < ICON)
+              failed.push(
+                `${look.name}, ${mode}: the cursor in ${where} is ${show(caret)} on ${show(seen.sheet)} (${ratio.toFixed(2)}:1), where it should be ${paperDark ? 'amber' : 'black'}, ${show(caretWanted)}`,
+              );
+          }
           table.push(`${look.name.padEnd(13)} ${mode.padEnd(5)} paper ${show(seen.sheet)}`);
         }
         let worst = Infinity;
