@@ -245,7 +245,8 @@ body:not(.phone) .drawbar.vitre { --vitre-fill: var(--m-drawbar-bg); position: r
 .m-pill.vitre { --vitre-fill: var(--m-m-pill-bg); position: relative; }   /* her box is not positioned, and its glass layers need a positioned host */
 .m-chat.vitre { --vitre-fill: var(--m-m-chat-bg); }   /* proto/layout.ts takes .vitre off her chat while it is docked on a prototype board, where it has a panel of its own */
 .top.vitre { --vitre-fill: var(--m-top-covered-bg); }
-.docview.vitre, .dv-bubble.vitre { --vitre-fill: var(--m-dv-panel-bg); }   /* the doc's desk and its selection bubble; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
+.docview.vitre { --vitre-fill: var(--dv-desk); }   /* the doc's desk; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
+.dv-bubble.vitre { --vitre-fill: var(--m-dv-panel-bg); }
 /* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour, nor the doc viewer and its bubble, which never took it */
 body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble),
 body.following-caelestia:not(.phone) .top.vitre { --vitre-fill: var(--panel); background: none !important; }
@@ -653,7 +654,7 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .ghost.shape { background: rgb(from color-mix(in oklab, var(--on-accent) 12%, var(--snow)) r g b / .8); }
 .ghost.doc span, .ghost.link span { top: 50%; transform: translateY(-50%); }
 /* the doc viewer: half the window beside the board, or the full page */
-.docview { position: absolute; top: 0; right: 0; bottom: 0; width: 50%; z-index: 22; display: flex; flex-direction: column; background: var(--m-dv-panel-bg); box-shadow: -18px 0 50px rgba(var(--sh), calc(.14 * var(--sh-k))); transform: translateX(104%); transition: transform .35s cubic-bezier(.2, .8, .3, 1), width .35s cubic-bezier(.2, .8, .3, 1); }
+.docview { position: absolute; top: 0; right: 0; bottom: 0; width: 50%; z-index: 22; display: flex; flex-direction: column; background: var(--dv-desk); box-shadow: -18px 0 50px rgba(var(--sh), calc(.14 * var(--sh-k))); transform: translateX(104%); transition: transform .35s cubic-bezier(.2, .8, .3, 1), width .35s cubic-bezier(.2, .8, .3, 1); }
 .docview.on { transform: none; }
 .docview.wide { width: 100%; }
 .dv-bar { display: flex; align-items: center; gap: 8px; padding: 14px 16px; }
@@ -1716,6 +1717,8 @@ html.native .side { top: 18px; }
    download prints on, Dark a dark page from the look's own colours (below). applyDocPage adds .paper-dark when the paper that
    results is dark, for the few rules that are about a dark paper and not about a colour. */
 .docview.page-light { --paper: var(--print-paper); --paper-ink: var(--print-ink); --paper-soft: var(--print-soft); --paper-link: var(--print-link); }
+/* the desk a step from the panel colour towards the ink, so a paper the panel's colour (white in the light themes) still stands apart where the desk is solid: Solid panels, more contrast, reduced transparency and the phone */
+.docview { --dv-desk: color-mix(in oklab, var(--ink) 4%, var(--m-dv-panel-bg)); }
 .docview .dv-page { padding: 22px 24px 120px; }
 .docview.wide .dv-page { padding-left: calc(var(--side) + 24px); }
 .dv-sheet { width: min(816px, 100%); min-height: 1056px; margin: 0 auto; padding: 64px clamp(28px, 7%, 84px) 90px; background: var(--paper); color: var(--paper-ink); border-radius: 6px;
