@@ -603,6 +603,7 @@
     "tests/git.ts": "Tests the git and gh bridge against a real throwaway repo.",
     "tests/github.ts": "Tests giving a linked project a GitHub repo, new or taken from its origin.",
     "tests/gridNone.ts": "Tests Grid shape as the one setting for the grid: None and each shape through the picker, the board, the cursor preview and the saved setting, and the row’s place in Settings.",
+    "tests/glassFade.ts": "The glass surfaces that fade (pickers, Templates, the Pieces panel, Myra’s chat) fade their layers and content, not themselves: halfway the blur is live, and closed they draw nothing and pass clicks.",
     "tests/headingGlass.ts": "The board heading is bare while nothing is under it and wears the panels' glass while a card is: the blur and fill layers fade in and out, and on Clear the covered heading is opaque.",
     "tests/heldSwap.ts": "With the screen tool held and the Pieces picker open, a heart dragged from the grid swaps the tool in hand and lands as a heart.",
     "tests/highlighterBlend.ts": "Reads pixels from a screenshot to check a highlighter multiplies with a marker stroke under it in a light mode and is laid over it at .38 in a dark one, and looks as before over bare paper.",

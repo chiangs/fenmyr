@@ -63,10 +63,16 @@ const closeAll = async () => {
 const onTopWhereMeets = (top: string, under: string) =>
   page.evaluate(
     ({ top, under }) => {
+      // a surface that fades its glass layers and its content, not itself, keeps an opacity of 1 while closed: what shows of it is its content
+      const up = (el: Element | null): el is Element =>
+        !!el?.checkVisibility({ opacityProperty: true }) &&
+        (!el.classList.contains('vitre-fade') ||
+          (el.checkVisibility({ visibilityProperty: true }) &&
+            [...el.children].some(c => c.checkVisibility({ opacityProperty: true, visibilityProperty: true }))));
       const a = document.querySelector(top),
         b = document.querySelector(under);
-      if (!a?.checkVisibility({ opacityProperty: true })) return `${top} is not up`;
-      if (!b?.checkVisibility({ opacityProperty: true })) return `${under} is not up`;
+      if (!up(a)) return `${top} is not up`;
+      if (!up(b)) return `${under} is not up`;
       const p = a.getBoundingClientRect(),
         q = b.getBoundingClientRect();
       if (!(p.left < q.right && p.right > q.left && p.top < q.bottom && p.bottom > q.top)) return 'they do not meet';
