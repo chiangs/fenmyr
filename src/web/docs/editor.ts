@@ -311,7 +311,8 @@ export function init53() {
     showPop('page', e.currentTarget instanceof Element ? e.currentTarget : null);
   };
 
-  new MutationObserver(applyDocPage).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  // a theme is a class on the body, and custom colours and Follow Caelestia are its inline style; either can change the paper
+  new MutationObserver(applyDocPage).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
 
   applyDocPage();
 }

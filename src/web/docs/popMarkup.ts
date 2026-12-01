@@ -95,8 +95,8 @@ export function moreMarkup(foldIcons: string, lh: string, inTable: boolean) {
 }
 
 const PAGES = [
-  ['auto', 'Match Fenmyr', 'Light or dark, with the app'],
-  ['light', 'Light paper', 'Always white'],
+  ['auto', 'Match the theme', 'The colour of its cards'],
+  ['light', 'Light paper', 'Always white, as it prints'],
   ['dark', 'Dark', 'Easy on the eyes at night'],
 ];
 
