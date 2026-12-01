@@ -105,7 +105,7 @@ export function apart(a: string, b: string, vision: Vision) {
 
 // OKLCH: lightness 0–1, chroma, hue in radians. Lightness here is even to the eye, unlike HSL's.
 type Oklch = [l: number, c: number, h: number];
-function oklchOf(hex: string): Oklch {
+export function oklchOf(hex: string): Oklch {
   const [r = 0, g = 0, b = 0] = rgbOf(hex).map(linear),
     l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b),
     m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b),
@@ -116,7 +116,7 @@ function oklchOf(hex: string): Oklch {
   return [L, Math.hypot(A, B), Math.atan2(B, A)];
 }
 const encode = (x: number) => 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
-function hexOfOklch([L, C, H]: Oklch) {
+export function hexOfOklch([L, C, H]: Oklch) {
   const A = C * Math.cos(H),
     B = C * Math.sin(H),
     l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3,
@@ -182,3 +182,21 @@ export function vividShade(hex: string, boost: number, against: string[], target
 // whichever ink reads better on a fill
 export const bestInk = (fill: string, inks: string[]) =>
   inks.reduce((a, b) => (contrast(b, fill) > contrast(a, fill) ? b : a));
+
+// Calmest: a colour softened toward a gentle grey, kept light so it still reads as itself. Anything but #rrggbb is left as it is.
+export function muteHex(hex: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  const [r, g, b] = rgbOf(hex),
+    y = 0.3 * r + 0.59 * g + 0.11 * b,
+    k = 0.7;
+  return (
+    '#' +
+    [r, g, b]
+      .map(v =>
+        Math.round(v + (y + (238 - y) * 0.25 - v) * k)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}

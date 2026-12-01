@@ -1449,25 +1449,25 @@ body.fancy-cursor.cur-native iframe, body.fancy-cursor.cur-native .wheel, body.f
 body.fancy-cursor .mcur.show:not(.hide) { opacity: 1; }
 body:not(.fancy-cursor) > .mcur { display: none; }
 .mcur .tipv { position: absolute; left: -2px; top: -1.5px; width: 20px; height: 22px; transform-origin: 2px 2px; transition: transform .2s; filter: drop-shadow(0 1.5px 2px rgba(var(--sh), calc(.22 * var(--sh-k)))); }
-.mcur .tipv path { fill: var(--c); stroke: var(--cs); stroke-width: 1.1; stroke-linejoin: round; }
-.mcur .bub { position: absolute; left: 13px; top: 17px; padding: 5px 10px 6px; white-space: nowrap; font: 700 12.5px/1.1 var(--font); letter-spacing: -.005em; color: var(--ct);
+.mcur .tipv path { fill: var(--myra); stroke: var(--myra-deep); stroke-width: 1.1; stroke-linejoin: round; }
+.mcur .bub { position: absolute; left: 13px; top: 17px; padding: 5px 10px 6px; white-space: nowrap; font: 700 12.5px/1.1 var(--font); letter-spacing: -.005em; color: var(--on-myra);
   transition: translate .3s cubic-bezier(.34, 1.56, .64, 1); }
 .mcur .tagbg { position: absolute; overflow: visible; pointer-events: none; transition: translate .3s cubic-bezier(.34, 1.56, .64, 1); filter: drop-shadow(0 5px 10px rgba(var(--sh), calc(.2 * var(--sh-k)))); }
-.mcur .tagbg path { fill: var(--c); }
+.mcur .tagbg path { fill: var(--myra); }
 .mcur .bub:empty + .tagbg, .mcur:has(.bub:empty) .tagbg { display: none; }
 .mcur .bub:empty { display: none; }
-.mcur .ring { position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--cs); opacity: 0; }
+.mcur .ring { position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--myra-deep); opacity: 0; }
 .mcur.tap .ring { animation: mcurRing .45s ease-out; } .mcur.tap .tipv { animation: mcurTap .26s ease-out; }
 @keyframes mcurRing { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.6); opacity: 0; } }
 @keyframes mcurTap { 40% { transform: scale(.78); } }
 .mcur .grabhand { position: absolute; left: -12px; top: -12px; width: 34px; height: 34px; overflow: visible; transform: scale(0) rotate(-20deg); transform-origin: 50% 60%; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
-.mcur .grabhand .o > * { fill: var(--cs); stroke: var(--cs); stroke-width: 3.2; stroke-linejoin: round; } .mcur .grabhand .f > * { fill: var(--c); }
+.mcur .grabhand .o > * { fill: var(--myra-deep); stroke: var(--myra-deep); stroke-width: 3.2; stroke-linejoin: round; } .mcur .grabhand .f > * { fill: var(--myra); }
 .mcur.grabby .tipv { transform: scale(0); }
 .mcur.grabby:not(.down) .grabhand.open { transform: scale(1) rotate(0); } .mcur.grabby.down .grabhand.fist { transform: scale(.95) rotate(-6deg); }
 .mcur.grabby .bub, .mcur.grabby .tagbg { translate: 14px 10px; }
 /* over a height grip: an up-and-down arrow in her colours */
 .mcur .rszv { position: absolute; left: -12px; top: -12px; width: 34px; height: 34px; overflow: visible; rotate: var(--rz, 0deg); transform: scale(0); transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
-.mcur .rszv .o > * { fill: var(--cs); stroke: var(--cs); stroke-width: 1.8; stroke-linejoin: round; } .mcur .rszv .f > * { fill: var(--c); }
+.mcur .rszv .o > * { fill: var(--myra-deep); stroke: var(--myra-deep); stroke-width: 1.8; stroke-linejoin: round; } .mcur .rszv .f > * { fill: var(--myra); }
 .mcur.rsz .tipv { transform: scale(0); } .mcur.rsz .rszv { transform: scale(1); } .mcur.rsz.down .rszv { transform: scale(.9); }
 .mcur.rsz .bub, .mcur.rsz .tagbg { translate: 14px 10px; }
 /* resize handles, wire knobs and rotate handles keep their size on screen when you zoom out (they'd shrink to a few pixels otherwise) */
