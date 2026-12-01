@@ -1,4 +1,5 @@
 import { $ } from '../core/dom.ts';
+import { frameLoop, motionOff, stepSpring } from '../ui/motion.ts';
 import { htmlOrNull, PANELS } from './colors.ts';
 import { settings } from './settings.ts';
 
@@ -62,8 +63,6 @@ function gripBulge(grip: HTMLElement) {
   const REST = { w: 15, t: 4 },
     HOT = { w: 20, t: 11 },
     st = { w: REST.w, t: REST.t, vw: 0, vt: 0 };
-  let raf = 0,
-    last = 0;
   const draw = () => {
     const N = 36,
       top: string[] = [],
@@ -81,35 +80,32 @@ function gripBulge(grip: HTMLElement) {
     );
   };
   const goal = () => (grip.matches(':hover') || grip.classList.contains('on') ? 1 : 0);
-  const tick = (now: number) => {
-    const dt = Math.min(32, now - (last || now)) / 1000;
-    last = now;
+  const WIDTH = { k: 190, c: 14 },
+    THICK = { k: 230, c: 7 };
+  const tick = (dt: number) => {
     const g = goal(),
       gw = REST.w + (HOT.w - REST.w) * g,
       gt = REST.t + (HOT.t - REST.t) * g;
-    st.vw += (-190 * (st.w - gw) - 14 * st.vw) * dt;
-    st.w += st.vw * dt;
-    st.vt += (-230 * (st.t - gt) - 7 * st.vt) * dt;
-    st.t = Math.max(2.5, st.t + st.vt * dt);
-    draw();
-    if (Math.abs(st.w - gw) + Math.abs(st.t - gt) + Math.abs(st.vw) * 0.05 + Math.abs(st.vt) * 0.05 < 0.05) {
+    [st.w, st.vw] = stepSpring(st.w, st.vw, gw, WIDTH, dt);
+    const [t, vt] = stepSpring(st.t, st.vt, gt, THICK, dt);
+    st.t = Math.max(2.5, t);
+    st.vt = vt;
+    const settled = Math.abs(st.w - gw) + Math.abs(st.t - gt) + Math.abs(st.vw) * 0.05 + Math.abs(st.vt) * 0.05 < 0.05;
+    if (settled) {
       st.w = gw;
       st.t = gt;
       st.vw = st.vt = 0;
-      draw();
-      raf = 0;
-      last = 0;
-      return;
     }
-    raf = requestAnimationFrame(tick);
+    draw();
+    return settled;
   };
   const kick = () => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (motionOff()) {
       const g = goal();
       st.w = g ? HOT.w : REST.w;
       st.t = g ? HOT.t : REST.t;
       draw();
-    } else if (!raf) raf = requestAnimationFrame(tick);
+    } else frameLoop(tick);
   };
   ['pointerenter', 'pointerleave', 'pointerdown', 'pointerup', 'lostpointercapture'].forEach(ev => {
     grip.addEventListener(ev, () => setTimeout(kick, 0));

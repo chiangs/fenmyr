@@ -130,6 +130,8 @@ export async function launch({
   if (MOTION_DELAY_MS > 0)
     await app.context().addInitScript(ms => {
       addEventListener('DOMContentLoaded', () => {
+        // script motion (src/web/ui/motion.ts) waits the same time before its first frame
+        document.documentElement.dataset.motionDelay = String(ms);
         const style = document.createElement('style');
         style.textContent = `*, *::before, *::after { transition-delay: ${ms}ms !important; animation-delay: ${ms}ms !important; }`;
         document.head.append(style);
