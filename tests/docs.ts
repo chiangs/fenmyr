@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
+import { contrast, hexOf } from '../src/web/ui/color.ts';
 import { HEADLESS, TEST_RUN } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
 
@@ -286,16 +287,27 @@ const DOC: Node = {
   await page.evaluate(doc => window.__fenmyr.docEditor().commands.setContent(doc), DOC);
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(out, 'doc.png') });
-  // the PDF page copies the doc's styles; the colours they take from the app's variables must come with them
+  // the PDF page copies the doc's styles; the colours they take from the app's variables must come with them. It is built from
+  // a dark page in Polar Night (the classes applyTheme puts on <body>), which is only how the doc looks while someone writes
   await installPaint(page);
-  const pdf = await page.evaluate(async (): Promise<{ missing: string[]; colours: Record<string, number[]> }> => {
+  await page.evaluate(() => document.body.classList.add('dark', 'theme-polar-night'));
+  await page.locator('#dvPageMode').click();
+  await page.locator('.dp-page[data-page="dark"]').click();
+  await page.waitForFunction(() => {
+    const [r = 255, g = 255, b = 255] = window.__paint(
+      getComputedStyle(document.body.querySelector('#dvSheet') ?? document.body).backgroundColor,
+    );
+    return r + g + b < 300;
+  });
+  type Pdf = { missing: string[]; colours: Record<string, number[]>; shown: number[]; print: number[][] };
+  const pdf = await page.evaluate(async (): Promise<Pdf> => {
     const f = document.createElement('iframe');
     f.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:600px;opacity:0';
     f.srcdoc = window.__fenmyr.docPrintHTML('letter').replace(/__WEB__\//g, location.href.replace(/[^/]*$/, ''));
     document.body.appendChild(f);
     await new Promise(r => f.addEventListener('load', r, { once: true }));
     const d = f.contentDocument;
-    if (!d) return { missing: ['no document'], colours: {} };
+    if (!d) return { missing: ['no document'], colours: {}, shown: [], print: [] };
     const css = [...d.querySelectorAll('style')].map(s => s.textContent ?? '').join(''),
       root = getComputedStyle(d.documentElement),
       missing = [...new Set(css.match(/var\(--[\w-]+(?=\))/g) ?? [])]
@@ -312,9 +324,20 @@ const DOC: Node = {
         quote: seen('.dv-prose blockquote', 'border-left-color'),
         rule: seen('.dv-prose hr', 'background-color'),
       };
+    const print = ['--paper', '--paper-ink', '--paper-soft', '--paper-link'].map(v =>
+      window.__paint(root.getPropertyValue(v)),
+    );
+    const shown = window.__paint(getComputedStyle(document.querySelector('#dvSheet') ?? document.body).backgroundColor);
     f.remove();
-    return { missing, colours };
+    return { missing, colours, shown, print };
   });
+  // the view is dark, and the download is still white, with ink and links that read
+  const hex = ([r = -1, g = -1, b = -1]: number[] = []) => (r < 0 ? '#ff00ff' : hexOf([r, g, b])),
+    [paper, ink, soft, link] = pdf.print.map(hex),
+    download =
+      contrast(hex(pdf.shown), '#ffffff') > 7 &&
+      paper === '#ffffff' &&
+      [ink, soft, link].every((c, i) => contrast(c ?? '', '#ffffff') >= (i ? 4.5 : 7));
   const r = {
     editorLoaded,
     round: { types: round.types, marks: round.marks },
@@ -332,6 +355,7 @@ const DOC: Node = {
     table,
     docx,
     pdf,
+    download,
     errors,
   };
   console.log(JSON.stringify(r, null, 1));
@@ -353,6 +377,7 @@ const DOC: Node = {
     r.docx.zip &&
     r.docx.size > 5000 &&
     !r.pdf.missing.length &&
+    r.download &&
     // the colours the doc's styles take from the app's variables, to within what the eye can't tell apart
     Object.entries({
       code: [246, 242, 239],

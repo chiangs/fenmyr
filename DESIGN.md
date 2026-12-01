@@ -37,6 +37,8 @@ The interface takes every colour from a variable. Never write a new hex, `rgb()`
 - **Area colours**, written in `src/web/settings/derived.ts` as mixes of core tokens, so a theme that sets the core sets these too. A new one is a `color-mix()` there, not a hex in `style.css`.
 - **Per-mode colours**, the `--m-` tokens in `src/web/settings/derivedModes.ts`, for an area colour that differs between light and dark. Each holds a light and a dark expression, which replaced a `body.dark` rule. 128 `body.dark` rules are still in `style.css`; #530 folds them, and the budget only lets the number fall.
 
+The doc viewer's paper is four variables on `.docview`, `--paper`, `--paper-ink`, `--paper-soft` and `--paper-link`, and everything on the page reads only those. Auto is the theme's Snow card (`--card-white` and its inks), so it is light in the light themes and in Lantern and dark in Default dark and Polar Night. Light is the white page a download prints on, from `--print-paper`, `--print-ink`, `--print-soft` and `--print-link` in `derived.ts`, which `src/web/docs/pdf.ts` reads too, so the two can't drift apart. Dark is a dark page from the look's own `--ink` and `--surface` (the `--m-dv-dark-paper` tokens). `applyDocPage` adds `.paper-dark` whenever the paper that results is dark, for the few rules that are about a dark paper, such as the code block and the remapped inline colours. `tests/docColours.ts` holds every part of the page to the look's contrast target in all three.
+
 The main variables:
 
 | Variable | Value | Use |

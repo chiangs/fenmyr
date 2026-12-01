@@ -662,7 +662,7 @@ html.native .dv-bar { padding-top: 14px; }
 .dv-page { flex: 1; overflow: auto; padding: 40px 12% 120px; }
 .docview.wide .dv-page { padding-left: calc(var(--side) + 12%); }
 .dv-title { width: 100%; border: 0; outline: none; background: none; font: 800 36px/1.1 var(--font); letter-spacing: -.035em; color: var(--ink); margin-bottom: 18px; user-select: text; -webkit-user-select: text; }
-.dv-title::placeholder { color: var(--ink-faint); }
+.dv-title::placeholder { color: var(--paper-soft); }
 .dv-body { min-height: 60vh; outline: none; font: 400 16px/1.7 var(--font); color: var(--ink); white-space: pre-wrap; user-select: text; -webkit-user-select: text; cursor: text; }
 .dv-body:empty::before { content: attr(data-ph); color: var(--ink-faint); }
 /* with a doc open, the tools step aside but Myra's bubble (and its Undo) still shows on top */
@@ -1707,7 +1707,11 @@ html.native .side { top: 18px; }
 @media (max-height: 760px) { .side { bottom: -4px; } }
 
 /* ---------- docs: a real page you write on, with a slim formatting bar ---------- */
-.docview { --paper: #ffffff; --paper-ink: #302c26; --paper-soft: #706b63; --desk: #f6f3f1; }
+.docview { --paper: var(--card-white); --paper-ink: var(--card-white-ink); --paper-soft: var(--card-white-soft); --paper-link: var(--card-white-link); --desk: #f6f3f1; }
+/* The paper is four variables, and everything on it reads only them: Auto is the theme's Snow card (above), Light the white page a
+   download prints on, Dark a dark page from the look's own colours (below). applyDocPage adds .paper-dark when the paper that
+   results is dark, for the few rules that are about a dark paper and not about a colour. */
+.docview.page-light { --paper: var(--print-paper); --paper-ink: var(--print-ink); --paper-soft: var(--print-soft); --paper-link: var(--print-link); }
 .docview .dv-page { background: var(--desk); padding: 22px 24px 120px; }
 .docview.wide .dv-page { padding-left: calc(var(--side) + 24px); }
 .dv-sheet { width: min(816px, 100%); min-height: 1056px; margin: 0 auto; padding: 64px clamp(28px, 7%, 84px) 90px; background: var(--paper); color: var(--paper-ink); border-radius: 6px;
@@ -1732,7 +1736,7 @@ html.native .side { top: 18px; }
 .dv-prose .p-lead { font-size: 19px; line-height: 1.6; color: var(--paper-soft); }
 .dv-prose .p-caption { font-size: 13px; line-height: 1.5; color: var(--paper-soft); }
 .dv-prose blockquote { margin: 1em 0; padding: 4px 0 4px 18px; border-left: 3px solid var(--pink-deep); font-size: 18px; color: var(--paper-soft); }
-.dv-prose code { padding: 1px 5px; border-radius: 5px; background: color-mix(in oklab, var(--ink-faint) 12%, var(--snow)); font: 500 .88em/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
+.dv-prose code { padding: 1px 5px; border-radius: 5px; background: color-mix(in oklab, var(--paper-ink) 7%, var(--paper)); font: 500 .88em/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
 .dv-prose pre { margin: 1em 0; padding: 14px 16px; border-radius: 16px; corner-shape: squircle; background: var(--dv-pre); color: color-mix(in oklab, var(--ink-faint) 12%, var(--snow)); overflow-x: auto; }
 .dv-prose pre code { padding: 0; background: none; font-size: 14px; color: inherit; }
 .dv-prose ul, .dv-prose ol { margin: .5em 0; padding-left: 1.5em; } .dv-prose li > p { margin: 0; } .dv-prose li + li { margin-top: .2em; }
@@ -1742,19 +1746,19 @@ html.native .side { top: 18px; }
 .dv-prose ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
 .dv-prose ul[data-type="taskList"] input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var(--accent-mid); cursor: pointer; }
 .dv-prose ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--paper-soft); text-decoration: line-through; text-decoration-color: var(--pink-deep); }
-.dv-prose a { color: var(--accent-text); text-decoration: underline; text-decoration-color: rgb(from var(--link-line) r g b / .45); text-underline-offset: 3px; cursor: text; }
-.dv-prose hr { margin: 1.6em 0; border: 0; height: 1.5px; background: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); }
+.dv-prose a { color: var(--paper-link); text-decoration: underline; text-decoration-color: rgb(from var(--paper-link) r g b / .5); text-underline-offset: 3px; cursor: text; }
+.dv-prose hr { margin: 1.6em 0; border: 0; height: 1.5px; background: color-mix(in oklab, var(--paper-ink) 10%, var(--paper)); }
 .dv-prose hr.ProseMirror-selectednode { background: var(--accent-mid); }
 .dv-prose img { display: block; max-width: 100%; height: auto; margin: 1em 0; border-radius: 14px; corner-shape: squircle; }
 .dv-prose img.ProseMirror-selectednode { outline: 3px solid var(--accent-mid); outline-offset: 3px; }
 .dv-prose mark { border-radius: 3px; padding: 0 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; color: inherit; }
 .dv-prose table { width: 100%; margin: 1em 0; border-collapse: collapse; table-layout: fixed; overflow: hidden; border-radius: 8px; }
-.dv-prose th, .dv-prose td { position: relative; min-width: 60px; padding: 8px 10px; border: 1px solid color-mix(in oklab, var(--on-accent) 8%, var(--snow)); vertical-align: top; }
-.dv-prose th { background: color-mix(in oklab, var(--accent-text) 4%, var(--snow)); font-weight: 700; text-align: left; }
+.dv-prose th, .dv-prose td { position: relative; min-width: 60px; padding: 8px 10px; border: 1px solid color-mix(in oklab, var(--paper-ink) 10%, var(--paper)); vertical-align: top; }
+.dv-prose th { background: color-mix(in oklab, var(--paper-ink) 4%, var(--paper)); font-weight: 700; text-align: left; }
 .dv-prose .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(from var(--link-line) r g b / .12); pointer-events: none; }
 .dv-prose .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: -2px; width: 4px; background: var(--accent-mid); pointer-events: none; }
 .dv-prose.resize-cursor { cursor: col-resize; }
-.dv-prose p.is-editor-empty:first-child::before, .dv-prose .is-empty::before { content: attr(data-placeholder); float: left; height: 0; color: var(--dv-placeholder); pointer-events: none; }
+.dv-prose p.is-editor-empty:first-child::before, .dv-prose .is-empty::before { content: attr(data-placeholder); float: left; height: 0; color: var(--paper-soft); pointer-events: none; }
 .dv-prose ::selection { background: rgb(from color-mix(in oklab, var(--accent-tint) 92%, var(--on-accent)) r g b / .28); }
 .docview.myra-busy .dv-prose { cursor: progress; }
 .docview.myra-busy .dt-myra { animation: dtBusy 1s ease-in-out infinite alternate; }
@@ -1878,24 +1882,18 @@ body.phone:has(.stage.doc-open) .dock { display: none; }   /* a doc takes the wh
 .dp-word svg { color: var(--dp-ink-2); }
 
 /* writing on a dark page (only the view: downloads stay light) */
-.docview.page-dark { --paper: #27231e; --paper-ink: #f0ebe4; --paper-soft: #b8b2a9; --desk: #1a1814; }
-.docview.page-dark .dv-sheet { box-shadow: 0 1px 2px rgb(from var(--shade) r g b / .4), 0 18px 50px rgb(from var(--shade) r g b / .45), inset 0 0 0 1px rgb(from var(--snow) r g b / .05); }
-.page-dark .dv-title::placeholder { color: var(--dv-dark-placeholder); }
-.page-dark .dv-prose code { background: var(--dv-dark-code); }
-.page-dark .dv-prose pre { background: var(--dv-dark-pre); box-shadow: inset 0 0 0 1px rgb(from var(--snow) r g b / .06); }
-.page-dark .dv-prose th { background: var(--dv-dark-th); } .page-dark .dv-prose th, .page-dark .dv-prose td { border-color: var(--on-pastel); }
-.page-dark .dv-prose hr { background: var(--on-pastel); }
-.page-dark .dv-prose a { color: var(--accent-tint); text-decoration-color: rgb(from var(--accent-tint) r g b / .5); }
-.page-dark .dv-prose blockquote { border-left-color: var(--accent-tint); }
-.page-dark .dv-prose mark { color: var(--dv-dark-ink) !important; }   /* a highlighter on a dark page keeps dark words, so it still reads */
-.page-dark .dv-prose p.is-editor-empty:first-child::before, .page-dark .dv-prose .is-empty::before { color: var(--dv-dark-placeholder); }
+.docview.page-dark { --paper: var(--m-dv-dark-paper); --paper-ink: var(--m-dv-dark-paper-ink); --paper-soft: var(--m-dv-dark-paper-soft); --paper-link: var(--m-dv-dark-paper-link); --desk: #1a1814; }
+.docview.paper-dark .dv-sheet { box-shadow: 0 1px 2px rgb(from var(--shade) r g b / .4), 0 18px 50px rgb(from var(--shade) r g b / .45), inset 0 0 0 1px rgb(from var(--snow) r g b / .05); }
+.paper-dark .dv-prose pre { background: var(--dv-dark-pre); box-shadow: inset 0 0 0 1px rgb(from var(--snow) r g b / .06); }   /* a code block is a dark block on every paper */
+.paper-dark .dv-prose blockquote { border-left-color: var(--accent-tint); }
+.paper-dark .dv-prose mark { color: var(--dv-dark-ink) !important; }   /* a highlighter on a dark paper keeps dark words, so it still reads */
 /* dark text colors someone picked on purpose flip to light here, so they never vanish into the page */
-.page-dark .dv-prose [style*="color: rgb(48, 44, 38)None"], .page-dark .dv-prose [style*="color: #302c26"], .page-dark .dv-prose [style*="color: rgb(0, 0, 0)None"], .page-dark .dv-prose [style*="color: #000"] { color: var(--paper-ink) !important; }
-.page-dark .dv-prose [style*="color: rgb(112, 107, 99)None"], .page-dark .dv-prose [style*="color: #706b63"] { color: var(--paper-soft) !important; }
-.page-dark .dv-prose ::selection { background: rgb(from var(--accent-tint) r g b / .35); }
+.paper-dark .dv-prose [style*="color: rgb(48, 44, 38)None"], .paper-dark .dv-prose [style*="color: #302c26"], .paper-dark .dv-prose [style*="color: rgb(0, 0, 0)None"], .paper-dark .dv-prose [style*="color: #000"] { color: var(--paper-ink) !important; }
+.paper-dark .dv-prose [style*="color: rgb(112, 107, 99)None"], .paper-dark .dv-prose [style*="color: #706b63"] { color: var(--paper-soft) !important; }
+.paper-dark .dv-prose ::selection { background: rgb(from var(--accent-tint) r g b / .35); }
 .dv-pagebtn { display: grid; place-items: center; } .dv-pagebtn svg { width: 17px; height: 17px; }
 /* in dark mode body.dark .dv-btn's fill wins; in light mode a dark page's button is a dark pill */
-.docview.page-dark .dv-pagebtn { background: var(--ink); color: var(--accent-tint); }
+.docview.paper-dark .dv-pagebtn { background: var(--ink); color: var(--accent-tint); }
 .pop-page { width: 268px; }
 .dp-page { justify-content: flex-start; gap: 12px; } .dp-page span { display: grid; gap: 3px; } .dp-page small { font: 500 11.5px/1.2 var(--font); color: var(--ink-soft); }
 .pg-sw { flex: none; width: 26px; height: 32px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgb(from var(--shade) r g b / .12); }
