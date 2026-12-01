@@ -18,8 +18,9 @@ import { caelestiaFor, themeFor } from './activeTheme.ts';
 import { boardsSaved } from './boardsSaved.ts';
 import { myCur, paintCursor } from './cursor.ts';
 import { accentOver } from './derive.ts';
+import { MYRA_VARS, myraPaint } from './myraPaint.ts';
 import { applyPanelH, fitSides, heightGrip, panelMin } from './panelHeights.ts';
-import { settings } from './settings.ts';
+import { myraColors, settings } from './settings.ts';
 import { renderShortcutList } from './shortcutList.ts';
 import { CARD_VAR_NAMES, CSS_VARS, cardVars, type Mode } from './themes.ts';
 import { applySettings } from './widgets.ts';
@@ -91,6 +92,13 @@ export function applyColors() {
     b.style.setProperty('--chip', b.dataset.col === 'cursor' ? settings.cursor : colorOf(b.dataset.col ?? ''));
   const reset = document.getElementById('colReset');
   if (reset) reset.hidden = !Object.keys(mine).length;
+  // her colour as variables, worked out for the theme's contrast target and softened under calmest
+  const paint = myraPaint(myraColors(settings.myra), theme?.target ?? 'aa', settings.myraCalm === 'calmest');
+  B.setProperty(MYRA_VARS.myra, paint.myra);
+  B.setProperty(MYRA_VARS.light, paint.light);
+  B.setProperty(MYRA_VARS.deep, paint.deep);
+  B.setProperty(MYRA_VARS.onLight, paint.onLight);
+  B.setProperty(MYRA_VARS.onMyra, paint.onMyra);
   paintCursor();
   // settings: name, cursor colors and the little preview
   const nameIn = document.getElementById('setName');
