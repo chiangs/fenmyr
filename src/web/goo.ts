@@ -2,6 +2,7 @@ import { busyEyes, busySway, drawBusy, type Look } from './gooBusy.ts';
 import { grid } from './gooPixels.ts';
 import { drawHat, drawPoseExtras } from './gooPoses.ts';
 import { mix } from './gooShapes.ts';
+import { muteHex } from './ui/color.ts';
 
 // Myra in pixels: a little cloudberry (a bumpy cluster of golden beads with a leafy crown, ink eyes and blush).
 // She breathes, blinks, glances around, hops when she does something, and has a look of her own for each kind of work.
@@ -69,24 +70,10 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
   // Calmest: her colors softened toward a gentle gray (kept light so she still reads as her color)
   const mutedCache = new Map<string, string>();
   const mute = (hex: string) => {
-    if (!window.myraMuted || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+    if (!window.myraMuted) return hex;
     const known = mutedCache.get(hex);
     if (known) return known;
-    const n = parseInt(hex.slice(1), 16),
-      r = (n >> 16) & 255,
-      gg = (n >> 8) & 255,
-      b = n & 255,
-      y = 0.3 * r + 0.59 * gg + 0.11 * b,
-      k = 0.7;
-    const out =
-      '#' +
-      [r, gg, b]
-        .map(v =>
-          Math.round(v + (y + (238 - y) * 0.25 - v) * k)
-            .toString(16)
-            .padStart(2, '0'),
-        )
-        .join('');
+    const out = muteHex(hex);
     mutedCache.set(hex, out);
     return out;
   };

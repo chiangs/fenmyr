@@ -102,6 +102,8 @@ Icons are Phosphor, plus Fenmyr's own in `tools/icons/custom.ts`. Ask for them b
 
 Myra is a small pixel cloudberry on a 16 by 15 grid, drawn in `src/web/goo.ts`. She breathes, blinks and hops. People can make her calm (still) or calmest (still, with muted colours), and every new animation must respect both settings, as well as reduced motion. Her name, character and art are reserved, as [TRADEMARKS.md](TRADEMARKS.md) explains.
 
+Her colour reaches the page as five variables on `<body>`: `--myra` (her body), `--myra-light` (a lighter shade), `--myra-deep` (her edge), `--on-myra-light` (the ink on that shade) and `--on-myra` (text on her body, such as the cursor's name tag). `applyColors` sets them from `myraPaint` in `src/web/settings/myraPaint.ts`, which reads the values in `MYRA_COLORS` in `settings.ts` and the theme's contrast target, and softens them under calmest. Read these variables, not her colour from settings.
+
 ## Words
 
 There are two voices, and each surface uses one of them.

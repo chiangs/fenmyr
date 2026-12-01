@@ -2,9 +2,8 @@ import { stage } from '../core/dom.ts';
 import { OS } from '../platform/osWords.ts';
 import { drawOn } from '../tools/draw.ts';
 import { placing } from '../tools/place.ts';
-import { luminance } from '../ui/color.ts';
 import { child } from '../ui/dom.ts';
-import { myraColors, settings } from './settings.ts';
+import { settings } from './settings.ts';
 export let myCur: HTMLElement;
 
 const NATIVE =
@@ -50,12 +49,6 @@ function shapeTag() {
 }
 
 export function paintCursor() {
-  const m = myraColors(settings.myra),
-    c = m.B,
-    edge = m.D; // your cursor wears Myra's color
-  myCur.style.setProperty('--c', c);
-  myCur.style.setProperty('--cs', edge);
-  myCur.style.setProperty('--ct', luminance(c) > 0.4 ? '#3d3640' : '#ffffff');
   child(myCur, '.bub').textContent = (settings.name || 'You').slice(0, 24);
   requestAnimationFrame(shapeTag);
   document.body.classList.toggle(
