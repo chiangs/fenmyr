@@ -540,6 +540,7 @@
     "tests/myraHeldProps.ts": "Checks Myra’s palette, magnifying glass and clipboard follow what the person holds, work wins over them, and on a phone the chat’s header shows her.",
     "tests/myraWireframeProps.ts": "Checks Myra holds a hammer while the screen tool is in hand, strikes as a screen lands, and holds a ruler while the Pieces picker is open.",
     "tests/unsortedWish.ts": "A dragged Unsorted height comes back when the open chat closes or the window grows again after trimming it.",
+    "tests/myraCorner.ts": "The sharp corner of Myra's chat bubble is its top left, pointing up at her, yours stays at the bottom right, and her bubble by the dock keeps all four corners round.",
     "tests/chatTuck.ts": "On a short window with large icons, the same tools tuck into ··· whether Myra's chat is open, lifting the right column, or closed, and where the chat still meets Unsorted it is on top.",
     "tests/chatClose.ts": "What opens and closes Myra's chat in the real app, focus returning to her box, the top-edge resize and the draft line.",
     "tests/chatDraft.ts": "Myra’s unsent draft in the real app: it survives closing the chat, a board switch and a restart, follows Keep chats, and goes with a deleted board.",
