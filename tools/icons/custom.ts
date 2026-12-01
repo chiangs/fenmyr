@@ -108,7 +108,7 @@ const BUBBLE =
   'M6.5 7h11A3.5 3.5 0 0 1 21 10.5v5a3.5 3.5 0 0 1-3.5 3.5H11l-4 3.4V19h-.5A3.5 3.5 0 0 1 3 15.5v-5A3.5 3.5 0 0 1 6.5 7z';
 
 // scales 24-grid markup up to the 256 view box the pack's icons use
-const wrap = (inner: string) => `<g transform="scale(10.6667)">${inner}</g>`;
+export const wrap = (inner: string) => `<g transform="scale(10.6667)">${inner}</g>`;
 const both = (draw: (duo: boolean) => string, kw: string): CustomIcon => ({
   r: wrap(draw(false)),
   d: wrap(draw(true)),
