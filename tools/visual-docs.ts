@@ -8,8 +8,10 @@ const openMenu: Step = async (page: Page) => {
   // on its icon, away from its title, which a double-click would edit
   await page.locator('#cards [data-id="doc"]').dblclick({ position: { x: 12, y: 15 } });
   await page.waitForSelector('.dv-prose p');
-  await page.locator('.dv-prose p').first().click();
-  await page.keyboard.press('Control+a');
+  // opening puts the caret at the end a moment later (openDoc), which scrolls the long doc there; wait for it, so it can't
+  // land after the selection below. Then select the first paragraph only: selecting the whole doc scrolls to its end.
+  await page.waitForFunction(() => document.activeElement?.classList.contains('dv-prose') === true);
+  await page.locator('.dv-prose p').first().click({ clickCount: 3 });
   await page.waitForFunction(() => document.querySelector('.dv-bubble')?.checkVisibility() === true);
   await page.locator('.dv-tools .dt-myra').click();
   await page.waitForFunction(() => document.getElementById('dvPop')?.checkVisibility() === true);

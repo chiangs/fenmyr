@@ -66,7 +66,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-dv-field-focus-bg': ['var(--snow)', 'rgb(from var(--hilite) r g b / .07)'],
   '--m-dv-field-ink': ['var(--ink)', 'var(--coll-ink)'],
   '--m-dv-hover-ink': ['var(--ink)', 'var(--hilite)'],
-  '--m-dv-page-btn-bg': ['var(--ink)', 'var(--surface)'],
   '--m-dv-panel-bg': ['var(--snow)', 'var(--surface)'],
   '--m-dv-panel-ink': ['var(--ink)', 'var(--dv-light-ink)'],
   '--m-dv-pop-shadow': [
