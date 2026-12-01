@@ -1,7 +1,7 @@
 // A build's block for someone who changes how Fenmyr moves, sounds or looks. With "How lively she is" set to Calm, the
 // block's bar stands still while it builds. When the build ends on its own board, a screen reader hears it from the
 // status line's live region, in the words the note uses on another board, while the line still reads as it did. And
-// following Caelestia colours her lines, but leaves the block its own tint rather than painting it like a bubble.
+// following Caelestia leaves her lines in her own colour and the block its own tint, rather than painting either.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,7 +93,12 @@ try {
       const hers = [...document.querySelectorAll('#mcList .mc-msg.myra')].find(
         m => m.firstChild?.textContent === 'Two files.',
       );
-      return { block: bg(document.querySelector('#mcList .mc-msg.bare')), line: bg(hers) };
+      const probe = document.createElement('i');
+      probe.style.background = 'var(--myra-light)';
+      document.body.append(probe);
+      const shade = bg(probe);
+      probe.remove();
+      return { block: bg(document.querySelector('#mcList .mc-msg.bare')), line: bg(hers), shade };
     });
   };
   const plain = await backgrounds();
@@ -103,7 +108,7 @@ try {
     document.body.classList.add('following-caelestia');
   });
   const following = await backgrounds();
-  assert.notEqual(following.line, plain.line, 'following Caelestia colours her line');
+  assert.equal(following.line, following.shade, 'following Caelestia leaves her line in her light shade');
   assert.equal(following.block, plain.block, 'but the block keeps its own tint');
   assert.deepStrictEqual(l.errors, [], 'no errors');
   console.log('BUILD ACCESS OK');
