@@ -11,6 +11,8 @@
   --pink-deep: #e88a24;
   --accent-soft: #f6b45e;
   --on-accent-soft: #3f3a34;
+  --tgl-on-handle: #7c4200;
+  --tgl-check: #ffffff;
   --accent-deep: #965f23;
   --accent-text: #b15800;
   --accent-tint: #f9c795;
@@ -91,6 +93,8 @@ body.dark {
   --pink-deep: #e88a24;
   --accent-soft: #f6b45e;
   --on-accent-soft: #3f3a34;
+  --tgl-on-handle: #7c4200;
+  --tgl-check: #ffffff;
   --accent-deep: #965f23;
   --accent-text: #e88a24;
   --accent-tint: #f9c795;
@@ -171,6 +175,8 @@ body.theme-midsummer {
   --pink-deep: #c4502a;
   --accent-soft: #d6856a;
   --on-accent-soft: #24302a;
+  --tgl-on-handle: #6e270c;
+  --tgl-check: #ffffff;
   --accent-deep: #7f341b;
   --accent-text: #bd4a23;
   --accent-tint: #e2a895;
@@ -251,6 +257,8 @@ body.theme-clear {
   --pink-deep: #8a3d00;
   --accent-soft: #ac764a;
   --on-accent-soft: #000000;
+  --tgl-on-handle: #370900;
+  --tgl-check: #ffffff;
   --accent-deep: #5a2800;
   --accent-text: #873a00;
   --accent-tint: #c59e80;
@@ -331,6 +339,8 @@ body.dark.theme-polar-night {
   --pink-deep: #6fe0c0;
   --accent-soft: #93e4cf;
   --on-accent-soft: #0e1621;
+  --tgl-on-handle: #006151;
+  --tgl-check: #ffffff;
   --accent-deep: #48927d;
   --accent-text: #6fe0c0;
   --accent-tint: #b7f0e0;
@@ -411,6 +421,8 @@ body.dark.theme-lantern {
   --pink-deep: #ffb547;
   --accent-soft: #fcc779;
   --on-accent-soft: #101214;
+  --tgl-on-handle: #754700;
+  --tgl-check: #ffffff;
   --accent-deep: #a6762e;
   --accent-text: #ffb547;
   --accent-tint: #ffdaa3;
@@ -616,6 +628,8 @@ body {
   --m-tbe-row-hover-bg: var(--dp-bg);
   --m-tgl-checked-bg: var(--mint-deep);
   --m-tgl-knob: var(--snow);
+  --m-tgl-lift: var(--shade);
+  --m-tgl-off: color-mix(in oklab, var(--ink-soft) 80%, var(--surface));
   --m-tile-cover-btn-bg: rgb(from var(--hilite) r g b / .92);
   --m-tile-cover-btn-shadow: 0 4px 12px rgb(from var(--shade) r g b / .12);
   --m-tilt-pop-bg: var(--panel, var(--snow));
@@ -962,6 +976,8 @@ body.dark {
   --m-tbe-row-hover-bg: rgb(from var(--hilite) r g b / .06);
   --m-tgl-checked-bg: var(--mint-deep, var(--set-toggle-on));
   --m-tgl-knob: var(--set-dark-knob);
+  --m-tgl-lift: var(--snow);
+  --m-tgl-off: var(--set-dark-knob);
   --m-tile-cover-btn-bg: var(--surface-2);
   --m-tile-cover-btn-shadow: 0 4px 12px rgb(from var(--shade) r g b / .35);
   --m-tilt-pop-bg: var(--dbs-bg);
