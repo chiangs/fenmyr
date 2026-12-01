@@ -204,6 +204,8 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-tbe-row-hover-bg': ['var(--dp-bg)', 'rgb(from var(--hilite) r g b / .06)'],
   '--m-tgl-checked-bg': ['var(--mint-deep)', 'var(--mint-deep, var(--set-toggle-on))'],
   '--m-tgl-knob': ['var(--snow)', 'var(--set-dark-knob)'],
+  '--m-tgl-lift': ['var(--shade)', 'var(--snow)'],
+  '--m-tgl-off': ['color-mix(in oklab, var(--ink-soft) 80%, var(--surface))', 'var(--set-dark-knob)'],
   '--m-tile-cover-btn-bg': ['rgb(from var(--hilite) r g b / .92)', 'var(--surface-2)'],
   '--m-tile-cover-btn-shadow': [
     '0 4px 12px rgb(from var(--shade) r g b / .12)',

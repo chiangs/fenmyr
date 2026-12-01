@@ -1,7 +1,7 @@
 // Fills in the tokens a theme doesn't choose. A theme sets what someone picked: its board and panel, its ink, its accent
 // and the seven card fills. Everything else is worked out from those by rules, so the contrast the theme promises holds
 // for the derived colours too: text and status colours are moved in lightness until they read, and the rest are mixes.
-import { bestInk, contrast, mixHex, readableShade, solidOklch, vividShade } from '../ui/color.ts';
+import { bestInk, contrast, hexOfOklch, mixHex, oklchOf, readableShade, solidOklch, vividShade } from '../ui/color.ts';
 import type { Mode, Target, Tokens } from './themes.ts';
 
 export const TEXT: Record<Target, number> = { aa: 4.5, aaa: 7 };
@@ -48,6 +48,20 @@ export function onSoftOf(soft: string, target: Target, inks: string[]) {
   return all.find(i => contrast(i, soft) >= TEXT[target]) ?? bestInk(soft, all);
 }
 
+// the on switch's handle and the check on it (#653): the handle is the soft accent's own hue and chroma, dropped 0.32 in
+// lightness (to 0.44 at most) so it stands out of the track, and moved on until it reads at the target if that wasn't
+// enough; the check is white when white reads on the handle, else whichever of `inks` and black reads best. `inks` is
+// the theme's ink and panel
+export function switchOf(accentSoft: string, target: Target, inks: string[]) {
+  const need = NON_TEXT[target],
+    [L, C, H] = oklchOf(accentSoft),
+    formula = hexOfOklch([Math.max(0, Math.min(0.44, L - 0.32)), C, H]),
+    tglOnHandle = contrast(formula, accentSoft) >= need ? formula : readableShade(formula, [accentSoft], need),
+    tglCheck =
+      contrast('#ffffff', tglOnHandle) >= TEXT.aa ? '#ffffff' : bestInk(tglOnHandle, [...inks, '#000000', '#ffffff']);
+  return { tglOnHandle, tglCheck };
+}
+
 export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
   const text = TEXT[target],
     on = [c.panel, c.bg],
@@ -68,6 +82,7 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     accent: c.accent,
     accentSoft,
     onAccentSoft: onSoftOf(accentSoft, target, [c.cardInk, c.onAccent, c.ink, c.panel]),
+    ...switchOf(accentSoft, target, [c.ink, c.panel]),
     accentDeep: mixHex(c.accent, '#000000', 0.35),
     accentText: readableShade(c.accent, on, text),
     accentTint: mixHex(c.accent, '#ffffff', 0.5),
