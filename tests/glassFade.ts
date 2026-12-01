@@ -3,7 +3,7 @@
 // surface at an opacity below 1 is a backdrop root, so its glass would show a flat tint, with the board sharp behind it, until the fade
 // ended. Each is paused halfway through opening and through closing, where its own opacity is still 1, its blur layer is
 // live and its layers and content are part-way; once closed it catches no click and draws nothing, and once open it is
-// drawn whole, with its shadow on its glass layer.
+// drawn whole, with its shadow on itself, as every glass surface has it, so its blur takes the shadow in at its edge.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { wireframeBoard } from './fixtures/boards.ts';
@@ -225,11 +225,13 @@ for (const look of ['light', 'dark'] as const) {
           r.catches === open,
           r.catches,
         );
-        if (open) {
-          const seen = await page.evaluate(read, s.host);
-          check(what('open: it has no shadow of its own'), seen?.hostShadow === 'none', seen?.hostShadow);
-          check(what('open: its glass layer has the shadow'), !!seen && seen.layerShadow !== 'none', seen?.layerShadow);
-        }
+        const seen = await page.evaluate(read, s.host);
+        check(
+          what(`${state}: ${open ? 'it draws its shadow' : 'it draws no shadow'}`),
+          open ? !!seen && seen.hostShadow !== 'none' : seen?.hostShadow === 'none',
+          seen?.hostShadow,
+        );
+        check(what(`${state}: its glass layer draws none`), seen?.layerShadow === 'none', seen?.layerShadow);
       };
 
       if (s.startsOpen) {

@@ -1,5 +1,1 @@
-{
-  "wireframe-icons": "The Pieces panel's shadow moves from the panel onto its top glass layer, so it fades with the glass (#589). Its blur no longer takes in its own shadow just outside the edge, so pixels within 16 px of the panel's edge change by at most 7 of 255, and none inside. It lands at about the 60 px noise allowance (72 to 82 px), so each state is listed whether or not one run counts it.",
-  "wireframe-pieces": "The Pieces panel's shadow moves from the panel onto its top glass layer, so it fades with the glass (#589). Its blur no longer takes in its own shadow just outside the edge, so pixels within 16 px of the panel's edge change by at most 7 of 255, and none inside. It lands at about the 60 px noise allowance (72 to 82 px), so each state is listed whether or not one run counts it.",
-  "wireframe-screen": "The Pieces panel's shadow moves from the panel onto its top glass layer, so it fades with the glass (#589). Its blur no longer takes in its own shadow just outside the edge, so pixels within 16 px of the panel's edge change by at most 7 of 255, and none inside. It lands at about the 60 px noise allowance (72 to 82 px), so each state is listed whether or not one run counts it."
-}
+{}
