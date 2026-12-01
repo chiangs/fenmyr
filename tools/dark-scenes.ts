@@ -300,6 +300,36 @@ export const SCENES: Scene[] = [
   },
   { name: 'doc export', run: page => page.locator('#dvExport').dispatchEvent('click') },
   { name: 'doc page', run: page => page.locator('#dvPageMode').dispatchEvent('click') },
+  // a dark page chosen on purpose also shows in the light looks, and Auto does not
+  {
+    name: 'doc dark page',
+    run: async page => {
+      await page.evaluate(() => {
+        document.getElementById('docview')?.classList.add('page-dark');
+      });
+    },
+    done: async page => {
+      await page.evaluate(() => {
+        document.getElementById('docview')?.classList.toggle('page-dark', document.body.classList.contains('dark'));
+      });
+    },
+  },
+  // words selected in the doc: its bubble over them, and Myra's rewrite menu from the toolbar
+  {
+    name: 'doc myra',
+    run: async page => {
+      await page.evaluate(() => {
+        const ed = window.__fenmyr.docEditor();
+        ed.commands.setContent('<p><strong>Some words for Myra to rewrite</strong></p>');
+        ed.commands.setTextSelection({ from: 1, to: 20 });
+      });
+      await page
+        .locator('.dv-tools .dt-myra')
+        .first()
+        .dispatchEvent('click', undefined, { timeout: 1500 })
+        .catch(() => undefined);
+    },
+  },
   {
     name: 'prototype',
     run: async page => {

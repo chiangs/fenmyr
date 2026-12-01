@@ -351,3 +351,27 @@ export function wireframeBoard(): FixtureBoard {
   ];
   return { id: 'wire', name: 'Wireframes', color: 'sky', cards, links: [], tray: [], view: { x: 300, y: 110, z: 0.3 } };
 }
+
+// One doc card with a page of text to select from, for the doc viewer's bars and menus to sit over
+export function longDocBoard(): FixtureBoard {
+  const sentence = (n: number) =>
+    `Sentence ${n} of a long page, with enough plain words in it that the doc is full of text and a selection has something to hold.`;
+  const paragraph = (n: number) => ({
+    type: 'paragraph',
+    content: [{ type: 'text', text: [0, 1, 2, 3].map(i => sentence(n * 4 + i)).join(' ') }],
+  });
+  const doc = {
+    type: 'doc',
+    content: [
+      { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'A long doc' }] },
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map(paragraph),
+    ],
+  };
+  return {
+    id: 'longdoc',
+    name: 'A long doc',
+    cards: [at('doc', 'doc', 0, 0, 240, 52, { text: 'A long doc', doc })],
+    links: [],
+    tray: [],
+  };
+}
