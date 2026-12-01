@@ -109,6 +109,33 @@ Hovering or focusing a tool fills its icon in the accent at 55%. The tool in han
 
 The library's + and the zoom percentage are text, so they turn `--accent-text` on hover and focus. The zoom percentage mixes a share of `--ink` into it, so it still reads at 4.5:1 on its darker pill.
 
+## Slider
+
+Every slider in the app is one component. `sliderHtml` in `src/web/ui/slider.ts` writes a native range input inside a `.slider` wrapper, so the keys, focus and touch are the browser's and the look is the wrapper's CSS. The selection bar, the draw bar's size and a prototype's controls all use it, and the budget's `sliders` count fails on a `type="range"` or `role="slider"` anywhere else. `setSlider` moves one and sets what a screen reader says, and `startSliders` (called once at start-up) animates the press. The wrapper draws the track itself, as a fill, a gap, the handle and an unset half with a dot at its end, because a native track can't leave a gap round the handle.
+
+- Colour follows the theme. The fill, handle and end dot read `--slider-active`, which is `--select` unless a caller sets it, and the unset half reads `--slider-rest`, which is `--m-slider-rest`, a tint of the ink that is 10% in light and 14% in dark. A caller changes its slider's colour by setting `--slider-active` on the wrapper or on something around it. The draw bar sets `--slider-active: var(--accent-soft)`, the fill its size slider always had. No selector names a theme.
+- Sizes are variables with these defaults, and `body.phone` swaps in larger ones for a finger:
+
+| Variable | Desktop | Phone | What it sets |
+|---|---|---|---|
+| `--slider-track-h` | 10px | 16px | Height of the track |
+| `--slider-gap` | 3px | 4px | Space between the handle and each half |
+| `--slider-handle-w` | 4px | 4px | Width of the handle at rest |
+| `--slider-handle-h` | 28px | 44px | Height of the handle, which is also the height of the slider |
+| `--slider-dot-min` | 1.5px | 2px | Radius of the end dot at the start of the track |
+| `--slider-dot-max` | 3.5px | 6px | Radius of the end dot at the end of the track |
+| `--slider-hover-lift` | 6% | 6% | How far a hovered slider moves toward the text colour |
+
+- **Rest:** the fill and handle in the active colour, the unset half in the rest colour, and the dot growing from its smallest to its largest as the handle moves along.
+- **Hover:** both halves lift by `--slider-hover-lift` toward `--shade` in light and `--hilite` in dark.
+- **Pressed:** the handle thins to half its width while it is held, then settles back with a small wobble. A held range input has no CSS state for this, so `startSliders` drives `--_press` from 0 to 1 with the spring the panel grips use.
+- **Focus:** a keyboard focus draws a 2px `--select` ring 3px off the handle.
+- **Mixed:** `data-state="mixed"` on the wrapper, for several cards that differ. There is no handle and no fill, the whole track is the unset half, the ring goes round the track, and a screen reader hears "Mixed".
+- **Disabled:** `data-disabled` on the wrapper. The halves and handle drop to 38%, and hover and the pointer cursor go.
+- **Reduced motion:** with `prefers-reduced-motion`, or with Moving stamps and wiggles turned off (the `calm` class on `<body>`), the colour changes are instant and the press jumps instead of springing.
+
+A React prototype gets the same slider as `src/ui/Slider.tsx` and `src/ui/slider.css`, written by `src/host/protoSlider.ts` when a prototype is made and added at the next build of an older one. They are drawn from the same measures, without Fenmyr's tokens, and the press is a transition because a prototype has no spring. The builder is told to use `<Slider>` for every slider and to set `--slider-active` and `--slider-rest` in `src/styles.css` from the prototype's Design doc.
+
 ## Icons
 
 Icons are Phosphor, plus Fenmyr's own in `tools/icons/custom.ts`. Ask for them by Fenmyr name with `Icon('note')`, never by pack name.
