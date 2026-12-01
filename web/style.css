@@ -1799,7 +1799,8 @@ html.native .side { top: 18px; }
 .dt-size { flex: none; display: inline-flex; align-items: center; margin: 0 2px; border-radius: 14px; corner-shape: squircle; box-shadow: var(--m-dv-size-ring); }
 .dt-size .dt-b { min-width: 26px; font-size: 16px; }
 .dt-size input { width: 34px; height: 28px; border: 0; padding: 0; background: none; text-align: center; font: 600 13px/1 var(--font); color: var(--m-ob-primary-bg); font-variant-numeric: tabular-nums; outline: none; }
-.dt-size input:focus { background: var(--snow); border-radius: 6px; box-shadow: 0 0 0 1.5px var(--pink-deep); }
+/* focus keeps the bar's own ground, so the number keeps its contrast in every look (a white fill hid the light number of a dark look); the ring says where typing goes */
+.dt-size input:focus { border-radius: 6px; box-shadow: 0 0 0 1.5px var(--pink-deep); }
 .dt-a { display: grid; justify-items: center; gap: 1px; font: 700 15px/1 Georgia, serif; color: var(--m-ob-primary-bg); }
 .dt-a i { width: 15px; height: 3px; border-radius: 2px; background: var(--m-dt-a-bg); }
 
@@ -2973,7 +2974,8 @@ body.dark .card .due.over { background: var(--due-over); color: var(--due-over-i
 .clr-btn { position: fixed; z-index: 2147482000; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--m-clr-btn-bg); color: var(--m-clr-btn-ink); cursor: pointer; }
 .clr-btn:hover { background: var(--m-clr-btn-hover-bg); color: var(--m-clr-btn-hover-ink); }
 .clr-btn[hidden] { display: none; }
-input:is(:not([type]), [type=text], [type=search]):not(.dv-title, .board-name), #mcInput { padding-right: 30px; }
+/* not a field that holds a number, which gets no × (src/web/ui/clearButton.ts): the doc's 30 px size field had no room left for its digits */
+input:is(:not([type]), [type=text], [type=search]):not(.dv-title, .board-name, [inputmode="numeric"], [inputmode="decimal"]), #mcInput { padding-right: 30px; }
 /* tags on a note: × to remove and a quiet + tag to add, both only while the note is selected */
 .card.note .nt-x, .card.note .nt-add { display: none; }
 .card.note.sel .nt-x { display: inline-grid; } .card.note.sel .nt-add { display: inline-flex; }
