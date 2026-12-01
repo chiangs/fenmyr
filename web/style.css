@@ -211,7 +211,7 @@ body:not(.phone) .vitre.vitre-fade { opacity: 1 !important; }
 body:not(.phone) .vitre.vitre-fade::before, body:not(.phone) .vitre.vitre-fade::after, body:not(.phone) .vitre.vitre-fade > * { opacity: var(--vitre-shown); transition: opacity var(--vitre-fade); }
 /* soft and faint ink are too faint over a dark board: what sits on glass reads --vitre-ink (the ink, or the light ink of a dark panel colour, as the host's own colour does below). The selection bar's controls read --sb-ink, and its popovers are solid, so they keep the soft one */
 body:not(.phone) .vitre { --vitre-ink: var(--ink); }
-body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick, .top),
+body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble),
 body.following-caelestia.panel-dark:not(.phone) .top.vitre { --vitre-ink: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); --vitre-dim: .42; }   /* and a dark panel darkens the board behind it as the dark themes' glass does (themes.ts), or light ink sits on a grey wash */
 body:not(.phone) .vitre :is(.ic, .label, .mini, .tray-hint, .ly-ic, .ly-b, .ly-count, .ly-tw, .ly-empty, .pal small, .palette-empty, .folder-empty, .node-head .chev, .node-head small, .f-btn) { color: var(--vitre-ink); }
 body:not(.phone) .vitre .board-row.proto > span::after { color: var(--vitre-ink); }
@@ -229,6 +229,9 @@ body:not(.phone) .selbar.vitre .sb-pop { --sb-ink: var(--ink-soft); }
 body:not(.phone) .m-pill.vitre .m-ask { color: var(--vitre-ink); }   /* "Ask Myra…" was the box's ink at 70% */
 /* the words and icons of her chat that sit on the glass itself, soft or full: the bubbles, the suggestions and the input keep their own fills and inks, and a hovered or focused control keeps the colour that goes with its own highlight */
 body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs-lead, .mcs-chip:not(.trimmed), .mcs-add, .mcs-open, .mc-empty, .mc-empty b, .mc-ideas button, .mh-top, .mh-open, .mh-open small, .mh-del):not(:hover, :focus-visible) { color: var(--vitre-ink); }
+/* the doc viewer's words and icons that sit on its glass: the path in its bar, the word count, and the buttons of the formatting bar and the bubble. A button that is hovered, lit or open sits on its own pill and keeps its ink; the paper and the menus are solid and keep theirs */
+body:not(.phone) .docview.vitre :is(.dv-where, .dv-foot),
+body:not(.phone) :is(.dv-tools, .dv-bubble) .dt-b:not(:hover, .on, .open) { color: var(--vitre-ink); }
 .tools.vitre { --vitre-fill: var(--m-tools-bg); }
 .box.vitre { --vitre-fill: var(--m-box-bg); position: relative; }   /* .box alone is the wireframe card's class too; its ::before and ::after need a positioned host */
 .tray.vitre { --vitre-fill: var(--m-tray-bg); }
@@ -242,8 +245,9 @@ body:not(.phone) .drawbar.vitre { --vitre-fill: var(--m-drawbar-bg); position: r
 .m-pill.vitre { --vitre-fill: var(--m-m-pill-bg); position: relative; }   /* her box is not positioned, and its glass layers need a positioned host */
 .m-chat.vitre { --vitre-fill: var(--m-m-chat-bg); }   /* proto/layout.ts takes .vitre off her chat while it is docked on a prototype board, where it has a panel of its own */
 .top.vitre { --vitre-fill: var(--m-top-covered-bg); }
-/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour */
-body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top),
+.docview.vitre, .dv-bubble.vitre { --vitre-fill: var(--m-dv-panel-bg); }   /* the doc's desk and its selection bubble; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
+/* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour, nor the doc viewer and its bubble, which never took it */
+body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble),
 body.following-caelestia:not(.phone) .top.vitre { --vitre-fill: var(--panel); background: none !important; }
 /* a card dragged over the tray fills it with --blush and rings it (.drop, further down), which the glass would wash out: the tray is solid, with the ring on its top layer, while the card is over it */
 body:not(.phone) .tray.vitre.drop { --vitre-fill: var(--blush); --vitre-tint: 100%; --vitre-sheen-1: 0%; --vitre-sheen-2: 0%; --vitre-sheen-3: 0%; --vitre-see-1: none; --vitre-see-2: none; background: none !important; }
@@ -649,7 +653,7 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .ghost.shape { background: rgb(from color-mix(in oklab, var(--on-accent) 12%, var(--snow)) r g b / .8); }
 .ghost.doc span, .ghost.link span { top: 50%; transform: translateY(-50%); }
 /* the doc viewer: half the window beside the board, or the full page */
-.docview { position: absolute; top: 0; right: 0; bottom: 0; width: 50%; z-index: 22; display: flex; flex-direction: column; background: var(--snow); box-shadow: -18px 0 50px rgba(var(--sh), calc(.14 * var(--sh-k))); transform: translateX(104%); transition: transform .35s cubic-bezier(.2, .8, .3, 1), width .35s cubic-bezier(.2, .8, .3, 1); }
+.docview { position: absolute; top: 0; right: 0; bottom: 0; width: 50%; z-index: 22; display: flex; flex-direction: column; background: var(--m-dv-panel-bg); box-shadow: -18px 0 50px rgba(var(--sh), calc(.14 * var(--sh-k))); transform: translateX(104%); transition: transform .35s cubic-bezier(.2, .8, .3, 1), width .35s cubic-bezier(.2, .8, .3, 1); }
 .docview.on { transform: none; }
 .docview.wide { width: 100%; }
 .dv-bar { display: flex; align-items: center; gap: 8px; padding: 14px 16px; }
@@ -938,7 +942,7 @@ body.dark { --sh: 0, 0, 0; --sh-k: 2.2;   /* dark mode: plain dark shadows, not 
   }
 body.dark, body.dark .stage { background: var(--body-bg); }
 body.dark .find-bar, body.dark .cpop, body.dark .capture,
-body.dark .row-menu, body.dark .cover-menu, body.dark .set-panel, body.dark .docview, body.dark .tile, body.dark .tile.folder .paper, body.dark .tile.project .mf,
+body.dark .row-menu, body.dark .cover-menu, body.dark .set-panel, body.dark .tile, body.dark .tile.folder .paper, body.dark .tile.project .mf,
 body.dark .tray-item, body.dark .ghost, body.dark kbd:not(.keycap), body.dark .home-back { background: var(--surface) !important; color: var(--ink); }
 body.dark .board-row:hover, body.dark .node-head:hover, body.dark .brand:hover, body.dark .pal:hover, body.dark .home-row, body.dark .dv-btn, body.dark .tile-art, body.dark .seg,
 body.dark .card.canvas .cv-prev, body.dark .memo-tx, body.dark .tile.folder .tile-art .back, body.dark .tile.folder .tile-art .tab { background: var(--surface-2) !important; }
@@ -1707,12 +1711,12 @@ html.native .side { top: 18px; }
 @media (max-height: 760px) { .side { bottom: -4px; } }
 
 /* ---------- docs: a real page you write on, with a slim formatting bar ---------- */
-.docview { --paper: var(--card-white); --paper-ink: var(--card-white-ink); --paper-soft: var(--card-white-soft); --paper-link: var(--card-white-link); --desk: #f6f3f1; }
+.docview { --paper: var(--card-white); --paper-ink: var(--card-white-ink); --paper-soft: var(--card-white-soft); --paper-link: var(--card-white-link); }
 /* The paper is four variables, and everything on it reads only them: Auto is the theme's Snow card (above), Light the white page a
    download prints on, Dark a dark page from the look's own colours (below). applyDocPage adds .paper-dark when the paper that
    results is dark, for the few rules that are about a dark paper and not about a colour. */
 .docview.page-light { --paper: var(--print-paper); --paper-ink: var(--print-ink); --paper-soft: var(--print-soft); --paper-link: var(--print-link); }
-.docview .dv-page { background: var(--desk); padding: 22px 24px 120px; }
+.docview .dv-page { padding: 22px 24px 120px; }
 .docview.wide .dv-page { padding-left: calc(var(--side) + 24px); }
 .dv-sheet { width: min(816px, 100%); min-height: 1056px; margin: 0 auto; padding: 64px clamp(28px, 7%, 84px) 90px; background: var(--paper); color: var(--paper-ink); border-radius: 6px;
   box-shadow: 0 1px 2px rgb(from var(--dv-sheet-edge) r g b / .06), 0 14px 40px rgb(from var(--dv-sheet-shadow) r g b / .12); }
@@ -1765,7 +1769,7 @@ html.native .side { top: 18px; }
 @keyframes dtBusy { from { box-shadow: 0 0 0 0 rgb(from var(--anim-shadow-2) r g b / .5); } to { box-shadow: 0 0 0 6px rgb(from var(--anim-shadow-2) r g b / 0); } }
 
 /* the toolbar */
-.dv-tools { display: flex; align-items: center; gap: 2px; margin: 0 16px 10px; padding: 5px 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-dv-panel-bg); color: var(--m-dv-panel-ink); box-shadow: var(--m-dv-tools-shadow);
+.dv-tools { display: flex; align-items: center; gap: 2px; margin: 0 16px 10px; padding: 5px 6px; border-radius: var(--pill-r); corner-shape: squircle; color: var(--m-dv-panel-ink); box-shadow: var(--m-dv-tools-shadow);
   overflow-x: auto; scrollbar-width: none; flex: none; }
 .dv-tools::-webkit-scrollbar { display: none; }
 .docview.wide .dv-tools { margin-left: calc(var(--side) + 30px); }
@@ -1839,11 +1843,9 @@ html.native .side { top: 18px; }
 .dp-grid2 button { height: 32px; border: 0; border-radius: 9px; background: var(--m-dv-soft-bg); font: 600 12px/1 var(--font); color: var(--m-dv-field-ink); cursor: pointer; } .dp-grid2 button:hover { background: var(--blush); }
 
 /* the footer: word count */
-.dv-foot { display: flex; justify-content: space-between; gap: 10px; padding: 8px 22px 12px; font: 600 11.5px/1 var(--font); color: var(--ink-faint); background: var(--desk); }
+.dv-foot { display: flex; justify-content: space-between; gap: 10px; padding: 8px 22px 12px; font: 600 11.5px/1 var(--font); color: var(--ink-faint); }
 .docview.wide .dv-foot { padding-left: calc(var(--side) + 30px); }
 
-/* dark mode: the app goes dark, the page stays paper-white (like Word and Pages) */
-body.dark .docview { --desk: #23201b; }
 @media (max-width: 760px) {
   .docview .dv-page { padding: 12px 10px 120px; }
   .dv-sheet { padding: 34px 22px 60px; min-height: 0; border-radius: 4px; }
@@ -1882,7 +1884,7 @@ body.phone:has(.stage.doc-open) .dock { display: none; }   /* a doc takes the wh
 .dp-word svg { color: var(--dp-ink-2); }
 
 /* writing on a dark page (only the view: downloads stay light) */
-.docview.page-dark { --paper: var(--m-dv-dark-paper); --paper-ink: var(--m-dv-dark-paper-ink); --paper-soft: var(--m-dv-dark-paper-soft); --paper-link: var(--m-dv-dark-paper-link); --desk: #1a1814; }
+.docview.page-dark { --paper: var(--m-dv-dark-paper); --paper-ink: var(--m-dv-dark-paper-ink); --paper-soft: var(--m-dv-dark-paper-soft); --paper-link: var(--m-dv-dark-paper-link); }
 .docview.paper-dark .dv-sheet { box-shadow: 0 1px 2px rgb(from var(--shade) r g b / .4), 0 18px 50px rgb(from var(--shade) r g b / .45), inset 0 0 0 1px rgb(from var(--snow) r g b / .05); }
 .paper-dark .dv-prose pre { background: var(--dv-dark-pre); box-shadow: inset 0 0 0 1px rgb(from var(--snow) r g b / .06); }   /* a code block is a dark block on every paper */
 .paper-dark .dv-prose blockquote { border-left-color: var(--accent-tint); }
