@@ -14,7 +14,9 @@ export function init2() {
     btn.hidden = true;
     document.body.appendChild(btn);
     let cur: HTMLInputElement | HTMLTextAreaElement | null = null;
-    // a text field people type into themselves, not one the app fills in
+    const NARROWEST = 80;
+    // a text field people type into themselves, not one the app fills in, and not a number to step or type (the doc's text
+    // size): a number field is short, so the × would sit on its digits, and emptying it leaves nothing to step from
     const clearable = (el: unknown): el is HTMLInputElement | HTMLTextAreaElement => {
       const field =
         el instanceof HTMLInputElement && (el.type === 'text' || el.type === 'search')
@@ -26,6 +28,8 @@ export function init2() {
         !!field &&
         !field.readOnly &&
         !field.disabled &&
+        field.inputMode !== 'numeric' &&
+        field.inputMode !== 'decimal' &&
         !field.closest('.dv-title, .board-name, .card, [data-no-clear]') &&
         !field.matches('.dv-title, .board-name')
       );
@@ -36,7 +40,8 @@ export function init2() {
         return;
       }
       const r = cur.getBoundingClientRect();
-      if (!r.width || r.bottom < 0 || r.top > innerHeight) {
+      // a field too narrow for the × beside a few characters would have it cover them
+      if (r.width < NARROWEST || r.bottom < 0 || r.top > innerHeight) {
         btn.hidden = true;
         return;
       }

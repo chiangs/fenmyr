@@ -753,6 +753,7 @@
     "tests/replyMakeNames.ts": "Checks what her reply can ask to make is read once: boards, folders and projects come out as tidy names, each once, at most twelve, and a bad entry costs only itself.",
     "tests/slashMakeProto.ts": "Checks /board where + Board asks for a prototype: the form opens with the name, nothing is made, and she says no more than the button does when there is no repo.",
     "tests/slashTemplate.ts": "Checks /template in Myra’s chat: its menu against the picker, matching by name and key, each kind doing what the picker does, no ask with thinking off, and one undo.",
+    "tests/sizeField.ts": "The doc's text size field always shows its number: no clear button over it, and the size back after Escape, Enter or leaving it empty.",
     "tests/smoke.ts": "The end-to-end smoke test: opens the real app headless and drives it through each section.",
     "tests/smoke/animations.ts": "Smoke checks for /animate and Myra’s animations.",
     "tests/smoke/askFiles.ts": "Smoke checks for files on the ask bridge: they reach Claude Code in their own folder with Read, are refused past the limits, and are removed after.",
