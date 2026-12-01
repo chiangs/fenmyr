@@ -245,6 +245,7 @@ export function lyBringIntoView(ids: string[]) {
     session.view.x = fx + (tx - fx) * e;
     session.view.y = fy + (ty - fy) * e;
     applyView();
+    // animates in JS: the view's own x and y move, because the selection bar and the hit tests read them every frame, so a CSS transform alone would leave them behind
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);

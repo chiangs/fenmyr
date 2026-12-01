@@ -40,6 +40,7 @@ function setClean(on: boolean) {
   if (on === document.body.classList.contains('clean') || (on && document.body.classList.contains('phone'))) return;
   const fade = (from: number, to: number) =>
     CLEAN_EL.forEach(el => {
+      // animates in JS: fades the panels before body.clean (opacity 0 !important) lands 200 ms later; could be a CSS transition, not moved yet
       el.animate([{ opacity: from }, { opacity: to }], { duration: 220, easing: 'ease' });
     });
   if (on) {

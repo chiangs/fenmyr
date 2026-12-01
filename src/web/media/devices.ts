@@ -255,6 +255,7 @@ async function record(c: VoiceMemoCard) {
     }
     const t = el?.querySelector('.memo-time');
     if (t && !c.paused) t.textContent = fmtT((Date.now() - L.start - L.paused) / 1000);
+    // animates in JS: the recording meter is drawn on a canvas from the microphone, a frame at a time
     requestAnimationFrame(draw);
   })();
 }
@@ -372,6 +373,7 @@ export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
       if (!pb) return;
       pb.innerHTML = p.paused ? PLAY : PAUSE;
       pb.classList.toggle('on', !p.paused);
+      // animates in JS: the played-so-far bars and the time follow the audio element's clock, which CSS can't read
       if (!p.paused) requestAnimationFrame(tick);
     };
     p.onended = tick;

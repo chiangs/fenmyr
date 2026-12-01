@@ -242,6 +242,7 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
       lastDraw = now;
       frame(now);
     }
+    // animates in JS: Myra is drawn on a canvas, a frame at a time
     requestAnimationFrame(loop);
   };
   if (!opts.manual) requestAnimationFrame(loop); // manual: the caller draws her (the favicon runs on a timer, which keeps going in background tabs)

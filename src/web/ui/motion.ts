@@ -23,6 +23,7 @@ export function frameLoop(tick: (dt: number) => boolean): void {
     const dt = Math.min(32, now - (last || now)) / 1000;
     last = now;
     if (tick(dt)) running.delete(tick);
+    // animates in JS: the shared frame loop, which the other script motion in the app is built on
     else requestAnimationFrame(frame);
   };
   const delay = Number(document.documentElement.dataset.motionDelay) || 0;

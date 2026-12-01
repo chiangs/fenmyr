@@ -47,6 +47,8 @@ The main variables:
 | `--pink-deep` | `#e88a24` | The accent, as a fill. The name is older than the colour |
 | `--accent-text` | `#b15800` (dark mode `#e88a24`) | The accent as text: links, counts. Reads at 4.5:1; a custom accent gets its own shade |
 | `--on-accent` | `#3b342d` (dark mode `#1d1a16`) | Text on the accent fill |
+| `--on-accent-soft` | `#3f3a34` (varies by theme) | The ink on `--accent-soft`, the pale accent. Myra's send and stop button and the phone's Unsorted count wear the pair |
+| `--tool-amber` | `#e88a24` | The fill of a tool's hover on Polar Night and when following Caelestia, where the accent isn't amber |
 | `--dot` | `#e4dccf` | The grid dots |
 | `--select` | `#0090f5` | Selection handles and the focus ring, the one cold colour. It is each theme's `focus` colour, which Follow Caelestia takes from the desktop |
 | `--border`, `--border-strong` | `#e4dccf`, worked out | Dividers, and the edge of an input or a toggle, which reads at the theme's contrast |
@@ -94,6 +96,18 @@ Some surfaces on a desktop show the board through them, blurred and lightly lit,
 - A panel colour chosen in Settings does not reach the doc viewer or its bubble, which never took it; they keep their own fill.
 - There is no ripple. A displacement filter inside `backdrop-filter` made typing on the 500-card board 43 to 61% slower in `tests/perf.ts`. Blur, tint and highlight cost nothing measurable.
 - Mind the backdrop root. A glass layer sees only what is painted inside the nearest ancestor that has a `filter`, a `mask`, `will-change`, a `backdrop-filter` or an `opacity` below 1, and that includes the surface itself. Give such a thing to a parent of glass and it blurs nothing and shows a flat tint. So a surface never fades by its own opacity: the shape picker, the stamp wheel and picker, Templates, the Pieces panel and Myra's chat fade their two layers and their content, as the board heading's plate fades its layers, and the board is blurred from the first frame. A surface that fades takes `.vitre-fade` and sets `--vitre-shown` (0 or 1) and `--vitre-fade` (the time) where it set `opacity` and its transition. Its shadow stays on the surface, as every glass surface's does, so the blur takes it in at the edge: it names it `--vitre-shadow`, draws it only while open, and fades it over the same time. A phone has no glass and still fades by `opacity`. Only the selection bar's pause fades the bar itself, so its blur appears when the fade ends. The doc viewer slides in with `transform`, which is not a backdrop root, so nothing on it or above it may get a filter, a mask, `will-change` or an opacity below 1.
+
+## Motion
+
+Motion is CSS by default. Use a transition or an animation, on `transform` and `opacity` where you can, so the browser runs it off the main thread and one rule beside it can switch it off for Calm and for reduced motion.
+
+Script is for three things: physics that keeps its velocity when something interrupts it, values that follow the pointer, and drawing on a canvas. Script motion starts from `src/web/ui/motion.ts`, whose `frameLoop` stops at once when motion is off and waits out the tests' lag run. A loop of your own, or a `.animate()` call, takes `// animates in JS: <why>` on the line above it, and the reason says what CSS can't do there. A frame that only waits to measure needs no comment. Enforced by the budget's `jsMotion` count, and `tools/jsMotion.ts` says which calls it counts.
+
+## Tools
+
+Hovering or focusing a tool fills its icon in the accent at 55%. The tool in hand stays filled the same way, and pressing a tool fills it to 85%. Nothing moves or changes size, and the fill fades over 140 to 180 ms, or doesn't fade under Calm and reduced motion. On Polar Night and when following Caelestia the fill is amber (`--tool-amber`) and not the theme's accent, which there is mint or whatever the desktop chose.
+
+The library's + and the zoom percentage are text, so they turn `--accent-text` on hover and focus. The zoom percentage mixes a share of `--ink` into it, so it still reads at 4.5:1 on its darker pill.
 
 ## Icons
 
