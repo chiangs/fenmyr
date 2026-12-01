@@ -430,7 +430,7 @@ body.dark.theme-lantern {
   --vitre-sheen-1: 4%;
   --vitre-sheen-2: 1%;
   --vitre-sheen-3: 0%;
-  --vitre-dim: 1;
+  --vitre-dim: 0.42;
   --card-white: #d9dde2;
   --card-white-ink: #101214;
   --card-white-soft: #383b3d;

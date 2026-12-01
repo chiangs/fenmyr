@@ -347,7 +347,7 @@ export const THEMES: Theme[] = [
     straight: true,
     target: 'aaa',
     ring: true,
-    glass: { tint: 62, sheen: [4, 1, 0], dim: 1 },
+    glass: { tint: 62, sheen: [4, 1, 0], dim: 0.42 },
     solid: true,
     tokens: derive('dark', 'aaa', {
       bg: '#141619',
