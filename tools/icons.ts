@@ -2,10 +2,16 @@
 // (the names Myra may use in wireframes) from the pack named in tools/icons/set.ts plus Myra's own icons.
 import fs from 'node:fs';
 import path from 'node:path';
-import { custom } from './icons/custom.ts';
+import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
+import { custom, wrap } from './icons/custom.ts';
+import { outerShapes, tonePaths } from './icons/inside.ts';
 import { type IconEntry, pack, icons as packIcons, pickable } from './icons/set.ts';
 
-type Icon = { r: string; t?: string; d?: string; kw: string; p?: number };
+// only the tools panel draws a hover fill, so only its icons carry one: every launch loads the pack, and a fill for all
+// 273 icons made it two thirds bigger. ··· is the panel's last button, in index.html rather than the table.
+const FILLED = new Set([...TOOLBAR.tools.map(t => t.icon), 'more']);
+
+type Icon = { r: string; t?: string; d?: string; h?: string; kw: string; p?: number };
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const PACK = path.join(ROOT, 'node_modules', pack.package);
@@ -47,13 +53,24 @@ for (const [name, packName, kw] of all) {
   // most duotone drawings are the regular outline with a tint layer in front: keep only the tint (the app puts them together)
   const tint = d.endsWith(r) ? { t: d.slice(0, d.length - r.length) } : { d };
   const p = pickOrder.get(name);
-  icons[name] = { r, ...tint, kw: [words(name), words(packName), kw ?? ''].join(' ').trim(), ...(p ? { p } : {}) };
+  const h = FILLED.has(name) ? { h: outerShapes(r) + tonePaths(tint.t ?? d) } : {};
+  icons[name] = {
+    r,
+    ...tint,
+    ...h,
+    kw: [words(name), words(packName), kw ?? ''].join(' ').trim(),
+    ...(p ? { p } : {}),
+  };
 }
 if (missing.length) {
   console.error(`The pack has no icon for:\n  ${missing.join('\n  ')}`);
   process.exit(1);
 }
-for (const [name, c] of Object.entries(custom)) icons[name] = { r: c.r, d: c.d, kw: `${words(name)} ${c.kw}`.trim() };
+for (const [name, c] of Object.entries(custom)) {
+  // their drawings sit on a 24 grid scaled up by wrap, so their fill does too
+  const h = FILLED.has(name) ? { h: wrap(outerShapes(c.r) + tonePaths(c.d)) } : {};
+  icons[name] = { r: c.r, d: c.d, ...h, kw: `${words(name)} ${c.kw}`.trim() };
+}
 
 const picked = Object.entries(icons)
   .flatMap(([name, e]) => (e.p ? [[name, e.p] as const] : []))

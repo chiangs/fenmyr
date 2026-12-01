@@ -5,7 +5,7 @@ import { esc } from './ui/dom.ts';
 // tools/icons/set.js) says what it looks like, so the icon pack can be swapped without touching the app.
 // Every icon carries both weights; the Icon style setting (Regular or Duotone) switches a class on <body>, and only the bottom bar and the chat header show Duotone.
 
-type IconEntry = { r: string; d?: string; t?: string; p?: number; kw?: string };
+type IconEntry = { r: string; d?: string; t?: string; h?: string; p?: number; kw?: string };
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
 
 // web/icons/pack.js is a script that sets a global, so its contents are checked here like any other outside data.
@@ -18,9 +18,11 @@ function readPack(): Record<string, IconEntry> {
     const entry: IconEntry = { r: e.r };
     const d = text(e.d),
       t = text(e.t),
+      h = text(e.h),
       kw = text(e.kw);
     if (d !== undefined) entry.d = d;
     if (t !== undefined) entry.t = t;
+    if (h !== undefined) entry.h = h;
     if (kw !== undefined) entry.kw = kw;
     if (typeof e.p === 'number') entry.p = e.p;
     icons[name] = entry;
