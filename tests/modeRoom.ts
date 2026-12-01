@@ -12,9 +12,18 @@ if (process.env.FENMYR_MOTION_DELAY)
   await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
 const boxes = () =>
   page.evaluate(() => {
+    // a surface that fades its glass layers and its content, not itself, keeps an opacity of 1 while closed: what shows of it is its content
     const box = (id: string) => {
       const el = document.getElementById(id);
       if (!el?.checkVisibility({ opacityProperty: true })) return null;
+      if (
+        el.classList.contains('vitre-fade') &&
+        !(
+          el.checkVisibility({ visibilityProperty: true }) &&
+          [...el.children].some(c => c.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        )
+      )
+        return null;
       const r = el.getBoundingClientRect();
       return { l: r.left, t: r.top, r: r.right, b: r.bottom };
     };
@@ -163,6 +172,12 @@ for (const [tool, id] of pickers) {
         [id, 'findBar', 'tools'].map(id => {
           const el = document.getElementById(id);
           if (!el?.checkVisibility({ opacityProperty: true })) return null;
+          // a picker keeps an opacity of 1 while closed, and fades its content: what shows of it is its content
+          if (
+            el.classList.contains('vitre-fade') &&
+            ![...el.children].some(c => c.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+          )
+            return null;
           const r = el.getBoundingClientRect();
           return { l: r.left, t: r.top, r: r.right, b: r.bottom };
         }),

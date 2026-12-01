@@ -14,9 +14,11 @@ type Geo = Awaited<ReturnType<typeof geo>>;
 // what shows, in window pixels: hidden, see-through and zero-sized things are null
 const geo = (page: Page) =>
   page.evaluate(() => {
+    // a glass surface that fades its layers and content, not itself, stays at opacity 1 while closed: what shows of it is its content
+    const shown = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
     const at = (el: Element | null | undefined) => {
-      if (!(el instanceof HTMLElement) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-        return null;
+      if (!(el instanceof HTMLElement) || !shown(el)) return null;
+      if (el.classList.contains('vitre-fade') && ![...el.children].some(shown)) return null;
       const r = el.getBoundingClientRect();
       return r.width && r.height ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
     };

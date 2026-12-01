@@ -200,6 +200,15 @@ body:not(.phone) .vitre::after {
     color-mix(in oklab, rgb(from var(--vitre-fill) r g b / 1) var(--vitre-tint), transparent);
   backdrop-filter: var(--vitre-see-2, blur(6px));
 }
+/* A surface that fades in and out (.vitre-fade) never fades itself: at an opacity below 1 it is a backdrop root, and its glass would
+   show a flat tint, with the board sharp behind it, until the fade ended. Its two layers and its content fade instead, from
+   --vitre-shown (0 closed, 1 open) over --vitre-fade, while the surface stays at opacity 1. Its shadow (--vitre-shadow) stays on
+   the surface, as every glass surface's does, so its blur takes in the shadow at its edge as before; it is drawn only while open and
+   fades over --vitre-fade. A phone has no glass, so there the surface fades by its own opacity, which each one reads off
+   --vitre-shown too. A new surface that fades takes .vitre-fade, and sets --vitre-shown and --vitre-fade where it set opacity and
+   its transition, never opacity itself. */
+body:not(.phone) .vitre.vitre-fade { opacity: 1 !important; }
+body:not(.phone) .vitre.vitre-fade::before, body:not(.phone) .vitre.vitre-fade::after, body:not(.phone) .vitre.vitre-fade > * { opacity: var(--vitre-shown); transition: opacity var(--vitre-fade); }
 /* soft and faint ink are too faint over a dark board: what sits on glass reads --vitre-ink (the ink, or the light ink of a dark panel colour, as the host's own colour does below). The selection bar's controls read --sb-ink, and its popovers are solid, so they keep the soft one */
 body:not(.phone) .vitre { --vitre-ink: var(--ink); }
 body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick, .top),
@@ -632,8 +641,8 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .card.shape svg.sh { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .card.shape .text { position: relative; max-width: 80%; text-align: center; font: 600 calc(15px * var(--fs, 1))/1.3 var(--font); outline: none; white-space: pre-wrap; }
 /* the tools' pickers open left of the panel, beside their button: openLeftOfPanel sets left and top */
-.shapepick { position: fixed; transform: translateY(6px); z-index: 22; display: flex; gap: 2px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-shapepick-bg); box-shadow: 0 10px 28px rgba(var(--sh), calc(.18 * var(--sh-k))); opacity: 0; pointer-events: none; transition: opacity .15s, transform .2s cubic-bezier(.2, .8, .3, 1); }
-.shapepick.on { opacity: 1; pointer-events: auto; transform: none; }
+.shapepick { position: fixed; transform: translateY(6px); z-index: 22; display: flex; gap: 2px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-shapepick-bg); --vitre-shadow: 0 10px 28px rgba(var(--sh), calc(.18 * var(--sh-k))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .2s cubic-bezier(.2, .8, .3, 1); }
+.shapepick.on { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
 .shapepick button { width: 38px; height: 38px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; display: grid; place-items: center; cursor: pointer; color: var(--ink-soft); }
 .shapepick button:hover, .shapepick button.on { background: var(--blush); color: var(--ink); }
 .shapepick svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
@@ -657,7 +666,8 @@ html.native .dv-bar { padding-top: 14px; }
 .dv-body { min-height: 60vh; outline: none; font: 400 16px/1.7 var(--font); color: var(--ink); white-space: pre-wrap; user-select: text; -webkit-user-select: text; cursor: text; }
 .dv-body:empty::before { content: attr(data-ph); color: var(--ink-faint); }
 /* with a doc open, the tools step aside but Myra's bubble (and its Undo) still shows on top */
-body:has(.stage.doc-open) .tools, body:has(.stage.doc-open) .mode-card, .stage.doc-open .modebar, .stage.doc-open .selbar, body:has(.stage.doc-open) .dock .m-pill, body:has(.stage.doc-open) .shapepick { opacity: 0; pointer-events: none; }
+body:has(.stage.doc-open) .tools, body:has(.stage.doc-open) .mode-card, .stage.doc-open .modebar, .stage.doc-open .selbar, body:has(.stage.doc-open) .dock .m-pill { opacity: 0; pointer-events: none; }
+body:has(.stage.doc-open) .shapepick { --vitre-shown: 0; box-shadow: none; pointer-events: none; }
 /* and presses where the bar was reach the doc; her bubble and chat set their own, and her timer still takes them */
 body:has(.stage.doc-open) :is(.dock, .dock #myra) { pointer-events: none; }
 body:has(.stage.doc-open) .dock .timer-chip { pointer-events: auto; }
@@ -688,15 +698,15 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 .board-row span[contenteditable="true"] { background: var(--snow); box-shadow: 0 0 0 1.5px var(--select); border-radius: 4px; padding: 0 3px; outline: none; cursor: text; user-select: text; -webkit-user-select: text; }
 
 /* ---------- stamps (like FigJam's wheel) ---------- */
-.wheel-stamps { position: fixed; z-index: 22; width: 220px; height: 220px; border-radius: 50%; background: var(--m-wheel-stamps-bg); box-shadow: 0 16px 44px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); opacity: 0; pointer-events: none; transform: scale(.85); transition: opacity .15s, transform .25s cubic-bezier(.2, .9, .3, 1.3); }
-.wheel-stamps.on { opacity: 1; pointer-events: auto; transform: none; }
+.wheel-stamps { position: fixed; z-index: 22; width: 220px; height: 220px; border-radius: 50%; background: var(--m-wheel-stamps-bg); --vitre-shadow: 0 16px 44px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transform: scale(.85); transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .25s cubic-bezier(.2, .9, .3, 1.3); }
+.wheel-stamps.on { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
 .ws-ring button { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; cursor: pointer; font-size: 30px; line-height: 1; transition: transform .15s, background .15s; }
 .ws-ring button:hover { background: var(--blush); transform: scale(1.15); }
 .ws-ring img, .sp-grid img { width: 40px; height: 40px; image-rendering: pixelated; pointer-events: none; }
 .ws-mid { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 0; border-radius: 50%; background: var(--m-ws-mid-bg); font: 300 30px/1 var(--font); color: var(--m-ws-mid-ink); cursor: pointer; box-shadow: var(--m-ws-mid-shadow); }
 .ws-mid:hover { background: var(--m-ws-mid-hover-bg); }
-.stamp-pick { position: fixed; z-index: 23; width: 340px; padding: 10px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-stamp-pick-bg); box-shadow: 0 16px 44px rgba(var(--sh), calc(.24 * var(--sh-k))); opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity .15s, transform .2s cubic-bezier(.2, .8, .3, 1); }
-.stamp-pick.on { opacity: 1; pointer-events: auto; transform: none; }
+.stamp-pick { position: fixed; z-index: 23; width: 340px; padding: 10px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-stamp-pick-bg); --vitre-shadow: 0 16px 44px rgba(var(--sh), calc(.24 * var(--sh-k))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transform: translateY(6px); transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .2s cubic-bezier(.2, .8, .3, 1); }
+.stamp-pick.on { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
 .sp-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
 .sp-tabs button { flex: 1; padding: 8px 6px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
 .sp-tabs button.on { background: var(--blush); color: var(--ink); }
@@ -974,9 +984,9 @@ body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: 
 /* ---------- Myra's chat window ---------- */
 /* chatWindow.ts places it in window pixels, joined to the tools or wide above the bar, leaving room for the timer over it */
 .m-chat { position: fixed; left: var(--chat-l); top: var(--chat-t); width: var(--chat-w); height: var(--chat-h); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-m-chat-bg); color: var(--ink);
-  box-shadow: 0 20px 50px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); opacity: 0; pointer-events: none; transform: translateY(10px) scale(.97); transform-origin: 0 100%; transition: opacity .18s, transform .28s cubic-bezier(.2, .9, .3, 1.2); }
+  --vitre-shadow: 0 20px 50px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); box-shadow: var(--vitre-shadow); --vitre-shown: 0; --vitre-fade: .18s; opacity: var(--vitre-shown); pointer-events: none; transform: translateY(10px) scale(.97); transform-origin: 0 100%; transition: opacity var(--vitre-fade), transform .28s cubic-bezier(.2, .9, .3, 1.2); }
 .m-chat[data-place="wide"] { transform-origin: 50% 100%; }
-.myra.chat .m-chat { opacity: 1; pointer-events: auto; transform: none; }
+.myra.chat .m-chat { --vitre-shown: 1; pointer-events: auto; transform: none; }
 .myra.chat .m-bubble { display: none; }
 .mc-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 10px 16px; border-bottom: 1px solid rgb(from var(--ink) r g b / .07); }
 .mc-head canvas { width: 26px; height: 23px; image-rendering: pixelated; }
@@ -1060,7 +1070,9 @@ body:is(.calm, .myra-calm) .mc-send > span { transition: none; }
 body.proto .m-chat.writing .mc-grip { display: none; }
 /* a touch screen has no Ctrl key, so Send is the way */
 @media (pointer: coarse) { .mc-hint, .mm-key { display: none; } }
-body.dark .m-chat { box-shadow: 0 20px 50px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
+body.dark .m-chat { --vitre-shadow: 0 20px 50px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .06); box-shadow: var(--vitre-shadow); }
+/* her floating chat stays at opacity 1 on glass, so it draws no shadow while closed; docked beside a prototype it is outside #myra and keeps its own */
+.myra:not(.chat) .m-chat { box-shadow: none; }
 .mc-msg.me { color: var(--m-mc-msg-me-ink); }
 body.dark .mc-msg .m-acts button { color: var(--chat-ink); }
 /* Her bubbles, in the chat and by the dock, wear her light shade in both modes, and everything inside is drawn from her ink
@@ -1366,7 +1378,7 @@ body.dark .pp-head { color: rgb(var(--sh)); }
 body.picturing :is(.plan-preview, .screen-hints, .sketch-nudge, .piece-pick) { visibility: hidden !important; }
 
 /* design thinking templates: a little menu above the toolbar */
-.tplpick { position: fixed; transform: translateY(6px); z-index: 22; width: 270px; display: grid; gap: 2px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-ob-panel-bg); box-shadow: var(--m-tplpick-shadow); opacity: 0; pointer-events: none; transition: opacity .18s, transform .25s; }
+.tplpick { position: fixed; transform: translateY(6px); z-index: 22; width: 270px; display: grid; gap: 2px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-ob-panel-bg); --vitre-shadow: var(--m-tplpick-shadow); box-shadow: none; --vitre-shown: 0; --vitre-fade: .18s; opacity: var(--vitre-shown); pointer-events: none; transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .25s; }
 .tplpick { max-height: calc(100vh - 130px - var(--mode-h, 0px)); overflow: hidden; display: flex; flex-direction: column; gap: 0; }
 .tplpick .tp-list { display: grid; gap: 2px; min-height: 0; overflow: auto; }
 .tplpick .tp-list [hidden] { display: none; }
@@ -1377,7 +1389,7 @@ body.picturing :is(.plan-preview, .screen-hints, .sketch-nudge, .piece-pick) { v
 .tplpick .tp-search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: 500 13px/1.2 var(--font); color: var(--ink); }
 .tplpick .tp-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--pink-deep); }
 body.following-caelestia .tplpick .tp-search { background: color-mix(in srgb, var(--panel) 78%, var(--dot)); }
-.tplpick.on { opacity: 1; pointer-events: auto; transform: none; }
+.tplpick.on { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
 .tplpick button { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
 .tplpick button:hover { background: var(--m-tplpick-button-hover-bg); }
 .tplpick .tp-e { flex: none; width: 34px; height: 34px; border-radius: 16px; corner-shape: squircle; display: grid; place-items: center; background: var(--surface-2); color: var(--ink); }
@@ -1399,7 +1411,7 @@ body.following-caelestia .tplpick .tp-search { background: color-mix(in srgb, va
 body.dark .tplpick .tp-h:not(:first-child) { border-top-color: rgb(from var(--hilite) r g b / .08); }
 .tplpick b { font: 700 14px/1.2 var(--font); }
 .tplpick small { font: 500 12px/1.3 var(--font); color: var(--ink-soft); }
-body:has(.stage.doc-open) .tplpick { opacity: 0; pointer-events: none; }
+body:has(.stage.doc-open) .tplpick { --vitre-shown: 0; box-shadow: none; pointer-events: none; }
 /* Myra's how-to note: a little Myra next to the title */
 .card.note .nm-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .card.note .nm-head .note-title { margin: 0; }
@@ -2898,7 +2910,7 @@ body.myra-calm .m-pill.glow-red, body.myra-calm .m-pill.glow-green { animation: 
 .goo-slot.perched, .mc-perch > .goo-slot { cursor: pointer; }
 
 /* a closed chat can't be focused or tabbed into (its fade still plays), so M and typing work after Esc */
-.m-chat { visibility: hidden; transition: opacity .18s, transform .28s cubic-bezier(.2, .9, .3, 1.2), visibility 0s .3s; }
+.m-chat { visibility: hidden; transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .28s cubic-bezier(.2, .9, .3, 1.2), visibility 0s .3s; }
 .myra.chat .m-chat { visibility: visible; transition-delay: 0s; }
 /* a closed chat fades for a moment before it hides, and Tab must not land in it meanwhile */
 .m-chat { interactivity: inert; }
@@ -3209,9 +3221,9 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 }
 
 /* ---------- the Pieces picker: docked beside the screen it adds to; on a phone, above the bottom bar ---------- */
-.piece-pick { position: fixed; z-index: 30; width: 292px; height: 480px; display: flex; flex-direction: column; padding: 8px; border-radius: 20px; corner-shape: squircle; background: var(--m-piece-pick-bg); box-shadow: var(--m-piece-pick-shadow); font: 500 13px/1.2 var(--font); color: var(--ink); transition: opacity .15s; }
+.piece-pick { position: fixed; z-index: 30; width: 292px; height: 480px; display: flex; flex-direction: column; padding: 8px; border-radius: 20px; corner-shape: squircle; background: var(--m-piece-pick-bg); --vitre-shadow: var(--m-piece-pick-shadow); box-shadow: var(--vitre-shadow); font: 500 13px/1.2 var(--font); color: var(--ink); --vitre-shown: 1; --vitre-fade: .15s; opacity: var(--vitre-shown); transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade); }
 .piece-pick[hidden] { display: none; }
-.piece-pick.paused { opacity: 0; pointer-events: none; }
+.piece-pick.paused { --vitre-shown: 0; box-shadow: none; pointer-events: none; }
 .piece-pick .pk-head { display: flex; align-items: center; gap: 6px; }
 .piece-pick .pk-tabs { flex: 1; display: flex; gap: 2px; padding: 2px; border-radius: var(--pill-r); corner-shape: squircle; background: color-mix(in oklab, var(--ink-faint) 12%, var(--snow)); }
 .piece-pick .pk-tabs button { flex: 1; padding: 6px 8px; border: 0; border-radius: 10px; corner-shape: squircle; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
