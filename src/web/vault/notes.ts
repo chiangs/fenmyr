@@ -45,12 +45,14 @@ export function flipVaultNote(c: VaultNote) {
     renderCard(c);
     cardsEl
       .querySelector(`[data-id="${c.id}"] .card-content`)
+      // animates in JS: a flip in two turns with the card redrawn between them; could be CSS animation classes, not moved yet
       ?.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(0)' }], { duration: 140 });
     save();
     $('selbar').dataset.key = '';
   };
   if (body)
     body
+      // animates in JS: a flip in two turns with the card redrawn between them; could be CSS animation classes, not moved yet
       .animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(90deg)' }], { duration: 120 })
       .finished.then(swap, swap);
   else swap();

@@ -4,13 +4,15 @@
 // should make unnecessary: a token that is one colour in light and another in dark replaces the pair of rules. Tests are
 // also counted for fixed sleeps (tools/sleeps.ts), which should wait on the page's state instead, for a marker that
 // excuses a sleep without saying why, and for an async predicate given to waitForFunction (tools/asyncWaits.ts), which
-// Playwright doesn't await, so the wait ends at once.
+// Playwright doesn't await, so the wait ends at once. Motion in the renderer is counted too (tools/jsMotion.ts): CSS is
+// the default, and a loop in script says why on the line above it.
 // Lower the budget after paying some down: node tools/budget.ts --write
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { findAsyncWaits } from './asyncWaits.ts';
+import { findJsMotion, MARKER as MOTION_MARKER } from './jsMotion.ts';
 import { findSleeps, MARKER } from './sleeps.ts';
 
 const KINDS = [
@@ -24,6 +26,7 @@ const KINDS = [
   'fixedSleeps',
   'unexplainedSleeps',
   'asyncWaits',
+  'jsMotion',
 ] as const;
 type Kind = (typeof KINDS)[number];
 type Counts = Record<Kind, number>;
@@ -74,6 +77,8 @@ function inspect(file: string): Finding[] {
     for (const line of bareMarkers) found.push({ file, line, kind: 'unexplainedSleeps' });
     for (const line of findAsyncWaits(sf)) found.push({ file, line, kind: 'asyncWaits' });
   }
+  if (file.startsWith('src/web/'))
+    for (const line of findJsMotion(source)) found.push({ file, line, kind: 'jsMotion' });
   return found;
 }
 
@@ -122,6 +127,7 @@ const counts: Counts = {
   fixedSleeps: 0,
   unexplainedSleeps: 0,
   asyncWaits: 0,
+  jsMotion: 0,
 };
 for (const f of findings) counts[f.kind]++;
 const raw: unknown = fs.existsSync(BUDGET) ? JSON.parse(fs.readFileSync(BUDGET, 'utf8')) : {};
@@ -140,6 +146,7 @@ const budget: Counts = {
   fixedSleeps: saved('fixedSleeps'),
   unexplainedSleeps: saved('unexplainedSleeps'),
   asyncWaits: saved('asyncWaits'),
+  jsMotion: saved('jsMotion'),
 };
 const keys = KINDS;
 
@@ -188,6 +195,11 @@ if (over.length) {
     console.log(
       "waitForFunction doesn't await its predicate, so an async one ends the wait at once: " +
         'poll a sync predicate that keeps the answer on the page.',
+    );
+  if (over.includes('jsMotion'))
+    console.log(
+      `Motion is CSS by default (DESIGN.md). A loop or .animate() call that has to be script takes "// ${MOTION_MARKER}: <why>" ` +
+        'on the line above it, with the reason after the colon.',
     );
   process.exit(1);
 }

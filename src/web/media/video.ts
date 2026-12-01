@@ -195,6 +195,7 @@ async function videoRecord(c: VideoCard) {
         g.drawImage(cam.view, (fw - sw) / 2, 0, sw, fh, 0, 0, W, H);
         g.restore();
       } catch (_e) {}
+      // animates in JS: the camera is copied onto a canvas every frame to be recorded, so the picture is made here, not shown
       requestAnimationFrame(slice);
     })(); // re-measured every frame, in case the camera changes size; flip can change mid-recording
     stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...cam.stream.getAudioTracks()]);

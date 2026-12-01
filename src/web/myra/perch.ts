@@ -74,6 +74,7 @@ const boxHidden = () => document.body.classList.contains('phone') || getComputed
 
 // Calm, calmest and reduced motion: she fades out of one place and into the other, with no hop
 function fadeGoo() {
+  // animates in JS: a fade that must end before she is moved, and stop() has to cancel it; CSS would need a class and a transitionend for the same order
   const out = gooSlot.animate({ opacity: [1, 0] }, { duration: 120, fill: 'forwards' });
   let stopped = false;
   gooAnim = {
@@ -86,6 +87,7 @@ function fadeGoo() {
     if (stopped) return;
     gooRest();
     gooMove(perched ? perchTarget() : { x: 0, y: 0 });
+    // animates in JS: the second half of the fade above, started when the first ends
     gooSlot.animate({ opacity: [0, 1] }, 120);
     out.cancel();
     gooAnim = null;
@@ -182,6 +184,7 @@ function flyGoo(to: Point, fade: boolean, hop: Hop) {
         ` scale(${1 + 0.55 * HOP.squash * sq}, ${1 - HOP.squash * sq})`,
       );
     }
+    // animates in JS: the hop is a path with a squash and a wobble that is worked out each frame from the clock, and stop() can end it in the air
     raf = requestAnimationFrame(step);
   };
   gooAnim = {

@@ -120,6 +120,7 @@ function syncRH() {
     rh.classList.add('on');
     rh.style.left = `${Math.max(...cs.map(k => k.x + k.w))}px`;
     rh.style.top = `${Math.max(...cs.map(k => k.y + (k.type === 'bigTitle' ? cardEl(k.id)?.offsetHeight || k.h : k.h)))}px`;
+    // animates in JS: no event says when a card moved, turned or grew, so the resize corner reads the cards every frame to stay on them
     requestAnimationFrame(syncRH);
     return;
   }
@@ -143,6 +144,7 @@ function syncRH() {
         : { x: Math.max(...cs.map(k => k.x + R(k).w)), y: Math.max(...cs.map(k => k.y + R(k).h)) };
       rh.style.left = `${pt.x}px`;
       rh.style.top = `${pt.y}px`;
+      // animates in JS: no event says when a card moved, turned or grew, so the resize corner reads the cards every frame to stay on them
       requestAnimationFrame(syncRH);
       return;
     }
@@ -165,6 +167,7 @@ function syncRH() {
     rh.style.left = `${cx + dx * Math.cos(a) - dy * Math.sin(a)}px`;
     rh.style.top = `${cy + dx * Math.sin(a) + dy * Math.cos(a)}px`;
   }
+  // animates in JS: no event says when a card moved, turned or grew, so the resize corner reads the cards every frame to stay on them
   requestAnimationFrame(syncRH);
 }
 // starts after the rest of the app is set up

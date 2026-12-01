@@ -8,5 +8,6 @@
   "darkRules": 126,
   "fixedSleeps": 945,
   "unexplainedSleeps": 0,
-  "asyncWaits": 0
+  "asyncWaits": 0,
+  "jsMotion": 0
 }

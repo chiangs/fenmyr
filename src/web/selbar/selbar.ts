@@ -224,6 +224,7 @@ export function init56() {
     endVisit();
     placeSelbar();
     drawOverlays();
+    // animates in JS: not an animation; the bars and overlays are placed again every frame because other code moves the cards they follow
     requestAnimationFrame(tick);
   })();
 
