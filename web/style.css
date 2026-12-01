@@ -821,6 +821,21 @@ label.set-row { cursor: pointer; }
 .set-row.at-top small { margin-top: 1.4em; }   /* one blank line of its own text between the bold line and the note */
 .set-skipped { padding-top: 0; }   /* a line under the row above it, not a row of its own */
 .set-skipped[hidden] { display: none; }   /* .set-row's display would otherwise show it */
+/* The switch. ::after is the handle and ::before the check, and both take one box from the same properties, so the check can't drift off the handle. The box is the pressed size, scaled down to the off and on sizes and moved by translate, so only transform properties animate. */
+.tgl { --tgl-w: 40px; --tgl-h: 24px; --tgl-border: 2px; --tgl-dur: 260ms; --tgl-ease: linear(0, 0.03, 0.106, 0.212, 0.333, 0.459, 0.58, 0.691, 0.79, 0.873, 0.94, 0.992, 1.03, 1.056, 1.072, 1.079, 1.08, 1.076, 1.069, 1.06, 1.05, 1.04, 1.03, 1.022, 1.014, 1.008, 1.003, 0.999, 0.997, 0.995, 0.994, 0.994, 0.994, 0.994, 0.995, 0.996, 0.996, 0.997, 0.998, 0.998, 1); --tgl-ease-size: linear(0, 0.045, 0.144, 0.264, 0.385, 0.496, 0.594, 0.677, 0.745, 0.801, 0.845, 0.881, 0.908, 0.93, 0.947, 0.96, 0.969, 0.977, 0.983, 0.987, 0.99, 0.993, 0.995, 0.996, 1); }
+.tgl { --_off: calc(var(--tgl-h) / 2); --_on: calc(var(--tgl-h) - 4 * var(--tgl-border)); --_press: calc(var(--tgl-h) - 2 * var(--tgl-border)); --_size: var(--_off); --_x: 0px; --_base: color-mix(in oklab, var(--ink-faint) 32%, var(--surface)); --_lift: 6%; --_hover: 0; --_track: color-mix(in oklab, var(--_base), var(--m-tgl-lift) calc(var(--_hover) * var(--_lift))); --_edge: var(--m-tgl-off); --_handle: var(--m-tgl-off); --_shadow: rgb(from var(--shade) r g b / .2); }
+.tgl { appearance: none; -webkit-appearance: none; position: relative; isolation: isolate; flex: none; box-sizing: border-box; width: var(--tgl-w); height: var(--tgl-h); margin: 0; padding: 0; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background-color: var(--_track); box-shadow: inset 0 0 0 var(--tgl-border) var(--_edge); vertical-align: middle; transition: background-color .2s ease, box-shadow .2s ease; }
+.tgl:checked { --_size: var(--_on); --_x: calc(var(--tgl-w) - var(--tgl-h)); --_base: var(--accent-soft); --_lift: 8%; --_edge: var(--_track); --_handle: var(--tgl-on-handle); --_shadow: rgb(from var(--shade) r g b / 0); }
+.tgl:not(:disabled):hover, label:hover > .tgl:not(:disabled) { --_hover: 1; }
+.tgl:not(:disabled):active { --_size: var(--_press); }   /* pressing a row's words presses its switch too */
+.tgl::before, .tgl::after { content: ""; position: absolute; left: var(--tgl-border); top: var(--tgl-border); width: var(--_press); height: var(--_press); border-radius: 50%; translate: var(--_x) 0; scale: calc(var(--_size) / var(--_press)); pointer-events: none; }
+.tgl::after { z-index: 0; background-color: var(--_handle); box-shadow: 0 1px 3px var(--_shadow); transition: translate var(--tgl-dur) var(--tgl-ease), scale var(--tgl-dur) var(--tgl-ease-size), background-color .2s ease, box-shadow .2s ease; }
+.tgl::before { z-index: 1; display: block; background-color: var(--tgl-check); opacity: 0; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M6.5 12.5l3.6 3.6 7.4-8' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 72% 72% no-repeat; transition: translate var(--tgl-dur) var(--tgl-ease), scale var(--tgl-dur) var(--tgl-ease-size), opacity .15s ease; }
+.tgl:checked::before { opacity: 1; }
+.tgl:disabled { opacity: .38; cursor: default; }
+label:has(> .tgl:disabled) { cursor: default; }
+body.calm .tgl, body.calm .tgl::before, body.calm .tgl::after { transition: none; }
+@media (prefers-reduced-motion: reduce) { .tgl, .tgl::before, .tgl::after { transition: none; } }
 .myra-colors { display: flex; gap: 6px; flex: none; }
 .myra-colors button { width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 -3px 0 rgb(from var(--shade) r g b / .15); }
 .myra-colors button.on { box-shadow: 0 0 0 2px var(--snow), 0 0 0 4px var(--ink); }
@@ -2649,7 +2664,7 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .tdlg { width: min(420px, calc(100vw - 32px)); padding: 22px; border-radius: 26px; corner-shape: squircle; background: var(--m-popup-bg); box-shadow: 0 18px 50px rgb(from var(--tdlg-bg) r g b / .28); display: grid; gap: 14px; color: var(--ink); }
 .tdlg h3 { margin: 0; font: 700 16px/1.2 var(--font); }
 .tdlg label { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
-.tdlg input { padding: 10px 12px; border-radius: 12px; corner-shape: squircle; border: 1.5px solid rgb(from var(--accent-deep) r g b / .25); background: transparent; font: 500 14px/1.2 var(--font); color: var(--ink); outline: none; }
+.tdlg input:not(.tgl) { padding: 10px 12px; border-radius: 12px; corner-shape: squircle; border: 1.5px solid rgb(from var(--accent-deep) r g b / .25); background: transparent; font: 500 14px/1.2 var(--font); color: var(--ink); outline: none; }
 .tdlg input:focus { border-color: var(--select); }
 .tdlg-row { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .tdlg-row .seg { justify-self: start; }
@@ -2751,7 +2766,6 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .tdlg label.vg-use { font: 600 14px/1.2 var(--font); }
 .tdlg label.vg-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); }
 .tdlg input[type="checkbox"]:not(.tgl) { padding: 0; width: auto; border: 0; }
-.tdlg input.tgl { border-width: 0; padding: 0; }
 /* a Snow vault note turns dark in dark mode, like a regular note: light words and light tints on it */
 .sb-dots button[data-c="white"] { box-shadow: var(--m-sb-dots-button-shadow); }
 .sb-dots button[data-c="white"].on { box-shadow: var(--m-sb-dots-button-on-shadow); }

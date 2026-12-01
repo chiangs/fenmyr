@@ -20,5 +20,19 @@
   "proto-narrow-chat-280": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
   "proto-narrow-screen": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
   "proto-wide-screen": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
-  "wireframe-text": "The Type popover's Line height row is the shared slider (#646): a thin bar handle, a gapped track and an end dot, 28 px tall. The popover's rows are also 3 px narrower: the old range input's 129 px intrinsic width made the Line height row the widest, and now the Size row is."
+  "wireframe-text": "The Type popover's Line height row is the shared slider (#646): a thin bar handle, a gapped track and an end dot, 28 px tall. The popover's rows are also 3 px narrower: the old range input's 129 px intrinsic width made the Line height row the widest, and now the Size row is.",
+  "caelestia-settings": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "channel-about": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "channel-beta-about": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "channel-beta-ready": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "channel-beta-stable": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "guides-dark-rules-ignored": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "guides-dark-rules": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "guides-rules-ignored": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "guides-rules": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "settings-about": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "settings-board": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "settings-connections": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "settings-layout": "The new switch (#653): theme colours, three handle sizes and a check.",
+  "settings-myra": "The new switch (#653): theme colours, three handle sizes and a check."
 }

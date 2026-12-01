@@ -28,6 +28,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 - The selection bar floats over what you select, and F10 reaches it from the keyboard.
 - Press W and pick a device for a wireframe screen, and the Pieces picker opens beside a selected screen. The Wireframe panel is gone.
 - New keys: Alt+T for Templates, Alt+C for Canvas, O for Colour and Alt+I for Icon. Settings → Layout shows each tool's key.
+- Switches have a new look: they take the colours of your theme, grow while you press them, and spring across with a check on the handle. Calm turns the spring off.
 - The selection bar tells Fill, Colour and Stroke apart, and adds No stroke and Default.
 - Find matches every word a card shows, labels and formatted notes included.
 - Dragging, zooming and editing are about a third faster on big boards, and a big board no longer fails to reach Myra.

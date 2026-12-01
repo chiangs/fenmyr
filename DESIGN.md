@@ -136,6 +136,14 @@ Every slider in the app is one component. `sliderHtml` in `src/web/ui/slider.ts`
 
 A React prototype gets the same slider as `src/ui/Slider.tsx` and `src/ui/slider.css`, written by `src/host/protoSlider.ts` when a prototype is made and added at the next build of an older one. They are drawn from the same measures, without Fenmyr's tokens, and the press is a transition because a prototype has no spring. The builder is told to use `<Slider>` for every slider and to set `--slider-active` and `--slider-rest` in `src/styles.css` from the prototype's Design doc.
 
+## Switch
+
+Every switch is `<input type="checkbox" class="tgl">`, a track 40 by 24 with the handle inside it. The handle is 12 px across when off, 16 when on and 20 while it is pressed, on or off, and pressing a row's words presses its switch too. The off track is `--ink-faint` mixed into `--surface`, and its handle and edge are `--m-tgl-off`. The on track is `--accent-soft`, the handle `--tgl-on-handle` and the check `--tgl-check`. `derive()` works the last two out for each theme, so the handle reads at the theme's non-text contrast against the track and the check at 4.5:1 on the handle. Hovering lifts the track a little with `--m-tgl-lift`, and the handle keeps its colour. A disabled switch is at 38% and shows the pointer, not a hand.
+
+The handle (`::after`) and the check (`::before`) share one box, sized for the pressed handle and scaled down to the size the state needs, so the check can't leave the handle's centre. `tests/switch.ts` measures it.
+
+The handle moves in 260 ms on a spring that peaks at 1.08, and grows or shrinks in the same time with no overshoot. The colours change over 0.2 s. Calm and reduced motion turn all of it off, and the handle jumps.
+
 ## Icons
 
 Icons are Phosphor, plus Fenmyr's own in `tools/icons/custom.ts`. Ask for them by Fenmyr name with `Icon('note')`, never by pack name.
