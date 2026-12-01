@@ -64,8 +64,15 @@ export function buildTools() {
     e.stopPropagation();
     if (e.key === 'Enter') {
       e.preventDefault();
-      const v = clamp(parseInt(sz.value, 10) || 16, 6, 200);
-      liveEditor().chain().focus().setFontSize(`${v}px`).run();
+      const typed = parseInt(sz.value, 10);
+      // nothing to read keeps the size it had, not a default
+      if (Number.isNaN(typed)) sz.value = String(Math.round(docSize()));
+      else
+        liveEditor()
+          .chain()
+          .focus()
+          .setFontSize(`${clamp(typed, 6, 200)}px`)
+          .run();
     }
     if (e.key === 'Escape') {
       sz.blur();
@@ -73,6 +80,10 @@ export function buildTools() {
     }
   });
   sz.addEventListener('focus', () => sz.select());
+  // left empty, or with no number in it, the field shows the size again, so it is never blank
+  sz.addEventListener('blur', () => {
+    if (Number.isNaN(parseInt(sz.value, 10))) sz.value = String(Math.round(docSize()));
+  });
   new ResizeObserver(() => requestAnimationFrame(fitTools)).observe($('docview'));
 }
 
