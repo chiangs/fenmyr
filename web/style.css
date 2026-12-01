@@ -1799,7 +1799,8 @@ html.native .side { top: 18px; }
 .dt-size { flex: none; display: inline-flex; align-items: center; margin: 0 2px; border-radius: 14px; corner-shape: squircle; box-shadow: var(--m-dv-size-ring); }
 .dt-size .dt-b { min-width: 26px; font-size: 16px; }
 .dt-size input { width: 34px; height: 28px; border: 0; padding: 0; background: none; text-align: center; font: 600 13px/1 var(--font); color: var(--m-ob-primary-bg); font-variant-numeric: tabular-nums; outline: none; }
-.dt-size input:focus { background: var(--snow); border-radius: 6px; box-shadow: 0 0 0 1.5px var(--pink-deep); }
+/* focus keeps the bar's own ground, so the number keeps its contrast in every look (a white fill hid the light number of a dark look); the ring says where typing goes */
+.dt-size input:focus { border-radius: 6px; box-shadow: 0 0 0 1.5px var(--pink-deep); }
 .dt-a { display: grid; justify-items: center; gap: 1px; font: 700 15px/1 Georgia, serif; color: var(--m-ob-primary-bg); }
 .dt-a i { width: 15px; height: 3px; border-radius: 2px; background: var(--m-dt-a-bg); }
 
