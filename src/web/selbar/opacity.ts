@@ -5,7 +5,8 @@ import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { byId } from '../core/state.ts';
 import { closestTo, oneIn } from '../ui/dom.ts';
-import { caret, closeSbPops, focusBar, G, inVisit, pct, pop, SLIDER_KEYS, syncPair } from './barKit.ts';
+import { setSlider, sliderHtml } from '../ui/slider.ts';
+import { caret, closeSbPops, focusBar, G, inVisit, pop, SLIDER_KEYS, syncPair } from './barKit.ts';
 import { every, group } from './group.ts';
 
 type Boxes = readonly CardOf<'box'>[];
@@ -29,10 +30,18 @@ export function opacityHtml(cs: readonly Card[]) {
   if (boxes.length !== cs.length) return '';
   const shown = shownOf(boxes),
     v = shown || '100',
-    p = pct(+v, 0, 100),
-    mixed = shown ? '' : ' class="sb-mixed" aria-valuetext="Mixed"',
+    slide = sliderHtml({
+      label: 'Opacity',
+      min: 0,
+      max: 100,
+      step: 1,
+      value: +v,
+      unit: '%',
+      mixed: !shown,
+      attrs: 'data-bop',
+    }),
     ids = boxes.map(c => c.id).join();
-  return `<div class="sbc-top sb-oprow" data-op-for="${ids}"><span>Opacity</span><input type="range" min="0" max="100" step="1" value="${v}" style="--p:${p}"${mixed} data-bop aria-label="Opacity"><input type="number" min="0" max="100" step="1" value="${shown}" placeholder="–" data-bopn aria-label="Opacity in per cent"><b class="sb-unit">%</b></div>`;
+  return `<div class="sbc-top sb-oprow" data-op-for="${ids}"><span>Opacity</span>${slide}<input type="number" min="0" max="100" step="1" value="${shown}" placeholder="–" data-bopn aria-label="Opacity in per cent"><b class="sb-unit">%</b></div>`;
 }
 
 // a picture's trigger shows its opacity, or the word when the pictures differ
@@ -73,12 +82,7 @@ function syncRow(el: Element) {
     num = row?.querySelector('[data-bopn]'),
     trig = el.closest('[data-popw="opacity"]')?.querySelector('.sb-poptrig');
   if (range instanceof HTMLInputElement) {
-    range.classList.toggle('sb-mixed', !shown);
-    if (shown) {
-      range.removeAttribute('aria-valuetext');
-      range.value = shown;
-      range.style.setProperty('--p', pct(+shown, 0, 100));
-    } else range.setAttribute('aria-valuetext', 'Mixed');
+    setSlider(range, shown ? +shown : 'mixed');
   }
   if (num instanceof HTMLInputElement && num !== document.activeElement) num.value = shown;
   const b = trig?.querySelector('b');
@@ -126,7 +130,7 @@ function initOpacity() {
   });
   // an arrow or Page key on the slider while the boxes differ moves each from its own, not all to the slider's
   bar.addEventListener('keydown', e => {
-    const r = closestTo(e.target, '[data-bop].sb-mixed', HTMLInputElement),
+    const r = closestTo(e.target, '.slider[data-state="mixed"] > [data-bop]', HTMLInputElement),
       by = SLIDER_KEYS[e.key];
     if (!r || by === undefined) return;
     e.preventDefault();

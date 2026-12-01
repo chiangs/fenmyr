@@ -36,7 +36,7 @@ const trigger = () =>
 const slider = () =>
   page.evaluate(() => {
     const r = document.querySelector('#selbar .sb-popw.open [data-bop]');
-    return r ? { mixed: r.classList.contains('sb-mixed'), read: r.getAttribute('aria-valuetext') } : null;
+    return r ? { mixed: r.parentElement?.dataset.state === 'mixed', read: r.getAttribute('aria-valuetext') } : null;
   });
 const undo = async () => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
@@ -144,7 +144,11 @@ try {
     });
     await settle(page, 150);
     assert.deepStrictEqual([await opacityOf('b1'), await opacityOf('b2')], [0.6, 0.6], 'both land at 60%');
-    assert.deepStrictEqual(await slider(), { mixed: false, read: null }, 'the slider no longer reads Mixed');
+    assert.deepStrictEqual(
+      await slider(),
+      { mixed: false, read: '60%' },
+      'the slider no longer reads Mixed, and says its value',
+    );
     assert.strictEqual(await page.inputValue('#selbar [data-bopn]'), '60', 'and the number reads 60');
     await page.keyboard.press('Escape');
     await undo();

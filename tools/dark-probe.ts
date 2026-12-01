@@ -181,14 +181,7 @@ const STEPS: Step[] = [
       await page.evaluate(() => window.__fenmyr.selectOnly(['a']));
       await page.locator('#selbar [data-pop="spacing"]').click();
     },
-    probes: [
-      {
-        name: 'slider track',
-        selector: '#selbar [data-sp="lh"]',
-        at: 0.85,
-        props: ['pixel'],
-      },
-    ],
+    probes: [{ name: 'slider track', selector: '#selbar .slider:has([data-sp="lh"])', pseudo: '::after', props: BG }],
   },
   {
     name: 'Myra, her button and her closed chat',

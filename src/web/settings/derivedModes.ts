@@ -161,7 +161,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-sb-style-on-bg': ['var(--ink)', 'var(--sb-bg-3)'],
   '--m-sb-tipbub-bg': ['var(--ink)', 'var(--sb-bg-3)'],
   '--m-sb-tipbub-ink': ['color-mix(in oklab, var(--accent-wash) 8%, var(--surface))', 'var(--sb-ink-3)'],
-  '--m-sbc-track-rest': ['rgb(from var(--shade) r g b / .1)', 'rgb(from var(--hilite) r g b / .14)'],
   '--m-sbz-f-input-bg': ['rgb(from var(--shade) r g b / .05)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-sbz-fontrow-bg': ['rgb(from var(--shade) r g b / .04)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-sec-shine': [
