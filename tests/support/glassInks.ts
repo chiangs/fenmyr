@@ -124,10 +124,13 @@ function read(hostSelector: string): Seen {
       if (!el.hasAttribute('data-ico') || el.classList.contains('brand-mark')) continue;
       // the regular and duotone drawings share one icon; only the one that is shown paints
       for (const shape of el.querySelectorAll('path, circle, rect, line, polyline, polygon, ellipse')) {
-        // checkVisibility() says yes to what is inside a hidden group of an SVG, so look at each group up to the icon
+        // checkVisibility() says yes to what is inside a hidden group of an SVG, so look at each group up to the icon; a tool's
+        // hover fill is a group at opacity 0 until the pointer is on it
         let drawn = true;
-        for (let g: Element | null = shape; g && g !== el; g = g.parentElement)
-          if (getComputedStyle(g).display === 'none') drawn = false;
+        for (let g: Element | null = shape; g && g !== el; g = g.parentElement) {
+          const look = getComputedStyle(g);
+          if (look.display === 'none' || (g !== shape && Number(look.opacity) === 0)) drawn = false;
+        }
         if (!drawn) continue;
         const p = getComputedStyle(shape);
         const o = Number(p.opacity) || 0;
