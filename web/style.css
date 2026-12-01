@@ -901,7 +901,7 @@ body:not(.phone) .mode-card .screenbar:not([hidden]) { grid-template-columns: re
 body:not(.phone) .mode-card .drawbar > :not(.db-tool) { grid-column: 1 / -1; }
 body:not(.phone) .mode-card .sb-sep { width: auto; height: 1px; margin: 0; }
 body:not(.phone) .mode-card .db-size { padding: 0; }
-body:not(.phone) .mode-card .dbs-track { flex: 1; width: auto; }
+body:not(.phone) .mode-card .db-size .slider { flex: 1; width: auto; }
 body:not(.phone) .mode-card .db-colors { flex-wrap: wrap; gap: 6px; padding: 0; }
 body:not(.phone) .mode-card .sc-devs { flex-direction: column; }
 body:not(.phone) .mode-card #scX { justify-self: start; }
@@ -1557,19 +1557,14 @@ body.exporting #rh { display: none !important; }
 .card.ly-off { display: none !important; }
 .card.ly-lock, .card.ly-lock * { pointer-events: none !important; }
 
-/* drawing size: a slider with a live dot (true thickness and color), plus a bubble over the knob showing the size on the board at this zoom */
+/* drawing size: a slider with a live dot (true thickness and color), plus a bubble over the handle showing the size on the board at this zoom */
 .db-size { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 4px; }
+.db-size .slider { --slider-active: var(--accent-soft); width: 112px; flex: none; }
 .dbs-dot { width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
 .dbs-dot i, .dbs-bub i { display: block; border-radius: 50%; transition: width .08s, height .08s; }
 .dbs-dot i.er, .dbs-bub i.er { background: rgb(from var(--snow) r g b / .6) !important; box-shadow: inset 0 0 0 2px var(--ink); }
-.dbs-track { position: relative; width: 112px; height: 26px; cursor: pointer; touch-action: none; outline: none; }
-.dbs-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 134px; corner-shape: squircle; background: var(--m-dbs-track-bg); }
-.dbs-fill { position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 134px; corner-shape: squircle; background: var(--accent-soft); }
-.dbs-knob { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--m-dbs-knob-bg); box-shadow: 0 1px 4px rgb(from color-mix(in oklab, var(--accent-text) 8%, var(--on-pastel)) r g b / .28), inset 0 0 0 2px var(--pink-deep); transition: scale .12s; }
-.dbs-track:hover .dbs-knob, .db-size.sizing .dbs-knob { scale: 1.12; }
-.dbs-track:focus-visible .dbs-knob { box-shadow: 0 0 0 3px rgb(from var(--select) r g b / .35), inset 0 0 0 2px var(--pink-deep); }
 .dbs-bub {
-position: absolute; left: 50%; bottom: 30px; translate: -50% 4px; min-width: 40px; min-height: 40px; padding: 10px; display: grid; place-items: center; border-radius: 24px; corner-shape: squircle; background: var(--m-dbs-bub-bg); box-shadow: var(--m-dbs-bub-shadow); opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s;
+position: absolute; z-index: 2; left: var(--v); bottom: 40px; translate: -50% 4px; min-width: 40px; min-height: 40px; padding: 10px; display: grid; place-items: center; border-radius: 24px; corner-shape: squircle; background: var(--m-dbs-bub-bg); box-shadow: var(--m-dbs-bub-shadow); opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s;
 }
 .dbs-bub::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; rotate: 45deg; background: inherit; border-radius: 2px; }
 .db-size.sizing .dbs-bub { opacity: 1; translate: -50% 0; }

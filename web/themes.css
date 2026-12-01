@@ -515,8 +515,6 @@ body {
   --m-col-chip-bg: var(--set-chip);
   --m-dbs-bub-bg: var(--snow);
   --m-dbs-bub-shadow: 0 8px 24px rgba(var(--sh), calc(.2 * var(--sh-k)));
-  --m-dbs-knob-bg: var(--snow);
-  --m-dbs-track-bg: var(--dbs-bg-2);
   --m-dp-pdf-bg: var(--dp-bg);
   --m-drawbar-bg: var(--snow);
   --m-dt-a-bg: var(--ink);
@@ -713,7 +711,6 @@ body {
   --dark-ring: color-mix(in oklab, var(--shade) 20%, var(--surface));
   --dark-snow: var(--card-white);
   --dbs-bg: var(--surface-2);
-  --dbs-bg-2: var(--surface-2);
   --dbs-shadow: color-mix(in oklab, var(--accent-deep) 20%, var(--ink));
   --dp-bg: var(--surface-2);
   --dt-bg: var(--surface-2);
@@ -864,8 +861,6 @@ body.dark {
   --m-col-chip-bg: rgb(from var(--hilite) r g b / .05);
   --m-dbs-bub-bg: var(--dbs-bg);
   --m-dbs-bub-shadow: 0 8px 24px rgb(from var(--shade) r g b / .45);
-  --m-dbs-knob-bg: var(--coll-ink);
-  --m-dbs-track-bg: rgb(from var(--hilite) r g b / .1);
   --m-dp-pdf-bg: rgb(from var(--hilite) r g b / .07);
   --m-drawbar-bg: var(--surface);
   --m-dt-a-bg: var(--coll-ink);
@@ -1035,7 +1030,6 @@ body.dark {
   --clean-ink-2: color-mix(in oklab, var(--ink) 52%, var(--surface-2));
   --clr-ink: color-mix(in oklab, var(--ink-soft) 40%, var(--dot));
   --cp-line: color-mix(in oklab, var(--ink-soft) 28%, var(--snow));
-  --dbs-bg-2: color-mix(in oklab, var(--ink-soft) 24%, var(--snow));
   --dbs-shadow: color-mix(in oklab, var(--dot) 84%, var(--pink-deep));
   --dp-bg: color-mix(in oklab, var(--ink-soft) 16%, var(--snow));
   --dt-bg: color-mix(in oklab, var(--ink-faint) 16%, var(--snow));

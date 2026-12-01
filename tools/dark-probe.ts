@@ -120,7 +120,7 @@ const STEPS: Step[] = [
     },
     probes: [
       { name: 'bubble', selector: '#dbSize .dbs-bub', props: [...BG, 'box-shadow'] },
-      { name: 'track', selector: '#dbSize .dbs-track', pseudo: '::before', props: BG },
+      { name: 'track', selector: '#dbSize .slider', pseudo: '::after', props: BG },
       { name: 'done button', selector: '.db-done', props: [...BG, 'color'] },
       { name: 'drawing bar', selector: '#drawbar', props: [...BG, 'color'] },
     ],

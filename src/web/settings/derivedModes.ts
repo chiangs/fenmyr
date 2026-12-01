@@ -48,8 +48,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     '0 8px 24px rgba(var(--sh), calc(.2 * var(--sh-k)))',
     '0 8px 24px rgb(from var(--shade) r g b / .45)',
   ],
-  '--m-dbs-knob-bg': ['var(--snow)', 'var(--coll-ink)'],
-  '--m-dbs-track-bg': ['var(--dbs-bg-2)', 'rgb(from var(--hilite) r g b / .1)'],
   '--m-dp-pdf-bg': ['var(--dp-bg)', 'rgb(from var(--hilite) r g b / .07)'],
   '--m-drawbar-bg': ['var(--snow)', 'var(--surface)'],
   '--m-dt-a-bg': ['var(--ink)', 'var(--coll-ink)'],

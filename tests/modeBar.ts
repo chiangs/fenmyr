@@ -32,10 +32,27 @@ assert.strictEqual(await inks(), before + 1, 'a stroke on the board leaves a dra
 const size = Number(await text('#dbsVal'));
 await page.keyboard.press(']');
 assert.ok(Number(await text('#dbsVal')) > size, '] makes the pen bigger');
+await page.focus('#dbsInput');
+await page.keyboard.press('End');
+assert.strictEqual(
+  Number(await text('#dbsVal')),
+  40,
+  'End on the size slider takes the marker to the top of its range',
+);
+await page.keyboard.press('Home');
+assert.strictEqual(Number(await text('#dbsVal')), 2, 'and Home to the bottom');
 await page.click('#drawbar [data-db="done"]');
 await frames();
 assert.ok(!(await seen('#drawbar')), 'Done takes the drawing bar down');
 assert.ok(await pointerOn(), 'and the Select tool lights again');
+await page.keyboard.press('p');
+await page.focus('#dbsInput');
+await page.keyboard.press('p');
+await frames();
+assert.ok(
+  !(await seen('#drawbar')),
+  'P stops drawing with the size slider in focus, as it does anywhere but a text box',
+);
 await page.keyboard.press('p');
 await page.keyboard.press('Escape');
 await frames();

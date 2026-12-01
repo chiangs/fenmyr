@@ -6,8 +6,11 @@ export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ESCAP
 
 export const cardEl = (id: string): HTMLElement | null => cardsEl.querySelector(`[data-id="${id}"]`);
 
+// A slider that hands the board's keys on (the draw bar's size) is no text box: the letters that pick a tool still work
+// while it has focus.
 export const isTyping = (target: EventTarget | null) =>
-  target instanceof Element && target.closest('input, textarea, [contenteditable="true"]') !== null;
+  target instanceof Element &&
+  target.closest('input:not([data-board-keys]), textarea, [contenteditable="true"]') !== null;
 
 // For elements the code just created from its own markup, so a miss is a bug worth stopping at.
 export function child(root: ParentNode, selector: string): HTMLElement;
