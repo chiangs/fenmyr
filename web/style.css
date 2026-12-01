@@ -2972,7 +2972,8 @@ body.dark .card .due.over { background: var(--due-over); color: var(--due-over-i
 .clr-btn { position: fixed; z-index: 2147482000; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--m-clr-btn-bg); color: var(--m-clr-btn-ink); cursor: pointer; }
 .clr-btn:hover { background: var(--m-clr-btn-hover-bg); color: var(--m-clr-btn-hover-ink); }
 .clr-btn[hidden] { display: none; }
-input:is(:not([type]), [type=text], [type=search]):not(.dv-title, .board-name), #mcInput { padding-right: 30px; }
+/* not a field that holds a number, which gets no × (src/web/ui/clearButton.ts): the doc's 30 px size field had no room left for its digits */
+input:is(:not([type]), [type=text], [type=search]):not(.dv-title, .board-name, [inputmode="numeric"], [inputmode="decimal"]), #mcInput { padding-right: 30px; }
 /* tags on a note: × to remove and a quiet + tag to add, both only while the note is selected */
 .card.note .nt-x, .card.note .nt-add { display: none; }
 .card.note.sel .nt-x { display: inline-grid; } .card.note.sel .nt-add { display: inline-flex; }

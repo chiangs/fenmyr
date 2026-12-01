@@ -2,7 +2,8 @@
 // the digits of this 34 px field, and pressing it left the field blank. Pointing at or typing in the field shows no ×, a
 // field emptied by typing shows the size again on Escape, on Enter and when it is left, a search field still gets its ×,
 // and a text field too narrow for the × gets none. In a light and a dark look the number reads on the bar at rest and
-// while the field is focused, on the same ground: focus used to fill it white under the light number of a dark look.
+// while the field is focused, on the same ground (focus used to fill it white under the light number of a dark look), with
+// room for its digits inside its padding (the × room every text field kept left none).
 import assert from 'node:assert';
 import { contrast, hexOf, type Rgb } from '../src/web/ui/color.ts';
 import { longDocBoard } from './fixtures/boards.ts';
@@ -112,7 +113,7 @@ for (const [name, settings] of [
     await still(p);
     // the number and what it sits on: the field's own fill, or where it has none, the glass the bar is on, at full strength
     const read = () =>
-      p.evaluate((): { value: string; ink: Rgb; ground: Rgb; fill: string } => {
+      p.evaluate((): { value: string; ink: Rgb; ground: Rgb; fill: string; room: number; needs: number } => {
         const f = document.getElementById('dtSize');
         if (!(f instanceof HTMLInputElement) || !f.parentElement) throw new Error('no size field');
         const s = getComputedStyle(f);
@@ -124,7 +125,12 @@ for (const [name, settings] of [
         probe.remove();
         const [ir = 0, ig = 0, ib = 0] = window.__paint(s.color);
         const [gr = 0, gg = 0, gb = 0] = (own[3] ?? 0) > 0.5 ? own : glass;
-        return { value: f.value, ink: [ir, ig, ib], ground: [gr, gg, gb], fill: s.backgroundColor };
+        // the width the digits have inside the field's padding, and the width they take in its font
+        const ctx = document.createElement('canvas').getContext('2d');
+        if (ctx) ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        const room = f.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+        const needs = ctx ? ctx.measureText(f.value).width : Infinity;
+        return { value: f.value, ink: [ir, ig, ib], ground: [gr, gg, gb], fill: s.backgroundColor, room, needs };
       });
     const rest = await read();
     await p.click('#dtSize');
@@ -135,6 +141,10 @@ for (const [name, settings] of [
       ['focused', focused],
     ] as const) {
       assert.match(seen.value, /^\d+$/, `${name}, ${when}: the size field shows its number`);
+      assert.ok(
+        seen.room >= seen.needs,
+        `${name}, ${when}: the number needs ${seen.needs.toFixed(1)} px and the field leaves it ${seen.room} px inside its padding`,
+      );
       const ratio = contrast(hexOf(seen.ink), hexOf(seen.ground));
       assert.ok(
         ratio >= 4.5,
