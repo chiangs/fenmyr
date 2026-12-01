@@ -5,7 +5,8 @@ import { renderWires } from '../canvas/wires.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { cardEl, closestTo, htmlIn } from '../ui/dom.ts';
-import { caret, closeSbPops, G, markOnce, pct, pop, syncPair } from './barKit.ts';
+import { setSlider, sliderHtml } from '../ui/slider.ts';
+import { caret, closeSbPops, G, markOnce, pop, syncPair } from './barKit.ts';
 import { group, one } from './group.ts';
 import { selCards } from './selected.ts';
 
@@ -29,8 +30,9 @@ const PATH: Record<string, string> = {
 const START_ROUND: Record<string, number> = { wavy: 100, zigzag: 0, loopy: 60 };
 
 const slider = (k: string, label: string, v: number, min: number, max: number, unit = '') => {
-  const p = pct(v, min, max);
-  return `<div class="sbc-top sb-sqrow" data-sqk="${k}"><span>${label}</span><input type="range" min="${min}" max="${max}" step="1" value="${v}" style="--p:${p}" data-sq="${k}"><input type="number" min="${min}" max="${max}" value="${v}" data-sqn="${k}" aria-label="${label}"><b class="sb-unit">${unit}</b></div>`;
+  const attrs = `data-sq="${k}"`,
+    slide = sliderHtml({ label, min, max, step: 1, value: v, unit, attrs });
+  return `<div class="sbc-top sb-sqrow" data-sqk="${k}"><span>${label}</span>${slide}<input type="number" min="${min}" max="${max}" value="${v}" data-sqn="${k}" aria-label="${label}"><b class="sb-unit">${unit}</b></div>`;
 };
 
 function lineStyleHtml(one: Line) {
@@ -83,7 +85,7 @@ function syncPop(c: Line) {
     row.querySelectorAll('input').forEach(i => {
       i.value = String(v);
     });
-    rg.style.setProperty('--p', pct(v, +rg.min, +rg.max));
+    setSlider(rg, v);
   }
   const trig = $('selbar').querySelector('[data-pop="squig"] path'),
     d = PATH[st];

@@ -1,6 +1,7 @@
 // The files a new prototype starts with, and the ones every prototype in a repo shares at its root. React prototypes
 // are laid out the way Vite expects, so the README's "npm install, then npx vite prototypes/<name>" runs them anywhere.
 import type { Proto } from '../shared/repos.ts';
+import { SLIDER_FILES } from './protoSlider.ts';
 
 type Files = Record<string, string>;
 
@@ -82,6 +83,8 @@ export function setTweak(key: string, value: unknown) {
 // custom controls show only in Fenmyr's preview, never in the shared prototype
 export const inFenmyr = () => (globalThis as { __fenmyr?: boolean }).__fenmyr === true;
 `,
+    // the slider every prototype shares; an older prototype gets it at its next build (ensureSliderFiles)
+    ...SLIDER_FILES,
   };
 };
 

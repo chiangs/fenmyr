@@ -48,8 +48,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     '0 8px 24px rgba(var(--sh), calc(.2 * var(--sh-k)))',
     '0 8px 24px rgb(from var(--shade) r g b / .45)',
   ],
-  '--m-dbs-knob-bg': ['var(--snow)', 'var(--coll-ink)'],
-  '--m-dbs-track-bg': ['var(--dbs-bg-2)', 'rgb(from var(--hilite) r g b / .1)'],
   '--m-dp-pdf-bg': ['var(--dp-bg)', 'rgb(from var(--hilite) r g b / .07)'],
   '--m-drawbar-bg': ['var(--snow)', 'var(--surface)'],
   '--m-dt-a-bg': ['var(--ink)', 'var(--coll-ink)'],
@@ -161,7 +159,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-sb-style-on-bg': ['var(--ink)', 'var(--sb-bg-3)'],
   '--m-sb-tipbub-bg': ['var(--ink)', 'var(--sb-bg-3)'],
   '--m-sb-tipbub-ink': ['color-mix(in oklab, var(--accent-wash) 8%, var(--surface))', 'var(--sb-ink-3)'],
-  '--m-sbc-track-rest': ['rgb(from var(--shade) r g b / .1)', 'rgb(from var(--hilite) r g b / .14)'],
   '--m-sbz-f-input-bg': ['rgb(from var(--shade) r g b / .05)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-sbz-fontrow-bg': ['rgb(from var(--shade) r g b / .04)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-sec-shine': [
@@ -191,6 +188,9 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   // the surface of a popup with no dark rule of its own: the slash menu and the shared dialog
   '--m-popup-bg': ['var(--panel, var(--snow))', 'var(--surface)'],
   '--m-slash-menu-button-on-bg': ['rgb(from var(--shade) r g b / .06)', 'rgb(from var(--hilite) r g b / .1)'],
+  // the shared slider's unset half of the track, and what a hover mixes the track toward
+  '--m-slider-rest': ['rgb(from var(--shade) r g b / .1)', 'rgb(from var(--hilite) r g b / .14)'],
+  '--m-slider-lift-to': ['var(--shade)', 'var(--hilite)'],
   '--m-sm-sig-ink': ['color-mix(in oklab, var(--accent-soft) 76%, var(--ink))', 'var(--web-ink)'],
   '--m-sp-body-bg': ['var(--snow)', 'var(--dark-raised)'],
   '--m-stamp-pick-bg': ['var(--snow)', 'var(--surface)'],

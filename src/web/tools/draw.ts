@@ -9,7 +9,8 @@ import { save } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { hold } from '../myra/status.ts';
-import { cardEl, closestTo, htmlIn } from '../ui/dom.ts';
+import { cardEl, child, closestTo, elementById, htmlIn, isTyping } from '../ui/dom.ts';
+import { setSlider, sliderHtml } from '../ui/slider.ts';
 import { INKS, inkPath } from './ink.ts';
 import { stopPlacing } from './place.ts';
 import { noteStroke, penPutAway, strokeDown } from './sketchNudge.ts';
@@ -43,6 +44,9 @@ const sizeToT = (v: number) => {
   const [a, b] = range();
   return ((v - a) / (b - a)) ** (1 / 1.7);
 };
+// the slider runs 0 to 1000 along that curve, so a drag keeps its fine control at the thin end
+const SLIDER_MAX = 1000;
+const sliderPos = (v: number) => Math.round(sizeToT(v) * SLIDER_MAX);
 // a gentle curve: fine control at the thin end
 const tToSize = (t: number) => {
   const [a, b] = range();
@@ -60,11 +64,9 @@ function setSize(v: number) {
 
 function paintSize() {
   const v = curSize(),
-    t = sizeToT(v),
     er = pen.tool === 'eraser',
     col = er ? 'transparent' : pen.color === 'ink' ? 'var(--pen-ink)' : INKS[pen.color] || pen.color;
-  $('dbsFill').style.width = `calc(${t * 100}% + ${9 - t * 18}px)`;
-  $('dbsKnob').style.left = `calc(${t * 100}% + ${9 - t * 18}px)`;
+  setSlider(elementById('dbsInput', HTMLInputElement), sliderPos(v), `${v} px`);
   $('dbsVal').textContent = String(v);
   const dot = $('dbsDot'),
     d = Math.min(22, Math.max(3, v * (er ? 0.35 : 0.6)));
@@ -204,36 +206,53 @@ export function init50() {
   };
 
   {
-    const tr = $('dbsTrack');
-    let on = false;
-    const at = (e: PointerEvent) => {
-      const r = tr.getBoundingClientRect();
-      setSize(tToSize((e.clientX - r.left - 9) / (r.width - 18)));
-    };
-    tr.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      on = true;
-      tr.setPointerCapture(e.pointerId);
-      $('dbSize').classList.add('sizing');
-      at(e);
+    const bubble = '<span class="dbs-bub" id="dbsBub"><i></i></span>',
+      attrs = 'id="dbsInput" data-board-keys';
+    $('dbsSlot').outerHTML = sliderHtml({
+      label: 'Size',
+      min: 0,
+      max: SLIDER_MAX,
+      step: 1,
+      value: sliderPos(curSize()),
+      attrs,
+      inner: bubble,
     });
-    tr.addEventListener('pointermove', e => on && at(e));
+    const input = elementById('dbsInput', HTMLInputElement),
+      wrap = child($('dbSize'), '.slider');
+    input.addEventListener('input', () => setSize(tToSize(input.valueAsNumber / SLIDER_MAX)));
+    let held = false;
+    input.addEventListener('pointerdown', () => {
+      held = true;
+      $('dbSize').classList.add('sizing');
+    });
     const up = () => {
-      on = false;
+      if (!held) return;
+      held = false;
       $('dbSize').classList.remove('sizing');
     };
-    tr.addEventListener('pointerup', up);
-    tr.addEventListener('pointercancel', up);
-    tr.addEventListener('keydown', e => {
-      const steps: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 },
-        d = steps[e.key];
-      if (!d) return;
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+    // in real pixels, because a native step would move the handle along the curve
+    input.addEventListener('keydown', e => {
+      const step = Math.max(1, Math.round(curSize() * 0.08)),
+        [lo, hi] = range(),
+        goes: Record<string, number> = {
+          ArrowRight: curSize() + step,
+          ArrowUp: curSize() + step,
+          ArrowLeft: curSize() - step,
+          ArrowDown: curSize() - step,
+          PageUp: curSize() + 4 * step,
+          PageDown: curSize() - 4 * step,
+          Home: lo,
+          End: hi,
+        },
+        to = goes[e.key];
+      if (to === undefined) return;
       e.preventDefault();
       e.stopPropagation();
-      setSize(curSize() + d * Math.max(1, Math.round(curSize() * 0.08)));
+      setSize(to);
     });
-    tr.addEventListener(
+    wrap.addEventListener(
       'wheel',
       e => {
         e.preventDefault();
@@ -246,7 +265,7 @@ export function init50() {
 
   // [ and ] while drawing: smaller / bigger, with the bubble flashing up so you can see it
   addEventListener('keydown', e => {
-    if (!drawOn || e.metaKey || e.ctrlKey || closestTo(e.target, 'input, textarea, [contenteditable="true"]')) return;
+    if (!drawOn || e.metaKey || e.ctrlKey || isTyping(e.target)) return;
     const d = e.key === ']' ? 1 : e.key === '[' ? -1 : 0;
     if (!d) return;
     e.preventDefault();

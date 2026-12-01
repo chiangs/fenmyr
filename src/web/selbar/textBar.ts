@@ -7,7 +7,8 @@ import { remember, save } from '../core/history.ts';
 import { formatOn, isFormat, runFormat } from '../edit/noteKeys.ts';
 import { fitText } from '../edit/text.ts';
 import { closestTo, htmlIn } from '../ui/dom.ts';
-import { caret, closeSbPops, G, markOnce, marks, pct, pop, rebuildBar, redraw, syncPair } from './barKit.ts';
+import { setSlider, sliderHtml } from '../ui/slider.ts';
+import { caret, closeSbPops, G, markOnce, marks, pop, rebuildBar, redraw, syncPair } from './barKit.ts';
 import { fontButton, fontTargets } from './fontPop.ts';
 import { cards, group, some } from './group.ts';
 import { selCards } from './selected.ts';
@@ -71,8 +72,9 @@ function sizeHtml(sized: Card[], first: Card) {
 }
 
 const spRow = (k: string, label: string, v: number, min: number, max: number, step: number, unit: string) => {
-  const p = pct(v, min, max);
-  return `<div class="sbc-top"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" style="--p:${p}" data-sp="${k}"><input type="number" min="${min}" max="${max}" step="${step}" value="${v}" data-spn="${k}" aria-label="${label}"><b class="sb-unit">${unit}</b></div>`;
+  const attrs = `data-sp="${k}"`,
+    slide = sliderHtml({ label, min, max, step, value: v, unit, attrs });
+  return `<div class="sbc-top"><span>${label}</span>${slide}<input type="number" min="${min}" max="${max}" step="${step}" value="${v}" data-spn="${k}" aria-label="${label}"><b class="sb-unit">${unit}</b></div>`;
 };
 const spChips = (k: string, list: [string, number | string][]) => {
   const chips = list.map(([t, v]) => `<button data-spq="${k}:${v}">${t}</button>`).join('');
@@ -224,11 +226,11 @@ function initTextBar(place: () => void) {
       setSpacing(k, v);
       const f = sizedCards()[0],
         rg = $('selbar').querySelector(`[data-sp="${k}"]`),
-        nb = rg?.parentElement?.querySelector('[data-spn]');
+        nb = rg?.closest('.sbc-top')?.querySelector('[data-spn]');
       if (!f || !(rg instanceof HTMLInputElement) || !(nb instanceof HTMLInputElement)) return;
       const cur = k === 'lh' ? lhOf(f) : lsOf(f);
       rg.value = nb.value = String(cur);
-      rg.style.setProperty('--p', pct(cur, +rg.min, +rg.max));
+      setSlider(rg, cur);
     },
     true,
   );

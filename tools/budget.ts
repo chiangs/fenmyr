@@ -1,7 +1,8 @@
 // Counts what the codebase is paying down and fails when any count goes up:
 // files that skip type checking, `any`, `as` casts, files over the line limit, logic inside markup templates,
-// raw colours in the stylesheet that should come from a variable, and `body.dark` rules, which a theme's token set
-// should make unnecessary: a token that is one colour in light and another in dark replaces the pair of rules. Tests are
+// raw colours in the stylesheet that should come from a variable, `body.dark` rules, which a theme's token set
+// should make unnecessary: a token that is one colour in light and another in dark replaces the pair of rules, and
+// sliders made by hand: every slider is one sliderHtml() from src/web/ui/slider.ts. Tests are
 // also counted for fixed sleeps (tools/sleeps.ts), which should wait on the page's state instead, for a marker that
 // excuses a sleep without saying why, and for an async predicate given to waitForFunction (tools/asyncWaits.ts), which
 // Playwright doesn't await, so the wait ends at once. Motion in the renderer is counted too (tools/jsMotion.ts): CSS is
@@ -23,6 +24,7 @@ const KINDS = [
   'markupLogic',
   'rawColours',
   'darkRules',
+  'sliders',
   'fixedSleeps',
   'unexplainedSleeps',
   'asyncWaits',
@@ -38,6 +40,13 @@ const MAX_LINES = 400;
 // Myra's prompts are text for a model; their <angle> words are not markup
 const NOT_MARKUP = new Set(['src/host/prompts.ts']);
 const MARKUP = /<\/?[a-zA-Z][\w-]*[\s>/]|<!doctype/i;
+// A slider is made with sliderHtml(), and the React prototypes' copy is written by protoSlider.ts. Any other place that
+// writes type="range" or role="slider" (quoted either way, or bare) is a second slider. A match inside square brackets
+// is a CSS attribute selector (:not([type=range])) that reads sliders, so it is not counted. Only strings and templates
+// are looked at, so a comment that names the attribute is free.
+const SLIDER_HOMES = new Set(['src/web/ui/slider.ts', 'src/host/protoSlider.ts']);
+const SLIDER_ATTR = /(?<!\[[^\]\n]*)\b(?:type|role)\s*=\s*(["']?)(?:range|slider)\1(?![\w-])/g;
+const PAGES = ['web/index.html'];
 
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'src', 'tests', 'tools'], {
   cwd: ROOT,
@@ -54,6 +63,7 @@ function inspect(file: string): Finding[] {
   const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const found: Finding[] = [];
+  const sliderScope = file.startsWith('src/') && !SLIDER_HOMES.has(file);
   const add = (node: ts.Node, kind: Kind) =>
     found.push({ file, line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, kind });
   if (/^\s*\/\/\s*@ts-nocheck/m.test(source)) found.push({ file, line: 1, kind: 'uncheckedFiles' });
@@ -68,6 +78,18 @@ function inspect(file: string): Finding[] {
       if (!NOT_MARKUP.has(file) && MARKUP.test(text))
         for (const span of node.templateSpans) if (!isPlainValue(span.expression)) add(span.expression, 'markupLogic');
     }
+    if (
+      sliderScope &&
+      (ts.isStringLiteralLike(node) || ts.isTemplateMiddleOrTemplateTail(node) || ts.isTemplateHead(node))
+    )
+      for (const m of node.text.matchAll(SLIDER_ATTR)) {
+        const inside = node.text.slice(0, m.index).split('\n').length - 1;
+        found.push({
+          file,
+          line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1 + inside,
+          kind: 'sliders',
+        });
+      }
     ts.forEachChild(node, visit);
   };
   visit(sf);
@@ -115,7 +137,24 @@ function darkRules(file: string): Finding[] {
   }));
 }
 
-const findings = [...files.flatMap(inspect), ...STYLESHEETS.flatMap(rawColours), ...STYLESHEETS.flatMap(darkRules)];
+// the page's own markup, with its comments blanked and their newlines kept
+function pageSliders(file: string): Finding[] {
+  const html = fs
+    .readFileSync(path.join(ROOT, file), 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, c => c.replace(/[^\n]/g, ' '));
+  return Array.from(html.matchAll(SLIDER_ATTR), m => ({
+    file,
+    line: html.slice(0, m.index).split('\n').length,
+    kind: 'sliders' as const,
+  }));
+}
+
+const findings = [
+  ...files.flatMap(inspect),
+  ...STYLESHEETS.flatMap(rawColours),
+  ...STYLESHEETS.flatMap(darkRules),
+  ...PAGES.flatMap(pageSliders),
+];
 const counts: Counts = {
   uncheckedFiles: 0,
   anys: 0,
@@ -124,6 +163,7 @@ const counts: Counts = {
   markupLogic: 0,
   rawColours: 0,
   darkRules: 0,
+  sliders: 0,
   fixedSleeps: 0,
   unexplainedSleeps: 0,
   asyncWaits: 0,
@@ -143,6 +183,7 @@ const budget: Counts = {
   markupLogic: saved('markupLogic'),
   rawColours: saved('rawColours'),
   darkRules: saved('darkRules'),
+  sliders: saved('sliders'),
   fixedSleeps: saved('fixedSleeps'),
   unexplainedSleeps: saved('unexplainedSleeps'),
   asyncWaits: saved('asyncWaits'),

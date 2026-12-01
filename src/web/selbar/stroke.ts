@@ -6,7 +6,8 @@ import { $ } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { closestTo, htmlIn } from '../ui/dom.ts';
-import { closeSbPops, colourTrig, G, markOnce, openBarColor, pct, pop, syncPair } from './barKit.ts';
+import { setSlider, sliderHtml } from '../ui/slider.ts';
+import { closeSbPops, colourTrig, G, markOnce, openBarColor, pop, syncPair } from './barKit.ts';
 import { every, group } from './group.ts';
 import { selCards } from './selected.ts';
 
@@ -20,8 +21,9 @@ const DASHES: [string, string][] = [
 ];
 
 const lineSlider = (k: string, label: string, v: number, max: number) => {
-  const p = pct(v, 1, max);
-  return `<div class="sbc-top sb-skrow"><span>${label}</span><input type="range" min="1" max="${max}" step="1" value="${v}" style="--p:${p}" data-skr="${k}"><input type="number" min="1" max="${max}" value="${v}" data-skrn="${k}" aria-label="${label}"><b class="sb-unit">px</b></div>`;
+  const attrs = `data-skr="${k}"`,
+    slide = sliderHtml({ label, min: 1, max, step: 1, value: v, unit: 'px', attrs });
+  return `<div class="sbc-top sb-skrow"><span>${label}</span>${slide}<input type="number" min="1" max="${max}" value="${v}" data-skrn="${k}" aria-label="${label}"><b class="sb-unit">px</b></div>`;
 };
 
 // solid, dashed or dotted, with the dash length and gap; shapes, boxes and screens only
@@ -62,7 +64,7 @@ function strokeHtml(stk: Card[], f: Card) {
       })
       .join(''),
     dash = noDash ? '' : dashHtml(f, w),
-    p = pct(w, 0, max),
+    slide = sliderHtml({ label: 'Stroke width', min: 0, max, step: 0.5, value: w, unit: 'px', attrs: 'data-skw' }),
     none = w ? '' : ' none',
     noneOn = w ? '' : 'on',
     trig = colourTrig('pen', `<i class="sb-cur sb-skcur${none}" style="--c:${col}"></i>`);
@@ -71,7 +73,7 @@ function strokeHtml(stk: Card[], f: Card) {
     pop(
       'stroke',
       trig,
-      `<div class="sb-corners sb-stroke"><div class="sbc-top"><span>Stroke</span><input type="range" min="0" max="${max}" step="0.5" value="${w}" style="--p:${p}" data-skw><input type="number" min="0" max="${max}" step="0.5" value="${w}" data-skn aria-label="Stroke width"><b class="sb-unit">px</b></div>
+      `<div class="sb-corners sb-stroke"><div class="sbc-top"><span>Stroke</span>${slide}<input type="number" min="0" max="${max}" step="0.5" value="${w}" data-skn aria-label="Stroke width"><b class="sb-unit">px</b></div>
           <div class="sb-dots sb-fills"><button data-skc="none" title="No stroke" class="sb-nofill ${noneOn}"></button>${dots}<button class="sb-anycolor" data-skwheel="1" title="Any colour"></button></div>
           ${dash}</div>`,
       'Stroke',
@@ -104,7 +106,7 @@ function syncPop(f: Card) {
     nb = bar.querySelector('[data-skn]');
   if (rg instanceof HTMLInputElement && nb instanceof HTMLInputElement && document.activeElement !== nb) {
     rg.value = nb.value = String(w);
-    rg.style.setProperty('--p', pct(w, 0, +rg.max));
+    setSlider(rg, w);
   }
 }
 

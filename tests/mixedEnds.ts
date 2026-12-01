@@ -35,7 +35,14 @@ const values = (ids: string[]) =>
       }),
     ids,
   );
+// what the slider shows once the key has landed: it leaves Mixed and its handle goes to the value every card now has
+const shown = (sel: string) =>
+  page.evaluate(s => {
+    const r = document.querySelector(s);
+    return r instanceof HTMLInputElement ? { mixed: r.parentElement?.dataset.state === 'mixed', at: r.value } : null;
+  }, sel);
 // selects the cards, opens the dropdown and presses one key on its slider while it reads Mixed, then undoes it
+let slid: Awaited<ReturnType<typeof shown>> = null;
 const press = async (ids: string[], pop: string, slider: string, key: string) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
   await settle(page, 250);
@@ -46,6 +53,7 @@ const press = async (ids: string[], pop: string, slider: string, key: string) =>
   await page.keyboard.press(key);
   await settle(page, 250);
   const got = await values(ids);
+  slid = await shown(`#selbar ${slider}`);
   await page.keyboard.press('Escape');
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
@@ -55,17 +63,21 @@ const press = async (ids: string[], pop: string, slider: string, key: string) =>
 
 try {
   assert.deepStrictEqual(await press(['b1', 'b2'], 'fill', '[data-bop]', 'End'), [1, 1], 'End takes each box to 100%');
+  assert.deepStrictEqual(slid, { mixed: false, at: '100' }, 'and the Opacity slider leaves Mixed at the end');
   assert.deepStrictEqual(await press(['b1', 'b2'], 'fill', '[data-bop]', 'Home'), [0, 0], 'Home takes each to 0%');
+  assert.deepStrictEqual(slid, { mixed: false, at: '0' }, 'and at the start');
   assert.deepStrictEqual(
     await press(['tb', 'tc'], 'type', '[data-ty-lh]', 'End'),
     [4, 4],
     'End takes each line height to 4',
   );
+  assert.deepStrictEqual(slid, { mixed: false, at: '4' }, 'and the line height slider leaves Mixed at 4');
   assert.deepStrictEqual(
     await press(['tb', 'tc'], 'type', '[data-ty-lh]', 'Home'),
     [0.5, 0.5],
     'Home takes each to 0.5',
   );
+  assert.deepStrictEqual(slid, { mixed: false, at: '0.5' }, 'and at 0.5');
   assert.deepStrictEqual(await values(['b1', 'b2', 'tb', 'tc']), [0.4, 0.8, 1, 2.2], 'each undo puts them back');
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('mixedEnds: ok');

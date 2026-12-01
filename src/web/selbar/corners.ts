@@ -6,7 +6,8 @@ import { $ } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { drawVec, syncCornerPop, vec, vecCard } from '../tools/penEdit.ts';
 import { closestTo, htmlIn } from '../ui/dom.ts';
-import { caret, closeSbPops, G, markOnce, marks, pct, pop, rebuildBar, syncPair } from './barKit.ts';
+import { sliderHtml } from '../ui/slider.ts';
+import { caret, closeSbPops, G, markOnce, marks, pop, rebuildBar, syncPair } from './barKit.ts';
 import { every, group } from './group.ts';
 import { selCards } from './selected.ts';
 
@@ -25,7 +26,15 @@ function cornersHtml(rnd: [Card, ...Card[]]) {
     same = rnd.every(c => radiusOf(c) === cr),
     label = same ? (cr >= 999 ? 'Pill' : String(cr)) : '–',
     range = Math.min(80, cr),
-    p = pct(cr, 0, 80),
+    slide = sliderHtml({
+      label: 'Corners',
+      min: 0,
+      max: 80,
+      step: 1,
+      value: range,
+      unit: 'px',
+      attrs: 'data-corners-range',
+    }),
     num = cr >= 999 ? 0 : cr,
     chips = CHIPS.map(v => {
       const cls = same && cr === v ? 'on' : '',
@@ -40,7 +49,7 @@ function cornersHtml(rnd: [Card, ...Card[]]) {
     pop(
       'corners',
       `${icon}<b>${label}</b>${CARET}`,
-      `<div class="sb-corners"><div class="sbc-top"><span>Corners</span><input type="range" min="0" max="80" step="1" value="${range}" style="--p:${p}" data-corners-range><input type="number" min="0" max="999" value="${num}" data-corners-num></div>
+      `<div class="sb-corners"><div class="sbc-top"><span>Corners</span>${slide}<input type="number" min="0" max="999" value="${num}" data-corners-num></div>
          <div class="sbc-chips">${chips}<button data-corners="999" class="${pill}"><i style="border-top-left-radius:14px"></i>Pill</button></div></div>`,
       'Corners',
     ),

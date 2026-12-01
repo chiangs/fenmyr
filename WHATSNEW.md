@@ -45,6 +45,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 - An install from the code chooses Stable, Beta or Every change in Settings → About, which also shows the commit Fenmyr was built from.
 - On a Mac, shortcuts read as ⌘, and installing from the code builds Fenmyr on your Mac.
 - The toolbar and what opens from it, the side panels, the tray, the selection bar and Myra's chat are frosted glass on a desktop, so the board shows through. Clear and Lantern keep them solid, and Settings → Appearance → Accessibility → Solid panels changes that.
+- Sliders look and work the same everywhere and follow your theme, with a thin handle that gets thinner while you hold it, a dot marking the end and a Mixed look when cards differ. Prototypes get the same slider.
 
 ## October 2026 · 1.0.0
 

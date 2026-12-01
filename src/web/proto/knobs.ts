@@ -1,6 +1,7 @@
 import { openColor } from '../ui/colorPicker.ts';
 import { type ColourFormat, readColour, writeColour } from '../ui/colourFormat.ts';
 import { esc } from '../ui/dom.ts';
+import { setSlider, sliderHtml } from '../ui/slider.ts';
 
 // The prototype's controls from its src/tweaks.json, drawn above the preview the same way in every prototype. Moving
 // one changes the preview at once; nothing is saved until Keep these values. A custom control is the prototype's own
@@ -94,8 +95,19 @@ const field = (
     }
     case 'number': {
       const v = num(values[key], k.value),
-        shown = esc(`${v}${k.unit}`);
-      return `<label class="kb"><span>${label}<b>${shown}</b></span><input type="range" data-k="${name}" min="${k.min}" max="${k.max}" step="${k.step}" value="${v}"${off}></label>`;
+        shown = esc(`${v}${k.unit}`),
+        attrs = `data-k="${name}"`,
+        slider = sliderHtml({
+          label: k.label,
+          min: k.min,
+          max: k.max,
+          step: k.step,
+          value: v,
+          unit: k.unit,
+          disabled: readonly,
+          attrs,
+        });
+      return `<label class="kb"><span>${label}<b>${shown}</b></span>${slider}</label>`;
     }
     case 'text': {
       const v = esc(str(values[key], k.value));
@@ -178,6 +190,7 @@ export async function loadKnobs(
     if (!input || !key) return;
     current[key] =
       input.type === 'range' ? Number(input.value) : input.type === 'checkbox' ? input.checked : input.value;
+    if (input.type === 'range') setSlider(input, Number(input.value));
     sendTweaks(frame());
     const k = knobs[key],
       readout = input.closest('.kb')?.querySelector('b');

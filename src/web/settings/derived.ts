@@ -64,7 +64,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   '--dark-ring': 'color-mix(in oklab, var(--shade) 20%, var(--surface))',
   '--dark-snow': 'var(--card-white)',
   '--dbs-bg': 'var(--surface-2)',
-  '--dbs-bg-2': ['var(--surface-2)', 'color-mix(in oklab, var(--ink-soft) 24%, var(--snow))'],
   '--dbs-shadow': [
     'color-mix(in oklab, var(--accent-deep) 20%, var(--ink))',
     'color-mix(in oklab, var(--dot) 84%, var(--pink-deep))',

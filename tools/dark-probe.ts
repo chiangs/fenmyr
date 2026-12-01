@@ -11,11 +11,10 @@ import type { Page } from 'playwright';
 import { launch } from '../tests/support/launch.ts';
 import { BOARD, diff, frames, LOOKS, MISSING, prepare } from './dark-look.ts';
 
-// what to read: the first element the selector finds, or its pseudo-element. Two odd cases:
+// what to read: the first element the selector finds, or its pseudo-element. One odd case:
 // `as` reads a custom property through a throwaway child that uses it (`box-shadow: var(--m-base)`), for a value only an
-// animation consumes; `at` samples the painted pixel that far across the element (0 to 1), for the parts getComputedStyle
-// can't reach, like a range input's track.
-type Probe = { name: string; selector: string; pseudo?: string; props: string[]; as?: string; at?: number };
+// animation consumes.
+type Probe = { name: string; selector: string; pseudo?: string; props: string[]; as?: string };
 type Step = { name: string; run: (page: Page) => Promise<void>; probes: Probe[] };
 
 const corner = (page: Page) => page.evaluate(() => ({ x: innerWidth - 1, y: innerHeight - 1 }));
@@ -120,7 +119,7 @@ const STEPS: Step[] = [
     },
     probes: [
       { name: 'bubble', selector: '#dbSize .dbs-bub', props: [...BG, 'box-shadow'] },
-      { name: 'track', selector: '#dbSize .dbs-track', pseudo: '::before', props: BG },
+      { name: 'track', selector: '#dbSize .slider', pseudo: '::after', props: BG },
       { name: 'done button', selector: '.db-done', props: [...BG, 'color'] },
       { name: 'drawing bar', selector: '#drawbar', props: [...BG, 'color'] },
     ],
@@ -181,14 +180,7 @@ const STEPS: Step[] = [
       await page.evaluate(() => window.__fenmyr.selectOnly(['a']));
       await page.locator('#selbar [data-pop="spacing"]').click();
     },
-    probes: [
-      {
-        name: 'slider track',
-        selector: '#selbar [data-sp="lh"]',
-        at: 0.85,
-        props: ['pixel'],
-      },
-    ],
+    probes: [{ name: 'slider track', selector: '#selbar .slider:has([data-sp="lh"])', pseudo: '::after', props: BG }],
   },
   {
     name: 'Myra, her button and her closed chat',
@@ -231,27 +223,7 @@ const STEPS: Step[] = [
   },
 ];
 
-async function pixel(page: Page, selector: string, at: number) {
-  const spot = await page.evaluate(
-    ({ selector, at }) => {
-      const r = document.querySelector(selector)?.getBoundingClientRect();
-      return r ? { x: Math.floor(r.left + r.width * at), y: Math.floor(r.top + r.height / 2) } : null;
-    },
-    { selector, at },
-  );
-  if (!spot) return MISSING;
-  const png = await page.screenshot({ clip: { ...spot, width: 1, height: 1 } });
-  const [r, g, b, a] = await page.evaluate(async bytes => {
-    const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)]));
-    const ctx = new OffscreenCanvas(1, 1).getContext('2d');
-    ctx?.drawImage(bitmap, 0, 0);
-    return Array.from(ctx?.getImageData(0, 0, 1, 1).data ?? []);
-  }, Array.from(png));
-  return `rgba(${r}, ${g}, ${b}, ${Math.round(((a ?? 0) / 255) * 1000) / 1000})`;
-}
-
 async function read(page: Page, probe: Probe) {
-  if (probe.at !== undefined) return [await pixel(page, probe.selector, probe.at)];
   return page.evaluate(({ selector, pseudo, props, as }) => {
     const el = document.querySelector(selector);
     if (!el) return props.map(() => '(no element)');

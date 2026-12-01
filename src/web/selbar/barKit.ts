@@ -6,6 +6,7 @@ import { remember, save, visitChange } from '../core/history.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { closestTo, htmlIn, oneIn } from '../ui/dom.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
+import { setSlider } from '../ui/slider.ts';
 import { opensUp } from './float.ts';
 
 // the bar's icons, drawn once the icon set has loaded
@@ -37,17 +38,17 @@ export function endVisit() {
   if (visited && !visited.classList.contains('open')) visited = null;
 }
 
-// a slider and its number box sit side by side: a change in one moves the other. Returns the one that changed,
+// a slider and its number box sit side by side in a row: a change in one moves the other. Returns the one that changed,
 // the slider, and the setting it's for (the attribute's value), or null when the event isn't from this pair.
 export function syncPair(target: EventTarget | null, rangeAttr: string, numAttr: string) {
   const r = closestTo(target, `[${rangeAttr}], [${numAttr}]`, HTMLInputElement),
-    row = r?.parentElement,
+    row = r?.closest('.sbc-top'),
     rg = row?.querySelector(`[${rangeAttr}]`),
     nb = row?.querySelector(`[${numAttr}]`);
   if (!r || r.value === '' || !(rg instanceof HTMLInputElement) || !(nb instanceof HTMLInputElement)) return null;
   if (r === rg) nb.value = rg.value;
   else rg.value = nb.value;
-  rg.style.setProperty('--p', pct(+rg.value, +rg.min, +rg.max));
+  setSlider(rg, Number(rg.value));
   return { r, rg, key: r.getAttribute(rangeAttr) || r.getAttribute(numAttr) || '' };
 }
 
@@ -94,10 +95,6 @@ export const SLIDER_KEYS: Readonly<Record<string, number>> = {
   Home: -Infinity,
   End: Infinity,
 };
-
-// a range slider's filled part, as a percentage of the way from min to max
-export const pct = (v: number, min: number, max: number) =>
-  `${Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100))}%`;
 
 // the bar's dropdowns: open on click (on the side of the bar with room), close on a pick or a click elsewhere
 export function closeSbPops() {

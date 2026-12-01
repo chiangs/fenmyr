@@ -9,10 +9,18 @@ import { fromCards, showCard } from './sources.ts';
 import { valuesText } from './values.ts';
 
 // The code pane: what a developer needs to build the prototype again. Fenmyr's own wiring in a React prototype (the
-// page that loads it, the file that starts React, the controls' store) stays out of the list until All files, and the
-// controls show as Values rather than as tweaks.json. Files sit in a row of tabs while they fit, a dropdown when not.
+// page that loads it, the file that starts React, the controls' store, the starter's slider) stays out of the list until
+// All files, and the controls show as Values rather than as tweaks.json. Files sit in a row of tabs while they fit, a
+// dropdown when not.
 const VALUES = ':values';
-const WIRING = new Set(['index.html', 'src/main.tsx', 'src/tweaks.ts', 'src/tweaks.json']);
+const WIRING = new Set([
+  'index.html',
+  'src/main.tsx',
+  'src/tweaks.ts',
+  'src/tweaks.json',
+  'src/ui/Slider.tsx',
+  'src/ui/slider.css',
+]);
 
 let shown = '';
 // the prototype the pane shows, for Point to open its files

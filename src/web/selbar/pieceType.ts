@@ -7,7 +7,8 @@ import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
 import { cardEl, closestTo, htmlIn, oneIn } from '../ui/dom.ts';
-import { caret, closeSbPops, FOLD_PIECE, focusBar, G, inVisit, pct, pop, SLIDER_KEYS, syncPair } from './barKit.ts';
+import { setSlider, sliderHtml } from '../ui/slider.ts';
+import { caret, closeSbPops, FOLD_PIECE, focusBar, G, inVisit, pop, SLIDER_KEYS, syncPair } from './barKit.ts';
 import { fontButton, fontTargets } from './fontPop.ts';
 import { cards, group } from './group.ts';
 
@@ -128,15 +129,23 @@ function typeHtml(ts: Texts) {
     trig = triggerOf(ts),
     lh = lhField(ts),
     slid = lhSlid(ts),
-    mixed = lh ? '' : ' class="sb-mixed" aria-valuetext="Mixed"',
-    p = pct(slid, LH.min, LH.max),
+    slide = sliderHtml({
+      label: 'Line height',
+      min: LH.min,
+      max: LH.max,
+      step: LH.step,
+      value: slid,
+      unit: '×',
+      mixed: !lh,
+      attrs: 'data-ty-lh',
+    }),
     ids = ts.map(c => c.id).join(),
     weights = weightsHtml(ts),
     aligns = alignsHtml(ts),
     read = readOf(ts),
     CARET = caret();
   const sizeRow = `<div class="sbc-top sb-fsrow"><span>Size</span><button class="sb-fsstep" data-ty-step="-1" title="Smaller (⇧ for 10)" aria-label="Smaller">−</button><input type="number" min="${SIZE.min}" max="${SIZE.max}" step="1" value="${size}" placeholder="–" data-ty-size aria-label="Text size in pixels"><span class="sb-fspx">px</span><button class="sb-fsstep" data-ty-step="1" title="Bigger (⇧ for 10)" aria-label="Bigger">+</button></div>`,
-    lhRow = `<div class="sbc-top"><span>Line height</span><input type="range" min="${LH.min}" max="${LH.max}" step="${LH.step}" value="${slid}" style="--p:${p}"${mixed} data-ty-lh aria-label="Line height"><input type="number" min="${LH.min}" max="${LH.max}" step="${LH.step}" value="${lh}" placeholder="–" data-ty-lhn aria-label="Line height as a multiple of the size"><b class="sb-unit">×</b></div>`;
+    lhRow = `<div class="sbc-top"><span>Line height</span>${slide}<input type="number" min="${LH.min}" max="${LH.max}" step="${LH.step}" value="${lh}" placeholder="–" data-ty-lhn aria-label="Line height as a multiple of the size"><b class="sb-unit">×</b></div>`;
   return G(
     FOLD_PIECE,
     pop(
@@ -188,16 +197,14 @@ export function syncType(bar: HTMLElement) {
     weight = String(shared(ts, weightOf)),
     align = shared(ts, alignOf);
   for (const i of htmlIn(box, 'input')) {
+    if (!(i instanceof HTMLInputElement)) continue;
     const range = i.matches('[data-ty-lh]'),
-      v = i.matches('[data-ty-size]') ? sizeShown(ts) : range ? String(lhSlid(ts)) : lh;
-    if (range && i.classList.contains('sb-mixed') !== !lh) {
-      i.classList.toggle('sb-mixed', !lh);
-      if (lh) i.removeAttribute('aria-valuetext');
-      else i.setAttribute('aria-valuetext', 'Mixed');
-    }
-    if (!(i instanceof HTMLInputElement) || i === document.activeElement || i.value === v) continue;
-    i.value = v;
-    if (range) i.style.setProperty('--p', pct(+v, LH.min, LH.max));
+      v = i.matches('[data-ty-size]') ? sizeShown(ts) : range ? String(lhSlid(ts)) : lh,
+      stale = i !== document.activeElement && i.value !== v;
+    if (stale) i.value = v;
+    // the slider leaves Mixed at the texts' line height, even while it has the keyboard: an End on it just set them all
+    if (range && (stale || (i.parentElement?.dataset.state === 'mixed') !== !lh))
+      setSlider(i, lh ? Number(v) : 'mixed');
   }
   for (const btn of htmlIn(box, '[data-ty-weight], [data-ty-align]')) {
     const on = btn.dataset.tyWeight === weight || btn.dataset.tyAlign === align;
@@ -258,7 +265,7 @@ function initType() {
   // it folded in there
   // an arrow on the slider while the texts' line heights differ moves each from its own, not all to the slider's
   bar.addEventListener('keydown', e => {
-    const r = closestTo(e.target, '[data-ty-lh].sb-mixed', HTMLInputElement),
+    const r = closestTo(e.target, '.slider[data-state="mixed"] > [data-ty-lh]', HTMLInputElement),
       by = SLIDER_KEYS[e.key];
     if (!r || by === undefined) return;
     e.preventDefault();
