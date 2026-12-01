@@ -1,10 +1,11 @@
 {
-  "doc-lantern-menu": "The doc's text size field shows its number (16) between − and +, where the room every text field kept for the clear button's × left the digits no width; the buttons after it move by about a pixel. (#634)",
-  "doc-midsummer-menu": "The doc's text size field shows its number (16) between − and +, where the room every text field kept for the clear button's × left the digits no width; the buttons after it move by about a pixel. (#634)",
-  "doc-polar-night-menu": "The doc's text size field shows its number (16) between − and +, where the room every text field kept for the clear button's × left the digits no width; the buttons after it move by about a pixel. (#634)",
-  "guides-dark-rules": "The doc's text size field shows its number (16) between − and +, where the room every text field kept for the clear button's × left the digits no width; the buttons after it move by about a pixel. (#634)",
-  "guides-dark-rules-ignored": "The doc's text size field shows its number (16) between − and +, where the room every text field kept for the clear button's × left the digits no width; the buttons after it move by about a pixel. (#634)",
-  "guides-rules": "The doc's text size field shows its number (16) between − and +, where the room every text field kept for the clear button's × left the digits no width; the buttons after it move by about a pixel. (#634)",
-  "guides-rules-ignored": "The doc's text size field shows its number (16) between − and +, where the room every text field kept for the clear button's × left the digits no width; the buttons after it move by about a pixel. (#634)",
-  "panels-doc-editor": "The doc's text size field shows its number (16) between − and +, where the room every text field kept for the clear button's × left the digits no width; the buttons after it move by about a pixel. (#634)"
+  "caelestia-board": "Following Caelestia: The Select tool is in hand, so its icon is filled; in this look the fill is amber (--tool-amber) where it was the theme's accent. (#607)",
+  "caelestia-chat": "Following Caelestia: The Select tool is in hand, so its icon is filled; in this look the fill is amber (--tool-amber) where it was the theme's accent. (#607)",
+  "caelestia-select-note": "Following Caelestia: The Select tool is in hand, so its icon is filled; in this look the fill is amber (--tool-amber) where it was the theme's accent. (#607)",
+  "caelestia-settings": "Following Caelestia, under the Settings sheet: The Select tool is in hand, so its icon is filled; in this look the fill is amber (--tool-amber) where it was the theme's accent. (#607)",
+  "polar-night-board": "The Select tool is in hand, so its icon is filled; in this look the fill is amber (--tool-amber) where it was the theme's accent. (#607)",
+  "polar-night-chat": "The Select tool is in hand, so its icon is filled; in this look the fill is amber (--tool-amber) where it was the theme's accent. Myra's send arrow is --on-accent-soft (Polar Night's dark ink) where it was the light card ink, 1.3:1 on the pale mint. (#607)",
+  "polar-night-select-note": "The Select tool is in hand, so its icon is filled; in this look the fill is amber (--tool-amber) where it was the theme's accent. (#607)",
+  "polar-night-settings": "Under the Settings sheet: The Select tool is in hand, so its icon is filled; in this look the fill is amber (--tool-amber) where it was the theme's accent. Myra's send arrow is --on-accent-soft (Polar Night's dark ink) where it was the light card ink, 1.3:1 on the pale mint. (#607)",
+  "clear-settings": "Under the Settings sheet, Myra's send arrow is --on-accent-soft (black, 5.44:1) where it was the card ink (4.88:1); at most 6 levels apart through the blur. (#607)"
 }

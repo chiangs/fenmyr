@@ -83,6 +83,8 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   '--dv-dark-ink': '#1d1a16',
   // the text cursor on a dark paper, in every theme: amber stands out on any dark page, where an accent can sink into it
   '--caret-amber': '#ffb000',
+  // a tool's hover fill where the theme's accent isn't amber (Polar Night's mint, a Caelestia scheme's colour): Default's amber
+  '--tool-amber': '#e88a24',
   '--dv-dark-pre': [
     'color-mix(in oklab, var(--ink) 60%, var(--shade))',
     'color-mix(in oklab, var(--surface-2) 72%, var(--shade))',

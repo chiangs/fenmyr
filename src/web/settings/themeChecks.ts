@@ -10,6 +10,7 @@ export type CheckId =
   | 'softText'
   | 'accentText'
   | 'onAccent'
+  | 'onAccentSoft'
   | 'focus'
   | 'borderStrong'
   | 'status'
@@ -33,6 +34,8 @@ export function checksOf(t: Theme): Check[] {
       accent,
       accentText,
       onAccent,
+      accentSoft,
+      onAccentSoft,
       focus,
       borderStrong,
       danger,
@@ -67,6 +70,8 @@ export function checksOf(t: Theme): Check[] {
       ['accent text on board', contrast(accentText, bg)],
     ]),
     check('onAccent', text, [['text on accent', contrast(onAccent, accent)]]),
+    // Myra's send arrow and stop square are icons on it
+    check('onAccentSoft', NON_TEXT[t.target], [['icon on the soft accent', contrast(onAccentSoft, accentSoft)]]),
     check('focus', NON_TEXT[t.target], [
       ['focus on board', contrast(focus, bg)],
       ['focus on panel', contrast(focus, panel)],
