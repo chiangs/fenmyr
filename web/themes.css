@@ -616,6 +616,8 @@ body {
   --m-shapepick-bg: var(--snow);
   --m-popup-bg: var(--panel, var(--snow));
   --m-slash-menu-button-on-bg: rgb(from var(--shade) r g b / .06);
+  --m-slider-rest: rgb(from var(--shade) r g b / .1);
+  --m-slider-lift-to: var(--shade);
   --m-sm-sig-ink: color-mix(in oklab, var(--accent-soft) 76%, var(--ink));
   --m-sp-body-bg: var(--snow);
   --m-stamp-pick-bg: var(--snow);
@@ -964,6 +966,8 @@ body.dark {
   --m-shapepick-bg: var(--surface);
   --m-popup-bg: var(--surface);
   --m-slash-menu-button-on-bg: rgb(from var(--hilite) r g b / .1);
+  --m-slider-rest: rgb(from var(--hilite) r g b / .14);
+  --m-slider-lift-to: var(--hilite);
   --m-sm-sig-ink: var(--web-ink);
   --m-sp-body-bg: var(--dark-raised);
   --m-stamp-pick-bg: var(--surface);

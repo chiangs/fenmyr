@@ -2321,6 +2321,53 @@ body.dark .selbar .sb-style button.on { color: var(--sb-ink-3); }
 .sb-tipbub.on { opacity: 1; transform: none; }/* Corners: a slider + number, and quick picks with a little corner preview */
 .sb-corners { display: grid; gap: 10px; width: 300px; padding: 4px; }
 .sbc-top { display: flex; align-items: center; gap: 10px; font: 700 12.5px/1 var(--font); color: var(--ink); }
+/* The shared slider. A native range input sits over a wrapper that draws the two halves of the track itself, because a
+   native track can't leave a gap round the handle. A caller sets the colours and sizes it wants on the wrapper or an
+   ancestor: --slider-active, --slider-rest, --slider-track-h, --slider-gap, --slider-handle-w, --slider-handle-h,
+   --slider-dot-min, --slider-dot-max, --slider-hover-lift. --p (0 to 1) is set by sliderHtml and setSlider, --_press by
+   startSliders while a handle is held. */
+.slider {
+  --_th: var(--slider-track-h, 10px);
+  --_gap: var(--slider-gap, 3px);
+  --_hw: var(--slider-handle-w, 4px);
+  --_hh: var(--slider-handle-h, 28px);
+  --_bw: calc(var(--_hw) * 2);
+  --_active: var(--slider-active, var(--select));
+  --_rest: var(--slider-rest, var(--m-slider-rest));
+  --_lift: var(--slider-hover-lift, 6%);
+  --_lift-to: var(--m-slider-lift-to);
+  --_active-hover: color-mix(in oklab, var(--_active), var(--_lift-to) var(--_lift));
+  --_rest-hover: color-mix(in oklab, var(--_rest), var(--_lift-to) var(--_lift));
+  --_ro: min(8px, calc(var(--_th) / 2));
+  --_ri: min(2px, calc(var(--_th) / 2));
+  --_edge: max(0px, min(calc(var(--_hw) - .5px), calc(var(--_hw) / 2 + var(--_hw) * var(--_press, 0) / 4)));
+  --v: calc(var(--p, 0) * (100% - var(--_bw)) + var(--_bw) / 2);
+  --_dmin: var(--slider-dot-min, 1.5px);
+  --_dmax: var(--slider-dot-max, max(var(--_dmin), calc(var(--_th) / 2 - 1.5px)));
+  --_dot: calc(var(--_dmin) + (var(--_dmax) - var(--_dmin)) * var(--p, 0));
+  position: relative; display: block; height: var(--_hh); min-width: 0;
+}
+.slider::before, .slider::after { content: ""; position: absolute; z-index: 0; top: calc((var(--_hh) - var(--_th)) / 2); height: var(--_th); pointer-events: none; transition: background-color 120ms ease, opacity 120ms ease; }
+.slider::before { left: 0; width: max(0px, calc(var(--v) - var(--_hw) / 2 - var(--_gap))); background-color: var(--_active); border-radius: var(--_ro) var(--_ri) var(--_ri) var(--_ro); }
+.slider::after { left: calc(var(--v) + var(--_hw) / 2 + var(--_gap)); width: max(0px, calc(100% - var(--v) - var(--_hw) / 2 - var(--_gap))); background-color: var(--_rest); background-image: radial-gradient(circle at calc(100% - var(--_th) / 2) 50%, var(--_active) var(--_dot), transparent calc(var(--_dot) + .5px)); border-radius: var(--_ri) var(--_ro) var(--_ro) var(--_ri); }
+.slider > input { -webkit-appearance: none; appearance: none; position: absolute; z-index: 1; inset: 0; display: block; width: 100%; height: 100%; margin: 0; padding: 0; background: transparent; outline: none; cursor: pointer; }
+.slider > input::-webkit-slider-runnable-track { height: 100%; border: 0; background: transparent; }
+.slider > input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: var(--_bw); height: var(--_hh); margin-top: 0; border: 0 solid transparent; border-left-width: var(--_edge); border-right-width: var(--_edge); border-radius: 999px; background-color: var(--_active); background-clip: padding-box; box-shadow: none; filter: drop-shadow(0 1px 1px rgb(from var(--shade) r g b / .22)); }
+.slider:not([data-disabled]):hover::before { background-color: var(--_active-hover); }
+.slider:not([data-disabled]):hover::after { background-color: var(--_rest-hover); }
+.slider > input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--select); outline-offset: 3px; }
+/* mixed: no handle, and the whole track is the unset half */
+.slider[data-state="mixed"] { --_dot: var(--_dmin); }
+.slider[data-state="mixed"]::before { display: none; }
+.slider[data-state="mixed"]::after { left: 0; width: 100%; border-radius: var(--_ro); }
+.slider[data-state="mixed"] > input::-webkit-slider-thumb { background-color: transparent; filter: none; }
+.slider[data-state="mixed"]:has(> input:focus-visible)::after { outline: 2px solid var(--select); outline-offset: 3px; }
+.slider[data-disabled]::before, .slider[data-disabled]::after { opacity: .38; }
+.slider[data-disabled] > input { cursor: default; }
+.slider[data-disabled] > input::-webkit-slider-thumb { filter: none; opacity: .38; }
+body.phone .slider { --slider-handle-h: 44px; --slider-track-h: 16px; --slider-gap: 4px; --slider-dot-min: 2px; --slider-dot-max: 6px; }
+body.calm .slider::before, body.calm .slider::after { transition: none; }
+@media (prefers-reduced-motion: reduce) { .slider::before, .slider::after { transition: none; } }
 /* a soft custom slider: thin rounded track that fills as you go, and a round white knob */
 .sbc-top input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; height: 22px; background: none; cursor: pointer; --p: 50%; }
 .sbc-top input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: linear-gradient(90deg, var(--select) var(--p), var(--m-sbc-track-rest) var(--p)); }
@@ -3132,14 +3179,13 @@ body.proto .tools { --tools-w: min(clamp(48px, var(--slot-w) - var(--side) - 62p
 .pv-knobs[hidden] { display: none; }
 .pv-knobs.then { opacity: .7; }   /* a capture's controls are only to look at */
 .kb { display: grid; gap: 5px; min-width: 120px; font: 600 11px/1 var(--font); color: var(--ink-soft); text-transform: uppercase; letter-spacing: .04em; }
-.kb span { display: flex; justify-content: space-between; gap: 8px; }
+.kb > span:not(.slider) { display: flex; justify-content: space-between; gap: 8px; }
 .kb b { font-weight: 500; text-transform: none; color: var(--ink); }
 .kb input[type="text"] { padding: 6px 9px; border-radius: 9px; border: 1.5px solid rgb(from var(--accent-deep) r g b / .2); background: transparent; font: 500 12.5px/1.2 var(--font); color: var(--ink); text-transform: none; }
 .kb-colour { width: 44px; height: 26px; padding: 0; border: 1.5px solid rgb(from var(--accent-deep) r g b / .2); border-radius: 9px; cursor: pointer; }
 .kb .seg button { padding: 5px 9px; font: 600 11.5px/1 var(--font); text-transform: none; letter-spacing: 0; }
 .kb-toggle { min-width: 0; }
 .pv-btn.hot { background: var(--ink); border-color: var(--ink); color: var(--snow); }
-.kb input[type="range"] { accent-color: var(--ink); }
 /* calls to action in the git and GitHub setup, the repo and prototype dialogs, and Keep these values use the accent */
 body .git-setup .set-btn.hot, body .rl-body .set-btn.hot, body #npOk, body .pv-btn.hot { background: var(--pink-deep); border-color: var(--pink-deep); color: var(--snow); }
 /* text on the amber fill is ink, so it reads at 4.5:1 */

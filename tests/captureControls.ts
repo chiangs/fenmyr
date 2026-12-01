@@ -51,7 +51,7 @@ const move = (key: string, value: string) =>
     i.value = v;
     i.dispatchEvent(new Event('input', { bubbles: true }));
   }, value);
-const labels = () => page.locator('.pv-knobs .kb > span').allTextContents();
+const labels = () => page.locator('.pv-knobs .kb > span:not(.slider)').allTextContents();
 const enabled = () => page.locator('.pv-knobs :is(input, button):not([disabled])').count();
 const disabled = () => page.locator('.pv-knobs :is(input, button)[disabled]').count();
 

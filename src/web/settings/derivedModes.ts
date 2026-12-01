@@ -191,6 +191,9 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   // the surface of a popup with no dark rule of its own: the slash menu and the shared dialog
   '--m-popup-bg': ['var(--panel, var(--snow))', 'var(--surface)'],
   '--m-slash-menu-button-on-bg': ['rgb(from var(--shade) r g b / .06)', 'rgb(from var(--hilite) r g b / .1)'],
+  // the shared slider's unset half of the track, and what a hover mixes the track toward
+  '--m-slider-rest': ['rgb(from var(--shade) r g b / .1)', 'rgb(from var(--hilite) r g b / .14)'],
+  '--m-slider-lift-to': ['var(--shade)', 'var(--hilite)'],
   '--m-sm-sig-ink': ['color-mix(in oklab, var(--accent-soft) 76%, var(--ink))', 'var(--web-ink)'],
   '--m-sp-body-bg': ['var(--snow)', 'var(--dark-raised)'],
   '--m-stamp-pick-bg': ['var(--snow)', 'var(--surface)'],
