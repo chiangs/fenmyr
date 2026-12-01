@@ -45,6 +45,7 @@ export function renderTools() {
     if (t.needs) b.hidden = true;
     icon.setAttribute('class', 'ic');
     icon.dataset.ico = t.icon;
+    icon.dataset.icoFill = '';
     icon.setAttribute('width', '18');
     icon.setAttribute('height', '18');
     b.append(icon);

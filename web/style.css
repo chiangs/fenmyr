@@ -540,6 +540,13 @@ body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-da
 /* ··· lights too (syncMore) while a tool tucked in it is in hand, so drawing with Draw tucked still shows */
 .tools button.on { background: var(--blush); }
 .tools button.on .ic { color: var(--ink); }
+/* the icon fills in the accent under the pointer or the keyboard's focus, deeper while pressed; the tool in hand keeps it */
+.tools .ico-h { transition: opacity 140ms ease-out; }
+.tools button:is(:hover, :focus-visible, .on) .ico-h { opacity: .55; }
+.tools button:is(:hover, :focus-visible) .ico-h { transition: opacity 180ms ease-out; }
+.tools button:active .ico-h { opacity: .85; }
+body.calm .tools button:is(*, :hover, :focus-visible) .ico-h { transition: none; }
+@media (prefers-reduced-motion: reduce) { .tools button:is(*, :hover, :focus-visible) .ico-h { transition: none; } }
 
 /* ---------- the bottom bar: Myra ----------
    Centred on the window, with no transform, which would hold her fixed chat and timer: left and right leave it an even
@@ -2085,8 +2092,13 @@ body.wg-arranging, body.wg-arranging * { cursor: grabbing !important; user-selec
 
 
 /* the zoom % is a button: click it for the zoom menu */
-button.zoom { border: 0; corner-shape: squircle; font: 600 12px/1 var(--font); cursor: pointer; transition: background .12s, color .12s; }
+button.zoom { border: 0; corner-shape: squircle; font: 600 12px/1 var(--font); cursor: pointer; transition: background .12s, color 180ms ease-out; }
 button.zoom:hover, button.zoom:focus-visible { background: color-mix(in oklab, var(--ink) 8%, var(--blush)); color: var(--ink); outline: none; }
+#zoom:is(:hover, :focus-visible) { color: color-mix(in oklab, var(--accent-text) 70%, var(--ink)); }   /* the plain accent text is 3.7:1 on this darker pill in Default light; the share of ink brings it past 4.5:1 */
+.new-row .pill-btn .plus { transition: color 180ms ease-out; }
+.new-row .pill-btn:is(:hover, :focus-visible) .plus { color: var(--accent-text); }
+body.calm :is(button.zoom, .new-row .pill-btn .plus) { transition: none; }
+@media (prefers-reduced-motion: reduce) { button.zoom, .new-row .pill-btn .plus { transition: none; } }
 
 
 .box header .gear[data-tip] { --tip-bg: var(--m-gear-tip-bg); --tip-ink: color-mix(in oklab, var(--accent-wash) 8%, var(--surface)); }
@@ -2572,6 +2584,9 @@ svg.ico.ico.ico.ico .s { fill: none !important; stroke: currentColor !important;
 svg.ico.ico.ico.ico .f { fill: currentColor !important; stroke: none !important; }
 svg.ico.ico.ico.ico .t { fill: var(--ico-tint) !important; fill-opacity: var(--ico-tint-op); }
 svg.ico.ico.ico.ico .t2 { fill: var(--ico-tint2) !important; fill-opacity: var(--ico-tint-op); }
+/* a tool's hover fill (the pack's h, drawn under the outline): the accent, shown by the tools panel's rules and nowhere else */
+svg.ico .ico-h { opacity: 0; }
+svg.ico.ico.ico.ico .ico-h :is(path, circle, rect, ellipse, polygon, polyline, line) { fill: var(--pink-deep) !important; }
 :root { --ico-tint2: #4f9a3d; --ico-tint-op: .55; }
 /* tuned so the outline keeps strong contrast against the tint (at least 4:1) and the tint stands out from the background */
 body.dark { --ico-tint2: #7fcf5f; --ico-tint-op: .55; }

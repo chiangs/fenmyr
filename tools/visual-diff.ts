@@ -15,6 +15,7 @@ import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
 import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
 import { openPrototype, PROTO_GROUPS, removeProtoFolders } from './visual-proto.ts';
 import { SKETCH_GROUPS } from './visual-sketch.ts';
+import { TOOL_GROUPS } from './visual-tools.ts';
 import { WIREFRAME_GROUPS } from './visual-wireframe.ts';
 import { WIRE_GROUPS } from './visual-wires.ts';
 
@@ -199,6 +200,7 @@ const GROUPS: Record<string, Group> = {
   ...DOC_GROUPS,
   ...WIRE_GROUPS,
   ...SKETCH_GROUPS,
+  ...TOOL_GROUPS,
 };
 
 // The tiles first drawn at start-up keep their rounded-corner anti-aliasing from whichever raster they got, and one run in

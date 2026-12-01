@@ -34,14 +34,16 @@ const ICONS = readPack();
 // a name nobody has drawn shows a neutral placeholder, with the name as its tooltip, so nothing is ever blank
 const entry = (name: string) => ICONS[name] ?? ICONS.missing;
 // fill: the glyph's enclosed area (its duotone tone layer) drawn under it, for an icon card given a fill colour
-const inside = (name: string, title?: string, fill?: boolean) => {
+// hover: the hover fill (the pack's h) drawn under it, for a tool in the tools panel, which fills it in the accent
+const inside = (name: string, title?: string, fill?: boolean, hover?: boolean) => {
   const e = entry(name),
     tip = esc(title || name),
     label = !ICONS[name] || title ? `<title>${tip}</title>` : '',
     area = fill && e?.t ? `<g class="ico-f">${e.t}</g>` : '',
+    glow = hover && e?.h ? `<g class="ico-h">${e.h}</g>` : '',
     regular = e ? e.r : '',
     duotone = e ? (e.d ?? (e.t ?? '') + e.r) : '';
-  return `${label}${area}<g class="ico-r">${regular}</g><g class="ico-d">${duotone}</g>`;
+  return `${label}${area}${glow}<g class="ico-r">${regular}</g><g class="ico-d">${duotone}</g>`;
 };
 // Icon('note', { cls: 'ic', size: 18, title: 'Note' }) → an <svg> string
 window.Icon = (name, o = {}) => {
@@ -58,7 +60,7 @@ window.hydrateIcons = (root = document) => {
     s.setAttribute('viewBox', '0 0 256 256');
     s.setAttribute('aria-hidden', 'true');
     s.classList.add('ico');
-    s.innerHTML = inside(s.dataset.ico ?? '');
+    s.innerHTML = inside(s.dataset.ico ?? '', undefined, false, s.dataset.icoFill !== undefined);
   }
 };
 window.iconKnown = name => !!ICONS[name];
