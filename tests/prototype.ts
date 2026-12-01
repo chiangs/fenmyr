@@ -190,7 +190,7 @@ try {
   assert.deepStrictEqual(copy.proto, {
     dir: 'prototypes/checkout-flow',
     stack: 'react',
-    copied: { from: 'Acme', files: 6 },
+    copied: { from: 'Acme', files: 8 },
   });
   assert.deepStrictEqual(
     copy.cards.map((c: Record<string, unknown>) => [c.id, c.role, c.ignoreRepo]),
@@ -312,7 +312,7 @@ try {
   await page.waitForTimeout(800);
   assert.match(
     await said(),
-    /I copied “Checkout \{flow\}” from Acme into lion\/prototypes\/checkout-flow\. 6 new files, not committed yet\. Commit them to main\?[\s\S]*Committing saves it in Lioness’s history/,
+    /I copied “Checkout \{flow\}” from Acme into lion\/prototypes\/checkout-flow\. 8 new files, not committed yet\. Commit them to main\?[\s\S]*Committing saves it in Lioness’s history/,
     'a copy opened for the first time: Myra says where it came from, in git’s terms and in plain words',
   );
   assert.deepStrictEqual(
