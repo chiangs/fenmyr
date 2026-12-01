@@ -1,3 +1,24 @@
 {
-  "modes-drawing": "The draw bar's size control is the shared slider (#646): a thin bar handle, a gapped track and an end dot, 28 px tall where the old track was 26, so the colour swatches below sit 2 px lower. The dot and the value are as they were."
+  "guides-board": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12. The new board's dot in the sidebar is a random colour on each run, which adds about 95 px.",
+  "guides-board-ignored": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12. The new board's dot in the sidebar is a random colour on each run, which adds about 95 px.",
+  "guides-dark-board": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12. The new board's dot in the sidebar is a random colour on each run, which adds about 95 px.",
+  "guides-dark-board-ignored": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12. The new board's dot in the sidebar is a random colour on each run, which adds about 95 px.",
+  "modes-drawing": "The draw bar's size control is the shared slider (#646): a thin bar handle, a gapped track and an end dot, 28 px tall where the old track was 26, so the colour swatches below sit 2 px lower. The dot and the value are as they were.",
+  "proto-build-building": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-build-built": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-build-dark-built": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-build-errors": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-build-failed": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-build-queued": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-build-stopped": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-dark-git-more": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-dark-screen": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-guides-dark-strip": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-guides-strip": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-medium-git-more": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-medium-screen": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-narrow-chat-280": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-narrow-screen": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "proto-wide-screen": "A new React prototype starts with two more files, the shared slider's (#646), so the git bar says 14 files not committed where it said 12.",
+  "wireframe-text": "The Type popover's Line height row is the shared slider (#646): a thin bar handle, a gapped track and an end dot, 28 px tall. The popover's rows are also 3 px narrower: the old range input's 129 px intrinsic width made the Line height row the widest, and now the Size row is."
 }
