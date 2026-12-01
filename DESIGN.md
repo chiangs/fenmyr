@@ -35,7 +35,7 @@ The interface takes every colour from a variable. Never write a new hex, `rgb()`
 
 - **Core tokens**, set per theme in `THEMES` (`src/web/settings/themes.ts`): a block of variables per theme, switched by the class on `<body>`. A theme chooses its board, panel, ink, accent, focus and card fills, and `derive()` (`src/web/settings/derive.ts`) works out the rest, such as the borders, the status colours (`--danger`, `--warn`, `--ok` and `--on-status`) and each card's text and deep shade, moving them in lightness until they read at the contrast the theme promises. Don't define a core token in `style.css`.
 - **Area colours**, written in `src/web/settings/derived.ts` as mixes of core tokens, so a theme that sets the core sets these too. A new one is a `color-mix()` there, not a hex in `style.css`.
-- **Per-mode colours**, the `--m-` tokens in `src/web/settings/derivedModes.ts`, for an area colour that differs between light and dark. Each holds a light and a dark expression, which replaced a `body.dark` rule. 152 `body.dark` rules are still in `style.css`; #530 folds them, and the budget only lets the number fall.
+- **Per-mode colours**, the `--m-` tokens in `src/web/settings/derivedModes.ts`, for an area colour that differs between light and dark. Each holds a light and a dark expression, which replaced a `body.dark` rule. 128 `body.dark` rules are still in `style.css`; #530 folds them, and the budget only lets the number fall.
 
 The main variables:
 

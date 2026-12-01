@@ -8,6 +8,7 @@ import { appCopy } from '../tests/support/appCopy.ts';
 import { launch, ROOT, settle } from '../tests/support/launch.ts';
 import { checkout } from '../tests/support/ref.ts';
 import { CHANNEL_GROUPS } from './visual-channels.ts';
+import { DOC_GROUPS } from './visual-docs.ts';
 import { GUIDES_GROUPS } from './visual-guides.ts';
 import { HOME_EMPTY_GROUPS } from './visual-homeempty.ts';
 import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
@@ -195,6 +196,7 @@ const GROUPS: Record<string, Group> = {
   ...NEW_PROJECT_GROUPS,
   ...HOME_EMPTY_GROUPS,
   ...GUIDES_GROUPS,
+  ...DOC_GROUPS,
   ...WIRE_GROUPS,
   ...SKETCH_GROUPS,
 };
