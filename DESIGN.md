@@ -104,6 +104,10 @@ Myra is a small pixel cloudberry on a 16 by 15 grid, drawn in `src/web/goo.ts`. 
 
 Her colour reaches the page as five variables on `<body>`: `--myra` (her body), `--myra-light` (a lighter shade), `--myra-deep` (her edge), `--on-myra-light` (the ink on that shade) and `--on-myra` (text on her body, such as the cursor's name tag). `applyColors` sets them from `myraPaint` in `src/web/settings/myraPaint.ts`, which reads the values in `MYRA_COLORS` in `settings.ts` and the theme's contrast target, and softens them under calmest. Read these variables, not her colour from settings.
 
+Her bubbles, in the chat and by the dock, wear `--myra-light` with `--on-myra-light` text, in light and dark. Everything inside a bubble (links, code, buttons, the typing dots, the marks in a summary) comes from those two, so no dark-mode rule has to rescue it. Yours are neutral in light, a grey a little darker than the panel, so the two sides stay apart even when she is softened toward grey.
+
+Her chat bubbles have one sharp corner, and it points at her. In the chat she sits above and to the left of the input, so it is the top left of her bubble. Yours keeps its sharp corner at the bottom right. Her bubble by the dock stays round: under a short line she sits left of it, and under a long one she sits below its right half, so no one corner points at her.
+
 ## Words
 
 There are two voices, and each surface uses one of them.
