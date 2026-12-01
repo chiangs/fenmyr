@@ -821,10 +821,6 @@ label.set-row { cursor: pointer; }
 .set-row.at-top small { margin-top: 1.4em; }   /* one blank line of its own text between the bold line and the note */
 .set-skipped { padding-top: 0; }   /* a line under the row above it, not a row of its own */
 .set-skipped[hidden] { display: none; }   /* .set-row's display would otherwise show it */
-.tgl { appearance: none; -webkit-appearance: none; flex: none; width: 40px; height: 24px; border-radius: var(--pill-r); corner-shape: squircle; background: color-mix(in oklab, var(--ink-faint) 32%, var(--surface)); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
-.tgl::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--m-tgl-knob); box-shadow: 0 1px 3px rgb(from var(--shade) r g b / .2); transition: transform .2s cubic-bezier(.2, .9, .3, 1.3); }
-.tgl:checked { background: var(--m-tgl-checked-bg); }
-.tgl:checked::after { background: var(--snow); transform: translateX(16px); }
 .myra-colors { display: flex; gap: 6px; flex: none; }
 .myra-colors button { width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 -3px 0 rgb(from var(--shade) r g b / .15); }
 .myra-colors button.on { box-shadow: 0 0 0 2px var(--snow), 0 0 0 4px var(--ink); }
@@ -2831,9 +2827,6 @@ body.following-caelestia .seg { background: color-mix(in srgb, var(--panel) 78%,
 body.following-caelestia .seg button { color: var(--ink-soft); }
 body.following-caelestia .seg button.on { background: color-mix(in srgb, var(--panel) 68%, var(--pink-deep) 32%) !important; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--pink-deep); }
 body.following-caelestia .set-input { background: color-mix(in srgb, var(--panel) 80%, var(--dot)); color: var(--ink); }
-body.following-caelestia .tgl { background: color-mix(in srgb, var(--panel) 62%, var(--dot)); }
-body.following-caelestia .tgl:checked { background: var(--pink-deep); }
-body.following-caelestia .tgl::after, body.following-caelestia .tgl:checked::after { background: var(--panel); }
 body.following-caelestia .set-btn { border-color: var(--ink); color: var(--ink); }
 body.following-caelestia .set-btn:hover, body.following-caelestia .set-btn.hot { background: var(--ink); color: var(--panel); border-color: var(--ink); }
 body.following-caelestia .set-start, body.following-caelestia .set-maker, body.following-caelestia .set-feedback, body.following-caelestia .set-update { background: color-mix(in srgb, var(--panel) 80%, var(--dot)); color: var(--ink); }
