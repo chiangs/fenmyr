@@ -13,6 +13,7 @@ import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
 import { listModels, parseChoice } from './models.ts';
 import * as prompts from './prompts.ts';
+import { ensureSliderFiles } from './protoSlider.ts';
 import { filesSince, installed, snapshot, undo } from './prototypes.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
 
@@ -115,6 +116,10 @@ export function startBuild(
   const run = async () => {
     const s = await status(root);
     if (s.kind !== 'repo') throw new Error("This prototype's repo isn't there any more.");
+    const stack = a.stack === 'html' ? 'html' : 'react';
+    // before the snapshot, so a prototype older than the slider gains its files without them showing as this build's
+    // change, and Undo this build leaves them
+    if (stack === 'react') ensureSliderFiles(path.join(s.root, dir));
     const before = new Set(await outside(s.root, dir));
     const snap = await snapshot(s.root, dir);
     saved = { repo: s.root, snapshot: snap };
@@ -153,7 +158,7 @@ export function startBuild(
     });
     const prompt = prompts.buildPrototype({
       request: fit.request,
-      stack: a.stack === 'html' ? 'html' : 'react',
+      stack,
       purpose: fit.purpose,
       device: fit.device,
       cards: fit.cards,
