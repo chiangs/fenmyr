@@ -822,6 +822,7 @@
     "tests/typeFields.ts": "Tests the number fields in Type ▾ and Fill’s Opacity: a typed number lands once, whole, within each end, and a blank one changes nothing.",
     "tests/update.ts": "Tests that the updater follows each channel against a stand-in GitHub: commits for Every change, release tags for Stable and Beta with a beta before its release, and the AppImage’s latest release.",
     "tests/updateChannel.ts": "Tests the Channel row in About: only a clone install shows it, Stable or Beta until chosen, saved choices read back, a switch runs a fresh check, and a beta moves to Stable only with a newer release.",
+    "tests/updateHover.ts": "Hovers the update buttons in the update bar and Settings → About in all six looks: each label meets the look's contrast target on the hovered fill, and the bar's buttons visibly change.",
     "tests/updateInstall.ts": "Tests install.sh --to: it checks the release name before any git command, checks the tag out detached, records its commit, and --update from a tag goes back to main.",
     "tests/updateNow.ts": "Tests Update now on a clone: Stable and Beta refuse local changes, commits of its own and another branch, and start the installer with the release as an argument.",
     "tests/version.ts": "Tests that versions are read and ordered as semver does, a beta before its release and numbers as numbers, and that junk never wins.",

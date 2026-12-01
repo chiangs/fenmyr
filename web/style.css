@@ -1931,7 +1931,8 @@ position: absolute; z-index: 12; top: 16px; left: 50%; translate: -50% 0; displa
 .ub-link { padding: 7px 10px; background: none; color: var(--m-ub-link-ink); text-decoration: underline; text-underline-offset: 3px; }
 .ub-link:hover { color: var(--ink); }
 .ub-go { padding: 8px 14px; background: var(--m-ub-go-bg); color: var(--m-ub-go-ink); font-weight: 700; }
-.ub-go:hover { background: var(--vd-ink); }
+/* a step from the fill towards the label, so it follows every theme and the words never match the fill */
+.ub-go:hover:not(:disabled) { background: color-mix(in oklab, var(--m-ub-go-bg) 80%, var(--m-ub-go-ink)); }
 .ub-go:disabled { opacity: .7; cursor: default; }
 .ub-x { width: 28px; height: 28px; background: none; color: var(--m-ub-link-ink); font-size: 17px; line-height: 1; }
 .ub-x:hover { background: rgb(from var(--accent-deep) r g b / .08); color: var(--ink); }
@@ -1940,6 +1941,7 @@ body.clean .upbar, body.exporting .upbar, .stage.doc-open .upbar { display: none
 body.phone .upbar { top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: calc(100% - 24px); }
 body.phone .ub-link { display: none; }
 .ub-yes { padding: 8px 14px; background: var(--m-ub-yes-bg); color: var(--m-ub-go-ink); font-weight: 700; }
+.ub-yes:hover { background: color-mix(in oklab, var(--m-ub-yes-bg) 80%, var(--m-ub-go-ink)); }
 .upbar.ask .ub-text { margin-right: 10px; }
 .upbar.low { top: 84px; }
 html.native .upbar.low { top: 80px; }
