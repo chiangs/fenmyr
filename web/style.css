@@ -985,9 +985,9 @@ body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: 
 /* ---------- Myra's chat window ---------- */
 /* chatWindow.ts places it in window pixels, joined to the tools or wide above the bar, leaving room for the timer over it */
 .m-chat { position: fixed; left: var(--chat-l); top: var(--chat-t); width: var(--chat-w); height: var(--chat-h); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-m-chat-bg); color: var(--ink);
-  --vitre-shadow: 0 20px 50px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .18s; opacity: var(--vitre-shown); pointer-events: none; transform: translateY(10px) scale(.97); transform-origin: 0 100%; transition: opacity var(--vitre-fade), transform .28s cubic-bezier(.2, .9, .3, 1.2); }
+  --vitre-shadow: 0 20px 50px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); box-shadow: var(--vitre-shadow); --vitre-shown: 0; --vitre-fade: .18s; opacity: var(--vitre-shown); pointer-events: none; transform: translateY(10px) scale(.97); transform-origin: 0 100%; transition: opacity var(--vitre-fade), transform .28s cubic-bezier(.2, .9, .3, 1.2); }
 .m-chat[data-place="wide"] { transform-origin: 50% 100%; }
-.myra.chat .m-chat { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
+.myra.chat .m-chat { --vitre-shown: 1; pointer-events: auto; transform: none; }
 .myra.chat .m-bubble { display: none; }
 .mc-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 10px 16px; border-bottom: 1px solid rgb(from var(--ink) r g b / .07); }
 .mc-head canvas { width: 26px; height: 23px; image-rendering: pixelated; }
@@ -1071,7 +1071,9 @@ body:is(.calm, .myra-calm) .mc-send > span { transition: none; }
 body.proto .m-chat.writing .mc-grip { display: none; }
 /* a touch screen has no Ctrl key, so Send is the way */
 @media (pointer: coarse) { .mc-hint, .mm-key { display: none; } }
-body.dark .m-chat { --vitre-shadow: 0 20px 50px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
+body.dark .m-chat { --vitre-shadow: 0 20px 50px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .06); box-shadow: var(--vitre-shadow); }
+/* her floating chat stays at opacity 1 on glass, so it draws no shadow while closed; docked beside a prototype it is outside #myra and keeps its own */
+.myra:not(.chat) .m-chat { box-shadow: none; }
 .mc-msg.me { color: var(--m-mc-msg-me-ink); }
 body.dark .mc-msg .m-acts button { color: var(--chat-ink); }
 .memo-dot.wait { animation: none; background: var(--ink-faint); }
