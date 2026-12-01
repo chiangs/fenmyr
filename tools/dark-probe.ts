@@ -153,6 +153,7 @@ const STEPS: Step[] = [
       { name: 'update bar', selector: '#upBar', props: [...BG, 'box-shadow'] },
       { name: 'show panels key', selector: '#cleanBack kbd', props: BG },
       { name: 'pieces picker', selector: '#piecePick', props: [...BG, 'box-shadow'] },
+      { name: 'pieces picker shadow', selector: '#piecePick', pseudo: '::after', props: ['box-shadow'] },
       { name: 'Myra button glow base', selector: '#mPill', as: 'box-shadow: var(--m-base)', props: ['box-shadow'] },
       { name: 'birthday month', selector: '#obBdMonth', props: [...BG, 'color'] },
       { name: 'spotify body', selector: '#cards [data-id="sp"] .card-content', props: BG },
@@ -200,6 +201,7 @@ const STEPS: Step[] = [
       { name: 'button', selector: '#mPill', props: [...BG, 'color'] },
       { name: 'button words', selector: '#mPill .m-ask', props: ['color'] },
       { name: 'chat', selector: '#mChat', props: [...BG, 'color', 'box-shadow'] },
+      { name: 'chat shadow', selector: '#mChat', pseudo: '::after', props: ['box-shadow'] },
     ],
   },
   {
@@ -209,6 +211,7 @@ const STEPS: Step[] = [
     },
     probes: [
       { name: 'chat', selector: '#mChat', props: [...BG, 'color', 'box-shadow'] },
+      { name: 'chat shadow', selector: '#mChat', pseudo: '::after', props: ['box-shadow'] },
       { name: 'button', selector: '#mPill', props: BG },
       { name: 'status', selector: '#mChat .mc-status', props: ['color'] },
     ],

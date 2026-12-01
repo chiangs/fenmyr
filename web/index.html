@@ -81,7 +81,7 @@
 <!-- Myra: her box, her chat, her bubble -->
   <div class="myra" id="myra">
     <!-- Myra's chat window -->
-    <section class="m-chat vitre" id="mChat" aria-labelledby="mcHeadName">
+    <section class="m-chat vitre vitre-fade" id="mChat" aria-labelledby="mcHeadName">
       <div class="mc-head"><span class="mc-perch" id="mcPerch"><canvas id="mcGoo" width="34" height="32" aria-hidden="true"></canvas><svg class="mc-ic" data-ico="myra-chat" width="28" height="28"></svg></span><b id="mcHeadName">Myra</b><span class="mc-titles"><span class="mc-top"><b id="mcBoardName"></b><button class="mc-btn" id="mcChanges" title="What the last build changed" hidden></button></span><span class="mc-sub"><span id="mcStack"></span><span class="mc-status" id="mcStatus"><span id="mcStatusSay" role="status"></span><span id="mcStatusMore" aria-hidden="true"></span></span></span></span><button class="mc-btn" id="mcHist" title="Earlier chats on this board" aria-label="Earlier chats" hidden><svg data-ico="clock" width="15" height="15"></svg></button><button class="mc-btn" id="mcNew" title="Start a fresh chat">New chat</button><button class="mc-btn x" id="mcClose" title="Close (Esc)" aria-label="Close"><svg data-ico="caret-down" width="16" height="16"></svg></button></div>
       <div class="mc-sees" id="mcSees" role="group" aria-label="What goes with your next message"></div>
       <div class="mc-list" id="mcList"></div>
@@ -178,15 +178,15 @@
   <!-- the hint that opens when a tool is picked: at body level, since inside the board it sat under the panes of a prototype board -->
   <div class="place-hint" id="placeHint" hidden></div>
   <!-- stamps: a wheel of favorites; the middle opens every stamp -->
-  <div class="wheel-stamps vitre" id="stampWheel"><div class="ws-ring" id="wsRing"></div><button class="ws-mid" id="wsMid" title="All stamps">+</button></div>
-  <div class="stamp-pick vitre" id="stampPick">
+  <div class="wheel-stamps vitre vitre-fade" id="stampWheel"><div class="ws-ring" id="wsRing"></div><button class="ws-mid" id="wsMid" title="All stamps">+</button></div>
+  <div class="stamp-pick vitre vitre-fade" id="stampPick">
     <div class="sp-tabs"><button data-tab="myra" class="on">Myra</button><button data-tab="moving">Moving Myra</button><button data-tab="emoji">Emoji</button></div>
     <div class="sp-grid" id="spGrid"></div>
   </div>
   <!-- design thinking templates: affinity map, opportunity map… -->
-  <div class="tplpick vitre" id="tplPick"></div>
+  <div class="tplpick vitre vitre-fade" id="tplPick"></div>
   <!-- shapes: pick one, then place it -->
-  <div class="shapepick vitre" id="shapePick">
+  <div class="shapepick vitre vitre-fade" id="shapePick">
     <button data-shape="line" title="Line"><svg data-ico="line"></svg></button>
     <button data-shape="rect" title="Rectangle"><svg data-ico="rectangle"></svg></button>
     <button data-shape="circle" title="Circle"><svg data-ico="circle"></svg></button>
@@ -409,7 +409,7 @@
 </div>
 
 <!-- the Pieces picker: docked beside the screen it adds to, and open across picks -->
-<div class="piece-pick vitre" id="piecePick" role="dialog" aria-label="Pieces" hidden>
+<div class="piece-pick vitre vitre-fade" id="piecePick" role="dialog" aria-label="Pieces" hidden>
   <div class="pk-head">
     <div class="pk-tabs" role="group" aria-label="Show"><button type="button" data-pk-view="pieces" aria-pressed="true">Pieces</button><button type="button" data-pk-view="icons" aria-pressed="false">Icons</button></div><span class="pk-title" hidden>Change icon</span>
     <button type="button" class="pk-x" data-pk-close title="Close" aria-label="Close">×</button>
