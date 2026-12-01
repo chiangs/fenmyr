@@ -703,6 +703,7 @@ body {
   --dv-back-hover: color-mix(in oklab, var(--shade) 68%, var(--surface-2));
   --dv-btn: var(--surface-2);
   --dv-dark-ink: #1d1a16;
+  --caret-amber: #ffb000;
   --dv-dark-pre: color-mix(in oklab, var(--ink) 60%, var(--shade));
   --dv-light-ink: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
   --dv-pop-shadow: color-mix(in oklab, var(--accent-soft) 16%, var(--ink));

@@ -7,7 +7,8 @@
 // that and this fails with the look, the surface, the element and the numbers. An ink on an opaque pill of its own (a lit
 // tool) paints on that pill, so the glass does not matter to it and it is left out; a see-through pill is laid over the
 // glass. The ground is worked out, not painted, so each look first holds it to a real pixel: the toolbar's bare padding
-// over the board and over a pink card.
+// over the board and over a pink card, and the doc viewer's desk beside its paper over the same two. The doc viewer's paper
+// and its menus are opaque, so only the desk, the formatting bar on it, the bar and footer, and the selection bubble count.
 import assert from 'node:assert';
 import { contrast, hexOf, type Rgb } from '../src/web/ui/color.ts';
 import { wireframeBoard } from './fixtures/boards.ts';
@@ -56,9 +57,32 @@ const board = (() => {
       card('shape', 'shape', -900, 300, 100, 100, { shape: 'rect' }),
       card('pic', 'image', -900, 600, 200, 150, { src: 'stamps/myra-happy.png' }),
       card('wash', 'note', 6000, -1500, 2000, 4000, { name: '', text: '', color: 'pink' }),
+      card('doc', 'doc', -900, 900, 240, 52, {
+        text: 'A doc',
+        doc: {
+          type: 'doc',
+          content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Words on the page, with some of them to select.' }] },
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'A second line, so the footer counts more than a few.' }],
+            },
+          ],
+        },
+      }),
     ],
   };
 })();
+
+// Runs in the page: a point on the doc viewer's desk with nothing of its own on it, midway between the edge of the side
+// panels (the page's own padding) and the paper, level with the middle of the page
+function deskPoint() {
+  const page = document.getElementById('dvPage')?.getBoundingClientRect();
+  const sheet = document.getElementById('dvSheet')?.getBoundingClientRect();
+  if (!page || !sheet) throw new Error('the doc viewer is not open');
+  const room = parseFloat(getComputedStyle(document.getElementById('dvPage') ?? document.body).paddingLeft);
+  return { x: Math.round((page.left + room + sheet.left) / 2), y: Math.round(page.top + page.height / 2) };
+}
 
 type Surface = { name: string; host: string; open?: () => Promise<void>; close?: () => Promise<void> };
 type Row = { text: number; icon: number; inks: number; skipped: number };
@@ -112,6 +136,27 @@ for (const look of LOOKS) {
       );
       await still(page);
     };
+    const openDoc = async () => {
+      await page.evaluate(() => {
+        const v = window.__fenmyr.view;
+        v.z = 1;
+        v.x = 1300;
+        v.y = -700;
+        window.__fenmyr.applyView(0);
+      });
+      await still(page);
+      // on its icon, away from its title, which a double-click would edit
+      await page.locator('#cards [data-id="doc"]').dblclick({ position: { x: 12, y: 15 } });
+      await page.waitForSelector('.dv-prose p');
+      await page.waitForFunction(() => document.activeElement?.classList.contains('dv-prose') === true);
+      await page.click('#dvWide');
+      await still(page);
+    };
+    const closeDoc = async () => {
+      await page.click('#dvBack');
+      await page.waitForFunction(() => !document.getElementById('stage')?.classList.contains('doc-open'));
+      await pan(110);
+    };
     const key = (k: string) => () => page.keyboard.press(k);
     const tool = (kind: string) => () => page.click(`#tools [data-add="${kind}"]`);
     const putAway = key('Escape');
@@ -164,28 +209,41 @@ for (const look of LOOKS) {
       },
       { name: 'the Pieces panel', host: '#piecePick', open: select('signin'), close: nothing },
       { name: 'her chat', host: '#mChat', open: () => page.click('#mPill'), close: () => page.click('#mcClose') },
+      { name: 'the doc viewer', host: '#docview', open: openDoc, close: closeDoc },
+      {
+        name: "the doc's selection bubble",
+        host: '#dvBubble',
+        open: async () => {
+          await openDoc();
+          await page.locator('.dv-prose p').first().click({ clickCount: 3 });
+          await page.waitForFunction(() => document.querySelector('.dv-bubble')?.checkVisibility() === true);
+        },
+        close: closeDoc,
+      },
     ];
 
-    // the toolbar's glass over a flat backdrop, as worked out and as painted at the middle of its top padding
-    const model = async (label: string, backdrop: Rgb) => {
-      const { glass } = await inksOn(page, '#tools');
-      const box = await page.evaluate(() => {
-        const r = document.getElementById('tools')?.getBoundingClientRect();
+    // a surface's glass over a flat backdrop, as worked out and as painted at a point on it that has nothing of its own: the
+    // middle of the toolbar's top padding, and the desk between the doc viewer's side panels and its paper
+    const model = async (what: string, host: string, label: string, backdrop: Rgb) => {
+      const { glass } = await inksOn(page, host);
+      const box = await page.evaluate(host => {
+        const r = document.querySelector(host)?.getBoundingClientRect();
         return r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
-      });
-      assert.ok(box, 'the toolbar is on the page');
-      const x = Math.round(box.x + box.width / 2),
-        y = Math.round(box.y + 3);
+      }, host);
+      assert.ok(box, `${host} is on the page`);
+      const desk = host === '#docview' ? await page.evaluate(deskPoint) : null;
+      const x = Math.round(desk?.x ?? box.x + box.width / 2),
+        y = Math.round(desk?.y ?? box.y + 3);
       const along = (x - box.x + (y - box.y)) / (box.width + box.height);
       const expected = through(glass, backdrop, sheenAt(glass.sheen, along));
       const painted = await pixelAt(page, x, y);
       if (painted.some((c, i) => Math.abs(c - (expected[i] ?? 0)) > PIXEL_OFF))
         failed.push(
-          `${look.name}: over ${label} the toolbar's glass paints ${hexOf(painted)} but the ground worked out is ${hexOf(expected)}, so this test's model of the glass is wrong`,
+          `${look.name}: over ${label} ${what}'s glass paints ${hexOf(painted)} at ${x},${y} but the ground worked out is ${hexOf(expected)}, so this test's model of the glass is wrong`,
         );
     };
     await pan(110);
-    await model('the bare board', back('the bare board'));
+    await model('the toolbar', '#tools', 'the bare board', back('the bare board'));
     await pan(110, -700);
     const wash = await page.evaluate(() => {
       const paper = document.querySelector('.card[data-id="wash"] .card-paper');
@@ -196,8 +254,31 @@ for (const look of LOOKS) {
     const pink = back('a Lingonberry card');
     if (wash.some((c, i) => Math.abs(c - (pink[i] ?? 0)) > 1))
       failed.push(`${look.name}: a pink card is drawn ${hexOf(wash)}, not the ${hexOf(pink)} of --card-pink`);
-    await model('a pink card', wash);
+    await model('the toolbar', '#tools', 'a pink card', wash);
     await pan(110);
+
+    // a doc open at the full page, so its desk is the whole window around the paper, and the board is panned under the point
+    // the desk is held to: far from every card for the bare board, and with the pink card there for the other
+    const overDesk = async (wx: number) => {
+      const at = await page.evaluate(deskPoint);
+      await page.evaluate(
+        ([wx, sx, sy]) => {
+          const v = window.__fenmyr.view;
+          v.z = 0.3;
+          v.x = (sx ?? 0) - (wx ?? 0) * v.z;
+          v.y = sy ?? 0;
+          window.__fenmyr.applyView(0);
+        },
+        [wx, at.x, at.y],
+      );
+      await still(page);
+    };
+    await openDoc();
+    await overDesk(-20000);
+    await model('the doc viewer', '#docview', 'the bare board', back('the bare board'));
+    await overDesk(7000);
+    await model('the doc viewer', '#docview', 'a pink card', wash);
+    await closeDoc();
 
     for (const s of surfaces) {
       const what = `${look.name}, ${s.name}`;
