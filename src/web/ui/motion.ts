@@ -23,7 +23,7 @@ export function frameLoop(tick: (dt: number) => boolean): void {
     const dt = Math.min(32, now - (last || now)) / 1000;
     last = now;
     if (tick(dt)) running.delete(tick);
-    // animates in JS: the shared frame loop, which the other script motion in the app is built on
+    // animates in JS: the shared frame loop for springs and other script motion, so each one waits out the lag run the same way
     else requestAnimationFrame(frame);
   };
   const delay = Number(document.documentElement.dataset.motionDelay) || 0;

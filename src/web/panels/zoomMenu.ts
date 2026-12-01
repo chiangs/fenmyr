@@ -28,7 +28,7 @@ export function glideView(to: View) {
       session.view[n] = from[n] + (to[n] - from[n]) * e;
     });
     applyView();
-    // animates in JS: the view's own x, y and zoom move, because the selection bar and the hit tests read them every frame, so a CSS transform alone would leave them behind
+    // animates in JS: the view's own x, y and zoom move, because the board is placed from session.view, so a CSS transform would move the picture and leave the view behind
     if (k < 1) requestAnimationFrame(step);
     else stage.classList.remove('moving');
   };

@@ -101,7 +101,7 @@ Some surfaces on a desktop show the board through them, blurred and lightly lit,
 
 Motion is CSS by default. Use a transition or an animation, on `transform` and `opacity` where you can, so the browser runs it off the main thread and one rule beside it can switch it off for Calm and for reduced motion.
 
-Script is for three things: physics that keeps its velocity when something interrupts it, values that follow the pointer, and drawing on a canvas. Script motion starts from `src/web/ui/motion.ts`, whose `frameLoop` stops at once when motion is off and waits out the tests' lag run. A loop of your own, or a `.animate()` call, takes `// animates in JS: <why>` on the line above it, and the reason says what CSS can't do there. A frame that only waits to measure needs no comment. Enforced by the budget's `jsMotion` count, and `tools/jsMotion.ts` says which calls it counts.
+Script is for three things: physics that keeps its velocity when something interrupts it, values that follow the pointer, and drawing on a canvas. New script motion starts from `src/web/ui/motion.ts`: `motionOff()` says when to jump straight to the end (Calm or reduced motion), and `frameLoop` waits out the tests' lag run. A loop of your own, or a `.animate()` call, takes `// animates in JS: <why>` on the line above it, and the reason says what CSS can't do there. A frame that only waits to measure needs no comment. Enforced by the budget's `jsMotion` count, and `tools/jsMotion.ts` says which calls it counts.
 
 ## Tools
 
