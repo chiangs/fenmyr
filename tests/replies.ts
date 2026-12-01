@@ -150,7 +150,7 @@ await page.evaluate(() =>
           in: 'Sprint',
           column: 'Next',
           tags: ['idea', 'new one'],
-          due: '2026-12-01',
+          due: '2099-12-01',
           color: 'mint',
         },
         { body: 'Into the backlog', in: 'kb', column: 'Done' },
@@ -161,7 +161,7 @@ await page.evaluate(() =>
       move: [{ id: 'n1', x: 40, y: 1100, color: 'pink' }],
       edit: [
         { id: 't1', title: 'Errands today', items: ['milk', 'eggs'] },
-        { id: 'n2', body: 'Second note, longer', tags: ['idea'], due: '2026-12-02', size: 'l' },
+        { id: 'n2', body: 'Second note, longer', tags: ['idea'], due: '2099-12-02', size: 'l' },
         { id: 'k1', body: 'Write the brief and send it round to the whole team before Friday, so they can read it' },
         { id: 'n4', in: 'Loose ends' },
         { id: 'i1', in: '' },
