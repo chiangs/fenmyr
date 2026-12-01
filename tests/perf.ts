@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import type { CDPSession, Page } from 'playwright';
 import { bigBoard, everyOfflineCard } from './fixtures/boards.ts';
 import { launch, ROOT } from './support/launch.ts';
+import { type DocMetrics, docBoard, measureDoc } from './support/perfDoc.ts';
 import { build, checkout } from './support/ref.ts';
 import { still } from './support/settled.ts';
 
-type Metrics = {
+type Metrics = DocMetrics & {
   openMs: number;
   openTaskMs: number;
   dragTaskMsPerMove: number;
@@ -52,7 +53,7 @@ function pssMB(pid: number, workingSetKB: number) {
 async function measure(dir: string): Promise<Metrics> {
   // with highlighters on it: each blends with what is under it, which a board of notes alone doesn't measure
   const big = bigBoard(500, 10, 100);
-  const l = await launch({ dir, boards: [everyOfflineCard(), big], open: 'every' });
+  const l = await launch({ dir, boards: [everyOfflineCard(), big, docBoard()], open: 'every' });
   const { page, app } = l;
   const cdp = await app.context().newCDPSession(page);
   await cdp.send('Performance.enable');
@@ -166,9 +167,13 @@ async function measure(dir: string): Promise<Metrics> {
     );
     await page.waitForFunction(() => !document.getElementById('stage')?.classList.contains('moving'));
   }
+  // Last, on its own board: it leaves the board Find and the rest were measured on. The doc viewer's desk is glass, which
+  // is where a doc would get slower.
+  const doc = await measureDoc(page, app, act => mainThread(cdp, act));
   if (l.errors.length) throw new Error(`page errors: ${l.errors.join('; ')}`);
   await l.close();
   return {
+    ...doc,
     openMs,
     openTaskMs,
     dragTaskMsPerMove: dragTask / MOVES,
@@ -200,6 +205,13 @@ const METRICS = [
   'appMB',
   'mainMB',
   'windowMB',
+  'docOpenMs',
+  'docOpenTaskMs',
+  'docScrollMsPerFrame',
+  'docScrollTaskMsPerFrame',
+  'docWideScrollMsPerFrame',
+  'docWideScrollTaskMsPerFrame',
+  'docResizeTaskMs',
 ] as const;
 const SLOWER = 1.1;
 type Spread = { median: number; min: number; max: number };
@@ -225,6 +237,13 @@ function summary(runs: Metrics[]): Record<keyof Metrics, Spread> {
     appMB: of('appMB'),
     mainMB: of('mainMB'),
     windowMB: of('windowMB'),
+    docOpenMs: of('docOpenMs'),
+    docOpenTaskMs: of('docOpenTaskMs'),
+    docScrollMsPerFrame: of('docScrollMsPerFrame'),
+    docScrollTaskMsPerFrame: of('docScrollTaskMsPerFrame'),
+    docWideScrollMsPerFrame: of('docWideScrollMsPerFrame'),
+    docWideScrollTaskMsPerFrame: of('docWideScrollTaskMsPerFrame'),
+    docResizeTaskMs: of('docResizeTaskMs'),
   };
 }
 

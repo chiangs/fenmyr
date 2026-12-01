@@ -1,8 +1,9 @@
-// The doc viewer's bars, selection bubble and menus take the look's own panel colour, and their words stay readable on it
-// (#623). In each of the six looks a doc full of text is opened, its words are selected and "Myra, make this…" is opened.
-// The toolbar, the bubble and the menu must then paint the same fill as the toolbar's flyouts (--m-shapepick-bg), and every
-// word and number in them must meet the look's target over that fill: 4.5:1, or 7:1 in Clear and Lantern. Every failure
-// is collected and reported once, with the look, the element and the numbers.
+// The doc viewer's menus take the look's own panel colour, and their words stay readable on it (#623). In each of the six
+// looks a doc full of text is opened, its words are selected and "Myra, make this…" is opened. The menu must then paint the
+// same fill as the toolbar's flyouts (--m-shapepick-bg), and every word and number in it must meet the look's target over
+// that fill: 4.5:1, or 7:1 in Clear and Lantern. The formatting bar and the selection bubble sit on the doc's glass, so
+// tests/glassContrast.ts holds their words to the glass. Every failure is collected and reported once, with the look, the
+// element and the numbers.
 // Then the paper (#623): in each look, with the page colour on Auto, Light and Dark, the title, the body, soft text, a link,
 // code, a quote, a table header and the empty placeholders must meet the same target on the paper. Auto's paper is the
 // look's Snow card, Light's is white, and Dark's is the look's own dark surface or ink.
@@ -218,20 +219,18 @@ for (const look of LOOKS) {
       probe.remove();
       return colour;
     });
-    const bar = await page.evaluate(readPanel, '.dv-tools');
-    const bubble = await page.evaluate(readPanel, '.dv-bubble');
     await page.locator('.dv-tools .dt-myra').click();
     await page.waitForFunction(() => document.querySelector('#dvPop')?.checkVisibility() === true);
     await still(page);
     const menu = await page.evaluate(readPanel, '.dv-pop');
-    assert(bar && bubble && menu, `${look.name}: the toolbar, the bubble and the menu are all open`);
+    assert(menu, `${look.name}: the menu is open`);
     assert(
       menu.inks.some(i => i.label.includes('Myra, make this')),
       `${look.name}: it is Myra's menu that is open`,
     );
 
     const same = (a: Paint, b: Paint) => a.every((v, i) => Math.abs(v - (b[i] ?? 0)) < 0.5);
-    for (const panel of [bar, bubble, menu]) {
+    for (const panel of [menu]) {
       let worst = Infinity;
       let worstInk = '';
       for (const ink of panel.inks) {
@@ -338,5 +337,5 @@ if (failed.length) {
   process.exit(1);
 }
 console.log(
-  '\nthe doc viewer’s bars, bubble and menu take every look’s panel colour, and the words on its paper meet its target in every page colour',
+  '\nthe doc viewer’s menus take every look’s panel colour, and the words on its paper meet its target in every page colour',
 );
