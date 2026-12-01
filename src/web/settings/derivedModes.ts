@@ -60,6 +60,15 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     '0 10px 28px rgb(from var(--dv-pop-shadow) r g b / .22), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))',
     '0 10px 28px rgb(from var(--shade) r g b / .4), inset 0 0 0 1px rgb(from var(--hilite) r g b / .06)',
   ],
+  // A dark page made of the look's own colours: its paper is the ink in a light look and the surface in a dark one, and its
+  // words are the other. A pair, because a dark page can be chosen in a light look too. Soft words and the link read at 7:1.
+  '--m-dv-dark-paper': ['var(--ink)', 'var(--surface)'],
+  '--m-dv-dark-paper-ink': ['var(--surface)', 'var(--ink)'],
+  '--m-dv-dark-paper-link': ['var(--accent-tint)', 'var(--accent-tint)'],
+  '--m-dv-dark-paper-soft': [
+    'color-mix(in oklab, var(--surface) 78%, var(--ink))',
+    'color-mix(in oklab, var(--ink) 78%, var(--surface))',
+  ],
   '--m-dv-dl-bg': ['var(--dv-btn)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-dv-dl-ink': ['var(--ink)', 'var(--dv-light-ink)'],
   '--m-dv-soft-bg': ['var(--dp-bg)', 'rgb(from var(--hilite) r g b / .07)'],

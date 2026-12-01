@@ -506,6 +506,10 @@ body {
   --m-dt-myra-bg: var(--ink);
   --m-dt-myra-ink: var(--ink-inverse);
   --m-dv-bubble-shadow: 0 10px 28px rgb(from var(--dv-pop-shadow) r g b / .22), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)));
+  --m-dv-dark-paper: var(--ink);
+  --m-dv-dark-paper-ink: var(--surface);
+  --m-dv-dark-paper-link: var(--accent-tint);
+  --m-dv-dark-paper-soft: color-mix(in oklab, var(--surface) 78%, var(--ink));
   --m-dv-dl-bg: var(--dv-btn);
   --m-dv-dl-ink: var(--ink);
   --m-dv-soft-bg: var(--dp-bg);
@@ -698,13 +702,9 @@ body {
   --dt-shadow: var(--pink-deep);
   --dv-back-hover: color-mix(in oklab, var(--shade) 68%, var(--surface-2));
   --dv-btn: var(--surface-2);
-  --dv-dark-code: var(--ink);
   --dv-dark-ink: #1d1a16;
-  --dv-dark-placeholder: var(--ink-soft);
   --dv-dark-pre: color-mix(in oklab, var(--ink) 60%, var(--shade));
-  --dv-dark-th: color-mix(in oklab, var(--ink) 92%, var(--shade));
   --dv-light-ink: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
-  --dv-placeholder: var(--ink-faint);
   --dv-pop-shadow: color-mix(in oklab, var(--accent-soft) 16%, var(--ink));
   --dv-pre: color-mix(in oklab, var(--ink-faint) 36%, var(--shade));
   --dv-sheet-edge: color-mix(in oklab, var(--ink) 92%, var(--shade));
@@ -741,6 +741,10 @@ body {
   --pn-light-ink: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
   --pn-top: var(--surface);
   --pn-tree-line: color-mix(in oklab, var(--dot) 48%, var(--surface-2));
+  --print-ink: #2b2630;
+  --print-link: #8a3d00;
+  --print-paper: #ffffff;
+  --print-soft: #5a5460;
   --proto-ink-2: color-mix(in oklab, var(--ink) 24%, var(--pink-deep));
   --rz-bg: var(--ink-soft);
   --sb-bg: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
@@ -846,6 +850,10 @@ body.dark {
   --m-dt-myra-bg: var(--dt-bg-3);
   --m-dt-myra-ink: var(--dt-ink-2);
   --m-dv-bubble-shadow: 0 10px 28px rgb(from var(--shade) r g b / .4), inset 0 0 0 1px rgb(from var(--hilite) r g b / .06);
+  --m-dv-dark-paper: var(--surface);
+  --m-dv-dark-paper-ink: var(--ink);
+  --m-dv-dark-paper-link: var(--accent-tint);
+  --m-dv-dark-paper-soft: color-mix(in oklab, var(--ink) 78%, var(--surface));
   --m-dv-dl-bg: rgb(from var(--hilite) r g b / .08);
   --m-dv-dl-ink: var(--dv-light-ink);
   --m-dv-soft-bg: rgb(from var(--hilite) r g b / .07);
@@ -1007,11 +1015,7 @@ body.dark {
   --dt-bg: color-mix(in oklab, var(--ink-faint) 16%, var(--snow));
   --dv-back-hover: color-mix(in oklab, var(--ink) 32%, var(--shade));
   --dv-btn: color-mix(in oklab, var(--ink-soft) 16%, var(--snow));
-  --dv-dark-code: color-mix(in oklab, var(--ink-faint) 52%, var(--shade));
-  --dv-dark-placeholder: color-mix(in oklab, var(--ink) 36%, var(--dot));
   --dv-dark-pre: color-mix(in oklab, var(--surface-2) 72%, var(--shade));
-  --dv-dark-th: color-mix(in oklab, var(--ink-faint) 48%, var(--shade));
-  --dv-placeholder: color-mix(in oklab, var(--ink) 72%, var(--blush));
   --dv-pop-shadow: color-mix(in oklab, var(--blush) 84%, var(--accent-tint));
   --dv-pre: color-mix(in oklab, var(--ink-faint) 44%, var(--shade));
   --dv-sheet-edge: color-mix(in oklab, var(--surface) 12%, var(--blush));

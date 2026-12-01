@@ -19,7 +19,7 @@ function proseCSS() {
       if (
         r instanceof CSSStyleRule &&
         /\.dv-prose/.test(r.selectorText) &&
-        !/page-dark|ProseMirror-selectednode|selectedCell|column-resize|resize-cursor|is-empty|::selection|is-editor-empty/.test(
+        !/page-(dark|light)|paper-dark|ProseMirror-selectednode|selectedCell|column-resize|resize-cursor|is-empty|::selection|is-editor-empty/.test(
           r.selectorText,
         )
       )
@@ -29,7 +29,8 @@ function proseCSS() {
 }
 
 // The copied rules take their colours from the app's variables, which the PDF page doesn't have, so it gets their
-// values. The page's own --paper variables stay as they are: downloads are always light pages.
+// values. The doc view's own --paper variables stay behind: downloads are always light pages, the same one the view's
+// Light page shows, so they take theirs from the print tokens (derived.ts) and never from what the view shows.
 // Most are set on <body>, where the theme and the dark class apply, so the class is off while they are read; no paint
 // happens in between.
 function varsFor(css: string) {
@@ -45,6 +46,12 @@ function varsFor(css: string) {
   } finally {
     document.body.classList.toggle('dark', dark);
   }
+}
+
+function printPaper() {
+  const seen = getComputedStyle(document.body),
+    read = (name: string) => seen.getPropertyValue(name).trim();
+  return `--paper: ${read('--print-paper')}; --paper-ink: ${read('--print-ink')}; --paper-soft: ${read('--print-soft')}; --paper-link: ${read('--print-link')};`;
 }
 
 export function docPrintHTML(paper: string) {
@@ -84,15 +91,16 @@ export function docPrintHTML(paper: string) {
     boardFont = dfont ? ` --board-font: "${dfont}", "Figtree", system-ui, sans-serif;` : '',
     css = proseCSS(),
     vars = varsFor(css),
+    paperVars = printPaper(),
     heading = title ? `<h1 class="doc-title">${pageTitle}</h1>` : '';
   return `<!doctype html><html><head><meta charset="utf-8"><title>${pageTitle}</title>
 <link rel="stylesheet" href="__WEB__/fonts.css">${fontLinks}
 <style>
 @page { size: ${size}; margin: 0.8in 0.85in 0.85in; }   /* browsers use these; the desktop app sets the same margins when it prints */
-html, body { margin: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html, body { margin: 0; background: var(--paper); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { padding: 0; }
-:root { --paper: #ffffff; --paper-ink: #2b2630; --paper-soft: #6b6370;${boardFont} ${vars} }   /* downloads are always light pages */
-.doc-title { margin: 0 0 18px; font: 800 36px/1.1 var(--board-font, "Figtree", system-ui, sans-serif); letter-spacing: -.035em; color: #2b2630; }
+:root { ${paperVars}${boardFont} ${vars} }   /* downloads are always light pages */
+.doc-title { margin: 0 0 18px; font: 800 36px/1.1 var(--board-font, "Figtree", system-ui, sans-serif); letter-spacing: -.035em; color: var(--paper-ink); }
 ${css}
 .dv-prose { min-height: 0; }
 .dv-prose h1, .dv-prose h2, .dv-prose h3 { break-after: avoid; page-break-after: avoid; }

@@ -80,19 +80,12 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'color-mix(in oklab, var(--ink) 32%, var(--shade))',
   ],
   '--dv-btn': ['var(--surface-2)', 'color-mix(in oklab, var(--ink-soft) 16%, var(--snow))'],
-  '--dv-dark-code': ['var(--ink)', 'color-mix(in oklab, var(--ink-faint) 52%, var(--shade))'],
   '--dv-dark-ink': '#1d1a16',
-  '--dv-dark-placeholder': ['var(--ink-soft)', 'color-mix(in oklab, var(--ink) 36%, var(--dot))'],
   '--dv-dark-pre': [
     'color-mix(in oklab, var(--ink) 60%, var(--shade))',
     'color-mix(in oklab, var(--surface-2) 72%, var(--shade))',
   ],
-  '--dv-dark-th': [
-    'color-mix(in oklab, var(--ink) 92%, var(--shade))',
-    'color-mix(in oklab, var(--ink-faint) 48%, var(--shade))',
-  ],
   '--dv-light-ink': 'color-mix(in oklab, var(--ink) 88%, var(--ink-soft))',
-  '--dv-placeholder': ['var(--ink-faint)', 'color-mix(in oklab, var(--ink) 72%, var(--blush))'],
   '--dv-pop-shadow': [
     'color-mix(in oklab, var(--accent-soft) 16%, var(--ink))',
     'color-mix(in oklab, var(--blush) 84%, var(--accent-tint))',
@@ -171,6 +164,13 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'color-mix(in oklab, var(--dot) 48%, var(--surface-2))',
     'color-mix(in oklab, var(--ink) 80%, var(--ink-soft))',
   ],
+  // The white page a download prints on, and what the doc view's Light page shows, so the two can't drift apart. Fixed in
+  // every theme: a light page in a dark theme can't be built from that theme's colours. The soft ink and the link meet 7:1,
+  // the target of Clear and Lantern, on this white.
+  '--print-ink': '#2b2630',
+  '--print-link': '#8a3d00',
+  '--print-paper': '#ffffff',
+  '--print-soft': '#5a5460',
   '--proto-ink-2': [
     'color-mix(in oklab, var(--ink) 24%, var(--pink-deep))',
     'color-mix(in oklab, var(--accent-soft) 32%, var(--accent-deep))',

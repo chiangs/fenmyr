@@ -1,4 +1,5 @@
 import type { CardOf } from '../../shared/model.ts';
+import { cssToHex, luminance } from '../ui/color.ts';
 import { closestTo, elementById } from '../ui/dom.ts';
 import type { DocEditor } from './editorTypes.ts';
 
@@ -217,10 +218,18 @@ export const pagePref = () => {
   }
 };
 
+// the lightness where white words and black words read equally well on a colour
+const MIDDLE = 0.18;
+
+// Light and Dark set the paper's colours (style.css); Auto leaves them to the theme's Snow card. Whatever paper results, a
+// rule about a dark paper reads .paper-dark, so Auto in Polar Night counts and Auto in Lantern doesn't.
 export function applyDocPage() {
   const p = pagePref(),
-    dark = p === 'dark' || (p === 'auto' && document.body.classList.contains('dark'));
-  $('docview').classList.toggle('page-dark', dark);
+    view = $('docview');
+  view.classList.toggle('page-light', p === 'light');
+  view.classList.toggle('page-dark', p === 'dark');
+  const paper = cssToHex(getComputedStyle(view).getPropertyValue('--paper').trim());
+  view.classList.toggle('paper-dark', paper !== null && luminance(paper) < MIDDLE);
 }
 export function init53() {
   bubbleEl = $('dvBubble');
