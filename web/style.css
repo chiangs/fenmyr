@@ -1037,7 +1037,7 @@ body.dark .mc-msg .m-acts button.ghost { background: none; color: var(--hilite);
 /* a mask reads only alpha, so any solid colour stands for shown */
 .mc-form textarea.fade-top { mask-image: linear-gradient(transparent, var(--ink) 1lh); }
 .mc-form textarea::placeholder { color: var(--ink-faint); }
-.mc-send { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--on-pastel); font: 700 15px/1 var(--font); cursor: pointer; }
+.mc-send { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--on-accent-soft); font: 700 15px/1 var(--font); cursor: pointer; }
 /* While she works the arrow turns into a filled square and the button stops her; both glyphs sit in one cell, and the one
    that isn't shown is small and clear */
 .mc-send { display: grid; place-items: center; padding: 0; }
@@ -1617,7 +1617,7 @@ body.phone .hub { display: grid; grid-template-columns: repeat(5, 1fr); align-it
 .hub .hub-add svg { width: 26px; height: 26px; }
 .hub .hub-add.on { background: var(--ink); color: var(--snow); transform: rotate(45deg); }
 .hub canvas { width: 30px; height: 26px; image-rendering: pixelated; }
-.hub-n { position: absolute; top: 3px; right: calc(50% - 22px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 134px; corner-shape: squircle; background: var(--accent-soft); color: var(--ink); font: 700 10px/17px var(--font); }
+.hub-n { position: absolute; top: 3px; right: calc(50% - 22px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 134px; corner-shape: squircle; background: var(--accent-soft); color: var(--on-accent-soft); font: 700 10px/17px var(--font); }
 .hub-n:empty { display: none; }
 body.phone .tools:not(.in-sheet) { display: none; }
 /* what's selected (or the pen) takes over the bottom bar */
@@ -2593,7 +2593,9 @@ svg.ico.ico.ico.ico .t { fill: var(--ico-tint) !important; fill-opacity: var(--i
 svg.ico.ico.ico.ico .t2 { fill: var(--ico-tint2) !important; fill-opacity: var(--ico-tint-op); }
 /* a tool's hover fill (the pack's h, drawn under the outline): the accent, shown by the tools panel's rules and nowhere else */
 svg.ico .ico-h { opacity: 0; }
-svg.ico.ico.ico.ico .ico-h :is(path, circle, rect, ellipse, polygon, polyline, line) { fill: var(--pink-deep) !important; }
+svg.ico.ico.ico.ico .ico-h :is(path, circle, rect, ellipse, polygon, polyline, line) { fill: var(--tool-fill, var(--pink-deep)) !important; }
+/* Polar Night's accent is mint and a Caelestia scheme's can be anything; the fill stays amber there (#607) */
+body:is(.dark.theme-polar-night, .following-caelestia) { --tool-fill: var(--tool-amber); }
 :root { --ico-tint2: #4f9a3d; --ico-tint-op: .55; }
 /* tuned so the outline keeps strong contrast against the tint (at least 4:1) and the tint stands out from the background */
 body.dark { --ico-tint2: #7fcf5f; --ico-tint-op: .55; }

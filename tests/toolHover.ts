@@ -2,7 +2,11 @@
 // (#607): 55%, 85% while pressed, and the tool in hand keeps the 55%. Nothing changes size or moves. The "+" of the
 // library's New Project, Folder and Board pills and the Zoom percentage turn the accent text colour in the same way and
 // stay readable on their pill. With motion off (body.calm) or reduced motion the fill appears at once, with no fade.
+// Polar Night's accent is mint and a Caelestia scheme's can be any colour, so there the fill is Default's amber.
 import assert from 'node:assert';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { contrast, hexOf, type Rgb } from '../src/web/ui/color.ts';
 import { pixelAt } from './support/glassInks.ts';
 import { launch } from './support/launch.ts';
@@ -13,7 +17,8 @@ const HOVER = 0.55;
 const PRESS = 0.85;
 const TEXT = 4.5;
 
-type Look = { name: string; settings: Record<string, unknown>; text?: true };
+// fill: the token the fill is painted with, the theme's accent unless named; scheme: a Caelestia scheme to follow
+type Look = { name: string; settings: Record<string, unknown>; text?: true; fill?: string; scheme?: string };
 const LOOKS: Look[] = [
   // the tests start with motion off; this look turns it on, to see the fade
   { name: 'Default light', settings: { theme: 'light', lightTheme: 'default', motion: true }, text: true },
@@ -21,7 +26,25 @@ const LOOKS: Look[] = [
   { name: 'Duotone', settings: { theme: 'light', lightTheme: 'default', iconStyle: 'duotone' } },
   { name: 'Clear', settings: { theme: 'light', lightTheme: 'clear' }, text: true },
   { name: 'Lantern', settings: { theme: 'dark', darkTheme: 'lantern' }, text: true },
+  { name: 'Polar Night', settings: { theme: 'dark', darkTheme: 'polar-night' }, fill: '--tool-amber' },
+  {
+    name: 'Caelestia',
+    settings: { theme: 'dark', darkTheme: 'default', caelestia: true },
+    fill: '--tool-amber',
+    scheme: 'dark',
+  },
 ];
+
+// a state folder holding the scheme, as Caelestia writes it
+const schemeState = (name: string) => {
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-toolhover-cae-'));
+  fs.mkdirSync(path.join(state, 'caelestia'));
+  fs.copyFileSync(
+    path.join(import.meta.dirname, 'fixtures/caelestia', `${name}.json`),
+    path.join(state, 'caelestia/scheme.json'),
+  );
+  return state;
+};
 
 type Fill = { opacity: number; fill: string; accent: string; animations: number };
 type Tool = { id: string; lit: boolean };
@@ -44,9 +67,11 @@ const report: string[] = [];
 const low: string[] = [];
 
 for (const look of LOOKS) {
-  const l = await launch({ settings: look.settings });
+  const env = look.scheme ? { XDG_STATE_HOME: schemeState(look.scheme) } : undefined;
+  const l = await launch({ settings: look.settings, env });
   const { page } = l;
   try {
+    if (look.scheme) await page.waitForFunction(() => document.body.classList.contains('following-caelestia'));
     await installPaint(page);
     // ··· only shows when tools are tucked, and the panel hides it again whenever it fits; it is drawn the same way, so
     // show it to check it
@@ -91,7 +116,11 @@ for (const look of LOOKS) {
     // the canvas can't read var(), so a token's value is read off the page first
     const token = (name: string) =>
       page.evaluate(n => getComputedStyle(document.body).getPropertyValue(n).trim(), name).then(accent);
-    const accentHex = await token('--pink-deep');
+    const fillToken = look.fill ?? '--pink-deep';
+    const accentHex = await token(fillToken);
+    // where the fill is amber, the accent is something else, so the check can tell them apart
+    if (look.fill)
+      assert.notStrictEqual(await token('--pink-deep'), accentHex, `${look.name}: the accent is not amber`);
     await away();
     await still(page);
 
@@ -110,11 +139,7 @@ for (const look of LOOKS) {
       await still(page);
       const over = await read(t.id);
       assert.strictEqual(over.opacity, HOVER, `${label}: hovered, the fill is 55%`);
-      assert.strictEqual(
-        await accent(over.fill),
-        accentHex,
-        `${label}: the fill is the theme's accent (--pink-deep), not ${over.fill}`,
-      );
+      assert.strictEqual(await accent(over.fill), accentHex, `${label}: the fill is ${fillToken}, not ${over.fill}`);
       assert.deepStrictEqual(
         [await rect(page, BUTTON(t.id)), await rect(page, `${BUTTON(t.id)} svg`)],
         before,

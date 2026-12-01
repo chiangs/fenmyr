@@ -10,6 +10,7 @@
   --blush: #fdeedd;
   --pink-deep: #e88a24;
   --accent-soft: #f6b45e;
+  --on-accent-soft: #3f3a34;
   --accent-deep: #965f23;
   --accent-text: #b15800;
   --accent-tint: #f9c795;
@@ -89,6 +90,7 @@ body.dark {
   --blush: #3d2f22;
   --pink-deep: #e88a24;
   --accent-soft: #f6b45e;
+  --on-accent-soft: #3f3a34;
   --accent-deep: #965f23;
   --accent-text: #e88a24;
   --accent-tint: #f9c795;
@@ -168,6 +170,7 @@ body.theme-midsummer {
   --blush: #f8eae5;
   --pink-deep: #c4502a;
   --accent-soft: #d6856a;
+  --on-accent-soft: #24302a;
   --accent-deep: #7f341b;
   --accent-text: #bd4a23;
   --accent-tint: #e2a895;
@@ -247,6 +250,7 @@ body.theme-clear {
   --blush: #ede3d8;
   --pink-deep: #8a3d00;
   --accent-soft: #ac764a;
+  --on-accent-soft: #000000;
   --accent-deep: #5a2800;
   --accent-text: #873a00;
   --accent-tint: #c59e80;
@@ -326,6 +330,7 @@ body.dark.theme-polar-night {
   --blush: #243f44;
   --pink-deep: #6fe0c0;
   --accent-soft: #93e4cf;
+  --on-accent-soft: #0e1621;
   --accent-deep: #48927d;
   --accent-text: #6fe0c0;
   --accent-tint: #b7f0e0;
@@ -405,6 +410,7 @@ body.dark.theme-lantern {
   --blush: #42392a;
   --pink-deep: #ffb547;
   --accent-soft: #fcc779;
+  --on-accent-soft: #101214;
   --accent-deep: #a6762e;
   --accent-text: #ffb547;
   --accent-tint: #ffdaa3;
@@ -704,6 +710,7 @@ body {
   --dv-btn: var(--surface-2);
   --dv-dark-ink: #1d1a16;
   --caret-amber: #ffb000;
+  --tool-amber: #e88a24;
   --dv-dark-pre: color-mix(in oklab, var(--ink) 60%, var(--shade));
   --dv-light-ink: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
   --dv-pop-shadow: color-mix(in oklab, var(--accent-soft) 16%, var(--ink));

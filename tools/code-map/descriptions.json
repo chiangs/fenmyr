@@ -814,6 +814,7 @@
     "tests/theme.ts": "Tests following the Caelestia colour scheme.",
     "tests/themes.ts": "Every colour theme keeps its contrast and colour-blindness promise, and its known gaps are still real.",
     "tests/toolKeys.ts": "Alt+T opens Templates and closes it again, and does nothing while typing, in quick capture or with another modifier; plain T is still Big title.",
+    "tests/softAccentInk.ts": "Myra's send arrow, its stop square and the phone's Unsorted count are drawn in --on-accent-soft and read on the soft accent in Default dark, Polar Night and Clear.",
     "tests/toolHover.ts": "A tool fills its icon in the accent under the pointer or focus (85% pressed, always on the tool in hand) with no fade when motion is off; the library +s and zoom turn accent and stay readable.",
     "tests/canvasColourKeys.ts": "Canvas has Alt+C and Colour has O: each puts its tool in hand with drawing down, a click drops its card, neither acts while typing or with another modifier, and no two tools share a key.",
     "tests/iconFill.ts": "Tests with no app that the icon pack gives every icon a hover fill, that a ring fills without its hole, that Note's fills the card, and that Big title's and Link's hold their tone.",

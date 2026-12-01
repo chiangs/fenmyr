@@ -40,12 +40,21 @@ export function onStatusOf(ink: string, panel: string, statuses: string[]) {
   return weakest(panel) >= weakest(ink) ? panel : ink;
 }
 
+// the ink on the soft accent, which Myra's send and stop button and the phone's Unsorted count are filled with: the first
+// of the theme's inks that reads as text, else whichever of them, black and white reads best; a dark theme's card ink is
+// light, so on Polar Night's pale mint it was 1.3:1 (#607)
+export function onSoftOf(soft: string, target: Target, inks: string[]) {
+  const all = [...inks, '#000000', '#ffffff'];
+  return all.find(i => contrast(i, soft) >= TEXT[target]) ?? bestInk(soft, all);
+}
+
 export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
   const text = TEXT[target],
     on = [c.panel, c.bg],
     // a status colour has a hue and a chroma of its own; only its lightness is solved, against the panel and the board
     status = (hue: number, chroma: number) => readableShade(solidOklch(0.6, chroma, hue), on, text),
-    [danger, warn, ok] = [status(25, 0.15), status(70, 0.14), status(150, 0.12)];
+    [danger, warn, ok] = [status(25, 0.15), status(70, 0.14), status(150, 0.12)],
+    accentSoft = mixHex(c.accent, mode === 'dark' ? c.ink : c.panel, 0.3);
   return {
     bg: c.bg,
     dot: c.dot,
@@ -57,7 +66,8 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     inkInverse: c.panel,
     blush: mixHex(c.panel, c.accent, mode === 'dark' ? 0.16 : 0.12),
     accent: c.accent,
-    accentSoft: mixHex(c.accent, mode === 'dark' ? c.ink : c.panel, 0.3),
+    accentSoft,
+    onAccentSoft: onSoftOf(accentSoft, target, [c.cardInk, c.onAccent, c.ink, c.panel]),
     accentDeep: mixHex(c.accent, '#000000', 0.35),
     accentText: readableShade(c.accent, on, text),
     accentTint: mixHex(c.accent, '#ffffff', 0.5),
