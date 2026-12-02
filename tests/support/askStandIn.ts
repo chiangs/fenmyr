@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Launched } from './launch.ts';
 
-// A stand-in Claude Code that keeps each request's question, prompt, arguments and the bytes of each file and sketch it
-// lists, so a test can see what Myra was given. A question containing "slow" waits while the `hold` file exists.
-// `started` lists the questions it began, with the process of each, even one that was killed before it answered;
+// A stand-in Claude Code that keeps each request's question, prompt, arguments and the bytes of each file, sketch and
+// card picture it lists, so a test can see what Myra was given. A question containing "slow" waits while the `hold` file
+// exists. `started` lists the questions it began, with the process of each, even one that was killed before it answered;
 // `reply` is what it answers from then on, as Myra's JSON.
 type Sent = {
   q: string;
@@ -13,6 +13,7 @@ type Sent = {
   cwd: string;
   files: { name: string; kind: string; b64: string }[];
   sketches: { name: string; b64: string }[];
+  cards: { id: string; name: string; b64: string }[];
 };
 
 type Begun = { q: string; pid: number };
@@ -42,10 +43,13 @@ const files = [...prompt.matchAll(/^\\d\\. (\\S+) \\(a (picture|text file) they 
 const sketches = [...prompt.matchAll(/^\\d\\. (\\S+) \\(sketch "([^"]*)"\\)$/gm)].map(m => ({
   name: m[2], b64: fs.readFileSync(m[1]).toString('base64'),
 }));
+const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/gm)].map(m => ({
+  id: m[2], name: m[3], b64: fs.readFileSync(m[1]).toString('base64'),
+}));
 (async () => {
   fs.appendFileSync(${JSON.stringify(begun)}, JSON.stringify({ q, pid: process.pid }) + '\\n');
   while (q.includes('slow') && fs.existsSync(${JSON.stringify(hold)})) await new Promise(r => setTimeout(r, 50));
-  fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ q, prompt, args: process.argv.slice(3), cwd: process.cwd(), files, sketches }) + '\\n');
+  fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ q, prompt, args: process.argv.slice(3), cwd: process.cwd(), files, sketches, cards }) + '\\n');
   const reply = fs.existsSync(${JSON.stringify(told)}) ? fs.readFileSync(${JSON.stringify(told)}, 'utf8') : JSON.stringify({ say: 'ok' });
   console.log(JSON.stringify({ type: 'result', is_error: false, result: reply }));
 })();
