@@ -6,7 +6,7 @@
  *  `pictured` and `missed` in src/shared/cardTypes.ts, and tests/myraSees.ts fails when they part. */
 export const WHAT_I_SEE = `Select what matters before you ask. In the chat I read the whole board, selected cards first. When I build, I get only what’s selected, or everything when nothing is. Selected pictures, sketches and wireframe screens come to me as pictures, so keep screens in view.
 
-I can’t hear a voice memo, watch a video, play Spotify or open a link, so I get their words. Settings → Connections → Let Myra search the web lets me open links in the chat.
+I can’t hear a voice memo, watch a video, play Spotify or open a link, so I get their words: a memo’s or video’s once whisper.cpp on your computer has written them out. Settings → Connections → Let Myra search the web lets me open links in the chat.
 
 Labels like “reference: spacing” say what a card is for. Arrows give a flow its order.`;
 
@@ -24,6 +24,6 @@ export type WelcomeNote = { title: string; text: string; h: number; color: strin
 
 export const WELCOME_NOTES: readonly WelcomeNote[] = [
   { title: 'A new prototype? Exciting!', text: WHAT_WE_BUILD, h: 220, color: 'butter', r: -1, label: 'Welcome!' },
-  { title: 'What I see, and what I don’t', text: WHAT_I_SEE, h: 350, color: 'sky', r: 0.5 },
+  { title: 'What I see, and what I don’t', text: WHAT_I_SEE, h: 368, color: 'sky', r: 0.5 },
   { title: 'Start small, then steer', text: HOW_WE_WORK, h: 260, color: 'mint', r: 1 },
 ];
