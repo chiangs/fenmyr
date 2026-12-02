@@ -9,12 +9,12 @@ import { session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { fitPanel } from '../ui/toolbarConfig.ts';
 import { crowdedOut, foldColumn } from './layout.ts';
+import { WELCOME_NOTES } from './welcomeWords.ts';
 
-// A new prototype board's first cards: three notes from Myra on how to start, and her, bouncing on the first one.
-// Ordinary cards, so people move, edit or delete them like any other.
+// A new prototype board's first cards: Myra's notes on how to start (welcomeWords.ts), and her, bouncing on the first
+// one. Ordinary cards, so people move, edit or delete them like any other.
 // one column, since a prototype board's canvas column is narrow; each note's height fits its words at this width
 const W = 400,
-  HEIGHTS = [220, 330, 260],
   GAP = 40,
   // where the notes' column starts on the board
   LEFT = 300,
@@ -25,26 +25,7 @@ const W = 400,
   // below this a note's words are too small to read
   READABLE = 0.5;
 
-const WHAT_WE_BUILD = `This is where ideas become things you can click. I write the code in a folder of your project’s repo, so nothing is locked inside Fenmyr.
-
-I’m best at components, single screens and short flows you can click through. A whole app? Just because we could doesn’t mean we should 😅`;
-
-const WHAT_I_NEED = `Put these on the board and select the ones that matter before you ask. I read what’s selected every time I build.
-
-What it is, and who it’s for
-What should be true when it works
-Wireframes or sketches
-Real words and numbers, not lorem ipsum
-
-A description and one wireframe is plenty to start. Rules and a style guide for this prototype go in the two docs below.`;
-
-const HOW_WE_WORK = `Ask for one thing at a time, like “build the sign-in screen from my wireframe”. Then tell me what’s wrong with the preview. I’ll take it well, mostly.
-
-Want to fiddle with a colour, a size or some text yourself? Ask, and I’ll give it a control in the preview.
-
-I only write inside this prototype’s folder. Nothing is committed or pushed until you press the button ✦`;
-
-const topOf = (i: number) => HEIGHTS.slice(0, i).reduce((y, h) => y + h + GAP, 0);
+const topOf = (i: number) => WELCOME_NOTES.slice(0, i).reduce((y, n) => y + n.h + GAP, 0);
 
 // The prototype's own rules and design, as two doc cards with nothing in them yet, one under the other. They start below
 // the welcome notes, and the offer to add them to a board made before they existed puts them wherever there is room.
@@ -69,22 +50,10 @@ export const guideCards = (x: number, y: number): Card[] => [
 ];
 
 export function prototypeWelcome(): Card[] {
-  const note = (i: number, title: string, text: string, color: string, r: number, label = '') =>
-    card('note', {
-      x: LEFT,
-      y: topOf(i),
-      w: W,
-      h: HEIGHTS[i] ?? 400,
-      r,
-      title,
-      body: text,
-      color,
-      ...(label ? { label } : {}),
-    });
   return [
-    note(0, 'A new prototype? Exciting!', WHAT_WE_BUILD, 'butter', -1, 'Welcome!'),
-    note(1, 'The more I know, the less I guess', WHAT_I_NEED, 'sky', 0.5),
-    note(2, 'Start small, then steer', HOW_WE_WORK, 'mint', 1),
+    ...WELCOME_NOTES.map(({ title, text, h, color, r, label }, i) =>
+      card('note', { x: LEFT, y: topOf(i), w: W, h, r, title, body: text, color, ...(label ? { label } : {}) }),
+    ),
     card('stamp', {
       x: LEFT - 34,
       y: STAMP_TOP,
@@ -93,7 +62,7 @@ export function prototypeWelcome(): Card[] {
       src: 'stamps/myra-bounce.gif',
       r: -4,
     }),
-    ...guideCards(LEFT, topOf(HEIGHTS.length)),
+    ...guideCards(LEFT, topOf(WELCOME_NOTES.length)),
   ];
 }
 
