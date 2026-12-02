@@ -14,13 +14,12 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { fmtT, live, PAUSE, PLAY, players, warmMic, warmT } from './audio.ts';
-import { privacy, videoAct } from './video.ts';
-import { videoAudio } from './wav.ts';
+import { transcribe } from './transcribe.ts';
+import { privacy } from './video.ts';
 
 type VoiceMemoCard = CardOf<'voiceMemo'>;
 type DeviceKind = [kind: MediaDeviceKind, title: string, setting: 'micId' | 'camId'];
 const errorName = (e: unknown) => (e instanceof Error ? e.name : '');
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // ---------- which camera and microphone: the person picks, Myra remembers, and falls back to the default if one is unplugged ----------
 const micC = () => (settings.micId ? { deviceId: { exact: settings.micId } } : true);
@@ -185,12 +184,13 @@ async function record(c: VoiceMemoCard) {
       src: url,
       dur,
       wave,
-      text: '',
       txNote: '',
       title:
         c.title ||
         `Voice memo · ${when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`,
     });
+    // the words belonged to the recording this one replaces
+    delete c.transcript;
     renderCard(c);
     save();
     transcribe(c);
@@ -258,29 +258,6 @@ async function record(c: VoiceMemoCard) {
     // animates in JS: the recording meter is drawn on a canvas from the microphone, a frame at a time
     requestAnimationFrame(draw);
   })();
-}
-
-export async function transcribe(c: VoiceMemoCard | CardOf<'video'>) {
-  try {
-    const text = await Fenmyr.transcribe(c.type === 'video' ? await videoAudio(c) : (c.src ?? ''));
-    c.transcript = (text || '').trim();
-    c.txNote = c.transcript ? '' : "I couldn't make out any words in that one.";
-  } catch (e) {
-    c.txNote = messageOf(e);
-  }
-  c.needTx = false;
-  renderCard(c);
-  save();
-  const what = c.type === 'video' ? 'video' : 'voice memo';
-  if (c.transcript && (!settings.ai || appState.haveClaude === false)) say(`Your ${what} is written out ✦`, 4000);
-  else if (c.transcript)
-    say(`Your ${what} is written out ✦ Want me to turn it into notes?`, 6000, [
-      {
-        label: 'Turn into notes',
-        run: () => (c.type === 'video' ? videoAct(c, 'vd-notes') : voiceMemoAct(c, 'memo-notes')),
-      },
-      { label: 'Not now', ghost: true, run: () => {} },
-    ]);
 }
 
 export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {

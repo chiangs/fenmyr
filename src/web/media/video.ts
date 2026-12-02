@@ -11,7 +11,8 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { cardEl } from '../ui/dom.ts';
 import { fmtT } from './audio.ts';
-import { devicePick, openMedia, transcribe } from './devices.ts';
+import { devicePick, openMedia } from './devices.ts';
+import { transcribe } from './transcribe.ts';
 import { fillVideo } from './videoFile.ts';
 
 export type VideoCard = CardOf<'video'>;
@@ -283,8 +284,6 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
       c.txShown = true;
       c.h += 120;
     }
-    c.txNote = 'Writing it out…';
-    c.needTx = false;
     renderCard(c);
     save();
     transcribe(c);

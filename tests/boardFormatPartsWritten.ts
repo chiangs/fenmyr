@@ -20,9 +20,9 @@ const has = (c: Record<string, unknown>, ...keys: string[]) => keys.map(k => k i
 // words leaves it empty with a reason
 const waiting = board('b2', {
   cards: [
-    at('au', 'audio', 60, 100, 290, 150, { title: 'Zqmemo', src: SOUND, dur: 1, needTx: true }),
-    at('vd', 'video', 400, 100, 360, 246, { title: 'Zqvideo', src: SOUND, dur: 1, needTx: true }),
-    at('quiet', 'audio', 60, 400, 290, 150, { title: 'Zqquiet', src: SOUND, dur: 1, needTx: true }),
+    at('au', 'audio', 60, 100, 290, 150, { title: 'Zqmemo', src: SOUND, dur: 1 }),
+    at('vd', 'video', 400, 100, 360, 246, { title: 'Zqvideo', src: SOUND, dur: 1 }),
+    at('quiet', 'audio', 60, 400, 290, 150, { title: 'Zqquiet', src: SOUND, dur: 1 }),
     at('vdw', 'video', 400, 400, 360, 246, {
       title: 'Zqdone',
       src: SOUND,
@@ -50,11 +50,8 @@ try {
     return c?.type === 'voiceMemo' && c.transcript === 'Zqheard in the memo';
   });
   assert.deepStrictEqual(
-    [
-      await there('au').then(c => has(c, 'text', 'needTx')),
-      await w.page.locator('#cards [data-id="au"] .memo-tx').textContent(),
-    ],
-    [[false, true], 'Zqheard in the memo'],
+    [await there('au').then(c => has(c, 'text')), await w.page.locator('#cards [data-id="au"] .memo-tx').textContent()],
+    [[false], 'Zqheard in the memo'],
     'writing out a memo stores what was heard as transcript, and draws it',
   );
   await w.page.locator('#cards [data-id="vd"] .vd-txb').click();

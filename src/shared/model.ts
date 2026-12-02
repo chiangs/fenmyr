@@ -14,7 +14,6 @@ type RecordingFields = {
   rec?: boolean;
   count?: number | string;
   starting?: boolean;
-  needTx?: boolean;
   paused?: boolean;
   // the words the recording was written out as
   transcript?: string;
