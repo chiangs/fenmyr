@@ -1,13 +1,15 @@
 // The segmented control (src/web/ui/seg.ts): the pill sits on the chosen option after every click, arrow key and resize,
 // including when a button grows inside a group whose own size does not change; the preview's device bar slides it with
 // one transition, none in Calm, and shows no pill at a width that is no device's; aria-checked and the Tab order follow
-// the choice.
+// the choice. Every Settings tab is visited and its pills are the chosen buttons' boxes; the tabs are a tablist, and Right
+// moves to the next tab. tests/segDialogs.ts looks at the groups in the dialogs, the picker and the doc's menus.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { chosenIn, pillsIn } from './support/segPills.ts';
 import { rect, still } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-seg-')));
@@ -85,14 +87,25 @@ try {
       wires: [],
       tray: [],
     });
-    await window.__fenmyr.refreshBoards();
-    await window.__fenmyr.openBoard('rb');
     return proto.dir;
   }, repo);
   assert.ok(react, 'the prototype exists');
+  // a choice among its controls, for the group above the preview
+  fs.writeFileSync(
+    path.join(repo, react, 'src/tweaks.json'),
+    JSON.stringify({
+      mood: { kind: 'choice', label: 'Mood', options: ['Calm', 'Bold', 'Loud'], value: 'Calm' },
+    }),
+  );
+  await page.evaluate(async () => {
+    await window.__fenmyr.refreshBoards();
+    await window.__fenmyr.openBoard('rb');
+  });
   const bar = '[data-pv-dev]';
   await page.waitForSelector(`${bar} button.on`);
   await onChosen(bar, 'a React prototype opens on Phone');
+  await page.waitForSelector('.pv-knobs .seg[data-k="mood"] button.on');
+  await pillsIn(page, '.pv-knobs', 'the prototype’s own controls');
 
   // the page keeps what the pill's transitions were in a data attribute, one per line
   await page.evaluate(() => {
@@ -202,9 +215,57 @@ try {
       await onChosen(`#settings .seg[data-seg="${key}"]`, `the ${key} choice on ${tab}`);
       seenGroups++;
     }
+    // the tabs themselves are a group too, and the one clicked is the one marked
+    assert.ok((await pillsIn(page, '#settings', `the ${tab} tab`)) >= 1, `the ${tab} tab shows its groups`);
+    assert.strictEqual(await chosenIn(page, '#setTabs'), tab, `${tab} is the chosen tab`);
   }
   assert.ok(seenGroups >= 5, `the sweep reached the groups (${seenGroups})`);
+
+  // the tabs are a tablist: one tab selected, and Right moves to the next one and shows its section
+  assert.deepStrictEqual(
+    await page.evaluate(() => {
+      const strip = document.getElementById('setTabs');
+      return [
+        strip?.getAttribute('role'),
+        ...[...(strip?.querySelectorAll('button') ?? [])].map(b => `${b.getAttribute('role')}:${b.ariaSelected}`),
+      ];
+    }),
+    ['tablist', ...tabs.map(t => `tab:${t === 'about' ? 'true' : 'false'}`)],
+    'the strip is a tablist of tabs, with the last one visited selected',
+  );
+  await page.click('#setTabs [data-tab="general"]');
+  await page.focus('#setTabs button.on');
+  await page.keyboard.press('ArrowRight');
+  assert.strictEqual(await chosenIn(page, '#setTabs'), tabs[1], 'Right on the Settings tabs moves to the next tab');
+  await still(page);
+  assert.strictEqual(
+    await page.locator(`#settings section[data-tab="${tabs[1]}"]`).first().isVisible(),
+    true,
+    'and shows that tab’s sections',
+  );
+  assert.strictEqual(await page.locator('#settings section[data-tab="general"]').first().isVisible(), false);
+  await pillsIn(page, '#setTabs', 'the tabs after Right');
+
+  // in the dark look the chosen tab has a pill and a label that is not the others' colour (it was a label with no pill)
   await page.click('#setTabs [data-tab="appearance"]');
+  await page.click(`${theme} [data-v="dark"]`);
+  await still(page);
+  const dark = await page.evaluate(() => {
+    const strip = document.getElementById('setTabs'),
+      chosen = strip?.querySelector('button.on'),
+      other = strip?.querySelector('button:not(.on)');
+    return {
+      pill: strip ? getComputedStyle(strip, '::before').backgroundColor : '',
+      chosen: chosen ? getComputedStyle(chosen).color : '',
+      other: other ? getComputedStyle(other).color : '',
+      dark: document.body.classList.contains('dark'),
+    };
+  });
+  assert.strictEqual(dark.dark, true, 'the page is dark');
+  assert.notStrictEqual(dark.pill, 'rgba(0, 0, 0, 0)', 'the chosen tab has a pill in the dark look');
+  assert.notStrictEqual(dark.chosen, dark.other, 'and its label is not the others’ colour');
+  await pillsIn(page, '#settings', 'the tabs in the dark look');
+  await page.click(`${theme} [data-v="light"]`);
 
   // a window resize
   await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1100, 760));
