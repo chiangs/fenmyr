@@ -1,7 +1,7 @@
 // Settings' tab strip reads General, Appearance, Layout, Board, Myra, Connections, About, and fills the width of the rows
 // under it on every tab, with a scrollbar or without. It stays at the top while the body scrolls, on a band the colour of
-// the panel so nothing shows between it and the rows, and in a window too narrow for all seven it scrolls sideways instead
-// of running out of the panel. Every miss is listed together, so one run says which tabs are off.
+// the panel so nothing shows between it and the rows, and in a window too narrow for all seven the band scrolls sideways
+// instead of running out of the panel, with the track covering every tab (#664). Every miss is listed together, so one run says which tabs are off.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
 import { rect, still } from './support/settled.ts';
@@ -43,15 +43,19 @@ try {
       };
       const body = document.querySelector<HTMLElement>('#settings .set-body');
       const strip = document.querySelector<HTMLElement>('#setTabs');
+      const band = strip?.parentElement;
       return {
         strip: edges(strip),
+        band: edges(band),
+        bandInset: band ? parseFloat(getComputedStyle(band).paddingRight) : NaN,
+        lastTab: edges(strip?.lastElementChild),
         row: edges(first('#settings .set-row')),
         section: edges(first('#settings .set-body section')),
         body: edges(body),
         panel: edges(document.querySelector('#settings .set-panel')),
         scrolled: body?.scrollTop ?? 0,
         sideways: body ? body.scrollWidth - body.clientWidth : NaN,
-        stripScrolls: strip ? strip.scrollWidth - strip.clientWidth : NaN,
+        bandScrolls: band ? band.scrollWidth - band.clientWidth : NaN,
       };
     });
   };
@@ -155,7 +159,7 @@ try {
   });
   await page.click('#settings [data-seg="theme"] [data-v="light"]');
 
-  // a window too narrow for the seven tabs: the strip scrolls, and neither the panel nor the body spills sideways
+  // a window too narrow for the seven tabs: the band scrolls, and neither the panel nor the body spills sideways
   await l.app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0]?.setSize(w, 900), 420);
   await page.waitForFunction(() => innerWidth === 420);
   for (const tab of ['general', 'appearance', 'about']) {
@@ -163,18 +167,22 @@ try {
     const m = await measure();
     const at = `420 px, ${tab}`;
     expect(
-      m.strip.right <= m.panel.right + EDGE,
-      `${at}: the strip ends at ${m.strip.right}, past the panel at ${m.panel.right}`,
+      m.band.right <= m.panel.right + EDGE,
+      `${at}: the band ends at ${m.band.right}, past the panel at ${m.panel.right}`,
     );
     expect(
-      m.strip.left >= m.panel.left - EDGE,
-      `${at}: the strip starts at ${m.strip.left}, before the panel at ${m.panel.left}`,
+      m.band.left >= m.panel.left - EDGE,
+      `${at}: the band starts at ${m.band.left}, before the panel at ${m.panel.left}`,
     );
     expect(m.sideways <= EDGE, `${at}: the body scrolls sideways by ${m.sideways}`);
-    expect(m.stripScrolls > 0, `${at}: the strip does not scroll, so it was not too narrow to test`);
+    expect(m.bandScrolls > 0, `${at}: the band does not scroll, so it was not too narrow to test`);
     expect(
-      same(m.strip.right, m.row.right),
-      `${at}: the strip ends at ${m.strip.right}, its first row at ${m.row.right}`,
+      same(m.band.right - m.bandInset, m.row.right),
+      `${at}: the band's view ends at ${m.band.right - m.bandInset}, its first row at ${m.row.right}`,
+    );
+    expect(
+      m.lastTab.right <= m.strip.right + EDGE,
+      `${at}: the last tab ends at ${m.lastTab.right}, past the track at ${m.strip.right}`,
     );
   }
   expect(
