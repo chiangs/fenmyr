@@ -14,7 +14,7 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { fmtT, live, PAUSE, PLAY, players, warmMic, warmT } from './audio.ts';
-import { transcribe } from './transcribe.ts';
+import { offerToWrite, transcribe } from './transcribe.ts';
 import { privacy } from './video.ts';
 
 type VoiceMemoCard = CardOf<'voiceMemo'>;
@@ -104,9 +104,6 @@ export async function readyToRecord() {
     return false;
   }
   appState.micOK = true;
-  const sp = await Fenmyr.speechStatus().catch(() => ({ program: null }));
-  if (Fenmyr.native && sp.program === null)
-    say('Recording works! To transcribe memos, install whisper.cpp: Settings → Connections → whisper.cpp.', 9000);
   return true;
 }
 
@@ -190,7 +187,7 @@ async function record(c: VoiceMemoCard) {
     delete c.transcript;
     renderCard(c);
     save();
-    transcribe(c);
+    offerToWrite(c);
   };
   // count 3·2·1 right away while the mic wakes up in the background; recording starts on "go" once real sound is coming in
   (async () => {
@@ -295,7 +292,8 @@ export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
     return;
   }
   if (act === 'memo-tx') {
-    transcribe(c);
+    // her offer can outlast the card's button, and the words there may since have been corrected by hand
+    if (!c.transcript) transcribe(c);
     return;
   }
   if (act === 'memo-dev' && e) {

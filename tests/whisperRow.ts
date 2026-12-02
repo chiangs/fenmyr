@@ -1,7 +1,7 @@
 // Settings → Connections → whisper.cpp: Not found with the command for this computer or the project's page, Check again,
 // then Connected with the program's path and where its speech model is. FENMYR_WHISPER_BIN names a program that isn't
-// there until the test writes it, so a whisper.cpp on this computer is never seen. The messages that ask for
-// whisper.cpp name this row and no command.
+// there until the test writes it, so a whisper.cpp on this computer is never seen. A write-out that has no program
+// names this row and no command.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,10 +17,7 @@ const REPO = 'https://github.com/ggml-org/whisper.cpp';
 const PLACE = 'Settings → Connections → whisper.cpp';
 const A_COMMAND = /\b(yay|sudo|pacman|brew|apt|dnf|zypper)\b/;
 
-const l = await launch({
-  env: { FENMYR_WHISPER_BIN: program, FENMYR_WHISPER_MODEL: model },
-  flags: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
-});
+const l = await launch({ env: { FENMYR_WHISPER_BIN: program, FENMYR_WHISPER_MODEL: model } });
 await l.app.evaluate(({ shell }) => {
   const seen: string[] = [];
   Reflect.set(globalThis, '__opened', seen);
@@ -46,15 +43,6 @@ const packagedBy = (pm: PackageManager) =>
   }, pm);
 
 try {
-  // picking the voice memo tool says where to look
-  await page.keyboard.press('a');
-  const bubble = page.locator('#mBubble', { hasText: 'whisper.cpp' });
-  await bubble.waitFor({ timeout: 8000 });
-  const said = await bubble.innerText();
-  assert.ok(said.includes(PLACE), `Myra names the row: ${said}`);
-  assert.doesNotMatch(said, A_COMMAND, 'and no command');
-  await page.keyboard.press('Escape');
-
   const refused = await page.evaluate(() =>
     window.Fenmyr.transcribe('data:audio/wav;base64,AAAA').then(
       () => '',

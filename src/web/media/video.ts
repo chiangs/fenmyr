@@ -12,7 +12,7 @@ import { applySettings } from '../settings/widgets.ts';
 import { cardEl } from '../ui/dom.ts';
 import { fmtT } from './audio.ts';
 import { devicePick, openMedia } from './devices.ts';
-import { transcribe } from './transcribe.ts';
+import { offerToWrite, transcribe } from './transcribe.ts';
 import { fillVideo } from './videoFile.ts';
 
 export type VideoCard = CardOf<'video'>;
@@ -238,6 +238,7 @@ async function videoRecord(c: VideoCard) {
       c.title ||
       `Video · ${when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
     await fillVideo(c, blob, secs);
+    offerToWrite(c);
   };
   cam.t0 = Date.now();
   rec.start(500);
