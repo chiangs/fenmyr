@@ -215,7 +215,7 @@ try {
   await page.evaluate(sel => {
     const group = document.querySelector<HTMLElement>(sel);
     if (!group) return;
-    group.style.width = `${group.offsetWidth}px`;
+    group.style.width = `${group.getBoundingClientRect().width}px`;
     group.style.overflow = 'visible';
     for (const b of group.querySelectorAll('button')) b.style.padding = '7px 16px';
   }, theme);
