@@ -796,11 +796,11 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 }
 .settings { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: var(--m-settings-bg); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .settings.on { opacity: 1; pointer-events: auto; }
-.set-panel { width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: squircle; background: var(--snow); box-shadow: 0 30px 80px rgba(var(--sh), calc(.3 * var(--sh-k))); transform: translateY(10px) scale(.98); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
+.set-panel { width: min(580px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: squircle; background: var(--snow); box-shadow: 0 30px 80px rgba(var(--sh), calc(.3 * var(--sh-k))); transform: translateY(10px) scale(.98); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
 .settings.on .set-panel { transform: none; }
-.set-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 22px 6px 26px; }
+.set-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px 6px 32px; }
 .set-head h2 { margin: 0; font: 800 24px/1 var(--font); letter-spacing: -.03em; }
-.set-body { overflow: auto; padding: 6px 26px 24px; flex: 1; }
+.set-body { overflow: auto; padding: 6px 32px 24px; flex: 1; }
 .set-panel { height: min(600px, calc(100vh - 60px)); }
 /* The tab strip sits in Settings' scrolling body, so it and the rows share one box and end at the same edge, and the reserved gutter keeps that edge from moving between tabs with a scrollbar and without. Licences shares .set-body and has no strip. */
 #settings .set-head { padding-bottom: 14px; }
@@ -815,7 +815,7 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 .set-body section { padding: 14px 0; border-bottom: 1px solid var(--set-line); }
 .set-body section:last-child { border-bottom: 0; }
 .set-body h3 { margin: 0 0 8px; font: 700 10.5px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
-.set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 0; cursor: default; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; cursor: default; }
 label.set-row { cursor: pointer; }
 .set-row b { display: block; font: 600 14px/1.3 var(--font); }
 .set-row small { display: block; margin-top: 2px; font: 400 12.5px/1.4 var(--font); color: var(--ink-soft); }
