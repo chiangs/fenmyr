@@ -42,6 +42,7 @@ try {
       'Claude usage': 'connections',
       "Myra's helpers": 'connections',
       'Git and GitHub': 'connections',
+      'whisper.cpp': 'connections',
       'Obsidian vaults': 'connections',
       'Working on the board': 'board',
       'Keyboard shortcuts': 'board',

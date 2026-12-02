@@ -184,6 +184,8 @@ Everything Fenmyr connects to is in **Settings → Connections**.
 
 **Git and GitHub** are for prototyping, and are set up once for your computer. Each step checks itself and offers the one thing to do. Fenmyr uses `git` and the `gh` command, so it never holds a GitHub token itself.
 
+**whisper.cpp** writes out voice memos and videos on your computer. Without it, they still record and play. Install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) with `sudo pacman -S whisper-cpp` on Arch or `brew install whisper.cpp` on a Mac, or follow the project's instructions on another system. Settings → Connections → whisper.cpp shows whether Fenmyr found it, with **Check again**. The first recording it writes out downloads a speech model of about 140 MB. Set `FENMYR_WHISPER_SIZE=tiny|base|small|medium` for another size, `FENMYR_WHISPER_MODEL` to a model you have, or `FENMYR_WHISPER_BIN` to the path of a whisper.cpp program, and Fenmyr uses that one only.
+
 **Obsidian vaults** connect read-only, in three steps:
 
 1. **Connect a vault.**
@@ -191,8 +193,6 @@ Everything Fenmyr connects to is in **Settings → Connections**.
 3. **Allow AI reading**, if you want it, in the same dialog. Then add the vault under **Myra sees** in her chat for the messages where she should look.
 
 Folders you mark off-limits, and any note tagged `#private`, are never read.
-
-**Voice memos written out** need [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`yay -S whisper.cpp`), which runs on your computer. The first memo downloads a speech model of about 140 MB. Set `FENMYR_WHISPER_SIZE=tiny|base|small|medium` for another size, or `FENMYR_WHISPER_MODEL` to a model you have. Without it, memos still record and play.
 
 ## Settings
 

@@ -24,6 +24,7 @@ import { applyPanelH, fitSides, heightGrip, panelMin } from './panelHeights.ts';
 import { myraColors, settings } from './settings.ts';
 import { renderShortcutList } from './shortcutList.ts';
 import { CARD_VAR_NAMES, CSS_VARS, cardVars, type Mode } from './themes.ts';
+import { renderWhisper } from './whisper.ts';
 import { applySettings } from './widgets.ts';
 
 export const htmlOrNull = (el: Element | null) => (el instanceof HTMLElement ? el : null);
@@ -184,6 +185,7 @@ export function setTab(t: string) {
     showUsage();
     if (Fenmyr.native) {
       renderGitSetup();
+      renderWhisper();
       renderVaults();
     }
   }
