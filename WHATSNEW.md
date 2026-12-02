@@ -10,6 +10,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 - Point at anything in the preview to open the line of code that draws it, and the code links back to the cards it came from.
 - Controls above the preview change a prototype's values as you watch, and the camera puts a picture of the preview on the board, tied to the commit it shows.
 - Each prototype board has its own rules and design cards, which every build reads. On an older prototype board, Myra offers to add them.
+- A new prototype board starts with a note from Myra on what she sees of it: the whole board in the chat, only what's selected in a build, pictures and screens as pictures, and only the words of sound, video and links.
 - Each build shows what it read, what was left out to fit, which files it changed, and whether the preview runs without errors.
 - The git bar commits, pushes and pulls a prototype, and Myra explains each step in plain words and asks first.
 - Link a project to a GitHub repo or put it on a new one, and set up git and the GitHub sign-in in Settings → Connections.

@@ -153,7 +153,7 @@ try {
     ),
     [
       ['A new prototype? Exciting!', 'Welcome!'],
-      ['The more I know, the less I guess', ''],
+      ['What I see, and what I don’t', ''],
       ['Start small, then steer', ''],
       ['stamp', 'stamps/myra-bounce.gif'],
       ['doc', 'rules'],

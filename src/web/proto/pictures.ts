@@ -1,4 +1,4 @@
-import { calledBy } from '../../shared/cardTypes.ts';
+import { calledBy, isPictured } from '../../shared/cardTypes.ts';
 import { MAX_PICTURES, PICTURE_TOKENS, pictureTokens } from '../../shared/contextFit.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';
@@ -55,8 +55,9 @@ async function screen(c: Card) {
   return Fenmyr.captureArea({ x: r.left, y: r.top, w: r.width, h: r.height });
 }
 
+// the card table says which kinds go as pictures; an image card with no picture in it has nothing to send
 export const hasPicture = (c: SendItem) =>
-  c.type === 'image' ? !!c.src : c.type === 'screen' || c.type === 'sketched' || c.type === 'sketch';
+  c.type === 'sketch' || c.type === 'sketched' || (isPictured(c.type) && (c.type !== 'image' || !!c.src));
 
 // the picture of these strokes is drawn at the size sketchSvg gives their joined box
 function strokesTokens(strokes: readonly CardOf<'drawing'>[]) {

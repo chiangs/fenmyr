@@ -20,7 +20,15 @@ type Traits = {
   measured?: boolean; // sizes itself to what it holds, so a new width or height is not someone's change
   noun?: readonly [one: string, many: string]; // what a sentence calls it, when that isn't its label in lower case
   fromReading?: boolean; // made from what Myra read, so adding it never makes her reply wait as a plan
+  // What Myra gets of it besides its words, which her note on a new prototype board tells people (welcomeWords.ts,
+  // kept true by tests/myraSees.ts). pictured: a picture of it, in the chat when it is selected and in a build. missed:
+  // what she never gets of it, so she has only its words.
+  pictured?: boolean;
+  missed?: readonly Missed[];
 };
+
+/** What Myra can't take in: a recording's sound, a video's frames, or what is behind a link (a build has no web). */
+type Missed = 'sound' | 'frames' | 'link';
 
 const CARD_TYPES = {
   note: {
@@ -49,8 +57,8 @@ const CARD_TYPES = {
     textColour: true,
     measured: true,
   },
-  image: { label: 'Image', size: [260, 220], roundable: true, noLabel: true },
-  link: { label: 'Link', size: [260, 210], wordy: true, fillable: true },
+  image: { label: 'Image', size: [260, 220], roundable: true, noLabel: true, pictured: true },
+  link: { label: 'Link', size: [260, 210], wordy: true, fillable: true, missed: ['link'] },
   colour: { label: 'Colour', size: [120, 150], wordy: true, noLabel: true },
   collection: {
     label: 'Collection',
@@ -79,15 +87,17 @@ const CARD_TYPES = {
     size: [290, 150],
     wordy: true,
     notInTemplates: true,
+    missed: ['sound'],
   },
-  video: { label: 'Video', size: [360, 246], notInTemplates: true },
+  video: { label: 'Video', size: [360, 246], notInTemplates: true, missed: ['sound', 'frames'] },
   spotify: {
     label: 'Spotify',
     wordy: true,
     notInTemplates: true,
     noun: ['Spotify card', 'Spotify cards'],
+    missed: ['sound', 'link'],
   },
-  drawing: { label: 'Drawing', size: [10, 10], noRotate: true, noTilt: true, noLabel: true },
+  drawing: { label: 'Drawing', size: [10, 10], noRotate: true, noTilt: true, noLabel: true, pictured: true },
   screen: {
     label: 'Screen',
     size: [393, 852],
@@ -97,6 +107,7 @@ const CARD_TYPES = {
     wireframe: true,
     noRotate: true,
     noTilt: true,
+    pictured: true,
   },
   section: { label: 'Section', noRotate: true, noTilt: true },
   box: {
@@ -297,10 +308,13 @@ const traits = (type: string): Partial<Traits> =>
 
 export const sizeOf = (type: string) => traits(type).size ?? DEFAULT_SIZE;
 export const labelOf = (type: string) => traits(type).label ?? type;
+export const allCardTypes = (): string[] => Object.keys(CARD_TYPES);
 export const typesWith = (trait: Exclude<keyof Traits, 'label' | 'size' | 'noun'>) =>
-  Object.keys(CARD_TYPES).filter(type => traits(type)[trait]);
+  allCardTypes().filter(type => traits(type)[trait]);
 export const isMeasured = (type: string) => !!traits(type).measured;
 export const isFromReading = (type: string) => !!traits(type).fromReading;
+export const isPictured = (type: string) => !!traits(type).pictured;
+export const missedOf = (type: string): readonly Missed[] => traits(type).missed ?? [];
 
 type Named = { type: string };
 
