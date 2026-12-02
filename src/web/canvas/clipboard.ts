@@ -12,7 +12,7 @@ import { chirp } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
 import { calledAs, clipboardHtmlOf, plainWordsOf } from '../richtext/render.ts';
 import { selCards } from '../selbar/selected.ts';
-import { closestTo } from '../ui/dom.ts';
+import { closestTo, copiesText, isTyping } from '../ui/dom.ts';
 import { onScreen } from '../wireframe/tilt.ts';
 import { renderCard } from './render.ts';
 import { selectOnly } from './selection.ts';
@@ -207,14 +207,26 @@ export function init22() {
     lastClip = readClip(JSON.parse(localStorage.getItem(CLIP) || 'null'));
   } catch {}
 
+  // The board stops a press from moving the page's selection, so words picked elsewhere would stay selected and keep Copy
+  // after the person goes back to the cards. Only a press on the board itself drops them: the panels over it, such as
+  // the doc's toolbar, act on the words selected, and a card's text box is where they type.
+  stage.addEventListener(
+    'pointerdown',
+    e => {
+      const onBoard = e.target === stage || !!closestTo(e.target, '#grid, #world');
+      if (onBoard && !isTyping(e.target)) getSelection()?.removeAllRanges();
+    },
+    { capture: true },
+  );
+
   addEventListener('copy', e => {
-    if (closestTo(e.target, 'input, textarea, [contenteditable="true"]') || !session.sel.size || homeAt) return;
+    if (copiesText(e.target) || !session.sel.size || homeAt) return;
     const r = copyCards();
     if (r) putClip(e, r);
   });
 
   addEventListener('cut', e => {
-    if (closestTo(e.target, 'input, textarea, [contenteditable="true"]') || !session.sel.size || homeAt) return;
+    if (copiesText(e.target) || !session.sel.size || homeAt) return;
     const r = copyCards();
     if (!r) return;
     putClip(e, r);
