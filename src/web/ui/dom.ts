@@ -12,6 +12,10 @@ export const isTyping = (target: EventTarget | null) =>
   target instanceof Element &&
   target.closest('input:not([data-board-keys]), textarea, [contenteditable="true"]') !== null;
 
+/** Whether Copy and Cut belong to text rather than to the selected cards: the key went to a text box, or some words are
+ *  selected, such as a line of Myra's or a preview error to paste back to her. */
+export const copiesText = (target: EventTarget | null) => isTyping(target) || String(getSelection() ?? '') !== '';
+
 // For elements the code just created from its own markup, so a miss is a bug worth stopping at.
 export function child(root: ParentNode, selector: string): HTMLElement;
 export function child<T extends Element>(

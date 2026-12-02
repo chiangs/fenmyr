@@ -26,7 +26,7 @@ import { addCard, drawVec, endVec, refit, vec, vecCard } from '../tools/penEdit.
 import { placing, startPlacing, stopPlacing } from '../tools/place.ts';
 import { startScreen } from '../tools/screenTool.ts';
 import { closeColor } from '../ui/colorPicker.ts';
-import { clickIn, closestTo, isTyping } from '../ui/dom.ts';
+import { clickIn, closestTo, copiesText, isTyping } from '../ui/dom.ts';
 import { toPointer } from '../ui/toolbar.ts';
 import { closePicker, pickerFor } from '../wireframe/piecePick.ts';
 import { wrapSelection } from '../wireframe/sections.ts';
@@ -292,7 +292,13 @@ export function init20() {
       e.preventDefault();
       selectOnly(session.board.cards.map(c => c.id));
     }
-    if ((e.metaKey || e.ctrlKey) && ['c', 'x'].includes(e.key.toLowerCase()) && session.sel.size && !homeAt) {
+    if (
+      (e.metaKey || e.ctrlKey) &&
+      ['c', 'x'].includes(e.key.toLowerCase()) &&
+      session.sel.size &&
+      !homeAt &&
+      !copiesText(e.target)
+    ) {
       const r = copyCards();
       if (r) {
         writeClip(r).catch(() => {});
