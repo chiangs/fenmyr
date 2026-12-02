@@ -1,9 +1,6 @@
 // The slider every React prototype gets: the component and its stylesheet, as text. A prototype is plain files with no
 // Fenmyr tokens, so the look is written here from the same measures as the app's own slider, and a prototype colours it
 // with --slider-active and --slider-rest.
-import fs from 'node:fs';
-import path from 'node:path';
-
 const SLIDER_TSX = `import type { ChangeEvent, CSSProperties } from 'react';
 import './slider.css';
 
@@ -191,20 +188,3 @@ export const SLIDER_FILES: Record<string, string> = {
   'src/ui/Slider.tsx': SLIDER_TSX,
   'src/ui/slider.css': SLIDER_CSS,
 };
-
-/** Writes each slider file into a React prototype's folder where it is missing and leaves every file there as it is, so
- *  a prototype made before the slider gains it at its next build and a copy the builder or the person edited stays
- *  theirs. A file that can't be written is logged and doesn't stop the build. */
-export function ensureSliderFiles(dir: string) {
-  for (const [rel, body] of Object.entries(SLIDER_FILES)) {
-    const file = path.join(dir, rel);
-    if (fs.existsSync(file)) continue;
-    try {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      // wx, so a file that appears between the check and the write is never overwritten
-      fs.writeFileSync(file, body, { flag: 'wx' });
-    } catch (e) {
-      console.warn(`Fenmyr couldn't write ${file}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  }
-}

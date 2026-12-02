@@ -13,8 +13,8 @@ import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
 import { listModels, parseChoice } from './models.ts';
 import * as prompts from './prompts.ts';
-import { ensureSliderFiles } from './protoSlider.ts';
 import { filesSince, installed, snapshot, undo } from './prototypes.ts';
+import { ensureUiFiles } from './protoUi.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
 
 // A stray huge file must not be read whole. This is only the edge of what is read: fitBuild makes the real cut, by what
@@ -119,7 +119,7 @@ export function startBuild(
     const stack = a.stack === 'html' ? 'html' : 'react';
     // before the snapshot, so a prototype older than the slider gains its files without them showing as this build's
     // change, and Undo this build leaves them
-    if (stack === 'react') ensureSliderFiles(path.join(s.root, dir));
+    if (stack === 'react') ensureUiFiles(path.join(s.root, dir));
     const before = new Set(await outside(s.root, dir));
     const snap = await snapshot(s.root, dir);
     saved = { repo: s.root, snapshot: snap };
