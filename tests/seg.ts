@@ -7,7 +7,6 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Page } from 'playwright';
 import { launch } from './support/launch.ts';
 import { rect, still } from './support/settled.ts';
 
@@ -55,7 +54,10 @@ const look = async (selector: string): Promise<Seen> => {
 const onChosen = async (selector: string, what: string) => {
   const seen = await look(selector);
   assert.ok(seen.button, `${what}: an option is chosen`);
-  assert.ok(Math.abs(seen.pill.x - seen.button.x) <= 0.5, `${what}: the pill starts at the button (${JSON.stringify(seen)})`);
+  assert.ok(
+    Math.abs(seen.pill.x - seen.button.x) <= 0.5,
+    `${what}: the pill starts at the button (${JSON.stringify(seen)})`,
+  );
   assert.ok(
     Math.abs(seen.pill.width - seen.button.width) <= 0.5,
     `${what}: the pill is as wide as the button (${JSON.stringify(seen)})`,
@@ -92,23 +94,28 @@ try {
   await page.waitForSelector(`${bar} button.on`);
   await onChosen(bar, 'a React prototype opens on Phone');
 
+  // the page keeps what the pill's transitions were in a data attribute, one per line
   await page.evaluate(() => {
-    const seen: string[] = [];
     window.addEventListener(
       'transitionrun',
       e => {
-        if (e instanceof TransitionEvent && e.pseudoElement === '::before' && e.target instanceof Element)
-          seen.push(`${e.target.className}:${e.propertyName}`);
+        if (e.pseudoElement !== '::before' || !(e.target instanceof Element)) return;
+        const root = document.documentElement;
+        root.dataset.pillRuns = `${root.dataset.pillRuns ?? ''}${e.target.className}:${e.propertyName}\n`;
       },
       true,
     );
-    Object.assign(window, { seenPill: seen });
   });
-  const ran = () =>
-    page.evaluate(() => {
-      const w: { seenPill?: string[] } = window;
-      return w.seenPill?.splice(0) ?? [];
+  // a transition starts at the next style recalculation, so the page is let settle first
+  const ran = async () => {
+    await still(page);
+    return page.evaluate(() => {
+      const root = document.documentElement,
+        runs = (root.dataset.pillRuns ?? '').split('\n').filter(Boolean);
+      delete root.dataset.pillRuns;
+      return runs;
     });
+  };
 
   await ran();
   await page.click(`${bar} [data-v="desktop"]`);
@@ -179,13 +186,17 @@ try {
   );
 
   // groups on tabs that were hidden when Settings drew them sit on their choice once shown
-  const tabs = await page.evaluate(() => [...document.querySelectorAll('#setTabs [data-tab]')].map(t => t.getAttribute('data-tab')));
+  const tabs = await page.evaluate(() =>
+    [...document.querySelectorAll('#setTabs [data-tab]')].map(t => t.getAttribute('data-tab')),
+  );
   let seenGroups = 0;
   for (const tab of tabs) {
     await page.click(`#setTabs [data-tab="${tab}"]`);
     await still(page);
     const keys = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('#settings .seg[data-seg]')].filter(g => g.offsetParent).map(g => g.dataset.seg),
+      [...document.querySelectorAll<HTMLElement>('#settings .seg[data-seg]')]
+        .filter(g => g.offsetParent)
+        .map(g => g.dataset.seg),
     );
     for (const key of keys) {
       await onChosen(`#settings .seg[data-seg="${key}"]`, `the ${key} choice on ${tab}`);

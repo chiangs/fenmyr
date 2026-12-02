@@ -3,7 +3,7 @@ import { closestTo, esc } from './dom.ts';
 // The one segmented control every part of the app draws: a row of buttons in a `.seg` group, with the chosen one marked
 // by a pill that slides to it. The pill is the group's ::before, placed by --_x and --_w, and CSS moves it, so Calm and
 // reduced motion turn it off in the stylesheet. Script works out where the pill goes and how far it may overshoot.
-export type SegOption = { value: string; text: string; title?: string };
+type SegOption = { value: string; text: string; title?: string };
 
 export type SegOpts = {
   label: string;
@@ -41,7 +41,7 @@ export function segHtml(o: SegOpts): string {
 
 // A damped spring's step response as a CSS linear() curve, the one the switch's --tgl-ease was drawn from. The peak sets
 // the damping, and the stiffness is chosen so it settles within the duration.
-export function springEase(peak: number): string {
+function springEase(peak: number): string {
   const over = Math.min(Math.max(peak - 1, 0), 0.99),
     zeta = over <= 0 ? 1 : -Math.log(over) / Math.sqrt(Math.PI ** 2 + Math.log(over) ** 2),
     under = zeta < 1,
@@ -61,7 +61,8 @@ export function springEase(peak: number): string {
         : 1 - Math.exp(-w * t) * (1 + w * t),
     steps = 40,
     points: string[] = [];
-  for (let i = 0; i <= steps; i++) points.push(String(i === 0 ? 0 : i === steps ? 1 : Number(at(i / steps).toFixed(3))));
+  for (let i = 0; i <= steps; i++)
+    points.push(String(i === 0 ? 0 : i === steps ? 1 : Number(at(i / steps).toFixed(3))));
   return `linear(${points.join(', ')})`;
 }
 
@@ -70,8 +71,7 @@ export function springEase(peak: number): string {
 const OVERSHOOT_PX = 4;
 const OVERSHOOT_MAX = 0.08;
 
-const optionsOf = (group: HTMLElement) =>
-  [...group.children].flatMap(c => (c instanceof HTMLButtonElement ? [c] : []));
+const optionsOf = (group: HTMLElement) => [...group.children].flatMap(c => (c instanceof HTMLButtonElement ? [c] : []));
 
 const stateAttr = (b: HTMLElement) => (b.getAttribute('role') === 'tab' ? 'aria-selected' : 'aria-checked');
 
@@ -107,7 +107,7 @@ function place(group: HTMLElement, button: HTMLElement, still: boolean) {
 const owner = new WeakMap<HTMLElement, HTMLElement>();
 
 // Every option button is watched, not the group: a group stretched to its column keeps its size while the font loads
-// and its buttons grow, and watching only the group left pills a few pixels off.
+// and its buttons grow, and watching only the group left pills a few pixels off. The border box, so padding counts.
 const watch = new ResizeObserver(entries => {
   const groups = new Set<HTMLElement>();
   for (const e of entries) {
@@ -133,7 +133,7 @@ export function setSeg(group: HTMLElement, value: string | null): void {
     b.classList.toggle('on', on);
     b.setAttribute(stateAttr(b), String(on));
     b.tabIndex = b === tabbable ? 0 : -1;
-    watch.observe(b);
+    watch.observe(b, { box: 'border-box' });
     owner.set(b, group);
   }
   if (!chosen) {
@@ -147,7 +147,8 @@ export function setSeg(group: HTMLElement, value: string | null): void {
 // Draws the pill of every group under `root` where its markup chose, for markup written with segHtml in one go
 export function placeSegs(root: ParentNode): void {
   for (const group of root.querySelectorAll('.seg'))
-    if (group instanceof HTMLElement) setSeg(group, optionsOf(group).find(b => b.classList.contains('on'))?.dataset.v ?? null);
+    if (group instanceof HTMLElement)
+      setSeg(group, optionsOf(group).find(b => b.classList.contains('on'))?.dataset.v ?? null);
 }
 
 const MOVES: Record<string, (at: number, last: number) => number> = {
