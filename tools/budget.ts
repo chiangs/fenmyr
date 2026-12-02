@@ -2,7 +2,8 @@
 // files that skip type checking, `any`, `as` casts, files over the line limit, logic inside markup templates,
 // raw colours in the stylesheet that should come from a variable, `body.dark` rules, which a theme's token set
 // should make unnecessary: a token that is one colour in light and another in dark replaces the pair of rules, and
-// sliders made by hand: every slider is one sliderHtml() from src/web/ui/slider.ts. Tests are
+// sliders made by hand: every slider is one sliderHtml() from src/web/ui/slider.ts, and every segmented choice one
+// segHtml() from src/web/ui/seg.ts. Tests are
 // also counted for fixed sleeps (tools/sleeps.ts), which should wait on the page's state instead, for a marker that
 // excuses a sleep without saying why, and for an async predicate given to waitForFunction (tools/asyncWaits.ts), which
 // Playwright doesn't await, so the wait ends at once. Motion in the renderer is counted too (tools/jsMotion.ts): CSS is
@@ -25,6 +26,7 @@ const KINDS = [
   'rawColours',
   'darkRules',
   'sliders',
+  'segs',
   'fixedSleeps',
   'unexplainedSleeps',
   'asyncWaits',
@@ -46,6 +48,11 @@ const MARKUP = /<\/?[a-zA-Z][\w-]*[\s>/]|<!doctype/i;
 // are looked at, so a comment that names the attribute is free.
 const SLIDER_HOMES = new Set(['src/web/ui/slider.ts', 'src/host/protoSlider.ts']);
 const SLIDER_ATTR = /(?<!\[[^\]\n]*)\b(?:type|role)\s*=\s*(["']?)(?:range|slider)\1(?![\w-])/g;
+// A segmented control is made with segHtml(), and the React prototypes' copy is written by protoSeg.ts. Any other string
+// or template in src/ that gives an element the class `seg`, or names the old doc menu's `dp-seg`, is a second one. A
+// class such as `seg-ink` or `set-tabs` is not the token `seg`.
+const SEG_HOMES = new Set(['src/web/ui/seg.ts', 'src/host/protoSeg.ts']);
+const SEG_ATTR = /\bclass\s*=\s*["']?[^"'>]*?(?<![\w-])seg(?![\w-])|(?<![\w-])dp-seg(?![\w-])/g;
 const PAGES = ['web/index.html'];
 
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'src', 'tests', 'tools'], {
@@ -63,7 +70,8 @@ function inspect(file: string): Finding[] {
   const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const found: Finding[] = [];
-  const sliderScope = file.startsWith('src/') && !SLIDER_HOMES.has(file);
+  const sliderScope = file.startsWith('src/') && !SLIDER_HOMES.has(file),
+    segScope = file.startsWith('src/') && !SEG_HOMES.has(file);
   const add = (node: ts.Node, kind: Kind) =>
     found.push({ file, line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, kind });
   if (/^\s*\/\/\s*@ts-nocheck/m.test(source)) found.push({ file, line: 1, kind: 'uncheckedFiles' });
@@ -88,6 +96,18 @@ function inspect(file: string): Finding[] {
           file,
           line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1 + inside,
           kind: 'sliders',
+        });
+      }
+    if (
+      segScope &&
+      (ts.isStringLiteralLike(node) || ts.isTemplateMiddleOrTemplateTail(node) || ts.isTemplateHead(node))
+    )
+      for (const m of node.text.matchAll(SEG_ATTR)) {
+        const inside = node.text.slice(0, m.index).split('\n').length - 1;
+        found.push({
+          file,
+          line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1 + inside,
+          kind: 'segs',
         });
       }
     ts.forEachChild(node, visit);
@@ -164,6 +184,7 @@ const counts: Counts = {
   rawColours: 0,
   darkRules: 0,
   sliders: 0,
+  segs: 0,
   fixedSleeps: 0,
   unexplainedSleeps: 0,
   asyncWaits: 0,
@@ -184,6 +205,7 @@ const budget: Counts = {
   rawColours: saved('rawColours'),
   darkRules: saved('darkRules'),
   sliders: saved('sliders'),
+  segs: saved('segs'),
   fixedSleeps: saved('fixedSleeps'),
   unexplainedSleeps: saved('unexplainedSleeps'),
   asyncWaits: saved('asyncWaits'),
