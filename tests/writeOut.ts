@@ -1,6 +1,7 @@
 // Writing out a voice memo or a video: one that fails says why and can be tried again, words that arrive after another
 // board was opened (or after the card went to Unsorted) land on the card they belong to, and a memo recorded over loses
-// its old words. The microphone is Chromium's fake one and `Fenmyr.transcribe` a stub, so no speech program runs.
+// its old words. The microphone is Chromium's fake one and `Fenmyr.transcribe` a stub, so no speech program runs, and
+// FENMYR_WHISPER_BIN names none, so a whisper.cpp on this computer changes nothing Myra says after a recording.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,7 +38,12 @@ const boards = [
   }),
   board('bb', { v: BOARD_FORMAT, view, cards: [card('onB', 'note', { x: 600, y: 300, body: 'Zqon board B' })] }),
 ];
-const l = await launch({ boards, open: 'ba', flags: ['--use-fake-device-for-media-stream'] });
+const l = await launch({
+  boards,
+  open: 'ba',
+  env: { FENMYR_WHISPER_BIN: path.join(import.meta.dirname, 'no-whisper-here') },
+  flags: ['--use-fake-device-for-media-stream'],
+});
 const { page } = l;
 
 const el = (id: string, selector: string) => page.locator(`#cards [data-id="${id}"] ${selector}`);
@@ -97,6 +103,12 @@ async function recordOver(id: string) {
   }, id);
 }
 
+// a recording is written out only when asked
+async function recordAndWrite(id: string) {
+  await recordOver(id);
+  await el(id, '[data-act="memo-tx"]').click();
+}
+
 async function retry() {
   assert.deepStrictEqual(
     await memoShows('retried'),
@@ -104,7 +116,7 @@ async function retry() {
     'a recording nobody has written out says so and offers to',
   );
   await fails('Zqno speech program');
-  await recordOver('retried');
+  await recordAndWrite('retried');
   await page.waitForFunction(
     () => document.querySelector('#cards [data-id="retried"] .memo-tx')?.textContent === 'Zqno speech program',
   );
@@ -128,7 +140,7 @@ async function retry() {
 
 async function replace() {
   await fails('Zqcould not hear it');
-  await recordOver('replaced');
+  await recordAndWrite('replaced');
   await page.waitForFunction(() => {
     const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'replaced');
     return c?.type === 'voiceMemo' && c.txNote === 'Zqcould not hear it';
@@ -142,7 +154,7 @@ async function replace() {
   await holds();
   await el('late', '[data-act="memo-tx"]').click();
   await asked(1);
-  await recordOver('late');
+  await recordAndWrite('late');
   await asked(2);
   await answer(0, 'Zqabout the old recording');
   assert.deepStrictEqual(
@@ -156,7 +168,7 @@ async function replace() {
 
 async function otherBoard() {
   await holds();
-  await recordOver('away');
+  await recordAndWrite('away');
   await asked(1);
   await openBoard('bb');
   await openBoard('ba');

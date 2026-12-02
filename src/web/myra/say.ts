@@ -31,11 +31,13 @@ export type SayAction = {
   run: () => unknown;
 };
 
+// a prototype board shows everything in its docked chat, never in the bubble
+export const inChat = () => chatOpen() || document.body.classList.contains('proto');
+
 // keep: an answer to something you asked, so it also goes into the chat even when the chat window is closed
 export function say(text: string, ms = 6000, acts: Act[] = [], keep = false) {
   $('mBubble').classList.remove('party');
-  // a prototype board shows everything in its docked chat, never in the bubble
-  if (chatOpen() || document.body.classList.contains('proto')) {
+  if (inChat()) {
     if (text) addMsg('myra', text, acts);
     return;
   }

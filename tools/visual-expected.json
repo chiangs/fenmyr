@@ -1,5 +1,1 @@
-{
-  "settings-connections": "Settings → Connections has a new whisper.cpp section below Git and GitHub, so the tab is longer and the scrollbar thumb is a little shorter. Nothing else in the state moves.",
-  "whisper-found-settings": "A new state: the whisper.cpp section with the program found and its speech model downloaded. The base has no section, so it shows the top of Connections.",
-  "whisper-missing-settings": "A new state: the whisper.cpp section with no program found, with the install command where this computer has one. The base has no section, so it shows the top of Connections."
-}
+{}

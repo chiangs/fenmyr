@@ -55,13 +55,11 @@ export function coolMic() {
   }
 }
 export function init44() {
-  // ---------- voice memos: record straight onto the board, play them back, and Myra writes them out ----------
   PLAY = Icon('play');
   PAUSE = Icon('pause');
   // card id → Audio
   MIC = Icon('mic', { size: 15 });
 
-  // the first time someone picks the voice memo tool, ask for the mic (and speech) right then; macOS remembers the answer
   appState.micOK = false;
   appState.warm = null;
 }

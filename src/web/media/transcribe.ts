@@ -3,7 +3,7 @@ import { renderCard } from '../canvas/render.ts';
 import { save } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
-import { say } from '../myra/say.ts';
+import { chirp, inChat, type SayAction, say } from '../myra/say.ts';
 import { settings } from '../settings/settings.ts';
 import { voiceMemoAct } from './devices.ts';
 import { messageOf, videoAct } from './video.ts';
@@ -11,6 +11,7 @@ import { videoAudio } from './wav.ts';
 
 type Recording = CardOf<'voiceMemo'> | CardOf<'video'>;
 const isRecording = (c: Card): c is Recording => c.type === 'voiceMemo' || c.type === 'video';
+const called = (c: Recording) => (c.type === 'video' ? 'video' : 'voice memo');
 
 // card id → the src being written out, so a recording made over is not taken for the one before it. Never saved: what
 // was being written when the app closed is simply not written
@@ -23,6 +24,47 @@ export function wordsOf(c: Recording) {
     words: c.transcript || (busy ? 'Writing it out…' : c.txNote || 'Not written out yet.'),
     canWrite: !!c.src && !c.transcript && !busy,
   };
+}
+
+let toldNoProgram = false;
+
+// A recording is never written out by itself: Myra offers to, so its words reach her only when the person presses.
+export async function offerToWrite(c: Recording) {
+  if (!Fenmyr.native || !c.src) return;
+  const status = await Fenmyr.speechStatus().catch(() => null);
+  if (!status) return;
+  if (status.program === null) {
+    if (!toldNoProgram)
+      say(
+        'Recording works! To transcribe recordings, install whisper.cpp: Settings → Connections → whisper.cpp.',
+        9000,
+      );
+    toldNoProgram = true;
+    return;
+  }
+  const { id } = c;
+  const here = () => {
+    const card = byId(id);
+    return card && isRecording(card) ? card : undefined;
+  };
+  const offer: SayAction[] = [
+    {
+      label: 'Write it out',
+      held: () => {
+        if (here()) return false;
+        // a new line in her bubble takes the buttons with it, so it brings them again; the chat's stay where they are
+        say('I can’t find that recording on this board ✦', 10000, inChat() ? [] : offer);
+        return true;
+      },
+      run: () => {
+        const card = here();
+        if (card?.type === 'video') videoAct(card, 'vd-tx');
+        else if (card) voiceMemoAct(card, 'memo-tx');
+      },
+    },
+    { label: 'Not now', ghost: true, run: () => {} },
+  ];
+  chirp(`Want me to write out your ${called(c)}?`, 10000, offer);
 }
 
 // The board can be left while this runs, so the words go to the card by its board and id, open or not.
@@ -55,10 +97,9 @@ export async function transcribe(c: Recording) {
   if (shown) renderCard(shown);
   save();
   if (!result.transcript) return;
-  const what = done.type === 'video' ? 'video' : 'voice memo';
-  if (!settings.ai || appState.haveClaude === false) say(`Your ${what} is written out ✦`, 4000);
+  if (!settings.ai || appState.haveClaude === false) say(`Your ${called(done)} is written out ✦`, 4000);
   else
-    say(`Your ${what} is written out ✦ Want me to turn it into notes?`, 6000, [
+    say(`Your ${called(done)} is written out ✦ Want me to turn it into notes?`, 6000, [
       {
         label: 'Turn into notes',
         run: () => (done.type === 'video' ? videoAct(done, 'vd-notes') : voiceMemoAct(done, 'memo-notes')),
