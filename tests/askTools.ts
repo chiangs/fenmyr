@@ -139,6 +139,11 @@ const cases: [string, () => Promise<unknown>, Offered][] = [
   ['a plain question has Mobbin and nothing else', ask(), connected([], mobbin, mobbinAt)],
   ['a question with files can read them', ask({ files: [picture] }), connected(['Read'], mobbin, mobbinAt)],
   [
+    'a question with pictures of its cards can read them',
+    ask({ cardPictures: [{ id: 'k1', name: 'image reference', data: picture.data }] }),
+    connected(['Read'], mobbin, mobbinAt),
+  ],
+  [
     'a question with the web on can search and open pages',
     ask({ web: true }),
     connected(['WebSearch', 'WebFetch'], mobbin, mobbinAt),

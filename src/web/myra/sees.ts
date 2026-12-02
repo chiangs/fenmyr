@@ -13,6 +13,8 @@ export type SeesInput = {
   sel: readonly string[];
   /** The label for a single selected card, such as "Note · “Buy milk”". */
   one: string | null;
+  /** How many of the selected cards go as pictures: image cards and wireframe screens. */
+  pictures: number;
   /** Vaults Myra may read on this board. */
   vaults: readonly { vault: string; name: string }[];
   web: boolean;
@@ -40,12 +42,19 @@ export type Chip =
   | { kind: 'guide'; role: GuideRole; repo: Exclude<GuideRepo, 'none'>; board: boolean }
   | { kind: 'guide'; role: GuideRole; repo: 'none'; board: true }
   | { kind: 'selection'; key: string; label: string; on: boolean }
+  | { kind: 'pictures'; key: string; count: number; on: boolean }
   | { kind: 'vault'; key: string; vault: string; name: string; on: boolean }
   | { kind: 'web'; key: string; on: boolean }
   | { kind: 'added'; item: Added };
 
-/** What a message was sent with, captured when it was sent. */
-export type Sees = { sel: readonly string[]; vaults: readonly string[]; web: boolean; added: readonly Added[] };
+/** What a message was sent with, captured when it was sent. `pictures`: the selected cards' pictures go with it. */
+export type Sees = {
+  sel: readonly string[];
+  pictures: boolean;
+  vaults: readonly string[];
+  web: boolean;
+  added: readonly Added[];
+};
 
 /** Keys of the chips the person turned away from their default for the next message. */
 export type Flips = ReadonlySet<string>;
@@ -55,12 +64,13 @@ export const NO_FLIPS: Flips = new Set();
 // vault adds up to 12,000 characters to each question.
 const ON_BY_DEFAULT: { [K in Exclude<Chip['kind'], 'board' | 'guide' | 'added'>]: boolean } = {
   selection: true,
+  pictures: true,
   vault: false,
   web: true,
 };
 
 // The key holds the ids, so a different selection goes along again by itself.
-const selKey = (ids: readonly string[]) => `sel:${[...ids].sort().join(',')}`;
+const idsKey = (ids: readonly string[]) => [...ids].sort().join(',');
 
 function guideChip(g: GuideInput, role: GuideRole): Chip[] {
   const { text, ignoreRepo } = g.board[role],
@@ -76,8 +86,12 @@ export function chipsOf(i: SeesInput, flips: Flips): Chip[] {
   const on = (kind: keyof typeof ON_BY_DEFAULT, key: string) => ON_BY_DEFAULT[kind] !== flips.has(key);
   const chips: Chip[] = [{ kind: 'board' }, ...guideChips(i.guides)];
   if (i.sel.length) {
-    const key = selKey(i.sel);
-    chips.push({ kind: 'selection', key, label: i.one ?? `${i.sel.length} cards`, on: on('selection', key) });
+    const key = `sel:${idsKey(i.sel)}`,
+      sent = on('selection', key);
+    chips.push({ kind: 'selection', key, label: i.one ?? `${i.sel.length} cards`, on: sent });
+    // the pictures go with the cards, so a selection left out takes its pictures with it
+    const pics = `pics:${idsKey(i.sel)}`;
+    if (sent && i.pictures) chips.push({ kind: 'pictures', key: pics, count: i.pictures, on: on('pictures', pics) });
   }
   for (const v of i.vaults) {
     const key = `vault:${v.vault}`;
@@ -90,8 +104,9 @@ export function chipsOf(i: SeesInput, flips: Flips): Chip[] {
 
 /** What the next message goes with. It reads the same chips the strip shows, so the two can't disagree. */
 export function capture(i: SeesInput, flips: Flips): Sees {
-  const out: { sel: readonly string[]; vaults: string[]; web: boolean; added: Added[] } = {
+  const out: { sel: readonly string[]; pictures: boolean; vaults: string[]; web: boolean; added: Added[] } = {
     sel: [],
+    pictures: false,
     vaults: [],
     web: false,
     added: [],
@@ -103,6 +118,9 @@ export function capture(i: SeesInput, flips: Flips): Sees {
         break;
       case 'selection':
         if (c.on) out.sel = i.sel;
+        break;
+      case 'pictures':
+        out.pictures = c.on;
         break;
       case 'vault':
         if (c.on) out.vaults.push(c.vault);

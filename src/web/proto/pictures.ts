@@ -1,4 +1,4 @@
-import { nameOf } from '../../shared/cardTypes.ts';
+import { calledBy } from '../../shared/cardTypes.ts';
 import { MAX_PICTURES, PICTURE_TOKENS, pictureTokens } from '../../shared/contextFit.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';
@@ -94,7 +94,8 @@ export function pictureEstimate(c: SendItem): number {
 
 type Shot = { name: string; data: string };
 const shot = (name: string, data: string | null): Shot | null => (data ? { name, data } : null);
-const named = (c: Card) => nameOf(c) || c.id;
+// what calls the card, so an image card goes with its label and a screen with its name
+const named = (c: Card) => calledBy(c) || c.id;
 
 // an item's picture, 'unseen' for a screen that isn't in view, or null when there is nothing to send
 async function pictureOf(c: SendItem): Promise<Shot | 'unseen' | null> {

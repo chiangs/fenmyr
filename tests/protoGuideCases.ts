@@ -6,6 +6,7 @@ import { capture, chipsOf, NO_FLIPS, type SeesInput } from '../src/web/myra/sees
 const none = { text: '', ignoreRepo: false };
 const input = (more: Partial<SeesInput> = {}): SeesInput => ({
   sel: ['a'],
+  pictures: 0,
   one: null,
   vaults: [],
   web: true,

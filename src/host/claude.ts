@@ -12,7 +12,16 @@ import type {
   VaultNoteForMyra,
   VaultTaskForMyra,
 } from '../shared/ops.ts';
-import { ASK_ROOT, parseFiles, parseSketches, writeFiles } from './askFiles.ts';
+import {
+  type Added,
+  ASK_ROOT,
+  type CardFile,
+  parseCardPictures,
+  parseFiles,
+  parseNoPicture,
+  parseSketches,
+  writeFiles,
+} from './askFiles.ts';
 import { type Offer, offerArgs } from './connectors.ts';
 import { modelArgs, parseChoice } from './models.ts';
 import P from './paths.ts';
@@ -264,7 +273,8 @@ export function askStop(id: string): boolean {
 export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
   const added = parseFiles(a.files),
     sketches = parseSketches(a.sketches),
-    pictures = [...added, ...sketches];
+    cards = parseCardPictures(a.cardPictures),
+    pictures = [...added, ...sketches, ...cards];
   const confirmed = Boolean(a.confirmed),
     mobbin = a.mobbin === undefined || Boolean(a.mobbin),
     higgs = a.higgs === undefined || Boolean(a.higgs),
@@ -275,7 +285,9 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
   if (mobbin) offer.grants.push({ connector: 'mobbin', use: 'search' });
   // the generator is only switched on after the person taps "yes" in the app: spending credits needs their say-so
   if (confirmed && higgs) offer.grants.push({ connector: 'higgsfield', use: 'generate' });
-  const written = pictures.length ? writeFiles(pictures) : null;
+  // written in the order they were given: the person's files, then the sketches, then the cards' pictures
+  const written = pictures.length ? writeFiles<Added | CardFile>(pictures) : null,
+    out = written?.files ?? [];
   // her tone settings and slash commands go in the prompt, not in the board data
   const snapshot: Record<string, unknown> = isRecord(a.board) ? a.board : {};
   const { myraStyle, commands, ...board } = snapshot;
@@ -292,9 +304,12 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
     vaultTasks: parseVaultTasks(a.vaultTasks),
     canVault: Boolean(a.canVault),
     prototype: isRecord(board.prototype),
-    // written in the order they were given: the person's files, then the sketches
-    files: written?.files.slice(0, added.length) ?? [],
-    sketches: written?.files.slice(added.length) ?? [],
+    files: out.slice(0, added.length),
+    sketches: out.slice(added.length, added.length + sketches.length),
+    cards: {
+      pictures: out.flatMap(f => ('id' in f ? [{ path: f.path, id: f.id, name: f.name }] : [])),
+      none: parseNoPicture(a.noPicture),
+    },
     plan: parsePlan(a.plan),
   });
   // listed before the first wait, so a stop that comes while Claude Code is still being found takes it too

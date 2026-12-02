@@ -9,6 +9,10 @@ import type { UpdateChannel } from './updateChannel.ts';
 type None = Record<string, never>;
 
 export type Board = { id: string; [key: string]: unknown };
+/** What a card looks like, as a data: URL, named as a build names it: "image <label>", "screen <name>", "sketch <name>". */
+export type CardPicture = { id: string; name: string; data: string };
+/** Card ids whose picture didn't go: screens out of view, pictures too big to send, and cards past the most pictures. */
+export type NoPicture = { unseen: string[]; tooBig: string[]; over: string[] };
 export type BoardSummary = {
   id: string;
   name: string;
@@ -195,6 +199,11 @@ export type Ops = {
       /** Pictures of the pen strokes the question is about, each named after its sketch, up to MAX_CHAT_SKETCHES; the app
        *  made them, so the host leaves out one that isn't a PNG within the size limit without telling the person. */
       sketches?: AskFile[];
+      /** Pictures of the selected image cards and wireframe screens, made as a build makes them, up to MAX_PICTURES; id:
+       *  the card's. The app made them, so the host leaves out one that isn't a picture within the size limit unsaid. */
+      cardPictures?: CardPicture[];
+      /** The selected cards whose picture didn't go, by why, so she can say so. */
+      noPicture?: NoPicture;
       plan?: PlanAsk;
       /** Made by the window, so askStop can name this ask. Without one it can't be stopped. */
       id?: string;
@@ -300,7 +309,7 @@ export type Ops = {
       guides: BoardGuides;
       errors: string;
       // what the sketches, screenshots and wireframes look like, as data: URLs, ranked as the cards are; id: the card's
-      pictures: { id: string; name: string; data: string }[];
+      pictures: CardPicture[];
       // card ids: screens out of view, so no picture was taken; pictures too big to send; and cards past the most
       // pictures a build takes, whose picture wasn't
       unseen: string[];

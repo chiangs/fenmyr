@@ -85,7 +85,9 @@ function readPieces({ notes, pages }: { notes: readonly ReadNote[]; pages: reado
 // with its board, so the cards are the open board's.
 function contextPieces({ use }: Extract<ChatAction, { kind: 'context' }>): Piece[] {
   const lines = leftWords(use);
-  const head = 'Not all of the board fitted';
+  // with the whole board sent, all that is missing is a picture of a card they selected
+  const head =
+    use.left.length + use.shortened.length ? 'Not all of the board fitted' : 'Not every picture went with your message';
   return [
     { slot: 'summary', head, lines, marks: lines.map((): Mark => 'bad'), cls: 'context' },
     ...leftOutButton(use, session.board.id),

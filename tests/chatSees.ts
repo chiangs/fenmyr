@@ -18,6 +18,7 @@ import { still } from './support/settled.ts';
 const input = (more: Partial<SeesInput> = {}): SeesInput => ({
   sel: [],
   one: null,
+  pictures: 0,
   vaults: [{ vault: 'v1', name: 'Garden' }],
   web: true,
   added: [],
@@ -33,12 +34,8 @@ assert.deepStrictEqual(
   ['board', 'selection:true', 'vault:false', 'web:true'],
   'the selection and the web go unless left out; a vault goes only once added',
 );
-assert.deepStrictEqual(capture(input({ sel: ['a', 'b'] }), NO_FLIPS), {
-  sel: ['a', 'b'],
-  vaults: [],
-  web: true,
-  added: [],
-});
+const sent = { sel: ['a', 'b'], pictures: false, vaults: [], web: true, added: [] };
+assert.deepStrictEqual(capture(input({ sel: ['a', 'b'] }), NO_FLIPS), sent);
 const two = chipsOf(input({ sel: ['a', 'b'] }), NO_FLIPS);
 const keyOf = (kind: string) => {
   const c = two.find(x => x.kind === kind);
@@ -46,7 +43,8 @@ const keyOf = (kind: string) => {
 };
 const left = toggle(toggle(NO_FLIPS, keyOf('selection')), keyOf('web')),
   added = toggle(left, keyOf('vault'));
-assert.deepStrictEqual(capture(input({ sel: ['a', 'b'] }), added), { sel: [], vaults: ['v1'], web: false, added: [] });
+const out = { sel: [], pictures: false, vaults: ['v1'], web: false, added: [] };
+assert.deepStrictEqual(capture(input({ sel: ['a', 'b'] }), added), out);
 assert.deepStrictEqual(
   kinds(input({ sel: ['a', 'b'] }), added),
   ['board', 'selection:false', 'vault:true', 'web:false'],

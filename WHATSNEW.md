@@ -15,6 +15,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 - Link a project to a GitHub repo or put it on a new one, and set up git and the GitHub sign-in in Settings → Connections.
 - Start a prototype from a wireframe screen, from Templates, or by asking Myra.
 - Myra sees shows what goes with your next message, and + Add hands her pictures, text files or vault notes.
+- Myra now sees the image cards and wireframe screens you select as pictures, not only their labels, and a chip in Myra sees leaves them out of one message.
 - The Board chip shows how much room your board takes in Myra's next message, and a reply says when the board had to be trimmed to fit.
 - After a reply, see what Myra changed, show it on the board, and undo the whole reply at once. The notes and pages she read are links.
 - Before she changes more than ten cards, or removes any, Myra draws her plan on the board in dashed lines and waits for your yes. Skip plans turns that off until Fenmyr closes.
