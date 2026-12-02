@@ -12,6 +12,7 @@ import { type ColourFormat, FORMATS, readColour, writeColour } from './colourFor
 import { cardEl, closestTo, elementById, esc } from './dom.ts';
 import { renderPalette, tintPicker } from './palette.ts';
 import { closeOnOutsidePress } from './popover.ts';
+import { setSeg } from './seg.ts';
 import { boardColorRows, palette } from './wheelColors.ts';
 
 // a colour in the app itself (the background, the accent, a doc's text) rather than a colour card
@@ -33,8 +34,7 @@ const hexField = () => elementById('cpHex', HTMLInputElement);
 let fmt: ColourFormat = 'hex';
 const showHex = (hex: string) => {
   hexField().value = fmt === 'hex' ? hex.toUpperCase() : writeColour(hex, fmt);
-  for (const b of $('cpFmt').querySelectorAll<HTMLElement>('[data-fmt]'))
-    b.classList.toggle('on', b.dataset.fmt === fmt);
+  setSeg($('cpFmt'), fmt);
 };
 const nameField = () => elementById('cpName', HTMLInputElement);
 
@@ -272,7 +272,7 @@ export function init57() {
   };
 
   $('cpFmt').onclick = e => {
-    const f = FORMATS.find(x => x === closestTo(e.target, '[data-fmt]')?.dataset.fmt);
+    const f = FORMATS.find(x => x === closestTo(e.target, '[data-v]')?.dataset.v);
     if (!f || !colorCard || !('tint' in colorCard)) return;
     fmt = f;
     colorCard.format?.pick(f);

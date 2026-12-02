@@ -1,6 +1,7 @@
 import { openColor } from '../ui/colorPicker.ts';
 import { type ColourFormat, readColour, writeColour } from '../ui/colourFormat.ts';
-import { esc } from '../ui/dom.ts';
+import { closestTo, esc } from '../ui/dom.ts';
+import { placeSegs, segHtml, setSeg } from '../ui/seg.ts';
 import { setSlider, sliderHtml } from '../ui/slider.ts';
 
 // The prototype's controls from its src/tweaks.json, drawn above the preview the same way in every prototype. Moving
@@ -84,14 +85,15 @@ const field = (
     off = readonly ? ' disabled' : '';
   switch (k.kind) {
     case 'choice': {
-      const buttons = k.options
-        .map(o => {
-          const v = esc(o),
-            on = o === values[key] ? ' on' : '';
-          return `<button class="kb-opt${on}" data-k="${name}" data-v="${v}"${off}>${v}</button>`;
-        })
-        .join('');
-      return `<div class="kb"><span>${label}</span><div class="seg">${buttons}</div></div>`;
+      const group = segHtml({
+        label: k.label,
+        small: true,
+        disabled: readonly,
+        value: str(values[key], ''),
+        options: k.options.map(o => ({ value: o, text: o })),
+        attrs: `data-k="${name}"`,
+      });
+      return `<div class="kb"><span>${label}</span>${group}</div>`;
     }
     case 'number': {
       const v = num(values[key], k.value),
@@ -147,6 +149,7 @@ function draw(el: HTMLElement) {
   el.classList.remove('then');
   el.hidden = !Object.keys(knobs).length;
   el.innerHTML = `${fields}<div class="kb-acts"></div>`;
+  placeSegs(el);
   drawActs(el);
 }
 
@@ -161,6 +164,7 @@ export function showCaptured(el: HTMLElement, raw: string) {
   el.classList.add('then');
   el.hidden = !shown.length;
   el.innerHTML = shown.join('');
+  placeSegs(el);
 }
 
 export function sendTweaks(frame: HTMLIFrameElement | null) {
@@ -230,10 +234,14 @@ export async function loadKnobs(
   el.onclick = async e => {
     const t = e.target instanceof HTMLElement ? e.target : null;
     if (t?.dataset.colour) return pickColour(t.dataset.colour, t.getBoundingClientRect());
-    if (t?.dataset.k && t.dataset.v !== undefined) {
-      current[t.dataset.k] = t.dataset.v;
+    // the group stays where it is, so the pill slides to the new choice and the keyboard keeps its place
+    const choice = closestTo(t, '.seg[data-k] [data-v]'),
+      group = choice?.closest<HTMLElement>('.seg');
+    if (choice?.dataset.v !== undefined && group?.dataset.k) {
+      current[group.dataset.k] = choice.dataset.v;
+      setSeg(group, choice.dataset.v);
       sendTweaks(frame());
-      draw(el);
+      drawActs(el);
     }
     if (t?.classList.contains('kb-reset')) {
       current = { ...JSON.parse(saved) };

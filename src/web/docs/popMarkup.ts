@@ -1,4 +1,5 @@
 import { esc } from '../ui/dom.ts';
+import { segHtml } from '../ui/seg.ts';
 import { FONTS } from '../wireframe/wireframes.ts';
 import { HIGHLIGHTS, SUGGESTED_FONTS, TEXT_COLORS } from './docText.ts';
 import { DICON } from './editor.ts';
@@ -54,7 +55,7 @@ export function linkMarkup(href: string) {
         ${acts}`;
 }
 
-const SPACING = [
+const SPACING: [string, string][] = [
   ['1', 'Single'],
   ['1.15', '1.15'],
   ['1.5', '1.5'],
@@ -72,10 +73,14 @@ const TABLE_ACTS = [
 // ···: tools that didn't fit the toolbar, line spacing, inserting, table actions and clearing formatting
 export function moreMarkup(foldIcons: string, lh: string, inTable: boolean) {
   const tools = foldIcons ? `<div class="dp-h">Tools</div><div class="dp-icons dp-fold">${foldIcons}</div>` : '',
-    spacing = SPACING.map(([v, l]) => {
-      const state = on(lh === v);
-      return `<button type="button" class="${state}" data-lh="${v}">${l}</button>`;
-    }).join(''),
+    spacing = segHtml({
+      label: 'Line spacing',
+      small: true,
+      fill: true,
+      value: lh || null,
+      options: SPACING.map(([value, text]) => ({ value, text })),
+      attrs: 'data-dp="lh"',
+    }),
     tableActs = TABLE_ACTS.map(([a, l]) => `<button type="button" data-tbl="${a}">${l}</button>`).join(''),
     table = inTable ? `<div class="dp-h">Table</div><div class="dp-grid2">${tableActs}</div>` : '',
     tableIcon = DICON.table,
@@ -83,7 +88,7 @@ export function moreMarkup(foldIcons: string, lh: string, inTable: boolean) {
     clearIcon = DICON.clear;
   return (
     tools +
-    `<div class="dp-h">Line spacing</div><div class="dp-seg">${spacing}</div>
+    `<div class="dp-h">Line spacing</div>${spacing}
         <div class="dp-h">Insert</div>
         <button type="button" class="dp-row dp-irow" data-ins="table">${tableIcon}Table</button>
         <button type="button" class="dp-row dp-irow" data-ins="hr">${hrIcon}Divider</button>
@@ -109,19 +114,23 @@ export function pageMarkup(cur: string) {
         <p class="dp-tip">Only how it looks while you write. Downloads are always regular light pages.</p>`;
 }
 
-const PAPERS = [
+const PAPERS: [string, string][] = [
   ['letter', 'Letter'],
   ['a4', 'A4'],
 ];
 
 export function exportMarkup(paper: string) {
-  const sizes = PAPERS.map(([v, l]) => {
-      const state = on(paper === v);
-      return `<button type="button" class="${state}" data-paper="${v}">${l}</button>`;
-    }).join(''),
+  const sizes = segHtml({
+      label: 'Paper',
+      small: true,
+      fill: true,
+      value: paper,
+      options: PAPERS.map(([value, text]) => ({ value, text })),
+      attrs: 'data-dp="paper"',
+    }),
     pdf = Icon('file-pdf'),
     word = Icon('file-word');
-  return `<div class="dp-h">Paper</div><div class="dp-seg">${sizes}</div>
+  return `<div class="dp-h">Paper</div>${sizes}
         <button type="button" class="dp-row dp-pdf" data-pdf="1">${pdf}<span>Download PDF<small>Real pages, ready to send or print</small></span></button>
         <button type="button" class="dp-row dp-pdf dp-word" data-word="1">${word}<span>Download Word<small>A .docx you can keep editing in Word or Pages</small></span></button>`;
 }

@@ -144,6 +144,21 @@ The handle (`::after`) and the check (`::before`) share one box, sized for the p
 
 The handle moves in 260 ms on a spring that peaks at 1.08, and grows or shrinks in the same time with no overshoot. The colours change over 0.2 s. Calm and reduced motion turn all of it off, and the handle jumps.
 
+## Segmented control
+
+Every choice among a few options is one component. `segHtml` in `src/web/ui/seg.ts` writes a `.seg` group of buttons, and `setSeg(group, value)` is the only place a choice changes: it sets `.on` and what a screen reader hears, and slides the pill to the option. Settings, the Settings tabs, the colour picker's format, the preview's device bar, a prototype's controls, the doc menus and the vault, new-prototype, template and update-channel choices all use it. Make every group with `segHtml` and `setSeg`; the budget's `segs` count fails on a `class="seg"` or `dp-seg` written anywhere else in `src/`. Markup drawn in one go calls `placeSegs(root)` after it is on the page, and `data-v` on each option is the value `setSeg` finds it by.
+
+- **Corners:** the group is a squircle of 12 px with 3 px of padding, and the pill and the buttons are squircles of 9 px, so the curves stay concentric.
+- **Colour:** the track is `--surface-2` and the pill `--accent-soft`. An option's label is `--seg-ink`, and the chosen one's is `--on-accent-soft`. `derive()` works `--seg-ink` out for each theme so the label reads at the theme's text contrast on the track, and `tests/segColours.ts` holds that. Hovering an option that is not chosen lifts it 6% toward `--m-tgl-lift`.
+- **No edge:** the pill has no outline. The choice is marked twice already, by the fill and by the label's colour, and a third mark would only have to be redrawn on the move. The chosen label is at 4.5:1 or more on the pill in every theme, so the label alone still says which one it is.
+- **Width:** buttons take the width of their words (`padding: 7px 12px`), `.sm` is the tighter group for bars and menus (`5px 9px`, 11.5 px), and `.fill` gives every option an equal share of the group's width.
+- **Motion:** the pill is the group's `::before`, placed by `--_x` and `--_w` from the chosen button's `offsetLeft` and `offsetWidth`. It moves in 260 ms on the switch's spring, and its width follows the size curve, which has no overshoot. Width is not a `scale`, because a scale would stretch the squircle's corners. The switch overshoots by 8% of its move, but a pill that crosses a whole row of tabs would swing far past the end at that rate, so the overshoot is capped at 4 px: before each move `setSeg` draws the spring for that distance. One `ResizeObserver` watches every option button, because a group stretched to its column keeps its size while a font loads and its buttons grow; watching the group left the pill a few pixels off. A resize or a font loading puts the pill back with no transition.
+- **Calm and reduced motion:** the pill jumps and the colours change at once, from one rule in the stylesheet.
+- **Nothing chosen:** `setSeg(group, null)` hides the pill, as the device bar does at a width that is no device's. The group stays in the Tab order on its first option.
+- **Keyboard:** the chosen option is the one in the Tab order, and Left and Right move the choice and wrap, with Home and End for the ends. The key clicks the new button, so each owner's own click handler stays the one path to a choice. A group is a `radiogroup` of `radio` buttons, and the Settings tabs are a `tablist` of `tab` buttons.
+
+A React prototype gets the same control as `src/ui/Seg.tsx` and `src/ui/seg.css`, in the same way as the slider.
+
 ## Icons
 
 Icons are Phosphor, plus Fenmyr's own in `tools/icons/custom.ts`. Ask for them by Fenmyr name with `Icon('note')`, never by pack name.

@@ -3,7 +3,8 @@ import { $ } from '../core/dom.ts';
 import { currentChannel } from '../settings/about.ts';
 import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
-import { closestTo, htmlIn } from '../ui/dom.ts';
+import { closestTo } from '../ui/dom.ts';
+import { setSeg } from '../ui/seg.ts';
 
 const NOTES: Record<UpdateChannel, string> = {
   stable: 'Tested releases.',
@@ -16,11 +17,7 @@ export function paintChannel(shown: boolean) {
   const channel = currentChannel();
   $('suChannelRow').hidden = !shown;
   $('suChannelNote').textContent = NOTES[channel];
-  for (const b of htmlIn($('suChannel'), '[data-v]')) {
-    const on = b.dataset.v === channel;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', String(on));
-  }
+  setSeg($('suChannel'), channel);
 }
 
 // `switched` runs a fresh check, since the answer depends on the channel

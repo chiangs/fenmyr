@@ -3,6 +3,7 @@ import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { boardFonts } from '../selbar/fontPop.ts';
 import { elementById, esc, htmlIn } from '../ui/dom.ts';
+import { placeSegs } from '../ui/seg.ts';
 import { isLocalFont, useFont } from '../wireframe/tilt.ts';
 import { BLOCKS, DOC_FONT, docDefault, fontName, SUGGESTED_FONTS } from './docText.ts';
 import { DICON, liveEditor, pagePref } from './editor.ts';
@@ -194,6 +195,7 @@ export function showPop(kind: string, btn: Element | null) {
   }
   // place it under its button, inside the doc panel
   p.hidden = false;
+  placeSegs(p);
   const dv = $('docview').getBoundingClientRect(),
     r = btn.getBoundingClientRect();
   const w = p.offsetWidth,

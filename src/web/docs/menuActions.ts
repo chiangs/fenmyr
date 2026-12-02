@@ -2,6 +2,7 @@ import { $ } from '../core/dom.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { closestTo } from '../ui/dom.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
+import { setSeg } from '../ui/seg.ts';
 import { useFont } from '../wireframe/tilt.ts';
 import { docDefault, HIGHLIGHTS, TEXT_COLORS } from './docText.ts';
 import { applyDocPage, ed, liveEditor } from './editor.ts';
@@ -11,10 +12,6 @@ import { run, setBlock } from './toolbar.ts';
 import { downloadPDF, downloadWord } from './word.ts';
 
 // ---------- what the doc menus' buttons do ----------
-const p_seg = (b: HTMLElement) =>
-  b.parentNode?.querySelectorAll('button').forEach(x => {
-    x.classList.toggle('on', x === b);
-  });
 export function init55() {
   $('dvPop').addEventListener('mousedown', e => {
     if (!closestTo(e.target, 'input')) e.preventDefault();
@@ -91,10 +88,12 @@ export function init55() {
       c.extendMarkRange('link').unsetLink().run();
       return hidePop();
     }
-    if (d.lh) {
-      (ed.getAttributes('paragraph').lineHeight === d.lh || ed.getAttributes('heading').lineHeight === d.lh
+    const group = closestTo(b, '.seg[data-dp]', HTMLElement),
+      choice = d.v;
+    if (group?.dataset.dp === 'lh' && choice) {
+      (ed.getAttributes('paragraph').lineHeight === choice || ed.getAttributes('heading').lineHeight === choice
         ? c.unsetLineHeight()
-        : c.setLineHeight(d.lh)
+        : c.setLineHeight(choice)
       ).run();
       return hidePop();
     }
@@ -128,11 +127,11 @@ export function init55() {
       applyDocPage();
       return hidePop();
     }
-    if (d.paper) {
+    if (group?.dataset.dp === 'paper' && choice) {
       try {
-        localStorage.setItem('fenmyr:paper', d.paper);
+        localStorage.setItem('fenmyr:paper', choice);
       } catch (_er) {}
-      p_seg(b);
+      setSeg(group, choice);
       return;
     }
     if (d.pdf) {

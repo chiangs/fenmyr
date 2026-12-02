@@ -13,6 +13,7 @@
   --on-accent-soft: #3f3a34;
   --tgl-on-handle: #7c4200;
   --tgl-check: #ffffff;
+  --seg-ink: #766c60;
   --accent-deep: #965f23;
   --accent-text: #b15800;
   --accent-tint: #f9c795;
@@ -95,6 +96,7 @@ body.dark {
   --on-accent-soft: #3f3a34;
   --tgl-on-handle: #7c4200;
   --tgl-check: #ffffff;
+  --seg-ink: #c6bcae;
   --accent-deep: #965f23;
   --accent-text: #e88a24;
   --accent-tint: #f9c795;
@@ -177,6 +179,7 @@ body.theme-midsummer {
   --on-accent-soft: #24302a;
   --tgl-on-handle: #6e270c;
   --tgl-check: #ffffff;
+  --seg-ink: #55645b;
   --accent-deep: #7f341b;
   --accent-text: #bd4a23;
   --accent-tint: #e2a895;
@@ -259,6 +262,7 @@ body.theme-clear {
   --on-accent-soft: #000000;
   --tgl-on-handle: #370900;
   --tgl-check: #ffffff;
+  --seg-ink: #3f3831;
   --accent-deep: #5a2800;
   --accent-text: #873a00;
   --accent-tint: #c59e80;
@@ -341,6 +345,7 @@ body.dark.theme-polar-night {
   --on-accent-soft: #0e1621;
   --tgl-on-handle: #006151;
   --tgl-check: #ffffff;
+  --seg-ink: #a9b6c3;
   --accent-deep: #48927d;
   --accent-text: #6fe0c0;
   --accent-tint: #b7f0e0;
@@ -423,6 +428,7 @@ body.dark.theme-lantern {
   --on-accent-soft: #101214;
   --tgl-on-handle: #754700;
   --tgl-check: #ffffff;
+  --seg-ink: #cfcac2;
   --accent-deep: #a6762e;
   --accent-text: #ffb547;
   --accent-tint: #ffdaa3;

@@ -808,7 +808,7 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 /* sticky, with an opaque band around the pill, so rows scrolling under it don't show at its corners or between it and the rows */
 .set-tabs-band { position: sticky; top: 0; z-index: 3; padding-bottom: 10px; background: var(--m-set-panel-bg); }
 .set-tabs { overflow-x: auto; }   /* a window too narrow for the tabs scrolls them instead of pushing About out of the panel */
-.set-tabs button { flex: 1 1 auto; }
+.seg.set-tabs button { flex: 1 1 auto; }
 .set-body section.tab-off { display: none !important; }
 .set-body section { padding: 14px 0; border-bottom: 1px solid var(--set-line); }
 .set-body section:last-child { border-bottom: 0; }
@@ -941,10 +941,20 @@ body:has(#rowMenu.left-of-panel, .left-of-panel.on) .mode-card { visibility: hid
 .memo-play svg { width: 13px; height: 13px; fill: var(--m-au-play-fill); display: block; }
 .memo-play, .memo-play.on { padding: 0; }
 
-/* segmented choices in settings */
-.seg { display: flex; flex: none; padding: 3px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--surface-2); }
-.seg button { padding: 7px 12px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
-.seg button.on { background: var(--snow); color: var(--ink); box-shadow: 0 1px 4px rgb(from var(--shade) r g b / .12); }
+/* segmented choices (src/web/ui/seg.ts): the chosen option is a pill, the group's ::before, that slides to it on the switch's spring */
+.seg { --seg-r: 12px; --seg-pad: 3px; --seg-dur: 260ms; --seg-ease: linear(0, 0.03, 0.106, 0.212, 0.333, 0.459, 0.58, 0.691, 0.79, 0.873, 0.94, 0.992, 1.03, 1.056, 1.072, 1.079, 1.08, 1.076, 1.069, 1.06, 1.05, 1.04, 1.03, 1.022, 1.014, 1.008, 1.003, 0.999, 0.997, 0.995, 0.994, 0.994, 0.994, 0.994, 0.995, 0.996, 0.996, 0.997, 0.998, 0.998, 1); --seg-ease-size: linear(0, 0.045, 0.144, 0.264, 0.385, 0.496, 0.594, 0.677, 0.745, 0.801, 0.845, 0.881, 0.908, 0.93, 0.947, 0.96, 0.969, 0.977, 0.983, 0.987, 0.99, 0.993, 0.995, 0.996, 1); --_x: 0px; --_w: 0px; }
+.seg { position: relative; isolation: isolate; display: flex; flex: none; padding: var(--seg-pad); border-radius: var(--seg-r); corner-shape: squircle; background: var(--surface-2); }
+.seg::before { content: ""; position: absolute; z-index: 0; left: 0; top: var(--seg-pad); bottom: var(--seg-pad); width: var(--_w); translate: var(--_x) 0; border-radius: calc(var(--seg-r) - var(--seg-pad)); corner-shape: squircle; background: var(--accent-soft); pointer-events: none; transition: translate var(--seg-dur) var(--_ease, var(--seg-ease)), width var(--seg-dur) var(--seg-ease-size), opacity .15s, background-color .2s; }
+.seg[data-none]::before { opacity: 0; }
+.seg[data-still]::before { transition: none; }
+.seg button { position: relative; z-index: 1; flex: none; min-width: auto; padding: 7px 12px; border: 0; border-radius: calc(var(--seg-r) - var(--seg-pad)); corner-shape: squircle; background: none; font: 600 12px/1 var(--font); color: var(--seg-ink); cursor: pointer; white-space: nowrap; transition: color .2s, background-color .2s; }
+.seg button.on { color: var(--on-accent-soft); }
+.seg button:not(.on):not(:disabled):hover { background: color-mix(in oklab, transparent, var(--m-tgl-lift) 6%); }
+.seg button:disabled { opacity: .38; cursor: default; }
+.seg.sm button { padding: 5px 9px; font-size: 11.5px; text-transform: none; letter-spacing: 0; }
+.seg.fill button { flex: 1 1 0; }
+body.calm .seg::before, body.calm .seg button { transition: none; }
+@media (prefers-reduced-motion: reduce) { .seg::before, .seg button { transition: none; } }
 #noteColors button.rand, #obNotes button.rand { background: conic-gradient(var(--notecolors-bg), var(--notecolors-bg-2), var(--notecolors-bg-3), var(--notecolors-bg-4), var(--notecolors-bg), var(--notecolors-bg)); }
 
 /* Myra's chat: white in light mode, dark in dark mode */
@@ -963,9 +973,9 @@ body.dark, body.dark .stage { background: var(--body-bg); }
 body.dark .find-bar, body.dark .cpop, body.dark .capture,
 body.dark .row-menu, body.dark .cover-menu, body.dark .set-panel, body.dark .tile, body.dark .tile.folder .paper, body.dark .tile.project .mf,
 body.dark .tray-item, body.dark .ghost, body.dark kbd:not(.keycap), body.dark .home-back { background: var(--surface) !important; color: var(--ink); }
-body.dark .board-row:hover, body.dark .node-head:hover, body.dark .brand:hover, body.dark .pal:hover, body.dark .home-row, body.dark .dv-btn, body.dark .tile-art, body.dark .seg,
+body.dark .board-row:hover, body.dark .node-head:hover, body.dark .brand:hover, body.dark .pal:hover, body.dark .home-row, body.dark .dv-btn, body.dark .tile-art,
 body.dark .card.canvas .cv-prev, body.dark .memo-tx, body.dark .tile.folder .tile-art .back, body.dark .tile.folder .tile-art .tab { background: var(--surface-2) !important; }
-body.dark .tile.folder .tile-art .front, body.dark .seg button.on, body.dark .memo-acts button, body.dark .crumbs button:hover, body.dark .home-crumbs button:hover { background: var(--dark-line) !important; color: var(--ink); }
+body.dark .tile.folder .tile-art .front, body.dark .memo-acts button, body.dark .crumbs button:hover, body.dark .home-crumbs button:hover { background: var(--dark-line) !important; color: var(--ink); }
 .home { background-color: var(--m-home-bg); }
 body.dark .set-body section, body.dark .row-menu .rm-sep { border-color: var(--set-dark-line); }
 body.dark .pill-btn, body.dark .tile.add { border-color: var(--pn-dark-add-edge); }
@@ -1487,7 +1497,7 @@ body.board-light #boardName, body.board-light .card.bigTitle .text, body.board-l
 .cpop.tint .cp-title { display: block; } .cpop.tint #cpName, .cpop.tint #cpSave { display: none; }
 .cpop .cp-reset { display: none; } .cpop.tint .cp-reset { display: inline-block; }
 /* a prototype's colour control offers HSL, RGB and hex */
-.cp-fmt { display: none; } .cpop.fmt .cp-fmt { display: flex; margin: 0 0 10px; } .cpop.fmt .cp-fmt button { flex: 1; padding: 6px 0; font: 600 11.5px/1 var(--font); }
+.cp-fmt { display: none; } .cpop.fmt .cp-fmt { display: flex; margin: 0 0 10px; }
 .cpop.fmt #cpHex { text-transform: none; letter-spacing: 0; }
 
 /* ---------- your cursor (a pointer and name tag in Myra's color) ---------- */
@@ -1853,9 +1863,7 @@ html.native .side { top: 18px; }
 .dp-linkacts { display: flex; gap: 4px; } .dp-linkacts .dp-row { justify-content: center; }
 .dp-tip { margin: 4px 6px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 /* more */
-.dp-seg { display: flex; gap: 2px; margin: 0 6px 4px; padding: 3px; border-radius: 14px; corner-shape: squircle; background: var(--m-dv-soft-bg); color: var(--m-dv-field-ink); }
-.dp-seg button { flex: 1; height: 30px; border: 0; border-radius: 8px; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
-.dp-seg button.on { background: var(--m-sh-tabs-button-on-bg); color: var(--m-sh-tabs-button-on-ink); box-shadow: 0 1px 4px rgba(var(--sh), calc(.15 * var(--sh-k))); }
+.dv-pop .seg { margin: 0 6px 4px; }
 .dp-irow { justify-content: flex-start; } .dp-irow svg { width: 18px; height: 18px; color: var(--ink-soft); flex: none; }
 .dp-glyph { width: 18px; text-align: center; font: 700 12px/1 Georgia, serif; color: var(--ink-soft); }
 .dp-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 2px 6px 4px; }
@@ -2837,9 +2845,6 @@ body.following-caelestia .tray-item { background: color-mix(in srgb, var(--panel
 body.following-caelestia .set-panel, body.following-caelestia .ob-panel { background: var(--panel) !important; color: var(--ink); }
 body.following-caelestia .set-tabs-band { background: var(--panel); }
 body.following-caelestia .set-body section { border-color: color-mix(in srgb, var(--panel) 78%, var(--dot)); }
-body.following-caelestia .seg { background: color-mix(in srgb, var(--panel) 78%, var(--dot)) !important; }
-body.following-caelestia .seg button { color: var(--ink-soft); }
-body.following-caelestia .seg button.on { background: color-mix(in srgb, var(--panel) 68%, var(--pink-deep) 32%) !important; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--pink-deep); }
 body.following-caelestia .set-input { background: color-mix(in srgb, var(--panel) 80%, var(--dot)); color: var(--ink); }
 body.following-caelestia .set-btn { border-color: var(--ink); color: var(--ink); }
 body.following-caelestia .set-btn:hover, body.following-caelestia .set-btn.hot { background: var(--ink); color: var(--panel); border-color: var(--ink); }
@@ -3147,7 +3152,6 @@ body.proto .dock { left: round(down, var(--slot-l), 1px); right: calc(100vw - ro
 body.proto .tools { --tools-w: min(clamp(48px, var(--slot-w) - var(--side) - 62px, 232px), var(--slot-w) - 28px); top: calc(var(--slot-t) + 14px); right: calc(100vw - var(--slot-l) - var(--slot-w) + 14px); }
 #pr-preview { display: flex; flex-direction: column; overflow: hidden; }
 .pv-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-bottom: 1px solid rgb(from var(--accent-deep) r g b / .1); font: 500 12px/1 var(--font); }
-.pv-bar .seg button { padding: 5px 9px; font: 600 11.5px/1 var(--font); }
 .pv-w { color: var(--ink-soft); font: 500 11.5px/1 ui-monospace, monospace; margin-right: auto; }
 .pv-btn { padding: 5px 9px; border: 1px solid rgb(from var(--accent-deep) r g b / .2); border-radius: 9px; background: none; cursor: pointer; font: 600 11.5px/1 var(--font); color: var(--ink); }
 .pv-btn.on { background: var(--select); border-color: var(--select); color: var(--snow); }
@@ -3179,7 +3183,6 @@ body.proto .tools { --tools-w: min(clamp(48px, var(--slot-w) - var(--side) - 62p
 .kb b { font-weight: 500; text-transform: none; color: var(--ink); }
 .kb input[type="text"] { padding: 6px 9px; border-radius: 9px; border: 1.5px solid rgb(from var(--accent-deep) r g b / .2); background: transparent; font: 500 12.5px/1.2 var(--font); color: var(--ink); text-transform: none; }
 .kb-colour { width: 44px; height: 26px; padding: 0; border: 1.5px solid rgb(from var(--accent-deep) r g b / .2); border-radius: 9px; cursor: pointer; }
-.kb .seg button { padding: 5px 9px; font: 600 11.5px/1 var(--font); text-transform: none; letter-spacing: 0; }
 .kb-toggle { min-width: 0; }
 .pv-btn.hot { background: var(--ink); border-color: var(--ink); color: var(--snow); }
 /* calls to action in the git and GitHub setup, the repo and prototype dialogs, and Keep these values use the accent */

@@ -109,7 +109,7 @@ try {
     i.value = '8';
     i.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await page.click('.pv-knobs [data-k="inputType"][data-v="Email"]');
+  await page.click('.pv-knobs [data-k="inputType"] [data-v="Email"]');
   await until(async () => (await field('type')) === 'email', 'so does a choice');
   assert.ok(
     await frame.locator('main').evaluate(() => Reflect.get(globalThis, '__same') === true),
@@ -131,7 +131,7 @@ try {
       (await frame.locator('input.field').evaluate(i => getComputedStyle(i).borderTopColor)) === 'rgb(255, 0, 0)',
     'a colour typed in HSL reaches the preview',
   );
-  await page.click('#cpFmt [data-fmt="rgb"]');
+  await page.click('#cpFmt [data-v="rgb"]');
   assert.strictEqual(await page.inputValue('#cpHex'), 'rgb(255 0 0)', 'RGB is there too');
   await page.click('#cpDone');
   await page.click('.kb-keep');

@@ -5,6 +5,7 @@ import { appState } from '../core/state.ts';
 import { renderHint } from '../myra/chatWindow.ts';
 import { goos } from '../myra/goos.ts';
 import { closestTo, htmlIn } from '../ui/dom.ts';
+import { setSeg } from '../ui/seg.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { useFont } from '../wireframe/tilt.ts';
 import { applyTheme, themeFor } from './activeTheme.ts';
@@ -217,8 +218,7 @@ export function applySettings() {
   applyTheme(dark ? 'dark' : 'light');
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   paintThemePicker();
-  for (const g of htmlIn(document, '[data-seg]'))
-    for (const b of htmlIn(g, '[data-v]')) b.classList.toggle('on', choiceOf(g.dataset.seg ?? '') === b.dataset.v);
+  for (const g of htmlIn(document, '.seg[data-seg]')) setSeg(g, choiceOf(g.dataset.seg ?? '') ?? null);
   const randomOn = settings.noteColor === 'random' ? 'on' : '',
     noteColor = (n: string) => {
       const label = colorLabel(n),

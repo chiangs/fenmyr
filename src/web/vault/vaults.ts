@@ -9,6 +9,7 @@ import { chirp } from '../myra/say.ts';
 import { setTab } from '../settings/colors.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
+import { segHtml, setSeg } from '../ui/seg.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { refreshVaultNotes } from './notes.ts';
 
@@ -143,19 +144,25 @@ async function vaultAccessDialog({
     const mine = copyOf(grants);
     let follow = inherit != null;
     const shownTitle = esc(title),
-      followLabel = inherit ? `Same as “${esc(inherit)}”` : 'Same as its project',
-      followRow =
-        inherit != null
-          ? `<div class="tdlg-row"><span>Who decides</span><div class="seg" id="vaFollow"><button data-v="1">${followLabel}</button><button data-v="0">This board only</button></div></div>`
-          : '';
+      followLabel = inherit ? `Same as “${inherit}”` : 'Same as its project',
+      followGroup = segHtml({
+        label: 'Who decides',
+        value: follow ? '1' : '0',
+        options: [
+          { value: '1', text: followLabel },
+          { value: '0', text: 'This board only' },
+        ],
+        attrs: 'id="vaFollow"',
+      }),
+      followRow = inherit != null ? `<div class="tdlg-row"><span>Who decides</span>${followGroup}</div>` : '';
     const d =
       showDialog(`<div class="tdlg vdlg" role="dialog"><h3>Vault access</h3><p class="set-note">${shownTitle}. Notes are only read, and only from the folders you tick. Off-limits folders and #private notes are never read.</p><p class="set-note">To let Myra search these notes with AI, switch on “Let Myra read these with AI” below, then add the vault under “Myra sees” in her chat for each message.</p>
         ${followRow}
         <div class="va-list" id="vaList"></div><div class="tdlg-btns"><button class="set-btn" id="vaNo">Cancel</button><button class="set-btn hot" id="vaOk">Save</button></div></div>`);
     const list = child(d, '#vaList');
     const paint = async () => {
-      for (const b of d.querySelectorAll('#vaFollow [data-v]'))
-        if (b instanceof HTMLElement) b.classList.toggle('on', (b.dataset.v === '1') === follow);
+      const group = d.querySelector<HTMLElement>('#vaFollow');
+      if (group) setSeg(group, follow ? '1' : '0');
       list.hidden = follow;
       if (follow) return;
       list.innerHTML = vaults.length

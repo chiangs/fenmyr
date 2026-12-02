@@ -12,6 +12,7 @@ import { chirp } from '../myra/say.ts';
 import { besideWelcome, prototypeWelcome, showWelcome } from '../proto/welcome.ts';
 import { child, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
+import { placeSegs, segHtml, setSeg } from '../ui/seg.ts';
 import { linkRepo } from './link.ts';
 
 const projectOf = (f: Folder) => appState.projects.find(p => p.id === f.project);
@@ -110,13 +111,23 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
     return false;
   }
   const root = p.repo.path,
-    title = esc(`New prototype in “${f.name}”`);
+    title = esc(`New prototype in “${f.name}”`),
+    stacks = segHtml({
+      label: 'Code',
+      value: 'react',
+      options: [
+        { value: 'react', text: 'React' },
+        { value: 'html', text: 'Plain HTML' },
+      ],
+      attrs: 'id="npStack"',
+    });
   const d = showDialog(`<div class="tdlg" role="dialog"><h3>${title}</h3>
     <label>Name<input id="npName" placeholder="Checkout flow"></label>
-    <div class="tdlg-row"><span>Code</span><div class="seg" id="npStack"><button data-v="react" class="on">React</button><button data-v="html">Plain HTML</button></div></div>
+    <div class="tdlg-row"><span>Code</span>${stacks}</div>
     <p class="set-note" id="npNote">React suits screens with state and reusable parts. Plain HTML suits a simple page anyone can edit.</p>
     <p class="rl-problem" id="npProblem"></p>
     <div class="tdlg-btns"><button class="set-btn" id="npNo">Cancel</button><button class="set-btn hot" id="npOk">Create</button></div></div>`);
+  placeSegs(d);
   let stack: 'react' | 'html' = 'react';
   const name = child(d, '#npName', HTMLInputElement);
   name.value = want.trim();
@@ -133,9 +144,10 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
     const t = e.target instanceof HTMLElement ? e.target : null;
     if (e.target === d || t?.id === 'npNo') return d.remove();
     if (t?.id === 'npOk') return create();
-    if (t?.dataset.v === 'react' || t?.dataset.v === 'html') {
+    const group = t?.closest<HTMLElement>('#npStack');
+    if (group && (t?.dataset.v === 'react' || t?.dataset.v === 'html')) {
       stack = t.dataset.v;
-      for (const b of d.querySelectorAll('#npStack button')) b.classList.toggle('on', b === t);
+      setSeg(group, stack);
     }
   };
   d.onkeydown = e => {
