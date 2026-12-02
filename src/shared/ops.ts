@@ -8,6 +8,9 @@ import type { UpdateChannel } from './updateChannel.ts';
 
 type None = Record<string, never>;
 
+/** The whisper.cpp program found on this computer, and where its speech model has got to. */
+export type SpeechStatus = { program: string | null; model: 'ready' | 'downloading' | 'missing' };
+
 export type Board = { id: string; [key: string]: unknown };
 /** What a card looks like, as a data: URL, named as a build names it: "image <label>", "screen <name>", "sketch <name>". */
 export type CardPicture = { id: string; name: string; data: string };
@@ -238,7 +241,7 @@ export type Ops = {
   saveFile: { args: { data: string; name: string; ext: string }; result: string };
   docPDF: { args: { html: string; name: string; paper: 'a4' | 'letter' }; result: string };
   fonts: { args: None; result: string[] };
-  speechAuth: { args: None; result: 'ok' | 'off' };
+  speechStatus: { args: None; result: SpeechStatus };
   transcribe: { args: { audio: string }; result: string };
   mediaBegin: { args: { ext: string }; result: string };
   mediaChunk: { args: { name: string; data: string }; result: true };

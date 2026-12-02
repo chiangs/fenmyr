@@ -209,8 +209,8 @@ const browser: Omit<FenmyrApi, 'native' | 'platform'> = {
     window.open(url, '_blank');
     return true as const;
   },
-  async speechAuth() {
-    return 'ok';
+  async speechStatus() {
+    return { program: null, model: 'missing' };
   },
   async higgsQuote() {
     throw new Error('Higgsfield works in the desktop app');
@@ -373,7 +373,7 @@ const nativeApi = {
   openURL: (url: string) => call('openURL', { url }),
   reveal: (path?: string) => call('reveal', path ? { path } : {}),
   transcribe: (audio: string) => call('transcribe', { audio }),
-  speechAuth: () => call('speechAuth'),
+  speechStatus: () => call('speechStatus'),
   exportRect: (o: Ops['export']['args']) => picture('export', o),
   fonts: () => call('fonts'),
   higgsQuote: (o?: Ops['higgsQuote']['args']) => call('higgsQuote', o ?? {}),

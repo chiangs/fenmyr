@@ -104,8 +104,8 @@ export async function readyToRecord() {
     return false;
   }
   appState.micOK = true;
-  const sp = await Fenmyr.speechAuth().catch(() => 'off');
-  if (sp === 'off')
+  const sp = await Fenmyr.speechStatus().catch(() => ({ program: null }));
+  if (Fenmyr.native && sp.program === null)
     say(
       'Recording works! To have me write memos out, install whisper.cpp (yay -S whisper.cpp) and I’ll do it on your computer.',
       9000,
