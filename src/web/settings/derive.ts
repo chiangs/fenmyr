@@ -62,6 +62,14 @@ export function switchOf(accentSoft: string, target: Target, inks: string[]) {
   return { tglOnHandle, tglCheck };
 }
 
+// the unselected labels of a segmented control (#658): the soft ink when it reads as text on the group's track, else the
+// nearest shade of it that does
+export function segOf(inkSoft: string, surface2: string, target: Target) {
+  const need = TEXT[target],
+    segInk = contrast(inkSoft, surface2) >= need ? inkSoft : readableShade(inkSoft, [surface2], need);
+  return { segInk };
+}
+
 export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
   const text = TEXT[target],
     on = [c.panel, c.bg],
@@ -83,6 +91,7 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     accentSoft,
     onAccentSoft: onSoftOf(accentSoft, target, [c.cardInk, c.onAccent, c.ink, c.panel]),
     ...switchOf(accentSoft, target, [c.ink, c.panel]),
+    ...segOf(c.inkSoft, c.surface2, target),
     accentDeep: mixHex(c.accent, '#000000', 0.35),
     accentText: readableShade(c.accent, on, text),
     accentTint: mixHex(c.accent, '#ffffff', 0.5),

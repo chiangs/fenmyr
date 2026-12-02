@@ -534,6 +534,7 @@
     "tests/savedIndicator.ts": "The top bar says saved only once the board file has every change: a write that was going when a newer change came leaves saving… up.",
     "tests/stopHost.ts": "Tests that askStop and protoBuildStop kill the real Claude Code of a question and of a build, which ends as a failure saying it was stopped, with its files and Undo.",
     "tests/switch.ts": "The switch's handle is 12 px off, 16 on and 20 pressed, its check stays centred on it, a click on its row changes it unless disabled, and Calm stops its motion (#653).",
+    "tests/segColours.ts": "The segmented control's unselected labels hold the theme's text contrast on its track, and the chosen label 4.5:1 on the pill, in all six themes and over a sweep of accents (#658).",
     "tests/switchColours.ts": "The switch's on handle and the check on it hold their contrast in all six themes and over a sweep of accents through derive(), and the off knob holds 3:1 on the panel (#653).",
     "tests/support/appCopy.ts": "A copy of the app’s folders with its own version, so a run can be a release or a beta.",
     "tests/support/guides.ts": "Test helpers for a prototype’s rules and design cards: which cards overlap, and which doc cards have a role.",

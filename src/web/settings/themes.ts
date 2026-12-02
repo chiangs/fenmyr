@@ -1,7 +1,7 @@
 // The colour themes. Each one sets every token for its mode, and the contrast it promises: AA or AAA.
 // tests/themes.ts checks each theme against its promise, and the gaps a theme is still known to have.
 import { DARK_FILLS, DEEP, PASTELS } from './cardFills.ts';
-import { derive, onSoftOf, onStatusOf, quiet, strongBorder, switchOf } from './derive.ts';
+import { derive, onSoftOf, onStatusOf, quiet, segOf, strongBorder, switchOf } from './derive.ts';
 import type { CheckId } from './themeChecks.ts';
 
 export type Mode = 'light' | 'dark';
@@ -23,6 +23,7 @@ export type Tokens = {
   onAccentSoft: string;
   tglOnHandle: string;
   tglCheck: string;
+  segInk: string;
   accentDeep: string;
   accentText: string;
   accentTint: string;
@@ -83,6 +84,7 @@ export const CSS_VARS: Record<Exclude<keyof Tokens, 'bg' | 'cards'>, string> = {
   onAccentSoft: '--on-accent-soft',
   tglOnHandle: '--tgl-on-handle',
   tglCheck: '--tgl-check',
+  segInk: '--seg-ink',
   accentDeep: '--accent-deep',
   accentText: '--accent-text',
   accentTint: '--accent-tint',
@@ -188,6 +190,7 @@ export const THEMES: Theme[] = [
       onAccent: '#3b342d',
       onAccentSoft: onSoftOf(SAME.accentSoft, 'aa', [SAME.onPastel, '#3b342d']),
       ...switchOf(SAME.accentSoft, 'aa', ['#3b342d', '#ffffff']),
+      ...segOf('#796f63', '#f4f0ed', 'aa'),
       focus: '#0090f5',
       border: '#e4dccf',
       borderStrong: strongBorder('#e4dccf', '#3b342d', '#ffffff', 'aa'),
@@ -224,6 +227,7 @@ export const THEMES: Theme[] = [
       onAccent: '#1d1a16',
       onAccentSoft: onSoftOf(SAME.accentSoft, 'aa', [SAME.onPastel, '#1d1a16']),
       ...switchOf(SAME.accentSoft, 'aa', ['#f6f2ec', '#242019']),
+      ...segOf('#c6bcae', '#2e2922', 'aa'),
       focus: '#0090f5',
       border: '#332d25',
       borderStrong: strongBorder('#332d25', '#f6f2ec', '#242019', 'aa'),
