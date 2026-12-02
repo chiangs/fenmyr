@@ -100,7 +100,7 @@ command -v update-desktop-database >/dev/null && update-desktop-database "$APPS"
 echo "  ✓ Fenmyr is installed. Open it from your app launcher, or run: fenmyr"
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "  (~/.local/bin isn't on your PATH, so run it as $BIN/fenmyr or add that folder to PATH)";; esac
 command -v claude >/dev/null || [ -x "$HOME/.local/bin/claude" ] || [ -x "$HOME/.claude/local/claude" ] || echo "  (Myra thinks with Claude Code. Install it from claude.com/claude-code so she can help on your boards.)"
-command -v whisper-cli >/dev/null || command -v whisper-cpp >/dev/null || echo "  (Optional: to have voice memos written out, install whisper.cpp, e.g. yay -S whisper.cpp)"
+command -v whisper-cli >/dev/null || command -v whisper-cpp >/dev/null || echo "  (Optional: to have voice memos written out, install whisper.cpp. Settings → Connections → whisper.cpp says how.)"
 
 # --- 5. open it ---
 if [ "$OPEN" = 1 ] && { [ -n "$WAYLAND_DISPLAY" ] || [ -n "$DISPLAY" ]; }; then

@@ -49,7 +49,7 @@ export async function transcribe(dataURL: string): Promise<string> {
   const comma = dataURL.indexOf(',');
   if (comma < 0) throw new Error("Couldn't read that recording.");
   const bin = whisperPath();
-  if (!bin) throw new Error('To write out voice memos, install whisper.cpp (yay -S whisper.cpp), then try again.');
+  if (!bin) throw new Error('To write this out, install whisper.cpp: Settings → Connections → whisper.cpp.');
   if (!fs.existsSync(modelFile())) {
     if (downloading) throw new Error('The speech model is still downloading. Try again in a minute.');
     downloadModel().catch(() => {});
