@@ -22,6 +22,7 @@ import { hasPicture, pictureEstimate } from '../proto/pictures.ts';
 import { sendList } from '../proto/sketchSend.ts';
 import { settings } from '../settings/settings.ts';
 import { fitBoard } from './boardFit.ts';
+import { pictureCards, pictureCardTokens } from './cardPictures.ts';
 import { modelLists } from './modelPicker.ts';
 import type { Added } from './sees.ts';
 import { chatSketches, sketchTokens } from './sketchSees.ts';
@@ -96,13 +97,15 @@ export function buildUse(sel: ReadonlySet<string>, window: number): ContextUse {
   return { window, parts, left: [], pictures: [], shortened: [], unseen: [], tooBig: [] };
 }
 
-/** What the next message would take of the model's window and whether the board would be trimmed, for the cards `sel`
- *  and what was `added`. On a prototype it adds what a build from those cards would take. */
-export function estimateNext(sel: readonly string[], added: readonly Added[]): Estimate {
+/** What the next message would take of the model's window and whether the board would be trimmed, for the cards `sel`,
+ *  with their `pictures` or not, and what was `added`. On a prototype it adds what a build from those cards would take. */
+export function estimateNext(sel: readonly string[], added: readonly Added[], pictures: boolean): Estimate {
   const window = windowOf(modelLists(), settings.myraModel),
     selected = new Set(sel),
     drawn = chatSketches(session.board.cards, selected, session.board.wires),
-    { use } = fitBoard(selected, window, { count: drawn.length, tokens: sketchTokens(drawn) }),
+    shots = pictures ? pictureCards(session.board.cards, selected) : [],
+    count = drawn.length + Math.min(shots.length, MAX_PICTURES),
+    { use } = fitBoard(selected, window, { count, tokens: sketchTokens(drawn) + pictureCardTokens(shots) }),
     files = added.filter(a => a.kind !== 'note'),
     tokens = added.reduce((n, a) => n + addedTokens(a), 0),
     fileParts: Part[] = files.length ? [{ kind: 'files', tokens, count: files.length }] : [],

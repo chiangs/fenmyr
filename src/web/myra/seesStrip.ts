@@ -8,6 +8,7 @@ import { settings } from '../settings/settings.ts';
 import { closestTo, esc } from '../ui/dom.ts';
 import { aiGrants } from '../vault/ask.ts';
 import { vaultById } from '../vault/vaults.ts';
+import { pictureCards } from './cardPictures.ts';
 import { chatLog, renderChat } from './chatLog.ts';
 import { pastedLabel } from './chatRules.ts';
 import { chatOpen, renderHint } from './chatWindow.ts';
@@ -53,10 +54,11 @@ function oneLabel(): string | null {
 
 function seesInput(): SeesInput {
   const b = session.board;
-  if (!b) return { sel: [], one: null, vaults: [], web: false, added: [], guides: null };
+  if (!b) return { sel: [], one: null, pictures: 0, vaults: [], web: false, added: [], guides: null };
   return {
     sel: b.cards.filter(c => session.sel.has(c.id)).map(c => c.id),
     one: oneLabel(),
+    pictures: pictureCards(b.cards, session.sel).length,
     vaults: Fenmyr.native ? aiGrants(b).map(g => ({ vault: g.vault, name: vaultById(g.vault)?.name ?? 'Vault' })) : [],
     web: !!settings.webAccess,
     added: nextNow().added,
@@ -87,6 +89,18 @@ function viewOf(c: Exclude<Chip, { kind: 'board' | 'guide' }>, order: readonly s
         on: c.on,
         open: '',
       };
+    case 'pictures': {
+      const label = c.count === 1 ? '1 picture' : `${c.count} pictures`;
+      return {
+        kind: 'pictures',
+        key: c.key,
+        label,
+        icon: Icon('image', { size: 13 }),
+        tip: c.on ? 'Leave the pictures out of the next message' : 'Put the pictures back',
+        on: c.on,
+        open: '',
+      };
+    }
     case 'vault':
       return {
         kind: 'vault',
@@ -203,8 +217,8 @@ function planEstimate() {
         waiting = undefined;
         const b = session.board;
         if (!b || !chatOpen()) return;
-        const { sel, added } = peekSees();
-        known = { board: b.id, est: estimateNext(sel, added) };
+        const { sel, added, pictures } = peekSees();
+        known = { board: b.id, est: estimateNext(sel, added, pictures) };
         showEstimate(known.est);
       })
     : undefined;

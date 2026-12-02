@@ -17,6 +17,7 @@ import { holdReply, Turn } from './apply.ts';
 import type { Picked } from './applyTypes.ts';
 import { AskRun } from './askRun.ts';
 import { fitBoard } from './boardFit.ts';
+import { cardPicturesOf, NO_CARD_PICTURES, withNoPicture } from './cardPictures.ts';
 import { clearedCount, initDraft } from './chatDraft.ts';
 import { initExpand, setExpanded } from './chatExpand.ts';
 import { initChatInput, setChatText } from './chatInput.ts';
@@ -251,11 +252,13 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
   try {
     const picked = new Set(sees.sel),
       drawn = chatSketches(session.board.cards, picked, session.board.wires),
-      sketches = await sketchPictures(drawn, session.board.cards);
+      sketches = await sketchPictures(drawn, session.board.cards),
+      cards = sees.pictures ? await cardPicturesOf(session.board.cards, picked) : NO_CARD_PICTURES;
     if (run.stopped) return;
-    const pictures = { count: sketches.length, tokens: sketchTokens(drawn) },
+    const count = sketches.length + cards.pictures.length,
+      pictures = { count, tokens: sketchTokens(drawn) + cards.tokens },
       { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures);
-    ctx.use = use;
+    ctx.use = withNoPicture(use, cards);
     const asking = Fenmyr.ask(
       (window.myraName && window.myraName !== 'Myra'
         ? `(The person named you ${window.myraName}. That's your name now; sign off and refer to yourself that way.) `
@@ -275,6 +278,8 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
         ...(ctx.tasks ? { vaultTasks: { items: ctx.tasks.items, summary: ctx.tasks.summary } } : {}),
         ...(files.length ? { files } : {}),
         ...(sketches.length ? { sketches } : {}),
+        ...(cards.pictures.length ? { cardPictures: cards.pictures } : {}),
+        ...(cards.noPicture ? { noPicture: cards.noPicture } : {}),
         ...(plan ? { plan: plan.ask } : {}),
         id: run.id,
       },
