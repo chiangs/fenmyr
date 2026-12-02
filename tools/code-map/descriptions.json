@@ -767,6 +767,7 @@
     "tests/slashMake.ts": "Checks /project, /folder and /board in Myra’s chat: in the menu and /help, what each does with a name and without, and her line, in the new board’s chat for /board.",
     "tests/madeLines.ts": "Checks the words she says once she has made a project, folder or board are written only in madeLines.ts, which the slash commands and her replies both read.",
     "tests/replyMakeNames.ts": "Checks what her reply can ask to make is read once: boards, folders and projects come out as tidy names, each once, at most twelve, and a bad entry costs only itself.",
+    "tests/settingsTabScroll.ts": "Checks the Settings tab strip: the pill's overshoot onto the last tab makes nothing scroll sideways in any frame, and a narrow window scrolls the band with the track covering every tab.",
     "tests/seg.ts": "Checks the segmented control as drawn: the pill on the chosen option after clicks, arrows and resizes, one move in the preview, none in Calm or off a device, and the Settings tablist.",
     "tests/segDialogs.ts": "Checks the segmented control in the vault, new-prototype and template dialogs, the colour picker and a doc's menus: the pill is the chosen button's box.",
     "tests/slashMakeProto.ts": "Checks /board where + Board asks for a prototype: the form opens with the name, nothing is made, and she says no more than the button does when there is no repo.",
