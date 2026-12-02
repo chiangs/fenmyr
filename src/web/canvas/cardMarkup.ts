@@ -9,6 +9,7 @@ import { appState } from '../core/state.ts';
 import { tagChips } from '../features/tags.ts';
 import { fmtT, MIC, PLAY } from '../media/audio.ts';
 import { devName } from '../media/devices.ts';
+import { wordsOf } from '../media/transcribe.ts';
 import { cams, SPK } from '../media/video.ts';
 import { captureTag } from '../proto/capture.ts';
 import { htmlOf } from '../richtext/render.ts';
@@ -67,7 +68,8 @@ function videoPlayer(c: CardOf<'video'>) {
     muted = cls('off', c.muted),
     hasText = cls('on', c.transcript),
     captions = Icon('captions', { size: 15 }),
-    words = esc(c.transcript || c.txNote || 'Writing it out…'),
+    written = wordsOf(c),
+    words = esc(written.words),
     waiting = c.transcript ? '' : ' wait',
     notesBtn = when(
       settings.ai && appState.haveClaude !== false,
@@ -75,7 +77,7 @@ function videoPlayer(c: CardOf<'video'>) {
     ),
     acts = c.transcript
       ? `<div class="vd-txt-acts">${notesBtn}<button data-act="vd-copy">Copy</button></div>`
-      : when(c.needTx, '<div class="vd-txt-acts"><button data-act="vd-tx">✦ Write it out</button></div>'),
+      : when(written.canWrite, '<div class="vd-txt-acts"><button data-act="vd-tx">✦ Write it out</button></div>'),
     transcript = when(c.txShown, `<div class="vd-txt"><div class="vd-txt-body${waiting}">${words}</div>${acts}</div>`);
   return (
     `<div class="vd-stage"><video class="vd-v"></video><button class="vd-play" data-act="vd-play" aria-label="Play">${PLAY}</button></div><div class="vd-bar"><button class="vd-pp" data-act="vd-play" aria-label="Play or pause">${PLAY}</button><div class="vd-prog" data-act="vd-seek"><i></i></div><span class="vd-time">${time}</span><button class="vd-mute${muted}" data-act="vd-mute" aria-label="Sound">${SPK}</button><button class="vd-txb${hasText}" data-act="vd-tx" aria-label="Write it out" data-tip="Write it out" data-tip-at="above-end">${captions}</button></div>` +
@@ -173,10 +175,11 @@ function voiceMemoRecorded(c: CardOf<'voiceMemo'>) {
       .join(''),
     time = fmtT(c.dur || 0),
     waiting = c.transcript ? '' : ' wait',
-    words = c.transcript ? esc(c.transcript) : esc(c.txNote || 'Writing it out…'),
+    written = wordsOf(c),
+    words = esc(written.words),
     more = c.transcript
       ? '<button data-act="memo-notes">✦ Turn into notes</button>'
-      : when(c.needTx, '<button data-act="memo-tx">✦ Write it out</button>');
+      : when(written.canWrite, '<button data-act="memo-tx">✦ Write it out</button>');
   return (
     `<div class="memo-top"><span class="text">${title}</span></div><div class="memo-row"><button class="memo-play" data-act="memo-play">${PLAY}</button><div class="memo-wave" data-act="memo-seek">${bars}</div><span class="memo-time">${time}</span></div>` +
     `<div class="memo-tx${waiting}">${words}</div><div class="memo-acts"><button data-act="memo-replace">Replace</button>${more}</div>`
