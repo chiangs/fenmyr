@@ -172,7 +172,7 @@ try {
     'the code is coloured: keywords, strings and functions each stand out',
   );
 
-  await page.click('[data-dev="desktop"]');
+  await page.click('[data-pv-dev] [data-v="desktop"]');
   assert.match(
     await page.evaluate(() => document.querySelector('.pv-w')?.textContent ?? ''),
     /^1280 px · \d+%$/,

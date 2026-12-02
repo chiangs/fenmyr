@@ -231,7 +231,7 @@
       <h2>Make it yours</h2>
       <p>Pick my colour and how the app looks. You can change these later.</p>
       <div class="set-row"><div><b>My colour</b><small>Me in the dock and the logo</small></div><div class="myra-colors" id="obMyra"></div></div>
-      <div class="set-row"><div><b>Theme</b><small>Light, dark, or match your system</small></div><div class="seg" data-seg="theme"><button data-v="light">Light</button><button data-v="dark">Dark</button><button data-v="system">Match system</button></div></div>
+      <div class="set-row"><div><b>Theme</b><small>Light, dark, or match your system</small></div><div class="seg" role="radiogroup" aria-label="Theme" data-seg="theme"><button type="button" role="radio" aria-checked="false" data-v="light">Light</button><button type="button" role="radio" aria-checked="false" data-v="dark">Dark</button><button type="button" role="radio" aria-checked="false" data-v="system">Match system</button></div></div>
     </section>
     <section class="ob-step" data-step="2">
       <h2>My thinking</h2>
@@ -245,9 +245,9 @@
     <section class="ob-step" data-step="3">
       <h2>How I talk</h2>
       <p>Some people like a chatty buddy, and some like quiet.</p>
-      <div class="set-row"><div><b>How chatty</b><small>Quiet talks only when you ask</small></div><div class="seg" data-seg="chat"><button data-v="quiet">Quiet</button><button data-v="normal">Normal</button><button data-v="chatty">Chatty</button></div></div>
+      <div class="set-row"><div><b>How chatty</b><small>Quiet talks only when you ask</small></div><div class="seg" role="radiogroup" aria-label="How chatty" data-seg="chat"><button type="button" role="radio" aria-checked="false" data-v="quiet">Quiet</button><button type="button" role="radio" aria-checked="false" data-v="normal">Normal</button><button type="button" role="radio" aria-checked="false" data-v="chatty">Chatty</button></div></div>
       <label class="set-row"><div><b>Emojis</b><small>A few ✨ 🌸 here and there</small></div><input type="checkbox" class="tgl" data-set="emoji"></label>
-      <div class="set-row"><div><b>Remember our chats</b><small>Saved in your board files on this computer</small></div><div class="seg" data-seg="chatKeep"><button data-v="off">Off</button><button data-v="session">Until I quit</button><button data-v="board">On each board</button></div></div>
+      <div class="set-row"><div><b>Remember our chats</b><small>Saved in your board files on this computer</small></div><div class="seg" role="radiogroup" aria-label="Remember our chats" data-seg="chatKeep"><button type="button" role="radio" aria-checked="false" data-v="off">Off</button><button type="button" role="radio" aria-checked="false" data-v="session">Until I quit</button><button type="button" role="radio" aria-checked="false" data-v="board">On each board</button></div></div>
     </section>
     <section class="ob-step" data-step="4">
       <h2>Your board</h2>
@@ -284,7 +284,7 @@
     <div class="set-body">
       <div class="set-tabs-band"><div class="seg set-tabs" id="setTabs"><button data-tab="general" class="on">General</button><button data-tab="appearance">Appearance</button><button data-tab="layout">Layout</button><button data-tab="board">Board</button><button data-tab="myra">Myra</button><button data-tab="connections">Connections</button><button data-tab="about">About</button></div></div>
       <section data-tab="appearance"><h3>Look</h3>
-        <div class="set-row"><div><b>Theme</b><small>Light, dark, or whatever your system is using</small></div><div class="seg" data-seg="theme"><button data-v="light">Light</button><button data-v="dark">Dark</button><button data-v="system">Match my system</button></div></div>
+        <div class="set-row"><div><b>Theme</b><small>Light, dark, or whatever your system is using</small></div><div class="seg" role="radiogroup" aria-label="Theme" data-seg="theme"><button type="button" role="radio" aria-checked="false" data-v="light">Light</button><button type="button" role="radio" aria-checked="false" data-v="dark">Dark</button><button type="button" role="radio" aria-checked="false" data-v="system">Match my system</button></div></div>
         <div class="tp" id="themePick">
           <div class="tp-grp"><b id="tpLight">Light theme</b><div id="themeLight" role="radiogroup" aria-labelledby="tpLight" data-seg="lightTheme"></div></div>
           <div class="tp-grp"><b id="tpDark">Dark theme</b><div id="themeDark" role="radiogroup" aria-labelledby="tpDark" data-seg="darkTheme"></div></div>
@@ -299,7 +299,7 @@
           <button class="col-chip" data-col="panel"><i></i><span>Panels</span></button>
           <button class="col-chip" data-col="accent"><i></i><span>Accent</span></button>
         </div>
-        <div class="set-row"><div><b>Icon style</b><small>Regular is plain outlines. Duotone adds a tint to the tools, the bottom bar and Myra's chat header.</small></div><div class="seg" data-seg="iconStyle"><button data-v="regular">Regular</button><button data-v="duotone">Duotone</button></div></div>
+        <div class="set-row"><div><b>Icon style</b><small>Regular is plain outlines. Duotone adds a tint to the tools, the bottom bar and Myra's chat header.</small></div><div class="seg" role="radiogroup" aria-label="Icon style" data-seg="iconStyle"><button type="button" role="radio" aria-checked="false" data-v="regular">Regular</button><button type="button" role="radio" aria-checked="false" data-v="duotone">Duotone</button></div></div>
         <label class="set-row native-only win-only"><div><b>Window buttons</b><small>Close, minimise and maximise dots at the top left. Leave off if your compositor handles windows.</small></div><input type="checkbox" class="tgl" data-set="winButtons"></label>
       </section>
       <section data-tab="appearance"><h3>On the board</h3>
@@ -326,13 +326,13 @@
       </section>
       <section data-tab="myra"><h3>Myra</h3>
         <div class="set-row"><div><b>Her name</b><small>She answers to this name everywhere.</small></div><input class="set-input" id="myraNameIn" maxlength="18" placeholder="Myra" autocomplete="off" spellcheck="false"></div>
-        <div class="set-row"><div><b>How lively she is</b><small>Calm: she sits still. Calmest: she sits still, in muted colours.</small></div><div class="seg" data-seg="myraCalm"><button data-v="lively">Lively</button><button data-v="calm">Calm</button><button data-v="calmest">Calmest</button></div></div>
+        <div class="set-row"><div><b>How lively she is</b><small>Calm: she sits still. Calmest: she sits still, in muted colours.</small></div><div class="seg" role="radiogroup" aria-label="How lively she is" data-seg="myraCalm"><button type="button" role="radio" aria-checked="false" data-v="lively">Lively</button><button type="button" role="radio" aria-checked="false" data-v="calm">Calm</button><button type="button" role="radio" aria-checked="false" data-v="calmest">Calmest</button></div></div>
         <label class="set-row"><div><b>Show her character</b><small>Off hides her pixel character and shows only her name. She still helps.</small></div><input type="checkbox" class="tgl" data-set="myraChar"></label>
         <div class="set-row"><div><b>Her colour</b><small>Myra in the dock and the logo</small></div><div class="myra-colors" id="myraColors"></div></div>
-        <div class="set-row"><div><b>How chatty she is</b><small>Quiet talks only when you ask. Chatty adds tips and cheers.</small></div><div class="seg" data-seg="chat"><button data-v="quiet">Quiet</button><button data-v="normal">Normal</button><button data-v="chatty">Chatty</button></div></div>
+        <div class="set-row"><div><b>How chatty she is</b><small>Quiet talks only when you ask. Chatty adds tips and cheers.</small></div><div class="seg" role="radiogroup" aria-label="How chatty she is" data-seg="chat"><button type="button" role="radio" aria-checked="false" data-v="quiet">Quiet</button><button type="button" role="radio" aria-checked="false" data-v="normal">Normal</button><button type="button" role="radio" aria-checked="false" data-v="chatty">Chatty</button></div></div>
         <label class="set-row"><div><b>Emojis in her replies</b><small>A few ✨ 🌸 here and there</small></div><input type="checkbox" class="tgl" data-set="emoji"></label>
-        <div class="set-row"><div><b>Remember chats</b><small>Saved in your board files on this computer. Off forgets each chat. Prototype boards always keep theirs.</small></div><div class="seg" data-seg="chatKeep"><button data-v="off">Off</button><button data-v="session">Until I quit</button><button data-v="board">On each board</button></div></div>
-        <div class="set-row"><div><b>How many messages to keep</b><small>Older messages fall off the top. A prototype keeps its last 500.</small></div><div class="seg" data-seg="chatMax"><button data-v="20">20</button><button data-v="60">60</button><button data-v="200">200</button></div></div>
+        <div class="set-row"><div><b>Remember chats</b><small>Saved in your board files on this computer. Off forgets each chat. Prototype boards always keep theirs.</small></div><div class="seg" role="radiogroup" aria-label="Remember chats" data-seg="chatKeep"><button type="button" role="radio" aria-checked="false" data-v="off">Off</button><button type="button" role="radio" aria-checked="false" data-v="session">Until I quit</button><button type="button" role="radio" aria-checked="false" data-v="board">On each board</button></div></div>
+        <div class="set-row"><div><b>How many messages to keep</b><small>Older messages fall off the top. A prototype keeps its last 500.</small></div><div class="seg" role="radiogroup" aria-label="How many messages to keep" data-seg="chatMax"><button type="button" role="radio" aria-checked="false" data-v="20">20</button><button type="button" role="radio" aria-checked="false" data-v="60">60</button><button type="button" role="radio" aria-checked="false" data-v="200">200</button></div></div>
         <div class="set-row"><div><b>Saved chats</b><small>Deletes Myra's chat history from every board</small></div><button class="set-btn" id="clearChats">Clear all chats</button></div>
         <label class="set-row"><div><b>Say hi when I open the app</b><small>Myra's welcome bubble</small></div><input type="checkbox" class="tgl" data-set="greet"></label>
         <label class="set-row native-only"><div><b>Myra's thinking (AI)</b><small>Uses Claude Code on your computer to sort, write and edit. Off: Fenmyr works without AI, accounts or internet, and Myra can still tidy.</small></div><input type="checkbox" class="tgl" data-set="ai"></label>
@@ -371,7 +371,7 @@
         <div class="set-btns"><button class="set-btn hot" id="vaultAdd">Connect a vault…</button></div>
       </section>
       <section data-tab="layout"><h3>Toolbar</h3>
-        <div class="set-row"><div><b>Icon size</b><small>The size of the tools at the top right. Tools that don't fit go into a ··· menu.</small></div><div class="seg" data-seg="tbSize"><button data-v="s">Small</button><button data-v="m">Medium</button><button data-v="l">Large</button></div></div>
+        <div class="set-row"><div><b>Icon size</b><small>The size of the tools at the top right. Tools that don't fit go into a ··· menu.</small></div><div class="seg" role="radiogroup" aria-label="Icon size" data-seg="tbSize"><button type="button" role="radio" aria-checked="false" data-v="s">Small</button><button type="button" role="radio" aria-checked="false" data-v="m">Medium</button><button type="button" role="radio" aria-checked="false" data-v="l">Large</button></div></div>
         <div class="set-row"><div><b>Your tools</b><small>Switch tools on or off and drag to reorder them. Shortcuts still work for hidden tools.</small></div><button class="set-btn" id="tbReset">Reset</button></div>
         <div class="tbe-list set-tblist" id="setTbList"></div></section>
       <section data-tab="layout"><h3>Widgets</h3>

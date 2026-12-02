@@ -5,6 +5,7 @@ import { $ } from '../core/dom.ts';
 import { setChatText } from '../myra/chatInput.ts';
 import { rootOf } from '../repo/codeFolder.ts';
 import { child, closestTo, esc, textField } from '../ui/dom.ts';
+import { segHtml, setSeg } from '../ui/seg.ts';
 import { checkNewest } from './buildCheck.ts';
 import { type Built, buildPreview } from './bundle.ts';
 import { takeCapture } from './capture.ts';
@@ -66,6 +67,8 @@ export const previewErrors = () => errors.first.join('\n');
 // other parts of the page post messages too, so this can run before any preview exists
 const frame = () => document.querySelector<HTMLIFrameElement>('#pr-preview iframe');
 
+const deviceAt = (w: number) => DEVICES.find(d => WIDTHS[d] === w) ?? null;
+
 function scale() {
   const stage = $('pr-preview').querySelector<HTMLElement>('.pv-stage'),
     box = $('pr-preview').querySelector<HTMLElement>('.pv-frame');
@@ -78,11 +81,9 @@ function scale() {
   const shown = pct < 100 ? `${width} px · ${pct}%` : `${width} px`;
   const readout = $('pr-preview').querySelector('.pv-w');
   if (readout) readout.textContent = shown;
-  for (const b of $('pr-preview').querySelectorAll<HTMLElement>('[data-dev]'))
-    b.classList.toggle(
-      'on',
-      WIDTHS[b.dataset.dev === 'tablet' ? 'tablet' : b.dataset.dev === 'desktop' ? 'desktop' : 'phone'] === width,
-    );
+  const bar = $('pr-preview').querySelector<HTMLElement>('[data-pv-dev]');
+  // a width dragged to that is no device's leaves nothing chosen
+  if (bar) setSeg(bar, deviceAt(width));
 }
 
 function showLog() {
@@ -301,14 +302,17 @@ export async function renderPreview(b: Board) {
   }
   if (board?.id !== b.id) width = WIDTHS[b.proto.device ?? (b.proto.stack === 'html' ? 'desktop' : 'phone')];
   board = b;
-  const devices = DEVICES.map(d => {
-    const label = `${d.charAt(0).toUpperCase()}${d.slice(1)}`;
-    return `<button data-dev="${d}">${label}</button>`;
-  }).join('');
+  const devices = segHtml({
+    label: 'Device',
+    small: true,
+    value: deviceAt(width),
+    options: DEVICES.map(d => ({ value: d, text: `${d.charAt(0).toUpperCase()}${d.slice(1)}` })),
+    attrs: 'data-pv-dev',
+  });
   const camera = Icon('camera', { size: 15 });
-  el.innerHTML = `<div class="pv-bar"><div class="seg pv-dev">${devices}</div><span class="pv-w"></span><button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button><button class="pv-btn" data-pv="point" title="Click something in the preview to point Myra at it">Point</button><button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
+  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span><button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button><button class="pv-btn" data-pv="point" title="Click something in the preview to point Myra at it">Point</button><button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
   el.onclick = e => {
-    const dev = closestTo(e.target, '[data-dev]')?.dataset.dev,
+    const dev = closestTo(e.target, '[data-pv-dev] [data-v]')?.dataset.v,
       act = closestTo(e.target, '[data-pv]')?.dataset.pv;
     const d = DEVICES.find(x => x === dev);
     if (d) {
