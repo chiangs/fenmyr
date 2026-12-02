@@ -109,7 +109,7 @@ try {
     i.value = '8';
     i.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await page.click('.pv-knobs [data-k="inputType"][data-v="Email"]');
+  await page.click('.pv-knobs [data-k="inputType"] [data-v="Email"]');
   await until(async () => (await field('type')) === 'email', 'so does a choice');
   assert.ok(
     await frame.locator('main').evaluate(() => Reflect.get(globalThis, '__same') === true),
