@@ -148,6 +148,7 @@ const STEPS: Step[] = [
       { name: 'selection ring', selector: '#cards [data-id="a"]', pseudo: '::after', props: ['box-shadow'] },
       { name: 'switch knob', selector: '#settings .tgl:not(:checked)', pseudo: '::after', props: BG },
       { name: 'switch knob on', selector: '#settings .tgl:checked', pseudo: '::after', props: BG },
+      { name: 'switch check', selector: '#settings .tgl:checked', pseudo: '::before', props: BG },
       { name: 'gear tip', selector: '#gearBtn', pseudo: '::after', props: BG },
       { name: 'update bar', selector: '#upBar', props: [...BG, 'box-shadow'] },
       { name: 'show panels key', selector: '#cleanBack kbd', props: BG },

@@ -625,8 +625,6 @@ body {
   --m-tag-ink: currentcolor;
   --m-tag-pop-bg: var(--panel, var(--snow));
   --m-tbe-row-hover-bg: var(--dp-bg);
-  --m-tgl-checked-bg: var(--mint-deep);
-  --m-tgl-knob: var(--snow);
   --m-tgl-lift: var(--shade);
   --m-tgl-off: color-mix(in oklab, var(--ink-soft) 80%, var(--surface));
   --m-tile-cover-btn-bg: rgb(from var(--hilite) r g b / .92);
@@ -807,7 +805,6 @@ body {
   --set-rand-3: #a8e6c3;
   --set-rand-4: color-mix(in oklab, var(--select) 40%, var(--surface));
   --set-scrim: color-mix(in oklab, var(--accent-text) 8%, var(--ink));
-  --set-toggle-on: #3fc48a;
   --sf-bg: var(--accent-soft);
   --sf-bg-2: color-mix(in oklch, var(--accent-soft) 92%, var(--accent-text));
   --sf-bg-3: color-mix(in oklch, var(--blush) 20%, var(--ok));
@@ -971,8 +968,6 @@ body.dark {
   --m-tag-ink: var(--hilite);
   --m-tag-pop-bg: var(--surface);
   --m-tbe-row-hover-bg: rgb(from var(--hilite) r g b / .06);
-  --m-tgl-checked-bg: var(--mint-deep, var(--set-toggle-on));
-  --m-tgl-knob: var(--set-dark-knob);
   --m-tgl-lift: var(--snow);
   --m-tgl-off: var(--set-dark-knob);
   --m-tile-cover-btn-bg: var(--surface-2);

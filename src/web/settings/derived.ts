@@ -252,7 +252,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'color-mix(in oklab, var(--accent-text) 8%, var(--ink))',
     'color-mix(in oklab, var(--dot) 80%, var(--accent-deep))',
   ],
-  '--set-toggle-on': '#3fc48a',
   '--sf-bg': 'var(--accent-soft)',
   '--sf-bg-2': 'color-mix(in oklch, var(--accent-soft) 92%, var(--accent-text))',
   '--sf-bg-3': [
