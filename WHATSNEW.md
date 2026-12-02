@@ -50,7 +50,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 - The toolbar and what opens from it, the side panels, the tray, the selection bar and Myra's chat are frosted glass on a desktop, so the board shows through. Clear and Lantern keep them solid, and Settings → Appearance → Accessibility → Solid panels changes that.
 - Sliders look and work the same everywhere and follow your theme, with a thin handle that gets thinner while you hold it, a dot marking the end and a Mixed look when cards differ. Prototypes get the same slider.
 - Choices among a few options, such as the Settings tabs, the preview's device bar and a doc's line spacing, look and work the same everywhere: a pill slides to the one you pick, and the arrow keys move it.
-- Settings → Connections → whisper.cpp shows whether the program that writes out recordings is installed, says how to get it, and has Check again.
+- Settings → Connections → whisper.cpp shows whether the program that writes out recordings is installed, says how to get it, and has Check again while it isn't found.
 - Voice memos and videos aren't written out until you ask: after a recording Myra offers to, and the card keeps Write it out.
 
 ## October 2026 · 1.0.0

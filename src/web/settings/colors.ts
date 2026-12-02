@@ -272,6 +272,8 @@ export function init28() {
     e.stopPropagation();
     fillDevices();
     showConnections(true); // always a fresh look at Claude's connections
+    // Check again is there only while whisper.cpp is missing, so reopening Settings is how a found one is looked at again
+    if (Fenmyr.native) renderWhisper();
     if (placing) stopPlacing();
     if (session.sel.size) selectOnly([]);
     checkUpdate();

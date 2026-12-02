@@ -330,6 +330,8 @@ html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width:
 .conn em { margin-left: auto; font: 600 10px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--mint-deep); font-style: normal; }
 .conn button { margin-left: auto; padding: 4px 10px; border: 1.5px solid var(--ink); border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 11px/1 var(--font); cursor: pointer; }
 .conn button:hover { background: var(--ink); color: var(--ink-inverse); }
+.set-row > .conn { flex: none; padding: 0; }   /* a helper's state, just left of its switch */
+.set-row > label { flex: 1; margin: -10px 0; padding: 10px 0; cursor: pointer; }   /* the words still flip the switch, over the row's full height */
 /* buttons inside Myra's bubble */
 .m-acts { display: flex; gap: 8px; margin-top: 10px; }
 .m-acts:empty { display: none; }
@@ -2705,6 +2707,11 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .gs-accts b { color: var(--ink); font-weight: 600; }
 #whisperSetup .conn { padding: 0 3px; font-weight: 600; }
 #whisperSetup small { font: 500 12.5px/1.4 var(--font); color: var(--ink-soft); }
+#whisperSetup { gap: 8px; }
+#whisperSetup .rl-cmd .set-btn { padding: 7px 11px; }   /* leaves the command its one line on a phone */
+.wh-end { white-space: nowrap; }
+.wh-state { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wh-repo { display: inline-flex; padding: 2px; border: 0; border-radius: 6px; background: none; color: var(--select); vertical-align: middle; cursor: pointer; }
 
 /* Obsidian vaults in Settings, and the folder tick-lists */
 .set-note { margin: 0 0 12px; font: 400 12.5px/1.5 var(--font); color: var(--ink-soft); }
