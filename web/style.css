@@ -805,9 +805,11 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 /* The tab strip sits in Settings' scrolling body, so it and the rows share one box and end at the same edge, and the reserved gutter keeps that edge from moving between tabs with a scrollbar and without. Licences shares .set-body and has no strip. */
 #settings .set-head { padding-bottom: 14px; }
 #settings .set-body { scrollbar-gutter: stable; padding-top: 0; }
-/* sticky, with an opaque band around the pill, so rows scrolling under it don't show at its corners or between it and the rows */
-.set-tabs-band { position: sticky; top: 0; z-index: 3; padding-bottom: 10px; background: var(--m-set-panel-bg); }
-.set-tabs { overflow-x: auto; }   /* a window too narrow for the tabs scrolls them instead of pushing About out of the panel */
+/* sticky, with an opaque band around the pill, so rows scrolling under it don't show at its corners or between it and the rows.
+   A window too narrow for the tabs scrolls this band, not the strip. The band reaches 8 px past the strip on each side, so the
+   pill's overshoot at the first and last tab lands in that room instead of making anything scrollable for a few frames. */
+.set-tabs-band { position: sticky; top: 0; z-index: 3; padding: 0 8px 10px; margin-inline: -8px; overflow-x: auto; background: var(--m-set-panel-bg); }
+.set-tabs { min-width: max-content; }
 .seg.set-tabs button { flex: 1 1 auto; }
 .set-body section.tab-off { display: none !important; }
 .set-body section { padding: 14px 0; border-bottom: 1px solid var(--set-line); }
