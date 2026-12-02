@@ -1,6 +1,7 @@
 // The Settings tab strip (#664). The pill overshoots as it lands on the last tab, and that overshoot must stay inside the
-// band around the strip, so no scrollbar shows for a few frames. Every frame of each move is read, not only the end. A
-// window too narrow for the tabs scrolls the band, the track covers every tab, and End brings the last tab into view.
+// band around the strip, so no scrollbar shows for a few frames. Each move is paused and stepped through every 2 ms of its
+// transitions, so a slow runner's sparse frames can't skip the overshoot. A window too narrow for the tabs scrolls the
+// band, the track covers every tab, and End brings the last tab into view.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
@@ -14,52 +15,47 @@ const tabs = await page.$$eval('#setTabs [data-tab]', bs => bs.map(b => b.getAtt
 const last = tabs.at(-1) ?? '';
 assert.ok(tabs.length > 2 && last, 'Settings has its tabs');
 
-type Frame = { past: number; scrolling: string[] };
+type Step = { past: number; scrolling: string[] };
 
-// each frame from the click until every transition has ended: how far the pill's right edge is past the strip's padding
-// edge, and which boxes from the strip up to the Settings body can scroll sideways
-const moveToLast = (): Promise<Frame[]> =>
-  page.evaluate(
-    ([target, limit]) =>
-      new Promise<Frame[]>(resolve => {
-        const strip = document.querySelector<HTMLElement>('#setTabs'),
-          button = strip?.querySelector<HTMLElement>(`[data-tab="${target}"]`),
-          body = strip?.closest<HTMLElement>('.set-body');
-        if (!strip || !button || !body) throw new Error('no Settings tabs');
-        const boxes: HTMLElement[] = [];
-        for (let el: HTMLElement | null = strip; el && el !== body.parentElement; el = el.parentElement) boxes.push(el);
-        const frames: Frame[] = [],
-          start = performance.now();
-        let moved = false;
-        const read = () => {
-          const pill = getComputedStyle(strip, '::before'),
-            x = parseFloat(pill.translate.split(' ')[0] ?? '0') || 0;
-          frames.push({
-            past: x + parseFloat(pill.width) - strip.clientWidth,
-            scrolling: boxes
-              .filter(b => /auto|scroll/.test(getComputedStyle(b).overflowX) && b.scrollWidth > b.clientWidth)
-              .map(b => b.id || b.className),
-          });
-          const running = strip.getAnimations({ subtree: true }).length > 0;
-          moved ||= running;
-          if ((moved && !running) || performance.now() - start > limit) resolve(frames);
-          else requestAnimationFrame(read);
-        };
-        button.click();
-        requestAnimationFrame(read);
-      }),
-    [last, 3000] as const,
-  );
+// clicks the last tab, pauses the transitions that starts, and at every 2 ms of them reads how far the pill's right edge
+// is past the strip's padding edge, and which boxes from the strip up to the Settings body can scroll sideways
+const moveToLast = () =>
+  page.evaluate(target => {
+    const strip = document.querySelector<HTMLElement>('#setTabs'),
+      button = strip?.querySelector<HTMLElement>(`[data-tab="${target}"]`),
+      body = strip?.closest<HTMLElement>('.set-body');
+    if (!strip || !button || !body) throw new Error('no Settings tabs');
+    const boxes: HTMLElement[] = [];
+    for (let el: HTMLElement | null = strip; el && el !== body.parentElement; el = el.parentElement) boxes.push(el);
+    button.click();
+    const moves = strip.getAnimations({ subtree: true }),
+      end = Math.max(0, ...moves.map(a => Number(a.effect?.getComputedTiming().endTime ?? 0))),
+      steps: Step[] = [];
+    for (const a of moves) a.pause();
+    for (let t = 0; t <= end; t += 2) {
+      for (const a of moves) a.currentTime = t;
+      const pill = getComputedStyle(strip, '::before'),
+        x = parseFloat(pill.translate.split(' ')[0] ?? '0') || 0;
+      steps.push({
+        past: x + parseFloat(pill.width) - strip.clientWidth,
+        scrolling: boxes
+          .filter(b => /auto|scroll/.test(getComputedStyle(b).overflowX) && b.scrollWidth > b.clientWidth)
+          .map(b => b.id || b.className),
+      });
+    }
+    for (const a of moves) a.finish();
+    return { moves: moves.length, steps };
+  }, last);
 
 for (const from of tabs.slice(0, -1)) {
   await page.click(`#setTabs [data-tab="${from}"]`);
   await still(page);
-  const frames = await moveToLast(),
-    furthest = Math.max(...frames.map(f => f.past)),
-    flashed = frames.filter(f => f.scrolling.length);
+  const { moves, steps } = await moveToLast(),
+    furthest = Math.max(...steps.map(s => s.past)),
+    flashed = steps.filter(s => s.scrolling.length);
   assert.ok(
-    frames.length > 3 && frames.length < 120,
-    `the move from ${from} was read over several frames and ended (${frames.length})`,
+    moves > 0 && steps.length > 50,
+    `the move from ${from} starts transitions (${moves}, ${steps.length} steps)`,
   );
   assert.ok(
     furthest > 0,
@@ -68,7 +64,7 @@ for (const from of tabs.slice(0, -1)) {
   assert.deepStrictEqual(
     flashed,
     [],
-    `moving from ${from} to ${last} makes nothing scroll sideways in any frame (${flashed.length} of ${frames.length})`,
+    `moving from ${from} to ${last} makes nothing scroll sideways at any step (${flashed.length} of ${steps.length})`,
   );
 }
 
