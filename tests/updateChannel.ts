@@ -77,7 +77,7 @@ try {
   assert.strictEqual(await text(page, '#suChannelNote'), 'Tested releases.', 'with its line under Channel');
   assert.strictEqual(await saved(page), undefined, 'and nothing is saved before they choose');
   assert.deepStrictEqual(
-    await page.$$eval('#suChannel button', bs => bs.map(b => [b.textContent, b.getAttribute('aria-pressed')])),
+    await page.$$eval('#suChannel button', bs => bs.map(b => [b.textContent, b.getAttribute('aria-checked')])),
     [
       ['Stable', 'true'],
       ['Beta', 'false'],

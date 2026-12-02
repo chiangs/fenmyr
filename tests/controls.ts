@@ -131,7 +131,7 @@ try {
       (await frame.locator('input.field').evaluate(i => getComputedStyle(i).borderTopColor)) === 'rgb(255, 0, 0)',
     'a colour typed in HSL reaches the preview',
   );
-  await page.click('#cpFmt [data-fmt="rgb"]');
+  await page.click('#cpFmt [data-v="rgb"]');
   assert.strictEqual(await page.inputValue('#cpHex'), 'rgb(255 0 0)', 'RGB is there too');
   await page.click('#cpDone');
   await page.click('.kb-keep');

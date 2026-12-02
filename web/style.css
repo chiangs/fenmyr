@@ -808,7 +808,7 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 /* sticky, with an opaque band around the pill, so rows scrolling under it don't show at its corners or between it and the rows */
 .set-tabs-band { position: sticky; top: 0; z-index: 3; padding-bottom: 10px; background: var(--m-set-panel-bg); }
 .set-tabs { overflow-x: auto; }   /* a window too narrow for the tabs scrolls them instead of pushing About out of the panel */
-.set-tabs button { flex: 1 1 auto; }
+.seg.set-tabs button { flex: 1 1 auto; }
 .set-body section.tab-off { display: none !important; }
 .set-body section { padding: 14px 0; border-bottom: 1px solid var(--set-line); }
 .set-body section:last-child { border-bottom: 0; }
@@ -1497,7 +1497,7 @@ body.board-light #boardName, body.board-light .card.bigTitle .text, body.board-l
 .cpop.tint .cp-title { display: block; } .cpop.tint #cpName, .cpop.tint #cpSave { display: none; }
 .cpop .cp-reset { display: none; } .cpop.tint .cp-reset { display: inline-block; }
 /* a prototype's colour control offers HSL, RGB and hex */
-.cp-fmt { display: none; } .cpop.fmt .cp-fmt { display: flex; margin: 0 0 10px; } .cpop.fmt .cp-fmt button { flex: 1; padding: 6px 0; font: 600 11.5px/1 var(--font); }
+.cp-fmt { display: none; } .cpop.fmt .cp-fmt { display: flex; margin: 0 0 10px; }
 .cpop.fmt #cpHex { text-transform: none; letter-spacing: 0; }
 
 /* ---------- your cursor (a pointer and name tag in Myra's color) ---------- */
@@ -1863,9 +1863,7 @@ html.native .side { top: 18px; }
 .dp-linkacts { display: flex; gap: 4px; } .dp-linkacts .dp-row { justify-content: center; }
 .dp-tip { margin: 4px 6px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 /* more */
-.dp-seg { display: flex; gap: 2px; margin: 0 6px 4px; padding: 3px; border-radius: 14px; corner-shape: squircle; background: var(--m-dv-soft-bg); color: var(--m-dv-field-ink); }
-.dp-seg button { flex: 1; height: 30px; border: 0; border-radius: 8px; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
-.dp-seg button.on { background: var(--m-sh-tabs-button-on-bg); color: var(--m-sh-tabs-button-on-ink); box-shadow: 0 1px 4px rgba(var(--sh), calc(.15 * var(--sh-k))); }
+.dv-pop .seg { margin: 0 6px 4px; }
 .dp-irow { justify-content: flex-start; } .dp-irow svg { width: 18px; height: 18px; color: var(--ink-soft); flex: none; }
 .dp-glyph { width: 18px; text-align: center; font: 700 12px/1 Georgia, serif; color: var(--ink-soft); }
 .dp-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 2px 6px 4px; }

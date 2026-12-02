@@ -17,6 +17,7 @@ import { closeSettings } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { closestTo, elementById } from '../ui/dom.ts';
+import { setSeg } from '../ui/seg.ts';
 
 type Counts = { cards: number; tray: number; screens: number };
 type TourStep = {
@@ -66,7 +67,7 @@ export function openSetup() {
   obGo(0);
 }
 
-const paintFirst = () => each('#obFirst [data-v]', b => b.classList.toggle('on', b.dataset.v === firstChoice));
+const paintFirst = () => setSeg($('obFirst'), firstChoice);
 
 function finishSetup(tour: boolean) {
   // first run only: the example board can be swapped for an empty one

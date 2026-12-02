@@ -1,5 +1,6 @@
 import type { Template } from '../../shared/ops.ts';
 import { clickIn, closestTo, elementById, htmlIn } from '../ui/dom.ts';
+import { placeSegs, segHtml, setSeg } from '../ui/seg.ts';
 
 type TemplateForm = { name: string; desc: string; mode: string };
 const closeTplPick = () => {
@@ -80,27 +81,34 @@ function templateDialog(t: { name?: string; desc?: string; mode?: string }, edit
     const heading = editing ? 'Edit template' : 'Save as a template',
       name = esc(t.name || ''),
       desc = esc(t.desc || ''),
-      okLabel = editing ? 'Save' : 'Save template';
+      okLabel = editing ? 'Save' : 'Save template',
+      modes = segHtml({
+        label: 'When you use it',
+        value: mode,
+        options: [
+          { value: 'add', text: 'Add to a board' },
+          { value: 'new', text: 'Open a new board' },
+        ],
+        attrs: 'id="tdMode"',
+      });
     const d = showDialog(`<div class="tdlg" role="dialog"><h3>${heading}</h3>
         <label>Name<input id="tdName" maxlength="60" value="${name}"></label>
         <label>Description<input id="tdDesc" maxlength="140" placeholder="A few words on when to use it" value="${desc}"></label>
-        <div class="tdlg-row"><span>When you use it</span><div class="seg" id="tdMode"><button data-v="add">Add to a board</button><button data-v="new">Open a new board</button></div></div>
+        <div class="tdlg-row"><span>When you use it</span>${modes}</div>
         <div class="tdlg-btns"><button class="set-btn" id="tdNo">Cancel</button><button class="set-btn hot" id="tdOk">${okLabel}</button></div></div>`);
     const nameIn = elementById('tdName', HTMLInputElement),
       descIn = elementById('tdDesc', HTMLInputElement);
-    const paint = () => {
-      for (const b of htmlIn(d, '#tdMode [data-v]')) b.classList.toggle('on', b.dataset.v === mode);
-    };
-    paint();
+    placeSegs(d);
     const done = (v: TemplateForm | null) => {
       d.remove();
       res(v);
     };
     d.onclick = e => {
-      const b = closestTo(e.target, '#tdMode [data-v]');
-      if (b) {
+      const b = closestTo(e.target, '#tdMode [data-v]'),
+        group = closestTo(e.target, '#tdMode', HTMLElement);
+      if (b && group) {
         mode = b.dataset.v ?? 'add';
-        paint();
+        setSeg(group, mode);
       }
       const id = e.target instanceof Element ? e.target.id : '';
       if (e.target === d || id === 'tdNo') done(null);

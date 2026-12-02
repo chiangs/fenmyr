@@ -12,6 +12,7 @@ import { placing, stopPlacing } from '../tools/place.ts';
 import { luminance, mixHex } from '../ui/color.ts';
 import { child, closestTo, elementById, esc, htmlIn } from '../ui/dom.ts';
 import { PRESETS } from '../ui/palette.ts';
+import { setSeg } from '../ui/seg.ts';
 import { renderTbList } from '../ui/toolbarConfig.ts';
 import { renderVaults } from '../vault/vaults.ts';
 import { caelestiaFor, themeFor } from './activeTheme.ts';
@@ -174,7 +175,7 @@ export const closeSettings = () => $('settings').classList.remove('on');
 
 // settings tabs: one topic at a time, so it isn't one long scroll
 export function setTab(t: string) {
-  for (const b of htmlIn($('setTabs'), 'button')) b.classList.toggle('on', b.dataset.tab === t);
+  setSeg($('setTabs'), t);
   for (const sec of htmlIn($('settings'), '.set-body section[data-tab]'))
     sec.classList.toggle('tab-off', sec.dataset.tab !== t);
   child($('settings'), '.set-body').scrollTop = 0;
