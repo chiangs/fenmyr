@@ -9,8 +9,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { transform } from 'esbuild';
 import type { CodeAgent } from '../src/host/codeAgent.ts';
-import { ensureSliderFiles, SLIDER_FILES } from '../src/host/protoSlider.ts';
+import { SLIDER_FILES } from '../src/host/protoSlider.ts';
 import { STARTERS } from '../src/host/protoStarter.ts';
+import { ensureUiFiles, UI_FILES } from '../src/host/protoUi.ts';
 import type { BuildEvent } from '../src/shared/build.ts';
 
 const TSX = 'src/ui/Slider.tsx',
@@ -50,7 +51,7 @@ const state = (root: string): Record<string, string> =>
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-proto-slider-')));
 const fresh = path.join(work, 'fresh');
 fs.mkdirSync(fresh);
-ensureSliderFiles(fresh);
+ensureUiFiles(fresh);
 assert.equal(fs.readFileSync(path.join(fresh, TSX), 'utf8'), tsx, 'a folder without them gets the component');
 assert.equal(fs.readFileSync(path.join(fresh, CSS), 'utf8'), css, 'and the stylesheet');
 
@@ -58,14 +59,14 @@ assert.equal(fs.readFileSync(path.join(fresh, CSS), 'utf8'), css, 'and the style
 const edited = path.join(work, 'edited');
 fs.mkdirSync(path.join(edited, 'src/ui'), { recursive: true });
 fs.writeFileSync(path.join(edited, TSX), '// mine\n');
-ensureSliderFiles(edited);
+ensureUiFiles(edited);
 assert.equal(fs.readFileSync(path.join(edited, TSX), 'utf8'), '// mine\n', 'an edited component is left as it is');
 assert.equal(fs.readFileSync(path.join(edited, CSS), 'utf8'), css, 'while the missing stylesheet is written');
 
 // a second run changes no file
 for (const root of [fresh, edited]) {
   const before = state(root);
-  ensureSliderFiles(root);
+  ensureUiFiles(root);
   assert.deepStrictEqual(state(root), before, 'a second run changes no file and no modified time');
 }
 
@@ -77,11 +78,11 @@ const warned: string[] = [];
 const warn = console.warn;
 console.warn = (m: unknown) => void warned.push(String(m));
 try {
-  ensureSliderFiles(blocked);
+  ensureUiFiles(blocked);
 } finally {
   console.warn = warn;
 }
-assert.equal(warned.length, 2, 'a file that can’t be written is logged, once for each');
+assert.equal(warned.length, Object.keys(UI_FILES).length, 'a file that can’t be written is logged, once for each');
 
 // A build of a prototype made before the slider: the files are there when the builder starts, they are not in the
 // build's changed files, and a plain HTML prototype gets none.
