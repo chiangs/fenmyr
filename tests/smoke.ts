@@ -33,7 +33,8 @@ import { HEADLESS, MOUSE, TEST_RUN } from './support/launch.ts';
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-smoke-')),
     out = path.join(data, 'out');
   fs.mkdirSync(out);
-  // stand-ins for Claude Code and whisper.cpp, found where the real ones usually live (~/.local/bin)
+  // stand-ins for Claude Code and whisper.cpp in ~/.local/bin, where the real ones usually live. whisper.cpp's is also
+  // named outright below, because a real one on PATH would be found first
   const bin = path.join(data, '.local/bin');
   fs.mkdirSync(bin, { recursive: true });
   fs.writeFileSync(
@@ -76,7 +77,13 @@ echo " [BLANK_AUDIO] hello from whisper"
   const app = await electron.launch({
     ...(electronPath ? { executablePath: electronPath } : {}),
     args: [dir, '--no-sandbox', TEST_RUN, ...HEADLESS, MOUSE],
-    env: { ...process.env, XDG_DATA_HOME: data, HOME: data, FENMYR_WHISPER_MODEL: path.join(data, 'model.bin') },
+    env: {
+      ...process.env,
+      XDG_DATA_HOME: data,
+      HOME: data,
+      FENMYR_WHISPER_BIN: path.join(bin, 'whisper-cli'),
+      FENMYR_WHISPER_MODEL: path.join(data, 'model.bin'),
+    },
   });
   // save dialogs answer themselves: everything lands in out/
   await app.evaluate(({ dialog }, out) => {

@@ -46,7 +46,7 @@ export async function bridge(t: Smoke) {
       build = await Fenmyr.appBuild(),
       update = await Fenmyr.updateCheck('stable'),
       usage = typeof (await Fenmyr.usage()).today.asks,
-      speech = await Fenmyr.speechAuth();
+      speech = await Fenmyr.speechStatus();
     const unknown = await new Promise(res => {
       const id = 999999,
         o = window.__fenmyrReply;
@@ -98,8 +98,7 @@ export async function bridge(t: Smoke) {
       fr.onload = () => res(String(fr.result));
       fr.readAsDataURL(new Blob(chunks, { type: rec.mimeType }));
     });
-    const speech2 = await Fenmyr.speechAuth(),
-      transcribe = await Fenmyr.transcribe(memo);
+    const transcribe = await Fenmyr.transcribe(memo);
     return {
       native: Fenmyr.native,
       linux: document.documentElement.classList.contains('linux'),
@@ -129,7 +128,6 @@ export async function bridge(t: Smoke) {
       usage2,
       stopNone,
       memoType: rec.mimeType,
-      speech2,
       transcribe,
     };
   });
@@ -189,6 +187,11 @@ export async function bridge(t: Smoke) {
     version: asked.includes('what version they are on'),
     mobbin: args.includes('mcp__claude_ai_Mobbin__search_screens'),
   });
+  t.check(
+    'speechStatus',
+    r.speech.program === path.join(data, '.local/bin/whisper-cli') && r.speech.model === 'ready',
+    r.speech,
+  );
   t.check('wav', wav === 'RIFF', wav);
   t.check('transcribe', r.transcribe === 'hello from whisper', r.transcribe);
   // Claude Code hooks are always off for Myra's calls; the web (search and public pages) is only on when Settings → Connections says so

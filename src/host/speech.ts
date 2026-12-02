@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { SpeechStatus } from '../shared/ops.ts';
 import { download } from './net.ts';
 import P from './paths.ts';
 import { run, which } from './util.ts';
@@ -12,6 +13,9 @@ const modelFile = () => process.env.FENMYR_WHISPER_MODEL || path.join(P.whisperD
 const modelURL = () => `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${MODEL}.bin`;
 
 function whisperPath() {
+  // names the one program to use, so a test can't pick up a whisper.cpp that happens to be on this computer
+  const only = process.env.FENMYR_WHISPER_BIN;
+  if (only) return which(path.basename(only), [path.resolve(path.dirname(only))]);
   const dirs = [
     ...(process.env.PATH || '').split(':'),
     path.join(os.homedir(), '.local/bin'),
@@ -36,7 +40,10 @@ function downloadModel() {
   return downloading;
 }
 
-export const speechAuth = () => (whisperPath() ? 'ok' : 'off');
+export const status = (): SpeechStatus => ({
+  program: whisperPath(),
+  model: fs.existsSync(modelFile()) ? 'ready' : downloading ? 'downloading' : 'missing',
+});
 
 export async function transcribe(dataURL: string): Promise<string> {
   const comma = dataURL.indexOf(',');
