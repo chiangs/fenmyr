@@ -12,18 +12,28 @@ import { paintStatus } from './status.ts';
 
 // ---------- Myra's helpers: Claude Code, Mobbin, Higgsfield ----------
 let lastConn = 0;
+const CHECKING = '<em style="color:var(--ink-faint)">checking…</em>';
+
+// a helper with a switch shows its state in that switch's row, so the list in the same section leaves it out
+const slotFor = (list: Element, key: keyof Connections) =>
+  list.closest('section')?.querySelector(`[data-conn="${key}"]`);
 
 export async function showConnections(force = false) {
   if (!force && Date.now() - lastConn < 5 * 60 * 1000) return;
   lastConn = Date.now();
+  const rows: [key: keyof Connections, name: string, url: string, verb: string][] = [
+    ['claude', 'Claude Code', GUIDE, 'Set up'],
+    ['mobbin', 'Mobbin', 'https://claude.ai/settings/connectors', 'Connect'],
+    ['higgsfield', 'Higgsfield', 'https://claude.ai/settings/connectors', 'Connect'],
+  ];
   const els = [...document.querySelectorAll('.conns')];
   els.forEach(el => {
-    if (!el.children.length)
-      el.innerHTML = ['Claude Code', 'Mobbin', 'Higgsfield']
-        .map(
-          n => `<div class="conn"><span class="dot"></span>${n}<em style="color:var(--ink-faint)">checking…</em></div>`,
-        )
-        .join('');
+    if (el.children.length) return;
+    for (const [k, name] of rows) {
+      const slot = slotFor(el, k);
+      if (slot) slot.innerHTML = CHECKING;
+      else el.insertAdjacentHTML('beforeend', `<div class="conn"><span class="dot"></span>${name}${CHECKING}</div>`);
+    }
   });
   const c = await Fenmyr.connections().catch(() => null),
     // the browser version can't reach any of them, so it offers no buttons
@@ -32,35 +42,42 @@ export async function showConnections(force = false) {
     appState.haveClaude = !!c?.claude;
     paintStatus();
   }
-  const rows: [key: keyof Connections, name: string, url: string, verb: string][] = [
-    ['claude', 'Claude Code', GUIDE, 'Set up'],
-    ['mobbin', 'Mobbin', 'https://claude.ai/settings/connectors', 'Connect'],
-    ['higgsfield', 'Higgsfield', 'https://claude.ai/settings/connectors', 'Connect'],
-  ];
+  // what a helper says about itself: ready, or the one button that gets it there
+  const state = ([k, name, url, verb]: (typeof rows)[number]): HTMLElement[] => {
+    if (c?.[k]) {
+      const em = document.createElement('em');
+      em.textContent = 'ready';
+      return [em];
+    }
+    if (inBrowser) return [];
+    const b = document.createElement('button');
+    b.textContent = verb;
+    // Connect clears the 5-minute wait, so the app looks again the moment they come back from claude.ai
+    b.onclick = () => {
+      lastConn = 0;
+      Fenmyr.openURL(url);
+      say(
+        k === 'claude'
+          ? 'Follow the steps on that page, then come back. I’ll notice as soon as Claude Code is ready!'
+          : `Connect ${name} in your Claude settings (Connectors), then come back. I'll check again when you reopen me ✦`,
+        9000,
+      );
+    };
+    return [b];
+  };
   els.forEach(el => {
     el.innerHTML = '';
-    // Connect clears the 5-minute wait, so the app looks again the moment they come back from claude.ai
-    rows.forEach(([k, name, url, verb]) => {
-      const r = document.createElement('div');
-      const ready = !!c?.[k];
-      r.className = `conn${ready ? ' on' : ''}`;
-      r.innerHTML = `<span class="dot"></span>${name}`;
-      if (ready) r.insertAdjacentHTML('beforeend', '<em>ready</em>');
-      else if (!inBrowser) {
-        const b = document.createElement('button');
-        b.textContent = verb;
-        b.onclick = () => {
-          lastConn = 0;
-          Fenmyr.openURL(url);
-          say(
-            k === 'claude'
-              ? 'Follow the steps on that page, then come back. I’ll notice as soon as Claude Code is ready!'
-              : `Connect ${name} in your Claude settings (Connectors), then come back. I'll check again when you reopen me ✦`,
-            9000,
-          );
-        };
-        r.appendChild(b);
+    rows.forEach(row => {
+      const [k, name] = row,
+        slot = slotFor(el, k);
+      if (slot) {
+        slot.replaceChildren(...state(row));
+        return;
       }
+      const r = document.createElement('div');
+      r.className = `conn${c?.[k] ? ' on' : ''}`;
+      r.innerHTML = `<span class="dot"></span>${name}`;
+      r.append(...state(row));
       el.appendChild(r);
     });
   });

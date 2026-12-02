@@ -23,7 +23,7 @@ const open: Step = async page => {
     () =>
       document.querySelector('#whisperSetup .conn') &&
       document.querySelector('#gitSetup .gs-step') &&
-      !document.getElementById('conns')?.textContent?.includes('checking…'),
+      !document.getElementById('conns')?.closest('section')?.textContent?.includes('checking…'),
   );
   await row.evaluate(el => el.closest('section')?.scrollIntoView({ block: 'center' }));
 };

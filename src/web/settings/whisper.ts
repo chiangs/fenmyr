@@ -5,6 +5,7 @@ import { closestTo, esc } from '../ui/dom.ts';
 
 // Settings → Connections → whisper.cpp: whether the program that writes recordings out is here, and how to get it.
 const REPO = 'https://github.com/ggml-org/whisper.cpp';
+const REPO_NAME = 'whisper.cpp on GitHub';
 const MODEL: Record<SpeechStatus['model'], string> = {
   ready: 'Speech model downloaded.',
   downloading: 'Speech model downloading…',
@@ -18,20 +19,26 @@ const button = (action: string, label: string) => `<button class="set-btn" data-
 
 function connected(program: string, model: SpeechStatus['model']) {
   const shown = esc(program),
-    words = MODEL[model],
-    again = button('check', 'Check again');
-  return `<div class="conn on"><span class="dot"></span>Connected</div><code class="rl-path">${shown}</code><small>${words}</small><div class="gs-btns">${again}</div>`;
+    words = MODEL[model];
+  return `<div class="conn on"><span class="dot"></span>Connected</div><code class="rl-path">${shown}</code><small>${words}</small>`;
+}
+
+function repoLink() {
+  const name = REPO_NAME,
+    glyph = Icon('github', { size: 15 });
+  return `<button type="button" class="wh-repo" data-w="repo" aria-label="${name}" data-tip="${name}">${glyph}</button>`;
 }
 
 function notFound(command: string | null) {
   const again = button('check', 'Check again'),
-    repo = button('repo', 'whisper.cpp on GitHub ↗'),
-    head = '<div class="conn"><span class="dot"></span>Not found</div>';
+    repo = repoLink(),
+    head = `<div class="wh-state"><div class="conn"><span class="dot"></span>Not found</div>${again}</div>`;
+  // the icon stays with the last word, so it never wraps to a line of its own, where its tooltip runs off a phone
   if (!command)
-    return `${head}<small>Install it from the whisper.cpp project, then check again.</small><div class="gs-btns">${again}${repo}</div>`;
+    return `${head}<small>See the repo for instructions, then check <span class="wh-end">again. ${repo}</span></small>`;
   const shown = esc(command),
     copy = button('copy', 'Copy');
-  return `${head}<small>Run this in a terminal, then check again.</small><div class="rl-cmd"><code>${shown}</code></div><div class="gs-btns">${copy}${again}${repo}</div>`;
+  return `${head}<small>Run this in a terminal, then check again. Or see the repo for <span class="wh-end">instructions. ${repo}</span></small><div class="rl-cmd"><code>${shown}</code>${copy}</div>`;
 }
 
 function draw() {
