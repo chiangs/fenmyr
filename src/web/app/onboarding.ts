@@ -30,6 +30,9 @@ let obAt = 0;
 
 const shown = (el: Element | null) => el instanceof HTMLElement && el.checkVisibility({ visibilityProperty: true });
 
+const hides = (el: Element | null) =>
+  !shown(el) || (el === $('obNext') && obAt === OB_N - 1) || (el === $('obBack') && obAt === 0);
+
 function obGo(i: number) {
   obAt = clamp(i, 0, OB_N - 1);
   let title = '';
@@ -52,8 +55,8 @@ function obGo(i: number) {
   if (obAt === OB_N - 1) $('obDoneTitle').textContent = `You're all set${settings.name ? `, ${settings.name}` : ''}!`;
   if (obAt === 0) setTimeout(() => nameField().focus(), 50);
   // focus left on what this step hides (Next on the last step, Back on the first, a field on the step before) moves to
-  // the step's own way on
-  else if (!shown(document.activeElement)) (obAt === OB_N - 1 ? $('obTour') : $('obNext')).focus();
+  // the step's own way on; Next and Back are named, since the page may not have hidden them yet
+  else if (hides(document.activeElement)) (obAt === OB_N - 1 ? $('obTour') : $('obNext')).focus();
   goos[4]?.hop();
   goos[5]?.hop();
 }
