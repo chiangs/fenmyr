@@ -907,6 +907,7 @@
     "tests/zipCap.ts": "Tests that a Fenmyr zip whose listed videos say they unpack to more than 4 GB between them is refused before any is copied, however small the zip is.",
     "tests/zipStructure.ts": "Tests how a project and a folder are carried in a Fenmyr zip with no app: repo, vault grants and prototyping kind cut out and in, covers read only as pictures, an id read once.",
     "tools/asyncWaits.ts": "Finds the waitForFunction calls in a test file whose predicate is async, which Playwright does not await, for the budget.",
+    "tools/beta-board.ts": "Writes the Beta testing board's data, src/web/content/betaBoard.json, as a zip the app imports, and reads the finished board back from its export, refusing media held inside it or other boards.",
     "tools/budget.ts": "Counts untyped files, any, casts, long files, markup logic, raw colours, body.dark rules, fixed sleeps, async waits and script motion, and fails if any count rises.",
     "tools/build.ts": "Bundles the host and the renderer with esbuild.",
     "tools/buildStamp.ts": "Says which commit a build was made from and whether tracked files differed, for dist/build.json.",
