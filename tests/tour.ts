@@ -302,8 +302,7 @@ await check('setup replayed from Settings → About: "Your first board" is not s
     await page.click('#setTabs [data-tab="about"]');
     await page.click('#redoSetup');
     await page.waitForFunction(() => document.getElementById('onboard')?.classList.contains('on'));
-    for (let i = 0; i < 5; i++) await page.click('#obNext');
-    await page.waitForFunction(() => document.querySelector('.ob-step[data-step="5"]')?.classList.contains('on'));
+    while (!(await page.locator('#onboard.last').count())) await page.click('#obNext');
     await still(page);
     assert.ok(await page.locator('#obTour').isVisible(), 'the last step shows');
     assert.ok(!(await page.locator('#obFirstRow').isVisible()), 'and no first-board row');
