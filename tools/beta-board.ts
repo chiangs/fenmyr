@@ -7,8 +7,10 @@
 //
 // The loop for each beta: zip, import it, finish the board by hand, export it with Export as zip…, take. `take` refuses
 // what must not ship in the repo: a picture, voice memo or recorded video held inside the board, and a zip with other
-// boards in it. It drops `view`, the pan and zoom of the computer that made it. A `zip` then `take` leaves the file as it
-// was, which is how a file in the shape this tool writes is told from one that is not.
+// boards in it. It drops where the board sat on the computer that made it (`view`, its pan and zoom, and `folder` and
+// `parent`), and gives it the file's own id, since a board made from the file gets new ids and its place in a Beta
+// project anyway. A `zip` then `take` leaves the file as it was, which is how a file in the shape this tool writes is
+// told from one that is not.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,6 +21,8 @@ import { without } from '../src/shared/fenmyrStrip.ts';
 import { buildZip, makeManifest, REFUSALS, readZip } from '../src/shared/fenmyrZip.ts';
 import { isRecord, parseBoard, type StoredBoard, storedBoard } from '../src/shared/model.ts';
 
+// the file's own id: a board made from it gets new ones, so this only keeps the file the same from one take to the next
+const BOARD_ID = 'beta-testing';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const FILE = path.join(ROOT, 'src', 'web', 'content', 'betaBoard.json');
 const DEFAULT_ZIP = path.join(os.tmpdir(), 'Beta testing (draft).fenmyr.zip');
@@ -148,7 +152,8 @@ function take(file: string) {
   // a canvas card's own board is not in the file: without the link it makes a fresh one the first time it is opened
   const dropped = (root.cards ?? []).filter(c => c.type === 'canvas' && c.board).length;
   const cards = root.cards?.map(c => (c.type === 'canvas' ? without(c, ['board']) : c));
-  fs.writeFileSync(FILE, formatted(JSON.stringify({ ...without(root, ['view']), cards }, null, 2)));
+  const kept = without(root, ['view', 'folder', 'parent', ...(root.palette?.length ? [] : ['palette'])]);
+  fs.writeFileSync(FILE, formatted(JSON.stringify({ ...kept, id: BOARD_ID, cards }, null, 2)));
   const count = (root.cards?.length ?? 0) + (root.tray?.length ?? 0);
   console.log(`wrote ${rel(FILE)}: “${root.name}”, ${count} cards, ${root.wires?.length ?? 0} wires`);
   if (dropped)
