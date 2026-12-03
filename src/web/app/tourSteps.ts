@@ -1,4 +1,20 @@
+import type { Lack } from '../myra/canThink.ts';
 import type { TourStep } from './tourPlan.ts';
+
+function myraSays(lacks: Lack | null): string {
+  switch (lacks) {
+    case null:
+      return "And that's me! Press M or click me to chat. Ask me to sort notes, plan a project or build screens. Type / to see what else I can do.";
+    case 'thinkingOff':
+      return "And that's me! Without thinking I can tidy notes, set timers, find things and add templates. Type / to see how. Turn on my thinking in Settings → Myra and I can plan and build too.";
+    case 'noClaude':
+      return "And that's me! I can't find Claude Code yet, so for now I can tidy notes, set timers, find things and add templates. Type / to see how. Connect it in Settings → Connections and I can plan and build too.";
+    default: {
+      const unhandled: never = lacks;
+      return unhandled;
+    }
+  }
+}
 
 // the core tour: the tools, wires, Unsorted, your boards, Myra and Settings, in about a minute. Some steps you try for
 // real and she notices.
@@ -43,11 +59,8 @@ export const TOUR: readonly TourStep[] = [
     // on a prototype board she is docked in the chat column, and her pill is hidden
     when: c => !c.proto,
     prefer: 'top',
-    // without thinking she promises only what works without it, and says where to turn it on
-    text: c =>
-      c.canThink
-        ? "And that's me! Press M or click me to chat. Ask me to sort notes, plan a project or build screens. Type / to see what else I can do."
-        : "And that's me! Without thinking I can tidy notes, set timers, find things and add templates. Type / to see how. Turn on my thinking in Settings → Myra and I can plan and build too.",
+    // without thinking she promises only what works without it, and says where to put right what's missing
+    text: c => myraSays(c.lacks),
     // the step after closes the chat again
     try: { text: 'Try it: press M.', done: (from, now) => now.chat && !from.chat },
   },

@@ -1,7 +1,8 @@
+import type { Lack } from '../myra/canThink.ts';
 // What the tour works out without the page, so a plain Node test can check it: which steps show and what the counter says.
 
 export type Counts = { cards: number; wires: number; tray: number; chat: boolean };
-export type TourContext = { canThink: boolean; proto: boolean };
+export type TourContext = { lacks: Lack | null; proto: boolean };
 type Side = 'top' | 'bottom' | 'left' | 'right';
 export type TourStep = {
   id: string;

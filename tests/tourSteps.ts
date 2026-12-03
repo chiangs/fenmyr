@@ -9,12 +9,9 @@ import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { RULES } from './support/retiredRules.ts';
 
 const ids = (shown: number[]) => shown.map(i => TOUR[i]?.id);
-const CONTEXTS: TourContext[] = [
-  { canThink: true, proto: false },
-  { canThink: false, proto: false },
-  { canThink: true, proto: true },
-  { canThink: false, proto: true },
-];
+const CONTEXTS: TourContext[] = [null, 'thinkingOff', 'noClaude'].flatMap(lacks =>
+  [false, true].map(proto => ({ lacks: lacks === 'thinkingOff' || lacks === 'noClaude' ? lacks : null, proto })),
+);
 const ALL = ['tools', 'connect', 'capture', 'boards', 'myra', 'settings'];
 const everything = () => true;
 // the layout's selectors that find something seen; anything else finds nothing
@@ -32,8 +29,9 @@ const counts = (o: Partial<{ cards: number; wires: number; tray: number; chat: b
   chat: false,
   ...o,
 });
-const ON = { canThink: true, proto: false },
-  OFF = { canThink: false, proto: false };
+const ON: TourContext = { lacks: null, proto: false },
+  OFF: TourContext = { lacks: 'thinkingOff', proto: false },
+  NO_CLAUDE: TourContext = { lacks: 'noClaude', proto: false };
 
 assert.deepStrictEqual(
   TOUR.map(s => s.id),
@@ -57,11 +55,17 @@ assert.strictEqual(
   textOf(stepOf('myra'), OFF),
   "And that's me! Without thinking I can tidy notes, set timers, find things and add templates. Type / to see how. Turn on my thinking in Settings → Myra and I can plan and build too.",
 );
-// without thinking she says building waits for it, and promises nothing else that needs it
-for (const st of TOUR) {
-  const words = `${textOf(st, OFF)} ${st.try?.text ?? ''}`.replace('I can plan and build too', '');
-  assert.doesNotMatch(words, /\bbuild|landing page|plan a/i, `${st.id} without thinking: "${words}"`);
-}
+// thinking on but Claude Code not found: she doesn't send people to a switch that is already on
+assert.strictEqual(
+  textOf(stepOf('myra'), NO_CLAUDE),
+  "And that's me! I can't find Claude Code yet, so for now I can tidy notes, set timers, find things and add templates. Type / to see how. Connect it in Settings → Connections and I can plan and build too.",
+);
+// when she can't think, for either reason, she says building waits for it, and promises nothing else that needs it
+for (const c of [OFF, NO_CLAUDE])
+  for (const st of TOUR) {
+    const words = `${textOf(st, c)} ${st.try?.text ?? ''}`.replace('I can plan and build too', '');
+    assert.doesNotMatch(words, /\bbuild|landing page|plan a/i, `${st.id} when ${c.lacks}: "${words}"`);
+  }
 
 // Unsorted out of sight: the capture step is a centred card, not skipped
 {

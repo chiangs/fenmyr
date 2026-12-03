@@ -1,7 +1,7 @@
 import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { closeHome, homeAt } from '../library/home.ts';
-import { canThink } from '../myra/canThink.ts';
+import { canThink, whatMyraLacks } from '../myra/canThink.ts';
 import { ask } from '../myra/chat.ts';
 import { setChatText } from '../myra/chatInput.ts';
 import { chatOpen, myraOpen } from '../myra/chatWindow.ts';
@@ -59,7 +59,7 @@ const seen = (el: Element) => {
 const visibleEl = (sel: string) => [...document.querySelectorAll(sel)].find(seen) ?? null;
 const visible = (sel: string) => visibleEl(sel) !== null;
 
-const context = (): TourContext => ({ canThink: canThink(), proto: session.board.kind === 'prototype' });
+const context = (): TourContext => ({ lacks: whatMyraLacks(), proto: session.board.kind === 'prototype' });
 
 const counts = (): Counts => ({
   cards: session.board.cards.length,

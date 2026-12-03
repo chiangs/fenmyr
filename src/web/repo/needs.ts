@@ -1,7 +1,8 @@
 import { appState } from '../core/state.ts';
+import { whatMyraLacks } from '../myra/canThink.ts';
 import { GUIDE } from '../myra/chat.ts';
 import { showConnections } from '../myra/helpers.ts';
-import { setFlag, settings } from '../settings/settings.ts';
+import { setFlag } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { child, closestTo } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
@@ -10,11 +11,9 @@ import { showDialog } from '../ui/popover.ts';
 type Need = { kind: 'thinkingOff' } | { kind: 'noClaude' };
 type Choice = 'think' | 'guide' | 'recheck' | 'cancel';
 
-// Claude Code counts as missing until the first check has found it
 function missing(): Need | null {
-  if (!settings.ai) return { kind: 'thinkingOff' };
-  if (appState.haveClaude !== true) return { kind: 'noClaude' };
-  return null;
+  const lack = whatMyraLacks();
+  return lack ? { kind: lack } : null;
 }
 
 const button = (c: Choice, label: string, hot = false) => {
