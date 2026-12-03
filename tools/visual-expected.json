@@ -1,8 +1,6 @@
 {
   "onboarding-setup-last": "Setup opened again from Settings → About no longer shows the Your first board row, which only the first run offers, so the last step is one row shorter.",
   "onboarding-dark-setup-last": "Setup opened again from Settings → About no longer shows the Your first board row, which only the first run offers, so the last step is one row shorter.",
-  "onboarding-tour-unsorted": "The tour's card has a Back button beside Continue on every step after the first.",
-  "onboarding-dark-tour-unsorted": "The tour's card has a Back button beside Continue on every step after the first.",
   "needs-claude-dark-dialog": "New state. Templates → Prototype now says first what a prototype needs and makes nothing; origin/main goes straight on to ask which project the prototype is for. Claude Code missing, in dark.",
   "needs-claude-dialog": "New state. Templates → Prototype now says first what a prototype needs and makes nothing; origin/main goes straight on to ask which project the prototype is for. Claude Code missing.",
   "needs-claude-phone-dialog": "New state. Templates → Prototype now says first what a prototype needs and makes nothing; origin/main goes straight on to ask which project the prototype is for. Claude Code missing, at phone width.",

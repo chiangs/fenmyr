@@ -7,7 +7,10 @@ import type { Launched } from './launch.ts';
 import { still } from './settled.ts';
 
 export const ALL = TOUR.map(s => s.id);
-const SELS = Object.fromEntries(TOUR.map(s => [s.id, [s.el, s.fallback ?? null] as const]));
+// each step's target and fallback, and whether it may show as a centred card: no target, or a null fallback
+const SELS = Object.fromEntries(
+  TOUR.map(s => [s.id, { el: s.el, fallback: s.fallback ?? null, centre: s.el === null || s.fallback === null }]),
+);
 export type Box = { x: number; y: number; w: number; h: number };
 export type Look = {
   on: boolean;
@@ -36,17 +39,25 @@ export const look = (page: Page): Promise<Look> =>
       const r = e.getBoundingClientRect();
       return { x: r.left, y: r.top, w: r.width, h: r.height };
     };
-    // the app's own rule: a box, and checkVisibility
+    // the app's own rule: a box in the window, and checkVisibility
     const seen = (e: Element) => {
       const r = e.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      return (
+        r.width > 0 &&
+        r.height > 0 &&
+        r.right > 0 &&
+        r.bottom > 0 &&
+        r.left < innerWidth &&
+        r.top < innerHeight &&
+        e.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+      );
     };
     const find = (sel: string | null) => (sel ? ([...document.querySelectorAll(sel)].find(seen) ?? null) : null);
     const card = el('coachCard'),
       ring = el('coachRing'),
       id = card.dataset.step ?? '',
-      [own, fallback] = sels[id] ?? [null, null],
-      t = find(own) ?? find(fallback);
+      s = sels[id],
+      t = find(s?.el ?? null) ?? find(s?.fallback ?? null);
     return {
       on: el('coach').classList.contains('on'),
       id,
@@ -71,7 +82,7 @@ export const near = (a: number, b: number) => Math.abs(a - b) < 1.5;
 function sound(m: Look, k: number, n: number) {
   const at = `step ${m.id} (${m.counter})`;
   assert.strictEqual(m.counter, `${k + 1} of ${n}`, `${at}: the counter counts the steps that show`);
-  if (SELS[m.id]?.[0] !== null) {
+  if (m.target || !SELS[m.id]?.centre) {
     assert.ok(m.target, `${at}: its target or fallback is seen`);
     assert.ok(m.ring, `${at}: the ring shows`);
     assert.ok(

@@ -1,9 +1,10 @@
 // The tour on today's layouts: every step that shows rings a visible element, its card sits inside the window and clear
 // of the ring, and the counter counts the steps that show. At three window sizes, on a phone, on a prototype board,
-// with Unsorted in the left column, with Templates and Wireframe switched off, and while panels change mid-step. Each
-// try-it is done for real. Without thinking Myra promises no building, and a replayed setup has no first-board row.
-// Back and the arrow keys move between steps, and ending the tour gives focus back.
+// with Unsorted in the left column, and while panels change mid-step. Each try-it is done for real, and the connect
+// step's waits for a second card. A replayed setup has no first-board row. Back and the arrow keys move between steps,
+// and ending the tour gives focus back. tests/tourEnd.ts has how it ends.
 import assert from 'node:assert';
+import type { Page } from 'playwright';
 import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
@@ -11,7 +12,6 @@ import {
   ALL,
   bare,
   box,
-  ending,
   endTour,
   ids,
   look,
@@ -21,7 +21,6 @@ import {
   overlaps,
   size,
   startTour,
-  status,
   stepChange,
   toStep,
   using,
@@ -37,6 +36,33 @@ const check = async (name: string, f: () => Promise<void>) => {
     failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
     console.log(`FAIL  ${name}`);
   }
+};
+
+// drags from the newest card's dot, which the connect step shows, to the middle of another card in sight
+const wireUp = async (page: Page) => {
+  const dot = await box(page, '#cards .card:last-child .knob'),
+    to = await page.evaluate(() => {
+      const coach = document.getElementById('coachCard')?.getBoundingClientRect();
+      const cards = [...document.querySelectorAll('#cards .card:not(:last-child)')].map(c => c.getBoundingClientRect());
+      const r = cards.find(
+        b =>
+          b.left > 0 &&
+          b.top > 0 &&
+          b.right < innerWidth &&
+          b.bottom < innerHeight &&
+          !(coach && b.left < coach.right && coach.left < b.right && b.top < coach.bottom && coach.top < b.bottom),
+      );
+      if (!r) throw new Error('no other card in sight');
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+  await page.mouse.move(dot.x + dot.w / 2, dot.y + dot.h / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 20 });
+  await page.mouse.up();
+};
+const leaveNote = async (page: Page) => {
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.card.editing'));
 };
 
 await using(await launch(), async (page, app) => {
@@ -68,25 +94,28 @@ await using(await launch(), async (page, app) => {
     [1000, 720],
     [900, 520],
   ] as const)
-    await check(`default layout at ${w}×${h}: every step shows`, async () => {
+    await check(`default layout at ${w}×${h}: the six steps show, in order`, async () => {
       await size(app, page, w, h);
       assert.deepStrictEqual(ids(await walk(page)), ALL);
     });
 
   await size(app, page, 1440, 900);
-  await check('Unsorted minimised during its step: the ring shrinks to it and the try-it line hides', async () => {
-    await toStep(page, 'unsorted');
-    assert.ok((await look(page)).tryShown, 'the try-it shows while ideas are in sight');
+  await check('Unsorted minimised during the capture step: the ring shrinks to it', async () => {
+    await toStep(page, 'capture');
     await page.click('#trayMin');
-    await page.waitForFunction(() => document.getElementById('coachTry')?.style.display === 'none');
     await still(page);
+    await page.waitForFunction(() => {
+      const ring = document.getElementById('coachRing')?.getBoundingClientRect(),
+        tray = document.getElementById('tray')?.getBoundingClientRect();
+      return !!ring && !!tray && Math.abs(ring.height - tray.height - 16) < 1.5;
+    });
     const m = await look(page),
       tray = await box(page, '#tray');
     assert.ok(tray.h < 120, `Unsorted is minimised to ${tray.h} px`);
     assert.ok(m.ring && near(m.ring.h, tray.h + 16) && near(m.ring.y, tray.y - 8), `ring ${JSON.stringify(m.ring)}`);
-    assert.ok(!m.tryShown, 'no try-it line');
+    assert.ok(m.tryShown, 'its try-it needs nothing in sight');
     await page.click('#trayMin');
-    await page.waitForFunction(() => document.getElementById('coachTry')?.style.display !== 'none');
+    await still(page);
     await endTour(page);
   });
 
@@ -96,8 +125,11 @@ await using(await launch(), async (page, app) => {
     await page.keyboard.press('Control+\\');
     await stepChange(page, 'tools');
     const m = await look(page);
-    assert.strictEqual(m.id, 'capture', 'the centred capture step');
-    assert.strictEqual(m.counter, '1 of 1', 'the only step left that shows');
+    assert.strictEqual(m.id, 'connect', 'the cards are still in sight');
+    assert.strictEqual(m.counter, '1 of 2', 'connect and the centred capture step are what shows');
+    await next(page);
+    const c = await look(page);
+    assert.ok(c.id === 'capture' && !c.ring && c.dim, `Unsorted hidden: a centred capture card, ${JSON.stringify(c)}`);
     await page.keyboard.press('Control+\\');
     await page.waitForFunction(() => !document.body.classList.contains('clean'));
     await still(page);
@@ -110,35 +142,37 @@ await using(await launch(), async (page, app) => {
     await page.mouse.dblclick(spot.x, spot.y);
     await nice(page, 'tools');
     // the new note is open for typing: leave it, and the tour's keys are the tour's again
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.card.editing'));
+    await leaveNote(page);
     assert.ok((await look(page)).on, 'Esc out of the note keeps the tour');
-    if ((await look(page)).id === 'templates') await next(page);
+    const wire = await look(page);
+    assert.strictEqual(wire.id, 'connect');
+    // off the note, so its dot shows because the step shows it, not because of a hover
+    const coach = await box(page, '#coachCard');
+    await page.mouse.move(coach.x + 20, coach.y + 20);
+    await still(page);
+    const shown = await page.evaluate(() => {
+      const knob = document.querySelector('#cards .card:last-child .knob');
+      return knob && getComputedStyle(knob).opacity;
+    });
+    assert.strictEqual(shown, '1', 'the new note shows its dot with no hover');
+    const dot = await box(page, '#cards .card:last-child .knob');
+    assert.ok(wire.ring && near(wire.ring.w, dot.w + 16), "the ring is on the new note's dot");
+    assert.ok(wire.tryShown, 'two cards or more: the try-it shows');
+    await wireUp(page);
+    await nice(page, 'connect');
     assert.strictEqual((await look(page)).id, 'capture');
     await page.keyboard.press('Control+k');
     await page.waitForFunction(() => document.getElementById('capInput')?.checkVisibility());
     await page.keyboard.type('Tour idea');
     await page.keyboard.press('Enter');
     await nice(page, 'capture');
-    assert.strictEqual((await look(page)).id, 'unsorted');
-    const item = await box(page, '#trayList .tray-item'),
-      to = await bare(page);
-    await page.mouse.move(item.x + item.w / 2, item.y + item.h / 2);
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 20 });
-    await page.mouse.up();
-    await nice(page, 'unsorted');
+    assert.strictEqual((await look(page)).id, 'boards');
     await next(page);
-    assert.strictEqual((await look(page)).id, 'wireframe');
-    const w = await bare(page);
-    await page.mouse.move(w.x, w.y);
-    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
-    await page.keyboard.press('w');
-    await page.mouse.down();
-    await page.mouse.move(w.x + 200, w.y + 150, { steps: 10 });
-    await page.mouse.up();
-    await nice(page, 'wireframe');
     assert.strictEqual((await look(page)).id, 'myra');
+    await page.keyboard.press('m');
+    await nice(page, 'myra');
+    assert.strictEqual((await look(page)).id, 'settings');
+    await page.waitForFunction(() => !document.getElementById('myra')?.classList.contains('chat'));
     await endTour(page);
   });
 
@@ -149,23 +183,23 @@ await using(await launch(), async (page, app) => {
     assert.ok(!(await page.locator('#coachBack').isVisible()), 'no Back on the first step');
     await next(page);
     const two = await look(page);
-    assert.strictEqual(two.counter, '2 of 8');
+    assert.strictEqual(two.counter, '2 of 6');
     await next(page);
-    assert.strictEqual((await look(page)).counter, '3 of 8');
+    assert.strictEqual((await look(page)).counter, '3 of 6');
     await page.click('#coachBack');
     await stepChange(page, 'capture');
     const back = await look(page);
     assert.deepStrictEqual([back.id, back.text, back.counter, back.ring], [two.id, two.text, two.counter, two.ring]);
     assert.strictEqual(await focused(), 'coachNext', 'and the keyboard is on Continue again');
     await page.keyboard.press('ArrowRight');
-    await stepChange(page, 'templates');
-    assert.strictEqual((await look(page)).counter, '3 of 8', '→ goes on');
+    await stepChange(page, 'connect');
+    assert.strictEqual((await look(page)).counter, '3 of 6', '→ goes on');
     await page.keyboard.press('ArrowLeft');
     await stepChange(page, 'capture');
-    assert.strictEqual((await look(page)).counter, '2 of 8', '← goes back');
+    assert.strictEqual((await look(page)).counter, '2 of 6', '← goes back');
     await page.keyboard.press('Enter');
-    await stepChange(page, 'templates');
-    assert.strictEqual((await look(page)).counter, '3 of 8', 'Enter goes on');
+    await stepChange(page, 'connect');
+    assert.strictEqual((await look(page)).counter, '3 of 6', 'Enter goes on');
     const aria = await page.evaluate(() => {
       const card = document.getElementById('coachCard'),
         text = document.getElementById('coachText');
@@ -198,7 +232,7 @@ await using(await launch(), async (page, app) => {
     await page.waitForFunction(() => document.body.classList.contains('phone'));
     await still(page);
     const seen = await walk(page);
-    // the panels are in closed sheets, so only the centred capture step is left
+    // the panels are in closed sheets, so the cards and the centred capture step are left
     assert.ok(ids(seen).includes('capture'), 'the capture step shows');
   });
 });
@@ -209,7 +243,7 @@ await check('Unsorted in the left column: its card sits right of the panel', asy
     async page => {
       const seen = await walk(page);
       assert.deepStrictEqual(ids(seen), ALL);
-      const m = seen.find(s => s.id === 'unsorted');
+      const m = seen.find(s => s.id === 'capture');
       assert.ok(m?.ring && m.target && m.target.x < 300, 'Unsorted is on the left');
       assert.ok(
         m.card.x >= m.ring.x + m.ring.w,
@@ -219,104 +253,46 @@ await check('Unsorted in the left column: its card sits right of the panel', asy
   );
 });
 
-await check('Templates and Wireframe switched off: their steps are skipped, and the counter agrees', async () => {
-  await using(await launch({ settings: { toolbar: { order: [], hidden: ['tpl', 'frame'] } } }), async page => {
-    const seen = await walk(page);
-    assert.deepStrictEqual(
-      ids(seen),
-      ALL.filter(id => id !== 'templates' && id !== 'wireframe'),
-    );
-    assert.strictEqual(seen.at(-1)?.counter, '6 of 6');
-  });
-});
-
-await check('a board with nothing in Unsorted: the Unsorted step shows no try-it line', async () => {
-  const empty = {
+await check('one card: the connect step shows no try-it until a second card, then a wire finishes it', async () => {
+  const one = {
     id: 'e',
-    name: 'Empty',
+    name: 'One note',
     cards: [{ id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', body: 'One note' }],
     wires: [],
     tray: [],
-    view: { x: 0, y: 0, z: 1 },
+    view: { x: 500, y: 300, z: 1 },
   };
-  await using(await launch({ boards: [empty], open: 'e' }), async page => {
-    await toStep(page, 'capture');
-    await next(page);
+  await using(await launch({ boards: [one], open: 'e' }), async page => {
+    await toStep(page, 'connect');
     const m = await look(page);
-    assert.strictEqual(m.id, 'unsorted');
     assert.ok(!m.tryShown, `no try-it line, but "${m.tryText}"`);
+    const spot = await bare(page);
+    await page.mouse.dblclick(spot.x, spot.y);
+    await page.waitForFunction(() => document.getElementById('coachTry')?.style.display !== 'none');
+    await leaveNote(page);
+    await still(page);
+    assert.strictEqual((await look(page)).id, 'connect', 'a second card keeps the step');
+    await wireUp(page);
+    await nice(page, 'connect');
   });
 });
 
-await check(
-  'a prototype board: Templates and Wireframe ring ···, Myra is skipped, no card covers its target',
-  async () => {
-    await using(await launch({ claude: true }), async (page, app) => {
-      await size(app, page, 1440, 900);
-      await openPrototype(page, freshRepo('fenmyr-tour-').repo);
-      await page.waitForFunction(() => document.body.classList.contains('proto'));
-      await still(page);
-      const seen = await walk(page);
-      assert.deepStrictEqual(
-        ids(seen),
-        ALL.filter(id => id !== 'myra'),
-      );
-      for (const id of ['templates', 'wireframe'])
-        assert.strictEqual(seen.find(s => s.id === id)?.targetId, 'tbMore', `${id} rings ···`);
-      for (const id of ['tools', 'unsorted']) {
-        const m = seen.find(s => s.id === id);
-        assert.ok(m?.target && !overlaps(m.card, m.target), `${id}: the card is off its target`);
-      }
-    });
-  },
-);
-
-const NO_THINKING = ['Tidy my notes', 'What can you do?', 'Add a template'];
-const NO_BUILD = /\bbuild|landing page/i;
-// Claude Code nowhere the app looks: not on PATH, and no login shell to find it
-const PATH = (process.env.PATH ?? '')
-  .split(':')
-  .filter(p => !p.includes('.local/bin') && !p.includes('.claude') && !p.includes('nvm'))
-  .join(':');
-
-await check('thinking off: Myra promises no building, and offers what works without it', async () => {
-  await using(await launch({ settings: { ai: false } }), async page => {
-    await status(page, ['Thinking is off']);
-    const end = await ending(page);
-    assert.doesNotMatch(end.said, NO_BUILD);
-    assert.strictEqual(
-      end.said,
-      "And that's me! Without my thinking I can still tidy notes, set timers, find things and add templates. Type / in my chat to see how.",
+await check('a new prototype board: Myra and connect are skipped, and no card covers its target', async () => {
+  await using(await launch({ claude: true }), async (page, app) => {
+    await size(app, page, 1440, 900);
+    await openPrototype(page, freshRepo('fenmyr-tour-').repo);
+    await page.waitForFunction(() => document.body.classList.contains('proto'));
+    await still(page);
+    const seen = await walk(page);
+    // she is docked, so her pill is hidden, and a new prototype board has no card to wire yet
+    assert.deepStrictEqual(
+      ids(seen),
+      ALL.filter(id => id !== 'myra' && id !== 'connect'),
     );
-    assert.strictEqual(end.words, "You're ready! Click me whenever you want help ✦");
-    assert.deepStrictEqual(end.offers, NO_THINKING);
-    await page.locator('#mActs button', { hasText: 'Add a template' }).click();
-    await page.waitForFunction(() => {
-      const box = document.getElementById('mcInput');
-      return box instanceof HTMLTextAreaElement && box.value === '/template ';
-    });
-  });
-});
-
-await check('Claude Code missing: the same, plus the way to connect it', async () => {
-  await using(await launch({ settings: { ai: true, name: 'Sam' }, env: { PATH, SHELL: '/bin/sh' } }), async page => {
-    await status(page, ['Needs Claude Code']);
-    const end = await ending(page);
-    assert.doesNotMatch(end.said, NO_BUILD);
-    assert.doesNotMatch(end.words, NO_BUILD);
-    assert.strictEqual(end.words, "You're ready, Sam! Click me whenever you want help ✦");
-    assert.deepStrictEqual(end.offers, [...NO_THINKING, 'Show me how to connect']);
-    await page.locator('#mActs button', { hasText: 'What can you do?' }).click();
-    await page.waitForFunction(() => /no thinking needed/.test(document.getElementById('mcList')?.textContent ?? ''));
-  });
-});
-
-await check('thinking on with Claude Code: her step and offers are as before', async () => {
-  await using(await launch({ claude: true, settings: { ai: true } }), async page => {
-    await status(page, ['Ready', 'Offline']);
-    const end = await ending(page);
-    assert.match(end.said, /build screens and whole landing pages/);
-    assert.deepStrictEqual(end.offers, ['Brainstorm with me', 'Build me a landing page']);
+    for (const id of ['tools', 'capture']) {
+      const m = seen.find(s => s.id === id);
+      assert.ok(m?.target && !overlaps(m.card, m.target), `${id}: the card is off its target`);
+    }
   });
 });
 

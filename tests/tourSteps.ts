@@ -1,8 +1,12 @@
 // The tour's step table and the rules worked out without the page: which steps show for each context and layout, what
-// the counter says, where Back and Continue go, and the Unsorted try-it's ready gate.
+// the counter says, where Back and Continue go, the try-its' gates, and the words: no retired phrase, every key a real
+// one, and under 220 words in all, about a minute of reading.
 import assert from 'node:assert';
 import { counterOf, nextShown, placeCard, shownSteps, type TourContext, textOf } from '../src/web/app/tourPlan.ts';
 import { TOUR } from '../src/web/app/tourSteps.ts';
+import { SHORTCUTS } from '../src/web/input/keymap.ts';
+import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
+import { RULES } from './support/retiredRules.ts';
 
 const ids = (shown: number[]) => shown.map(i => TOUR[i]?.id);
 const CONTEXTS: TourContext[] = [
@@ -11,7 +15,7 @@ const CONTEXTS: TourContext[] = [
   { canThink: true, proto: true },
   { canThink: false, proto: true },
 ];
-const ALL = ['tools', 'templates', 'capture', 'unsorted', 'boards', 'wireframe', 'myra', 'settings'];
+const ALL = ['tools', 'connect', 'capture', 'boards', 'myra', 'settings'];
 const everything = () => true;
 // the layout's selectors that find something seen; anything else finds nothing
 const only = (seen: string[]) => (sel: string) => seen.includes(sel);
@@ -20,17 +24,22 @@ const stepOf = (id: string) => {
   if (!st) throw new Error(`no ${id} step`);
   return st;
 };
-const tpl = stepOf('templates'),
-  frame = stepOf('wireframe');
-const own = (st: typeof tpl) => st.el ?? '';
-const tucked = (st: typeof tpl) => st.fallback ?? '';
+const sel = (id: string) => stepOf(id).el ?? '';
+const counts = (o: Partial<{ cards: number; wires: number; tray: number; chat: boolean }>) => ({
+  cards: 0,
+  wires: 0,
+  tray: 0,
+  chat: false,
+  ...o,
+});
+const ON = { canThink: true, proto: false },
+  OFF = { canThink: false, proto: false };
 
 assert.deepStrictEqual(
   TOUR.map(s => s.id),
   ALL,
-  'the steps, by id',
+  'the six steps, by id',
 );
-assert.strictEqual(new Set(TOUR.map(s => s.id)).size, TOUR.length, 'every id is its own');
 
 for (const c of CONTEXTS) {
   const shown = shownSteps(TOUR, c, everything);
@@ -39,77 +48,106 @@ for (const c of CONTEXTS) {
   assert.strictEqual(counterOf(shown, shown[0] ?? -1), `1 of ${want.length}`, 'the counter counts what shows');
 }
 
-// without thinking, no step promises building
-for (const c of CONTEXTS.filter(x => !x.canThink))
-  for (const st of TOUR) {
-    const words = `${textOf(st, c)} ${st.try?.text ?? ''}`;
-    assert.doesNotMatch(words, /\bbuild|landing page/i, `${st.id} without thinking: "${words}"`);
-  }
-assert.match(
-  textOf(stepOf('myra'), { canThink: true, proto: false }),
-  /build/,
-  'with thinking, Myra still says she builds',
+// the agreed words, as the owner agreed them on 3 December
+assert.strictEqual(
+  textOf(stepOf('myra'), ON),
+  "And that's me! Press M or click me to chat. Ask me to sort notes, plan a project or build screens. Type / to see what else I can do.",
 );
 assert.strictEqual(
-  textOf(stepOf('myra'), { canThink: false, proto: false }),
-  "And that's me! Without my thinking I can still tidy notes, set timers, find things and add templates. Type / in my chat to see how.",
+  textOf(stepOf('myra'), OFF),
+  "And that's me! Without thinking I can tidy notes, set timers, find things and add templates. Type / to see how. Turn on my thinking in Settings → Myra and I can plan and build too.",
 );
+// without thinking she says building waits for it, and promises nothing else that needs it
+for (const st of TOUR) {
+  const words = `${textOf(st, OFF)} ${st.try?.text ?? ''}`.replace('I can plan and build too', '');
+  assert.doesNotMatch(words, /\bbuild|landing page|plan a/i, `${st.id} without thinking: "${words}"`);
+}
 
-// Templates and Wireframe switched off: neither their buttons nor ··· for them is seen
+// Unsorted out of sight: the capture step is a centred card, not skipped
 {
-  const seen = ['#tools', '#tray', '#side .box', '#mPill', '#gearBtn'];
-  const shown = shownSteps(TOUR, CONTEXTS[0] ?? { canThink: true, proto: false }, only(seen));
-  assert.deepStrictEqual(ids(shown), ['tools', 'capture', 'unsorted', 'boards', 'myra', 'settings']);
-  assert.strictEqual(
-    counterOf(
-      shown,
-      TOUR.findIndex(s => s.id === 'capture'),
-    ),
-    '2 of 6',
+  const st = stepOf('capture');
+  assert.strictEqual(st.el, '#tray');
+  assert.strictEqual(st.fallback, null);
+  const shown = shownSteps(TOUR, ON, only(['#tools', sel('connect'), '#side .box', '#mPill', '#gearBtn']));
+  assert.deepStrictEqual(ids(shown), ALL, 'Unsorted hidden still shows the capture step');
+}
+
+// the connect step rings the newest card's dot, else any card, and is skipped with no card in sight
+{
+  const st = stepOf('connect');
+  assert.ok(st.el?.includes('.knob') && st.fallback === '#cards .card');
+  const noDot = shownSteps(TOUR, ON, only(['#tools', '#cards .card', '#tray', '#side .box', '#mPill', '#gearBtn']));
+  assert.deepStrictEqual(ids(noDot), ALL, 'a card with its dot unseen still shows the step');
+  const none = shownSteps(TOUR, ON, only(['#tools', '#tray', '#side .box', '#mPill', '#gearBtn']));
+  assert.deepStrictEqual(
+    ids(none),
+    ALL.filter(id => id !== 'connect'),
   );
-  assert.strictEqual(counterOf(shown, TOUR.length - 1), '6 of 6');
+  assert.strictEqual(counterOf(none, TOUR.length - 1), '5 of 5');
 }
 
-// both tucked into ···: each step still shows, and rings ··· through its fallback
+// every panel hidden (Ctrl+\) and no card in sight: only the centred capture step is left
 {
-  const seen = ['#tools', '#tray', '#side .box', '#gearBtn', tucked(tpl), tucked(frame)];
-  const shown = shownSteps(TOUR, { canThink: true, proto: true }, only(seen));
-  assert.deepStrictEqual(ids(shown), ['tools', 'templates', 'capture', 'unsorted', 'boards', 'wireframe', 'settings']);
-  assert.ok(tucked(tpl).includes('#tbMore') && tucked(frame).includes('#tbMore'), 'both fall back to ···');
-  assert.ok(tucked(tpl).includes('tb-over') && tucked(frame).includes('tb-over'), 'only when the tool is tucked');
-  assert.ok(own(tpl).includes(':not(.tb-over)') && own(frame).includes(':not(.tb-over)'));
-}
-
-// every panel hidden (Ctrl+\): only the centred capture step is left
-{
-  const shown = shownSteps(TOUR, { canThink: true, proto: false }, only([]));
+  const shown = shownSteps(TOUR, ON, only([]));
   assert.deepStrictEqual(ids(shown), ['capture']);
   assert.strictEqual(counterOf(shown, shown[0] ?? -1), '1 of 1');
 }
 
 // Back and Continue go to the steps that show, and stop at the ends
 {
-  const shown = [0, 2, 3, 7];
+  const shown = [0, 2, 3, 5];
   assert.strictEqual(nextShown(shown, -1, 1), 0, 'the tour starts on the first that shows');
   assert.strictEqual(nextShown(shown, 0, 1), 2, 'Continue skips a step that does not show');
   assert.strictEqual(nextShown(shown, 3, -1), 2, 'Back goes to the one before');
   assert.strictEqual(nextShown(shown, 2, -1), 0, 'and over a skipped one');
   assert.strictEqual(nextShown(shown, 0, -1), undefined, 'nothing before the first');
-  assert.strictEqual(nextShown(shown, 7, 1), undefined, 'and nothing after the last, which ends the tour');
+  assert.strictEqual(nextShown(shown, 5, 1), undefined, 'and nothing after the last, which ends the tour');
 }
 
-// the Unsorted try-it waits for an idea that shows there
+// the try-its: each is done by what it asks for, and connect waits for two cards
 {
-  const tray = stepOf('unsorted').try;
-  assert.ok(tray?.ready, 'the Unsorted try-it has a ready gate');
-  const c = { canThink: true, proto: false };
-  assert.strictEqual(tray.ready({ cards: 3, tray: 0, screens: 0, trayShown: 0 }, c), false, 'empty');
-  assert.strictEqual(tray.ready({ cards: 3, tray: 5, screens: 0, trayShown: 0 }, c), false, 'minimised');
-  assert.strictEqual(tray.ready({ cards: 3, tray: 5, screens: 0, trayShown: 5 }, c), true, 'ideas in sight');
-  assert.ok(
-    tray.done({ cards: 3, tray: 5, screens: 0, trayShown: 5 }, { cards: 4, tray: 4, screens: 0, trayShown: 4 }),
-  );
+  const t = (id: string) => {
+    const x = stepOf(id).try;
+    if (!x) throw new Error(`${id} has no try-it`);
+    return x;
+  };
+  assert.ok(t('tools').done(counts({ cards: 3 }), counts({ cards: 4 })));
+  const wire = t('connect');
+  assert.strictEqual(wire.ready?.(counts({ cards: 1 }), ON), false, 'one card: no try-it');
+  assert.strictEqual(wire.ready?.(counts({ cards: 2 }), ON), true, 'two cards: the try-it shows');
+  assert.ok(wire.done(counts({ cards: 2 }), counts({ cards: 2, wires: 1 })));
+  assert.ok(!wire.done(counts({ cards: 2 }), counts({ cards: 3 })));
+  assert.ok(t('capture').done(counts({ tray: 5 }), counts({ tray: 6 })));
+  assert.ok(t('myra').done(counts({}), counts({ chat: true })), 'the chat opening');
+  assert.ok(!t('myra').done(counts({ chat: true }), counts({ chat: true })), 'not a chat already open');
+  assert.strictEqual(stepOf('boards').try, undefined);
+  assert.strictEqual(stepOf('settings').try, undefined);
 }
+
+// the words: every text and try-it, in each context it reads differently in
+const lines = TOUR.flatMap(st => [...new Set(CONTEXTS.map(c => textOf(st, c)))].concat(st.try ? [st.try.text] : []));
+
+for (const line of lines)
+  for (const rule of RULES)
+    assert.strictEqual([...line.matchAll(rule.pattern)].length, 0, `"${line}" uses a retired phrase: ${rule.say}`);
+
+// a key in the words is a Mac-symbol chord (⌘K, which osWords.ts spells Ctrl+K on Linux) or a letter after "press"
+const KEYS = new Set([...TOOLBAR.tools.flatMap(t => (t.key ? [t.key] : [])), ...SHORTCUTS.map(s => s.keys)]);
+const keysIn = (line: string) => [
+  ...[...line.matchAll(/[⌃⌥⇧⌘]+[^\s,.]+/g)].map(m => m[0]),
+  ...[...line.matchAll(/\bpress ([A-Z])\b/gi)].map(m => m[1] ?? ''),
+];
+const named = lines.flatMap(keysIn);
+assert.deepStrictEqual([...new Set(named)].sort(), ['M', '⌘K'], 'the keys the words name');
+for (const k of named) assert.ok(KEYS.has(k), `${k} is a key in the toolbar or the keymap`);
+
+// about a minute of reading: the longer of each step's texts, and its try-it
+const words = (s: string) => s.split(/\s+/).filter(w => /\w/.test(w)).length;
+const total = TOUR.reduce(
+  (n, st) => n + Math.max(...CONTEXTS.map(c => words(textOf(st, c)))) + words(st.try?.text ?? ''),
+  0,
+);
+assert.ok(total < 220, `the tour has ${total} words; keep it under 220`);
 
 // the card goes on the preferred side when it fits, else the roomiest side that does, else a far corner
 {
@@ -139,4 +177,4 @@ assert.strictEqual(
   assert.deepStrictEqual(placeCard(null, card, win), { x: 560, y: 350 }, 'no target: centred');
 }
 
-console.log('TOUR STEPS OK');
+console.log(`TOUR STEPS OK: ${total} words`);

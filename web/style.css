@@ -1343,6 +1343,13 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .coach-try.yay { background: var(--m-coach-try-yay-bg); color: var(--coach-ink); }
 .coach-acts { display: flex; justify-content: space-between; margin-top: 12px; }
 .coach-acts button { padding: 9px 16px; font-size: 13px; }
+/* the connect step points at the newest card's dot, so it shows without a hover */
+body[data-tour="connect"] #cards .card:last-child .knob { opacity: 1; transition: none; }
+/* a Settings row the tour's end opened Settings for: a tint that fades; with motion off it holds, then goes at once */
+.set-row.look-here { border-radius: 12px; background: rgb(from var(--accent-tint) r g b / .35); box-shadow: 0 0 0 8px rgb(from var(--accent-tint) r g b / .35); animation: look-here 2.4s ease-in 0.6s both; }
+@keyframes look-here { to { background: transparent; box-shadow: 0 0 0 8px transparent; } }
+body.calm .set-row.look-here { animation: look-here 0s 3s; }
+@media (prefers-reduced-motion: reduce) { .set-row.look-here { animation: look-here 0s 3s; } }
 .coach-acts #coachBack { margin: 0 4px 0 auto; }   /* Back sits beside Continue, End tour stays on its own at the left */
 /* Myra's "what next" ideas */
 .m-acts button.next { background: var(--blush); border-color: color-mix(in oklch, var(--accent-wash) 16%, var(--blush)); color: var(--chat-ink-4); }

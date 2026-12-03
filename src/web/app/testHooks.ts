@@ -73,6 +73,7 @@ import { PIECE_GROUPS } from '../wireframe/pieceGroups.ts';
 import { PIECES } from '../wireframe/pieces.ts';
 import { placePiece } from '../wireframe/placePiece.ts';
 import { restack } from '../wireframe/stack.ts';
+import { afterOnboarding } from './afterOnboarding.ts';
 import { maybeNews } from './news.ts';
 import { openSetup } from './onboarding.ts';
 import { startTour } from './tour.ts';
@@ -197,6 +198,7 @@ const makeHooks = () => ({
   restack,
   openSetup,
   startTour,
+  afterOnboarding,
   maybeNews,
   get board() {
     return session.board;

@@ -2,15 +2,15 @@ import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { closeHome, homeAt } from '../library/home.ts';
 import { canThink } from '../myra/canThink.ts';
-import { ask, GUIDE, tidyNotes } from '../myra/chat.ts';
+import { ask } from '../myra/chat.ts';
 import { setChatText } from '../myra/chatInput.ts';
 import { chatOpen, myraOpen } from '../myra/chatWindow.ts';
 import { goos, hopMyra } from '../myra/goos.ts';
-import type { SayAction } from '../myra/say.ts';
 import { say } from '../myra/say.ts';
-import { slash } from '../myra/slash.ts';
+import { openSettingsAt } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
 import { isTyping } from '../ui/dom.ts';
+import { onboardingOver } from './afterOnboarding.ts';
 import {
   aimOf,
   type Box,
@@ -42,10 +42,19 @@ type Run = {
 };
 let run: Run | null = null;
 
-/** Seen means it has a box and checkVisibility says so, so panels hidden with Ctrl+\ count as gone. */
+/** Seen means it has a box in the window and checkVisibility says so, so panels hidden with Ctrl+\ count as gone, and
+ *  so does a card scrolled out of view. */
 const seen = (el: Element) => {
   const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 && el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  return (
+    r.width > 0 &&
+    r.height > 0 &&
+    r.right > 0 &&
+    r.bottom > 0 &&
+    r.left < innerWidth &&
+    r.top < innerHeight &&
+    el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+  );
 };
 const visibleEl = (sel: string) => [...document.querySelectorAll(sel)].find(seen) ?? null;
 const visible = (sel: string) => visibleEl(sel) !== null;
@@ -54,9 +63,9 @@ const context = (): TourContext => ({ canThink: canThink(), proto: session.board
 
 const counts = (): Counts => ({
   cards: session.board.cards.length,
+  wires: session.board.wires.length,
   tray: session.board.tray.length,
-  screens: session.board.cards.filter(c => c.type === 'screen').length,
-  trayShown: [...document.querySelectorAll('#trayList .tray-item')].filter(seen).length,
+  chat: chatOpen(),
 });
 
 export function startTour() {
@@ -82,17 +91,20 @@ export function startTour() {
   step(1);
 }
 
-function endTour() {
+/** Ends the tour. Given how, it was a way out of onboarding: left early from a step, or finished. */
+function endTour(how?: 'ended' | 'finished') {
   if (!run) return;
   clearInterval(run.poll);
   removeEventListener('resize', placeCoach);
   const back = run.back;
   run = null;
   $('coach').classList.remove('on');
+  delete document.body.dataset.tour;
   // back to where it was, unless that has gone from sight (such as setup's Show me around), so it isn't left on the card
   if (back?.isConnected && back.checkVisibility()) back.focus({ preventScroll: true });
   else if (document.activeElement instanceof HTMLElement && $('coach').contains(document.activeElement))
     document.activeElement.blur();
+  if (how) onboardingOver({ tour: how });
 }
 
 /** Moves to the next step that shows (dir 1), or the one before (dir -1). Past the last one the tour ends. */
@@ -114,7 +126,11 @@ function show(i: number) {
   const c = context();
   run.at = i;
   run.nice = false;
+  // a try-it that opened the chat leaves it open only until the step after
+  if (chatOpen()) myraOpen(false);
   $('coachCard').dataset.step = st.id;
+  // what a step needs to show, such as the connect step's dot, keys off this in web/style.css
+  document.body.dataset.tour = st.id;
   $('coachStep').textContent = counterOf(run.shown, i);
   $('coachText').textContent = textOf(st, c);
   $('coachTry').textContent = st.try?.text ?? '';
@@ -140,19 +156,9 @@ function tick() {
     st = r.table[at];
   if (!st) return;
   const c = context(),
-    aim = aimOf(st, c, visible);
-  // the target went (a panel hidden, a tool switched off) and no fallback is seen: on to the next step that shows
-  if (aim.kind === 'skip') return step(1);
-  const shown = shownSteps(r.table, c, visible);
-  if (shown.join() !== r.shown.join()) {
-    r.shown = shown;
-    $('coachStep').textContent = counterOf(shown, at);
-    $('coachNext').textContent = at === shown.at(-1) ? 'Done ✦' : 'Continue';
-  }
-  placeCoach();
-  if (!st.try) return;
-  const now = counts();
-  if (r.from && st.try.done(r.from, now)) {
+    now = counts();
+  // done before anything else: the chat a try-it opens can cover its own target
+  if (st.try && r.from && st.try.done(r.from, now)) {
     r.nice = true;
     $('coachTry').textContent = 'Nice! ✦';
     $('coachTry').classList.add('yay');
@@ -161,6 +167,16 @@ function tick() {
     setTimeout(() => run === r && r.at === at && step(1), 1200);
     return;
   }
+  // the target went (a panel hidden, a tool switched off) and no fallback is seen: on to the next step that shows
+  if (aimOf(st, c, visible).kind === 'skip') return step(1);
+  const shown = shownSteps(r.table, c, visible);
+  if (shown.join() !== r.shown.join()) {
+    r.shown = shown;
+    $('coachStep').textContent = counterOf(shown, at);
+    $('coachNext').textContent = at === shown.at(-1) ? 'Done ✦' : 'Continue';
+  }
+  placeCoach();
+  if (!st.try) return;
   const ready = !st.try.ready || st.try.ready(now, c);
   // a gate that opens starts the counts again, so what happened while it was closed doesn't count
   if (ready && !r.from) r.from = now;
@@ -168,39 +184,41 @@ function tick() {
   $('coachTry').style.display = ready ? '' : 'none';
 }
 
-// Her offers at the end: with thinking, two that need it; without, three that work without it, and the way to
-// connect Claude Code when that is what's missing.
+// Her offers at the end: with thinking, two that need it; without, to set thinking up, which is what's missing.
 function finish() {
   endTour();
-  const fill = (words: string) => () => {
-    myraOpen(true);
-    setChatText(words);
-    $('mcInput').focus();
-  };
-  const offers: SayAction[] = canThink()
-    ? [
-        {
-          label: 'Brainstorm with me',
-          cls: 'next',
-          run: () => ask('Help me brainstorm a new project. Ask me one question to start.'),
+  const name = settings.name ? `, ${settings.name}` : '';
+  if (canThink())
+    say(`You're ready${name}! Click me whenever you want help ✦`, 0, [
+      {
+        label: 'Brainstorm with me',
+        cls: 'next',
+        run: () => ask('Help me brainstorm a new project. Ask me one question to start.'),
+      },
+      {
+        label: 'Build me a landing page',
+        cls: 'next',
+        run: () => {
+          myraOpen(true);
+          setChatText('Build me a landing page for ');
+          $('mcInput').focus();
         },
-        { label: 'Build me a landing page', cls: 'next', run: fill('Build me a landing page for ') },
-      ]
-    : [
-        {
-          label: 'Tidy my notes',
-          cls: 'next',
-          run: () => {
-            const n = tidyNotes();
-            say(n ? `Lined ${n} notes up in tidy rows ✦` : 'No loose notes to tidy ✦');
-          },
-        },
-        { label: 'What can you do?', cls: 'next', run: () => slash('/help') },
-        { label: 'Add a template', cls: 'next', run: fill('/template ') },
-        ...(settings.ai ? [{ label: 'Show me how to connect', run: () => Fenmyr.openURL(GUIDE) }] : []),
-      ];
-  say(`You're ready${settings.name ? `, ${settings.name}` : ''}! Click me whenever you want help ✦`, 0, offers);
+      },
+    ]);
+  else
+    say(`You're ready${name}! I can plan and build too once my thinking is on. Want to set it up now?`, 0, [
+      { label: 'Set it up', cls: 'next', run: setUpThinking },
+      { label: 'Not now', run: () => say('Click me whenever you want help ✦') },
+    ]);
+  onboardingOver({ tour: 'finished' });
 }
+
+// thinking off: the switch for it in Settings → Myra; on, Claude Code is what's missing, so Settings → Connections,
+// where its state, check again and the guide are
+const setUpThinking = () =>
+  settings.ai
+    ? openSettingsAt('connections')
+    : openSettingsAt('myra', document.querySelector('#settings [data-set="ai"]')?.closest('.set-row'));
 
 // Rings the step's target (or its fallback) and puts the card beside it. Only writes when something moved.
 function placeCoach() {
@@ -249,7 +267,7 @@ export function tourKeys(e: KeyboardEvent) {
     return true;
   }
   if (e.key === 'Escape') {
-    endTour();
+    endTour('ended');
     return true;
   }
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
@@ -263,6 +281,6 @@ export function tourKeys(e: KeyboardEvent) {
 export function initTour() {
   $('coachNext').onclick = () => step(1);
   $('coachBack').onclick = () => step(-1);
-  $('coachSkip').onclick = endTour;
+  $('coachSkip').onclick = () => endTour('ended');
   $('coachCard').addEventListener('pointerdown', e => e.stopPropagation());
 }

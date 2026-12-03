@@ -3,7 +3,7 @@ import { still } from '../tests/support/settled.ts';
 import type { Group, Step } from './visual-myra.ts';
 
 // First-run setup and the tour, as Settings → About opens them again: setup's first and last steps, then the tour's first
-// step and its Unsorted step. The steps move by the buttons and the tour's own words, which the base has too.
+// step and its capture step. The steps move by the buttons and the tour's own words, which the base has too.
 const note = (id: string, x: number, body: string) => ({
   id,
   type: 'note',
@@ -47,7 +47,7 @@ const states: [string, Step][] = [
   ['setup-first', setup(false)],
   ['setup-last', setup(true)],
   ['tour-first', tour(/your tools/)],
-  ['tour-unsorted', tour(/^Unsorted holds/)],
+  ['tour-capture', tour(/^Got an idea/)],
 ];
 
 export const ONBOARDING_GROUPS: Record<string, Group> = {

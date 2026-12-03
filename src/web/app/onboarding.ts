@@ -15,6 +15,7 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { closestTo, elementById } from '../ui/dom.ts';
 import { setSeg } from '../ui/seg.ts';
+import { onboardingOver } from './afterOnboarding.ts';
 import { startTour } from './tour.ts';
 
 const nameField = () => elementById('obName', HTMLInputElement);
@@ -77,7 +78,10 @@ function finishSetup(tour: boolean) {
   } catch (_e) {}
   $('onboard').classList.remove('on');
   if (tour) setTimeout(startTour, 350);
-  else say(`Have fun${settings.name ? `, ${settings.name}` : ''}! Click me anytime to chat ✦`, 6000);
+  else {
+    say(`Have fun${settings.name ? `, ${settings.name}` : ''}! Click me anytime to chat ✦`, 6000);
+    onboardingOver({ tour: 'skipped' });
+  }
 }
 
 export function obKeys(e: KeyboardEvent) {
