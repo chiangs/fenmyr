@@ -17,7 +17,7 @@ for (const r of [repo, lionRepo]) {
 fs.mkdirSync(path.join(repo, 'prototypes'));
 fs.writeFileSync(path.join(repo, 'prototypes', 'design.md'), '# Our own design notes\n');
 
-const l = await launch();
+const l = await launch({ claude: true });
 const { page } = l;
 // The lag knob also delays style changes that have no transition, so the board's column and the panels over it would
 // read their old size for the lag. A new prototype measures them at once to fit its cards and folds the code column when

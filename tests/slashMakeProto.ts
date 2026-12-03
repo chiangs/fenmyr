@@ -14,7 +14,8 @@ const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: '
 const l = await launch({
   boards: [{ id: 'plain', name: 'Plain', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } }],
   open: 'plain',
-  settings: { ai: false },
+  // a prototype needs Claude Code found
+  claude: true,
 });
 const { page } = l;
 const { typed, heard, openChat } = templateChat(page);

@@ -9,7 +9,11 @@ import { still } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-layout-');
 const note = { id: 'n1', type: 'note', x: 40, y: 40, w: 220, h: 120, text: 'People miss the promo field' };
-const l = await launch({ boards: [{ id: 'plain', name: 'Plain', cards: [note], links: [], tray: [] }], open: 'plain' });
+const l = await launch({
+  boards: [{ id: 'plain', name: 'Plain', cards: [note], links: [], tray: [] }],
+  open: 'plain',
+  claude: true,
+});
 const { page } = l;
 const state = () =>
   page.evaluate(() => {

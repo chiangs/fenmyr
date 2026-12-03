@@ -30,7 +30,7 @@ const docs = board('db', {
   // clear of the side panel, so the doc can be double-clicked
   view: { x: 600, y: 0, z: 1 },
 });
-const l = await launch({ settings: { motion: true }, boards: [docs] });
+const l = await launch({ settings: { motion: true }, boards: [docs], claude: true });
 const { page } = l;
 
 try {

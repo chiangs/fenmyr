@@ -13,7 +13,7 @@ const folder = path.join(work, 'acme');
 fs.mkdirSync(folder);
 fs.writeFileSync(path.join(folder, 'notes.txt'), 'mine');
 
-const l = await launch({ env: { GIT_CONFIG_NOSYSTEM: '1' } });
+const l = await launch({ env: { GIT_CONFIG_NOSYSTEM: '1' }, claude: true });
 await l.app.evaluate(({ dialog }, dir) => {
   dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] });
 }, folder);
