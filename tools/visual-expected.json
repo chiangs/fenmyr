@@ -5,5 +5,10 @@
   "needs-claude-dialog": "New state. Templates → Prototype now says first what a prototype needs and makes nothing; origin/main goes straight on to ask which project the prototype is for. Claude Code missing.",
   "needs-claude-phone-dialog": "New state. Templates → Prototype now says first what a prototype needs and makes nothing; origin/main goes straight on to ask which project the prototype is for. Claude Code missing, at phone width.",
   "needs-thinking-dark-dialog": "New state. Templates → Prototype now says first what a prototype needs and makes nothing; origin/main goes straight on to ask which project the prototype is for. Myra's thinking off, in dark.",
-  "needs-thinking-dialog": "New state. Templates → Prototype now says first what a prototype needs and makes nothing; origin/main goes straight on to ask which project the prototype is for. Myra's thinking off."
+  "needs-thinking-dialog": "New state. Templates → Prototype now says first what a prototype needs and makes nothing; origin/main goes straight on to ask which project the prototype is for. Myra's thinking off.",
+  "onboarding-tour-first": "The tour's first step has the agreed words, naming the four groups of tools and the hover, and counts 1 of 6 instead of 1 of 8.",
+  "onboarding-dark-tour-first": "The tour's first step has the agreed words, naming the four groups of tools and the hover, and counts 1 of 6 instead of 1 of 8.",
+  "onboarding-tour-capture": "New state, the tour's capture step: it now rings Unsorted and sits beside it, with the agreed words and 3 of 6; origin/main shows it as a centred card, 3 of 8.",
+  "onboarding-dark-tour-capture": "New state, the tour's capture step: it now rings Unsorted and sits beside it, with the agreed words and 3 of 6; origin/main shows it as a centred card, 3 of 8.",
+  "popups-dark-slash": "The slash menu lists /tour under In this chat, one row longer."
 }
