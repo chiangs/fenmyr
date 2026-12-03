@@ -49,7 +49,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'fitAll', keys: '0', does: 'Fit all the cards in view', group: 'around' },
 
   { id: 'selectAll', keys: '⌘A', does: 'Select all the cards', group: 'cards' },
-  { id: 'copy', keys: '⌘C', does: 'Copy the selected cards', group: 'cards' },
+  { id: 'copy', keys: '⌘C', does: 'Copy the selected words, or else the selected cards', group: 'cards' },
   { id: 'cut', keys: '⌘X', does: 'Cut the selected cards', group: 'cards' },
   { id: 'paste', keys: '⌘V', does: 'Paste', group: 'cards' },
   { id: 'duplicate', keys: '⌘D', does: 'Duplicate the selected cards', group: 'cards' },

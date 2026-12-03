@@ -15,12 +15,12 @@ This is on by default when Caelestia is installed. The switch is **Follow Caeles
 | Panels (sidebar, tools, menus) | `surfaceContainer` |
 | Second surface (inputs, wells, hovered rows) | `surfaceContainerHigh` |
 | Text, and quiet text | `onSurface`, `onSurfaceVariant` |
-| Accent (buttons, selection, highlights) | `primary`, with `onPrimary` for text on it |
+| Accent (buttons, switches, selection, highlights) | `primary`, with `onPrimary` for text on it |
 | Focus ring | `secondary` |
 | Card colours: Snow, Cloudberry, Lingonberry, Moss, Fjord, Heather, Birch | `surfaceContainerHighest`, `yellow`, `pink` or `red`, `green`, `sky` or `blue`, `mauve` or `lavender`, `peach` or `rosewater` |
 | Light or dark | the scheme's mode |
 
-The theme you pick for that mode is what these go on, and it supplies anything Caelestia doesn't. Every colour is held to the contrast that theme promises: one that falls short is moved in lightness until it reads, and if that can't be done the theme's own is used, so Clear and Lantern keep their AAA contrast. If Caelestia's card colours would look alike to someone with colour blindness, all seven cards use the theme's instead, so a board's colours stay consistent. The cursor, switches and Myra keep their own colours.
+The theme you pick for that mode is what these go on, and it supplies anything Caelestia doesn't. Every colour is held to the contrast that theme promises: one that falls short is moved in lightness until it reads, and if that can't be done the theme's own is used, so Clear and Lantern keep their AAA contrast. If Caelestia's card colours would look alike to someone with colour blindness, all seven cards use the theme's instead, so a board's colours stay consistent. The cursor and Myra keep their own colours.
 
 ## What Fenmyr follows
 

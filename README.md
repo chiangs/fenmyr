@@ -15,7 +15,7 @@ A canvas for growing ideas, from the first note to a working prototype, with Myr
   <a href="https://github.com/sponsors/chiangs"><img alt="Sponsor Fenmyr" src="https://img.shields.io/badge/sponsor-%E2%99%A5-ea4aaa?logo=githubsponsors&logoColor=white"></a>
 </p>
 
-<p align="center"><b><a href="https://www.fenmyr.com">fenmyr.com</a></b> · <a href="https://github.com/chiangs/fenmyr/releases/latest">Download</a> · <a href="docs/install.md">Install</a> · <a href="docs/shortcuts.md">Shortcuts</a></p>
+<p align="center"><b><a href="https://www.fenmyr.com">fenmyr.com</a></b> · <a href="https://github.com/chiangs/fenmyr/releases">Download</a> · <a href="docs/install.md">Install</a> · <a href="docs/shortcuts.md">Shortcuts</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/board-dark.png">
@@ -41,7 +41,7 @@ Your boards are plain files on your computer. Fenmyr needs no account, and its A
 
 <!-- 🎞 Later: a 5–8 s GIF of Point opening the code behind a button. -->
 
-Make a board into a prototype board, and Myra builds a working React and Tailwind app from its cards through Claude Code. Each prototype board keeps its own rules and design cards, and every build reads them.
+Start a prototype from **Templates → Prototype**, from **Prototype this** on selected screens, from **+ Board** in a Prototypes folder, or with `/template prototype`. Each prototype is a new board in its project's Prototypes folder, and Myra builds a working app from its cards through Claude Code, in React and Tailwind or in plain HTML. A prototype board keeps its own rules and design cards, and every build reads them. The first one you open offers a half-minute tour.
 
 - **See it run.** The preview sits beside the board at any device width. Controls above it change the prototype's values live.
 - **Read the code.** The code pane lists every file and marks what the last build changed. **Point** at anything in the preview to open the line that draws it, and code links back to the cards it came from.
@@ -77,7 +77,7 @@ Fenmyr is built for Arch and CachyOS on Wayland, and runs on Hyprland, KDE Plasm
 <!-- 📸 S4: the same small board in all six themes, as a 3×2 grid. 📸 S5: a close-up in Clear with colour names, outlined cards and the focus ring. -->
 
 - Six themes, three for each mode: Default, Midsummer and Clear for light, and Default, Polar Night and Lantern for dark.
-- Clear and Lantern hold AAA contrast and outline every card. They also print each note's colour name, sit cards straight and thicken the focus ring, and each of those has a switch under Settings → Appearance → Accessibility.
+- Clear and Lantern hold AAA contrast and outline every card. They also print each note's colour name, sit cards straight, thicken the focus ring and keep the panels solid, where the other themes show them as frosted glass. Each of those has a switch under Settings → Appearance → Accessibility.
 - Cards are named by their colour for screen readers, and F10 takes the keyboard to the bar over the selection. Every shortcut is listed in [Keyboard shortcuts](docs/shortcuts.md).
 
 ### <img src="assets/readme/built.svg" width="22" height="22" alt=""> Built to last
@@ -87,7 +87,7 @@ Each of Fenmyr's rules comes with the check that enforces it.
 - **Strict TypeScript.** No `any`. Data from disk, the network and other processes is checked where it enters.
 - **One bridge.** The canvas and the host meet only through a typed contract, and a check fails if either imports the other.
 - **A budget that only goes down.** Casts, long files, raw colours and fixed sleeps in tests are counted, and CI fails if a count rises.
-- **Tests that wait on the page.** About 280 headless Electron test files run on every pull request, and a nightly run delays every animation to catch a test that guesses at timing.
+- **Tests that wait on the page.** Headless Electron tests run on every pull request, and a nightly run delays every animation to catch a test that guesses at timing.
 - **Proof, not promises.** Every pull request compares the app's screens pixel by pixel with the base branch. A benchmark times opening, dragging, zooming and editing a 500-card board, and measures memory, against `main`.
 
 [![Fenmyr's code map: every source file as a circle, larger when more files connect to it](https://code-map.fenmyr.com/preview.svg)](https://code-map.fenmyr.com/)
@@ -99,7 +99,8 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 **On the board**
 
 - Notes with formatting, links, tags and when they're due; big titles, checklists, docs, collections, kanbans, sections, and canvases (a board inside a board).
-- Links with previews, images with crop, voice memos written out on your computer when you ask, videos, colours, shapes, stamps, drawing, the Pen and curved wires.
+- Links with previews, images with crop, voice memos written out on your computer when you ask, videos, colours, shapes, stamps, drawing and the Pen.
+- Wires, curved or straight: drag from the dot on a card's edge to another card. A wire can point one way or both ways, and dashed means an optional path. Double-click a wire to type a label on it.
 - Wireframes: press **W** and pick a device for a screen, then add parts from the **Pieces** picker beside it.
 - **Ctrl+K** drops an idea into Unsorted without losing your place, **Ctrl+F** finds anything a card shows, and **F** focuses on what you're working on.
 - Templates (**Alt+T**), including Kanban, OKRs and opportunities, Product kickoff and Workshop planning, and your own.
@@ -108,7 +109,7 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 
 **The layout**
 
-- The tools sit in a panel at the top right, and the bottom bar holds zoom and Ask Myra.
+- The tools sit in a panel at the top right, and the bottom bar holds Ask Myra.
 - A bar floats over whatever you select, with what you can do to it.
 - Widgets for layers, board colours, Unsorted and zoom, placed on either side. Settings → Layout → Widgets turns each on or off.
 
@@ -122,9 +123,9 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 
 ## Install
 
-You need **Node.js 22.18 or newer** to install from the code (the installer offers to install it), and **[Claude Code](#connections)** for Myra and prototyping.
+You need **Node.js 22.18 or newer** to install from the code (the installer offers to install it), and **[Claude Code](#connections)** for Myra and prototyping. A prototype also needs git, because its project keeps the code in a git repo on your computer. GitHub is optional.
 
-**From the code** (recommended on Arch and CachyOS, and on a Mac):
+**From the code** (recommended on Arch and CachyOS, on a Mac, and for [the beta](#try-the-beta)):
 
 ```bash
 git clone https://github.com/chiangs/fenmyr.git
@@ -132,9 +133,9 @@ cd fenmyr
 ./install.sh
 ```
 
-On Linux this puts Fenmyr in `~/.local/lib/fenmyr` with an entry in your app launcher. On a Mac it builds `Fenmyr.app` and puts it in Applications, so macOS opens it with no warning. The first time, Myra walks you through setup and a short tour.
+On Linux this puts Fenmyr in `~/.local/lib/fenmyr` with an entry in your app launcher. On a Mac it builds `Fenmyr.app` and puts it in Applications, so macOS opens it with no warning. The first time, Myra walks you through setup in five steps, then a six-step tour. To take the tour again, type `/tour` in her chat or choose Settings → About → **Take the tour ✦**.
 
-**AppImage** (any x86-64 Linux, needs FUSE 2): **[download the latest](https://github.com/chiangs/fenmyr/releases/latest)**, then:
+**AppImage** (any x86-64 Linux, needs FUSE 2). The AppImage comes with the first stable release, on the [releases page](https://github.com/chiangs/fenmyr/releases). To run it:
 
 ```bash
 chmod +x Fenmyr-x86_64.AppImage
@@ -145,7 +146,7 @@ chmod +x Fenmyr-x86_64.AppImage
 
 ## Updates and the beta
 
-Fenmyr checks for new versions on its own. When one is ready, a dot shows on the ⚙, and Settings → About lists what's new with **Update now**, which rebuilds and reopens without touching your boards.
+Fenmyr checks for new versions on its own. When one is ready, a bar at the top of the board says so, with **What's new** and **Update now**. Update now rebuilds and reopens without touching your boards. A dot also shows on the ⚙, and Settings → About lists what's new.
 
 An install from the code chooses its channel in **Settings → About → Channel**:
 
@@ -200,17 +201,17 @@ Open Settings with **Ctrl+,** or the ⚙ in the Boards panel.
 
 | Tab | What's there |
 |---|---|
-| **General** | Your name, where your boards are saved, and your camera and microphone |
+| **General** | Your name and birthday, where your boards are saved, and your camera and microphone |
 | **Appearance** | Light or dark and a theme for each, Follow Caelestia, your own colours, icon style and window buttons; the default font, new note colour, tilted cards, motion and grid; your cursor; and the Accessibility switches, with a theme that offers them |
 | **Layout** | The tools panel (icon size, which tools show, their order) and the widgets |
-| **Board** | Double-click for a new note, and every keyboard shortcut |
-| **Myra** | Her name, colour and character, how lively and chatty she is, emojis, how chats are kept, her thinking on or off, and plans |
-| **Connections** | Claude usage, Myra's helpers, Git and GitHub, and Obsidian vaults |
+| **Board** | Double-click for a new note, snapping to the grid, the shortcut hints, and every keyboard shortcut |
+| **Myra** | Her name and colour, whether her character shows, how lively and chatty she is, emojis, whether she says hi when you open the app, how chats are kept, her thinking on or off, and plans |
+| **Connections** | Claude usage, Myra's helpers, whisper.cpp, Git and GitHub, and Obsidian vaults |
 | **About** | The version and **Copy details**, updates and the channel, the tour and the example board, feedback, and licences |
 
 ## Your data
 
-- Boards are JSON files in `~/.local/share/fenmyr/boards`, with folders in `folders.json`, videos in `media/` and your templates in `templates/`. Back them up or copy them like any other files. App settings live in `~/.config/Fenmyr`.
+- Boards are JSON files in `~/.local/share/fenmyr/boards`, with folders in `folders.json`, videos in `media/` and your templates in `templates/`. Back them up or copy them like any other files. `vaults.json` holds the vaults connected on this computer and the folders put off-limits in each. App settings live in `~/.config/Fenmyr`, or in `~/Library/Application Support/Fenmyr` on a Mac.
 - A prototype's code lives in its project's git repo, under `prototypes/`. It reaches GitHub only when you push.
 - Myra thinks only when you ask her something or start a build. Then Claude Code on your computer sends the board and your words to Claude, Anthropic's cloud service, the same as when you ask Claude yourself. A vault's notes go along only when AI reading is allowed and you've added the vault under **Myra sees**, and only the notes that board may read.
 - Chats are kept the way you choose in Settings → Myra: on each board, until you quit, or not at all. Prototype boards always keep theirs.
@@ -224,7 +225,7 @@ The Fenmyr folder can be a git repository of its own, on your computer only. Run
 
 ```bash
 cd ~/.local/share/fenmyr
-printf 'whisper/\npending-update/\nwindow.json\nusage.json\nupdate.log\n*.tmp\n' > .gitignore
+printf 'whisper/\npending-update/\nwindow.json\nvaults.json\nusage.json\nupdate.log\n*.tmp\n' > .gitignore
 git init && git add -A && git commit -m "My boards"
 ```
 
@@ -239,7 +240,7 @@ Then commit now and then. For a backup off your computer, add a private remote, 
 | [Keyboard shortcuts](docs/shortcuts.md) | Every key, written from the app's own tables |
 | [Installing Fenmyr](docs/install.md) | Every way in, the installer's options, updates and uninstalling |
 | [Follow your Caelestia theme](docs/caelestia.md) | What Fenmyr takes from Caelestia, and what it follows |
-| [Troubleshooting](docs/troubleshooting.md) | NVIDIA, Wayland and X11, Claude Code not found, updates |
+| [Troubleshooting](docs/troubleshooting.md) | NVIDIA, Wayland and X11, Claude Code or whisper.cpp not found, updates |
 | [What's new](WHATSNEW.md) | Each version's changes |
 | [Contributing](CONTRIBUTING.md) | How the code is laid out and how to change it |
 | [Design](DESIGN.md) | The visual and copy rules |

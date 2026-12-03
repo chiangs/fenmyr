@@ -10,7 +10,8 @@ const NEWS_TRY: Record<string, [label: string, run: () => void]> = { '1.0.0': ['
 
 export const newsKey = 'fenmyr:newsSeen';
 
-// The running version. The browser version can't tell, so it counts as the newest one with news.
+// The running version. In a browser, where the page runs for development, it can't be told, so it counts as the newest
+// one with news.
 export const currentVersion = async () => (await Fenmyr.version().catch(() => '')) || Object.keys(NEWS).at(-1) || '';
 
 export async function maybeNews() {

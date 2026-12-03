@@ -1,6 +1,6 @@
 ---
 name: fenmyr-colour
-description: Change or add a colour, a token, a theme, or Follow Caelestia in Fenmyr. Use when touching web/style.css colours, src/web/settings/themes.ts, derived.ts or themes.css, the colour tools, or anything that must follow a theme. Covers where each colour lives, the tools and the order to use them, the proof, and the mistakes already made.
+description: Change or add a colour, a token, a theme, or Follow Caelestia in Fenmyr. Use when touching web/style.css colours, src/web/settings/themes.ts, derived.ts, derivedModes.ts or themes.css, a body.dark rule, the colour or dark-fold tools, or anything that must follow a theme. Covers where each colour lives, the tools and the order to use them, the proof, and the mistakes already made.
 ---
 
 # Colour work in Fenmyr
@@ -16,6 +16,10 @@ CLAUDE.md has the rules and the commands. This is how the parts fit and how to c
 - **Derived colours** are area colours written as `color-mix()` of core tokens, in `src/web/settings/derived.ts`, put on
   `<body>` by `themes.css`. A new area colour is an expression there, not a hex in `style.css`. A colour that fits no mix
   is a constant in that table (a hex, or `[light, darkHex]`).
+- **Per-mode tokens** (`--m-…`) are area values that differ between light and dark, in `MODE_DERIVED` in
+  `src/web/settings/derivedModes.ts`. Each holds a light and a dark value and replaced a `body.dark` rule. `derived.ts`
+  takes them in, and `themes.css` puts the light value on `body` and the dark one on `body.dark`. A colour that changes
+  with the mode is one of these, never a new `body.dark` rule, which the budget's `darkRules` count fails on.
 - **`derive()`** (`derive.ts`) fills in what a theme doesn't choose: variants of the accent, status colours, card links,
   solved against the theme's own panel and board. **Follow Caelestia** (`caelestia.ts`) is another source of the same
   inputs: the scheme's colours, held to the theme's contrast, with the theme's own where they fall short.
@@ -29,6 +33,27 @@ CLAUDE.md has the rules and the commands. This is how the parts fit and how to c
    dark value and the one mode it must hold in.
 3. `npm run visual`, then measure each changed state (see the pr-proof skill). `tests/themeAudit.ts` measures text contrast
    in every theme; `tests/greyMixes.ts` finds oklch mixes that would paint pink.
+
+## Folding `body.dark` rules
+
+A `body.dark` rule in `style.css` is the older way to give an area its dark value. A fold turns the rule into a per-mode
+token and lowers the budget's `darkRules` count. CLAUDE.md gives each tool's options. Use them in this order:
+
+1. `dark-survey.ts` sorts the rules by area into delete, clean, check and blocked. Its answers are leads, not proof.
+2. Save the stylesheet from before the fold with `git show origin/main:web/style.css > base.css`. Run `npm run build`,
+   then take a `dark-sweep.ts` snapshot with `--css base.css`. It records the colours of each rule's elements in the
+   scenes of `dark-scenes.ts`, in all six looks.
+3. `dark-fold.ts plan` lists the rules it can fold and says why it skips the others. `apply --manifest out.json` writes
+   the tokens into `derivedModes.ts` and removes the dark rules. Then run `node tools/themes-css.ts` and
+   `node tools/budget.ts --write`.
+4. Build again, take a second snapshot with the same `base.css`, and diff the two. A value that moved means a rival rule
+   now wins.
+5. `dark-fold.ts mutate out.json` sets every new token to red in `themes.css`. Sweep a third time. `verify` compares
+   the red sweep with an earlier one and marks a folded rule `DEAD in dark` when its dark colours did not turn red. A
+   rival always beats that rule, so delete the dark rule and keep the light one. `node tools/themes-css.ts` takes the red
+   out.
+6. A rule whose element no scene shows is BLIND, and the snapshot lists it and exits 1. Add a scene to `dark-scenes.ts`.
+   For what no scene can reach, such as the range track's pseudo-element, add a step to `dark-probe.ts`.
 
 ## Mistakes already made, and what now stops them
 

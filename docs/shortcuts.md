@@ -8,7 +8,7 @@ The same list is in the app, under Settings → Board → Keyboard shortcuts.
 
 Each tool in the panel at the top right has a key. Settings → Layout → Toolbar lists them too.
 
-| Linux and Windows | Mac | Does |
+| Linux | Mac | Does |
 |---|---|---|
 | **V** | **V** | Select |
 | **N** | **N** | Note |
@@ -33,7 +33,7 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 
 ## Move around
 
-| Linux and Windows | Mac | Does |
+| Linux | Mac | Does |
 |---|---|---|
 | **Space** | **Space** | Hold and drag to pan |
 | **Ctrl+=** | **⌘=** | Zoom in |
@@ -44,10 +44,10 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 
 ## Cards
 
-| Linux and Windows | Mac | Does |
+| Linux | Mac | Does |
 |---|---|---|
 | **Ctrl+A** | **⌘A** | Select all the cards |
-| **Ctrl+C** | **⌘C** | Copy the selected cards |
+| **Ctrl+C** | **⌘C** | Copy the selected words, or else the selected cards |
 | **Ctrl+X** | **⌘X** | Cut the selected cards |
 | **Ctrl+V** | **⌘V** | Paste |
 | **Ctrl+D** | **⌘D** | Duplicate the selected cards |
@@ -57,7 +57,7 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 
 ## Arrange
 
-| Linux and Windows | Mac | Does |
+| Linux | Mac | Does |
 |---|---|---|
 | **Ctrl+G** | **⌘G** | Group the selected cards |
 | **Ctrl+Shift+G** | **⇧⌘G** | Ungroup |
@@ -71,7 +71,7 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 
 On the selected cards, or the words selected in a note.
 
-| Linux and Windows | Mac | Does |
+| Linux | Mac | Does |
 |---|---|---|
 | **Ctrl+B** | **⌘B** | Bold |
 | **Ctrl+I** | **⌘I** | Italic |
@@ -79,7 +79,7 @@ On the selected cards, or the words selected in a note.
 
 ## In a note
 
-| Linux and Windows | Mac | Does |
+| Linux | Mac | Does |
 |---|---|---|
 | **Ctrl+Shift+X** | **⇧⌘X** | Strikethrough |
 | **Ctrl+\\** | **⌘\\** | Clear formatting |
@@ -93,7 +93,7 @@ On the selected cards, or the words selected in a note.
 
 ## Panels and views
 
-| Linux and Windows | Mac | Does |
+| Linux | Mac | Does |
 |---|---|---|
 | **Ctrl+K** | **⌘K** | Quick capture |
 | **Ctrl+F** | **⌘F** | Find on the board |
@@ -110,7 +110,7 @@ On the selected cards, or the words selected in a note.
 
 Tools with no toolbar button.
 
-| Linux and Windows | Mac | Does |
+| Linux | Mac | Does |
 |---|---|---|
 | **R** | **R** | Box: drag on the board to draw one |
 | **X** | **X** | Text: click on the board to place one |
@@ -123,6 +123,8 @@ Tools with no toolbar button.
 | **Pinch** | Zoom smoothly |
 | **Ctrl + scroll** | Zoom in even steps (…90 · 100 · 110 · 125…%), so 100% is always one of them |
 | **Double-click** | A new note on an empty spot. Settings → Board turns this off |
+| **Double-click a wire** | Type a label on it |
+| **Drag from a card's dot** | A wire, when you let go on another card |
 | **Alt + drag** | Drag a copy |
 
 ## As you type in a note
@@ -145,12 +147,13 @@ Tools with no toolbar button.
 
 | | |
 |---|---|
-| **Ctrl+Enter** | Send. Enter adds a line |
-| **/** | Her commands. Enter runs the highlighted one, Tab fills it in, and Esc closes the list |
+| **Ctrl+Enter** | Send. Enter adds a line, except after a typed command such as `/find words`, where Enter runs it |
+| **/** | Her commands. ↑ and ↓ move through them, Enter runs the highlighted one, Tab fills it in, and Esc closes the list |
+| **Esc** | Close the chat |
 
 ## The window
 
-On Linux and Windows.
+On Linux.
 
 | | |
 |---|---|
