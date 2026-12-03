@@ -21,5 +21,5 @@ export const onboardingOver = (end: OnboardingEnd) => {
   for (const fn of waiting) fn(end);
 };
 
-/** What those who offered want said when the tour is finished, read after onboardingOver so what it made is there. */
+/** What those who offered want said when the tour is finished. */
 export const tourEndOffers = () => closing.flatMap(fn => fn() ?? []);

@@ -213,12 +213,11 @@ function tick() {
 }
 
 // Her offers at the end: with thinking, two that need it; without, to set thinking up, which is what's missing. Whatever
-// else offers something (the beta's board) goes first, and the hook runs before she speaks so what it made is there.
+// else offers something (the beta's board) goes first.
 function finish() {
   const core = !!run && isCore(run);
   endTour();
   if (!core) return;
-  onboardingOver({ tour: 'finished' });
   const first = tourEndOffers(),
     name = settings.name ? `, ${settings.name}` : '';
   if (canThink())
@@ -245,6 +244,7 @@ function finish() {
       { label: 'Set it up', cls: 'next', run: setUpThinking },
       { label: 'Not now', run: () => say('Click me whenever you want help ✦') },
     ]);
+  onboardingOver({ tour: 'finished' });
 }
 
 // thinking off: the switch for it in Settings → Myra; on, Claude Code is what's missing, so Settings → Connections,
