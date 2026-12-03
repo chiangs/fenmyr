@@ -1,16 +1,13 @@
 {
-  "id": "beta-testing",
-  "v": 10,
   "name": "Beta testing",
-  "color": "butter",
   "cards": [
     {
       "id": "v30943rs",
       "type": "section",
       "x": 0,
       "y": 0,
-      "w": 1164,
-      "h": 718,
+      "w": 1164.3750000000002,
+      "h": 772.6562499999999,
       "name": "Start here",
       "color": "white",
       "r": 0
@@ -106,14 +103,16 @@
       "id": "fu0r442z",
       "type": "note",
       "x": 36,
-      "y": 148,
+      "y": 125.26875000000001,
       "w": 320,
-      "h": 230,
+      "h": 464,
       "title": "Welcome",
-      "body": "Thank you for trying Fenmyr early ✦ This board takes you through each area and collects what you notice.\n\nThere is no wrong order, and you can skip anything. Nothing leaves this computer until you export the board and send it on.",
+      "body": "A **fen** and a **myr** are old English and Nordic words for bog, the soggy ground where cloudberries grow. Ideas are just as fussy and only grow where conditions are right. I'm **Myra**, the cloudberry, here to help your boards be that place.\n\nThank you for trying Fenmyr early ✦ This board takes you through each area and collects what you notice. This is a beta, but a lot of effort went into packing it with features, stability and performance with a huuuuuge backlog of future features already!\n\nThere is no wrong order, and you can skip anything. Nothing leaves this computer until you export the board and send it on.",
       "color": "white",
       "myra": true,
-      "r": 0
+      "r": 0,
+      "userH": 230,
+      "rich": true
     },
     {
       "id": "ukubj1b4",
@@ -133,11 +132,13 @@
       "x": 392,
       "y": 508,
       "w": 340,
-      "h": 174,
+      "h": 190,
       "title": "Getting around",
-      "body": "Hold Space and drag to pan. Scroll to move up and down, Shift and scroll to move sideways, and Ctrl and scroll to zoom. On a touchpad, two fingers pan and a pinch zooms.",
+      "body": "**Pan**: Hold Space and drag. \n**Up/Down**: Scroll to move up and down, \n**Left/Right**: Shift and scroll.\n**Zoom**: Ctrl and scroll. \nOn a touchpad, two fingers pan and a pinch zooms.",
       "color": "butter",
-      "r": 0
+      "r": 0,
+      "rich": true,
+      "userH": 174
     },
     {
       "id": "yats4dss",
@@ -177,18 +178,19 @@
       "type": "note",
       "x": 768,
       "y": 308,
-      "w": 360,
-      "h": 87,
+      "w": 358.765625,
+      "h": 419.4218749999999,
       "title": "What would you like to use Fenmyr for?",
       "body": "",
       "color": "sky",
-      "r": 0
+      "r": 0,
+      "userH": 419.4218749999999
     },
     {
       "id": "zrx0dzqp",
       "type": "note",
-      "x": 36,
-      "y": 414,
+      "x": 36.00000000000003,
+      "y": 612.490625,
       "w": 320,
       "h": 131,
       "title": "This build",
@@ -202,7 +204,7 @@
       "x": 36,
       "y": 906,
       "w": 420,
-      "h": 314,
+      "h": 371,
       "title": "Try these",
       "items": [
         {
@@ -234,6 +236,10 @@
           "done": false
         },
         {
+          "t": "Create your own Template from scratch or from a group of templates (select the layers and then right click)",
+          "done": false
+        },
+        {
           "t": "Write a Doc (D) and change its page colour",
           "done": false
         },
@@ -243,7 +249,8 @@
         }
       ],
       "color": "white",
-      "r": 0
+      "r": 0,
+      "userH": 314
     },
     {
       "id": "qn1kmem1",
@@ -314,7 +321,8 @@
       "body": "",
       "color": "pink",
       "tags": ["bug"],
-      "r": 0
+      "r": 0,
+      "userH": 269.03645833333326
     },
     {
       "id": "elaw3v79",
@@ -327,7 +335,8 @@
       "body": "",
       "color": "lilac",
       "tags": ["wish"],
-      "r": 0
+      "r": 0,
+      "userH": 291.03125
     },
     {
       "id": "mr5b6dvw",
@@ -1107,15 +1116,48 @@
       "x": 1008,
       "y": 3638,
       "w": 360,
-      "h": 317,
+      "h": 355,
       "title": "Send it back",
-      "body": "Right-click the board, choose Export as zip… and save the file. Your pictures and voice memos go in it. Untick Include videos if it is large, and chats with me and the text of vault notes stay out unless you tick them.\n\nSend the zip the way you were asked to ✦\n\nIf something stops you from going on, use Settings → About → Send feedback ♡. That page is public.",
+      "body": "Right-click the board, choose Export as zip… and save the file. Your pictures and voice memos go in it. Untick Include videos if it is large, and chats with me and the text of vault notes stay out unless you tick them. You can always attach screen recordings as separate attachments when you send the zip file back.\n\nSend the zip the way you were asked to ✦\n\nIf something stops you from going on, use Settings → About → Send feedback ♡. That page is public.",
       "color": "white",
       "myra": true,
-      "r": 0
+      "r": 0,
+      "userH": 317
+    },
+    {
+      "id": "y69p5q74",
+      "type": "note",
+      "x": 1482.3072916666667,
+      "y": 2946.555989583333,
+      "w": 537.6927083333333,
+      "h": 337.23958333333303,
+      "r": 0.9,
+      "color": "butter",
+      "title": "",
+      "body": "Thank you for taking the time to try Fenmyr, and recording your feedback!\n\nIt truly means a lot. What you noticed, enjoyed, tripped over or wished for will **directly help shape where Fenmyr goes next**.\n\n-Stephen",
+      "rich": true,
+      "fs": "l",
+      "userH": 337.23958333333303,
+      "label": "Thank you ♡"
+    },
+    {
+      "id": "a0bguboq",
+      "type": "stamp",
+      "x": 1826.125,
+      "y": 3156,
+      "w": 102.32291666666674,
+      "h": 102.32291666666674,
+      "r": -8.09,
+      "color": "white",
+      "src": "stamps/myra-love.png",
+      "mv": "pulse",
+      "tilted": true
     }
   ],
   "wires": [],
   "tray": [],
+  "id": "beta-testing",
+  "v": 10,
+  "color": "butter",
   "tags": ["worked", "confusing", "bug", "wish"]
 }
