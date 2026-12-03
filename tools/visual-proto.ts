@@ -119,6 +119,15 @@ const queued: Step = async page => {
   await settle(page, 600);
 };
 
+// The tour on its first step, from Settings → About → Take the tour ✦, which starts the prototype board's own tour there
+const tourFirst: Step = async page => {
+  await page.click('#gearBtn');
+  await page.click('#setTabs [data-tab="about"]');
+  await page.click('#redoTour');
+  // origin/main's tour card names no step, so the wait is on the tour itself
+  await page.waitForFunction(() => document.getElementById('coach')?.classList.contains('on'));
+};
+
 export const PROTO_GROUPS: Record<string, Group> = {
   'proto-wide': { proto: true, width: 1440, states: screen },
   'proto-medium': { proto: true, width: 1200, states: [...screen, ['git-more', gitMore]] },
@@ -139,6 +148,7 @@ export const PROTO_GROUPS: Record<string, Group> = {
   },
   'proto-guides': { proto: true, width: 1200, states: [['strip', guided]] },
   'proto-guides-dark': { proto: true, width: 1200, settings: { theme: 'dark' }, states: [['strip', guided]] },
+  'proto-tour': { proto: true, width: 1440, states: [['first', tourFirst]] },
   'proto-build-dark': { proto: true, width: 1200, settings: { theme: 'dark' }, states: [['built', seeded(builtChat)]] },
 };
 
