@@ -172,11 +172,18 @@ await check('unanswered, the offer waits on its board until she is written to', 
     await page.evaluate(() => window.__fenmyr.openBoard('pb'));
     await page.waitForSelector('#mcList > .mc-offer');
     assert.deepStrictEqual(await chatLines(page), ['greeting', 'offer'], 'back on its board, it is still there');
+    // a board appearing on disk has her say so in this chat: her line goes above the offer
+    await page.evaluate(async () => {
+      await window.Fenmyr.save({ id: 'arrived', name: 'Arrived', cards: [], wires: [], tray: [] });
+      await window.__boardsChanged?.();
+    });
+    await page.waitForFunction(() => document.querySelector('#mcList')?.textContent?.includes('just showed up'));
+    assert.deepStrictEqual(await chatLines(page), ['line', 'offer'], 'her new line is above the offer');
     await page.fill('#mcInput', '/help');
     await page.press('#mcInput', 'Enter');
     await page.waitForFunction(() => document.querySelector('#mcList')?.textContent?.includes('no thinking needed'));
     await still(page);
-    assert.deepStrictEqual(await chatLines(page), ['line', 'line'], 'writing to her takes it away');
+    assert.deepStrictEqual(await chatLines(page), ['line', 'line', 'line'], 'writing to her takes it away');
   });
 });
 
@@ -253,6 +260,11 @@ await check('/tour and Take the tour ✦ start the tour that fits the board; it 
     await openPrototype(page, freshRepo('fenmyr-ptour-').repo);
     await slashTour(page);
     assert.deepStrictEqual([(await look(page)).id, (await look(page)).counter], ['board', '1 of 5']);
+    assert.strictEqual(
+      await page.evaluate(() => document.activeElement?.id),
+      'coachNext',
+      'the keyboard leaves her input for Continue',
+    );
     for (let i = 0; i < 5 && (await look(page)).on; i++) await next(page);
     assert.ok(!(await look(page)).on, 'Done ✦ ends it');
     await endTour(page);
