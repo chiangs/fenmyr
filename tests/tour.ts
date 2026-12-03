@@ -2,6 +2,7 @@
 // of the ring, and the counter counts the steps that show. At three window sizes, on a phone, on a prototype board,
 // with Unsorted in the left column, with Templates and Wireframe switched off, and while panels change mid-step. Each
 // try-it is done for real. Without thinking Myra promises no building, and a replayed setup has no first-board row.
+// Back and the arrow keys move between steps, and ending the tour gives focus back.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
@@ -116,6 +117,57 @@ await using(await launch(), async (page, app) => {
     await nice(page, 'wireframe');
     assert.strictEqual((await look(page)).id, 'myra');
     await endTour(page);
+  });
+
+  await check('Back from step 3: step 2 with its text, ring and counter; ←/→ do the same', async () => {
+    await startTour(page);
+    const focused = () => page.evaluate(() => document.activeElement?.id ?? '');
+    assert.strictEqual(await focused(), 'coachNext', 'the keyboard is on Continue');
+    assert.ok(!(await page.locator('#coachBack').isVisible()), 'no Back on the first step');
+    await next(page);
+    const two = await look(page);
+    assert.strictEqual(two.counter, '2 of 8');
+    await next(page);
+    assert.strictEqual((await look(page)).counter, '3 of 8');
+    await page.click('#coachBack');
+    await stepChange(page, 'capture');
+    const back = await look(page);
+    assert.deepStrictEqual([back.id, back.text, back.counter, back.ring], [two.id, two.text, two.counter, two.ring]);
+    assert.strictEqual(await focused(), 'coachNext', 'and the keyboard is on Continue again');
+    await page.keyboard.press('ArrowRight');
+    await stepChange(page, 'templates');
+    assert.strictEqual((await look(page)).counter, '3 of 8', '→ goes on');
+    await page.keyboard.press('ArrowLeft');
+    await stepChange(page, 'capture');
+    assert.strictEqual((await look(page)).counter, '2 of 8', '← goes back');
+    await page.keyboard.press('Enter');
+    await stepChange(page, 'templates');
+    assert.strictEqual((await look(page)).counter, '3 of 8', 'Enter goes on');
+    const aria = await page.evaluate(() => {
+      const card = document.getElementById('coachCard'),
+        text = document.getElementById('coachText');
+      return [
+        card?.getAttribute('role'),
+        card?.getAttribute('aria-modal'),
+        card?.getAttribute('aria-labelledby'),
+        card?.getAttribute('aria-describedby'),
+        text?.getAttribute('aria-live'),
+      ];
+    });
+    assert.deepStrictEqual(aria, ['dialog', 'false', 'coachStep', 'coachText', 'polite']);
+    await endTour(page);
+  });
+
+  await check('ending the tour from a step gives focus back to where it was', async () => {
+    for (const how of ['End tour', 'Esc']) {
+      await page.focus('#gearBtn');
+      await startTour(page);
+      await next(page);
+      if (how === 'Esc') await page.keyboard.press('Escape');
+      else await page.click('#coachSkip');
+      await page.waitForFunction(() => !document.getElementById('coach')?.classList.contains('on'));
+      assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'gearBtn', `after ${how}`);
+    }
   });
 
   await check('640×800, the phone layout: no step rings nothing, and the tour ends cleanly', async () => {

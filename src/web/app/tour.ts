@@ -10,6 +10,7 @@ import type { SayAction } from '../myra/say.ts';
 import { say } from '../myra/say.ts';
 import { slash } from '../myra/slash.ts';
 import { settings } from '../settings/settings.ts';
+import { isTyping } from '../ui/dom.ts';
 import {
   aimOf,
   type Box,
@@ -39,6 +40,8 @@ type Run = {
   ringAt: Box | null;
   // watches the ringed element and its panel, so the ring follows a panel that grows, shrinks or is minimised
   watch: ResizeObserver;
+  // where focus was when the tour started, given back when it ends
+  back: HTMLElement | null;
 };
 let run: Run | null = null;
 
@@ -75,6 +78,10 @@ export function startTour() {
     ringed: null,
     ringAt: null,
     watch: new ResizeObserver(() => placeCoach()),
+    back:
+      document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement
+        : null,
   };
   addEventListener('resize', placeCoach);
   step(1);
@@ -85,8 +92,13 @@ function endTour() {
   clearInterval(run.poll);
   run.watch.disconnect();
   removeEventListener('resize', placeCoach);
+  const back = run.back;
   run = null;
   $('coach').classList.remove('on');
+  // back to where it was, unless that has gone from sight (such as setup's Show me around), so it isn't left on the card
+  if (back?.isConnected && back.checkVisibility()) back.focus({ preventScroll: true });
+  else if (document.activeElement instanceof HTMLElement && $('coach').contains(document.activeElement))
+    document.activeElement.blur();
 }
 
 /** Moves to the next step that shows (dir 1), or the one before (dir -1). Past the last one the tour ends. */
@@ -114,11 +126,14 @@ function show(i: number) {
   $('coachTry').textContent = st.try?.text ?? '';
   $('coachTry').classList.remove('yay');
   $('coachNext').textContent = i === run.shown.at(-1) ? 'Done ✦' : 'Continue';
+  $('coachBack').hidden = i === run.shown[0];
   const now = counts(),
     ready = !!st.try && (!st.try.ready || st.try.ready(now, c));
   run.from = ready ? now : null;
   $('coachTry').style.display = ready ? '' : 'none';
   placeCoach();
+  // the keyboard is on Continue, unless a try-it left you typing, such as in the note you just made
+  if (!session.editing && !isTyping(document.activeElement)) $('coachNext').focus({ preventScroll: true });
   goos[6]?.hop();
 }
 
@@ -233,7 +248,7 @@ function placeCoach() {
   }
 }
 
-/** Enter goes on and Esc ends the tour, unless the key is for a text field or the capture box. */
+/** Enter and → go on, ← goes back and Esc ends the tour, unless the key is for a text field or the capture box. */
 export function tourKeys(e: KeyboardEvent) {
   if (
     !run ||
@@ -251,11 +266,17 @@ export function tourKeys(e: KeyboardEvent) {
     endTour();
     return true;
   }
+  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    e.preventDefault();
+    step(e.key === 'ArrowRight' ? 1 : -1);
+    return true;
+  }
   return false;
 }
 
 export function initTour() {
   $('coachNext').onclick = () => step(1);
+  $('coachBack').onclick = () => step(-1);
   $('coachSkip').onclick = endTour;
   $('coachCard').addEventListener('pointerdown', e => e.stopPropagation());
 }

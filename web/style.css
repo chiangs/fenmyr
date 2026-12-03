@@ -1343,6 +1343,7 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .coach-try.yay { background: var(--m-coach-try-yay-bg); color: var(--coach-ink); }
 .coach-acts { display: flex; justify-content: space-between; margin-top: 12px; }
 .coach-acts button { padding: 9px 16px; font-size: 13px; }
+.coach-acts #coachBack { margin: 0 4px 0 auto; }   /* Back sits beside Continue, End tour stays on its own at the left */
 /* Myra's "what next" ideas */
 .m-acts button.next { background: var(--blush); border-color: color-mix(in oklch, var(--accent-wash) 16%, var(--blush)); color: var(--chat-ink-4); }
 body.dark .m-acts button.next { background: var(--chat-bg-10); border-color: var(--chat-bg-3); color: var(--chat-ink-5); }
