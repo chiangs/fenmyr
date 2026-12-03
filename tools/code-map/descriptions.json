@@ -616,6 +616,7 @@
     "tests/drawingPicture.ts": "Checks the picture a build is sent of a drawing looks as the canvas draws it: a white pen outlined in dark on the board’s colour, a butter highlighter let through to the paper.",
     "tests/done.ts": "The end-to-end test of the Rapid Prototyping plan, from linking a repo to a pushed commit.",
     "tests/fit.ts": "Tests how the prototype board’s columns fold as the window narrows.",
+    "tests/firstRun.ts": "Tests first-run setup: five steps fitting 900×520, a keyboard-only dialog, Settings' theme rows and words, Esc as Skip setup, Empty clearing everything, dropped settings at their defaults.",
     "tests/findCoverage.ts": "Reads the words every kind of card and every wire draws from the page and checks Find matches each one, so a card or wire that draws a word Find can’t reach fails and names it.",
     "tests/findText.ts": "Find matches a card by its label, a colour by its name and a rich note by the words it draws, not its marks; leaves its card selected on Escape; counts a labelled card in Unsorted.",
     "tests/fixtures/boards.ts": "Sample boards for tests, including one with every card kind, a big one and one for Myra’s replies.",
