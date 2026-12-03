@@ -350,8 +350,7 @@
       </section>
       <section data-tab="connections"><h3>Myra's helpers</h3>
         <div class="conns" id="conns"></div>
-        <div class="set-row native-only"><label for="setMobbin"><b>Let Myra use Mobbin</b><small>Real app screenshots for inspiration. Free with a Mobbin account.</small></label><span class="conn" data-conn="mobbin"></span><input type="checkbox" class="tgl" id="setMobbin" data-set="mobbin"></div>
-        <div class="set-row native-only"><label for="setHiggs"><b>Let Myra use Higgsfield</b><small>Generates images. It costs credits, so Myra always asks first. You can't turn that check off.</small></label><span class="conn" data-conn="higgsfield"></span><input type="checkbox" class="tgl" id="setHiggs" data-set="higgs"></div>
+        <div data-helper-rows="set"></div>
         <label class="set-row native-only"><div><b>Let Myra search the web</b><small>She can look things up and read public pages, including public GitHub repos. Her searches can include words from your board.</small></div><input type="checkbox" class="tgl" data-set="webAccess"></label>
         <div class="web-note web-only">This is the web version, so Myra can't reach Claude Code or your helpers from here. Download the desktop app to connect them. <button class="set-link get-app">Get Fenmyr ↗</button></div><div class="set-note native-only">Helpers are the connections in your Claude account. Connect one in Claude's settings, then come back and tap <button class="set-link" id="recheck">check again</button>.</div>
       </section>

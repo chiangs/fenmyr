@@ -11,6 +11,39 @@ import { say } from './say.ts';
 import { paintStatus } from './status.ts';
 
 // ---------- Myra's helpers: Claude Code, Mobbin, Higgsfield ----------
+// Settings → Connections and setup's My thinking show the same switch rows, so their words live here once. The state
+// slot sits between the words and the switch, and the words are a label of their own, so Connect never flips the switch.
+const HELPER_ROWS = [
+  {
+    key: 'mobbin',
+    set: 'mobbin',
+    id: 'Mobbin',
+    name: 'Let Myra use Mobbin',
+    about: 'Real app screenshots for inspiration. Free with a Mobbin account.',
+  },
+  {
+    key: 'higgsfield',
+    set: 'higgs',
+    id: 'Higgs',
+    name: 'Let Myra use Higgsfield',
+    about: "Generates images. It costs credits, so Myra always asks first. You can't turn that check off.",
+  },
+] as const;
+
+function helperRowHtml(prefix: string, row: (typeof HELPER_ROWS)[number]) {
+  const id = `${prefix}${row.id}`,
+    { key, set, name, about } = row;
+  return `<div class="set-row native-only"><label for="${id}"><b>${name}</b><small>${about}</small></label><span class="conn" data-conn="${key}"></span><input type="checkbox" class="tgl" id="${id}" data-set="${set}"></div>`;
+}
+
+/** Puts the helper rows in each [data-helper-rows] place, before start-up binds the switches. */
+export function startHelperRows() {
+  for (const place of document.querySelectorAll('[data-helper-rows]')) {
+    const prefix = place.getAttribute('data-helper-rows') ?? '';
+    place.outerHTML = HELPER_ROWS.map(r => helperRowHtml(prefix, r)).join('');
+  }
+}
+
 let lastConn = 0;
 const CHECKING = '<em style="color:var(--ink-faint)">checking…</em>';
 
