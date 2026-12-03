@@ -112,7 +112,9 @@ function endTour(how?: 'ended' | 'finished') {
     core = isCore(run);
   run = null;
   $('coach').classList.remove('on');
+  // no step is on once it ends, so the next tour is seen to begin only when its first step is
   delete document.body.dataset.tour;
+  delete $('coachCard').dataset.step;
   // back to where it was, unless that has gone from sight (such as setup's Show me around), so it isn't left on the card
   if (back?.isConnected && back.checkVisibility()) back.focus({ preventScroll: true });
   else if (document.activeElement instanceof HTMLElement && $('coach').contains(document.activeElement))

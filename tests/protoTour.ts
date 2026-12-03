@@ -270,6 +270,11 @@ await check('/tour and Take the tour ✦ start the tour that fits the board; it 
     );
     for (let i = 0; i < 5 && (await look(page)).on; i++) await next(page);
     assert.ok(!(await look(page)).on, 'Done ✦ ends it');
+    assert.strictEqual(
+      await page.evaluate(() => document.getElementById('coachCard')?.dataset.step ?? null),
+      null,
+      'no step is left on the card once the tour ends',
+    );
     await endTour(page);
     await page.click('#gearBtn');
     await page.click('#setTabs [data-tab="about"]');
