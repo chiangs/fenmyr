@@ -2,6 +2,7 @@
 import './icons.ts';
 import './bridge.ts';
 import './goo.ts';
+import { initBetaBoard } from './app/betaBoardMaker.ts';
 import * as m60 from './app/news.ts';
 import * as m59 from './app/onboarding.ts';
 import * as m63 from './app/start.ts';
@@ -138,6 +139,7 @@ m57.init58();
 m58.init59();
 m59.init60();
 initTour();
+initBetaBoard();
 m60.init61();
 m61.init62();
 m62.init63();
