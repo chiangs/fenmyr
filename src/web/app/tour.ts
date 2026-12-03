@@ -35,11 +35,8 @@ type Run = {
   // the try-it is done and the tour is about to move on
   nice: boolean;
   poll: ReturnType<typeof setInterval>;
-  // what the ring is on, and where it was put, so a move or a change of target places it again
-  ringed: Element | null;
+  // where the ring was put, so the quarter-second check rewrites it only when its target moved
   ringAt: Box | null;
-  // watches the ringed element and its panel, so the ring follows a panel that grows, shrinks or is minimised
-  watch: ResizeObserver;
   // where focus was when the tour started, given back when it ends
   back: HTMLElement | null;
 };
@@ -75,9 +72,7 @@ export function startTour() {
     from: null,
     nice: false,
     poll: setInterval(tick, 250),
-    ringed: null,
     ringAt: null,
-    watch: new ResizeObserver(() => placeCoach()),
     back:
       document.activeElement instanceof HTMLElement && document.activeElement !== document.body
         ? document.activeElement
@@ -90,7 +85,6 @@ export function startTour() {
 function endTour() {
   if (!run) return;
   clearInterval(run.poll);
-  run.watch.disconnect();
   removeEventListener('resize', placeCoach);
   const back = run.back;
   run = null;
@@ -137,7 +131,8 @@ function show(i: number) {
   goos[6]?.hop();
 }
 
-// Each quarter second while the tour runs: the try-it's ready gate, and whether it is done.
+// Each quarter second while the tour runs: the ring follows a panel that moved or was minimised, the try-it's ready
+// gate opens or closes, and a done try-it moves on.
 function tick() {
   if (!run || run.nice) return;
   const r = run,
@@ -216,15 +211,6 @@ function placeCoach() {
     t = aim.kind === 'ring' ? visibleEl(aim.sel) : null,
     card = $('coachCard'),
     ring = $('coachRing');
-  if (t !== run.ringed) {
-    run.ringed = t;
-    run.watch.disconnect();
-    if (t) {
-      run.watch.observe(t);
-      const panel = t.closest('#tools, #tray, .box, aside');
-      if (panel && panel !== t) run.watch.observe(panel);
-    }
-  }
   const r = t?.getBoundingClientRect(),
     box = r ? { left: r.left - 8, top: r.top - 8, width: r.width + 16, height: r.height + 16 } : null,
     same = (a: Box | null, b: Box | null) =>
