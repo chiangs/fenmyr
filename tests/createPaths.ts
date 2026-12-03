@@ -6,7 +6,7 @@ import { launch } from './support/launch.ts';
 import { look, makes, press, SEEDED, seedLibrary, stored } from './support/library.ts';
 import { still } from './support/settled.ts';
 
-const l = await launch({ boards: SEEDED, open: 'a' });
+const l = await launch({ boards: SEEDED, open: 'a', claude: true });
 const { page } = l;
 
 async function check(name: string, run: () => Promise<void>) {

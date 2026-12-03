@@ -1,4 +1,5 @@
-import { endTour, obKeys } from '../app/onboarding.ts';
+import { obKeys } from '../app/onboarding.ts';
+import { tourKeys } from '../app/tour.ts';
 import { copyCards, lastClip, pasteCards, writeClip } from '../canvas/clipboard.ts';
 import { fit } from '../canvas/handles.ts';
 import { renderCard } from '../canvas/render.ts';
@@ -159,27 +160,7 @@ export function init20() {
       closeHome();
       return;
     }
-    if (
-      e.key === 'Enter' &&
-      $('coach').classList.contains('on') &&
-      !session.editing &&
-      !document.activeElement?.closest?.('input, textarea, [contenteditable="true"]') &&
-      !$('capture').classList.contains('on')
-    ) {
-      e.preventDefault();
-      $('coachNext').click();
-      return;
-    }
-    if (
-      e.key === 'Escape' &&
-      $('coach').classList.contains('on') &&
-      !session.editing &&
-      !document.activeElement?.closest?.('input, textarea, [contenteditable="true"]') &&
-      !$('capture').classList.contains('on')
-    ) {
-      endTour();
-      return;
-    }
+    if (tourKeys(e)) return;
     if ($('onboard').classList.contains('on')) return obKeys(e); // setup has its own keys
     if (e.key === 'Escape' && $('settings').classList.contains('on')) {
       closeSettings();

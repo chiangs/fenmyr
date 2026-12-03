@@ -193,6 +193,17 @@ export function setTab(t: string) {
   if (t === 'board') renderShortcutList();
 }
 
+/** Opens Settings at a tab, and draws the eye to one row there when it is given (.set-row.look-here in style.css). */
+export function openSettingsAt(t: string, row?: Element | null) {
+  if (!$('settings').classList.contains('on')) $('gearBtn').click();
+  setTab(t);
+  if (!(row instanceof HTMLElement)) return;
+  row.classList.add('look-here');
+  // the glow's own end, not one from a switch inside the row
+  row.onanimationend = e => e.target === row && row.classList.remove('look-here');
+  row.scrollIntoView({ block: 'center' });
+}
+
 // panel heights: drag the little bar at the bottom of your boards list, Layers or Unsorted (double-click it to go back to automatic). Layers always keeps at least one row showing
 export const PANELS: Record<string, () => HTMLElement | null> = {
   boards: () => $('boards'),

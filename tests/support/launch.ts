@@ -77,6 +77,9 @@ type Options = {
   // finished build would otherwise see as a line in the chat and a write of the board; without it, '*' marks every board
   // as offered already
   guidesOffer?: boolean;
+  // Myra's offer of the tour on the first prototype board opened (src/web/proto/tourOffer.ts), which every other test that
+  // opens a prototype would otherwise see as a line in its chat; without it, the tour counts as offered already
+  tourOffer?: boolean;
 };
 
 export async function launch({
@@ -90,6 +93,7 @@ export async function launch({
   claude = false,
   clock = false,
   guidesOffer = false,
+  tourOffer = false,
 }: Options = {}): Promise<Launched> {
   const data = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-h-'));
   const boardsDir = path.join(data, 'fenmyr', 'boards');
@@ -118,6 +122,7 @@ export async function launch({
     'fenmyr:settings': JSON.stringify({ ...QUIET, ...settings }),
     ...(open ? { 'fenmyr:last': open } : {}),
     ...(guidesOffer ? {} : { 'fenmyr:guidesOffered': JSON.stringify(['*']) }),
+    ...(tourOffer ? {} : { 'fenmyr:toursOffered': JSON.stringify(['prototype']) }),
   };
   await app.context().addInitScript(s => {
     // it runs in every frame, and a prototype's sandboxed preview has no storage

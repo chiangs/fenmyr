@@ -27,7 +27,7 @@ const isChat = (v: unknown): v is Chattiness => v === 'quiet' || v === 'normal' 
 // and the grid's default is any shape, not just 'dot'
 const shape = (s: GridShape) => s;
 
-const DEFAULTS = {
+export const DEFAULTS = {
   defaultFont: '',
   iconStyle: 'regular',
   // whether a theme that prints each note's colour name on it (Clear, Lantern) does; no other theme prints it

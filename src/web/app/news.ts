@@ -2,11 +2,11 @@ import { compareVersions } from '../../shared/version.ts';
 import { $ } from '../core/dom.ts';
 import { esc } from '../ui/dom.ts';
 import { NEWS, type NewsItem } from './newsItems.ts';
-import { startTour } from './onboarding.ts';
+import { startTourHere } from './tour.ts';
 
 // ---------- what's new: a little card, once, the first time a new version opens ----------
 // the button on each version's card: try the headline thing
-const NEWS_TRY: Record<string, [label: string, run: () => void]> = { '1.0.0': ['Take the tour', () => startTour()] };
+const NEWS_TRY: Record<string, [label: string, run: () => void]> = { '1.0.0': ['Take the tour', startTourHere] };
 
 export const newsKey = 'fenmyr:newsSeen';
 

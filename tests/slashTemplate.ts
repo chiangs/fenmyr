@@ -318,21 +318,22 @@ try {
     }
   });
 
+  // with thinking off, both first say what a prototype needs (tests/protoNeeds.ts goes on from there)
   await check('Prototype starts the flow the picker’s Prototype row starts', async () => {
     await goTo('loose');
     await openChat();
-    const dialog = () => page.evaluate(() => document.querySelector('.tdlg.sp')?.textContent ?? '');
+    const dialog = () => page.evaluate(() => document.querySelector('.tdlg.pn')?.textContent ?? '');
     await togglePicker(true);
     await page.click('#tplPick [data-prototype]');
-    await page.waitForSelector('.tdlg.sp');
+    await page.waitForSelector('.tdlg.pn');
     const viaPicker = await dialog();
-    await page.click('.tdlg.sp [data-project=""]');
-    await page.waitForSelector('.tdlg.sp', { state: 'detached' });
+    await page.click('.tdlg.pn [data-need="cancel"]');
+    await page.waitForSelector('.tdlg.pn', { state: 'detached' });
     await typed('/template prototype');
-    await page.waitForSelector('.tdlg.sp');
-    assert.match(await dialog(), /Which project is it for\?/);
+    await page.waitForSelector('.tdlg.pn');
+    assert.match(await dialog(), /My thinking is off/);
     assert.strictEqual(await dialog(), viaPicker);
-    await page.click('.tdlg.sp [data-project=""]');
+    await page.click('.tdlg.pn [data-need="cancel"]');
   });
 
   await check('/help lists the command', async () => {

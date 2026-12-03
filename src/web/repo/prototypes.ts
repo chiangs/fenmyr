@@ -14,6 +14,7 @@ import { child, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { placeSegs, segHtml, setSeg } from '../ui/seg.ts';
 import { linkRepo } from './link.ts';
+import { readyToBuild } from './needs.ts';
 
 const projectOf = (f: Folder) => appState.projects.find(p => p.id === f.project);
 
@@ -101,9 +102,10 @@ export async function addBoardTo(f: Folder, name = ''): Promise<Added> {
   return { kind: 'board', board, into: f };
 }
 
-// Name and stack, then createPrototype. `want` is a name to start from. Says whether it asked: false when the project
-// has no repo, which it sends the person to link instead.
+// Name and stack, then createPrototype. `want` is a name to start from. Says whether it asked: false when Myra can't
+// build yet, or when the project has no repo, which it sends the person to link instead.
 export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
+  if (!readyToBuild(() => newPrototypeIn(f, seed, want))) return false;
   const p = projectOf(f);
   if (!p?.repo) {
     if (p) linkRepo(p);

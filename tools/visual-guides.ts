@@ -1,10 +1,11 @@
 import type { Page } from 'playwright';
 import type { Group, Step } from './visual-myra.ts';
+import { withStandIn } from './visual-proto.ts';
 
 // A new prototype board with its rules and design cards, and the doc view of its rules. A checkout from before the
 // cards makes a new prototype with Myra's notes only, so each step that needs a card leaves the screen as it is there.
 // The board opens with every card in view, folding the code column for room, and Myra's bouncing stamp is taken off so
-// no frame of it is caught.
+// no frame of it is caught. A new prototype needs Claude Code found, so the groups start with the stand-in.
 const newPrototype: Step = async page => {
   await page.evaluate(() =>
     document.querySelector<HTMLElement>('#boards .node.folder.proto .node-head [data-a="add"]')?.click(),
@@ -49,6 +50,6 @@ const states: [string, Step][] = [
 ];
 
 export const GUIDES_GROUPS: Record<string, Group> = {
-  guides: { proto: true, states },
-  'guides-dark': { proto: true, settings: { theme: 'dark' }, states },
+  guides: { proto: true, env: withStandIn, states },
+  'guides-dark': { proto: true, env: withStandIn, settings: { theme: 'dark' }, states },
 };

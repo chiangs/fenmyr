@@ -6,6 +6,7 @@ import * as m60 from './app/news.ts';
 import * as m59 from './app/onboarding.ts';
 import * as m63 from './app/start.ts';
 import * as m64 from './app/testHooks.ts';
+import { initTour } from './app/tour.ts';
 import * as m58 from './app/updates.ts';
 import * as m21 from './canvas/clipboard.ts';
 import * as m22 from './canvas/drop.ts';
@@ -73,8 +74,9 @@ import * as m38 from './vault/ask.ts';
 import * as m46 from './wireframe/tilt.ts';
 import * as m45 from './wireframe/wireframes.ts';
 
-// before every init: start-up code looks the tool buttons up by their data-add
+// before every init: start-up code looks the tool buttons up by their data-add, and binds every switch it finds
 m18.renderTools();
+m39.startHelperRows();
 m0.init1();
 m1.init2();
 m2.init3();
@@ -135,6 +137,7 @@ m56.init57();
 m57.init58();
 m58.init59();
 m59.init60();
+initTour();
 m60.init61();
 m61.init62();
 m62.init63();

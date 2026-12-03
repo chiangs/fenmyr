@@ -1,4 +1,5 @@
 import type { SlashCommand } from '../../shared/ops.ts';
+import { startTourHere } from '../app/tour.ts';
 import { type Bounds, fit } from '../canvas/handles.ts';
 import { applyView } from '../canvas/view.ts';
 import { $ } from '../core/dom.ts';
@@ -248,6 +249,14 @@ export function init33() {
         return !onPrototype();
       },
       run: slashClear,
+    },
+    // the tour closes the chat, so the command isn't left in it
+    {
+      cmd: 'tour',
+      group: 'chat',
+      desc: 'Take the tour: I show you around in about a minute',
+      quiet: true,
+      run: startTourHere,
     },
     { cmd: 'help', group: 'chat', desc: 'What I can do without thinking', run: () => reply(helpText()) },
   ];

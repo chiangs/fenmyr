@@ -818,13 +818,13 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 .set-body section:last-child { border-bottom: 0; }
 .set-body h3 { margin: 0 0 8px; font: 700 10.5px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; cursor: default; }
+.set-row[hidden] { display: none; }   /* the display above would otherwise show a hidden row */
 label.set-row { cursor: pointer; }
 .set-row b { display: block; font: 600 14px/1.3 var(--font); }
 .set-row small { display: block; margin-top: 2px; font: 400 12.5px/1.4 var(--font); color: var(--ink-soft); }
 .set-row.at-top { align-items: flex-start; }
 .set-row.at-top small { margin-top: 1.4em; }   /* one blank line of its own text between the bold line and the note */
 .set-skipped { padding-top: 0; }   /* a line under the row above it, not a row of its own */
-.set-skipped[hidden] { display: none; }   /* .set-row's display would otherwise show it */
 /* The switch. ::after is the handle and ::before the check, and both take one box from the same properties, so the check can't drift off the handle. The box is the pressed size, scaled down to the off and on sizes and moved by translate, so only transform properties animate. */
 .tgl { --tgl-w: 40px; --tgl-h: 24px; --tgl-border: 2px; --tgl-dur: 260ms; --tgl-ease: linear(0, 0.03, 0.106, 0.212, 0.333, 0.459, 0.58, 0.691, 0.79, 0.873, 0.94, 0.992, 1.03, 1.056, 1.072, 1.079, 1.08, 1.076, 1.069, 1.06, 1.05, 1.04, 1.03, 1.022, 1.014, 1.008, 1.003, 0.999, 0.997, 0.995, 0.994, 0.994, 0.994, 0.994, 0.995, 0.996, 0.996, 0.997, 0.998, 0.998, 1); --tgl-ease-size: linear(0, 0.045, 0.144, 0.264, 0.385, 0.496, 0.594, 0.677, 0.745, 0.801, 0.845, 0.881, 0.908, 0.93, 0.947, 0.96, 0.969, 0.977, 0.983, 0.987, 0.99, 0.993, 0.995, 0.996, 1); }
 .tgl { --_off: calc(var(--tgl-h) / 2); --_on: calc(var(--tgl-h) - 4 * var(--tgl-border)); --_press: calc(var(--tgl-h) - 2 * var(--tgl-border)); --_size: var(--_off); --_x: 0px; --_base: color-mix(in oklab, var(--ink-faint) 32%, var(--surface)); --_lift: 6%; --_hover: 0; --_track: color-mix(in oklab, var(--_base), var(--m-tgl-lift) calc(var(--_hover) * var(--_lift))); --_edge: var(--m-tgl-off); --_handle: var(--m-tgl-off); --_shadow: rgb(from var(--shade) r g b / .2); }
@@ -1298,7 +1298,8 @@ body.dark .card.box { background: none !important; }
 .ob-step.on { display: block; }
 @keyframes ob-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 .ob-step canvas { display: block; width: 96px; height: 84px; margin: 0 auto 6px; image-rendering: pixelated; }
-.ob-step[data-step="0"], .ob-step[data-step="5"] { text-align: center; }
+.ob-centre { text-align: center; }
+.ob-centre .set-row { text-align: left; }   /* a row reads like every other row, label at its left */
 .ob-step h2 { margin: 0 0 8px; font: 800 26px/1.15 var(--font); color: var(--ink); letter-spacing: -.01em; }
 .ob-step p { margin: 0 0 18px; font: 500 14.5px/1.55 var(--font); color: var(--ink-soft); }
 .ob-step .set-row { padding: 12px 0; }
@@ -1324,6 +1325,25 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .ob-skip { position: absolute; top: 16px; right: 18px; border: 0; background: none; font: 600 12px/1 var(--font); color: var(--ink-faint); cursor: pointer; padding: 6px 8px; border-radius: 8px; }
 .ob-skip:hover { color: var(--ink); background: var(--blush); }
 .ob-step .conns { margin-bottom: 6px; }
+#onboard .ob-panel { width: min(600px, calc(100vw - 40px)); }
+/* setup's theme picker: the light and dark groups side by side, each row on one line, so the step fits a short window */
+#obThemes { grid-template-columns: 1fr 1fr; gap: 12px; padding: 4px 0 6px; }
+#obThemes .tp-row { gap: 8px; padding: 8px 10px; }
+#obThemes .tp-chips { gap: 2px; }
+#obThemes .tp-chips i { width: 10px; height: 10px; }
+@media (max-width: 640px) { #obThemes { grid-template-columns: 1fr; } }
+/* a short window: setup tightens its spacing rather than scroll */
+@media (max-height: 640px) {
+  #onboard .ob-panel { padding: 22px 28px 16px; }
+  #onboard .ob-step h2 { font-size: 22px; margin-bottom: 4px; }
+  #onboard .ob-step p { margin-bottom: 8px; font-size: 13.5px; line-height: 1.45; }
+  #onboard .ob-step .set-row { padding: 6px 0; }
+  #onboard .ob-step canvas { width: 64px; height: 56px; }
+  #onboard .ob-foot { margin-top: 12px; }
+  #onboard .ob-big { margin: 2px 0 8px; }
+  #obThemes { padding: 0; }
+  #obThemes .tp-row { padding: 6px 10px; }
+}
 .set-btns { display: flex; gap: 6px; flex: none; }
 .ob-field input { border-color: var(--m-ob-field-input-line); }
 .ob-primary { border-color: var(--m-ob-primary-line); }
@@ -1343,6 +1363,14 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .coach-try.yay { background: var(--m-coach-try-yay-bg); color: var(--coach-ink); }
 .coach-acts { display: flex; justify-content: space-between; margin-top: 12px; }
 .coach-acts button { padding: 9px 16px; font-size: 13px; }
+/* the connect step points at the newest card's dot, so it shows without a hover */
+body[data-tour="connect"] #cards .card:last-child .knob { opacity: 1; transition: none; }
+/* a Settings row the tour's end opened Settings for: a tint that fades; with motion off it holds, then goes at once */
+.set-row.look-here { border-radius: 12px; background: rgb(from var(--accent-tint) r g b / .35); box-shadow: 0 0 0 8px rgb(from var(--accent-tint) r g b / .35); animation: look-here 2.4s ease-in 0.6s both; }
+@keyframes look-here { to { background: transparent; box-shadow: 0 0 0 8px transparent; } }
+body.calm .set-row.look-here { animation: look-here 0s 3s; }
+@media (prefers-reduced-motion: reduce) { .set-row.look-here { animation: look-here 0s 3s; } }
+.coach-acts #coachBack { margin: 0 4px 0 auto; }   /* Back sits beside Continue, End tour stays on its own at the left */
 /* Myra's "what next" ideas */
 .m-acts button.next { background: var(--blush); border-color: color-mix(in oklch, var(--accent-wash) 16%, var(--blush)); color: var(--chat-ink-4); }
 body.dark .m-acts button.next { background: var(--chat-bg-10); border-color: var(--chat-bg-3); color: var(--chat-ink-5); }
@@ -1381,7 +1409,6 @@ body.web .conns { display: none; }
 .set-update.ready .su-icon { color: var(--set-ready-ink); }
 .su-text { flex: 1; min-width: 0; display: grid; gap: 3px; } .su-text b { font: 700 14px/1.2 var(--font); color: var(--ink); } .su-text small { font: 500 12px/1.4 var(--font); color: var(--ink-soft); }
 .su-channel { margin: 6px 0 0 46px; padding-bottom: 0; }
-.su-channel[hidden] { display: none; }   /* .set-row's display would otherwise show it */
 .su-notes { margin: 12px 0 2px 46px; padding: 0; list-style: none; display: grid; gap: 6px; }
 .su-notes li { font: 500 13px/1.4 var(--font); color: var(--ink); } .su-notes li::before { content: "✦ "; color: var(--coach-ink); }
 .gear.has-update { position: relative; } .gear.has-update::before { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--gear-bg); box-shadow: 0 0 0 2px var(--snow); }/* the person who made it */
@@ -2681,6 +2708,8 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .tdlg-row { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .tdlg-row .seg { justify-self: start; }
 .tdlg-btns { display: flex; justify-content: flex-end; gap: 8px; }
+.pn-say { margin: 0; font: 500 14px/1.45 var(--font); }
+.pn .tdlg-btns { flex-wrap: wrap; }
 .rl-body { display: grid; gap: 14px; }
 .rl-rows { display: grid; gap: 8px; }
 .rl-row { display: grid; grid-template-columns: 96px 1fr; gap: 10px; font: 500 12.5px/1.35 var(--font); color: var(--ink-soft); }

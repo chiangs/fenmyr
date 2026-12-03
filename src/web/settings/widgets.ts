@@ -11,7 +11,7 @@ import { useFont } from '../wireframe/tilt.ts';
 import { applyTheme, themeFor } from './activeTheme.ts';
 import { applyColors, following } from './colors.ts';
 import { choiceOf, flagOn, MYRA_COLORS, myraColors, settings } from './settings.ts';
-import { paintThemePicker } from './themePicker.ts';
+import { paintThemeNote, paintThemePicker } from './themePicker.ts';
 import { RING_OFF, SOLID_OFF, STRAIGHT_OFF } from './themes.ts';
 
 type Side = { left: string[]; right: string[] };
@@ -217,7 +217,9 @@ export function applySettings() {
   document.body.classList.toggle('dark', dark);
   applyTheme(dark ? 'dark' : 'light');
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-  paintThemePicker();
+  paintThemePicker($('themePick'));
+  paintThemePicker($('obThemes'));
+  paintThemeNote();
   for (const g of htmlIn(document, '.seg[data-seg]')) setSeg(g, choiceOf(g.dataset.seg ?? '') ?? null);
   const randomOn = settings.noteColor === 'random' ? 'on' : '',
     noteColor = (n: string) => {
@@ -226,7 +228,7 @@ export function applySettings() {
         on = settings.noteColor === n ? 'on' : '';
       return `<button data-nc="${n}" title="${label}" style="background:${hex}" class="${on}"></button>`;
     };
-  $('obNotes').innerHTML = $('noteColors').innerHTML =
+  $('noteColors').innerHTML =
     `<button data-nc="random" class="rand ${randomOn}" title="A random colour"></button>` +
     COLOR_NAMES.map(noteColor).join('');
   // Myra's name, how lively she is, and whether her character shows
