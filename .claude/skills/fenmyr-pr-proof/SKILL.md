@@ -15,7 +15,8 @@ say which base you used in the report.
 
 ## Gates, in this order
 
-1. `npm run check:fast` after every hand edit. Type check, lint, knip, budget, name and code-map checks.
+1. `npm run check:fast` after every hand edit. Type check, lint, knip and the budget, then `check-names`, the code map,
+   and the checks that `web/themes.css`, the licence and `docs/shortcuts.md` are in step.
 2. `npm test` once at the final head. It builds first.
 3. `npm run visual -- <base>` for any renderer change. Look at every changed image yourself. Each changed state must be
    in `tools/visual-expected.json` with an accurate reason, and stale entries for changes already on the base must be
@@ -74,8 +75,10 @@ on the pull request, and a test that passes once on this machine can still fail 
   logs in a folder named for your branch.
 - **Shared files.** `tools/code-map/descriptions.json` and `tools/visual-expected.json` are touched by every PR.
   Add only your own lines so parallel branches merge cleanly.
-- **Budget.** `markupLogic` and `longFiles` stay 0; a file is at most 400 lines by the budget's count. `rawColours`
-  may only go down.
+- **Budget.** `npm run budget` prints each count beside its limit in `tools/budget.json`, and fails when one rises.
+  `casts`, `darkRules` and `fixedSleeps` are being paid down. The others stay 0: `uncheckedFiles`, `anys`, `longFiles`
+  (a file over 400 lines by the budget's count), `markupLogic`, `rawColours`, `sliders`, `segs`, `unexplainedSleeps`,
+  `asyncWaits` and `jsMotion`. After paying a count down, run `node tools/budget.ts --write` to lower its limit.
 
 ## In the cloud container
 

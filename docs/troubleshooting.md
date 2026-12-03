@@ -9,10 +9,12 @@
 ## Myra
 
 - **Myra says she needs Claude Code, but it's installed.** Run `which claude` in a terminal and make sure that folder is one Fenmyr looks in: `~/.local/bin`, `~/.claude/local`, `/usr/bin`, `/usr/local/bin`, or the npm, nvm, volta and bun folders. Fenmyr also asks your login shell (bash, zsh or fish). If it still isn't found, symlink `claude` into `~/.local/bin`. Settings → Connections shows **ready** as soon as Fenmyr finds it.
+- **A new prototype stops at a dialog about Claude Code or Myra's thinking.** Every way into a prototype checks both first, and makes nothing until they're right. If her thinking is off, choose **Turn on my thinking**. If Claude Code isn't found, choose **Show me how to connect**, follow the steps, then choose **Check again**. If it's installed and still not found, see the entry above.
 
-## Camera and microphone
+## Camera, microphone and whisper.cpp
 
 - **Camera or microphone not found.** Fenmyr uses the same camera and microphone as your browser, through PipeWire. Check `pavucontrol` or your sound settings, and that nothing else holds the camera.
+- **whisper.cpp not found.** Settings → Connections → whisper.cpp says **Not found** and gives the command to install it, where there is one. Run it, then choose **Check again**. Fenmyr looks for a program named `whisper-cli`, `whisper-cpp`, `whisper.cpp` or `whisper-main` on your `PATH` and in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. If yours is somewhere else, set `FENMYR_WHISPER_BIN` to its full path before you start Fenmyr.
 
 ## Theme
 

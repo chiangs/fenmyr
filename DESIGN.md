@@ -35,7 +35,7 @@ The interface takes every colour from a variable. Never write a new hex, `rgb()`
 
 - **Core tokens**, set per theme in `THEMES` (`src/web/settings/themes.ts`): a block of variables per theme, switched by the class on `<body>`. A theme chooses its board, panel, ink, accent, focus and card fills, and `derive()` (`src/web/settings/derive.ts`) works out the rest, such as the borders, the status colours (`--danger`, `--warn`, `--ok` and `--on-status`) and each card's text and deep shade, moving them in lightness until they read at the contrast the theme promises. Don't define a core token in `style.css`.
 - **Area colours**, written in `src/web/settings/derived.ts` as mixes of core tokens, so a theme that sets the core sets these too. A new one is a `color-mix()` there, not a hex in `style.css`.
-- **Per-mode colours**, the `--m-` tokens in `src/web/settings/derivedModes.ts`, for an area colour that differs between light and dark. Each holds a light and a dark expression, which replaced a `body.dark` rule. 128 `body.dark` rules are still in `style.css`; #530 folds them, and the budget only lets the number fall.
+- **Per-mode colours**, the `--m-` tokens in `src/web/settings/derivedModes.ts`, for an area colour that differs between light and dark. Each holds a light and a dark expression, which replaced a `body.dark` rule. Some `body.dark` rules are still in `style.css`, and #530 folds them. `npm run budget` prints how many on its `darkRules` line, and fails if the number rises.
 
 The doc viewer's paper is four variables on `.docview`, `--paper`, `--paper-ink`, `--paper-soft` and `--paper-link`, and everything on the page reads only those. Auto is the theme's Snow card (`--card-white` and its inks), so it is light in the light themes and in Lantern and dark in Default dark and Polar Night. Light is the white page a download prints on, from `--print-paper`, `--print-ink`, `--print-soft` and `--print-link` in `derived.ts`, which `src/web/docs/pdf.ts` reads too, so the two can't drift apart. Dark is a dark page from the look's own `--ink` and `--surface` (the `--m-dv-dark-paper` tokens). `applyDocPage` adds `.paper-dark` whenever the paper that results is dark, for the few rules that are about a dark paper, such as the code block and the remapped inline colours. `tests/docColours.ts` holds every part of the page to the look's contrast target in all three.
 
@@ -64,9 +64,10 @@ Clear and Lantern are made for accessibility. They hold AAA contrast, where the 
 - **outline every card**, so a card's edge doesn't depend on its fill;
 - **print each note's colour name** at its lower right, so colour isn't the only thing that tells notes apart;
 - **sit cards straight**, whatever tilt they were given;
-- **thicken the focus ring** around the control in use and a selected card.
+- **thicken the focus ring** around the control in use and a selected card;
+- **make the glass solid**, so the board doesn't show through the toolbar, the panels or any other glass surface.
 
-The last three have switches under Settings → Appearance → Accessibility, which shows only with a theme that offers them. Every card also has an accessible name that includes its colour name, in every theme.
+The last four have switches under Settings → Appearance → Accessibility, which shows only with a theme that offers them. Every card also has an accessible name that includes its colour name, in every theme.
 
 ## Type
 

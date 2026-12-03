@@ -1,5 +1,5 @@
 // What's new in Fenmyr: one card per version (each item: [icon name, title, a line about it]). It imports nothing, so
-// the bridge can name the newest version when it runs in a browser.
+// the bridge can name the newest version when the page runs in a browser for development.
 export type NewsItem = [icon: string, title: string, line: string];
 export const NEWS: Record<string, NewsItem[]> = {
   '1.0.0': [

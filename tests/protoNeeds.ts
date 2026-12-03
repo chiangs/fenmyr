@@ -13,7 +13,10 @@ import { still } from './support/settled.ts';
 const PROTOTYPES = { id: 'pf', name: 'Prototypes', project: 'p1', open: true, kind: 'prototyping' as const };
 const OFF = 'My thinking is off. I build prototypes with Claude Code, so I need it on before we start.';
 const MISSING = 'I build prototypes with Claude Code, and I can’t find it on this computer.';
-const GUIDE = 'https://github.com/chiangs/fenmyr#connect-claude-code';
+const GUIDE = 'https://github.com/chiangs/fenmyr#connections';
+// GitHub makes the anchor from the README's heading, so renaming the heading breaks the link silently
+const README = fs.readFileSync(path.join(import.meta.dirname, '..', 'README.md'), 'utf8');
+assert.match(README, /^## Connections$/m, 'the README has no "## Connections" heading for Show me how to connect');
 
 async function check(name: string, run: () => Promise<void>) {
   try {
