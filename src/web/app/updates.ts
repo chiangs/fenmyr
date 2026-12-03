@@ -103,16 +103,20 @@ function showUpdate() {
   button('ubGo').disabled = false;
   $('ubGo').textContent = 'Update now';
   $('upBar').classList.remove('busy');
+  // only an AppImage puts an update in when Fenmyr quits; an install from the code updates through Update now alone,
+  // so it isn't asked, promised or prepared, and has no switch for it
+  const onQuit = u.release;
+  $('setAuto').hidden = !onQuit;
   // the first time there's an update, the bar asks once if Fenmyr may keep things up to date; the answer becomes a switch in Settings
-  const asking = n > 0 && (settings.autoUpdate === undefined || (u.preview && !answered)); // the preview always asks, so it can be shown again
+  const asking = onQuit && n > 0 && (settings.autoUpdate === undefined || (u.preview && !answered)); // the preview always asks, so it can be shown again
   $('upBar').classList.toggle('ask', asking);
   requestAnimationFrame(fitUpBar);
   $('ubYes').hidden = $('ubNo').hidden = !asking;
   $('ubNotes').hidden = $('ubGo').hidden = asking;
   if (asking) $('ubText').textContent = `Fenmyr ${ver} is ready. Keep it up to date for you?`;
-  else if (n > 0 && settings.autoUpdate)
+  else if (onQuit && n > 0 && settings.autoUpdate)
     $('ubText').textContent = `Fenmyr ${ver} is ready. I’ll put it in when you quit, or`;
-  if (n > 0 && settings.autoUpdate && !asking) prepareUpdate();
+  if (onQuit && n > 0 && settings.autoUpdate && !asking) prepareUpdate();
   $('upBar').hidden = !(n > 0) || (!asking && hid === key && !u.preview);
   $('upBar').dataset.key = key;
   fitUpBar();
