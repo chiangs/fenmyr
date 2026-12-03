@@ -1,15 +1,20 @@
-// Walks the tour and measures it, for tests/tour.ts: what the coach card and ring show, the checks every step that
-// shows must pass, and the moves between steps.
+// Walks the tour and measures it, for tests/tour.ts and tests/protoTour.ts: what the coach card and ring show, the checks
+// every step that shows must pass, and the moves between steps.
 import assert from 'node:assert';
 import type { ElectronApplication, Page } from 'playwright';
 import { TOUR } from '../../src/web/app/tourSteps.ts';
+import { PROTO_TOUR } from '../../src/web/proto/tourSteps.ts';
 import type { Launched } from './launch.ts';
 import { still } from './settled.ts';
 
 export const ALL = TOUR.map(s => s.id);
-// each step's target and fallback, and whether it may show as a centred card: no target, or a null fallback
+// each step's target and fallback, and whether it may show as a centred card: no target, or a null fallback. The two
+// tours' ids differ, so one map serves both.
 const SELS = Object.fromEntries(
-  TOUR.map(s => [s.id, { el: s.el, fallback: s.fallback ?? null, centre: s.el === null || s.fallback === null }]),
+  [...TOUR, ...PROTO_TOUR].map(s => [
+    s.id,
+    { el: s.el, fallback: s.fallback ?? null, centre: s.el === null || s.fallback === null },
+  ]),
 );
 export type Box = { x: number; y: number; w: number; h: number };
 export type Look = {
@@ -79,7 +84,7 @@ export const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w &
 export const near = (a: number, b: number) => Math.abs(a - b) < 1.5;
 
 /** What every step that shows must be: ringing a seen element if it has a target, inside the window, clear of the ring. */
-function sound(m: Look, k: number, n: number) {
+export function sound(m: Look, k: number, n: number) {
   const at = `step ${m.id} (${m.counter})`;
   assert.strictEqual(m.counter, `${k + 1} of ${n}`, `${at}: the counter counts the steps that show`);
   if (m.target || !SELS[m.id]?.centre) {
@@ -128,9 +133,10 @@ export const endTour = async (page: Page) => {
   await page.waitForFunction(() => !document.getElementById('coach')?.classList.contains('on'));
 };
 
-/** Walks the tour with Continue, checks each step, and returns the ids of the steps it showed. */
-export async function walk(page: Page): Promise<Look[]> {
-  await startTour(page);
+/** Walks the tour with Continue, checks each step, and returns the ids of the steps it showed. `start` starts it; the
+ *  core tour by default. */
+export async function walk(page: Page, start = startTour): Promise<Look[]> {
+  await start(page);
   const seen: Look[] = [];
   for (let i = 0; i < TOUR.length + 2; i++) {
     const m = await look(page);
