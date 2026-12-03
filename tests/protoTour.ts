@@ -258,6 +258,9 @@ await check('/tour and Take the tour ✦ start the tour that fits the board; it 
     });
     const plain = await page.evaluate(() => window.__fenmyr.curBoard().id);
     await openPrototype(page, freshRepo('fenmyr-ptour-').repo);
+    // the board's panes settle first, as a step whose target can't be seen yet is skipped
+    await page.frameLocator('#pr-preview iframe').locator('h1').waitFor({ timeout: 30000 });
+    await still(page);
     await slashTour(page);
     assert.deepStrictEqual([(await look(page)).id, (await look(page)).counter], ['board', '1 of 5']);
     assert.strictEqual(
