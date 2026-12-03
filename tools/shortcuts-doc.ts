@@ -15,8 +15,8 @@ import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 
 const FILE = path.resolve(import.meta.dirname, '..', 'docs', 'shortcuts.md');
 
-// The keys are written in Mac symbols. Linux and Windows read ⌘ and ⌃ as Ctrl, ⌥ as Alt and ⇧ as Shift, in that order,
-// as platform/osWords.ts spells them in the app.
+// The keys are written in Mac symbols. On Linux, ⌘ and ⌃ read as Ctrl, ⌥ as Alt and ⇧ as Shift, in that order, as
+// platform/osWords.ts spells them in the app.
 const MODS: Record<string, string> = { '⌃': 'Ctrl', '⌘': 'Ctrl', '⌥': 'Alt', '⇧': 'Shift' };
 const ORDER = ['Ctrl', 'Alt', 'Shift'];
 function pcKeys(keys: string) {
@@ -36,7 +36,7 @@ function table(rows: readonly { keys: string; does: string }[]) {
     const does = cell(r.does);
     return `| ${pc} | ${mac} | ${does} |`;
   });
-  return ['| Linux and Windows | Mac | Does |', '|---|---|---|', ...lines].join('\n');
+  return ['| Linux | Mac | Does |', '|---|---|---|', ...lines].join('\n');
 }
 
 function toolsSection() {
@@ -65,6 +65,8 @@ const MORE = `## Mouse and touchpad
 | **Pinch** | Zoom smoothly |
 | **Ctrl + scroll** | Zoom in even steps (…90 · 100 · 110 · 125…%), so 100% is always one of them |
 | **Double-click** | A new note on an empty spot. Settings → Board turns this off |
+| **Double-click a wire** | Type a label on it |
+| **Drag from a card's dot** | A wire, when you let go on another card |
 | **Alt + drag** | Drag a copy |
 
 ## As you type in a note
@@ -87,12 +89,13 @@ const MORE = `## Mouse and touchpad
 
 | | |
 |---|---|
-| **Ctrl+Enter** | Send. Enter adds a line |
-| **/** | Her commands. Enter runs the highlighted one, Tab fills it in, and Esc closes the list |
+| **Ctrl+Enter** | Send. Enter adds a line, except after a typed command such as \`/find words\`, where Enter runs it |
+| **/** | Her commands. ↑ and ↓ move through them, Enter runs the highlighted one, Tab fills it in, and Esc closes the list |
+| **Esc** | Close the chat |
 
 ## The window
 
-On Linux and Windows.
+On Linux.
 
 | | |
 |---|---|

@@ -94,7 +94,7 @@ function offlineMyra(q: string, why: string): boolean {
   return false;
 }
 
-export const GUIDE = 'https://github.com/chiangs/fenmyr#connect-claude-code';
+export const GUIDE = 'https://github.com/chiangs/fenmyr#connections';
 // the step-by-step page for connecting Claude Code
 export const SIGNIN = /log ?in|api key|auth|credential|subscription|not (signed|logged)|oauth|unauthori[sz]ed|401|403/i;
 
