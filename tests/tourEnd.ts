@@ -115,6 +115,10 @@ await check("afterOnboarding hears each way out once: finished, ended, I'll expl
     await page.click('#coachSkip');
     assert.deepStrictEqual(await heard(), ['finished', 'ended']);
     // setup's two ways out without the tour
+    const toLast = async () => {
+      while (!(await page.evaluate(() => document.getElementById('onboard')?.classList.contains('last'))))
+        await page.click('#obNext');
+    };
     const toSetup = async () => {
       await page.evaluate(() => window.__fenmyr.openSetup());
       await page.waitForFunction(() => document.getElementById('onboard')?.classList.contains('on'));
@@ -123,12 +127,12 @@ await check("afterOnboarding hears each way out once: finished, ended, I'll expl
     await page.click('#obSkip');
     assert.deepStrictEqual(await heard(), ['finished', 'ended', 'skipped']);
     await toSetup();
-    for (let i = 0; i < 5; i++) await page.click('#obNext');
+    await toLast();
     await page.click('#obExplore');
     assert.deepStrictEqual(await heard(), ['finished', 'ended', 'skipped', 'skipped']);
     // Show me around is not a way out: the tour it starts is
     await toSetup();
-    for (let i = 0; i < 5; i++) await page.click('#obNext');
+    await toLast();
     await page.click('#obTour');
     await page.waitForFunction(() => document.getElementById('coach')?.classList.contains('on'));
     assert.strictEqual((await heard()).length, 4, 'nothing yet');
