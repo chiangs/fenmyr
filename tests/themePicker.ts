@@ -20,7 +20,9 @@ const state = () =>
     board: document.body.style.getPropertyValue('--board'),
     surface: getComputedStyle(document.body).getPropertyValue('--surface').trim(),
     saved: JSON.parse(localStorage.getItem('fenmyr:settings') || '{}'),
-    checked: [...document.querySelectorAll('.tp-row[aria-checked="true"]')].map(r => r.getAttribute('data-v')),
+    checked: [...document.querySelectorAll('#themePick .tp-row[aria-checked="true"]')].map(r =>
+      r.getAttribute('data-v'),
+    ),
   }));
 const row = (group: string, v: string) => page.locator(`#${group} [data-v="${v}"]`);
 

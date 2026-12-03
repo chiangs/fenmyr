@@ -218,6 +218,7 @@ export function applySettings() {
   applyTheme(dark ? 'dark' : 'light');
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   paintThemePicker($('themePick'));
+  paintThemePicker($('obThemes'));
   paintThemeNote();
   for (const g of htmlIn(document, '.seg[data-seg]')) setSeg(g, choiceOf(g.dataset.seg ?? '') ?? null);
   const randomOn = settings.noteColor === 'random' ? 'on' : '',
@@ -227,7 +228,7 @@ export function applySettings() {
         on = settings.noteColor === n ? 'on' : '';
       return `<button data-nc="${n}" title="${label}" style="background:${hex}" class="${on}"></button>`;
     };
-  $('obNotes').innerHTML = $('noteColors').innerHTML =
+  $('noteColors').innerHTML =
     `<button data-nc="random" class="rand ${randomOn}" title="A random colour"></button>` +
     COLOR_NAMES.map(noteColor).join('');
   // Myra's name, how lively she is, and whether her character shows

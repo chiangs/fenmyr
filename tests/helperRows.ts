@@ -1,6 +1,6 @@
 // Settings → Connections → Myra's helpers: Claude Code keeps its list row, while Mobbin and Higgsfield say ready or offer
-// Connect in their own switch rows, left of the switch. Connect and the state leave the switch alone, and the first-run
-// screen still lists all three. The connections are stood in for, so no Claude account is asked.
+// Connect in their own switch rows, left of the switch. Connect and the state leave the switch alone, and setup's My
+// thinking shows the same rows in the same words. The connections are stood in for, so no Claude account is asked.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
@@ -23,8 +23,9 @@ const opened = async () => {
   await page.evaluate(() => window.Fenmyr.version());
   return l.app.evaluate(() => [...(Reflect.get(globalThis, '__opened') ?? [])].map(String));
 };
-const rowOf = (name: string) => page.locator('#settings .set-row', { hasText: `Let Myra use ${name}` });
-const switchOf = (name: string) => rowOf(name).getByRole('checkbox');
+const rowOf = (name: string, where = '#settings') =>
+  page.locator(`${where} .set-row`, { hasText: `Let Myra use ${name}` });
+const switchOf = (name: string, where = '#settings') => rowOf(name, where).getByRole('checkbox');
 // what a screen reader calls the switch
 const nameOf = async (name: string) => (await switchOf(name).ariaSnapshot()).split('"')[1] ?? '';
 const answer = (mobbin: boolean, higgsfield: boolean) =>
@@ -35,12 +36,12 @@ const answer = (mobbin: boolean, higgsfield: boolean) =>
     { claude: true, mobbin, higgsfield },
   );
 // the state is left of the switch, on its line, with nothing else between them
-async function sitsLeftOfSwitch(name: string, words: string) {
-  const said = rowOf(name).getByText(words, { exact: true });
+async function sitsLeftOfSwitch(name: string, words: string, where = '#settings') {
+  const said = rowOf(name, where).getByText(words, { exact: true });
   await said.waitFor();
   await still(page);
   const a = await said.boundingBox(),
-    b = await switchOf(name).boundingBox();
+    b = await switchOf(name, where).boundingBox();
   assert.ok(a && b, `${name}: ${words} and its switch show`);
   const gap = b.x - (a.x + a.width);
   assert.ok(gap >= 0 && gap <= 24, `${name}: ${words} is just left of the switch, ${gap} px away`);
@@ -90,14 +91,17 @@ try {
   await page.click('#redoSetup');
   await page.click('#obNext');
   await page.click('#obNext');
-  const first = page.locator('#obConns .conn');
-  await first.getByText('Claude Code').waitFor();
-  await page.locator('#obConns button').getByText('Connect').waitFor();
-  assert.deepStrictEqual(
-    (await first.allInnerTexts()).map(t => t.replace(/\s+/g, ' ').toLowerCase()),
-    ['claude code ready', 'mobbin ready', 'higgsfield connect'],
-    'the first-run screen lists all three',
-  );
+  await sitsLeftOfSwitch('Mobbin', 'ready', '#onboard');
+  await sitsLeftOfSwitch('Higgsfield', 'Connect', '#onboard');
+  assert.match(await page.locator('#obConns').innerText(), /^Claude Code\s*ready$/i, "setup's list holds Claude Code");
+  const words = (where: string) =>
+    page
+      .locator(`${where} .set-row`, { hasText: 'Let Myra use' })
+      .evaluateAll(rows =>
+        rows.map(r => [r.querySelector('label')?.textContent, r.querySelector('input')?.dataset.set]),
+      );
+  assert.deepStrictEqual(await words('#onboard'), await words('#settings'), 'setup shows the rows Settings shows');
+  assert.strictEqual((await words('#onboard')).length, 2, 'Mobbin and Higgsfield');
 
   assert.deepStrictEqual(l.errors, []);
   console.log('HELPER ROWS OK');

@@ -375,3 +375,11 @@ export function newBoard(name = 'Untitled board', tpl?: string): Board {
   }
   return b;
 }
+
+/** Takes everything off a board: its cards, its wires, and what waits in Unsorted with the wires between them. */
+export function emptyBoard(b: Board) {
+  b.cards = [];
+  b.wires = [];
+  b.tray = [];
+  delete b.trayWires;
+}

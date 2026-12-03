@@ -6,6 +6,7 @@ import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { createExample } from '../library/create.ts';
+import { emptyBoard } from '../model/boards.ts';
 import { getApp } from '../myra/chat.ts';
 import { goos } from '../myra/goos.ts';
 import { showConnections } from '../myra/helpers.ts';
@@ -24,16 +25,23 @@ const each = (selector: string, f: (el: HTMLElement) => void) => {
 };
 
 // ---------- first run: set up with Myra, then an optional hands-on tour (tour.ts) ----------
-const OB_N = 6;
+const OB_N = 5;
 let obAt = 0;
 
 function obGo(i: number) {
   obAt = clamp(i, 0, OB_N - 1);
-  each('.ob-step', s => s.classList.toggle('on', Number(s.dataset.step) === obAt));
+  let title = '';
+  each('.ob-step', s => {
+    const on = Number(s.dataset.step) === obAt;
+    s.classList.toggle('on', on);
+    if (on) title = s.querySelector('h2')?.id ?? '';
+  });
+  $('onboard').setAttribute('aria-labelledby', title);
   $('obDots').innerHTML = Array.from({ length: OB_N }, (_, k) => {
     const state = k === obAt ? 'on' : k < obAt ? 'done' : '';
     return `<i class="${state}"></i>`;
   }).join('');
+  $('obDots').setAttribute('aria-label', `Step ${obAt + 1} of ${OB_N}`);
   $('obBack').style.visibility = obAt ? 'visible' : 'hidden';
   $('obNext').textContent = obAt === 0 ? "Let's go" : 'Next';
   $('onboard').classList.toggle('last', obAt === OB_N - 1);
@@ -62,9 +70,7 @@ const paintFirst = () => setSeg($('obFirst'), firstChoice);
 function finishSetup(tour: boolean) {
   // first run only: the example board can be swapped for an empty one
   if (appState.firstRunSetup && firstChoice === 'empty' && session.board.name === 'My first board') {
-    session.board.cards = [];
-    session.board.wires = [];
-    session.board.tray = [];
+    emptyBoard(session.board);
     renderAll();
     renderTray();
     renderWires();

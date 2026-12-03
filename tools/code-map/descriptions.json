@@ -631,7 +631,7 @@
     "tests/glassFade.ts": "The glass surfaces that fade (pickers, Templates, the Pieces panel, Myra’s chat) fade their layers and content, not themselves: halfway the blur is live, and closed they draw nothing and pass clicks.",
     "tests/glassContrast.ts": "Text and icons that paint on a glass surface stay at 4.5:1 and 3:1 in all six looks over the board and four card fills; the ground is checked against a painted pixel.",
     "tests/headingGlass.ts": "The board heading is bare while nothing is under it and wears the panels' glass while a card is: the blur and fill layers fade in and out, and on Clear the covered heading is opaque.",
-    "tests/helperRows.ts": "Tests Myra's helpers in Settings: ready or Connect beside the Mobbin and Higgsfield switches without flipping them, and all three on the first-run list.",
+    "tests/helperRows.ts": "Tests Myra's helpers in Settings: ready or Connect beside the Mobbin and Higgsfield switches without flipping them, and the same rows in setup.",
     "tests/heldSwap.ts": "With the screen tool held and the Pieces picker open, a heart dragged from the grid swaps the tool in hand and lands as a heart.",
     "tests/highlighterBlend.ts": "Reads pixels from a screenshot to check a highlighter multiplies with a marker stroke under it in a light mode and is laid over it at .38 in a dark one, and looks as before over bare paper.",
     "tests/homeEmpty.ts": "Checks what each level of Home says when it is empty: no project, no folder, no board, no prototype. It names the tile and the slash command, and goes once something is added.",

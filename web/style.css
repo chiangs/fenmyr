@@ -1298,7 +1298,8 @@ body.dark .card.box { background: none !important; }
 .ob-step.on { display: block; }
 @keyframes ob-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 .ob-step canvas { display: block; width: 96px; height: 84px; margin: 0 auto 6px; image-rendering: pixelated; }
-.ob-step[data-step="0"], .ob-step[data-step="5"] { text-align: center; }
+.ob-centre { text-align: center; }
+.ob-centre .set-row { text-align: left; }   /* a row reads like every other row, label at its left */
 .ob-step h2 { margin: 0 0 8px; font: 800 26px/1.15 var(--font); color: var(--ink); letter-spacing: -.01em; }
 .ob-step p { margin: 0 0 18px; font: 500 14.5px/1.55 var(--font); color: var(--ink-soft); }
 .ob-step .set-row { padding: 12px 0; }
@@ -1324,6 +1325,25 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .ob-skip { position: absolute; top: 16px; right: 18px; border: 0; background: none; font: 600 12px/1 var(--font); color: var(--ink-faint); cursor: pointer; padding: 6px 8px; border-radius: 8px; }
 .ob-skip:hover { color: var(--ink); background: var(--blush); }
 .ob-step .conns { margin-bottom: 6px; }
+#onboard .ob-panel { width: min(600px, calc(100vw - 40px)); }
+/* setup's theme picker: the light and dark groups side by side, each row on one line, so the step fits a short window */
+#obThemes { grid-template-columns: 1fr 1fr; gap: 12px; padding: 4px 0 6px; }
+#obThemes .tp-row { gap: 8px; padding: 8px 10px; }
+#obThemes .tp-chips { gap: 2px; }
+#obThemes .tp-chips i { width: 10px; height: 10px; }
+@media (max-width: 640px) { #obThemes { grid-template-columns: 1fr; } }
+/* a short window: setup tightens its spacing rather than scroll */
+@media (max-height: 640px) {
+  #onboard .ob-panel { padding: 22px 28px 16px; }
+  #onboard .ob-step h2 { font-size: 22px; margin-bottom: 4px; }
+  #onboard .ob-step p { margin-bottom: 8px; font-size: 13.5px; line-height: 1.45; }
+  #onboard .ob-step .set-row { padding: 6px 0; }
+  #onboard .ob-step canvas { width: 64px; height: 56px; }
+  #onboard .ob-foot { margin-top: 12px; }
+  #onboard .ob-big { margin: 2px 0 8px; }
+  #obThemes { padding: 0; }
+  #obThemes .tp-row { padding: 6px 10px; }
+}
 .set-btns { display: flex; gap: 6px; flex: none; }
 .ob-field input { border-color: var(--m-ob-field-input-line); }
 .ob-primary { border-color: var(--m-ob-primary-line); }

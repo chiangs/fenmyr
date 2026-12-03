@@ -220,7 +220,7 @@ export function init29() {
     };
   }
 
-  $('obNotes').onclick = $('noteColors').onclick = e => {
+  $('noteColors').onclick = e => {
     const b = closestTo(e.target, '[data-nc]');
     if (b) {
       settings.noteColor = b.dataset.nc ?? 'random';

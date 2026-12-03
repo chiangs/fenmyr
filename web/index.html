@@ -218,53 +218,50 @@
   <ul class="nw-list" id="newsList"></ul>
   <div class="ob-foot"><button class="set-btn" id="newsTry">Try a template</button><button class="set-btn hot" id="newsOk">Love it</button></div>
 </div></div>
-<div class="onboard" id="onboard">
+<div class="onboard" id="onboard" role="dialog" aria-modal="true" aria-labelledby="obT0">
   <div class="ob-panel">
-    <section class="ob-step" data-step="0">
+    <section class="ob-step ob-centre" data-step="0">
       <canvas id="obGoo" width="64" height="56"></canvas>
-      <h2>Hi, I'm Myra!</h2>
+      <h2 id="obT0">Hi, I'm Myra!</h2>
       <p>I'm a cloudberry who lives in your boards. Cloudberries only grow where conditions are right, and ideas are the same. Let's set yours up. It takes about a minute.</p>
       <label class="ob-field"><span>What should I call you?</span><input id="obName" placeholder="Your name" autocomplete="off" spellcheck="false"></label>
       <div class="ob-field"><span>When is your birthday? <small>Optional. I like a party.</small></span><span class="bd-pick"><select id="obBdMonth" aria-label="Birthday month"></select><select id="obBdDay" aria-label="Birthday day"></select></span></div>
     </section>
     <section class="ob-step" data-step="1">
-      <h2>Make it yours</h2>
-      <p>Pick my colour and how the app looks. You can change these later.</p>
+      <h2 id="obT1">Make it yours</h2>
+      <p>Pick my colour and how the app looks. You can change these later in Settings&nbsp;→&nbsp;Appearance.</p>
       <div class="set-row"><div><b>My colour</b><small>Me in the dock and the logo</small></div><div class="myra-colors" id="obMyra"></div></div>
-      <div class="set-row"><div><b>Theme</b><small>Light, dark, or match your system</small></div><div class="seg" role="radiogroup" aria-label="Theme" data-seg="theme"><button type="button" role="radio" aria-checked="false" data-v="light">Light</button><button type="button" role="radio" aria-checked="false" data-v="dark">Dark</button><button type="button" role="radio" aria-checked="false" data-v="system">Match system</button></div></div>
+      <div class="set-row"><div><b>Theme</b><small>Light, dark, or whatever your system is using</small></div><div class="seg" role="radiogroup" aria-label="Theme" data-seg="theme"><button type="button" role="radio" aria-checked="false" data-v="light">Light</button><button type="button" role="radio" aria-checked="false" data-v="dark">Dark</button><button type="button" role="radio" aria-checked="false" data-v="system">Match my system</button></div></div>
+      <div class="tp" id="obThemes">
+        <div class="tp-grp"><b id="obTpLight">Light theme</b><div role="radiogroup" aria-labelledby="obTpLight" data-seg="lightTheme"></div></div>
+        <div class="tp-grp"><b id="obTpDark">Dark theme</b><div role="radiogroup" aria-labelledby="obTpDark" data-seg="darkTheme"></div></div>
+      </div>
+      <label class="set-row native-only cae-only"><div><b>Follow Caelestia</b><small>Use your desktop's colours, its light or dark mode and its card colours.</small></div><input type="checkbox" class="tgl" data-set="caelestia"></label>
     </section>
     <section class="ob-step" data-step="2">
-      <h2>My thinking</h2>
-      <p>I think with <b>Claude Code</b> on your computer. My helpers are connections in your Claude account: <b>Mobbin</b> finds real app screens. <b>Higgsfield</b> makes images and costs credits, so I always ask first.</p>
+      <h2 id="obT2">My thinking</h2>
+      <p>I think with <b>Claude Code</b> on your computer. My helpers are connections in your Claude account.</p>
       <div class="conns" id="obConns"></div>
-      <label class="set-row native-only"><div><b>Let me think (AI)</b><small>Off: I can still tidy things, and Fenmyr works without AI or internet.</small></div><input type="checkbox" class="tgl" data-set="ai"></label>
-      <label class="set-row native-only"><div><b>Use Mobbin</b><small>When it's connected</small></div><input type="checkbox" class="tgl" data-set="mobbin"></label>
-      <label class="set-row native-only"><div><b>Use Higgsfield</b><small>Only after you say yes to the price</small></div><input type="checkbox" class="tgl" data-set="higgs"></label>
+      <label class="set-row native-only"><div><b>Myra's thinking (AI)</b><small>Uses Claude Code on your computer to sort, write and edit. Off: Fenmyr works without AI, accounts or internet, and Myra can still tidy.</small></div><input type="checkbox" class="tgl" data-set="ai"></label>
+      <div data-helper-rows="ob"></div>
       <div class="web-note web-only">You're trying the web version, so I can't connect to Claude, Mobbin or Higgsfield here. Everything else works! Download the desktop app and I'll connect to all three. <button class="set-link get-app">Get Fenmyr ↗</button></div><div class="set-note native-only">Not ready yet? That's fine, skip it. Connect later, then tap <button class="set-link" id="obRecheck">check again</button> here or in Settings.</div>
     </section>
     <section class="ob-step" data-step="3">
-      <h2>How I talk</h2>
+      <h2 id="obT3">How I talk</h2>
       <p>Some people like a chatty buddy, and some like quiet.</p>
       <div class="set-row"><div><b>How chatty</b><small>Quiet talks only when you ask</small></div><div class="seg" role="radiogroup" aria-label="How chatty" data-seg="chat"><button type="button" role="radio" aria-checked="false" data-v="quiet">Quiet</button><button type="button" role="radio" aria-checked="false" data-v="normal">Normal</button><button type="button" role="radio" aria-checked="false" data-v="chatty">Chatty</button></div></div>
       <label class="set-row"><div><b>Emojis</b><small>A few ✨ 🌸 here and there</small></div><input type="checkbox" class="tgl" data-set="emoji"></label>
       <div class="set-row"><div><b>Remember our chats</b><small>Saved in your board files on this computer</small></div><div class="seg" role="radiogroup" aria-label="Remember our chats" data-seg="chatKeep"><button type="button" role="radio" aria-checked="false" data-v="off">Off</button><button type="button" role="radio" aria-checked="false" data-v="session">Until I quit</button><button type="button" role="radio" aria-checked="false" data-v="board">On each board</button></div></div>
     </section>
-    <section class="ob-step" data-step="4">
-      <h2>Your board</h2>
-      <p>How cards feel when you make them.</p>
-      <div class="set-row"><div><b>New note colour</b><small>What a fresh note starts as</small></div><div class="myra-colors" id="obNotes"></div></div>
-      <label class="set-row"><div><b>Loose, tilted cards</b><small>Off makes every card sit straight</small></div><input type="checkbox" class="tgl" data-set="tilt"></label>
-      <label class="set-row"><div><b>Snap to the grid</b><small>Cards line up with the grid</small></div><input type="checkbox" class="tgl" data-set="snap"></label>
-    </section>
-    <section class="ob-step" data-step="5">
+    <section class="ob-step ob-centre" data-step="4">
       <canvas id="obGoo2" width="64" height="56"></canvas>
       <h2 id="obDoneTitle">You're all set!</h2>
       <p>Want a tour? I'll show you around and you can try things as we go. It takes about a minute.</p>
       <div class="set-row" id="obFirstRow"><div><b>Your first board</b><small>An example to look at, or a clean start</small></div><div class="seg" id="obFirst" role="radiogroup" aria-label="Your first board"><button type="button" role="radio" aria-checked="false" data-v="example">The example</button><button type="button" role="radio" aria-checked="false" data-v="empty">Empty</button></div></div>
       <div class="ob-big"><button class="ob-primary" id="obTour">Show me around ✦</button><button class="ob-ghost" id="obExplore">I'll explore on my own</button></div>
-      <p class="ob-small">You can find all of this in Settings, the ⚙ next to Fenmyr, including this tour.</p>
+      <p class="ob-small">You can find all of this in Settings (⌘,), the ⚙ next to Fenmyr, including this tour.</p>
     </section>
-    <footer class="ob-foot"><button class="ob-ghost" id="obBack">Back</button><div class="ob-dots" id="obDots"></div><button class="ob-primary" id="obNext">Let's go</button></footer>
+    <footer class="ob-foot"><button class="ob-ghost" id="obBack">Back</button><div class="ob-dots" id="obDots" role="img"></div><button class="ob-primary" id="obNext">Let's go</button></footer>
     <button class="ob-skip" id="obSkip">Skip setup</button>
   </div>
 </div>

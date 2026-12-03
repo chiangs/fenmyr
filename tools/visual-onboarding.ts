@@ -2,8 +2,9 @@ import type { Page } from 'playwright';
 import { still } from '../tests/support/settled.ts';
 import type { Group, Step } from './visual-myra.ts';
 
-// First-run setup and the tour, as Settings → About opens them again: setup's first and last steps, then the tour's first
-// step and its capture step. The steps move by the buttons and the tour's own words, which the base has too.
+// First-run setup and the tour, as Settings → About opens them again: setup's first, look, thinking and last steps,
+// then the tour's first step and its capture step. The steps move by the buttons and the tour's own words, which the
+// base has too.
 const note = (id: string, x: number, body: string) => ({
   id,
   type: 'note',
@@ -27,11 +28,14 @@ const board = () => ({
   view: { x: 300, y: 300, z: 1 },
 });
 
+// setup's step, counted from 0; -1 is its last, wherever that is
 const setup =
-  (last: boolean): Step =>
+  (at: number): Step =>
   async page => {
     await page.evaluate(() => window.__fenmyr.openSetup());
-    for (let i = 0; last && i < 5; i++) await page.click('#obNext');
+    const there = () =>
+      at < 0 ? page.locator('#onboard.last').count() : page.locator(`.ob-step.on[data-step="${at}"]`).count();
+    while (!(await there())) await page.click('#obNext');
     await still(page);
   };
 const coachSays = (page: Page) => page.evaluate(() => document.getElementById('coachText')?.textContent ?? '');
@@ -44,8 +48,10 @@ const tour =
     await still(page);
   };
 const states: [string, Step][] = [
-  ['setup-first', setup(false)],
-  ['setup-last', setup(true)],
+  ['setup-first', setup(0)],
+  ['setup-look', setup(1)],
+  ['setup-thinking', setup(2)],
+  ['setup-last', setup(-1)],
   ['tour-first', tour(/your tools/)],
   ['tour-capture', tour(/^Got an idea/)],
 ];
