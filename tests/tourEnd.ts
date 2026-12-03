@@ -1,7 +1,7 @@
-// How the tour ends. With thinking and Claude Code, Myra offers to brainstorm or build; without, she offers to
+// How the tour ends and starts. With thinking and Claude Code, Myra offers to brainstorm or build; without, she offers to
 // set it up, and Set it up opens Settings → Myra with Myra's thinking (AI) drawn out, or Settings → Connections when
 // Claude Code is missing; Not now ends with her line. afterOnboarding hears each way out of setup and the tour once:
-// finished, ended, I'll explore on my own and Skip setup.
+// finished, ended, I'll explore on my own and Skip setup. /tour in her chat starts the tour.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { launch } from './support/launch.ts';
@@ -135,6 +135,30 @@ await check("afterOnboarding hears each way out once: finished, ended, I'll expl
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.getElementById('coach')?.classList.contains('on'));
     assert.deepStrictEqual(await heard(), ['finished', 'ended', 'skipped', 'skipped', 'ended']);
+  });
+});
+
+await check('/tour in her chat starts the tour on an ordinary board', async () => {
+  await using(await launch({ settings: { ai: false } }), async page => {
+    await page.keyboard.press('m');
+    await page.waitForFunction(() => document.getElementById('myra')?.classList.contains('chat'));
+    // the slash menu lists it under In this chat
+    await page.fill('#mcInput', '/');
+    await page.waitForFunction(() => !!document.querySelector('.slash-menu:not([hidden]) [data-key="tour"]'));
+    const group = await page.evaluate(() => {
+      const heads = [...document.querySelectorAll('.slash-menu > *')];
+      const at = heads.findIndex(e => e.getAttribute('data-key') === 'tour');
+      return heads.slice(0, at).findLast(e => e.classList.contains('slash-group'))?.textContent;
+    });
+    assert.strictEqual(group, 'In this chat');
+    await page.fill('#mcInput', '/tour');
+    await page.press('#mcInput', 'Enter');
+    await page.waitForFunction(() => document.getElementById('coach')?.classList.contains('on'));
+    await still(page);
+    const m = await look(page);
+    assert.strictEqual(m.id, 'tools');
+    assert.strictEqual(m.counter, '1 of 6');
+    assert.ok(!(await page.locator('#myra.chat').count()), 'the chat closes for the tour');
   });
 });
 
