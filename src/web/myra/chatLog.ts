@@ -4,6 +4,7 @@ import { uid } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
+import { tourOffer, tourOfferGone } from '../proto/tourOffer.ts';
 import { settings } from '../settings/settings.ts';
 import { child, closestTo, esc, textField } from '../ui/dom.ts';
 import { type Act, storedOf } from './acts.ts';
@@ -207,11 +208,17 @@ export function renderChat() {
   const list = $('mcList');
   list.onclick = null;
   list.innerHTML = '';
-  const msgs = chatLog();
-  if (!msgs.length) return renderGreeting(list);
+  const msgs = chatLog(),
+    offer = tourOffer();
+  if (!msgs.length) {
+    renderGreeting(list);
+    if (offer) list.append(offer);
+    return;
+  }
   msgs.forEach(m => {
     list.appendChild(msgEl(m));
   });
+  if (offer) list.append(offer);
   // a chat reopened while she is still answering gets her dots back
   paintStatus();
   list.scrollTop = list.scrollHeight;
@@ -255,7 +262,9 @@ export function addMsg(who: string, text: string, acts: readonly Act[] = []) {
 function appendMsg(m: ChatMsg, acts?: readonly Act[]) {
   const list = $('mcList');
   list.querySelector('.mc-empty')?.remove();
-  list.appendChild(msgEl(m, acts));
+  if (m.who === 'me') tourOfferGone();
+  // her lines go above the tour's offer, which stays under what she has said
+  list.insertBefore(msgEl(m, acts), list.querySelector(':scope > .mc-offer'));
   list.scrollTop = list.scrollHeight;
 }
 

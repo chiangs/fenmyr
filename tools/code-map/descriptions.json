@@ -326,6 +326,7 @@
     "src/web/proto/sources.ts": "Links code back to the cards it came from, so a click selects the card.",
     "src/web/proto/sync.ts": "Keeps a prototype’s repo in step with GitHub: fetches on open and hourly, pulls when asked.",
     "src/web/proto/values.ts": "The code pane’s Values: the controls as last kept, one line each with range or options.",
+    "src/web/proto/tourOffer.ts": "Myra’s offer of the prototype board’s tour, once ever, under what she has said in the docked chat on the first prototype board opened.",
     "src/web/proto/tourSteps.ts": "The prototype board’s own tour as data: the board, the chat, the preview, the code and the git bar, and which column a step opens.",
     "src/web/proto/welcomeWords.ts": "The words, heights and colours of Myra’s notes on a new prototype board, including the one on what she sees of the board in the chat and in a build.",
     "src/web/proto/welcome.ts": "A new prototype board’s first cards (three notes from Myra on how to start, and blank cards for its own rules and design) and the view that opens with every one in sight.",
