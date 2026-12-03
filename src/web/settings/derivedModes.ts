@@ -113,6 +113,8 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-ob-field-input-line': ['var(--ob-line-2)', 'var(--ob-line)'],
   '--m-ob-panel-bg': ['var(--snow)', 'var(--surface)'],
   '--m-ob-primary-bg': ['var(--ink)', 'var(--coll-ink)'],
+  // dark mode's main button is light with dark words, so its hover leans towards the words, not to a dark grey
+  '--m-ob-primary-hover-bg': ['var(--ob-bg-3)', 'color-mix(in oklab, var(--coll-ink) 85%, var(--au-bg-3))'],
   '--m-ob-primary-ink': ['var(--ink-inverse)', 'var(--au-bg-3)'],
   '--m-ob-primary-line': ['var(--ink)', 'var(--coll-ink)'],
   '--m-onboard-bg': ['rgb(from var(--onboard-bg) r g b / .55)', 'rgb(from var(--crop-shadow) r g b / .6)'],
