@@ -6,6 +6,7 @@ import { chirp } from '../myra/say.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { linkRepo } from './link.ts';
+import { readyToBuild } from './needs.ts';
 import { newPrototypeIn, newPrototypingFolder, type Seed } from './prototypes.ts';
 
 // Starting a prototype from anywhere, in one go: the project's repo (linked first if it has none), its prototyping
@@ -21,8 +22,9 @@ async function startPrototype(first: Project, seed?: Seed): Promise<void> {
 // Prototype this: copies of these cards (frames bring their pieces) start a new prototype, in this board's project
 export const prototypeThis = (cards: Card[]) => startPrototypeHere(freshCopies(cards));
 
-// the project the person is in, or one they choose
+// the project the person is in, or one they choose, once Myra can build
 export function startPrototypeHere(seed?: Seed) {
+  if (!readyToBuild(() => startPrototypeHere(seed))) return;
   const here = appState.projects.find(x => x.id === currentPlace().project);
   if (here) {
     startPrototype(here, seed);

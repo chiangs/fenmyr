@@ -34,11 +34,11 @@ const gitMore: Step = async page => {
   if (await more.count()) await more.click();
 };
 
-// A stand-in Claude Code first on PATH for the build groups, there before Fenmyr starts, since Fenmyr remembers where
-// it found Claude Code. The same one serves both checkouts.
+// A stand-in Claude Code first on PATH for the groups that build or start a prototype, there before Fenmyr starts,
+// since Fenmyr remembers where it found Claude Code. The same one serves both checkouts.
 const standInAt = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-visual-claude-'));
 const standIn = writeBuildStandIn(path.join(standInAt, 'bin', 'claude'), path.join(standInAt, 'work'));
-const withStandIn = { PATH: `${path.join(standInAt, 'bin')}:${process.env.PATH ?? ''}` };
+export const withStandIn = { PATH: `${path.join(standInAt, 'bin')}:${process.env.PATH ?? ''}` };
 
 const reopen = async (page: Page) => {
   await page.evaluate(() => window.__fenmyr.openBoard('vb'));

@@ -32,7 +32,8 @@ const TPL_GROUPS: [heading: string, keys: string[]][] = [
   ['Build', [PROTOTYPE]],
 ];
 
-const PROTOTYPE_LINE = 'A clickable prototype Myra codes from your wireframes and notes';
+const PROTOTYPE_LINE =
+  'A clickable prototype Myra codes from your screens and notes. Needs Claude Code and git. GitHub is optional.';
 
 const mineLine = (t: Template) => t.desc || `${t.cards.length} card${t.cards.length === 1 ? '' : 's'}`;
 

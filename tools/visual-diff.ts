@@ -15,6 +15,7 @@ import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
 import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
 import { ONBOARDING_GROUPS } from './visual-onboarding.ts';
 import { openPrototype, PROTO_GROUPS, removeProtoFolders } from './visual-proto.ts';
+import { PROTO_NEEDS_GROUPS } from './visual-protoNeeds.ts';
 import { SKETCH_GROUPS } from './visual-sketch.ts';
 import { TOOL_GROUPS } from './visual-tools.ts';
 import { WHISPER_GROUPS } from './visual-whisper.ts';
@@ -200,6 +201,7 @@ const GROUPS: Record<string, Group> = {
   ...ONBOARDING_GROUPS,
   ...HOME_EMPTY_GROUPS,
   ...GUIDES_GROUPS,
+  ...PROTO_NEEDS_GROUPS,
   ...DOC_GROUPS,
   ...WIRE_GROUPS,
   ...SKETCH_GROUPS,
