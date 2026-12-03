@@ -1,60 +1,65 @@
-export type Counts = { cards: number; tray: number; screens: number };
-export type TourStep = {
-  el: string | null;
-  side?: 'top' | 'left' | 'right';
-  text: string;
-  try?: string;
-  done?: (at: Counts, now: Counts) => boolean;
-};
+import type { TourStep } from './tourPlan.ts';
 
 // the tour: Myra points at each part; some steps you try for real and she notices
-export const TOUR: TourStep[] = [
+export const TOUR: readonly TourStep[] = [
   {
+    id: 'tools',
     el: '#tools',
-    side: 'left',
+    prefer: 'left',
     text: 'These are your tools. Pick one, then click the board to place it.',
-    try: 'Try it: add a note (or double-click the board).',
-    done: (t, now) => now.cards > t.cards,
+    try: { text: 'Try it: add a note (or double-click the board).', done: (from, now) => now.cards > from.cards },
   },
   {
-    el: '#tools [data-add="tpl"]',
-    side: 'left',
+    id: 'templates',
+    el: '#tools [data-add="tpl"]:not(.tb-over)',
+    fallback: '#tools:has([data-add="tpl"].tb-over) #tbMore',
+    prefer: 'left',
     text: 'Templates live here: thinking tools you add to a board, starter boards, and a Kanban with columns you can name. Right-click a selection or the board to save your own.',
   },
   {
+    id: 'capture',
     el: null,
     text: 'Got an idea mid-thought? Press ⌘K, type it and press Enter. It goes to Unsorted, and you keep your place.',
-    try: 'Try it: press ⌘K and jot something down.',
-    done: (t, now) => now.tray > t.tray,
+    try: { text: 'Try it: press ⌘K and jot something down.', done: (from, now) => now.tray > from.tray },
   },
   {
+    id: 'unsorted',
     el: '#tray',
-    side: 'left',
+    prefer: 'left',
     text: 'Unsorted holds your quick ideas. Drag one onto the board when it finds a home, or ask me to sort them all.',
-    try: 'Try it: drag a berry onto the board.',
-    done: (t, now) => now.tray < t.tray,
+    // only while an idea shows there: nothing is added to the board for you
+    try: {
+      text: 'Try it: drag a berry onto the board.',
+      ready: now => now.trayShown > 0,
+      done: (from, now) => now.tray < from.tray,
+    },
   },
   {
+    id: 'boards',
     el: '#side .box',
-    side: 'right',
+    prefer: 'right',
     text: 'Your boards live here. Group them into projects and folders. Right-click anything to rename, move, duplicate or delete it.',
   },
   {
-    // the Wireframe button, or ··· when the panel has tucked it in there
-    el: '#tools [data-add="frame"]:not(.tb-over), #tools:has([data-add="frame"].tb-over) #tbMore',
-    side: 'left',
+    id: 'wireframe',
+    el: '#tools [data-add="frame"]:not(.tb-over)',
+    fallback: '#tools:has([data-add="frame"].tb-over) #tbMore',
+    prefer: 'left',
     text: 'Wireframes start here, or with W. Click the board for a phone screen, or drag any size. Select a screen and choose Pieces for nav bars, forms and whole website sections. Things snap into line as you move them.',
-    try: 'Try it: press W and drag on the board.',
-    done: (t, now) => now.screens > t.screens,
+    try: { text: 'Try it: press W and drag on the board.', done: (from, now) => now.screens > from.screens },
   },
   {
+    id: 'myra',
     el: '#mPill',
-    side: 'top',
+    // on a prototype board she is docked in the chat column, and her pill is hidden
+    when: c => !c.proto,
+    prefer: 'top',
     text: "And that's me! Click me to chat. Ask me to sort your notes, plan a project, explore fonts, or build screens and whole landing pages. I'll take you right to whatever I make.",
   },
   {
+    id: 'settings',
     el: '#gearBtn',
-    side: 'right',
+    prefer: 'right',
     text: 'Everything from setup lives in Settings, and you can replay this tour there anytime. Have fun! ✦',
   },
 ];
