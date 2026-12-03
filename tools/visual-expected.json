@@ -17,5 +17,10 @@
   "onboarding-tour-capture": "New state, the tour's capture step: it now rings Unsorted and sits beside it, with the agreed words and 3 of 6; origin/main shows it as a centred card, 3 of 8.",
   "onboarding-dark-tour-capture": "New state, the tour's capture step: it now rings Unsorted and sits beside it, with the agreed words and 3 of 6; origin/main shows it as a centred card, 3 of 8.",
   "proto-tour-first": "New state: Settings → About → Take the tour ✦ on a prototype board now starts the board's own tour, here on its first step ringing the board column, 1 of 5; origin/main starts the core tour there, on its tools step.",
-  "popups-dark-slash": "The slash menu lists /tour under In this chat, one row longer."
+  "popups-dark-slash": "The slash menu lists /tour under In this chat, one row longer.",
+  "settings-about": "Settings → About no longer shows Update automatically for an install from the code, which can't update when Fenmyr quits (#689), so the sections below Updates move up by its row. The visual run is a checkout, which updates from the code.",
+  "channel-about": "Settings → About no longer shows Update automatically for an install from the code, which can't update when Fenmyr quits (#689), so the sections below Updates move up by its row. The visual run is a checkout, which updates from the code.",
+  "channel-beta-about": "Settings → About no longer shows Update automatically for an install from the code, which can't update when Fenmyr quits (#689), so the sections below Updates move up by its row. The visual run is a checkout, which updates from the code.",
+  "channel-beta-ready": "Settings → About no longer shows Update automatically for an install from the code, which can't update when Fenmyr quits (#689), so the sections below Updates move up by its row. The visual run is a checkout, which updates from the code.",
+  "channel-beta-stable": "Settings → About no longer shows Update automatically for an install from the code, which can't update when Fenmyr quits (#689), so the sections below Updates move up by its row. The visual run is a checkout, which updates from the code."
 }
