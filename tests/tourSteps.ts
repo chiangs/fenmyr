@@ -1,7 +1,7 @@
 // The tour's step table and the rules worked out without the page: which steps show for each context and layout, what
 // the counter says, where Back and Continue go, and the Unsorted try-it's ready gate.
 import assert from 'node:assert';
-import { counterOf, nextShown, placeCard, shownSteps, type TourContext } from '../src/web/app/tourPlan.ts';
+import { counterOf, nextShown, placeCard, shownSteps, type TourContext, textOf } from '../src/web/app/tourPlan.ts';
 import { TOUR } from '../src/web/app/tourSteps.ts';
 
 const ids = (shown: number[]) => shown.map(i => TOUR[i]?.id);
@@ -38,6 +38,22 @@ for (const c of CONTEXTS) {
   assert.deepStrictEqual(ids(shown), want, `with everything seen, ${JSON.stringify(c)}`);
   assert.strictEqual(counterOf(shown, shown[0] ?? -1), `1 of ${want.length}`, 'the counter counts what shows');
 }
+
+// without thinking, no step promises building
+for (const c of CONTEXTS.filter(x => !x.canThink))
+  for (const st of TOUR) {
+    const words = `${textOf(st, c)} ${st.try?.text ?? ''}`;
+    assert.doesNotMatch(words, /\bbuild|landing page/i, `${st.id} without thinking: "${words}"`);
+  }
+assert.match(
+  textOf(stepOf('myra'), { canThink: true, proto: false }),
+  /build/,
+  'with thinking, Myra still says she builds',
+);
+assert.strictEqual(
+  textOf(stepOf('myra'), { canThink: false, proto: false }),
+  "And that's me! Without my thinking I can still tidy notes, set timers, find things and add templates. Type / in my chat to see how.",
+);
 
 // Templates and Wireframe switched off: neither their buttons nor ··· for them is seen
 {

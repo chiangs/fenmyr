@@ -1,11 +1,14 @@
 import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { closeHome, homeAt } from '../library/home.ts';
-import { ask } from '../myra/chat.ts';
+import { canThink } from '../myra/canThink.ts';
+import { ask, GUIDE, tidyNotes } from '../myra/chat.ts';
 import { setChatText } from '../myra/chatInput.ts';
 import { chatOpen, myraOpen } from '../myra/chatWindow.ts';
 import { goos, hopMyra } from '../myra/goos.ts';
+import type { SayAction } from '../myra/say.ts';
 import { say } from '../myra/say.ts';
+import { slash } from '../myra/slash.ts';
 import { settings } from '../settings/settings.ts';
 import {
   aimOf,
@@ -47,7 +50,7 @@ const seen = (el: Element) => {
 const visibleEl = (sel: string) => [...document.querySelectorAll(sel)].find(seen) ?? null;
 const visible = (sel: string) => visibleEl(sel) !== null;
 
-const context = (): TourContext => ({ canThink: true, proto: session.board.kind === 'prototype' });
+const context = (): TourContext => ({ canThink: canThink(), proto: session.board.kind === 'prototype' });
 
 const counts = (): Counts => ({
   cards: session.board.cards.length,
@@ -155,24 +158,38 @@ function tick() {
   $('coachTry').style.display = ready ? '' : 'none';
 }
 
+// Her offers at the end: with thinking, two that need it; without, three that work without it, and the way to
+// connect Claude Code when that is what's missing.
 function finish() {
   endTour();
-  say(`You're ready${settings.name ? `, ${settings.name}` : ''}! Click me whenever you want help ✦`, 0, [
-    {
-      label: 'Brainstorm with me',
-      cls: 'next',
-      run: () => ask('Help me brainstorm a new project. Ask me one question to start.'),
-    },
-    {
-      label: 'Build me a landing page',
-      cls: 'next',
-      run: () => {
-        myraOpen(true);
-        setChatText('Build me a landing page for ');
-        $('mcInput').focus();
-      },
-    },
-  ]);
+  const fill = (words: string) => () => {
+    myraOpen(true);
+    setChatText(words);
+    $('mcInput').focus();
+  };
+  const offers: SayAction[] = canThink()
+    ? [
+        {
+          label: 'Brainstorm with me',
+          cls: 'next',
+          run: () => ask('Help me brainstorm a new project. Ask me one question to start.'),
+        },
+        { label: 'Build me a landing page', cls: 'next', run: fill('Build me a landing page for ') },
+      ]
+    : [
+        {
+          label: 'Tidy my notes',
+          cls: 'next',
+          run: () => {
+            const n = tidyNotes();
+            say(n ? `Lined ${n} notes up in tidy rows ✦` : 'No loose notes to tidy ✦');
+          },
+        },
+        { label: 'What can you do?', cls: 'next', run: () => slash('/help') },
+        { label: 'Add a template', cls: 'next', run: fill('/template ') },
+        ...(settings.ai ? [{ label: 'Show me how to connect', run: () => Fenmyr.openURL(GUIDE) }] : []),
+      ];
+  say(`You're ready${settings.name ? `, ${settings.name}` : ''}! Click me whenever you want help ✦`, 0, offers);
 }
 
 // Rings the step's target (or its fallback) and puts the card beside it. Only writes when something moved.

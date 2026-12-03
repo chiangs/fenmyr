@@ -281,7 +281,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
       cards: [
         card('bigTitle', { x: 0, y: -40, text: 'My first board' }),
         n(
-          'Hi, I’m Myra! This is a board: a place for ideas to ripen. Drag a berry from Unsorted onto it when an idea has found its spot, then group the rest into a plan. Or ask me to do it with you.',
+          'Hi, I’m Myra! This is a board: a place for ideas to grow. When an idea in Unsorted is ready for your attention, drag it onto the board, then group the rest into a plan. Or ask me to do it with you.',
           'butter',
           { x: 0, y: 60, w: 260, h: 230, r: -1.5, title: 'Myra’s how-to', myra: true },
         ),
@@ -292,7 +292,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         card('stamp', { x: 905, y: 70, src: 'stamps/myra-love.png', mv: 'pulse', r: 6 }),
         n('Try me: open my chat and ask “Sort my unsorted ideas”.', 'sky', { x: 990, y: 60, title: 'Next', r: 1 }),
         n(
-          'Try a template: the button next to the stamps has thinking tools, a Kanban and starter boards. Right-click anything to save your own.',
+          `Try a template: Templates (${OS === 'mac' ? '⌥' : 'Alt+'}T) in the tools has thinking tools, a Kanban and starter boards. Right-click anything to save your own.`,
           'lilac',
           { x: 990, y: 240, title: 'Next', r: -1, h: 200 },
         ),

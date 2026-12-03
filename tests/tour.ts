@@ -1,32 +1,31 @@
 // The tour on today's layouts: every step that shows rings a visible element, its card sits inside the window and clear
 // of the ring, and the counter counts the steps that show. At three window sizes, on a phone, on a prototype board,
 // with Unsorted in the left column, with Templates and Wireframe switched off, and while panels change mid-step. Each
-// try-it is done for real.
+// try-it is done for real. Without thinking Myra promises no building, and a replayed setup has no first-board row.
 import assert from 'node:assert';
-import type { ElectronApplication, Page } from 'playwright';
-import { TOUR } from '../src/web/app/tourSteps.ts';
-import { type Launched, launch } from './support/launch.ts';
+import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
-
-const ALL = TOUR.map(s => s.id);
-const SELS = Object.fromEntries(TOUR.map(s => [s.id, [s.el, s.fallback ?? null] as const]));
-type Box = { x: number; y: number; w: number; h: number };
-type Look = {
-  on: boolean;
-  id: string;
-  counter: string;
-  text: string;
-  tryShown: boolean;
-  tryText: string;
-  ring: Box | null;
-  card: Box;
-  target: Box | null;
-  targetId: string;
-  dim: boolean;
-  W: number;
-  H: number;
-};
+import {
+  ALL,
+  bare,
+  box,
+  ending,
+  endTour,
+  ids,
+  look,
+  near,
+  next,
+  nice,
+  overlaps,
+  size,
+  startTour,
+  status,
+  stepChange,
+  toStep,
+  using,
+  walk,
+} from './support/tour.ts';
 
 const failed: string[] = [];
 const check = async (name: string, f: () => Promise<void>) => {
@@ -37,160 +36,6 @@ const check = async (name: string, f: () => Promise<void>) => {
     failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
     console.log(`FAIL  ${name}`);
   }
-};
-
-const look = (page: Page): Promise<Look> =>
-  page.evaluate(sels => {
-    const el = (id: string) => {
-      const e = document.getElementById(id);
-      if (!e) throw new Error(`no #${id}`);
-      return e;
-    };
-    const box = (e: Element) => {
-      const r = e.getBoundingClientRect();
-      return { x: r.left, y: r.top, w: r.width, h: r.height };
-    };
-    // the app's own rule: a box inside the window, and checkVisibility
-    const seen = (e: Element) => {
-      const r = e.getBoundingClientRect();
-      return (
-        r.width > 0 &&
-        r.height > 0 &&
-        r.right > 0 &&
-        r.bottom > 0 &&
-        r.left < innerWidth &&
-        r.top < innerHeight &&
-        e.checkVisibility({ visibilityProperty: true, opacityProperty: true })
-      );
-    };
-    const find = (sel: string | null) => (sel ? ([...document.querySelectorAll(sel)].find(seen) ?? null) : null);
-    const card = el('coachCard'),
-      ring = el('coachRing'),
-      id = card.dataset.step ?? '',
-      [own, fallback] = sels[id] ?? [null, null],
-      t = find(own) ?? find(fallback);
-    return {
-      on: el('coach').classList.contains('on'),
-      id,
-      counter: el('coachStep').textContent ?? '',
-      text: el('coachText').textContent ?? '',
-      tryShown: el('coachTry').style.display !== 'none',
-      tryText: el('coachTry').textContent ?? '',
-      ring: ring.hidden ? null : box(ring),
-      card: box(card),
-      target: t ? box(t) : null,
-      targetId: t?.id ?? '',
-      dim: el('coach').classList.contains('dim'),
-      W: innerWidth,
-      H: innerHeight,
-    };
-  }, SELS);
-
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-const near = (a: number, b: number) => Math.abs(a - b) < 1.5;
-
-/** What every step that shows must be: ringing a seen element if it has a target, inside the window, clear of the ring. */
-function sound(m: Look, k: number, n: number) {
-  const at = `step ${m.id} (${m.counter})`;
-  assert.strictEqual(m.counter, `${k + 1} of ${n}`, `${at}: the counter counts the steps that show`);
-  if (SELS[m.id]?.[0] !== null) {
-    assert.ok(m.target, `${at}: its target or fallback is seen`);
-    assert.ok(m.ring, `${at}: the ring shows`);
-    assert.ok(
-      near(m.ring.x, m.target.x - 8) && near(m.ring.y, m.target.y - 8) && near(m.ring.w, m.target.w + 16),
-      `${at}: the ring sits on its target, ${JSON.stringify(m.ring)} on ${JSON.stringify(m.target)}`,
-    );
-    assert.ok(!overlaps(m.card, m.ring), `${at}: the card ${JSON.stringify(m.card)} is clear of the ring`);
-    assert.ok(!m.dim, `${at}: not dimmed`);
-  } else assert.ok(!m.ring && m.dim, `${at}: a centred card has no ring`);
-  const c = m.card;
-  assert.ok(
-    c.x >= 15.5 && c.y >= 15.5 && c.x + c.w <= m.W - 15.5 && c.y + c.h <= m.H - 15.5,
-    `${at}: the card ${JSON.stringify(c)} is inside the ${m.W}×${m.H} window`,
-  );
-}
-
-const startTour = async (page: Page) => {
-  await page.evaluate(() => window.__fenmyr.startTour());
-  await page.waitForFunction(() => !!document.getElementById('coachCard')?.dataset.step);
-  await still(page);
-};
-const stepChange = async (page: Page, from: string) => {
-  await page.waitForFunction(
-    from =>
-      document.getElementById('coachCard')?.dataset.step !== from ||
-      !document.getElementById('coach')?.classList.contains('on'),
-    from,
-  );
-  await still(page);
-};
-const next = async (page: Page) => {
-  const from = (await look(page)).id;
-  await page.click('#coachNext');
-  await stepChange(page, from);
-};
-const toStep = async (page: Page, id: string) => {
-  await startTour(page);
-  for (let i = 0; i < TOUR.length && (await look(page)).id !== id; i++) await next(page);
-  assert.strictEqual((await look(page)).id, id, `the tour reached ${id}`);
-};
-const endTour = async (page: Page) => {
-  if ((await look(page)).on) await page.click('#coachSkip');
-  await page.waitForFunction(() => !document.getElementById('coach')?.classList.contains('on'));
-};
-
-/** Walks the tour with Continue, checks each step, and returns the ids of the steps it showed. */
-async function walk(page: Page): Promise<Look[]> {
-  await startTour(page);
-  const seen: Look[] = [];
-  for (let i = 0; i < TOUR.length + 2; i++) {
-    const m = await look(page);
-    if (!m.on) break;
-    seen.push(m);
-    await next(page);
-  }
-  assert.ok(!(await look(page)).on, 'Continue on the last step ends the tour');
-  seen.forEach((m, k) => {
-    sound(m, k, seen.length);
-  });
-  return seen;
-}
-
-async function size(app: ElectronApplication, page: Page, w: number, h: number) {
-  await app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0]?.setContentSize(s.w, s.h), { w, h });
-  await page.waitForFunction(s => innerWidth === s.w && innerHeight === s.h, { w, h });
-  await still(page);
-}
-
-async function using(l: Launched, f: (page: Page, app: ElectronApplication) => Promise<void>) {
-  try {
-    await f(l.page, l.app);
-    assert.deepStrictEqual(l.errors, [], 'no page errors');
-  } finally {
-    await l.close();
-  }
-}
-const ids = (seen: Look[]) => seen.map(m => m.id);
-const box = async (page: Page, sel: string) => {
-  const b = await page.locator(sel).first().boundingBox();
-  if (!b) throw new Error(`${sel} has no box`);
-  return { x: b.x, y: b.y, w: b.width, h: b.height };
-};
-// a spot on the bare board, clear of the panels and the tour's card
-const bare = (page: Page) =>
-  page.evaluate(() => {
-    const card = document.getElementById('coachCard')?.getBoundingClientRect();
-    for (let y = innerHeight - 140; y > 120; y -= 30)
-      for (let x = 300; x < innerWidth - 300; x += 30) {
-        const off = card && x > card.left - 20 && x < card.right + 20 && y > card.top - 20 && y < card.bottom + 20;
-        if (!off && ['grid', 'stage', 'world', 'cards'].includes(document.elementFromPoint(x, y)?.id ?? ''))
-          return { x, y };
-      }
-    throw new Error('no bare spot on the board');
-  });
-const nice = async (page: Page, from: string) => {
-  await page.waitForFunction(() => document.getElementById('coachTry')?.textContent === 'Nice! ✦');
-  await stepChange(page, from);
 };
 
 await using(await launch(), async (page, app) => {
@@ -350,6 +195,69 @@ await check(
     });
   },
 );
+
+const NO_THINKING = ['Tidy my notes', 'What can you do?', 'Add a template'];
+const NO_BUILD = /\bbuild|landing page/i;
+// Claude Code nowhere the app looks: not on PATH, and no login shell to find it
+const PATH = (process.env.PATH ?? '')
+  .split(':')
+  .filter(p => !p.includes('.local/bin') && !p.includes('.claude') && !p.includes('nvm'))
+  .join(':');
+
+await check('thinking off: Myra promises no building, and offers what works without it', async () => {
+  await using(await launch({ settings: { ai: false } }), async page => {
+    await status(page, ['Thinking is off']);
+    const end = await ending(page);
+    assert.doesNotMatch(end.said, NO_BUILD);
+    assert.strictEqual(
+      end.said,
+      "And that's me! Without my thinking I can still tidy notes, set timers, find things and add templates. Type / in my chat to see how.",
+    );
+    assert.strictEqual(end.words, "You're ready! Click me whenever you want help ✦");
+    assert.deepStrictEqual(end.offers, NO_THINKING);
+    await page.locator('#mActs button', { hasText: 'Add a template' }).click();
+    await page.waitForFunction(() => {
+      const box = document.getElementById('mcInput');
+      return box instanceof HTMLTextAreaElement && box.value === '/template ';
+    });
+  });
+});
+
+await check('Claude Code missing: the same, plus the way to connect it', async () => {
+  await using(await launch({ settings: { ai: true, name: 'Sam' }, env: { PATH, SHELL: '/bin/sh' } }), async page => {
+    await status(page, ['Needs Claude Code']);
+    const end = await ending(page);
+    assert.doesNotMatch(end.said, NO_BUILD);
+    assert.doesNotMatch(end.words, NO_BUILD);
+    assert.strictEqual(end.words, "You're ready, Sam! Click me whenever you want help ✦");
+    assert.deepStrictEqual(end.offers, [...NO_THINKING, 'Show me how to connect']);
+    await page.locator('#mActs button', { hasText: 'What can you do?' }).click();
+    await page.waitForFunction(() => /no thinking needed/.test(document.getElementById('mcList')?.textContent ?? ''));
+  });
+});
+
+await check('thinking on with Claude Code: her step and offers are as before', async () => {
+  await using(await launch({ claude: true, settings: { ai: true } }), async page => {
+    await status(page, ['Ready', 'Offline']);
+    const end = await ending(page);
+    assert.match(end.said, /build screens and whole landing pages/);
+    assert.deepStrictEqual(end.offers, ['Brainstorm with me', 'Build me a landing page']);
+  });
+});
+
+await check('setup replayed from Settings → About: "Your first board" is not shown', async () => {
+  await using(await launch(), async page => {
+    await page.click('#gearBtn');
+    await page.click('#setTabs [data-tab="about"]');
+    await page.click('#redoSetup');
+    await page.waitForFunction(() => document.getElementById('onboard')?.classList.contains('on'));
+    for (let i = 0; i < 5; i++) await page.click('#obNext');
+    await page.waitForFunction(() => document.querySelector('.ob-step[data-step="5"]')?.classList.contains('on'));
+    await still(page);
+    assert.ok(await page.locator('#obTour').isVisible(), 'the last step shows');
+    assert.ok(!(await page.locator('#obFirstRow').isVisible()), 'and no first-board row');
+  });
+});
 
 if (failed.length) {
   console.error(failed.join('\n'));

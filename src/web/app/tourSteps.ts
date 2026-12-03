@@ -54,7 +54,11 @@ export const TOUR: readonly TourStep[] = [
     // on a prototype board she is docked in the chat column, and her pill is hidden
     when: c => !c.proto,
     prefer: 'top',
-    text: "And that's me! Click me to chat. Ask me to sort your notes, plan a project, explore fonts, or build screens and whole landing pages. I'll take you right to whatever I make.",
+    // without thinking she promises only what works without it
+    text: c =>
+      c.canThink
+        ? "And that's me! Click me to chat. Ask me to sort your notes, plan a project, explore fonts, or build screens and whole landing pages. I'll take you right to whatever I make."
+        : "And that's me! Without my thinking I can still tidy notes, set timers, find things and add templates. Type / in my chat to see how.",
   },
   {
     id: 'settings',
