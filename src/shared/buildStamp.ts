@@ -81,10 +81,13 @@ function builtLine(builtAt: string) {
 
 const OS_NAMES: Record<string, string> = { linux: 'Linux', darwin: 'macOS', win32: 'Windows', web: '' };
 
+// "Linux x64", leaving out whatever isn't known
+export const systemOf = (b: AppBuild) => [OS_NAMES[b.platform] ?? b.platform, b.arch].filter(Boolean).join(' ');
+
 // what a person pastes into a bug report
 export function detailsText(b: AppBuild) {
   const commit = b.commit && (b.changes ? `Commit ${b.commit} with uncommitted changes` : `Commit ${b.commit}`);
-  const system = [OS_NAMES[b.platform] ?? b.platform, b.arch].filter(Boolean).join(' ');
+  const system = systemOf(b);
   return [
     `Fenmyr ${b.version}${b.prerelease ? ' (Beta)' : ''}`.trim(),
     commit,
