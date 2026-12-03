@@ -8,6 +8,7 @@ The [README](../README.md#install) has the short version. This page has every wa
 - **Node.js 22.18 or newer** and npm, to install from the code. The installer offers to install them with pacman, or with Homebrew on a Mac.
 - **FUSE 2** for the AppImage, which is built for x86-64 (`sudo pacman -S fuse2` on Arch).
 - **[Claude Code](https://docs.claude.com/en/docs/claude-code)**, signed in, for Myra and prototyping. Without it, the canvas works and Myra's AI parts don't. See [Connections](../README.md#connections).
+- **git**, for prototypes. A prototype's project keeps its code in a git repo on your computer, and GitHub is optional. Before a prototype is made, Fenmyr checks that Myra's thinking is on and that Claude Code is found. If either is missing, a dialog says which, and nothing is made.
 
 ## From the code (Linux)
 
@@ -35,7 +36,7 @@ The installer:
 
 ## AppImage (Linux)
 
-**[Download the latest AppImage](https://github.com/chiangs/fenmyr/releases/latest)** (`Fenmyr-x86_64.AppImage`).
+The AppImage, `Fenmyr-x86_64.AppImage`, comes with the first stable release, on the [releases page](https://github.com/chiangs/fenmyr/releases). For the beta, install [from the code](#from-the-code-linux) and choose the Beta channel.
 
 ```bash
 chmod +x Fenmyr-x86_64.AppImage
@@ -79,8 +80,8 @@ A copy from a `.dmg` doesn't update itself. To get updates, build it on your Mac
 
 | Installed with | How it updates | Channels |
 |---|---|---|
-| `install.sh` (Linux or Mac) | A dot shows on the ⚙ when a new version is ready, and Settings → About lists what's new with **Update now**. That pulls from GitHub, rebuilds, reinstalls and reopens, and doesn't touch your boards. Or run `./install.sh --update`. | Stable, Beta or Every change |
-| AppImage | Say yes once, and new versions download in the background and install when you quit. | Stable only |
+| `install.sh` (Linux or Mac) | A bar at the top of the board and a dot on the ⚙ show when a new version is ready, and Settings → About lists what's new with **Update now**. That pulls from GitHub, rebuilds, reinstalls and reopens, and doesn't touch your boards. Or run `./install.sh --update`. | Stable, Beta or Every change |
+| AppImage | New versions download in the background and install when you quit. This is on by default. With Settings → About → **Update automatically** off, the update bar offers **Update now** instead. | Stable only |
 | `.dmg` | Doesn't update. | – |
 
 Choose the channel in **Settings → About → Channel**:
