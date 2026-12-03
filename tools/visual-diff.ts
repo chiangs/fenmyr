@@ -13,6 +13,7 @@ import { GUIDES_GROUPS } from './visual-guides.ts';
 import { HOME_EMPTY_GROUPS } from './visual-homeempty.ts';
 import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
 import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
+import { ONBOARDING_GROUPS } from './visual-onboarding.ts';
 import { openPrototype, PROTO_GROUPS, removeProtoFolders } from './visual-proto.ts';
 import { SKETCH_GROUPS } from './visual-sketch.ts';
 import { TOOL_GROUPS } from './visual-tools.ts';
@@ -196,6 +197,7 @@ const GROUPS: Record<string, Group> = {
   ...WIREFRAME_GROUPS,
   ...CHANNEL_GROUPS,
   ...NEW_PROJECT_GROUPS,
+  ...ONBOARDING_GROUPS,
   ...HOME_EMPTY_GROUPS,
   ...GUIDES_GROUPS,
   ...DOC_GROUPS,

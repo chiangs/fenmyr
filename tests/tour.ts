@@ -40,6 +40,29 @@ const check = async (name: string, f: () => Promise<void>) => {
 };
 
 await using(await launch(), async (page, app) => {
+  await check("the example board's notes teach with ideas and name Templates and its key", async () => {
+    const said = await page.evaluate(() =>
+      window.__fenmyr.curBoard().cards.flatMap(c => {
+        const title = Reflect.get(c, 'title'),
+          body = Reflect.get(c, 'body');
+        return typeof title === 'string' && typeof body === 'string' ? [`${title}: ${body}`] : [];
+      }),
+    );
+
+    assert.ok(
+      said.includes(
+        'Myra’s how-to: Hi, I’m Myra! This is a board: a place for ideas to grow. When an idea in Unsorted is ready for your attention, drag it onto the board, then group the rest into a plan. Or ask me to do it with you.',
+      ),
+      `the how-to, in ${JSON.stringify(said)}`,
+    );
+    assert.ok(
+      said.includes(
+        'Next: Try a template: Templates (Alt+T) in the tools has thinking tools, a Kanban and starter boards. Right-click anything to save your own.',
+      ),
+      'the template note, with the key as Linux spells it',
+    );
+  });
+
   for (const [w, h] of [
     [1440, 900],
     [1000, 720],

@@ -1,5 +1,6 @@
 {
-  "settings-connections": "Mobbin and Higgsfield left the helpers list: their Connect buttons now sit in their own switch rows, left of the switch. The list keeps Claude Code, so the rows below move up and the web search row comes into view.",
-  "whisper-found-settings": "whisper.cpp moved above Git and GitHub, so the sections around it differ. Check again is gone now that the program is found.",
-  "whisper-missing-settings": "whisper.cpp moved above Git and GitHub. Check again sits beside Not found, Copy is inside the command box, and the worded GitHub button is now an icon at the end of the sentence."
+  "onboarding-setup-last": "Setup opened again from Settings → About no longer shows the Your first board row, which only the first run offers, so the last step is one row shorter.",
+  "onboarding-dark-setup-last": "Setup opened again from Settings → About no longer shows the Your first board row, which only the first run offers, so the last step is one row shorter.",
+  "onboarding-tour-unsorted": "The tour's card has a Back button beside Continue on every step after the first.",
+  "onboarding-dark-tour-unsorted": "The tour's card has a Back button beside Continue on every step after the first."
 }
