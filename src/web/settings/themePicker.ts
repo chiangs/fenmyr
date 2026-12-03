@@ -30,7 +30,8 @@ function rowOf(t: Theme) {
 const groupOf = (picker: HTMLElement, mode: Mode) =>
   oneIn(picker, `[data-seg="${mode === 'dark' ? 'darkTheme' : 'lightTheme'}"]`);
 
-// the arrow keys move between the rows of a group, and a row takes the choice as it takes the focus
+// the arrow keys move between the rows of a group, and a row takes the choice as it takes the focus; the arrow stops
+// here, so it doesn't also turn setup's page or the tour's
 function moveWithArrows(group: HTMLElement) {
   group.onkeydown = e => {
     const step =
@@ -40,6 +41,7 @@ function moveWithArrows(group: HTMLElement) {
       here = rows.findIndex(r => r === document.activeElement),
       next = rows[(here + step + rows.length) % rows.length];
     e.preventDefault();
+    e.stopPropagation();
     next?.focus();
     next?.click();
   };

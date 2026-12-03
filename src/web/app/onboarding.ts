@@ -14,7 +14,7 @@ import { say } from '../myra/say.ts';
 import { closeSettings } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
-import { closestTo, elementById } from '../ui/dom.ts';
+import { closestTo, elementById, htmlIn } from '../ui/dom.ts';
 import { setSeg } from '../ui/seg.ts';
 import { onboardingOver } from './afterOnboarding.ts';
 import { startTour } from './tour.ts';
@@ -27,6 +27,8 @@ const each = (selector: string, f: (el: HTMLElement) => void) => {
 // ---------- first run: set up with Myra, then an optional hands-on tour (tour.ts) ----------
 const OB_N = 5;
 let obAt = 0;
+
+const shown = (el: Element | null) => el instanceof HTMLElement && el.checkVisibility({ visibilityProperty: true });
 
 function obGo(i: number) {
   obAt = clamp(i, 0, OB_N - 1);
@@ -49,6 +51,9 @@ function obGo(i: number) {
   if (obAt === 2) showConnections(true);
   if (obAt === OB_N - 1) $('obDoneTitle').textContent = `You're all set${settings.name ? `, ${settings.name}` : ''}!`;
   if (obAt === 0) setTimeout(() => nameField().focus(), 50);
+  // focus left on what this step hides (Next on the last step, Back on the first, a field on the step before) moves to
+  // the step's own way on
+  else if (!shown(document.activeElement)) (obAt === OB_N - 1 ? $('obTour') : $('obNext')).focus();
   goos[4]?.hop();
   goos[5]?.hop();
 }
@@ -83,6 +88,9 @@ function finishSetup(tour: boolean) {
     localStorage.setItem('fenmyr:onboarded', '1');
   } catch (_e) {}
   $('onboard').classList.remove('on');
+  // back to the board, where the tour's card takes the focus when it starts
+  if (document.activeElement instanceof HTMLElement && $('onboard').contains(document.activeElement))
+    document.activeElement.blur();
   if (tour) setTimeout(startTour, 350);
   else {
     say(`Have fun${settings.name ? `, ${settings.name}` : ''}! Click me anytime to chat ✦`, 6000);
@@ -90,7 +98,29 @@ function finishSetup(tour: boolean) {
   }
 }
 
+// Tab goes round the panel's own controls, since the app behind it is covered
+function keepFocusIn(e: KeyboardEvent) {
+  const all = htmlIn($('onboard'), 'button, input, select').filter(
+    el => shown(el) && el.tabIndex >= 0 && !el.matches(':disabled'),
+  );
+  const first = all[0],
+    last = all[all.length - 1],
+    at = document.activeElement;
+  const out = !(at instanceof HTMLElement) || !all.includes(at);
+  if (e.shiftKey ? at === first || out : at === last || out) {
+    e.preventDefault();
+    (e.shiftKey ? last : first)?.focus();
+  }
+}
+
 export function obKeys(e: KeyboardEvent) {
+  // Esc is Skip setup, from anywhere in it, and keeps what was typed
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    finishSetup(false);
+    return;
+  }
+  if (e.key === 'Tab') return keepFocusIn(e);
   if (closestTo(e.target, 'input')) return;
   if (e.key === 'ArrowRight') obGo(obAt + 1);
   if (e.key === 'ArrowLeft') obGo(obAt - 1);
@@ -134,6 +164,7 @@ export function init60() {
       e.preventDefault();
       $('obNext').click();
     }
+    if (e.key === 'Escape' || e.key === 'Tab') obKeys(e);
     e.stopPropagation();
   };
 
