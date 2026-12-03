@@ -58,8 +58,8 @@ await check('Claude Code missing: Set it up opens Settings → Connections; Not 
   await using(await launch({ settings: { ai: true, name: 'Sam' }, env: { PATH, SHELL: '/bin/sh' } }), async page => {
     await status(page, ['Needs Claude Code']);
     const end = await ending(page);
-    // the agreed words without thinking: Claude Code missing counts as Myra unable to think
-    assert.match(end.said, /^And that's me! Without thinking/);
+    // her thinking is on, so she points at Connections, not at the switch in Settings → Myra
+    assert.match(end.said, /^And that's me! I can't find Claude Code yet, .* Connect it in Settings → Connections /);
     assert.strictEqual(
       end.words,
       "You're ready, Sam! I can plan and build too once my thinking is on. Want to set it up now?",
