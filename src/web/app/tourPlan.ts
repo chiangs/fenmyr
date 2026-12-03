@@ -1,4 +1,5 @@
 import type { Lack } from '../myra/canThink.ts';
+import type { Foldable } from '../proto/fit.ts';
 // What the tour works out without the page, so a plain Node test can check it: which steps show and what the counter says.
 
 export type Counts = { cards: number; wires: number; tray: number; chat: boolean };
@@ -12,6 +13,8 @@ export type TourStep = {
   fallback?: string | null;
   // a preference, not a rule
   prefer?: Side;
+  // the prototype board's column the target is in: folded, it opens for the step and folds back after
+  column?: Foldable;
   // false skips the step
   when?: (c: TourContext) => boolean;
   text: string | ((c: TourContext) => string);

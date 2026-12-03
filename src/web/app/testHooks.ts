@@ -77,6 +77,7 @@ import { afterOnboarding } from './afterOnboarding.ts';
 import { maybeNews } from './news.ts';
 import { openSetup } from './onboarding.ts';
 import { startTour } from './tour.ts';
+import { TOUR } from './tourSteps.ts';
 
 // a reply driven from a test goes with what the strip would send now
 const NO_VAULT: Omit<Picked, 'sees'> = { asked: false, used: [] };
@@ -197,7 +198,8 @@ const makeHooks = () => ({
   selectOnly,
   restack,
   openSetup,
-  startTour,
+  // the core tour, whatever the board; /tour and Take the tour ✦ start the one that fits it
+  startTour: () => startTour(TOUR),
   afterOnboarding,
   maybeNews,
   get board() {

@@ -1,10 +1,12 @@
-// The tour's step table and the rules worked out without the page: which steps show for each context and layout, what
+// The tour's step tables and the rules worked out without the page: which steps show for each context and layout, what
 // the counter says, where Back and Continue go, the try-its' gates, and the words: no retired phrase, every key a real
-// one, and under 220 words in all, about a minute of reading.
+// one, and under 220 words in all, about a minute of reading. The prototype board's tour: its five steps, the columns
+// they open, Myra's line for what she lacks, and under 170 words, about half a minute.
 import assert from 'node:assert';
 import { counterOf, nextShown, placeCard, shownSteps, type TourContext, textOf } from '../src/web/app/tourPlan.ts';
 import { TOUR } from '../src/web/app/tourSteps.ts';
 import { SHORTCUTS } from '../src/web/input/keymap.ts';
+import { PROTO_TOUR } from '../src/web/proto/tourSteps.ts';
 import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { RULES } from './support/retiredRules.ts';
 
@@ -129,7 +131,9 @@ for (const c of [OFF, NO_CLAUDE])
 }
 
 // the words: every text and try-it, in each context it reads differently in
-const lines = TOUR.flatMap(st => [...new Set(CONTEXTS.map(c => textOf(st, c)))].concat(st.try ? [st.try.text] : []));
+const lines = [...TOUR, ...PROTO_TOUR].flatMap(st =>
+  [...new Set(CONTEXTS.map(c => textOf(st, c)))].concat(st.try ? [st.try.text] : []),
+);
 
 for (const line of lines)
   for (const rule of RULES)
@@ -181,4 +185,40 @@ assert.ok(total < 220, `the tour has ${total} words; keep it under 220`);
   assert.deepStrictEqual(placeCard(null, card, win), { x: 560, y: 350 }, 'no target: centred');
 }
 
-console.log(`TOUR STEPS OK: ${total} words`);
+// the prototype board's tour: five steps, the board and the code open their folded column, and Myra's chat line says
+// what she lacks and where to put it right
+assert.deepStrictEqual(
+  PROTO_TOUR.map(s => [s.id, s.column ?? null]),
+  [
+    ['board', 'canvas'],
+    ['chat', null],
+    ['preview', null],
+    ['code', 'code'],
+    ['git', null],
+  ],
+);
+const PROTO: TourContext = { lacks: null, proto: true },
+  chatStep = PROTO_TOUR.find(s => s.id === 'chat');
+if (!chatStep) throw new Error('no chat step');
+const ASKED =
+  "Ask for one thing at a time, like 'build the sign-in screen from my wireframe'. The strip above shows what I'll read. My note on the board says what I see and what I don't.";
+assert.strictEqual(textOf(chatStep, PROTO), ASKED);
+assert.strictEqual(
+  textOf(chatStep, { ...PROTO, lacks: 'thinkingOff' }),
+  `${ASKED} My thinking is off, so turn it on in Settings → Myra before you ask.`,
+);
+assert.strictEqual(
+  textOf(chatStep, { ...PROTO, lacks: 'noClaude' }),
+  `${ASKED} I can't find Claude Code yet, so connect it in Settings → Connections before you ask.`,
+);
+// every step shows in every context: none depends on her thinking
+for (const c of CONTEXTS)
+  assert.deepStrictEqual(
+    shownSteps(PROTO_TOUR, c, everything),
+    [0, 1, 2, 3, 4],
+    `all five show for ${JSON.stringify(c)}`,
+  );
+const protoTotal = PROTO_TOUR.reduce((n, st) => n + Math.max(...CONTEXTS.map(c => words(textOf(st, c)))), 0);
+assert.ok(protoTotal < 170, `the prototype tour has ${protoTotal} words; keep it under 170`);
+
+console.log(`TOUR STEPS OK: ${total} words, the prototype tour ${protoTotal}`);

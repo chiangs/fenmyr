@@ -7,6 +7,9 @@ import { setChatText } from '../myra/chatInput.ts';
 import { chatOpen, myraOpen } from '../myra/chatWindow.ts';
 import { goos, hopMyra } from '../myra/goos.ts';
 import { say } from '../myra/say.ts';
+import type { Foldable } from '../proto/fit.ts';
+import { openForAWhile } from '../proto/layout.ts';
+import { PROTO_TOUR } from '../proto/tourSteps.ts';
 import { openSettingsAt } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
 import { isTyping } from '../ui/dom.ts';
@@ -39,8 +42,12 @@ type Run = {
   ringAt: Box | null;
   // where focus was when the tour started, given back when it ends
   back: HTMLElement | null;
+  // folds back the column the step opened, if it opened one
+  refold: () => void;
 };
 let run: Run | null = null;
+// the core tour is a way out of first-run onboarding; a prototype board's own tour isn't, so it ends with no offers
+const isCore = (r: Run) => r.table === TOUR;
 
 /** Seen means it has a box in the window and checkVisibility says so, so panels hidden with Ctrl+\ count as gone, and
  *  so does a card scrolled out of view. */
@@ -68,14 +75,17 @@ const counts = (): Counts => ({
   chat: chatOpen(),
 });
 
-export function startTour() {
+/** The tour that fits the open board: a prototype board's own, else the core tour. For /tour and Take the tour ✦. */
+export const startTourHere = () => startTour(session.board?.kind === 'prototype' ? PROTO_TOUR : TOUR);
+
+export function startTour(table: readonly TourStep[]) {
   if (run) endTour();
   if (homeAt) closeHome();
   if (chatOpen()) myraOpen(false);
   $('mBubble').classList.remove('on');
   $('coach').classList.add('on');
   run = {
-    table: TOUR,
+    table,
     shown: [],
     at: -1,
     from: null,
@@ -86,6 +96,7 @@ export function startTour() {
       document.activeElement instanceof HTMLElement && document.activeElement !== document.body
         ? document.activeElement
         : null,
+    refold: () => {},
   };
   addEventListener('resize', placeCoach);
   step(1);
@@ -96,7 +107,9 @@ function endTour(how?: 'ended' | 'finished') {
   if (!run) return;
   clearInterval(run.poll);
   removeEventListener('resize', placeCoach);
-  const back = run.back;
+  run.refold();
+  const back = run.back,
+    core = isCore(run);
   run = null;
   $('coach').classList.remove('on');
   delete document.body.dataset.tour;
@@ -104,7 +117,7 @@ function endTour(how?: 'ended' | 'finished') {
   if (back?.isConnected && back.checkVisibility()) back.focus({ preventScroll: true });
   else if (document.activeElement instanceof HTMLElement && $('coach').contains(document.activeElement))
     document.activeElement.blur();
-  if (how) onboardingOver({ tour: how });
+  if (how && core) onboardingOver({ tour: how });
 }
 
 /** Moves to the next step that shows (dir 1), or the one before (dir -1). Past the last one the tour ends. */
@@ -124,8 +137,12 @@ function show(i: number) {
   const st = run.table[i];
   if (!st) return;
   const c = context();
+  const first = run.at === -1;
   run.at = i;
   run.nice = false;
+  run.refold();
+  run.refold = () => {};
+  if (st.column) void holdOpen(run, i, st.column);
   // a try-it that opened the chat leaves it open only until the step after
   if (chatOpen()) myraOpen(false);
   $('coachCard').dataset.step = st.id;
@@ -142,9 +159,18 @@ function show(i: number) {
   run.from = ready ? now : null;
   $('coachTry').style.display = ready ? '' : 'none';
   placeCoach();
-  // the keyboard is on Continue, unless a try-it left you typing, such as in the note you just made
-  if (!session.editing && !isTyping(document.activeElement)) $('coachNext').focus({ preventScroll: true });
+  // the keyboard is on Continue, unless a try-it left you typing, such as in the note you just made. The first step
+  // takes it from a prototype board's chat, which keeps her input focused.
+  if (!session.editing && (first || !isTyping(document.activeElement))) $('coachNext').focus({ preventScroll: true });
   goos[6]?.hop();
+}
+
+// The step's column opens; once it has, the ring moves onto it. A step left meanwhile folds it straight back.
+async function holdOpen(r: Run, i: number, column: Foldable) {
+  const refold = await openForAWhile(column);
+  if (run !== r || r.at !== i) return refold();
+  r.refold = refold;
+  placeCoach();
 }
 
 // Each quarter second while the tour runs: the ring follows a panel that moved or was minimised, the try-it's ready
@@ -186,7 +212,9 @@ function tick() {
 
 // Her offers at the end: with thinking, two that need it; without, to set thinking up, which is what's missing.
 function finish() {
+  const core = !!run && isCore(run);
   endTour();
+  if (!core) return;
   const name = settings.name ? `, ${settings.name}` : '';
   if (canThink())
     say(`You're ready${name}! Click me whenever you want help ✦`, 0, [

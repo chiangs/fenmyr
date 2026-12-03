@@ -17,7 +17,8 @@ import { applySettings } from '../settings/widgets.ts';
 import { closestTo, elementById, htmlIn } from '../ui/dom.ts';
 import { setSeg } from '../ui/seg.ts';
 import { onboardingOver } from './afterOnboarding.ts';
-import { startTour } from './tour.ts';
+import { startTour, startTourHere } from './tour.ts';
+import { TOUR } from './tourSteps.ts';
 
 const nameField = () => elementById('obName', HTMLInputElement);
 const each = (selector: string, f: (el: HTMLElement) => void) => {
@@ -94,7 +95,7 @@ function finishSetup(tour: boolean) {
   // back to the board, where the tour's card takes the focus when it starts
   if (document.activeElement instanceof HTMLElement && $('onboard').contains(document.activeElement))
     document.activeElement.blur();
-  if (tour) setTimeout(startTour, 350);
+  if (tour) setTimeout(() => startTour(TOUR), 350);
   else {
     say(`Have fun${settings.name ? `, ${settings.name}` : ''}! Click me anytime to chat ✦`, 6000);
     onboardingOver({ tour: 'skipped' });
@@ -180,7 +181,7 @@ export function init60() {
 
   $('redoTour').onclick = () => {
     closeSettings();
-    setTimeout(startTour, 250);
+    setTimeout(startTourHere, 250);
   };
 
   if (Fenmyr.web) document.body.classList.add('web');

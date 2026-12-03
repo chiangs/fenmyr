@@ -258,6 +258,27 @@ export function foldColumn(p: Foldable) {
   place();
 }
 
+/** Opens a folded column for a while, such as for a step of the tour, making room as its strip does by folding the other
+ *  one. Settles once it is open, with what puts both columns back as they were. A column that is open already, or that
+ *  this window has no room for even then, is left as it is. */
+export async function openForAWhile(p: Foldable): Promise<() => void> {
+  const l = layout(),
+    other = p === 'canvas' ? 'code' : 'canvas',
+    board = boardId,
+    fits = (closed: Foldable[]) => !fit({ ...l, closed }, innerWidth).includes(p),
+    rest = l.closed.filter(x => x !== p),
+    makeRoom = !fits(rest) && !rest.includes(other);
+  if (fits(l.closed) || !fits(makeRoom ? [...rest, other] : rest)) return () => {};
+  const chosen = l.closed.includes(p);
+  if (makeRoom) foldColumn(other);
+  await openColumn(p);
+  return () => {
+    if (boardId !== board) return;
+    if (chosen) foldColumn(p);
+    if (makeRoom) void openColumn(other);
+  };
+}
+
 /** Whether the window is too narrow for a column the person left open, so it stays folded. */
 export const crowdedOut = (p: Foldable) => !layout().closed.includes(p) && fit(layout(), innerWidth).includes(p);
 
