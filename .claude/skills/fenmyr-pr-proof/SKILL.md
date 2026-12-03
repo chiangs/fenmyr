@@ -17,14 +17,17 @@ say which base you used in the report.
 
 1. `npm run check:fast` after every hand edit. Type check, lint, knip and the budget, then `check-names`, the code map,
    and the checks that `web/themes.css`, the licence and `docs/shortcuts.md` are in step.
-2. `npm test` once at the final head. It builds first.
-3. `npm run visual -- <base>` for any renderer change. Look at every changed image yourself. Each changed state must be
+2. `node tools/touched-tests.ts --run` before pushing any change to markup, CSS or the script that draws them. It runs
+   the tests that name a class or id on a line you changed, the ones nobody thought to run (#665, #690). Read the names
+   it prints: a common one such as `on` lists many tests, and each line says why a test is there.
+3. `npm test` once at the final head. It builds first.
+4. `npm run visual -- <base>` for any renderer change. Look at every changed image yourself. Each changed state must be
    in `tools/visual-expected.json` with an accurate reason, and stale entries for changes already on the base must be
    removed.
-4. `node tests/perf.ts <base>` for any renderer path change. Run it through
+5. `node tests/perf.ts <base>` for any renderer path change. Run it through
    `flock ~/.cache/fenmyr/perf.lock node tests/perf.ts <base>` when other agents may be running perf, since runs
    share one machine and disturb each other.
-5. Screenshots of what you changed, in light and dark and at phone width, taken through `tests/support/launch.ts`
+6. Screenshots of what you changed, in light and dark and at phone width, taken through `tests/support/launch.ts`
    (headless Electron, no display needed).
 
 ## Revert check
