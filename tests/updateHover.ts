@@ -22,14 +22,14 @@ const LOOKS: Look[] = [
 // how far the hovered fill must be from the resting one, as a contrast ratio between the two, to read as a change
 const CHANGE = 1.15;
 
-// a preview build asks about automatic updates every time, which the tests' own autoUpdate: false would otherwise skip
+// a preview build asks about automatic updates every time, which the tests' own autoUpdate: false would otherwise skip.
+// The host sends a preview as a release, as src/host/update.ts check() does: only a release can be put in on quit.
 const UPDATE = {
-  repo: true,
+  release: true,
   behind: 1,
-  since: '2026-12-01',
+  since: '1.0.0',
   latest: 'v1.1.0',
   notes: [],
-  channel: 'stable',
   preview: true,
 };
 

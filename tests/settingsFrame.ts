@@ -49,7 +49,8 @@ try {
         band: edges(band),
         bandInset: band ? parseFloat(getComputedStyle(band).paddingRight) : NaN,
         lastTab: edges(strip?.lastElementChild),
-        row: edges(first('#settings .set-row')),
+        // About has no row on an install that can't update itself, so its first card stands in
+        row: edges(first('#settings .set-row') ?? first('#settings .set-body section')),
         section: edges(first('#settings .set-body section')),
         body: edges(body),
         panel: edges(document.querySelector('#settings .set-panel')),
