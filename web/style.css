@@ -1316,7 +1316,7 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .ob-dots i.on { width: 22px; background: var(--accent-tint); }
 .ob-primary, .ob-ghost { padding: 11px 20px; border-radius: var(--pill-r); corner-shape: squircle; font: 700 14px/1 var(--font); cursor: pointer; border: 1.5px solid var(--ink); }
 .ob-primary { background: var(--m-ob-primary-bg); color: var(--m-ob-primary-ink); }
-.ob-primary:hover { background: var(--ob-bg-3); }
+.ob-primary:hover { background: var(--m-ob-primary-hover-bg); }
 .ob-ghost { background: none; color: var(--ink); border-color: transparent; }
 .ob-ghost:hover { background: var(--blush); }
 .ob-big { display: grid; gap: 8px; justify-items: center; margin: 4px 0 14px; }

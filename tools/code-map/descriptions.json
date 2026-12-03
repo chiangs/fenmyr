@@ -726,6 +726,7 @@
     "tests/protoHop.ts": "Checks Myra hops into a prototype board’s docked chat and back to her box, drawn above the preview, fades when she is calm, and never hops between prototypes, on a phone or at start-up.",
     "tests/protoHopPath.ts": "Checks Myra’s hop into a prototype’s header stays below the window’s top, leaves quickly and settles within about 0.75 s when far, starts where Home showed her, and that she answers a click there.",
     "tests/protoOffer.ts": "Checks Myra’s prototype offer card: it outlasts a restart, Start and build makes the board and builds, Link a repo first, Not now.",
+    "tests/primaryHover.ts": "Checks that setup's and the tour's main button keep readable words on hover in all six looks.",
     "tests/protoTour.ts": "Checks the prototype board's tour: offered once and not after a reload, five steps ringing seen panes clear of the card when wide and folded, folded columns opened and folded back, and /tour.",
     "tests/protoReading.ts": "Tests that an earlier chat read on a prototype keeps its place and focus while what Myra sees changes.",
     "tests/protoSeg.ts": "Checks the prototype segmented control: it compiles, new and older prototypes and builds gain it, and in a built page the pill follows the choice.",
