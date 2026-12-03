@@ -1,4 +1,3 @@
-import { clamp } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { closeHome, homeAt } from '../library/home.ts';
@@ -10,9 +9,11 @@ import { say } from '../myra/say.ts';
 import { settings } from '../settings/settings.ts';
 import {
   aimOf,
+  type Box,
   type Counts,
   counterOf,
   nextShown,
+  placeCard,
   shownSteps,
   type TourContext,
   type TourStep,
@@ -30,6 +31,11 @@ type Run = {
   // the try-it is done and the tour is about to move on
   nice: boolean;
   poll: ReturnType<typeof setInterval>;
+  // what the ring is on, and where it was put, so a move or a change of target places it again
+  ringed: Element | null;
+  ringAt: Box | null;
+  // watches the ringed element and its panel, so the ring follows a panel that grows, shrinks or is minimised
+  watch: ResizeObserver;
 };
 let run: Run | null = null;
 
@@ -56,13 +62,26 @@ export function startTour() {
   if (chatOpen()) myraOpen(false);
   $('mBubble').classList.remove('on');
   $('coach').classList.add('on');
-  run = { table: TOUR, shown: [], at: -1, from: null, nice: false, poll: setInterval(tick, 250) };
+  run = {
+    table: TOUR,
+    shown: [],
+    at: -1,
+    from: null,
+    nice: false,
+    poll: setInterval(tick, 250),
+    ringed: null,
+    ringAt: null,
+    watch: new ResizeObserver(() => placeCoach()),
+  };
+  addEventListener('resize', placeCoach);
   step(1);
 }
 
 function endTour() {
   if (!run) return;
   clearInterval(run.poll);
+  run.watch.disconnect();
+  removeEventListener('resize', placeCoach);
   run = null;
   $('coach').classList.remove('on');
 }
@@ -86,6 +105,7 @@ function show(i: number) {
   const c = context();
   run.at = i;
   run.nice = false;
+  $('coachCard').dataset.step = st.id;
   $('coachStep').textContent = counterOf(run.shown, i);
   $('coachText').textContent = textOf(st, c);
   $('coachTry').textContent = st.try?.text ?? '';
@@ -105,9 +125,20 @@ function tick() {
   const r = run,
     at = r.at,
     st = r.table[at];
-  if (!st?.try) return;
+  if (!st) return;
   const c = context(),
-    now = counts();
+    aim = aimOf(st, c, visible);
+  // the target went (a panel hidden, a tool switched off) and no fallback is seen: on to the next step that shows
+  if (aim.kind === 'skip') return step(1);
+  const shown = shownSteps(r.table, c, visible);
+  if (shown.join() !== r.shown.join()) {
+    r.shown = shown;
+    $('coachStep').textContent = counterOf(shown, at);
+    $('coachNext').textContent = at === shown.at(-1) ? 'Done ✦' : 'Continue';
+  }
+  placeCoach();
+  if (!st.try) return;
+  const now = counts();
   if (r.from && st.try.done(r.from, now)) {
     r.nice = true;
     $('coachTry').textContent = 'Nice! ✦';
@@ -144,6 +175,7 @@ function finish() {
   ]);
 }
 
+// Rings the step's target (or its fallback) and puts the card beside it. Only writes when something moved.
 function placeCoach() {
   if (!run) return;
   const st = run.table[run.at];
@@ -152,35 +184,36 @@ function placeCoach() {
     t = aim.kind === 'ring' ? visibleEl(aim.sel) : null,
     card = $('coachCard'),
     ring = $('coachRing');
-  const r = t ? t.getBoundingClientRect() : null,
-    cw = card.offsetWidth,
-    ch = card.offsetHeight,
-    W = innerWidth,
-    H = innerHeight;
-  ring.style.display = r ? '' : 'none';
-  $('coach').classList.toggle('dim', !r);
-  let x = (W - cw) / 2,
-    y = (H - ch) / 2;
-  if (r) {
-    Object.assign(ring.style, {
-      left: `${r.left - 8}px`,
-      top: `${r.top - 8}px`,
-      width: `${r.width + 16}px`,
-      height: `${r.height + 16}px`,
-    });
-    if (st.prefer === 'top') {
-      x = r.left + r.width / 2 - cw / 2;
-      y = r.top - ch - 26;
-    } else if (st.prefer === 'left') {
-      x = r.left - cw - 26;
-      y = r.top + Math.min(r.height, 300) / 2 - ch / 2;
-    } else if (st.prefer === 'right') {
-      x = r.right + 26;
-      y = r.top + Math.min(r.height, 300) / 2 - ch / 2;
+  if (t !== run.ringed) {
+    run.ringed = t;
+    run.watch.disconnect();
+    if (t) {
+      run.watch.observe(t);
+      const panel = t.closest('#tools, #tray, .box, aside');
+      if (panel && panel !== t) run.watch.observe(panel);
     }
   }
-  card.style.left = `${clamp(x, 16, W - cw - 16)}px`;
-  card.style.top = `${clamp(y, 16, H - ch - 16)}px`;
+  const r = t?.getBoundingClientRect(),
+    box = r ? { left: r.left - 8, top: r.top - 8, width: r.width + 16, height: r.height + 16 } : null,
+    same = (a: Box | null, b: Box | null) =>
+      a === b || (!!a && !!b && (['left', 'top', 'width', 'height'] as const).every(k => Math.abs(a[k] - b[k]) < 0.5));
+  const p = placeCard(box, { w: card.offsetWidth, h: card.offsetHeight }, { w: innerWidth, h: innerHeight }, st.prefer),
+    left = `${p.x}px`,
+    top = `${p.y}px`;
+  ring.hidden = !box;
+  $('coach').classList.toggle('dim', !box);
+  if (!same(box, run.ringAt) || card.style.left !== left || card.style.top !== top) {
+    run.ringAt = box;
+    if (box)
+      Object.assign(ring.style, {
+        left: `${box.left}px`,
+        top: `${box.top}px`,
+        width: `${box.width}px`,
+        height: `${box.height}px`,
+      });
+    card.style.left = left;
+    card.style.top = top;
+  }
 }
 
 /** Enter goes on and Esc ends the tour, unless the key is for a text field or the capture box. */
@@ -205,7 +238,6 @@ export function tourKeys(e: KeyboardEvent) {
 }
 
 export function initTour() {
-  addEventListener('resize', placeCoach);
   $('coachNext').onclick = () => step(1);
   $('coachSkip').onclick = endTour;
   $('coachCard').addEventListener('pointerdown', e => e.stopPropagation());

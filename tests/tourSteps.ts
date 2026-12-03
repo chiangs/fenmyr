@@ -1,7 +1,7 @@
 // The tour's step table and the rules worked out without the page: which steps show for each context and layout, what
 // the counter says, where Back and Continue go, and the Unsorted try-it's ready gate.
 import assert from 'node:assert';
-import { counterOf, nextShown, shownSteps, type TourContext } from '../src/web/app/tourPlan.ts';
+import { counterOf, nextShown, placeCard, shownSteps, type TourContext } from '../src/web/app/tourPlan.ts';
 import { TOUR } from '../src/web/app/tourSteps.ts';
 
 const ids = (shown: number[]) => shown.map(i => TOUR[i]?.id);
@@ -93,6 +93,34 @@ for (const c of CONTEXTS) {
   assert.ok(
     tray.done({ cards: 3, tray: 5, screens: 0, trayShown: 5 }, { cards: 4, tray: 4, screens: 0, trayShown: 4 }),
   );
+}
+
+// the card goes on the preferred side when it fits, else the roomiest side that does, else a far corner
+{
+  const card = { w: 320, h: 200 },
+    win = { w: 1440, h: 900 };
+  const clear = (p: { x: number; y: number }, r: { left: number; top: number; width: number; height: number }) =>
+    p.x + card.w <= r.left || p.x >= r.left + r.width || p.y + card.h <= r.top || p.y >= r.top + r.height;
+  const right = { left: 1166, top: 267, width: 248, height: 355 };
+  assert.deepStrictEqual(
+    placeCard(right, card, win, 'left'),
+    { x: 1166 - 18 - 320, y: 267 + 150 - 100 },
+    'left of a panel on the right',
+  );
+  const left = { left: 6, top: 249, width: 248, height: 166 };
+  const p = placeCard(left, card, win, 'left');
+  assert.strictEqual(p.x, 6 + 248 + 18, 'no room on the left, so on the right');
+  assert.ok(clear(p, left));
+  const pill = { left: 612, top: 824, width: 216, height: 66 };
+  assert.strictEqual(placeCard(pill, card, win, 'top').y, 824 - 18 - 200, 'above the pill');
+  const huge = { left: 10, top: 10, width: 1420, height: 880 };
+  assert.deepStrictEqual(placeCard(huge, card, win, 'left'), { x: 16, y: 16 }, 'no side fits: a corner');
+  const narrow = { w: 640, h: 800 },
+    mid = { left: 200, top: 300, width: 240, height: 200 };
+  const q = placeCard(mid, card, narrow, 'left');
+  assert.ok(q.x >= 16 && q.x + card.w <= 640 - 16 && q.y >= 16 && q.y + card.h <= 800 - 16, 'inside a narrow window');
+  assert.ok(clear(q, mid), 'and clear of the ring');
+  assert.deepStrictEqual(placeCard(null, card, win), { x: 560, y: 350 }, 'no target: centred');
 }
 
 console.log('TOUR STEPS OK');
