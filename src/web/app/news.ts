@@ -2,7 +2,7 @@ import { compareVersions } from '../../shared/version.ts';
 import { $ } from '../core/dom.ts';
 import { esc } from '../ui/dom.ts';
 import { NEWS, type NewsItem } from './newsItems.ts';
-import { startTour } from './onboarding.ts';
+import { startTour } from './tour.ts';
 
 // ---------- what's new: a little card, once, the first time a new version opens ----------
 // the button on each version's card: try the headline thing

@@ -74,7 +74,8 @@ import { PIECES } from '../wireframe/pieces.ts';
 import { placePiece } from '../wireframe/placePiece.ts';
 import { restack } from '../wireframe/stack.ts';
 import { maybeNews } from './news.ts';
-import { openSetup, startTour } from './onboarding.ts';
+import { openSetup } from './onboarding.ts';
+import { startTour } from './tour.ts';
 
 // a reply driven from a test goes with what the strip would send now
 const NO_VAULT: Omit<Picked, 'sees'> = { asked: false, used: [] };

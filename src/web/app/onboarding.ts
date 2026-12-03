@@ -6,11 +6,8 @@ import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { createExample } from '../library/create.ts';
-import { closeHome, homeAt } from '../library/home.ts';
-import { ask, getApp } from '../myra/chat.ts';
-import { setChatText } from '../myra/chatInput.ts';
-import { chatOpen, myraOpen } from '../myra/chatWindow.ts';
-import { goos, hopMyra } from '../myra/goos.ts';
+import { getApp } from '../myra/chat.ts';
+import { goos } from '../myra/goos.ts';
 import { showConnections } from '../myra/helpers.ts';
 import { say } from '../myra/say.ts';
 import { closeSettings } from '../settings/colors.ts';
@@ -18,22 +15,14 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { closestTo, elementById } from '../ui/dom.ts';
 import { setSeg } from '../ui/seg.ts';
+import { startTour } from './tour.ts';
 
-type Counts = { cards: number; tray: number; screens: number };
-type TourStep = {
-  el: string | null;
-  side?: 'top' | 'left' | 'right';
-  text: string;
-  try?: string;
-  done?: (at: Counts) => boolean;
-};
-const screens = () => session.board.cards.filter(c => c.type === 'screen').length;
 const nameField = () => elementById('obName', HTMLInputElement);
 const each = (selector: string, f: (el: HTMLElement) => void) => {
   for (const el of document.querySelectorAll(selector)) if (el instanceof HTMLElement) f(el);
 };
 
-// ---------- first run: set up with Myra, then an optional hands-on tour ----------
+// ---------- first run: set up with Myra, then an optional hands-on tour (tour.ts) ----------
 const OB_N = 6;
 let obAt = 0;
 
@@ -101,158 +90,6 @@ export function obKeys(e: KeyboardEvent) {
   }
 }
 
-// the tour: Myra points at each part; some steps you try for real and she notices
-const TOUR: TourStep[] = [
-  {
-    el: '#tools',
-    side: 'left',
-    text: 'These are your tools. Pick one, then click the board to place it.',
-    try: 'Try it: add a note (or double-click the board).',
-    done: t => session.board.cards.length > t.cards,
-  },
-  {
-    el: '#tools [data-add="tpl"]',
-    side: 'left',
-    text: 'Templates live here: thinking tools you add to a board, starter boards, and a Kanban with columns you can name. Right-click a selection or the board to save your own.',
-  },
-  {
-    el: null,
-    text: 'Got an idea mid-thought? Press ⌘K, type it and press Enter. It goes to Unsorted, and you keep your place.',
-    try: 'Try it: press ⌘K and jot something down.',
-    done: t => session.board.tray.length > t.tray,
-  },
-  {
-    el: '#tray',
-    side: 'left',
-    text: 'Unsorted holds your quick ideas. Drag one onto the board when it finds a home, or ask me to sort them all.',
-    try: 'Try it: drag a berry onto the board.',
-    done: t => session.board.tray.length < t.tray,
-  },
-  {
-    el: '#side .box',
-    side: 'right',
-    text: 'Your boards live here. Group them into projects and folders. Right-click anything to rename, move, duplicate or delete it.',
-  },
-  {
-    // the Wireframe button, or ··· when the panel has tucked it in there
-    el: '#tools [data-add="frame"]:not(.tb-over), #tools:has([data-add="frame"].tb-over) #tbMore',
-    side: 'left',
-    text: 'Wireframes start here, or with W. Click the board for a phone screen, or drag any size. Select a screen and choose Pieces for nav bars, forms and whole website sections. Things snap into line as you move them.',
-    try: 'Try it: press W and drag on the board.',
-    done: t => screens() > t.screens,
-  },
-  {
-    el: '#mPill',
-    side: 'top',
-    text: "And that's me! Click me to chat. Ask me to sort your notes, plan a project, explore fonts, or build screens and whole landing pages. I'll take you right to whatever I make.",
-  },
-  {
-    el: '#gearBtn',
-    side: 'right',
-    text: 'Everything from setup lives in Settings, and you can replay this tour there anytime. Have fun! ✦',
-  },
-];
-
-let tourAt = -1;
-let tourPoll: ReturnType<typeof setInterval> | undefined;
-
-export function startTour() {
-  if (homeAt) closeHome();
-  if (chatOpen()) myraOpen(false);
-  $('mBubble').classList.remove('on');
-  $('coach').classList.add('on');
-  tourGo(0);
-}
-
-export function endTour() {
-  clearInterval(tourPoll);
-  tourAt = -1;
-  $('coach').classList.remove('on');
-}
-
-function tourGo(i: number) {
-  clearInterval(tourPoll);
-  if (i >= TOUR.length) {
-    endTour();
-    say(`You're ready${settings.name ? `, ${settings.name}` : ''}! Click me whenever you want help ✦`, 0, [
-      {
-        label: 'Brainstorm with me',
-        cls: 'next',
-        run: () => ask('Help me brainstorm a new project. Ask me one question to start.'),
-      },
-      {
-        label: 'Build me a landing page',
-        cls: 'next',
-        run: () => {
-          myraOpen(true);
-          setChatText('Build me a landing page for ');
-          $('mcInput').focus();
-        },
-      },
-    ]);
-    return;
-  }
-  const st = TOUR[i];
-  if (!st) return;
-  tourAt = i;
-  const start = { cards: session.board.cards.length, tray: session.board.tray.length, screens: screens() };
-  $('coachStep').textContent = `${i + 1} of ${TOUR.length}`;
-  $('coachText').textContent = st.text;
-  $('coachTry').textContent = st.try || '';
-  $('coachTry').classList.remove('yay');
-  $('coachTry').style.display = st.try ? '' : 'none';
-  $('coachNext').textContent = i === TOUR.length - 1 ? 'Done ✦' : 'Continue';
-  placeCoach();
-  goos[6]?.hop();
-  const done = st.done;
-  if (done)
-    tourPoll = setInterval(() => {
-      if (tourAt !== i || !done(start)) return;
-      clearInterval(tourPoll);
-      $('coachTry').textContent = 'Nice! ✦';
-      $('coachTry').classList.add('yay');
-      hopMyra();
-      setTimeout(() => tourAt === i && tourGo(i + 1), 1200);
-    }, 250);
-}
-
-function placeCoach() {
-  const st = TOUR[tourAt];
-  if (!st) return;
-  const t = st.el && document.querySelector(st.el),
-    card = $('coachCard'),
-    ring = $('coachRing');
-  const r = t instanceof Element ? t.getBoundingClientRect() : null,
-    ok = r && r.width > 0 && r.height > 0,
-    cw = card.offsetWidth,
-    ch = card.offsetHeight,
-    W = innerWidth,
-    H = innerHeight;
-  ring.style.display = ok ? '' : 'none';
-  $('coach').classList.toggle('dim', !ok);
-  let x = (W - cw) / 2,
-    y = (H - ch) / 2;
-  if (r && ok) {
-    Object.assign(ring.style, {
-      left: `${r.left - 8}px`,
-      top: `${r.top - 8}px`,
-      width: `${r.width + 16}px`,
-      height: `${r.height + 16}px`,
-    });
-    if (st.side === 'top') {
-      x = r.left + r.width / 2 - cw / 2;
-      y = r.top - ch - 26;
-    } else if (st.side === 'left') {
-      x = r.left - cw - 26;
-      y = r.top + Math.min(r.height, 300) / 2 - ch / 2;
-    } else if (st.side === 'right') {
-      x = r.right + 26;
-      y = r.top + Math.min(r.height, 300) / 2 - ch / 2;
-    }
-  }
-  card.style.left = `${clamp(x, 16, W - cw - 16)}px`;
-  card.style.top = `${clamp(y, 16, H - ch - 16)}px`;
-}
 export function init60() {
   appState.firstRunSetup = false;
 
@@ -301,14 +138,6 @@ export function init60() {
     closeSettings();
     setTimeout(startTour, 250);
   };
-
-  addEventListener('resize', placeCoach);
-
-  $('coachNext').onclick = () => tourGo(tourAt + 1);
-
-  $('coachSkip').onclick = endTour;
-
-  $('coachCard').addEventListener('pointerdown', e => e.stopPropagation());
 
   if (Fenmyr.web) document.body.classList.add('web');
 
