@@ -1,8 +1,9 @@
-// The theme picker in Settings: a group of radio rows for light and one for dark, each showing the theme's name and a row
-// of its colours. The rows are drawn once; after that only which one is selected changes. Choosing goes through the same
-// data-seg handler as every other choice, so the setting is saved and the page restyled with no reload.
+// The theme picker in Settings and in setup: a group of radio rows for light and one for dark, each showing the theme's
+// name and a row of its colours. The rows are drawn once in each place; after that only which one is selected changes.
+// Choosing goes through the same data-seg handler as every other choice, so the setting is saved and the page restyled
+// with no reload.
 import { $ } from '../core/dom.ts';
-import { htmlIn } from '../ui/dom.ts';
+import { htmlIn, oneIn } from '../ui/dom.ts';
 import { caelestiaFor, themeFor } from './activeTheme.ts';
 import { settings } from './settings.ts';
 import { type Mode, THEMES, type Theme, themeName, themeOf } from './themes.ts';
@@ -26,7 +27,8 @@ function rowOf(t: Theme) {
   return `<button type="button" class="tp-row" role="radio" data-v="${id}" aria-label="${label}"><span class="tp-radio" aria-hidden="true"></span><span class="tp-name">${t.name}${sub}</span><span class="tp-chips" aria-hidden="true">${chips}</span></button>`;
 }
 
-const groupOf = (mode: Mode) => $(mode === 'dark' ? 'themeDark' : 'themeLight');
+const groupOf = (picker: HTMLElement, mode: Mode) =>
+  oneIn(picker, `[data-seg="${mode === 'dark' ? 'darkTheme' : 'lightTheme'}"]`);
 
 // the arrow keys move between the rows of a group, and a row takes the choice as it takes the focus
 function moveWithArrows(group: HTMLElement) {
@@ -43,9 +45,11 @@ function moveWithArrows(group: HTMLElement) {
   };
 }
 
-export function paintThemePicker() {
+/** Draws the light and dark groups inside `picker` once, then marks the chosen theme in each. */
+export function paintThemePicker(picker: HTMLElement) {
   for (const mode of ['light', 'dark'] as const) {
-    const group = groupOf(mode);
+    const group = groupOf(picker, mode);
+    if (!group) continue;
     if (!group.firstElementChild) {
       group.innerHTML = THEMES.filter(t => t.mode === mode)
         .map(rowOf)
@@ -61,6 +65,10 @@ export function paintThemePicker() {
       row.tabIndex = on ? 0 : -1;
     }
   }
+}
+
+/** Settings' own lines under the picker: which theme Caelestia's colours go on, and whether colours of your own are set. */
+export function paintThemeNote() {
   // the Follow Caelestia row says which theme its colours go on
   const mode = document.body.classList.contains('dark') ? 'dark' : 'light',
     base = themeFor(mode);
