@@ -62,7 +62,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 - An install from the code chooses Stable, Beta or Every change in Settings → About, which also shows the commit Fenmyr was built from.
 - A beta build makes a Beta testing board for you: try each area, write what worked, what confused you, what broke and what you wish it did, then export it as a zip and send it back.
 - On a Mac, shortcuts read as ⌘, and installing from the code builds Fenmyr on your Mac.
-- Panels, bars, Myra's chat and the ground around a doc's paper are frosted glass on a desktop, so the board shows through. Clear and Lantern keep them solid, and Settings → Appearance → Accessibility → Solid panels changes that.
+- Panels, bars, Myra's chat and the area around a doc's paper are frosted glass, so the board shows through. Clear and Lantern keep them solid, and Settings → Appearance → Accessibility → Solid panels changes that.
 - Every slider looks and works the same and follows your theme, in prototypes too.
 - Choices among a few options, such as the Settings tabs, slide a pill to the one you pick and work with the arrow keys, in prototypes too.
 - Settings → Connections → whisper.cpp shows whether the program that writes out recordings is installed, says how to get it, and has Check again while it isn't found.
