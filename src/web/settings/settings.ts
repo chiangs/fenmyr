@@ -96,7 +96,8 @@ export type Settings = Defaults & {
   colors: { light: Colors; dark: Colors };
   name?: string;
   wireStyle?: { w?: number; color?: string };
-  toolbar?: { order: string[]; hidden: string[] };
+  /** `chosen` marks an order saved since the old bar order stopped being saved for a person who only switched tools. */
+  toolbar?: { order: string[]; hidden: string[]; chosen?: true };
   micId?: string;
   camId?: string;
   camFlip?: boolean;
@@ -149,7 +150,11 @@ function readSettings(raw: unknown): Settings {
     out.wireStyle = { ...(typeof w === 'number' ? { w } : {}), ...(typeof color === 'string' ? { color } : {}) };
   }
   if (isRecord(saved.toolbar))
-    out.toolbar = { order: strings(saved.toolbar.order), hidden: strings(saved.toolbar.hidden) };
+    out.toolbar = {
+      order: strings(saved.toolbar.order),
+      hidden: strings(saved.toolbar.hidden),
+      ...(saved.toolbar.chosen === true ? { chosen: true } : {}),
+    };
   if (isRecord(saved.layout)) out.layout = { left: strings(saved.layout.left), right: strings(saved.layout.right) };
   return out;
 }

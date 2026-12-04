@@ -48,6 +48,14 @@ const TABLE: Table = [
 
 export const PANEL = { maxRows: 8 };
 
+// The bottom bar's order before the panel (#350, #353) put Templates in Structure. Settings saved the whole order when
+// a person only switched a tool off, so this order is still saved on computers that used the bar, and kept as it is
+// it splits Draw into three groups. An order saved since then is marked chosen and kept, even when it is this one.
+const BAR_ORDER =
+  'pointer note vnote doc todo title coll canvas frame link image audio video swatch shape stamp tpl pen draw'.split(
+    ' ',
+  );
+
 type ToolLine = {
   id: string;
   /** Its name in the tooltip, Settings → Layout → Toolbar and the ··· menu. */
@@ -82,6 +90,11 @@ type Toolbar = {
   /** The rows the panel takes for `bar` in `cols` columns: each run of one group's tools fills rows of its own, and
    *  ··· takes the cell after the last tool when `more`. */
   rows(bar: readonly string[], cols: number, more: boolean): number;
+  /** Every id in the order the panel shows them, from a person's saved order: tools it doesn't know slot in where the
+   *  table puts them, and the bar's old order counts as no order unless it was `chosen`. */
+  order(saved: readonly string[], chosen: boolean): string[];
+  /** What Settings saves for `order`: nothing when it is the table's, so a later change to the table reaches them. */
+  saved(order: readonly string[]): string[];
 };
 
 export function toolbarOf(table: Table): Toolbar {
@@ -105,6 +118,13 @@ export function toolbarOf(table: Table): Toolbar {
   if (!filled) throw new Error(`the group "${group}" has no tools`);
   const priorityOf = (id: string) => tools.find(t => t.id === id)?.priority ?? 0,
     groupOf = (id = '') => tools.find(t => t.id === id)?.group,
+    ids = tools.map(t => t.id),
+    same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((k, i) => k === b[i]),
+    barOrder = (saved: readonly string[]) =>
+      same(
+        saved.filter(k => BAR_ORDER.includes(k)),
+        BAR_ORDER.filter(k => saved.includes(k)),
+      ),
     startsRun = (bar: readonly string[], i: number) => i > 0 && groupOf(bar[i]) !== groupOf(bar[i - 1]);
   return {
     tools,
@@ -117,6 +137,14 @@ export function toolbarOf(table: Table): Toolbar {
         ends = [...at.slice(1), bar.length + (more ? 1 : 0)];
       return at.reduce((n, a, k) => n + Math.ceil(((ends[k] ?? a) - a) / cols), 0);
     },
+    order: (saved, chosen) => {
+      const order = !chosen && barOrder(saved) ? [] : saved.filter(k => ids.includes(k));
+      ids.forEach((k, i) => {
+        if (!order.includes(k)) order.splice(Math.min(i, order.length), 0, k);
+      });
+      return order;
+    },
+    saved: order => (same(order, ids) ? [] : [...order]),
   };
 }
 
