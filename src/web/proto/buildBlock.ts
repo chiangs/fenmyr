@@ -1,5 +1,6 @@
 import { type BuildRecord, buildHead, buildState, fileLines } from '../../shared/build.ts';
 import { type ContextUse, leftWords, partWords, readList, shareWords } from '../../shared/contextFit.ts';
+import { VIBE_LINE } from '../../shared/vibe.ts';
 import { session } from '../core/state.ts';
 import type { Button, Mark, Piece } from '../myra/acts.ts';
 import { leftOutButton } from '../myra/leftOut.ts';
@@ -14,7 +15,6 @@ import { sourceButton } from './sources.ts';
 // the head, a moving bar while it runs, what the builder was given and how much of the model's context that took, a
 // line for each thing left out to fit, a line per file, how its preview check went, and the cards its code came from.
 const MAX_FROM = 4;
-const VIBE_LINE = 'Vibe build · design set aside';
 
 // a record from before builds kept what they were sent, or one that hasn't started, only knows how many cards it read
 const cardsRead = (n: number) => (n ? `Read ${n} ${n === 1 ? 'card' : 'cards'}` : 'No cards to read');

@@ -39,7 +39,7 @@ export type Effect =
   | { kind: 'offerFill'; screens: number }
   | { kind: 'newPrototype'; want: Part<'newPrototype'> }
   | { kind: 'build'; request: string; cards: readonly string[]; vibe: { reading: string } | null }
-  | { kind: 'vibe'; board: string; reading: VibeReading }
+  | { kind: 'vibe'; board: string; reading: VibeReading; offered: MyraReply['offerPrototype'] }
   | { kind: 'git'; action: string; message: string | undefined }
   | { kind: 'install'; packages: string[] }
   | { kind: 'boards'; wish: Wanted<string> }
@@ -64,8 +64,8 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
   if (r.editTemplate) out.push({ kind: 'editTemplate', spec: r.editTemplate });
   if (r.screens?.length) out.push({ kind: 'offerFill', screens: r.screens.length });
   if (r.newPrototype) out.push({ kind: 'newPrototype', want: r.newPrototype });
-  // a reading waits behind Build it, so a build in the same reply is not started
-  if (r.vibe) out.push({ kind: 'vibe', board: session.board.id, reading: r.vibe });
+  // a reading waits behind Build it, or under her offer of a prototype board, so a build in the same reply is not started
+  if (r.vibe) out.push({ kind: 'vibe', board: session.board.id, reading: r.vibe, offered: r.offerPrototype });
   else if (r.build?.request) {
     // a build after a vibe build stays one, with her last reading, until she is asked to follow the design
     const vibe = r.build.followDesign ? null : vibeNow(session.board.chat ?? [], b => liveOf(b) !== null);
@@ -147,7 +147,7 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
       out.later.push(() => void startBuild(e.request, e.cards, e.vibe ? { vibe: e.vibe } : {}));
       break;
     case 'vibe':
-      out.later.push(() => holdReading(e.board, e.reading));
+      out.later.push(() => holdReading(e.board, e.reading, e.offered));
       break;
     case 'git':
       gitAction(e.action, e.message);

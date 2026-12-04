@@ -1,6 +1,6 @@
 // /vibe in Myra's chat. What needs no thinking is answered at once: no words after it, nothing on the board to feel, or one
-// card to go on. On a prototype board anything more is a reading of hers, which vibeHeld.ts holds behind Build it. Any other
-// board gets a stand-in line until her reading has a place there.
+// card to go on. Anything more is a reading of hers, which vibeHeld.ts holds behind Build it on a prototype board and shows
+// with an offer of a new prototype board on any other.
 import { cardName } from '../../shared/cardTypes.ts';
 import { sketchesOf } from '../../shared/sketches.ts';
 import { vibeRead } from '../../shared/vibe.ts';
@@ -11,8 +11,6 @@ import { addMsg } from './chatLog.ts';
 import { reply } from './say.ts';
 import { takeSees } from './seesStrip.ts';
 import { endAsk, readingAsk, startVibe, vibeSees } from './vibeHeld.ts';
-
-const SHOWN = 6;
 
 // the Moodboard starter goes through the same code as /template moodboard and the picker's row
 function startMoodboard() {
@@ -40,13 +38,6 @@ export function namesOf(ids: readonly string[]) {
     }
   }
   return names;
-}
-
-function readLine(what: string, names: string[]) {
-  const more = names.length - SHOWN,
-    list = names.slice(0, SHOWN).join(', ') + (more > 0 ? ` and ${more} more` : ''),
-    cards = `${names.length} ${names.length === 1 ? 'card' : 'cards'}`;
-  return `I'd read ${cards} for “${what}”: ${list}. Reading the mood comes in the next step ✦`;
 }
 
 // The person's line is added here because /vibe doesn't echo: an instant answer has no ask to add it, and a reading's ask
@@ -78,8 +69,7 @@ function pieceOf(card: string) {
 export function slashVibe(arg: string) {
   const what = arg.trim();
   if (!what) return instant(what, 'What should I make? For example, /vibe landing page or /vibe mobile menu.');
-  const read = vibeRead(session.board.cards, session.sel),
-    proto = session.board.kind === 'prototype';
+  const read = vibeRead(session.board.cards, session.sel);
   switch (read.kind) {
     case 'empty':
       return instant(
@@ -96,12 +86,11 @@ export function slashVibe(arg: string) {
         what,
         `I only have one card to go on: ${names.join('')}. Add a few more photos, colours, songs or sketches for a fuller mood, or shall I read just this one?`,
         0,
-        [{ label: 'Read just this', run: () => (proto ? readIt(what, cards) : reply(readLine(what, names))) }],
+        [{ label: 'Read just this', run: () => readIt(what, cards) }],
       );
     }
     case 'read':
-      if (proto) return readIt(what, read.cards);
-      return instant(what, readLine(what, namesOf(read.cards)));
+      return readIt(what, read.cards);
     default: {
       const unhandled: never = read;
       return unhandled;

@@ -45,8 +45,9 @@ export function replyLine(
       run: () => ask(q, false, { ...ctx.sees, vaults: aiGrants(session.board).map(g => g.vault) }),
     });
   acts.push(...repoActs(r), ...more);
-  // a request that needs code, on a board that isn't a prototype: her offer of one, which waits for an answer
-  const offer = session.board.kind === 'prototype' ? null : offerOf(r, ctx.sees.sel);
+  // A request that needs code, on a board that isn't a prototype: her offer of one, which waits for an answer. A reading's
+  // own offer comes with the reading (vibeHeld.ts), so hers here would be a second card.
+  const offer = session.board.kind === 'prototype' || r.vibe ? null : offerOf(r, ctx.sees.sel);
   if (offer) acts.push({ kind: 'offer', board: session.board.id, offer });
   // Her own next steps always show, and a guess from what she just made gives way to any other button. A reply that
   // starts a build on a prototype has none: hers come with her explanation once it's built.

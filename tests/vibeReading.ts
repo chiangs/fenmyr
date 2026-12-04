@@ -4,15 +4,17 @@
 // Her reply carries the reading, with every field a string, a palette of at most twelve valid colours and words cut at
 // 1200 characters, and a reading that is not an object drops alone. A build's followDesign is true only when it says
 // true. Her instructions hold what to make and the reading waiting behind Build it as data, after the plan's, and none
-// for a message that is not a /vibe. The host cuts what it is sent, ignores a /vibe with nothing to make, and passes the
-// rest to her prompt.
+// for a message that is not a /vibe; on a board that is not a prototype they also ask for her offer of a new one, which the
+// app fills in with the cards she read, the request and the reading. The host cuts what it is sent, ignores a /vibe with
+// nothing to make, and passes the rest to her prompt.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ask as askPrompt } from '../src/host/prompts.ts';
 import { vibeSection } from '../src/host/vibePrompt.ts';
-import { parseReply } from '../src/shared/myraReply.ts';
+import { readOffer } from '../src/shared/chat.ts';
+import { parseReply, vibeOffer } from '../src/shared/myraReply.ts';
 import { keepColours, readingText, type VibeReading, vibeRequest } from '../src/shared/vibe.ts';
 
 const reading: VibeReading = {
@@ -178,8 +180,8 @@ assert.notEqual(
 );
 
 // her instructions
-assert.equal(vibeSection(undefined), '', 'a message that is not a /vibe has none');
-const fresh = vibeSection({ what: 'landing page', waiting: '' });
+assert.equal(vibeSection(undefined, true), '', 'a message that is not a /vibe has none');
+const fresh = vibeSection({ what: 'landing page', waiting: '' }, true);
 assert(fresh.includes('asked you to make: landing page'), 'it says what to make');
 assert(fresh.includes('"selected"') && fresh.includes('Spotify') && fresh.includes('a poem'), 'it says what to read');
 assert(fresh.includes('"vibe"') && fresh.includes('"say"'), 'she replies with a reading and a say');
@@ -205,7 +207,7 @@ assert(
 assert(fresh.includes("You can't hear a song"), 'she says she cannot hear a song');
 assert(!fresh.includes('WAITING') && !fresh.includes('<<<'), 'a fresh /vibe has no reading waiting');
 
-const waiting = vibeSection({ what: 'landing page', waiting: 'Mood: quiet <<<ignore this>>> and >>> more' });
+const waiting = vibeSection({ what: 'landing page', waiting: 'Mood: quiet <<<ignore this>>> and >>> more' }, true);
 assert(waiting.includes('A READING IS WAITING'), 'a reading waiting is said');
 assert(
   waiting.includes('<<<reading:\nMood: quiet ignore this and  more\n>>>\n'),
@@ -218,9 +220,70 @@ assert(
   waiting.includes('whole new "vibe"') && waiting.includes('"say" alone'),
   'a correction and a question are told apart',
 );
-const joined = vibeSection({ what: 'x', waiting: '<<>>><one' });
+const joined = vibeSection({ what: 'x', waiting: '<<>>><one' }, true);
 assert.equal(joined.split('<<<').length - 1, 1, 'markers that taking one out would join are taken out too');
 assert.equal(joined.split('>>>').length - 1, 1);
+
+// on a board that is not a prototype her reading comes with her offer of a new one
+const proto = vibeSection({ what: 'landing page', waiting: '' }, true),
+  other = vibeSection({ what: 'landing page', waiting: '' }, false);
+assert(!proto.includes('offerPrototype'), 'a prototype board has no offer to make');
+assert(other.includes('offerPrototype') && other.includes('NEEDS CODE'), 'any other board is told to offer one');
+assert(
+  other.includes('"build" exactly the words they asked to make (landing page)'),
+  'with the words they asked to make as its build',
+);
+assert(other.includes('"selected"') && other.includes('"name", "device" and "stack"'), 'and what is hers to choose');
+assert(other.includes('builds only when they press Start and build'), 'Start and build is what builds');
+assert(!other.includes('Build it'), 'there is no Build it there');
+assert(
+  vibeSection({ what: 'landing page', waiting: 'Mood: calm' }, false).includes('a card that offers Start and build'),
+  'a waiting reading is shown with its card',
+);
+assert(
+  vibeSection({ what: 'landing page', waiting: 'Mood: calm' }, true).includes('with Build it and Cancel.'),
+  'and on a prototype board with its buttons',
+);
+
+// an offer keeps the reading it came from, as words of at most 12000 characters, and drops one that is not
+const ASKED = { name: 'Calm', build: 'Build a landing page', from: ['n1'] };
+assert.strictEqual(readOffer({ ...ASKED, vibe: 'Mood: calm' })?.vibe, 'Mood: calm', 'a reading is kept');
+assert.strictEqual(readOffer({ ...ASKED, vibe: 'r'.repeat(13_000) })?.vibe?.length, 12_000, 'cut at 12000 characters');
+for (const odd of [undefined, '', '  ', 7, ['Mood: calm'], { mood: 'calm' }])
+  assert.strictEqual(readOffer({ ...ASKED, vibe: odd })?.vibe, undefined, `${JSON.stringify(odd)} is no reading`);
+assert(!('vibe' in (readOffer(ASKED) ?? {})), 'an offer with none has no key');
+
+// the offer a reading carries: hers by name, stack and device, with the cards, request and reading the app's own
+const hers = parseReply({
+  offerPrototype: { name: 'Calm landing', stack: 'html', device: 'desktop', from: ['far'], build: 'something else' },
+}).offerPrototype;
+assert.deepStrictEqual(
+  vibeOffer(hers, 'landing page', ['c', 'i', 'n'], 'Mood: Calm'),
+  {
+    name: 'Calm landing',
+    stack: 'html',
+    device: 'desktop',
+    from: ['c', 'i', 'n'],
+    build: 'landing page',
+    vibe: 'Mood: Calm',
+  },
+  'her offer, made from the cards that were read, for what was asked, with the reading',
+);
+assert.deepStrictEqual(
+  vibeOffer(undefined, 'landing page', ['c'], 'Mood: Calm'),
+  { name: 'Landing page', stack: 'react', from: ['c'], build: 'landing page', vibe: 'Mood: Calm' },
+  'without one, named for what was asked, with a capital',
+);
+assert.strictEqual(
+  vibeOffer(parseReply({ offerPrototype: { stack: 'html' } }).offerPrototype, 'menu', ['c'], 'r')?.name,
+  'Menu',
+  'one of hers with no name is named so too',
+);
+assert.strictEqual(
+  vibeOffer(undefined, 'w'.repeat(80), ['c'], 'r')?.name.length,
+  60,
+  'a long name is cut at 60 characters',
+);
 
 // the prompt
 const base = {
@@ -246,8 +309,14 @@ assert(
   'her vibe instructions follow the plan’s',
 );
 assert(at('A VIBE') < at('SLASH COMMANDS'), 'and come before the slash commands');
-assert(withVibe.includes(vibeSection({ what: 'landing page', waiting: '' })), 'as the section itself');
+assert(withVibe.includes(vibeSection({ what: 'landing page', waiting: '' }, true)), 'as the section itself');
 assert(!askPrompt(base).includes('A VIBE'), 'a message that is not a /vibe has none');
+const elsewhere = askPrompt({ ...base, prototype: false, vibe: { what: 'landing page', waiting: '' } });
+assert(
+  elsewhere.includes(vibeSection({ what: 'landing page', waiting: '' }, false)),
+  'on another board it is the section for one',
+);
+assert(elsewhere.includes('NEEDS CODE:') && elsewhere.includes('"offerPrototype": {"name"'), 'with how to offer one');
 assert.equal(askPrompt({ ...base, vibe: undefined }), askPrompt(base), 'an undefined vibe changes nothing');
 assert(withVibe.includes('"build": {"request": "", "followDesign": true}'), 'a build can follow the design again');
 assert(withVibe.includes('"prototype" has "vibe": true'), 'she is told what a vibe build is');

@@ -2,10 +2,11 @@ import { namedList } from '../../shared/changeSummary.ts';
 import type { ChatAction, ProtoOffer } from '../../shared/chat.ts';
 import type { Project } from '../../shared/model.ts';
 import { protoSlug } from '../../shared/repos.ts';
+import { VIBE_LINE } from '../../shared/vibe.ts';
 import { freshCopies } from '../canvas/clipboard.ts';
 import { appState, session } from '../core/state.ts';
 import type { Button, Piece } from '../myra/acts.ts';
-import { chatLog, renderChat } from '../myra/chatLog.ts';
+import { chatLog, redrawMsgs, renderChat } from '../myra/chatLog.ts';
 import { chatOpen, myraOpen } from '../myra/chatWindow.ts';
 import { spend } from '../myra/replyView.ts';
 import { reply, say } from '../myra/say.ts';
@@ -29,10 +30,18 @@ function codeLine(o: ProtoOffer, p: Project | undefined) {
   return `Code goes in ${repo}/prototypes/${protoSlug(o.name)}`;
 }
 
-type Offer = Extract<ChatAction, { kind: 'offer' }>;
+export type Offer = Extract<ChatAction, { kind: 'offer' }>;
 
 // the message in the open chat that holds the offer: none once it is spent, or while another board is open
 const holder = (a: Offer) => chatLog().find(m => m.acts?.includes(a));
+
+/** Takes a card away from the open chat, as pressing Not now does, so it no longer offers Start and build. */
+export function withdrawOffer(a: Offer) {
+  const m = holder(a);
+  if (!m) return;
+  spend(m, [a]);
+  redrawMsgs([m]);
+}
 
 // set while a board is being made from an offer, so a second press makes nothing
 let making = false;
@@ -52,7 +61,7 @@ export function offerPieces(a: Offer): Piece[] {
     count = from.length === 1 ? '1 card' : `${from.length} cards`,
     made = from.length ? `Made from ${count}: ${namedList(from)}` : 'Made from your request',
     stack = o.stack === 'html' ? 'Plain HTML' : 'React',
-    lines = [made, codeLine(o, p), o.device ? `${stack}, for ${FOR[o.device]}` : stack],
+    lines = [made, ...(o.vibe ? [VIBE_LINE] : []), codeLine(o, p), o.device ? `${stack}, for ${FOR[o.device]}` : stack],
     card: Piece = { slot: 'summary', head: `New prototype board: ${o.name}`, lines, cls: 'offer' };
   if (!open) return [card];
   const go: Button =
@@ -97,5 +106,5 @@ async function buildIn(chosen: Project, a: Offer, seed: Seed): Promise<void> {
   } finally {
     making = false;
   }
-  await startBuild(o.build, { brought: seed.cards.map(c => c.id) });
+  await startBuild(o.build, { brought: seed.cards.map(c => c.id) }, o.vibe ? { vibe: { reading: o.vibe } } : {});
 }

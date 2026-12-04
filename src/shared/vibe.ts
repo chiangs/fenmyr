@@ -121,6 +121,9 @@ export function readingText(what: string, read: readonly string[], r: VibeReadin
   return lines.flatMap(([label, words]) => (words ? [`${label}: ${words}`] : [])).join('\n');
 }
 
+/** The line a vibe build shows where a normal build lists what it was given, and the card that offers one. */
+export const VIBE_LINE = 'Vibe build · design set aside';
+
 /** What a vibe build's builder is sent as its request: the short one, then her reading. The build's record and its block
  *  keep the short one. */
 export const vibeRequest = (request: string, reading: string) =>

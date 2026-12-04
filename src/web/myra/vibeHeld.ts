@@ -1,11 +1,15 @@
-// Myra's reading of a /vibe, held behind Build it and Cancel. One waits at a time, in memory, for the board it was read on,
-// and goes when another board opens, as a waiting plan does (heldPlan.ts). Its text is '' while her first reading is still
-// being asked for. A correction is sent the same cards with the reading that waits, and her new reading replaces it.
+// Myra's reading of a /vibe. On a prototype board it is held behind Build it and Cancel; on any other board it comes with
+// the card that offers a new prototype board made from the cards she read. One waits at a time, in memory, for the board it
+// was read on, and goes when another board opens, as a waiting plan does (heldPlan.ts). Its text is '' while her first
+// reading is still being asked for. A correction is sent the same cards with the reading that waits, and her new reading
+// replaces it.
+import { type MyraReply, vibeOffer } from '../../shared/myraReply.ts';
 import type { VibeAsk } from '../../shared/ops.ts';
 import { keepColours, readingText, type VibeReading } from '../../shared/vibe.ts';
 import { uid } from '../core/base.ts';
 import { session } from '../core/state.ts';
 import { startBuild } from '../proto/build.ts';
+import { type Offer, withdrawOffer } from '../repo/offer.ts';
 import { reply } from './say.ts';
 import type { Sees } from './sees.ts';
 import { namesOf } from './vibe.ts';
@@ -13,6 +17,10 @@ import { namesOf } from './vibe.ts';
 type Vibe = { id: string; board: string; what: string; cards: string[]; text: string };
 
 let vibe: Vibe | null = null;
+
+// The card the newest reading came with, kept apart from the reading so a /vibe that fails or is asked again, or another
+// board that opens, doesn't lose it: the next reading takes it away, so only the newest card can start a build.
+let offered: Offer | null = null;
 
 const REPLACED = 'That reading was replaced by the one below.';
 const GONE = 'That reading isn’t waiting any more.';
@@ -78,9 +86,11 @@ function setAside(id: string) {
   reply(ASIDE);
 }
 
-/** Her reading arrives: it waits behind Build it and Cancel, with every colour card among those she read kept as it is. Not
- *  a reading when it has no mood: the one that waited, if any, still does. */
-export function holdReading(board: string, reading: VibeReading) {
+/** Her reading arrives. On a prototype board it waits behind Build it and Cancel; on any other it comes with a card that
+ *  offers a new prototype board made from the cards she read, her own offer (`hers`) deciding its name, stack and device.
+ *  Every colour card among those she read is kept as it is. Not a reading when it has no mood: the one that waited, if
+ *  any, still does. */
+export function holdReading(board: string, reading: VibeReading, hers?: MyraReply['offerPrototype']) {
   const v = here(board);
   if (!v || session.board.id !== board) return;
   if (!reading.mood) return void reply(EMPTY);
@@ -90,8 +100,14 @@ export function holdReading(board: string, reading: VibeReading) {
   const text = readingText(v.what, namesOf(v.cards), keepColours(reading, colours)),
     id = uid();
   vibe = { ...v, id, text };
-  reply(text, 0, [
-    { label: 'Build it', run: () => buildIt(id) },
-    { label: 'Cancel', ghost: true, run: () => setAside(id) },
-  ]);
+  if (offered) withdrawOffer(offered);
+  offered = null;
+  if (session.board.kind === 'prototype')
+    return void reply(text, 0, [
+      { label: 'Build it', run: () => buildIt(id) },
+      { label: 'Cancel', ghost: true, run: () => setAside(id) },
+    ]);
+  const offer = vibeOffer(hers, v.what, v.cards, text);
+  if (offer) offered = { kind: 'offer', board, offer };
+  reply(text, 0, offered ? [offered] : []);
 }

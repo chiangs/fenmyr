@@ -83,7 +83,6 @@ assert.deepStrictEqual(
   'the started builds, oldest first',
 );
 
-
 // a vibe build still waiting or running here has no start yet, and a follow-up asked meanwhile is a vibe build too
 const live = (id: string) => id === 'b';
 assert.deepStrictEqual(

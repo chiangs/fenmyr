@@ -186,6 +186,19 @@ export function offerOf(r: MyraReply, sel: readonly string[]): ProtoOffer | null
   return o ? readOffer({ ...o, from: o.from ?? sel }) : null;
 }
 
+/** The offer a /vibe reading carries on a board that is not a prototype. Hers gives the name, stack, device and the rest;
+ *  the cards, the request and the reading are the app's own, so a reply can't send others. Without a name of hers, it is
+ *  named for what they asked to make. */
+export function vibeOffer(
+  hers: MyraReply['offerPrototype'],
+  what: string,
+  from: readonly string[],
+  reading: string,
+): ProtoOffer | null {
+  const name = hers?.name?.trim() || what.replace(/^./u, c => c.toUpperCase());
+  return readOffer({ ...hers, name, from, build: what, vibe: reading });
+}
+
 const MAX_PAGES = 6;
 
 // The pages she says she read that can open in the browser, once each, named by their title or else their site.
