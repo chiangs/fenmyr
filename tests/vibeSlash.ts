@@ -1,6 +1,7 @@
 // /vibe in Myra's chat, before she reads anything: with no words she asks what to make; with nothing to feel she says so
 // and New mood board opens the Moodboard template; with one card she asks first, and Read just this goes on; with more she
-// names what she would read, a sketch once. It is not in the menu or /help yet, and nothing reaches the bridge's ask.
+// names what she would read, a sketch once; the person's line shows once in each case. It is not in the menu or /help yet, and
+// on a board that is not a prototype nothing reaches the bridge's ask.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
 import { templateChat } from './support/templateChat.ts';
@@ -49,6 +50,7 @@ async function check(name: string, run: () => Promise<void>) {
     throw e;
   }
 }
+const mine = async (text: string) => (await lines()).filter(m => m.who === 'me' && m.text === text).length;
 const press = (label: string) => page.locator('#mcList .m-acts button', { hasText: label }).last().click();
 
 try {
@@ -64,6 +66,7 @@ try {
     const said = await heard(await typed('/vibe'), 'What should I make?');
     assert.strictEqual(said[0]?.text, 'What should I make? For example, /vibe landing page or /vibe mobile menu.');
     assert.deepStrictEqual(said[0]?.acts, [], 'with no button');
+    assert.strictEqual(await mine('/vibe'), 1, 'the person’s line shows once');
   });
 
   await check('a board with nothing to feel says so, and New mood board opens the Moodboard template', async () => {
@@ -73,6 +76,7 @@ try {
       "There's nothing here for me to feel yet. Add photos, colours, a song or a sketch, or start a mood board ✦",
     );
     assert.deepStrictEqual(said[0]?.acts, ['New mood board']);
+    assert.strictEqual(await mine('/vibe landing page'), 1, 'the person’s line shows once');
     const id = await boardId();
     await press('New mood board');
     await opened('Moodboard');
@@ -95,10 +99,12 @@ try {
     );
     assert.match(said[0]?.text ?? '', /or shall I read just this one\?$/);
     assert.deepStrictEqual(said[0]?.acts, ['Read just this']);
+    assert.strictEqual(await mine('/vibe landing page'), 1, 'the person’s line shows once');
     const mark = (await lines()).length;
     await press('Read just this');
     const read = await heard(mark, "I'd read 1 card for");
     assert.match(read[0]?.text ?? '', /^I'd read 1 card for “landing page”: cloudberry\. /);
+    assert.strictEqual(await mine('/vibe landing page'), 1, 'and Read just this adds none');
   });
 
   await check('more than one piece is named, a sketch once however many strokes', async () => {
@@ -107,6 +113,7 @@ try {
     const said = await heard(await typed('/vibe weather app'), "I'd read 2 cards");
     assert.match(said[0]?.text ?? '', /^I'd read 2 cards for “weather app”: a sketch, cloudberry\. /);
     assert.deepStrictEqual(said[0]?.acts, []);
+    assert.strictEqual(await mine('/vibe weather app'), 1, 'the person’s line shows once');
   });
 
   await check('it is left out of the menu and /help, but runs when typed in full', async () => {

@@ -1,0 +1,97 @@
+// Myra's reading of a /vibe, held behind Build it and Cancel. One waits at a time, in memory, for the board it was read on,
+// and goes when another board opens, as a waiting plan does (heldPlan.ts). Its text is '' while her first reading is still
+// being asked for. A correction is sent the same cards with the reading that waits, and her new reading replaces it.
+import type { VibeAsk } from '../../shared/ops.ts';
+import { keepColours, readingText, type VibeReading } from '../../shared/vibe.ts';
+import { uid } from '../core/base.ts';
+import { session } from '../core/state.ts';
+import { startBuild } from '../proto/build.ts';
+import { reply } from './say.ts';
+import type { Sees } from './sees.ts';
+import { namesOf } from './vibe.ts';
+
+type Vibe = { id: string; board: string; what: string; cards: string[]; text: string };
+
+let vibe: Vibe | null = null;
+
+const REPLACED = 'That reading was replaced by the one below.';
+const GONE = 'That reading isn’t waiting any more.';
+const ASIDE = 'I’ve set that reading aside. Nothing was built.';
+const EMPTY = "I couldn't get a feel for it that time. Try /vibe again?";
+
+// the words the app sends for a fresh reading, which no typed message can start with: those go to the slash commands
+const ASK = '/vibe ';
+/** Whether this message is the app asking for a reading, whose words are the person's idea of what to make and no request
+ *  for a timer, an animation or a tidy-up. */
+export const isReadingAsk = (q: string) => q.startsWith(ASK);
+export const readingAsk = (what: string) => `${ASK}${what}`;
+
+const here = (board: string) => (vibe?.board === board ? vibe : null);
+
+/** A reading is being asked for on this board, from these cards, replacing any earlier one. Returns its id. */
+export function startVibe(board: string, what: string, cards: string[]) {
+  const id = uid();
+  vibe = { id, board, what, cards, text: '' };
+  return id;
+}
+
+/** The reading's ask has ended. If no reading came (an error, a stop, or her words alone), nothing waits for one, so the
+ *  next message isn't taken for a correction of it. */
+export function endAsk(id: string) {
+  if (vibe?.id === id && vibe.text === '') vibe = null;
+}
+
+/** What goes with a message on this board for the reading in hand; none when there isn't one. */
+export function vibeAsk(board: string): VibeAsk | undefined {
+  const v = here(board);
+  return v ? { what: v.what, waiting: v.text } : undefined;
+}
+
+/** What a message is sent with on this board: the cards the reading read and their pictures, so a correction is about the
+ *  same cards whatever is selected now. */
+export function vibeSees(board: string, sees: Sees): Sees {
+  const v = here(board);
+  return v ? { ...sees, sel: v.cards, pictures: true } : sees;
+}
+
+export function dropVibe() {
+  vibe = null;
+}
+
+// a button of an earlier reading, which is no longer the one that waits
+function current(id: string) {
+  if (vibe?.id === id) return vibe;
+  reply(vibe ? REPLACED : GONE);
+  return null;
+}
+
+function buildIt(id: string) {
+  const v = current(id);
+  if (!v) return;
+  vibe = null;
+  void startBuild(v.what, v.cards, { vibe: { reading: v.text } });
+}
+
+function setAside(id: string) {
+  if (!current(id)) return;
+  vibe = null;
+  reply(ASIDE);
+}
+
+/** Her reading arrives: it waits behind Build it and Cancel, with every colour card among those she read kept as it is. Not
+ *  a reading when it has no mood: the one that waited, if any, still does. */
+export function holdReading(board: string, reading: VibeReading) {
+  const v = here(board);
+  if (!v || session.board.id !== board) return;
+  if (!reading.mood) return void reply(EMPTY);
+  const colours = session.board.cards.flatMap(c =>
+    c.type === 'colour' && v.cards.includes(c.id) ? [{ hex: c.hex, name: c.name ?? '' }] : [],
+  );
+  const text = readingText(v.what, namesOf(v.cards), keepColours(reading, colours)),
+    id = uid();
+  vibe = { ...v, id, text };
+  reply(text, 0, [
+    { label: 'Build it', run: () => buildIt(id) },
+    { label: 'Cancel', ghost: true, run: () => setAside(id) },
+  ]);
+}

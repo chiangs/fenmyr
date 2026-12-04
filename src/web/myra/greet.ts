@@ -223,7 +223,8 @@ export function init33() {
       ex: '/board Backlog',
       run: slashBoard,
     },
-    // dev and unlisted until her reading lands, so the menu, /help and her instructions don't offer a command that only answers
+    // dev and unlisted until /vibe works on every board, so the menu, /help and her instructions don't offer it yet. quiet:
+    // a reading's ask puts the person's line in the chat itself, and the instant answers do the same.
     {
       cmd: 'vibe',
       group: 'make',
@@ -232,6 +233,7 @@ export function init33() {
       ex: '/vibe landing page',
       dev: true,
       unlisted: true,
+      quiet: true,
       run: slashVibe,
     },
     {

@@ -7,6 +7,7 @@ import {
   projectsToMake,
   type Wanted,
 } from '../../shared/myraReply.ts';
+import type { VibeReading } from '../../shared/vibe.ts';
 import { offerFill, spotsIn } from '../cards/imageFill.ts';
 import { appState, session } from '../core/state.ts';
 import { buildTplPick, freeName, myTpls, saveAsTemplate } from '../features/templates.ts';
@@ -23,6 +24,7 @@ import type { HeldReply } from './applyTypes.ts';
 import { animAskedAt, timerAskedAt } from './chat.ts';
 import { fileFolders, makeBoards, makeFolders, moveBoards, startProject } from './makeInLibrary.ts';
 import type { SayAction } from './say.ts';
+import { holdReading } from './vibeHeld.ts';
 
 type Part<K extends keyof MyraReply> = NonNullable<MyraReply[K]>;
 // What a reply does away from the board, in the order it runs once the board has changed.
@@ -36,6 +38,7 @@ export type Effect =
   | { kind: 'offerFill'; screens: number }
   | { kind: 'newPrototype'; want: Part<'newPrototype'> }
   | { kind: 'build'; request: string; cards: readonly string[] }
+  | { kind: 'vibe'; board: string; reading: VibeReading }
   | { kind: 'git'; action: string; message: string | undefined }
   | { kind: 'install'; packages: string[] }
   | { kind: 'boards'; wish: Wanted<string> }
@@ -60,7 +63,9 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
   if (r.editTemplate) out.push({ kind: 'editTemplate', spec: r.editTemplate });
   if (r.screens?.length) out.push({ kind: 'offerFill', screens: r.screens.length });
   if (r.newPrototype) out.push({ kind: 'newPrototype', want: r.newPrototype });
-  if (r.build?.request) out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel });
+  // a reading waits behind Build it, so a build in the same reply is not started
+  if (r.vibe) out.push({ kind: 'vibe', board: session.board.id, reading: r.vibe });
+  else if (r.build?.request) out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel });
   if (r.git?.action) out.push({ kind: 'git', action: r.git.action, message: r.git.message });
   if (r.install?.packages?.length) out.push({ kind: 'install', packages: r.install.packages });
   // last, since each new board opens and the effects before it work on the board she was asked on
@@ -136,6 +141,9 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
     case 'build':
       out.later.push(() => void startBuild(e.request, e.cards));
       break;
+    case 'vibe':
+      out.later.push(() => holdReading(e.board, e.reading));
+      break;
     case 'git':
       gitAction(e.action, e.message);
       break;
@@ -178,6 +186,8 @@ function tried(e: Effect): string {
       return `make the prototype${named(e.want.name)}`;
     case 'build':
       return 'start the build';
+    case 'vibe':
+      return 'show my reading';
     case 'git':
       return 'ask about saving to the repo';
     case 'install':
