@@ -1,8 +1,5 @@
 {
-  "channel-about": "The build says 1.1.0-beta.1, so About's version line adds Beta, the Updates line says Fenmyr moves to Stable with the next stable release, and the Channel row starts on Beta with its note, where it started on Stable.",
   "onboarding-dark-tour-capture": "The build says 1.1.0-beta.1, so the way out of setup made a Beta project with the Beta testing board, and the Boards panel lists them above Onboarding and moves the panels under it down.",
   "onboarding-dark-tour-first": "The build says 1.1.0-beta.1, so the way out of setup made a Beta project with the Beta testing board, and the Boards panel lists them above Onboarding and moves the panels under it down.",
-  "onboarding-tour-capture": "The build says 1.1.0-beta.1, so the way out of setup made a Beta project with the Beta testing board, and the Boards panel lists them above Onboarding and moves the panels under it down.",
-  "onboarding-tour-first": "The build says 1.1.0-beta.1, so the way out of setup made a Beta project with the Beta testing board, and the Boards panel lists them above Onboarding and moves the panels under it down.",
-  "settings-about": "The build says 1.1.0-beta.1, so About's version line reads 1.1.0-beta.1 · Beta · 0123456 where it read 1.0.0 · 0123456."
+  "settings-layout": "Settings → Layout → Toolbar heads each group of tools with its name (Write, Structure, Media, Draw), so the rows under Your tools move down."
 }
