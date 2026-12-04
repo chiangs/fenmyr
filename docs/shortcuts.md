@@ -12,7 +12,7 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 |---|---|---|
 | **V** | **V** | Select |
 | **N** | **N** | Note |
-| **Alt+N** | **⌥N** | Vault note, on a board that can read a vault |
+| **Alt+N** | **⌥N** | Vault note, once this board can read a vault |
 | **D** | **D** | Doc |
 | **C** | **C** | Checklist |
 | **T** | **T** | Big title |

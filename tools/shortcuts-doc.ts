@@ -42,7 +42,7 @@ function table(rows: readonly { keys: string; does: string }[]) {
 function toolsSection() {
   const rows = TOOLBAR.tools.flatMap(t => {
     if (!t.key) return [];
-    const only = t.needs === 'vault' ? ', on a board that can read a vault' : '';
+    const only = t.needs === 'vault' ? ', once this board can read a vault' : '';
     return [{ keys: t.key, does: `${t.label}${only}` }];
   });
   return `## Tools\n\nEach tool in the panel at the top right has a key. Settings → Layout → Toolbar lists them too.\n\n${table(rows)}`;

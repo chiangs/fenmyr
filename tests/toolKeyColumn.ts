@@ -4,6 +4,7 @@
 import assert from 'node:assert';
 import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { launch } from './support/launch.ts';
+import { worded } from './support/worded.ts';
 
 const MAC_SYMBOLS = /[⌃⌥⇧⌘]/;
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' };
@@ -21,6 +22,17 @@ try {
   const tips = await page.$$eval('#tools > [data-add]', bs =>
     bs.map(b => [b.getAttribute('data-add') ?? '', b instanceof HTMLElement ? (b.dataset.tip ?? '') : ''] as const),
   );
+  // A tool that can't be used says why instead (Vault note with no vault connected, #460), so its tooltip as it would read
+  // is worded by the page, which spells a key for this computer in any tooltip.
+  const idle = await page.$$eval('#tools > [aria-disabled="true"]', bs =>
+    bs.map(b => b.getAttribute('data-add') ?? ''),
+  );
+  for (const id of idle) {
+    const tool = TOOLBAR.tool(id);
+    const said = await worded(page, `${tool?.label} · ${tool?.key}`);
+    const at = tips.findIndex(([k]) => k === id);
+    if (at >= 0) tips[at] = [id, said];
+  }
   const spelt = (id: string, label: string) => {
     const tip = tips.find(([k]) => k === id)?.[1] ?? '';
     return tip.startsWith(`${label} · `) ? tip.slice(label.length + 3) : '';

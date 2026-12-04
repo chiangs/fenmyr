@@ -554,6 +554,13 @@ body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-da
 .tools button:active .ico-h { opacity: .85; }
 body.calm .tools button:is(*, :hover, :focus-visible) .ico-h { transition: none; }
 @media (prefers-reduced-motion: reduce) { .tools button:is(*, :hover, :focus-visible) .ico-h { transition: none; } }
+/* An inactive tool (Vault note while no vault can be read) answers neither the pointer nor a press. The dim is on the icon,
+   not the button, which would fade its tooltip too, and that is where its reason shows. :is(*, …) takes the specificity of
+   the hover, focus, press and lit rules above and below it, so these win whatever their order. */
+.tools button[aria-disabled="true"] { cursor: default; }
+.tools button[aria-disabled="true"]:is(*, :hover, :focus-visible, :active, .on) { background: none; }
+.tools button[aria-disabled="true"]:is(*, :hover, :focus-visible, :active, .on) .ic { color: var(--ink-soft); opacity: .35; }
+.tools button[aria-disabled="true"]:is(*, :hover, :focus-visible, :active, .on) .ico-h { opacity: 0; }
 
 /* ---------- the bottom bar: Myra ----------
    Centred on the window, with no transform, which would hold her fixed chat and timer: left and right leave it an even
@@ -2560,6 +2567,7 @@ body[data-tb="l"] .m-pill { height: 58px; }
 .tools .tb-more { order: 1; }
 .tools .tb-more[hidden] { display: none; }
 .row-menu.tb-menu .tbm-row { display: flex; align-items: center; gap: 10px; } .row-menu.tb-menu .tbm-row svg { width: 18px; height: 18px; flex: none; }
+.row-menu.tb-menu .tbm-row small { display: block; margin-top: 3px; font-weight: 500; font-size: 11px; color: var(--ink-soft); }   /* an inactive tool's reason, under its name */
 .set-tblist { max-height: none; margin-top: 4px; }
 /* strokes: screens get a border on the screen itself; letters (titles, wireframe text, icons) get an outline drawn behind the fill, so the letters stay full weight */
 .card.bigTitle.has-stroke .text, .card.text.has-stroke .tx { -webkit-text-stroke: calc(var(--skw) * 2) var(--sk); paint-order: stroke fill; }

@@ -198,9 +198,9 @@ export function init62() {
         // strips in the bottom bar; on a computer they float
         $('dock').insertBefore($('selbar'), $('myra'));
         $('dock').insertBefore($('modeCard'), $('myra'));
-        // no keyboard on a phone, so just the names
+        // no keyboard on a phone, so just the names; an inactive tool's tooltip adds its reason after a colon
         for (const b of $('tools').querySelectorAll('[data-tip]'))
-          if (b instanceof HTMLElement) b.dataset.name = (b.dataset.tip ?? '').split(' · ')[0];
+          if (b instanceof HTMLElement) b.dataset.name = (b.dataset.tip ?? '').split(/ · |: /)[0];
         if (session.board?.cards.length && session.view.z < 0.6) {
           fit(session.board.cards, 40, 1);
           applyView();

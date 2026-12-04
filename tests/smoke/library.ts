@@ -65,7 +65,6 @@ async function vaults(t: Smoke) {
     const v = await Fenmyr.vaultAdd(vp);
     await Fenmyr.vaultUpdate(v.id, { off: ['Private'] });
     M.board.vaultAccess = [{ vault: v.id, folders: [''], ai: false, write: false, writeTo: 'Myra' }];
-    const tool0 = !T.el('[data-add="vnote"]').hidden;
     M.openVaultPicker();
     await T.waitFor('#vaultPick .vp-row');
     const names = T.all('#vaultPick .vp-row b')
@@ -86,7 +85,8 @@ async function vaults(t: Smoke) {
         title: c?.title,
         tags: c?.tags?.join(),
         shown: !!document.querySelector('.card.vaultNote .vn-title')?.textContent,
-        tool: !T.el('[data-add="vnote"]').hidden || tool0,
+        // the tool is always in the panel; with access to a vault it is no longer inactive
+        tool: T.el('[data-add="vnote"]').getAttribute('aria-disabled') !== 'true',
       };
     // flip to the back, ask for the full text: shown, but never stored on the card
     M.openVaultPicker();
@@ -116,6 +116,8 @@ async function vaults(t: Smoke) {
     const v = (await Fenmyr.vaults())[0];
     if (v)
       window.__fenmyr.board.vaultAccess = [{ vault: v.id, folders: [''], ai: false, write: false, writeTo: 'Myra' }];
+    // the panel learns of access from the dialog that gives it, which this setup skips; Alt+N waits for the tool
+    window.__fenmyr.applyToolbar();
   });
   await page.mouse.click(5, 300);
   await page.keyboard.press('Alt+n');

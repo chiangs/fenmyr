@@ -76,9 +76,10 @@ for (const look of LOOKS) {
     // ··· only shows when tools are tucked, and the panel hides it again whenever it fits; it is drawn the same way, so
     // show it to check it
     await page.addStyleTag({ content: '#tools #tbMore[hidden] { display: flex; }' });
+    // an inactive tool (Vault note, with no vault connected) answers the pointer with nothing: tests/vaultTool.ts
     const tools: Tool[] = await page.evaluate(() => {
       return [...document.querySelectorAll<HTMLElement>('#tools > button')]
-        .filter(b => b.checkVisibility())
+        .filter(b => b.checkVisibility() && b.getAttribute('aria-disabled') !== 'true')
         .map(b => ({ id: b.id === 'tbMore' ? 'more' : (b.dataset.add ?? ''), lit: b.classList.contains('on') }));
     });
     assert.ok(tools.length >= 10, `${look.name}: the tools panel shows its tools`);

@@ -283,7 +283,8 @@ await check('a phone chat shows its footer tooltips whole, and the phone toolbar
       const cs = getComputedStyle(b, '::after');
       return {
         name: b.dataset.name,
-        tip: (b.dataset.tip ?? '').split(' · ')[0],
+        // the name before its key, or before the reason an inactive tool gives (Vault note, #460)
+        tip: (b.dataset.tip ?? '').split(/ · |: /)[0],
         shows: cs.content === `"${b.dataset.name}"`,
         look: [cs.position, cs.opacity, cs.translate, cs.padding],
       };
