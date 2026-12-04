@@ -530,6 +530,7 @@
     "tests/buildLongThread.ts": "Checks that a build on a 125-build thread restyles about as much as on a short one, and that the thread stays at the bottom, or where the person scrolled to, as a block grows.",
     "tests/buildQueue.ts": "Checks that a build asked for during another waits as a block with Cancel and starts by itself on any open board, and that Undo, Commit and Pull wait while a build runs or waits there.",
     "tests/buildQueueErrors.ts": "Checks that a build that waited its turn is sent the preview's errors once it shows the build before it, not the errors that build took away.",
+    "tests/releaseUrl.ts": "Tests that a released version links to its tag page, a prerelease keeps its prerelease part, and a checkout or a build with changes links to the releases list.",
     "tests/buildStamp.ts": "Tests that the build stamp names the commit and whether tracked files changed, falls back to GITHUB_SHA and then to nothing, and that the build wrote one for this commit.",
     "tests/buildQueueGone.ts": "Checks that a waiting build whose board is deleted, or whose file goes, never runs, and that the one behind it still does.",
     "tests/buildQueueReload.ts": "Checks that a build asked for after a reload mid-build waits for the host's build to end, then starts by itself, rather than reading Couldn't start.",
