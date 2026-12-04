@@ -11,6 +11,7 @@ import { freeOf } from '../myra/chatRules.ts';
 import { chatOverBoard } from '../myra/chatWindow.ts';
 import { say } from '../myra/say.ts';
 import { guidesSaved } from '../myra/seesStrip.ts';
+import { nudgeSaved } from '../myra/vibeNudge.ts';
 import { layersSoon } from '../panels/layers.ts';
 import { cardEl } from '../ui/dom.ts';
 import { renderPalette } from '../ui/palette.ts';
@@ -113,6 +114,7 @@ export function save() {
   revision++;
   // the strip under the chat names the board's own rules and design, which every change to the board passes through here
   guidesSaved();
+  nudgeSaved();
   if (!appState.drag && session.board) {
     layoutAll();
     cleanNumbers();

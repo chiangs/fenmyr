@@ -1,10 +1,12 @@
 // Which cards a /vibe reads: mood cards (a photo, a colour, a font, a song, a sketch) and the notes and docs beside them or
 // selected, with a sketch as one piece however many strokes it has. Nothing, one piece or a reading, for each row of the
-// issue's table. A card type says whether it carries a mood, so a new one has to be put in a list here. No app runs here.
+// issue's table. A card type says whether it carries a mood, so a new one has to be put in a list here. How many mood pieces
+// a board holds, which Myra's nudge counts, and whether a chat holds a reading's offer. No app runs here.
 import assert from 'node:assert';
 import { allCardTypes, typesWith } from '../src/shared/cardTypes.ts';
+import type { ChatMsg } from '../src/shared/chat.ts';
 import type { Card } from '../src/shared/model.ts';
-import { type VibeRead, vibeRead } from '../src/shared/vibe.ts';
+import { hasVibeOffer, moodCount, type VibeRead, vibeRead } from '../src/shared/vibe.ts';
 
 const note = (id: string, x: number, y: number): Card => ({ id, type: 'note', x, y, w: 220, h: 140 });
 const doc = (id: string, x: number, y: number, role?: 'rules' | 'design'): Card => ({
@@ -214,5 +216,52 @@ assert.deepStrictEqual(
   read('song', 'n', 'p', 'c'),
   'each card in the place it has on the board',
 );
+
+// how many mood pieces a board holds
+assert.strictEqual(moodCount([]), 0, 'an empty board');
+assert.strictEqual(
+  moodCount([note('n', 0, 0), doc('d', 300, 0), checklist('c', 0, 300), kanban('k', 0, 600)]),
+  0,
+  'notes, docs, checklists and kanbans carry no mood',
+);
+assert.strictEqual(moodCount([colour('a', 0, 0), colour('b', 130, 0)]), 2, 'two colours');
+assert.strictEqual(
+  moodCount([...scribble, photo('p1', 400, 0), photo('p2', 700, 0)]),
+  3,
+  'a sketch of 5 strokes and 2 images are 3 pieces',
+);
+assert.strictEqual(moodCount(scribble), 1, 'a sketch of 5 strokes is one piece');
+assert.strictEqual(
+  moodCount([colour('a', 0, 0), { ...colour('b', 130, 0), hidden: true }, { ...stroke('h', 10), hidden: true }]),
+  1,
+  'cards hidden in Layers are left out',
+);
+assert.strictEqual(
+  moodCount([colour('a', 0, 0), song('s', 300, 0), photo('p', 600, 0), note('n', 900, 0)]),
+  3,
+  'a colour, a song and a photo, and the note beside them is not one',
+);
+assert.strictEqual(
+  moodCount(moodboard),
+  3,
+  'the Moodboard template’s three colours are three pieces, though a /vibe also reads the notes near them',
+);
+assert.strictEqual(
+  moodCount([stroke('near', 0), photo('p', 400, 0), { ...stroke('far', 5000), y: 5000 }]),
+  3,
+  'a stroke far from the first is a sketch of its own',
+);
+
+// whether a chat holds a reading's offer
+const said = (acts?: ChatMsg['acts']): ChatMsg => ({ who: 'myra', text: 'Here', t: 0, ...(acts && { acts }) });
+const offer = (vibe?: string): NonNullable<ChatMsg['acts']>[number] => ({
+  kind: 'offer',
+  board: 'b',
+  offer: { name: 'P', stack: 'react', from: [], build: 'landing page', ...(vibe && { vibe }) },
+});
+assert.strictEqual(hasVibeOffer([]), false, 'an empty chat');
+assert.strictEqual(hasVibeOffer([said(), said([{ kind: 'next', text: 'Go on' }])]), false, 'lines and other buttons');
+assert.strictEqual(hasVibeOffer([said([offer()])]), false, 'an offer of a prototype that is not from a vibe');
+assert.strictEqual(hasVibeOffer([said(), said([offer('Mood: calm')])]), true, 'an offer that carries a reading');
 
 console.log('vibeRead: ok');

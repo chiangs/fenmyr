@@ -98,7 +98,7 @@ export async function slash(t: Smoke) {
     closes: !b6.shown && b6.dim === 0 && b6.cur === 0,
     menu:
       menu ===
-      '#On this board,find,tag,tidy,due,fit,timer,template,#Make something,project,folder,board,#In this chat,birthday,animate,clear,tour,help',
+      '#On this board,find,tag,tidy,due,fit,timer,template,#Make something,project,folder,board,vibe,#In this chat,birthday,animate,clear,tour,help',
     closed,
     tidy: /Lined 4 notes/.test(said),
   });

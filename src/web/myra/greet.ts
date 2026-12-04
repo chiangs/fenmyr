@@ -77,12 +77,10 @@ export function greet(why: string) {
 }
 // the slash menu's groups, in the order it lists them; every command names one, so a new command can't go unplaced
 export const SLASH_GROUPS = { board: 'On this board', make: 'Make something', chat: 'In this chat' } as const;
-// dev: only listed in development builds; unlisted: left out of the `/` menu, though typed in full it still runs; quiet:
-// the command doesn't echo into the chat
+// dev: only listed in development builds; quiet: the command doesn't echo into the chat
 export type SlashEntry = SlashCommand & {
   group: keyof typeof SLASH_GROUPS;
   dev?: boolean;
-  unlisted?: boolean;
   quiet?: boolean;
   run: (arg: string) => unknown;
 };
@@ -223,16 +221,13 @@ export function init33() {
       ex: '/board Backlog',
       run: slashBoard,
     },
-    // dev and unlisted until /vibe works on every board, so the menu, /help and her instructions don't offer it yet. quiet:
-    // a reading's ask puts the person's line in the chat itself, and the instant answers do the same.
+    // quiet: a reading's ask puts the person's line in the chat itself, and the instant answers do the same.
     {
       cmd: 'vibe',
       group: 'make',
       arg: '<what to make>',
-      desc: 'Make a prototype from the mood of this board',
+      desc: 'Make a prototype from the mood of the board',
       ex: '/vibe landing page',
-      dev: true,
-      unlisted: true,
       quiet: true,
       run: slashVibe,
     },

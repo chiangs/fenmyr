@@ -39,6 +39,21 @@ function parentOf(c: Card, sections: readonly Card[]) {
   return parent?.id;
 }
 
+// What the cards with these ids come to: one piece for each sketch that has a stroke among them, ids in stroke order, then
+// one for every other card.
+function piecesOf(cards: readonly Card[], read: ReadonlySet<string>) {
+  const pieces: string[][] = [],
+    drawn = new Set<string>();
+  for (const sketch of sketchesOf(cards)) {
+    const strokes = sketch.strokes.filter(id => read.has(id));
+    if (!strokes.length) continue;
+    pieces.push(strokes);
+    for (const id of strokes) drawn.add(id);
+  }
+  for (const id of read) if (!drawn.has(id)) pieces.push([id]);
+  return pieces;
+}
+
 /** What a /vibe reads. With a selection (any selected id on the board) only the selected cards count, and the person chose
  *  their prose by selecting it. Without one it is every mood card and the notes and docs that sit among them: near one or in
  *  the same section. A sketch is one piece however many strokes it has. A card hidden in Layers is left out. */
@@ -59,20 +74,28 @@ export function vibeRead(cards: readonly Card[], selected: ReadonlySet<string>):
   const read = new Set([...mood, ...prose].map(c => c.id));
   if (!read.size) return { kind: 'empty' };
 
-  const pieces: string[][] = [],
-    drawn = new Set<string>();
-  for (const sketch of sketchesOf(cards)) {
-    const strokes = sketch.strokes.filter(id => read.has(id));
-    if (!strokes.length) continue;
-    pieces.push(strokes);
-    for (const id of strokes) drawn.add(id);
-  }
-  for (const id of read) if (!drawn.has(id)) pieces.push([id]);
-
-  const first = pieces[0]?.[0];
+  const pieces = piecesOf(cards, read),
+    first = pieces[0]?.[0];
   if (pieces.length === 1 && first) return { kind: 'thin', card: first };
   return { kind: 'read', cards: cards.filter(c => read.has(c.id)).map(c => c.id) };
 }
+
+/** The words of Myra's nudge toward /vibe: what she says on a board that has gathered a mood, what the Moodboard's checklist
+ *  ends on and the empty chat's first suggestion. */
+export const VIBE_NUDGE = 'Less drive, more vibe? Try /vibe';
+
+/** How many mood pieces make a board one to nudge: the same count for her line and the empty chat. */
+export const NUDGE_AT = 3;
+
+/** How many mood pieces a board holds, whatever is selected: a photo, colour, font or song each, a sketch once however many
+ *  strokes it has, and nothing hidden in Layers. Notes and docs never count, since a /vibe reads them only beside these. */
+export const moodCount = (cards: readonly Card[]) =>
+  piecesOf(cards, new Set(cards.filter(c => !c.hidden && isMood(c.type)).map(c => c.id))).length;
+
+/** Whether a chat holds the offer of a new prototype board that a /vibe reading leaves on a board that isn't a prototype,
+ *  so a reading has been made from the board's mood. */
+export const hasVibeOffer = (chat: readonly ChatMsg[]) =>
+  chat.some(m => m.acts?.some(a => a.kind === 'offer' && !!a.offer.vibe));
 
 export const PALETTE_ROLES = ['background', 'surface', 'ink', 'muted', 'accent', 'other'] as const;
 type PaletteRole = (typeof PALETTE_ROLES)[number];

@@ -11,6 +11,7 @@ import { chatOpen } from '../myra/chatWindow.ts';
 import { dropPlan } from '../myra/heldPlan.ts';
 import { forgetReplies } from '../myra/replyMemory.ts';
 import { dropVibe } from '../myra/vibeHeld.ts';
+import { nudgeBoardOpened } from '../myra/vibeNudge.ts';
 import { showProto } from '../proto/layout.ts';
 import { checkCode } from '../repo/codeFolder.ts';
 import { askAboutCopy } from '../repo/copy.ts';
@@ -58,6 +59,7 @@ async function swapIn(id: string) {
   forgetReplies();
   dropPlan();
   dropVibe();
+  nudgeBoardOpened();
   session.view = { x: 160, y: 140, z: 1, ...b.view };
   session.sel.clear();
   session.editing = null;

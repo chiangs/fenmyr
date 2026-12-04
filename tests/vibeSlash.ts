@@ -1,8 +1,8 @@
 // /vibe in Myra's chat, before she reads anything: with no words she asks what to make; with nothing to feel she says so
 // and New mood board opens the Moodboard template; with one card she asks first, and Read just this asks for her reading of
 // it; with more she is asked for her reading at once, and it names what she read, a sketch once; the person's line shows once
-// in each of the first three cases. It is not in the menu or /help yet, and no answer without a reading reaches the bridge's
-// ask.
+// in each of the first three cases. It is in the menu under Make something and in /help, and no answer without a reading
+// reaches the bridge's ask.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
 import { templateChat } from './support/templateChat.ts';
@@ -125,15 +125,26 @@ try {
     assert.strictEqual(await mine('/vibe weather app'), 1, 'the person’s line shows once');
   });
 
-  await check('it is left out of the menu and /help, but runs when typed in full', async () => {
+  await check('it is in the menu under Make something and in /help, and /vi finds it', async () => {
     await page.fill('#mcInput', '/');
     assert.ok(await menuShown());
-    assert.ok(!(await menuRows()).some(r => r.key === 'vibe'), 'not in the menu');
+    const row = (await menuRows()).find(r => r.key === 'vibe');
+    assert.deepStrictEqual(
+      [row?.name, row?.tag, row?.line],
+      ['/vibe', '<what to make>', 'Make a prototype from the mood of the board'],
+    );
     await page.fill('#mcInput', '/vi');
-    assert.ok(!(await menuShown()), 'and /vi finds nothing');
+    assert.deepStrictEqual(
+      (await menuRows()).map(r => r.key),
+      ['vibe'],
+      'and /vi finds only it',
+    );
     await page.fill('#mcInput', '');
     const said = await heard(await typed('/help'), '/template <name>');
-    assert.ok(!(said[0]?.text ?? '').includes('/vibe'), 'not in /help');
+    assert.ok(
+      (said[0]?.text ?? '').split('\n').includes('/vibe <what to make>  Make a prototype from the mood of the board'),
+      '/help says it',
+    );
   });
 
   assert.deepStrictEqual(

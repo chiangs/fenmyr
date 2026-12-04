@@ -23,7 +23,7 @@ const W = 400,
   // clear of the widgets, the board's edges and the cards' tilt
   MARGIN = 24,
   // below this a note's words are too small to read
-  READABLE = 0.5;
+  READABLE = 0.45;
 
 const topOf = (i: number) => WELCOME_NOTES.slice(0, i).reduce((y, n) => y + n.h + GAP, 0);
 

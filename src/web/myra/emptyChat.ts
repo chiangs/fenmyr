@@ -1,9 +1,11 @@
+import { moodCount, VIBE_NUDGE } from '../../shared/vibe.ts';
 import { session } from '../core/state.ts';
 import { settings } from '../settings/settings.ts';
 import { dayKey } from './birthday.ts';
 import { ask } from './chat.ts';
 import { seenSelection } from './seesStrip.ts';
 import { starters } from './starters.ts';
+import { tryVibe } from './vibeNudge.ts';
 
 const PROTOTYPE_LEAD =
   'What are we building? Tell me what it’s for and who uses it. Put wireframes, sketches, screenshots and notes on the board, or drop pictures right here, and select the ones that matter. Then ask me to build it. The board on the left holds what you bring, the preview runs what I build, and the code pane shows its files. This chat is kept with the prototype.';
@@ -27,6 +29,7 @@ export function renderGreeting(list: HTMLElement) {
     cards: board?.cards ?? [],
     unsorted: board?.tray.length ?? 0,
     selected: seenSelection(),
+    moods: moodCount(board?.cards ?? []),
     prototype,
     mobbin: settings.mobbin,
     today: dayKey(new Date()),
@@ -36,7 +39,8 @@ export function renderGreeting(list: HTMLElement) {
     const b = document.createElement('button');
     b.textContent = text;
     b.onclick = () => {
-      ask(text);
+      if (text === VIBE_NUDGE) tryVibe();
+      else ask(text);
     };
     ideas.append(b);
   }

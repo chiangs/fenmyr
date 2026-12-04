@@ -1,4 +1,5 @@
 import type { Card } from '../../shared/model.ts';
+import { NUDGE_AT, VIBE_NUDGE } from '../../shared/vibe.ts';
 
 /** What the empty chat knows about the board when it offers things to ask. */
 export type StarterInput = {
@@ -6,6 +7,8 @@ export type StarterInput = {
   /** ideas waiting in Unsorted */
   unsorted: number;
   selected: number;
+  /** the mood pieces the board holds (`moodCount`) */
+  moods: number;
   prototype: boolean;
   mobbin: boolean;
   /** YYYY-MM-DD; a due date compares by its first 10 characters */
@@ -27,6 +30,7 @@ type Facts = {
   screens: number;
   selected: number;
   unsorted: number;
+  moods: number;
   mobbin: boolean;
 };
 
@@ -61,14 +65,17 @@ function factsOf(input: StarterInput): Facts {
     screens: count('screen'),
     selected: input.selected,
     unsorted: input.unsorted,
+    moods: input.moods,
     mobbin: input.mobbin,
   };
 }
 
 const say = (text: string) => () => text;
 
-// These are the person's words, sent as their question, in priority order.
+// These are the person's words, sent as their question, in priority order. VIBE_NUDGE is the exception: pressing it puts
+// /vibe in the box (emptyChat.ts), for the person to finish.
 const BOARD: readonly Starter[] = [
+  { when: f => f.moods >= NUDGE_AT, text: say(VIBE_NUDGE) },
   { when: f => f.selected >= 3, text: f => `Group these ${f.selected} cards by theme` },
   { when: f => f.selected === 2, text: say('Compare these 2 cards') },
   { when: f => f.selected === 1, text: say('What could I add to this?') },

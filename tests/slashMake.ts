@@ -75,7 +75,7 @@ try {
     );
     assert.deepStrictEqual(
       order.slice(order.indexOf('#Make something'), order.indexOf('#In this chat')),
-      ['#Make something', 'project', 'folder', 'board'],
+      ['#Make something', 'project', 'folder', 'board', 'vibe'],
       'under their own heading, between the board’s commands and the chat’s',
     );
     assert.strictEqual(order[order.indexOf('#Make something') - 1], 'template');

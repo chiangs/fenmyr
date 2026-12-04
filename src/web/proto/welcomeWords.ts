@@ -18,6 +18,8 @@ const HOW_WE_WORK = `Ask for one thing at a time, like “build the sign-in scre
 
 Want to fiddle with a colour, a size or some text yourself? Ask, and I’ll give it a control in the preview.
 
+Got a feeling rather than a spec? Type /vibe and what to make, like /vibe landing page, and I’ll build from the mood of the cards.
+
 I only write inside this prototype’s folder. Nothing is committed or pushed until you press the button ✦`;
 
 export type WelcomeNote = { title: string; text: string; h: number; color: string; r: number; label?: string };
@@ -25,5 +27,5 @@ export type WelcomeNote = { title: string; text: string; h: number; color: strin
 export const WELCOME_NOTES: readonly WelcomeNote[] = [
   { title: 'A new prototype? Exciting!', text: WHAT_WE_BUILD, h: 220, color: 'butter', r: -1, label: 'Welcome!' },
   { title: 'What I see, and what I don’t', text: WHAT_I_SEE, h: 368, color: 'sky', r: 0.5 },
-  { title: 'Start small, then steer', text: HOW_WE_WORK, h: 260, color: 'mint', r: 1 },
+  { title: 'Start small, then steer', text: HOW_WE_WORK, h: 345, color: 'mint', r: 1 },
 ];

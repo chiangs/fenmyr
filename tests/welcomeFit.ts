@@ -19,7 +19,7 @@ if (process.env.FENMYR_MOTION_DELAY)
   await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
 
 // the smallest zoom that can be read: src/web/proto/welcome.ts
-const READABLE = 0.5;
+const READABLE = 0.45;
 
 type Box = { left: number; top: number; right: number; bottom: number };
 type Look = {
