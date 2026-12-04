@@ -146,4 +146,5 @@ export const STARTERS: Record<string, [line: string, icon: string]> = {
   'Product kickoff': ['Why, who for, the edges and the first steps', 'rocket'],
   'App plan': ["Who it's for, the problem, the screens", 'screen'],
   'Workshop planning': ['Define, design, prepare, run and follow up a workshop', 'users'],
+  'Beta testing': ["Try Fenmyr's features and send back what you notice", 'bug'],
 };

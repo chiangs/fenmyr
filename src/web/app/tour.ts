@@ -13,7 +13,7 @@ import { PROTO_TOUR } from '../proto/tourSteps.ts';
 import { openSettingsAt } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
 import { isTyping } from '../ui/dom.ts';
-import { onboardingOver } from './afterOnboarding.ts';
+import { onboardingOver, tourEndOffers } from './afterOnboarding.ts';
 import {
   aimOf,
   type Box,
@@ -212,14 +212,17 @@ function tick() {
   $('coachTry').style.display = ready ? '' : 'none';
 }
 
-// Her offers at the end: with thinking, two that need it; without, to set thinking up, which is what's missing.
+// Her offers at the end: with thinking, two that need it; without, to set thinking up, which is what's missing. Whatever
+// else offers something (the beta's board) goes first.
 function finish() {
   const core = !!run && isCore(run);
   endTour();
   if (!core) return;
-  const name = settings.name ? `, ${settings.name}` : '';
+  const first = tourEndOffers(),
+    name = settings.name ? `, ${settings.name}` : '';
   if (canThink())
     say(`You're ready${name}! Click me whenever you want help ✦`, 0, [
+      ...first,
       {
         label: 'Brainstorm with me',
         cls: 'next',
@@ -237,6 +240,7 @@ function finish() {
     ]);
   else
     say(`You're ready${name}! I can plan and build too once my thinking is on. Want to set it up now?`, 0, [
+      ...first,
       { label: 'Set it up', cls: 'next', run: setUpThinking },
       { label: 'Not now', run: () => say('Click me whenever you want help ✦') },
     ]);

@@ -74,6 +74,7 @@ import { PIECES } from '../wireframe/pieces.ts';
 import { placePiece } from '../wireframe/placePiece.ts';
 import { restack } from '../wireframe/stack.ts';
 import { afterOnboarding } from './afterOnboarding.ts';
+import { betaBoardIdle } from './betaBoardMaker.ts';
 import { maybeNews } from './news.ts';
 import { openSetup } from './onboarding.ts';
 import { startTour } from './tour.ts';
@@ -201,6 +202,7 @@ const makeHooks = () => ({
   // the core tour, whatever the board; /tour and Take the tour ✦ start the one that fits it
   startTour: () => startTour(TOUR),
   afterOnboarding,
+  betaBoardIdle,
   maybeNews,
   get board() {
     return session.board;

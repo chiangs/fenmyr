@@ -1,6 +1,6 @@
 // Every path to a place in Settings ("Settings", an arrow, a tab, then more arrows and places) a person or a contributor can read names a place that exists: the first step one of the
 // tabs, and each step after it a heading, a row's name or a button inside that tab in web/index.html. It reads the
-// app's code and comments, the tests and tools, the docs, the issue forms, the skills, and only the newest section of
+// app's code and comments (and the words of the Beta testing board), the tests and tools, the docs, the issue forms, the skills, and only the newest section of
 // WHATSNEW.md, whose older lines are left as they were written. A rename of a tab or a heading fails here until every
 // path that names it moves too. Another program's settings ("System Settings → Privacy & Security") are not ours.
 import assert from 'node:assert';
@@ -75,6 +75,7 @@ const tracked = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], {
       /^(docs\/.*|[A-Z][A-Z-]*)\.md$/.test(f) ||
       /^\.github\/.*\.ya?ml$/.test(f) ||
       /^\.claude\/skills\/.*\.md$/.test(f) ||
+      f === 'src/web/content/betaBoard.json' ||
       f === 'web/index.html',
   )
   .filter(f => !f.startsWith('tools/editor/') && fs.existsSync(path.join(ROOT, f)));

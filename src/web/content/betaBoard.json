@@ -1,0 +1,1163 @@
+{
+  "name": "Beta testing",
+  "cards": [
+    {
+      "id": "v30943rs",
+      "type": "section",
+      "x": 0,
+      "y": 0,
+      "w": 1164.3750000000002,
+      "h": 772.6562499999999,
+      "name": "Start here",
+      "color": "white",
+      "r": 0
+    },
+    {
+      "id": "qil15fnr",
+      "type": "section",
+      "x": 0,
+      "y": 848,
+      "w": 1132,
+      "h": 929,
+      "name": "Board basics",
+      "color": "sky",
+      "r": 0
+    },
+    {
+      "id": "sun1o5gw",
+      "type": "section",
+      "x": 1212,
+      "y": 848,
+      "w": 1132,
+      "h": 929,
+      "name": "Capture and sort",
+      "color": "mint",
+      "r": 0
+    },
+    {
+      "id": "d238lvbe",
+      "type": "section",
+      "x": 2424,
+      "y": 848,
+      "w": 1132,
+      "h": 929,
+      "name": "Myra without thinking",
+      "color": "butter",
+      "r": 0
+    },
+    {
+      "id": "i0ial4tz",
+      "type": "section",
+      "x": 0,
+      "y": 1857,
+      "w": 1132,
+      "h": 929,
+      "name": "Myra with thinking",
+      "color": "lilac",
+      "r": 0
+    },
+    {
+      "id": "i2fhg0p6",
+      "type": "section",
+      "x": 1212,
+      "y": 1857,
+      "w": 1132,
+      "h": 929,
+      "name": "Prototype boards",
+      "color": "peach",
+      "r": 0
+    },
+    {
+      "id": "54lp7645",
+      "type": "section",
+      "x": 2424,
+      "y": 1857,
+      "w": 1132,
+      "h": 929,
+      "name": "Make it yours",
+      "color": "pink",
+      "r": 0
+    },
+    {
+      "id": "vgyn6om2",
+      "type": "section",
+      "x": 0,
+      "y": 2916,
+      "w": 1404,
+      "h": 1221,
+      "name": "Wrapping up",
+      "color": "white",
+      "r": 0
+    },
+    {
+      "id": "qim2kpi1",
+      "type": "bigTitle",
+      "x": 36,
+      "y": 58,
+      "w": 228,
+      "h": 44,
+      "text": "Beta testing",
+      "r": 0
+    },
+    {
+      "id": "fu0r442z",
+      "type": "note",
+      "x": 36,
+      "y": 125.26875000000001,
+      "w": 320,
+      "h": 464,
+      "title": "Welcome",
+      "body": "A **fen** and a **myr** are old English and Nordic words for bog, the soggy ground where cloudberries grow. Ideas are just as fussy and only grow where conditions are right. I'm **Myra**, the cloudberry, here to help your boards be that place.\n\nThank you for trying Fenmyr early ✦ This board takes you through each area and collects what you notice. This is a beta, but a lot of effort went into packing it with features, stability and performance with a huuuuuge backlog of future features already!\n\nThere is no wrong order, and you can skip anything. Nothing leaves this computer until you export the board and send it on.",
+      "color": "white",
+      "myra": true,
+      "r": 0,
+      "userH": 230,
+      "rich": true
+    },
+    {
+      "id": "ukubj1b4",
+      "type": "note",
+      "x": 392,
+      "y": 58,
+      "w": 340,
+      "h": 414,
+      "title": "How this board works",
+      "body": "Tick a task when you have tried it, whether it worked or not.\n\nWrite in a prompt note, or add your own and type # to tag it worked, confusing, bug or wish. Duplicate a prompt note (⌘D) to write more than one.\n\nPut a Myra stamp (E) on an area to show how it felt.\n\nPaste a screenshot (⌘V) or record a voice memo (A) when that is easier than typing.\n\nType /tag bug in Myra’s chat to see every card with that tag.",
+      "color": "butter",
+      "r": 0
+    },
+    {
+      "id": "4azm3ee4",
+      "type": "note",
+      "x": 392,
+      "y": 508,
+      "w": 340,
+      "h": 190,
+      "title": "Getting around",
+      "body": "**Pan**: Hold Space and drag. \n**Up/Down**: Scroll to move up and down, \n**Left/Right**: Shift and scroll.\n**Zoom**: Ctrl and scroll. \nOn a touchpad, two fingers pan and a pinch zooms.",
+      "color": "butter",
+      "r": 0,
+      "rich": true,
+      "userH": 174
+    },
+    {
+      "id": "yats4dss",
+      "type": "checklist",
+      "x": 768,
+      "y": 58,
+      "w": 360,
+      "h": 214,
+      "title": "About you",
+      "items": [
+        {
+          "t": "I use Linux",
+          "done": false
+        },
+        {
+          "t": "I use a Mac",
+          "done": false
+        },
+        {
+          "t": "Claude Code is installed and signed in",
+          "done": false
+        },
+        {
+          "t": "git is installed",
+          "done": false
+        },
+        {
+          "t": "I use Obsidian",
+          "done": false
+        }
+      ],
+      "color": "white",
+      "r": 0
+    },
+    {
+      "id": "wj0ec0iv",
+      "type": "note",
+      "x": 768,
+      "y": 308,
+      "w": 358.765625,
+      "h": 419.4218749999999,
+      "title": "What would you like to use Fenmyr for?",
+      "body": "",
+      "color": "sky",
+      "r": 0,
+      "userH": 419.4218749999999
+    },
+    {
+      "id": "zrx0dzqp",
+      "type": "note",
+      "x": 36.00000000000003,
+      "y": 612.490625,
+      "w": 320,
+      "h": 131,
+      "title": "This build",
+      "body": "Filled in when this board is made: the version, the commit and the system Fenmyr runs on.",
+      "color": "white",
+      "r": 0
+    },
+    {
+      "id": "s698degj",
+      "type": "checklist",
+      "x": 36,
+      "y": 906,
+      "w": 420,
+      "h": 371,
+      "title": "Try these",
+      "items": [
+        {
+          "t": "Make a note and change its colour (N)",
+          "done": false
+        },
+        {
+          "t": "Wire two cards: drag from the edge dot",
+          "done": false
+        },
+        {
+          "t": "Label a wire, then try arrows and dashes",
+          "done": false
+        },
+        {
+          "t": "Make a collection and drop cards in (G)",
+          "done": false
+        },
+        {
+          "t": "Undo something (⌘Z)",
+          "done": false
+        },
+        {
+          "t": "Find a word on the board (⌘F)",
+          "done": false
+        },
+        {
+          "t": "Add a thinking tool from Templates (⌥T)",
+          "done": false
+        },
+        {
+          "t": "Custom templates: select some cards or a group of templates on the board, right-click and choose Save as template, or right-click the board to save all of it.",
+          "done": false
+        },
+        {
+          "t": "Write a Doc (D) and change its page colour",
+          "done": false
+        },
+        {
+          "t": "Export as an image or PDF (right-click)",
+          "done": false
+        }
+      ],
+      "color": "white",
+      "r": 0,
+      "userH": 314
+    },
+    {
+      "id": "qn1kmem1",
+      "type": "note",
+      "x": 492,
+      "y": 906,
+      "w": 280,
+      "h": 274,
+      "title": "Myra’s how-to",
+      "body": "Pick a tool in the panel at the top right, then click the board, and hover a tool to see its key. Select a card and the bar that floats over it has its colour, text size and more. Settings → Layout → Toolbar switches tools on and off. Put a Myra stamp (E) in this section to show how it felt.",
+      "color": "white",
+      "myra": true,
+      "r": 0
+    },
+    {
+      "id": "2mm5di3c",
+      "type": "collection",
+      "x": 808,
+      "y": 906,
+      "w": 288,
+      "h": 551,
+      "name": "Your notes",
+      "color": "sky",
+      "kids": ["vn24tf6z", "n5n7v2p9", "ppk22d27", "elaw3v79"],
+      "cols": 1,
+      "colOf": {
+        "vn24tf6z": 0,
+        "n5n7v2p9": 0,
+        "ppk22d27": 0,
+        "elaw3v79": 0
+      },
+      "r": 0
+    },
+    {
+      "id": "vn24tf6z",
+      "type": "note",
+      "x": 822,
+      "y": 972,
+      "w": 260,
+      "h": 104,
+      "title": "What worked",
+      "body": "",
+      "color": "mint",
+      "tags": ["worked"],
+      "r": 0
+    },
+    {
+      "id": "n5n7v2p9",
+      "type": "note",
+      "x": 822,
+      "y": 1088,
+      "w": 260,
+      "h": 104,
+      "title": "What confused me",
+      "body": "",
+      "color": "butter",
+      "tags": ["confusing"],
+      "r": 0
+    },
+    {
+      "id": "ppk22d27",
+      "type": "note",
+      "x": 822,
+      "y": 1204,
+      "w": 260,
+      "h": 123,
+      "title": "What broke (what you did, what happened, what you expected)",
+      "body": "",
+      "color": "pink",
+      "tags": ["bug"],
+      "r": 0,
+      "userH": 269.03645833333326
+    },
+    {
+      "id": "elaw3v79",
+      "type": "note",
+      "x": 822,
+      "y": 1339,
+      "w": 260,
+      "h": 104,
+      "title": "What I wish it did",
+      "body": "",
+      "color": "lilac",
+      "tags": ["wish"],
+      "r": 0,
+      "userH": 291.03125
+    },
+    {
+      "id": "mr5b6dvw",
+      "type": "checklist",
+      "x": 1248,
+      "y": 906,
+      "w": 420,
+      "h": 289,
+      "title": "Try these",
+      "items": [
+        {
+          "t": "Save an idea, staying on the board (⌘K)",
+          "done": false
+        },
+        {
+          "t": "Drag an idea from Unsorted onto the board",
+          "done": false
+        },
+        {
+          "t": "Paste a picture or a link (⌘V)",
+          "done": false
+        },
+        {
+          "t": "Give a note a Due and a tag",
+          "done": false
+        },
+        {
+          "t": "Find the cards with one tag (/tag)",
+          "done": false
+        },
+        {
+          "t": "Record a voice memo (A), then Write it out",
+          "done": false
+        },
+        {
+          "t": "Draw (P), then name the sketch (⌥⌘G)",
+          "done": false
+        },
+        {
+          "t": "Place a Screen (W) and add Pieces",
+          "done": false
+        }
+      ],
+      "color": "white",
+      "r": 0
+    },
+    {
+      "id": "i6uj15ad",
+      "type": "note",
+      "x": 1704,
+      "y": 906,
+      "w": 280,
+      "h": 296,
+      "title": "Myra’s how-to",
+      "body": "Unsorted is where ideas wait: ⌘K saves one there without moving you, and you drag it out when it has a home. Paste pictures and links straight onto the board. Writing out a recording needs whisper.cpp, which Settings → Connections → whisper.cpp checks for. Put a Myra stamp (E) in this section to show how it felt.",
+      "color": "white",
+      "myra": true,
+      "r": 0
+    },
+    {
+      "id": "d6qz47oq",
+      "type": "collection",
+      "x": 2020,
+      "y": 906,
+      "w": 288,
+      "h": 551,
+      "name": "Your notes",
+      "color": "mint",
+      "kids": ["lvexu0jh", "f221m8zo", "kbgznkgh", "8rc1uq0l"],
+      "cols": 1,
+      "colOf": {
+        "lvexu0jh": 0,
+        "f221m8zo": 0,
+        "kbgznkgh": 0,
+        "8rc1uq0l": 0
+      },
+      "r": 0
+    },
+    {
+      "id": "lvexu0jh",
+      "type": "note",
+      "x": 2034,
+      "y": 972,
+      "w": 260,
+      "h": 104,
+      "title": "What worked",
+      "body": "",
+      "color": "mint",
+      "tags": ["worked"],
+      "r": 0
+    },
+    {
+      "id": "f221m8zo",
+      "type": "note",
+      "x": 2034,
+      "y": 1088,
+      "w": 260,
+      "h": 104,
+      "title": "What confused me",
+      "body": "",
+      "color": "butter",
+      "tags": ["confusing"],
+      "r": 0
+    },
+    {
+      "id": "kbgznkgh",
+      "type": "note",
+      "x": 2034,
+      "y": 1204,
+      "w": 260,
+      "h": 123,
+      "title": "What broke (what you did, what happened, what you expected)",
+      "body": "",
+      "color": "pink",
+      "tags": ["bug"],
+      "r": 0
+    },
+    {
+      "id": "8rc1uq0l",
+      "type": "note",
+      "x": 2034,
+      "y": 1339,
+      "w": 260,
+      "h": 104,
+      "title": "What I wish it did",
+      "body": "",
+      "color": "lilac",
+      "tags": ["wish"],
+      "r": 0
+    },
+    {
+      "id": "glmgrox0",
+      "type": "checklist",
+      "x": 2460,
+      "y": 906,
+      "w": 420,
+      "h": 239,
+      "title": "Try these",
+      "items": [
+        {
+          "t": "See what Myra does without thinking (/help)",
+          "done": false
+        },
+        {
+          "t": "Line the loose notes up (/tidy)",
+          "done": false
+        },
+        {
+          "t": "Start a timer (/timer 10 tea)",
+          "done": false
+        },
+        {
+          "t": "Find a card (/find)",
+          "done": false
+        },
+        {
+          "t": "Add a Kanban (/template kanban)",
+          "done": false
+        },
+        {
+          "t": "Take the tour again (/tour)",
+          "done": false
+        }
+      ],
+      "color": "white",
+      "r": 0
+    },
+    {
+      "id": "702bj33h",
+      "type": "note",
+      "x": 2916,
+      "y": 906,
+      "w": 280,
+      "h": 252,
+      "title": "Myra’s how-to",
+      "body": "Press M or click me to open my chat, then type / to see what I do without thinking. These commands work at once and need no Claude Code. Settings → Myra changes how chatty and how lively I am. Put a Myra stamp (E) in this section to show how it felt.",
+      "color": "white",
+      "myra": true,
+      "r": 0
+    },
+    {
+      "id": "ztufrhsu",
+      "type": "collection",
+      "x": 3232,
+      "y": 906,
+      "w": 288,
+      "h": 551,
+      "name": "Your notes",
+      "color": "butter",
+      "kids": ["dz14g6fb", "scpd27ye", "e2c3br6t", "b1kjw67e"],
+      "cols": 1,
+      "colOf": {
+        "dz14g6fb": 0,
+        "scpd27ye": 0,
+        "e2c3br6t": 0,
+        "b1kjw67e": 0
+      },
+      "r": 0
+    },
+    {
+      "id": "dz14g6fb",
+      "type": "note",
+      "x": 3246,
+      "y": 972,
+      "w": 260,
+      "h": 104,
+      "title": "What worked",
+      "body": "",
+      "color": "mint",
+      "tags": ["worked"],
+      "r": 0
+    },
+    {
+      "id": "scpd27ye",
+      "type": "note",
+      "x": 3246,
+      "y": 1088,
+      "w": 260,
+      "h": 104,
+      "title": "What confused me",
+      "body": "",
+      "color": "butter",
+      "tags": ["confusing"],
+      "r": 0
+    },
+    {
+      "id": "e2c3br6t",
+      "type": "note",
+      "x": 3246,
+      "y": 1204,
+      "w": 260,
+      "h": 123,
+      "title": "What broke (what you did, what happened, what you expected)",
+      "body": "",
+      "color": "pink",
+      "tags": ["bug"],
+      "r": 0
+    },
+    {
+      "id": "b1kjw67e",
+      "type": "note",
+      "x": 3246,
+      "y": 1339,
+      "w": 260,
+      "h": 104,
+      "title": "What I wish it did",
+      "body": "",
+      "color": "lilac",
+      "tags": ["wish"],
+      "r": 0
+    },
+    {
+      "id": "ncxigffk",
+      "type": "checklist",
+      "x": 36,
+      "y": 1915,
+      "w": 420,
+      "h": 239,
+      "title": "Try these (needs Claude Code)",
+      "items": [
+        {
+          "t": "Ask Myra to organise some cards",
+          "done": false
+        },
+        {
+          "t": "Ask a question about this board",
+          "done": false
+        },
+        {
+          "t": "Plan a project with Myra",
+          "done": false
+        },
+        {
+          "t": "Add a picture or file to a message (+ Add)",
+          "done": false
+        },
+        {
+          "t": "Undo a whole reply (Undo, under it)",
+          "done": false
+        },
+        {
+          "t": "Stop a reply part-way (⌘.)",
+          "done": false
+        }
+      ],
+      "color": "white",
+      "r": 0
+    },
+    {
+      "id": "9py4x4bi",
+      "type": "note",
+      "x": 492,
+      "y": 1915,
+      "w": 280,
+      "h": 296,
+      "title": "Myra’s how-to",
+      "body": "I think through Claude Code, so it has to be installed and signed in. I read the whole board, selected cards first, and Undo under a reply puts back everything it changed. Settings → Myra turns my thinking on, and Settings → Connections shows whether Claude Code is found. Put a Myra stamp (E) in this section to show how it felt.",
+      "color": "white",
+      "myra": true,
+      "r": 0
+    },
+    {
+      "id": "kng9dgui",
+      "type": "collection",
+      "x": 808,
+      "y": 1915,
+      "w": 288,
+      "h": 551,
+      "name": "Your notes",
+      "color": "lilac",
+      "kids": ["ucimesmn", "1eue0j12", "y66gc54z", "9rjks6v0"],
+      "cols": 1,
+      "colOf": {
+        "ucimesmn": 0,
+        "1eue0j12": 0,
+        "y66gc54z": 0,
+        "9rjks6v0": 0
+      },
+      "r": 0
+    },
+    {
+      "id": "ucimesmn",
+      "type": "note",
+      "x": 822,
+      "y": 1981,
+      "w": 260,
+      "h": 104,
+      "title": "What worked",
+      "body": "",
+      "color": "mint",
+      "tags": ["worked"],
+      "r": 0
+    },
+    {
+      "id": "1eue0j12",
+      "type": "note",
+      "x": 822,
+      "y": 2097,
+      "w": 260,
+      "h": 104,
+      "title": "What confused me",
+      "body": "",
+      "color": "butter",
+      "tags": ["confusing"],
+      "r": 0
+    },
+    {
+      "id": "y66gc54z",
+      "type": "note",
+      "x": 822,
+      "y": 2213,
+      "w": 260,
+      "h": 123,
+      "title": "What broke (what you did, what happened, what you expected)",
+      "body": "",
+      "color": "pink",
+      "tags": ["bug"],
+      "r": 0
+    },
+    {
+      "id": "9rjks6v0",
+      "type": "note",
+      "x": 822,
+      "y": 2348,
+      "w": 260,
+      "h": 104,
+      "title": "What I wish it did",
+      "body": "",
+      "color": "lilac",
+      "tags": ["wish"],
+      "r": 0
+    },
+    {
+      "id": "6wrobitt",
+      "type": "checklist",
+      "x": 1248,
+      "y": 1915,
+      "w": 420,
+      "h": 308,
+      "title": "Try these (needs Claude Code and git)",
+      "items": [
+        {
+          "t": "Start a prototype from Templates (⌥T) → Prototype, and take its tour",
+          "done": false
+        },
+        {
+          "t": "Add notes and a Screen, then ask for a build",
+          "done": false
+        },
+        {
+          "t": "Switch the preview: Phone, Tablet, Desktop",
+          "done": false
+        },
+        {
+          "t": "Point at something in the preview",
+          "done": false
+        },
+        {
+          "t": "Put a capture of the preview on the board",
+          "done": false
+        },
+        {
+          "t": "Try a control above the preview",
+          "done": false
+        },
+        {
+          "t": "Undo a build (Undo this build)",
+          "done": false
+        },
+        {
+          "t": "Commit in the git bar",
+          "done": false
+        }
+      ],
+      "color": "white",
+      "r": 0
+    },
+    {
+      "id": "iq65it7t",
+      "type": "note",
+      "x": 1704,
+      "y": 1915,
+      "w": 280,
+      "h": 274,
+      "title": "Myra’s how-to",
+      "body": "A prototype board turns your cards into a working app that I build through Claude Code and git, and GitHub is optional. Ask for one thing at a time, and undo any build in one go. Settings → Connections → Git and GitHub sets up each step. Put a Myra stamp (E) in this section to show how it felt.",
+      "color": "white",
+      "myra": true,
+      "r": 0
+    },
+    {
+      "id": "3bggpsr9",
+      "type": "collection",
+      "x": 2020,
+      "y": 1915,
+      "w": 288,
+      "h": 551,
+      "name": "Your notes",
+      "color": "peach",
+      "kids": ["u8ra5wyq", "dtsd8p1b", "e27uqgxi", "0dnjk2nj"],
+      "cols": 1,
+      "colOf": {
+        "u8ra5wyq": 0,
+        "dtsd8p1b": 0,
+        "e27uqgxi": 0,
+        "0dnjk2nj": 0
+      },
+      "r": 0
+    },
+    {
+      "id": "u8ra5wyq",
+      "type": "note",
+      "x": 2034,
+      "y": 1981,
+      "w": 260,
+      "h": 104,
+      "title": "What worked",
+      "body": "",
+      "color": "mint",
+      "tags": ["worked"],
+      "r": 0
+    },
+    {
+      "id": "dtsd8p1b",
+      "type": "note",
+      "x": 2034,
+      "y": 2097,
+      "w": 260,
+      "h": 104,
+      "title": "What confused me",
+      "body": "",
+      "color": "butter",
+      "tags": ["confusing"],
+      "r": 0
+    },
+    {
+      "id": "e27uqgxi",
+      "type": "note",
+      "x": 2034,
+      "y": 2213,
+      "w": 260,
+      "h": 123,
+      "title": "What broke (what you did, what happened, what you expected)",
+      "body": "",
+      "color": "pink",
+      "tags": ["bug"],
+      "r": 0
+    },
+    {
+      "id": "0dnjk2nj",
+      "type": "note",
+      "x": 2034,
+      "y": 2348,
+      "w": 260,
+      "h": 104,
+      "title": "What I wish it did",
+      "body": "",
+      "color": "lilac",
+      "tags": ["wish"],
+      "r": 0
+    },
+    {
+      "id": "p0hwnrfg",
+      "type": "checklist",
+      "x": 2460,
+      "y": 1915,
+      "w": 420,
+      "h": 239,
+      "title": "Try these",
+      "items": [
+        {
+          "t": "Pick a light and a dark theme",
+          "done": false
+        },
+        {
+          "t": "Try an Accessibility option, if one shows",
+          "done": false
+        },
+        {
+          "t": "Follow Caelestia, if you use it",
+          "done": false
+        },
+        {
+          "t": "Make Myra quieter or chattier",
+          "done": false
+        },
+        {
+          "t": "Connect a vault and add a Vault note (⌥N)",
+          "done": false
+        },
+        {
+          "t": "Move, minimise or switch off a panel",
+          "done": false
+        }
+      ],
+      "color": "white",
+      "r": 0
+    },
+    {
+      "id": "bbaq62kp",
+      "type": "note",
+      "x": 2916,
+      "y": 1915,
+      "w": 280,
+      "h": 317,
+      "title": "Myra’s how-to",
+      "body": "Fenmyr keeps one theme for light and one for dark, both in Settings → Appearance, where Accessibility holds the options a theme offers. Settings → Myra sets how chatty I am, Settings → Layout moves panels and switches them off, and Settings → Connections → Obsidian vaults connects a vault. Put a Myra stamp (E) in this section to show how it felt.",
+      "color": "white",
+      "myra": true,
+      "r": 0
+    },
+    {
+      "id": "4pdzd3ty",
+      "type": "collection",
+      "x": 3232,
+      "y": 1915,
+      "w": 288,
+      "h": 551,
+      "name": "Your notes",
+      "color": "pink",
+      "kids": ["ndvx7bxw", "63fsjcl1", "czk37let", "orhe5vnw"],
+      "cols": 1,
+      "colOf": {
+        "ndvx7bxw": 0,
+        "63fsjcl1": 0,
+        "czk37let": 0,
+        "orhe5vnw": 0
+      },
+      "r": 0
+    },
+    {
+      "id": "ndvx7bxw",
+      "type": "note",
+      "x": 3246,
+      "y": 1981,
+      "w": 260,
+      "h": 104,
+      "title": "What worked",
+      "body": "",
+      "color": "mint",
+      "tags": ["worked"],
+      "r": 0
+    },
+    {
+      "id": "63fsjcl1",
+      "type": "note",
+      "x": 3246,
+      "y": 2097,
+      "w": 260,
+      "h": 104,
+      "title": "What confused me",
+      "body": "",
+      "color": "butter",
+      "tags": ["confusing"],
+      "r": 0
+    },
+    {
+      "id": "czk37let",
+      "type": "note",
+      "x": 3246,
+      "y": 2213,
+      "w": 260,
+      "h": 123,
+      "title": "What broke (what you did, what happened, what you expected)",
+      "body": "",
+      "color": "pink",
+      "tags": ["bug"],
+      "r": 0
+    },
+    {
+      "id": "orhe5vnw",
+      "type": "note",
+      "x": 3246,
+      "y": 2348,
+      "w": 260,
+      "h": 104,
+      "title": "What I wish it did",
+      "body": "",
+      "color": "lilac",
+      "tags": ["wish"],
+      "r": 0
+    },
+    {
+      "id": "megxrumk",
+      "type": "collection",
+      "x": 36,
+      "y": 2974,
+      "w": 832,
+      "h": 364,
+      "name": "Bugs and wishes",
+      "color": "white",
+      "kids": ["h4cpolj8"],
+      "cols": 3,
+      "kanban": true,
+      "colOf": {
+        "h4cpolj8": 0
+      },
+      "colNames": ["Bugs", "Wishes", "Checked again"],
+      "colLimit": [0, 0, 0],
+      "r": 0
+    },
+    {
+      "id": "h4cpolj8",
+      "type": "note",
+      "x": 50,
+      "y": 3084,
+      "w": 260,
+      "h": 188,
+      "title": "Example bug: delete me",
+      "body": "What I did: dragged a note onto a collection.\nWhat happened: it landed beside it, not inside.\nWhat I expected: it sits inside the collection.",
+      "color": "pink",
+      "r": 0
+    },
+    {
+      "id": "8y5rj7i8",
+      "type": "note",
+      "x": 904,
+      "y": 2974,
+      "w": 300,
+      "h": 107,
+      "title": "First impressions: how did the first ten minutes feel?",
+      "body": "",
+      "color": "butter",
+      "r": 0
+    },
+    {
+      "id": "84exiw3a",
+      "type": "note",
+      "x": 904,
+      "y": 3201,
+      "w": 300,
+      "h": 107,
+      "title": "Would you keep using it? 1 to 5, and why",
+      "body": "",
+      "color": "mint",
+      "r": 0
+    },
+    {
+      "id": "p73relmr",
+      "type": "note",
+      "x": 904,
+      "y": 3428,
+      "w": 300,
+      "h": 87,
+      "title": "The one thing to change",
+      "body": "",
+      "color": "lilac",
+      "r": 0
+    },
+    {
+      "id": "jjf3ih0z",
+      "type": "collection",
+      "x": 36,
+      "y": 3638,
+      "w": 288,
+      "h": 179,
+      "name": "🌱 Start · what to add",
+      "color": "mint",
+      "kids": ["yp2vq1zo"],
+      "cols": 1,
+      "colOf": {
+        "yp2vq1zo": 0
+      },
+      "r": 0
+    },
+    {
+      "id": "yp2vq1zo",
+      "type": "note",
+      "x": 50,
+      "y": 3704,
+      "w": 260,
+      "h": 99,
+      "title": "What should Fenmyr start doing?",
+      "body": "",
+      "color": "mint",
+      "r": 0
+    },
+    {
+      "id": "2w3r05f9",
+      "type": "collection",
+      "x": 360,
+      "y": 3638,
+      "w": 288,
+      "h": 170,
+      "name": "✋ Stop · what to drop",
+      "color": "peach",
+      "kids": ["hioexsow"],
+      "cols": 1,
+      "colOf": {
+        "hioexsow": 0
+      },
+      "r": 0
+    },
+    {
+      "id": "hioexsow",
+      "type": "note",
+      "x": 374,
+      "y": 3704,
+      "w": 260,
+      "h": 79,
+      "title": "What should it stop doing?",
+      "body": "",
+      "color": "peach",
+      "r": 0
+    },
+    {
+      "id": "jxz83cd1",
+      "type": "collection",
+      "x": 684,
+      "y": 3638,
+      "w": 288,
+      "h": 170,
+      "name": "🫐 Continue · what to keep",
+      "color": "pink",
+      "kids": ["avy2k957"],
+      "cols": 1,
+      "colOf": {
+        "avy2k957": 0
+      },
+      "r": 0
+    },
+    {
+      "id": "avy2k957",
+      "type": "note",
+      "x": 698,
+      "y": 3704,
+      "w": 260,
+      "h": 79,
+      "title": "What should it keep doing?",
+      "body": "",
+      "color": "pink",
+      "r": 0
+    },
+    {
+      "id": "sx3xhwhu",
+      "type": "note",
+      "x": 1008,
+      "y": 3638,
+      "w": 360,
+      "h": 355,
+      "title": "Send it back",
+      "body": "Right-click the board, choose Export as zip… and save the file. Your pictures and voice memos go in it. Untick Include videos if it is large, and chats with me and the text of vault notes stay out unless you tick them. You can always attach screen recordings as separate attachments when you send the zip file back.\n\nSend the zip the way you were asked to ✦\n\nIf something stops you from going on, use Settings → About → Send feedback ♡. That page is public.",
+      "color": "white",
+      "myra": true,
+      "r": 0,
+      "userH": 317
+    },
+    {
+      "id": "y69p5q74",
+      "type": "note",
+      "x": 1482.3072916666667,
+      "y": 2946.555989583333,
+      "w": 537.6927083333333,
+      "h": 337.23958333333303,
+      "r": 0.9,
+      "color": "butter",
+      "title": "",
+      "body": "Thank you for taking the time to try Fenmyr, and recording your feedback!\n\nIt truly means a lot. What you noticed, enjoyed, tripped over or wished for will **directly help shape where Fenmyr goes next**.\n\n-Stephen",
+      "rich": true,
+      "fs": "l",
+      "userH": 337.23958333333303,
+      "label": "Thank you ♡"
+    },
+    {
+      "id": "a0bguboq",
+      "type": "stamp",
+      "x": 1826.125,
+      "y": 3156,
+      "w": 102.32291666666674,
+      "h": 102.32291666666674,
+      "r": -8.09,
+      "color": "white",
+      "src": "stamps/myra-love.png",
+      "mv": "pulse",
+      "tilted": true
+    }
+  ],
+  "wires": [],
+  "tray": [],
+  "id": "beta-testing",
+  "v": 10,
+  "color": "butter",
+  "tags": ["worked", "confusing", "bug", "wish"]
+}

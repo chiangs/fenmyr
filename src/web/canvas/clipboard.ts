@@ -1,4 +1,5 @@
 import { BOARD_FORMAT } from '../../shared/boardFormat.ts';
+import { renewal, renewCard, renewWire } from '../../shared/freshIds.ts';
 import { type Card, isRecord, type Wire } from '../../shared/model.ts';
 import { readCopy } from '../../shared/readCopy.ts';
 import { layoutAll } from '../cards/kanban.ts';
@@ -93,39 +94,14 @@ export function copyCards() {
   return lastClip;
 }
 
-// a fresh copy of a card, pointing at the copies of whatever it holds (collection cards, frame contents, its group)
-function copyOf(c: Card, map: Record<string, string>, gmap: Record<string, string>): Card {
-  const n = { ...plainCopy(c), id: map[c.id] ?? uid() };
-  if (n.type === 'collection') {
-    n.kids = n.kids.map(k => map[k] ?? '').filter(Boolean);
-    if (n.colOf)
-      n.colOf = Object.fromEntries(
-        Object.entries(n.colOf)
-          .filter(([k]) => map[k])
-          .map(([k, v]) => [map[k] ?? k, v]),
-      );
-  }
-  if (n.onFrame) {
-    const screen = map[n.onFrame];
-    if (screen) n.onFrame = screen;
-    else delete n.onFrame;
-  }
-  if (n.group) n.group = gmap[n.group] ??= uid();
-  return n;
-}
-
 // Copies of these cards and all they hold, with new ids and the wires between them, for another board
 export function freshCopies(from: Card[]) {
   const ids = gather(from),
     src = session.board.cards.filter(c => ids.has(c.id)),
-    map: Record<string, string> = {},
-    gmap: Record<string, string> = {};
-  for (const c of src) map[c.id] = uid();
+    r = renewal(src, uid);
   return {
-    cards: src.map(c => copyOf(c, map, gmap)),
-    wires: session.board.wires
-      .filter(l => ids.has(l.a) && ids.has(l.b))
-      .map(l => ({ ...l, id: uid(), a: map[l.a] ?? l.a, b: map[l.b] ?? l.b })),
+    cards: src.map(c => renewCard(c, r, uid)),
+    wires: session.board.wires.filter(l => ids.has(l.a) && ids.has(l.b)).map(l => renewWire(l, r, uid)),
   };
 }
 
@@ -134,23 +110,19 @@ export function cloneForDrag() {
   const d = appState.drag;
   if (d?.mode !== 'move') return;
   const src = d.start.map(s => s.c),
-    map: Record<string, string> = {},
-    gmap: Record<string, string> = {};
-  src.forEach(c => {
-    map[c.id] = uid();
-  });
-  const fresh = src.map(c => copyOf(c, map, gmap)),
-    wires = session.board.wires.filter(l => map[l.a] && map[l.b]);
+    r = renewal(src, uid),
+    fresh = src.map(c => renewCard(c, r, uid)),
+    wires = session.board.wires.filter(l => r.cards[l.a] && r.cards[l.b]);
   session.board.cards.push(...fresh);
   fresh.forEach(c => {
     renderCard(c, true);
   });
   wires.forEach(l => {
-    session.board.wires.push({ ...l, id: uid(), a: map[l.a] ?? l.a, b: map[l.b] ?? l.b });
+    session.board.wires.push(renewWire(l, r, uid));
   });
   layoutAll();
   renderWires();
-  selectOnly([...session.sel].map(i => map[i] ?? '').filter(Boolean));
+  selectOnly([...session.sel].map(i => r.cards[i] ?? '').filter(Boolean));
   d.start = fresh.map(c => ({ c, x: c.x, y: c.y }));
   d.cloned = true;
   stage.classList.add('cloning');
@@ -160,11 +132,7 @@ export function pasteCards() {
   const c0 = lastClip;
   if (!c0?.cards?.length || !session.board) return;
   remember();
-  const map: Record<string, string> = {},
-    gmap: Record<string, string> = {};
-  c0.cards.forEach(c => {
-    map[c.id] = uid();
-  });
+  const r = renewal(c0.cards, uid);
   const x0 = Math.min(...c0.cards.map(c => c.x)),
     y0 = Math.min(...c0.cards.map(c => c.y)),
     x1 = Math.max(...c0.cards.map(c => c.x + c.w)),
@@ -180,7 +148,7 @@ export function pasteCards() {
     dy = ctr.y - (y0 + y1) / 2;
   } // another board: right in the middle of the view
   const fresh = c0.cards.map(c => {
-    const n = copyOf(c, map, gmap);
+    const n = renewCard(c, r, uid);
     n.x += dx;
     n.y += dy;
     return n;
@@ -190,7 +158,7 @@ export function pasteCards() {
     renderCard(c, true);
   }); // all in first, so collections find the cards that belong in them
   (c0.wires || []).forEach(l => {
-    session.board.wires.push({ ...l, id: uid(), a: map[l.a] ?? l.a, b: map[l.b] ?? l.b });
+    session.board.wires.push(renewWire(l, r, uid));
   });
   layoutAll();
   renderWires();

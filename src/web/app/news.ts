@@ -1,12 +1,17 @@
 import { compareVersions } from '../../shared/version.ts';
 import { $ } from '../core/dom.ts';
 import { esc } from '../ui/dom.ts';
+import { openBetaBoard } from './betaBoardMaker.ts';
 import { NEWS, type NewsItem } from './newsItems.ts';
 import { startTourHere } from './tour.ts';
 
 // ---------- what's new: a little card, once, the first time a new version opens ----------
 // the button on each version's card: try the headline thing
-const NEWS_TRY: Record<string, [label: string, run: () => void]> = { '1.0.0': ['Take the tour', startTourHere] };
+const NEWS_TRY: Record<string, [label: string, run: () => void]> = {
+  '1.0.0': ['Take the tour', startTourHere],
+  // someone who upgraded to the beta was onboarded long ago, so this is their way to the board
+  '1.1.0-beta.1': ['Open the Beta testing board', () => void openBetaBoard()],
+};
 
 export const newsKey = 'fenmyr:newsSeen';
 

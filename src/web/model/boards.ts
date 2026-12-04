@@ -1,8 +1,10 @@
 import { type CardType, sizeOf } from '../../shared/cardTypes.ts';
 import { type Board, type Card, type CardOf, isCardOf, type Wire } from '../../shared/model.ts';
+import { betaBoard } from '../content/betaBoard.ts';
 import { workshopPlanning } from '../content/workshop.ts';
 import { COLOR_NAMES, tilt, uid } from '../core/base.ts';
 import { OS } from '../platform/osWords.ts';
+import { currentBuild, currentChannel } from '../settings/about.ts';
 
 // the find bar next to Myra
 
@@ -10,6 +12,7 @@ import { OS } from '../platform/osWords.ts';
 type Starter = { cards: Card[]; wires?: Wire[]; tray: Card[] };
 export const TEMPLATES: Record<string, () => Starter> = {
   'Workshop planning': () => workshopPlanning(card),
+  'Beta testing': () => betaBoard(currentBuild(), currentChannel(), uid),
   Moodboard: () => ({
     cards: [
       card('bigTitle', { x: 0, y: -40, text: 'Moodboard' }),

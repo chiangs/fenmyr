@@ -212,7 +212,7 @@ try {
     assert.deepStrictEqual(
       said[0]?.acts,
       ['Journey map', 'Affinity map', 'Opportunity map', 'Brain dump', 'OKRs and opportunities'],
-      'five of the nine',
+      'the first five matches',
     );
   });
 
