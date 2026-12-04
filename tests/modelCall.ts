@@ -66,6 +66,7 @@ await page.evaluate(async () => {
     device: 'phone',
     cards: [],
     guides: { rules: { text: '', ignoreRepo: false }, design: { text: '', ignoreRepo: false } },
+    vibe: false,
     errors: '',
     pictures: [],
     unseen: [],

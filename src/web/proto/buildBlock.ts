@@ -14,6 +14,7 @@ import { sourceButton } from './sources.ts';
 // the head, a moving bar while it runs, what the builder was given and how much of the model's context that took, a
 // line for each thing left out to fit, a line per file, how its preview check went, and the cards its code came from.
 const MAX_FROM = 4;
+const VIBE_LINE = 'Vibe build · design set aside';
 
 // a record from before builds kept what they were sent, or one that hasn't started, only knows how many cards it read
 const cardsRead = (n: number) => (n ? `Read ${n} ${n === 1 ? 'card' : 'cards'}` : 'No cards to read');
@@ -39,15 +40,19 @@ function phasePieces(a: BuildRecord): Piece[] {
     files = fileLines(s),
     use = a.start?.use,
     left = use ? leftWords(use) : [];
-  // The first line is always there, so a block with no files yet still draws (a box with no lines draws nothing). The
-  // lines of what was left out follow it, each marked, and a phase that marks nothing marks them and the first line.
-  const bad = left.map((): Mark => 'bad');
+  // The first line is always there, so a block with no files yet still draws (a box with no lines draws nothing). A vibe
+  // build's line follows it, then the lines of what was left out, each marked, and a phase that marks nothing marks
+  // them and the first line.
+  const vibe = a.vibe ? [VIBE_LINE] : [],
+    bad = left.map((): Mark => 'bad');
   const box = (lines: readonly string[], marks?: readonly Mark[], busy?: true): Piece => ({
     slot: 'summary',
     cls: 'build',
     head: buildHead(s, !!a.undone),
-    lines: [use ? readWords(use) : cardsRead(a.cards), ...left, ...lines],
-    ...(marks || left.length ? { marks: ['done', ...bad, ...(marks ?? [])] } : {}),
+    lines: [use ? readWords(use) : cardsRead(a.cards), ...vibe, ...left, ...lines],
+    ...(marks || left.length || vibe.length
+      ? { marks: ['done', ...vibe.map((): Mark => 'done'), ...bad, ...(marks ?? [])] }
+      : {}),
     ...(use ? { tips: [partsTip(use)] } : {}),
     ...(busy ? { busy } : {}),
   });

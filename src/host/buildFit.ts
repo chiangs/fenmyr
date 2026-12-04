@@ -16,7 +16,7 @@ type Picture = { id: string; name: string; data: string };
 /** What the window sent for a build, before it is fitted: cards and pictures ranked with the most worth keeping first,
  *  and the card ids the window already knows have no picture (unseen: screens out of view; tooBig: pictures too big to
  *  send; over: cards past the most pictures a build takes). design and myra are the repo's files; guides is what the
- *  board says for each of them. */
+ *  board says for each of them. vibe: a vibe build, which is sent the rules and no design. */
 export type Sent = {
   request: string;
   purpose: string;
@@ -25,6 +25,7 @@ export type Sent = {
   design: string;
   myra: string;
   guides: BoardGuides;
+  vibe: boolean;
   cards: Card[];
   pictures: Picture[];
   unseen: string[];
@@ -33,7 +34,8 @@ export type Sent = {
 };
 
 /** What the builder is given, and what that took of the window. cards: the kept cards as one JSON array, or '' when
- *  none were kept. design and myra are the repo's text, '' when the board ignores it; ignoreRepo says which. */
+ *  none were kept. design and myra are the repo's text, '' when the board ignores it; ignoreRepo says which. A vibe
+ *  build has no design, so design and boardDesign are '' whatever the board says. */
 export type Fitted = {
   request: string;
   purpose: string;
@@ -44,6 +46,7 @@ export type Fitted = {
   boardRules: string;
   boardDesign: string;
   ignoreRepo: { rules: boolean; design: boolean };
+  vibe: boolean;
   cards: string;
   pictures: Picture[];
   use: ContextUse;
@@ -69,11 +72,13 @@ function textPart(kind: TextKind, t: { text: string; cut: boolean }): Part[] {
   return [{ kind, tokens: tokensOf(t.text.length), ...cut }];
 }
 
+const NO_TEXT = { text: '', cut: false };
+
 // One document takes one share for the repo's text and the board's together. The board's is cut to it first, since it
 // wins, and the repo's gets what is left. The repo's text is not used at all when the board ignores it.
 function guided(repo: string, guide: BoardGuide, share: number) {
   const board = cutTo(guide.text, share);
-  return { board, repo: guide.ignoreRepo ? { text: '', cut: false } : cutTo(repo, share - board.text.length) };
+  return { board, repo: guide.ignoreRepo ? NO_TEXT : cutTo(repo, share - board.text.length) };
 }
 
 /** Fits what a build is sent to the part of the model's window the board may fill, and records what that took and what
@@ -88,7 +93,8 @@ export function fitBuild(s: Sent, window: number): Fitted {
     request = cutTo(s.request, Math.floor(chars * REQUEST_SHARE)),
     each = Math.floor(chars * TEXT_SHARE),
     errors = cutTo(s.errors, each),
-    design = guided(s.design, s.guides.design, each),
+    // a vibe build is never sent a design, so none is listed as sent or cut
+    design = s.vibe ? { board: NO_TEXT, repo: NO_TEXT } : guided(s.design, s.guides.design, each),
     myra = guided(s.myra, s.guides.rules, each);
   const asked: { cut?: true } = request.cut ? { cut: true } : {};
   const requestPart: Part = {
@@ -138,6 +144,7 @@ export function fitBuild(s: Sent, window: number): Fitted {
     boardRules: myra.board.text,
     boardDesign: design.board.text,
     ignoreRepo: { rules: s.guides.rules.ignoreRepo, design: s.guides.design.ignoreRepo },
+    vibe: s.vibe,
     cards: kept.length ? `[${kept.map(c => c.text).join(',\n')}]` : '',
     pictures: shots.kept.map(priced => priced.picture),
     use,

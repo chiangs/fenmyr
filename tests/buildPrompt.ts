@@ -16,6 +16,7 @@ const ask = {
   boardDesign: '',
   boardRules: '',
   ignoreRepo: { rules: false, design: false },
+  vibe: false,
   packages: '',
   pictures: '',
 };

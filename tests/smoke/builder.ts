@@ -41,6 +41,7 @@ export async function builder(t: Smoke) {
           rules: { text: 'Never use gradients.', ignoreRepo: true },
           design: { text: 'Square corners.', ignoreRepo: false },
         },
+        vibe: false,
         errors: '',
         pictures: [],
         unseen: [],

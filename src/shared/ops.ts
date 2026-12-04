@@ -310,6 +310,9 @@ export type Ops = {
       // the board's own rules and design from its doc cards: they add to the repo's myra.md and design.md and win where
       // they differ, or replace the repo's text when ignoreRepo is on
       guides: BoardGuides;
+      // a vibe build: the design is left out of what the builder is sent and the look is its own call, following the
+      // request, which is Myra's reading of the board's mood; the rules are sent as usual
+      vibe: boolean;
       errors: string;
       // what the sketches, screenshots and wireframes look like, as data: URLs, ranked as the cards are; id: the card's
       pictures: CardPicture[];

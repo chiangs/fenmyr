@@ -65,6 +65,7 @@ try {
       device: '',
       cards: [],
       guides: { rules: { text: '', ignoreRepo: false }, design: { text: '', ignoreRepo: false } },
+      vibe: false,
       errors: '',
       pictures: [],
       unseen: [],

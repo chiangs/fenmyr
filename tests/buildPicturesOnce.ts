@@ -52,6 +52,7 @@ const blank: Sent = {
   design: '',
   myra: '',
   guides: { rules: { text: '', ignoreRepo: false }, design: { text: '', ignoreRepo: false } },
+  vibe: false,
   cards: listed,
   pictures: cards
     .filter(c => c.type === 'image')

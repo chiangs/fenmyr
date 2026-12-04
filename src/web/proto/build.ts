@@ -42,18 +42,21 @@ type End = Extract<BuildEvent, { type: 'done' | 'error' }>;
 
 // `cards`: the selection the request was sent with, or all of them when it was empty; null reads the selection now;
 // `brought`: the cards a new prototype brought, and none when it brought none. `synced`: the repo was checked against
-// GitHub just now (beforeBuild), so this is the go-ahead. The request waits its turn, so what its build needs from the
-// board is read now.
+// GitHub just now (beforeBuild), so this is the go-ahead. `vibe`: a vibe build, which keeps the board's rules and sets
+// its design aside. The request waits its turn, so what its build needs from the board is read now.
 export async function startBuild(
   request: string,
   cards: readonly string[] | { brought: readonly string[] } | null,
-  synced = false,
+  opts: { synced?: boolean; vibe?: boolean } = {},
 ) {
   const b = session.board;
   const root = b ? rootOf(b) : null;
   if (b?.kind !== 'prototype' || !root) return;
+  const vibe = opts.vibe === true;
   // pulling under a build that runs or waits would change its files
-  if (!synced && !building()) return beforeBuild(b, request, () => startBuild(request, cards, true));
+  if (!opts.synced && !building()) {
+    return beforeBuild(b, { request, vibe }, () => startBuild(request, cards, { synced: true, vibe }));
+  }
   // the board's own rules and design go as guides, so the builder isn't given them again among the cards
   const about = b.cards.filter(c => !isGuide(c)),
     sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),
@@ -70,6 +73,7 @@ export async function startBuild(
     root,
     request,
     cards: items.length,
+    vibe,
     args: {
       root,
       dir,
@@ -79,6 +83,7 @@ export async function startBuild(
       device,
       cards: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires)) })),
       guides: guidesOf(b.cards),
+      vibe,
       build,
       board: b.id,
     },

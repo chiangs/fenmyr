@@ -28,6 +28,7 @@ const blank: Sent = {
   design: '',
   myra: '',
   guides: noGuides,
+  vibe: false,
   cards: [],
   pictures: [],
   unseen: [],

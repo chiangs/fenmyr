@@ -135,6 +135,7 @@ export function startBuild(
         design: shared(protos, 'design.md'),
         myra: shared(protos, 'myra.md'),
         guides: readBoardGuides(a.guides),
+        vibe: a.vibe === true,
         cards: cardsOf(a.cards),
         pictures: picturesOf(a.pictures),
         unseen: strings(a.unseen),
@@ -169,6 +170,7 @@ export function startBuild(
       boardDesign: fit.boardDesign,
       boardRules: fit.boardRules,
       ignoreRepo: fit.ignoreRepo,
+      vibe: fit.vibe,
       packages: installed(s.root).join(', '),
       pictures: pictures.join('\n'),
     });

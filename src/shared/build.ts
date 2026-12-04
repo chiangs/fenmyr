@@ -145,6 +145,8 @@ export type BuildRecord = {
   start?: { at: number; snapshot: string; use?: ContextUse };
   end?: BuildEnd;
   undone?: true;
+  // built from Myra's reading of the board's mood, with the design left out
+  vibe?: true;
 };
 
 const MAX_REQUEST = 200;
@@ -202,6 +204,7 @@ export function readBuildRecord(x: Fields): BuildRecord | null {
     ...(snapshot && isTime(start.at) ? { start: { at: start.at, snapshot, ...(use ? { use } : {}) } } : {}),
     ...(end ? { end } : {}),
     ...(x.undone === true ? { undone: true } : {}),
+    ...(x.vibe === true ? { vibe: true } : {}),
   };
 }
 
