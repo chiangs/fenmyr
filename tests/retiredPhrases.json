@@ -31,7 +31,7 @@
       "reason": "Names the same \"caption\" key of her reply's images, in quotes as the key, not prose that names the pill."
     },
     {
-      "file": "src/host/prompts.ts",
+      "file": "src/host/buildPrompt.ts",
       "rule": "caption",
       "line": "no captions naming states or screens",
       "reason": "Captions in the product the builder writes, which the prompt forbids, not the pill on a card."

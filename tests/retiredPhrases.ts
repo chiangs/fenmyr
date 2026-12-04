@@ -4,8 +4,8 @@
 // card's label, "the name of a note", "a note's words", "Picture card", "Title card". It reads README.md, DESIGN.md,
 // CONTRIBUTING.md, docs/*.md (the shortcuts page among them, which tools/shortcuts-doc.ts writes from the keymap), the
 // issue forms in .github/ISSUE_TEMPLATE, the news card's source, only the newest section of WHATSNEW.md, whose older
-// lines are left as they were written, and the words in the quotes and templates of Myra's prompt, src/host/prompts.ts,
-// without its code and comments. A line that is meant, such as Claude's connectors, stays in tests/retiredPhrases.json
+// lines are left as they were written, and the words in the quotes and templates of Myra's prompts, src/host/prompts.ts and
+// src/host/buildPrompt.ts, without their code and comments. A line that is meant, such as Claude's connectors, stays in tests/retiredPhrases.json
 // with the reason, the way tools/visual-expected.json lists a changed state. An entry names a file, a phrase rule and a
 // piece of the line, so it keeps working when lines move, and it fails when it covers no line or more than one, so the
 // list can't rot.
@@ -83,11 +83,13 @@ const FILES = [
   ...inFolder('.github/ISSUE_TEMPLATE', () => true),
   'src/web/app/newsItems.ts',
   'src/host/prompts.ts',
+  'src/host/buildPrompt.ts',
 ];
 // what a file is read as, line by line, when that is not all of it
 const READ_AS: Record<string, (body: string) => string[]> = {
   'WHATSNEW.md': newestSection,
   'src/host/prompts.ts': stringLines,
+  'src/host/buildPrompt.ts': stringLines,
 };
 assert.ok(FILES.length >= 10, `found only ${FILES.length} files to read; a folder has moved`);
 

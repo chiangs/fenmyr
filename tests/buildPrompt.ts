@@ -2,7 +2,7 @@
 // repo's and win where they differ; with Ignore on, the repo's text is replaced by a line saying so and only the
 // prototype's own is there; with none of its own, each says none and the repo's text is as it was.
 import assert from 'node:assert';
-import { buildPrototype } from '../src/host/prompts.ts';
+import { buildPrototype } from '../src/host/buildPrompt.ts';
 
 const ask = {
   request: 'Add a total',

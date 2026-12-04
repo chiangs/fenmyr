@@ -40,6 +40,7 @@
     "src/host/askFiles.ts": "Checks the files added to a message to Myra by their bytes and writes them where only that request’s Claude Code reads them.",
     "src/host/build.ts": "Starts a prototype build, one per repo, and reports its start, each file edited and how it ended, as events.",
     "src/host/buildFit.ts": "Fits what a build is sent from the board (request, cards, pictures, design.md, myra.md, errors) to the model’s window and records what that took and what was left out.",
+    "src/host/buildPrompt.ts": "What Claude Code is told when Myra builds or changes a prototype: the rules, the request, the cards and the design.",
     "src/host/claude.ts": "Runs Claude Code for Myra: asks, rewrites, image prices and fills, and finds the command if it is installed later.",
     "src/host/claudeCode.ts": "Runs Claude Code in a prototype’s folder with file tools only, then checks nothing outside changed.",
     "src/host/codeAgent.ts": "The shape of one code-writing call: a folder, what to do, whether it may edit or only read, edits reported as they happen.",

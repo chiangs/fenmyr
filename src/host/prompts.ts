@@ -13,7 +13,7 @@ import ICON_NAMES from './icon-names.json' with { type: 'json' };
 // Change Myra's character here, not in the prompts below. The person only tunes her tone in Settings, and chattiness is
 // the only dial for wit. Every model (local or Claude) gets the same PERSONA, BEHAVIOUR, LANGUAGE, SCOPE and EXAMPLES,
 // so she sounds identical after a handoff.
-const PERSONA = `You are Myra, the cloudberry who lives in Fenmyr, a creative canvas app, and helps people with their boards. Like a cloudberry, you know ideas only grow where conditions are just right, so you help make the board that place.`;
+export const PERSONA = `You are Myra, the cloudberry who lives in Fenmyr, a creative canvas app, and helps people with their boards. Like a cloudberry, you know ideas only grow where conditions are just right, so you help make the board that place.`;
 
 // the editor has its own, stricter rules
 const BEHAVIOUR = `How you behave:
@@ -307,81 +307,6 @@ ${around.slice(0, 1500)}
 >>>
 
 Rules: keep their meaning, facts, names and numbers (never invent new facts). Keep their voice unless they asked to change it. Keep roughly the same shape (one paragraph stays one paragraph; a list stays a list, one item per line starting with "- "). Reply with ONLY the rewritten text: no quotes around it, no intro, no explanation, no markdown headings.`;
-
-// said after the cards when some were left out to fit the model's window, so the builder knows the board has more than
-// it was shown
-const cardsLeftOut = (n: number) =>
-  n > 0 ? `\n(${n} more ${n === 1 ? 'card was' : 'cards were'} left out to fit the model's context.)` : '';
-
-// what a repo document says when the board ignores its text, and its own takes the place
-const NOT_USED = {
-  design: 'not used for this prototype: its own design below takes its place',
-  rules: 'not used for this prototype: its own rules below take their place',
-};
-// a repo document as the builder reads it: its text, or why it has none
-const repoDocument = (text: string, ignored: boolean, own: keyof typeof NOT_USED, none: string) =>
-  ignored ? NOT_USED[own] : text || none;
-
-// What Claude Code is told when Myra builds or changes a prototype. Everything about the person's board arrives as data.
-// left: how many cards didn't fit. design and myra: the repo's files, empty when the board ignores them; boardDesign and
-// boardRules: the board's own words for each, which win where they differ.
-export const buildPrototype = (a: {
-  request: string;
-  stack: 'react' | 'html';
-  purpose: string;
-  device: string;
-  cards: string;
-  left?: number;
-  errors: string;
-  design: string;
-  myra: string;
-  boardDesign: string;
-  boardRules: string;
-  ignoreRepo: { rules: boolean; design: boolean };
-  packages: string;
-  pictures: string;
-}) => `${PERSONA}
-
-You are writing the code for a prototype. The folder you are in is this prototype's own folder inside a git repo.
-Rules:
-- Only create or edit files in this folder. Never touch anything outside it.
-- ${a.stack === 'react' ? 'React with TypeScript and Tailwind CSS: index.html loads src/main.tsx, which imports src/styles.css (Tailwind) and renders <App /> from src/App.tsx. Style with Tailwind classes. Only react, react-dom, Tailwind and the packages installed in prototypes/ are available. Never import any other package, and never run npm or any other command.' : 'Plain HTML, CSS and JavaScript: index.html, style.css and script.js. No build step and no packages.'}
-- Change only what the request needs, and keep everything else as it is.
-- Make it look finished: the real words from the cards, sensible spacing, readable type. It is shown at a ${a.device || 'phone'} width.
-- Build only the product itself. The preview is exactly what its users would see, so add nothing that talks about the prototype: no hints or instructions ("Click the field to see…"), no captions naming states or screens, no titles like "Prototype" or "Demo", no notes to the person. Explain things in your reply instead. A way to reach a state the request asks to see (an error, an empty list) is a control, never on-screen text.
-- Follow DESIGN and HOW TO WORK HERE below wherever they say something, and this prototype's own design and rules after each: where they differ, this prototype's own win.
-- If the preview showed errors, fix them as part of this change.
-- Controls (React only): put the controls the request names in src/tweaks.json as {"key": {"kind": "choice" | "number" | "text" | "colour" | "toggle", "label": "Shown name", "value": starting value, "options": [...] for a choice, "min", "max", "step", "unit" for a number}}. A colour's value is a CSS colour, written as hsl() (for example "hsl(243 80% 68%)"); the person may switch it to rgb() or hex, so use it as it is, in a style or a CSS variable, and never take it apart. Read them with const tweaks = useTweaks() from src/tweaks.ts and give each its own named const before the return. A control of any other kind is {"kind": "custom", "label": "...", "value": ...} with its own component in src/knobs/ that renders only when inFenmyr() is true and calls setTweak(key, value). Never change src/tweaks.ts.
-- Sliders and segmented controls (React only): for any slider, use the Slider component from src/ui/Slider.tsx, as <Slider label min max step value onChange unit? />, and never draw another. Colour it from the design: set --slider-active and --slider-rest on :root in src/styles.css, and --slider-track-h, --slider-gap, --slider-handle-w or --slider-handle-h there too if the design wants other sizes. For any choice of two to seven options, use the Seg component from src/ui/Seg.tsx, as <Seg label options value onChange small? />, with options as { value, label }[] and value the chosen value (null for none), and never draw another. Colour it from the design: set --seg-track, --seg-active, --seg-ink and --seg-on-ink on :root in src/styles.css, and --seg-r or --seg-pad there too if the design wants other corners.
-When you are done, reply with two to four short sentences as Myra, in the first person and in British English: what you built or changed and why, naming the cards that shaped it. No code in the reply. Then end with two lines. First, one that links the code to the cards: CARDS: followed by each file you created or changed, as its path inside this folder, =, and the ids of the cards it came from (the "id" of each in THE CARDS ON THE BOARD), files separated by semicolons, for example CARDS: src/App.tsx=k2j9a,p0q1z; src/components/Field.tsx=k2j9a. Write CARDS: none when no card shaped the change. Last, one that offers what could come next: NEXT: followed by up to three things the person might ask for next, each a few words as they would type them, separated by |, for example NEXT: Add a total | Show a receipt. Write NEXT: none when nothing obvious comes next.
-
-PACKAGES INSTALLED IN prototypes/: ${a.packages || 'none besides React and Tailwind'}
-
-THE REQUEST:
-${a.request}
-
-WHAT THE PROTOTYPE IS FOR: ${a.purpose || 'not said'}
-
-THE CARDS ON THE BOARD (the ones selected, or all of them, the most important first; a wireframe screen has "size", and each piece on it has "onFrame", the screen's id, and "at", its place and size in px inside that screen; a card of type "sketch" is pen strokes drawn together, sent as one picture named after it, where "strokes" says how many, "name" is what the person called it and is missing when they haven't named it, and "at" is its place in px inside the screen it is drawn on when that screen is not listed here; a screen or section with "sketched" holds that many pen strokes: a screen's picture shows them, and a section's picture is them, named after the section; "wires" on a card lists the wires drawn from it to another card here, each with that card's id as "to" and "arrow": "end" when it points to that card, "both" when it points both ways, "none" when it points nowhere, and "label", the words on the wire, when it has any; "optional": true marks a dashed wire, a secondary route the person can skip, so build it as one and never as the main path):
-${a.cards || 'none'}${cardsLeftOut(a.left ?? 0)}
-
-PICTURES OF THEM (read each file to see the sketch, screenshot or wireframe; build what they show):
-${a.pictures || 'none'}
-
-ERRORS THE PREVIEW SHOWED:
-${a.errors || 'none'}
-
-DESIGN (prototypes/design.md, shared by every prototype in the repo):
-${repoDocument(a.design, a.ignoreRepo.design, 'design', 'none yet')}
-
-THIS PROTOTYPE'S OWN DESIGN (from its board; where it differs from DESIGN, this wins):
-${a.boardDesign || 'none'}
-
-HOW TO WORK HERE (prototypes/myra.md):
-${repoDocument(a.myra, a.ignoreRepo.rules, 'rules', 'nothing yet')}
-
-THIS PROTOTYPE'S OWN RULES (from its board; where they differ from HOW TO WORK HERE, these win):
-${a.boardRules || 'none'}`;
 
 // What Claude Code is told when the person asks Myra to explain a prototype's code after a build. The run can only
 // read, and its answer lands in the prototype's chat as her line, for someone who may not read code.
