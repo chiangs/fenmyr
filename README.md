@@ -174,7 +174,7 @@ An AppImage follows Stable only. A copy from a `.dmg` doesn't update.
 To install the beta on Linux or a Mac, run:
 
 ```bash
-git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.1
+git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.2
 ```
 
 A beta follows the Beta channel until you choose another, so later betas arrive with **Update now**. To switch an install you already have:

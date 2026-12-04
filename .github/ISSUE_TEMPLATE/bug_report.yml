@@ -80,7 +80,7 @@ body:
       label: Fenmyr version and build
       description: In Settings → About → Copy details, then paste it here. It says the version, the commit Fenmyr was built from, and how it was installed.
       placeholder: |
-        Fenmyr 1.1.0-beta.1 (Beta)
+        Fenmyr 1.1.0-beta.2 (Beta)
         Commit 1a2b3c4
       render: text
   - type: input

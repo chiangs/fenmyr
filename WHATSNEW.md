@@ -3,6 +3,14 @@
 Each update gets short lines here. Fenmyr shows the new ones in Settings when an update is ready.
 Write them for people, not for code: one line each, saying what changed and why it helps.
 
+## December 2026 · 1.1.0-beta.2
+
+- The Vault note tool is always in the tool panel. Until this board can read a vault it is dimmed, and its tooltip says why.
+- On a smaller screen, a toolbar order saved by an earlier version no longer splits the tool panel's groups across rows.
+- Settings → Layout → Toolbar shows the tool panel's groups, so you can see where a tool will land as you drag it.
+- The version in Settings → About links to its release notes.
+- Settings' main buttons now change under the pointer in every theme.
+
 ## December 2026 · 1.1.0-beta.1
 
 - A prototype is a new board. Myra builds a working app from its cards through Claude Code, in React and Tailwind or in plain HTML, and every build can be undone.
