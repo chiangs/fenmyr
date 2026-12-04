@@ -1617,7 +1617,7 @@ body.exporting #rh { display: none !important; }
 .card.ly-off { display: none !important; }
 .card.ly-lock, .card.ly-lock * { pointer-events: none !important; }
 
-/* drawing size: a slider with a short sample stroke of the tool (its real look, size and color), plus a bubble over the handle showing the size on the board at this zoom */
+/* drawing size: a slider with a short sample stroke of the tool (its real look, size and colour), plus a bubble over the handle showing the size on the board at this zoom */
 .db-size { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 4px; }
 .db-size .slider { --slider-active: var(--accent-soft); width: 112px; flex: none; }
 .dbs-dot { width: 40px; height: 26px; display: grid; place-items: center; flex: none; }   /* SLOT in src/web/tools/strokeSample.ts */
