@@ -1617,12 +1617,11 @@ body.exporting #rh { display: none !important; }
 .card.ly-off { display: none !important; }
 .card.ly-lock, .card.ly-lock * { pointer-events: none !important; }
 
-/* drawing size: a slider with a live dot (true thickness and color), plus a bubble over the handle showing the size on the board at this zoom */
+/* drawing size: a slider with a short sample stroke of the tool (its real look, size and color), plus a bubble over the handle showing the size on the board at this zoom */
 .db-size { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 4px; }
 .db-size .slider { --slider-active: var(--accent-soft); width: 112px; flex: none; }
-.dbs-dot { width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
-.dbs-dot i, .dbs-bub i { display: block; border-radius: 50%; transition: width .08s, height .08s; }
-.dbs-dot i.er, .dbs-bub i.er { background: rgb(from var(--snow) r g b / .6) !important; box-shadow: inset 0 0 0 2px var(--ink); }
+.dbs-dot { width: 40px; height: 26px; display: grid; place-items: center; flex: none; }   /* SLOT in src/web/tools/strokeSample.ts */
+.stroke-sample { display: block; overflow: visible; }
 .dbs-bub {
 position: absolute; z-index: 2; left: var(--v); bottom: 40px; translate: -50% 4px; min-width: 40px; min-height: 40px; padding: 10px; display: grid; place-items: center; border-radius: 24px; corner-shape: squircle; background: var(--m-dbs-bub-bg); box-shadow: var(--m-dbs-bub-shadow); opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s;
 }
