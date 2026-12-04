@@ -104,13 +104,16 @@ const wireOf = (l: Wire) => {
 
 /** short: the cards whose words go cut short. drop: the cards left out, and the wires that touch them. */
 type Trim = { short: ReadonlySet<string>; drop: ReadonlySet<string> };
-const UNTRIMMED: Trim = { short: new Set(), drop: new Set() };
+export const UNTRIMMED: Trim = { short: new Set(), drop: new Set() };
 
 // what Myra sees: the cards, where they are, which are selected, and what's in Unsorted. `selected`: the cards a
 // question was sent with, which may differ from what is selected when her turn comes. `trim`: what a board too big for
-// her window gives up; with any, she is told in "cutToFit" so she doesn't say a card isn't there.
-export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim = UNTRIMMED) {
-  const build = currentBuild();
+// her window gives up; with any, she is told in "cutToFit" so she doesn't say a card isn't there. `asking`: the person's
+// line for the question this is sent with, left out of recentChat since the question goes as itself, so the board sent is
+// the one the chip's estimate measured before the line was there.
+export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim = UNTRIMMED, asking?: ChatMsg) {
+  const build = currentBuild(),
+    said = chatLog().filter(m => m !== asking);
   const gone = new Set([
     ...[...session.board.cards, ...session.board.tray].filter(c => !sendable(c)).map(c => c.id),
     ...trim.drop,
@@ -134,7 +137,7 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
       0,
       400,
     ),
-    recentChat: (chatKeep() === 'off' ? chatLog().slice(-2) : chatLog().slice(-8)).map(
+    recentChat: (chatKeep() === 'off' ? said.slice(-2) : said.slice(-8)).map(
       m => `${m.who === 'me' ? 'Person' : 'Myra'}: ${saidIn(m)}`,
     ),
     myraStyle: { name: settings.name || '', chat: settings.chat, emoji: !!settings.emoji }, // the host turns these into words (TONES in linux/prompts.js)

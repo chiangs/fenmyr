@@ -14,7 +14,11 @@ export class AskRun {
   #job: Job | null = null;
   readonly #off: () => void;
 
+  /** The person's line for this question in the chat, which the board it is sent goes without: the question goes as itself. */
+  readonly mine: ChatMsg | undefined;
+
   constructor(board: string, mine: ChatMsg | undefined) {
+    this.mine = mine;
     this.#off = addStoppable({
       board,
       stop: () => {

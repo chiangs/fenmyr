@@ -260,7 +260,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
     if (run.stopped) return;
     const count = sketches.length + cards.pictures.length,
       pictures = { count, tokens: sketchTokens(drawn) + cards.tokens },
-      { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures);
+      { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures, run.mine);
     ctx.use = withNoPicture(use, cards);
     const asking = Fenmyr.ask(
       (window.myraName && window.myraName !== 'Myra'
