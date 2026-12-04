@@ -87,6 +87,8 @@ const reply = z.looseObject({
   // followDesign: true ends a vibe build's follow-ups; anything but a boolean leaves it out
   build: opt(z.looseObject({ request: txt, followDesign: opt(z.boolean()) })),
   vibe: opt(vibe),
+  // true: they are happy with a vibe build's look, so the app offers to keep it; anything but a boolean leaves it out
+  keepLook: opt(z.boolean()),
   git: opt(z.looseObject({ action: txt, message: txt })),
   install: opt(z.looseObject({ packages: opt(z.array(z.string())) })),
   newPrototype: opt(z.looseObject({ name: txt, stack: txt, purpose: txt, device: txt, project: txt, folder: txt })),

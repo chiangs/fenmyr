@@ -31,6 +31,7 @@ import {
   waitsTurn,
 } from './buildSlot.ts';
 import { offerGuides } from './guideOffer.ts';
+import { offerLook } from './keepLook.ts';
 import { picturesOf } from './pictures.ts';
 import { previewErrors } from './preview.ts';
 import { idOf, sendList, sketchesSent } from './sketchSend.ts';
@@ -214,7 +215,8 @@ function land(r: Running, e: End, said?: string) {
     freeSlot(r);
     r.job.end();
     if (wrote && !wasStopped(e)) react(e.type === 'done' ? 'buildDone' : 'buildFailed');
-    if (wrote && e.type === 'done' && session.board?.id === r.board) offerGuides();
+    // Two offers in one breath crowd each other, so the look waits for the next vibe build when the guides were offered now.
+    if (wrote && e.type === 'done' && session.board?.id === r.board && !offerGuides()) offerLook(false);
   };
   landOn(r.board, r.name, e, done, b => {
     // the block is drawn from its record from here on

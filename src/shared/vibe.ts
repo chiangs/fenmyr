@@ -225,12 +225,28 @@ export function keepColours(r: VibeReading, colours: readonly { hex: string; nam
   return { ...r, palette: [...r.palette, ...missing] };
 }
 
+// The builds a chat can still speak for: those that started, or are still waiting or running here (live), and weren't undone,
+// oldest first. An undone build's files are gone.
+const standing = (chat: readonly ChatMsg[], live: (build: string) => boolean = () => false) =>
+  chat
+    .flatMap(m => m.acts ?? [])
+    .filter((x): x is BuildRecord => x.kind === 'build' && (!!x.start || live(x.build)) && !x.undone);
+
 /** The reading a prototype's builds are on now, while they are vibe builds: that of the newest build in its chat that started,
  *  or is still waiting or running here (live), and wasn't undone. A follow-up asked while a vibe build runs is one too. An
  *  undone build leaves the one before it to say, since its files are gone. Null when that build was an ordinary one, or
  *  there is none. */
-export const vibeNow = (chat: readonly ChatMsg[], live: (build: string) => boolean = () => false) =>
-  chat
-    .flatMap(m => m.acts ?? [])
-    .filter((x): x is BuildRecord => x.kind === 'build' && (!!x.start || live(x.build)))
-    .findLast(a => !a.undone)?.vibe ?? null;
+export const vibeNow = (chat: readonly ChatMsg[], live?: (build: string) => boolean) =>
+  standing(chat, live).at(-1)?.vibe ?? null;
+
+/** What a vibe's look is written from: the words after /vibe, her reading, and what the follow-ups asked since. It is
+ *  the run of builds on the reading vibeNow gives, so the first of them asked for what and the rest changed it. Only builds
+ *  that started and weren't undone count, so an undone follow-up is not among the changes. Null when the newest such build
+ *  is an ordinary one, or there is none, since then no vibe is what the prototype's look came from. */
+export function vibeChanges(chat: readonly ChatMsg[]) {
+  const builds = standing(chat),
+    reading = builds.at(-1)?.vibe?.reading;
+  if (reading === undefined) return null;
+  const [first, ...later] = builds.filter(a => a.vibe?.reading === reading);
+  return first ? { what: first.request, reading, changes: later.map(a => a.request) } : null;
+}

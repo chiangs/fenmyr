@@ -19,6 +19,7 @@ import { startBuild } from '../proto/build.ts';
 import { liveOf } from '../proto/buildSlot.ts';
 import { gitAction } from '../proto/gitActions.ts';
 import { askInstall } from '../proto/install.ts';
+import { offerLook } from '../proto/keepLook.ts';
 import { applyNewPrototype } from '../repo/myra.ts';
 import { animIntent, animName, playAnim } from './anim.ts';
 import type { HeldReply } from './applyTypes.ts';
@@ -40,6 +41,7 @@ export type Effect =
   | { kind: 'newPrototype'; want: Part<'newPrototype'> }
   | { kind: 'build'; request: string; cards: readonly string[]; vibe: { reading: string } | null }
   | { kind: 'vibe'; board: string; reading: VibeReading; offered: MyraReply['offerPrototype'] }
+  | { kind: 'keepLook' }
   | { kind: 'git'; action: string; message: string | undefined }
   | { kind: 'install'; packages: string[] }
   | { kind: 'boards'; wish: Wanted<string> }
@@ -71,6 +73,7 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
     const vibe = r.build.followDesign ? null : vibeNow(session.board.chat ?? [], b => liveOf(b) !== null);
     out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel, vibe });
   }
+  if (r.keepLook === true) out.push({ kind: 'keepLook' });
   if (r.git?.action) out.push({ kind: 'git', action: r.git.action, message: r.git.message });
   if (r.install?.packages?.length) out.push({ kind: 'install', packages: r.install.packages });
   // last, since each new board opens and the effects before it work on the board she was asked on
@@ -149,6 +152,10 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
     case 'vibe':
       out.later.push(() => holdReading(e.board, e.reading, e.offered));
       break;
+    case 'keepLook':
+      // after her line, which says what she heard, so the offer comes under it
+      out.later.push(() => offerLook(true));
+      break;
     case 'git':
       gitAction(e.action, e.message);
       break;
@@ -193,6 +200,8 @@ function tried(e: Effect): string {
       return 'start the build';
     case 'vibe':
       return 'show my reading';
+    case 'keepLook':
+      return 'offer to keep the look';
     case 'git':
       return 'ask about saving to the repo';
     case 'install':
