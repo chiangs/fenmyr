@@ -4,7 +4,7 @@
 // rules as what to follow, tells the builder the look is its own and not to open the design file it was not sent, and
 // has one line where the design sections were; the other prompt is as it was. Through the host, with a fake code agent
 // in a temp repo that has a design.md and a myra.md, the agent is given the rules and none of the design. A build's
-// record keeps `vibe` only when it is exactly true.
+// record keeps `vibe` only as an object with a reading, which is Myra's words and is cut at 12000 characters.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -108,6 +108,10 @@ assert(
 assert(prompt.includes('../design.md'), 'the builder is told not to open the design file');
 assert(prompt.includes('CSS variable'), 'the builder is told to keep its values in variables');
 assert(prompt.includes('This is a vibe build.'), 'the builder is told this is a vibe build');
+assert(
+  prompt.includes("THE REQUEST says what to make, then gives Myra's reading of the board's mood."),
+  'the builder is told the request holds the reading after what to make',
+);
 assert(prompt.includes('Keep the colours of colour cards and the fonts of font cards exactly.'));
 assert(prompt.includes('restyle it freely'), 'the builder may restyle code that is there');
 
@@ -118,11 +122,26 @@ assert(normal.includes('DESIGN (prototypes/design.md, shared by every prototype 
 assert(normal.includes('BOARD DESIGN TEXT'));
 assert(!/vibe|set aside|\.\.\/design\.md/i.test(normal), 'nothing of a vibe build is in an ordinary prompt');
 
-// the record keeps vibe only when it is true
+// the record keeps a vibe only as an object with a reading, so a follow-up build can carry it
 const record = { board: 'b', build: 'k', request: 'Make a weather app', cards: 1 };
-assert.equal(readBuildRecord({ ...record, vibe: true })?.vibe, true, 'vibe: true is kept');
-assert.equal(readBuildRecord({ ...record, vibe: 'yes' })?.vibe, undefined, 'a vibe that is not true is dropped');
-assert.equal(readBuildRecord({ ...record, vibe: false })?.vibe, undefined, 'false is not kept');
+assert.deepStrictEqual(
+  readBuildRecord({ ...record, vibe: { reading: 'x' } })?.vibe,
+  { reading: 'x' },
+  'a reading is kept',
+);
+assert.deepStrictEqual(
+  readBuildRecord({ ...record, vibe: { reading: '' } })?.vibe,
+  { reading: '' },
+  'an empty one is kept',
+);
+assert.equal(
+  readBuildRecord({ ...record, vibe: { reading: 'r'.repeat(13_000) } })?.vibe?.reading.length,
+  12_000,
+  'cut',
+);
+for (const bad of [true, 'yes', false, {}, { reading: 4 }, [], null]) {
+  assert.equal(readBuildRecord({ ...record, vibe: bad })?.vibe, undefined, `${JSON.stringify(bad)} is dropped`);
+}
 assert.equal(readBuildRecord(record)?.vibe, undefined, 'a record with none has none');
 assert(!('vibe' in (readBuildRecord(record) ?? {})), 'no key is written for a build that is not a vibe');
 

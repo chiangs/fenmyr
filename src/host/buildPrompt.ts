@@ -43,7 +43,7 @@ const FOLLOW_RULES =
 // The builder has read access to the repo, so it is told not to open the design file it was not sent. Telling it to
 // ignore a design it was given would not hold.
 const VIBE_RULES = `
-- This is a vibe build. THE REQUEST is Myra's reading of the board's mood. The look, the type, the spacing and the motion are your call, following it.
+- This is a vibe build. THE REQUEST says what to make, then gives Myra's reading of the board's mood. The look, the type, the spacing and the motion are your call, following that reading.
 - Keep the colours of colour cards and the fonts of font cards exactly.
 - Follow the sketches the request names as layouts, and use the ones it names as icons or motifs.
 - Put every colour, type, spacing and motion value in a CSS variable on :root, so the design can be read back exactly afterwards.

@@ -2,6 +2,7 @@ import { type BuildEvent, readBuildEvent, wasStopped } from '../../shared/build.
 import { rankCards } from '../../shared/contextFit.ts';
 import { guidesOf, isGuide } from '../../shared/guides.ts';
 import type { Board } from '../../shared/model.ts';
+import { vibeRequest } from '../../shared/vibe.ts';
 import { uid } from '../core/base.ts';
 import { appState, session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
@@ -43,16 +44,17 @@ type End = Extract<BuildEvent, { type: 'done' | 'error' }>;
 // `cards`: the selection the request was sent with, or all of them when it was empty; null reads the selection now;
 // `brought`: the cards a new prototype brought, and none when it brought none. `synced`: the repo was checked against
 // GitHub just now (beforeBuild), so this is the go-ahead. `vibe`: a vibe build, which keeps the board's rules and sets
-// its design aside. The request waits its turn, so what its build needs from the board is read now.
+// its design aside and is sent Myra's reading with the request, which stays the short one everywhere else. The request
+// waits its turn, so what its build needs from the board is read now.
 export async function startBuild(
   request: string,
   cards: readonly string[] | { brought: readonly string[] } | null,
-  opts: { synced?: boolean; vibe?: boolean } = {},
+  opts: { synced?: boolean; vibe?: { reading: string } } = {},
 ) {
   const b = session.board;
   const root = b ? rootOf(b) : null;
   if (b?.kind !== 'prototype' || !root) return;
-  const vibe = opts.vibe === true;
+  const { vibe } = opts;
   // pulling under a build that runs or waits would change its files
   if (!opts.synced && !building()) {
     return beforeBuild(b, { request, vibe }, () => startBuild(request, cards, { synced: true, vibe }));
@@ -78,12 +80,12 @@ export async function startBuild(
       root,
       dir,
       stack,
-      request,
+      request: vibe ? vibeRequest(request, vibe.reading) : request,
       purpose,
       device,
       cards: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires)) })),
       guides: guidesOf(b.cards),
-      vibe,
+      vibe: vibe !== undefined,
       build,
       board: b.id,
     },

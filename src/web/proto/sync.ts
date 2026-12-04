@@ -41,7 +41,7 @@ export function startSync(b: Board) {
 }
 
 // the request a pull put off, to make again once the person has taken GitHub's version
-type Redo = { request: string; vibe: boolean };
+type Redo = { request: string; vibe?: { reading: string } };
 
 function clash(b: Prototype, root: string, files: string[], redo: Redo | null) {
   const branch = `prototype/${b.proto.dir.split('/').pop() ?? 'work'}-${new Date().toISOString().slice(0, 10)}`;

@@ -11,6 +11,7 @@ import type {
   UsageSummary,
   VaultNoteForMyra,
   VaultTaskForMyra,
+  VibeAsk,
 } from '../shared/ops.ts';
 import {
   type Added,
@@ -260,6 +261,11 @@ function parsePlan(x: unknown): PlanAsk | undefined {
       .map(s => s.slice(0, 200)),
   };
 }
+/** The /vibe the message is part of, cut to a size a prompt can carry; none without the words to make something of. */
+export function parseVibe(x: unknown): VibeAsk | undefined {
+  if (!isRecord(x) || !text(x.what)) return undefined;
+  return { what: text(x.what).slice(0, 200), waiting: text(x.waiting).slice(0, 12000) };
+}
 const NEED = 'I need Claude Code to think. Set it up (Settings → Connections shows how), then try again.';
 // the asks that can be stopped, by the id the window gave them, for as long as they run
 const asking = new Map<string, AbortController>();
@@ -311,6 +317,7 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
       none: parseNoPicture(a.noPicture),
     },
     plan: parsePlan(a.plan),
+    vibe: parseVibe(a.vibe),
   });
   // listed before the first wait, so a stop that comes while Claude Code is still being found takes it too
   const id = text(a.id),

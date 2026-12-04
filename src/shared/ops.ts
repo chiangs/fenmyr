@@ -117,6 +117,9 @@ export type SlashCommand = { cmd: string; arg?: string; desc: string; ex?: strin
 /** A plan of Myra's waiting when a message was sent: the question it answered, her held reply as JSON without her
  *  words, and its steps as the chat shows them. */
 export type PlanAsk = { request: string; reply: string; steps: string[] };
+/** The /vibe a message is part of: what the person asked her to make (the words after /vibe) and, for a correction or a
+ *  question, the reading of hers that is waiting behind Build it, as the chat shows it. '' for a fresh /vibe. */
+export type VibeAsk = { what: string; waiting: string };
 
 export type VaultNoteForMyra = { vault: string; path: string; title: string; tags: string[]; text: string };
 
@@ -208,6 +211,7 @@ export type Ops = {
       /** The selected cards whose picture didn't go, by why, so she can say so. */
       noPicture?: NoPicture;
       plan?: PlanAsk;
+      vibe?: VibeAsk;
       /** Made by the window, so askStop can name this ask. Without one it can't be stopped. */
       id?: string;
       /** Myra's model and effort for this call; without one, or one the provider doesn't list, Claude Code uses its own

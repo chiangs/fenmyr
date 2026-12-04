@@ -72,11 +72,11 @@ const old = (build: string, at: number, more: Partial<BuildAct>): BuildAct => ({
 });
 const chat: ChatMsg[] = [
   { who: 'me', text: '/vibe weather app', t: T },
-  { who: 'myra', text: '', t: T + 2000, acts: [record('vibe', T + 2000, { vibe: true })] },
+  { who: 'myra', text: '', t: T + 2000, acts: [record('vibe', T + 2000, { vibe: { reading: 'Mood: quiet' } })] },
   { who: 'me', text: 'Make it again.', t: T + 60_000 },
   { who: 'myra', text: '', t: T + 62_000, acts: [record('plain', T + 62_000, {})] },
   { who: 'me', text: 'And once more.', t: T + 120_000 },
-  { who: 'myra', text: '', t: T + 122_000, acts: [old('vibe-old', T + 122_000, { vibe: true })] },
+  { who: 'myra', text: '', t: T + 122_000, acts: [old('vibe-old', T + 122_000, { vibe: { reading: 'Mood: quiet' } })] },
   { who: 'myra', text: '', t: T + 124_000, acts: [old('plain-old', T + 124_000, {})] },
 ];
 

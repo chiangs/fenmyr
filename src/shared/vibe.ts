@@ -70,3 +70,68 @@ export function vibeRead(cards: readonly Card[], selected: ReadonlySet<string>):
   if (pieces.length === 1 && first) return { kind: 'thin', card: first };
   return { kind: 'read', cards: cards.filter(c => read.has(c.id)).map(c => c.id) };
 }
+
+export const PALETTE_ROLES = ['background', 'surface', 'ink', 'muted', 'accent', 'other'] as const;
+type PaletteRole = (typeof PALETTE_ROLES)[number];
+
+/** Myra's reading of a board's mood, in the shape the chat shows, the build is sent and a design guide is written from.
+ *  Every field but the palette is words, and '' says she had nothing to put there. */
+export type VibeReading = {
+  // mood, themes, emotion, energy, era and texture
+  mood: string;
+  // where the inputs pull apart and which way she leaned; '' when they agree
+  tensions: string;
+  // hex is '#rrggbb' in lower case; from names the card or picture it came from
+  palette: { role: PaletteRole; hex: string; from: string }[];
+  type: string;
+  spacing: string;
+  shape: string;
+  imagery: string;
+  motion: string;
+  voice: string;
+  // what each sketch seems to be (layout, icon, gesture, shape, motif), with a guess marked as one
+  sketches: string;
+  // what she couldn't use: a song she can't hear, more pictures than were sent
+  missed: string;
+};
+
+const swatch = (p: VibeReading['palette'][number]) => `${p.role} ${p.hex}${p.from ? ` (from ${p.from})` : ''}`;
+
+/** The words of a reading as the chat shows them and the builder is sent them: one line for each part she filled in.
+ *  read: the names of the cards she read, which the app knows and she doesn't have to repeat. */
+export function readingText(what: string, read: readonly string[], r: VibeReading): string {
+  const lines: [string, string][] = [
+    ['What to make', what],
+    ['Read', read.join(', ')],
+    ['Mood', r.mood],
+    ['Tensions', r.tensions],
+    ['Palette', r.palette.map(swatch).join(' · ')],
+    ['Type', r.type],
+    ['Spacing and density', r.spacing],
+    ['Shape and corners', r.shape],
+    ['Imagery', r.imagery],
+    ['Motion', r.motion],
+    ['Voice', r.voice],
+    ['Sketches', r.sketches],
+    ["What I couldn't use", r.missed],
+  ];
+  return lines.flatMap(([label, words]) => (words ? [`${label}: ${words}`] : [])).join('\n');
+}
+
+/** What a vibe build's builder is sent as its request: the short one, then her reading. The build's record and its block
+ *  keep the short one. */
+export const vibeRequest = (request: string, reading: string) =>
+  `${request}\n\nMYRA'S READING OF THE BOARD'S MOOD:\n${reading}`;
+
+/** A reading with every colour card in it exactly as the card has it: one she left out or got wrong is added as it is, so a
+ *  colour the person chose never goes missing from the brief. */
+export function keepColours(r: VibeReading, colours: readonly { hex: string; name: string }[]): VibeReading {
+  const have = new Set(r.palette.map(p => p.hex.toLowerCase())),
+    missing = colours.flatMap(c => {
+      const hex = c.hex.toLowerCase();
+      if (have.has(hex)) return [];
+      have.add(hex);
+      return [{ role: 'other' as const, hex, from: c.name }];
+    });
+  return { ...r, palette: [...r.palette, ...missing] };
+}
