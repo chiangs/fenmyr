@@ -10,6 +10,7 @@ import { chatLog, redrawMsgs, renderChat } from '../myra/chatLog.ts';
 import { chatOpen, myraOpen } from '../myra/chatWindow.ts';
 import { spend } from '../myra/replyView.ts';
 import { reply, say } from '../myra/say.ts';
+import { dropVibe } from '../myra/vibeHeld.ts';
 import { startBuild } from '../proto/build.ts';
 import { building } from '../proto/buildSlot.ts';
 import { linkRepo } from './link.ts';
@@ -43,6 +44,10 @@ export function withdrawOffer(a: Offer) {
   redrawMsgs([m]);
 }
 
+function notNow(a: Offer) {
+  if (a.offer.vibe) dropVibe();
+}
+
 // set while a board is being made from an offer, so a second press makes nothing
 let making = false;
 
@@ -71,7 +76,8 @@ export function offerPieces(a: Offer): Piece[] {
   return [
     card,
     { slot: 'reply', button: go },
-    { slot: 'reply', button: { label: 'Not now', ghost: true, after: 'self', live, run: () => {} } },
+    // Not now on a vibe card sets her reading aside too, so the next message isn't taken for a correction of it
+    { slot: 'reply', button: { label: 'Not now', ghost: true, after: 'self', live, run: () => notNow(a) } },
   ];
 }
 

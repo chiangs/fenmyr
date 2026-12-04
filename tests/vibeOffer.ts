@@ -233,6 +233,15 @@ try {
   );
   assert.strictEqual(await cardsShown(), 1, 'and it is the only card');
 
+  // 5. Not now sets the reading aside, so the next message goes to her as an ordinary one
+  await page.locator('#mcList .m-acts button', { hasText: 'Not now' }).click();
+  await queue({ say: 'Hello again' });
+  const mark4 = await typed('hello');
+  await heard(mark4, 'Hello again');
+  const fourth = (await sent())[3];
+  assert.strictEqual(fourth?.vibe, null, 'no reading goes with it');
+  assert.deepStrictEqual(fourth && selected(fourth), [], 'nor the cards it read');
+
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('vibeOffer: ok');
 } finally {
