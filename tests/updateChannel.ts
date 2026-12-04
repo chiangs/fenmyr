@@ -62,8 +62,10 @@ const saved = (page: Page) =>
 // whether the row is out of sight, as the person sees it, not whether its attribute says so
 const hidden = async (page: Page) => !(await page.isVisible('#suChannelRow'));
 
-// a release: the row follows the answer, starts on Stable, and keeps each choice
-const l = await aboutOf();
+// a release: the row follows the answer, starts on Stable, and keeps each choice. The release is a copy of this folder
+// that says 1.0.0, since the folder itself says a beta until the first stable release.
+const releaseApp = appCopy('1.0.0');
+const l = await aboutOf(releaseApp.dir);
 try {
   const { page } = l;
   await answer(page, { repo: true, since: SINCE, notes: [], behind: 0 }, '#suCheck');
@@ -131,7 +133,7 @@ for (const [value, shown] of [
   ['nightly', 'Stable'],
   [7, 'Stable'],
 ] as const) {
-  const m = await aboutOf(undefined, { updateChannel: value });
+  const m = await aboutOf(releaseApp.dir, { updateChannel: value });
   try {
     await answer(m.page, clone('stable'), '#suCheck');
     assert.strictEqual(await chosen(m.page), shown, `a saved ${JSON.stringify(value)} reads as ${shown}`);
@@ -196,13 +198,14 @@ const news = (p: Page, seen: string | null) =>
     const on = document.getElementById('news')?.classList.contains('on') ?? false;
     return { on, list: document.getElementById('newsList')?.textContent ?? '' };
   }, seen);
-const release = await launch({ boards: [everyOfflineCard()], open: 'every' });
+const release = await launch({ dir: releaseApp.dir, boards: [everyOfflineCard()], open: 'every' });
 try {
   const fresh = await news(release.page, null);
   assert.strictEqual(fresh.on, true, '1.0.0 shows its own card');
   assert.ok(!fresh.list.includes('Prototypes'), 'and not the news of a later beta');
 } finally {
   await release.close();
+  releaseApp.remove();
 }
 const nextBeta = appCopy('1.1.0-beta.1');
 const n = await launch({ dir: nextBeta.dir, boards: [everyOfflineCard()], open: 'every' });
