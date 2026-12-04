@@ -1,0 +1,128 @@
+// /vibe in Myra's chat, before she reads anything: with no words she asks what to make; with nothing to feel she says so
+// and New mood board opens the Moodboard template; with one card she asks first, and Read just this goes on; with more she
+// names what she would read, a sketch once. It is not in the menu or /help yet, and nothing reaches the bridge's ask.
+import assert from 'node:assert';
+import { launch } from './support/launch.ts';
+import { templateChat } from './support/templateChat.ts';
+
+const card = { x: 0, y: 0, w: 120, h: 150, r: 0 };
+const board = (id: string, cards: object[]) => ({
+  id,
+  name: id,
+  cards,
+  links: [],
+  tray: [],
+  view: { x: 300, y: 200, z: 1 },
+});
+const stroke = (id: string, x: number) => ({
+  id,
+  type: 'drawing',
+  x,
+  y: 0,
+  w: 30,
+  h: 30,
+  pts: [[0, 0]],
+  ow: 30,
+  oh: 30,
+});
+const colour = { ...card, id: 'c', type: 'colour', hex: '#f0b04a', name: 'cloudberry' };
+// the app waits for a card to draw, so the board with nothing to feel has a note: notes say nothing alone
+const note = { ...card, id: 'n', type: 'note', w: 220, h: 140, body: 'A note' };
+
+const l = await launch({
+  boards: [
+    board('plain', [note]),
+    board('one', [colour]),
+    board('many', [stroke('s1', 300), stroke('s2', 320), stroke('s3', 340), colour]),
+  ],
+  open: 'plain',
+  settings: { ai: false },
+});
+const { page } = l;
+const { openChat, typed, heard, lines, boardId, goTo, opened, menuRows, menuShown } = templateChat(page);
+
+async function check(name: string, run: () => Promise<void>) {
+  try {
+    await run();
+  } catch (e) {
+    console.error(`FAIL ${name}`);
+    throw e;
+  }
+}
+const press = (label: string) => page.locator('#mcList .m-acts button', { hasText: label }).last().click();
+
+try {
+  await page.evaluate(() => {
+    window.Fenmyr.ask = async (prompt: string) => {
+      Reflect.set(window, 'asked', [...(Reflect.get(window, 'asked') ?? []), prompt]);
+      return JSON.stringify({ say: 'Sure.' });
+    };
+  });
+  await openChat();
+
+  await check('with no words she asks what to make', async () => {
+    const said = await heard(await typed('/vibe'), 'What should I make?');
+    assert.strictEqual(said[0]?.text, 'What should I make? For example, /vibe landing page or /vibe mobile menu.');
+    assert.deepStrictEqual(said[0]?.acts, [], 'with no button');
+  });
+
+  await check('a board with nothing to feel says so, and New mood board opens the Moodboard template', async () => {
+    const said = await heard(await typed('/vibe landing page'), 'nothing here for me to feel yet');
+    assert.strictEqual(
+      said[0]?.text,
+      "There's nothing here for me to feel yet. Add photos, colours, a song or a sketch, or start a mood board ✦",
+    );
+    assert.deepStrictEqual(said[0]?.acts, ['New mood board']);
+    const id = await boardId();
+    await press('New mood board');
+    await opened('Moodboard');
+    assert.notStrictEqual(await boardId(), id, 'a new board');
+    assert.ok(
+      await page.evaluate(() =>
+        window.__fenmyr.curBoard().cards.some(c => c.type === 'bigTitle' && c.text === 'Moodboard'),
+      ),
+      'with the Moodboard’s title',
+    );
+  });
+
+  await check('one card gets a question first, and Read just this goes on', async () => {
+    await goTo('one');
+    await openChat();
+    const said = await heard(await typed('/vibe landing page'), 'only have one card to go on');
+    assert.match(
+      said[0]?.text ?? '',
+      /^I only have one card to go on: cloudberry\. Add a few more photos, colours, songs or sketches/,
+    );
+    assert.match(said[0]?.text ?? '', /or shall I read just this one\?$/);
+    assert.deepStrictEqual(said[0]?.acts, ['Read just this']);
+    const mark = (await lines()).length;
+    await press('Read just this');
+    const read = await heard(mark, "I'd read 1 card for");
+    assert.match(read[0]?.text ?? '', /^I'd read 1 card for “landing page”: cloudberry\. /);
+  });
+
+  await check('more than one piece is named, a sketch once however many strokes', async () => {
+    await goTo('many');
+    await openChat();
+    const said = await heard(await typed('/vibe weather app'), "I'd read 2 cards");
+    assert.match(said[0]?.text ?? '', /^I'd read 2 cards for “weather app”: a sketch, cloudberry\. /);
+    assert.deepStrictEqual(said[0]?.acts, []);
+  });
+
+  await check('it is left out of the menu and /help, but runs when typed in full', async () => {
+    await page.fill('#mcInput', '/');
+    assert.ok(await menuShown());
+    assert.ok(!(await menuRows()).some(r => r.key === 'vibe'), 'not in the menu');
+    await page.fill('#mcInput', '/vi');
+    assert.ok(!(await menuShown()), 'and /vi finds nothing');
+    await page.fill('#mcInput', '');
+    const said = await heard(await typed('/help'), '/template <name>');
+    assert.ok(!(said[0]?.text ?? '').includes('/vibe'), 'not in /help');
+  });
+
+  assert.deepStrictEqual(await page.evaluate(() => Reflect.get(window, 'asked') ?? []), [], 'nothing reached the ask');
+  assert.deepStrictEqual(l.errors, [], 'no errors on the page');
+  console.log('vibeSlash: ok');
+} finally {
+  await l.close();
+}

@@ -116,7 +116,7 @@ function rows(value: string): SlashRow[] {
   const typed = /^\/(\w*)$/.exec(value)?.[1];
   if (typed === undefined) return [];
   // a stable sort, so the registry's order holds inside each group
-  return SLASH.filter(c => c.cmd.startsWith(typed.toLowerCase()))
+  return SLASH.filter(c => !c.unlisted && c.cmd.startsWith(typed.toLowerCase()))
     .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group))
     .map((c): SlashRow => {
       const words = esc(c.arg),

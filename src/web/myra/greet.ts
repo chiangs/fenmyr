@@ -16,6 +16,7 @@ import { tidyNotes } from './chat.ts';
 import type { SayAction } from './say.ts';
 import { reply, say } from './say.ts';
 import { slashBoard, slashFolder, slashProject } from './slashMake.ts';
+import { slashVibe } from './vibe.ts';
 
 type GreetContext = { why: string; firstToday: boolean; now: Date; name: string };
 type GreetLine = { text: string; acts?: SayAction[] } | null;
@@ -76,10 +77,12 @@ export function greet(why: string) {
 }
 // the slash menu's groups, in the order it lists them; every command names one, so a new command can't go unplaced
 export const SLASH_GROUPS = { board: 'On this board', make: 'Make something', chat: 'In this chat' } as const;
-// dev: only listed in development builds; quiet: the command doesn't echo into the chat
+// dev: only listed in development builds; unlisted: left out of the `/` menu, though typed in full it still runs; quiet:
+// the command doesn't echo into the chat
 export type SlashEntry = SlashCommand & {
   group: keyof typeof SLASH_GROUPS;
   dev?: boolean;
+  unlisted?: boolean;
   quiet?: boolean;
   run: (arg: string) => unknown;
 };
@@ -219,6 +222,17 @@ export function init33() {
       desc: 'Add a board to this folder and open it',
       ex: '/board Backlog',
       run: slashBoard,
+    },
+    // dev and unlisted until her reading lands, so the menu, /help and her instructions don't offer a command that only answers
+    {
+      cmd: 'vibe',
+      group: 'make',
+      arg: '<what to make>',
+      desc: 'Make a prototype from the mood of this board',
+      ex: '/vibe landing page',
+      dev: true,
+      unlisted: true,
+      run: slashVibe,
     },
     {
       cmd: 'birthday',
