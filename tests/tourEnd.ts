@@ -4,9 +4,15 @@
 // finished, ended, I'll explore on my own and Skip setup. /tour in her chat starts the tour.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
+import { appCopy } from './support/appCopy.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 import { ending, look, next, startTour, status, toStep, using } from './support/tour.ts';
+
+// Her offers here are a release's. This folder says a beta until the first stable release, and the end of a beta's tour
+// offers the Beta testing board first, which tests/betaBoard.ts holds.
+const release = appCopy('1.0.0');
+const launchApp = (more: Parameters<typeof launch>[0] = {}) => launch({ dir: release.dir, ...more });
 
 const failed: string[] = [];
 const check = async (name: string, f: () => Promise<void>) => {
@@ -30,7 +36,7 @@ const tabOn = (page: Page) =>
   page.evaluate(() => document.querySelector('#setTabs [aria-selected="true"]')?.getAttribute('data-tab'));
 
 await check('thinking off: Set it up opens Settings → Myra and draws out its thinking switch', async () => {
-  await using(await launch({ settings: { ai: false } }), async page => {
+  await using(await launchApp({ settings: { ai: false } }), async page => {
     await status(page, ['Thinking is off']);
     const end = await ending(page);
     assert.strictEqual(
@@ -55,7 +61,7 @@ await check('thinking off: Set it up opens Settings → Myra and draws out its t
 });
 
 await check('Claude Code missing: Set it up opens Settings → Connections; Not now ends with her line', async () => {
-  await using(await launch({ settings: { ai: true, name: 'Sam' }, env: { PATH, SHELL: '/bin/sh' } }), async page => {
+  await using(await launchApp({ settings: { ai: true, name: 'Sam' }, env: { PATH, SHELL: '/bin/sh' } }), async page => {
     await status(page, ['Needs Claude Code']);
     const end = await ending(page);
     // her thinking is on, so she points at Connections, not at the switch in Settings → Myra
@@ -83,7 +89,7 @@ await check('Claude Code missing: Set it up opens Settings → Connections; Not 
 });
 
 await check('thinking on with Claude Code: her two offers', async () => {
-  await using(await launch({ claude: true, settings: { ai: true } }), async page => {
+  await using(await launchApp({ claude: true, settings: { ai: true } }), async page => {
     await status(page, ['Ready', 'Offline']);
     const end = await ending(page);
     assert.match(end.said, /build screens/);
@@ -93,7 +99,7 @@ await check('thinking on with Claude Code: her two offers', async () => {
 });
 
 await check("afterOnboarding hears each way out once: finished, ended, I'll explore and Skip setup", async () => {
-  await using(await launch(), async page => {
+  await using(await launchApp(), async page => {
     await page.evaluate(() => {
       const heard: string[] = [];
       Reflect.set(window, '__heard', heard);
@@ -143,7 +149,7 @@ await check("afterOnboarding hears each way out once: finished, ended, I'll expl
 });
 
 await check('/tour in her chat starts the tour on an ordinary board', async () => {
-  await using(await launch({ settings: { ai: false } }), async page => {
+  await using(await launchApp({ settings: { ai: false } }), async page => {
     await page.keyboard.press('m');
     await page.waitForFunction(() => document.getElementById('myra')?.classList.contains('chat'));
     // the slash menu lists it under In this chat
@@ -166,6 +172,7 @@ await check('/tour in her chat starts the tour on an ordinary board', async () =
   });
 });
 
+release.remove();
 if (failed.length) {
   console.error(failed.join('\n'));
   process.exit(1);

@@ -5,34 +5,45 @@ Write them for people, not for code: one line each, saying what changed and why 
 
 ## December 2026 · 1.1.0-beta.1
 
-- Turn a board into a prototype: Myra builds a working React and Tailwind app from its cards through Claude Code, and every build can be undone.
+- A prototype is a new board. Myra builds a working app from its cards through Claude Code, in React and Tailwind or in plain HTML, and every build can be undone.
 - A prototype board shows the board, a live preview at phone, tablet or desktop width, the code and Myra's chat side by side.
 - Point at anything in the preview to open the line of code that draws it, and the code links back to the cards it came from.
 - Controls above the preview change a prototype's values as you watch, and the camera puts a picture of the preview on the board, tied to the commit it shows.
+- Opening a capture shows the controls with the values it was taken with, read only.
 - Each prototype board has its own rules and design cards, which every build reads. On an older prototype board, Myra offers to add them.
-- A new prototype board starts with a note from Myra on what she sees of it: the whole board in the chat, only what's selected in a build, pictures and screens as pictures, and only the words of sound, video and links.
+- A new prototype board starts with a note from Myra on what she sees of it, and what she doesn't.
 - Each build shows what it read, what was left out to fit, which files it changed, and whether the preview runs without errors.
 - The git bar commits, pushes and pulls a prototype, and Myra explains each step in plain words and asks first.
 - Link a project to a GitHub repo or put it on a new one, and set up git and the GitHub sign-in in Settings → Connections.
-- Start a prototype from a wireframe screen, from Templates, or by asking Myra.
+- Start a prototype from a Screen, from Templates, or by asking Myra.
+- Before a prototype is made, Fenmyr checks that Myra's thinking is on and that Claude Code is found, and says what's missing instead of making a board that can't build.
+- A prototype board offers its own short tour the first time you open one.
 - Myra sees shows what goes with your next message, and + Add hands her pictures, text files or vault notes.
-- Myra now sees the image cards and wireframe screens you select as pictures, not only their labels, and a chip in Myra sees leaves them out of one message.
+- Myra sees the Image cards and Screens you select as pictures, and a chip in Myra sees leaves them out of one message.
 - The Board chip shows how much room your board takes in Myra's next message, and a reply says when the board had to be trimmed to fit.
 - After a reply, see what Myra changed, show it on the board, and undo the whole reply at once. The notes and pages she read are links.
 - Before she changes more than ten cards, or removes any, Myra draws her plan on the board in dashed lines and waits for your yes. Skip plans turns that off until Fenmyr closes.
 - While Myra works, the send button turns into Stop, and Ctrl+. stops her too, along with a prototype's builds.
 - Choose Myra's model and effort from the pill under her input. Default keeps your own Claude Code settings.
 - Expand Myra's input, keep a draft on each board, and paste long text as a chip she reads as a file.
-- Myra's chat opens with ideas drawn from your board, and she makes boards, folders and projects from plain words, or with /project, /folder, /board and /template.
+- Ctrl+C copies the words you select, such as part of Myra's reply or a preview's error, instead of the selected cards.
+- Myra's chat opens with ideas drawn from your board. She makes boards, folders and projects from plain words, or with /project, /folder, /board and /template, and /tour starts the tour.
 - Writing meant to be kept, such as a plan or a summary, goes on the board as a doc.
+- In a doc, Page colour sets the paper: Match the theme takes your theme's card colour, Light paper is the white page it prints on, and Dark is always dark.
 - Myra has a look for each kind of work, with a prop that stays while she works, and reacts to what just happened.
-- The tools sit in a panel at the top right, and the bottom bar is centred, with zoom and Ask Myra.
+- The tools sit in a panel at the top right, zoom is a widget you can move to either side, and Myra is centred in the bottom bar.
 - The selection bar floats over what you select, and F10 reaches it from the keyboard.
-- Press W and pick a device for a wireframe screen, and the Pieces picker opens beside a selected screen. The Wireframe panel is gone.
+- Press W and pick a device for a Screen, and the Pieces picker opens beside a selected Screen. The Wireframe panel is gone.
+- A wire can point one way, both ways or neither, picked with Arrowheads in the selection bar, and Myra and builds know which way each one points.
+- Double-click a wire to give it a Label, typed where it is drawn. Find matches it, and Myra and builds read it.
+- A dashed wire means an optional or maybe path, and Myra and builds read it that way.
+- Pen strokes drawn close together make a sketch. Name it from the selection bar, or from the chip Fenmyr offers once after you draw, so Myra knows what it is.
+- Myra and builds see each sketch as one picture, and Myra asks once for the names of sketches that have none.
+- A highlighter blends with what is under it in light mode, like ink on paper.
 - New keys: Alt+T for Templates, Alt+C for Canvas, O for Colour and Alt+I for Icon. Settings → Layout shows each tool's key.
-- Switches have a new look: they take the colours of your theme, grow while you press them, and spring across with a check on the handle. Calm turns the spring off.
+- Switches take your theme's colours, grow while you press them and spring across with a check on the handle. Turning off Moving stamps and wiggles stops the spring.
 - The selection bar tells Fill, Colour and Stroke apart, and adds No stroke and Default.
-- Find matches every word a card shows, labels and formatted notes included.
+- Find matches every word a card or a wire shows, Labels and formatted notes included.
 - Dragging, zooming and editing are about a third faster on big boards, and a big board no longer fails to reach Myra.
 - Four new themes: Midsummer and Clear for light, and Polar Night and Lantern for dark. Choose one for each mode in Settings → Appearance.
 - Clear and Lantern hold AAA contrast, outline the cards, sit them straight, print each note's colour name and thicken the focus ring. Settings → Appearance → Accessibility switches each of the last three.
@@ -41,15 +52,19 @@ Write them for people, not for code: one line each, saying what changed and why 
 - Every tooltip has the same look.
 - Export a board, a folder or a whole project as a zip, and open it on another computer.
 - + Project asks how its first board starts: blank, the example board or a template.
+- Setup is five short steps that offer the same choices as Settings, and it works from the keyboard. Esc skips it and keeps your name.
+- The tour is six steps for today's layout, with Back and the arrow keys, and it skips a step for anything you've hidden. /tour starts it again.
 - An overdue note gets its own icon and the word Overdue, and a collection's header can show how many cards it holds.
 - Cards are named by their colour for screen readers.
 - A card made by a newer Fenmyr is kept as it is when this one saves the board, so a board from a newer version stays whole.
 - Only Fenmyr's own window can use the microphone, clipboard and notifications, and a prototype's preview runs on its own locked-down page.
+- Each request to Claude Code is offered only the tools it needs, and a build gets file tools only, with none of your MCP servers.
 - An install from the code chooses Stable, Beta or Every change in Settings → About, which also shows the commit Fenmyr was built from.
+- A beta build makes a Beta testing board for you: try each area, write what worked, what confused you, what broke and what you wish it did, then export it as a zip and send it back.
 - On a Mac, shortcuts read as ⌘, and installing from the code builds Fenmyr on your Mac.
-- The toolbar and what opens from it, the side panels, the tray, the selection bar and Myra's chat are frosted glass on a desktop, so the board shows through. Clear and Lantern keep them solid, and Settings → Appearance → Accessibility → Solid panels changes that.
-- Sliders look and work the same everywhere and follow your theme, with a thin handle that gets thinner while you hold it, a dot marking the end and a Mixed look when cards differ. Prototypes get the same slider.
-- Choices among a few options, such as the Settings tabs, the preview's device bar and a doc's line spacing, look and work the same everywhere: a pill slides to the one you pick, and the arrow keys move it.
+- Panels, bars, Myra's chat and the area around a doc's paper are frosted glass, so the board shows through. Clear and Lantern keep them solid, and Settings → Appearance → Accessibility → Solid panels changes that.
+- Every slider looks and works the same and follows your theme, in prototypes too.
+- Choices among a few options, such as the Settings tabs, slide a pill to the one you pick and work with the arrow keys, in prototypes too.
 - Settings → Connections → whisper.cpp shows whether the program that writes out recordings is installed, says how to get it, and has Check again while it isn't found.
 - Voice memos and videos aren't written out until you ask: after a recording Myra offers to, and the card keeps Write it out.
 

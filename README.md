@@ -39,7 +39,10 @@ Your boards are plain files on your computer. Fenmyr needs no account, and its A
   <img src="assets/readme/proto-built-light.png" alt="A prototype board: the board's cards, the preview at phone width, the code pane, and Myra's chat with a finished build, its files and Undo this build">
 </picture>
 
-<!-- 🎞 Later: a 5–8 s GIF of Point opening the code behind a button. -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/point-dark.png">
+  <img src="assets/readme/point-light.png" alt="Point at work: Point is on and the Pay now button in the preview is lit, the code pane has opened Form.tsx with the line that draws the button marked, and Myra's box holds the line it came from">
+</picture>
 
 Start a prototype from **Templates → Prototype**, from **Prototype this** on selected screens, from **+ Board** in a Prototypes folder, or with `/template prototype`. Each prototype is a new board in its project's Prototypes folder, and Myra builds a working app from its cards through Claude Code, in React and Tailwind or in plain HTML. A prototype board keeps its own rules and design cards, and every build reads them. The first one you open offers a half-minute tour.
 
@@ -50,7 +53,10 @@ Start a prototype from **Templates → Prototype**, from **Prototype this** on s
 
 ### <img src="assets/readme/myra.svg" width="22" height="22" alt=""> Myra shows her work
 
-<!-- 📸 S3: a reply showing what changed with its Undo, the "Myra sees" strip, and a dashed plan on the board behind. -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/myra-plan-dark.png">
+  <img src="assets/readme/myra-plan-light.png" alt="Myra's plan: under the board's notes, eleven new cards drawn dashed in a kanban marked Preview, not on the board yet, and in her chat a plan for the change with Do it, Change the plan and Cancel">
+</picture>
 
 Myra reads your board and answers in the chat beside it.
 
@@ -74,7 +80,12 @@ Fenmyr is built for Arch and CachyOS on Wayland, and runs on Hyprland, KDE Plasm
 
 ### <img src="assets/readme/access.svg" width="22" height="22" alt=""> Accessible by design
 
-<!-- 📸 S4: the same small board in all six themes, as a 3×2 grid. 📸 S5: a close-up in Clear with colour names, outlined cards and the focus ring. -->
+<img src="assets/readme/themes.png" alt="The same small board of four notes in Fenmyr's six themes: Default, Midsummer and Clear for light across the top, and Default, Polar Night and Lantern for dark below">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/access-dark.png">
+  <img src="assets/readme/access-light.png" alt="A close-up of Clear in light, and of Lantern in dark, with their accessibility options on: outlined cards that print their colour's name, cards sat straight, a thick focus ring on the Colour button of the bar over the selected note, and solid panels">
+</picture>
 
 - Six themes, three for each mode: Default, Midsummer and Clear for light, and Default, Polar Night and Lantern for dark.
 - Clear and Lantern hold AAA contrast and outline every card. They also print each note's colour name, sit cards straight, thicken the focus ring and keep the panels solid, where the other themes show them as frosted glass. Each of those has a switch under Settings → Appearance → Accessibility.
@@ -160,9 +171,18 @@ An AppImage follows Stable only. A copy from a `.dmg` doesn't update.
 
 ### Try the beta
 
+To install the beta on Linux or a Mac, run:
+
+```bash
+git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.1
+```
+
+A beta follows the Beta channel until you choose another, so later betas arrive with **Update now**. To switch an install you already have:
+
 1. [Install from the code](#install).
 2. Choose **Beta** in Settings → About → Channel, then **Update now**.
-3. Found something? [Report it](https://github.com/chiangs/fenmyr/issues/new/choose), and paste in what **Copy details** in Settings → About gives you.
+
+Work through the **Beta testing** board that a beta build makes for you, then export it as a zip and send it back. Found something that isn't on the board? [Report it](https://github.com/chiangs/fenmyr/issues/new/choose), and paste in what **Copy details** in Settings → About gives you.
 
 Going back to Stable keeps the beta you have until a newer stable release arrives. A card that an older Fenmyr can't read is kept as it is when you save.
 

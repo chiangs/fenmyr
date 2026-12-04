@@ -4,7 +4,8 @@
 // tour offers it first, and after the other exits she says she made it. The beta's news card opens it, or makes it first.
 // Templates → Plan → Beta testing adds it on any build, with the This build note filled in. Every board has ids of its own,
 // and one exported as a zip comes back with every card.
-// The beta is the real app run from a copy of this folder whose package.json says 1.1.0-beta.1 (tests/support/appCopy.ts).
+// The beta and the release are each the real app run from a copy of this folder whose package.json says so
+// (tests/support/appCopy.ts), so the test holds whether this folder says 1.1.0-beta.1 or a stable version.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -35,21 +36,23 @@ const check = async (name: string, f: () => Promise<void>) => {
 };
 
 const BETA = '1.1.0-beta.1';
+// a version with no prerelease part; the folder itself is a beta until the first stable release
+const RELEASE = '1.0.0';
 const NAME = 'Beta testing';
 const CARDS = file.cards.length + file.tray.length;
 const MADE = 'I made you a Beta testing board in the Beta project ✦';
 const OPEN = 'Open the Beta testing board';
 
-// the real app, run as the beta (a copy of this folder that says so) or as the release this folder is
-async function app(version: string | null, f: (l: Launched) => Promise<void>, more: Parameters<typeof launch>[0] = {}) {
-  const copy = version ? appCopy(version) : null;
-  const l = await launch({ ...(copy ? { dir: copy.dir } : {}), ...more });
+// the real app, run as the beta or as a release: a copy of this folder whose package.json says so
+async function app(version: string, f: (l: Launched) => Promise<void>, more: Parameters<typeof launch>[0] = {}) {
+  const copy = appCopy(version);
+  const l = await launch({ dir: copy.dir, ...more });
   try {
     await f(l);
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
     await l.close();
-    copy?.remove();
+    copy.remove();
   }
 }
 
@@ -194,7 +197,7 @@ await check("the finished tour's closing line offers the board first and Open it
 
 await check('a release build makes no board and her closing line is as it was', async () => {
   await app(
-    null,
+    RELEASE,
     async ({ page }) => {
       for (const how of Object.keys(EXITS)) {
         await leave(page, how);
@@ -256,7 +259,7 @@ await check('the beta’s news card opens the board, making it in the Beta proje
 });
 
 await check('Templates → Plan → Beta testing adds the board on a release build, with ids of its own', async () => {
-  await app(null, async ({ page }) => {
+  await app(RELEASE, async ({ page }) => {
     const home = (await sees(page)).id;
     await page.click('#tools [data-add="tpl"]');
     const group = await page.evaluate(() => {
