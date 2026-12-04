@@ -45,6 +45,13 @@ export function versionLine(b: AppBuild) {
   return [b.version, b.prerelease && 'Beta', commit].filter(Boolean).join(' · ');
 }
 
+const RELEASES = 'https://github.com/chiangs/fenmyr/releases';
+
+// A tag page exists only for a version that was released, and a checkout or a build with changes may not be one, so
+// those go to the list of releases instead.
+export const releaseUrl = (b: AppBuild) =>
+  b.install === 'checkout' || b.changes ? RELEASES : `${RELEASES}/tag/v${b.version}`;
+
 function installLine(install: AppInstall) {
   switch (install) {
     case 'clone':

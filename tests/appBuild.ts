@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
-import { detailsText, versionLine } from '../src/shared/buildStamp.ts';
+import { detailsText, releaseUrl, versionLine } from '../src/shared/buildStamp.ts';
 import { channelFor } from '../src/shared/updateChannel.ts';
 import { everyOfflineCard, replyBoard } from './fixtures/boards.ts';
 import { askStandIn } from './support/askStandIn.ts';
@@ -82,6 +82,24 @@ try {
   assert.strictEqual(b.version, version, 'with the version in package.json');
   assert.strictEqual(await line(page), versionLine(b), 'About shows the version line');
   assert.match((await line(page)) ?? '', /a1b2c3d \+ changes$/, 'with the short commit and + changes');
+
+  await page.evaluate(() => {
+    const opened: string[] = [];
+    Reflect.set(window, 'opened', opened);
+    window.Fenmyr.openURL = async (url: string) => {
+      opened.push(url);
+      return true;
+    };
+  });
+  await page.focus('#aboutRelease');
+  await page.keyboard.press('Enter');
+  assert.deepStrictEqual(
+    await page.evaluate(() => Reflect.get(window, 'opened')),
+    [releaseUrl(b)],
+    'the version opens its release notes by keyboard',
+  );
+  assert.ok(releaseUrl(b).startsWith('https://github.com/chiangs/fenmyr/releases'), 'on GitHub');
+  assert.strictEqual(await page.textContent('#aboutRelease'), version, 'only the version is the link');
 
   await page.click('#copyDetails');
   await page.waitForFunction(() => document.getElementById('copyDetails')?.textContent === 'Copied');
