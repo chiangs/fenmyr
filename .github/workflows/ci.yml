@@ -106,7 +106,7 @@ jobs:
   # A pull request is compared with the branch it merges into, so one into a feature branch lists only its own changes.
   visual:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25   # it shoots both sides, 13 to 15 minutes with 177 states (#704); #647 and #677 make it faster
     container: *container
     steps:
       - *packages
