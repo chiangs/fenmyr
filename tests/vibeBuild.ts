@@ -14,6 +14,7 @@ import { fitBuild, type Sent } from '../src/host/buildFit.ts';
 import { buildPrototype } from '../src/host/buildPrompt.ts';
 import type { CodeAgent } from '../src/host/codeAgent.ts';
 import { type BuildEvent, readBuildRecord } from '../src/shared/build.ts';
+import { TOKEN_NAMES } from '../src/shared/tokens.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-vibe-build-')));
 // the host keeps its own files under XDG_DATA_HOME, read when its modules load
@@ -106,7 +107,20 @@ assert(
   'it is told to follow the rules and the prototype’s own',
 );
 assert(prompt.includes('../design.md'), 'the builder is told not to open the design file');
-assert(prompt.includes('CSS variable'), 'the builder is told to keep its values in variables');
+assert(prompt.includes('in a CSS variable'), 'the builder is told to keep its values in variables');
+assert(prompt.includes(TOKEN_NAMES), 'and what to call them, in the names the tokens are read by');
+assert(!prompt.includes('on :root, so'), 'the old line, which named no variables, is gone');
+const where = (text: string) => text.split('\n').find(l => l.startsWith('- Put every colour'));
+assert(
+  where(prompt)?.includes('in the @theme block of src/styles.css, so the design'),
+  'in React they go in the @theme block of src/styles.css',
+);
+assert(
+  where(buildPrototype({ ...ask, stack: 'html', vibe: true }))?.includes(
+    'in the :root block of style.css, so the design',
+  ),
+  'in plain HTML, the :root block of style.css',
+);
 assert(prompt.includes('This is a vibe build.'), 'the builder is told this is a vibe build');
 assert(
   prompt.includes("THE REQUEST says what to make, then gives Myra's reading of the board's mood."),

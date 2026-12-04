@@ -1,3 +1,4 @@
+import { TOKEN_NAMES } from '../shared/tokens.ts';
 import { PERSONA } from './prompts.ts';
 
 // said after the cards when some were left out to fit the model's window, so the builder knows the board has more than
@@ -40,13 +41,16 @@ const FOLLOW_GUIDES =
 const FOLLOW_RULES =
   "Follow HOW TO WORK HERE below wherever it says something, and this prototype's own rules after it: where they differ, this prototype's own win.";
 
+// where a stack keeps its design values, so they can be read back exactly afterwards
+const TOKENS_IN = { react: 'the @theme block of src/styles.css', html: 'the :root block of style.css' };
+
 // The builder has read access to the repo, so it is told not to open the design file it was not sent. Telling it to
 // ignore a design it was given would not hold.
-const VIBE_RULES = `
+const vibeRules = (stack: Build['stack']) => `
 - This is a vibe build. THE REQUEST says what to make, then gives Myra's reading of the board's mood. The look, the type, the spacing and the motion are your call, following that reading.
 - Keep the colours of colour cards and the fonts of font cards exactly.
 - Follow the sketches the request names as layouts, and use the ones it names as icons or motifs.
-- Put every colour, type, spacing and motion value in a CSS variable on :root, so the design can be read back exactly afterwards.
+- Put every colour, type, spacing and motion value in a CSS variable in ${TOKENS_IN[stack]}, so the design can be read back exactly afterwards. ${TOKEN_NAMES}
 - If the prototype already has code, restyle it freely rather than keeping its look.
 - There is no design for this build. Never open ../design.md or any other design file outside this folder.`;
 
@@ -63,7 +67,7 @@ ${a.boardDesign || 'none'}`;
 // What Claude Code is told when Myra builds or changes a prototype. Everything about the person's board arrives as data.
 export const buildPrototype = (a: Build) => {
   const follow = a.vibe ? FOLLOW_RULES : FOLLOW_GUIDES,
-    vibeRules = a.vibe ? VIBE_RULES : '',
+    vibe = a.vibe ? vibeRules(a.stack) : '',
     designs = a.vibe ? DESIGN_SET_ASIDE : designSections(a);
   return `${PERSONA}
 
@@ -74,7 +78,7 @@ Rules:
 - Change only what the request needs, and keep everything else as it is.
 - Make it look finished: the real words from the cards, sensible spacing, readable type. It is shown at a ${a.device || 'phone'} width.
 - Build only the product itself. The preview is exactly what its users would see, so add nothing that talks about the prototype: no hints or instructions ("Click the field to see…"), no captions naming states or screens, no titles like "Prototype" or "Demo", no notes to the person. Explain things in your reply instead. A way to reach a state the request asks to see (an error, an empty list) is a control, never on-screen text.
-- ${follow}${vibeRules}
+- ${follow}${vibe}
 - If the preview showed errors, fix them as part of this change.
 - Controls (React only): put the controls the request names in src/tweaks.json as {"key": {"kind": "choice" | "number" | "text" | "colour" | "toggle", "label": "Shown name", "value": starting value, "options": [...] for a choice, "min", "max", "step", "unit" for a number}}. A colour's value is a CSS colour, written as hsl() (for example "hsl(243 80% 68%)"); the person may switch it to rgb() or hex, so use it as it is, in a style or a CSS variable, and never take it apart. Read them with const tweaks = useTweaks() from src/tweaks.ts and give each its own named const before the return. A control of any other kind is {"kind": "custom", "label": "...", "value": ...} with its own component in src/knobs/ that renders only when inFenmyr() is true and calls setTweak(key, value). Never change src/tweaks.ts.
 - Sliders and segmented controls (React only): for any slider, use the Slider component from src/ui/Slider.tsx, as <Slider label min max step value onChange unit? />, and never draw another. Colour it from the design: set --slider-active and --slider-rest on :root in src/styles.css, and --slider-track-h, --slider-gap, --slider-handle-w or --slider-handle-h there too if the design wants other sizes. For any choice of two to seven options, use the Seg component from src/ui/Seg.tsx, as <Seg label options value onChange small? />, with options as { value, label }[] and value the chosen value (null for none), and never draw another. Colour it from the design: set --seg-track, --seg-active, --seg-ink and --seg-on-ink on :root in src/styles.css, and --seg-r or --seg-pad there too if the design wants other corners.

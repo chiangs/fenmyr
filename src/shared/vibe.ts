@@ -121,27 +121,87 @@ export type VibeReading = {
   missed: string;
 };
 
+// the swatches of a Palette line are told apart by this, and the line is split on it again to be read
+const SWATCH_JOIN = ' · ';
 const swatch = (p: VibeReading['palette'][number]) => `${p.role} ${p.hex}${p.from ? ` (from ${p.from})` : ''}`;
+
+/** The lines of a reading's words, in the order the chat shows them: the key for each part and the label its line starts
+ *  with. Writing a reading and reading it back both go by this list, so they can't drift apart. */
+export const READING_LINES = [
+  ['what', 'What to make'],
+  ['read', 'Read'],
+  ['mood', 'Mood'],
+  ['tensions', 'Tensions'],
+  ['palette', 'Palette'],
+  ['type', 'Type'],
+  ['spacing', 'Spacing and density'],
+  ['shape', 'Shape and corners'],
+  ['imagery', 'Imagery'],
+  ['motion', 'Motion'],
+  ['voice', 'Voice'],
+  ['sketches', 'Sketches'],
+  ['missed', "What I couldn't use"],
+] as const;
+type ReadingKey = (typeof READING_LINES)[number][0];
 
 /** The words of a reading as the chat shows them and the builder is sent them: one line for each part she filled in.
  *  read: the names of the cards she read, which the app knows and she doesn't have to repeat. */
 export function readingText(what: string, read: readonly string[], r: VibeReading): string {
-  const lines: [string, string][] = [
-    ['What to make', what],
-    ['Read', read.join(', ')],
-    ['Mood', r.mood],
-    ['Tensions', r.tensions],
-    ['Palette', r.palette.map(swatch).join(' · ')],
-    ['Type', r.type],
-    ['Spacing and density', r.spacing],
-    ['Shape and corners', r.shape],
-    ['Imagery', r.imagery],
-    ['Motion', r.motion],
-    ['Voice', r.voice],
-    ['Sketches', r.sketches],
-    ["What I couldn't use", r.missed],
-  ];
-  return lines.flatMap(([label, words]) => (words ? [`${label}: ${words}`] : [])).join('\n');
+  const words: Record<ReadingKey, string> = {
+    what,
+    read: read.join(', '),
+    mood: r.mood,
+    tensions: r.tensions,
+    palette: r.palette.map(swatch).join(SWATCH_JOIN),
+    type: r.type,
+    spacing: r.spacing,
+    shape: r.shape,
+    imagery: r.imagery,
+    motion: r.motion,
+    voice: r.voice,
+    sketches: r.sketches,
+    missed: r.missed,
+  };
+  return READING_LINES.flatMap(([key, label]) => (words[key] ? [`${label}: ${words[key]}`] : [])).join('\n');
+}
+
+/** The words of each part of a reading's text: the other half of readingText, with '' for a part with no line. A line that
+ *  starts with no label carries on the part before it, since her words may run over more than one line. A line before the
+ *  first label is dropped, and a label that comes twice adds to the part as a line of its own. */
+export function readingParts(text: string): Record<ReadingKey, string> {
+  const parts: Record<ReadingKey, string> = {
+    what: '',
+    read: '',
+    mood: '',
+    tensions: '',
+    palette: '',
+    type: '',
+    spacing: '',
+    shape: '',
+    imagery: '',
+    motion: '',
+    voice: '',
+    sketches: '',
+    missed: '',
+  };
+  let key: ReadingKey | undefined;
+  for (const line of text.split('\n')) {
+    const label = READING_LINES.find(([, l]) => line.startsWith(`${l}:`));
+    if (label) key = label[0];
+    const words = (label ? line.slice(label[1].length + 1) : line).trim();
+    if (key && words) parts[key] = parts[key] ? `${parts[key]}\n${words}` : words;
+  }
+  return parts;
+}
+
+/** The swatches in the text of a Palette line, as readingText wrote them: the role, the colour and the card it came from.
+ *  A part that isn't a swatch of a known role and a six-digit colour is left out. */
+export function readingPalette(line: string): VibeReading['palette'] {
+  return line.split(SWATCH_JOIN).flatMap(part => {
+    const [, name, hex, from] = part.trim().match(/^(\S+) (#[0-9a-f]{6})(?: \(from (.*)\))?$/i) ?? [];
+    const role = PALETTE_ROLES.find(r => r === name);
+    return role && hex ? [{ role, hex: hex.toLowerCase(), from: from ?? '' }] : [];
+  });
 }
 
 /** The line a vibe build shows where a normal build lists what it was given, and the card that offers one. */

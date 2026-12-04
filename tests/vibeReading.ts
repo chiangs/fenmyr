@@ -15,7 +15,7 @@ import { ask as askPrompt } from '../src/host/prompts.ts';
 import { vibeSection } from '../src/host/vibePrompt.ts';
 import { readOffer } from '../src/shared/chat.ts';
 import { parseReply, vibeOffer } from '../src/shared/myraReply.ts';
-import { keepColours, readingText, type VibeReading, vibeRequest } from '../src/shared/vibe.ts';
+import { keepColours, readingParts, readingText, type VibeReading, vibeRequest } from '../src/shared/vibe.ts';
 
 const reading: VibeReading = {
   mood: 'Quiet, wintry, a little hopeful',
@@ -86,6 +86,25 @@ assert.equal(
   'empty parts and an empty list of cards leave no line',
 );
 assert.equal(readingText('', [], EMPTY), 'Mood: Quiet, wintry, a little hopeful', 'nor does an empty what');
+
+// readingParts is readingText the other way: each part she filled in comes back under its key, and the rest are empty
+const parts = readingParts(readingText('landing page', ['fjord photo', 'Rust card'], reading));
+const { palette: _, ...worded } = reading;
+assert.deepStrictEqual(
+  parts,
+  {
+    ...worded,
+    what: 'landing page',
+    read: 'fjord photo, Rust card',
+    palette: 'background #f4efe6 (from fjord photo) · ink #2b2420 · accent #c8553d (from Rust card)',
+  },
+  'a full reading comes back part by part',
+);
+assert.deepStrictEqual(
+  readingParts(readingText('menu', [], EMPTY)),
+  { ...readingParts(''), what: 'menu', mood: reading.mood },
+  'a part with no line is empty',
+);
 
 // the builder is sent the short request and then her reading
 assert.equal(
