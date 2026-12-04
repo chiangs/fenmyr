@@ -2,6 +2,7 @@ import { buildLine } from '../../shared/build.ts';
 import { mainKeyOf, mainWords, nameOf, titleOf } from '../../shared/cardTypes.ts';
 import type { ChatMsg } from '../../shared/chat.ts';
 import type { Card, Wire } from '../../shared/model.ts';
+import { vibeNow } from '../../shared/vibe.ts';
 import { arrowOf } from '../../shared/wireArrow.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { appState, session } from '../core/state.ts';
@@ -138,7 +139,8 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
     ),
     myraStyle: { name: settings.name || '', chat: settings.chat, emoji: !!settings.emoji }, // the host turns these into words (TONES in linux/prompts.js)
     commands: SLASH.filter(c => !c.dev).map(c => ({ cmd: c.cmd, arg: c.arg, desc: c.desc, ex: c.ex, opts: c.opts })),
-    // building: a build runs or waits, so one she asks for now waits its turn
+    // building: a build runs or waits, so one she asks for now waits its turn. vibe: the last build was a vibe build, so
+    // the next stays one unless she is asked to follow the design
     prototype:
       session.board.kind === 'prototype'
         ? {
@@ -146,6 +148,7 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
             purpose: session.board.proto.purpose,
             device: session.board.proto.device,
             building: building() || undefined,
+            vibe: vibeNow(session.board.chat ?? []) ? true : undefined,
           }
         : undefined,
     // which Fenmyr this is, for "what version am I on?" and for writing up a bug

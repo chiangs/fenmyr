@@ -7,7 +7,7 @@ import {
   projectsToMake,
   type Wanted,
 } from '../../shared/myraReply.ts';
-import type { VibeReading } from '../../shared/vibe.ts';
+import { type VibeReading, vibeNow } from '../../shared/vibe.ts';
 import { offerFill, spotsIn } from '../cards/imageFill.ts';
 import { appState, session } from '../core/state.ts';
 import { buildTplPick, freeName, myTpls, saveAsTemplate } from '../features/templates.ts';
@@ -37,7 +37,7 @@ export type Effect =
   | { kind: 'editTemplate'; spec: Part<'editTemplate'> }
   | { kind: 'offerFill'; screens: number }
   | { kind: 'newPrototype'; want: Part<'newPrototype'> }
-  | { kind: 'build'; request: string; cards: readonly string[] }
+  | { kind: 'build'; request: string; cards: readonly string[]; vibe: { reading: string } | null }
   | { kind: 'vibe'; board: string; reading: VibeReading }
   | { kind: 'git'; action: string; message: string | undefined }
   | { kind: 'install'; packages: string[] }
@@ -65,7 +65,11 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
   if (r.newPrototype) out.push({ kind: 'newPrototype', want: r.newPrototype });
   // a reading waits behind Build it, so a build in the same reply is not started
   if (r.vibe) out.push({ kind: 'vibe', board: session.board.id, reading: r.vibe });
-  else if (r.build?.request) out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel });
+  else if (r.build?.request) {
+    // a build after a vibe build stays one, with her last reading, until she is asked to follow the design
+    const vibe = r.build.followDesign ? null : vibeNow(session.board.chat ?? []);
+    out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel, vibe });
+  }
   if (r.git?.action) out.push({ kind: 'git', action: r.git.action, message: r.git.message });
   if (r.install?.packages?.length) out.push({ kind: 'install', packages: r.install.packages });
   // last, since each new board opens and the effects before it work on the board she was asked on
@@ -139,7 +143,7 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
       out.acts.push(...(await applyNewPrototype(e.want)));
       break;
     case 'build':
-      out.later.push(() => void startBuild(e.request, e.cards));
+      out.later.push(() => void startBuild(e.request, e.cards, e.vibe ? { vibe: e.vibe } : {}));
       break;
     case 'vibe':
       out.later.push(() => holdReading(e.board, e.reading));

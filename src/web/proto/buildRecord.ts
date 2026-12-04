@@ -6,7 +6,7 @@ import {
   type PreviewCheck,
   wasStopped,
 } from '../../shared/build.ts';
-import { type ChatAction, type ChatMsg, MAX_EXPLAINED } from '../../shared/chat.ts';
+import { type ChatAction, type ChatMsg, MAX_EXPLAINED, startedBuilds } from '../../shared/chat.ts';
 import type { Board } from '../../shared/model.ts';
 import { session } from '../core/state.ts';
 import { chatLog, focusMsg, pushMsg, redrawMsgs, showAdded } from '../myra/chatLog.ts';
@@ -91,9 +91,7 @@ function redrawBuilds(...builds: (string | undefined)[]) {
  *  end, so what it changed isn't known and nothing is counted. */
 export function newestChanges(b: Board): string[] {
   if (b.kind !== 'prototype' || runningBuild()?.board === b.id) return [];
-  const a = (b.chat ?? [])
-    .flatMap(m => m.acts ?? [])
-    .findLast((x): x is BuildRecord => x.kind === 'build' && !!x.start);
+  const a = startedBuilds(b.chat ?? []).at(-1);
   return a?.end && !a.undone ? a.end.files.map(f => f.path) : [];
 }
 

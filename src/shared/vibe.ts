@@ -1,6 +1,7 @@
 // Which cards a /vibe reads: those that carry a feeling (photos, colours, fonts, songs, sketches) and the prose that goes
 // with them. It depends on the cards and the selection alone, so a test with no app can check every case.
 import { isMood } from './cardTypes.ts';
+import { type ChatMsg, startedBuilds } from './chat.ts';
 import { isGuide } from './guides.ts';
 import type { Card } from './model.ts';
 import { type Box, sketchesOf } from './sketches.ts';
@@ -135,3 +136,8 @@ export function keepColours(r: VibeReading, colours: readonly { hex: string; nam
     });
   return { ...r, palette: [...r.palette, ...missing] };
 }
+
+/** The reading a prototype's builds are on now, while they are vibe builds: that of the newest build in its chat that started
+ *  and wasn't undone. An undone build leaves the one before it to say, since its files are gone. Null when that build was an
+ *  ordinary one, or there is none. */
+export const vibeNow = (chat: readonly ChatMsg[]) => startedBuilds(chat).findLast(a => !a.undone)?.vibe ?? null;

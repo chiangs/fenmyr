@@ -103,6 +103,10 @@ export type StoredChangeSet = {
 
 // who: 'me' or 'myra'; t: when it was said; stopped: the person stopped her before this question was answered
 export type ChatMsg = { who: string; text: string; t: number; acts?: ChatAction[]; stopped?: true };
+/** The builds in a chat that started, oldest first. One still waiting its turn has no start and isn't one yet. */
+export const startedBuilds = (chat: readonly ChatMsg[]): BuildRecord[] =>
+  chat.flatMap(m => m.acts ?? []).filter((x): x is BuildRecord => x.kind === 'build' && !!x.start);
+
 // an earlier chat, put away by New chat
 export type SavedChat = { id: string; title: string; t: number; msgs: ChatMsg[] };
 
