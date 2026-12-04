@@ -11,6 +11,7 @@ import { addMsg } from './chatLog.ts';
 import { reply } from './say.ts';
 import { takeSees } from './seesStrip.ts';
 import { endAsk, readingAsk, startVibe, vibeSees } from './vibeHeld.ts';
+import { palettesOf } from './vibePalette.ts';
 
 // the Moodboard starter goes through the same code as /template moodboard and the picker's row
 function startMoodboard() {
@@ -47,10 +48,17 @@ function instant(what: string, ...answer: Parameters<typeof reply>) {
   return reply(...answer);
 }
 
-// Her reading of these cards, asked for now. If none comes (an error, a stop, her words alone), nothing stays waiting for one.
-function readIt(what: string, cards: string[]) {
+// Her reading of these cards, asked for now, once the colours of their pictures are measured: they go with the ask and
+// with every correction of it. If none comes (an error, a stop, her words alone), nothing stays waiting for one.
+async function readIt(what: string, cards: string[]) {
   const board = session.board.id,
-    id = startVibe(board, what, cards);
+    palettes = await palettesOf(
+      session.board.cards.filter(c => cards.includes(c.id)),
+      id => namesOf([id]).join(''),
+    );
+  // another board opened meanwhile, and the cards are not the ones in front of the person
+  if (session.board.id !== board) return;
+  const id = startVibe(board, what, cards, palettes);
   return ask(readingAsk(what), false, vibeSees(board, takeSees())).finally(() => endAsk(id));
 }
 

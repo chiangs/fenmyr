@@ -12,7 +12,9 @@ import type {
   VaultNoteForMyra,
   VaultTaskForMyra,
   VibeAsk,
+  VibePalette,
 } from '../shared/ops.ts';
+import { PALETTE_CARDS, PALETTE_COLOURS, type Swatch } from '../shared/palette.ts';
 import {
   type Added,
   ASK_ROOT,
@@ -261,10 +263,33 @@ function parsePlan(x: unknown): PlanAsk | undefined {
       .map(s => s.slice(0, 200)),
   };
 }
-/** The /vibe the message is part of, cut to a size a prompt can carry; none without the words to make something of. */
+const HEX = /^#[0-9a-f]{6}$/i;
+// a colour of a measured palette: a #rrggbb and a share of the picture from 0 to 100, which a prompt gives in whole percents
+function parseSwatch(x: unknown): Swatch[] {
+  if (!isRecord(x) || typeof x.hex !== 'string' || !HEX.test(x.hex)) return [];
+  const share = x.share;
+  return typeof share === 'number' && share >= 0 && share <= 100
+    ? [{ hex: x.hex.toLowerCase(), share: Math.round(share) }]
+    : [];
+}
+// a picture's palette, when it has a card, a name to give it and at least one colour that is whole
+function parsePalette(x: unknown): VibePalette[] {
+  if (!isRecord(x)) return [];
+  const card = text(x.card).slice(0, 80),
+    name = text(x.name).slice(0, 80),
+    colours = (Array.isArray(x.colours) ? x.colours : []).flatMap(parseSwatch).slice(0, PALETTE_COLOURS);
+  return card && name && colours.length ? [{ card, name, colours }] : [];
+}
+/** The /vibe the message is part of, cut to a size a prompt can carry; none without the words to make something of. The
+ *  measured palettes are IPC data like the rest, so only whole ones are kept. */
 export function parseVibe(x: unknown): VibeAsk | undefined {
   if (!isRecord(x) || !text(x.what)) return undefined;
-  return { what: text(x.what).slice(0, 200), waiting: text(x.waiting).slice(0, 12000) };
+  const palettes = (Array.isArray(x.palettes) ? x.palettes : []).flatMap(parsePalette).slice(0, PALETTE_CARDS);
+  return {
+    what: text(x.what).slice(0, 200),
+    waiting: text(x.waiting).slice(0, 12000),
+    ...(palettes.length ? { palettes } : {}),
+  };
 }
 const NEED = 'I need Claude Code to think. Set it up (Settings → Connections shows how), then try again.';
 // the asks that can be stopped, by the id the window gave them, for as long as they run

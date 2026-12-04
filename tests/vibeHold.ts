@@ -3,13 +3,14 @@
 // reading that waits, and her new reading replaces it, which makes an older reading's Build it say so. Build it starts a
 // vibe build whose brief is the reading, Cancel starts nothing, and a reading goes when another board opens. One card
 // gets a question first, and Read just this asks for a reading of it. The words the app sends for a reading are never
-// taken for a request to set a timer, play an animation or tidy up.
+// taken for a request to set a timer, play an animation or tidy up. The colours measured from an image card's picture go
+// with the ask, with a correction's, and with a fresh reading's again, and a board with no picture sends none.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { type Card, isRecord } from '../src/shared/model.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch } from './support/launch.ts';
-import { png } from './support/png.ts';
+import { twoColours } from './support/png.ts';
 import { freshRepo } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 import { templateChat } from './support/templateChat.ts';
@@ -23,8 +24,27 @@ const standIn = buildStandIn(l);
 const { page } = l;
 const { lines, heard, menuShown } = templateChat(page);
 
-type Sent = { prompt: string; vibe: { what: string; waiting: string } | null; pictures: string[]; board: string };
+type Sent = {
+  prompt: string;
+  vibe: { what: string; waiting: string; palettes?: unknown } | null;
+  pictures: string[];
+  board: string;
+};
 type Built = { vibe: boolean; request: string };
+
+// the harbour picture: 28 columns of one colour and 12 of another, so 70% and 30% of what is counted
+const ORANGE = [0xd9, 0x77, 0x4b],
+  NAVY = [0x2b, 0x3a, 0x55];
+const HARBOUR = [
+  {
+    card: 'i',
+    name: 'harbour',
+    colours: [
+      { hex: '#d9774b', share: 70 },
+      { hex: '#2b3a55', share: 30 },
+    ],
+  },
+];
 
 const READING = 'Here’s how it feels to me.';
 const reading = (mood: string, hex = '#ffffff') => ({
@@ -83,6 +103,11 @@ try {
         await window.Fenmyr.save({ id, name, folder: 'pf', kind: 'prototype', proto, cards, wires: [], tray: [] });
       };
       await board('pb', 'Landing', cards);
+      // a picture that won't decode: it has no palette, and the reading goes ahead
+      await board('broken', 'Broken', [
+        { id: 'b1', type: 'colour', x: 0, ...at, hex: '#336699', name: 'harbour blue' },
+        { id: 'b2', type: 'image', x: 150, ...at, src: 'data:image/png;base64,AAAA', label: 'torn' },
+      ]);
       await board('solo', 'Solo', [{ id: 'one', type: 'colour', x: 0, ...at, hex: '#336699', name: 'harbour blue' }]);
       await window.__fenmyr.refreshBoards();
       await window.__fenmyr.openBoard('pb');
@@ -104,7 +129,7 @@ try {
         return real(a);
       };
     },
-    { repo, picture: png(40, 30) },
+    { repo, picture: twoColours(40, 30, 28, ORANGE, NAVY) },
   );
   git('add', '-A');
   git('commit', '-qm', 'start');
@@ -119,7 +144,11 @@ try {
   const [first] = await sent();
   assert.strictEqual((await sent()).length, 1, 'one ask');
   assert.strictEqual(first?.prompt, '/vibe landing page', 'asked in the words the person typed');
-  assert.deepStrictEqual(first?.vibe, { what: 'landing page', waiting: '' }, 'a fresh reading has nothing waiting');
+  assert.deepStrictEqual(
+    first?.vibe,
+    { what: 'landing page', waiting: '', palettes: HARBOUR },
+    'a fresh reading has nothing waiting, and the colours measured from the image card’s picture',
+  );
   assert.deepStrictEqual(first?.pictures, ['i'], 'with the picture of the image card she reads');
   assert.deepStrictEqual(first && selected(first), ['c', 'i', 'n'], 'and the cards she reads marked selected');
   assert.strictEqual(await meLines('/vibe landing page'), 1, 'the person’s line shows once');
@@ -142,7 +171,11 @@ try {
   const asks = await sent();
   assert.strictEqual(asks.length, 2);
   assert.strictEqual(asks[1]?.prompt, 'warmer, please');
-  assert.deepStrictEqual(asks[1]?.vibe, { what: 'landing page', waiting: one.text }, 'it carries the waiting reading');
+  assert.deepStrictEqual(
+    asks[1]?.vibe,
+    { what: 'landing page', waiting: one.text, palettes: HARBOUR },
+    'it carries the waiting reading and the same measured colours',
+  );
   assert.deepStrictEqual(asks[1]?.pictures, ['i'], 'and the same cards’ pictures');
   assert.deepStrictEqual(asks[1] && selected(asks[1]), ['c', 'i', 'n'], 'and the same cards');
   const two = await lastReading();
@@ -181,7 +214,11 @@ try {
   await heard(mark4, 'Mood: Bright');
   const fresh = (await sent())[3];
   assert.strictEqual(fresh?.prompt, '/vibe sleep tracker', 'sleep tracker is no request for her sleepy animation');
-  assert.deepStrictEqual(fresh?.vibe, { what: 'sleep tracker', waiting: '' });
+  assert.deepStrictEqual(
+    fresh?.vibe,
+    { what: 'sleep tracker', waiting: '', palettes: HARBOUR },
+    'measured again, or kept',
+  );
   await goTo('solo');
   await goTo('pb');
   await queue({ say: 'Hello again.' });
@@ -215,9 +252,16 @@ try {
   await page.locator('#mcList .m-acts button', { hasText: 'Read just this' }).click();
   await asked(8);
   const last = (await sent())[7];
-  assert.deepStrictEqual(last?.vibe, { what: 'poster', waiting: '' });
+  assert.deepStrictEqual(last?.vibe, { what: 'poster', waiting: '' }, 'a board with no picture sends no palettes');
   assert.deepStrictEqual(last && selected(last), ['one'], 'she reads the one card');
   await heard(mark8, 'Mood: Blue');
+
+  // 9. a picture that can't be read has no palette, and never stops the reading
+  await goTo('broken');
+  await queue(reading('Torn'));
+  const mark9 = await typed('/vibe poster');
+  await heard(mark9, 'Mood: Torn');
+  assert.deepStrictEqual((await sent())[8]?.vibe, { what: 'poster', waiting: '' }, 'no palette, and the ask was made');
 
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('vibeHold: ok');

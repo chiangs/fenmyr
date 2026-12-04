@@ -3,12 +3,13 @@
 // the cards she read and for what the person asked, whatever her own offer says. A correction gets a new reading and a new
 // card, and the first card no longer offers Start and build. Start and build makes a prototype board holding copies of those
 // cards, leaves the board it was read on as it was and starts a vibe build there with her reading as its brief. A reading
-// with no offer of hers gets a card named for what was asked.
+// with no offer of hers gets a card named for what was asked. The colours measured from the image card's picture go with
+// the ask, the correction and a fresh reading on that board too.
 import assert from 'node:assert';
 import { isRecord } from '../src/shared/model.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch } from './support/launch.ts';
-import { png } from './support/png.ts';
+import { twoColours } from './support/png.ts';
 import { freshRepo } from './support/prototype.ts';
 import { templateChat } from './support/templateChat.ts';
 
@@ -18,8 +19,26 @@ const standIn = buildStandIn(l);
 const { page } = l;
 const { lines, heard, openChat } = templateChat(page);
 
-type Sent = { prompt: string; vibe: { what: string; waiting: string } | null; pictures: string[]; board: string };
+type Sent = {
+  prompt: string;
+  vibe: { what: string; waiting: string; palettes?: unknown } | null;
+  pictures: string[];
+  board: string;
+};
 type Built = { vibe: boolean; request: string };
+
+const ORANGE = [0xd9, 0x77, 0x4b],
+  NAVY = [0x2b, 0x3a, 0x55];
+const HARBOUR = [
+  {
+    card: 'i',
+    name: 'harbour',
+    colours: [
+      { hex: '#d9774b', share: 70 },
+      { hex: '#2b3a55', share: 30 },
+    ],
+  },
+];
 
 const SAID = 'Here’s how it feels to me.';
 const reading = (mood: string, offer?: object) => ({
@@ -120,7 +139,7 @@ try {
         return real(a);
       };
     },
-    { repo, picture: png(40, 30) },
+    { repo, picture: twoColours(40, 30, 28, ORANGE, NAVY) },
   );
   await page.waitForFunction(() => document.querySelector('#cards .card[data-id="i"]'));
   await openChat();
@@ -132,7 +151,7 @@ try {
   const [first] = await sent();
   assert.strictEqual((await sent()).length, 1, 'one ask');
   assert.strictEqual(first?.prompt, '/vibe landing page');
-  assert.deepStrictEqual(first?.vibe, { what: 'landing page', waiting: '' });
+  assert.deepStrictEqual(first?.vibe, { what: 'landing page', waiting: '', palettes: HARBOUR });
   assert.deepStrictEqual(first?.pictures, ['i'], 'with the picture of the image card she reads');
   assert.deepStrictEqual(first && selected(first), ['c', 'i', 'n'], 'and the three cards she reads, not the far note');
 
@@ -160,7 +179,11 @@ try {
   await heard(mark2, 'Mood: Warm');
   const asks = await sent();
   assert.strictEqual(asks.length, 2);
-  assert.deepStrictEqual(asks[1]?.vibe, { what: 'landing page', waiting: one.text }, 'it carries the waiting reading');
+  assert.deepStrictEqual(
+    asks[1]?.vibe,
+    { what: 'landing page', waiting: one.text, palettes: HARBOUR },
+    'it carries the waiting reading and the measured colours',
+  );
   assert.deepStrictEqual(asks[1]?.pictures, ['i'], 'and the same cards’ pictures');
   assert.deepStrictEqual(asks[1] && selected(asks[1]), ['c', 'i', 'n'], 'and the same cards');
   const two = await readingLine('Warm');
@@ -221,7 +244,11 @@ try {
   const mark3 = await typed('/vibe landing page');
   await heard(mark3, 'Mood: Bright');
   const third = (await sent())[2];
-  assert.deepStrictEqual(third?.vibe, { what: 'landing page', waiting: '' }, 'a fresh reading, nothing waiting');
+  assert.deepStrictEqual(
+    third?.vibe,
+    { what: 'landing page', waiting: '', palettes: HARBOUR },
+    'a fresh reading, nothing waiting',
+  );
   const fallback = await readingLine('Bright');
   assert.deepStrictEqual(fallback?.heads, ['New prototype board: Landing page']);
   assert.deepStrictEqual(fallback?.buttons, ['Start and build', 'Not now']);

@@ -4,6 +4,7 @@ import type { AppBuild } from './buildStamp.ts';
 import type { ImportResult, Manifest } from './fenmyrZip.ts';
 import type { BoardGuides } from './guides.ts';
 import type { ModelChoice, ProviderModels } from './models.ts';
+import type { Swatch } from './palette.ts';
 import type { UpdateChannel } from './updateChannel.ts';
 
 type None = Record<string, never>;
@@ -117,9 +118,13 @@ export type SlashCommand = { cmd: string; arg?: string; desc: string; ex?: strin
 /** A plan of Myra's waiting when a message was sent: the question it answered, her held reply as JSON without her
  *  words, and its steps as the chat shows them. */
 export type PlanAsk = { request: string; reply: string; steps: string[] };
+/** The main colours measured from the picture of an image card the reading reads, with the card's id and the name the
+ *  reading calls it by. */
+export type VibePalette = { card: string; name: string; colours: Swatch[] };
 /** The /vibe a message is part of: what the person asked her to make (the words after /vibe) and, for a correction or a
- *  question, the reading of hers that is waiting behind Build it, as the chat shows it. '' for a fresh /vibe. */
-export type VibeAsk = { what: string; waiting: string };
+ *  question, the reading of hers that is waiting behind Build it, as the chat shows it. '' for a fresh /vibe. The
+ *  palettes are measured on this computer from the cards' pixels, and left out when no picture gave one. */
+export type VibeAsk = { what: string; waiting: string; palettes?: VibePalette[] };
 
 export type VaultNoteForMyra = { vault: string; path: string; title: string; tags: string[]; text: string };
 

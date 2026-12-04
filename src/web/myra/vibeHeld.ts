@@ -1,10 +1,10 @@
 // Myra's reading of a /vibe. On a prototype board it is held behind Build it and Cancel; on any other board it comes with
 // the card that offers a new prototype board made from the cards she read. One waits at a time, in memory, for the board it
 // was read on, and goes when another board opens, as a waiting plan does (heldPlan.ts). Its text is '' while her first
-// reading is still being asked for. A correction is sent the same cards with the reading that waits, and her new reading
-// replaces it.
+// reading is still being asked for. A correction is sent the same cards, the colours measured from their pictures and the
+// reading that waits, and her new reading replaces it.
 import { type MyraReply, vibeOffer } from '../../shared/myraReply.ts';
-import type { VibeAsk } from '../../shared/ops.ts';
+import type { VibeAsk, VibePalette } from '../../shared/ops.ts';
 import { keepColours, readingText, type VibeReading } from '../../shared/vibe.ts';
 import { uid } from '../core/base.ts';
 import { session } from '../core/state.ts';
@@ -14,7 +14,7 @@ import { reply } from './say.ts';
 import type { Sees } from './sees.ts';
 import { namesOf } from './vibe.ts';
 
-type Vibe = { id: string; board: string; what: string; cards: string[]; text: string };
+type Vibe = { id: string; board: string; what: string; cards: string[]; palettes: VibePalette[]; text: string };
 
 let vibe: Vibe | null = null;
 
@@ -36,10 +36,11 @@ export const readingAsk = (what: string) => `${ASK}${what}`;
 
 const here = (board: string) => (vibe?.board === board ? vibe : null);
 
-/** A reading is being asked for on this board, from these cards, replacing any earlier one. Returns its id. */
-export function startVibe(board: string, what: string, cards: string[]) {
+/** A reading is being asked for on this board, from these cards and the colours measured from their pictures, replacing
+ *  any earlier one. Returns its id. */
+export function startVibe(board: string, what: string, cards: string[], palettes: VibePalette[]) {
   const id = uid();
-  vibe = { id, board, what, cards, text: '' };
+  vibe = { id, board, what, cards, palettes, text: '' };
   return id;
 }
 
@@ -52,7 +53,7 @@ export function endAsk(id: string) {
 /** What goes with a message on this board for the reading in hand; none when there isn't one. */
 export function vibeAsk(board: string): VibeAsk | undefined {
   const v = here(board);
-  return v ? { what: v.what, waiting: v.text } : undefined;
+  return v ? { what: v.what, waiting: v.text, ...(v.palettes.length ? { palettes: v.palettes } : {}) } : undefined;
 }
 
 /** What a message is sent with on this board: the cards the reading read and their pictures, so a correction is about the
