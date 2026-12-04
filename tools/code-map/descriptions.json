@@ -801,6 +801,7 @@
     "tests/segDialogs.ts": "Checks the segmented control in the vault, new-prototype and template dialogs, the colour picker and a doc's menus: the pill is the chosen button's box.",
     "tests/slashMakeProto.ts": "Checks /board where + Board asks for a prototype: the form opens with the name, nothing is made, and she says no more than the button does when there is no repo.",
     "tests/slashTemplate.ts": "Checks /template in Myra’s chat: its menu against the picker, matching by name and key, each kind doing what the picker does, no ask with thinking off, and one undo.",
+    "tests/strokeSample.ts": "Checks the size row’s stroke sample: its markup with no app, then that each tool fits the slot, follows size and colour, and that the bubble is at true size times zoom, capped.",
     "tests/slider.ts": "Checks the shared slider as drawn: keys and read-out, Mixed with no handle, both halves inside at Home and End, the end dot, the held handle, a capture's disabled slider, the draw bar size.",
     "tests/sizeField.ts": "The doc's text size field always shows its number: no clear button over it, and the size back after Escape, Enter or leaving it empty.",
     "tests/smoke.ts": "The end-to-end smoke test: opens the real app headless and drives it through each section.",
