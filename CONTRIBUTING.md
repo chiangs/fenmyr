@@ -25,7 +25,7 @@ npm ci && node node_modules/electron/install.js   # dependencies, then Electron'
 npm start              # run from the code
 npm test               # builds, then runs every test headless
 ./install.sh           # install your changed copy (Update now, in Settings → About, pulls from the git remote)
-./make-release.sh --dry             # build the AppImage into build/release/
+./make-release.sh --dry             # print the release command (a stable version builds its AppImage into build/release/ first)
 ```
 
 The smoke test uses a throwaway data folder and stand-in `claude` and `whisper-cli` programs, so it never touches your boards or spends Claude usage.
@@ -45,7 +45,7 @@ The descriptions feed the [code map](https://code-map.fenmyr.com/), which is reb
 
 ## Releasing
 
-Bump the patch number for fixes and small changes, and the minor number for new features. A beta carries a prerelease part, such as `1.1.0-beta.2`, and goes out as a GitHub prerelease, so `/releases/latest` and every AppImage stay on the last stable release while clones on Beta follow its tag. The steps, for a release or a beta, are in the header of `make-release.sh`: set `version` in `package.json`, add the version's section at the top of `WHATSNEW.md`, merge, then run `./make-release.sh` from `main` once HEAD is on GitHub (`--dry` prints the release command instead).
+Bump the patch number for fixes and small changes, and the minor number for new features. A beta carries a prerelease part, such as `1.1.0-beta.2`, and goes out as a GitHub prerelease with no AppImage, so `/releases/latest` and every AppImage stay on the last stable release while clones on Beta follow its tag. The AppImage comes with the first stable release. The steps, for a release or a beta, are in the header of `make-release.sh`: set `version` in `package.json`, add the version's section at the top of `WHATSNEW.md`, merge, then run `./make-release.sh` from `main` once HEAD is on GitHub (`--dry` prints the release command instead).
 
 What's new reaches people three ways, so write for all three:
 

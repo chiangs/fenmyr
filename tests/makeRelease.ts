@@ -1,6 +1,7 @@
-// make-release.sh publishes a version with a prerelease part as a GitHub prerelease, so /releases/latest stays on the
-// last stable release, tags the commit it built, and stops first when GitHub doesn't have that commit. The build and gh
-// are stand-ins that write down what they were asked.
+// make-release.sh publishes a version with a prerelease part as a GitHub prerelease with no AppImage, so /releases/latest
+// stays on the last stable release, and says to install from the code. A stable version builds its AppImage and attaches
+// it. Both tag the commit they were run on, and stop first when GitHub doesn't have that commit. The build and gh are
+// stand-ins that write down what they were asked.
 import assert from 'node:assert';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -51,11 +52,14 @@ assert.match(beta.stdout, /gh release create v1\.1\.0-beta\.1 /, '--dry prints t
 assert.match(beta.stdout, / --prerelease /, 'with --prerelease for a beta');
 assert.ok(beta.stdout.includes(`--target ${head}`), 'and the commit it built');
 assert.strictEqual(beta.asked, null, 'and runs nothing on GitHub');
-assert.ok(beta.built, 'it still builds the AppImage for a beta');
+assert.ok(!beta.built, 'a beta builds nothing, not even for --dry');
+assert.ok(!beta.stdout.includes('.AppImage'), 'and names no AppImage');
 
 const stable = release('1.1.0', '--dry');
 assert.match(stable.stdout, /gh release create v1\.1\.0 /, 'a stable --dry prints its command');
 assert.ok(!stable.stdout.includes('--prerelease'), 'without --prerelease');
+assert.ok(stable.built, 'it builds the AppImage first');
+assert.ok(stable.stdout.includes('build/release/Fenmyr-x86_64.AppImage'), 'and names it');
 
 const sent = release('1.1.0-beta.1');
 assert.strictEqual(sent.status, 0, `a pushed commit is released: ${sent.stderr}`);
@@ -70,11 +74,20 @@ assert.ok(
   'with the newest WHATSNEW.md section as its notes',
 );
 assert.match(sent.stdout, /Published v1\.1\.0-beta\.1 as a prerelease/, 'and says so');
+assert.ok(!sent.built && !sent.asked?.some(a => a.endsWith('.AppImage')), 'with no AppImage built or attached');
+assert.ok(
+  sent.asked
+    ?.join('\n')
+    .includes('git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.1'),
+  'and the notes say to install it from the code, at that tag',
+);
 
 const final = release('1.1.0');
 assert.strictEqual(final.status, 0, `a stable version is released: ${final.stderr}`);
 assert.ok(!final.asked?.includes('--prerelease'), 'a stable release is not a prerelease');
 assert.match(final.stdout, /Published v1\.1\.0\n/, 'and says it is published');
+assert.ok(final.asked?.includes('build/release/Fenmyr-x86_64.AppImage'), 'with its AppImage attached');
+assert.ok(final.asked?.join('\n').includes('**Download:** the AppImage below'), 'and the notes say to download it');
 
 // a commit GitHub doesn't have is refused before anything is built
 fs.writeFileSync(path.join(repo, 'local.txt'), 'mine\n');
