@@ -645,6 +645,8 @@
     "tests/highlighterBlend.ts": "Reads pixels from a screenshot to check a highlighter multiplies with a marker stroke under it in a light mode and is laid over it at .38 in a dark one, and looks as before over bare paper.",
     "tests/homeEmpty.ts": "Checks what each level of Home says when it is empty: no project, no folder, no board, no prototype. It names the tile and the slash command, and goes once something is added.",
     "tests/homeThumbOpen.ts": "Checks that Home draws the open board's thumbnail from what is on screen: a card dragged just before the click is drawn where it now is, though the save has not reached disk.",
+    "tests/toolbarGroups.ts": "An old saved toolbar order shows the panel in the table's groups, Settings heads each group's tools, and a drag that splits Draw shows in the list, reaches the panel and is saved.",
+    "tests/toolbarOrder.ts": "Tests with no app the order the tool panel shows from a saved order: the old bottom bar order gives the table's groups, a chosen order is kept, and switching a tool off saves no order.",
     "tests/iconTool.ts": "The Icon tool in the main toolbar after Draw, not the Wireframe row: a click lands a star and opens the picker, on a screen it joins it, Enter twice places one, and a saved toolbar order gets it too.",
     "tests/iconUndo.ts": "The Icon tool: placing its star and picking the glyph undo as one step.",
     "tests/imageActions.ts": "An image card's right-click actions in the real app: download, copy, and replace from a file or the clipboard.",

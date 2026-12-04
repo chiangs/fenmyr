@@ -11,8 +11,6 @@ import { closestTo, esc, htmlIn } from './dom.ts';
 import { openLeftOfPanel } from './popover.ts';
 import { PANEL, TOOLBAR } from './toolbarTable.ts';
 
-const DEFAULT_ORDER = TOOLBAR.tools.map(t => t.id);
-
 // the HTML elements matching a selector, under root
 const toolButton = (k: string) => {
   const b = $('tools').querySelector(`:scope > [data-add="${k}"]`);
@@ -57,10 +55,7 @@ export function renderTools() {
 export function applyToolbar() {
   const box = $('tools'),
     hidden = new Set(settings.toolbar?.hidden ?? []);
-  const order = (settings.toolbar?.order ?? []).filter(k => DEFAULT_ORDER.includes(k));
-  DEFAULT_ORDER.forEach((k, i) => {
-    if (!order.includes(k)) order.splice(Math.min(i, order.length), 0, k);
-  }); // tools added in a later version slot in where they belong
+  const order = TOOLBAR.order(settings.toolbar?.order ?? [], settings.toolbar?.chosen === true);
   const end = $('tbMore');
   order.forEach(k => {
     const b = toolButton(k);
@@ -98,6 +93,24 @@ export function renderTbList() {
       return `<div class="tbe-row${off}" draggable="true" data-tb="${k}"><span class="tbe-grip">⋮⋮</span><span class="tbe-ic">${icon}</span><span class="tbe-name">${name}</span><span class="tbe-key">${keycap}</span><input type="checkbox" class="tgl" ${checked} aria-label="Show ${name}"></div>`;
     })
     .join('');
+  markGroups(L);
+}
+
+// a heading over each run of one group's tools, where the panel starts a row under a hairline, so a drag shows when a
+// tool leaves its group and splits the one it lands in
+function markGroups(L: HTMLElement) {
+  for (const h of htmlIn(L, '.tbe-group')) h.remove();
+  const rows = htmlIn(L, '.tbe-row'),
+    starts = new Set(TOOLBAR.starts(rows.map(r => r.dataset.tb ?? '')));
+  rows.forEach((r, i) => {
+    const k = r.dataset.tb ?? '';
+    if (i > 0 && !starts.has(k)) return;
+    const group = TOOLBAR.tool(k)?.group ?? '',
+      h = document.createElement('div');
+    h.className = 'tbe-group';
+    h.textContent = group.charAt(0).toUpperCase() + group.slice(1);
+    r.before(h);
+  });
 }
 
 const openToolbarSettings = () => {
@@ -166,13 +179,13 @@ export function init19() {
     const L = $('setTbList');
     if (!L) return;
     const now = () => ({
-      order: htmlIn(L, '.tbe-row').map(r => r.dataset.tb ?? ''),
+      order: TOOLBAR.saved(htmlIn(L, '.tbe-row').map(r => r.dataset.tb ?? '')),
       hidden: htmlIn(L, '.tbe-row')
         .filter(r => !r.querySelector('input')?.checked)
         .map(r => r.dataset.tb ?? ''),
     });
     const commit = () => {
-      settings.toolbar = now();
+      settings.toolbar = { ...now(), chosen: true };
       applySettings();
     };
     L.onchange = e => {
@@ -196,8 +209,11 @@ export function init19() {
       e.preventDefault();
       const r = closestTo(e.target, '.tbe-row', HTMLElement);
       if (!r || r === dragging) return;
-      const box = r.getBoundingClientRect();
-      L.insertBefore(dragging, e.clientY < box.top + box.height / 2 ? r : r.nextSibling);
+      const box = r.getBoundingClientRect(),
+        before = e.clientY < box.top + box.height / 2 ? r : r.nextElementSibling;
+      if (before === dragging || (before === null && L.lastElementChild === dragging)) return;
+      L.insertBefore(dragging, before);
+      markGroups(L);
     };
     L.ondragend = () => {
       if (!dragging) return;

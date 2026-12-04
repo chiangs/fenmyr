@@ -2064,6 +2064,7 @@ body.dark .vd-pp { background: var(--clean-ink) !important; color: var(--vd-ink)
 .tools > button[hidden] { display: none; }
 .tbe-list { display: grid; gap: 2px; max-height: 380px; overflow-y: auto; }
 .tbe-row { display: grid; grid-template-columns: 16px 28px 1fr 4.5em auto; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 16px; corner-shape: squircle; cursor: grab; }
+.tbe-group { margin-top: 10px; padding: 0 8px 2px; font: 600 12.5px/1.3 var(--font); color: var(--ink-soft); } .tbe-group:first-child { margin-top: 0; }
 .tbe-row:hover { background: var(--m-tbe-row-hover-bg); } .tbe-row.drag { opacity: .45; } .tbe-row.off .tbe-ic, .tbe-row.off .tbe-name { opacity: .4; }
 .tbe-grip { color: var(--ink-faint); font-size: 11px; letter-spacing: -2px; }
 .tbe-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--m-tbe-row-hover-bg); color: var(--ink); } .tbe-ic svg { width: 17px; height: 17px; }
