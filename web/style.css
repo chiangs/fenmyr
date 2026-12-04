@@ -1383,6 +1383,7 @@ body.dark .m-acts button.next { background: var(--chat-bg-10); border-color: var
 .set-start > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .set-start b { font: 700 14px/1.2 var(--font); color: var(--ink); } .set-start small { font: 500 12px/1.35 var(--font); color: var(--ink-soft); }
 .set-btn.hot { background: var(--m-set-btn-hot-bg); color: var(--m-set-btn-hot-ink); border-color: var(--m-set-btn-hot-bg); }
+body .set-btn.hot:hover:where(:not(:disabled)) { background: color-mix(in oklab, var(--m-set-btn-hot-bg) 80%, var(--m-set-btn-hot-ink)); border-color: color-mix(in oklab, var(--m-set-btn-hot-bg) 80%, var(--m-set-btn-hot-ink)); color: var(--m-set-btn-hot-ink); }
 @media (max-width: 560px) { .set-start { flex-wrap: wrap; } }
 .set-start > .set-btns { flex: none; display: grid; gap: 6px; }
 .set-start .set-btn { padding: 9px 16px; white-space: nowrap; }
@@ -2889,6 +2890,7 @@ body.following-caelestia .set-body section { border-color: color-mix(in srgb, va
 body.following-caelestia .set-input { background: color-mix(in srgb, var(--panel) 80%, var(--dot)); color: var(--ink); }
 body.following-caelestia .set-btn { border-color: var(--ink); color: var(--ink); }
 body.following-caelestia .set-btn:hover, body.following-caelestia .set-btn.hot { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+body.following-caelestia .set-btn.hot:hover:where(:not(:disabled)) { background: color-mix(in oklab, var(--ink) 80%, var(--panel)); border-color: color-mix(in oklab, var(--ink) 80%, var(--panel)); }
 body.following-caelestia .set-start, body.following-caelestia .set-maker, body.following-caelestia .set-feedback, body.following-caelestia .set-update { background: color-mix(in srgb, var(--panel) 80%, var(--dot)); color: var(--ink); }
 body.following-caelestia .sm-sig { color: var(--ink-soft); }
 body.following-caelestia .set-update.ready { background: color-mix(in srgb, var(--panel) 70%, var(--mint-deep) 30%); }
