@@ -16,6 +16,7 @@ import { loadLib } from '../library/nesting.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
 import { byName, findFolder, saveLib } from '../library/tree.ts';
 import { startBuild } from '../proto/build.ts';
+import { liveOf } from '../proto/buildSlot.ts';
 import { gitAction } from '../proto/gitActions.ts';
 import { askInstall } from '../proto/install.ts';
 import { applyNewPrototype } from '../repo/myra.ts';
@@ -67,7 +68,7 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
   if (r.vibe) out.push({ kind: 'vibe', board: session.board.id, reading: r.vibe });
   else if (r.build?.request) {
     // a build after a vibe build stays one, with her last reading, until she is asked to follow the design
-    const vibe = r.build.followDesign ? null : vibeNow(session.board.chat ?? []);
+    const vibe = r.build.followDesign ? null : vibeNow(session.board.chat ?? [], b => liveOf(b) !== null);
     out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel, vibe });
   }
   if (r.git?.action) out.push({ kind: 'git', action: r.git.action, message: r.git.message });

@@ -1,7 +1,9 @@
 // Which cards a /vibe reads: those that carry a feeling (photos, colours, fonts, songs, sketches) and the prose that goes
 // with them. It depends on the cards and the selection alone, so a test with no app can check every case.
+
+import type { BuildRecord } from './build.ts';
 import { isMood } from './cardTypes.ts';
-import { type ChatMsg, startedBuilds } from './chat.ts';
+import type { ChatMsg } from './chat.ts';
 import { isGuide } from './guides.ts';
 import type { Card } from './model.ts';
 import { type Box, sketchesOf } from './sketches.ts';
@@ -137,7 +139,12 @@ export function keepColours(r: VibeReading, colours: readonly { hex: string; nam
   return { ...r, palette: [...r.palette, ...missing] };
 }
 
-/** The reading a prototype's builds are on now, while they are vibe builds: that of the newest build in its chat that started
- *  and wasn't undone. An undone build leaves the one before it to say, since its files are gone. Null when that build was an
- *  ordinary one, or there is none. */
-export const vibeNow = (chat: readonly ChatMsg[]) => startedBuilds(chat).findLast(a => !a.undone)?.vibe ?? null;
+/** The reading a prototype's builds are on now, while they are vibe builds: that of the newest build in its chat that started,
+ *  or is still waiting or running here (live), and wasn't undone. A follow-up asked while a vibe build runs is one too. An
+ *  undone build leaves the one before it to say, since its files are gone. Null when that build was an ordinary one, or
+ *  there is none. */
+export const vibeNow = (chat: readonly ChatMsg[], live: (build: string) => boolean = () => false) =>
+  chat
+    .flatMap(m => m.acts ?? [])
+    .filter((x): x is BuildRecord => x.kind === 'build' && (!!x.start || live(x.build)))
+    .findLast(a => !a.undone)?.vibe ?? null;

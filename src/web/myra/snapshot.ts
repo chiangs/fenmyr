@@ -148,7 +148,7 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
             purpose: session.board.proto.purpose,
             device: session.board.proto.device,
             building: building() || undefined,
-            vibe: vibeNow(session.board.chat ?? []) ? true : undefined,
+            vibe: vibeNow(session.board.chat ?? [], b => liveOf(b) !== null) ? true : undefined,
           }
         : undefined,
     // which Fenmyr this is, for "what version am I on?" and for writing up a bug

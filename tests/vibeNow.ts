@@ -83,4 +83,22 @@ assert.deepStrictEqual(
   'the started builds, oldest first',
 );
 
+
+// a vibe build still waiting or running here has no start yet, and a follow-up asked meanwhile is a vibe build too
+const live = (id: string) => id === 'b';
+assert.deepStrictEqual(
+  vibeNow([build('a'), build('b', { vibe: 'Calm', started: false })], live),
+  { reading: 'Calm' },
+  'a live vibe build counts before it starts',
+);
+assert.strictEqual(
+  vibeNow([build('a', { vibe: 'Calm' }), build('b', { started: false })], live),
+  null,
+  'a live ordinary build after a vibe one ends it',
+);
+assert.strictEqual(
+  vibeNow([build('a'), build('c', { vibe: 'Calm', started: false })], live),
+  null,
+  'one that never started and is not live is skipped',
+);
 console.log('vibeNow: ok');
