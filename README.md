@@ -160,9 +160,18 @@ An AppImage follows Stable only. A copy from a `.dmg` doesn't update.
 
 ### Try the beta
 
+To install the beta on Linux or a Mac, run:
+
+```bash
+git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.1
+```
+
+A beta follows the Beta channel until you choose another, so later betas arrive with **Update now**. To switch an install you already have:
+
 1. [Install from the code](#install).
 2. Choose **Beta** in Settings → About → Channel, then **Update now**.
-3. Found something? [Report it](https://github.com/chiangs/fenmyr/issues/new/choose), and paste in what **Copy details** in Settings → About gives you.
+
+Work through the **Beta testing** board that a beta build makes for you, then export it as a zip and send it back. Found something that isn't on the board? [Report it](https://github.com/chiangs/fenmyr/issues/new/choose), and paste in what **Copy details** in Settings → About gives you.
 
 Going back to Stable keeps the beta you have until a newer stable release arrives. A card that an older Fenmyr can't read is kept as it is when you save.
 

@@ -31,12 +31,13 @@ The installer:
 |---|---|
 | `./install.sh --update` | Get the newest version from GitHub first |
 | `./install.sh --update --to v1.1.0` | Move to that release instead (what **Update now** does on Stable and Beta) |
+| `./install.sh --to v1.1.0-beta.1` | Install that release on a fresh clone, as the [beta](#the-beta) does |
 | `./install.sh --yes` | No questions: installs what's missing with pacman (Homebrew on a Mac) when it can |
 | `./install.sh --no-open` | Install without opening it |
 
 ## AppImage (Linux)
 
-The AppImage, `Fenmyr-x86_64.AppImage`, comes with the first stable release, on the [releases page](https://github.com/chiangs/fenmyr/releases). For the beta, install [from the code](#from-the-code-linux) and choose the Beta channel.
+The AppImage, `Fenmyr-x86_64.AppImage`, comes with the first stable release, on the [releases page](https://github.com/chiangs/fenmyr/releases). A beta has no AppImage, so see [The beta](#the-beta).
 
 ```bash
 chmod +x Fenmyr-x86_64.AppImage
@@ -89,6 +90,18 @@ Choose the channel in **Settings → About → Channel**:
 - **Stable**: tested releases.
 - **Beta**: new things early, with some rough edges. Stable releases come too.
 - **Every change**: each change as it's merged into `main`. For people working on Fenmyr.
+
+## The beta
+
+A beta is installed from the code, on Linux or a Mac:
+
+```bash
+git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.1
+```
+
+A beta follows the Beta channel until you choose another, so later betas arrive with **Update now**. To switch an install you already have, choose **Beta** in Settings → About → Channel, then **Update now**.
+
+Work through the **Beta testing** board that a beta build makes for you, then export it as a zip and send it back. Found something that isn't on the board? [Report it](https://github.com/chiangs/fenmyr/issues/new/choose), and paste in what **Copy details** in Settings → About gives you.
 
 ## Uninstall
 
