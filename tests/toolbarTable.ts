@@ -91,6 +91,7 @@ const toolsOf = (born: string | null) =>
         on: b.classList.contains('on'),
         pressed: b.getAttribute('aria-pressed'),
         hidden: b.hidden,
+        inactive: b.getAttribute('aria-disabled') === 'true',
       };
     });
   }, born);
@@ -123,13 +124,23 @@ try {
       const b = buttons[i],
         who = `${when}: ${tool.id}`;
       assert.ok(b, `${who} has a button`);
-      if (tool.key) {
+      // a tool that needs a vault is in the bar all the same: once the app has settled, with none connected, it is
+      // inactive and its tooltip says so
+      const waiting = when === 'once settled' && tool.needs === 'vault';
+      assert.strictEqual(b.inactive, waiting, `${who}: only a tool still waiting on a vault is inactive`);
+      if (waiting) {
+        assert.strictEqual(
+          b.tip,
+          `${tool.label}: no vault connected`,
+          `${who}: its tooltip is its name and its reason`,
+        );
+      } else if (tool.key) {
         assert.ok(b.tip.startsWith(`${tool.label} · `), `${who}: the tooltip is its name, then its key`);
         assert.ok(b.tip.endsWith(tool.key.slice(-1)), `${who}: the tooltip ends with its key`);
       } else assert.strictEqual(b.tip, tool.label, `${who}: with no key the tooltip is its name`);
       assert.strictEqual(
         b.aria,
-        tool.aria ?? b.tip,
+        waiting ? b.tip : (tool.aria ?? b.tip),
         `${who}: a screen reader hears its aria text, or else the tooltip`,
       );
       assert.strictEqual(b.icon, tool.icon, `${who}: it shows its icon`);
@@ -140,7 +151,7 @@ try {
         tool.toggle ? 'false' : null,
         `${who}: it reads as pressed only when its row says so`,
       );
-      assert.strictEqual(b.hidden, tool.needs !== undefined, `${who}: a tool that needs a vault hides without one`);
+      assert.strictEqual(b.hidden, false, `${who}: every tool shows, a tool that needs a vault too`);
     });
   }
 

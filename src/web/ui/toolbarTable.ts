@@ -71,7 +71,7 @@ type ToolLine = {
   lit?: true;
   /** Tells a screen reader whether it is pressed, as it stays on while you use it. */
   toggle?: true;
-  /** Shows only on a board that can read a vault. */
+  /** Inactive, with its reason in the tooltip, until this board can read a vault. */
   needs?: 'vault';
 };
 type Row = string | ToolLine;

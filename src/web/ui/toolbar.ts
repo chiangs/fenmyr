@@ -61,6 +61,8 @@ export function init21() {
   $('tools').onclick = e => {
     const b = closestTo(e.target, '[data-add]');
     if (!b) return;
+    // an inactive tool does nothing, and doesn't put down the tool in hand either
+    if (b.getAttribute('aria-disabled') === 'true') return;
     const t = b.dataset.add ?? '';
     if (t === 'pointer') return toPointer();
     if (t === 'pen') return penT ? endPen(true) : startPen();

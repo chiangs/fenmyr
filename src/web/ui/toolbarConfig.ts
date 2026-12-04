@@ -20,19 +20,46 @@ const iconOf = (b: Element) => b.querySelector('svg')?.outerHTML || '';
 
 const nameOf = (b: HTMLElement) => TOOLBAR.tool(b.dataset.add ?? '')?.label ?? '';
 
-// the Vault note tool only shows on a board that can read a vault
-const vaultToolOn = () => {
+// Why the Vault note tool can't be used on this board, or null when it can. It stays in the panel either way, so a
+// person who has never connected a vault sees that it exists, and learns from its tooltip what it is waiting for.
+const vaultInactive = () => {
   try {
-    return !!(Fenmyr.native && session.board && vaults.length && activeGrants(session.board).length);
+    if (!Fenmyr.native || vaults.length === 0) return 'no vault connected';
+    return activeGrants(session.board).length === 0 ? 'this board has no vault access' : null;
   } catch (_e) {
-    return false;
+    // no board has loaded yet
+    return 'no vault connected';
   }
 };
+
+const inactiveWhy = (id: string) => (TOOLBAR.tool(id)?.needs === 'vault' ? vaultInactive() : null);
+
+// what a tool's tooltip says while it can be used: its name, and its key when it has one
+const tipOf = (t: { label: string; key?: string }) => (t.key ? `${t.label} · ${t.key}` : t.label);
+
+// A tool that waits on something is inactive, not hidden: a click and its key do nothing, its tooltip says why, and
+// it is back to what renderTools made it the moment the wait is over.
+function paintInactive(b: HTMLElement, id: string) {
+  const t = TOOLBAR.tool(id);
+  if (!t) return;
+  const why = inactiveWhy(id);
+  if (why === null) {
+    b.removeAttribute('aria-disabled');
+    b.dataset.tip = tipOf(t);
+    b.setAttribute('aria-label', t.aria ?? tipOf(t));
+    return;
+  }
+  const said = `${t.label}: ${why}`;
+  b.setAttribute('aria-disabled', 'true');
+  b.dataset.tip = said;
+  b.setAttribute('aria-label', said);
+  b.classList.remove('on');
+}
 
 export function renderTools() {
   const more = $('tbMore');
   for (const t of TOOLBAR.tools) {
-    const tip = t.key ? `${t.label} · ${t.key}` : t.label,
+    const tip = tipOf(t),
       b = document.createElement('button'),
       icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     b.dataset.add = t.id;
@@ -40,7 +67,6 @@ export function renderTools() {
     b.dataset.tip = tip;
     if (t.lit) b.className = 'on';
     if (t.toggle) b.ariaPressed = 'false';
-    if (t.needs) b.hidden = true;
     icon.setAttribute('class', 'ic');
     icon.dataset.ico = t.icon;
     icon.dataset.icoFill = '';
@@ -61,7 +87,8 @@ export function applyToolbar() {
     const b = toolButton(k);
     if (b) {
       box.insertBefore(b, end);
-      b.hidden = hidden.has(k) || (TOOLBAR.tool(k)?.needs === 'vault' && !vaultToolOn());
+      b.hidden = hidden.has(k);
+      if (TOOLBAR.tool(k)?.needs === 'vault') paintInactive(b, k);
     }
   });
   document.body.dataset.tb = settings.tbSize || 'm';
@@ -242,11 +269,15 @@ export function init19() {
     boardMenu({ clientX: 0, clientY: 0 }, [
       ...over.map(b => {
         const icon = iconOf(b),
-          name = esc(nameOf(b));
+          name = esc(nameOf(b)),
+          inactive = b.getAttribute('aria-disabled') === 'true',
+          why = esc(inactiveWhy(b.dataset.add ?? '') ?? ''),
+          reason = inactive ? `<small>${why}</small>` : '';
         return {
-          label: `<span class="tbm-row">${icon}<span>${name}</span></span>`,
+          label: `<span class="tbm-row">${icon}<span>${name}${reason}</span></span>`,
           run: () => b.click(),
           checked: b.classList.contains('on'),
+          disabled: inactive,
         };
       }),
       '-',

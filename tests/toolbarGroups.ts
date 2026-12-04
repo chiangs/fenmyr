@@ -28,7 +28,7 @@ try {
 
   assert.strictEqual(
     await panel(),
-    'pointer note doc todo | title coll canvas frame tpl | link image audio swatch | shape stamp pen draw icon',
+    'pointer note vnote doc todo | title coll canvas frame tpl | link image audio swatch | shape stamp pen draw icon',
     'the old bar order shows the table’s groups, and Video stays switched off',
   );
 
@@ -65,7 +65,7 @@ try {
     'Templates dropped between Stamps and Pen splits Draw under its own heading',
   );
   const split =
-    'pointer note doc todo | title coll canvas frame | link image audio swatch | shape stamp | tpl | pen draw icon';
+    'pointer note vnote doc todo | title coll canvas frame | link image audio swatch | shape stamp | tpl | pen draw icon';
   await page.waitForFunction(
     want =>
       [...document.querySelectorAll('#tools > [data-add]')]
