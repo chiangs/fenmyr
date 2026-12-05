@@ -102,6 +102,12 @@ export const hasVibeOffer = (chat: readonly ChatMsg[]) =>
 export const PALETTE_ROLES = ['background', 'surface', 'ink', 'muted', 'accent', 'other'] as const;
 type PaletteRole = (typeof PALETTE_ROLES)[number];
 
+/** What she took from one song's lyrics: the song card's id and a sentence or two, in her own words, on its emotion,
+ *  imagery and point of view. Only these words are kept, on the card. */
+export type LyricTheme = { card: string; themes: string };
+/** The most characters of one song's themes that are kept. */
+export const MAX_THEME = 400;
+
 /** Myra's reading of a board's mood, in the shape the chat shows, the build is sent and a design guide is written from.
  *  Every field but the palette is words, and '' says she had nothing to put there. */
 export type VibeReading = {
@@ -122,6 +128,8 @@ export type VibeReading = {
   // what she couldn't use besides what the app says itself (see vibeMissed): the app's sentences come first when the reading
   // is held
   missed: string;
+  // her reading of each song's lyrics, when she was sent them: not a line of the reading's text, but written on the song's card
+  lyricThemes?: LyricTheme[];
 };
 
 // the swatches of a Palette line are told apart by this, and the line is split on it again to be read

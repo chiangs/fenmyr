@@ -129,10 +129,14 @@ export type PlanAsk = { request: string; reply: string; steps: string[] };
 /** The main colours measured from the picture of an image card the reading reads, with the card's id and the name the
  *  reading calls it by. */
 export type VibePalette = { card: string; name: string; colours: Swatch[] };
+/** One song's lyrics, as they come to her for a reading: the song card's id, its name, and the words. They go with the one
+ *  ask that follows Look it up and are kept nowhere. */
+export type SongLyrics = { card: string; name: string; lyrics: string };
 /** The /vibe a message is part of: what the person asked her to make (the words after /vibe) and, for a correction or a
  *  question, the reading of hers that is waiting behind Build it, as the chat shows it. '' for a fresh /vibe. The
- *  palettes are measured on this computer from the cards' pixels, and left out when no picture gave one. */
-export type VibeAsk = { what: string; waiting: string; palettes?: VibePalette[] };
+ *  palettes are measured on this computer from the cards' pixels, and left out when no picture gave one. `lyrics` is only
+ *  on the re-read that Look it up makes, for the songs it found them for. */
+export type VibeAsk = { what: string; waiting: string; palettes?: VibePalette[]; lyrics?: SongLyrics[] };
 
 export type VaultNoteForMyra = { vault: string; path: string; title: string; tags: string[]; text: string };
 
