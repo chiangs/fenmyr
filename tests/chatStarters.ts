@@ -161,7 +161,7 @@ assert.deepStrictEqual(
   'prototype starters only, Mobbin last',
 );
 
-const NUDGE = 'Less drive, more vibe? Try /vibe';
+const NUDGE = 'Less driving, more vibing? Try /vibe';
 const colour = (): Card => ({ id: `k${n++}`, type: 'colour', ...at, hex: '#f0b04a' });
 const stroke = (): Card => ({ id: `s${n++}`, type: 'drawing', ...at, pts: [[0, 0]], ow: 30, oh: 30 });
 // the counts as the empty chat works them out, from the cards

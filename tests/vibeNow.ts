@@ -1,10 +1,11 @@
 // Which reading a prototype's builds are on, from its chat alone: the vibe of the newest build that started and wasn't
 // undone. No build gives none; a build that started without a vibe ends it; one still waiting its turn, with no start,
-// and one undone are skipped, so the build before it decides. Builds sit on any message, among lines with none.
+// and one undone are skipped, so the build before it decides. Builds sit on any message, among lines with none. Keep the
+// look ends it: endVibe marks the newest build that speaks for the chat, which a board file keeps.
 import assert from 'node:assert';
-import type { BuildRecord } from '../src/shared/build.ts';
+import { type BuildRecord, readBuildRecord } from '../src/shared/build.ts';
 import { type ChatMsg, startedBuilds } from '../src/shared/chat.ts';
-import { vibeNow } from '../src/shared/vibe.ts';
+import { endVibe, vibeChanges, vibeNow } from '../src/shared/vibe.ts';
 
 const START = { at: 1, snapshot: 'a'.repeat(40) };
 type Opts = { vibe?: string; started?: boolean; undone?: boolean };
@@ -100,4 +101,31 @@ assert.strictEqual(
   null,
   'one that never started and is not live is skipped',
 );
+
+const run = [build('a', { vibe: 'Calm' }), said, build('b', { vibe: 'Calm' }), build('c', { started: false })];
+const vibeOf = (m: ChatMsg | undefined) => m?.acts?.find((x): x is BuildRecord => x.kind === 'build')?.vibe;
+assert.strictEqual(endVibe(run), true, 'a vibe build to end');
+assert.strictEqual(vibeNow(run), null, 'once its look is kept the vibe has ended, so builds follow the design');
+assert.deepStrictEqual(vibeOf(run[2]), { reading: 'Calm', kept: true }, 'the newest started build is marked');
+assert.deepStrictEqual(vibeOf(run[0]), { reading: 'Calm' }, 'and not the one before it');
+assert.deepStrictEqual(
+  vibeChanges(run),
+  { what: 'a', reading: 'Calm', changes: ['b'] },
+  'its look can still be kept again, from the same builds',
+);
+assert.deepStrictEqual(vibeNow([...run, build('d', { vibe: 'Warm' })]), { reading: 'Warm' }, 'a new vibe begins anew');
+assert.strictEqual(
+  endVibe([build('a', { vibe: 'Calm' }), build('b')]),
+  false,
+  'no vibe to end after an ordinary build',
+);
+assert.strictEqual(endVibe([]), false, 'nor with no build');
+
+const stored = (vibe: unknown) => readBuildRecord({ board: 'pb', build: 'b', request: 'r', cards: 1, vibe })?.vibe;
+assert.deepStrictEqual(
+  stored({ reading: 'Calm', kept: true }),
+  { reading: 'Calm', kept: true },
+  'a board file keeps it',
+);
+assert.deepStrictEqual(stored({ reading: 'Calm', kept: 'yes' }), { reading: 'Calm' }, 'and drops anything but true');
 console.log('vibeNow: ok');

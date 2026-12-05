@@ -84,7 +84,7 @@ export function vibeRead(cards: readonly Card[], selected: ReadonlySet<string>):
 
 /** The words of Myra's nudge toward /vibe: what she says on a board that has gathered a mood, what the Moodboard's checklist
  *  ends on and the empty chat's first suggestion. */
-export const VIBE_NUDGE = 'Less drive, more vibe? Try /vibe';
+export const VIBE_NUDGE = 'Less driving, more vibing? Try /vibe';
 
 /** How many mood pieces make a board one to nudge: the same count for her line and the empty chat. */
 export const NUDGE_AT = 3;
@@ -287,15 +287,27 @@ const standing = (chat: readonly ChatMsg[], live: (build: string) => boolean = (
 
 /** The reading a prototype's builds are on now, while they are vibe builds: that of the newest build in its chat that started,
  *  or is still waiting or running here (live), and wasn't undone. A follow-up asked while a vibe build runs is one too. An
- *  undone build leaves the one before it to say, since its files are gone. Null when that build was an ordinary one, or
- *  there is none. */
-export const vibeNow = (chat: readonly ChatMsg[], live?: (build: string) => boolean) =>
-  standing(chat, live).at(-1)?.vibe ?? null;
+ *  undone build leaves the one before it to say, since its files are gone. Null when that build was an ordinary one, when
+ *  its look was kept, or when there is none. */
+export function vibeNow(chat: readonly ChatMsg[], live?: (build: string) => boolean) {
+  const vibe = standing(chat, live).at(-1)?.vibe;
+  return vibe && !vibe.kept ? { reading: vibe.reading } : null;
+}
+
+/** Ends the vibe once its look is kept on the board: the newest build that speaks for the chat is marked, so the builds after
+ *  it follow the design. False when that build is not a vibe build. */
+export function endVibe(chat: readonly ChatMsg[]) {
+  const last = standing(chat).at(-1);
+  if (!last?.vibe) return false;
+  last.vibe = { reading: last.vibe.reading, kept: true };
+  return true;
+}
 
 /** What a vibe's look is written from: the words after /vibe, her reading, and what the follow-ups asked since. It is
  *  the run of builds on the reading vibeNow gives, so the first of them asked for what and the rest changed it. Only builds
  *  that started and weren't undone count, so an undone follow-up is not among the changes. Null when the newest such build
- *  is an ordinary one, or there is none, since then no vibe is what the prototype's look came from. */
+ *  is an ordinary one, or there is none, since then no vibe is what the prototype's look came from. A kept look still has
+ *  them, so it can be kept again. */
 export function vibeChanges(chat: readonly ChatMsg[]) {
   const builds = standing(chat),
     reading = builds.at(-1)?.vibe?.reading;

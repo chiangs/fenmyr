@@ -1,4 +1,4 @@
-// Myra's line about /vibe: "Less drive, more vibe? Try /vibe", said once on a board that is not a prototype when a save has
+// Myra's line about /vibe: "Less driving, more vibing? Try /vibe", said once on a board that is not a prototype when a save has
 // added cards and it holds three mood pieces, with a Try /vibe button that puts exactly "/vibe " in her box. In her bubble when
 // the chat is shut and in the chat when it is open. Not for a note, not for a second card, not again on that board (after a
 // restart too, since it is kept on this computer), not on a board a /vibe reading was made from, and not while she is quiet,
@@ -12,7 +12,7 @@ import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 import { templateChat } from './support/templateChat.ts';
 
-const NUDGE = 'Less drive, more vibe? Try /vibe';
+const NUDGE = 'Less driving, more vibing? Try /vibe';
 const at = { x: 0, y: 0, w: 120, h: 150, r: 0 };
 const colour = (id: string, x: number) => ({ ...at, id, type: 'colour', x, hex: '#f0b04a', name: id });
 const note = { ...at, id: 'n', type: 'note', y: 400, w: 220, h: 140, body: 'A note' };

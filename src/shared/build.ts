@@ -145,8 +145,9 @@ export type BuildRecord = {
   start?: { at: number; snapshot: string; use?: ContextUse };
   end?: BuildEnd;
   undone?: true;
-  // built from Myra's reading of the board's mood, with the design left out; the reading is kept so a follow-up build carries it
-  vibe?: { reading: string };
+  // built from Myra's reading of the board's mood, with the design left out; the reading is kept so a follow-up build carries it.
+  // kept: Keep the look wrote it onto the board after this build, which ended the vibe
+  vibe?: { reading: string; kept?: true };
 };
 
 const MAX_REQUEST = 200;
@@ -206,7 +207,7 @@ export function readBuildRecord(x: Fields): BuildRecord | null {
     ...(end ? { end } : {}),
     ...(x.undone === true ? { undone: true } : {}),
     ...(isRecord(x.vibe) && typeof x.vibe.reading === 'string'
-      ? { vibe: { reading: x.vibe.reading.slice(0, MAX_READING) } }
+      ? { vibe: { reading: x.vibe.reading.slice(0, MAX_READING), ...(x.vibe.kept === true ? { kept: true } : {}) } }
       : {}),
   };
 }

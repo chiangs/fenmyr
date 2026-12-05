@@ -2,7 +2,7 @@ import { guideDocs } from '../../shared/guides.ts';
 import { lookGuide } from '../../shared/lookGuide.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import { readTokens, type Token, tokensCss, tokensJson } from '../../shared/tokens.ts';
-import { vibeChanges, vibeNow } from '../../shared/vibe.ts';
+import { endVibe, vibeChanges } from '../../shared/vibe.ts';
 import { nearestEmptySpot } from '../canvas/emptySpot.ts';
 import { placeInView } from '../canvas/handles.ts';
 import { renderCard } from '../canvas/render.ts';
@@ -68,7 +68,8 @@ function beside(partner: Card, c: Card, side: 1 | -1) {
   c.y = spot.y;
 }
 
-// Writes the guide and the tokens as one change, so one Undo takes both back. The open doc is the one a person may be typing
+// Writes the guide and the tokens as one change, so one Undo takes both back, and ends the vibe so later builds follow the
+// guide. Undo leaves the vibe ended, since it puts back cards and not the chat. The open doc is the one a person may be typing
 // in, so what they typed first goes to its card and the editor is given the new words after. Returns the cards it wrote.
 function write(guide: string, tokens: readonly Token[]) {
   const board = session.board,
@@ -103,6 +104,7 @@ function write(guide: string, tokens: readonly Token[]) {
     ed.commands.setContent(mdToHTML(open.body), { emitUpdate: false });
     showGuide(open);
   }
+  endVibe(board.chat ?? []);
   save();
   return shown;
 }
@@ -152,11 +154,12 @@ async function keepLook(board: string, replacing = false) {
 
 /** Myra's offer to keep the look, with Keep the look and Not now. After a build it is made for a vibe build, once for a
  *  board on this computer, and not while she is quiet, so it waits for a time she can say it. `asked`: the person asked for it
- *  in words, so it is an answer: it comes again, and a quiet Myra says it too. With no vibe build to keep it says so. */
+ *  in words, so it is an answer: it comes again, and a quiet Myra says it too, also for a look already kept, which is written
+ *  again from the CSS as it is now. With no vibe build to keep it says so. */
 export function offerLook(asked: boolean) {
   const b = session.board;
   if (b?.kind !== 'prototype') return;
-  if (!vibeNow(b.chat ?? [])) {
+  if (!vibeChanges(b.chat ?? [])) {
     if (asked) reply(NO_VIBE, 6000);
     return;
   }

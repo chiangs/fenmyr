@@ -1,11 +1,13 @@
 // Keep the look. When the person says they're happy with a vibe build, Myra offers to keep its look, and Keep the look
 // writes the board's Design card from her reading and the prototype's CSS (the values exactly as the CSS has them, the
-// repo's design set aside) with a Design tokens card holding the CSS and the JSON, as one Undo step. A prototype with no
-// tokens gets the guide alone, and a board whose newest build was an ordinary one is told it has no vibe to keep. Asking
-// before replacing words and running it twice are in keepLookReplace.ts. Her replies are stand-ins, and the builds are
-// records in a temp repo's chat.
+// repo's design set aside) with a Design tokens card holding the CSS and the JSON, as one Undo step, and ends the vibe. A
+// prototype with no tokens gets the guide alone, and a board whose newest build was an ordinary one is told it has no vibe
+// to keep. Asking before replacing words and running it twice are in keepLookReplace.ts. Her replies are stand-ins, and
+// the builds are records in a temp repo's chat.
 import assert from 'node:assert';
 import fs from 'node:fs';
+import type { ChatMsg } from '../src/shared/chat.ts';
+import { vibeNow } from '../src/shared/vibe.ts';
 import { overlaps, roleDocs } from './support/guides.ts';
 import { launch } from './support/launch.ts';
 import {
@@ -141,6 +143,12 @@ try {
     [guide?.id, t?.id].toSorted(),
     'it selects both cards',
   );
+  const chatNow = (): Promise<ChatMsg[]> => page.evaluate(() => window.__fenmyr.curBoard()?.chat ?? []);
+  assert.strictEqual(
+    vibeNow(await chatNow()),
+    null,
+    'keeping the look ends the vibe, so later builds follow the guide',
+  );
 
   // one Undo takes both away
   await undo();
@@ -148,6 +156,11 @@ try {
     (await cardsOf()).map(c => c.id),
     ['c'],
     'one Undo removes the design card and the tokens card together',
+  );
+  assert.strictEqual(
+    vibeNow(await chatNow()),
+    null,
+    'and leaves the vibe ended, since it puts back cards and not the chat',
   );
 
   // 4. a prototype whose CSS holds no tokens gets the guide alone, with a line that says so
