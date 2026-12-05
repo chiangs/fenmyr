@@ -862,7 +862,7 @@ body.calm .tgl, body.calm .tgl::before, body.calm .tgl::after { transition: none
 body.neat .card { rotate: 0deg !important; }
 body.calm .card.stamp .st img, body.calm .sp-grid img, body.calm .ws-ring img { animation: none !important; }
 /* away (src/web/ui/away.ts): each cycle has played out and holds its last frame, which is its first too; a stamp that arrives while away is drawn at its first and holds it (no iterations, filled forwards) */
-body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img) { animation-iteration-count: 0; animation-fill-mode: forwards; }
+body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img, .card.note .nmyra) { animation-iteration-count: 0; animation-fill-mode: forwards; }
 
 /* ---------- voice memos ---------- */
 .card.voiceMemo .card-content { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -1362,6 +1362,8 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .coach.dim { background: rgb(from var(--on-pastel) r g b / .14); }
 .coach-ring { position: fixed; border-radius: 30px; corner-shape: squircle; box-shadow: 0 0 0 3px var(--accent-tint), 0 0 0 9999px rgb(from var(--on-pastel) r g b / .16); transition: all .4s cubic-bezier(.2, .9, .3, 1.1); animation: coach-pulse 1.8s ease-in-out infinite; }
 @keyframes coach-pulse { 50% { box-shadow: 0 0 0 6px rgb(from var(--accent-tint) r g b / .6), 0 0 0 9999px rgb(from var(--on-pastel) r g b / .16); } }
+/* away: the ring holds still, as the stamps do */
+body.away .coach-ring { animation-iteration-count: 0; animation-fill-mode: forwards; }
 .coach-card { position: fixed; width: 320px; padding: 16px 18px 14px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-ob-panel-bg); box-shadow: 0 20px 50px rgba(var(--sh), calc(.28 * var(--sh-k))); pointer-events: auto; transition: left .4s cubic-bezier(.2, .9, .3, 1.1), top .4s cubic-bezier(.2, .9, .3, 1.1); }
 .coach-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .coach-top canvas { width: 30px; height: 27px; image-rendering: pixelated; margin-top: -4px; }

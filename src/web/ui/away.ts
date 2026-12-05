@@ -1,15 +1,10 @@
 // "Away" says nobody is looking: the page is hidden, the window has been without focus for a while, or the focused
 // window has had no input for a long time. Decorative motion rests while it is on, one cycle at a time so nothing snaps.
 import { appState } from '../core/state.ts';
+import { restFor } from './awayRests.ts';
 
 export const AWAY_BLUR_MS = 10_000;
 export const AWAY_IDLE_MS = 180_000;
-
-// the same stamps body.calm stops; the pill's busy looks (a timer ending, hurry) mean something and keep going. Her glow
-// is three layers in the pill (the still shadow and the halo's two), whose animations are all named m-glow-, so it is
-// those layers that the busy classes on the pill rule out
-const STAMP_IMG = '.card.stamp .st img, .sp-grid img, .ws-ring img';
-const IDLE_GLOW = '.m-pill:not(.glow-red, .glow-green, .hurry) > :is(.m-still, .m-halo)';
 
 let away = false;
 let blurredAt: number | null = null;
@@ -92,9 +87,11 @@ type Cycler = { anim: CSSAnimation; effect: KeyframeEffect };
 const held = new Set<CSSAnimation>();
 let generation = 0;
 
-const decorative = (name: string, el: Element) =>
-  name === 'm-wobble' ||
-  (name.startsWith('m-glow') ? el.matches(IDLE_GLOW) : name.startsWith('mv-') && el.matches(STAMP_IMG));
+// what rests is the table in awayRests.ts, which tools/idle-check.ts reads too
+const decorative = (name: string, el: Element) => {
+  const rest = restFor(name);
+  return !!rest && (!rest.on || el.matches(rest.on));
+};
 
 // the decorative animations that are running their endless cycle, or the ones drawn at rest under body.away
 function decoratives(state: 'running' | 'finished'): Cycler[] {
