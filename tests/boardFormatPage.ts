@@ -161,7 +161,7 @@ try {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   assert.deepStrictEqual(await noteOf('lk'), ['Zq edited note', false], 'a link’s note is edited in place');
   await page.evaluate(() => {
-    window.Fenmyr.linkPreview = async () => ({ title: 'Zqsite', desc: 'Zq site note', image: '' });
+    window.Fenmyr.linkPreview = async () => ({ title: 'Zqsite', desc: 'Zq site note', image: '', tags: {} });
   });
   await page.fill('#cards [data-id="bl"] .link-in input', 'example.net/page');
   await page.keyboard.press('Enter');

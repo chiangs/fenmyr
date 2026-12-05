@@ -100,7 +100,8 @@ export type UsageTotals = { asks: number; tokensIn: number; tokensOut: number; c
 export type UsageSummary = { today: UsageTotals; week: UsageTotals; all: UsageTotals; since: number };
 
 export type CaelestiaScheme = { name: string; mode: 'dark' | 'light'; colours: Record<string, string> };
-export type LinkPreview = { title: string; desc: string; image: string };
+// tags: the page's music:* meta tags, og:title and og:description, each name with every value it had, in page order
+export type LinkPreview = { title: string; desc: string; image: string; tags: Record<string, string[]> };
 export type Connections = { claude: boolean; mobbin: boolean; higgsfield: boolean };
 
 // empty when installed some other way: the page says how to update then. Only an install made from a clone has a

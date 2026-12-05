@@ -228,7 +228,16 @@ const PARTS = {
   stamp: [],
   voiceMemo: [TITLE, TRANSCRIPT, LABEL],
   video: [TITLE, TRANSCRIPT, LABEL],
-  spotify: [TITLE, DESCRIPTION, LABEL],
+  // what Spotify's page says of it: not drawn, but Myra and the builder read them
+  spotify: [
+    TITLE,
+    DESCRIPTION,
+    { key: 'by', name: 'By', says: true },
+    { key: 'album', name: 'Album', says: true },
+    { key: 'released', name: 'Released' },
+    { key: 'seconds', name: 'Length' },
+    LABEL,
+  ],
   drawing: [],
   screen: [NAME],
   section: [NAME, LABEL],

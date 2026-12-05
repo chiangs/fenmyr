@@ -1,0 +1,140 @@
+{
+  "track": {
+    "og:title": ["Weird Fishes / Arpeggi"],
+    "og:description": ["Radiohead · In Rainbows · Song · 2007"],
+    "music:duration": ["318"],
+    "music:album": ["https://open.spotify.com/album/5vkqYmiPBYLaalcmjujWxK"],
+    "music:album:track": ["4"],
+    "music:release_date": ["2007-12-28"],
+    "music:musician": ["https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb"],
+    "music:musician_description": ["Radiohead"]
+  },
+  "collab": {
+    "og:title": [
+      "Flower In A Hurricane (feat. Tame Impala, SZA, King Gizzard & the Lizard Wizard) [From GTAVI: Original Score]"
+    ],
+    "og:description": [
+      "Justice, Tame Impala, SZA, Grand Theft Auto VI, King Gizzard & The Lizard Wizard · Flower In A Hurricane (feat. Tame Impala, SZA, King Gizzard & the Lizard Wizard) [From GTAVI: Original Score] · Song · 2026"
+    ],
+    "music:duration": ["225"],
+    "music:album": ["https://open.spotify.com/album/1V8Qu6CwkBfYucnCWxynq8"],
+    "music:album:track": ["1"],
+    "music:release_date": ["2026-10-15"],
+    "music:musician": [
+      "https://open.spotify.com/artist/1gR0gsQYfi6joyO1dlp76N",
+      "https://open.spotify.com/artist/5INjqkS1o8h1imAzPqGZBb",
+      "https://open.spotify.com/artist/7tYKF4w9nC0nq9CsPZTHyP",
+      "https://open.spotify.com/artist/15o7qdDTBzs6xWRUYUtZc1",
+      "https://open.spotify.com/artist/6XYvaoDGE0VmRt83Jss9Sn"
+    ],
+    "music:musician_description": ["Justice, Tame Impala, SZA, Grand Theft Auto VI, King Gizzard & The Lizard Wizard"]
+  },
+  "album": {
+    "og:title": ["Listen to In Rainbows - Album by Radiohead | Spotify"],
+    "og:description": ["Radiohead · Album · 2007 · 10 songs"],
+    "music:musician": ["https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb"],
+    "music:release_date": ["2007-12-28"],
+    "music:song": [
+      "https://open.spotify.com/track/4oXg7xT4ksBxHTx8PcmSXw",
+      "https://open.spotify.com/track/4pWIwnnqx8k01fuF95UMIg",
+      "https://open.spotify.com/track/35YyxFpE0ZTOoqFx5bADW8",
+      "https://open.spotify.com/track/4wajJ1o7jWIg62YqpkHC7S",
+      "https://open.spotify.com/track/5Qv2Nby1xTr9pQyjkrc94J",
+      "https://open.spotify.com/track/15irEKZ9D6FQqLoZ1qJ1Cx",
+      "https://open.spotify.com/track/02ppMPbg1OtEdHgoPqoqju",
+      "https://open.spotify.com/track/48X4D1FYOShPz2VF3YdfCF",
+      "https://open.spotify.com/track/0YJ9FWWHn9EfnN0lHwbzvV",
+      "https://open.spotify.com/track/4T1iiabe7G0UjWQJCY6NE2"
+    ],
+    "music:song:disc": ["1", "1", "1", "1", "1", "1", "1", "1", "1", "1"],
+    "music:song:track": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+  },
+  "episode": {
+    "music:duration": ["13660"],
+    "music:release_date": ["2026-12-01T23:58:00Z"],
+    "og:title": ["#506 – Threat of Superintelligent AI and the Future of Human Civilization"],
+    "og:description": ["Lex Fridman Podcast · Episode"]
+  },
+  "show": {
+    "og:title": ["Lex Fridman Podcast"],
+    "og:description": [
+      "Podcast · Lex Fridman · Conversations that explore technology, history, philosophy, physics, mathematics, biology, chemistry, engineering, AI, robotics, programming, music, film, art, sports, psychology, neuroscience, geopolitics, business, economics, religion, astronomy, and the human condition with people from all walks of life."
+    ]
+  },
+  "playlist": {
+    "og:title": ["Today’s Top Hits"],
+    "og:description": ["The hottest 50. Cover: Bad Bunny"],
+    "music:creator": ["https://open.spotify.com/user/spotify"],
+    "music:song": [
+      "https://open.spotify.com/track/3sK8wGT43QFpWrvNQsrQya",
+      "https://open.spotify.com/track/4HCOHRCSQelz2GPX8iTamO",
+      "https://open.spotify.com/track/2sFepQNyl1WjpROruP8bJ0",
+      "https://open.spotify.com/track/3h5T5JypYU7huFiVYhv1dr",
+      "https://open.spotify.com/track/70cHKK8bHAfJrOGVnfRG9J",
+      "https://open.spotify.com/track/3zOYmiNOuyDL0ClxJcEJ0T",
+      "https://open.spotify.com/track/4EoJ151oQ5jY48z4RhSE96",
+      "https://open.spotify.com/track/1o9mAOmNm3wT2NdyGV1Ard",
+      "https://open.spotify.com/track/0eAuGrXyGFYwur9ARUe7LJ",
+      "https://open.spotify.com/track/7ujApz6iFP3PmKIDGcaGbe",
+      "https://open.spotify.com/track/0QPdjsMOUhwouq1NS3HwfQ",
+      "https://open.spotify.com/track/7bxaFZ1O3cHkgLKMsdC3xR",
+      "https://open.spotify.com/track/20jbSiX29FDX4oQxBXyUEi",
+      "https://open.spotify.com/track/7koaKeYj2Xkw1vItkRUlX4",
+      "https://open.spotify.com/track/1qbmS6ep2hbBRaEZFpn7BX",
+      "https://open.spotify.com/track/65DbTqJKhbwqYbZ1Okr0rc",
+      "https://open.spotify.com/track/11hcBLPtbMp4aQI6zGQLub",
+      "https://open.spotify.com/track/4qW3BbQAwZsrnu8a3ZRdyT",
+      "https://open.spotify.com/track/7yNf9YjeO5JXUE3JEBgnYc",
+      "https://open.spotify.com/track/4LfCY65LvojKjWEnU7fNN4"
+    ],
+    "music:song:disc": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ],
+    "music:song:track": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20"
+    ],
+    "music:song_count": ["50"]
+  },
+  "artist": {
+    "og:title": ["Radiohead"],
+    "og:description": ["Artist · 46.6M monthly listeners."]
+  }
+}

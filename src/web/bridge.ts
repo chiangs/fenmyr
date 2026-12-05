@@ -292,7 +292,7 @@ const browser: Omit<FenmyrApi, 'native' | 'platform'> = {
     try {
       host = new URL(url).hostname.replace(/^www\./, '');
     } catch (_e) {}
-    return { title: host, desc: url, image: '' };
+    return { title: host, desc: url, image: '', tags: {} };
   },
   // the pretend Myra answers on her own, so there is nothing running to stop
   async askStop() {

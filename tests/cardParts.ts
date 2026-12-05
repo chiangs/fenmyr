@@ -93,6 +93,10 @@ const PARTS: Record<CardType, Shown> = {
   spotify: [
     ['title', 'Title'],
     ['description', 'Description'],
+    ['by', 'By'],
+    ['album', 'Album'],
+    ['released', 'Released'],
+    ['seconds', 'Length'],
     ['label', 'Label'],
   ],
   drawing: [],
@@ -192,7 +196,7 @@ const SAYS: Record<CardType, string[]> = {
   stamp: [],
   voiceMemo: ['title', 'transcript'],
   video: ['title', 'transcript'],
-  spotify: ['title', 'description'],
+  spotify: ['title', 'description', 'by', 'album'],
   drawing: [],
   screen: ['name'],
   section: ['name'],
@@ -333,6 +337,10 @@ const AFTER: Record<string, unknown> = {
   excerpt: 'Zqafter',
   head: true,
   count: true,
+  by: 'Zqafter',
+  album: 'Zqafter',
+  released: '2099-01-02',
+  seconds: 99,
 };
 const edited = (type: string, key: string) => {
   const before = made(type, { ...FILLED, items: [{ t: 'Zqbefore' }], doc: { type: 'doc' }, due: '2099-01-01' }),
