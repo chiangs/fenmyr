@@ -1,8 +1,7 @@
 {
-  "channel-about": "Settings → About says 1.1.0-beta.2 instead of 1.1.0-beta.1, in the version line and in the Updates row.",
-  "settings-about": "Settings → About says 1.1.0-beta.2 instead of 1.1.0-beta.1, in the version line and in the Updates row.",
-  "onboarding-dark-tour-capture": "The build says 1.1.0-beta.2, so the way out of setup made the Beta testing board for that version, and its dot in the Boards panel is another of the six board colours, which a new board picks at random.",
-  "onboarding-dark-tour-first": "The build says 1.1.0-beta.2, so the way out of setup made the Beta testing board for that version, and its dot in the Boards panel is another of the six board colours, which a new board picks at random.",
-  "onboarding-tour-capture": "The build says 1.1.0-beta.2, so the way out of setup made the Beta testing board for that version, and its dot in the Boards panel is another of the six board colours, which a new board picks at random.",
-  "onboarding-tour-first": "The build says 1.1.0-beta.2, so the way out of setup made the Beta testing board for that version, and its dot in the Boards panel is another of the six board colours, which a new board picks at random."
+  "modes-drawing": "The draw bar's size row shows a short S-shaped stroke of the pen at its size and colour, 40 px wide, instead of a dot, so the slider beside it is 14 px shorter (#657).",
+  "onboarding-dark-tour-capture": "The Beta testing board's dot in the Boards panel is a random one of the six board colours each run, as a new board picks its colour at random, so this state differs by its 94 px whenever the two sides pick differently (#709 gives it a fixed colour).",
+  "onboarding-dark-tour-first": "The Beta testing board's dot in the Boards panel is a random one of the six board colours each run, as a new board picks its colour at random, so this state differs by its 94 px whenever the two sides pick differently (#709 gives it a fixed colour).",
+  "onboarding-tour-capture": "The Beta testing board's dot in the Boards panel is a random one of the six board colours each run, as a new board picks its colour at random, so this state differs by its 94 px whenever the two sides pick differently (#709 gives it a fixed colour).",
+  "onboarding-tour-first": "The Beta testing board's dot in the Boards panel is a random one of the six board colours each run, as a new board picks its colour at random, so this state differs by its 94 px whenever the two sides pick differently (#709 gives it a fixed colour)."
 }
