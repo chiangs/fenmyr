@@ -2,6 +2,7 @@ import { applyGridShape } from '../canvas/gridShape.ts';
 import { COLOR_NAMES, COLORS, colorLabel } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { appState } from '../core/state.ts';
+import { pokeGoos } from '../gooLoop.ts';
 import { renderHint } from '../myra/chatWindow.ts';
 import { goos } from '../myra/goos.ts';
 import { closestTo, htmlIn } from '../ui/dom.ts';
@@ -250,6 +251,8 @@ export function applySettings() {
   goos.forEach(gg => {
     gg.draw();
   });
+  // a Myra at rest wakes now to move or rest as her new setting says, wherever she is, in the chat's header too
+  pokeGoos();
   document.body.classList.toggle('myra-hidden', settings.myraChar === false);
   document.body.classList.toggle('neat', !settings.tilt);
   document.body.classList.toggle('calm', !settings.motion);
