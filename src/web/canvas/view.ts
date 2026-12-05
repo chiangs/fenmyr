@@ -1,5 +1,6 @@
 import { $, grid, stage, world } from '../core/dom.ts';
 import { session } from '../core/state.ts';
+import { nudge } from '../ui/away.ts';
 import { rhEl } from './handles.ts';
 
 // ---------- view ----------
@@ -8,6 +9,7 @@ let shown = '';
 
 // holdMs: how long the view counts as moving after this step; fit() glides for longer than a wheel notch
 export function applyView(holdMs = 300) {
+  nudge();
   const transform = `translate(${session.view.x}px, ${session.view.y}px) scale(${session.view.z})`;
   // section names grow as you zoom out, so a zoomed-out board reads like a big wall of labeled areas
   world.style.setProperty('--secz', Math.min(4, Math.max(1, 1 / session.view.z)).toFixed(3));

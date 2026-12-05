@@ -16,9 +16,45 @@ const listeners: Array<(on: boolean) => void> = [];
 
 export const isAway = () => away;
 
-function onAway(fn: (on: boolean) => void) {
+export function onAway(fn: (on: boolean) => void) {
   listeners.push(fn);
 }
+
+// How long the frame loop below carries on after something on the board changed, with nobody looking. Half a second
+// covers the gap between a change and its first drawn frame; a card that glides to its place sends word as it arrives
+// or is cut short (initAway), which asks for one more run.
+const NUDGE_MS = 500;
+const ticks: Array<() => void> = [];
+let lookFrame = 0;
+let nudgedUntil = 0;
+
+function lookTick() {
+  lookFrame = 0;
+  for (const tick of ticks) tick();
+  if (!away || performance.now() < nudgedUntil) lookOn();
+}
+
+function lookOn() {
+  // animates in JS: placing the resize corner and the bars follows cards that other code moves and no event says so, so it reads them every frame, but only while someone is looking or the board has just changed
+  if (!lookFrame) lookFrame = requestAnimationFrame(lookTick);
+}
+
+/** Runs `tick` every frame, in the order these were added, while someone is looking and for a moment after a nudge. */
+export function whileLooking(tick: () => void) {
+  ticks.push(tick);
+  lookOn();
+}
+
+/** Something on the board changed, so the frame loop runs a little longer even if nobody is looking. */
+export function nudge() {
+  nudgedUntil = performance.now() + NUDGE_MS;
+  lookOn();
+}
+
+// someone is back: the first frame puts the corner and the bars where the board has them now
+onAway(on => {
+  if (!on) lookOn();
+});
 
 const answer = (now: number) =>
   document.hidden || (blurredAt !== null && now - blurredAt > AWAY_BLUR_MS) || now - appState.lastActive > AWAY_IDLE_MS;
@@ -116,6 +152,17 @@ export function initAway() {
     if (!document.hidden) appState.lastActive = Date.now();
     awayCheck();
   });
+  // A card that glides to its place can arrive after the loop has stopped, or be cut short where it is (Myra's moves are
+  // drawn with a glide of 0.6 s, which she ends by clearing it at 0.65 s); the last frame puts the bars where it is.
+  for (const type of ['transitionend', 'transitioncancel'])
+    addEventListener(
+      type,
+      e => {
+        if (e.target instanceof Element && e.target.closest('#cards')) nudge();
+      },
+      true,
+    );
+  addEventListener('resize', nudge);
   onAway(on => {
     generation++;
     if (on) void rest(generation);

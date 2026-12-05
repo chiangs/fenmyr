@@ -17,6 +17,7 @@ import { wireLayers } from '../panels/layerEvents.ts';
 import { layersSoon } from '../panels/layers.ts';
 import { fsMul, SIZED } from '../selbar/textSize.ts';
 import { applyColors } from '../settings/colors.ts';
+import { nudge } from '../ui/away.ts';
 import { cardEl, esc, oneIn } from '../ui/dom.ts';
 import { useFont } from '../wireframe/tilt.ts';
 import { styleWF, WF } from '../wireframe/wireframes.ts';
@@ -99,6 +100,7 @@ export function renderCard(c: Card, pop?: boolean) {
 
 /** Draws `c` into `el`, which needn't be on the board: a plan's preview measures a card this way before it lands. */
 export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
+  nudge();
   el.className =
     `card ${c.type}` +
     (session.sel.has(c.id) ? ' sel' : '') +
