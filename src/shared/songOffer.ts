@@ -37,7 +37,9 @@ export function songOffer(board: readonly Card[], read: readonly string[]) {
     songs = cards.filter(isSong),
     its = one ? 'its' : 'their',
     link = one ? 'its Spotify link' : 'their Spotify links',
-    reads = songs.length ? `, and read the lyrics of ${listed(songs.map(cardName))} on LRCLIB for their themes` : '',
+    // when every card is a song, "its lyrics" says it without naming them twice
+    whose = songs.length === cards.length ? `${its} lyrics` : `the lyrics of ${listed(songs.map(cardName))}`,
+    reads = songs.length ? `, and read ${whose} on LRCLIB for their themes` : '',
     sent =
       songs.length === 1
         ? 'the song’s title, artist, album and length'

@@ -70,7 +70,7 @@ const one = songOffer(board, ['t1']);
 assert.deepStrictEqual(one?.cards, ['t1']);
 assert.strictEqual(
   one?.words,
-  'I can look up Weird Fishes / Arpeggi on MusicBrainz and Wikipedia for its genres, mood tags and background, and read the lyrics of Weird Fishes / Arpeggi on LRCLIB for their themes. Nothing from your board goes out except its Spotify link, to MusicBrainz, and the song’s title, artist, album and length, to LRCLIB. The lyrics come to me for this one reading and aren’t kept.',
+  'I can look up Weird Fishes / Arpeggi on MusicBrainz and Wikipedia for its genres, mood tags and background, and read its lyrics on LRCLIB for their themes. Nothing from your board goes out except its Spotify link, to MusicBrainz, and the song’s title, artist, album and length, to LRCLIB. The lyrics come to me for this one reading and aren’t kept.',
   'one song: its, one link, and what LRCLIB is sent and keeps',
 );
 const two = songOffer(board, ['t1', 'a1']);
@@ -83,7 +83,7 @@ assert.strictEqual(
 const many = [1, 2, 3, 4, 5].map(n => spotify(`m${n}`, 'track', `Song ${n}`));
 assert.strictEqual(
   songOffer(many, ids(many))?.words,
-  'I can look up Song 1, Song 2, Song 3 and 2 more on MusicBrainz and Wikipedia for their genres, mood tags and background, and read the lyrics of Song 1, Song 2, Song 3 and 2 more on LRCLIB for their themes. Nothing from your board goes out except their Spotify links, to MusicBrainz, and the songs’ titles, artists, albums and lengths, to LRCLIB. The lyrics come to me for this one reading and aren’t kept.',
+  'I can look up Song 1, Song 2, Song 3 and 2 more on MusicBrainz and Wikipedia for their genres, mood tags and background, and read their lyrics on LRCLIB for their themes. Nothing from your board goes out except their Spotify links, to MusicBrainz, and the songs’ titles, artists, albums and lengths, to LRCLIB. The lyrics come to me for this one reading and aren’t kept.',
   'many songs: a few named and the rest counted, and the songs’ titles, artists, albums and lengths',
 );
 assert.strictEqual(
