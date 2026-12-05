@@ -157,8 +157,9 @@ type Asked = {
 // animation). Her answer waits its turn, so it sees the board the previous reply left, but it keeps the selection, the
 // vaults and the web the question was sent with. `sees`: a question asked again keeps what it was first sent with. A
 // plain yes or no they typed to a waiting plan is answered here, with no request to Claude; a button such as an old
-// "Yes" may be about something else, so it goes to her with the plan.
-export function ask(q: string, confirmed = false, sees?: Sees, typed = false) {
+// "Yes" may be about something else, so it goes to her with the plan. `echo`: false for the app's own words, which
+// add no line as the person's (`confirmed` also sends the host a go-ahead to spend credits, so it can't stand for this).
+export function ask(q: string, confirmed = false, sees?: Sees, typed = false, echo = true) {
   const answered = typed && !confirmed ? answerPlan(q) : null;
   if (answered) return answered;
   const asked: Asked = {
@@ -171,7 +172,7 @@ export function ask(q: string, confirmed = false, sees?: Sees, typed = false) {
     cleared: clearedCount(),
   };
   if (!chatOpen()) myraOpen(true);
-  const mine = confirmed ? undefined : addMsg('me', q),
+  const mine = confirmed || !echo ? undefined : addMsg('me', q),
     run = new AskRun(asked.board, mine);
   // stoppable from now until it ends, whichever way, so one waiting behind another can be stopped too
   return Turn.take(turn => answer(turn, asked, run).finally(() => run.end()), session.board.id);
