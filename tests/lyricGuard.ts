@@ -1,21 +1,22 @@
-// What keeps a song's lyrics out of her reading, with no window. A sentence that holds a lyric line word for word is taken
-// out, ignoring case, punctuation and spacing, and so is one that holds six words of the lyrics in a row, even across a
-// line break; a line of fewer than four words matches nothing, so "oh yeah" can't wipe her reading, and her own sentences
-// stay. Every part of the reading is cleaned, the card each swatch came from, her line, and each song's themes, which are
-// kept only for a song that was sent lyrics. The lyrics here are invented. Each song's lyrics and all of them together are
-// cut to a size before they go.
+// What keeps a song's lyrics out of her reply, with no window. A sentence that holds a lyric line word for word is taken out,
+// ignoring case, punctuation and spacing, and so is one that holds six words of the lyrics in a row, even across a line break;
+// a line of fewer than four words matches nothing, so "oh yeah" can't wipe her reply, and her own sentences stay. Every string
+// of the reply is cleaned, whichever part it is in (her line, her reading, the card each swatch came from, a card she adds,
+// her offer), and each song's themes are kept only for a song that was sent lyrics. The lyrics here are invented. Each song's
+// lyrics and all of them together are cut to a size before they go.
 import assert from 'node:assert';
 import {
   capLyrics,
   lyricIndex,
   MAX_ALL_LYRICS,
   MAX_SONG_LYRICS,
+  mapStrings,
+  sentThemes,
   unquoted,
-  unquotedReading,
-  unquotedReply,
+  unquoter,
 } from '../src/shared/lyricGuard.ts';
+import { parseReply } from '../src/shared/myraReply.ts';
 import type { SongLyrics } from '../src/shared/ops.ts';
-import type { VibeReading } from '../src/shared/vibe.ts';
 
 const LYRICS = [
   'The harbour lights are folding into rain',
@@ -118,75 +119,92 @@ assert.strictEqual(
   'a word with an accent is matched in capitals',
 );
 
-// every part of the reading is cleaned, and so is each song's themes
+// every string of a reply is cleaned, whatever part of it holds the string, and the rest of it is as it was
 const QUOTE = 'the harbour lights are folding into rain';
 const dirty = (n: string) => `Calm ${n}. ${QUOTE}. Kept ${n}.`;
 const kept = (n: string) => `Calm ${n}. Kept ${n}.`;
-const quoting: VibeReading = {
-  mood: dirty('mood'),
-  tensions: dirty('tensions'),
-  palette: [
-    { role: 'background', hex: '#112233', from: dirty('from') },
-    { role: 'ink', hex: '#445566', from: 'a card' },
-  ],
-  type: dirty('type'),
-  spacing: dirty('spacing'),
-  shape: dirty('shape'),
-  imagery: dirty('imagery'),
-  motion: dirty('motion'),
-  voice: dirty('voice'),
-  sketches: dirty('sketches'),
-  missed: dirty('missed'),
-  lyricThemes: [
-    { card: 's1', themes: dirty('theme') },
-    { card: 's1', themes: `${QUOTE}.` },
-    { card: 'other', themes: 'Drifting, underwater, a quiet plea.' },
-  ],
-};
-const cleaned = unquotedReading(quoting, songs);
-assert.deepStrictEqual(
-  cleaned,
-  {
-    mood: kept('mood'),
-    tensions: kept('tensions'),
+const clean2 = unquoter(songs);
+const quoting = {
+  say: dirty('say'),
+  vibe: {
+    mood: dirty('mood'),
+    tensions: dirty('tensions'),
     palette: [
-      { role: 'background', hex: '#112233', from: kept('from') },
+      { role: 'background', hex: '#112233', from: dirty('from') },
       { role: 'ink', hex: '#445566', from: 'a card' },
     ],
-    type: kept('type'),
-    spacing: kept('spacing'),
-    shape: kept('shape'),
-    imagery: kept('imagery'),
-    motion: kept('motion'),
-    voice: kept('voice'),
-    sketches: kept('sketches'),
-    missed: kept('missed'),
-    lyricThemes: [{ card: 's1', themes: kept('theme') }],
+    type: dirty('type'),
+    imagery: dirty('imagery'),
+    voice: dirty('voice'),
+    missed: dirty('missed'),
   },
-  'every part is cleaned, a swatch keeps its colour, a theme that was all quote is gone, and one for a song that was sent none is gone',
-);
-for (const [key, value] of Object.entries(cleaned))
-  assert(!JSON.stringify(value).toLowerCase().includes(QUOTE), `${key} holds no line of the lyrics`);
+  add: [{ type: 'note', x: 10, y: 20, body: dirty('note'), items: [dirty('item'), 'kept'], tags: ['a', QUOTE] }],
+  offerPrototype: { name: 'Calm landing', build: dirty('build'), from: ['c1', 's1'] },
+  next: ['Build it'],
+  keepLook: true,
+};
 assert.deepStrictEqual(
-  unquotedReading({ ...quoting, lyricThemes: undefined }, songs).lyricThemes,
-  [],
-  'a reading with no themes has none',
+  mapStrings(quoting, clean2),
+  {
+    say: kept('say'),
+    vibe: {
+      mood: kept('mood'),
+      tensions: kept('tensions'),
+      palette: [
+        { role: 'background', hex: '#112233', from: kept('from') },
+        { role: 'ink', hex: '#445566', from: 'a card' },
+      ],
+      type: kept('type'),
+      imagery: kept('imagery'),
+      voice: kept('voice'),
+      missed: kept('missed'),
+    },
+    add: [{ type: 'note', x: 10, y: 20, body: kept('note'), items: [kept('item'), 'kept'], tags: ['a', ''] }],
+    offerPrototype: { name: 'Calm landing', build: kept('build'), from: ['c1', 's1'] },
+    next: ['Build it'],
+    keepLook: true,
+  },
+  'her line, every part of her reading, a card she adds, her offer and the rest of the reply are cleaned, and what holds no quote, as numbers, flags and ids, is as it was',
 );
-assert.deepStrictEqual(
-  unquotedReading(quoting, []).lyricThemes,
-  [],
-  'when no lyrics were sent, no song’s themes are kept, whatever she wrote',
+assert(
+  !JSON.stringify(mapStrings(quoting, clean2)).toLowerCase().includes(QUOTE),
+  'no line of the lyrics is left in any of it',
 );
+assert.strictEqual(mapStrings(7, clean2), 7, 'a number is as it was');
+assert.strictEqual(mapStrings(null, clean2), null, 'and so is nothing');
+assert.deepStrictEqual(mapStrings([], clean2), [], 'and an empty list');
+const untouched = { say: 'Calm.', next: ['x'] };
+assert.deepStrictEqual(mapStrings(untouched, unquoter([])), untouched, 'with no lyrics sent nothing is taken out');
 
-// her line and her reading, with the rest of the reply as it was
-const reply = unquotedReply({ say: dirty('say'), vibe: quoting, next: ['Build it'], keepLook: true }, songs);
-assert.strictEqual(reply.say, kept('say'), 'her line is cleaned');
-assert.deepStrictEqual(reply.vibe, cleaned, 'and her reading');
-assert.deepStrictEqual([reply.next, reply.keepLook], [['Build it'], true], 'the rest of the reply is as it was');
+// each song's themes are kept only for a song that was sent lyrics, and the rest of the reply is as it was; one that was
+// all quote is empty once cleaned, so the reading drops it as it does any entry with no themes
+const reply = parseReply(
+  mapStrings(
+    {
+      say: 'Here.',
+      vibe: {
+        mood: 'Calm',
+        lyricThemes: [
+          { card: 's1', themes: 'Drifting, underwater, a quiet plea.' },
+          { card: 's1', themes: `${QUOTE}.` },
+          { card: 'other', themes: 'Drifting, underwater, a quiet plea.' },
+        ],
+      },
+    },
+    clean2,
+  ),
+);
+assert.deepStrictEqual(
+  sentThemes(reply, songs).vibe?.lyricThemes,
+  [{ card: 's1', themes: 'Drifting, underwater, a quiet plea.' }],
+  'a theme for a song that was sent none is gone, and so is one that was nothing but a quote',
+);
+assert.deepStrictEqual(sentThemes(reply, []).vibe?.lyricThemes, [], 'when no lyrics were sent, none are kept');
+assert.strictEqual(sentThemes(reply, songs).vibe?.mood, 'Calm', 'and the rest of the reading is as it was');
+assert.strictEqual(sentThemes(reply, songs).say, 'Here.', 'and the rest of the reply');
+assert.strictEqual(sentThemes({ say: 'Hi' }, songs).vibe, undefined, 'a reply with no reading has none');
 const plain = { build: { request: 'make it' } };
-assert.strictEqual(unquotedReply(plain, songs), plain, 'a reply with neither a line nor a reading is the one she gave');
-assert.strictEqual(unquotedReply({ say: '' }, songs).say, '', 'an empty line stays empty');
-assert.strictEqual(unquotedReply({ say: dirty('say') }, songs).vibe, undefined, 'and a line alone gives no reading');
+assert.strictEqual(sentThemes(plain, songs), plain, 'and is the one she gave');
 
 // the lyrics as they go: each song cut at a line break within its size, all of them within theirs, and none left out for
 // being empty

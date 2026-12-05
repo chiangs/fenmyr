@@ -3,9 +3,9 @@
 // builder and written into a design guide. The prompt tells her not to quote, and the app doesn't leave it at that, since
 // models do quote: every sentence of her reply that holds a line of the lyrics or a long run of them is taken out here, and
 // nothing tells her. Pure, with no screen and no files, so a test with no app can check every case.
+import { isRecord } from './model.ts';
 import type { MyraReply } from './myraReply.ts';
 import type { SongLyrics } from './ops.ts';
-import type { LyricTheme, VibeReading } from './vibe.ts';
 
 /** The most of one song's lyrics that goes to her, and of all the songs' together. */
 export const MAX_SONG_LYRICS = 4000;
@@ -119,43 +119,27 @@ export function unquoted(text: string, index: LyricIndex): string {
     .trim();
 }
 
-/** Her reading with the sentences that quote the lyrics out of every part of its words, the card each swatch came from
- *  included. Each song's themes are cleaned the same way, and only those for a song that was sent lyrics are kept: one for
- *  a card that wasn't was not written from the lyrics, whatever it says. */
-export function unquotedReading(
-  r: VibeReading,
-  lyrics: readonly SongLyrics[],
-): VibeReading & { lyricThemes: LyricTheme[] } {
-  const index = lyricIndex(lyrics),
-    sent = new Set(lyrics.map(s => s.card)),
-    out = (text: string) => unquoted(text, index);
-  return {
-    mood: out(r.mood),
-    tensions: out(r.tensions),
-    palette: r.palette.map(p => ({ ...p, from: out(p.from) })),
-    type: out(r.type),
-    spacing: out(r.spacing),
-    shape: out(r.shape),
-    imagery: out(r.imagery),
-    motion: out(r.motion),
-    voice: out(r.voice),
-    sketches: out(r.sketches),
-    missed: out(r.missed),
-    lyricThemes: (r.lyricThemes ?? []).flatMap(t => {
-      const themes = out(t.themes);
-      return sent.has(t.card) && themes ? [{ card: t.card, themes }] : [];
-    }),
-  };
+/** Every string in parsed JSON mapped through `f`, with the shape as it was. A reply is cleaned this way before it is read,
+ *  so whatever part of it quoted the lyrics is cleaned, and not only her line and her reading: a card she adds, an offer, a
+ *  build's request. */
+export function mapStrings(value: unknown, f: (text: string) => string): unknown {
+  if (typeof value === 'string') return f(value);
+  if (Array.isArray(value)) return value.map(v => mapStrings(v, f));
+  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, mapStrings(v, f)]));
+  return value;
 }
 
-/** Her reply with her line and her reading cleaned the same way: the whole reply when it has neither, and nothing is said
- *  to her about what was taken out. */
-export function unquotedReply(r: MyraReply, lyrics: readonly SongLyrics[]): MyraReply {
-  if (r.say === undefined && !r.vibe) return r;
+/** What cleans each string of a reply to an ask that carried these lyrics. The prompt tells her never to quote them, and the
+ *  app doesn't leave it at that, since models do quote. Nothing is said to her about what was taken out. */
+export function unquoter(lyrics: readonly SongLyrics[]): (text: string) => string {
   const index = lyricIndex(lyrics);
-  return {
-    ...r,
-    ...(r.say === undefined ? {} : { say: unquoted(r.say, index) }),
-    ...(r.vibe ? { vibe: unquotedReading(r.vibe, lyrics) } : {}),
-  };
+  return text => unquoted(text, index);
+}
+
+/** Her reply with each song's themes kept only for a song that was sent lyrics: a theme for a card that wasn't sent any was
+ *  not written from lyrics, whatever it says. One that was all quote is gone already, being empty once it was cleaned. */
+export function sentThemes(r: MyraReply, lyrics: readonly SongLyrics[]): MyraReply {
+  if (!r.vibe) return r;
+  const sent = new Set(lyrics.map(s => s.card));
+  return { ...r, vibe: { ...r.vibe, lyricThemes: (r.vibe.lyricThemes ?? []).filter(t => sent.has(t.card)) } };
 }

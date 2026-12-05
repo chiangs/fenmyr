@@ -3,7 +3,7 @@
 // the wrong kind dropped alone, at most twelve, and nothing at all for a reading that gives none. The app then keeps only
 // those for a song that was sent lyrics, cleaned of any line of them.
 import assert from 'node:assert';
-import { unquotedReply } from '../src/shared/lyricGuard.ts';
+import { mapStrings, sentThemes, unquoter } from '../src/shared/lyricGuard.ts';
 import { parseReply } from '../src/shared/myraReply.ts';
 import { MAX_THEME } from '../src/shared/vibe.ts';
 
@@ -56,7 +56,7 @@ assert.strictEqual(
   'and the rest of it is read',
 );
 
-// from her raw reply to what is kept: a song that was sent lyrics keeps its themes, cleaned, and one that wasn't loses them
+// from her raw reply to what is kept, as the app reads it: a song that was sent lyrics keeps its themes, cleaned, and one that wasn't loses them
 const songs = [
   { card: 's1', name: 'Paper Boats', lyrics: 'The harbour lights are folding into rain\nI carry every window' },
 ];
@@ -70,7 +70,7 @@ const raw = {
     ],
   },
 };
-const got = unquotedReply(parseReply(raw), songs).vibe;
+const got = sentThemes(parseReply(mapStrings(raw, unquoter(songs))), songs).vibe;
 assert.strictEqual(got?.mood, 'Quiet.', 'her reading has the quote taken out');
 assert.deepStrictEqual(
   got?.lyricThemes,

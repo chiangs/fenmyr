@@ -24,8 +24,8 @@ const LINES = FOUND.lyrics.split('\n');
 const quoted = (text: string) => LINES.some(line => text.toLowerCase().includes(line.toLowerCase()));
 const THEMES = 'Drifting, tender and a little afraid. Leaving a town at dusk.';
 const SAY = 'Here is how it feels now. Warm.';
-// a reading that quotes the song in her line, in three parts of her reading and in the song's themes, and gives themes for a
-// card that was sent no lyrics
+// a reply that quotes the song in her line, in parts of her reading, in the song's themes and in a card she adds, and gives
+// themes for a card that was sent no lyrics
 const quoting = {
   say: 'Here is how it feels now. She sings an invented first line, I could hear it. Warm.',
   vibe: {
@@ -38,6 +38,8 @@ const quoting = {
       { card: 'a1', themes: 'Never sent any lyrics.' },
     ],
   },
+  // a card she adds is written on the board, so it is cleaned too
+  add: [{ type: 'note', x: 700, y: 200, body: 'Keep the boats. She sings an invented second line, I think. Dusk.' }],
 };
 const OFFER =
   'I can look up Weird Fishes / Arpeggi and In Rainbows on MusicBrainz and Wikipedia for their genres, mood tags and background, and read the lyrics of Weird Fishes / Arpeggi on LRCLIB for their themes. Nothing from your board goes out except their Spotify links, to MusicBrainz, and the song’s title, artist, album and length, to LRCLIB. The lyrics come to me for this one reading and aren’t kept.';
@@ -134,6 +136,15 @@ try {
   assert.strictEqual(song1?.lyricThemes, THEMES, 'the song’s card holds her themes, without the quote');
   assert.strictEqual(song2?.lyricThemes, undefined, 'and the album, which she was sent no lyrics for, holds none');
   assert(!quoted(JSON.stringify([song1, song2])), 'nor does either card hold a line of the lyrics');
+  const note = await page.evaluate(() => {
+    const c = window.__fenmyr.curBoard().cards.find(c => c.type === 'note');
+    return c && 'body' in c ? c.body : undefined;
+  });
+  assert.strictEqual(
+    note,
+    'Keep the boats. Dusk.',
+    'and the card she added has the sentence that quoted the song taken out',
+  );
 
   // 4. Build it from that reading: the builder is sent her reading without the quote, the song with its themes, and the
   // build's record keeps the same reading
