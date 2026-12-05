@@ -7,15 +7,16 @@ import { isRecord } from './model.ts';
 export type SpotifyKind = 'track' | 'album' | 'artist';
 /** The kind of thing MusicBrainz holds that a Spotify link of each kind points at. */
 export type MatchKind = 'recording' | 'release' | 'artist';
-export type MbKind = MatchKind | 'release-group';
+export type MbKind = MatchKind | 'release-group' | 'work';
 export type SpotifyTarget = { kind: SpotifyKind; url: string };
 
 /** One thing MusicBrainz knows. Genres and tags are in lower case, most voted first, with the ones nobody backed left out.
  *  `wikidata` is the item's number (Q223295), empty when its links were read and none is Wikidata's, and null when the
  *  answer didn't carry links at all, so they have to be asked for. */
 export type Entity = { id: string; genres: string[]; tags: string[]; wikidata: string | null };
-/** What one MusicBrainz answer says of a song or an album, and of the two things it belongs to. */
-export type Chain = { self: Entity; group: Entity | null; artist: Entity | null };
+/** What one MusicBrainz answer says of a song or an album, and of the things it belongs to. `work` is the id of the first
+ *  work a recording is a recording of, which is where the song's own Wikidata link is, and '' for none. */
+export type Chain = { self: Entity; group: Entity | null; artist: Entity | null; work: string };
 export type About = { about: string; aboutUrl: string };
 
 export const MATCH_KIND: Record<SpotifyKind, MatchKind> = { track: 'recording', album: 'release', artist: 'artist' };
@@ -70,9 +71,10 @@ function entity(x: unknown, linksAsked: boolean): Entity | null {
   return { id, genres: voted(x.genres), tags: voted(x.tags), wikidata };
 }
 
-/** The id of the thing of this kind that a MusicBrainz answer for a link says the link points at, or '' for no such
- *  thing (the link isn't known, or the answer is an error or a shape this doesn't know). */
-export function matchOf(x: unknown, kind: MatchKind): string {
+/** The id of the first thing of this kind that a MusicBrainz answer says it is related to, or '' for no such thing (the
+ *  answer is an error or a shape this doesn't know). For a link's answer that is what the link points at; for a
+ *  recording's it can be the work it is a recording of. */
+export function matchOf(x: unknown, kind: MatchKind | 'work'): string {
   if (!isRecord(x) || !Array.isArray(x.relations)) return '';
   for (const rel of x.relations) {
     if (!isRecord(rel) || rel['target-type'] !== kind) continue;
@@ -103,17 +105,18 @@ function bestGroup(releases: unknown): Entity | null {
 
 /** An answer for a recording, a release or an artist, asked for with its genres, tags and links and, for the first two, its
  *  artist and release groups (src/host/songLookup.ts has the exact request). The artist has its genres and tags but not its
- *  links. A release's group has all three; a recording's group has none, only its id, so it has to be asked for. */
+ *  links. A release's group has all three; a recording's group has none, only its id, so it has to be asked for, and so
+ *  does its work, which has the links of the song itself. */
 export function readChain(kind: MatchKind, x: unknown): Chain | null {
   const self = entity(x, true);
   if (!self || !isRecord(x)) return null;
   switch (kind) {
     case 'artist':
-      return { self, group: null, artist: null };
+      return { self, group: null, artist: null, work: '' };
     case 'release':
-      return { self, group: entity(x['release-group'], false), artist: creditedArtist(x) };
+      return { self, group: entity(x['release-group'], false), artist: creditedArtist(x), work: '' };
     case 'recording':
-      return { self, group: bestGroup(x.releases), artist: creditedArtist(x) };
+      return { self, group: bestGroup(x.releases), artist: creditedArtist(x), work: matchOf(x, 'work') };
     default: {
       const unhandled: never = kind;
       return unhandled;
@@ -121,7 +124,7 @@ export function readChain(kind: MatchKind, x: unknown): Chain | null {
   }
 }
 
-/** An answer for one release group or artist asked for by itself. */
+/** An answer for one release group, artist or work asked for by itself. */
 export const readEntity = (x: unknown): Entity | null => entity(x, true);
 
 /** The genres of the first thing in the list that has any, and the tags of that same thing that aren't also genres. With no

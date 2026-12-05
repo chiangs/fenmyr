@@ -5,98 +5,43 @@
 // album, else its artist, and its mood tags are the tags that aren't genres. The background is the first Wikipedia page
 // that is an article, so a disambiguation page goes on to the next. A link MusicBrainz doesn't know asks no more of it and
 // none of Wikipedia, but the lyrics still come. LRCLIB is asked again without the album after a 404 and not after any other
-// answer. A link that isn't a song, album or artist makes no request. A source that is down, slow, stalls after its headers,
-// or answers with errors or the wrong shape gives its part empty, and the others still come. MusicBrainz is asked a
-// second apart at most, across lookups running at once, so that check runs last: the queue it fills is the app's.
+// answer. A link that isn't a song, album or artist makes no request. A source that is down, slow, stalls after its
+// headers, or answers with errors or the wrong shape gives its part empty, and the others still come. MusicBrainz is asked
+// a second apart at most, across lookups running at once, so that check runs last: the queue it fills is the app's. The
+// song's own page is in tests/songLookupWork.ts and the request asked again after a 503 in tests/songLookupBusy.ts.
 import assert from 'node:assert';
 import { type Deps, lookupSong } from '../src/host/songLookup.ts';
-import type { SongFound } from '../src/shared/ops.ts';
-import { fixture, obj } from './support/songFixtures.ts';
-
-type Reply = { status: number; body: unknown };
-type Seen = { url: string; headers: Record<string, string>; at: number; signal: AbortSignal };
-type Routes = Record<string, Reply>;
-const ok = (body: unknown): Reply => ({ status: 200, body });
-const no = (status: number, body: unknown): Reply => ({ status, body });
-
-const TRACK = 'https://open.spotify.com/track/4wajJ1o7jWIg62YqpkHC7S';
-const ALBUM = 'https://open.spotify.com/album/7eyQXxuf2nGj9d2367Gi5f';
-const ARTIST = 'https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb';
-const REC = 'f74b48a6-5a60-4b5a-864d-3ecb7e983c31';
-const REL = '1a33443c-3fff-450f-8298-efbc65659d32';
-const RG = '6e335887-60ba-38f0-95af-fae7774336bf';
-const ART = 'a74b1b7f-71a5-4011-9441-d0b5e4122711';
-const AGENT = { 'User-Agent': 'Fenmyr/9.9.9 ( https://github.com/chiangs/fenmyr )' };
-
-// the addresses the lookup is meant to ask for, written out in full
-const MB = 'https://musicbrainz.org/ws/2';
-const link = (spotify: string) =>
-  `${MB}/url?resource=${encodeURIComponent(spotify)}&inc=recording-rels+release-rels+artist-rels&fmt=json`;
-const recording = `${MB}/recording/${REC}?inc=genres+tags+url-rels+artists+releases+release-groups&fmt=json`;
-const release = `${MB}/release/${REL}?inc=genres+tags+url-rels+artists+release-groups+release-group-level-rels&fmt=json`;
-const group = `${MB}/release-group/${RG}?inc=genres+tags+url-rels&fmt=json`;
-const artist = `${MB}/artist/${ART}?inc=genres+tags+url-rels&fmt=json`;
-const wikidata = (item: string) =>
-  `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${item}&props=sitelinks&sitefilter=enwiki&format=json`;
-const page = (title: string) => `https://en.wikipedia.org/api/rest_v1/page/summary/${title}`;
-const lyricsAt = 'https://lrclib.net/api/get?artist_name=Radiohead&track_name=Weird%20Fishes%2F%20Arpeggi';
-const withAlbum = `${lyricsAt}&album_name=In%20Rainbows&duration=318`;
-const noAlbum = `${lyricsAt}&duration=318`;
-
-const NOTHING: SongFound = { genres: [], moodTags: [], about: '', aboutUrl: '', lyrics: '' };
-const LYRICS = 'An invented first line\nAn invented second line\n\nAn invented chorus line\nAn invented last line';
-const IN_RAINBOWS =
-  'In Rainbows is an album by the English band Radiohead, first released in 2007. It was offered for download at a price the buyer chose before it came out on CD and vinyl. Its songs were written and played over several years.';
-const hostOf = (urls: string[], host: string) => urls.filter(u => new URL(u).hostname === host);
-
-// an answer made from a saved one: Wikidata naming another page, and a Wikipedia article about the artist
-const wikidataFor = (title: string) =>
-  ok({ entities: { Q44190: { id: 'Q44190', sitelinks: { enwiki: { site: 'enwiki', title } } } } });
-const radiohead = ok({
-  type: 'standard',
-  title: 'Radiohead',
-  extract: 'Radiohead are an English band.',
-  content_urls: { desktop: { page: 'https://en.wikipedia.org/wiki/Radiohead' } },
-});
-
-// serves the routes, answers anything else with a 404, and notes each request
-function sources(routes: Routes) {
-  const seen: Seen[] = [];
-  const send: NonNullable<Deps['send']> = async (url, init) => {
-    seen.push({ url, headers: init.headers, at: performance.now(), signal: init.signal });
-    const reply = routes[url] ?? no(404, { error: 'Not Found' });
-    return new Response(JSON.stringify(reply.body), { status: reply.status });
-  };
-  return { seen, send };
-}
-
-type Args = { url: string; title?: string; by?: string; album?: string; seconds?: number };
-async function look(args: Args, routes: Routes, deps: Deps = {}) {
-  const world = sources(routes),
-    song = { title: 'Weird Fishes/ Arpeggi', by: 'Radiohead', album: 'In Rainbows', seconds: 318, ...args },
-    found = await lookupSong(song, '9.9.9', { send: world.send, gap: 0, ...deps });
-  return { found, seen: world.seen, urls: world.seen.map(r => r.url) };
-}
-
-const rec = obj(fixture('mb-recording.json'));
-const grp = obj(fixture('mb-release-group.json'));
-const track: Routes = {
-  [link(TRACK)]: ok(fixture('mb-url-track.json')),
-  [recording]: ok(rec),
-  [group]: ok(grp),
-  [wikidata('Q223295')]: ok(fixture('wikidata-album.json')),
-  [page('In_Rainbows')]: ok(fixture('wikipedia-album.json')),
-  [withAlbum]: ok(fixture('lrclib-found.json')),
-};
-const album: Routes = {
-  [link(ALBUM)]: ok(fixture('mb-url-album.json')),
-  [release]: ok(fixture('mb-release.json')),
-  [wikidata('Q223295')]: wikidataFor('Hurt'),
-  [page('Hurt')]: ok(fixture('wikipedia-disambiguation.json')),
-  [artist]: ok(fixture('mb-artist.json')),
-  [wikidata('Q44190')]: wikidataFor('Radiohead'),
-  [page('Radiohead')]: radiohead,
-};
+import { fixture } from './support/songFixtures.ts';
+import {
+  AGENT,
+  ALBUM,
+  ARTIST,
+  album,
+  artist,
+  group,
+  grp,
+  hostOf,
+  IN_RAINBOWS,
+  LYRICS,
+  link,
+  look,
+  lyricsAt,
+  NOTHING,
+  no,
+  noAlbum,
+  ok,
+  type Reply,
+  type Routes,
+  rec,
+  recording,
+  release,
+  sources,
+  TRACK,
+  track,
+  wikidata,
+  withAlbum,
+  work,
+} from './support/songWeb.ts';
 
 // a song: found by its link, then by the ids; the link is sent plain, and nothing else goes out
 const full = await look({ url: `${TRACK}?si=a1b2c3d4e5f6` }, track);
@@ -109,8 +54,8 @@ assert.deepStrictEqual(full.found, {
 });
 assert.deepStrictEqual(
   hostOf(full.urls, 'musicbrainz.org'),
-  [link(TRACK), recording, group],
-  'by the link, then the ids',
+  [link(TRACK), recording, work, group],
+  'by the link, then the ids, the work before the album: it has no page, so the album is asked for',
 );
 assert.deepStrictEqual(
   [...full.urls].sort(),

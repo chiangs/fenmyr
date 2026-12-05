@@ -42,12 +42,14 @@ const GAP = 1100;
 const MAX_ARG = 200;
 
 // The links a thing carries, its genres and tags, and for a recording or an album the artist and release groups it
-// belongs to. An album's release group comes with its links (release-group-level-rels); a recording's doesn't.
+// belongs to. An album's release group comes with its links (release-group-level-rels); a recording's doesn't, and neither
+// does its work (work-rels names the work, which is asked for to have its links).
 const INCLUDE: Record<MbKind, string> = {
-  recording: 'genres+tags+url-rels+artists+releases+release-groups',
+  recording: 'genres+tags+url-rels+artists+releases+release-groups+work-rels',
   release: 'genres+tags+url-rels+artists+release-groups+release-group-level-rels',
   'release-group': 'genres+tags+url-rels',
   artist: 'genres+tags+url-rels',
+  work: 'url-rels',
 };
 const linkLookup = (link: string) =>
   `${MUSICBRAINZ}url?resource=${encodeURIComponent(link)}&inc=recording-rels+release-rels+artist-rels&fmt=json`;
@@ -65,13 +67,14 @@ async function takeTurn(gap: number) {
 
 // Every request has the app's name, version and home for the sources to know who is asking, and a time limit that covers
 // reading the answer as well as getting it. An answer that isn't JSON or isn't a success has no `json`; `status` is 0 when
-// nothing answered. This never throws.
+// nothing answered. MusicBrainz answers 503 when it is busy, and is asked once more then, after its turn in the queue like
+// any other request; no other source and no other answer is asked again. This never throws.
 function asker(version: string, deps: Deps): Ask {
   const send: Send = deps.send ?? ((url, init) => fetch(url, init)),
     timeout = deps.timeout ?? TIMEOUT,
     gap = deps.gap ?? GAP,
     headers = { 'User-Agent': `Fenmyr/${version} ( https://github.com/chiangs/fenmyr )` };
-  return async url => {
+  const attempt = async (url: string): Promise<Answer> => {
     // the limit starts when the request does, not when it joins the queue
     if (url.startsWith(MUSICBRAINZ)) await takeTurn(gap);
     const stop = new AbortController(),
@@ -85,6 +88,10 @@ function asker(version: string, deps: Deps): Ask {
     } finally {
       clearTimeout(timer);
     }
+  };
+  return async url => {
+    const first = await attempt(url);
+    return first.status === 503 && url.startsWith(MUSICBRAINZ) ? attempt(url) : first;
   };
 }
 
@@ -107,18 +114,39 @@ async function withGroup(chain: Chain, ask: Ask): Promise<Chain> {
   return { ...chain, group: readEntity((await ask(entityLookup('release-group', group.id))).json) ?? group };
 }
 
-// The page for the song itself, else for its album, else for its artist. The first that has a usable page is the one: a link
-// that leads nowhere, or to a page that isn't an article (a disambiguation page), goes on to the next. An artist's answer
-// came without its links, so they are asked for, only when it comes to it.
-async function background(chain: Chain, ask: Ask): Promise<About | null> {
-  for (const item of [chain.self.wikidata, chain.group?.wikidata]) {
-    const about = item ? await wikipedia(item, ask) : null;
+// asks once, when first wanted, and gives the same answer after
+const lazily = <T>(work: () => Promise<T>) => {
+  let started: Promise<T> | undefined;
+  return () => (started ??= work());
+};
+
+// The Wikidata item of each place a background can come from, in the order to try them: the song's work (the page of the
+// song itself, which a recording rarely links to), the song, its album, its artist. Each is looked at only when the ones
+// before it gave no page, so what was asked for is only what was needed. A work, an album's group and an artist came without
+// their links, so they are asked for then.
+type Place = () => Promise<string | null | undefined>;
+function places(chain: Chain, grouped: () => Promise<Chain>, ask: Ask): Place[] {
+  return [
+    async () => (chain.work ? readEntity((await ask(entityLookup('work', chain.work))).json)?.wikidata : null),
+    async () => chain.self.wikidata,
+    async () => (await grouped()).group?.wikidata,
+    async () => {
+      const artist = chain.artist;
+      if (!artist?.id || artist.wikidata !== null) return null;
+      return readEntity((await ask(entityLookup('artist', artist.id))).json)?.wikidata;
+    },
+  ];
+}
+
+// The first place with a usable page is the one: a link that leads nowhere, or to a page that isn't an article (a
+// disambiguation page), goes on to the next.
+async function background(chain: Chain, grouped: () => Promise<Chain>, ask: Ask): Promise<About | null> {
+  for (const place of places(chain, grouped, ask)) {
+    const item = await place(),
+      about = item ? await wikipedia(item, ask) : null;
     if (about) return about;
   }
-  const artist = chain.artist;
-  if (!artist?.id || artist.wikidata !== null) return null;
-  const item = readEntity((await ask(entityLookup('artist', artist.id))).json)?.wikidata;
-  return item ? wikipedia(item, ask) : null;
+  return null;
 }
 
 async function fromMusicBrainz(target: SpotifyTarget, ask: Ask): Promise<Music> {
@@ -126,10 +154,12 @@ async function fromMusicBrainz(target: SpotifyTarget, ask: Ask): Promise<Music> 
     id = matchOf((await ask(linkLookup(target.url))).json, kind),
     answer = id ? readChain(kind, (await ask(entityLookup(kind, id))).json) : null;
   if (!answer) return { genres: [], moodTags: [], about: '', aboutUrl: '' };
-  const chain = await withGroup(answer, ask),
-    found = await background(chain, ask);
+  const grouped = lazily(() => withGroup(answer, ask)),
+    found = await background(answer, grouped, ask),
+    // the album's genres are wanted only when the song has none
+    { self, group, artist } = answer.self.genres.length ? answer : await grouped();
   return {
-    ...genresAndMoods([chain.self, chain.group, chain.artist]),
+    ...genresAndMoods([self, group, artist]),
     about: found?.about ?? '',
     aboutUrl: found?.aboutUrl ?? '',
   };

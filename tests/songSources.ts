@@ -2,10 +2,11 @@
 // (tests/fixtures/songs), with no window. A Spotify link gives its kind and the plain link, with the share tag and the
 // language prefix gone, and a playlist, an episode, a show or a look-alike address gives nothing. A MusicBrainz answer gives
 // the genres of a thing in lower case, most voted first, a name once, and not the ones nobody backed; the tags that aren't
-// genres are the mood tags; and the genres come from the song, else its album, else its artist. A Wikipedia summary is a
-// background only when it is an article with an address on English Wikipedia, and is cut at a sentence. LRCLIB's lyrics
-// are the plain ones, with none for an instrumental. An error, an empty answer and anything of another shape give nothing,
-// and no reader throws.
+// genres are the mood tags; the genres come from the song, else its album, else its artist; and a recording names the
+// first work it is a recording of, whose own answer carries the song's Wikidata link. A Wikipedia summary is a background
+// only when it is an article with an address on English Wikipedia, and is cut at a sentence. LRCLIB's lyrics are the plain
+// ones, with none for an instrumental. An error, an empty answer and anything of another shape give nothing, and no reader
+// throws.
 import assert from 'node:assert';
 import {
   type Entity,
@@ -120,6 +121,38 @@ for (const odd of [
     `not a Wikidata item: ${odd}`,
   );
 
+// the work a recording is a recording of, which is where the song's own Wikidata link is
+const WORK = '6f053f22-a4e5-3115-a0a9-d3a3dcd94111';
+const OTHER_WORK = '5f4a3e1b-6a29-3d7b-9a8e-0a3d5b3c7e11';
+const performance = (id: string) => ({ type: 'performance', 'target-type': 'work', work: { id, title: 'A song' } });
+assert.strictEqual(chain?.work, WORK, 'the work the song is a recording of');
+assert.strictEqual(matchOf(fixture('mb-recording.json'), 'work'), WORK, 'a recording answer names its work');
+assert.strictEqual(
+  readChain('recording', { ...recording, relations: list(recording.relations).slice(0, 1) })?.work,
+  '',
+  'a recording with no work has none',
+);
+assert.strictEqual(
+  readChain('recording', { ...recording, relations: [performance(WORK), performance(OTHER_WORK)] })?.work,
+  WORK,
+  'the first of its works',
+);
+assert.strictEqual(
+  readChain('recording', { ...recording, relations: [performance('../artist/x?inc='), performance(OTHER_WORK)] })?.work,
+  OTHER_WORK,
+  'an id that is not an id never reaches a request',
+);
+assert.strictEqual(
+  readEntity(fixture('mb-work.json'))?.wikidata,
+  '',
+  "a work's links were read and none is Wikidata's",
+);
+assert.strictEqual(
+  readEntity(fixture('mb-work-wikidata.json'))?.wikidata,
+  'Q1750699',
+  "a work's own Wikidata link, among the other sites it is linked to",
+);
+
 const album = readChain('release', fixture('mb-release.json'));
 assert.deepStrictEqual(album?.self.genres, [], 'this release has none of its own');
 assert.strictEqual(album?.group?.id, RG);
@@ -129,6 +162,7 @@ assert.strictEqual(album?.artist?.id, ART);
 const who = readChain('artist', fixture('mb-artist.json'));
 assert.strictEqual(who?.self.wikidata, 'Q44190');
 assert.deepStrictEqual([who?.group, who?.artist], [null, null], 'an artist belongs to nothing');
+assert.deepStrictEqual([album?.work, who?.work], ['', ''], 'only a recording is a recording of a work');
 assert.strictEqual(readEntity(fixture('mb-release-group.json'))?.wikidata, 'Q223295', 'a group asked for by itself');
 
 const votes = readEntity({
@@ -261,7 +295,10 @@ for (const odd of [
   assert.strictEqual(readLyrics(odd), '');
   for (const kind of ['recording', 'release'] as const) {
     const read = readChain(kind, odd);
-    assert(read === null || (!read.self.genres.length && read.group === null && read.artist === null), 'nothing in it');
+    assert(
+      read === null || (!read.self.genres.length && read.group === null && read.artist === null && !read.work),
+      'nothing in it',
+    );
   }
 }
 console.log('songSources: ok');

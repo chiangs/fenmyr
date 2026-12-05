@@ -67,6 +67,14 @@
       "url": {
         "resource": "https://open.spotify.com/track/4wajJ1o7jWIg62YqpkHC7S"
       }
+    },
+    {
+      "type": "performance",
+      "target-type": "work",
+      "work": {
+        "id": "6f053f22-a4e5-3115-a0a9-d3a3dcd94111",
+        "title": "Weird Fishes/Arpeggi"
+      }
     }
   ],
   "artist-credit": [

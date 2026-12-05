@@ -1,0 +1,24 @@
+{
+  "id": "babefb9d-3d87-3378-bfac-e13f89ae7a48",
+  "title": "Karma Police",
+  "relations": [
+    {
+      "type": "secondhandsongs",
+      "url": {
+        "resource": "https://secondhandsongs.com/work/22053"
+      }
+    },
+    {
+      "type": "songfacts",
+      "url": {
+        "resource": "http://www.songfacts.com/detail.php?id=2461"
+      }
+    },
+    {
+      "type": "wikidata",
+      "url": {
+        "resource": "https://www.wikidata.org/wiki/Q1750699"
+      }
+    }
+  ]
+}
