@@ -104,6 +104,8 @@ Motion is CSS by default. Use a transition or an animation, on `transform` and `
 
 Script is for three things: physics that keeps its velocity when something interrupts it, values that follow the pointer, and drawing on a canvas. New script motion starts from `src/web/ui/motion.ts`: `motionOff()` says when to jump straight to the end (Calm or reduced motion), and `frameLoop` waits out the tests' lag run. A loop of your own, or a `.animate()` call, takes `// animates in JS: <why>` on the line above it, and the reason says what CSS can't do there. A frame that only waits to measure needs no comment. Enforced by the budget's `jsMotion` count, and `tools/jsMotion.ts` says which calls it counts.
 
+Nothing repeats while nobody is looking. A repeating animation, a frame loop or a timer under a second either rests when the window is away (`src/web/ui/awayRests.ts` and a `body.away` rule) or says in `tools/idle-allowed.json` why it keeps going, and `src/web/ui/away.ts` is the one place that says when the window is away. Enforced by `tools/idle-check.ts` and `tests/idleScenes.ts`.
+
 ## Tools
 
 Hovering or focusing a tool fills its icon in the accent at 55%. The tool in hand stays filled the same way, and pressing a tool fills it to 85%. Nothing moves or changes size, and the fill fades over 140 to 180 ms, or doesn't fade under Calm and reduced motion. On Polar Night and when following Caelestia the fill is amber (`--tool-amber`) and not the theme's accent, which there is mint or whatever the desktop chose.

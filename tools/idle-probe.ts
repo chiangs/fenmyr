@@ -11,8 +11,8 @@
 //   - main-thread busy %, from the page's own task time (tracing adds a little to it, the same on both sides of a change)
 //   npm run build && node tools/idle-probe.ts [--variant default|calm|motionOff] [--away] [--secs 5] [--json] [--display]
 // --variant picks Myra's setting: default is an ordinary install, calm sets Myra to Calm, motionOff turns Motion off.
-// --away backdates the last input by ten minutes through the test hook that sets it, so what Myra counts as away
-//   applies. It is the one line to change when the window gets a signal of its own that says nobody is looking.
+// --away backdates the last input by ten minutes and has the away signal check (the test hooks that do both), then waits
+//   for the pill and stamps to finish the cycle they are in, up to 8 s, before it measures: what it prints is the resting window.
 // --json prints one JSON object in place of the lines.
 // --display opens on the real screen and GPU instead of the headless one (so a window appears for a few seconds) and adds
 //   CPU % and idle wakeups/s of the renderer and GPU processes over the window, from Electron's own process metrics.
@@ -20,6 +20,7 @@
 //   draw can show less than one in front, so leave it uncovered while it runs.
 import { parseArgs } from 'node:util';
 import { launch } from '../tests/support/launch.ts';
+import { startTrace } from '../tests/support/trace.ts';
 
 const VARIANTS = ['default', 'calm', 'motionOff'] as const;
 type Variant = (typeof VARIANTS)[number];
@@ -48,13 +49,6 @@ const TRACE = {
   BeginMainThreadFrame: 'BeginMainThreadFrame',
   DrawFrame: 'DrawFrame',
 };
-// the categories that carry them: the timeline for the main thread, and its frame category for DrawFrame. The viz, cc and
-// benchmark categories add nothing this prints and, switched on, make the page run about 80 more rAF callbacks a second.
-const CATEGORIES = [
-  'devtools.timeline',
-  'disabled-by-default-devtools.timeline',
-  'disabled-by-default-devtools.timeline.frame',
-].join(',');
 
 const { values: args } = parseArgs({
   options: {
@@ -71,9 +65,6 @@ const variant = args.variant;
 const secs = Number(args.secs);
 if (!Number.isFinite(secs) || secs <= 0)
   throw new Error(`--secs takes a number of seconds above 0, not "${args.secs}"`);
-
-const isEvent = (x: unknown): x is { name: string } =>
-  typeof x === 'object' && x !== null && 'name' in x && typeof x.name === 'string';
 
 const L = await launch({ display: args.display, settings: { motion: true, tilt: true, ...SETTINGS[variant] } });
 try {
@@ -113,7 +104,13 @@ try {
   await page.waitForFunction(() => window.__fenmyr?.curBoard() && document.querySelector('#cards .card'));
   // sleeps on purpose: start-up work (the fit, fonts, the first reactions) is over by then, and nothing says when
   await page.waitForTimeout(3000);
-  if (args.away) await page.evaluate(() => window.__fenmyr.bdActive(10 * 60_000));
+  if (args.away) {
+    await page.evaluate(() => {
+      window.__fenmyr.bdActive(10 * 60_000);
+      window.__fenmyr.awayCheck();
+    });
+    await page.waitForFunction(() => document.body.classList.contains('away'), null, { timeout: 15000 });
+  }
 
   const cdp = await app.context().newCDPSession(page);
   await cdp.send('Performance.enable');
@@ -124,28 +121,29 @@ try {
       app.getAppMetrics().map(p => ({ type: p.type, cpu: p.cpu.percentCPUUsage, wakeups: p.cpu.idleWakeupsPerSecond })),
     );
 
-  const events: { name: string }[] = [];
-  cdp.on('Tracing.dataCollected', d => {
-    for (const e of d.value) if (isEvent(e)) events.push(e);
-  });
-  const traced = new Promise(r => cdp.once('Tracing.tracingComplete', r));
+  // Electron reports a process's CPU since its last call, so this one starts the window the second call reads
+  await processes();
+  const trace = await startTrace(cdp);
+  // The counts start here, after tracing is on and before the wait, and end before tracing is stopped, so the time
+  // tracing takes to start and to flush is not in a window that is divided by the seconds waited.
+  const before = await metrics();
   await page.evaluate(() => {
     const p = window.__idleProbe;
     p.raf = 0;
     for (const k of Object.keys(p.sites)) delete p.sites[k];
     for (const k of Object.keys(p.draws)) delete p.draws[k];
   });
-  const before = await metrics();
-  // Electron reports a process's CPU since its last call, so this one starts the window the second call reads
-  await processes();
-  await cdp.send('Tracing.start', { categories: CATEGORIES, transferMode: 'ReportEvents' });
   // sleeps on purpose: the window is the measurement
   await page.waitForTimeout(secs * 1000);
-  await cdp.send('Tracing.end');
-  await traced;
+  // the counts first, and the metrics at once after them: reading the animations below runs style and layout, which is
+  // work the page does for the probe and not for itself
+  const counted = await page.evaluate(() => {
+    const { raf, sites, draws } = window.__idleProbe;
+    return { raf, sites: { ...sites }, draws: { ...draws } };
+  });
   const after = await metrics();
   const procs = await processes();
-
+  const events = await trace.stop();
   const seen = await page.evaluate(() => {
     const canvases = [...document.querySelectorAll('canvas')].map(c => ({
       id: c.id || c.className,
@@ -164,10 +162,12 @@ try {
           visible: target?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ?? false,
         };
       });
-    return { ...window.__idleProbe, canvases, animations };
+    return { canvases, animations };
   });
+  // the seconds the counts cover, by the browser's own clock, in place of the seconds asked for
+  const span = (after.Timestamp ?? 0) - (before.Timestamp ?? 0) || secs;
 
-  const per = (n: number) => Math.round((n / secs) * 10) / 10;
+  const per = (n: number) => Math.round((n / span) * 10) / 10;
   const byName = (name: string) => events.filter(e => e.name === name).length;
   const grew = (key: string) => (after[key] ?? 0) - (before[key] ?? 0);
   const rank = (m: Record<string, number>) =>
@@ -179,15 +179,15 @@ try {
     away: args.away,
     secs,
     display: args.display,
-    rafPerSec: per(seen.raf),
-    rafSites: rank(seen.sites).slice(0, 8),
-    canvasDrawsPerSec: rank(seen.draws),
+    rafPerSec: per(counted.raf),
+    rafSites: rank(counted.sites).slice(0, 8),
+    canvasDrawsPerSec: rank(counted.draws),
     canvases: seen.canvases,
     runningAnimations: seen.animations,
     tracePerSec: Object.fromEntries(Object.entries(TRACE).map(([label, name]) => [label, per(byName(name))])),
     mainThread: {
-      busyPercent: Math.round((grew('TaskDuration') / secs) * 100 * 100) / 100,
-      scriptMsPerSec: Math.round((grew('ScriptDuration') / secs) * 10000) / 10,
+      busyPercent: Math.round((grew('TaskDuration') / span) * 100 * 100) / 100,
+      scriptMsPerSec: Math.round((grew('ScriptDuration') / span) * 10000) / 10,
       styleRecalcsPerSec: per(grew('RecalcStyleCount')),
       layoutsPerSec: per(grew('LayoutCount')),
     },

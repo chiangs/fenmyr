@@ -2,6 +2,7 @@ import { stage } from '../core/dom.ts';
 import { OS } from '../platform/osWords.ts';
 import { drawOn } from '../tools/draw.ts';
 import { placing } from '../tools/place.ts';
+import { isAway, onAway } from '../ui/away.ts';
 import { child } from '../ui/dom.ts';
 import { settings } from './settings.ts';
 export let myCur: HTMLElement;
@@ -48,6 +49,15 @@ function shapeTag() {
     : `<animate attributeName="d" dur="5s" repeatCount="indefinite" values="${values}" calcMode="spline" keySplines="${splines}"/>`;
 }
 
+// The name tag's wobble is an SVG animation, which no stylesheet can rest and which redraws the window on every frame. It
+// holds still while nobody is looking and goes on from where it stopped. Settings' preview holds a copy of the tag, which
+// is a tag of its own, so it is every one that holds still.
+export function holdTags(held = isAway()) {
+  for (const tag of document.querySelectorAll<SVGSVGElement>('.mcur .tagbg'))
+    if (held) tag.pauseAnimations();
+    else tag.unpauseAnimations();
+}
+
 export function paintCursor() {
   child(myCur, '.bub').textContent = (settings.name || 'You').slice(0, 24);
   requestAnimationFrame(shapeTag);
@@ -71,6 +81,8 @@ export function init27() {
     `<i class="ring"></i><div class="bub"></div>`;
 
   document.body.appendChild(myCur);
+
+  onAway(holdTags);
 
   document.fonts?.ready.then(() => requestAnimationFrame(shapeTag));
 

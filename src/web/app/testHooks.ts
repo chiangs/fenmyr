@@ -65,6 +65,7 @@ import { centerWorld } from '../panels/zoomMenu.ts';
 import { placeSelbar } from '../selbar/selbar.ts';
 import { settings } from '../settings/settings.ts';
 import { addCard } from '../tools/penEdit.ts';
+import { AWAY_BLUR_MS, AWAY_IDLE_MS, awayCheck, blurredAgo, isAway } from '../ui/away.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { openVaultPicker } from '../vault/ask.ts';
 import { refreshVaultNotes } from '../vault/notes.ts';
@@ -135,6 +136,11 @@ const makeHooks = () => ({
     appState.lastActive = Date.now() - ms;
     appState.lastKey = Date.now() - keyMs;
   },
+  // the away signal: how long a blur and a quiet spell last before it comes on, a blur dated back, and a check at once
+  awayLimits: () => ({ blurMs: AWAY_BLUR_MS, idleMs: AWAY_IDLE_MS }),
+  isAway,
+  blurredAgo,
+  awayCheck,
   hatOn: () => hatOn,
   timerRequest,
   durText,
