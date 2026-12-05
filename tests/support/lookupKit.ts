@@ -187,7 +187,9 @@ export function lookupKit(page: Page) {
           Reflect.get(window, 'lookups').push(args);
           await Reflect.get(window, 'gate');
           Reflect.set(window, 'answered', Reflect.get(window, 'answered') + 1);
-          return Reflect.get(window, 'answers')[args.url] ?? Reflect.get(window, 'nothing');
+          // as the host does, it reads the lyrics only when they are asked for
+          const found = Reflect.get(window, 'answers')[args.url] ?? Reflect.get(window, 'nothing');
+          return args.lyrics ? found : { ...found, lyrics: '' };
         };
         const real = window.Fenmyr.protoBuild;
         window.Fenmyr.protoBuild = async a => {

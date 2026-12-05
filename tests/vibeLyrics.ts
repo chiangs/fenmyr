@@ -103,6 +103,14 @@ try {
     [{ card: 't1', name: 'Weird Fishes / Arpeggi', lyrics: FOUND.lyrics }],
     'with the song’s lyrics, which the album has none of, and its card’s id and name',
   );
+  assert.deepStrictEqual(
+    (await k.looked()).map(x => [x.url, x.lyrics]),
+    [
+      [TRACK, true],
+      [ALBUM, undefined],
+    ],
+    'the lookup asked for the song’s lyrics and not the album’s',
+  );
   assert(!quoted(reread?.board ?? ''), 'the board she is sent holds none of them');
   assert(!quoted(JSON.stringify(asks.slice(0, -1))), 'and no earlier ask did');
 
