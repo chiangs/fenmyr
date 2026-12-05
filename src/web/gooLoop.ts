@@ -1,6 +1,10 @@
-// When one Myra's canvas is drawn. She has three states: off (her canvas isn't on screen, so nothing is scheduled),
-// moving (something she shows follows the clock, so about 30 frames a second) and still (nothing does, so one frame,
-// then another only when her eyes shut or open, or when something about her changes). Whatever changes her calls poke().
+// When one Myra's canvas is drawn. She has four states: off (her canvas isn't on screen, so nothing is scheduled),
+// moving (something she shows follows the clock, so about 30 frames a second), still (nothing does, so one frame, then
+// another only when her eyes shut or open, or when something about her changes) and held (nobody is looking and she has
+// settled, so nothing is scheduled until something changes her, or someone comes back). Whatever changes her calls
+// poke().
+
+import { onAway } from './ui/away.ts';
 
 // 32 ms is plenty for chunky pixels. A timer, then one frame request, wakes the page 30 times a second instead of at
 // every vsync, and lands her on every second vsync at 60 Hz, as drawing her once 32 ms had passed always did.
@@ -22,11 +26,20 @@ export const pokeGoos = () => {
   for (const poke of pokes) poke();
 };
 
+// she holds still while nobody is looking, and moves again the moment somebody is
+onAway(() => pokeGoos());
+
 /**
- * Draws one Myra on `canvas` while it is on screen. `draw` takes the frame's time on requestAnimationFrame's clock, and
- * `still` says whether nothing she shows depends on that time.
+ * Draws one Myra on `canvas` while it is on screen. `draw` takes the frame's time on requestAnimationFrame's clock,
+ * `still` says whether nothing she shows depends on that time, and `held` whether the frame just drawn is one she can
+ * rest on until something changes her.
  */
-export function gooLoop(canvas: HTMLCanvasElement, draw: (now: number) => void, still: () => boolean) {
+export function gooLoop(
+  canvas: HTMLCanvasElement,
+  draw: (now: number) => void,
+  still: () => boolean,
+  held: () => boolean,
+) {
   let seen = true,
     timer = 0,
     frameId = 0,
@@ -46,7 +59,7 @@ export function gooLoop(canvas: HTMLCanvasElement, draw: (now: number) => void, 
     if (!seen) return;
     drawnAt = now;
     draw(now);
-    wake(still() ? untilBlinkChanges(now / 1000) : FRAME_MS);
+    if (!held()) wake(still() ? untilBlinkChanges(now / 1000) : FRAME_MS);
   };
   // soon, but never more than 30 frames a second, so a setter called every frame doesn't draw her faster than she moves
   const poke = () => {

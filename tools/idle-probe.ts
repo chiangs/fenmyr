@@ -135,23 +135,30 @@ try {
     for (const e of d.value) if (isEvent(e)) events.push(e);
   });
   const traced = new Promise(r => cdp.once('Tracing.tracingComplete', r));
+  // Electron reports a process's CPU since its last call, so this one starts the window the second call reads
+  await processes();
+  await cdp.send('Tracing.start', { categories: CATEGORIES, transferMode: 'ReportEvents' });
+  // The counts start here, after tracing is on and before the wait, and end before tracing is stopped, so the time
+  // tracing takes to start and to flush is not in a window that is divided by the seconds waited.
+  const before = await metrics();
   await page.evaluate(() => {
     const p = window.__idleProbe;
     p.raf = 0;
     for (const k of Object.keys(p.sites)) delete p.sites[k];
     for (const k of Object.keys(p.draws)) delete p.draws[k];
   });
-  const before = await metrics();
-  // Electron reports a process's CPU since its last call, so this one starts the window the second call reads
-  await processes();
-  await cdp.send('Tracing.start', { categories: CATEGORIES, transferMode: 'ReportEvents' });
   // sleeps on purpose: the window is the measurement
   await page.waitForTimeout(secs * 1000);
-  await cdp.send('Tracing.end');
-  await traced;
+  // the counts first, and the metrics at once after them: reading the animations below runs style and layout, which is
+  // work the page does for the probe and not for itself
+  const counted = await page.evaluate(() => {
+    const { raf, sites, draws } = window.__idleProbe;
+    return { raf, sites: { ...sites }, draws: { ...draws } };
+  });
   const after = await metrics();
   const procs = await processes();
-
+  await cdp.send('Tracing.end');
+  await traced;
   const seen = await page.evaluate(() => {
     const canvases = [...document.querySelectorAll('canvas')].map(c => ({
       id: c.id || c.className,
@@ -170,10 +177,12 @@ try {
           visible: target?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ?? false,
         };
       });
-    return { ...window.__idleProbe, canvases, animations };
+    return { canvases, animations };
   });
+  // the seconds the counts cover, by the browser's own clock, in place of the seconds asked for
+  const span = (after.Timestamp ?? 0) - (before.Timestamp ?? 0) || secs;
 
-  const per = (n: number) => Math.round((n / secs) * 10) / 10;
+  const per = (n: number) => Math.round((n / span) * 10) / 10;
   const byName = (name: string) => events.filter(e => e.name === name).length;
   const grew = (key: string) => (after[key] ?? 0) - (before[key] ?? 0);
   const rank = (m: Record<string, number>) =>
@@ -185,15 +194,15 @@ try {
     away: args.away,
     secs,
     display: args.display,
-    rafPerSec: per(seen.raf),
-    rafSites: rank(seen.sites).slice(0, 8),
-    canvasDrawsPerSec: rank(seen.draws),
+    rafPerSec: per(counted.raf),
+    rafSites: rank(counted.sites).slice(0, 8),
+    canvasDrawsPerSec: rank(counted.draws),
     canvases: seen.canvases,
     runningAnimations: seen.animations,
     tracePerSec: Object.fromEntries(Object.entries(TRACE).map(([label, name]) => [label, per(byName(name))])),
     mainThread: {
-      busyPercent: Math.round((grew('TaskDuration') / secs) * 100 * 100) / 100,
-      scriptMsPerSec: Math.round((grew('ScriptDuration') / secs) * 10000) / 10,
+      busyPercent: Math.round((grew('TaskDuration') / span) * 100 * 100) / 100,
+      scriptMsPerSec: Math.round((grew('ScriptDuration') / span) * 10000) / 10,
       styleRecalcsPerSec: per(grew('RecalcStyleCount')),
       layoutsPerSec: per(grew('LayoutCount')),
     },
