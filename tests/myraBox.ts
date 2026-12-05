@@ -350,7 +350,8 @@ for (const hurry of [false, true]) {
       const pill = document.getElementById('mPill'),
         slot = document.getElementById('gooSlot');
       pill?.classList.toggle('hurry', hurry);
-      const anims = pill?.getAnimations() ?? [],
+      // her glow is on a layer inside the box
+      const anims = pill?.getAnimations({ subtree: true }) ?? [],
         xs: number[] = [],
         ys: number[] = [];
       // 9 s of her box's animations, every 50 ms
@@ -361,13 +362,24 @@ for (const hurry of [false, true]) {
         ys.push(r?.top ?? 0);
       }
       pill?.classList.remove('hurry');
+      const timing = new Set(['offset', 'computedOffset', 'easing', 'composite']);
+      const glowing = anims.filter(a => a instanceof CSSAnimation && a.animationName.startsWith('m-glow'));
       return {
-        glows: anims.some(a => a instanceof CSSAnimation && a.animationName === 'm-glow'),
+        glows: glowing.some(a => a instanceof CSSAnimation && a.animationName === 'm-glow'),
+        // what her glow changes: opacity alone runs on the compositor, while a shadow repaints her glass every frame
+        glowProps: [
+          ...new Set(
+            glowing.flatMap(a =>
+              (a.effect instanceof KeyframeEffect ? a.effect.getKeyframes() : []).flatMap(k => Object.keys(k)),
+            ),
+          ),
+        ].filter(k => !timing.has(k)),
         travel: Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)),
       };
     }, hurry);
     await setChat(false);
     assert.ok(seen.glows, 'her box still glows');
+    assert.deepStrictEqual(seen.glowProps, ['opacity'], 'her glow changes only opacity, which repaints nothing');
     assert.ok(seen.travel < 5, `she travels ${seen.travel} px`);
   });
 }

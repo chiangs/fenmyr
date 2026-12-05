@@ -5,9 +5,11 @@ import { appState } from '../core/state.ts';
 export const AWAY_BLUR_MS = 10_000;
 export const AWAY_IDLE_MS = 180_000;
 
-// the same stamps body.calm stops; the pill's busy looks (a timer ending, hurry) mean something and keep going
+// the same stamps body.calm stops; the pill's busy looks (a timer ending, hurry) mean something and keep going. Her glow
+// is three layers in the pill (the still shadow and the halo's two), whose animations are all named m-glow-, so it is
+// those layers that the busy classes on the pill rule out
 const STAMP_IMG = '.card.stamp .st img, .sp-grid img, .ws-ring img';
-const IDLE_PILL = '.m-pill:not(.glow-red, .glow-green, .hurry)';
+const IDLE_GLOW = '.m-pill:not(.glow-red, .glow-green, .hurry) > :is(.m-still, .m-halo)';
 
 let away = false;
 let blurredAt: number | null = null;
@@ -91,7 +93,8 @@ const held = new Set<CSSAnimation>();
 let generation = 0;
 
 const decorative = (name: string, el: Element) =>
-  name === 'm-wobble' || (name === 'm-glow' ? el.matches(IDLE_PILL) : name.startsWith('mv-') && el.matches(STAMP_IMG));
+  name === 'm-wobble' ||
+  (name.startsWith('m-glow') ? el.matches(IDLE_GLOW) : name.startsWith('mv-') && el.matches(STAMP_IMG));
 
 // the decorative animations that are running their endless cycle, or the ones drawn at rest under body.away
 function decoratives(state: 'running' | 'finished'): Cycler[] {
