@@ -1,9 +1,11 @@
 // Which cards a /vibe reads: those that carry a feeling (photos, colours, fonts, songs, sketches) and the prose that goes
 // with them. It depends on the cards and the selection alone, so a test with no app can check every case.
 
+import { MAX_CHAT_SKETCHES } from './askFiles.ts';
 import type { BuildRecord } from './build.ts';
-import { isMood } from './cardTypes.ts';
+import { cardName, isMood, missedOf } from './cardTypes.ts';
 import type { ChatMsg } from './chat.ts';
+import { counted, joined, MAX_PICTURES } from './contextFit.ts';
 import { isGuide } from './guides.ts';
 import type { Card } from './model.ts';
 import { type Box, sketchesOf } from './sketches.ts';
@@ -117,7 +119,8 @@ export type VibeReading = {
   voice: string;
   // what each sketch seems to be (layout, icon, gesture, shape, motif), with a guess marked as one
   sketches: string;
-  // what she couldn't use: a song she can't hear, more pictures than were sent
+  // what she couldn't use besides what the app says itself (see vibeMissed): the app's sentences come first when the reading
+  // is held
   missed: string;
 };
 
@@ -223,6 +226,56 @@ export function keepColours(r: VibeReading, colours: readonly { hex: string; nam
       return [{ role: 'other' as const, hex, from: c.name }];
     });
   return { ...r, palette: [...r.palette, ...missing] };
+}
+
+/** The pictures of the cards a reading read that didn't go with the message, by why: past the most images one message takes,
+ *  or too big to send. Card ids, as `ContextUse` has them. */
+export type PictureLeft = { over: readonly string[]; tooBig: readonly string[] };
+
+// a few names, and the rest counted: "Beach, Harbour, Dusk and 4 more"
+const listed = (names: readonly string[], few = 3) =>
+  joined(names.length > few ? [...names.slice(0, few), `${names.length - few} more`] : names);
+
+/** What the app knows a reading couldn't use of the cards it read, as sentences in her voice, the same every time: a song it
+ *  can't hear, the images past the most a message takes or too big to send, and the sketches past the most that go as
+ *  pictures. `read`: the ids she read; `left`: the pictures that didn't go. [] when nothing was missed. Image cards and
+ *  sketches each have a cap of their own. Sketches are counted, not named, because the cap keeps the newest and they
+ *  all read as "a sketch". */
+export function vibeMissed(board: readonly Card[], read: readonly string[], left: PictureLeft): string[] {
+  const reads = new Set(read),
+    cards = board.filter(c => reads.has(c.id)),
+    named = (ids: readonly string[]) => cards.filter(c => ids.includes(c.id)).map(cardName),
+    songs = cards.filter(c => missedOf(c.type).includes('sound')).map(cardName),
+    over = named(left.over),
+    big = named(left.tooBig),
+    cut = sketchesOf(board).filter(s => s.strokes.some(id => reads.has(id))).length - MAX_CHAT_SKETCHES,
+    out: string[] = [];
+  if (songs.length)
+    out.push(
+      `I can't hear songs, so ${listed(songs)} gave me only ${songs.length === 1 ? 'its' : 'their'} title, description and link.`,
+    );
+  if (over.length)
+    out.push(`Only ${counted(MAX_PICTURES, 'image')} come with a reading, so I couldn't see ${listed(over)}.`);
+  if (big.length)
+    out.push(
+      `${listed(big)} ${big.length === 1 ? 'was' : 'were'} too big to send as a picture, so I couldn't see ${big.length === 1 ? 'it' : 'them'}.`,
+    );
+  if (cut > 0)
+    out.push(
+      `Only ${counted(MAX_CHAT_SKETCHES, 'sketch', 'sketches')} come with a reading, so I couldn't see the other ${cut}.`,
+    );
+  return out;
+}
+
+/** A reading whose "What I couldn't use" starts with the app's own sentences and carries on with her words. A sentence of
+ *  hers that repeats one of theirs word for word is dropped: a correction is sent the reading as it waits, which has them. */
+export function withMissed(r: VibeReading, app: readonly string[]): VibeReading {
+  if (!app.length) return r;
+  const hers = app
+    .reduce((words, sentence) => words.split(sentence).join(' '), r.missed)
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { ...r, missed: [...app, hers].filter(Boolean).join(' ') };
 }
 
 // The builds a chat can still speak for: those that started, or are still waiting or running here (live), and weren't undone,

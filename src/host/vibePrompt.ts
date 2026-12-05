@@ -10,7 +10,7 @@ const KEYS = `- "mood": the mood, themes, emotion, energy, era and texture, from
 - "type", "spacing", "shape", "imagery" and "motion": what the prototype should do for each.
 - "voice": how any words in the prototype should sound.
 - "sketches": what each drawing seems to be, a layout, an icon, a gesture, a shape or a motif. A sketch the person named is taken at their word. Mark a guess as a guess.
-- "missed": what you couldn't use. You can't hear a song, so a Spotify card gives you only its Title, Description and link; say so when there is one.`;
+- "missed": anything else you couldn't use from these cards. The app itself puts in front of yours the songs you can't hear and the pictures that didn't come with this message, so leave those out, even where a waiting reading has them. Leave it "" when there is nothing else.`;
 
 // The markers hold her own earlier words, so one typed into them would end the data early. Taking one out can join the
 // pieces on either side of it into another, so it goes on until none is left.

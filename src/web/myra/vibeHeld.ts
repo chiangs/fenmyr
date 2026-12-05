@@ -5,7 +5,14 @@
 // reading that waits, and her new reading replaces it.
 import { type MyraReply, vibeOffer } from '../../shared/myraReply.ts';
 import type { VibeAsk, VibePalette } from '../../shared/ops.ts';
-import { keepColours, readingText, type VibeReading } from '../../shared/vibe.ts';
+import {
+  keepColours,
+  type PictureLeft,
+  readingText,
+  type VibeReading,
+  vibeMissed,
+  withMissed,
+} from '../../shared/vibe.ts';
 import { uid } from '../core/base.ts';
 import { session } from '../core/state.ts';
 import { startBuild } from '../proto/build.ts';
@@ -89,16 +96,18 @@ function setAside(id: string) {
 
 /** Her reading arrives. On a prototype board it waits behind Build it and Cancel; on any other it comes with a card that
  *  offers a new prototype board made from the cards she read, her own offer (`hers`) deciding its name, stack and device.
- *  Every colour card among those she read is kept as it is. Not a reading when it has no mood: the one that waited, if
- *  any, still does. */
-export function holdReading(board: string, reading: VibeReading, hers?: MyraReply['offerPrototype']) {
+ *  Every colour card among those she read is kept as it is, and what the app knows she couldn't use (a song, the pictures
+ *  that `left` out) goes in front of her own words. Not a reading when it has no mood: the one that waited, if any, still
+ *  does. */
+export function holdReading(board: string, reading: VibeReading, hers: MyraReply['offerPrototype'], left: PictureLeft) {
   const v = here(board);
   if (!v || session.board.id !== board) return;
   if (!reading.mood) return void reply(EMPTY);
   const colours = session.board.cards.flatMap(c =>
     c.type === 'colour' && v.cards.includes(c.id) ? [{ hex: c.hex, name: c.name ?? '' }] : [],
   );
-  const text = readingText(v.what, namesOf(v.cards), keepColours(reading, colours)),
+  const missed = vibeMissed(session.board.cards, v.cards, left),
+    text = readingText(v.what, namesOf(v.cards), withMissed(keepColours(reading, colours), missed)),
     id = uid();
   vibe = { ...v, id, text };
   if (offered) withdrawOffer(offered);

@@ -927,6 +927,8 @@
     "tests/keepLookOffer.ts": "Checks the offer to keep a vibe build’s look: once per board, never after an ordinary build, not while quiet, and after the next vibe build when the guide cards’ offer came first.",
     "tests/vibeReading.ts": "Checks, with no window, a /vibe reading’s words and colours, how Myra’s reply carries one, her vibe instructions and the offer a reading carries off a prototype board, and what the host passes on.",
     "tests/readingParts.ts": "Checks, with no window, that a vibe reading’s text reads back into parts: their order, lines that run on, a repeated or missing label, and the Palette line’s swatches.",
+    "tests/vibeMissed.ts": "Checks that a /vibe reading’s “What I couldn’t use” line starts with the app’s sentences about a song and the images left out, on any board, and the build is sent it.",
+    "tests/vibeMissedWords.ts": "Checks, with no window, the app’s sentences on what a /vibe reading couldn’t use (a song, images left out, extra sketches), how they name cards and go in front of hers.",
     "tests/vibeOffer.ts": "Checks /vibe off a prototype board: her reading with one offer card marked as a vibe, a correction’s new card replacing it, and Start and build copying the cards and starting a vibe build.",
     "tests/voice.ts": "Asks the real Myra tricky questions so a person can read her answers.",
     "tests/welcomeFit.ts": "Checks a new prototype opens with every card in view, clear of the widgets, the tools and the board’s name, brought cards included, folding the code column when the board is too narrow to read them.",

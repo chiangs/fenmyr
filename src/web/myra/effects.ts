@@ -7,7 +7,7 @@ import {
   projectsToMake,
   type Wanted,
 } from '../../shared/myraReply.ts';
-import { type VibeReading, vibeNow } from '../../shared/vibe.ts';
+import { type PictureLeft, type VibeReading, vibeNow } from '../../shared/vibe.ts';
 import { offerFill, spotsIn } from '../cards/imageFill.ts';
 import { appState, session } from '../core/state.ts';
 import { buildTplPick, freeName, myTpls, saveAsTemplate } from '../features/templates.ts';
@@ -40,7 +40,7 @@ export type Effect =
   | { kind: 'offerFill'; screens: number }
   | { kind: 'newPrototype'; want: Part<'newPrototype'> }
   | { kind: 'build'; request: string; cards: readonly string[]; vibe: { reading: string } | null }
-  | { kind: 'vibe'; board: string; reading: VibeReading; offered: MyraReply['offerPrototype'] }
+  | { kind: 'vibe'; board: string; reading: VibeReading; offered: MyraReply['offerPrototype']; left: PictureLeft }
   | { kind: 'keepLook' }
   | { kind: 'git'; action: string; message: string | undefined }
   | { kind: 'install'; packages: string[] }
@@ -66,8 +66,10 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
   if (r.editTemplate) out.push({ kind: 'editTemplate', spec: r.editTemplate });
   if (r.screens?.length) out.push({ kind: 'offerFill', screens: r.screens.length });
   if (r.newPrototype) out.push({ kind: 'newPrototype', want: r.newPrototype });
+  // the pictures the ask left out are in its context use: images past the most a message takes, and ones too big to send
+  const left = { over: ctx.use?.pictures ?? [], tooBig: ctx.use?.tooBig ?? [] };
   // a reading waits behind Build it, or under her offer of a prototype board, so a build in the same reply is not started
-  if (r.vibe) out.push({ kind: 'vibe', board: session.board.id, reading: r.vibe, offered: r.offerPrototype });
+  if (r.vibe) out.push({ kind: 'vibe', board: session.board.id, reading: r.vibe, offered: r.offerPrototype, left });
   else if (r.build?.request) {
     // a build after a vibe build stays one, with her last reading, until she is asked to follow the design
     const vibe = r.build.followDesign ? null : vibeNow(session.board.chat ?? [], b => liveOf(b) !== null);
@@ -150,7 +152,7 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
       out.later.push(() => void startBuild(e.request, e.cards, e.vibe ? { vibe: e.vibe } : {}));
       break;
     case 'vibe':
-      out.later.push(() => holdReading(e.board, e.reading, e.offered));
+      out.later.push(() => holdReading(e.board, e.reading, e.offered, e.left));
       break;
     case 'keepLook':
       // after her line, which says what she heard, so the offer comes under it

@@ -170,7 +170,8 @@ export function readContextUse(x: unknown): ContextUse | undefined {
 
 export const num = (n: number) => n.toLocaleString('en-GB');
 export const counted = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
-const joined = (words: string[]) =>
+/** "a", "a and b", "a, b and c". */
+export const joined = (words: readonly string[]) =>
   words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : (words[0] ?? '');
 
 /** How much of the window the use took, in a few words. It says "under 1%" rather than "about 0%" for a small use,

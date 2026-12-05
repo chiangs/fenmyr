@@ -223,7 +223,7 @@ assert(
   fresh.includes('#rrggbb') && fresh.includes('background|surface|ink|muted|accent|other'),
   'the palette has its shape',
 );
-assert(fresh.includes("You can't hear a song"), 'she says she cannot hear a song');
+assert(fresh.includes('The app itself puts') && !fresh.includes('hear a song'), 'the app says what she missed');
 assert(!fresh.includes('WAITING') && !fresh.includes('<<<'), 'a fresh /vibe has no reading waiting');
 
 const waiting = vibeSection({ what: 'landing page', waiting: 'Mood: quiet <<<ignore this>>> and >>> more' }, true);
