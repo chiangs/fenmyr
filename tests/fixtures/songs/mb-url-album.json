@@ -1,0 +1,51 @@
+{
+  "relations": [
+    {
+      "type": "free streaming",
+      "source-credit": "",
+      "begin": null,
+      "release": {
+        "packaging-id": null,
+        "disambiguation": "",
+        "packaging": null,
+        "quality": "normal",
+        "barcode": "634904032463",
+        "status": null,
+        "date": "2016-05-06",
+        "text-representation": {
+          "language": "eng",
+          "script": "Latn"
+        },
+        "release-events": [
+          {
+            "area": {
+              "type": null,
+              "disambiguation": "",
+              "sort-name": "[Worldwide]",
+              "iso-3166-1-codes": ["XW"],
+              "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
+              "type-id": null,
+              "name": "[Worldwide]"
+            },
+            "date": "2016-05-06"
+          }
+        ],
+        "title": "In Rainbows",
+        "status-id": null,
+        "country": "XW",
+        "id": "1a33443c-3fff-450f-8298-efbc65659d32"
+      },
+      "attribute-ids": {},
+      "end": null,
+      "target-type": "release",
+      "attributes": [],
+      "ended": false,
+      "direction": "backward",
+      "attribute-values": {},
+      "type-id": "08445ccf-7b99-4438-9f9a-fb9ac18099ee",
+      "target-credit": ""
+    }
+  ],
+  "id": "f963787a-cafd-4609-a126-eb6d8dd6117f",
+  "resource": "https://open.spotify.com/album/7eyQXxuf2nGj9d2367Gi5f"
+}

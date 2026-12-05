@@ -1,0 +1,173 @@
+{
+  "id": "1a33443c-3fff-450f-8298-efbc65659d32",
+  "title": "In Rainbows",
+  "genres": [],
+  "tags": [],
+  "relations": [
+    {
+      "type": "free streaming",
+      "url": {
+        "resource": "https://open.spotify.com/album/7eyQXxuf2nGj9d2367Gi5f"
+      }
+    }
+  ],
+  "artist-credit": [
+    {
+      "name": "Radiohead",
+      "artist": {
+        "id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+        "name": "Radiohead",
+        "genres": [
+          {
+            "name": "alternative rock",
+            "count": 43
+          },
+          {
+            "name": "art rock",
+            "count": 30
+          },
+          {
+            "name": "rock",
+            "count": 19
+          },
+          {
+            "name": "electronic",
+            "count": 14
+          },
+          {
+            "name": "experimental rock",
+            "count": 14
+          },
+          {
+            "name": "indie rock",
+            "count": 5
+          },
+          {
+            "name": "art pop",
+            "count": 3
+          },
+          {
+            "name": "experimental",
+            "count": 3
+          }
+        ],
+        "tags": [
+          {
+            "name": "alternative rock",
+            "count": 43
+          },
+          {
+            "name": "art rock",
+            "count": 30
+          },
+          {
+            "name": "rock",
+            "count": 19
+          },
+          {
+            "name": "british",
+            "count": 14
+          },
+          {
+            "name": "electronic",
+            "count": 14
+          },
+          {
+            "name": "experimental rock",
+            "count": 14
+          },
+          {
+            "name": "indie rock",
+            "count": 5
+          },
+          {
+            "name": "art pop",
+            "count": 3
+          }
+        ]
+      }
+    }
+  ],
+  "release-group": {
+    "id": "6e335887-60ba-38f0-95af-fae7774336bf",
+    "title": "In Rainbows",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+      {
+        "name": "alternative rock",
+        "count": 21
+      },
+      {
+        "name": "rock",
+        "count": 11
+      },
+      {
+        "name": "art rock",
+        "count": 10
+      },
+      {
+        "name": "electronic",
+        "count": 4
+      },
+      {
+        "name": "indie rock",
+        "count": 4
+      },
+      {
+        "name": "alternative pop",
+        "count": 2
+      },
+      {
+        "name": "art pop",
+        "count": 2
+      },
+      {
+        "name": "dream pop",
+        "count": 2
+      }
+    ],
+    "tags": [
+      {
+        "name": "alternative rock",
+        "count": 21
+      },
+      {
+        "name": "rock",
+        "count": 11
+      },
+      {
+        "name": "art rock",
+        "count": 10
+      },
+      {
+        "name": "electronic",
+        "count": 4
+      },
+      {
+        "name": "indie rock",
+        "count": 4
+      },
+      {
+        "name": "alt rock",
+        "count": 3
+      },
+      {
+        "name": "alternative pop",
+        "count": 2
+      },
+      {
+        "name": "alternative/indie rock",
+        "count": 2
+      }
+    ],
+    "relations": [
+      {
+        "type": "wikidata",
+        "url": {
+          "resource": "https://www.wikidata.org/wiki/Q223295"
+        }
+      }
+    ]
+  }
+}

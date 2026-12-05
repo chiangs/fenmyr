@@ -1,0 +1,98 @@
+{
+  "id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+  "name": "Radiohead",
+  "genres": [
+    {
+      "name": "alternative rock",
+      "count": 43
+    },
+    {
+      "name": "art rock",
+      "count": 30
+    },
+    {
+      "name": "rock",
+      "count": 19
+    },
+    {
+      "name": "electronic",
+      "count": 14
+    },
+    {
+      "name": "experimental rock",
+      "count": 14
+    },
+    {
+      "name": "indie rock",
+      "count": 5
+    },
+    {
+      "name": "art pop",
+      "count": 3
+    },
+    {
+      "name": "experimental",
+      "count": 3
+    }
+  ],
+  "tags": [
+    {
+      "name": "alternative rock",
+      "count": 43
+    },
+    {
+      "name": "art rock",
+      "count": 30
+    },
+    {
+      "name": "rock",
+      "count": 19
+    },
+    {
+      "name": "british",
+      "count": 14
+    },
+    {
+      "name": "electronic",
+      "count": 14
+    },
+    {
+      "name": "experimental rock",
+      "count": 14
+    },
+    {
+      "name": "indie rock",
+      "count": 5
+    },
+    {
+      "name": "art pop",
+      "count": 3
+    }
+  ],
+  "relations": [
+    {
+      "type": "free streaming",
+      "url": {
+        "resource": "https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb"
+      }
+    },
+    {
+      "type": "free streaming",
+      "url": {
+        "resource": "https://www.deezer.com/artist/323887691"
+      }
+    },
+    {
+      "type": "free streaming",
+      "url": {
+        "resource": "https://www.deezer.com/artist/399"
+      }
+    },
+    {
+      "type": "wikidata",
+      "url": {
+        "resource": "https://www.wikidata.org/wiki/Q44190"
+      }
+    }
+  ]
+}

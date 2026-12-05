@@ -102,6 +102,9 @@ export type UsageSummary = { today: UsageTotals; week: UsageTotals; all: UsageTo
 export type CaelestiaScheme = { name: string; mode: 'dark' | 'light'; colours: Record<string, string> };
 // tags: the page's music:* meta tags, og:title and og:description, each name with every value it had, in page order
 export type LinkPreview = { title: string; desc: string; image: string; tags: Record<string, string[]> };
+/** What the open web knows of a Spotify song, album or artist. A part is empty when its source had nothing, was down or
+ *  slow, or answered in a way the app doesn't read. */
+export type SongFound = { genres: string[]; moodTags: string[]; about: string; aboutUrl: string; lyrics: string };
 export type Connections = { claude: boolean; mobbin: boolean; higgsfield: boolean };
 
 // empty when installed some other way: the page says how to update then. Only an install made from a clone has a
@@ -194,6 +197,12 @@ export type Ops = {
   version: { args: None; result: string };
   appBuild: { args: None; result: AppBuild };
   linkPreview: { args: { url: string }; result: LinkPreview };
+  // the card's own Spotify link, title, artist, album and length (seconds): the title, artist and length are what LRCLIB
+  // matches lyrics by, and a link that isn't a Spotify song, album or artist gets an empty answer with no request made
+  songLookup: {
+    args: { url: string; title: string; by: string; album?: string; seconds?: number };
+    result: SongFound;
+  };
   fetchImage: { args: { url: string }; result: string };
   ask: {
     args: {
