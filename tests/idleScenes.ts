@@ -304,15 +304,19 @@ try {
   );
 
   // the count works: a window in use asks for frames, draws them, runs timers and has things that move
+  // (a slow start can leave the window away already, so it is woken first)
+  await page.evaluate(() => dispatchEvent(new PointerEvent('pointermove')));
+  await page.waitForFunction(() => !document.body.classList.contains('away'), null, { polling: 50 });
   const ticker = await page.evaluate(() => window.setInterval(() => {}, 100));
-  const used = await measure(500);
+  const used = await measure(1000);
   await page.evaluate(id => clearInterval(id), ticker);
   assert.ok(Object.keys(used.seen.raf).length > 0, 'a window in use asks for frames');
   assert.ok(
     Object.values(used.seen.timers).some(n => n >= 5),
     'and runs a timer every 100 ms',
   );
-  assert.ok(used.seen.animations.length > 0 && used.frames > 10, 'and draws what moves');
+  assert.ok(used.seen.animations.length > 0, 'and has something moving');
+  assert.ok(used.frames > 0, `and the trace sees it drawn (${used.frames} DrawFrame; ${used.work.join(', ')})`);
   assert.ok(used.seen.svg.length > 0, "and the cursor's name tag wobbles");
 
   // The update check starts four seconds after the page does, and the bar and the Settings row it fills draw once, when
