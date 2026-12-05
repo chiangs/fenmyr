@@ -16,16 +16,21 @@ const stamp = (id: string, mv: string, x: number) => ({
   src: 'stamps/myra-love.png',
   mv,
 });
+// the birthday note's Myra spins, which is not a stamp's image but rests with them
+const birthday = { id: 'bd', type: 'note', x: 40, y: 180, w: 240, h: 120, r: 0, myra: true, myraMv: 'spin' };
 // wiggle and float end their cycle on a pose that isn't the stamp's plain one, so a rest that dropped the animation would jump
 const board = {
   id: 'away',
   name: 'Away',
-  cards: [stamp('sp', 'pulse', 40), stamp('sw', 'wiggle', 160), stamp('sf', 'float', 280)],
+  cards: [stamp('sp', 'pulse', 40), stamp('sw', 'wiggle', 160), stamp('sf', 'float', 280), birthday],
   links: [],
   tray: [],
 };
 const l = await launch({ boards: [board], open: 'away', settings: { motion: true, tilt: true } });
 const { page } = l;
+// the tour's ring pulses to catch the eye, which it needn't while nobody is looking, so it is part of the cast
+await page.evaluate(() => window.__fenmyr.startTour());
+await page.waitForFunction(() => document.getElementById('coachRing')?.hidden === false);
 
 const away = () => page.evaluate(() => window.__fenmyr.isAway());
 const bodyAway = () => page.evaluate(() => document.body.classList.contains('away'));
@@ -78,8 +83,13 @@ const midCycle = async () => {
   await seek('mv-pulse', 0.5);
   await seek('mv-wiggle', 0.5);
   await seek('mv-float', 0.5);
+  await seek('mv-spin', 0.3);
+  await seek('coach-pulse', 0.25);
 };
-const DECORATIVE = ['m-glow', 'm-glow-rest', 'm-glow-still', 'm-wobble', 'mv-float', 'mv-pulse', 'mv-wiggle'];
+const DECORATIVE = [
+  ...['coach-pulse', 'm-glow', 'm-glow-rest', 'm-glow-still', 'm-wobble'],
+  ...['mv-float', 'mv-pulse', 'mv-spin', 'mv-wiggle'],
+];
 
 // how far into its cycle each running infinite animation is, in ms (the furthest, where a name has several)
 const phases = () =>
@@ -184,12 +194,13 @@ try {
       new Promise<Row[]>(done => {
         const tracked = document
           .getAnimations()
-          .filter(a => a instanceof CSSAnimation && /^(m-glow|m-wobble|mv-)/.test(a.animationName));
+          .filter(a => a instanceof CSSAnimation && /^(coach-pulse|m-glow|m-wobble|mv-)/.test(a.animationName));
         // what each one draws: a glow is the opacity of its layer, the rest a transform ('none' and the identity matrix are one pose)
         const poseOf = (a: CSSAnimation) => {
           const effect = a.effect instanceof KeyframeEffect ? a.effect : null;
           const style = effect?.target && getComputedStyle(effect.target, effect.pseudoElement);
           if (!style) return '';
+          if (a.animationName === 'coach-pulse') return style.boxShadow;
           return a.animationName.startsWith('m-glow')
             ? style.opacity
             : style.transform.replace(/^none$/, 'matrix(1, 0, 0, 1, 0, 0)');
@@ -223,7 +234,11 @@ try {
     'every decorative animation had finished when body.away came on',
   );
   const first = frames[0]?.anims ?? [];
-  assert.deepStrictEqual(first.map(a => a.name).sort(), [...DECORATIVE].sort(), 'the pill and the three stamps');
+  assert.deepStrictEqual(
+    first.map(a => a.name).sort(),
+    [...DECORATIVE].sort(),
+    'the pill, the stamps, the birthday note’s Myra and the tour ring',
+  );
   for (const [i, { name }] of first.entries()) {
     const mine = frames.map(f => f.anims[i]);
     const ended = mine.findIndex(a => a?.state === 'finished');
@@ -252,18 +267,28 @@ try {
       h: 90,
       r: 0,
       src: 'stamps/myra-love.png',
-      mv: 'spin',
+      mv: 'hop',
     });
     window.__fenmyr.renderAll();
   });
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   assert.deepStrictEqual(await running(), [], 'a stamp placed while away does not move either');
+  // the tour's ring drawn anew while away, as when it moves to a step whose target was hidden
+  await page.evaluate(() => {
+    const ring = document.getElementById('coachRing');
+    if (!ring) return;
+    ring.style.display = 'none';
+    void ring.offsetWidth;
+    ring.style.display = '';
+  });
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  assert.deepStrictEqual(await running(), [], 'nor does a tour ring that appears while away');
   await letTimePass(1000);
 
   // input wakes them, each from the start of a cycle
   const woke = await wakeUp();
   assert.strictEqual(await bodyAway(), false, 'input takes body.away off');
-  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-spin'].sort(), 'and every one of them runs again');
+  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-hop'].sort(), 'and every one of them runs again');
   await startAtRest(woke);
 
   // the signal ends before the cycles do: they carry on from where they are, and body.away never comes
@@ -290,7 +315,7 @@ try {
     return Number(w?.currentTime);
   });
   assert.strictEqual(await bodyAway(), false);
-  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-spin'].sort(), 'waking early lets them all carry on');
+  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-hop'].sort(), 'waking early lets them all carry on');
   assert(after >= before && after - before < 2000, 'the wobble carries on where it was, with no jump');
   for (const [name, at] of Object.entries(await phases()))
     if (name !== 'm-wobble') assert(at < 2500, `${name} starts a cycle after waking early`);
@@ -325,7 +350,7 @@ try {
   assert.deepStrictEqual(await running(), [], 'a glow that ends while away leaves the pill at rest');
   await letTimePass(1000);
   const glowWoke = await wakeUp();
-  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-spin'].sort(), 'and then the pill glows and wobbles');
+  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-hop'].sort(), 'and then the pill glows and wobbles');
   await startAtRest(glowWoke);
   await page.evaluate(() => document.getElementById('mPill')?.classList.add('hurry'));
   await midCycle();

@@ -1,0 +1,106 @@
+{
+  "allowed": [
+    {
+      "kind": "css",
+      "file": "web/style.css",
+      "match": "memo-blink",
+      "reason": "The recording dot of a voice memo. It means something: a recording is going on. It stops when the memo is paused or stopped."
+    },
+    {
+      "kind": "css",
+      "file": "web/style.css",
+      "match": "vdBlink",
+      "reason": "The recording dot of a video card. It means something: a recording is going on. It goes when the recording ends."
+    },
+    {
+      "kind": "css",
+      "file": "web/style.css",
+      "match": "mc-dot",
+      "reason": "The dots in Myra's chat while she is writing a reply, and the dots on a voice memo while it connects. Both show only while the wait lasts and go when it ends."
+    },
+    {
+      "kind": "css",
+      "file": "web/style.css",
+      "match": "m-bar",
+      "reason": "The bar under a plan while it builds. It shows only while Myra is working, and goes when she stops."
+    },
+    {
+      "kind": "css",
+      "file": "web/style.css",
+      "match": "dtBusy",
+      "reason": "The ring on Myra's button in a doc while she rewrites a selection. It shows only while she is working, and goes when she stops. It animates a box-shadow, so it repaints on every frame."
+    },
+    {
+      "kind": "interval",
+      "file": "src/web/app/tour.ts",
+      "match": "setInterval(tick, 250)",
+      "reason": "TODO #707 follow-up: the tour's 250 ms poll for where its target is keeps ticking while the window is away. It runs only while the tour is open and stops when it ends. It should stop on onAway and start again on return."
+    },
+    {
+      "kind": "interval",
+      "file": "src/web/features/timer.ts",
+      "match": "const iv = setInterval(",
+      "reason": "Five hops of Myra's party when a timer ends, 520 ms apart. It stops itself after the fifth."
+    },
+    {
+      "kind": "frame",
+      "file": "src/web/gooLoop.ts",
+      "match": "frameId = requestAnimationFrame(run);",
+      "reason": "Myra's canvas. She holds still while away: the loop schedules nothing once she has settled, and onAway wakes her when someone is back."
+    },
+    {
+      "kind": "frame",
+      "file": "src/web/ui/away.ts",
+      "match": "lookFrame = requestAnimationFrame(",
+      "reason": "This is whileLooking, the shared loop. It stops while away and runs for half a second after a nudge."
+    },
+    {
+      "kind": "frame",
+      "file": "src/web/ui/motion.ts",
+      "match": "else requestAnimationFrame(frame);",
+      "reason": "frameLoop, for springs and other short script motion. Each one runs until its own tick says it has arrived, so it ends by itself."
+    },
+    {
+      "kind": "frame",
+      "file": "src/web/panels/layers.ts",
+      "match": "if (k < 1) requestAnimationFrame(step);",
+      "reason": "The glide of the board's view to a layer, 320 ms. It ends by itself."
+    },
+    {
+      "kind": "frame",
+      "file": "src/web/panels/zoomMenu.ts",
+      "match": "if (k < 1) requestAnimationFrame(step);",
+      "reason": "The glide of the board's view to a zoom level, 260 ms. It ends by itself."
+    },
+    {
+      "kind": "frame",
+      "file": "src/web/myra/perch.ts",
+      "match": "raf = requestAnimationFrame(step);",
+      "reason": "One hop of Myra's from her button to where she perches. It ends when she lands, and stop() can end it sooner."
+    },
+    {
+      "kind": "frame",
+      "file": "src/web/media/devices.ts",
+      "match": "requestAnimationFrame(draw);",
+      "reason": "The live meter of a voice memo while it records. It means something: a recording is going on. It ends with the recording."
+    },
+    {
+      "kind": "frame",
+      "file": "src/web/media/devices.ts",
+      "match": "if (!p.paused) requestAnimationFrame(tick);",
+      "reason": "The played-so-far bars and time of a voice memo while it plays. It stops when the audio pauses or ends."
+    },
+    {
+      "kind": "frame",
+      "file": "src/web/media/video.ts",
+      "match": "requestAnimationFrame(slice);",
+      "reason": "Copies the camera onto the canvas that is recorded, a frame at a time. It is the recording itself, so it runs only while one is going on and ends with it."
+    },
+    {
+      "kind": "svg",
+      "file": "src/web/settings/cursor.ts",
+      "match": "<animate attributeName=\"d\"",
+      "reason": "The wobble of the cursor's name tag. It is paused while away in cursor.ts, with onAway and pauseAnimations."
+    }
+  ]
+}
