@@ -87,6 +87,8 @@ type Options = {
   // Myra's offer to keep a vibe build's look after it ends (src/web/proto/keepLook.ts), which every other test with a vibe
   // build would otherwise see as a line in its chat; without it, '*' marks every board as offered already
   lookOffer?: boolean;
+  // open on the real screen and GPU instead of the headless one, for tools/idle-probe.ts --display; no test sets it
+  display?: boolean;
 };
 
 export async function launch({
@@ -103,6 +105,7 @@ export async function launch({
   tourOffer = false,
   vibeNudge = false,
   lookOffer = false,
+  display = false,
 }: Options = {}): Promise<Launched> {
   const data = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-h-'));
   const boardsDir = path.join(data, 'fenmyr', 'boards');
@@ -114,7 +117,7 @@ export async function launch({
   for (const b of boards) fs.writeFileSync(path.join(boardsDir, `${b.id}.json`), JSON.stringify(b));
   const version = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;
   const app = await _electron.launch({
-    args: [dir, '--no-sandbox', TEST_RUN, ...HEADLESS, ...flags],
+    args: [dir, '--no-sandbox', TEST_RUN, ...(display ? [] : HEADLESS), ...flags],
     env: { FENMYR_BUILD_STAMP: BUILD_STAMP, ...process.env, ...env, XDG_DATA_HOME: data, HOME: data },
   });
   const page = await app.firstWindow();
