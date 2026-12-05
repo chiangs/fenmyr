@@ -824,6 +824,7 @@
     "tests/vibeNudge.ts": "Checks Myra’s /vibe nudge: said once on a board’s third mood card, Try /vibe and the empty chat’s suggestion fill her box, and no repeat after a fourth card, a restart or a reading, or when quiet.",
     "tests/spotifyPage.ts": "Checks, with no window, what a Spotify page’s tags give for each kind of link, a description without the shape, a bad length, the 200-character cut, and that the builder reads all four details.",
     "tests/linkPreviewTags.ts": "Checks, through a real fetch from a local server, that linkPreview returns a page’s music tags, title and description in page order, decoded and cut to size, and none when there are none.",
+    "tests/spotifyCardDetails.ts": "Checks in the app that a pasted Spotify link keeps who made it, its album, day and length, a show takes its own title and cover, a page that can’t be read leaves none, and a /vibe’s board holds them.",
     "tests/strokeSample.ts": "Checks the size row’s stroke sample: its markup with no app, then that each tool fits the slot, follows size and colour, and that the bubble is at true size times zoom, capped.",
     "tests/slider.ts": "Checks the shared slider as drawn: keys and read-out, Mixed with no handle, both halves inside at Home and End, the end dot, the held handle, a capture's disabled slider, the draw bar size.",
     "tests/sizeField.ts": "The doc's text size field always shows its number: no clear button over it, and the size back after Escape, Enter or leaving it empty.",

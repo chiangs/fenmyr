@@ -71,6 +71,11 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         icon: 'icon' in c ? c.icon : undefined,
         kids: 'kids' in c ? c.kids : undefined,
         description: 'description' in c ? c.description : undefined,
+        // a song's, album's or podcast's facts from Spotify's page, which she can't hear
+        by: 'by' in c ? c.by : undefined,
+        album: 'album' in c ? c.album : undefined,
+        released: 'released' in c ? c.released : undefined,
+        seconds: 'seconds' in c ? c.seconds : undefined,
         body: bodyOf(c) ? upTo(bodyOf(c), bodyCut(c), cut) : undefined,
         shape: 'shape' in c ? c.shape : undefined,
         label: c.label,
