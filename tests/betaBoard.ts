@@ -101,6 +101,7 @@ async function held(page: Page) {
   return { boards, projects, inBeta: boards.map(b => projects.some(p => p.id === projectOf(b))) };
 }
 const cardsOf = (page: Page, id: string) => page.evaluate(async i => (await Fenmyr.load(i))?.cards ?? [], id);
+const colourOf = (page: Page, id: string) => page.evaluate(async i => (await Fenmyr.load(i))?.color, id);
 const sees = (page: Page) =>
   page.evaluate(() => ({ id: window.__fenmyr.curBoard().id, name: window.__fenmyr.curBoard().name }));
 const offers = (page: Page) =>
@@ -145,6 +146,8 @@ for (const how of Object.keys(EXITS)) {
       assert.strictEqual(one.projects.length, 1, 'which is the only one');
       const id = one.boards[0]?.id ?? '';
       assert.strictEqual((await cardsOf(page, id)).length, CARDS, 'with every card of the file');
+      // a new board's colour is random, so each of the four exits would pick Fjord only one time in six without it
+      assert.strictEqual(await colourOf(page, id), 'sky', 'always Fjord');
       assert.strictEqual(await thisBuild(page, id), await expectedLine(page, 'beta'), 'and This build filled in');
       assert.match((await thisBuild(page, id)) ?? '', /^Fenmyr 1\.1\.0-beta\.1 · Commit 0123456 · Channel: Beta · /);
       assert.strictEqual((await sees(page)).id, home, 'the board it made is not opened');
