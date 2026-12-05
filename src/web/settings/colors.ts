@@ -17,7 +17,7 @@ import { renderTbList } from '../ui/toolbarConfig.ts';
 import { renderVaults } from '../vault/vaults.ts';
 import { caelestiaFor, themeFor } from './activeTheme.ts';
 import { boardsSaved } from './boardsSaved.ts';
-import { myCur, paintCursor } from './cursor.ts';
+import { holdTags, myCur, paintCursor } from './cursor.ts';
 import { accentOver } from './derive.ts';
 import { MYRA_VARS, myraPaint } from './myraPaint.ts';
 import { applyPanelH, fitSides, heightGrip, panelMin } from './panelHeights.ts';
@@ -123,6 +123,7 @@ export function applyColors() {
     pv.innerHTML = myCur.innerHTML;
     pv.setAttribute('style', myCur.getAttribute('style') || '');
     pv.style.transform = '';
+    holdTags();
   }
 }
 

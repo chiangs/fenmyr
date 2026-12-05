@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { _electron, type ElectronApplication, type Page } from 'playwright';
+import { _electron, type BrowserContext, type ElectronApplication, type Page } from 'playwright';
 import { installClock } from './clock.ts';
 import { still } from './settled.ts';
 
@@ -89,6 +89,9 @@ type Options = {
   lookOffer?: boolean;
   // open on the real screen and GPU instead of the headless one, for tools/idle-probe.ts --display; no test sets it
   display?: boolean;
+  // adds init scripts to the context that run before the page's own, on the load that opens the board, so a test that
+  // wraps the page's calls need not reload it a second time
+  prepare?: (context: BrowserContext) => Promise<void>;
 };
 
 export async function launch({
@@ -106,6 +109,7 @@ export async function launch({
   vibeNudge = false,
   lookOffer = false,
   display = false,
+  prepare,
 }: Options = {}): Promise<Launched> {
   const data = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-h-'));
   const boardsDir = path.join(data, 'fenmyr', 'boards');
@@ -156,6 +160,7 @@ export async function launch({
         document.head.append(style);
       });
     }, MOTION_DELAY_MS);
+  await prepare?.(app.context());
   await page.reload();
   await page.waitForFunction(() => window.__fenmyr?.curBoard() && document.querySelector('#cards .card'));
   // sleeps on purpose: the app fits the board 400 ms after it opens, and nothing in the page says when that is over

@@ -34,7 +34,7 @@
       "kind": "interval",
       "file": "src/web/app/tour.ts",
       "match": "setInterval(tick, 250)",
-      "reason": "TODO #707 follow-up: the tour's 250 ms poll for where its target is keeps ticking while the window is away. It runs only while the tour is open and stops when it ends. It should stop on onAway and start again on return."
+      "reason": "The tour's 250 ms poll for where its target is. It runs only while the tour is open and someone is looking: onAway stops it, and it starts again, with one check at once, on return."
     },
     {
       "kind": "interval",
