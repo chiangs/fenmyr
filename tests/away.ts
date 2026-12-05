@@ -79,17 +79,41 @@ const midCycle = async () => {
 };
 const DECORATIVE = ['m-glow', 'm-wobble', 'mv-float', 'mv-pulse', 'mv-wiggle'];
 
-// how far into its cycle each running infinite animation is, in ms
+// how far into its cycle each running infinite animation is, in ms (the furthest, where a name has several)
 const phases = () =>
   page.evaluate(() => {
     const out: Record<string, number> = {};
     for (const a of document.getAnimations()) {
       const t = a.effect?.getComputedTiming();
       if (a instanceof CSSAnimation && t && a.playState === 'running' && t.iterations === Infinity)
-        out[a.animationName] = (Number(a.currentTime) - Number(t.delay)) % Number(t.duration);
+        out[a.animationName] = Math.max(
+          out[a.animationName] ?? -Infinity,
+          (Number(a.currentTime) - Number(t.delay)) % Number(t.duration),
+        );
     }
     return out;
   });
+
+// A resting animation reads as stopped at its start however long ago it began, and it is what wakes that must start it
+// from there, so a test lets the page's own clock run on before it wakes the window. It waits on that clock, not a timer.
+const letTimePass = async (ms: number) => {
+  const t0 = await page.evaluate(() => Number(document.timeline.currentTime));
+  await page.waitForFunction(([from, by]) => Number(document.timeline.currentTime) - from > by, [t0, ms] as const);
+};
+// input, as the page sees it, and how long the page took to show the result
+const wakeUp = () =>
+  page.evaluate(
+    () =>
+      new Promise<number>(done => {
+        const t0 = performance.now();
+        dispatchEvent(new PointerEvent('pointermove'));
+        requestAnimationFrame(() => requestAnimationFrame(() => done(performance.now() - t0)));
+      }),
+  );
+const startAtRest = async (woke: number) => {
+  for (const [name, at] of Object.entries(await phases()))
+    assert(at <= woke + 600, `${name} restarts from the start of its cycle (it is ${Math.round(at)} ms in)`);
+};
 
 try {
   const { blurMs, idleMs } = await page.evaluate(() => window.__fenmyr.awayLimits());
@@ -213,7 +237,7 @@ try {
   );
   assert.deepStrictEqual(await running(), [], 'no infinite animation runs while away');
 
-  // a stamp that arrives while away is drawn at rest
+  // a stamp that arrives while away is drawn at rest, and wakes from the start of its cycle however long ago it came
   await page.evaluate(() => {
     window.__fenmyr.board.cards.push({
       id: 'sh',
@@ -224,26 +248,19 @@ try {
       h: 90,
       r: 0,
       src: 'stamps/myra-love.png',
-      mv: 'hop',
+      mv: 'spin',
     });
     window.__fenmyr.renderAll();
   });
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   assert.deepStrictEqual(await running(), [], 'a stamp placed while away does not move either');
+  await letTimePass(1000);
 
   // input wakes them, each from the start of a cycle
-  const woke = await page.evaluate(
-    () =>
-      new Promise<number>(done => {
-        const t0 = performance.now();
-        dispatchEvent(new PointerEvent('pointermove'));
-        requestAnimationFrame(() => requestAnimationFrame(() => done(performance.now() - t0)));
-      }),
-  );
+  const woke = await wakeUp();
   assert.strictEqual(await bodyAway(), false, 'input takes body.away off');
-  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-hop'].sort(), 'and every one of them runs again');
-  for (const [name, at] of Object.entries(await phases()))
-    assert(at <= woke + 600, `${name} restarts from the start of its cycle (it is ${Math.round(at)} ms in)`);
+  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-spin'].sort(), 'and every one of them runs again');
+  await startAtRest(woke);
 
   // the signal ends before the cycles do: they carry on from where they are, and body.away never comes
   await midCycle();
@@ -269,7 +286,7 @@ try {
     return Number(w?.currentTime);
   });
   assert.strictEqual(await bodyAway(), false);
-  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-hop'].sort(), 'waking early lets them all carry on');
+  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-spin'].sort(), 'waking early lets them all carry on');
   assert(after >= before && after - before < 2000, 'the wobble carries on where it was, with no jump');
   for (const [name, at] of Object.entries(await phases()))
     if (name !== 'm-wobble') assert(at < 2500, `${name} starts a cycle after waking early`);
@@ -294,11 +311,15 @@ try {
   await blurFor(blurMs + 1000);
   await classOn();
   assert.deepStrictEqual(await running(), ['m-glow-hot'], 'a working Myra keeps glowing while away');
-  await focus();
-  await page.evaluate(() => {
-    document.getElementById('mPill')?.classList.remove('glow-green');
-    document.getElementById('mPill')?.classList.add('hurry');
-  });
+  // her work ends while away: the glow that takes its place is drawn at rest, and wakes from the start of its cycle
+  await page.evaluate(() => document.getElementById('mPill')?.classList.remove('glow-green'));
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  assert.deepStrictEqual(await running(), [], 'a glow that ends while away leaves the pill at rest');
+  await letTimePass(1000);
+  const glowWoke = await wakeUp();
+  assert.deepStrictEqual(await running(), [...DECORATIVE, 'mv-spin'].sort(), 'and then the pill glows and wobbles');
+  await startAtRest(glowWoke);
+  await page.evaluate(() => document.getElementById('mPill')?.classList.add('hurry'));
   await midCycle();
   await blurFor(blurMs + 1000);
   await classOn();

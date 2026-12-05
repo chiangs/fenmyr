@@ -57,15 +57,15 @@ let generation = 0;
 const decorative = (name: string, el: Element) =>
   name === 'm-wobble' || (name === 'm-glow' ? el.matches(IDLE_PILL) : name.startsWith('mv-') && el.matches(STAMP_IMG));
 
-function cyclers(): Cycler[] {
+// the decorative animations that are running their endless cycle, or the ones drawn at rest under body.away
+function decoratives(state: 'running' | 'finished'): Cycler[] {
   const found: Cycler[] = [];
   for (const anim of document.getAnimations()) {
     const effect = anim.effect;
-    if (!(anim instanceof CSSAnimation) || !(effect instanceof KeyframeEffect) || anim.playState !== 'running')
-      continue;
+    if (!(anim instanceof CSSAnimation) || !(effect instanceof KeyframeEffect) || anim.playState !== state) continue;
     const el = effect.target;
-    if (el && effect.getComputedTiming().iterations === Infinity && decorative(anim.animationName, el))
-      found.push({ anim, effect });
+    const endless = effect.getComputedTiming().iterations === Infinity;
+    if (el && endless === (state === 'running') && decorative(anim.animationName, el)) found.push({ anim, effect });
   }
   return found;
 }
@@ -73,7 +73,7 @@ function cyclers(): Cycler[] {
 // Each running decorative animation plays out the cycle it is in and holds its last frame, which is its first as well.
 // Once every one has stopped body.away goes on, and from then on a new one is drawn at its first frame and holds it.
 async function rest(mine: number) {
-  for (let batch = cyclers(); batch.length; batch = cyclers()) {
+  for (let batch = decoratives('running'); batch.length; batch = decoratives('running')) {
     for (const { anim, effect } of batch) {
       const cycle = Math.floor(effect.getComputedTiming().currentIteration ?? 0);
       effect.updateTiming({ iterations: cycle + 1, fill: 'forwards' });
@@ -86,15 +86,18 @@ async function rest(mine: number) {
 }
 
 // One that has stopped starts again from the first frame, where it holds, as a new animation would; one still on its
-// way carries on from where it is.
+// way carries on from where it is. One that began under body.away is drawn at rest and has stopped too, and Chrome
+// would carry its clock on from when it began, so it goes through the same restart. All of it comes before the class
+// goes: reading an animation's state after that applies the style first, which sets such an animation running.
 function wake() {
-  document.body.classList.remove('away');
+  for (const { anim } of decoratives('finished')) held.add(anim);
   for (const anim of held) {
     const stopped = anim.playState === 'finished';
     anim.effect?.updateTiming({ iterations: Infinity, fill: 'none' });
     if (stopped) anim.currentTime = 0;
   }
   held.clear();
+  document.body.classList.remove('away');
 }
 
 export function initAway() {
