@@ -1,0 +1,29 @@
+{
+  "resource": "https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb",
+  "id": "6e039c97-4476-4ddc-ab54-d226e8db5fb4",
+  "relations": [
+    {
+      "target-type": "artist",
+      "direction": "backward",
+      "attribute-values": {},
+      "artist": {
+        "id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+        "name": "Radiohead",
+        "disambiguation": "",
+        "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+        "type": "Group",
+        "sort-name": "Radiohead",
+        "country": "GB"
+      },
+      "attribute-ids": {},
+      "begin": null,
+      "end": null,
+      "target-credit": "",
+      "source-credit": "",
+      "type": "free streaming",
+      "type-id": "769085a1-c2f7-4c24-a532-2375a77693bd",
+      "ended": false,
+      "attributes": []
+    }
+  ]
+}

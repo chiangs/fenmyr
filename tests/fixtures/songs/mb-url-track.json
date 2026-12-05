@@ -1,0 +1,27 @@
+{
+  "id": "27b10363-456b-4543-9dcc-d88aaf495d5a",
+  "resource": "https://open.spotify.com/track/4wajJ1o7jWIg62YqpkHC7S",
+  "relations": [
+    {
+      "begin": null,
+      "type": "free streaming",
+      "source-credit": "",
+      "attributes": [],
+      "attribute-ids": {},
+      "end": null,
+      "target-type": "recording",
+      "attribute-values": {},
+      "ended": false,
+      "direction": "backward",
+      "target-credit": "",
+      "type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+      "recording": {
+        "disambiguation": "",
+        "length": 318186,
+        "title": "Weird Fishes/Arpeggi",
+        "video": false,
+        "id": "f74b48a6-5a60-4b5a-864d-3ecb7e983c31"
+      }
+    }
+  ]
+}
