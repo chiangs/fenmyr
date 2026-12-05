@@ -14,6 +14,7 @@ import { setSlider, sliderHtml } from '../ui/slider.ts';
 import { INKS, inkPath } from './ink.ts';
 import { stopPlacing } from './place.ts';
 import { noteStroke, penPutAway, strokeDown } from './sketchNudge.ts';
+import { SLOT, strokeSample } from './strokeSample.ts';
 
 // the drawing in progress: points with times, and the pen it's drawn with
 type Stroke = { pts: InkPoint[]; tool: string; size: number; color: string };
@@ -35,6 +36,9 @@ let sizingT: ReturnType<typeof setTimeout> | undefined;
 
 // any thickness, not just three: each tool keeps its own (old drawings saved as s / m / l still read from PEN_SIZE)
 const PEN_RANGE: Record<string, [number, number]> = { pen: [2, 48], marker: [2, 40], hi: [8, 72], eraser: [10, 90] };
+
+// the biggest the bubble over the knob grows, in px
+const BUBBLE_MAX = 110;
 
 const range = (): [number, number] => PEN_RANGE[pen.tool] || [2, 48];
 
@@ -62,32 +66,20 @@ function setSize(v: number) {
   } catch (_e) {}
 }
 
-function paintSize() {
+// the size row's stroke sample, and the bubble's over the knob, which shows the true size on the board right now (at this
+// zoom). The eraser is a size on screen, like its ring, so it ignores the zoom.
+function paintSample() {
   const v = curSize(),
-    er = pen.tool === 'eraser',
-    col = er ? 'transparent' : pen.color === 'ink' ? 'var(--pen-ink)' : INKS[pen.color] || pen.color;
+    zoom = pen.tool === 'eraser' ? 1 : session.view.z;
+  $('dbsDot').innerHTML = strokeSample(pen.tool, v, pen.color, { kind: 'slot', ...SLOT });
+  $('dbsBub').innerHTML = strokeSample(pen.tool, v, pen.color, { kind: 'board', zoom, cap: BUBBLE_MAX });
+}
+
+function paintSize() {
+  const v = curSize();
   setSlider(elementById('dbsInput', HTMLInputElement), sliderPos(v), `${v} px`);
   $('dbsVal').textContent = String(v);
-  const dot = $('dbsDot'),
-    d = Math.min(22, Math.max(3, v * (er ? 0.35 : 0.6)));
-  Object.assign(dot.style, {
-    width: `${d}px`,
-    height: `${d}px`,
-    background: col,
-    opacity: pen.tool === 'hi' ? '0.45' : '1',
-  });
-  dot.classList.toggle('er', er);
-  // the bubble over the knob shows the true size on the board right now (at this zoom)
-  const bub = $('dbsBub').firstElementChild;
-  if (!(bub instanceof HTMLElement)) return;
-  const bd = Math.min(110, Math.max(2, er ? v : v * session.view.z));
-  Object.assign(bub.style, {
-    width: `${bd}px`,
-    height: `${bd}px`,
-    background: col,
-    opacity: pen.tool === 'hi' ? '0.45' : '1',
-  });
-  bub.classList.toggle('er', er);
+  paintSample();
   const ring = document.getElementById('eraseRing');
   if (ring) Object.assign(ring.style, { width: `${v}px`, height: `${v}px`, margin: `${-v / 2}px 0 0 ${-v / 2}px` });
 }
@@ -206,7 +198,7 @@ export function init50() {
   };
 
   {
-    const bubble = '<span class="dbs-bub" id="dbsBub"><i></i></span>',
+    const bubble = '<span class="dbs-bub" id="dbsBub"></span>',
       attrs = 'id="dbsInput" data-board-keys';
     $('dbsSlot').outerHTML = sliderHtml({
       label: 'Size',
@@ -222,6 +214,7 @@ export function init50() {
     input.addEventListener('input', () => setSize(tToSize(input.valueAsNumber / SLIDER_MAX)));
     let held = false;
     input.addEventListener('pointerdown', () => {
+      paintSample(); // the board may have zoomed since the bubble was last drawn
       held = true;
       $('dbSize').classList.add('sizing');
     });
