@@ -4,10 +4,11 @@
 // reading is still being asked for. A correction is sent the same cards, the colours measured from their pictures and the
 // reading that waits, and her new reading replaces it. Under a reading that took in a song, album or artist not yet looked
 // up she offers to look it up; Look it up stores what was found on the cards and reads the board again as a correction
-// does, and nothing is looked up without it.
+// does, and nothing is looked up without it. A song's lyrics go with that one ask and no other, and are in nothing the app
+// keeps: her reading comes back clean of them (chat.ts) and only the themes she wrote for them are put on the song's card.
 import { type MyraReply, vibeOffer } from '../../shared/myraReply.ts';
-import type { VibeAsk, VibePalette } from '../../shared/ops.ts';
-import { lookingWords, offerableOf, songOffer } from '../../shared/songOffer.ts';
+import type { SongLyrics, VibeAsk, VibePalette } from '../../shared/ops.ts';
+import { lookingWords, lyricsOf, offerableOf, songFill, songOffer } from '../../shared/songOffer.ts';
 import {
   keepColours,
   type PictureLeft,
@@ -24,7 +25,7 @@ import { ask } from './chat.ts';
 import { reply } from './say.ts';
 import type { Sees } from './sees.ts';
 import { namesOf } from './vibe.ts';
-import { lookUp, storeFound } from './vibeSongs.ts';
+import { lookUp, storeFound, storeThemes } from './vibeSongs.ts';
 
 // skipped: the person said Not now to looking the songs up, so no correction of this reading offers it again
 type Vibe = {
@@ -75,10 +76,18 @@ export function endAsk(id: string) {
   if (vibe?.id === id && vibe.text === '') vibe = null;
 }
 
-/** What goes with a message on this board for the reading in hand; none when there isn't one. */
-export function vibeAsk(board: string): VibeAsk | undefined {
+/** What goes with a message on this board for the reading in hand; none when there isn't one. `lyrics`: those of the songs
+ *  the reading is read again for, which are only in the ask that is sent for it. */
+export function vibeAsk(board: string, lyrics: SongLyrics[] = []): VibeAsk | undefined {
   const v = here(board);
-  return v ? { what: v.what, waiting: v.text, ...(v.palettes.length ? { palettes: v.palettes } : {}) } : undefined;
+  return v
+    ? {
+        what: v.what,
+        waiting: v.text,
+        ...(v.palettes.length ? { palettes: v.palettes } : {}),
+        ...(lyrics.length ? { lyrics } : {}),
+      }
+    : undefined;
 }
 
 /** What a message is sent with on this board: the cards the reading read and their pictures, so a correction is about the
@@ -121,6 +130,8 @@ export function holdReading(board: string, reading: VibeReading, hers: MyraReply
   const v = here(board);
   if (!v || session.board.id !== board) return;
   if (!reading.mood) return void reply(EMPTY);
+  // before what she couldn't use is worked out, which names the lyric themes a song now has
+  storeThemes(reading.lyricThemes ?? []);
   const colours = session.board.cards.flatMap(c =>
     c.type === 'colour' && v.cards.includes(c.id) ? [{ hex: c.hex, name: c.name ?? '' }] : [],
   );
@@ -162,19 +173,21 @@ function skipSongs(id: string) {
 // The cards are looked at as they are when the button is pressed, since one may have gone or been looked up since. What
 // came is wanted only while the reading is still the one that waits: another board opening, a correction or a build in
 // the meantime leaves the cards as they were. Nothing found leaves the reading as it is; anything found is on the cards in
-// one step, and the board is read again with it as a correction is, with no line from the person.
+// one step, and the board is read again with it as a correction is, with no line from the person. The lyrics of the songs
+// go with that ask alone, held by it until its answer arrives or it fails, so a correction after it is sent none.
 async function lookUpSongs(id: string, ids: readonly string[]) {
   const v = current(id);
   if (!v) return;
   const cards = offerableOf(session.board.cards, ids);
   if (!cards.length) return void reply(NOTHING);
   reply(lookingWords(cards), 0);
-  const fills = await lookUp(cards);
+  const found = await lookUp(cards);
   if (vibe?.id !== id || session.board.id !== v.board) return;
-  const found = storeFound(
-    cards.map(c => c.id),
-    fills,
-  );
-  if (!found) return void reply(NOTHING);
-  return ask(FOUND, false, undefined, false, false);
+  const stored = storeFound(
+      cards.map(c => c.id),
+      found.map(f => f && songFill(f)),
+    ),
+    lyrics = lyricsOf(cards, found);
+  if (!stored && !lyrics.length) return void reply(NOTHING);
+  return ask(FOUND, false, undefined, false, false, lyrics);
 }

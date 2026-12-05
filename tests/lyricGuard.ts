@@ -50,6 +50,18 @@ assert.strictEqual(
 );
 assert.strictEqual(clean('Calm. Hold the lantern high. Kept.'), 'Calm. Kept.', 'and a line of exactly four words');
 
+// a quote's own “!” or “?” doesn't end the sentence she wrote it in when a lowercase word follows it
+assert.strictEqual(
+  clean('Calm. “Hold the lantern high!” she sings over and over, softly. Kept.'),
+  'Calm. Kept.',
+  'what follows the quote in its own sentence goes with it',
+);
+assert.strictEqual(
+  clean('Calm. Hold the lantern high! Then it fades. Kept.'),
+  'Calm. Then it fades. Kept.',
+  'but a capital letter after a quote starts the next sentence',
+);
+
 // a quote that runs over more than one sentence takes each of them
 assert.strictEqual(
   clean('She sings hey. You. Keep the kettle warm tonight. It is slow.'),
@@ -96,7 +108,7 @@ const other = lyricIndex([
   { card: 'x', name: 'x', lyrics: 'Don’t you wander off tonight\nLa luz de mi ventana canción' },
 ]);
 assert.strictEqual(
-  unquoted('Calm. dont YOU wander off tonight! Kept.', other),
+  unquoted('Calm. Then dont YOU wander off tonight! Kept.', other),
   'Calm. Kept.',
   'Don’t and dont are one word',
 );

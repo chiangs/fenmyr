@@ -11,7 +11,12 @@ import { templateChat } from './templateChat.ts';
 export type Sent = {
   prompt: string;
   confirmed: boolean;
-  vibe: { what: string; waiting: string; palettes?: unknown } | null;
+  vibe: {
+    what: string;
+    waiting: string;
+    palettes?: unknown;
+    lyrics?: { card: string; name: string; lyrics: string }[];
+  } | null;
   pictures: string[];
   board: string;
 };

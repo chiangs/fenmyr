@@ -1,5 +1,7 @@
+import { unquotedReply } from '../../shared/lyricGuard.ts';
 import type { Card } from '../../shared/model.ts';
 import { type MyraReply, parseReply } from '../../shared/myraReply.ts';
+import type { SongLyrics } from '../../shared/ops.ts';
 import { settings } from '../settings/settings.ts';
 
 // emojis off means off: the prompt asks, and this makes sure (her own ✦ isn't an emoji, so it stays)
@@ -22,6 +24,11 @@ export const parse = (raw: unknown): MyraReply => {
     return { say: s.trim() };
   }
 };
+
+/** What a question's answer holds, with every sentence that quotes the lyrics sent with the question taken out of her line and
+ *  her reading. The prompt tells her never to quote them, and models quote, so it is not left at that: nothing she says is
+ *  shown, held, written on a card or sent to a build before this has been through it. No word of it goes back to her. */
+export const parseAnswer = (raw: unknown, lyrics: readonly SongLyrics[]) => unquotedReply(parse(raw), lyrics);
 
 export function guessNext(r: MyraReply, added: readonly Card[]) {
   const has = (t: string) => added.some(c => c.type === t);

@@ -26,7 +26,10 @@ console.log(JSON.stringify({ type: 'result', is_error: false, result: JSON.strin
 `,
   { mode: 0o755 },
 );
-const { ask, parseVibe } = await import('../src/host/claude.ts');
+const [{ ask }, { parseVibe }] = await Promise.all([
+  import('../src/host/claude.ts'),
+  import('../src/host/vibeParse.ts'),
+]);
 
 const sunset: VibePalette = {
   card: 'c1',

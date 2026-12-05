@@ -1,5 +1,6 @@
 import { NOT_SENT } from '../../shared/askFiles.ts';
 import { windowOf } from '../../shared/contextFit.ts';
+import type { SongLyrics } from '../../shared/ops.ts';
 import { renderCard } from '../canvas/render.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { parentOf } from '../cards/collection.ts';
@@ -30,7 +31,7 @@ import { modelLists } from './modelPicker.ts';
 import { initPasted } from './pasted.ts';
 import { initPerch, wonderIfEmpty } from './perch.ts';
 import { react } from './react.ts';
-import { parse } from './replyText.ts';
+import { parseAnswer } from './replyText.ts';
 import type { SayAction } from './say.ts';
 import { reply } from './say.ts';
 import { askFilesOf, type Sees } from './sees.ts';
@@ -157,9 +158,9 @@ type Asked = {
 // animation). Her answer waits its turn, so it sees the board the previous reply left, but it keeps the selection, the
 // vaults and the web the question was sent with. `sees`: a question asked again keeps what it was first sent with. A
 // plain yes or no they typed to a waiting plan is answered here, with no request to Claude; a button such as an old
-// "Yes" may be about something else, so it goes to her with the plan. `echo`: false for the app's own words, which
-// add no line as the person's (`confirmed` also sends the host a go-ahead to spend credits, so it can't stand for this).
-export function ask(q: string, confirmed = false, sees?: Sees, typed = false, echo = true) {
+// "Yes" may be about something else, so it goes to her with the plan. `echo`: false for the app's own words, which add no
+// line as the person's (`confirmed` also sends a go-ahead to spend credits). `lyrics`: sent with this question alone.
+export function ask(q: string, confirmed = false, sees?: Sees, typed = false, echo = true, lyrics: SongLyrics[] = []) {
   const answered = typed && !confirmed ? answerPlan(q) : null;
   if (answered) return answered;
   const asked: Asked = {
@@ -175,7 +176,7 @@ export function ask(q: string, confirmed = false, sees?: Sees, typed = false, ec
   const mine = confirmed || !echo ? undefined : addMsg('me', q),
     run = new AskRun(asked.board, mine);
   // stoppable from now until it ends, whichever way, so one waiting behind another can be stopped too
-  return Turn.take(turn => answer(turn, asked, run).finally(() => run.end()), session.board.id);
+  return Turn.take(turn => answer(turn, asked, run, lyrics).finally(() => run.end()), session.board.id);
 }
 
 // what the app already did for this sentence, so her answer can go with it
@@ -195,7 +196,7 @@ function actOnSentence(q: string) {
   return did;
 }
 
-async function answer(turn: Turn, asked: Asked, run: AskRun) {
+async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[]) {
   const { q, confirmed, did, sees } = asked,
     // the words /vibe sends aren't a request to tidy, set a timer or play an animation
     heard = isReadingAsk(q) ? '' : q;
@@ -285,7 +286,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
         ...(cards.pictures.length ? { cardPictures: cards.pictures } : {}),
         ...(cards.noPicture ? { noPicture: cards.noPicture } : {}),
         ...(plan ? { plan: plan.ask } : {}),
-        vibe: vibeAsk(asked.board),
+        vibe: vibeAsk(asked.board, lyrics),
         id: run.id,
       },
     );
@@ -297,7 +298,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
     run.end();
     reached = true;
     noteSignIn(false);
-    await settle(turn, await holdReply(parse(raw), q, ctx), plan?.id ?? null);
+    await settle(turn, await holdReply(parseAnswer(raw, lyrics), q, ctx), plan?.id ?? null);
     askToName(drawn, 'question');
   } catch (err) {
     // the stop killed the call, which then fails for want of an answer: that is no failure to report

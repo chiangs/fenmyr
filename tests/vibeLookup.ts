@@ -4,7 +4,7 @@
 // own details (not for a playlist), and the cards hold what was found, never an empty part and never the lyrics, in one
 // step that one Undo takes back. The board is then read again as a correction is, with the same words and cards and the
 // reading that waited, the new reading replaces it, and no line of the person's goes with it. Not now asks nothing, and
-// no correction of that reading offers again, but a new /vibe does.
+// no correction of that reading offers again, but a new /vibe does. (tests/vibeLyrics.ts has what comes of the lyrics.)
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { isRecord } from '../src/shared/model.ts';
@@ -36,7 +36,7 @@ const cards = () => [
   song('p1', 850, { url: LIST, title: 'Today’s Top Hits' }),
 ];
 const OFFER =
-  'I can look up Weird Fishes / Arpeggi and In Rainbows on MusicBrainz and Wikipedia for their genres, mood tags and background. Nothing from your board goes out except their Spotify links, to MusicBrainz.';
+  'I can look up Weird Fishes / Arpeggi and In Rainbows on MusicBrainz and Wikipedia for their genres, mood tags and background, and read the lyrics of Weird Fishes / Arpeggi on LRCLIB for their themes. Nothing from your board goes out except their Spotify links, to MusicBrainz, and the song’s title, artist, album and length, to LRCLIB. The lyrics come to me for this one reading and aren’t kept.';
 const LOOKING = 'Looking up Weird Fishes / Arpeggi and In Rainbows…';
 const lastReading = async () => (await k.lines()).findLast(m => m.acts.includes('Build it'));
 const keys = (c: Record<string, unknown> | undefined) => Object.keys(c ?? {});
@@ -97,10 +97,17 @@ try {
   assert.deepStrictEqual(
     await k.looked(),
     [
-      { url: TRACK, title: 'Weird Fishes / Arpeggi', by: 'Radiohead', album: 'In Rainbows', seconds: 318 },
+      {
+        url: TRACK,
+        title: 'Weird Fishes / Arpeggi',
+        by: 'Radiohead',
+        album: 'In Rainbows',
+        seconds: 318,
+        lyrics: true,
+      },
       { url: ALBUM, title: 'In Rainbows', by: 'Radiohead' },
     ],
-    'one lookup for each, with the card’s own link, title, artist, album and length, and none for the playlist',
+    'one lookup for each, with the card’s own link, title, artist, album and length, none for the playlist, and the lyrics asked for only for the song',
   );
   const fishes = await k.cardOf('t1'),
     rainbows = await k.cardOf('a1'),
@@ -127,7 +134,11 @@ try {
   assert.strictEqual(asks.length, marked + 1, 'one ask more');
   const again = asks.at(-1);
   assert.match(again?.prompt ?? '', /^Read the board again: what the lookup found on its songs/);
-  assert.deepStrictEqual(again?.vibe, { what: 'landing page', waiting: first.text }, 'what, and the waiting reading');
+  assert.deepStrictEqual(
+    again?.vibe,
+    { what: 'landing page', waiting: first.text, lyrics: [{ card: 't1', name: FISHES.title, lyrics: FOUND.lyrics }] },
+    'what, the waiting reading, and the song’s lyrics, which the album has none of',
+  );
   assert.strictEqual(again?.confirmed, false, 'it is no go-ahead to spend credits');
   const before = board2.at(-1);
   assert.deepStrictEqual(again && k.selected(again), before && k.selected(before), 'about the same cards');
@@ -169,7 +180,8 @@ try {
     await k.cardOf('t1'),
     await k.stored('pb'),
     await k.chatText(),
-    await k.sent(),
+    // the ask that reads the board again carries them, and no other does
+    (await k.sent()).filter(s => !s.vibe?.lyrics),
     await k.built(),
   ]);
   assert(!everything.includes(LYRIC), 'the lyrics went nowhere');

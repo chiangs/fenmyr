@@ -2,7 +2,8 @@
 // board, and her line with Look it up and Not now under it. After Look it up the board is read again and the new reading comes
 // with a new card, the first no longer offering Start and build. Start and build copies the looked-up song with what was
 // found and that it was looked up, the builder is sent them, and a /vibe on that board offers no lookup for it. The lyrics
-// the lookup returned are in no card, no chat line, no ask and no file.
+// the lookup returned go with the one ask that reads the board again, and are in no card, no chat line, no later ask and no
+// file.
 import assert from 'node:assert';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch } from './support/launch.ts';
@@ -36,7 +37,7 @@ const chat = () =>
     })),
   );
 const OFFER =
-  'I can look up Weird Fishes / Arpeggi and In Rainbows on MusicBrainz and Wikipedia for their genres, mood tags and background. Nothing from your board goes out except their Spotify links, to MusicBrainz.';
+  'I can look up Weird Fishes / Arpeggi and In Rainbows on MusicBrainz and Wikipedia for their genres, mood tags and background, and read the lyrics of Weird Fishes / Arpeggi on LRCLIB for their themes. Nothing from your board goes out except their Spotify links, to MusicBrainz, and the song’s title, artist, album and length, to LRCLIB. The lyrics come to me for this one reading and aren’t kept.';
 
 try {
   await k.setup(repo, [
@@ -129,11 +130,13 @@ try {
   const everything = JSON.stringify([
     await k.stored('mood'),
     await k.chatText(),
-    await k.sent(),
+    // the ask that reads the board again carries them, and no other does
+    (await k.sent()).filter(s => !s.vibe?.lyrics),
     await k.built(),
     await page.evaluate(() => JSON.parse(JSON.stringify(window.__fenmyr.curBoard()))),
   ]);
   assert(!everything.includes(LYRIC), 'the lyrics went nowhere');
+  assert.strictEqual((await k.sent()).filter(s => s.vibe?.lyrics).length, 1, 'but into the one ask that reads them');
 
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('vibeLookupMood: ok');

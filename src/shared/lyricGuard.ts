@@ -73,12 +73,19 @@ export function lyricIndex(songs: readonly SongLyrics[]): LyricIndex {
   return { lines, runs };
 }
 
-// where each sentence of the text starts and ends: after a full stop, question or exclamation mark (with any closing quote)
-// that is followed by a space or the end, or after a line break. The space that follows one belongs to the next.
+// where each sentence of the text starts and ends: after a full stop that is followed by a space or the end, after a line
+// break, and after a question mark, an exclamation mark or a closing quote unless a lowercase word follows it. That word goes on
+// with the sentence, as in "“hold the lantern high!” she sings", so the end of the sentence isn't left behind. The space that
+// follows a sentence belongs to the next.
+const CLOSE = `["'”’)\\]]`;
+const SENTENCE_END = new RegExp(
+  `(?:[!?…]+|\\.+(?=${CLOSE}))${CLOSE}*(?=$|\\s+$|\\s+[^\\s\\p{Ll}])|\\.+(?=\\s|$)|\\n`,
+  'gu',
+);
 function sentencesOf(text: string) {
   const out: { from: number; to: number }[] = [];
   let from = 0;
-  for (const m of text.matchAll(/[.!?…]+["'”’)\]]*(?=\s|$)|\n/gu)) {
+  for (const m of text.matchAll(SENTENCE_END)) {
     const to = m.index + m[0].length;
     out.push({ from, to });
     from = to;

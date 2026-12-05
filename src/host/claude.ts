@@ -11,10 +11,7 @@ import type {
   UsageSummary,
   VaultNoteForMyra,
   VaultTaskForMyra,
-  VibeAsk,
-  VibePalette,
 } from '../shared/ops.ts';
-import { PALETTE_CARDS, PALETTE_COLOURS, type Swatch } from '../shared/palette.ts';
 import {
   type Added,
   ASK_ROOT,
@@ -30,6 +27,7 @@ import { modelArgs, parseChoice } from './models.ts';
 import P from './paths.ts';
 import * as prompts from './prompts.ts';
 import { isRecord, jsonSafe, readJSON, run, strings, text, type Untrusted } from './util.ts';
+import { parseVibe } from './vibeParse.ts';
 
 const home = os.homedir();
 const isExe = (f: string) => {
@@ -169,12 +167,14 @@ export const FOLDER_ONLY = { blockWritesOutsideWorkingDirectories: true, blockRe
 // `offer`: the tools and connections the call may use, and nothing else (see connectors.ts)
 // `cwd`: run there, with file tools kept inside it, so a request never reaches the folder that holds the boards.
 // `signal`: aborting it kills Claude Code, and the call fails as it does for any run that gave no answer
-type RunOptions = { need?: string; cwd?: string; model?: ModelChoice; signal?: AbortSignal };
+// `ephemeral`: Claude Code keeps no transcript of the call. It saves each session's whole prompt under ~/.claude/projects
+// otherwise, which a prompt that holds a song's lyrics must not be: they are for one reading and kept nowhere
+type RunOptions = { need?: string; cwd?: string; model?: ModelChoice; signal?: AbortSignal; ephemeral?: boolean };
 async function runClaude(
   prompt: string,
   offer: Offer,
   timeout: number,
-  { need = 'I need Claude Code to do that.', cwd, model, signal }: RunOptions = {},
+  { need = 'I need Claude Code to do that.', cwd, model, signal, ephemeral }: RunOptions = {},
 ) {
   const claude = await claudePath();
   if (!claude) throw new Error(need);
@@ -186,6 +186,7 @@ async function runClaude(
       '-p',
       '--output-format',
       'json',
+      ...(ephemeral ? ['--no-session-persistence'] : []),
       ...hookArgs({ ...(cwd ? { permissions: FOLDER_ONLY } : {}), ...settings }),
       ...args,
       ...modelArgs(model),
@@ -263,34 +264,6 @@ function parsePlan(x: unknown): PlanAsk | undefined {
       .map(s => s.slice(0, 200)),
   };
 }
-const HEX = /^#[0-9a-f]{6}$/i;
-// a colour of a measured palette: a #rrggbb and a share of the picture from 0 to 100, which a prompt gives in whole percents
-function parseSwatch(x: unknown): Swatch[] {
-  if (!isRecord(x) || typeof x.hex !== 'string' || !HEX.test(x.hex)) return [];
-  const share = x.share;
-  return typeof share === 'number' && share >= 0 && share <= 100
-    ? [{ hex: x.hex.toLowerCase(), share: Math.round(share) }]
-    : [];
-}
-// a picture's palette, when it has a card, a name to give it and at least one colour that is whole
-function parsePalette(x: unknown): VibePalette[] {
-  if (!isRecord(x)) return [];
-  const card = text(x.card).slice(0, 80),
-    name = text(x.name).slice(0, 80),
-    colours = (Array.isArray(x.colours) ? x.colours : []).flatMap(parseSwatch).slice(0, PALETTE_COLOURS);
-  return card && name && colours.length ? [{ card, name, colours }] : [];
-}
-/** The /vibe the message is part of, cut to a size a prompt can carry; none without the words to make something of. The
- *  measured palettes are IPC data like the rest, so only whole ones are kept. */
-export function parseVibe(x: unknown): VibeAsk | undefined {
-  if (!isRecord(x) || !text(x.what)) return undefined;
-  const palettes = (Array.isArray(x.palettes) ? x.palettes : []).flatMap(parsePalette).slice(0, PALETTE_CARDS);
-  return {
-    what: text(x.what).slice(0, 200),
-    waiting: text(x.waiting).slice(0, 12000),
-    ...(palettes.length ? { palettes } : {}),
-  };
-}
 const NEED = 'I need Claude Code to think. Set it up (Settings → Connections shows how), then try again.';
 // the asks that can be stopped, by the id the window gave them, for as long as they run
 const asking = new Map<string, AbortController>();
@@ -317,7 +290,8 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
   // the generator is only switched on after the person taps "yes" in the app: spending credits needs their say-so
   if (confirmed && higgs) offer.grants.push({ connector: 'higgsfield', use: 'generate' });
   // written in the order they were given: the person's files, then the sketches, then the cards' pictures
-  const written = pictures.length ? writeFiles<Added | CardFile>(pictures) : null,
+  const vibe = parseVibe(a.vibe),
+    written = pictures.length ? writeFiles<Added | CardFile>(pictures) : null,
     out = written?.files ?? [];
   // her tone settings and slash commands go in the prompt, not in the board data
   const snapshot: Record<string, unknown> = isRecord(a.board) ? a.board : {};
@@ -342,7 +316,7 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
       none: parseNoPicture(a.noPicture),
     },
     plan: parsePlan(a.plan),
-    vibe: parseVibe(a.vibe),
+    vibe,
   });
   // listed before the first wait, so a stop that comes while Claude Code is still being found takes it too
   const id = text(a.id),
@@ -350,7 +324,13 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
   if (id) asking.set(id, stop);
   try {
     const model = await parseChoice(a.myraModel);
-    return await runClaude(prompt, offer, 300, { need: NEED, cwd: ASK_ROOT, model, signal: stop.signal });
+    return await runClaude(prompt, offer, 300, {
+      need: NEED,
+      cwd: ASK_ROOT,
+      model,
+      signal: stop.signal,
+      ephemeral: !!vibe?.lyrics,
+    });
   } finally {
     asking.delete(id);
     if (written) fs.rmSync(written.dir, { recursive: true, force: true });
