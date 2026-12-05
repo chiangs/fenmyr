@@ -232,30 +232,34 @@ export function keepColours(r: VibeReading, colours: readonly { hex: string; nam
  *  or too big to send. Card ids, as `ContextUse` has them. */
 export type PictureLeft = { over: readonly string[]; tooBig: readonly string[] };
 
-// a few names, and the rest counted: "Beach, Harbour, Dusk and 4 more"
-const listed = (names: readonly string[], few = 3) =>
+/** A few names, and the rest counted: "Beach, Harbour, Dusk and 4 more". */
+export const listed = (names: readonly string[], few = 3) =>
   joined(names.length > few ? [...names.slice(0, few), `${names.length - few} more`] : names);
 
-// What a Spotify card gave her besides its title, in the words she says it in: its page's artist, album and year, and the
-// colours of its cover when the app measured them. A card that isn't a Spotify card has none.
+// What a Spotify card gave her besides its title, in the words she says it in: its page's artist, album and year, what a
+// lookup found of it (its genres, mood tags and background), and the colours of its cover when the app measured them. A card
+// that isn't a Spotify card has none.
 function gaveOf(c: Card, measured: ReadonlySet<string>) {
   if (c.type !== 'spotify') return [];
   return [
     ...(c.by ? ['artist'] : []),
     ...(c.album ? ['album'] : []),
     ...(c.released ? ['year'] : []),
+    ...(c.genres?.length ? ['genres'] : []),
+    ...(c.moodTags?.length ? ['mood tags'] : []),
+    ...(c.about ? ['background'] : []),
     ...(measured.has(c.id) ? ['cover colours'] : []),
   ];
 }
 
 /** What the app knows a reading couldn't use of the cards it read, as sentences in her voice, the same every time: the songs
- *  it can't hear and what each gave (its title and whichever of its artist, album and year it has, and its cover's colours;
- *  its title, description and link when it has none of those), the images past the most a message takes or too big to send,
- *  and the sketches past the most that go as pictures. Songs that gave the same share a sentence, and the first one says she
- *  can't hear them. `read`: the ids she read; `left`: the pictures that didn't go; `measured`: the ids of the cards whose
- *  picture's colours the app measured, which is how a cover's colours are known to have come. [] when nothing was missed.
- *  Image cards and sketches each have a cap of their own. Sketches are counted, not named, because the cap keeps the newest
- *  and they all read as "a sketch". */
+ *  it can't hear and what each gave (its title and whichever of its artist, album, year, genres, mood tags and background it
+ *  has, and its cover's colours; its title, description and link when it has none of those), the images past the most a
+ *  message takes or too big to send, and the sketches past the most that go as pictures. Songs that gave the same share a
+ *  sentence, and the first one says she can't hear them. `read`: the ids she read; `left`: the pictures that didn't go;
+ *  `measured`: the ids of the cards whose picture's colours the app measured, which is how a cover's colours are known to
+ *  have come. [] when nothing was missed. Image cards and sketches each have a cap of their own. Sketches are counted, not
+ *  named, because the cap keeps the newest and they all read as "a sketch". */
 export function vibeMissed(
   board: readonly Card[],
   read: readonly string[],

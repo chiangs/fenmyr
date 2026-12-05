@@ -165,6 +165,67 @@ assert.deepStrictEqual(
   'with no cover measured the same two still share one',
 );
 
+// what a lookup found of a song, once the person had it looked up: its genres, mood tags and background, named after its year
+// and before its cover's colours, each only when the card holds some
+assert.deepStrictEqual(
+  vibeMissed(
+    [bare('w', 'Weird Fishes', { by: 'Radiohead', genres: ['art rock'], moodTags: ['dreamy'], about: 'A song.' })],
+    ['w'],
+    NONE,
+  ),
+  ["I can't hear songs, so Weird Fishes gave me its title, artist, genres, mood tags and background."],
+  'a song that was looked up says what that gave',
+);
+assert.deepStrictEqual(
+  vibeMissed(
+    [
+      bare('w', 'Weird Fishes', {
+        by: 'Radiohead',
+        album: 'In Rainbows',
+        released: '2007',
+        genres: ['art rock'],
+        about: 'A song.',
+        image: 'x',
+      }),
+    ],
+    ['w'],
+    NONE,
+    covered('w'),
+  ),
+  ["I can't hear songs, so Weird Fishes gave me its title, artist, album, year, genres, background and cover colours."],
+  'in that order, with the cover colours last',
+);
+assert.deepStrictEqual(
+  vibeMissed([bare('w', 'Weird Fishes', { moodTags: ['dreamy'] })], ['w'], NONE),
+  ["I can't hear songs, so Weird Fishes gave me its title and mood tags."],
+  'a song that gave only mood tags is not said to have given only its title',
+);
+assert.deepStrictEqual(
+  vibeMissed(
+    [bare('w', 'Weird Fishes', { genres: [], moodTags: [], about: '', aboutUrl: '', lookedUp: true })],
+    ['w'],
+    NONE,
+  ),
+  ["I can't hear songs, so Weird Fishes gave me only its title, description and link."],
+  'one looked up that found nothing gave her nothing more, and its link to the page is not a thing she was given',
+);
+assert.deepStrictEqual(
+  vibeMissed(
+    [
+      bare('w', 'Weird Fishes', { genres: ['art rock'] }),
+      bare('n', 'Nude', { genres: ['art rock'], about: 'A song.' }),
+      bare('b', 'Bloom', { genres: ['rock'] }),
+    ],
+    ['w', 'n', 'b'],
+    NONE,
+  ),
+  [
+    "I can't hear songs, so Weird Fishes and Bloom gave me their title and genres.",
+    'Nude gave me its title, genres and background.',
+  ],
+  'songs that gave the same things share a sentence, and one that gave more has its own',
+);
+
 // images past the most a message takes
 const many = [photo('i1', 'Beach'), photo('i2', 'Harbour'), photo('i3'), photo('i4', 'Dusk'), photo('i5', 'Pier')];
 assert.deepStrictEqual(

@@ -4,7 +4,7 @@ import type { VibeAsk, VibePalette } from '../shared/ops.ts';
 // what goes in it.
 const READING = `"vibe": {"mood": "", "tensions": "", "palette": [{"role": "background|surface|ink|muted|accent|other", "hex": "#rrggbb", "from": "the card or picture it comes from"}], "type": "", "spacing": "", "shape": "", "imagery": "", "motion": "", "voice": "", "sketches": "", "missed": ""}`;
 
-const KEYS = `- "mood": the mood, themes, emotion, energy, era and texture, from the images, the music and the prose together. A Spotify card's "by", "album" and "released" name its artist and era: use what you know of them for mood, energy and motion, and say so when you do, since you haven't heard it. Leave out what you don't know.
+const KEYS = `- "mood": the mood, themes, emotion, energy, era and texture, from the images, the music and the prose together. A Spotify card's "by", "album" and "released" name its artist and era: use what you know of them for mood, energy and motion, and say so when you do, since you haven't heard it. Leave out what you don't know. When the person had a song looked up, its "genres" and "moodTags" go to mood, energy and motion too, and its "about", a short background from Wikipedia, goes to era and texture.
 - "tensions": where the inputs pull apart. When they disagree (a bright photo, a dark song, a hopeful poem), blend them and say which way you leaned. Leave it "" when they agree.
 - "palette": background, ink and accent at least, with the hex of every colour card kept exactly. A colour taken from a cover is one of that cover's measured hexes, and its "from" names the cover, like "Weird Fishes / Arpeggi cover".
 - "type", "spacing", "shape", "imagery" and "motion": what the prototype should do for each.

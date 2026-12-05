@@ -104,9 +104,9 @@ assert.deepStrictEqual(
 // a Spotify card is a reference for mood: what its page says of it comes with the card, and the builder can't hear it
 assert(
   adds.includes(
-    'a card of type "spotify" is a song, album, playlist, podcast or artist the person put on the board for its feel, and its "by", "album", "released" and "seconds" (its length) come from Spotify\'s own page and may be missing: you can\'t hear it, so take its feel from those words and its title;',
+    'a card of type "spotify" is a song, album, playlist, podcast or artist the person put on the board for its feel, and its "by", "album", "released" and "seconds" (its length) come from Spotify\'s own page and may be missing, and its "genres", "moodTags" and "about" (a short background from Wikipedia) are there only when the person had it looked up: you can\'t hear it, so take its feel from those words and its title;',
   ),
-  'the builder is told what a Spotify card is and that it cannot hear it',
+  'the builder is told what a Spotify card is, what a lookup adds to it and that it cannot hear it',
 );
 
 console.log('BUILD PROMPT OK');
