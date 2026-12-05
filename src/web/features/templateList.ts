@@ -170,7 +170,7 @@ const openPicker = () => {
 
 // A click in the picker opens a board without a word, and so does this, so she says it. A template added to this board
 // already has its own line from placeFramework or useTemplate.
-async function addTemplate(e: TemplateEntry) {
+export async function addTemplate(e: TemplateEntry) {
   await runTemplate(e);
   if (e.opens === 'new' && e.kind !== 'prototype') reply(`I opened a new ${e.name} ✦`);
 }

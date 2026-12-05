@@ -7,6 +7,7 @@ import {
   projectsToMake,
   type Wanted,
 } from '../../shared/myraReply.ts';
+import { type PictureLeft, type VibeReading, vibeNow } from '../../shared/vibe.ts';
 import { offerFill, spotsIn } from '../cards/imageFill.ts';
 import { appState, session } from '../core/state.ts';
 import { buildTplPick, freeName, myTpls, saveAsTemplate } from '../features/templates.ts';
@@ -15,14 +16,17 @@ import { loadLib } from '../library/nesting.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
 import { byName, findFolder, saveLib } from '../library/tree.ts';
 import { startBuild } from '../proto/build.ts';
+import { liveOf } from '../proto/buildSlot.ts';
 import { gitAction } from '../proto/gitActions.ts';
 import { askInstall } from '../proto/install.ts';
+import { offerLook } from '../proto/keepLook.ts';
 import { applyNewPrototype } from '../repo/myra.ts';
 import { animIntent, animName, playAnim } from './anim.ts';
 import type { HeldReply } from './applyTypes.ts';
 import { animAskedAt, timerAskedAt } from './chat.ts';
 import { fileFolders, makeBoards, makeFolders, moveBoards, startProject } from './makeInLibrary.ts';
 import type { SayAction } from './say.ts';
+import { holdReading } from './vibeHeld.ts';
 
 type Part<K extends keyof MyraReply> = NonNullable<MyraReply[K]>;
 // What a reply does away from the board, in the order it runs once the board has changed.
@@ -35,7 +39,9 @@ export type Effect =
   | { kind: 'editTemplate'; spec: Part<'editTemplate'> }
   | { kind: 'offerFill'; screens: number }
   | { kind: 'newPrototype'; want: Part<'newPrototype'> }
-  | { kind: 'build'; request: string; cards: readonly string[] }
+  | { kind: 'build'; request: string; cards: readonly string[]; vibe: { reading: string } | null }
+  | { kind: 'vibe'; board: string; reading: VibeReading; offered: MyraReply['offerPrototype']; left: PictureLeft }
+  | { kind: 'keepLook' }
   | { kind: 'git'; action: string; message: string | undefined }
   | { kind: 'install'; packages: string[] }
   | { kind: 'boards'; wish: Wanted<string> }
@@ -60,7 +66,16 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
   if (r.editTemplate) out.push({ kind: 'editTemplate', spec: r.editTemplate });
   if (r.screens?.length) out.push({ kind: 'offerFill', screens: r.screens.length });
   if (r.newPrototype) out.push({ kind: 'newPrototype', want: r.newPrototype });
-  if (r.build?.request) out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel });
+  // the pictures the ask left out are in its context use: images past the most a message takes, and ones too big to send
+  const left = { over: ctx.use?.pictures ?? [], tooBig: ctx.use?.tooBig ?? [] };
+  // a reading waits behind Build it, or under her offer of a prototype board, so a build in the same reply is not started
+  if (r.vibe) out.push({ kind: 'vibe', board: session.board.id, reading: r.vibe, offered: r.offerPrototype, left });
+  else if (r.build?.request) {
+    // a build after a vibe build stays one, with her last reading, until she is asked to follow the design
+    const vibe = r.build.followDesign ? null : vibeNow(session.board.chat ?? [], b => liveOf(b) !== null);
+    out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel, vibe });
+  }
+  if (r.keepLook === true) out.push({ kind: 'keepLook' });
   if (r.git?.action) out.push({ kind: 'git', action: r.git.action, message: r.git.message });
   if (r.install?.packages?.length) out.push({ kind: 'install', packages: r.install.packages });
   // last, since each new board opens and the effects before it work on the board she was asked on
@@ -134,7 +149,14 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
       out.acts.push(...(await applyNewPrototype(e.want)));
       break;
     case 'build':
-      out.later.push(() => void startBuild(e.request, e.cards));
+      out.later.push(() => void startBuild(e.request, e.cards, e.vibe ? { vibe: e.vibe } : {}));
+      break;
+    case 'vibe':
+      out.later.push(() => holdReading(e.board, e.reading, e.offered, e.left));
+      break;
+    case 'keepLook':
+      // after her line, which says what she heard, so the offer comes under it
+      out.later.push(() => offerLook(true));
       break;
     case 'git':
       gitAction(e.action, e.message);
@@ -178,6 +200,10 @@ function tried(e: Effect): string {
       return `make the prototype${named(e.want.name)}`;
     case 'build':
       return 'start the build';
+    case 'vibe':
+      return 'show my reading';
+    case 'keepLook':
+      return 'offer to keep the look';
     case 'git':
       return 'ask about saving to the repo';
     case 'install':

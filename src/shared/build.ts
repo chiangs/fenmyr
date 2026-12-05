@@ -145,9 +145,13 @@ export type BuildRecord = {
   start?: { at: number; snapshot: string; use?: ContextUse };
   end?: BuildEnd;
   undone?: true;
+  // built from Myra's reading of the board's mood, with the design left out; the reading is kept so a follow-up build carries it.
+  // kept: Keep the look wrote it onto the board after this build, which ended the vibe
+  vibe?: { reading: string; kept?: true };
 };
 
 const MAX_REQUEST = 200;
+const MAX_READING = 12000;
 const MAX_FROM = 80;
 const MAX_ERRORS = 3;
 const ERROR_LENGTH = 200;
@@ -202,6 +206,9 @@ export function readBuildRecord(x: Fields): BuildRecord | null {
     ...(snapshot && isTime(start.at) ? { start: { at: start.at, snapshot, ...(use ? { use } : {}) } } : {}),
     ...(end ? { end } : {}),
     ...(x.undone === true ? { undone: true } : {}),
+    ...(isRecord(x.vibe) && typeof x.vibe.reading === 'string'
+      ? { vibe: { reading: x.vibe.reading.slice(0, MAX_READING), ...(x.vibe.kept === true ? { kept: true } : {}) } }
+      : {}),
   };
 }
 

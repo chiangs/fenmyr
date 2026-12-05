@@ -44,7 +44,8 @@ export type PlanEnd = 'done' | 'left' | 'cancelled' | 'replaced' | 'superseded';
 const ENDS: readonly PlanEnd[] = ['done', 'left', 'cancelled', 'replaced', 'superseded'];
 
 /** What she offers to make. project and folder: by name, else the open board's project and its first prototyping
- *  folder. from: ids of the cards on her offer's board it is made from, maybe none. build: the first build request. */
+ *  folder. from: ids of the cards on her offer's board it is made from, maybe none. build: the first build request.
+ *  vibe: her reading of the cards' mood, when the offer comes from a /vibe, so Start and build makes a vibe build. */
 export type ProtoOffer = {
   name: string;
   stack: Proto['stack'];
@@ -54,6 +55,7 @@ export type ProtoOffer = {
   folder?: string;
   from: string[];
   build: string;
+  vibe?: string;
 };
 
 // vault: the vault's id; rel: the note's path in it
@@ -103,6 +105,10 @@ export type StoredChangeSet = {
 
 // who: 'me' or 'myra'; t: when it was said; stopped: the person stopped her before this question was answered
 export type ChatMsg = { who: string; text: string; t: number; acts?: ChatAction[]; stopped?: true };
+/** The builds in a chat that started, oldest first. One still waiting its turn has no start and isn't one yet. */
+export const startedBuilds = (chat: readonly ChatMsg[]): BuildRecord[] =>
+  chat.flatMap(m => m.acts ?? []).filter((x): x is BuildRecord => x.kind === 'build' && !!x.start);
+
 // an earlier chat, put away by New chat
 export type SavedChat = { id: string; title: string; t: number; msgs: ChatMsg[] };
 
@@ -204,6 +210,7 @@ const entries = <T>(x: unknown, read: (x: unknown) => T | null): T[] =>
   (Array.isArray(x) ? x : []).map(read).filter(e => e !== null);
 
 const MAX_BUILD = 8000,
+  MAX_VIBE = 12000,
   MAX_FROM = 80;
 const oneLine = (x: unknown, n: number) => (typeof x === 'string' ? clip(x.replace(/\s+/g, ' ').trim(), n) : '');
 
@@ -216,7 +223,8 @@ export function readOffer(x: unknown): ProtoOffer | null {
   const device = DEVICES.find(d => d === x.device),
     purpose = oneLine(x.purpose, 300),
     project = oneLine(x.project, 200),
-    folder = oneLine(x.folder, 200);
+    folder = oneLine(x.folder, 200),
+    vibe = typeof x.vibe === 'string' ? clip(x.vibe.trim(), MAX_VIBE) : '';
   return {
     name,
     stack: x.stack === 'html' ? 'html' : 'react',
@@ -226,6 +234,7 @@ export function readOffer(x: unknown): ProtoOffer | null {
     ...(folder ? { folder } : {}),
     from: strings(x.from) ? [...new Set(x.from)].slice(0, MAX_FROM) : [],
     build,
+    ...(vibe ? { vibe } : {}),
   };
 }
 

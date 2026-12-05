@@ -11,6 +11,7 @@ import { hopMyra } from '../myra/goos.ts';
 import { bringPlansBack, dropPlan } from '../myra/heldPlan.ts';
 import { showConnections } from '../myra/helpers.ts';
 import { chirp, say } from '../myra/say.ts';
+import { dropVibe } from '../myra/vibeHeld.ts';
 import { buildEvent } from '../proto/build.ts';
 import { dropWaiting } from '../proto/buildSlot.ts';
 import { renderDockHead } from '../proto/dockHead.ts';
@@ -195,6 +196,7 @@ export function init29() {
   $('clearChats').onclick = async () => {
     clearDrafts();
     dropPlan();
+    dropVibe();
     // the requests waiting their turn go with the blocks that showed them and their Cancel
     dropWaiting();
     await clearSavedChats(false);

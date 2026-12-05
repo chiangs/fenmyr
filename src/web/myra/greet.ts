@@ -16,6 +16,7 @@ import { tidyNotes } from './chat.ts';
 import type { SayAction } from './say.ts';
 import { reply, say } from './say.ts';
 import { slashBoard, slashFolder, slashProject } from './slashMake.ts';
+import { slashVibe } from './vibe.ts';
 
 type GreetContext = { why: string; firstToday: boolean; now: Date; name: string };
 type GreetLine = { text: string; acts?: SayAction[] } | null;
@@ -219,6 +220,16 @@ export function init33() {
       desc: 'Add a board to this folder and open it',
       ex: '/board Backlog',
       run: slashBoard,
+    },
+    // quiet: a reading's ask puts the person's line in the chat itself, and the instant answers do the same.
+    {
+      cmd: 'vibe',
+      group: 'make',
+      arg: '<what to make>',
+      desc: 'Make a prototype from the mood of the board',
+      ex: '/vibe landing page',
+      quiet: true,
+      run: slashVibe,
     },
     {
       cmd: 'birthday',

@@ -6,7 +6,7 @@ import {
   type PreviewCheck,
   wasStopped,
 } from '../../shared/build.ts';
-import { type ChatAction, type ChatMsg, MAX_EXPLAINED } from '../../shared/chat.ts';
+import { type ChatAction, type ChatMsg, MAX_EXPLAINED, startedBuilds } from '../../shared/chat.ts';
 import type { Board } from '../../shared/model.ts';
 import { session } from '../core/state.ts';
 import { chatLog, focusMsg, pushMsg, redrawMsgs, showAdded } from '../myra/chatLog.ts';
@@ -25,7 +25,7 @@ type Found = { m: ChatMsg; a: BuildRecord };
 // what landing a build needs to know of it
 type Landing = Pick<Running, 'board' | 'build' | 'request' | 'cards' | 'asked' | 'start' | 'was' | 'files'>;
 // what its block needs from the moment it is asked for
-type Asked = Pick<Running, 'board' | 'build' | 'request' | 'cards'>;
+type Asked = Pick<Running, 'board' | 'build' | 'request' | 'cards'> & { vibe?: { reading: string } };
 
 function find(msgs: readonly ChatMsg[], build: string): Found | null {
   for (let i = msgs.length - 1; i >= 0; i--) {
@@ -44,6 +44,7 @@ function newBlock(r: Asked, start: Landing['start'] = null): Found {
     request: r.request.slice(0, 200),
     cards: r.cards,
     ...(start ? { start } : {}),
+    ...(r.vibe ? { vibe: r.vibe } : {}),
   };
   return { m: { who: 'myra', text: '', t: Date.now(), acts: [a] }, a };
 }
@@ -90,9 +91,7 @@ function redrawBuilds(...builds: (string | undefined)[]) {
  *  end, so what it changed isn't known and nothing is counted. */
 export function newestChanges(b: Board): string[] {
   if (b.kind !== 'prototype' || runningBuild()?.board === b.id) return [];
-  const a = (b.chat ?? [])
-    .flatMap(m => m.acts ?? [])
-    .findLast((x): x is BuildRecord => x.kind === 'build' && !!x.start);
+  const a = startedBuilds(b.chat ?? []).at(-1);
   return a?.end && !a.undone ? a.end.files.map(f => f.path) : [];
 }
 

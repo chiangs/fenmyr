@@ -1,7 +1,9 @@
 // The starters an empty chat offers: up to four that fit the board, with its counts, prototype starters on a
-// prototype board and sensible ones on an empty board, in Node.
+// prototype board and sensible ones on an empty board, and the /vibe nudge first on a board with three mood pieces and
+// nowhere else, in Node.
 import assert from 'node:assert';
 import type { Card } from '../src/shared/model.ts';
+import { moodCount } from '../src/shared/vibe.ts';
 import { type StarterInput, starters } from '../src/web/myra/starters.ts';
 
 let n = 0;
@@ -13,6 +15,7 @@ const of = (cards: Card[], more: Partial<StarterInput> = {}) =>
     cards,
     unsorted: 0,
     selected: 0,
+    moods: 0,
     prototype: false,
     mobbin: false,
     today: '2026-11-08',
@@ -158,8 +161,36 @@ assert.deepStrictEqual(
   'prototype starters only, Mobbin last',
 );
 
+const NUDGE = 'Less driving, more vibing? Try /vibe';
+const colour = (): Card => ({ id: `k${n++}`, type: 'colour', ...at, hex: '#f0b04a' });
+const stroke = (): Card => ({ id: `s${n++}`, type: 'drawing', ...at, pts: [[0, 0]], ow: 30, oh: 30 });
+// the counts as the empty chat works them out, from the cards
+const moody = (cards: Card[], more: Partial<StarterInput> = {}) => of(cards, { moods: moodCount(cards), ...more });
+
+assert.strictEqual(of([], { moods: 3 })[0], NUDGE, 'three mood pieces: the nudge comes first');
+assert.deepStrictEqual(
+  of(many(6, note), { moods: 3, selected: 3 }),
+  [NUDGE, 'Group these 3 cards by theme', 'What am I missing?', 'Make a checklist from this board'],
+  'ahead of the starters the selection brings, which keep their order',
+);
+assert.ok(!of([], { moods: 2 }).includes(NUDGE), 'two mood pieces: no nudge');
+assert.ok(!of([], { moods: 3, prototype: true }).includes(NUDGE), 'a prototype board never gets it');
+assert.strictEqual(moody(many(3, colour))[0], NUDGE, 'three colour cards make three pieces');
+assert.ok(!moody(many(2, colour)).includes(NUDGE), 'two colour cards do not');
+assert.strictEqual(
+  moody([...many(5, stroke), ...many(2, pic)])[0],
+  NUDGE,
+  'a sketch of five strokes and two images make three pieces',
+);
+assert.ok(!moody(many(6, stroke)).includes(NUDGE), 'six strokes in one sketch are one piece');
+assert.ok(
+  !moody([...many(3, colour), ...many(3, colour)].map(c => ({ ...c, hidden: true }))).includes(NUDGE),
+  'hidden cards are not counted',
+);
+assert.ok(!moody(many(3, colour), proto).includes(NUDGE), 'a prototype with three colour cards is not offered it');
+
 for (const k of [0, 1, 3, 9]) {
-  const lines = of(many(k, note), { selected: k, unsorted: k, mobbin: true });
+  const lines = of(many(k, note), { selected: k, unsorted: k, moods: k, mobbin: true });
   assert.ok(lines.length >= 1 && lines.length <= 4, `between one and four starters for ${k} of everything`);
   assert.strictEqual(new Set(lines).size, lines.length, `no starter twice for ${k} of everything`);
 }

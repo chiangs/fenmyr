@@ -40,7 +40,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const BUDGET = path.join(ROOT, 'tools', 'budget.json');
 const MAX_LINES = 400;
 // Myra's prompts are text for a model; their <angle> words are not markup
-const NOT_MARKUP = new Set(['src/host/prompts.ts']);
+const NOT_MARKUP = new Set(['src/host/prompts.ts', 'src/host/buildPrompt.ts']);
 const MARKUP = /<\/?[a-zA-Z][\w-]*[\s>/]|<!doctype/i;
 // A slider is made with sliderHtml(), and the React prototypes' copy is written by protoSlider.ts. Any other place that
 // writes type="range" or role="slider" (quoted either way, or bare) is a second slider. A match inside square brackets

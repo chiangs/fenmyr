@@ -39,6 +39,8 @@ type Args = Ops['protoBuild']['args'];
  *  the pictures with the cards whose picture wasn't sent, which the pictures promise settles with. */
 export type Waiting = Pick<Running, 'build' | 'board' | 'root' | 'request' | 'cards' | 'off'> & {
   args: Omit<Args, 'errors' | 'pictures' | 'unseen' | 'tooBig' | 'over'>;
+  // a vibe build, with the reading its record keeps
+  vibe?: { reading: string };
   pictures: Promise<Pick<Args, 'pictures' | 'unseen' | 'tooBig' | 'over'>>;
   // it waited behind another build or a check, so a screen reader hears when it starts
   waited: boolean;

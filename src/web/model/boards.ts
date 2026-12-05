@@ -1,5 +1,6 @@
 import { type CardType, sizeOf } from '../../shared/cardTypes.ts';
 import { type Board, type Card, type CardOf, isCardOf, type Wire } from '../../shared/model.ts';
+import { VIBE_NUDGE } from '../../shared/vibe.ts';
 import { betaBoard } from '../content/betaBoard.ts';
 import { workshopPlanning } from '../content/workshop.ts';
 import { COLOR_NAMES, tilt, uid } from '../core/base.ts';
@@ -42,6 +43,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
           { t: 'Find ten references', done: false },
           { t: 'Pick a pair of fonts', done: false },
           { t: 'Show someone', done: false },
+          { t: VIBE_NUDGE, done: false },
         ],
       }),
       card('note', {

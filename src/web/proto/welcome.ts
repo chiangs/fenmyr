@@ -23,13 +23,22 @@ const W = 400,
   // clear of the widgets, the board's edges and the cards' tilt
   MARGIN = 24,
   // below this a note's words are too small to read
-  READABLE = 0.5;
+  READABLE = 0.45;
 
 const topOf = (i: number) => WELCOME_NOTES.slice(0, i).reduce((y, n) => y + n.h + GAP, 0);
 
 // The prototype's own rules and design, as two doc cards with nothing in them yet, one under the other. They start below
 // the welcome notes, and the offer to add them to a board made before they existed puts them wherever there is room.
 const DOC_H = sizeOf('doc')[1];
+export const designCard = (x: number, y: number) =>
+  card('doc', {
+    x,
+    y,
+    w: W,
+    r: 0.5,
+    title: 'This prototype’s design',
+    role: 'design',
+  });
 export const guideCards = (x: number, y: number): Card[] => [
   card('doc', {
     x,
@@ -39,14 +48,7 @@ export const guideCards = (x: number, y: number): Card[] => [
     title: 'This prototype’s rules',
     role: 'rules',
   }),
-  card('doc', {
-    x,
-    y: y + DOC_H + GAP,
-    w: W,
-    r: 0.5,
-    title: 'This prototype’s design',
-    role: 'design',
-  }),
+  designCard(x, y + DOC_H + GAP),
 ];
 
 export function prototypeWelcome(): Card[] {

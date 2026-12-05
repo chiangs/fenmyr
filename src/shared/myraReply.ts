@@ -1,5 +1,6 @@
 import { z } from 'zod/mini';
 import { nameLine, type ProtoOffer, readOffer, type WebPage, webPage } from './chat.ts';
+import { PALETTE_ROLES, type VibeReading } from './vibe.ts';
 
 // Myra's reply is model output. A field of the wrong kind is dropped, so the rest of her answer still applies.
 const opt = <T extends z.core.$ZodType>(schema: T) => z.catch(z.optional(schema), undefined);
@@ -31,6 +32,51 @@ const cardFields = {
   items: opt(z.array(z.union([z.string(), z.looseObject({ t: z.string(), done: opt(z.boolean()) })]))),
 };
 
+const MAX_VIBE_TEXT = 1200;
+const MAX_SWATCHES = 12;
+const HEX = /^#[0-9a-f]{6}$/;
+
+// a reading's words: a field that is missing or not a string is left empty, and a long one is cut
+const clip = z.catch(
+  z.pipe(
+    z.string(),
+    z.transform(s => s.slice(0, MAX_VIBE_TEXT)),
+  ),
+  '',
+);
+const swatch = z.looseObject({ role: z.catch(z.enum(PALETTE_ROLES), 'other'), hex: z.string(), from: clip });
+
+// a bad entry drops alone, so one odd colour doesn't cost her the others
+const palette = z.catch(
+  z.pipe(
+    z.array(z.unknown()),
+    z.transform((entries): VibeReading['palette'] =>
+      entries
+        .flatMap(e => {
+          const s = z.safeParse(swatch, e),
+            hex = s.success ? s.data.hex.toLowerCase() : '';
+          return s.success && HEX.test(hex) ? [{ role: s.data.role, hex, from: s.data.from }] : [];
+        })
+        .slice(0, MAX_SWATCHES),
+    ),
+  ),
+  [],
+);
+
+const vibe = z.object({
+  mood: clip,
+  tensions: clip,
+  palette,
+  type: clip,
+  spacing: clip,
+  shape: clip,
+  imagery: clip,
+  motion: clip,
+  voice: clip,
+  sketches: clip,
+  missed: clip,
+});
+
 const reply = z.looseObject({
   say: txt,
   confirm: txt,
@@ -38,7 +84,11 @@ const reply = z.looseObject({
   offerVault: opt(z.boolean()),
   openRepo: txt,
   gitSetup: opt(z.boolean()),
-  build: opt(z.looseObject({ request: txt })),
+  // followDesign: true ends a vibe build's follow-ups; anything but a boolean leaves it out
+  build: opt(z.looseObject({ request: txt, followDesign: opt(z.boolean()) })),
+  vibe: opt(vibe),
+  // true: they are happy with a vibe build's look, so the app offers to keep it; anything but a boolean leaves it out
+  keepLook: opt(z.boolean()),
   git: opt(z.looseObject({ action: txt, message: txt })),
   install: opt(z.looseObject({ packages: opt(z.array(z.string())) })),
   newPrototype: opt(z.looseObject({ name: txt, stack: txt, purpose: txt, device: txt, project: txt, folder: txt })),
@@ -136,6 +186,19 @@ export function parseReply(json: unknown): MyraReply {
 export function offerOf(r: MyraReply, sel: readonly string[]): ProtoOffer | null {
   const o = r.offerPrototype;
   return o ? readOffer({ ...o, from: o.from ?? sel }) : null;
+}
+
+/** The offer a /vibe reading carries on a board that is not a prototype. Hers gives the name, stack, device and the rest;
+ *  the cards, the request and the reading are the app's own, so a reply can't send others. Without a name of hers, it is
+ *  named for what they asked to make. */
+export function vibeOffer(
+  hers: MyraReply['offerPrototype'],
+  what: string,
+  from: readonly string[],
+  reading: string,
+): ProtoOffer | null {
+  const name = hers?.name?.trim() || what.replace(/^./u, c => c.toUpperCase());
+  return readOffer({ ...hers, name, from, build: what, vibe: reading });
 }
 
 const MAX_PAGES = 6;

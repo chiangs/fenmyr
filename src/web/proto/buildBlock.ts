@@ -1,5 +1,6 @@
 import { type BuildRecord, buildHead, buildState, fileLines } from '../../shared/build.ts';
 import { type ContextUse, leftWords, partWords, readList, shareWords } from '../../shared/contextFit.ts';
+import { VIBE_LINE } from '../../shared/vibe.ts';
 import { session } from '../core/state.ts';
 import type { Button, Mark, Piece } from '../myra/acts.ts';
 import { leftOutButton } from '../myra/leftOut.ts';
@@ -39,15 +40,19 @@ function phasePieces(a: BuildRecord): Piece[] {
     files = fileLines(s),
     use = a.start?.use,
     left = use ? leftWords(use) : [];
-  // The first line is always there, so a block with no files yet still draws (a box with no lines draws nothing). The
-  // lines of what was left out follow it, each marked, and a phase that marks nothing marks them and the first line.
-  const bad = left.map((): Mark => 'bad');
+  // The first line is always there, so a block with no files yet still draws (a box with no lines draws nothing). A vibe
+  // build's line follows it, then the lines of what was left out, each marked, and a phase that marks nothing marks
+  // them and the first line.
+  const vibe = a.vibe ? [VIBE_LINE] : [],
+    bad = left.map((): Mark => 'bad');
   const box = (lines: readonly string[], marks?: readonly Mark[], busy?: true): Piece => ({
     slot: 'summary',
     cls: 'build',
     head: buildHead(s, !!a.undone),
-    lines: [use ? readWords(use) : cardsRead(a.cards), ...left, ...lines],
-    ...(marks || left.length ? { marks: ['done', ...bad, ...(marks ?? [])] } : {}),
+    lines: [use ? readWords(use) : cardsRead(a.cards), ...vibe, ...left, ...lines],
+    ...(marks || left.length || vibe.length
+      ? { marks: ['done', ...vibe.map((): Mark => 'done'), ...bad, ...(marks ?? [])] }
+      : {}),
     ...(use ? { tips: [partsTip(use)] } : {}),
     ...(busy ? { busy } : {}),
   });

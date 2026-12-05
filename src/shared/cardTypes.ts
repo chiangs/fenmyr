@@ -20,6 +20,7 @@ type Traits = {
   measured?: boolean; // sizes itself to what it holds, so a new width or height is not someone's change
   noun?: readonly [one: string, many: string]; // what a sentence calls it, when that isn't its label in lower case
   fromReading?: boolean; // made from what Myra read, so adding it never makes her reply wait as a plan
+  mood?: boolean; // it carries a feeling, so /vibe reads it (see src/shared/vibe.ts)
   // What Myra gets of it besides its words, which her note on a new prototype board tells people (welcomeWords.ts,
   // kept true by tests/myraSees.ts). pictured: a picture of it, in the chat when it is selected and in a build. missed:
   // what she never gets of it, so she has only its words.
@@ -57,9 +58,9 @@ const CARD_TYPES = {
     textColour: true,
     measured: true,
   },
-  image: { label: 'Image', size: [260, 220], roundable: true, noLabel: true, pictured: true },
+  image: { label: 'Image', size: [260, 220], roundable: true, noLabel: true, pictured: true, mood: true },
   link: { label: 'Link', size: [260, 210], wordy: true, fillable: true, missed: ['link'] },
-  colour: { label: 'Colour', size: [120, 150], wordy: true, noLabel: true },
+  colour: { label: 'Colour', size: [120, 150], wordy: true, noLabel: true, mood: true },
   collection: {
     label: 'Collection',
     size: [288, 200],
@@ -96,8 +97,17 @@ const CARD_TYPES = {
     notInTemplates: true,
     noun: ['Spotify card', 'Spotify cards'],
     missed: ['sound', 'link'],
+    mood: true,
   },
-  drawing: { label: 'Drawing', size: [10, 10], noRotate: true, noTilt: true, noLabel: true, pictured: true },
+  drawing: {
+    label: 'Drawing',
+    size: [10, 10],
+    noRotate: true,
+    noTilt: true,
+    noLabel: true,
+    pictured: true,
+    mood: true,
+  },
   screen: {
     label: 'Screen',
     size: [393, 852],
@@ -138,7 +148,7 @@ const CARD_TYPES = {
     wireframe: true,
     noTilt: true,
   },
-  font: { label: 'Font', size: [300, 210], fontable: true },
+  font: { label: 'Font', size: [300, 210], fontable: true, mood: true },
   vaultNote: {
     label: 'Vault note',
     size: [300, 270],
@@ -314,6 +324,7 @@ export const typesWith = (trait: Exclude<keyof Traits, 'label' | 'size' | 'noun'
 export const isMeasured = (type: string) => !!traits(type).measured;
 export const isFromReading = (type: string) => !!traits(type).fromReading;
 export const isPictured = (type: string) => !!traits(type).pictured;
+export const isMood = (type: string) => !!traits(type).mood;
 export const missedOf = (type: string): readonly Missed[] => traits(type).missed ?? [];
 
 type Named = { type: string };

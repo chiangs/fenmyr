@@ -33,13 +33,13 @@ function addGuides(board: string) {
   selectOnly(made.map(c => c.id));
 }
 
-/** A build has finished on the open board. */
+/** A build has finished on the open board. True when she made the offer, so the build's end has said all it should. */
 export function offerGuides() {
   const b = session.board;
   // a quiet Myra says nothing, so the offer waits for a time she can make it
-  if (b.kind !== 'prototype' || b.cards.some(isGuide) || settings.chat === 'quiet') return;
+  if (b.kind !== 'prototype' || b.cards.some(isGuide) || settings.chat === 'quiet') return false;
   const seen = offeredBoards();
-  if (seen.includes(b.id) || seen.includes(EVERY_BOARD)) return;
+  if (seen.includes(b.id) || seen.includes(EVERY_BOARD)) return false;
   try {
     localStorage.setItem(OFFERED, JSON.stringify([...seen, b.id]));
   } catch {}
@@ -51,4 +51,5 @@ export function offerGuides() {
       { label: 'Not now', ghost: true, run: () => {} },
     ],
   );
+  return true;
 }

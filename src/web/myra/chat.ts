@@ -41,6 +41,7 @@ import { chatSketches, sketchPictures, sketchTokens } from './sketchSees.ts';
 import { initSlashMenu, slash } from './slash.ts';
 import { initStatus, noteSignIn, paintStatus, startJob } from './status.ts';
 import { initStop } from './stopWork.ts';
+import { dropVibe, isReadingAsk, vibeAsk, vibeSees } from './vibeHeld.ts';
 
 // without AI (switched off, or Claude Code not installed) Myra still helps with the simple stuff, right here on your computer
 export function tidyNotes() {
@@ -163,8 +164,8 @@ export function ask(q: string, confirmed = false, sees?: Sees, typed = false) {
   const asked: Asked = {
     q,
     confirmed,
-    did: confirmed ? [] : actOnSentence(q),
-    sees: sees ?? takeSees(),
+    did: confirmed || isReadingAsk(q) ? [] : actOnSentence(q),
+    sees: sees ?? vibeSees(session.board.id, takeSees()),
     board: session.board.id,
     words: typed && !confirmed ? q : '',
     cleared: clearedCount(),
@@ -194,11 +195,13 @@ function actOnSentence(q: string) {
 }
 
 async function answer(turn: Turn, asked: Asked, run: AskRun) {
-  const { q, confirmed, did, sees } = asked;
+  const { q, confirmed, did, sees } = asked,
+    // the words /vibe sends aren't a request to tidy, set a timer or play an animation
+    heard = isReadingAsk(q) ? '' : q;
   // every way out before her answer arrives gives the message back, so a long one is never lost
   const unsent = () => giveBack({ board: asked.board, words: asked.words, added: sees.added, cleared: asked.cleared });
   const cannot = (why: string) => {
-    if (!offlineMyra(q, why)) unsent();
+    if (!offlineMyra(heard, why)) unsent();
   };
   // a stopped question leaves everything as it was, the box too, so none of the ways out below says anything
   if (run.stopped) return;
@@ -257,7 +260,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
     if (run.stopped) return;
     const count = sketches.length + cards.pictures.length,
       pictures = { count, tokens: sketchTokens(drawn) + cards.tokens },
-      { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures);
+      { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures, run.mine);
     ctx.use = withNoPicture(use, cards);
     const asking = Fenmyr.ask(
       (window.myraName && window.myraName !== 'Myra'
@@ -281,6 +284,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
         ...(cards.pictures.length ? { cardPictures: cards.pictures } : {}),
         ...(cards.noPicture ? { noPicture: cards.noPicture } : {}),
         ...(plan ? { plan: plan.ask } : {}),
+        vibe: vibeAsk(asked.board),
         id: run.id,
       },
     );
@@ -299,7 +303,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun) {
     if (run.stopped) return;
     const why = err instanceof Error ? err.message : String(err);
     // once her answer is in, a failure is in applying it, and what the person sent has been read
-    const cant = (line: string) => (reached ? offlineMyra(q, line) : cannot(line));
+    const cant = (line: string) => (reached ? offlineMyra(heard, line) : cannot(line));
     if (why.startsWith(NOT_SENT)) {
       reply(why);
       return unsent();
@@ -342,6 +346,7 @@ export function init31() {
     if (session.board?.kind === 'prototype') return;
     setExpanded(false);
     dropPlan();
+    dropVibe();
     archiveChat();
     if (chatKeep() === 'board') {
       session.board.chat = [];

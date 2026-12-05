@@ -80,6 +80,13 @@ type Options = {
   // Myra's offer of the tour on the first prototype board opened (src/web/proto/tourOffer.ts), which every other test that
   // opens a prototype would otherwise see as a line in its chat; without it, the tour counts as offered already
   tourOffer?: boolean;
+  // Myra's line about /vibe once a board holds three mood pieces (src/web/myra/vibeNudge.ts), which every other test that
+  // adds a third photo or colour card would otherwise see as a line in its chat or her bubble; without it, '*' marks every
+  // board as told already
+  vibeNudge?: boolean;
+  // Myra's offer to keep a vibe build's look after it ends (src/web/proto/keepLook.ts), which every other test with a vibe
+  // build would otherwise see as a line in its chat; without it, '*' marks every board as offered already
+  lookOffer?: boolean;
 };
 
 export async function launch({
@@ -94,6 +101,8 @@ export async function launch({
   clock = false,
   guidesOffer = false,
   tourOffer = false,
+  vibeNudge = false,
+  lookOffer = false,
 }: Options = {}): Promise<Launched> {
   const data = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-h-'));
   const boardsDir = path.join(data, 'fenmyr', 'boards');
@@ -123,6 +132,8 @@ export async function launch({
     ...(open ? { 'fenmyr:last': open } : {}),
     ...(guidesOffer ? {} : { 'fenmyr:guidesOffered': JSON.stringify(['*']) }),
     ...(tourOffer ? {} : { 'fenmyr:toursOffered': JSON.stringify(['prototype']) }),
+    ...(vibeNudge ? {} : { 'fenmyr:vibeNudged': JSON.stringify(['*']) }),
+    ...(lookOffer ? {} : { 'fenmyr:lookOffered': JSON.stringify(['*']) }),
   };
   await app.context().addInitScript(s => {
     // it runs in every frame, and a prototype's sandboxed preview has no storage

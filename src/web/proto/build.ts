@@ -2,6 +2,7 @@ import { type BuildEvent, readBuildEvent, wasStopped } from '../../shared/build.
 import { rankCards } from '../../shared/contextFit.ts';
 import { guidesOf, isGuide } from '../../shared/guides.ts';
 import type { Board } from '../../shared/model.ts';
+import { vibeRequest } from '../../shared/vibe.ts';
 import { uid } from '../core/base.ts';
 import { appState, session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
@@ -30,6 +31,7 @@ import {
   waitsTurn,
 } from './buildSlot.ts';
 import { offerGuides } from './guideOffer.ts';
+import { offerLook } from './keepLook.ts';
 import { picturesOf } from './pictures.ts';
 import { previewErrors } from './preview.ts';
 import { idOf, sendList, sketchesSent } from './sketchSend.ts';
@@ -42,18 +44,22 @@ type End = Extract<BuildEvent, { type: 'done' | 'error' }>;
 
 // `cards`: the selection the request was sent with, or all of them when it was empty; null reads the selection now;
 // `brought`: the cards a new prototype brought, and none when it brought none. `synced`: the repo was checked against
-// GitHub just now (beforeBuild), so this is the go-ahead. The request waits its turn, so what its build needs from the
-// board is read now.
+// GitHub just now (beforeBuild), so this is the go-ahead. `vibe`: a vibe build, which keeps the board's rules and sets
+// its design aside and is sent Myra's reading with the request, which stays the short one everywhere else. The request
+// waits its turn, so what its build needs from the board is read now.
 export async function startBuild(
   request: string,
   cards: readonly string[] | { brought: readonly string[] } | null,
-  synced = false,
+  opts: { synced?: boolean; vibe?: { reading: string } } = {},
 ) {
   const b = session.board;
   const root = b ? rootOf(b) : null;
   if (b?.kind !== 'prototype' || !root) return;
+  const { vibe } = opts;
   // pulling under a build that runs or waits would change its files
-  if (!synced && !building()) return beforeBuild(b, request, () => startBuild(request, cards, true));
+  if (!opts.synced && !building()) {
+    return beforeBuild(b, { request, vibe }, () => startBuild(request, cards, { synced: true, vibe }));
+  }
   // the board's own rules and design go as guides, so the builder isn't given them again among the cards
   const about = b.cards.filter(c => !isGuide(c)),
     sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),
@@ -70,15 +76,17 @@ export async function startBuild(
     root,
     request,
     cards: items.length,
+    vibe,
     args: {
       root,
       dir,
       stack,
-      request,
+      request: vibe ? vibeRequest(request, vibe.reading) : request,
       purpose,
       device,
       cards: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires)) })),
       guides: guidesOf(b.cards),
+      vibe: vibe !== undefined,
       build,
       board: b.id,
     },
@@ -207,7 +215,8 @@ function land(r: Running, e: End, said?: string) {
     freeSlot(r);
     r.job.end();
     if (wrote && !wasStopped(e)) react(e.type === 'done' ? 'buildDone' : 'buildFailed');
-    if (wrote && e.type === 'done' && session.board?.id === r.board) offerGuides();
+    // Two offers in one breath crowd each other, so the look waits for the next vibe build when the guides were offered now.
+    if (wrote && e.type === 'done' && session.board?.id === r.board && !offerGuides()) offerLook(false);
   };
   landOn(r.board, r.name, e, done, b => {
     // the block is drawn from its record from here on

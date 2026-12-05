@@ -8,11 +8,11 @@ import { readBoardGuides } from '../shared/guides.ts';
 import type { Ops } from '../shared/ops.ts';
 import { PROTO_DIR, splitBuildReply } from '../shared/repos.ts';
 import { fitBuild } from './buildFit.ts';
+import { buildPrototype } from './buildPrompt.ts';
 import { claudeCode, quitting } from './claudeCode.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
 import { listModels, parseChoice } from './models.ts';
-import * as prompts from './prompts.ts';
 import { filesSince, installed, snapshot, undo } from './prototypes.ts';
 import { ensureUiFiles } from './protoUi.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
@@ -135,6 +135,7 @@ export function startBuild(
         design: shared(protos, 'design.md'),
         myra: shared(protos, 'myra.md'),
         guides: readBoardGuides(a.guides),
+        vibe: a.vibe === true,
         cards: cardsOf(a.cards),
         pictures: picturesOf(a.pictures),
         unseen: strings(a.unseen),
@@ -156,7 +157,7 @@ export function startBuild(
       fs.writeFileSync(f, Buffer.from(m[2], 'base64'));
       return [`${f} (${p.name.slice(0, 80) || 'a picture'})`];
     });
-    const prompt = prompts.buildPrototype({
+    const prompt = buildPrototype({
       request: fit.request,
       stack,
       purpose: fit.purpose,
@@ -169,6 +170,7 @@ export function startBuild(
       boardDesign: fit.boardDesign,
       boardRules: fit.boardRules,
       ignoreRepo: fit.ignoreRepo,
+      vibe: fit.vibe,
       packages: installed(s.root).join(', '),
       pictures: pictures.join('\n'),
     });

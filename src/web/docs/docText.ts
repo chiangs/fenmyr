@@ -62,7 +62,8 @@ export const fontName = (f: unknown) =>
       .split(',')[0] ?? ''
   ).trim();
 
-// plain text or Myra's light markdown → editor HTML (headings, lists, checklists, quotes, dividers, **bold**, *italic*, `code`)
+// plain text or Myra's light markdown → editor HTML (headings, lists, checklists, quotes, dividers, code blocks, **bold**,
+// *italic*, `code`)
 export function mdToHTML(src: unknown) {
   const inl = (s: string | undefined) =>
     esc(s)
@@ -73,7 +74,9 @@ export function mdToHTML(src: unknown) {
     .replace(/\r/g, '')
     .split('\n');
   let out = '',
-    list: string | null = null;
+    list: string | null = null,
+    code: string[] | null = null,
+    language = '';
   const close = () => {
     if (list) {
       out += `</${list === 'task' ? 'ul' : list}>`;
@@ -87,9 +90,32 @@ export function mdToHTML(src: unknown) {
       list = k;
     }
   };
+  // a fenced block keeps its lines as they are, which a paragraph would not; one the text ends inside runs to the end
+  const endCode = () => {
+    const lang = language ? ` class="language-${language}"` : '',
+      text = esc((code ?? []).join('\n'));
+    out += `<pre><code${lang}>${text}</code></pre>`;
+    code = null;
+  };
   for (const raw of lines) {
     const l = raw.trimEnd();
     let m: RegExpMatchArray | null;
+    if (code) {
+      if (l.trim() === '```') endCode();
+      else code.push(raw);
+      continue;
+    }
+    if ((m = l.match(/^\s*```([^`]*)$/))) {
+      close();
+      code = [];
+      // only word characters and dashes, so it can't end the class attribute
+      language =
+        (m[1] ?? '')
+          .trim()
+          .split(/\s/)[0]
+          ?.match(/^[\w-]+$/)?.[0] ?? '';
+      continue;
+    }
     if (!l.trim()) {
       close();
       continue;
@@ -126,6 +152,7 @@ export function mdToHTML(src: unknown) {
     }
   }
   close();
+  if (code) endCode();
   return out || '<p></p>';
 }
 

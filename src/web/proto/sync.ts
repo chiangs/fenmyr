@@ -40,7 +40,10 @@ export function startSync(b: Board) {
   }, HOUR);
 }
 
-function clash(b: Prototype, root: string, files: string[], redo: string) {
+// the request a pull put off, to make again once the person has taken GitHub's version
+type Redo = { request: string; vibe?: { reading: string } };
+
+function clash(b: Prototype, root: string, files: string[], redo: Redo | null) {
   const branch = `prototype/${b.proto.dir.split('/').pop() ?? 'work'}-${new Date().toISOString().slice(0, 10)}`;
   askGit(
     `${files.join(', ')} changed both here and on GitHub, so git can't combine them. I've left everything as it was.`,
@@ -66,7 +69,9 @@ function clash(b: Prototype, root: string, files: string[], redo: string) {
               r.kind === 'busy'
                 ? hostBusy('pull')
                 : catchUp(b).then(() =>
-                    redo ? startBuild(redo, null, true) : say('This is GitHub’s version now ✦', 5000),
+                    redo
+                      ? startBuild(redo.request, null, { synced: true, vibe: redo.vibe })
+                      : say('This is GitHub’s version now ✦', 5000),
                   ),
             )
             .catch(failed),
@@ -76,7 +81,7 @@ function clash(b: Prototype, root: string, files: string[], redo: string) {
 }
 
 // Pulls, and says how it went; true when the files are up to date, HELD when the host is still building there.
-export async function pullNow(b: Prototype, redo = '') {
+export async function pullNow(b: Prototype, redo: Redo | null = null) {
   const root = rootOf(b);
   if (!root) return false;
   try {
@@ -96,7 +101,7 @@ export async function pullNow(b: Prototype, redo = '') {
 }
 
 // Before Myra builds: when GitHub has commits this computer doesn't, she asks to pull them first.
-export async function beforeBuild(b: Prototype, request: string, go: () => void) {
+export async function beforeBuild(b: Prototype, redo: Redo, go: () => void) {
   const s = await fetchNow(b);
   if (!s?.behind) return go();
   const n = s.behind === 1 ? '1 commit' : `${s.behind} commits`;
@@ -109,7 +114,7 @@ export async function beforeBuild(b: Prototype, request: string, go: () => void)
         cls: 'next',
         // asked before a build began
         held: () => stillBuilding(b, 'pull'),
-        run: () => pullNow(b, request).then(r => (r === true ? go() : r)),
+        run: () => pullNow(b, redo).then(r => (r === true ? go() : r)),
       },
       { label: 'Build anyway', ghost: true, run: go },
     ],
