@@ -7,8 +7,8 @@ const READING = `"vibe": {"mood": "", "tensions": "", "palette": [{"role": "back
 const KEYS = `- "mood": the mood, themes, emotion, energy, era and texture, from the images, the music and the prose together. A Spotify card's "by", "album" and "released" name its artist and era: use what you know of them for mood, energy and motion, and say so when you do, since you haven't heard it. Leave out what you don't know. When the person had a song looked up, its "genres" and "moodTags" go to mood, energy and motion too, and its "about", a short background from Wikipedia, goes to era and texture.
 - "tensions": where the inputs pull apart. When they disagree (a bright photo, a dark song, a hopeful poem), blend them and say which way you leaned. Leave it "" when they agree.
 - "palette": background, ink and accent at least, with the hex of every colour card kept exactly. A colour taken from a cover is one of that cover's measured hexes, and its "from" names the cover, like "Weird Fishes / Arpeggi cover".
-- "type", "spacing", "shape", "imagery" and "motion": what the prototype should do for each.
-- "voice": how any words in the prototype should sound.
+- "type", "spacing", "shape", "imagery" and "motion": what the prototype should do for each. A song's "lyricThemes", your own reading of its lyrics from when the person had it looked up, give "imagery" what the song pictures.
+- "voice": how any words in the prototype should sound. A song's "lyricThemes" give it the point of view and feeling the song speaks in.
 - "sketches": what each drawing seems to be, a layout, an icon, a gesture, a shape or a motif. A sketch the person named is taken at their word. Mark a guess as a guess.
 - "missed": anything else you couldn't use from these cards. The app itself puts in front of yours the songs you can't hear and the pictures that didn't come with this message, so leave those out, even where a waiting reading has them. Leave it "" when there is nothing else.`;
 

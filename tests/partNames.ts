@@ -100,6 +100,7 @@ const UNSEEN: Partial<Record<CardType, Record<string, string>>> = {
     genres: 'found by the song lookup and not drawn on the card',
     moodTags: 'found by the song lookup and not drawn on the card',
     about: 'found by the song lookup and not drawn on the card',
+    lyricThemes: 'Myra’s reading of the lyrics, written by the song lookup’s re-read and not drawn on the card',
   },
   font: { font: 'the bar’s Font button is the picker every card that takes a font has, not this part' },
   vaultNote: { props: 'come from Obsidian and are drawn bare', excerpt: 'comes from Obsidian and is drawn bare' },

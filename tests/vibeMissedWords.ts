@@ -1,6 +1,6 @@
 // What a /vibe reading couldn't use, in the app's own sentences with no window: a song it can't hear and what each song
-// gave (its title, whichever of its artist, album and year its page said, and its cover's colours when they were measured,
-// or its title, description and link when it has none), the images past the most a message takes or too big to send, and
+// gave (its title, whichever of its artist, album and year its page said, what a lookup found, the themes she took from its
+// lyrics, and its cover's colours when they were measured, or its title, description and link when it has none), the images past the most a message takes or too big to send, and
 // the sketches past the most that go as pictures. Each is named the way the reading names a card, a few names and the rest
 // counted, and nothing missed gives []. The app's sentences go in front of hers in the reading's text, her own sentence
 // that repeats one of them is dropped, and the text reads back into the part.
@@ -224,6 +224,33 @@ assert.deepStrictEqual(
     'Nude gave me its title, genres and background.',
   ],
   'songs that gave the same things share a sentence, and one that gave more has its own',
+);
+
+// the themes she took from its lyrics are named after its background and before its cover's colours
+assert.deepStrictEqual(
+  vibeMissed(
+    [
+      bare('w', 'Weird Fishes', {
+        by: 'Radiohead',
+        about: 'A song.',
+        lyricThemes: 'Drifting, underwater, a quiet plea.',
+      }),
+    ],
+    ['w'],
+    NONE,
+  ),
+  ["I can't hear songs, so Weird Fishes gave me its title, artist, background and lyric themes."],
+  'a song she read the lyrics of says so, and the lyrics themselves are not named',
+);
+assert.deepStrictEqual(
+  vibeMissed([bare('w', 'Weird Fishes', { lyricThemes: 'Drifting.', image: 'x' })], ['w'], NONE, covered('w')),
+  ["I can't hear songs, so Weird Fishes gave me its title, lyric themes and cover colours."],
+  'before the cover colours, and with nothing else from the lookup it is not said to be only a title',
+);
+assert.deepStrictEqual(
+  vibeMissed([bare('w', 'Weird Fishes', { lyricThemes: '' })], ['w'], NONE),
+  ["I can't hear songs, so Weird Fishes gave me only its title, description and link."],
+  'themes with nothing in them are none',
 );
 
 // images past the most a message takes

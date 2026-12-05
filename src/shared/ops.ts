@@ -106,8 +106,9 @@ export type LinkPreview = { title: string; desc: string; image: string; tags: Re
  *  slow, or answered in a way the app doesn't read. */
 export type SongFound = { genres: string[]; moodTags: string[]; about: string; aboutUrl: string; lyrics: string };
 /** What a Spotify card keeps of a lookup: what was found, each part only when it was, and `lookedUp` once the person pressed
- *  Look it up, so the card isn't offered again even when the sources had nothing. The lyrics are never kept. */
-export type SongDetails = Partial<Omit<SongFound, 'lyrics'>> & { lookedUp?: true };
+ *  Look it up, so the card isn't offered again even when the sources had nothing. The lyrics are never kept: `lyricThemes`
+ *  is Myra's own sentences on what they are about, written when she read them for that one reading. */
+export type SongDetails = Partial<Omit<SongFound, 'lyrics'>> & { lookedUp?: true; lyricThemes?: string };
 export type Connections = { claude: boolean; mobbin: boolean; higgsfield: boolean };
 
 // empty when installed some other way: the page says how to update then. Only an install made from a clone has a

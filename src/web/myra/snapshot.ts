@@ -71,8 +71,8 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         icon: 'icon' in c ? c.icon : undefined,
         kids: 'kids' in c ? c.kids : undefined,
         description: 'description' in c ? c.description : undefined,
-        // a song's, album's or podcast's facts from Spotify's page, which she can't hear, and what a lookup found of it:
-        // not the page its background came from, nor that it was looked up
+        // a song's, album's or podcast's facts from Spotify's page, which she can't hear, what a lookup found of it and her
+        // own reading of its lyrics: not the page its background came from, nor that it was looked up
         by: 'by' in c ? c.by : undefined,
         album: 'album' in c ? c.album : undefined,
         released: 'released' in c ? c.released : undefined,
@@ -80,6 +80,7 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         genres: 'genres' in c ? c.genres : undefined,
         moodTags: 'moodTags' in c ? c.moodTags : undefined,
         about: 'about' in c ? c.about : undefined,
+        lyricThemes: 'lyricThemes' in c ? c.lyricThemes : undefined,
         body: bodyOf(c) ? upTo(bodyOf(c), bodyCut(c), cut) : undefined,
         shape: 'shape' in c ? c.shape : undefined,
         label: c.label,

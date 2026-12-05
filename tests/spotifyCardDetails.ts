@@ -33,6 +33,7 @@ const OLD = {
   about: 'An old background.',
   aboutUrl: 'https://en.wikipedia.org/wiki/Old',
   lookedUp: true,
+  lyricThemes: 'An old reading.',
 };
 
 const b = board('b', {
@@ -70,7 +71,7 @@ const made = async (url: string) => {
 };
 const DETAILS = ['by', 'album', 'released', 'seconds'];
 // what a lookup adds to them, which a new link's card never has
-const FOUND = ['genres', 'moodTags', 'about', 'aboutUrl', 'lookedUp'];
+const FOUND = ['genres', 'moodTags', 'about', 'aboutUrl', 'lookedUp', 'lyricThemes'];
 const detailsOf = (c: Record<string, unknown>) => [...DETAILS, ...FOUND].filter(k => k in c);
 
 try {
