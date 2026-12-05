@@ -104,9 +104,13 @@ assert.deepStrictEqual(
 // a Spotify card is a reference for mood: what its page says of it comes with the card, and the builder can't hear it
 assert(
   adds.includes(
-    'a card of type "spotify" is a song, album, playlist, podcast or artist the person put on the board for its feel, and its "by", "album", "released" and "seconds" (its length) come from Spotify\'s own page and may be missing, and its "genres", "moodTags", "about" (a short background from Wikipedia) and "lyricThemes" (Myra\'s own words on what its lyrics are about; the lyrics are never kept) are there only when the person had it looked up: you can\'t hear it, so take its feel from those words and its title;',
+    'a card of type "spotify" is a song, album, playlist, podcast or artist the person put on the board for its feel, and its "by", "album", "released" and "seconds", its length, come from Spotify\'s own page and may be missing, and its "genres", "moodTags", "about", a short background from Wikipedia, and "lyricThemes", Myra\'s own words on what its lyrics are about, are there only when the person had it looked up: you can\'t hear it, so take its feel from those words and its title;',
   ),
   'the builder is told what a Spotify card is, what a lookup adds to it and that it cannot hear it',
 );
+
+// the cards' heading is one bracket, so nothing inside it may close a bracket of its own: a reader of it, a model or
+// tests/protoOffer.ts, takes the first ")" as its end
+assert.match(adds, /THE CARDS ON THE BOARD \([^)]*\):\n/, 'no bracket closes inside the cards heading');
 
 console.log('BUILD PROMPT OK');
