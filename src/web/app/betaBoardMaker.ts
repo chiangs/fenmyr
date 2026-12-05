@@ -17,6 +17,9 @@ import { afterOnboarding, type OnboardingEnd, offerWhenTourEnds } from './afterO
 const NAME = 'Beta testing';
 const PROJECT = 'Beta';
 const OPEN = 'Open the Beta testing board';
+// A new board picks its colour at random. This one has a fixed colour, so every beta tester's board looks the same in
+// the Boards panel, and so do the onboarding tour's screenshots in tools/visual-diff.ts.
+const COLOUR = 'sky';
 
 // Per computer, like the rest of what is offered once. The versions that made it, so a board that was deleted does not
 // come back, and the board the newest of them made, so its button finds it.
@@ -48,7 +51,10 @@ const betaNow = () => isPrerelease(versionNow());
 async function makeBoard(version: string) {
   const project = makeProject(PROJECT);
   const folder = foldersIn(project.id)[0] ?? (await createFirstFolder(project));
-  const board = await createBoard({ project: project.id, folder: folder.id }, { board: newBoard(NAME, NAME) });
+  const board = await createBoard(
+    { project: project.id, folder: folder.id },
+    { board: { ...newBoard(NAME, NAME), color: COLOUR } },
+  );
   madeFor.add(version);
   try {
     localStorage.setItem(BOARD, board.id);
