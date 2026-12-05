@@ -3,6 +3,7 @@ import type { Card } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
 import { syncScreenBar } from '../tools/screenTool.ts';
 import { initSketchNudge } from '../tools/sketchNudge.ts';
+import { whileLooking } from '../ui/away.ts';
 import { syncMore } from '../ui/toolbarConfig.ts';
 import { autoPieces } from '../wireframe/pieceAuto.ts';
 import { initPiecePick, syncPicker } from '../wireframe/piecePick.ts';
@@ -216,7 +217,8 @@ export function init56() {
   initScreenHints();
   initSketchNudge();
 
-  (function tick() {
+  // the bars and overlays are placed again every frame someone is looking, because other code moves the cards they follow
+  const tick = () => {
     syncScreenBar();
     syncMore();
     autoPieces();
@@ -224,9 +226,9 @@ export function init56() {
     endVisit();
     placeSelbar();
     drawOverlays();
-    // animates in JS: not an animation; the bars and overlays are placed again every frame because other code moves the cards they follow
-    requestAnimationFrame(tick);
-  })();
+  };
+  tick();
+  whileLooking(tick);
 
   $('selbar').addEventListener('pointerdown', e => e.stopPropagation());
   // each group's handlers answer only its own buttons, so the order they are wired in doesn't matter

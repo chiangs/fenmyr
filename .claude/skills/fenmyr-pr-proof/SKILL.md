@@ -15,8 +15,9 @@ say which base you used in the report.
 
 ## Gates, in this order
 
-1. `npm run check:fast` after every hand edit. Type check, lint, knip and the budget, then `check-names`, the code map,
-   and the checks that `web/themes.css`, the licence and `docs/shortcuts.md` are in step.
+1. `npm run check:fast` after every hand edit. Type check, lint, knip and the budget, then `check-names`, the idle check
+   (`tools/idle-check.ts`), the code map, and the checks that `web/themes.css`, the licence and `docs/shortcuts.md` are
+   in step.
 2. `node tools/touched-tests.ts --run` before pushing any change to markup, CSS or the script that draws them. It runs
    the tests that name a class or id on a line you changed, the ones nobody thought to run (#665, #690). Read the names
    it prints: a common one such as `on` lists many tests, and each line says why a test is there.
@@ -27,7 +28,11 @@ say which base you used in the report.
 5. `node tests/perf.ts <base>` for any renderer path change. Run it through
    `flock ~/.cache/fenmyr/perf.lock node tests/perf.ts <base>` when other agents may be running perf, since runs
    share one machine and disturb each other.
-6. Screenshots of what you changed, in light and dark and at phone width, taken through `tests/support/launch.ts`
+6. A change that adds motion, a loop or a timer runs `node tools/idle-probe.ts --away` after `npm run build`, and
+   expects `DrawFrame` 0 and rAF callbacks 0: a window nobody is looking at draws nothing. A thing that is meant to keep
+   going while away, such as a recording, has its reason in `tools/idle-allowed.json`, and the frames the probe still
+   shows are that and nothing else.
+7. Screenshots of what you changed, in light and dark and at phone width, taken through `tests/support/launch.ts`
    (headless Electron, no display needed).
 
 ## Revert check
@@ -78,6 +83,10 @@ on the pull request, and a test that passes once on this machine can still fail 
   logs in a folder named for your branch.
 - **Shared files.** `tools/code-map/descriptions.json` and `tools/visual-expected.json` are touched by every PR.
   Add only your own lines so parallel branches merge cleanly.
+- **Idle check.** `tools/idle-check.ts` fails on a repeating animation, a self-scheduling frame loop or a `setInterval`
+  under a second that neither rests while away (the table in `src/web/ui/awayRests.ts`, with a `body.away` rule) nor has
+  a reason in `tools/idle-allowed.json`. It matches names and lines, not elements, so a green check does not show that a
+  rule reaches its element: the probe above and `tests/away.ts` do.
 - **Budget.** `npm run budget` prints each count beside its limit in `tools/budget.json`, and fails when one rises.
   `casts`, `darkRules` and `fixedSleeps` are being paid down. The others stay 0: `uncheckedFiles`, `anys`, `longFiles`
   (a file over 400 lines by the budget's count), `markupLogic`, `rawColours`, `sliders`, `segs`, `unexplainedSleeps`,

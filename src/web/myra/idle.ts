@@ -7,6 +7,7 @@ import { homeAt } from '../library/home.ts';
 import { settings } from '../settings/settings.ts';
 import { drawOn } from '../tools/draw.ts';
 import { placing } from '../tools/place.ts';
+import { awayInput } from '../ui/away.ts';
 import { lastAnim, playAnim } from './anim.ts';
 import { chatOpen } from './chatWindow.ts';
 import { react, wake } from './react.ts';
@@ -95,12 +96,13 @@ export function init36() {
     { passive: true, capture: true },
   );
 
-  ['pointermove', 'keydown', 'pointerdown'].forEach(ev => {
+  ['pointermove', 'keydown', 'pointerdown', 'wheel'].forEach(ev => {
     addEventListener(
       ev,
       () => {
         appState.lastActive = Date.now();
         wake();
+        awayInput();
       },
       { passive: true, capture: true },
     );

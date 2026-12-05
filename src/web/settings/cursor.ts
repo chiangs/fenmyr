@@ -2,6 +2,7 @@ import { stage } from '../core/dom.ts';
 import { OS } from '../platform/osWords.ts';
 import { drawOn } from '../tools/draw.ts';
 import { placing } from '../tools/place.ts';
+import { onAway } from '../ui/away.ts';
 import { child } from '../ui/dom.ts';
 import { settings } from './settings.ts';
 export let myCur: HTMLElement;
@@ -71,6 +72,14 @@ export function init27() {
     `<i class="ring"></i><div class="bub"></div>`;
 
   document.body.appendChild(myCur);
+
+  // The name tag's wobble is an SVG animation, which no stylesheet can rest and which redraws the window on every
+  // frame. It holds still while nobody is looking and goes on from where it stopped.
+  onAway(on => {
+    const tag = child(myCur, '.tagbg', SVGSVGElement);
+    if (on) tag.pauseAnimations();
+    else tag.unpauseAnimations();
+  });
 
   document.fonts?.ready.then(() => requestAnimationFrame(shapeTag));
 

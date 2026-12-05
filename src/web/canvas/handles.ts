@@ -9,6 +9,7 @@ import { freeOf, type Rect } from '../myra/chatRules.ts';
 import { chatOverBoard } from '../myra/chatWindow.ts';
 import { drawOn } from '../tools/draw.ts';
 import { vec } from '../tools/penEdit.ts';
+import { whileLooking } from '../ui/away.ts';
 import { cardEl } from '../ui/dom.ts';
 import { boxOf, nearestEmptySpot } from './emptySpot.ts';
 import { applyView } from './view.ts';
@@ -120,8 +121,6 @@ function syncRH() {
     rh.classList.add('on');
     rh.style.left = `${Math.max(...cs.map(k => k.x + k.w))}px`;
     rh.style.top = `${Math.max(...cs.map(k => k.y + (k.type === 'bigTitle' ? cardEl(k.id)?.offsetHeight || k.h : k.h)))}px`;
-    // animates in JS: no event says when a card moved, turned or grew, so the resize corner reads the cards every frame to stay on them
-    requestAnimationFrame(syncRH);
     return;
   }
   const multi =
@@ -144,8 +143,6 @@ function syncRH() {
         : { x: Math.max(...cs.map(k => k.x + R(k).w)), y: Math.max(...cs.map(k => k.y + R(k).h)) };
       rh.style.left = `${pt.x}px`;
       rh.style.top = `${pt.y}px`;
-      // animates in JS: no event says when a card moved, turned or grew, so the resize corner reads the cards every frame to stay on them
-      requestAnimationFrame(syncRH);
       return;
     }
   }
@@ -167,8 +164,6 @@ function syncRH() {
     rh.style.left = `${cx + dx * Math.cos(a) - dy * Math.sin(a)}px`;
     rh.style.top = `${cy + dx * Math.sin(a) + dy * Math.cos(a)}px`;
   }
-  // animates in JS: no event says when a card moved, turned or grew, so the resize corner reads the cards every frame to stay on them
-  requestAnimationFrame(syncRH);
 }
 // starts after the rest of the app is set up
 export const toWorld = (cx: number, cy: number, v: View = session.view) => {
@@ -314,5 +309,6 @@ export function init9() {
   // the turn dot is a handle attached to what you selected: on top when it's straight, and it turns with it (and stays there after) like a real handle
   appState.mrotKeep = null;
 
-  requestAnimationFrame(syncRH);
+  // no event says when a card moved, turned or grew, so the resize corner reads the cards every frame to stay on them
+  whileLooking(syncRH);
 }

@@ -861,6 +861,8 @@ body.calm .tgl, body.calm .tgl::before, body.calm .tgl::after { transition: none
 .grid.off { display: none; }
 body.neat .card { rotate: 0deg !important; }
 body.calm .card.stamp .st img, body.calm .sp-grid img, body.calm .ws-ring img { animation: none !important; }
+/* away (src/web/ui/away.ts): each cycle has played out and holds its last frame, which is its first too; a stamp that arrives while away is drawn at its first and holds it (no iterations, filled forwards) */
+body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img, .card.note .nmyra) { animation-iteration-count: 0; animation-fill-mode: forwards; }
 
 /* ---------- voice memos ---------- */
 .card.voiceMemo .card-content { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -1005,7 +1007,7 @@ body.dark .collection-header { color: var(--vn-bg); }
 body.dark .collection-paper { background: color-mix(in srgb, var(--cframe) 16%, var(--kb-bg)); }
 body.dark .wires path.w { stroke: var(--wires-ink); }
 /* Myra's chat goes dark with the room */
-body.dark .m-pill { color: var(--hilite); box-shadow: 0 12px 30px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
+body.dark .m-pill { color: var(--hilite); --m-still: 0 12px 30px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
 body.dark .m-bubble { box-shadow: 0 12px 30px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .06); }
 body.dark .m-acts button { color: var(--chat-ink); }
 body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: var(--sb-ink-4); }
@@ -1360,6 +1362,8 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .coach.dim { background: rgb(from var(--on-pastel) r g b / .14); }
 .coach-ring { position: fixed; border-radius: 30px; corner-shape: squircle; box-shadow: 0 0 0 3px var(--accent-tint), 0 0 0 9999px rgb(from var(--on-pastel) r g b / .16); transition: all .4s cubic-bezier(.2, .9, .3, 1.1); animation: coach-pulse 1.8s ease-in-out infinite; }
 @keyframes coach-pulse { 50% { box-shadow: 0 0 0 6px rgb(from var(--accent-tint) r g b / .6), 0 0 0 9999px rgb(from var(--on-pastel) r g b / .16); } }
+/* away: the ring holds still, as the stamps do */
+body.away .coach-ring { animation-iteration-count: 0; animation-fill-mode: forwards; }
 .coach-card { position: fixed; width: 320px; padding: 16px 18px 14px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-ob-panel-bg); box-shadow: 0 20px 50px rgba(var(--sh), calc(.28 * var(--sh-k))); pointer-events: auto; transition: left .4s cubic-bezier(.2, .9, .3, 1.1), top .4s cubic-bezier(.2, .9, .3, 1.1); }
 .coach-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .coach-top canvas { width: 30px; height: 27px; image-rendering: pixelated; margin-top: -4px; }
@@ -2552,15 +2556,45 @@ body[data-tb="l"] #tools svg[viewBox="0 0 24 24"], body[data-tb="l"] .tools .ic 
 body[data-tb="s"] .m-pill { height: 46px; }
 body[data-tb="l"] .m-pill { height: 58px; }
 /* Myra's button: no outline ring (it made her look taller than the toolbar), the toolbar's own shadow, plus a soft cloudberry-amber glow that breathes and a tiny wobble
-   every few seconds. Glows and transforms never change the box, so she stays exactly the toolbar's height. Calm mode and reduced motion keep the glow still. */
-.m-pill { --m-base: var(--m-pill-base); --m-glow: var(--butter-deep, #f0b04a); transform-origin: 50% 60%;
-  box-shadow: var(--m-base), 0 0 16px 1px color-mix(in srgb, var(--m-glow) 44%, transparent);
-  animation: m-glow 3.6s ease-in-out infinite, m-wobble 8s ease-in-out infinite; }
-@keyframes m-glow {
-  0%, 100% { box-shadow: var(--m-base), 0 0 14px 1px color-mix(in srgb, var(--m-glow) 36%, transparent); }
-  50% { box-shadow: var(--m-base), 0 0 20px 2px color-mix(in srgb, var(--m-glow) 48%, transparent); } }
+   every few seconds. Glows and transforms never change the box, so she stays exactly the toolbar's height. Calm mode and reduced motion keep the glow still.
+   The glow breathes by opacity, which the compositor runs without repainting her glass: animating the box's own shadow repainted the box,
+   and the blur behind it, every frame. So the box draws no shadow itself, and three layers under her glass do. .m-still holds her shadow
+   as it stands (--m-still, which Calm, reduced motion and a frame with its animations removed show) and fades out for as long as she
+   breathes. .m-halo's ::before holds the glow at rest (--m-rest) and its ::after the glow at its peak (--m-peak), and the breath trades
+   one for the other: the pair draws the old shadow exactly at both ends, where a rest shadow with the peak faded in over it is too
+   bright at the top. Her toolbar shadow (--m-base) is in both, over the glow as it was. The layers sit at z-index -2 and are no parent
+   of the glass layers (-1), so they make no backdrop root for them. */
+.m-pill { --m-base: var(--m-pill-base); --m-glow: var(--butter-deep, #f0b04a); transform-origin: 50% 60%; box-shadow: none;
+  --m-still: var(--m-base), 0 0 16px 1px color-mix(in srgb, var(--m-glow) 44%, transparent);
+  --m-rest: 0 0 14px 1px color-mix(in srgb, var(--m-glow) 36%, transparent);
+  --m-peak: 0 0 20px 2px color-mix(in srgb, var(--m-glow) 48%, transparent);
+  animation: m-wobble 8s ease-in-out infinite; }
+.m-still, .m-halo { position: absolute; inset: 0; z-index: -2; border-radius: inherit; corner-shape: inherit; pointer-events: none; }
+.m-still { box-shadow: var(--m-still); }
+.m-halo::before, .m-halo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; opacity: 0; }
+.m-halo::before { box-shadow: var(--m-base), var(--m-rest); }
+.m-halo::after { box-shadow: var(--m-base), var(--m-peak); }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.myra-calm) .m-still { animation: m-glow-still 3.6s linear infinite; }
+  body:not(.myra-calm) .m-halo::before { animation: m-glow-rest 3.6s ease-in-out infinite; }
+  body:not(.myra-calm) .m-halo::after { animation: m-glow 3.6s ease-in-out infinite; }
+  body:not(.myra-calm) .m-pill:is(.glow-red, .glow-green) .m-still { animation-name: m-glow-hot-still; }
+  body:not(.myra-calm) .m-pill:is(.glow-red, .glow-green) .m-halo::before { animation-name: m-glow-hot-rest; }
+  body:not(.myra-calm) .m-pill:is(.glow-red, .glow-green) .m-halo::after { animation-name: m-glow-hot; }
+  body:not(.myra-calm) .m-pill.hurry .m-still, body:not(.myra-calm) .m-pill.hurry .m-halo::before, body:not(.myra-calm) .m-pill.hurry .m-halo::after { animation-duration: 2.2s; }   /* the last two minutes of a timer: her own glow runs a little faster; when it ends it goes back to her normal pace */
+}
+@keyframes m-glow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes m-glow-rest { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes m-glow-still { 0%, 100% { opacity: 0; } }
+/* a timer's glow breathes the same way under names of its own: when it ends, the pill's own glow is a new animation, drawn at rest if she is away, not the one that was running */
+@keyframes m-glow-hot { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes m-glow-hot-rest { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes m-glow-hot-still { 0%, 100% { opacity: 0; } }
 @keyframes m-wobble { 0%, 86%, 100% { transform: none; } 89% { transform: rotate(-.9deg); } 92% { transform: rotate(.8deg); } 95% { transform: rotate(-.4deg); } 97.5% { transform: rotate(.2deg); } }
 @media (prefers-reduced-motion: reduce) { .m-pill { animation: none; } }
+/* away: her glow and wobble rest as the stamps do; a busy glow keeps going, and hurry keeps its faster glow (a busy pill has no wobble of its own) */
+body.away .m-pill { animation-iteration-count: 0; animation-fill-mode: forwards; }
+body.away .m-pill:not(.glow-red, .glow-green, .hurry) .m-still, body.away .m-pill:not(.glow-red, .glow-green, .hurry) .m-halo::before, body.away .m-pill:not(.glow-red, .glow-green, .hurry) .m-halo::after { animation-iteration-count: 0; animation-fill-mode: forwards; }
 .tools .tb-over { display: none !important; }
 /* ··· is always the last cell */
 .tools .tb-more { order: 1; }
@@ -3011,12 +3045,8 @@ body.tint-panels .timer-chip { background: var(--panel) !important; } body.tint-
 
 /* the end of a timer: the pill glows red (work and focus) or green (a break) until you dismiss it, and the chip pulses through the last two minutes */
 .m-pill.glow-red { --m-glow: #e5484d; } .m-pill.glow-green { --m-glow: #3fae6a; }
-.m-pill.glow-red, .m-pill.glow-green { box-shadow: var(--m-base), 0 0 24px 4px color-mix(in srgb, var(--m-glow) 62%, transparent); animation: m-glow-hot 3.6s ease-in-out infinite; }
-@keyframes m-glow-hot { 0%, 100% { box-shadow: var(--m-base), 0 0 16px 2px color-mix(in srgb, var(--m-glow) 44%, transparent); } 50% { box-shadow: var(--m-base), 0 0 32px 7px color-mix(in srgb, var(--m-glow) 78%, transparent); } }
-body.myra-calm .m-pill.glow-red, body.myra-calm .m-pill.glow-green { animation: none; }
-/* the last two minutes: her own glow runs a little faster; when it ends it goes back to her normal pace */
-.m-pill.hurry { animation: m-glow 2.2s ease-in-out infinite, m-wobble 8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .m-pill.glow-red, .m-pill.glow-green, .m-pill.hurry { animation: none; } }
+.m-pill.glow-red, .m-pill.glow-green { --m-rest: 0 0 16px 2px color-mix(in srgb, var(--m-glow) 44%, transparent); --m-peak: 0 0 32px 7px color-mix(in srgb, var(--m-glow) 78%, transparent);
+  --m-still: var(--m-base), 0 0 24px 4px color-mix(in srgb, var(--m-glow) 62%, transparent); animation: none; }
 /* perched in the open chat she is still inside her box, so its wobble would swing her; important beats the animation
    and leaves its glow */
 .myra.chat .m-pill { transform: none !important; }

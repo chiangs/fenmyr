@@ -1,7 +1,9 @@
 import { busyEyes, busySway, drawBusy, type Look } from './gooBusy.ts';
+import { blinking, gooLoop } from './gooLoop.ts';
 import { grid } from './gooPixels.ts';
 import { drawHat, drawPoseExtras } from './gooPoses.ts';
 import { mix } from './gooShapes.ts';
+import { isAway } from './ui/away.ts';
 import { muteHex } from './ui/color.ts';
 
 // Myra in pixels: a little cloudberry (a bumpy cluster of golden beads with a leafy crown, ink eyes and blush).
@@ -65,8 +67,20 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
     pose: Pose | null = null,
     showOff = false,
     wiggleUntil = 0,
+    // She holds still while nobody is looking, once she has settled. Her breath and her pose's motion then stop, and when
+    // she moves again they go on from the moment they stopped (restedAt, on her own clock, which runs shift behind the
+    // page's), so the frame she wakes on is the frame she held.
+    rested = false,
+    restedAt = 0,
+    shift = 0,
     hatOn = false; // pose: 'sleepy' | 'shook' | 'sigh' | 'happy' | 'love' | 'dizzy' | 'curious' | null; showOff: move even in calm mode (when someone asked her to)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // calm and the system's reduced motion both keep her still, apart from blinking; a prop stays, still
+  const calmNow = () => (window.myraCalm || reduced.matches) && !showOff;
+  // She can rest between blinks only when nothing she draws follows the clock. Calm stills her body and her props, but
+  // every pose keeps something moving (a question mark bobs, hearts rise, a puff of air comes and goes) and the
+  // painting look changes its brush colour every 1.2 s.
+  const isStill = () => calmNow() && !pose && busy !== 'painting';
   // Calmest: her colors softened toward a gentle gray (kept light so she still reads as her color)
   const mutedCache = new Map<string, string>();
   const mute = (hex: string) => {
@@ -81,39 +95,56 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
     const t = now / 1000,
       px = px0,
       P = palette();
+    if (rested) shift = t - restedAt;
+    const pt = t - shift,
+      away = isAway();
     g.clearRect(0, 0, W, H);
-    if (t > nextLook) {
+    // her glance goes back to the middle while nobody is looking, so she can rest facing front
+    if (away) lookTo = 0;
+    else if (t > nextLook) {
       lookTo = [-1, 0, 0, 1][Math.floor(Math.random() * 4)] ?? 0;
       nextLook = t + 1.5 + Math.random() * 2.5;
     }
     look += (lookTo - look) * 0.2;
-    // calm and the system's reduced motion both keep her still, apart from blinking; a prop stays, still
-    const calm = (window.myraCalm || reduced.matches) && !showOff,
+    const calm = calmNow(),
       slid = calm ? 1 : Math.min(1, (t - busyAt) / 0.25),
       hp = t - hopT,
-      lift = !calm && hp < 0.45 ? Math.sin((hp / 0.45) * Math.PI) * 3 : 0; // calm: she sits still (she still blinks)
+      hopping = !calm && hp < 0.45,
+      wiggling = t * 1000 < wiggleUntil && !calm,
+      lift = hopping ? Math.sin((hp / 0.45) * Math.PI) * 3 : 0; // calm: she sits still (she still blinks)
     const sighPh = pose === 'sigh' ? Math.floor((t % 0.78) / 0.26) : 0; // the sigh runs normal, sigh, normal at 260 ms a frame, like her stamp
     // each face has its own motion: shook trembles, sleepy breathes slow and deep, and she deflates a little mid-sigh
-    const wig =
-      t * 1000 < wiggleUntil && !calm
-        ? Math.sin(t * 14) * 0.6
-        : busy && !pose
-          ? busySway(busy, t, calm)
-          : pose === 'shook' && !calm
-            ? Math.sin(t * 38) * 0.55
-            : pose === 'dizzy'
-              ? Math.sin(t * 5) * 0.8
-              : 0;
+    const wig = wiggling
+      ? Math.sin(t * 14) * 0.6
+      : busy && !pose
+        ? busySway(busy, t, calm)
+        : pose === 'shook' && !calm
+          ? Math.sin(t * 38) * 0.55
+          : pose === 'dizzy'
+            ? Math.sin(t * 5) * 0.8
+            : 0;
     const breathe = calm
       ? 0
       : pose === 'sleepy'
-        ? Math.sin(t * 1.3) * 0.07
+        ? Math.sin(pt * 1.3) * 0.07
         : pose === 'sigh' && sighPh === 1
           ? -0.06
           : pose === 'happy'
-            ? Math.abs(Math.sin(t * 7)) * 0.07
-            : Math.sin(t * 2.4) * 0.04;
+            ? Math.abs(Math.sin(pt * 7)) * 0.07
+            : Math.sin(pt * 2.4) * 0.04;
     if (calm) look = 0;
+    // settled: her breath is at rest, her eyes are open and forward, and nothing she does is under way
+    rested =
+      away &&
+      !busy &&
+      !(busyWas && slid < 1) &&
+      !hopping &&
+      !wiggling &&
+      (!pose || pose === 'sleepy') &&
+      !blinking(t) &&
+      Math.abs(breathe) < 0.003 &&
+      Math.abs(look) < 0.05;
+    restedAt = pt;
     const ox = (W - GW * px) / 2 + wig * px * 0.5,
       oy = H - GH * px - Math.round(lift) * px;
     g.save();
@@ -129,7 +160,7 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
         }
       });
     });
-    const blink = t % 3.3 > 3.15,
+    const blink = blinking(t),
       ex = Math.round(look),
       ink = mute('#2a1708');
     const closed = pose === 'sleepy' || (pose === 'sigh' && sighPh === 1);
@@ -222,7 +253,7 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
       else g.fillRect(ox + 7 * px, oy + 11 * px, px * 2, px);
     } // a small smile
     const paint = { g, t, ox, oy, px, mute };
-    if (pose) drawPoseExtras(pose, { ...paint, sighPh });
+    if (pose) drawPoseExtras(pose, { ...paint, t: pt, sighPh });
     if (room) {
       if (busy) drawBusy(busy, { ...paint, still: calm, out: 1 - slid, struck: t - strikeAt });
       if (busyWas && slid < 1) drawBusy(busyWas, { ...paint, still: calm, out: slid, struck: t - strikeAt });
@@ -230,25 +261,14 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
     if (hatOn) drawHat(paint);
     g.restore();
   }
-  // she only draws while she's on screen, 30 times a second (plenty for chunky pixels)
-  let seen = true,
-    lastDraw = 0;
-  if (!opts.manual && window.IntersectionObserver)
-    new IntersectionObserver(es => {
-      seen = es.at(-1)?.isIntersecting ?? seen;
-    }).observe(canvas);
-  const loop = (now: number) => {
-    if (seen && now - lastDraw >= 32) {
-      lastDraw = now;
-      frame(now);
-    }
-    // animates in JS: Myra is drawn on a canvas, a frame at a time
-    requestAnimationFrame(loop);
-  };
-  if (!opts.manual) requestAnimationFrame(loop); // manual: the caller draws her (the favicon runs on a timer, which keeps going in background tabs)
+  // manual: no loop, because the caller draws her at times it picks (the README art, the Myra sheet and the tests)
+  const loop = opts.manual ? null : gooLoop(canvas, frame, isStill, () => rested);
+  const poke = () => loop?.poke();
+  reduced.addEventListener('change', poke);
   return {
     hop() {
       hopT = performance.now() / 1000;
+      poke();
     },
     /** Her look: the work she is busy with or what the person has in hand, or null for none. */
     busy(look: Look | null) {
@@ -256,32 +276,42 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
       busyWas = busy;
       busy = look;
       busyAt = performance.now() / 1000;
+      poke();
     },
     busyLook: () => busy,
     room(on: boolean) {
       room = on;
+      poke();
     },
     roomy: () => room,
     /** Brings her hammer down once, as a screen lands. */
     strike() {
       strikeAt = performance.now() / 1000;
+      poke();
     },
     wiggle(ms: number) {
       wiggleUntil = performance.now() + ms;
+      poke();
     },
     lively(on: boolean) {
       showOff = !!on;
+      poke();
     },
     pose(p?: Pose | null) {
       pose = p || null;
+      poke();
     },
     hat(on: boolean) {
       hatOn = !!on;
+      poke();
     },
     setColors(c: GooColors) {
       col = c;
       pal = null;
+      poke();
     },
+    /** Whether nothing she shows follows the clock, so she is drawn only at a blink or a change. */
+    isStill,
     // at: a time on performance.now()'s clock, for a frame that is the same every time it is drawn
     draw(at = performance.now()) {
       frame(at);
