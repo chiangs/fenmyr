@@ -1,0 +1,30 @@
+// What a /vibe tells Myra to do with a Spotify card, with no window: its "by", "album" and "released" give its artist and
+// era, so she may bring what she knows of them to the mood, energy and motion and says so when she does, having not heard
+// it; a colour she takes from a cover is one of that cover's measured hexes, and "from" names the cover. Each is said under
+// its own key of her reading, on a prototype board and on any other, and with or without a reading waiting.
+import assert from 'node:assert';
+import { vibeSection } from '../src/host/vibePrompt.ts';
+
+const MOOD =
+  'A Spotify card\'s "by", "album" and "released" name its artist and era: use what you know of them for mood, energy and motion, and say so when you do, since you haven\'t heard it. Leave out what you don\'t know.';
+const PALETTE =
+  'A colour taken from a cover is one of that cover\'s measured hexes, and its "from" names the cover, like "Weird Fishes / Arpeggi cover".';
+
+for (const [what, section] of [
+  ['a prototype board', vibeSection({ what: 'landing page', waiting: '' }, true)],
+  ['any other board', vibeSection({ what: 'landing page', waiting: '' }, false)],
+  ['a reading waiting', vibeSection({ what: 'landing page', waiting: 'Mood: calm' }, true)],
+] as const) {
+  const mood = section.indexOf(MOOD),
+    tensions = section.indexOf('- "tensions"'),
+    palette = section.indexOf(PALETTE);
+  assert(
+    mood > section.indexOf('- "mood"') && mood < tensions,
+    `${what}: said under "mood", what she may use of a song`,
+  );
+  assert(
+    palette > section.indexOf('- "palette"') && palette < section.indexOf('- "type"'),
+    `${what}: said under "palette", where a colour from a cover comes from`,
+  );
+}
+console.log('vibeSongWords: ok');

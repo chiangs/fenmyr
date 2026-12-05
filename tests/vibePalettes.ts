@@ -1,8 +1,9 @@
 // The colours measured from a /vibe's pictures, on their way to Myra, with no window. The host keeps only the palettes that
 // are whole: a card, a name clipped to 80 characters, at most 5 colours that are #rrggbb with a share from 0 to 100, and at
 // most 20 cards, and a vibe with none has no key for them. Her instructions gain a MEASURED COLOURS block when there are
-// palettes, one line for each picture, with the names as data between markers that nothing typed can end early. The
-// host puts the block into her prompt, and there is none when no palette was measured.
+// palettes, one line for each picture or song cover, with the names as data between markers that nothing typed can end
+// early. The host puts the block into her prompt, and there is none when no palette was measured. A song's cover is a
+// palette like any other, named after its card.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -155,6 +156,7 @@ assert(
   'with a line for the picture: its name, then each hex and its share',
 );
 assert(block.includes('worked these out from the pixels'), 'which says the colours were measured, not guessed');
+assert(block.includes('the pictures and song covers on the cards you are reading'), 'of pictures and of songs’ covers');
 assert(block.includes('use one of these hexes exactly'), 'that a colour taken from a picture is one of them');
 assert(block.includes('the share of the picture each one covers'), 'and what a share is');
 assert(block.indexOf('MEASURED COLOURS') > block.indexOf('"missed"'), 'after the shape of the reading');
@@ -171,6 +173,27 @@ assert(
   'one line for each picture, in order',
 );
 assert(vibeSection({ what: 'x', waiting: '', palettes: [sunset] }, false).includes('MEASURED COLOURS'), 'on any board');
+
+// a song's cover is kept and shown like any picture, in the cards' order, under the name it is given
+const cover: VibePalette = {
+  card: 's1',
+  name: 'Weird Fishes / Arpeggi cover',
+  colours: [
+    { hex: '#1f3d2b', share: 41 },
+    { hex: '#e8d9b5', share: 22 },
+  ],
+};
+assert.deepStrictEqual(
+  sentWith([cover, sunset])?.palettes,
+  [cover, sunset],
+  'a cover’s palette is whole like a picture’s, and the order is the cards’',
+);
+assert(
+  vibeSection({ what: 'x', waiting: '', palettes: [cover, sunset] }, true).includes(
+    'Weird Fishes / Arpeggi cover: #1f3d2b 41%, #e8d9b5 22%\nSunset photo: #d9774b 42%, #2b3a55 30%\n>>>',
+  ),
+  'and it is a line of its own: the cover’s name, then each hex and its share',
+);
 
 // the names are the person's words, so they are data between markers and one line each
 const inside = (s: string) =>

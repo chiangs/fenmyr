@@ -1,6 +1,7 @@
-// The colours of the pictures a /vibe reads, measured on this computer: each image card's picture is drawn small on a
-// canvas and its pixels go to paletteOf (src/shared/palette.ts), so a colour she takes from a picture is one that is really
-// in it. A picture that can't be read, or whose canvas is tainted, has no palette and never stops a reading.
+// The colours of the pictures a /vibe reads, measured on this computer: each image card's picture and each Spotify card's
+// cover is drawn small on a canvas and its pixels go to paletteOf (src/shared/palette.ts), so a colour she takes from a
+// picture is one that is really in it. A picture that can't be read, or whose canvas is tainted, has no palette and never
+// stops a reading.
 import { isMood, isPictured } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import type { VibePalette } from '../../shared/ops.ts';
@@ -15,8 +16,14 @@ const WAIT = 8000;
 const KEEP = PALETTE_CARDS * 2;
 const measured = new Map<string, { src: string; colours: Swatch[] }>();
 
-// the picture of an image card, as the reading is sent it
-const srcOf = (c: Card) => (isPictured(c.type) && isMood(c.type) && c.type === 'image' ? c.src : undefined);
+// What is measured of a card, as the reading is sent it: the picture of an image card, or the cover of a Spotify card, which
+// is Spotify's own address or the picture itself. A cover isn't a picture of the board, so it never goes to her as one and
+// only its colours do.
+function srcOf(c: Card) {
+  if (!isMood(c.type)) return undefined;
+  if (isPictured(c.type) && c.type === 'image') return c.src ? { src: c.src, cover: false } : undefined;
+  return c.type === 'spotify' && c.image ? { src: c.image, cover: true } : undefined;
+}
 
 // a picture as the bytes of a canvas it is drawn on; a data: URL is drawn as it is and anything else is fetched first, as
 // the picture that goes to the model is
@@ -60,14 +67,15 @@ async function coloursOf(card: string, src: string): Promise<Swatch[] | null> {
   }
 }
 
-/** The palette of each of these cards that is an image card with a picture, at most 20, in the cards' order. `nameOf` says
- *  what the reading calls a card; it is asked before anything is awaited, so the names are the board's as it was. A card
- *  whose picture can't be read, or has no colour in it, is left out. */
+/** The palette of each of these cards that is an image card with a picture or a Spotify card with a cover, at most 20 of
+ *  them together, in the cards' order. A cover is named after its card, "Weird Fishes / Arpeggi cover". `nameOf` says what
+ *  the reading calls a card; it is asked before anything is awaited, so the names are the board's as it was. A card whose
+ *  picture can't be read, or has no colour in it, is left out. */
 export async function palettesOf(cards: readonly Card[], nameOf: (id: string) => string): Promise<VibePalette[]> {
   const pictures = cards
       .flatMap(c => {
-        const src = srcOf(c);
-        return src ? [{ card: c.id, name: nameOf(c.id), src }] : [];
+        const from = srcOf(c);
+        return from ? [{ card: c.id, name: `${nameOf(c.id)}${from.cover ? ' cover' : ''}`, src: from.src }] : [];
       })
       .slice(0, PALETTE_CARDS),
     got = await Promise.all(pictures.map(p => coloursOf(p.card, p.src)));
