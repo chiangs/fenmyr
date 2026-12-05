@@ -861,6 +861,8 @@ body.calm .tgl, body.calm .tgl::before, body.calm .tgl::after { transition: none
 .grid.off { display: none; }
 body.neat .card { rotate: 0deg !important; }
 body.calm .card.stamp .st img, body.calm .sp-grid img, body.calm .ws-ring img { animation: none !important; }
+/* away (src/web/ui/away.ts): each cycle has played out and holds its last frame, which is its first too; a stamp that arrives while away is drawn at its first and holds it (no iterations, filled forwards) */
+body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img) { animation-iteration-count: 0; animation-fill-mode: forwards; }
 
 /* ---------- voice memos ---------- */
 .card.voiceMemo .card-content { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -2561,6 +2563,9 @@ body[data-tb="l"] .m-pill { height: 58px; }
   50% { box-shadow: var(--m-base), 0 0 20px 2px color-mix(in srgb, var(--m-glow) 48%, transparent); } }
 @keyframes m-wobble { 0%, 86%, 100% { transform: none; } 89% { transform: rotate(-.9deg); } 92% { transform: rotate(.8deg); } 95% { transform: rotate(-.4deg); } 97.5% { transform: rotate(.2deg); } }
 @media (prefers-reduced-motion: reduce) { .m-pill { animation: none; } }
+/* away: her glow and wobble rest as the stamps do; a busy glow keeps going, and hurry keeps its faster glow (glow first, wobble second) */
+body.away .m-pill:not(.glow-red, .glow-green, .hurry) { animation-iteration-count: 0; animation-fill-mode: forwards; }
+body.away .m-pill.hurry { animation-iteration-count: infinite, 0; animation-fill-mode: none, forwards; }
 .tools .tb-over { display: none !important; }
 /* ··· is always the last cell */
 .tools .tb-more { order: 1; }
