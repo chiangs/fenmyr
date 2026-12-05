@@ -107,7 +107,7 @@ assert.strictEqual(songOffer([], ['t1']), null, 'no board');
 // the words while it runs
 assert.strictEqual(
   lookingWords(offerableOf(board, ['t1', 'a1', 'r1', 't2'])),
-  'Looking Weird Fishes / Arpeggi, In Rainbows, Radiohead and 1 more up…',
+  'Looking up Weird Fishes / Arpeggi, In Rainbows, Radiohead and 1 more…',
 );
 
 // what a lookup is sent

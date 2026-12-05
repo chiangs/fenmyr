@@ -38,7 +38,7 @@ export function songOffer(board: readonly Card[], read: readonly string[]) {
 }
 
 /** Her line while the lookup runs. */
-export const lookingWords = (cards: readonly CardOf<'spotify'>[]) => `Looking ${these(cards).names} up…`;
+export const lookingWords = (cards: readonly CardOf<'spotify'>[]) => `Looking up ${these(cards).names}…`;
 
 /** What a card's lookup is sent: its link, and the title, artist, album and length the card holds. */
 export const lookupArgs = (c: CardOf<'spotify'>): Ops['songLookup']['args'] => ({

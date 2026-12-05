@@ -37,7 +37,7 @@ const cards = () => [
 ];
 const OFFER =
   'I can look up Weird Fishes / Arpeggi and In Rainbows on MusicBrainz and Wikipedia for their genres, mood tags and background. Nothing from your board goes out except their Spotify links, to MusicBrainz.';
-const LOOKING = 'Looking Weird Fishes / Arpeggi and In Rainbows up…';
+const LOOKING = 'Looking up Weird Fishes / Arpeggi and In Rainbows…';
 const lastReading = async () => (await k.lines()).findLast(m => m.acts.includes('Build it'));
 const keys = (c: Record<string, unknown> | undefined) => Object.keys(c ?? {});
 const DETAILS = ['genres', 'moodTags', 'about', 'aboutUrl', 'lookedUp'];
