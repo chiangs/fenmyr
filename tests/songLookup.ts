@@ -128,6 +128,11 @@ assert.strictEqual(who.found.about, 'Radiohead are an English band.');
 assert.deepStrictEqual(hostOf(who.urls, 'musicbrainz.org'), [link(ARTIST), artist]);
 assert.deepStrictEqual(hostOf(who.urls, 'lrclib.net'), []);
 
+// the lyrics are asked for by name: without it LRCLIB is sent nothing, and the rest comes as it did
+const unasked = await look({ url: TRACK, lyrics: undefined }, track);
+assert.deepStrictEqual(hostOf(unasked.urls, 'lrclib.net'), [], 'LRCLIB is never asked unless the lyrics are');
+assert.deepStrictEqual(unasked.found, { ...full.found, lyrics: '' }, 'and the rest is the same, with no lyrics');
+
 // a link MusicBrainz doesn't know: no more of it, no Wikipedia, and the lyrics still come
 const unknown = await look({ url: TRACK }, { ...track, [link(TRACK)]: no(404, fixture('mb-url-unknown.json')) });
 assert.deepStrictEqual(unknown.found, { ...NOTHING, lyrics: LYRICS });
@@ -267,7 +272,7 @@ for (const send of [stalls, stalled]) {
     },
     before = performance.now();
   const result = await guard(
-    lookupSong({ url: TRACK, title: 'x', by: 'y' }, '9.9.9', { send: watching, gap: 0, timeout: 0.05 }),
+    lookupSong({ url: TRACK, title: 'x', by: 'y', lyrics: true }, '9.9.9', { send: watching, gap: 0, timeout: 0.05 }),
   );
   assert.deepStrictEqual(result, NOTHING, 'nothing from a source that never finishes');
   assert(seen.length >= 2 && seen.every(s => s.aborted), 'each request was ended at the limit');

@@ -1,6 +1,7 @@
 import { upgradeBoard, upgradeCard, writtenFormat } from './boardFormat.ts';
 import { type CardType, fieldsRead, type GuideRole, isCardType, sizeOf } from './cardTypes.ts';
 import { type ChatDraft, type ChatMsg, readChats, readDraft, readMsgs, type SavedChat } from './chat.ts';
+import type { SongDetails } from './ops.ts';
 import { type Capture, type Proto, readProto, readRepoLink } from './repos.ts';
 import type { SpotifyDetails } from './spotifyPage.ts';
 
@@ -83,17 +84,18 @@ type CardFields = {
     vw?: number;
     vh?: number;
   };
-  // kind: track, album, playlist, episode, show or artist; sid: Spotify's id for it; the rest is what its page says of it
-  spotify: SpotifyDetails & {
-    url?: string;
-    title?: string;
-    description?: string;
-    image?: string;
-    kind?: string;
-    sid?: string;
-    loading?: boolean;
-    draft?: string;
-  };
+  // kind: track, album, playlist, episode, show or artist; sid: Spotify's id for it; the rest is what its page says and a lookup found
+  spotify: SpotifyDetails &
+    SongDetails & {
+      url?: string;
+      title?: string;
+      description?: string;
+      image?: string;
+      kind?: string;
+      sid?: string;
+      loading?: boolean;
+      draft?: string;
+    };
   // pts: x, y and when it was drawn (ms); size: a number, or s / m / l in older drawings
   drawing: { pts: InkPoint[]; pen?: string; size?: number | string; ink?: string; ow: number; oh: number };
   // device: the screen it's sized for (iPhone, Desktop…)

@@ -52,7 +52,8 @@ const spH = (kind: string) => (['track', 'episode'].includes(kind) ? 152 : 352) 
 export const spEmbed = (c: { kind?: string; sid?: string }) =>
   `https://open.spotify.com/embed/${c.kind}/${c.sid}?utm_source=fenmyr`;
 
-const DETAILS = ['by', 'album', 'released', 'seconds'] as const;
+// what its page said and what a lookup found of the song a card held before
+const DETAILS = ['by', 'album', 'released', 'seconds', 'genres', 'moodTags', 'about', 'aboutUrl', 'lookedUp'] as const;
 
 // what a page called itself, or nothing when the fetch failed (the host then answers with the host name) or Spotify sent
 // its plain front page

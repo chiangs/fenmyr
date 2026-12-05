@@ -105,6 +105,9 @@ export type LinkPreview = { title: string; desc: string; image: string; tags: Re
 /** What the open web knows of a Spotify song, album or artist. A part is empty when its source had nothing, was down or
  *  slow, or answered in a way the app doesn't read. */
 export type SongFound = { genres: string[]; moodTags: string[]; about: string; aboutUrl: string; lyrics: string };
+/** What a Spotify card keeps of a lookup: what was found, each part only when it was, and `lookedUp` once the person pressed
+ *  Look it up, so the card isn't offered again even when the sources had nothing. The lyrics are never kept. */
+export type SongDetails = Partial<Omit<SongFound, 'lyrics'>> & { lookedUp?: true };
 export type Connections = { claude: boolean; mobbin: boolean; higgsfield: boolean };
 
 // empty when installed some other way: the page says how to update then. Only an install made from a clone has a
@@ -198,9 +201,11 @@ export type Ops = {
   appBuild: { args: None; result: AppBuild };
   linkPreview: { args: { url: string }; result: LinkPreview };
   // the card's own Spotify link, title, artist, album and length (seconds): the title, artist and length are what LRCLIB
-  // matches lyrics by, and a link that isn't a Spotify song, album or artist gets an empty answer with no request made
+  // matches lyrics by, and a link that isn't a Spotify song, album or artist gets an empty answer with no request made.
+  // lyrics: true asks LRCLIB for them too, which no request makes unless the person was told so: without it the lyrics are
+  // '' and LRCLIB is never asked
   songLookup: {
-    args: { url: string; title: string; by: string; album?: string; seconds?: number };
+    args: { url: string; title: string; by: string; album?: string; seconds?: number; lyrics?: true };
     result: SongFound;
   };
   fetchImage: { args: { url: string }; result: string };

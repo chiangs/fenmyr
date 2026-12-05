@@ -2,8 +2,8 @@
 // card with its artist, album, day and length, and the title and cover oEmbed gave; a podcast link takes the show's own
 // title and cover from its page, not its latest episode's from oEmbed, and has the host; a link whose page cannot be read,
 // or says nothing of it, gives a usable card with none of the four, and a card made over one that held an earlier link's
-// leaves none of them; a /vibe's board holds all four on the song's card, which is what Myra reads; and they are written
-// with the board and read back with it.
+// leaves none of them, nor of what a lookup found of the earlier link; a /vibe's board holds all four on the song's card,
+// which is what Myra reads; and they are written with the board and read back with it.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,8 +22,18 @@ const OEMBED_TRACK = 'https://i.scdn.co/image/oembed-song-cover';
 const OEMBED_ALBUM = 'https://i.scdn.co/image/oembed-album-cover';
 const OEMBED_EPISODE = 'https://i.scdn.co/image/oembed-latest-episode-cover';
 const SHOW_COVER = 'https://image-cdn-fa.spotifycdn.com/image/the-show-cover';
-// an earlier link's words, left on a card that is made over
-const OLD = { by: 'Old artist', album: 'Old album', released: '1999-01-01', seconds: 99 };
+// an earlier link's words, and what a lookup found of it, left on a card that is made over
+const OLD = {
+  by: 'Old artist',
+  album: 'Old album',
+  released: '1999-01-01',
+  seconds: 99,
+  genres: ['old rock'],
+  moodTags: ['old'],
+  about: 'An old background.',
+  aboutUrl: 'https://en.wikipedia.org/wiki/Old',
+  lookedUp: true,
+};
 
 const b = board('b', {
   cards: [
@@ -59,7 +69,9 @@ const made = async (url: string) => {
   return (await cards()).find(c => c.url === url) ?? {};
 };
 const DETAILS = ['by', 'album', 'released', 'seconds'];
-const detailsOf = (c: Record<string, unknown>) => DETAILS.filter(k => k in c);
+// what a lookup adds to them, which a new link's card never has
+const FOUND = ['genres', 'moodTags', 'about', 'aboutUrl', 'lookedUp'];
+const detailsOf = (c: Record<string, unknown>) => [...DETAILS, ...FOUND].filter(k => k in c);
 
 try {
   await page.evaluate(

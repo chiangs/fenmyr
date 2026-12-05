@@ -185,7 +185,8 @@ async function fromLrclib(args: Untrusted<Ops['songLookup']['args']>, ask: Ask):
 }
 
 /** The genres, mood tags, background and lyrics for a card's Spotify link. A link that isn't a song, album or artist on
- *  Spotify gets nothing and no request. Only a song looks for lyrics. `version` is the app's. Never throws. */
+ *  Spotify gets nothing and no request. Only a song looks for lyrics, and only when `lyrics` is asked for: LRCLIB is sent
+ *  the song's title and artist, which a person is told about before it is. `version` is the app's. Never throws. */
 export async function lookupSong(
   args: Untrusted<Ops['songLookup']['args']>,
   version: string,
@@ -196,7 +197,7 @@ export async function lookupSong(
   const ask = asker(version, deps),
     [music, lyrics] = await Promise.all([
       fromMusicBrainz(target, ask),
-      target.kind === 'track' ? fromLrclib(args, ask) : '',
+      target.kind === 'track' && args.lyrics === true ? fromLrclib(args, ask) : '',
     ]);
   return { ...music, lyrics };
 }

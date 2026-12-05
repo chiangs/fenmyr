@@ -69,10 +69,18 @@ export function sources(routes: Routes) {
   return { seen, send };
 }
 
-export type Args = { url: string; title?: string; by?: string; album?: string; seconds?: number };
+export type Args = { url: string; title?: string; by?: string; album?: string; seconds?: number; lyrics?: true };
+// asks for the lyrics unless a test says otherwise, since most of what is checked here is what is made of them
 export async function look(args: Args, routes: Routes, deps: Deps = {}) {
   const world = sources(routes),
-    song = { title: 'Weird Fishes/ Arpeggi', by: 'Radiohead', album: 'In Rainbows', seconds: 318, ...args },
+    song = {
+      title: 'Weird Fishes/ Arpeggi',
+      by: 'Radiohead',
+      album: 'In Rainbows',
+      seconds: 318,
+      lyrics: true,
+      ...args,
+    },
     found = await lookupSong(song, '9.9.9', { send: world.send, gap: 0, ...deps });
   return { found, seen: world.seen, urls: world.seen.map(r => r.url) };
 }
