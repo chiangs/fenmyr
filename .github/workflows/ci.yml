@@ -44,7 +44,7 @@ jobs:
   test:
     name: Tests ${{ matrix.part }}/${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20   # each part takes 11 to 14 minutes, and a slower runner pushed one past 15 with every test passed
     container: *container
     strategy:
       fail-fast: false
