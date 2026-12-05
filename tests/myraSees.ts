@@ -40,8 +40,8 @@ for (const type of allCardTypes())
   if (named(type))
     assert.ok(missedOf(type).length, `the note says she misses part of ${labelOf(type)}, which the card table doesn't`);
 
-// what the note says she gets from a Spotify card: who made it, its album and year, which are parts of the card she is sent
-assert.match(limits, /Spotify card, who made it, its album and year/, 'the note says what a Spotify card gives her');
+// what the note says she gets from a Spotify card: its artist, album and year, which are parts of the card she is sent
+assert.match(limits, /Spotify card’s artist, album and year/, 'the note says what a Spotify card gives her');
 for (const key of ['by', 'album', 'released'])
   assert.ok(
     partsOf('spotify').some(p => p.key === key),

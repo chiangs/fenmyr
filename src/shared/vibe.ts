@@ -280,8 +280,9 @@ export function vibeMissed(
   out.push(
     ...[...songs.values()].map(({ names, gave }, i) => {
       const what = gave.length ? joined(['title', ...gave]) : 'title, description and link',
-        lead = i === 0 ? "I can't hear songs, so " : '';
-      return `${lead}${listed(names)} gave me only ${names.length === 1 ? 'its' : 'their'} ${what}.`;
+        lead = i === 0 ? "I can't hear songs, so " : '',
+        only = gave.length ? '' : 'only ';
+      return `${lead}${listed(names)} gave me ${only}${names.length === 1 ? 'its' : 'their'} ${what}.`;
     }),
   );
   if (over.length)

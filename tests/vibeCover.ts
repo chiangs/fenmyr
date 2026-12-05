@@ -111,7 +111,7 @@ try {
   const reading = said.findLast(m => m.text.includes('Mood: Calm'));
   assert.strictEqual(
     missedIn(reading?.text),
-    "What I couldn't use: I can't hear songs, so Weird Fishes / Arpeggi gave me only its title, artist, album, year and cover colours. Heron and Tide gave me only their title and artist. Night Drive gave me only its title, description and link.",
+    "What I couldn't use: I can't hear songs, so Weird Fishes / Arpeggi gave me its title, artist, album, year and cover colours. Heron and Tide gave me their title and artist. Night Drive gave me only its title, description and link.",
     'she says what each song gave, and a cover that was not fetched is not said to have given its colours',
   );
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
