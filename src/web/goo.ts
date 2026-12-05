@@ -236,7 +236,7 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
     if (hatOn) drawHat(paint);
     g.restore();
   }
-  // manual: the caller draws her (the favicon runs on a timer, which keeps going in background tabs)
+  // manual: no loop, because the caller draws her at times it picks (the README art, the Myra sheet and the tests)
   const loop = opts.manual ? null : gooLoop(canvas, frame, isStill);
   const poke = () => loop?.poke();
   reduced.addEventListener('change', poke);
