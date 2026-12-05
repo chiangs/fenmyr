@@ -12,6 +12,7 @@ import { openForAWhile } from '../proto/layout.ts';
 import { PROTO_TOUR } from '../proto/tourSteps.ts';
 import { openSettingsAt } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
+import { onAway } from '../ui/away.ts';
 import { isTyping } from '../ui/dom.ts';
 import { onboardingOver, tourEndOffers } from './afterOnboarding.ts';
 import {
@@ -90,7 +91,7 @@ export function startTour(table: readonly TourStep[]) {
     at: -1,
     from: null,
     nice: false,
-    poll: setInterval(tick, 250),
+    poll: pollTour(),
     ringAt: null,
     back:
       document.activeElement instanceof HTMLElement && document.activeElement !== document.body
@@ -211,6 +212,17 @@ function tick() {
   if (!ready) r.from = null;
   $('coachTry').style.display = ready ? '' : 'none';
 }
+
+const pollTour = () => setInterval(tick, 250);
+
+// The check is for someone acting on the board, so it stops while nobody is looking and catches up when they are back.
+onAway(on => {
+  if (!run) return;
+  clearInterval(run.poll);
+  if (on) return;
+  run.poll = pollTour();
+  tick();
+});
 
 // Her offers at the end: with thinking, two that need it; without, to set thinking up, which is what's missing. Whatever
 // else offers something (the beta's board) goes first.

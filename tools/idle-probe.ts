@@ -20,6 +20,7 @@
 //   draw can show less than one in front, so leave it uncovered while it runs.
 import { parseArgs } from 'node:util';
 import { launch } from '../tests/support/launch.ts';
+import { startTrace } from '../tests/support/trace.ts';
 
 const VARIANTS = ['default', 'calm', 'motionOff'] as const;
 type Variant = (typeof VARIANTS)[number];
@@ -48,13 +49,6 @@ const TRACE = {
   BeginMainThreadFrame: 'BeginMainThreadFrame',
   DrawFrame: 'DrawFrame',
 };
-// the categories that carry them: the timeline for the main thread, and its frame category for DrawFrame. The viz, cc and
-// benchmark categories add nothing this prints and, switched on, make the page run about 80 more rAF callbacks a second.
-const CATEGORIES = [
-  'devtools.timeline',
-  'disabled-by-default-devtools.timeline',
-  'disabled-by-default-devtools.timeline.frame',
-].join(',');
 
 const { values: args } = parseArgs({
   options: {
@@ -71,9 +65,6 @@ const variant = args.variant;
 const secs = Number(args.secs);
 if (!Number.isFinite(secs) || secs <= 0)
   throw new Error(`--secs takes a number of seconds above 0, not "${args.secs}"`);
-
-const isEvent = (x: unknown): x is { name: string } =>
-  typeof x === 'object' && x !== null && 'name' in x && typeof x.name === 'string';
 
 const L = await launch({ display: args.display, settings: { motion: true, tilt: true, ...SETTINGS[variant] } });
 try {
@@ -130,14 +121,9 @@ try {
       app.getAppMetrics().map(p => ({ type: p.type, cpu: p.cpu.percentCPUUsage, wakeups: p.cpu.idleWakeupsPerSecond })),
     );
 
-  const events: { name: string }[] = [];
-  cdp.on('Tracing.dataCollected', d => {
-    for (const e of d.value) if (isEvent(e)) events.push(e);
-  });
-  const traced = new Promise(r => cdp.once('Tracing.tracingComplete', r));
   // Electron reports a process's CPU since its last call, so this one starts the window the second call reads
   await processes();
-  await cdp.send('Tracing.start', { categories: CATEGORIES, transferMode: 'ReportEvents' });
+  const trace = await startTrace(cdp);
   // The counts start here, after tracing is on and before the wait, and end before tracing is stopped, so the time
   // tracing takes to start and to flush is not in a window that is divided by the seconds waited.
   const before = await metrics();
@@ -157,8 +143,7 @@ try {
   });
   const after = await metrics();
   const procs = await processes();
-  await cdp.send('Tracing.end');
-  await traced;
+  const events = await trace.stop();
   const seen = await page.evaluate(() => {
     const canvases = [...document.querySelectorAll('canvas')].map(c => ({
       id: c.id || c.className,
