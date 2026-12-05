@@ -236,24 +236,54 @@ export type PictureLeft = { over: readonly string[]; tooBig: readonly string[] }
 const listed = (names: readonly string[], few = 3) =>
   joined(names.length > few ? [...names.slice(0, few), `${names.length - few} more`] : names);
 
-/** What the app knows a reading couldn't use of the cards it read, as sentences in her voice, the same every time: a song it
- *  can't hear, the images past the most a message takes or too big to send, and the sketches past the most that go as
- *  pictures. `read`: the ids she read; `left`: the pictures that didn't go. [] when nothing was missed. Image cards and
- *  sketches each have a cap of their own. Sketches are counted, not named, because the cap keeps the newest and they
- *  all read as "a sketch". */
-export function vibeMissed(board: readonly Card[], read: readonly string[], left: PictureLeft): string[] {
+// What a Spotify card gave her besides its title, in the words she says it in: its page's artist, album and year, and the
+// colours of its cover when the app measured them. A card that isn't a Spotify card has none.
+function gaveOf(c: Card, measured: ReadonlySet<string>) {
+  if (c.type !== 'spotify') return [];
+  return [
+    ...(c.by ? ['artist'] : []),
+    ...(c.album ? ['album'] : []),
+    ...(c.released ? ['year'] : []),
+    ...(measured.has(c.id) ? ['cover colours'] : []),
+  ];
+}
+
+/** What the app knows a reading couldn't use of the cards it read, as sentences in her voice, the same every time: the songs
+ *  it can't hear and what each gave (its title and whichever of its artist, album and year it has, and its cover's colours;
+ *  its title, description and link when it has none of those), the images past the most a message takes or too big to send,
+ *  and the sketches past the most that go as pictures. Songs that gave the same share a sentence, and the first one says she
+ *  can't hear them. `read`: the ids she read; `left`: the pictures that didn't go; `measured`: the ids of the cards whose
+ *  picture's colours the app measured, which is how a cover's colours are known to have come. [] when nothing was missed.
+ *  Image cards and sketches each have a cap of their own. Sketches are counted, not named, because the cap keeps the newest
+ *  and they all read as "a sketch". */
+export function vibeMissed(
+  board: readonly Card[],
+  read: readonly string[],
+  left: PictureLeft,
+  measured: ReadonlySet<string> = new Set(),
+): string[] {
   const reads = new Set(read),
     cards = board.filter(c => reads.has(c.id)),
     named = (ids: readonly string[]) => cards.filter(c => ids.includes(c.id)).map(cardName),
-    songs = cards.filter(c => missedOf(c.type).includes('sound')).map(cardName),
+    songs = new Map<string, { names: string[]; gave: string[] }>(),
     over = named(left.over),
     big = named(left.tooBig),
     cut = sketchesOf(board).filter(s => s.strokes.some(id => reads.has(id))).length - MAX_CHAT_SKETCHES,
     out: string[] = [];
-  if (songs.length)
-    out.push(
-      `I can't hear songs, so ${listed(songs)} gave me only ${songs.length === 1 ? 'its' : 'their'} title, description and link.`,
-    );
+  for (const c of cards.filter(c => missedOf(c.type).includes('sound'))) {
+    const gave = gaveOf(c, measured),
+      key = gave.join(),
+      same = songs.get(key) ?? { names: [], gave };
+    same.names.push(cardName(c));
+    songs.set(key, same);
+  }
+  out.push(
+    ...[...songs.values()].map(({ names, gave }, i) => {
+      const what = gave.length ? joined(['title', ...gave]) : 'title, description and link',
+        lead = i === 0 ? "I can't hear songs, so " : '';
+      return `${lead}${listed(names)} gave me only ${names.length === 1 ? 'its' : 'their'} ${what}.`;
+    }),
+  );
   if (over.length)
     out.push(`Only ${counted(MAX_PICTURES, 'image')} come with a reading, so I couldn't see ${listed(over)}.`);
   if (big.length)

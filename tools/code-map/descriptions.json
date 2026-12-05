@@ -924,6 +924,7 @@
     "tests/vibeBlock.ts": "Checks that a vibe build’s block says Vibe build · design set aside as its second line, marked done, and that a build that is not a vibe has no such line.",
     "tests/vibeBuild.ts": "Checks, with no window, that a vibe build is sent the rules and no design, other builds the design, and that a record keeps a vibe only with its reading.",
     "tests/vibeFollow.ts": "Checks that builds stay vibe builds after one: her board says vibe, a build she asks for is sent her last reading and its block says the design was set aside, and followDesign ends it.",
+    "tests/vibeCover.ts": "Checks /vibe measures a Spotify card’s cover beside the pictures, sends no picture for it, and says what each song gave.",
     "tests/vibeSongWords.ts": "Checks, with no window, what /vibe tells Myra to do with a Spotify card’s artist and album and with a cover’s measured colours.",
     "tests/vibeHold.ts": "Checks /vibe on a prototype board: her reading asked with the cards’ pictures, held behind Build it and Cancel, corrected, replaced and built as a vibe build, or set aside; it goes with the board.",
     "tests/vibePalettes.ts": "Tests with no app that the host keeps only whole measured palettes of a /vibe, and that her instructions gain a MEASURED COLOURS block with the names as marked data.",

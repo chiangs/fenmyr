@@ -106,7 +106,7 @@ export function holdReading(board: string, reading: VibeReading, hers: MyraReply
   const colours = session.board.cards.flatMap(c =>
     c.type === 'colour' && v.cards.includes(c.id) ? [{ hex: c.hex, name: c.name ?? '' }] : [],
   );
-  const missed = vibeMissed(session.board.cards, v.cards, left),
+  const missed = vibeMissed(session.board.cards, v.cards, left, new Set(v.palettes.map(p => p.card))),
     text = readingText(v.what, namesOf(v.cards), withMissed(keepColours(reading, colours), missed)),
     id = uid();
   vibe = { ...v, id, text };
