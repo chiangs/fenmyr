@@ -11,8 +11,8 @@
 //   - main-thread busy %, from the page's own task time (tracing adds a little to it, the same on both sides of a change)
 //   npm run build && node tools/idle-probe.ts [--variant default|calm|motionOff] [--away] [--secs 5] [--json] [--display]
 // --variant picks Myra's setting: default is an ordinary install, calm sets Myra to Calm, motionOff turns Motion off.
-// --away backdates the last input by ten minutes through the test hook that sets it, so what Myra counts as away
-//   applies. It is the one line to change when the window gets a signal of its own that says nobody is looking.
+// --away backdates the last input by ten minutes and has the away signal check (the test hooks that do both), then waits
+//   for the pill and stamps to finish the cycle they are in, up to 8 s, before it measures: what it prints is the resting window.
 // --json prints one JSON object in place of the lines.
 // --display opens on the real screen and GPU instead of the headless one (so a window appears for a few seconds) and adds
 //   CPU % and idle wakeups/s of the renderer and GPU processes over the window, from Electron's own process metrics.
@@ -113,7 +113,13 @@ try {
   await page.waitForFunction(() => window.__fenmyr?.curBoard() && document.querySelector('#cards .card'));
   // sleeps on purpose: start-up work (the fit, fonts, the first reactions) is over by then, and nothing says when
   await page.waitForTimeout(3000);
-  if (args.away) await page.evaluate(() => window.__fenmyr.bdActive(10 * 60_000));
+  if (args.away) {
+    await page.evaluate(() => {
+      window.__fenmyr.bdActive(10 * 60_000);
+      window.__fenmyr.awayCheck();
+    });
+    await page.waitForFunction(() => document.body.classList.contains('away'), null, { timeout: 15000 });
+  }
 
   const cdp = await app.context().newCDPSession(page);
   await cdp.send('Performance.enable');
