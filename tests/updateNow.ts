@@ -3,7 +3,7 @@
 // the installer is started with the release as an argument, or with --update alone on Every change. The installer is
 // a stand-in that writes down what it was given. One that stops early, as a failed build on a Mac does, puts what it
 // said in place of "Updating…" with where its log is, and Update now can be pressed again; one that ends without
-// closing the app says to reopen it.
+// closing the app says to reopen it. While it runs, the step it is on shows, without its picture or its asides.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -129,6 +129,31 @@ try {
   assert.deepStrictEqual(await started('beta'), ['--update', '--to', 'v1.2.0-beta.1'], 'Beta installs the newest beta');
   assert.deepStrictEqual(await started('main'), ['--update'], 'Every change just updates');
   assert.ok(fs.existsSync(updateLog), 'the installer writes to the update log');
+
+  // while the installer runs, the step it last said shows in place of "Getting the new version", leaving out the
+  // picture in front of it and an aside in brackets after it
+  const go = path.join(r.repo, 'go');
+  // The step names no platform, as the app reads "Mac" as "this computer" off a Mac. The installer waits for `go`, which
+  // is written even when a check fails, so a failure ends the test instead of leaving the installer running.
+  installer(
+    `echo "  🫧  Installing Fenmyr…"\necho "  Building Fenmyr (arm64)…"\necho "  (Optional: an aside)"\nwhile [ ! -f "${go}" ]; do sleep 0.1; done\nexit 1`,
+  );
+  try {
+    await l.page.evaluate(() => document.getElementById('suGo')?.click());
+    await l.page.waitForFunction(() => document.getElementById('suSub')?.textContent?.startsWith('Building'));
+    assert.match(
+      (await l.page.textContent('#suSub')) ?? '',
+      /^Building Fenmyr \(arm64\)… Fenmyr will close and reopen in (a few minutes|about 30 seconds)\.$/,
+      'the step the installer is on, and how long is left',
+    );
+  } finally {
+    fs.writeFileSync(go, '');
+  }
+  await l.page.waitForFunction(() => {
+    const b = document.getElementById('suGo');
+    return b instanceof HTMLButtonElement && !b.disabled;
+  });
+  fs.rmSync(go);
 
   // an installer that stops early, as install-mac.sh does when the build fails: its own line, without the details under
   // it, takes the place of "Updating…" in Settings, and the button can be pressed again
