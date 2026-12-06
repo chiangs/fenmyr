@@ -33,6 +33,7 @@ import { openNewProject } from '../library/newProject.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { refreshBoards, renameBoard } from '../library/rowMenu.ts';
 import { boardsIn, moveBoard, putFolder } from '../library/tree.ts';
+import { discardRecordings, recordingsRunning, stopRecordings } from '../media/recordings.ts';
 import { card } from '../model/boards.ts';
 import { ANIMS, animIntent, animName, animRequest, lastAnim, playAnim, stopAnim } from '../myra/anim.ts';
 import { applyHeld, asItWouldLand, holdReply, planHeld, Turn } from '../myra/apply.ts';
@@ -111,6 +112,10 @@ const makeHooks = () => ({
   // a build's write to a board, open or not
   changeBoard,
   curBoard: () => session.board,
+  // what records now, which board each belongs to, and the two ways to end them: saved into their cards, or thrown away
+  recordingsRunning: () => recordingsRunning().map(r => ({ card: r.card, board: r.board, kind: r.kind })),
+  stopRecordings,
+  discardRecordings,
   nextBoards,
   // what a build from the cards `sel` would take of a window of `window` tokens, as the chip's tooltip works it out
   buildUse: (sel: readonly string[], window: number) => buildUse(new Set(sel), window),
