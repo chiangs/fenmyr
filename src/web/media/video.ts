@@ -4,7 +4,7 @@ import { selectOnly } from '../canvas/selection.ts';
 import { clamp } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
-import { byId } from '../core/state.ts';
+import { byId, session } from '../core/state.ts';
 import { ask } from '../myra/chat.ts';
 import { chirp } from '../myra/say.ts';
 import { settings } from '../settings/settings.ts';
@@ -12,8 +12,10 @@ import { applySettings } from '../settings/widgets.ts';
 import { cardEl } from '../ui/dom.ts';
 import { fmtT } from './audio.ts';
 import { devicePick, openMedia } from './devices.ts';
+import { addRecording, dropRecording } from './recordings.ts';
 import { offerToWrite, transcribe } from './transcribe.ts';
 import { fillVideo } from './videoFile.ts';
+import { stopVideo } from './videoStop.ts';
 
 export type VideoCard = CardOf<'video'>;
 // a camera that's on for a card: its live view, and the recorder once recording starts
@@ -24,6 +26,8 @@ type Cam = {
   t0: number;
   tick?: ReturnType<typeof setInterval>;
   rec?: MediaRecorder;
+  // settles when the recorder's stop handler has put the video on the card
+  saved?: Promise<void>;
 };
 export type VideoInfo = { poster: string; vw: number; vh: number; dur: number };
 export const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -212,16 +216,46 @@ async function videoRecord(c: VideoCard) {
       type ? { mimeType: type, videoBitsPerSecond: c.vert ? 3000000 : 2500000 } : undefined,
     ),
     chunks: Blob[] = [];
+  const saved = Promise.withResolvers<void>();
   cam.rec = rec;
+  cam.saved = saved.promise;
   cam.idle = 0;
   c.rec = true;
+  addRecording({
+    card: c.id,
+    board: session.board.id,
+    kind: 'video',
+    // once the recorder has stopped its handler has turned the camera off and is saving: waiting for that is all there is left
+    stop: async () => {
+      if (!cams.has(c.id)) return saved.promise;
+      await stopVideo(c);
+      camOff(c.id);
+    },
+    // in the countdown the recorder has not started and has no stop handler yet, and the countdown ends by itself
+    discard: () => {
+      rec.onstop = null;
+      if (rec.state !== 'inactive') rec.stop();
+      stopSlice();
+      camOff(c.id);
+      c.rec = false;
+      c.count = 0;
+      dropRecording(c.id);
+      saved.resolve();
+    },
+  });
   c.ready = false;
   selectOnly([c.id]);
   for (const n of [3, 2, 1]) {
     c.count = n;
     renderCard(c);
     await new Promise(r => setTimeout(r, 700));
-    if (!cams.has(c.id) || !c.rec) return;
+    if (!cams.has(c.id) || !c.rec) {
+      // a vertical video's frames are cut from the camera from the start of the countdown, so that stops here too
+      stopSlice();
+      dropRecording(c.id);
+      saved.resolve();
+      return;
+    }
   }
   c.count = 0;
   renderCard(c);
@@ -229,16 +263,22 @@ async function videoRecord(c: VideoCard) {
     if (e.data.size) chunks.push(e.data);
   };
   rec.onstop = async () => {
-    stopSlice();
-    const blob = new Blob(chunks, { type: (rec.mimeType || 'video/mp4').split(';')[0] }),
-      secs = (Date.now() - cam.t0) / 1000;
-    camOff(c.id);
-    const when = new Date();
-    c.title =
-      c.title ||
-      `Video · ${when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
-    await fillVideo(c, blob, secs);
-    offerToWrite(c);
+    try {
+      stopSlice();
+      const blob = new Blob(chunks, { type: (rec.mimeType || 'video/mp4').split(';')[0] }),
+        secs = (Date.now() - cam.t0) / 1000;
+      camOff(c.id);
+      const when = new Date();
+      c.title =
+        c.title ||
+        `Video · ${when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+      await fillVideo(c, blob, secs);
+      offerToWrite(c);
+    } finally {
+      // listed until the card holds the video, so leaving the board in the meantime still waits for it
+      dropRecording(c.id);
+      saved.resolve();
+    }
   };
   cam.t0 = Date.now();
   rec.start(500);
@@ -338,16 +378,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
     save();
   }
   if (act === 'vd-start') videoRecord(c);
-  if (act === 'vd-stop') {
-    const cam = cams.get(c.id);
-    if (cam?.rec && cam.rec.state !== 'inactive' && !c.count) cam.rec.stop();
-    else {
-      c.rec = false;
-      c.count = 0;
-      c.ready = true;
-      renderCard(c);
-    }
-  } // stopped during the countdown: back to ready (nothing was sliced yet)
+  if (act === 'vd-stop') void stopVideo(c);
   if (act === 'vd-file') {
     $('filePick').dataset.into = c.id;
     $('filePick').click();
