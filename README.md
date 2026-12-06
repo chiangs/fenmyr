@@ -72,11 +72,12 @@ Myra reads your board and answers in the chat beside it.
 - Switch Myra's thinking off, and the canvas works with no AI and no internet.
 - Connect an Obsidian vault read-only, and choose which projects and boards may read it. Folders you put off-limits and `#private` notes are never read.
 - Export a board, a folder or a whole project as a zip, and open it on another computer.
+- Myra looks a song up on MusicBrainz, Wikipedia and LRCLIB only when you press **Look it up**. Only its Spotify link and its title, artist, album and length go out, and its lyrics are read once and never kept.
 - When Myra builds, Claude Code works in the prototype's folder with file tools only: no shell and no web. Besides that folder, it reads only what the build hands it, such as pictures of the cards.
 
 ### <img src="assets/readme/linux.svg" width="22" height="22" alt=""> Made for the Linux desktop
 
-Fenmyr is built for Arch and CachyOS on Wayland, and runs on Hyprland, KDE Plasma, GNOME, Sway and niri. The board fills a window with no title bar, so your compositor's tiling works as it does for any other window. On the [Caelestia](docs/caelestia.md) shell it takes on your desktop's colours and changes with them. It runs on the Mac too.
+Fenmyr is built for Arch and CachyOS on Wayland, and runs on Hyprland, KDE Plasma, GNOME, Sway and niri. The board fills a window with no title bar, so your compositor's tiling works as it does for any other window. On the [Caelestia](docs/caelestia.md) shell it takes on your desktop's colours and changes with them. It runs on the Mac too. When nobody is looking at it, the window stops drawing, so Fenmyr left open costs almost no battery.
 
 ### <img src="assets/readme/access.svg" width="22" height="22" alt=""> Accessible by design
 
@@ -110,7 +111,8 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 **On the board**
 
 - Notes with formatting, links, tags and when they're due; big titles, checklists, docs, collections, kanbans, sections, and canvases (a board inside a board).
-- Links with previews, images with crop, voice memos written out on your computer when you ask, videos, colours, shapes, stamps, drawing and the Pen.
+- Links with previews, Spotify songs, albums, playlists and podcasts that play on the board, images with crop, voice memos written out on your computer when you ask, videos, colours, shapes, stamps, drawing and the Pen.
+- Lock a card from its right-click menu, the layers widget or **Ctrl+Shift+L**. It can still be selected, but not moved, resized or deleted.
 - Wires, curved or straight: drag from the dot on a card's edge to another card. A wire can point one way or both ways, and dashed means an optional path. Double-click a wire to type a label on it.
 - Wireframes: press **W** and pick a device for a screen, then add parts from the **Pieces** picker beside it.
 - **Ctrl+K** drops an idea into Unsorted without losing your place, **Ctrl+F** finds anything a card shows, and **F** focuses on what you're working on.
@@ -127,6 +129,7 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 **Myra**
 
 - She adds, edits, sorts and connects cards, and makes collections, boards, folders and projects from plain words.
+- Type `/vibe` and what to make on a mood board: she says what mood she takes from its pictures, colours, fonts, songs and notes, and builds a prototype that carries it. **Keep the look** writes it onto the board as a design guide and tokens.
 - She explores fonts with type specimens from your computer or Google Fonts, sketches a flow you describe as wireframe screens, and builds a landing page in your colours and fonts.
 - She rewrites the words you select in a doc, sets timers, and reminds you of what is due, even for notes on other boards.
 - You choose her model and effort, how chatty she is, and how much she moves.
