@@ -156,7 +156,8 @@ function eraseAt(e: PointerEvent) {
     r = (pen.sizes.eraser || 28) / 2 / session.view.z;
   let hit = false; // the eraser is a size on screen, like the ring you see
   session.board.cards.forEach(c => {
-    if (c.type !== 'drawing') return;
+    // a locked stroke can't be deleted, and a sweep isn't asked for it by name, so nothing is said
+    if (c.type !== 'drawing' || c.locked) return;
     {
       const sx = c.w / c.ow,
         sy = c.h / c.oh,
