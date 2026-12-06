@@ -7,6 +7,10 @@ Write them for people, not for code: one line each, saying what changed and why 
 
 - Fenmyr now saves battery when you're not using it. Ten seconds after you switch to another app, or three minutes after you last touched it, Myra and the moving stamps finish what they're doing and rest, and the window stops redrawing until you come back.
 - While you work, Myra and her button's glow redraw far less, so Fenmyr uses less power then too.
+- Type `/vibe` and what you want to make on a mood board. Myra says what mood she takes from its pictures, colours, fonts, songs and notes, and builds a prototype that carries it. **Keep the look** writes it onto the board as a design guide and tokens, so later builds keep it.
+- A Spotify card now knows who made it, its album, year and length, and `/vibe` reads its cover's colours. Under a reading, Myra offers to look songs up for their genres, background and lyric themes. Nothing is looked up until you press **Look it up**, and lyrics are read once and never kept.
+- Lock cards from their right-click menu or with ⇧⌘L (Ctrl+Shift+L on Linux). A locked card can still be selected, and shows a small lock, but it can't be moved, resized, erased or deleted until you unlock it.
+- Beside the draw tool's size slider, a short stroke shows how the pen, marker, highlighter or eraser will draw at that size, not a dot.
 
 ## December 2026 · 1.1.0-beta.2
 

@@ -1,10 +1,5 @@
 {
-  "guides-board": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
-  "guides-board-ignored": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
-  "guides-rules": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
-  "guides-rules-ignored": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
-  "guides-dark-board": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
-  "guides-dark-board-ignored": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
-  "guides-dark-rules": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
-  "guides-dark-rules-ignored": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before."
+  "card-menu": "The card menu has a new item, Lock Ctrl+Shift+L, after Send to back, so the items below it move down one row and the menu is one row taller (about 20,600 px, all inside and just under the menu).",
+  "zoom-in": "The card menu has a new item, Lock Ctrl+Shift+L, after Send to back, so the items below it move down one row and the menu is one row taller (about 20,600 px, all inside and just under the menu).",
+  "zoom-out": "The card menu has a new item, Lock Ctrl+Shift+L, after Send to back, so the items below it move down one row and the menu is one row taller (about 20,600 px, all inside and just under the menu)."
 }

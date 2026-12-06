@@ -42,8 +42,13 @@ export function onRelease(e: PointerEvent) {
   $('guides').innerHTML = '';
   $('marquee').style.display = 'none';
   $('tray').classList.remove('drop');
-  if (d.mode === 'marquee' && d.sec && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) {
-    selectOnly([d.sec]);
+  if ((d.mode === 'marquee' || d.mode === 'pan') && d.pick && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) {
+    const { ids, toggle } = d.pick;
+    if (toggle)
+      for (const id of ids) {
+        if (!session.sel.delete(id)) session.sel.add(id);
+      }
+    selectOnly(toggle ? [...session.sel] : ids);
     return;
   }
   if (d.mode === 'move') {

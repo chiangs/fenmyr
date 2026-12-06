@@ -1,4 +1,6 @@
 import type { Connections } from '../../shared/ops.ts';
+import { removable } from '../canvas/lock.ts';
+import { selectOnly } from '../canvas/selection.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { parentOf } from '../cards/collection.ts';
 import { cardsEl } from '../core/dom.ts';
@@ -120,15 +122,18 @@ export async function showConnections(force = false) {
 const MANY_GONE = 5;
 
 export function removeSelected(how: 'delete' | 'cut' = 'delete') {
-  const gone = new Set(session.sel),
+  const gone = removable(session.sel, how),
+    kept = [...session.sel].filter(id => !gone.has(id)),
     before = session.board.cards.length;
+  if (!gone.size) return;
   session.board.cards = session.board.cards.filter(c => !gone.has(c.id));
   if (how === 'delete' && before - session.board.cards.length >= MANY_GONE) react('manyDeleted');
   session.board.wires = session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b));
   gone.forEach(id => {
     cardEl(id)?.remove();
   });
-  session.sel.clear();
+  if (kept.length) selectOnly(kept);
+  else session.sel.clear();
   for (const el of cardsEl.querySelectorAll('.card.inside'))
     if (el instanceof HTMLElement && !parentOf(el.dataset.id ?? '')) el.classList.remove('inside');
   renderWires();

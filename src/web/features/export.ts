@@ -1,4 +1,5 @@
 import type { Card, CardOf } from '../../shared/model.ts';
+import { allLocked, lockSet, toggleLock } from '../canvas/lock.ts';
 import { renderCard, TILTS } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { applyView } from '../canvas/view.ts';
@@ -165,7 +166,9 @@ export function init43() {
         collections = cs.filter((c): c is CardOf<'collection'> => c.type === 'collection'),
         countable = collections.filter(c => c.head !== false),
         counting = countable.length > 0 && countable.every(c => c.count),
-        wrapLabel = allStrokes(cs) ? 'Name sketch  ⌥⌘G' : 'Create section  ⌥⌘G';
+        wrapLabel = allStrokes(cs) ? 'Name sketch  ⌥⌘G' : 'Create section  ⌥⌘G',
+        locking = lockSet(cs.map(c => c.id)), // a piece of a group takes the group
+        lockLabel = allLocked(locking) ? 'Unlock  ⇧⌘L' : 'Lock  ⇧⌘L';
       boardMenu(e, [
         ...(cs.length === 1 && first?.type === 'image' ? imageMenu(first, cardName(cs)) : []),
         ...when(cs.length > 1 && !cs.every(c => c.group && c.group === first?.group), [
@@ -191,7 +194,13 @@ export function init43() {
         ),
         ...when(!oneSection, [{ label: wrapLabel, run: () => wrapSelection(cs) }]),
         ...(oneSection ? [{ label: 'Rename section', run: () => renameSection(oneSection) }] : []),
-        ...when(sections.length > 0, [{ label: 'Remove section', run: () => removeSection(sections) }]),
+        ...when(sections.length > 0, [
+          {
+            label: 'Remove section',
+            disabled: allLocked(sections.map(c => c.id)),
+            run: () => removeSection(sections),
+          },
+        ]),
         ...when(collections.length > 0, [
           {
             label: counting ? 'Hide count' : 'Show count',
@@ -209,13 +218,13 @@ export function init43() {
           },
         ]),
         ...when(
-          cs.some(c => TILTS(c) && Math.round(c.type === 'stamp' && !c.tilted ? 0 : c.r || 0)),
+          cs.some(c => TILTS(c) && !c.locked && Math.round(c.type === 'stamp' && !c.tilted ? 0 : c.r || 0)),
           [
             {
               label: cs.length > 1 ? 'Reset tilts' : 'Reset tilt',
               run: () => {
                 remember();
-                cs.filter(TILTS).forEach(c => {
+                cs.filter(c => TILTS(c) && !c.locked).forEach(c => {
                   c.r = 0;
                   c.tilted = true;
                   renderCard(c);
@@ -231,6 +240,7 @@ export function init43() {
         { label: 'Bring forward  ⌘]', run: () => restack('forward') },
         { label: 'Send backward  ⌘[', run: () => restack('backward') },
         { label: 'Send to back  ⇧⌘[', run: () => restack('back') },
+        { label: lockLabel, run: () => toggleLock(locking) },
         '-',
         { label: 'Save as template', run: () => saveWithDialog(cs.map(c => c.id)) },
         { label: 'Export as image', run: () => exportCards(cs, cardName(cs), false) },
@@ -258,7 +268,7 @@ export function init43() {
             selectOnly(copies.map(c => c.id));
           },
         },
-        { label: 'Delete', danger: true, run: () => removeSelected() },
+        { label: 'Delete', danger: true, disabled: allLocked(cs.map(c => c.id)), run: () => removeSelected() },
       ]);
     } else
       boardMenu(e, [
