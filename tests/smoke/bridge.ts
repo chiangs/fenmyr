@@ -45,6 +45,8 @@ export async function bridge(t: Smoke) {
       version = await Fenmyr.version(),
       build = await Fenmyr.appBuild(),
       update = await Fenmyr.updateCheck('stable'),
+      // no installer was started, so there's nothing to say about one stopping
+      ended = await Fenmyr.updateEnded(),
       usage = typeof (await Fenmyr.usage()).today.asks,
       // a link that isn't Spotify's is answered with nothing and no request, so this never reaches the internet
       song = await Fenmyr.songLookup({ url: 'https://example.com/not-a-spotify-song', title: 'Song', by: 'Artist' }),
@@ -115,6 +117,7 @@ export async function bridge(t: Smoke) {
       version,
       build,
       update,
+      ended,
       usage,
       song,
       speech,
@@ -166,6 +169,7 @@ export async function bridge(t: Smoke) {
       'offline' in r.update ||
       ('behind' in r.update && typeof r.update.behind === 'number' && Array.isArray(r.update.notes)),
   });
+  t.check('updateEnded', r.ended === null, r.ended);
   t.check('unknownOp', r.unknown === 'unknown op nope', r.unknown);
   t.check('range', r.range[0] === 206 && r.range[1] === 100, r.range);
   t.checkAll('first', {

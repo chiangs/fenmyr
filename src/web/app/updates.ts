@@ -1,5 +1,6 @@
 import type { UpdateInfo } from '../../shared/ops.ts';
 import { $, stage } from '../core/dom.ts';
+import { OS } from '../platform/osWords.ts';
 import { currentBuild, currentChannel, installedLine, loadBuild } from '../settings/about.ts';
 import { setTab } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
@@ -13,6 +14,15 @@ let updInfo: UpdateInfo | { error: true } | null = null;
 let answered = false;
 const button = (id: string) => elementById(id, HTMLButtonElement);
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+// A Mac rebuilds the whole app, which takes minutes; Linux reinstalls in about half a minute.
+const howLong = () => (OS === 'mac' ? 'in a few minutes' : 'in about 30 seconds');
+// The installer runs apart from this copy and closes it when the update works, so the answer only comes when it stopped
+// early, and then what it said takes the place of "Updating…".
+async function updateNow() {
+  await Fenmyr.updateNow(currentChannel());
+  const stopped = await Fenmyr.updateEnded();
+  if (stopped) throw new Error(stopped);
+}
 
 // every kind of answer the host can give, read the same way
 function readUpdate(u: typeof updInfo) {
@@ -204,9 +214,9 @@ export function init59() {
     button('ubGo').disabled = true;
     $('ubGo').textContent = 'Updating…';
     $('upBar').classList.add('busy');
-    $('ubText').textContent = 'Getting the new version. Fenmyr will reopen in a moment';
+    $('ubText').textContent = `Getting the new version. Fenmyr will reopen ${howLong()}.`;
     try {
-      await Fenmyr.updateNow(currentChannel());
+      await updateNow();
     } catch (e) {
       $('ubText').textContent = messageOf(e);
       $('ubGo').textContent = 'Update now';
@@ -218,10 +228,9 @@ export function init59() {
   $('suGo').onclick = async () => {
     button('suGo').disabled = true;
     $('suGo').textContent = 'Updating…';
-    $('suSub').textContent =
-      'Getting the new version and rebuilding. Fenmyr will close and reopen in about 30 seconds.';
+    $('suSub').textContent = `Getting the new version and rebuilding. Fenmyr will close and reopen ${howLong()}.`;
     try {
-      await Fenmyr.updateNow(currentChannel());
+      await updateNow();
     } catch (e) {
       button('suGo').disabled = false;
       $('suGo').textContent = 'Update now';

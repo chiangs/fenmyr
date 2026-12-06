@@ -186,6 +186,7 @@ const browser: Omit<FenmyrApi, 'native' | 'platform'> = {
   updateCheck: desktopOnly,
   updatePrepare: desktopOnly,
   updateNow: desktopOnly,
+  updateEnded: async () => null,
   async resetUsage() {
     return true;
   },
@@ -384,6 +385,7 @@ const nativeApi = {
   higgsQuote: (o?: Ops['higgsQuote']['args']) => call('higgsQuote', o ?? {}),
   updateCheck: (channel: UpdateChannel) => call('updateCheck', { channel }),
   updateNow: (channel: UpdateChannel) => call('updateNow', { channel }),
+  updateEnded: () => call('updateEnded'),
   updatePrepare: () => call('updatePrepare'),
   higgsMake: (o: Ops['higgsMake']['args']) => call('higgsMake', o),
   drawFill: (o: Ops['drawFill']['args']) => call('drawFill', o),
