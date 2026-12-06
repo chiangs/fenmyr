@@ -18,7 +18,8 @@ const ORANGE = [0xd9, 0x77, 0x4b],
   CREAM = [0xe8, 0xd9, 0xb5];
 // a cover of 28 columns of one colour and 12 of another, so 70% and 30% of what is counted
 const COVER = twoColours(40, 30, 28, GREEN, CREAM);
-// Spotify's own pictures are on a host that never answers here
+// Spotify's own pictures and its player are on hosts that never answer here, so no live page of theirs can put an error
+// on this one
 const GONE = 'https://i.scdn.co/image/never-answers';
 
 const song = (id: string, title: string, more: Record<string, unknown> = {}) =>
@@ -50,7 +51,7 @@ const l = await launch({
   boards: [one, many],
   open: 'one',
   claude: true,
-  flags: ['--host-resolver-rules=MAP i.scdn.co ~NOTFOUND'],
+  flags: ['--host-resolver-rules=MAP i.scdn.co ~NOTFOUND, MAP open.spotify.com ~NOTFOUND'],
 });
 const { page } = l;
 const { heard, openChat, goTo, typed } = templateChat(page);
