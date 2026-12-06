@@ -1,5 +1,6 @@
 import { titleOf } from '../../shared/cardTypes.ts';
 import { type Card, type CardOf, isRecord } from '../../shared/model.ts';
+import { type SpotifyDetails, spotifyDetails } from '../../shared/spotifyPage.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { renderTray } from '../canvas/tray.ts';
@@ -51,6 +52,25 @@ const spH = (kind: string) => (['track', 'episode'].includes(kind) ? 152 : 352) 
 export const spEmbed = (c: { kind?: string; sid?: string }) =>
   `https://open.spotify.com/embed/${c.kind}/${c.sid}?utm_source=fenmyr`;
 
+// what its page said and what a lookup found of the song a card held before
+const DETAILS = [
+  'by',
+  'album',
+  'released',
+  'seconds',
+  'genres',
+  'moodTags',
+  'about',
+  'aboutUrl',
+  'lookedUp',
+  'lyricThemes',
+] as const;
+
+// what a page called itself, or nothing when the fetch failed (the host then answers with the host name) or Spotify sent
+// its plain front page
+const pageTitle = (title: string) =>
+  /^(open\.spotify\.com|spotify)$/i.test(title.trim()) ? '' : title.replace(/\s*[|·-]\s*Spotify\s*$/i, '');
+
 // turns a link card (or a new one) into Spotify's player
 export async function spotifyFill(c: Card, url: string) {
   const s2 = spotifyOf(url);
@@ -59,6 +79,8 @@ export async function spotifyFill(c: Card, url: string) {
   const was = titleOf(c);
   let title = was && !/^https?:/.test(was) ? was : 'Spotify',
     image = 'image' in c ? (c.image ?? '') : '';
+  // what a card said of an earlier link isn't true of this one, so it starts with none
+  for (const k of DETAILS) Reflect.deleteProperty(c, k);
   Object.assign(c, {
     type: 'spotify',
     url: spotifyURL,
@@ -81,13 +103,22 @@ export async function spotifyFill(c: Card, url: string) {
       if (isRecord(o) && typeof o.thumbnail_url === 'string' && o.thumbnail_url) image = o.thumbnail_url;
     }
   } catch {}
-  if (!title || title === 'Spotify')
-    try {
-      const p = await Fenmyr.linkPreview(spotifyURL);
-      if (p.title && !/^open\.spotify\.com$/i.test(p.title)) title = p.title.replace(/\s*[|·-]\s*Spotify\s*$/i, '');
+  // and its page: who made it, its album, release date and length, for Myra and the builder, who can't hear it. A show's
+  // oEmbed answer is its latest episode's title and cover, so a show takes its own from the page.
+  let details: SpotifyDetails = {};
+  try {
+    const p = await Fenmyr.linkPreview(spotifyURL),
+      named = pageTitle(p.title);
+    if (s2.kind === 'show') {
+      if (named) title = named;
+      if (p.image) image = p.image;
+    } else {
+      if (!title || title === 'Spotify') title = named || title;
       if (!image && p.image) image = p.image;
-    } catch {}
-  Object.assign(c, { title, image, description: `${SP_DESC[s2.kind]} on Spotify` });
+    }
+    details = spotifyDetails(s2.kind, p.tags);
+  } catch {}
+  Object.assign(c, { title, image, description: `${SP_DESC[s2.kind]} on Spotify`, ...details });
   renderCard(c);
   save();
   return true;

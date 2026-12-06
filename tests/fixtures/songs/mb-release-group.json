@@ -1,0 +1,82 @@
+{
+  "id": "6e335887-60ba-38f0-95af-fae7774336bf",
+  "title": "In Rainbows",
+  "primary-type": "Album",
+  "secondary-types": [],
+  "genres": [
+    {
+      "name": "alternative rock",
+      "count": 21
+    },
+    {
+      "name": "rock",
+      "count": 11
+    },
+    {
+      "name": "art rock",
+      "count": 10
+    },
+    {
+      "name": "electronic",
+      "count": 4
+    },
+    {
+      "name": "indie rock",
+      "count": 4
+    },
+    {
+      "name": "alternative pop",
+      "count": 2
+    },
+    {
+      "name": "art pop",
+      "count": 2
+    },
+    {
+      "name": "dream pop",
+      "count": 2
+    }
+  ],
+  "tags": [
+    {
+      "name": "alternative rock",
+      "count": 21
+    },
+    {
+      "name": "rock",
+      "count": 11
+    },
+    {
+      "name": "art rock",
+      "count": 10
+    },
+    {
+      "name": "electronic",
+      "count": 4
+    },
+    {
+      "name": "indie rock",
+      "count": 4
+    },
+    {
+      "name": "alt rock",
+      "count": 3
+    },
+    {
+      "name": "alternative pop",
+      "count": 2
+    },
+    {
+      "name": "alternative/indie rock",
+      "count": 2
+    }
+  ],
+  "relations": [
+    {
+      "type": "wikidata",
+      "url": {
+        "resource": "https://www.wikidata.org/wiki/Q223295"
+      }
+    }
+  ]
+}

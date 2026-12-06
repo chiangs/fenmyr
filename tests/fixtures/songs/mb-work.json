@@ -1,0 +1,18 @@
+{
+  "id": "6f053f22-a4e5-3115-a0a9-d3a3dcd94111",
+  "title": "Weird Fishes/Arpeggi",
+  "relations": [
+    {
+      "type": "secondhandsongs",
+      "url": {
+        "resource": "https://secondhandsongs.com/work/133164"
+      }
+    },
+    {
+      "type": "songfacts",
+      "url": {
+        "resource": "https://www.songfacts.com/facts/radiohead/weird-fishes-arpeggi"
+      }
+    }
+  ]
+}

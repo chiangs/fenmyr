@@ -46,6 +46,8 @@ export async function bridge(t: Smoke) {
       build = await Fenmyr.appBuild(),
       update = await Fenmyr.updateCheck('stable'),
       usage = typeof (await Fenmyr.usage()).today.asks,
+      // a link that isn't Spotify's is answered with nothing and no request, so this never reaches the internet
+      song = await Fenmyr.songLookup({ url: 'https://example.com/not-a-spotify-song', title: 'Song', by: 'Artist' }),
       speech = await Fenmyr.speechStatus();
     const unknown = await new Promise(res => {
       const id = 999999,
@@ -114,6 +116,7 @@ export async function bridge(t: Smoke) {
       build,
       update,
       usage,
+      song,
       speech,
       unknown,
       media,
@@ -144,6 +147,11 @@ export async function bridge(t: Smoke) {
     fonts: r.fonts,
   });
   t.check('big', r.bigOk, r.bigMs);
+  t.check(
+    'songLookup',
+    JSON.stringify(r.song) === JSON.stringify({ genres: [], moodTags: [], about: '', aboutUrl: '', lyrics: '' }),
+    r.song,
+  );
   t.checkAll('appBuild', {
     version: r.build.version === r.version,
     install: r.build.install === (process.env.FENMYR_APP ? 'clone' : 'checkout'),

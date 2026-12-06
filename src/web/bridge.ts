@@ -292,7 +292,11 @@ const browser: Omit<FenmyrApi, 'native' | 'platform'> = {
     try {
       host = new URL(url).hostname.replace(/^www\./, '');
     } catch (_e) {}
-    return { title: host, desc: url, image: '' };
+    return { title: host, desc: url, image: '', tags: {} };
+  },
+  // looking a song up is the desktop app's: the sources it asks don't answer a page
+  async songLookup() {
+    return { genres: [], moodTags: [], about: '', aboutUrl: '', lyrics: '' };
   },
   // the pretend Myra answers on her own, so there is nothing running to stop
   async askStop() {
@@ -355,6 +359,7 @@ const nativeApi = {
   version: () => call('version'),
   appBuild: () => call('appBuild'),
   linkPreview: (url: string) => call('linkPreview', { url }),
+  songLookup: (song: Ops['songLookup']['args']) => call('songLookup', song),
   rewrite: (text: string, how: string, title: string, around: string) => call('rewrite', { text, how, title, around }),
   docPDF: (html: string, name: string, paper: 'a4' | 'letter') => call('docPDF', { html, name, paper }),
   saveFile: (data: string, name: string, ext: string) => call('saveFile', { data, name, ext }),

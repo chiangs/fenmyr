@@ -1,6 +1,6 @@
 import { z } from 'zod/mini';
 import { nameLine, type ProtoOffer, readOffer, type WebPage, webPage } from './chat.ts';
-import { PALETTE_ROLES, type VibeReading } from './vibe.ts';
+import { type LyricTheme, MAX_THEME, PALETTE_ROLES, type VibeReading } from './vibe.ts';
 
 // Myra's reply is model output. A field of the wrong kind is dropped, so the rest of her answer still applies.
 const opt = <T extends z.core.$ZodType>(schema: T) => z.catch(z.optional(schema), undefined);
@@ -63,6 +63,29 @@ const palette = z.catch(
   [],
 );
 
+const MAX_THEMES = 12;
+const theme = z.looseObject({ card: z.string(), themes: z.string() });
+
+// each song's themes, cut to a few sentences; an entry with no card or no words, or of the wrong kind, drops alone, and a
+// reading with none has no such key
+const lyricThemes = z.catch(
+  z.optional(
+    z.pipe(
+      z.array(z.unknown()),
+      z.transform((entries): LyricTheme[] =>
+        entries
+          .flatMap(e => {
+            const t = z.safeParse(theme, e),
+              themes = t.success ? t.data.themes.trim().slice(0, MAX_THEME) : '';
+            return t.success && t.data.card && themes ? [{ card: t.data.card, themes }] : [];
+          })
+          .slice(0, MAX_THEMES),
+      ),
+    ),
+  ),
+  undefined,
+);
+
 const vibe = z.object({
   mood: clip,
   tensions: clip,
@@ -75,6 +98,7 @@ const vibe = z.object({
   voice: clip,
   sketches: clip,
   missed: clip,
+  lyricThemes,
 });
 
 const reply = z.looseObject({

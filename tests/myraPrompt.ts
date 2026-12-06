@@ -3,7 +3,8 @@
 // project, and move's project is the only one looked in. A link's description is her description. A card's title is her
 // title, a colour's, section's, collection's and screen's name is her name, the little label above a card is her label, a
 // note's body and a doc's are her body, a font's sample is her sample, a voice memo's or a video's transcript is her
-// transcript, and her text is only the text of a big title, a shape and a wireframe Text. A Due is on notes and
+// transcript, and her text is only the text of a big title, a shape and a wireframe Text. A Spotify card is a feel she
+// cannot hear, with what its page says of it. A Due is on notes and
 // checklists, and every part is called as the parts table calls it, not by a retired phrase. The lines between cards are
 // her wires, in the board she is shown, and she draws them with connect.
 import assert from 'node:assert';
@@ -76,6 +77,7 @@ for (const says of [
   'never send its whole "text", "sample", "transcript" or "body" in an "edit"',
   "a note's bold title above its body, the title of a checklist, doc, canvas or link, or what a memo, video or Spotify card is called.",
   'In the board JSON, in "add" and in "edit" it is always "title". "text" is never a title. It is only the text of a big title, a shape or a wireframe Text card: a font card\'s sample is its "sample", a voice memo\'s or a video\'s transcript is its "transcript", and a note\'s body and a doc\'s body are "body". "name" is never a title either.',
+  'SPOTIFY: a Spotify card is a song, album, playlist, podcast or artist the person put on the board for its feel. Its "by", "album", "released" and "seconds" (its length) come from Spotify\'s own page and may be missing. Its "genres", "moodTags" and "about" (a short background from Wikipedia) are there only when the person had it looked up, and so are its "lyricThemes", the themes you took from its lyrics then. The lyrics are not kept, so never quote or guess a line of them. You can\'t hear it, so take its feel from those words and its title.',
   'DUE: a note or a checklist can have a "due" ("YYYY-MM-DD", or "YYYY-MM-DDTHH:MM" when a time matters)',
   'In the board JSON a card\'s "due" is that day or time.',
   'short keywords kept apart from its body (shown as #chips)',

@@ -100,7 +100,15 @@ export type UsageTotals = { asks: number; tokensIn: number; tokensOut: number; c
 export type UsageSummary = { today: UsageTotals; week: UsageTotals; all: UsageTotals; since: number };
 
 export type CaelestiaScheme = { name: string; mode: 'dark' | 'light'; colours: Record<string, string> };
-export type LinkPreview = { title: string; desc: string; image: string };
+// tags: the page's music:* meta tags, og:title and og:description, each name with every value it had, in page order
+export type LinkPreview = { title: string; desc: string; image: string; tags: Record<string, string[]> };
+/** What the open web knows of a Spotify song, album or artist. A part is empty when its source had nothing, was down or
+ *  slow, or answered in a way the app doesn't read. */
+export type SongFound = { genres: string[]; moodTags: string[]; about: string; aboutUrl: string; lyrics: string };
+/** What a Spotify card keeps of a lookup: what was found, each part only when it was, and `lookedUp` once the person pressed
+ *  Look it up, so the card isn't offered again even when the sources had nothing. The lyrics are never kept: `lyricThemes`
+ *  is Myra's own sentences on what they are about, written when she read them for that one reading. */
+export type SongDetails = Partial<Omit<SongFound, 'lyrics'>> & { lookedUp?: true; lyricThemes?: string };
 export type Connections = { claude: boolean; mobbin: boolean; higgsfield: boolean };
 
 // empty when installed some other way: the page says how to update then. Only an install made from a clone has a
@@ -121,10 +129,14 @@ export type PlanAsk = { request: string; reply: string; steps: string[] };
 /** The main colours measured from the picture of an image card the reading reads, with the card's id and the name the
  *  reading calls it by. */
 export type VibePalette = { card: string; name: string; colours: Swatch[] };
+/** One song's lyrics, as they come to her for a reading: the song card's id, its name, and the words. They go with the one
+ *  ask that follows Look it up and are kept nowhere. */
+export type SongLyrics = { card: string; name: string; lyrics: string };
 /** The /vibe a message is part of: what the person asked her to make (the words after /vibe) and, for a correction or a
  *  question, the reading of hers that is waiting behind Build it, as the chat shows it. '' for a fresh /vibe. The
- *  palettes are measured on this computer from the cards' pixels, and left out when no picture gave one. */
-export type VibeAsk = { what: string; waiting: string; palettes?: VibePalette[] };
+ *  palettes are measured on this computer from the cards' pixels, and left out when no picture gave one. `lyrics` is only
+ *  on the re-read that Look it up makes, for the songs it found them for. */
+export type VibeAsk = { what: string; waiting: string; palettes?: VibePalette[]; lyrics?: SongLyrics[] };
 
 export type VaultNoteForMyra = { vault: string; path: string; title: string; tags: string[]; text: string };
 
@@ -193,6 +205,14 @@ export type Ops = {
   version: { args: None; result: string };
   appBuild: { args: None; result: AppBuild };
   linkPreview: { args: { url: string }; result: LinkPreview };
+  // the card's own Spotify link, title, artist, album and length (seconds): the title, artist and length are what LRCLIB
+  // matches lyrics by, and a link that isn't a Spotify song, album or artist gets an empty answer with no request made.
+  // lyrics: true asks LRCLIB for them too, which no request makes unless the person was told so: without it the lyrics are
+  // '' and LRCLIB is never asked
+  songLookup: {
+    args: { url: string; title: string; by: string; album?: string; seconds?: number; lyrics?: true };
+    result: SongFound;
+  };
   fetchImage: { args: { url: string }; result: string };
   ask: {
     args: {

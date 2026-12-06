@@ -1,0 +1,195 @@
+{
+  "id": "f74b48a6-5a60-4b5a-864d-3ecb7e983c31",
+  "title": "Weird Fishes/Arpeggi",
+  "genres": [
+    {
+      "name": "alternative rock",
+      "count": 3
+    },
+    {
+      "name": "rock",
+      "count": 3
+    },
+    {
+      "name": "indie rock",
+      "count": 2
+    },
+    {
+      "name": "experimental rock",
+      "count": 1
+    },
+    {
+      "name": "punk",
+      "count": 1
+    }
+  ],
+  "tags": [
+    {
+      "name": "alternative rock",
+      "count": 3
+    },
+    {
+      "name": "rock",
+      "count": 3
+    },
+    {
+      "name": "alt rock",
+      "count": 2
+    },
+    {
+      "name": "alternative pop/rock",
+      "count": 2
+    },
+    {
+      "name": "indie rock",
+      "count": 2
+    },
+    {
+      "name": "alternative/indie rock",
+      "count": 1
+    },
+    {
+      "name": "experimental rock",
+      "count": 1
+    },
+    {
+      "name": "pop/rock",
+      "count": 1
+    },
+    {
+      "name": "punk",
+      "count": 1
+    }
+  ],
+  "relations": [
+    {
+      "type": "free streaming",
+      "url": {
+        "resource": "https://open.spotify.com/track/4wajJ1o7jWIg62YqpkHC7S"
+      }
+    },
+    {
+      "type": "performance",
+      "target-type": "work",
+      "work": {
+        "id": "6f053f22-a4e5-3115-a0a9-d3a3dcd94111",
+        "title": "Weird Fishes/Arpeggi"
+      }
+    }
+  ],
+  "artist-credit": [
+    {
+      "name": "Radiohead",
+      "artist": {
+        "id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+        "name": "Radiohead",
+        "genres": [
+          {
+            "name": "alternative rock",
+            "count": 43
+          },
+          {
+            "name": "art rock",
+            "count": 30
+          },
+          {
+            "name": "rock",
+            "count": 19
+          },
+          {
+            "name": "electronic",
+            "count": 14
+          },
+          {
+            "name": "experimental rock",
+            "count": 14
+          },
+          {
+            "name": "indie rock",
+            "count": 5
+          },
+          {
+            "name": "art pop",
+            "count": 3
+          },
+          {
+            "name": "experimental",
+            "count": 3
+          }
+        ],
+        "tags": [
+          {
+            "name": "alternative rock",
+            "count": 43
+          },
+          {
+            "name": "art rock",
+            "count": 30
+          },
+          {
+            "name": "rock",
+            "count": 19
+          },
+          {
+            "name": "british",
+            "count": 14
+          },
+          {
+            "name": "electronic",
+            "count": 14
+          },
+          {
+            "name": "experimental rock",
+            "count": 14
+          },
+          {
+            "name": "indie rock",
+            "count": 5
+          },
+          {
+            "name": "art pop",
+            "count": 3
+          }
+        ]
+      }
+    }
+  ],
+  "releases": [
+    {
+      "id": "d4e08a8b-375d-474d-b960-9aaad7c04d30",
+      "title": "In Rainbows",
+      "release-group": {
+        "id": "6e335887-60ba-38f0-95af-fae7774336bf",
+        "title": "In Rainbows",
+        "primary-type": "Album",
+        "secondary-types": [],
+        "genres": [],
+        "tags": []
+      }
+    },
+    {
+      "id": "323b12c3-a7ad-4e2b-b5c8-44b5ef63d5d2",
+      "title": "Chillout Sessions XI",
+      "release-group": {
+        "id": "33a768fe-dcfe-32fe-913f-e337157ee1bb",
+        "title": "Chillout Sessions XI",
+        "primary-type": "Album",
+        "secondary-types": ["Compilation", "DJ-mix"],
+        "genres": [],
+        "tags": []
+      }
+    },
+    {
+      "id": "57924630-f797-49cc-9745-e16ff380b1fb",
+      "title": "XL Recordings: Pay Close Attention",
+      "release-group": {
+        "id": "4e8684ee-a010-4976-9949-7c5e0bb99ffd",
+        "title": "XL Recordings: Pay Close Attention",
+        "primary-type": "Album",
+        "secondary-types": ["Compilation"],
+        "genres": [],
+        "tags": []
+      }
+    }
+  ]
+}

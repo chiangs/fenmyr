@@ -1,0 +1,10 @@
+{
+  "type": "standard",
+  "title": "In Rainbows",
+  "extract": "In Rainbows is an album by the English band Radiohead, first released in 2007. It was offered for download at a price the buyer chose before it came out on CD and vinyl. Its songs were written and played over several years.",
+  "content_urls": {
+    "desktop": {
+      "page": "https://en.wikipedia.org/wiki/In_Rainbows"
+    }
+  }
+}

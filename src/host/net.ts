@@ -15,12 +15,54 @@ export async function get(url: string | URL, timeout: number, headers: Record<st
   }
 }
 
+const ENTITIES: Record<string, string> = { amp: '&', quot: '"', lt: '<', gt: '>', apos: "'", '#39': "'", '#x27': "'" };
+const decode = (x: string) =>
+  x.replace(/&(amp|quot|lt|gt|apos|#39|#x27);/gi, (all, name: string) => ENTITIES[name.toLowerCase()] ?? all).trim();
+
+// Every <meta> in a page as its property or name and its content, in page order. Each attribute is read on its own, so the
+// order they come in doesn't matter and a quote of the other kind inside the content belongs to it.
+function metaTags(html: string): [name: string, content: string][] {
+  const found: [string, string][] = [];
+  for (const [, attrs = ''] of html.matchAll(/<meta\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)) {
+    const read = new Map<string, string>();
+    for (const [, key = '', double, single, bare] of attrs.matchAll(
+      /([^\s"'=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g,
+    ))
+      read.set(key.toLowerCase(), double ?? single ?? bare ?? '');
+    const name = read.get('property') ?? read.get('name'),
+      content = read.get('content');
+    if (name !== undefined && content !== undefined) found.push([name.toLowerCase(), content]);
+  }
+  return found;
+}
+
+// what a page says about music, for the cards that read it (src/shared/spotifyPage.ts): the music:* tags, which repeat
+// once for each artist or song, and the title and description Spotify packs its facts into. A page could send any number
+// of them, so each name keeps a few values, each cut short, and a few names are kept.
+const TAG_NAMES = 40;
+const TAG_VALUES = 20;
+const TAG_CHARS = 500;
+function pageTags(metas: readonly [string, string][]) {
+  const tags: Record<string, string[]> = {};
+  for (const [name, content] of metas) {
+    const value = decode(content).slice(0, TAG_CHARS);
+    if (!value || !(name.startsWith('music:') || name === 'og:description' || name === 'og:title')) continue;
+    let list = tags[name];
+    if (!list) {
+      if (Object.keys(tags).length >= TAG_NAMES) continue;
+      list = tags[name] = [];
+    }
+    if (list.length < TAG_VALUES) list.push(value);
+  }
+  return tags;
+}
+
 export async function linkPreview(s: string): Promise<LinkPreview> {
   let url: URL;
   try {
     url = new URL(s);
   } catch {
-    return { title: s, desc: s, image: '' };
+    return { title: s, desc: s, image: '', tags: {} };
   }
   let html = '';
   try {
@@ -29,15 +71,11 @@ export async function linkPreview(s: string): Promise<LinkPreview> {
       .subarray(0, 400000)
       .toString('utf8');
   } catch {}
+  const metas = metaTags(html);
   const meta = (keys: string[]) => {
     for (const k of keys) {
-      for (const pat of [
-        `<meta[^>]+(?:property|name)=["']${k}["'][^>]+content=["']([^"']*)["']`,
-        `<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']${k}["']`,
-      ]) {
-        const [, content] = html.match(new RegExp(pat, 'i')) ?? [];
-        if (content !== undefined) return content;
-      }
+      const hit = metas.find(([name]) => name === k);
+      if (hit) return hit[1];
     }
     return null;
   };
@@ -49,16 +87,11 @@ export async function linkPreview(s: string): Promise<LinkPreview> {
       image = new URL(image, url).href;
     } catch {}
   }
-  const decode = (x: string) =>
-    x
-      .replace(/&amp;/g, '&')
-      .replace(/&#39;/g, "'")
-      .replace(/&quot;/g, '"')
-      .trim();
   return {
     title: decode(title || url.host || s),
     desc: decode(meta(['og:description', 'description']) ?? (url.host || s)),
     image,
+    tags: pageTags(metas),
   };
 }
 

@@ -1,6 +1,7 @@
 // What the builder is told about the repo's design and rules and a prototype's own: its own words come after each of the
 // repo's and win where they differ; with Ignore on, the repo's text is replaced by a line saying so and only the
-// prototype's own is there; with none of its own, each says none and the repo's text is as it was.
+// prototype's own is there; with none of its own, each says none and the repo's text is as it was. A Spotify card is
+// described as a reference for mood.
 import assert from 'node:assert';
 import { buildPrototype } from '../src/host/buildPrompt.ts';
 
@@ -99,5 +100,17 @@ assert.deepStrictEqual(
   { design: 'none yet', ownDesign: 'none', rules: 'nothing yet', ownRules: 'none' },
   'and a repo with no files still says so',
 );
+
+// a Spotify card is a reference for mood: what its page says of it comes with the card, and the builder can't hear it
+assert(
+  adds.includes(
+    'a card of type "spotify" is a song, album, playlist, podcast or artist the person put on the board for its feel, and its "by", "album", "released" and "seconds", its length, come from Spotify\'s own page and may be missing, and its "genres", "moodTags", "about", a short background from Wikipedia, and "lyricThemes", Myra\'s own words on what its lyrics are about, are there only when the person had it looked up: you can\'t hear it, so take its feel from those words and its title;',
+  ),
+  'the builder is told what a Spotify card is, what a lookup adds to it and that it cannot hear it',
+);
+
+// the cards' heading is one bracket, so nothing inside it may close a bracket of its own: a reader of it, a model or
+// tests/protoOffer.ts, takes the first ")" as its end
+assert.match(adds, /THE CARDS ON THE BOARD \([^)]*\):\n/, 'no bracket closes inside the cards heading');
 
 console.log('BUILD PROMPT OK');

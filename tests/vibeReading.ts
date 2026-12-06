@@ -5,8 +5,8 @@
 // 1200 characters, and a reading that is not an object drops alone. A build's followDesign is true only when it says
 // true. Her instructions hold what to make and the reading waiting behind Build it as data, after the plan's, and none
 // for a message that is not a /vibe; on a board that is not a prototype they also ask for her offer of a new one, which the
-// app fills in with the cards she read, the request and the reading. The host cuts what it is sent, ignores a /vibe with
-// nothing to make, and passes the rest to her prompt.
+// app fills in with the cards she read, the request and the reading. The host ignores a /vibe with nothing to make and
+// passes the rest to her prompt (tests/vibeParse.ts has how it cuts what it is sent).
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -358,28 +358,7 @@ console.log(JSON.stringify({ type: 'result', is_error: false, result: JSON.strin
 `,
   { mode: 0o755 },
 );
-const { ask, parseVibe } = await import('../src/host/claude.ts');
-
-assert.equal(parseVibe(undefined), undefined, 'no vibe');
-assert.equal(parseVibe('landing page'), undefined, 'a vibe that is not an object');
-assert.equal(parseVibe({ what: '', waiting: 'Mood: x' }), undefined, 'an empty what is no vibe');
-assert.equal(parseVibe({ what: 7, waiting: 'Mood: x' }), undefined, 'nor is one that is not a string');
-assert.equal(parseVibe({ waiting: 'Mood: x' }), undefined, 'nor is none');
-assert.deepStrictEqual(
-  parseVibe({ what: 'menu' }),
-  { what: 'menu', waiting: '' },
-  'a missing reading waiting is empty',
-);
-assert.deepStrictEqual(
-  parseVibe({ what: 'menu', waiting: 4 }),
-  { what: 'menu', waiting: '' },
-  'and so is one that is not a string',
-);
-assert.deepStrictEqual(
-  parseVibe({ what: 'w'.repeat(300), waiting: 'r'.repeat(13_000) }),
-  { what: 'w'.repeat(200), waiting: 'r'.repeat(12_000) },
-  'what is cut at 200 characters and the reading waiting at 12000',
-);
+const { ask } = await import('../src/host/claude.ts');
 
 const sentPrompt = () => fs.readFileSync(whole, 'utf8');
 await ask({

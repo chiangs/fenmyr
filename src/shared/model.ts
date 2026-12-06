@@ -1,7 +1,9 @@
 import { upgradeBoard, upgradeCard, writtenFormat } from './boardFormat.ts';
 import { type CardType, fieldsRead, type GuideRole, isCardType, sizeOf } from './cardTypes.ts';
 import { type ChatDraft, type ChatMsg, readChats, readDraft, readMsgs, type SavedChat } from './chat.ts';
+import type { SongDetails } from './ops.ts';
 import { type Capture, type Proto, readProto, readRepoLink } from './repos.ts';
+import type { SpotifyDetails } from './spotifyPage.ts';
 
 // What each kind of card adds. Cards also hold per-type options these fields don't list yet; typing the renderer modules adds them.
 // a point on a pen path: r rounds a sharp corner; ix, iy and ox, oy are its curve handles in and out
@@ -82,17 +84,18 @@ type CardFields = {
     vw?: number;
     vh?: number;
   };
-  // kind: track, album, playlist, episode, show or artist; sid: Spotify's id for it
-  spotify: {
-    url?: string;
-    title?: string;
-    description?: string;
-    image?: string;
-    kind?: string;
-    sid?: string;
-    loading?: boolean;
-    draft?: string;
-  };
+  // kind: track, album, playlist, episode, show or artist; sid: Spotify's id for it; the rest is what its page says and a lookup found
+  spotify: SpotifyDetails &
+    SongDetails & {
+      url?: string;
+      title?: string;
+      description?: string;
+      image?: string;
+      kind?: string;
+      sid?: string;
+      loading?: boolean;
+      draft?: string;
+    };
   // pts: x, y and when it was drawn (ms); size: a number, or s / m / l in older drawings
   drawing: { pts: InkPoint[]; pen?: string; size?: number | string; ink?: string; ow: number; oh: number };
   // device: the screen it's sized for (iPhone, Desktop…)

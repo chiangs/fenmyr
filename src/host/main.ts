@@ -22,6 +22,7 @@ import { limitPermissions } from './permissions.ts';
 import { keepPage, PREVIEW_SCHEME, servePage } from './previewPages.ts';
 import * as prototypes from './prototypes.ts';
 import { fromAppPage } from './senderCheck.ts';
+import { lookupSong } from './songLookup.ts';
 import * as speech from './speech.ts';
 import * as storage from './storage.ts';
 import * as theme from './theme.ts';
@@ -242,6 +243,7 @@ const OPS = {
   version: () => update.appVersion(),
   appBuild: () => appBuild(),
   linkPreview: a => net.linkPreview(text(a.url)),
+  songLookup: a => lookupSong(a, update.appVersion()),
   fetchImage: async a => {
     const d = await net.fetchImage(text(a.url));
     if (!d) throw new Error("couldn't load that image");
@@ -366,10 +368,8 @@ ipcMain.on('win', (e, what: unknown) => {
   if (!win) return;
   if (!fromAppPage(e.senderFrame, win.webContents.mainFrame, appPage(), 'win', what)) return;
   if (what === 'minimize') win.minimize();
-  else if (what === 'maximize') {
-    if (win.isMaximized()) win.unmaximize();
-    else win.maximize();
-  } else if (what === 'close') win.close();
+  else if (what === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize();
+  else if (what === 'close') win.close();
 });
 
 app.whenReady().then(() => {
