@@ -79,8 +79,8 @@ const restart = async () => {
   ({ l, standIn } = await start());
   await open('pb');
 };
-// Quitting stops Claude Code before the window closes. This holds the window open for a while after, as a slow machine
-// might, so whatever the stopped run sends back has time to land.
+// Quitting stops Claude Code once the windows have closed. This holds the quit for a while first, as a slow machine
+// might, with the window open and the run still going, so an answer that landed in that time would show.
 const slowQuit = () =>
   l.app.evaluate(({ app }) => {
     let held = false;

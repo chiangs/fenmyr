@@ -1,5 +1,7 @@
 import type { UpdateInfo } from '../../shared/ops.ts';
 import { $, stage } from '../core/dom.ts';
+import { saveNow } from '../core/history.ts';
+import { askToLeave } from '../media/leaveRecording.ts';
 import { currentBuild, currentChannel, installedLine, loadBuild } from '../settings/about.ts';
 import { setTab } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
@@ -201,6 +203,8 @@ export function init59() {
   };
 
   $('ubGo').onclick = async () => {
+    if (!(await askToLeave({ type: 'update' }))) return;
+    await saveNow();
     button('ubGo').disabled = true;
     $('ubGo').textContent = 'Updating…';
     $('upBar').classList.add('busy');
@@ -216,6 +220,8 @@ export function init59() {
   };
 
   $('suGo').onclick = async () => {
+    if (!(await askToLeave({ type: 'update' }))) return;
+    await saveNow();
     button('suGo').disabled = true;
     $('suGo').textContent = 'Updating…';
     $('suSub').textContent =

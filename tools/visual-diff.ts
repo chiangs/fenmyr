@@ -257,6 +257,8 @@ async function shoot(dir: string, out: string) {
       await l.page.screenshot({ path: path.join(out, `${name === 'light' ? '' : `${name}-`}${state}.png`) });
     }
     if (l.errors.length) throw new Error(`${name}: page errors in ${dir}: ${l.errors.join('; ')}`);
+    // a window that still records asks before it closes, and a base built before that question has no way to discard
+    await l.page.evaluate(() => window.__fenmyr.discardRecordings?.());
     await l.close();
     as?.remove();
   }

@@ -5,8 +5,9 @@ import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { recordingsRunning, stopRecordings } from './recordings.ts';
 
-// Where the person is going while something records. Opening another board is the only way so far.
-type Leaving = { type: 'open'; name: string };
+// What the person is about to do while something records: open another board, close Fenmyr (which quitting ends in too),
+// or update it.
+type Leaving = { type: 'open'; name: string } | { type: 'close' } | { type: 'update' };
 type Running = ReturnType<typeof recordingsRunning>;
 
 // one question at a time: a second way out of the board while this one is up leaves the first question as it is
@@ -16,8 +17,12 @@ function stopWords(going: Leaving): string {
   switch (going.type) {
     case 'open':
       return `Stop and open “${esc(going.name)}”`;
+    case 'close':
+      return 'Stop and close Fenmyr';
+    case 'update':
+      return 'Stop and update';
     default: {
-      const unhandled: never = going.type;
+      const unhandled: never = going;
       return unhandled;
     }
   }
@@ -38,20 +43,36 @@ function heading(running: Running): string {
   }
 }
 
-const line = (running: Running) =>
-  running.length === 1
-    ? 'Leaving this board stops it and saves what’s been recorded to its card.'
-    : 'Leaving this board stops them and saves what’s been recorded to their cards.';
+function doing(going: Leaving): string {
+  switch (going.type) {
+    case 'open':
+      return 'Leaving this board';
+    case 'close':
+      return 'Closing Fenmyr';
+    case 'update':
+      return 'Updating Fenmyr';
+    default: {
+      const unhandled: never = going;
+      return unhandled;
+    }
+  }
+}
 
-// Before the open board is left. True when it can be: nothing records, or the person chose to stop what does, and those
-// recordings are in their cards by then. False when they chose to stay, or a question is already up.
+const line = (running: Running, going: Leaving) =>
+  running.length === 1
+    ? `${doing(going)} stops it and saves what’s been recorded to its card.`
+    : `${doing(going)} stops them and saves what’s been recorded to their cards.`;
+
+// Before the open board is left, Fenmyr is closed or an update starts. True when it can be: nothing records, or the person
+// chose to stop what does, and those recordings are in their cards by then. False when they chose to stay, or a question
+// is already up.
 export function askToLeave(going: Leaving): Promise<boolean> {
   const running = recordingsRunning();
   if (!running.length) return Promise.resolve(true);
   if (asking) return Promise.resolve(false);
   asking = true;
   const title = heading(running),
-    words = line(running),
+    words = line(running, going),
     stopLabel = stopWords(going);
   return new Promise(resolve => {
     const d = showDialog(
