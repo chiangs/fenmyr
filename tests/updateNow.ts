@@ -1,7 +1,9 @@
 // Update now on a clone install: with local changes, commits of its own or another branch, Stable and Beta refuse in
 // plain words before the installer starts, and Every change keeps the checks it always had. When nothing stops it,
 // the installer is started with the release as an argument, or with --update alone on Every change. The installer is
-// a stand-in that writes down what it was given.
+// a stand-in that writes down what it was given. One that stops early, as a failed build on a Mac does, puts what it
+// said in place of "Updating…" with where its log is, and Update now can be pressed again; one that ends without
+// closing the app says to reopen it.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,6 +63,25 @@ function appears(file: string) {
     }
   });
 }
+// a stand-in installer that runs these lines
+const installer = (body: string) =>
+  fs.writeFileSync(path.join(r.repo, 'install.sh'), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
+// presses Update now in Settings → About and waits until it can be pressed again, with what it says under it then
+async function pressInSettings() {
+  await l.page.evaluate(() => document.getElementById('suGo')?.click());
+  await l.page.waitForFunction(() => {
+    const b = document.getElementById('suGo');
+    return b instanceof HTMLButtonElement && !b.disabled;
+  });
+  return l.page.evaluate(() => {
+    const b = document.getElementById('suGo');
+    return {
+      sub: document.getElementById('suSub')?.textContent ?? '',
+      label: b?.textContent ?? '',
+      disabled: b instanceof HTMLButtonElement && b.disabled,
+    };
+  });
+}
 async function started(channel: UpdateChannel) {
   fs.rmSync(args, { force: true });
   assert.strictEqual(await press(l.page, channel), 'started', `Update now starts on ${channel}`);
@@ -108,6 +129,31 @@ try {
   assert.deepStrictEqual(await started('beta'), ['--update', '--to', 'v1.2.0-beta.1'], 'Beta installs the newest beta');
   assert.deepStrictEqual(await started('main'), ['--update'], 'Every change just updates');
   assert.ok(fs.existsSync(updateLog), 'the installer writes to the update log');
+
+  // an installer that stops early, as install-mac.sh does when the build fails: its own line, without the details under
+  // it, takes the place of "Updating…" in Settings, and the button can be pressed again
+  installer(
+    'echo "  Building Fenmyr for this Mac (arm64)…"\necho "  The build didn\'t work. The details are in /x/install-mac.log:"\necho "    npm error something"\nexit 1',
+  );
+  const failed = await pressInSettings();
+  assert.strictEqual(
+    failed.sub,
+    `The update stopped before it finished. The build didn't work. The details are in /x/install-mac.log. Everything it did is in ${updateLog}.`,
+    'what the installer said, and where its log is',
+  );
+  assert.deepStrictEqual([failed.label, failed.disabled], ['Update now', false], 'and Update now can be pressed again');
+  installer('exit 3');
+  assert.strictEqual(
+    (await pressInSettings()).sub,
+    `The update stopped before it finished. Everything it did is in ${updateLog}.`,
+    'an installer that said nothing still gets an answer',
+  );
+  installer('exit 0');
+  assert.strictEqual(
+    (await pressInSettings()).sub,
+    "The update finished, but Fenmyr didn't reopen. Quit Fenmyr and open it again.",
+    'one that ended without closing the app says to reopen it',
+  );
   assert.deepStrictEqual(l.errors, [], 'no page errors');
 } finally {
   await l.close();

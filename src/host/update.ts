@@ -221,6 +221,29 @@ async function refuseUnsafe(dir: string, tags: boolean) {
   if (branch.ok && branch.out !== 'main')
     throw new Error(`Your Fenmyr folder is on the branch "${branch.out}". Switch it to main, or choose Every change.`);
 }
+// The installer that Update now started, once it has stopped. One that worked closes this copy before it ends, so this
+// only answers when it stopped early: an error, or a build that never got as far as reopening.
+let ended: Promise<string> | null = null;
+export const whenEnded = () => ended;
+
+// The installers say what went wrong on a line of their own, two spaces in; details under it are indented further.
+function stoppedWords(code: number | null) {
+  let said = '';
+  try {
+    said =
+      fs
+        .readFileSync(P.updateLog, 'utf8')
+        .split('\n')
+        .filter(l => /^  \S/.test(l))
+        .at(-1)
+        ?.trim()
+        .replace(/:$/, '') ?? '';
+  } catch {}
+  if (code === 0) return "The update finished, but Fenmyr didn't reopen. Quit Fenmyr and open it again.";
+  const why = said ? ` ${said}${/[.!?]$/.test(said) ? '' : '.'}` : '';
+  return `The update stopped before it finished.${why} Everything it did is in ${P.updateLog}.`;
+}
+
 export async function now(channel: UpdateChannel): Promise<'updating'> {
   if (preview()) throw new Error('This is a preview, so nothing changed.');
   const dir = repoDir();
@@ -249,11 +272,16 @@ export async function now(channel: UpdateChannel): Promise<'updating'> {
     // short PATH, so it gets the folders npm was found in.
     const log = fs.openSync(P.updateLog, 'w');
     const script = to ? 'cd "$0" && exec ./install.sh --update --to "$1"' : 'cd "$0" && exec ./install.sh --update';
-    spawn('/bin/bash', ['-c', script, dir, ...(to ? [to] : [])], {
+    const child = spawn('/bin/bash', ['-c', script, dir, ...(to ? [to] : [])], {
       detached: true,
       stdio: ['ignore', log, log],
       env: { ...process.env, PATH: searchPath.join(':') },
-    }).unref();
+    });
+    child.unref();
+    ended = new Promise(done => {
+      child.on('error', () => done(stoppedWords(null)));
+      child.on('exit', code => done(stoppedWords(code)));
+    });
     return 'updating';
   }
   const image = appImage();
