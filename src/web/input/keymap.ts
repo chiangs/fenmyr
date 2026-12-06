@@ -69,6 +69,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'forward', keys: '⌘]', does: 'Bring forward', group: 'arrange' },
   { id: 'backward', keys: '⌘[', does: 'Send backward', group: 'arrange' },
   { id: 'back', keys: '⇧⌘[', does: 'Send to back', group: 'arrange' },
+  { id: 'lock', keys: '⇧⌘L', does: 'Lock or unlock the selected cards', group: 'arrange' },
 
   { id: 'bold', keys: '⌘B', does: 'Bold', group: 'style' },
   { id: 'italic', keys: '⌘I', does: 'Italic', group: 'style' },

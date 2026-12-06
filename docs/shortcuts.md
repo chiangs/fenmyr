@@ -66,6 +66,7 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 | **Ctrl+]** | **⌘]** | Bring forward |
 | **Ctrl+[** | **⌘[** | Send backward |
 | **Ctrl+Shift+[** | **⇧⌘[** | Send to back |
+| **Ctrl+Shift+L** | **⇧⌘L** | Lock or unlock the selected cards |
 
 ## Text
 

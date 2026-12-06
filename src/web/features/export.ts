@@ -1,4 +1,5 @@
 import type { Card, CardOf } from '../../shared/model.ts';
+import { allLocked, lockSet, toggleLock } from '../canvas/lock.ts';
 import { renderCard, TILTS } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { applyView } from '../canvas/view.ts';
@@ -165,7 +166,9 @@ export function init43() {
         collections = cs.filter((c): c is CardOf<'collection'> => c.type === 'collection'),
         countable = collections.filter(c => c.head !== false),
         counting = countable.length > 0 && countable.every(c => c.count),
-        wrapLabel = allStrokes(cs) ? 'Name sketch  ⌥⌘G' : 'Create section  ⌥⌘G';
+        wrapLabel = allStrokes(cs) ? 'Name sketch  ⌥⌘G' : 'Create section  ⌥⌘G',
+        locking = lockSet(cs.map(c => c.id)), // a piece of a group takes the group
+        lockLabel = allLocked(locking) ? 'Unlock  ⇧⌘L' : 'Lock  ⇧⌘L';
       boardMenu(e, [
         ...(cs.length === 1 && first?.type === 'image' ? imageMenu(first, cardName(cs)) : []),
         ...when(cs.length > 1 && !cs.every(c => c.group && c.group === first?.group), [
@@ -231,6 +234,7 @@ export function init43() {
         { label: 'Bring forward  ⌘]', run: () => restack('forward') },
         { label: 'Send backward  ⌘[', run: () => restack('backward') },
         { label: 'Send to back  ⇧⌘[', run: () => restack('back') },
+        { label: lockLabel, run: () => toggleLock(locking) },
         '-',
         { label: 'Save as template', run: () => saveWithDialog(cs.map(c => c.id)) },
         { label: 'Export as image', run: () => exportCards(cs, cardName(cs), false) },

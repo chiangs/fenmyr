@@ -1,5 +1,5 @@
 import { remember, save } from '../core/history.ts';
-import { byId } from '../core/state.ts';
+import { byId, session } from '../core/state.ts';
 import { renderCard } from './render.ts';
 
 const cardsOf = (ids: readonly string[]) => ids.map(byId).filter(c => c !== undefined);
@@ -23,3 +23,10 @@ export function toggleLock(ids: readonly string[]) {
   }
   save(); // redraws the Layers panel too
 }
+
+/** What a lock press on these cards acts on: each one's whole group, as its row in Layers does, so the menu, the shortcut
+ *  and Layers can't disagree. */
+export const lockSet = (ids: readonly string[]) => {
+  const groups = new Set(cardsOf(ids).flatMap(c => (c.group ? [c.group] : [])));
+  return session.board.cards.filter(c => ids.includes(c.id) || (c.group && groups.has(c.group))).map(c => c.id);
+};

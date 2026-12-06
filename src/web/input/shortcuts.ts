@@ -2,6 +2,7 @@ import { obKeys } from '../app/onboarding.ts';
 import { tourKeys } from '../app/tour.ts';
 import { copyCards, lastClip, pasteCards, writeClip } from '../canvas/clipboard.ts';
 import { fit } from '../canvas/handles.ts';
+import { lockSet, toggleLock } from '../canvas/lock.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly, selectWire } from '../canvas/selection.ts';
 import { renderWires } from '../canvas/wires.ts';
@@ -257,6 +258,22 @@ export function init20() {
     if (e.shiftKey && !e.metaKey && !e.ctrlKey && e.code === 'Digit1') {
       e.preventDefault();
       return zoomFit();
+    }
+    // ⇧⌘L locks or unlocks the selection. Only on the board: a doc has Mod-Shift-L for align left (the open doc is the
+    // doc's whether or not its page has the keyboard), and Settings and dialogs have their own keys
+    if (
+      (e.metaKey || e.ctrlKey) &&
+      e.shiftKey &&
+      !e.altKey &&
+      e.key.toLowerCase() === 'l' &&
+      !docCard &&
+      !document.querySelector('.settings.on, .tdlg-wrap')
+    ) {
+      if (session.sel.size) {
+        e.preventDefault();
+        toggleLock(lockSet([...session.sel]));
+      }
+      return;
     }
     if ((e.metaKey || e.ctrlKey) && (e.code === 'BracketRight' || e.code === 'BracketLeft') && session.sel.size) {
       e.preventDefault();
