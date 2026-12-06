@@ -209,13 +209,13 @@ export function init43() {
           },
         ]),
         ...when(
-          cs.some(c => TILTS(c) && Math.round(c.type === 'stamp' && !c.tilted ? 0 : c.r || 0)),
+          cs.some(c => TILTS(c) && !c.locked && Math.round(c.type === 'stamp' && !c.tilted ? 0 : c.r || 0)),
           [
             {
               label: cs.length > 1 ? 'Reset tilts' : 'Reset tilt',
               run: () => {
                 remember();
-                cs.filter(TILTS).forEach(c => {
+                cs.filter(c => TILTS(c) && !c.locked).forEach(c => {
                   c.r = 0;
                   c.tilted = true;
                   renderCard(c);

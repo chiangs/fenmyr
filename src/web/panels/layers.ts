@@ -1,4 +1,5 @@
 import type { Card } from '../../shared/model.ts';
+import { allLocked } from '../canvas/lock.ts';
 import { applyView } from '../canvas/view.ts';
 import { $, cardsEl, stage, world } from '../core/dom.ts';
 import { byId, session } from '../core/state.ts';
@@ -130,7 +131,7 @@ export function renderLayers() {
       open = LY.open.has(n.key),
       ids = lyAll(n),
       hidden = ids.length && ids.every(i => byId(i)?.hidden),
-      locked = ids.length && ids.every(i => byId(i)?.locked),
+      locked = allLocked(ids),
       whole = n.kind === 'group' || !c,
       name = esc(whole ? groupName(n.ids) : layerName(c)),
       icon = whole ? (LICON.group ?? '') : layerIcon(c),

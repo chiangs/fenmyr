@@ -1,5 +1,6 @@
 import { hasName } from '../../shared/cardTypes.ts';
 import type { CardOf } from '../../shared/model.ts';
+import { toggleLock } from '../canvas/lock.ts';
 import { renderAll, renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { renderWires } from '../canvas/wires.ts';
@@ -89,22 +90,8 @@ export function wireLayers() {
       save();
       return renderLayers();
     }
-    if (closestTo(e.target, '.ly-lock')) {
-      remember();
-      const ids = lyAll(n),
-        lock = !ids.every(i => byId(i)?.locked);
-      ids.forEach(i => {
-        const c = byId(i);
-        if (c) {
-          c.locked = lock || undefined;
-          renderCard(c);
-        }
-      });
-      if (lock) selectOnly([...session.sel].filter(i => !ids.includes(i)));
-      save();
-      return renderLayers();
-    }
-    if (n.ids.some(i => byId(i)?.hidden || byId(i)?.locked)) return; // hidden or locked pieces can't be picked until they're shown/unlocked
+    if (closestTo(e.target, '.ly-lock')) return toggleLock(lyAll(n));
+    if (n.ids.some(i => byId(i)?.hidden)) return; // hidden pieces can't be picked until they're shown; a locked one can
     endEdit();
     if (e.shiftKey || e.metaKey || e.ctrlKey) {
       const all = n.ids.every(i => session.sel.has(i));

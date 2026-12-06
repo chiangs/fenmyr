@@ -107,6 +107,7 @@ function syncRH() {
     c = ids.length === 1 ? byId(ids[0] ?? '') : null;
   const ok =
     c &&
+    !c.locked &&
     !['drawing'].includes(c.type) &&
     session.editing !== c.id &&
     !drawOn &&
@@ -114,7 +115,11 @@ function syncRH() {
     !cropping;
   // a whole group selected (a button, an input…): one corner for the group
   const g = !c && ids.length > 1 && byId(ids[0] ?? '')?.group,
-    grp = g && ids.every(i => byId(i)?.group === g) && !drawOn && !(appState.drag && appState.drag.mode === 'move');
+    grp =
+      g &&
+      ids.every(i => byId(i)?.group === g && !byId(i)?.locked) &&
+      !drawOn &&
+      !(appState.drag && appState.drag.mode === 'move');
   if (grp) {
     const cs = ids.map(byId).filter(k => k !== undefined);
     rhFor = `g:${g}`;
