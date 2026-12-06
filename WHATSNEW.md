@@ -7,6 +7,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 
 - Fenmyr now saves battery when you're not using it. Ten seconds after you switch to another app, or three minutes after you last touched it, Myra and the moving stamps finish what they're doing and rest, and the window stops redrawing until you come back.
 - While you work, Myra and her button's glow redraw far less, so Fenmyr uses less power then too.
+- Lock cards from their right-click menu or with ⇧⌘L (Ctrl+Shift+L on Linux). A locked card can still be selected, and shows a small lock, but it can't be moved, resized, erased or deleted until you unlock it.
 
 ## December 2026 · 1.1.0-beta.2
 
