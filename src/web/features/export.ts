@@ -194,7 +194,13 @@ export function init43() {
         ),
         ...when(!oneSection, [{ label: wrapLabel, run: () => wrapSelection(cs) }]),
         ...(oneSection ? [{ label: 'Rename section', run: () => renameSection(oneSection) }] : []),
-        ...when(sections.length > 0, [{ label: 'Remove section', run: () => removeSection(sections) }]),
+        ...when(sections.length > 0, [
+          {
+            label: 'Remove section',
+            disabled: allLocked(sections.map(c => c.id)),
+            run: () => removeSection(sections),
+          },
+        ]),
         ...when(collections.length > 0, [
           {
             label: counting ? 'Hide count' : 'Show count',
@@ -262,7 +268,7 @@ export function init43() {
             selectOnly(copies.map(c => c.id));
           },
         },
-        { label: 'Delete', danger: true, run: () => removeSelected() },
+        { label: 'Delete', danger: true, disabled: allLocked(cs.map(c => c.id)), run: () => removeSelected() },
       ]);
     } else
       boardMenu(e, [

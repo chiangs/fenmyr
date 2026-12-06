@@ -1,5 +1,6 @@
 import type { Card } from '../../shared/model.ts';
 import { realBox } from '../canvas/handles.ts';
+import { removable } from '../canvas/lock.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { renderWires } from '../canvas/wires.ts';
@@ -88,7 +89,9 @@ const DOCK_PICK_SEL = `${Object.keys(DOCK_PICKS)
   .join(', ')}, #tools [data-add="shape"], #tools [data-add="stamp"], #tools [data-add="tpl"], #tbMore, #rowMenu`;
 
 // removing a section pops the bubble but leaves everything that was inside it right where it is
-export function removeSection(secs: Card[]) {
+export function removeSection(all: Card[]) {
+  const free = removable(all.map(c => c.id)),
+    secs = all.filter(c => free.has(c.id));
   if (!secs.length) return;
   remember();
   const kids = secs.flatMap(inSection).map(c => c.id),

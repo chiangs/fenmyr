@@ -1,5 +1,6 @@
 import { remember, save } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
+import { say } from '../myra/say.ts';
 import { renderCard } from './render.ts';
 
 const cardsOf = (ids: readonly string[]) => ids.map(byId).filter(c => c !== undefined);
@@ -30,3 +31,17 @@ export const lockSet = (ids: readonly string[]) => {
   const groups = new Set(cardsOf(ids).flatMap(c => (c.group ? [c.group] : [])));
   return session.board.cards.filter(c => ids.includes(c.id) || (c.group && groups.has(c.group))).map(c => c.id);
 };
+
+const REFUSED = {
+  delete: "Locked cards can't be deleted. Unlock them first.",
+  cut: "Locked cards can't be cut, only copied. Unlock them first.",
+};
+
+/** Which of these cards may be deleted or cut: the unlocked ones, so a locked card stays however it is asked to go. When
+ *  nothing may, it says why once, because the person asked for something and nothing happened. */
+export function removable(ids: Iterable<string>, how: keyof typeof REFUSED = 'delete') {
+  const asked = [...ids],
+    free = new Set(asked.filter(id => !byId(id)?.locked));
+  if (asked.length && !free.size) say(REFUSED[how], 4000);
+  return free;
+}
