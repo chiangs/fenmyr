@@ -85,7 +85,7 @@ export async function createBoard(at: Place, { board = newBoard(), open }: { boa
     return board;
   }
   if (open !== 'cards') closeHome();
-  await openBoard(board.id);
+  if (!(await openBoard(board.id))) return board;
   fit(session.board.cards);
   if (open === 'name') {
     const field = $('boardName');

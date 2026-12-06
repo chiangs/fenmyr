@@ -6,5 +6,8 @@
   "guides-dark-board": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
   "guides-dark-board-ignored": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
   "guides-dark-rules": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
-  "guides-dark-rules-ignored": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before."
+  "guides-dark-rules-ignored": "The note on what Myra sees on a new prototype board names what a Spotify card gives her, so its second paragraph's words and the lines they wrap to changed (about 2,400 px, all inside that paragraph); the note is as tall as before.",
+  "recording-leave-dialog": "New: opening another board while a voice memo records asks first, so this state shows that question, where the base opens the other board with no question.",
+  "recording-leave-dark-dialog": "New: opening another board while a voice memo records asks first, so this state shows that question, where the base opens the other board with no question.",
+  "recording-leave-phone-dialog": "New: opening another board while a voice memo records asks first, so this state shows that question, where the base opens the other board with no question."
 }

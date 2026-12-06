@@ -27,7 +27,9 @@ export function boardRow(b: BoardSummary): Node {
     if (name.isContentEditable) return;
     clearTimeout(tap);
     tap = setTimeout(() => {
-      void openBoard(b.id).then(closeHome);
+      void openBoard(b.id).then(opened => {
+        if (opened) closeHome();
+      });
     }, 230);
   };
   r.ondblclick = e => {

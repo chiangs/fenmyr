@@ -1,5 +1,6 @@
 import type { Folder } from '../../shared/model.ts';
 import { appState } from '../core/state.ts';
+import { discardRecordings } from '../media/recordings.ts';
 import { newBoard } from '../model/boards.ts';
 import { chirp } from '../myra/say.ts';
 import { openBoard } from './openBoard.ts';
@@ -29,8 +30,13 @@ function boardAfterDelete(gone: Set<string>, current: string) {
 // leave a board that is about to be deleted: open its neighbour first, so the edit it may still have waiting to save is written before the file goes
 // (the other way round, that save brings the deleted board back). With no board left, a fresh one takes its place.
 export async function leaveForDelete(gone: Set<string>, current: string) {
+  // the delete was confirmed already, so what records on this board is thrown away, not asked about
+  discardRecordings();
   const next = boardAfterDelete(gone, current);
-  if (next) return openBoard(next);
+  if (next) {
+    await openBoard(next);
+    return;
+  }
   const fresh = newBoard('My first board');
   await Fenmyr.save(fresh);
   await openBoard(fresh.id);

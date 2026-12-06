@@ -19,7 +19,7 @@ export async function openCanvas(c: CardOf<'canvas'>) {
   await Fenmyr.save(session.board);
   const id = c.board;
   miniCache.delete(id);
-  await openBoard(id);
+  if (!(await openBoard(id))) return;
   fit(session.board.cards);
 }
 

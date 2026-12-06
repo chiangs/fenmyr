@@ -7,13 +7,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
+import {
+  FAKE_DEVICES,
+  memoRecording,
+  openTracks,
+  streamsOpened,
+  videoRecording,
+  watchStreams,
+} from './support/recordKit.ts';
 import { board, card } from './support/zipKit.ts';
-
-declare global {
-  interface Window {
-    __streams?: MediaStream[];
-  }
-}
 
 const memo = (id: string, x: number, y: number) =>
   card(id, 'voiceMemo', { x, y, w: 290, h: 150, r: 0, title: `Zq${id}`, ready: true });
@@ -38,21 +40,8 @@ const boards = [
 const l = await launch({
   boards,
   open: 'ba',
-  flags: ['--use-fake-device-for-media-stream'],
-  // every stream the page opens goes on a list, before the app's own code runs
-  prepare: async context => {
-    await context.addInitScript(() => {
-      const devices = navigator.mediaDevices;
-      if (!devices) return;
-      window.__streams = [];
-      const real = devices.getUserMedia.bind(devices);
-      devices.getUserMedia = async constraints => {
-        const stream = await real(constraints);
-        window.__streams?.push(stream);
-        return stream;
-      };
-    });
-  },
+  flags: FAKE_DEVICES,
+  prepare: watchStreams,
 });
 const { page } = l;
 
@@ -72,34 +61,13 @@ const stateOf = (id: string) =>
   }, id);
 const running = () => page.evaluate(() => window.__fenmyr.recordingsRunning());
 const stopAll = () => page.evaluate(() => window.__fenmyr.stopRecordings());
-// the tracks of every stream the page has opened so far that have not ended, and how many streams there have been
-const open = () =>
-  page.evaluate(
-    () => (window.__streams ?? []).flatMap(s => s.getTracks()).filter(t => t.readyState !== 'ended').length,
-  );
-const opened = (kind: 'audio' | 'video') =>
-  page.evaluate(
-    kind =>
-      (window.__streams ?? []).filter(s => (kind === 'audio' ? s.getAudioTracks() : s.getVideoTracks()).length).length,
-    kind,
-  );
-const memoRecording = (id: string) =>
-  page.waitForFunction(id => {
-    const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === id);
-    return c?.type === 'voiceMemo' && c.rec === true && !c.starting && !c.count;
-  }, id);
+const open = () => openTracks(page);
+const opened = (kind: 'audio' | 'video') => streamsOpened(page, kind);
 const counting = (id: string) =>
   page.waitForFunction(id => {
     const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === id);
     return (c?.type === 'voiceMemo' || c?.type === 'video') && c.rec === true && !!c.count;
   }, id);
-const videoRecording = async (id: string) => {
-  await page.waitForFunction(id => {
-    const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === id);
-    const time = document.querySelector(`#cards [data-id="${id}"] .vd-rtime`)?.textContent;
-    return c?.type === 'video' && c.rec === true && !c.count && !!time && time !== '0:00';
-  }, id);
-};
 const startMemo = async (id: string) => {
   await el(id, '[data-act="memo-start"]').click();
 };
@@ -119,7 +87,7 @@ const recorded = async (id: string, what: string) => {
 
 async function memoRecords() {
   await startMemo('m1');
-  await memoRecording('m1');
+  await memoRecording(page, 'm1');
   assert.deepStrictEqual(
     await running(),
     [{ card: 'm1', board: 'ba', kind: 'voiceMemo' }],
@@ -131,7 +99,7 @@ async function memoRecords() {
 
 async function memoPaused() {
   await startMemo('m2');
-  await memoRecording('m2');
+  await memoRecording(page, 'm2');
   await el('m2', '[data-act="memo-pause"]').click();
   await page.waitForFunction(() => {
     const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'm2');
@@ -154,7 +122,7 @@ async function memoCounting() {
 
 async function videoRecords() {
   await startVideo('v1');
-  await videoRecording('v1');
+  await videoRecording(page, 'v1');
   assert.deepStrictEqual(
     await running(),
     [{ card: 'v1', board: 'ba', kind: 'video' }],
@@ -176,7 +144,7 @@ async function videoCounting() {
 
 async function memoDiscarded() {
   await startMemo('m4');
-  await memoRecording('m4');
+  await memoRecording(page, 'm4');
   await page.evaluate(() => window.__fenmyr.discardRecordings());
   await nothingRunning('a discarded memo');
   assert.ok(!(await stateOf('m4'))?.src, 'it has no recording');
@@ -188,7 +156,7 @@ async function memoDiscarded() {
 
 async function memoButton() {
   await startMemo('m5');
-  await memoRecording('m5');
+  await memoRecording(page, 'm5');
   await el('m5', '[data-act="memo-stop"]').click();
   await page.waitForFunction(() => {
     const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'm5');
@@ -200,7 +168,7 @@ async function memoButton() {
 // a stop that is already on its way is waited for, not mistaken for a stop before it began
 async function memoStoppedTwice() {
   await startMemo('m6');
-  await memoRecording('m6');
+  await memoRecording(page, 'm6');
   await page.evaluate(async () => {
     document
       .querySelector('#cards [data-id="m6"] [data-act="memo-stop"]')
@@ -212,7 +180,7 @@ async function memoStoppedTwice() {
 
 async function videoStoppedTwice() {
   await startVideo('v3');
-  await videoRecording('v3');
+  await videoRecording(page, 'v3');
   const during = await page.evaluate(async () => {
     document
       .querySelector('#cards [data-id="v3"] [data-act="vd-stop"]')
