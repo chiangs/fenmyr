@@ -199,7 +199,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
       if (t) t.textContent = c.title || 'Spotify';
       const labelEl = el.querySelector(':scope > .card-label');
       if (labelEl) labelEl.textContent = c.label || '';
-      if (!!labelEl === !!c.label) return el;
+      if (!!labelEl === !!c.label) return lockMark(el, c);
     }
   }
   const body = c.type === 'unknown' ? unknownCard(c) : inner(c),
@@ -214,6 +214,18 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     styleWF(c, el); // after the insides exist
   else applyStroke(c, el);
   if (c.type === 'image') el.style.setProperty('--img-r', `${c.radius ?? 12}px`);
+  return lockMark(el, c);
+}
+
+// the small lock a locked card shows when it's hovered or selected, so people see why it won't move; it sits outside the
+// markup above, which a Spotify card keeps while its embed plays
+function lockMark(el: HTMLElement, c: Card) {
+  const mark = el.querySelector(':scope > .lock-mark');
+  if (!c.locked) mark?.remove();
+  else if (!mark) {
+    const icon = Icon('lock');
+    el.insertAdjacentHTML('beforeend', `<i class="lock-mark">${icon}</i>`);
+  }
   return el;
 }
 

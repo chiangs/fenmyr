@@ -20,10 +20,11 @@ export const tilt = group({
   },
   html: one => {
     const seen = one.type === 'stamp' && !one.tilted ? 0 : Math.round(one.r || 0),
+      off = one.locked ? ' disabled' : '',
       icon = Icon('refresh');
     return G(
       3,
-      `${SEP}<button class="sb-tilt" data-sb="tiltpop" title="Tilt">${icon}<span class="sb-deg">${seen}°</span></button>`,
+      `${SEP}<button class="sb-tilt" data-sb="tiltpop" title="Tilt"${off}>${icon}<span class="sb-deg">${seen}°</span></button>`,
     );
   },
   init: () =>

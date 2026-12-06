@@ -10,12 +10,15 @@ type Sized = { c: Card; x: number; y: number; w: number; h: number; fs0?: number
 // a card in a selection being turned: its middle, its size, its tilt before, and whether it's a wireframe piece
 type Turning = { c: Card; mx: number; my: number; w: number; h: number; r0: number; wf: boolean };
 
+// what a press that ends where it began selects: these cards, or each of them toggled in the selection (Shift)
+type Pick = { ids: string[]; toggle?: boolean };
+
 /** What a box drag makes when it lets go: a box, or a screen whose click size is the lit device's. */
 export type Drawn = { kind: 'box' } | { kind: 'screen'; device: Device };
 
 // sx, sy: where the press began (world or screen, as each mode needs)
 export type Drag =
-  | { mode: 'pan'; sx: number; sy: number; vx: number; vy: number }
+  | { mode: 'pan'; sx: number; sy: number; vx: number; vy: number; pick?: Pick }
   | {
       mode: 'move';
       sx: number;
@@ -55,4 +58,4 @@ export type Drag =
   | { mode: 'drawbox'; sx: number; sy: number; rect?: HTMLElement; make: Drawn }
   | { mode: 'bend'; l: Wire }
   | { mode: 'rewire'; l: Wire; end: 'a' | 'b' }
-  | { mode: 'marquee'; sx: number; sy: number; base: Set<string>; sec?: string };
+  | { mode: 'marquee'; sx: number; sy: number; base: Set<string>; pick?: Pick };

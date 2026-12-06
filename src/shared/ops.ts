@@ -105,9 +105,8 @@ export type LinkPreview = { title: string; desc: string; image: string; tags: Re
 /** What the open web knows of a Spotify song, album or artist. A part is empty when its source had nothing, was down or
  *  slow, or answered in a way the app doesn't read. */
 export type SongFound = { genres: string[]; moodTags: string[]; about: string; aboutUrl: string; lyrics: string };
-/** What a Spotify card keeps of a lookup: what was found, each part only when it was, and `lookedUp` once the person pressed
- *  Look it up, so the card isn't offered again even when the sources had nothing. The lyrics are never kept: `lyricThemes`
- *  is Myra's own sentences on what they are about, written when she read them for that one reading. */
+/** What a Spotify card keeps of a lookup: each part found, `lookedUp` once Look it up was pressed (so it isn't offered
+ *  again), and `lyricThemes`, Myra's own words on its lyrics, which are never kept themselves. */
 export type SongDetails = Partial<Omit<SongFound, 'lyrics'>> & { lookedUp?: true; lyricThemes?: string };
 export type Connections = { claude: boolean; mobbin: boolean; higgsfield: boolean };
 
@@ -283,6 +282,7 @@ export type Ops = {
   updateCheck: { args: { channel: UpdateChannel }; result: UpdateInfo };
   updatePrepare: { args: None; result: string };
   updateNow: { args: { channel: UpdateChannel }; result: 'updating' };
+  updateEnded: { args: None; result: string | null };
   // a file or folder shown in the system's file manager: the boards folder when no path is given
   reveal: { args: { path?: string }; result: true };
   openURL: { args: { url: string }; result: true };

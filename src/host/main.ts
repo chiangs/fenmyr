@@ -269,6 +269,7 @@ const OPS = {
   updateCheck: a => update.check(update.channelOf(a.channel)),
   updatePrepare: () => update.prepare(),
   updateNow: a => update.now(update.channelOf(a.channel)),
+  updateEnded: () => update.whenEnded(),
   zipExport: a => zipExport(theWindow(), a),
   zipImport: a => zipImport(theWindow(), a),
   reveal: a => {
@@ -393,7 +394,5 @@ app.on('second-instance', () => {
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', saveBounds);
 // not in before-quit, which runs before the windows close: the page can cancel the close, and the quit with it
-app.on('will-quit', () => {
-  update.onQuit();
-  stopCodeAgents();
-});
+app.on('will-quit', update.onQuit);
+app.on('will-quit', stopCodeAgents);

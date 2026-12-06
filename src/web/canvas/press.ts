@@ -1,3 +1,4 @@
+import type { Card } from '../../shared/model.ts';
 import { cropDown, cropping } from '../cards/crop.ts';
 import { stage } from '../core/dom.ts';
 import { remember, snapT } from '../core/history.ts';
@@ -19,6 +20,39 @@ import { clearStuckDrag, targetHas, targetId } from './pointerKit.ts';
 import { TILTS } from './render.ts';
 import { selectOnly, selectWire } from './selection.ts';
 
+// what a press on the selection carries: its unlocked cards, and what rides with them (a section's cards, a collection's
+// kids, a screen's pieces). A locked card in the selection stays where it is.
+function moving() {
+  const ids = new Set([...session.sel].filter(i => !byId(i)?.locked));
+  [...ids].forEach(i => {
+    const c = byId(i);
+    if (c?.type === 'section')
+      inSection(c).forEach(k => {
+        ids.add(k.id);
+      });
+  });
+  [...ids].forEach(i => {
+    const c = byId(i);
+    if (c?.type === 'collection')
+      (c.kids || []).forEach(k => {
+        ids.add(k);
+      });
+    if (c?.type === 'screen')
+      onScreen(c).forEach(k => {
+        ids.add(k.id);
+      });
+  });
+  return [...ids]
+    .map(i => byId(i))
+    .filter(c => c !== undefined)
+    .map(c => ({ c, x: c.x, y: c.y }));
+}
+
+// a click on a locked card, which a press that ends where it began is: Shift toggles it, Ctrl or Cmd takes just this piece
+// of a group, and anything else takes the whole group
+const pickOf = (c: Card, e: PointerEvent) =>
+  e.shiftKey ? { ids: [c.id], toggle: true } : e.metaKey || e.ctrlKey ? { ids: [c.id] } : { ids: groupOf(c.id) };
+
 // a press on the board: what it starts depends on where it lands (a handle, a wire, a card, empty board) and the tool in hand
 export function onPress(e: PointerEvent) {
   if (!appState.drag) clearStuckDrag();
@@ -30,7 +64,9 @@ export function onPress(e: PointerEvent) {
   )
     return;
   const el = closestTo(e.target, '.card'),
-    w = toWorld(e.clientX, e.clientY);
+    w = toWorld(e.clientX, e.clientY),
+    under = el ? byId(el.dataset.id ?? '') : undefined,
+    locked = under?.locked ? under : undefined;
   if (e.button === 2) return; // right-click opens the menu, it doesn't drag
   if (session.board) {
     clearTimeout(snapT);
@@ -184,14 +220,16 @@ export function onPress(e: PointerEvent) {
     stage.setPointerCapture(e.pointerId);
     return;
   }
-  if (session.selWire && !el) selectWire(null);
+  if (session.selWire && (!el || locked)) selectWire(null);
   if (session.space || e.button === 1) {
     appState.drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, vx: session.view.x, vy: session.view.y };
     stage.classList.add('panning');
     stage.setPointerCapture(e.pointerId);
     return;
   }
-  if (el) {
+  // A locked card takes a press as the board does, so a locked background never gets in the way: a drag draws a box (a
+  // finger pans) and the card stays put, and a press that ends where it began picks it, below.
+  if (el && !locked) {
     const id = el.dataset.id ?? '',
       c = byId(id);
     if (!c) return;
@@ -211,7 +249,7 @@ export function onPress(e: PointerEvent) {
     ) {
       endEdit();
       selectOnly([]);
-      appState.drag = { mode: 'marquee', sx: e.clientX, sy: e.clientY, base: new Set(), sec: id };
+      appState.drag = { mode: 'marquee', sx: e.clientX, sy: e.clientY, base: new Set(), pick: { ids: [id] } };
       stage.setPointerCapture(e.pointerId);
       return;
     }
@@ -231,33 +269,11 @@ export function onPress(e: PointerEvent) {
       } else if (e.metaKey || e.ctrlKey)
         selectOnly([id]); // Ctrl-click reaches inside a group for just this piece
       else if (!session.sel.has(id)) selectOnly(groupOf(id));
-      const ids = new Set(session.sel);
-      [...session.sel].forEach(i => {
-        const c = byId(i);
-        if (c?.type === 'section')
-          inSection(c).forEach(k => {
-            ids.add(k.id);
-          });
-      });
-      [...ids].forEach(i => {
-        const c = byId(i);
-        if (c?.type === 'collection')
-          (c.kids || []).forEach(k => {
-            ids.add(k);
-          });
-        if (c?.type === 'screen')
-          onScreen(c).forEach(k => {
-            ids.add(k.id);
-          });
-      });
       appState.drag = {
         mode: 'move',
         sx: w.x,
         sy: w.y,
-        start: [...ids]
-          .map(i => byId(i))
-          .filter(c => c !== undefined)
-          .map(c => ({ c, x: c.x, y: c.y })),
+        start: moving(),
         moved: false,
         link: linkUnder(closestTo(e.target, 'a')),
       };
@@ -266,7 +282,7 @@ export function onPress(e: PointerEvent) {
     return;
   }
   // zoomed out, cards are tiny and the gaps between them are easy to hit: a press anywhere inside the selection's outline grabs the whole selection
-  if (session.sel.size && !e.shiftKey && e.button === 0 && !session.space) {
+  if (session.sel.size && !e.shiftKey && e.button === 0 && !session.space && !locked) {
     const W2 = toWorld(e.clientX, e.clientY),
       cs0 = selCards().filter(c => !c.hidden && !c.locked),
       pad = 14 / session.view.z;
@@ -278,33 +294,11 @@ export function onPress(e: PointerEvent) {
       W2.y < Math.max(...cs0.map(c => c.y + c.h)) + pad
     ) {
       endEdit();
-      const ids = new Set(session.sel);
-      [...session.sel].forEach(i => {
-        const c = byId(i);
-        if (c?.type === 'section')
-          inSection(c).forEach(k => {
-            ids.add(k.id);
-          });
-      });
-      [...ids].forEach(i => {
-        const c = byId(i);
-        if (c?.type === 'collection')
-          (c.kids || []).forEach(k => {
-            ids.add(k);
-          });
-        if (c?.type === 'screen')
-          onScreen(c).forEach(k => {
-            ids.add(k.id);
-          });
-      });
       appState.drag = {
         mode: 'move',
         sx: W2.x,
         sy: W2.y,
-        start: [...ids]
-          .map(i => byId(i))
-          .filter(c => c !== undefined)
-          .map(c => ({ c, x: c.x, y: c.y })),
+        start: moving(),
         moved: false,
       };
       stage.setPointerCapture(e.pointerId);
@@ -312,17 +306,18 @@ export function onPress(e: PointerEvent) {
     }
   }
   endEdit();
+  const pick = locked ? pickOf(locked, e) : undefined;
   if (!e.shiftKey) {
     if (session.sel.size) appState.deselectAt = Date.now();
     selectOnly([]);
   }
   if (e.pointerType === 'touch') {
     if (!e.shiftKey) selectOnly([]);
-    appState.drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, vx: session.view.x, vy: session.view.y };
+    appState.drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, vx: session.view.x, vy: session.view.y, pick };
     stage.classList.add('panning');
     stage.setPointerCapture(e.pointerId);
     return;
   } // a finger on empty board moves the board
-  appState.drag = { mode: 'marquee', sx: e.clientX, sy: e.clientY, base: new Set(session.sel) };
+  appState.drag = { mode: 'marquee', sx: e.clientX, sy: e.clientY, base: new Set(session.sel), pick };
   stage.setPointerCapture(e.pointerId);
 }

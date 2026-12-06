@@ -159,5 +159,17 @@ export function boardChecks(page: Page, k: Kit): Record<string, Check> {
     forward: async () => assert.strictEqual(await restacked(['a'], k.chord('forward')), 'bac', 'bring forward'),
     backward: async () => assert.strictEqual(await restacked(['b'], k.chord('backward')), 'bac', 'send backward'),
     back: async () => assert.strictEqual(await restacked(['c'], k.chord('back')), 'cab', 'send to back'),
+    lock: async () => {
+      const locked = () =>
+        page.evaluate(() => window.__fenmyr.board.cards.flatMap(c => (c.locked ? [c.id] : [])).join(''));
+      await k.reset();
+      await k.press(k.chord('lock'));
+      assert.strictEqual(await locked(), '', 'with nothing selected it does nothing');
+      await k.select('a', 'b');
+      await k.press(k.chord('lock'));
+      assert.strictEqual(await locked(), 'ab', 'it locks the selected cards');
+      await k.press(k.chord('lock'));
+      assert.strictEqual(await locked(), '', 'and pressed again it unlocks them');
+    },
   };
 }

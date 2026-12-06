@@ -102,7 +102,7 @@ export function init27() {
         native = edge || !!t?.closest(NATIVE);
       myCur.classList.toggle('hide', native);
       document.body.classList.toggle('cur-native', native);
-      const onCard = !native && !placing && !drawOn && t?.closest('.card') && !t.closest('button, a, input');
+      const onCard = !native && !placing && !drawOn && t?.closest('.card') && !t.closest('button, a, input, .ly-lock'); // a locked card isn't grabbed
       const rz =
         native || !t
           ? null
