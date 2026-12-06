@@ -234,7 +234,7 @@ export function dueArm() {
 
 export async function dueJump(it: DueItem) {
   if (!session.board || session.board.id !== it.b) {
-    await openBoard(it.b);
+    if (!(await openBoard(it.b))) return;
     closeHome();
   }
   const c = byId(it.c);

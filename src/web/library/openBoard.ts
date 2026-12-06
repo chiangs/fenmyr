@@ -4,6 +4,8 @@ import { resetHistory, saveNow } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { dueIndex } from '../features/due.ts';
 import { findClose } from '../features/find.ts';
+import { askToLeave } from '../media/leaveRecording.ts';
+import { recordingsRunning } from '../media/recordings.ts';
 import { leaveDraft, restoreDraft } from '../myra/chatDraft.ts';
 import { setExpanded } from '../myra/chatExpand.ts';
 import { renderChat } from '../myra/chatLog.ts';
@@ -23,7 +25,14 @@ import { holdBoards } from './boardWrites.ts';
 import { miniCache } from './homeTiles.ts';
 import { refreshBoards } from './rowMenu.ts';
 
-export async function openBoard(id: string) {
+// False only when the person chose to stay on the open board, because something on it records.
+export async function openBoard(id: string): Promise<boolean> {
+  if (recordingsRunning().length) {
+    // loading it again would put new card objects under the recorders that hold the old ones
+    if (session.board?.id === id) return true;
+    const name = appState.boardList.find(b => b.id === id)?.name ?? 'the other board';
+    if (!(await askToLeave({ type: 'open', name }))) return false;
+  }
   // an edit still waiting to save belongs to the board you're leaving: save it first
   if (appState.saveT && session.board) await saveNow();
   // held until this is the open board. A change to it or to the board you're leaving waits until then, so it lands in
@@ -34,6 +43,7 @@ export async function openBoard(id: string) {
   } finally {
     release();
   }
+  return true;
 }
 
 async function swapIn(id: string) {

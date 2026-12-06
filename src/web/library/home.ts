@@ -220,7 +220,10 @@ export function renderHome(): void {
       b,
       b.updated ? `edited ${ago(b.updated)}` : '',
       // Home closes once the board is open, so Myra hops into a prototype's header from where you saw her
-      () => void openBoard(b.id).then(closeHome),
+      () =>
+        void openBoard(b.id).then(opened => {
+          if (opened) closeHome();
+        }),
       [['ren', 'Rename', '✎']],
     );
     child(t, '[data-a="ren"]').onclick = () => inlineRename(child(t, '.tile-meta b'), b, v => renameBoard(b, v));
@@ -296,7 +299,8 @@ export function init7() {
     if (pb) {
       session.board.view = session.view;
       await Fenmyr.save(session.board);
-      return openBoard(pb);
+      await openBoard(pb);
+      return;
     }
     const g = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-go]')?.dataset.go : undefined;
     if (g) openHome(g);
