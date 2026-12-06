@@ -282,7 +282,7 @@ export type Ops = {
   updateCheck: { args: { channel: UpdateChannel }; result: UpdateInfo };
   updatePrepare: { args: None; result: string };
   updateNow: { args: { channel: UpdateChannel }; result: 'updating' };
-  updateEnded: { args: None; result: string | null };
+  updateProgress: { args: None; result: { step: string; stopped?: string } | null };
   // a file or folder shown in the system's file manager: the boards folder when no path is given
   reveal: { args: { path?: string }; result: true };
   openURL: { args: { url: string }; result: true };

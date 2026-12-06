@@ -16,12 +16,22 @@ const button = (id: string) => elementById(id, HTMLButtonElement);
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 // A Mac rebuilds the whole app, which takes minutes; Linux reinstalls in about half a minute.
 const howLong = () => (OS === 'mac' ? 'in a few minutes' : 'in about 30 seconds');
-// The installer runs apart from this copy and closes it when the update works, so the answer only comes when it stopped
-// early, and then what it said takes the place of "Updating…".
-async function updateNow() {
-  await Fenmyr.updateNow(currentChannel());
-  const stopped = await Fenmyr.updateEnded();
-  if (stopped) throw new Error(stopped);
+// The installer runs apart from this copy and closes it when the update works, so this only settles when it stopped
+// early, and then what it said takes the place of "Updating…". Until then the step it is on shows, asked for every 2 s,
+// so a wait of minutes is seen to move; `then` is what follows the step.
+function updateNow(show: (words: string) => void, then: string) {
+  return Fenmyr.updateNow(currentChannel()).then(
+    () =>
+      new Promise<never>((_, fail) => {
+        const ask = setInterval(async () => {
+          const p = await Fenmyr.updateProgress();
+          if (p?.stopped) {
+            clearInterval(ask);
+            fail(new Error(p.stopped));
+          } else if (p?.step) show(`${p.step} ${then}`);
+        }, 2000);
+      }),
+  );
 }
 
 // every kind of answer the host can give, read the same way
@@ -214,9 +224,12 @@ export function init59() {
     button('ubGo').disabled = true;
     $('ubGo').textContent = 'Updating…';
     $('upBar').classList.add('busy');
-    $('ubText').textContent = `Getting the new version. Fenmyr will reopen ${howLong()}.`;
+    const then = `Fenmyr will reopen ${howLong()}.`;
+    $('ubText').textContent = `Getting the new version. ${then}`;
     try {
-      await updateNow();
+      await updateNow(words => {
+        $('ubText').textContent = words;
+      }, then);
     } catch (e) {
       $('ubText').textContent = messageOf(e);
       $('ubGo').textContent = 'Update now';
@@ -228,9 +241,12 @@ export function init59() {
   $('suGo').onclick = async () => {
     button('suGo').disabled = true;
     $('suGo').textContent = 'Updating…';
-    $('suSub').textContent = `Getting the new version and rebuilding. Fenmyr will close and reopen ${howLong()}.`;
+    const then = `Fenmyr will close and reopen ${howLong()}.`;
+    $('suSub').textContent = `Getting the new version and rebuilding. ${then}`;
     try {
-      await updateNow();
+      await updateNow(words => {
+        $('suSub').textContent = words;
+      }, then);
     } catch (e) {
       button('suGo').disabled = false;
       $('suGo').textContent = 'Update now';

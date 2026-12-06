@@ -10,7 +10,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 - Type `/vibe` and what you want to make on a mood board. Myra says what mood she takes from its pictures, colours, fonts, songs and notes, and builds a prototype that carries it. **Keep the look** writes it onto the board as a design guide and tokens, so later builds keep it.
 - A Spotify card now knows who made it, its album, year and length, and `/vibe` reads its cover's colours. Under a reading, Myra offers to look songs up for their genres, background and lyric themes. Nothing is looked up until you press **Look it up**, and lyrics are read once and never kept.
 - Lock cards from their right-click menu or with ⇧⌘L (Ctrl+Shift+L on Linux). A locked card can still be selected, and shows a small lock, but it can't be moved, resized, erased or deleted until you unlock it.
-- **Update now** on a Mac says it takes a few minutes, as the app is rebuilt there, and if an update stops partway it says why instead of waiting.
+- **Update now** shows the step the update is on, says on a Mac that it takes a few minutes, as the app is rebuilt there, and if an update stops partway says why instead of waiting.
 - Beside the draw tool's size slider, a short stroke shows how the pen, marker, highlighter or eraser will draw at that size, not a dot.
 
 ## December 2026 · 1.1.0-beta.2
