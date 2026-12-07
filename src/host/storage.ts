@@ -214,10 +214,14 @@ export function sweepMedia() {
     return;
   }
   if (!files.length) return;
+  // one unreadable file or folder could be the only one that names a file, so then nothing is deleted
   let used = '';
   try {
-    for (const b of jsonFiles(P.boardsDir)) used += fs.readFileSync(path.join(P.boardsDir, b), 'utf8');
-  } catch {}
+    for (const dir of [P.boardsDir, P.templatesDir])
+      for (const f of jsonFiles(dir)) used += fs.readFileSync(path.join(dir, f), 'utf8');
+  } catch {
+    return;
+  }
   const old = Date.now() - 2 * 86400 * 1000;
   for (const f of files)
     if (!used.includes(f)) {
