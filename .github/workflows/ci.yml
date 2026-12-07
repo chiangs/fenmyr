@@ -12,6 +12,14 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}   # a newer push to a branch or pull request replaces its older run; main always finishes
 
 # The jobs run side by side. Each starts with the same setup steps, written once in `checks` and reused by alias.
+#
+# A pull request into a feat/* branch (a phase of a larger feature) runs a lighter tier, because the feature's last pull
+# request, into main, runs everything again: `checks`, the Burn-in of its changed tests, and `affected` in place of `test`,
+# which is only the tests its change can break (tools/affected-tests.ts) and every test that starts no window. `install`
+# is skipped, and `visual` runs only with the `full-ci` label (it counts from the next push, since a re-run reads the
+# labels the run began with) or when the change touches web/ or a CSS file under src/web/. A push to main, a pull request
+# into main or into any other branch, a release and a manual run take the same jobs as before: the jobs they skip are
+# the ones whose `if` names a feat/* base, and tests/ciTiers.ts reads each `if` back for every kind of run.
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -44,6 +52,7 @@ jobs:
   # long as the others. Add a part here and the split follows.
   test:
     name: Tests ${{ matrix.part }}/${{ strategy.job-total }}
+    if: github.event_name != 'pull_request' || !startsWith(github.base_ref, 'feat/')
     runs-on: ubuntu-latest
     timeout-minutes: 20   # each part takes 11 to 14 minutes, and a slower runner pushed one past 15 with every test passed
     container: *container
@@ -59,8 +68,68 @@ jobs:
       - &build
         name: Build
         run: npm run build
+      # One file at a time: with two at once (--jobs 2), timing tests failed beside a neighbour in three CI runs in a
+      # row (buildLongThread, planGlide, partNames) after the run-alone rule, so the 4 minutes a part saved cost more in reruns.
       - name: Tests
-        run: node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }} --jobs 2
+        run: node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }}
+
+  # Only for a pull request into a feat/* branch: which tests to run, in how many parts, and whether `visual` is needed.
+  # Its parts are the most that the picked tests' recorded times fill (about 10 minutes each), so a small change takes one.
+  plan:
+    name: Plan
+    if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'feat/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: *container
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+      tests: ${{ steps.plan.outputs.tests }}
+      visual: ${{ steps.plan.outputs.visual }}
+    steps:
+      - name: Install packages (the code map needs only git and Node)
+        run: pacman -Syu --noconfirm --needed git nodejs npm
+      - *checkout
+      - *trust
+      - name: Dependencies (TypeScript, which reads the imports; Electron's binary is not needed)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Pick the tests and decide on visual
+        id: plan
+        env:
+          BASE: ${{ github.base_ref }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          pick="node tools/run-tests.ts --list --affected origin/$BASE --with-node"
+          $pick --why
+          tests=$($pick | wc -l)
+          parts=$($pick --parts)
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          echo "parts=[$(seq -s, 1 "$parts" | grep . || echo 1)]" >> "$GITHUB_OUTPUT"
+          web=$(git diff --name-only "origin/$BASE...HEAD" -- web ':(glob)src/web/**/*.css')
+          if [ -n "$web" ] || echo "$LABELS" | grep -q '"full-ci"'; then visual=true; else visual=false; fi
+          echo "visual=$visual" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Plan::$tests test files in $parts parts; visual: $visual"
+
+  affected:
+    name: Affected tests ${{ matrix.part }}/${{ strategy.job-total }}
+    needs: plan
+    if: needs.plan.result == 'success' && needs.plan.outputs.tests != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: *container
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts || '[1]') }}
+    steps:
+      - *packages
+      - *checkout
+      - *trust
+      - *dependencies
+      - *build
+      - name: Tests the change can break, and every test that starts no window
+        env:
+          BASE: ${{ github.base_ref }}
+        run: node tools/run-tests.ts --affected "origin/$BASE" --with-node --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
   # A new test proven only on a fast machine can reach CI with a timing bug. Each test file a pull request adds or
   # changes runs 5 times with every transition starting 50 ms late, so the bug shows here before it flakes elsewhere.
@@ -86,6 +155,7 @@ jobs:
         run: node tools/run-tests.ts --changed "origin/$BASE" --repeat 5 --lag 50 --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
   install:
+    if: github.event_name != 'pull_request' || !startsWith(github.base_ref, 'feat/')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container: *container
@@ -106,6 +176,8 @@ jobs:
 
   # A pull request is compared with the branch it merges into, so one into a feature branch lists only its own changes.
   visual:
+    needs: plan   # skipped, and so no wait, unless the pull request is into a feat/* branch
+    if: ${{ !cancelled() && needs.plan.result != 'failure' && needs.plan.outputs.visual != 'false' }}   # a bare ! starts a YAML tag
     runs-on: ubuntu-latest
     timeout-minutes: 25   # a cache miss shoots both sides, 13 to 15 minutes with 177 states (#704); a hit shoots only this side
     container: *container

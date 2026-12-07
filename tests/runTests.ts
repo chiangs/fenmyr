@@ -1,6 +1,9 @@
 import assert from 'node:assert';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { affectedSince, EVERYTHING, type Facts, pick } from '../tools/affected-tests.ts';
 
 const root = path.join(import.meta.dirname, '..');
 const runTests = (...args: string[]) =>
@@ -52,3 +55,205 @@ assert.strictEqual(two.status, 0, `--jobs 2 passes two plain tests: ${two.stdout
 assert.match(two.stdout, /Passed 2, failed 0/, '--jobs 2 counts both');
 for (const file of ['askFirst', 'boardFormat'])
   assert.match(two.stdout, new RegExp(`tests/${file}\\.ts passed in [\\d.]+s`), `and says ${file} passed`);
+
+// --affected: which files a change can break. A fixed project, so no repo or app is needed.
+const edge = (from: string, to: string, typeOnly = false) => ({ from, to, typeOnly });
+const project: Facts = {
+  tests: [
+    'tests/plain.ts',
+    'tests/chain.ts',
+    'tests/typesOnly.ts',
+    'tests/win.ts',
+    'tests/kanbanDrag.ts',
+    'tests/spawns.ts',
+    'tests/lone.ts',
+  ],
+  graph: {
+    edges: [
+      edge('tests/plain.ts', 'src/shared/rule.ts'),
+      edge('tests/chain.ts', 'tests/support/helper.ts'),
+      edge('tests/support/helper.ts', 'src/shared/deep.ts'),
+      edge('tests/typesOnly.ts', 'src/shared/shape.ts', true),
+      edge('tests/win.ts', 'tests/support/launch.ts'),
+      edge('tests/kanbanDrag.ts', 'tests/support/launch.ts'),
+      edge('tests/lone.ts', 'tests/support/launch.ts'),
+      edge('tests/support/launch.ts', 'src/shared/onTheWay.ts'),
+      edge('tests/lone.ts', 'src/shared/direct.ts'),
+    ],
+    external: new Map([['playwright', new Set(['tests/support/launch.ts'])]]),
+  },
+  sources: {
+    'tests/win.ts': "await page.locator('.panel').click();",
+    'tests/spawns.ts': "spawnSync(process.execPath, [path.join(root, 'tools/thing.ts')]);",
+    'tests/lone.ts': "console.log('nothing about a panel'); // the panel here is only a comment",
+  },
+  tracked: ['src/shared/rule.ts', 'tools/thing.ts', 'docs/guide.md', 'src/web/cards/kanban.ts', 'src/web/ui/panel.ts'],
+  descriptions: {
+    'tests/kanbanDrag.ts': 'Drags a card between the kanban columns and back.',
+    'tests/lone.ts': 'Checks the tests run.',
+  },
+  diff: '',
+  markup: [],
+  withNode: false,
+};
+const panelDiff = [
+  'diff --git a/src/web/ui/panel.ts b/src/web/ui/panel.ts',
+  '--- a/src/web/ui/panel.ts',
+  '+++ b/src/web/ui/panel.ts',
+  '@@ -1,1 +1,1 @@',
+  "-el.className = 'panel old';",
+  "+el.className = 'panel';",
+].join('\n');
+const picked = (changed: string[], facts: Facts = project): string[] => {
+  const p = pick(changed, facts);
+  assert.strictEqual(p.kind, 'some', `${changed.join(', ')} does not run everything`);
+  return p.kind === 'some' ? [...p.reasons.keys()] : [];
+};
+
+assert.deepStrictEqual(picked(['tests/plain.ts']), ['tests/plain.ts'], 'a changed test file picks itself');
+assert.deepStrictEqual(picked(['src/shared/rule.ts']), ['tests/plain.ts'], 'a test is picked by a file it imports');
+assert.deepStrictEqual(picked(['src/shared/deep.ts']), ['tests/chain.ts'], 'and by one a helper of its imports');
+assert.deepStrictEqual(picked(['tests/support/helper.ts']), ['tests/chain.ts'], 'and by a helper under tests/support');
+assert.deepStrictEqual(
+  picked(['src/shared/shape.ts']),
+  [],
+  'a type-only import costs nothing at run time, so it picks nothing',
+);
+assert.deepStrictEqual(
+  picked(['tools/thing.ts']),
+  ['tests/spawns.ts'],
+  'a test that names a tool picks up a change to it',
+);
+assert.deepStrictEqual(picked(['docs/guide.md']), [], 'a file no test names picks nothing');
+assert.deepStrictEqual(
+  picked(['src/web/ui/panel.ts'], { ...project, diff: panelDiff }),
+  ['tests/win.ts'],
+  'a class on a changed line picks a test that names it',
+);
+assert.deepStrictEqual(
+  picked(['src/web/cards/kanban.ts']),
+  ['tests/kanbanDrag.ts'],
+  'a source file picks the test its words describe',
+);
+assert.deepStrictEqual(picked(['tools/kanban.ts']), ['tests/kanbanDrag.ts'], 'and so does a tool');
+assert.deepStrictEqual(picked(['tools/run-tests.ts']), [], 'nor does one named with the words every description has');
+assert.deepStrictEqual(picked(['src/web/cards/index.ts']), [], 'a name as bare as index says nothing about a test');
+
+const none = pick(['docs/guide.md', 'src/web/cards/render.ts'], project);
+assert.deepStrictEqual(
+  none.kind === 'some' ? none.unmatched : null,
+  ['docs/guide.md', 'src/web/cards/render.ts'],
+  'a change no test is linked to is listed as unmatched',
+);
+const named = pick(['tools/thing.ts'], project);
+assert.deepStrictEqual(
+  named.kind === 'some' ? named.reasons.get('tests/spawns.ts') : null,
+  ['names tools/thing.ts'],
+  'and each pick says why',
+);
+
+assert.deepStrictEqual(
+  picked([], { ...project, withNode: true }),
+  ['tests/chain.ts', 'tests/plain.ts', 'tests/spawns.ts', 'tests/typesOnly.ts'],
+  'with the node tests added, every test that starts no window is picked and the Electron ones are not',
+);
+
+for (const [file, why] of Object.entries(EVERYTHING)) {
+  const all = pick(['docs/guide.md', file], project);
+  assert.deepStrictEqual(
+    all.kind === 'all' ? [all.file, all.why] : null,
+    [file, why],
+    `${file} runs the whole suite and says why`,
+  );
+}
+
+// A real repository, for what git decides: the three dots, and a renamed file. The ref moves on after the branch leaves
+// it, and the change it gains is no part of the branch's.
+const repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-affected-')));
+const git = (...args: string[]) => {
+  const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+  return r.stdout;
+};
+const put = (file: string, text: string) => {
+  fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+  fs.writeFileSync(path.join(repo, file), text);
+};
+try {
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  put('src/shared/rule.ts', 'export const rule = 1;\n');
+  put('src/shared/other.ts', 'export const other = 1;\n');
+  put('tests/plain.ts', "import { rule } from '../src/shared/rule.ts';\nconsole.log(rule);\n");
+  put('tests/second.ts', "import { other } from '../src/shared/other.ts';\nconsole.log(other);\n");
+  put('tests/old.ts', 'console.log("an old name for a test of its own");\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'start');
+  git('switch', '-q', '-c', 'branch');
+  put('src/shared/rule.ts', 'export const rule = 2;\n');
+  git('mv', 'tests/old.ts', 'tests/renamed.ts');
+  git('add', '.');
+  git('commit', '-q', '-m', 'change a rule and rename a test');
+  git('switch', '-q', 'main');
+  put('src/shared/other.ts', 'export const other = 2;\n');
+  git('commit', '-q', '-a', '-m', 'main moves on');
+  git('switch', '-q', 'branch');
+  const found = affectedSince(repo, 'main', ['tests/plain.ts', 'tests/second.ts', 'tests/renamed.ts'], false);
+  assert.deepStrictEqual(
+    found.kind === 'some' ? [...found.reasons.keys()] : null,
+    ['tests/plain.ts', 'tests/renamed.ts'],
+    'the branch picks what it changed or renamed, not what its ref gained after it left',
+  );
+  const nothing = affectedSince(repo, 'branch', ['tests/plain.ts'], false);
+  assert.deepStrictEqual(
+    nothing.kind === 'some' ? nothing.reasons.size : null,
+    0,
+    'no change since the branch itself picks nothing',
+  );
+} finally {
+  fs.rmSync(repo, { recursive: true, force: true });
+}
+
+const noAffected = runTests('--affected');
+assert.notStrictEqual(noAffected.status, 0, '--affected with no ref stops');
+assert.match(noAffected.stderr, /--affected takes a git ref/, '--affected says what to write');
+
+const both = runTests('--list', '--affected', 'HEAD', '--changed', 'HEAD');
+assert.notStrictEqual(both.status, 0, '--changed and --affected together stop');
+assert.match(both.stderr, /two ways to pick/, 'and say to use one');
+
+for (const [args, said] of [
+  [['--list', '--with-node'], /--with-node adds to what --affected picks/],
+  [['--why'], /--why and --parts only go with --list/],
+  [['--list', '--affected', 'HEAD', '--parts', '--shard', '1/2'], /--parts counts the whole pick/],
+] as const) {
+  const r = runTests(...args);
+  assert.notStrictEqual(r.status, 0, `run-tests ${args.join(' ')} stops`);
+  assert.match(r.stderr, said, `run-tests ${args.join(' ')} says why`);
+}
+
+const noRefAffected = runTests('--list', '--affected', 'no-such-ref-anywhere');
+assert.notStrictEqual(noRefAffected.status, 0, '--affected with a ref git does not know stops');
+assert.match(noRefAffected.stderr, /git diff against no-such-ref-anywhere failed/, 'and says which ref');
+
+// HEAD...HEAD is empty, so nothing changed whatever the checkout holds
+const affectedNone = runTests('--list', '--affected', 'HEAD');
+assert.strictEqual(affectedNone.status, 0, `--list --affected HEAD works: ${affectedNone.stderr}`);
+assert.strictEqual(affectedNone.stdout, '', '--list --affected HEAD prints nothing');
+const affectedRun = runTests('--affected', 'HEAD');
+assert.strictEqual(affectedRun.status, 0, `--affected HEAD exits 0: ${affectedRun.stderr}`);
+assert.match(
+  affectedRun.stdout,
+  /No test files affected by the changes since HEAD\./,
+  'and says there is nothing to run',
+);
+
+// plain Node tests are the ones that start no window: this file is one, and the app's own tests are not
+const withNode = runTests('--list', '--affected', 'HEAD', '--with-node');
+assert.match(withNode.stdout, /^tests\/runTests\.ts$/m, '--with-node lists a plain Node test');
+assert.doesNotMatch(withNode.stdout, /^tests\/smoke\.ts$/m, 'and not one that starts the app');
+const parts = runTests('--list', '--affected', 'HEAD', '--with-node', '--parts');
+assert.match(parts.stdout, /^[1-8]\n$/, '--parts gives a whole number of parts, 1 to 8');
+const noParts = runTests('--list', '--affected', 'HEAD', '--parts');
+assert.strictEqual(noParts.stdout, '0\n', 'and 0 for a pick with no file in it');
