@@ -64,4 +64,21 @@ export function createLog(dir: string, maxBytes = MAX_BYTES): Log {
   };
 }
 
+/** The last `count` lines of the log in `dir`, oldest first: the older file fills in when the current one has fewer, as it
+ *  does just after the log turned over. A file that can't be read counts as empty. */
+export function readTail(dir: string, count: number): string[] {
+  const linesOf = (file: string) => {
+    try {
+      return fs
+        .readFileSync(file, 'utf8')
+        .split('\n')
+        .filter(line => line !== '');
+    } catch {
+      return [];
+    }
+  };
+  const lines = linesOf(path.join(dir, NAME));
+  return (lines.length < count ? [...linesOf(path.join(dir, `${NAME}.1`)), ...lines] : lines).slice(-count);
+}
+
 export const log: Log = createLog(P.logsDir);

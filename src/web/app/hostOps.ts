@@ -9,6 +9,7 @@ export const appOps = {
   chromiumLicenses: () => call('chromiumLicenses'),
   version: () => call('version'),
   appBuild: () => call('appBuild'),
+  diagnostics: (channel: UpdateChannel) => call('diagnostics', { channel }),
   linkPreview: (url: string) => call('linkPreview', { url }),
   songLookup: (song: Ops['songLookup']['args']) => call('songLookup', song),
   fetchImage: (url: string) => call('fetchImage', { url }),
@@ -32,6 +33,7 @@ export const appFallbacks: typeof appOps = {
   updateNow: desktopOnly,
   updateProgress: async () => null,
   version: desktopOnly,
+  diagnostics: desktopOnly,
   // a browser has no build of its own, so it counts as the newest version with news
   async appBuild() {
     return appBuildOf(Object.keys(NEWS).at(-1) ?? '', readStamp(null), {

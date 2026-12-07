@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { withoutHome } from '../shared/diagnosticsText.ts';
 import { asCode, type ErrorCode, errorReply, HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
 import { type Fields, log } from './log.ts';
@@ -54,7 +55,7 @@ const ERRNO = /^E[A-Z0-9]+$/;
  *  a piece of a board or a note), the home folder is `~`, and the rest is one line of at most `max` characters.
  *  Best effort: an error the app builds from content it should not have put in its words still carries it. */
 export const scrub = (words: string, max = 300) =>
-  (HOME.length > 1 ? words.split(HOME).join('~') : words)
+  withoutHome(words, HOME)
     .replace(/(?:\.\.\.)?"[\s\S]*"(?:\.\.\.)? is not valid JSON/, '"…" is not valid JSON')
     .replace(/\s+/g, ' ')
     .trim()

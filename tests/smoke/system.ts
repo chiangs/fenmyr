@@ -9,6 +9,7 @@ type Asked = { reveal: string[]; path: string[]; url: string[] };
 // What the host asks of the computer, with the programs it asks stood in for: the file manager, the browser and the
 // open dialog say what they were asked, and a page and a picture are fetched from a server of the test's own on this
 // machine. Only web, mail and Obsidian links are opened; the Chromium licences open when the file is next to Electron.
+// It also reads what the host says about this computer: the text Copy diagnostics copies.
 export async function system(t: Smoke) {
   const { app, page, data } = t;
   const have = await app.evaluate(({ shell, dialog }) => {
@@ -89,5 +90,14 @@ export async function system(t: Smoke) {
     linkPreview:
       r.preview.title === 'Smoke page' && r.preview.desc === 'About the page' && r.preview.image === `${base}/pic.png`,
     fetchImage: r.image.startsWith('data:image/png;base64,') && r.noImage === "couldn't load that image",
+  });
+  // what Copy diagnostics copies: the build, then the log in a fence with the line the app wrote as it started. The home
+  // folder is the data folder here, and the log never names it, so ~ is checked where it can appear (tests/diagnosticsCopy.ts)
+  const [build, text] = await page.evaluate(() => Promise.all([Fenmyr.appBuild(), Fenmyr.diagnostics('stable')]));
+  t.checkAll('diagnostics', {
+    build: text.startsWith(`Fenmyr ${build.version}`) && text.includes(`Commit ${build.commit}`),
+    channel: text.includes('Update channel: Stable') === (build.install === 'clone'),
+    log: /\nLog, [^\n]*newest last\n```\n\{"t":"/.test(text) && text.includes('"kind":"start"'),
+    home: !text.includes(data),
   });
 }
