@@ -50,6 +50,7 @@ export async function deleteConfirm(t: Smoke) {
   const asked = async (target: string) => {
     await page.locator(target).first().click({ button: 'right' });
     await page.locator('#rowMenu [data-m="del"]').click();
+    await still(page);
     return page.evaluate(() => {
       const m = document.getElementById('rowMenu'),
         yes = m?.querySelector<HTMLElement>('[data-m="yes"]');
@@ -147,8 +148,8 @@ export async function deleteCurrent(t: Smoke) {
   const loose = await del('.loose-zone .board-row:has-text("DC Two")', 'DC Two', '.loose-zone'),
     at = loose.indexOf('DC Two'),
     expected1 = loose[at + 1] ?? loose[at - 1];
-  // sleeps on purpose: the note's save waits 400 ms (history.ts), and if the delete left it waiting it would write the
-  // deleted board back after that, so the disk is read once that time has passed
+  // the note's save waits 400 ms (history.ts), and if the delete left it waiting it would write the deleted board back
+  // sleeps on purpose: the disk is read once the save's 400 ms have passed
   await page.waitForTimeout(600);
   const first = { now: await current(), disk: await onDisk('dc2'), rows: await rows('#boards') };
   // 2) the last board of a folder: the one above it opens

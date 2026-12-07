@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Smoke } from './kit.ts';
+import { type Smoke, until } from './kit.ts';
 
 // Your own templates, and Obsidian vaults: connecting one, notes on the board, and Myra reading them.
 export async function library(t: Smoke) {
@@ -18,26 +18,26 @@ async function templates(t: Smoke) {
     const tpl = await M.saveAsTemplate('Smoke template', null, { desc: 'For testing', mode: 'add' });
     const saved = !!tpl && tpl.name === 'Smoke template' && tpl.cards.length > 3;
     T.click('#tools [data-add="tpl"]');
-    await T.wait(200);
+    await T.until(() => T.el('#tplPick').classList.contains('on'));
     const row = T.el('[data-mine]'),
       words = row.textContent ?? '',
       listed =
         words.includes('Smoke template') && words.includes('For testing') && words.includes('Adds to this board');
     const before = M.board.cards.length;
     row.click();
-    await T.wait(800);
+    await T.until(() => M.board.cards.length > before);
     const mid = M.board.cards.length;
     T.click('#tools [data-add="tpl"]');
-    await T.wait(200);
+    await T.until(() => T.el('#tplPick').classList.contains('on'));
     T.click('[data-mine]');
-    await T.wait(800);
+    await T.until(() => M.board.cards.length > mid);
     const adds =
       mid > before &&
       M.board.cards.length === mid + (mid - before) &&
       new Set(M.board.cards.map(c => c.id)).size === M.board.cards.length;
     const id = M.board.id;
     if (tpl) await M.useTemplate(tpl, 'new');
-    await T.wait(800);
+    await T.until(() => M.board.id !== id && M.board.name === 'Smoke template');
     const asNew =
       !!tpl && M.board.id !== id && M.board.name === 'Smoke template' && M.board.cards.length === tpl.cards.length;
     return { saved, listed, adds, asNew };
@@ -70,15 +70,17 @@ async function vaults(t: Smoke) {
     const names = T.all('#vaultPick .vp-row b')
       .map(b => b.textContent)
       .sort();
-    const add = async (q: string) => {
+    // the search narrows the list to the one note, which is added and drawn
+    const add = async (q: string, title: string) => {
       const box = T.input('#vpQ');
       box.value = q;
       box.dispatchEvent(new Event('input'));
-      await T.wait(500);
+      await T.until(() => T.all('#vaultPick .vp-row b').length === 1 && T.text('#vaultPick .vp-row b') === title);
       T.click('#vaultPick .vp-row');
-      await T.wait(600);
+      await T.until(() => M.board.cards.some(x => x.type === 'vaultNote' && x.title === title));
+      await T.until(() => document.querySelector(`.card.vaultNote .vn-title`)?.textContent);
     };
-    await add('trip');
+    await add('trip', 'Trip plan');
     const c = M.board.cards.find(x => x.type === 'vaultNote'),
       first = {
         names: names.join(),
@@ -91,21 +93,21 @@ async function vaults(t: Smoke) {
     // flip to the back, ask for the full text: shown, but never stored on the card
     M.openVaultPicker();
     await T.waitFor('#vpQ');
-    await add('long');
+    await add('long', 'Long');
     const lc = M.board.cards.find(x => x.type === 'vaultNote' && x.title === 'Long');
     if (lc?.type !== 'vaultNote') throw new Error('the long note was not added');
     const el = () => T.el(`[data-id="${lc.id}"]`),
       words = () => el().textContent ?? '';
     T.click(`[data-id="${lc.id}"] .vn-flip`);
-    await T.wait(500);
+    await T.until(() => !!el().querySelector('.vn-ex'));
     const side = lc.side === 'back' && !!el().querySelector('.vn-ex'),
       beforeFull = !words().includes('ZZ-END');
     T.click(`[data-id="${lc.id}"] [data-act="vn-full"]`);
-    await T.wait(700);
+    await T.until(() => words().includes('ZZ-END'));
     const fullShown = words().includes('ZZ-END'),
       fullSaved = JSON.stringify(M.board).includes('ZZ-END');
     T.click(`[data-id="${lc.id}"] [data-act="vn-full"]`);
-    await T.wait(300);
+    await T.until(() => !words().includes('ZZ-END'));
     const lessAgain = !words().includes('ZZ-END');
     M.board.vaultAccess = [];
     await M.refreshVaultNotes();
@@ -121,10 +123,10 @@ async function vaults(t: Smoke) {
   });
   await page.mouse.click(5, 300);
   await page.keyboard.press('Alt+n');
-  await page.waitForTimeout(500);
+  await until(t, () => document.getElementById('vaultPick'));
   const altN = await page.evaluate(() => !!document.getElementById('vaultPick'));
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
+  await until(t, () => !document.getElementById('vaultPick'));
   t.checkAll('vault', {
     names: res.names === '2026-10-20,Cloudberries,East bog,Long,Trip plan',
     title: res.title === 'Trip plan',
@@ -169,7 +171,7 @@ async function vaultAI(t: Smoke) {
     T.click('#mcSees [data-chip="vault"]');
     const on = !T.el('#mcSees [data-chip="vault"]').classList.contains('out');
     await M.ask('what do I know about cloudberries?');
-    await T.wait(300);
+    await T.until(() => (document.body.textContent ?? '').includes('I read 2 notes from your vault'));
     return {
       on,
       said: (document.body.textContent ?? '').includes('I read 2 notes from your vault'),
@@ -251,21 +253,27 @@ async function vaultTasks(t: Smoke) {
     ].join('\n'),
   );
   // Myra may read the Projects folder, and the vault is added for one question
-  const askTasks = (q: string) =>
-    page.evaluate(async q => {
-      const T = window.__t,
-        M = window.__fenmyr,
-        v = (await Fenmyr.vaults())[0];
-      if (!v) throw new Error('no vault');
-      M.board.vaultAccess = [{ vault: v.id, folders: ['Projects'], ai: true, write: false, writeTo: 'Myra' }];
-      M.applyToolbar();
-      T.click('#mcSees [data-chip="vault"]');
-      await M.ask(q);
-      await T.wait(300);
-      return document.body.textContent ?? '';
-    }, q);
+  const askTasks = (q: string, answer: string) =>
+    page.evaluate(
+      async ([q, answer]) => {
+        const T = window.__t,
+          M = window.__fenmyr,
+          v = (await Fenmyr.vaults())[0];
+        if (!v) throw new Error('no vault');
+        M.board.vaultAccess = [{ vault: v.id, folders: ['Projects'], ai: true, write: false, writeTo: 'Myra' }];
+        M.applyToolbar();
+        T.click('#mcSees [data-chip="vault"]');
+        await M.ask(q);
+        await T.until(() => new RegExp(answer).test(document.body.textContent ?? ''));
+        return document.body.textContent ?? '';
+      },
+      [q, answer] as const,
+    );
   const said = /I used 2 unfinished tasks from 1 note in your vault \(\d+ open in all/.test(
-      await askTasks('take all my tasks that are not completed and add a kanban board for the xmas/ruth/max ones'),
+      await askTasks(
+        'take all my tasks that are not completed and add a kanban board for the xmas/ruth/max ones',
+        'I used 2 unfinished tasks from 1 note in your vault',
+      ),
     ),
     p = promptNow(),
     prompt =
@@ -306,7 +314,7 @@ async function vaultTasks(t: Smoke) {
     };
   });
   const nothing = /found none that match your words/.test(
-    await askTasks('list my unfinished tasks about the moon landing'),
+    await askTasks('list my unfinished tasks about the moon landing', 'found none that match your words'),
   );
   await page.evaluate(() => {
     window.__fenmyr.board.vaultAccess = [];
@@ -324,13 +332,19 @@ async function vaultTasks(t: Smoke) {
   });
   // Settings → Connections → Obsidian vaults: the three steps, who reads each vault (nothing yet, then a board with AI reading), and the Give access… list that opens the access dialog
   const access = await page.evaluate(async () => {
-    const wait = (ms: number) => new Promise(r => setTimeout(r, ms)),
+    const T = window.__t,
       click = (sel: string) => document.querySelector<HTMLElement>(sel)?.click(),
       text = (sel: string) => document.querySelector(sel)?.textContent ?? '';
     click('#gearBtn');
-    await wait(400);
+    await T.until(() => T.el('#settings').classList.contains('on'));
     click('#setTabs [data-tab="connections"]');
-    await wait(1200);
+    // the rows say who reads each vault once the boards have been looked through
+    await T.until(
+      () =>
+        document.querySelector('.vr-steps li') &&
+        text('.vrow .vr-use').includes('Not used by anything yet') &&
+        document.querySelector('.vrow [data-vb="access"].hot'),
+    );
     const steps = document.querySelectorAll('.vr-steps li').length,
       unused = text('.vrow .vr-use').includes('Not used by anything yet'),
       hot = !!document.querySelector('.vrow [data-vb="access"].hot');
@@ -340,19 +354,19 @@ async function vaultTasks(t: Smoke) {
     M.board.vaultAccess = [{ vault: v.id, folders: ['Projects'], ai: true, write: false, writeTo: 'Myra' }];
     await Fenmyr.save(M.board);
     document.dispatchEvent(new Event('fenmyr:vault-use'));
-    await wait(800);
+    await T.until(() => text('.vrow .vr-chip').includes(M.board.name));
     const chip = text('.vrow .vr-chip'),
       reads = chip.includes(M.board.name),
       aiShown = chip.includes('AI reading on'),
       cooled = !document.querySelector('.vrow [data-vb="access"].hot');
     click('.vrow [data-vb="access"]');
-    await wait(400);
+    await T.until(() => document.querySelector('#vaultWho .vp-row'));
     const picker = !!document.querySelector('#vaultWho') && text('#vaultWho').includes(M.board.name);
     click('#vaultWho .vp-row');
-    await wait(600);
+    await T.until(() => text('.vdlg h3') === 'Vault access');
     const dialog = text('.vdlg h3') === 'Vault access' && text('.vdlg .set-note').includes(M.board.name);
     click('#vaNo');
-    await wait(300);
+    await T.until(() => !document.querySelector('.vdlg'));
     M.board.vaultAccess = [];
     await Fenmyr.save(M.board);
     click('#setClose');

@@ -1,4 +1,5 @@
 import type { ElectronApplication, Page } from 'playwright';
+import { still } from '../support/settled.ts';
 
 // Helpers the smoke checks use inside the page. A lookup that finds nothing throws with the selector, so a
 // check that breaks says where instead of failing on null.
@@ -11,6 +12,11 @@ type PageKit = {
   all(sel: string): HTMLElement[];
   click(sel: string): void;
   text(sel: string): string;
+  // waits, a frame at a time, until the page shows what `ready` looks for; false when it never does, so the check that
+  // reads the state fails by name
+  until(ready: () => unknown, ms?: number): Promise<boolean>;
+  // two frames drawn: what the page did in script has reached the screen
+  frames(): Promise<void>;
 };
 
 declare global {
@@ -35,6 +41,7 @@ export function installPageKit() {
     return e;
   };
   const wait = (ms: number) => new Promise<void>(res => setTimeout(res, ms));
+  const frame = () => new Promise<void>(res => requestAnimationFrame(() => res()));
   window.__t = {
     wait,
     waitFor: async (sel, ms = 10000) => {
@@ -59,6 +66,18 @@ export function installPageKit() {
     all: sel => [...document.querySelectorAll(sel)].filter(e => e instanceof HTMLElement),
     click: sel => el(sel).click(),
     text: sel => el(sel).textContent ?? '',
+    until: async (ready, ms = 10000) => {
+      const end = Date.now() + ms;
+      while (!ready()) {
+        if (Date.now() > end) return false;
+        await frame();
+      }
+      return true;
+    },
+    frames: async () => {
+      await frame();
+      await frame();
+    },
   };
 }
 
@@ -99,8 +118,8 @@ const WAIT = 8000;
 
 // Waits for the page to show something. A wait that runs out is left to the check that reads the state, so it fails by
 // name instead of a timeout thrown from here.
-export const until = (t: Smoke, ready: (n: number) => unknown, n = 0, timeout = WAIT) =>
-  t.page.waitForFunction(ready, n, { timeout }).then(
+export const until = (t: Smoke, ready: (arg: number | string) => unknown, arg: number | string = 0, timeout = WAIT) =>
+  t.page.waitForFunction(ready, arg, { timeout }).then(
     () => undefined,
     () => undefined,
   );
@@ -174,7 +193,8 @@ export async function openPicker(t: Smoke) {
     M.selectOnly([f.id]);
     M.fit([f]);
   });
-  await t.page.waitForTimeout(500);
+  await still(t.page);
   if (await t.page.evaluate(() => window.__t.el('#piecePick').hidden)) await t.page.click('#selbar [data-pieces]');
   await t.page.locator('#piecePick').waitFor();
+  await still(t.page);
 }

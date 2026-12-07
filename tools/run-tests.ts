@@ -26,7 +26,6 @@ const SKIPPED = new Set(['tests/perf.ts', 'tests/voice.ts']);
 // samples frames, reads the clock or counts what a trace caught runs alone by what it says (MEASURES_TIME); these are the
 // ones that can't be seen so.
 const SERIAL: Record<string, string> = {
-  'tests/smoke.ts': 'one long script over the whole app, with waits sized for a quiet machine',
   'tests/panelGone.ts':
     'measures the update bar a moment after start-up, before the update check has put it in place (failed once in CI beside another file)',
   'tests/planGlide.ts':
