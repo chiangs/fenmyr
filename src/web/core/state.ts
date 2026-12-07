@@ -75,5 +75,9 @@ export const appState: AppState = {
   firstRunSetup: false,
 };
 
+/** True while this board is the open one. Work that ends after an await checks it before drawing, because the person may
+ *  have opened another board meanwhile. */
+export const stillOn = (boardId: string) => session.board?.id === boardId;
+
 export const byId = (id: string) => session.board.cards.find(c => c.id === id);
 export const wireById = (id: string) => session.board.wires.find(l => l.id === id);
