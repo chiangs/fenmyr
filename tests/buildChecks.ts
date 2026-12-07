@@ -21,7 +21,16 @@ fs.writeFileSync(path.join(repo, 'prototypes', 'design.md'), 'x\n');
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-checks-data-'));
 
 const start = async () => {
-  const l = await launch({ data, boards: [replyBoard('one', 'One')], open: 'one', claude: true });
+  const l = await launch({
+    data,
+    boards: [replyBoard('one', 'One')],
+    open: 'one',
+    claude: true,
+    pageErrors: {
+      allow: /^boom-render$/,
+      why: 'a build whose component throws is a build the check must read as an error',
+    },
+  });
   return { l, standIn: buildStandIn(l) };
 };
 let { l, standIn } = await start();

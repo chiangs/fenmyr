@@ -79,6 +79,8 @@ A test that needs no window is a plain Node test. It imports a module that touch
 
 A test with several checks makes them with `checks()` from `tests/support/checks.ts` (`await c.check(name, run)` for each, `c.done()` last), not with a `failed` list of its own, so a check that fails is named in CI's annotations and in the `tools/flakes.ts` ledger and not recorded as "every check passes". Nothing checks this yet, because older tests still keep their own list.
 
+An uncaught error on the page fails the test that caused it, whether or not the test reads `errors`: `close()` from `launch()` throws when the page raised one or broke its Content Security Policy, so a test that provokes one allows it with `launch({ pageErrors: { allow: /the message/, why: 'what raises it' } })`. Enforced by `tests/pageErrors.ts`.
+
 ## Rules
 
 Each rule names the check that enforces it.

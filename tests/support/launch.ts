@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { _electron, type BrowserContext, type ElectronApplication, type Page } from 'playwright';
 import { installClock } from './clock.ts';
+import { assertNoStrayPageErrors, type PageErrors } from './pageErrors.ts';
 import { still } from './settled.ts';
 
 export const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -92,6 +93,9 @@ type Options = {
   // adds init scripts to the context that run before the page's own, on the load that opens the board, so a test that
   // wraps the page's calls need not reload it a second time
   prepare?: (context: BrowserContext) => Promise<void>;
+  // close() fails when the page raised an error, or broke its Content Security Policy, that this does not allow, so an
+  // error no assertion looked for still fails the test that caused it. See tests/support/pageErrors.ts.
+  pageErrors?: PageErrors;
 };
 
 export async function launch({
@@ -110,7 +114,10 @@ export async function launch({
   lookOffer = false,
   display = false,
   prepare,
+  pageErrors,
 }: Options = {}): Promise<Launched> {
+  if (pageErrors && !pageErrors.why.trim())
+    throw new Error('launch({ pageErrors }) needs a why, the reason it may see errors');
   const data = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-h-'));
   const boardsDir = path.join(data, 'fenmyr', 'boards');
   fs.mkdirSync(boardsDir, { recursive: true });
@@ -180,8 +187,12 @@ export async function launch({
   }
   await still(page);
   const close = async () => {
-    await app.close();
-    if (!kept) fs.rmSync(data, { recursive: true, force: true });
+    try {
+      await app.close();
+    } finally {
+      if (!kept) fs.rmSync(data, { recursive: true, force: true });
+    }
+    assertNoStrayPageErrors(errors, pageErrors);
   };
   return { app, page, data, errors, close };
 }
