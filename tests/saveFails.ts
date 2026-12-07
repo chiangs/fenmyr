@@ -42,6 +42,16 @@ try {
 
   await remove('n1');
   await page.waitForFunction(() => document.getElementById('saved')?.textContent === "Couldn't save");
+  // the colour eases in, so it is waited for rather than read the moment the words change
+  await page.waitForFunction(() => {
+    const el = document.getElementById('saved');
+    const danger = document.createElement('span');
+    danger.style.color = 'var(--danger)';
+    document.body.append(danger);
+    const same = !!el && getComputedStyle(el).color === getComputedStyle(danger).color;
+    danger.remove();
+    return same;
+  });
   const said = await bar();
   assert.strictEqual(said.failed, true, 'the bar is marked as failed');
   assert.ok(said.title, 'and its title says why');
