@@ -5,7 +5,7 @@ import type { Launched } from './launch.ts';
 // A stand-in Claude Code that keeps each request's question, prompt, arguments and the bytes of each file, sketch and
 // card picture it lists, so a test can see what Myra was given. A question containing "slow" waits while the `hold` file
 // exists. `started` lists the questions it began, with the process of each, even one that was killed before it answered;
-// `reply` is what it answers from then on, as Myra's JSON.
+// `reply` is what it answers from then on, as Myra's JSON, and `reportWindow` the context window it says it ran with.
 type Sent = {
   q: string;
   prompt: string;
@@ -28,7 +28,8 @@ export function askStandIn(l: Launched) {
     log = path.join(work, 'sent.jsonl'),
     hold = path.join(work, 'hold'),
     begun = path.join(work, 'started.jsonl'),
-    told = path.join(work, 'reply.json');
+    told = path.join(work, 'reply.json'),
+    ran = path.join(work, 'window.json');
   fs.mkdirSync(work);
   fs.writeFileSync(
     path.join(l.data, '.local/bin/claude'),
@@ -51,7 +52,8 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
   while (q.includes('slow') && fs.existsSync(${JSON.stringify(hold)})) await new Promise(r => setTimeout(r, 50));
   fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ q, prompt, args: process.argv.slice(3), cwd: process.cwd(), files, sketches, cards }) + '\\n');
   const reply = fs.existsSync(${JSON.stringify(told)}) ? fs.readFileSync(${JSON.stringify(told)}, 'utf8') : JSON.stringify({ say: 'ok' });
-  console.log(JSON.stringify({ type: 'result', is_error: false, result: reply }));
+  const modelUsage = fs.existsSync(${JSON.stringify(ran)}) ? JSON.parse(fs.readFileSync(${JSON.stringify(ran)}, 'utf8')) : undefined;
+  console.log(JSON.stringify({ type: 'result', is_error: false, result: reply, modelUsage }));
 })();
 `,
     { mode: 0o755 },
@@ -83,5 +85,8 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
           .map((line): Begun => JSON.parse(line))
       : [];
   const reply = (r: Record<string, unknown>) => fs.writeFileSync(told, JSON.stringify(r));
-  return { sentFor, sentAbout, send, hold, started, reply };
+  // what Claude Code puts in a result's modelUsage: the window each model ran with
+  const reportWindow = (contextWindow: number) =>
+    fs.writeFileSync(ran, JSON.stringify({ 'claude-opus-5-5': { inputTokens: 2, contextWindow } }));
+  return { sentFor, sentAbout, send, hold, started, reply, reportWindow };
 }

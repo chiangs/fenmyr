@@ -20,7 +20,7 @@ export async function check(name: string, run: () => Promise<void>) {
 
 export function modelKit(l: Launched) {
   const { page } = l;
-  const { sentFor, sentAbout, send } = askStandIn(l);
+  const { sentFor, sentAbout, send, reportWindow } = askStandIn(l);
   const pillText = () => page.evaluate(() => document.getElementById('mcModelText')?.textContent ?? null);
   const attr = (sel: string, name: string) =>
     page.evaluate(([s, n]) => document.querySelector(s ?? '')?.getAttribute(n ?? '') ?? null, [sel, name]);
@@ -66,5 +66,5 @@ export function modelKit(l: Launched) {
   const press = async (...keys: string[]) => {
     for (const k of keys) await page.keyboard.press(k);
   };
-  return { pillText, attr, count, names, saved, ask, openMenu, pickModel, pickEffort, press, sentAbout };
+  return { pillText, attr, count, names, saved, ask, openMenu, pickModel, pickEffort, press, sentAbout, reportWindow };
 }

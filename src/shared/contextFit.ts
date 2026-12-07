@@ -1,5 +1,5 @@
 import { isRecord } from './model.ts';
-import type { ModelChoice, ProviderModels } from './models.ts';
+import { DEFAULT_PROVIDER, type ModelChoice, type ProviderModels } from './models.ts';
 
 /** The docs put 1M tokens at about 2.5M characters on the current tokenizer. */
 export const CHARS_PER_TOKEN = 2.5;
@@ -57,13 +57,15 @@ export function resizedSize(width: number, height: number, maxEdge = 1568, maxTo
 export const pictureTokens = (w: number, h: number) =>
   countImageTokens(...resizedSize(w, h, PICTURE_MAX_EDGE, PICTURE_TOKENS));
 
-/** The context window of the chosen model, or `UNKNOWN_WINDOW` for a choice that names no model, a model the lists
- *  don't have, or one that doesn't say. A guess that is too small only costs words, one too big would cost a call. */
+/** The context window of the chosen model. A choice that names no model is Default, which runs whatever the provider's
+ *  own settings pick, so it gets the window the provider last reported for it. `UNKNOWN_WINDOW` stands in for Default
+ *  until the provider has answered, and for a model the lists don't have or one that doesn't say. A guess that is too
+ *  small only costs words, one too big would cost a call. */
 export function windowOf(lists: readonly ProviderModels[], choice: ModelChoice | undefined): number {
-  const id = choice?.id;
-  if (id === undefined) return UNKNOWN_WINDOW;
-  const model = lists.find(p => p.provider === choice?.provider)?.models.find(m => m.id === id);
-  return model?.context ?? UNKNOWN_WINDOW;
+  const provider = lists.find(p => p.provider === (choice?.provider ?? DEFAULT_PROVIDER)),
+    id = choice?.id;
+  if (id === undefined) return provider?.defaultContext ?? UNKNOWN_WINDOW;
+  return provider?.models.find(m => m.id === id)?.context ?? UNKNOWN_WINDOW;
 }
 
 /** Cards a little apart in y still read as one row, as they do to an eye running along the board. */

@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import {
   EFFORTS,
   listing,
@@ -7,12 +8,19 @@ import {
   type ProviderModels,
   readModelChoice,
 } from '../shared/models.ts';
+import P from './paths.ts';
+import { isRecord, readJSON } from './util.ts';
 
 // models is async because a local provider, such as Ollama, will ask its server which models it has. It must never
 // reject: a provider catches its own server errors and answers [], which `listing` reads as unknown, so a server that is
 // off neither stops a call nor costs anyone their saved choice. Claude's table can't fail, so nothing checks this until a
 // provider with a server arrives, and its tests should.
-type Provider = { id: ProviderId; name: string; models: () => Promise<ModelEntry[]> };
+type Provider = {
+  id: ProviderId;
+  name: string;
+  models: () => Promise<ModelEntry[]>;
+  defaultContext?: () => number | undefined;
+};
 
 // Claude Code has no command that lists its models, so the table is Fenmyr's. Each one took every effort level in
 // Claude Code 2.1.330, and the context windows are those in Anthropic's models overview.
@@ -22,13 +30,41 @@ const CLAUDE: ModelEntry[] = [
   { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', efforts: EFFORTS, context: 1_000_000 },
   { id: 'claude-haiku-5-5', name: 'Haiku 5.5', efforts: EFFORTS, context: 1_000_000 },
 ];
-const PROVIDERS: Provider[] = [{ id: 'claude-code', name: 'Claude Code', models: async () => CLAUDE }];
 
-const listOf = async (p: Provider): Promise<ProviderModels> => ({
-  provider: p.id,
-  name: p.name,
-  models: await p.models(),
-});
+const isWindow = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x > 0;
+
+/** The window Claude Code ran with, from the `modelUsage` of its result, or undefined when it says none. The smallest of
+ *  them when it ran more than one model, so a fit never assumes more than the smallest can read. */
+export function reportedWindow(result: Record<string, unknown>): number | undefined {
+  if (!isRecord(result.modelUsage)) return undefined;
+  const windows = Object.values(result.modelUsage).flatMap(m =>
+    isRecord(m) && isWindow(m.contextWindow) ? [m.contextWindow] : [],
+  );
+  return windows.length ? Math.min(...windows) : undefined;
+}
+/** Keeps the window a call on Default ran with, which `listModels` then reports. A call that named its model says nothing
+ *  of Default. Each Default answer replaces it, so a change to Claude Code's settings shows from the next call. */
+export function noteDefaultWindow(result: Record<string, unknown>, model: ModelChoice | undefined) {
+  const window = reportedWindow(result);
+  if (model?.id !== undefined || window === undefined) return;
+  // a write that fails only leaves the last window in place, or the guess, so it never stops a call
+  try {
+    fs.writeFileSync(P.defaultWindowFile, String(window));
+  } catch {}
+}
+const readDefaultWindow = () => {
+  const window = readJSON(P.defaultWindowFile);
+  return isWindow(window) ? window : undefined;
+};
+
+const PROVIDERS: Provider[] = [
+  { id: 'claude-code', name: 'Claude Code', models: async () => CLAUDE, defaultContext: readDefaultWindow },
+];
+
+const listOf = async (p: Provider): Promise<ProviderModels> => {
+  const defaultContext = p.defaultContext?.();
+  return { provider: p.id, name: p.name, models: await p.models(), ...(defaultContext ? { defaultContext } : {}) };
+};
 
 export const listModels = (): Promise<ProviderModels[]> => Promise.all(PROVIDERS.map(listOf));
 

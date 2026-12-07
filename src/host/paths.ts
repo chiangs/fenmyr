@@ -11,6 +11,8 @@ export default {
   vaultsFile: path.join(support, 'vaults.json'),
   templatesDir: path.join(support, 'templates'),
   usageFile: path.join(support, 'usage.json'),
+  // the window Claude Code last reported for its default model: per computer, never part of a board or the settings
+  defaultWindowFile: path.join(support, 'default-window.json'),
   foldersFile: path.join(support, 'folders.json'),
   windowFile: path.join(support, 'window.json'),
   pendingDir: path.join(support, 'pending-update'),
