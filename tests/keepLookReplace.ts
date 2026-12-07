@@ -90,12 +90,17 @@ try {
   await tap('Keep the look');
   await heard(ASK);
   await tap('Replace');
-  await heard(WROTE);
+  // her line from the first run is still in the chat, so the tokens card is what says this run's Replace is written
+  await page.waitForFunction(
+    t => window.__fenmyr.curBoard()?.cards.some(c => c.type === 'doc' && c.title === t && !c.role),
+    TOKENS,
+  );
   const [before] = await docs(TOKENS);
   kit.write(kit.dirs.has ?? '', 'src/styles.css', STYLES.replace('#c8553d', '#112233'));
   await happy('Glad you like it still.');
   await tap('Keep the look');
-  await said(ASK);
+  // she asked before, so it is this run's Replace button that says she is asking
+  await page.locator('#mcList .m-acts button', { hasText: /^Replace$/ }).waitFor();
   assert.strictEqual((await docs(TOKENS))[0]?.body, before?.body, 'the second run writes nothing before Replace');
   await tap('Replace');
   await page.waitForFunction(() =>

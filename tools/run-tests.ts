@@ -3,10 +3,12 @@
 // starts every CSS transition and animation 50 ms late, so a test that waits a fixed time for motion fails.
 // `--changed origin/main` takes only the test files added or changed since that ref, and `--repeat 5` runs each one five
 // times in a row: CI's Burn-in job uses both, so a new test is tried on a slow machine before it can flake there.
-//   node tools/run-tests.ts [--shard i/n] [--lag ms] [--changed ref] [--repeat n] [name ...]    run them
+// `--jobs 2` runs two files at once, each one's output held back and printed whole when it ends, so the files of a runner
+// that mostly waits overlap; the files runsAlone picks run alone afterwards.
+//   node tools/run-tests.ts [--shard i/n] [--lag ms] [--changed ref] [--repeat n] [--jobs n] [name ...]    run them
 //   node tools/run-tests.ts --list [--shard i/n] [--changed ref]   print the files a run would take, one per line
 //   gh run view <id> --log | node tools/run-tests.ts --write-times    refresh tools/test-times.json from a run's log
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readDescriptions } from './code-map/descriptions.ts';
@@ -15,11 +17,33 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const TIMES = path.join(import.meta.dirname, 'test-times.json');
 // perf compares against another checkout on a quiet machine, and voice asks the real Myra, so neither runs unattended
 const SKIPPED = new Set(['tests/perf.ts', 'tests/voice.ts']);
+// Files that always run alone, after the others when --jobs is more than 1: what each one measures moves with the load
+// on the machine, so a second file running beside it would fail it for a reason the app doesn't have. A file that
+// samples frames or reads the clock runs alone by what it says (MEASURES_TIME); these are the ones that can't be seen so.
+const SERIAL: Record<string, string> = {
+  'tests/smoke.ts': 'one long script over the whole app, with waits sized for a quiet machine',
+  'tests/panelGone.ts':
+    'measures the update bar a moment after start-up, before the update check has put it in place (failed once in CI beside another file)',
+  'tests/updateNow.ts':
+    'the update check at start-up can end after the click and write over the installer step (failed 1 run in 4 beside another file)',
+};
+// Adding these one at a time as each failed in CI missed the next one four times (myraBox was the fifth), so the rule reads the file.
+const MEASURES_TIME = /requestAnimationFrame|performance\.now|frameLoop|every frame|each frame|\bframes\b/;
+const runsAlone = (file: string) =>
+  file in SERIAL || MEASURES_TIME.test(fs.readFileSync(path.join(ROOT, file), 'utf8'));
 const RESULT = /(tests\/[\w.-]+\.ts) passed in ([\d.]+)s/g;
 
 type Shard = { index: number; count: number };
 type Mode =
-  | { kind: 'run'; shard: Shard | null; lag: number | null; changed: string | null; repeat: number; names: string[] }
+  | {
+      kind: 'run';
+      shard: Shard | null;
+      lag: number | null;
+      changed: string | null;
+      repeat: number;
+      jobs: number;
+      names: string[];
+    }
   | { kind: 'list'; shard: Shard | null; changed: string | null }
   | { kind: 'write-times' };
 type Load = { seconds: number; tests: string[] };
@@ -43,6 +67,12 @@ function parseRepeat(text: string | undefined): number {
   return Number(text);
 }
 
+function parseJobs(text: string | undefined): number {
+  if (!/^\d+$/.test(text ?? '') || Number(text) < 1)
+    throw new Error(`--jobs takes a whole number of files to run at once such as 2, not ${text}`);
+  return Number(text);
+}
+
 function parseRef(text: string | undefined): string {
   if (!text || text.startsWith('--')) throw new Error(`--changed takes a git ref such as origin/main, not ${text}`);
   return text;
@@ -53,6 +83,7 @@ function parseArgs(args: string[]): Mode {
     lag: number | null = null,
     changed: string | null = null,
     repeat = 1,
+    jobs = 1,
     list = false;
   const names: string[] = [],
     rest = [...args];
@@ -65,12 +96,14 @@ function parseArgs(args: string[]): Mode {
     else if (arg.startsWith('--lag=')) lag = parseLag(arg.slice('--lag='.length));
     else if (arg === '--repeat') repeat = parseRepeat(rest.shift());
     else if (arg.startsWith('--repeat=')) repeat = parseRepeat(arg.slice('--repeat='.length));
+    else if (arg === '--jobs') jobs = parseJobs(rest.shift());
+    else if (arg.startsWith('--jobs=')) jobs = parseJobs(arg.slice('--jobs='.length));
     else if (arg === '--changed') changed = parseRef(rest.shift());
     else if (arg.startsWith('--changed=')) changed = parseRef(arg.slice('--changed='.length));
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else names.push(arg);
   }
-  return list ? { kind: 'list', shard, changed } : { kind: 'run', shard, lag, changed, repeat, names };
+  return list ? { kind: 'list', shard, changed } : { kind: 'run', shard, lag, changed, repeat, jobs, names };
 }
 
 const allTests = () =>
@@ -123,28 +156,70 @@ function pick(tests: string[], names: string[]): string[] {
   return [...new Set(wanted)];
 }
 
-function run(tests: string[], lag: number | null, repeat: number) {
-  const env = lag === null ? process.env : { ...process.env, FENMYR_MOTION_DELAY: String(lag) };
+type Outcome = { file: string; ok: boolean };
+
+// One run of one file. Held, its output is printed whole when it ends, so two files' lines never mix; alone, it goes
+// straight to the terminal as it is written.
+function runFile(file: string, title: string, env: NodeJS.ProcessEnv, hold: boolean): Promise<Outcome> {
   const inActions = process.env.GITHUB_ACTIONS === 'true';
+  const out: Buffer[] = [];
+  const begin = performance.now();
+  const header = inActions ? `::group::${title}` : `\n${title}`;
+  if (!hold) console.log(header);
+  return new Promise(resolve => {
+    const child = spawn(process.execPath, [file], {
+      cwd: ROOT,
+      env,
+      stdio: hold ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+    });
+    child.stdout?.on('data', (d: Buffer) => out.push(d));
+    child.stderr?.on('data', (d: Buffer) => out.push(d));
+    let spawnError = '';
+    child.on('error', e => {
+      spawnError = e.message;
+    });
+    child.on('close', (code, signal) => {
+      const seconds = ((performance.now() - begin) / 1000).toFixed(1);
+      const ok = code === 0 && !spawnError;
+      const outcome = ok ? 'passed' : `failed (${spawnError || signal || `exit ${code}`})`;
+      if (hold) {
+        console.log(header);
+        if (out.length) process.stdout.write(Buffer.concat(out));
+      }
+      if (inActions) console.log('::endgroup::');
+      console.log(`${file} ${outcome} in ${seconds}s`);
+      if (!ok && inActions) console.log(`::error title=${file} failed::${title}`);
+      resolve({ file, ok });
+    });
+  });
+}
+
+// At most `jobs` at once, taken in order.
+async function inPool<T>(items: T[], jobs: number, work: (item: T) => Promise<void>) {
+  const queue = [...items];
+  await Promise.all(
+    Array.from({ length: Math.min(jobs, items.length) }, async () => {
+      for (let item = queue.shift(); item !== undefined; item = queue.shift()) await work(item);
+    }),
+  );
+}
+
+async function run(tests: string[], lag: number | null, repeat: number, jobs: number) {
+  const env = lag === null ? process.env : { ...process.env, FENMYR_MOTION_DELAY: String(lag) };
   const descriptions = readDescriptions().files;
   const failedRuns = new Map<string, number>();
   const started = performance.now();
-  for (const file of tests) {
-    for (let i = 1; i <= repeat; i++) {
-      const described = `${file}: ${descriptions[file] ?? 'no description'}`;
-      const title = repeat > 1 ? `${described} (run ${i} of ${repeat})` : described;
-      console.log(inActions ? `::group::${title}` : `\n${title}`);
-      const begin = performance.now();
-      const r = spawnSync(process.execPath, [file], { cwd: ROOT, env, stdio: 'inherit' });
-      const seconds = ((performance.now() - begin) / 1000).toFixed(1);
-      if (inActions) console.log('::endgroup::');
-      const outcome = r.status === 0 ? 'passed' : `failed (${r.error?.message ?? r.signal ?? `exit ${r.status}`})`;
-      console.log(`${file} ${outcome} in ${seconds}s`);
-      if (r.status === 0) continue;
-      failedRuns.set(file, (failedRuns.get(file) ?? 0) + 1);
-      if (inActions) console.log(`::error title=${file} failed::${title}`);
-    }
-  }
+  const runs = (files: string[]) =>
+    files.flatMap(file => Array.from({ length: repeat }, (_, i) => ({ file, i: i + 1 })));
+  const one = async ({ file, i }: { file: string; i: number }, hold: boolean) => {
+    const described = `${file}: ${descriptions[file] ?? 'no description'}`;
+    const title = repeat > 1 ? `${described} (run ${i} of ${repeat})` : described;
+    const r = await runFile(file, title, env, hold);
+    if (!r.ok) failedRuns.set(file, (failedRuns.get(file) ?? 0) + 1);
+  };
+  const alone = jobs > 1 ? tests.filter(runsAlone) : [];
+  await inPool(runs(tests.filter(t => !alone.includes(t))), jobs, r => one(r, jobs > 1));
+  await inPool(runs(alone), 1, r => one(r, false));
   const total = ((performance.now() - started) / 1000).toFixed(0);
   console.log(`\nPassed ${tests.length - failedRuns.size}, failed ${failedRuns.size}, in ${total}s.`);
   if (!failedRuns.size) return;
@@ -184,7 +259,7 @@ switch (mode.kind) {
     const part = mode.shard ? ` in part ${mode.shard.index}/${mode.shard.count}` : '';
     if (mode.changed !== null && !tests.length)
       console.log(`No test files added or changed since ${mode.changed}${part}.`);
-    else run(tests, mode.lag, mode.repeat);
+    else await run(tests, mode.lag, mode.repeat, mode.jobs);
     break;
   }
   default: {
