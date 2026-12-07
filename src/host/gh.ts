@@ -3,6 +3,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import path from 'node:path';
 import type { GhAccount, GhState, HostEvents } from '../shared/ops.ts';
 import { githubOf, REPO_NAME } from '../shared/repos.ts';
+import { runGit } from './git.ts';
 import { env, isRecord, pathDirs, run, text, which } from './util.ts';
 
 // Looked up on every call: it's a few file checks, and installing gh while Fenmyr is open then just works.
@@ -145,7 +146,7 @@ export async function createRepo(dir: string, account: string, name: string, isP
   }
   // HTTPS, whatever protocol gh would pick, so Push can use this gh sign-in whatever the person's SSH setup is
   const url = `https://github.com/${made.owner}/${made.name}.git`;
-  const set = await run('git', ['-C', dir, 'remote', 'set-url', 'origin', url], 30);
-  if (set.code !== 0) await run('git', ['-C', dir, 'remote', 'add', 'origin', url], 30);
+  const set = await runGit(dir, ['remote', 'set-url', 'origin', url]);
+  if (set.code !== 0) await runGit(dir, ['remote', 'add', 'origin', url]);
   return made;
 }
