@@ -69,6 +69,18 @@ export function partners(markup: readonly string[]): Map<string, Set<string>> {
   return linked;
 }
 
+// The names only found on an element a changed name sits on, with the changed names that lead to each
+export function sharedElement(
+  changed: ReadonlySet<string>,
+  onSameElement: ReadonlyMap<string, ReadonlySet<string>>,
+): Map<string, string[]> {
+  const reached = new Map<string, string[]>();
+  for (const name of changed)
+    for (const other of onSameElement.get(name) ?? [])
+      if (!changed.has(other)) reached.set(other, [...(reached.get(other) ?? []), name]);
+  return reached;
+}
+
 // Comment text names classes without touching any, so it is dropped. `open` carries a block comment over lines.
 function withoutComments(line: string, kind: Kind, state: Comment): string {
   const [begin, end] = kind === 'html' ? ['<!--', '-->'] : ['/*', '*/'];
@@ -291,11 +303,11 @@ function diffFor({ ref, range }: Options): string {
   ].join('\n');
 }
 
-function readTests(): Record<string, string> {
+export function readTests(root = ROOT): Record<string, string> {
   const files: Record<string, string> = {};
-  for (const rel of fs.readdirSync(path.join(ROOT, 'tests'), { recursive: true, encoding: 'utf8' }))
+  for (const rel of fs.readdirSync(path.join(root, 'tests'), { recursive: true, encoding: 'utf8' }))
     if (rel.endsWith('.ts'))
-      files[`tests/${rel.split(path.sep).join('/')}`] = fs.readFileSync(path.join(ROOT, 'tests', rel), 'utf8');
+      files[`tests/${rel.split(path.sep).join('/')}`] = fs.readFileSync(path.join(root, 'tests', rel), 'utf8');
   return files;
 }
 
@@ -320,12 +332,7 @@ const plural = (n: number) => `${n} test${n === 1 ? '' : 's'} name${n === 1 ? 's
 
 function main(opts: Options) {
   const changed = namesIn(diffFor(opts));
-  const onSameElement = partners(markupLines(opts));
-  // a name only found on an element a changed name sits on, with the changed names that lead to it
-  const reached = new Map<string, string[]>();
-  for (const name of changed)
-    for (const other of onSameElement.get(name) ?? [])
-      if (!changed.has(other)) reached.set(other, [...(reached.get(other) ?? []), name]);
+  const reached = sharedElement(changed, partners(markupLines(opts)));
   const found = (n: string) => (reached.has(n) ? `${n} (same element as ${reached.get(n)?.join(', ')})` : n);
   const why = ({ names, via }: Hit) =>
     [names.map(found).join(', '), ...[...via].map(([file, ns]) => `via ${file}: ${ns.map(found).join(', ')}`)]
