@@ -1,15 +1,15 @@
 // Every bridge operation is called by a test. The operations are the keys of the area types that `Ops` joins in
-// src/shared/ops.ts; a test calls one as `Fenmyr.name(...)` (or any alias of it), `op('name', ...)` or in a raw message with
-// `op: 'name'`. One that no test calls goes in tests/opCoverage.json with the reason a test can't, and the test fails when
-// that entry is stale. A name shared with another method (`remove`) is found by any call of that name, so this guards the
-// operations a change adds, not the old ones with common names.
+// src/shared/ops.ts (tests/support/opsContract.ts reads them); a test calls one as `Fenmyr.name(...)` (or any alias of
+// it), `op('name', ...)` or in a raw message with `op: 'name'`. One that no test calls goes in tests/opCoverage.json with
+// the reason a test can't, and the test fails when that entry is stale. A name shared with another method (`remove`) is
+// found by any call of that name, so this guards the operations a change adds, not the old ones with common names.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { readOps } from './support/opsContract.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const OPS_FILE = path.join(ROOT, 'src/shared/ops.ts');
 const ALLOWED = path.join(import.meta.dirname, 'opCoverage.json');
 const rel = (file: string) => path.relative(ROOT, file);
 // fewer than this means the reader of the contract broke, not that the app lost operations
@@ -17,44 +17,6 @@ const FEWEST_OPS = 80;
 
 const parse = (file: string, text = fs.readFileSync(file, 'utf8')) =>
   ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-const typeNamed = (file: ts.SourceFile, name: string) =>
-  file.statements.find((s): s is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(s) && s.name.text === name);
-
-// each operation with the area file that declares it
-function readOps(): Map<string, string> {
-  const root = parse(OPS_FILE),
-    ops = typeNamed(root, 'Ops');
-  assert(ops, 'src/shared/ops.ts has no `type Ops`');
-  const areaFile = new Map<string, string>();
-  for (const s of root.statements) {
-    if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier)) continue;
-    const named = s.importClause?.namedBindings;
-    if (!named || !ts.isNamedImports(named)) continue;
-    for (const el of named.elements)
-      areaFile.set(el.name.text, path.resolve(path.dirname(OPS_FILE), s.moduleSpecifier.text));
-  }
-  const found = new Map<string, string>();
-  for (const part of ts.isIntersectionTypeNode(ops.type) ? ops.type.types : [ops.type]) {
-    assert(
-      ts.isTypeReferenceNode(part) && ts.isIdentifier(part.typeName),
-      `Ops joins ${part.getText()}, not an area type`,
-    );
-    const area = part.typeName.text,
-      file = areaFile.get(area);
-    assert(file, `${area} is not imported from an area file in src/shared/ops.ts`);
-    const decl = typeNamed(parse(file), area);
-    assert(decl && ts.isTypeLiteralNode(decl.type), `${area} is not an object type in ${rel(file)}`);
-    for (const m of decl.type.members) {
-      assert(
-        ts.isPropertySignature(m) && (ts.isIdentifier(m.name) || ts.isStringLiteral(m.name)),
-        `${area} in ${rel(file)} has a member this reader doesn't know: ${m.getText()}`,
-      );
-      assert(!found.has(m.name.text), `${m.name.text} is declared twice in the contract`);
-      found.set(m.name.text, rel(file));
-    }
-  }
-  return found;
-}
 
 // the names a test source calls: `x.name(...)` and `op('name', ...)`, and `op: 'name'` in a raw message. A name in a comment
 // or a string, a card type that shares it, and a stand-in's assignment (`Fenmyr.name = ...`) are not calls.
@@ -116,7 +78,7 @@ const unnamed = [...ops.keys()].filter(name => !by.has(name) && !allowed.has(nam
 if (unnamed.length)
   wrong.push(
     `${unnamed.length} bridge operations no test calls. Call each in a smoke check (tests/smoke/bridge.ts, repoOps.ts or library.ts, by area) and assert what it did, or give it an entry in tests/opCoverage.json with the reason a test can't:\n` +
-      unnamed.map(name => `  ${name} (${ops.get(name)})`).join('\n'),
+      unnamed.map(name => `  ${name} (${ops.get(name)?.file})`).join('\n'),
   );
 for (const [name, why] of allowed) {
   const entry = `tests/opCoverage.json: "${name}"`;

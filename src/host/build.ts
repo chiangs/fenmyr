@@ -5,6 +5,7 @@ import path from 'node:path';
 import { type BuildEvent, STOPPED_BY_YOU } from '../shared/build.ts';
 import { windowOf } from '../shared/contextFit.ts';
 import { readBoardGuides } from '../shared/guides.ts';
+import { HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
 import { PROTO_DIR, splitBuildReply } from '../shared/repos.ts';
 import { fitBuild } from './buildFit.ts';
@@ -130,7 +131,8 @@ export function startBuild(
     root = text(a.root),
     dir = text(a.dir),
     named = { build: text(a.build), board: text(a.board) };
-  if (!PROTO_DIR.test(dir) || !path.isAbsolute(root)) throw new Error("That isn't a prototype's folder.");
+  if (!PROTO_DIR.test(dir) || !path.isAbsolute(root))
+    throw new HostError('bad-args', "That isn't a prototype's folder.");
   const key = keyOf(root);
   if (busy.has(key)) return { kind: 'busy' } as const;
   busy.add(key);

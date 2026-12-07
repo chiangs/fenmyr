@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { FileDiff } from '../shared/build.ts';
+import { HostError } from '../shared/hostError.ts';
 import { COMMIT, PROTO_DIR, type Proto, protoSlug } from '../shared/repos.ts';
 import { runGit, topLevel } from './git.ts';
 import { SHARED_FILES, STARTERS } from './protoStarter.ts';
@@ -54,7 +55,7 @@ export async function create(root: string, name: string, stack: Proto['stack']):
 // A copied prototype board's code, put in another project's repo under a free name. Nothing is committed: the
 // person decides that in the repo it lands in.
 export async function copy(fromRoot: string, dir: string, toRoot: string) {
-  if (!PROTO_DIR.test(dir)) throw new Error("That isn't a prototype's folder.");
+  if (!PROTO_DIR.test(dir)) throw new HostError('bad-args', "That isn't a prototype's folder.");
   const [from, to] = await Promise.all([repoRoot(fromRoot), repoRoot(toRoot)]);
   const src = path.join(from, dir);
   if (!fs.existsSync(src)) throw new Error(`The code for this prototype isn't in ${dir} any more.`);
@@ -90,7 +91,7 @@ export async function find(root: string) {
 }
 
 const inRepo = async (root: string, dir: string) => {
-  if (!PROTO_DIR.test(dir)) throw new Error("That isn't a prototype's folder.");
+  if (!PROTO_DIR.test(dir)) throw new HostError('bad-args', "That isn't a prototype's folder.");
   return repoRoot(root);
 };
 
@@ -124,7 +125,7 @@ const MAX_AT_COMMIT = 8_000_000;
 // A prototype's files at a commit, read from git: the folder on disk is never touched.
 export async function atCommit(root: string, dir: string, commit: string) {
   const repo = await inRepo(root, dir);
-  if (!COMMIT.test(commit)) throw new Error("That isn't a commit.");
+  if (!COMMIT.test(commit)) throw new HostError('bad-args', "That isn't a commit.");
   const ls = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
   if (ls.code !== 0) throw new Error('That version isn’t in this repo any more.');
   const out: Record<string, string> = {};
@@ -159,7 +160,7 @@ export async function files(root: string, dir: string) {
 export async function read(root: string, dir: string, file: string) {
   const base = path.join(await inRepo(root, dir), dir),
     f = path.resolve(base, file);
-  if (!f.startsWith(`${base}/`)) throw new Error("That file isn't part of this prototype.");
+  if (!f.startsWith(`${base}/`)) throw new HostError('bad-args', "That file isn't part of this prototype.");
   const buf = fs.readFileSync(f);
   if (buf.length > 300_000) return `This file is ${Math.round(buf.length / 1000)} KB, too big to show here.`;
   return buf.includes(0) ? 'This file isn’t text, so it isn’t shown here.' : buf.toString('utf8');
@@ -223,7 +224,7 @@ export async function filesSince(root: string, dir: string, commit: string): Pro
 // The folder as a snapshot had it: files added since are removed, and the index is left alone. Only the files a
 // snapshot would save now go back, so a file git ignores, such as a .env, is never touched, even one committed anyway.
 export async function undo(root: string, dir: string, commit: string) {
-  if (!/^[0-9a-f]{40,64}$/.test(commit)) throw new Error("That isn't a snapshot.");
+  if (!/^[0-9a-f]{40,64}$/.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
   const repo = await inRepo(root, dir);
   const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
   const kept = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
@@ -242,7 +243,7 @@ export async function undo(root: string, dir: string, commit: string) {
 export async function moduleFile(root: string, file: string) {
   const base = path.join(await repoRoot(root), 'prototypes', 'node_modules'),
     f = path.resolve(base, file);
-  if (!f.startsWith(`${base}/`)) throw new Error("That isn't part of an installed package.");
+  if (!f.startsWith(`${base}/`)) throw new HostError('bad-args', "That isn't part of an installed package.");
   try {
     return fs.statSync(f).isFile() && fs.statSync(f).size < 4_000_000 ? fs.readFileSync(f, 'utf8') : null;
   } catch {
@@ -283,9 +284,14 @@ export async function install(root: string, packages: string[]) {
 // The values Keep these values saves: only the prototype's src/tweaks.json, and only as JSON.
 export async function writeTweaks(root: string, dir: string, json: string) {
   const repo = await inRepo(root, dir);
-  const parsed: unknown = JSON.parse(json);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    throw new HostError('bad-args', "Those controls aren't valid.");
+  }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
-    throw new Error("Those controls aren't valid.");
+    throw new HostError('bad-args', "Those controls aren't valid.");
   fs.writeFileSync(path.join(repo, dir, 'src', 'tweaks.json'), `${JSON.stringify(parsed, null, 2)}\n`);
   return true as const;
 }
