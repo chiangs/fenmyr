@@ -13,7 +13,7 @@ import { claudeCode, quitting } from './claudeCode.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
 import { listModels, parseChoice } from './models.ts';
-import { filesSince, installed, snapshot, undo } from './prototypes.ts';
+import { filesSince, installed, snapshot } from './prototypes.ts';
 import { ensureUiFiles } from './protoUi.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
 
@@ -59,8 +59,16 @@ const outside = async (repo: string, dir: string) => {
   return s.kind === 'repo' ? s.changed.map(c => c.path).filter(p => !p.startsWith(`${dir}/`)) : [];
 };
 
-// the repos with a build running: two builds in one folder would write over each other
+// the repos with a build running, by their real folder: two builds in one folder would write over each other, and a
+// symlink to it is the same folder
 const busy = new Set<string>();
+const keyOf = (root: string) => {
+  try {
+    return fs.realpathSync(root);
+  } catch {
+    return path.resolve(root);
+  }
+};
 // the way to stop each running build, by the id startBuild answered
 const stops = new Map<string, AbortController>();
 
@@ -72,17 +80,44 @@ export function stopBuild(id: string): boolean {
   return stop !== undefined;
 }
 
-/** Runs `op` on a repo unless a build is writing in it, as Undo this build, a commit, a pull or taking GitHub's version
- *  would put back, take or change files under it. The window guards them too, but a window reloaded mid-build doesn't
- *  know of the build. */
-export const unlessBuilding = <T>(root: string, op: () => Promise<T>) =>
-  busy.has(path.resolve(root)) ? Promise.resolve({ kind: 'busy' } as const) : op();
+type Lock<K extends keyof Ops> = {
+  // the argument that names the folder the op writes in
+  root: keyof Ops[K]['args'] & string;
+  // true exactly when the op's result has a busy answer, which the window then shows; the rest fail the call
+  answersBusy: [Extract<Ops[K]['result'], { kind: 'busy' }>] extends [never] ? false : true;
+};
 
-export const undoBuild = (root: string, dir: string, commit: string) =>
-  unlessBuilding(root, async () => {
-    await undo(root, dir, commit);
-    return { kind: 'undone' } as const;
-  });
+/** Every op that changes files in a repo, which the dispatcher refuses while a build writes in that repo: Undo this
+ *  build, a commit, a pull or taking GitHub's version would put back, take or change files under it, a rename would
+ *  move them, and a new prototype or an install would write beside them. The window guards them too, but
+ *  a window reloaded mid-build doesn't know of the build. Not here, because they leave the files and the build's
+ *  snapshot alone: reads, gitFetch and gitPush (refs only), gitSetIdentity and ghRepoCreate (the repo's config), and
+ *  gitKeepMine, whose branch switch moves HEAD and no file, and which the person may use mid-build (tests/sync.ts). */
+const BUILD_LOCKS = {
+  gitInit: { root: 'path', answersBusy: false },
+  gitPull: { root: 'root', answersBusy: true },
+  gitTakeTheirs: { root: 'root', answersBusy: true },
+  gitCommit: { root: 'root', answersBusy: true },
+  protoCreate: { root: 'root', answersBusy: false },
+  // only the repo it writes in: the one it copies from is read
+  protoCopy: { root: 'toRoot', answersBusy: false },
+  protoRename: { root: 'root', answersBusy: false },
+  protoRestore: { root: 'root', answersBusy: false },
+  protoUndo: { root: 'root', answersBusy: true },
+  protoInstall: { root: 'root', answersBusy: false },
+  protoWriteTweaks: { root: 'root', answersBusy: false },
+} satisfies { [K in keyof Ops]?: Lock<K> };
+
+const locks: Partial<Record<keyof Ops, { root: string; answersBusy: boolean }>> = BUILD_LOCKS;
+
+/** Runs the op's handler through `run`, unless a build is writing in the repo the op writes in: then a busy answer for
+ *  an op that has one, and an error for the rest. */
+export function unlessBuilding(op: keyof Ops, args: Record<string, unknown>, run: () => unknown) {
+  const lock = locks[op];
+  if (!lock || !busy.has(keyOf(text(args[lock.root])))) return run();
+  if (lock.answersBusy) return Promise.resolve({ kind: 'busy' } as const);
+  throw new Error('A build is changing files in this folder. Try again when it ends.');
+}
 
 // Starts a build and answers at once with its id; its start, each file edited, and how it ended arrive as protoBuild
 // events. Busy, with no events, while another build runs in the repo.
@@ -96,7 +131,7 @@ export function startBuild(
     dir = text(a.dir),
     named = { build: text(a.build), board: text(a.board) };
   if (!PROTO_DIR.test(dir) || !path.isAbsolute(root)) throw new Error("That isn't a prototype's folder.");
-  const key = path.resolve(root);
+  const key = keyOf(root);
   if (busy.has(key)) return { kind: 'busy' } as const;
   busy.add(key);
   const stop = new AbortController();
