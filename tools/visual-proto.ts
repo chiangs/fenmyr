@@ -154,13 +154,13 @@ export const PROTO_GROUPS: Record<string, Group> = {
 
 // A prototype board in a fresh repo, its starter running in the preview. A checkout without prototypes (main, until
 // the feature lands) has no protoCreate, so it shows its ordinary board and the state is listed as meant.
-// One folder for the whole run, so both sides show the same path in the git bar's More menu.
-let parent = '';
+// One fixed folder, so both sides, and a run that reuses the base's screenshots from an earlier run, show the same path
+// in the git bar's More menu. Two visual runs at once on one machine would share it.
+const parent = path.join(os.tmpdir(), 'fenmyr-visual-repo');
 export async function openPrototype(page: Page) {
-  parent ||= fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-visual-repo-'));
   const repo = path.join(parent, 'acme');
   fs.rmSync(repo, { recursive: true, force: true });
-  fs.mkdirSync(repo);
+  fs.mkdirSync(repo, { recursive: true });
   execFileSync('git', ['-C', repo, 'init', '-q', '-b', 'main']);
   const made = await page.evaluate(async repo => {
     const api: Record<string, unknown> = { ...window.Fenmyr };
@@ -192,5 +192,5 @@ export async function openPrototype(page: Page) {
 /** Removes this run's stand-in and prototype folders, once both checkouts are shot. */
 export function removeProtoFolders() {
   fs.rmSync(standInAt, { recursive: true, force: true });
-  if (parent) fs.rmSync(parent, { recursive: true, force: true });
+  fs.rmSync(parent, { recursive: true, force: true });
 }
