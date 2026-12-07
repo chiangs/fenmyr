@@ -11,12 +11,59 @@ export const isRecord = (x: unknown): x is Record<string, unknown> => typeof x =
 export const text = (x: unknown): string => (typeof x === 'string' ? x : '');
 export const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter(s => typeof s === 'string') : []);
 
-export function readJSON(f: string): unknown {
+type JSONFile = { kind: 'ok'; value: unknown } | { kind: 'missing' } | { kind: 'corrupt' } | { kind: 'unreadable' };
+
+// A file that isn't there, one that is there but doesn't parse, and one that couldn't be read (a permissions error, too
+// many open files) are three different things, and only the first is safe to treat as empty.
+function readJSONFile(f: string): JSONFile {
+  let raw: string;
   try {
-    return JSON.parse(fs.readFileSync(f, 'utf8'));
-  } catch {
-    return undefined;
+    raw = fs.readFileSync(f, 'utf8');
+  } catch (e) {
+    return isRecord(e) && e.code === 'ENOENT' ? { kind: 'missing' } : { kind: 'unreadable' };
   }
+  try {
+    return { kind: 'ok', value: JSON.parse(raw) };
+  } catch {
+    return { kind: 'corrupt' };
+  }
+}
+
+// For files whose loss costs nothing, so missing, corrupt and unreadable all read as nothing.
+export const readJSON = (f: string): unknown => {
+  const r = readJSONFile(f);
+  return r.kind === 'ok' ? r.value : undefined;
+};
+
+// Moves a file the app can't parse out of the way, so a later save can't overwrite what a person may still repair.
+// If the move fails the folder can't be written either, so the save that would have overwritten it fails too.
+function keepAside(f: string): string | null {
+  const kept = `${f}.bad-${Date.now()}`;
+  try {
+    fs.renameSync(f, kept);
+    return kept;
+  } catch {
+    return null;
+  }
+}
+
+// A file changed in the last few seconds may still be being written from outside (a copy, a sync, Claude Code), and a
+// writer that holds it open would go on writing into the renamed file, so only a settled one is kept aside.
+const SETTLED_MS = 5000;
+const settled = (f: string) => {
+  try {
+    return Date.now() - fs.statSync(f).mtimeMs > SETTLED_MS;
+  } catch {
+    return false;
+  }
+};
+
+// For files that hold a person's work: a corrupt one is kept aside and reads as missing, an unreadable one is left where
+// it is, because a passing glitch must never move a good file.
+export function readJSONKeeping(f: string): unknown {
+  const r = readJSONFile(f);
+  if (r.kind === 'corrupt' && settled(f)) keepAside(f);
+  return r.kind === 'ok' ? r.value : undefined;
 }
 
 // a temporary file swapped in, so a crash mid-save never leaves half a file

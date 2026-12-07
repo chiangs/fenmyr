@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { NoteProps, Vault, VaultHit, VaultListItem, VaultNote, VaultPatch, VaultScan } from '../shared/ops.ts';
 import P from './paths.ts';
-import { isRecord, jsonSafe, readJSON, strings, text, type Untrusted, writeAtomic } from './util.ts';
+import { isRecord, jsonSafe, readJSONKeeping, strings, text, type Untrusted, writeAtomic } from './util.ts';
 
 const norm = (rel: string) =>
   rel
@@ -281,7 +281,7 @@ function parseVault(v: unknown): Vault | null {
   };
 }
 export function vaults(): Vault[] {
-  const j = readJSON(P.vaultsFile);
+  const j = readJSONKeeping(P.vaultsFile);
   return (isRecord(j) && Array.isArray(j.vaults) ? j.vaults : []).map(parseVault).filter(v => v !== null);
 }
 const saveVaults = (all: Vault[]) => writeAtomic(P.vaultsFile, jsonSafe({ vaults: all }));
