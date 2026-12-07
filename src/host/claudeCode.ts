@@ -1,9 +1,9 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { claudePath, FOLDER_ONLY, hookArgs, noteUsage } from './claude.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { modelArgs } from './models.ts';
-import { env, isRecord, text } from './util.ts';
+import { env, isRecord, spawnTracked, stopGroup, text } from './util.ts';
 
 // Claude Code works in the prototype's folder with file tools only: no shell, no web, no other agents. Claude Code keeps
 // writes inside its working folder, and Fenmyr checks afterwards that nothing outside changed. Each run is offered its
@@ -46,7 +46,7 @@ let stopped = false;
 /** Stops every run as Fenmyr quits. */
 export function stopCodeAgents() {
   stopped = true;
-  for (const p of running) p.kill();
+  for (const p of running) stopGroup(p);
 }
 /** True once Fenmyr is quitting. A run cut off then didn't fail, so nothing is said of how it ended. */
 export const quitting = () => stopped;
@@ -70,7 +70,7 @@ export const claudeCode: CodeAgent = async ({ cwd, prompt, readable, access, mod
   // a stop that came while Claude Code was being found must not start it
   signal?.throwIfAborted();
   return new Promise((res, rej) => {
-    const p = spawn(claude, args, { cwd, env: env(), stdio: ['pipe', 'pipe', 'pipe'] });
+    const p = spawnTracked(claude, args, { cwd, env: env(), stdio: ['pipe', 'pipe', 'pipe'] });
     running.add(p);
     // The prompt goes on stdin: one command-line argument can't pass 128 KiB on Linux. A Claude Code that exits without
     // reading it fails the write with EPIPE, and a stream error nobody listens to would crash the host.
@@ -80,7 +80,7 @@ export const claudeCode: CodeAgent = async ({ cwd, prompt, readable, access, mod
       said = '',
       failed = '',
       err = '';
-    const kill = () => p.kill();
+    const kill = () => stopGroup(p);
     const late = setTimeout(kill, 15 * 60 * 1000);
     signal?.addEventListener('abort', kill, { once: true });
     const over = () => {

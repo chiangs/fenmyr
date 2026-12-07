@@ -18,7 +18,7 @@ import { fromAppPage } from './senderCheck.ts';
 import * as storage from './storage.ts';
 import * as theme from './theme.ts';
 import * as update from './update.ts';
-import { isRecord, readJSON } from './util.ts';
+import { isRecord, readJSON, stopChildren } from './util.ts';
 import { send, setWin, win } from './windowState.ts';
 
 app.setName('Fenmyr');
@@ -204,3 +204,4 @@ app.on('before-quit', saveBounds);
 // not in before-quit, which runs before the windows close: the page can cancel the close, and the quit with it
 app.on('will-quit', update.onQuit);
 app.on('will-quit', stopCodeAgents);
+app.on('will-quit', stopChildren);

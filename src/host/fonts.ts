@@ -1,5 +1,5 @@
-import { execFile } from 'node:child_process';
 import { parseMacFonts } from './macFonts.ts';
+import { run } from './util.ts';
 
 // the font families installed on this computer, for notes, docs and Myra's type specimens
 let fontCache: Promise<string[]> | null = null;
@@ -7,24 +7,26 @@ let fontCache: Promise<string[]> | null = null;
 const withOwnFonts = (names: Iterable<string>) =>
   [...new Set([...names, 'DM Sans', 'Caveat'])].sort((a, b) => a.localeCompare(b));
 
-export function fonts() {
+// null when the system's lister failed or ran out of time, which is not the same as a computer with no fonts
+async function installed(): Promise<string[] | null> {
   if (process.platform === 'darwin') {
-    fontCache ??= new Promise(res => {
-      const ask = ['SPFontsDataType', '-json', '-detailLevel', 'mini'];
-      execFile('system_profiler', ask, { maxBuffer: 256 << 20, timeout: 30000 }, (_err, out) =>
-        res(withOwnFonts(parseMacFonts(String(out)))),
-      );
-    });
-    return fontCache;
+    const r = await run('system_profiler', ['SPFontsDataType', '-json', '-detailLevel', 'mini'], 30);
+    return r.code === 0 ? parseMacFonts(r.out.toString('utf8')) : null;
   }
-  fontCache ??= new Promise(res => {
-    execFile('fc-list', [':', 'family'], { maxBuffer: 16 << 20 }, (_err, out) => {
-      const names = String(out || '')
-        .split('\n')
-        .map(l => (l.split(',')[0] ?? '').replace(/\\-/g, '-').trim())
-        .filter(n => n && !n.startsWith('.'));
-      res(withOwnFonts(names));
-    });
+  const r = await run('fc-list', [':', 'family'], 10);
+  if (r.code !== 0) return null;
+  return r.out
+    .toString('utf8')
+    .split('\n')
+    .map(l => (l.split(',')[0] ?? '').replace(/\\-/g, '-').trim())
+    .filter(n => n && !n.startsWith('.'));
+}
+
+export function fonts() {
+  fontCache ??= installed().then(names => {
+    // a failure isn't kept, so the next call asks again
+    if (!names) fontCache = null;
+    return withOwnFonts(names ?? []);
   });
   return fontCache;
 }
