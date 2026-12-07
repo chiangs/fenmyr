@@ -114,7 +114,9 @@ export async function commandsInPrompt(t: Smoke) {
   const { page } = t;
   const names = await page.evaluate(() => window.__fenmyr.slashNames());
   await chatOpen(t, true);
-  await send(t, 'what can you do?', 2000);
+  await send(t, 'what can you do?', () =>
+    /hi from fake claude/.test(document.getElementById('mcList')?.textContent ?? ''),
+  );
   const pr = fs.readFileSync(path.join(t.data, 'prompt.txt'), 'utf8');
   await page.evaluate(() => {
     window.__t.el('#myra').classList.remove('chat');

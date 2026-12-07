@@ -1,4 +1,4 @@
-import type { Smoke } from './kit.ts';
+import { type Smoke, until } from './kit.ts';
 
 // a local date and time the way a due date is written: 2030-05-06T15:30
 const iso = (d: Date) => {
@@ -32,7 +32,7 @@ async function dueDates(t: Smoke) {
   await page.evaluate(() => window.__fenmyr.dueRelease());
   const id = await page.evaluate(() => window.__fenmyr.newNote(300, 700));
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
+  await until(t, () => !window.__fenmyr.editing);
   const chip = () =>
     page.evaluate(i => {
       const e = document.querySelector(`[data-id="${i}"] .due`);
@@ -46,7 +46,7 @@ async function dueDates(t: Smoke) {
   await clearSay(t);
   const gone = iso(new Date(Date.now() - 15 * 6e4));
   await setDue(t, id, gone);
-  await page.waitForTimeout(300);
+  await until(t, () => Object.keys(Object(window.__fenmyr.dueFiredRaw())).length >= 1);
   const late = await chip(),
     said = await page.evaluate(
       () =>
@@ -60,7 +60,6 @@ async function dueDates(t: Smoke) {
     fired = await page.evaluate(() => Object.keys(Object(window.__fenmyr.dueFiredRaw())).length);
   await clearSay(t);
   await page.evaluate(() => window.__fenmyr.dueArm());
-  await page.waitForTimeout(200);
   const again = await page.evaluate(() => window.__t.text('#mSay'));
   const home = await page.evaluate(() => window.__fenmyr.curBoard().id);
   await page.evaluate(async () => {
@@ -82,7 +81,12 @@ async function dueDates(t: Smoke) {
     await window.__fenmyr.openBoard('duex');
     window.__fenmyr.pasteCards();
   });
-  await page.waitForTimeout(700);
+  await until(t, () => window.__fenmyr.curBoard().cards.some(k => k.type === 'note' && k.due));
+  await until(t, () =>
+    Object.values(Object(window.__fenmyr.dueRaw())).some(
+      (it: unknown) => !!it && typeof it === 'object' && 'b' in it && it.b === 'duex',
+    ),
+  );
   const moved = await page.evaluate(() => window.__fenmyr.curBoard().cards.find(k => k.type === 'note')?.due),
     idx2 = await page.evaluate(
       () =>
@@ -94,7 +98,6 @@ async function dueDates(t: Smoke) {
     await window.__fenmyr.openBoard(h);
     await Fenmyr.remove('duex');
   }, home);
-  await page.waitForTimeout(300);
   t.checkAll('due', {
     chip: !!far && far.cls === 'due ' && /\d/.test(far.text),
     soon: !!near && near.cls.includes('soon'),
@@ -122,7 +125,7 @@ async function greeting(t: Smoke) {
     b = await page.evaluate(() => window.__fenmyr.newNote(700, 700)),
     c = await page.evaluate(() => window.__fenmyr.newNote(900, 700));
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
+  await until(t, () => !window.__fenmyr.editing);
   await setDue(t, a, '2030-05-06T15:30');
   await setDue(t, b, '2030-05-06T09:00');
   await setDue(t, c, '2030-05-07T10:30');
@@ -145,7 +148,7 @@ async function greeting(t: Smoke) {
     window.__bdNow = new Date('2030-05-08T12:00').getTime();
     window.__fenmyr.slashDue('overdue');
   });
-  await page.waitForTimeout(200);
+  await until(t, () => /Overdue/.test(window.__t.el('#mcList').textContent ?? ''));
   const overdue = await page.evaluate(() =>
     window.__t
       .all('#mcList > *')
