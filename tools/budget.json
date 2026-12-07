@@ -11,5 +11,7 @@
   "fixedSleeps": 737,
   "unexplainedSleeps": 0,
   "asyncWaits": 0,
-  "jsMotion": 0
+  "jsMotion": 0,
+  "silentCatches": 106,
+  "unexplainedCatches": 0
 }

@@ -7,7 +7,8 @@
 // also counted for fixed sleeps (tools/sleeps.ts), which should wait on the page's state instead, for a marker that
 // excuses a sleep without saying why, and for an async predicate given to waitForFunction (tools/asyncWaits.ts), which
 // Playwright doesn't await, so the wait ends at once. Motion in the renderer is counted too (tools/jsMotion.ts): CSS is
-// the default, and a loop in script says why on the line above it.
+// the default, and a loop in script says why on the line above it. So are the errors that src/ swallows
+// (tools/silentCatches.ts): an empty catch or a promise handler that does nothing says why on the line above it.
 // Lower the budget after paying some down: node tools/budget.ts --write
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,6 +16,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { findAsyncWaits } from './asyncWaits.ts';
 import { findJsMotion, MARKER as MOTION_MARKER } from './jsMotion.ts';
+import { MARKER as CATCH_MARKER, findSilentCatches } from './silentCatches.ts';
 import { findSleeps, MARKER } from './sleeps.ts';
 
 const KINDS = [
@@ -31,6 +33,8 @@ const KINDS = [
   'unexplainedSleeps',
   'asyncWaits',
   'jsMotion',
+  'silentCatches',
+  'unexplainedCatches',
 ] as const;
 type Kind = (typeof KINDS)[number];
 type Counts = Record<Kind, number>;
@@ -121,6 +125,11 @@ function inspect(file: string): Finding[] {
   }
   if (file.startsWith('src/web/'))
     for (const line of findJsMotion(source)) found.push({ file, line, kind: 'jsMotion' });
+  if (file.startsWith('src/')) {
+    const { silent, bareMarkers } = findSilentCatches(sf);
+    for (const line of silent) found.push({ file, line, kind: 'silentCatches' });
+    for (const line of bareMarkers) found.push({ file, line, kind: 'unexplainedCatches' });
+  }
   return found;
 }
 
@@ -189,6 +198,8 @@ const counts: Counts = {
   unexplainedSleeps: 0,
   asyncWaits: 0,
   jsMotion: 0,
+  silentCatches: 0,
+  unexplainedCatches: 0,
 };
 for (const f of findings) counts[f.kind]++;
 const raw: unknown = fs.existsSync(BUDGET) ? JSON.parse(fs.readFileSync(BUDGET, 'utf8')) : {};
@@ -210,6 +221,8 @@ const budget: Counts = {
   unexplainedSleeps: saved('unexplainedSleeps'),
   asyncWaits: saved('asyncWaits'),
   jsMotion: saved('jsMotion'),
+  silentCatches: saved('silentCatches'),
+  unexplainedCatches: saved('unexplainedCatches'),
 };
 const keys = KINDS;
 
@@ -221,7 +234,7 @@ if (process.argv.includes('--write')) {
 }
 const over = keys.filter(k => counts[k] > budget[k]);
 const under = keys.filter(k => counts[k] < budget[k]);
-for (const k of keys) console.log(`${k.padEnd(17)} ${String(counts[k]).padStart(5)} / ${budget[k]}`);
+for (const k of keys) console.log(`${k.padEnd(19)} ${String(counts[k]).padStart(5)} / ${budget[k]}`);
 // a new sleep is one among a thousand old ones, so list the ones in the files this branch touches
 function touchedFiles(): Set<string> {
   const git = (...args: string[]) => {
@@ -264,5 +277,12 @@ if (over.length) {
       `Motion is CSS by default (DESIGN.md). A loop or .animate() call that has to be script takes "// ${MOTION_MARKER}: <why>" ` +
         'on the line above it, with the reason after the colon.',
     );
+  if (over.includes('silentCatches'))
+    console.log(
+      'An empty catch, or a .catch() or .then() handler that does nothing, hides a failure. Handle the error: log it, ' +
+        `show it or return a fallback. When ignoring it is right, "// ${CATCH_MARKER}: <why>" goes on the line above it.`,
+    );
+  if (over.includes('unexplainedCatches'))
+    console.log(`A "// ${CATCH_MARKER}" comment needs its reason after the colon.`);
   process.exit(1);
 }
