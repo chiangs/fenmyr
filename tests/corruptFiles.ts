@@ -17,12 +17,18 @@ const reset = () => {
 };
 const kept = (dir: string, name: string) => fs.readdirSync(dir).filter(f => f.startsWith(`${name}.bad-`));
 const bytes = (dir: string, name: string) => kept(dir, name).map(f => fs.readFileSync(path.join(dir, f), 'utf8'));
+// written a minute ago, so it reads as settled rather than still being written
+const writeSettled = (f: string, data: string) => {
+  fs.writeFileSync(f, data);
+  const then = new Date(Date.now() - 60_000);
+  fs.utimesSync(f, then, then);
+};
 
 const checks: [string, () => void][] = [
   [
     'a corrupt board is not listed and is kept aside with the same bytes',
     () => {
-      fs.writeFileSync(path.join(P.boardsDir, 'b1.json'), '{');
+      writeSettled(path.join(P.boardsDir, 'b1.json'), '{');
       assert.deepStrictEqual(list(), []);
       assert.ok(!fs.existsSync(path.join(P.boardsDir, 'b1.json')));
       assert.deepStrictEqual(bytes(P.boardsDir, 'b1.json'), ['{']);
@@ -31,7 +37,7 @@ const checks: [string, () => void][] = [
   [
     'a corrupt folders file reads as empty, is kept, and a save does not touch the kept bytes',
     () => {
-      fs.writeFileSync(P.foldersFile, '[{"id":"f1"');
+      writeSettled(P.foldersFile, '[{"id":"f1"');
       assert.deepStrictEqual(folders(), []);
       assert.deepStrictEqual(bytes(P.support, 'folders.json'), ['[{"id":"f1"']);
       saveFolders([{ id: 'f2' }]);
@@ -42,7 +48,7 @@ const checks: [string, () => void][] = [
   [
     'a corrupt vaults file reads as empty, is kept, and adding a vault does not touch the kept bytes',
     () => {
-      fs.writeFileSync(P.vaultsFile, '{"vaults":[');
+      writeSettled(P.vaultsFile, '{"vaults":[');
       assert.deepStrictEqual(vaults(), []);
       assert.deepStrictEqual(bytes(P.support, 'vaults.json'), ['{"vaults":[']);
       const dir = path.join(root, 'notes');
@@ -58,7 +64,7 @@ const checks: [string, () => void][] = [
   [
     'an empty board file counts as corrupt',
     () => {
-      fs.writeFileSync(path.join(P.boardsDir, 'e.json'), '');
+      writeSettled(path.join(P.boardsDir, 'e.json'), '');
       assert.deepStrictEqual(list(), []);
       assert.deepStrictEqual(bytes(P.boardsDir, 'e.json'), ['']);
     },
@@ -70,11 +76,20 @@ const checks: [string, () => void][] = [
       fs.writeFileSync(m, 'x');
       const old = new Date(Date.now() - 5 * 86400 * 1000);
       fs.utimesSync(m, old, old);
-      fs.writeFileSync(path.join(P.boardsDir, 'b2.json'), '{"src":"fenmyrmedia://media/pic.png"');
+      writeSettled(path.join(P.boardsDir, 'b2.json'), '{"src":"fenmyrmedia://media/pic.png"');
       list();
       assert.ok(!fs.existsSync(path.join(P.boardsDir, 'b2.json')));
       sweepMedia();
       assert.ok(fs.existsSync(m));
+    },
+  ],
+  [
+    'a corrupt board changed seconds ago, perhaps still being copied in, is skipped and not moved',
+    () => {
+      fs.writeFileSync(path.join(P.boardsDir, 'b3.json'), '{"id":"b3","na');
+      assert.deepStrictEqual(list(), []);
+      assert.ok(fs.existsSync(path.join(P.boardsDir, 'b3.json')));
+      assert.deepStrictEqual(kept(P.boardsDir, 'b3.json'), []);
     },
   ],
   [

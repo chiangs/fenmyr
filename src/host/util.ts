@@ -47,11 +47,22 @@ function keepAside(f: string): string | null {
   }
 }
 
+// A file changed in the last few seconds may still be being written from outside (a copy, a sync, Claude Code), and a
+// writer that holds it open would go on writing into the renamed file, so only a settled one is kept aside.
+const SETTLED_MS = 5000;
+const settled = (f: string) => {
+  try {
+    return Date.now() - fs.statSync(f).mtimeMs > SETTLED_MS;
+  } catch {
+    return false;
+  }
+};
+
 // For files that hold a person's work: a corrupt one is kept aside and reads as missing, an unreadable one is left where
 // it is, because a passing glitch must never move a good file.
 export function readJSONKeeping(f: string): unknown {
   const r = readJSONFile(f);
-  if (r.kind === 'corrupt') keepAside(f);
+  if (r.kind === 'corrupt' && settled(f)) keepAside(f);
   return r.kind === 'ok' ? r.value : undefined;
 }
 
