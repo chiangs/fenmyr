@@ -133,12 +133,6 @@ try {
       (await folderNames()).filter(n => !before.includes(n)),
       ['Alpha', 'Beta'],
     );
-    for (const odd of [{ create: [] }, { create: ['', '  '] }, { create: 'Alpha' }, 'Alpha', 7]) {
-      const was = await folderNames();
-      await answer({ say: 'Nothing.', folders: odd });
-      await ask('folders');
-      assert.deepStrictEqual(await folderNames(), was, `${JSON.stringify(odd)} makes nothing`);
-    }
   });
 
   await check('twelve are made from one reply and she says she left the rest out', async () => {

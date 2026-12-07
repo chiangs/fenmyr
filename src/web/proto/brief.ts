@@ -1,7 +1,9 @@
+import { rankCards } from '../../shared/contextFit.ts';
+import { isGuide } from '../../shared/guides.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { type Arrow, arrowOf } from '../../shared/wireArrow.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
-import { idOf, type SendItem, type SketchItem } from './sketchSend.ts';
+import { idOf, type SendItem, type SketchItem, sendList } from './sketchSend.ts';
 
 const round = Math.round;
 
@@ -90,4 +92,21 @@ export function brief(item: SendItem, screens: ReadonlyMap<string, Card>, wires:
   if (item.type === 'sketch') return sketchBrief(item, screens, wires);
   if (item.type === 'sketched') return { ...cardBrief(item.container, screens, wires), sketched: item.strokes.length };
   return cardBrief(item, screens, wires);
+}
+
+/** What a build is sent of the board: the cards in `sel`, or all of them when none of the board's is in it, and each one's
+ *  brief as the page sends it. A prototype just made from some cards (`brought`) sends only those, even when it has none.
+ *  The board's own rules and design are not among them, since a build is given their words apart. */
+export function buildBriefs(
+  board: { cards: readonly Card[]; wires: readonly Wire[] },
+  sel: ReadonlySet<string>,
+  brought: boolean,
+) {
+  const about = board.cards.filter(c => !isGuide(c)),
+    picked = about.filter(c => sel.has(c.id)),
+    ranked = rankCards(picked.length || brought ? picked : about, sel, board.wires),
+    items = sendList(ranked, board.cards),
+    screens = screensOf(board.cards),
+    wires = wiresOf(items, board.wires);
+  return { items, briefs: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires)) })) };
 }
