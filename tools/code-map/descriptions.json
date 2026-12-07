@@ -521,6 +521,7 @@
     "tests/boardFormat.ts": "Tests with no app that a format 1 board, template, copy or zip is upgraded when read (a link’s desc becomes description), and a newer or the current format is not.",
     "tests/boardInvariants.ts": "Tests with no app that repair makes a board’s ids unique and drops what points at no card, over 500 generated boards, keeping their order and every field it does not check.",
     "tests/removeCards.ts": "Tests with no app that removing cards also removes the wires, kids, columns and screen links that named them, leaves a locked card when asked, and keeps order and unknown fields.",
+    "tests/saveInvariants.ts": "Checks in the app that a save with a wire to a card that is gone fails the page in a test run, naming the wire end, and that a sound board saves without a word.",
     "tests/boardFormatBody.ts": "Tests with no app that a format 1 to 5 board, template, copy or zip has a note’s words moved from text to body, no other card’s text moves in that step, and the builder reads body.",
     "tests/boardFormatBodyBuiltIn.ts": "Tests in the app that every starter board, framework and birthday note makes notes with their words as body and no text, and draws them.",
     "tests/boardFormatBodyMyra.ts": "Tests in the app that Myra is shown, edits and adds a note’s words as body, that her old text on a note is not read while a big title’s and a memo’s still is, and that formatting makes a note rich.",
