@@ -1,5 +1,6 @@
+import { codeOf, messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
-import { GUIDE, SIGNIN } from '../myra/chat.ts';
+import { GUIDE } from '../myra/chat.ts';
 import { say } from '../myra/say.ts';
 import { startJob } from '../myra/status.ts';
 import { esc } from '../ui/dom.ts';
@@ -34,18 +35,20 @@ export async function rewrite(how: string) {
       { label: 'Undo', run: () => e.chain().focus().undo().run() },
     ]);
   } catch (err) {
-    const m = err instanceof Error ? err.message : '';
-    if (/Claude Code/.test(m))
+    const code = codeOf(err);
+    if (code === 'no-claude')
       say("I need Claude Code to rewrite things. It's a one-time setup with your Claude account.", 0, [
         { label: 'Show me how to connect', run: () => Fenmyr.openURL(GUIDE) },
       ]);
-    else if (SIGNIN.test(m))
+    else if (code === 'signin')
       say("Claude Code is here, but it isn't signed in yet. Open a terminal, type claude, and sign in.", 0, [
         { label: 'Show me how', run: () => Fenmyr.openURL(GUIDE) },
       ]);
     else
       say(
-        Fenmyr.native ? `Hmm, I couldn't rewrite that: ${m}` : 'Myra rewrites text with Claude in the desktop app ✦',
+        Fenmyr.native
+          ? `Hmm, I couldn't rewrite that: ${messageOf(err)}`
+          : 'Myra rewrites text with Claude in the desktop app ✦',
         8000,
       );
   } finally {

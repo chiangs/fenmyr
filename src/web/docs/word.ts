@@ -1,3 +1,4 @@
+import { messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { say } from '../myra/say.ts';
 import { docHTML } from './docText.ts';
@@ -5,7 +6,6 @@ import { docCard, ed, editorBundle, syncDoc } from './editor.ts';
 import { docPrintHTML } from './pdf.ts';
 import { fitTools } from './toolbar.ts';
 
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const paperSize = () => {
   try {
     return localStorage.getItem('fenmyr:paper') === 'a4' ? 'a4' : 'letter';

@@ -173,7 +173,7 @@ await check('a send the host refuses leaves the chip where it was', async () => 
       ask = bridge.ask;
     bridge.ask = async () => {
       bridge.ask = ask;
-      throw new Error('Not sent. A stand-in refusal.');
+      throw Object.assign(new Error('Not sent. A stand-in refusal.'), { code: 'not-sent' });
     };
   });
   await page.fill('#mcInput', 'refused');

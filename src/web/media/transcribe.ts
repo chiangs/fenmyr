@@ -1,12 +1,13 @@
 import type { Card, CardOf } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
+import { messageOf } from '../core/base.ts';
 import { save } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
 import { chirp, inChat, type SayAction, say } from '../myra/say.ts';
 import { settings } from '../settings/settings.ts';
 import { voiceMemoAct } from './devices.ts';
-import { messageOf, videoAct } from './video.ts';
+import { videoAct } from './video.ts';
 import { videoAudio } from './wav.ts';
 
 type Recording = CardOf<'voiceMemo'> | CardOf<'video'>;

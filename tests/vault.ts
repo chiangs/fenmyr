@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { HostError } from '../src/shared/hostError.ts';
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-vault-'));
 process.env.XDG_DATA_HOME = data;
@@ -155,10 +156,18 @@ assert.deepStrictEqual(
 );
 // paths that try to leave the vault, hidden folders, other file types, and a link pointing outside
 for (const bad of ['../outside.md', 'Projects/../../outside.md', '.obsidian/app.json', '/etc/passwd'])
-  assert.throws(() => V.note(v2, bad, ['']), /blocked|missing/, bad);
+  assert.throws(
+    () => V.note(v2, bad, ['']),
+    e => e instanceof Error && (e.message === 'blocked' || (e instanceof HostError && e.code === 'missing')),
+    bad,
+  );
 fs.writeFileSync(path.join(data, 'outside.md'), 'outside');
 fs.symlinkSync(path.join(data, 'outside.md'), path.join(copy, 'Daily', 'link.md'));
-assert.throws(() => V.note(v2, 'Daily/link.md', ['']), /missing/, 'a symlink out of the vault is not followed');
+assert.throws(
+  () => V.note(v2, 'Daily/link.md', ['']),
+  e => e instanceof HostError && e.code === 'missing',
+  'a symlink out of the vault is not followed',
+);
 // the Obsidian link
 assert.strictEqual(
   V.obsidianURL(v2, 'Projects/Bog Notes/Trip plan.md'),

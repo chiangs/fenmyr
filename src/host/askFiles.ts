@@ -14,6 +14,7 @@ import {
   wrongKind,
 } from '../shared/askFiles.ts';
 import { MAX_PICTURES } from '../shared/contextFit.ts';
+import { HostError } from '../shared/hostError.ts';
 import type { NoPicture } from '../shared/ops.ts';
 import { isRecord, strings, text } from './util.ts';
 
@@ -46,7 +47,7 @@ const isText = (b: Buffer) => {
 };
 const DATA_URL = /^data:[^,]*;base64,([A-Za-z0-9+/=]*)$/;
 
-const refuse = (why: string) => new Error(`${NOT_SENT} ${why}`);
+const refuse = (why: string) => new HostError('not-sent', `${NOT_SENT} ${why}`);
 
 // A data: URL's bytes, 'big' when there are more than `max`, or null when it isn't base64. base64 is a third longer than
 // the bytes it holds, so a far longer string is too big before it is decoded.

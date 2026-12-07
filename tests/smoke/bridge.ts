@@ -170,7 +170,11 @@ export async function bridge(t: Smoke) {
       ('behind' in r.update && typeof r.update.behind === 'number' && Array.isArray(r.update.notes)),
   });
   t.check('updateProgress', r.progress === null, r.progress);
-  t.check('unknownOp', r.unknown === 'unknown op nope', r.unknown);
+  t.check(
+    'unknownOp',
+    JSON.stringify(r.unknown) === JSON.stringify({ code: 'unknown-op', message: 'unknown op nope' }),
+    r.unknown,
+  );
   t.check('range', r.range[0] === 206 && r.range[1] === 100, r.range);
   t.checkAll('first', {
     name: r.first.name === 'My first board',

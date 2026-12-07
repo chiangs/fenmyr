@@ -1,10 +1,9 @@
-import { NOT_SENT } from '../../shared/askFiles.ts';
 import { windowOf } from '../../shared/contextFit.ts';
 import type { SongLyrics } from '../../shared/ops.ts';
 import { renderCard } from '../canvas/render.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { parentOf } from '../cards/collection.ts';
-import { tilt } from '../core/base.ts';
+import { codeOf, messageOf, tilt } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
@@ -96,9 +95,8 @@ function offlineMyra(q: string, why: string): boolean {
   return false;
 }
 
-export const GUIDE = 'https://github.com/chiangs/fenmyr#connections';
 // the step-by-step page for connecting Claude Code
-export const SIGNIN = /log ?in|api key|auth|credential|subscription|not (signed|logged)|oauth|unauthori[sz]ed|401|403/i;
+export const GUIDE = 'https://github.com/chiangs/fenmyr#connections';
 
 // the web demo: Myra tidies for real, and for anything that needs AI she points you to the desktop app
 export const getApp = () => Fenmyr.openURL(Fenmyr.getURL || 'https://github.com/chiangs/fenmyr/releases/latest');
@@ -303,18 +301,19 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
   } catch (err) {
     // the stop killed the call, which then fails for want of an answer: that is no failure to report
     if (run.stopped) return;
-    const why = err instanceof Error ? err.message : String(err);
+    const why = messageOf(err);
+    const code = codeOf(err);
     // once her answer is in, a failure is in applying it, and what the person sent has been read
     const cant = (line: string) => (reached ? offlineMyra(heard, line) : cannot(line));
-    if (why.startsWith(NOT_SENT)) {
+    if (code === 'not-sent') {
       reply(why);
       return unsent();
     }
-    if (/Claude Code/.test(why)) {
+    if (code === 'no-claude') {
       appState.haveClaude = false;
       return cant("I need Claude Code on this computer to think. It's a one-time setup with your Claude account.");
     }
-    if (SIGNIN.test(why)) {
+    if (code === 'signin') {
       signinHint = true;
       noteSignIn(true);
       return cant(

@@ -60,7 +60,12 @@ function rig(l: Launched) {
           gates.push({
             settle: how => {
               if (how === 'ok') res('{"say":"ok"}');
-              else rej(new Error(how === 'refuse' ? 'Not sent. A stand-in refusal.' : how));
+              else
+                rej(
+                  how === 'refuse'
+                    ? Object.assign(new Error('Not sent. A stand-in refusal.'), { code: 'not-sent' })
+                    : new Error(how),
+                );
             },
           }),
         );
