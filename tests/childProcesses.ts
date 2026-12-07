@@ -54,10 +54,19 @@ assert.deepStrictEqual(
 process.env.XDG_DATA_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-children-'));
 const { run, spawnTracked, stopChildren } = await import('../src/host/util.ts');
 
+// A zombie counts as gone: it has exited, but in a container whose first process never reaps orphans (CI's) it keeps its
+// pid, and kill(pid, 0) still succeeds on it.
+const zombie = (pid: number) => {
+  try {
+    return /^\d+ \(.*\) Z/.test(fs.readFileSync(`/proc/${pid}/stat`, 'utf8'));
+  } catch {
+    return false;
+  }
+};
 const gone = (pid: number) => {
   try {
     process.kill(pid, 0);
-    return false;
+    return zombie(pid);
   } catch (e) {
     return e instanceof Error && 'code' in e && e.code === 'ESRCH';
   }
