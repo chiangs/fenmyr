@@ -4,9 +4,11 @@ import { longText, pasteIntoChat } from '../tests/support/paste.ts';
 
 export type Step = (page: Page) => Promise<void>;
 // width: the window's, for the prototype screen at each of its layouts; proto: open a prototype board first; env: for
-// the app, such as a stand-in Claude Code first on PATH; version: run the app as that version, such as a beta
+// the app, such as a stand-in Claude Code first on PATH; version: run the app as that version, such as a beta; flags:
+// Chromium's, such as the fake microphone and camera
 export type Group = {
   version?: string;
+  flags?: string[];
   settings?: Record<string, unknown>;
   env?: Record<string, string>;
   board?: () => Board;

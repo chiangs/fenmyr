@@ -16,6 +16,7 @@ import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
 import { ONBOARDING_GROUPS } from './visual-onboarding.ts';
 import { openPrototype, PROTO_GROUPS, removeProtoFolders } from './visual-proto.ts';
 import { PROTO_NEEDS_GROUPS } from './visual-protoNeeds.ts';
+import { RECORDING_GROUPS } from './visual-recording.ts';
 import { SKETCH_GROUPS } from './visual-sketch.ts';
 import { TOOL_GROUPS } from './visual-tools.ts';
 import { WHISPER_GROUPS } from './visual-whisper.ts';
@@ -202,6 +203,7 @@ const GROUPS: Record<string, Group> = {
   ...HOME_EMPTY_GROUPS,
   ...GUIDES_GROUPS,
   ...PROTO_NEEDS_GROUPS,
+  ...RECORDING_GROUPS,
   ...DOC_GROUPS,
   ...WIRE_GROUPS,
   ...SKETCH_GROUPS,
@@ -233,6 +235,7 @@ async function shoot(dir: string, out: string) {
       open: shown.id,
       settings: group.settings,
       env: group.env,
+      flags: group.flags,
     });
     const width = group.phone ? 600 : group.width;
     if (width) {
@@ -254,6 +257,8 @@ async function shoot(dir: string, out: string) {
       await l.page.screenshot({ path: path.join(out, `${name === 'light' ? '' : `${name}-`}${state}.png`) });
     }
     if (l.errors.length) throw new Error(`${name}: page errors in ${dir}: ${l.errors.join('; ')}`);
+    // a window that still records asks before it closes, and a base built before that question has no way to discard
+    await l.page.evaluate(() => window.__fenmyr.discardRecordings?.());
     await l.close();
     as?.remove();
   }

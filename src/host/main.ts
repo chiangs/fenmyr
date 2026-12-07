@@ -392,8 +392,7 @@ app.on('second-instance', () => {
   win.focus();
 });
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => {
-  saveBounds();
-  update.onQuit();
-  stopCodeAgents();
-});
+app.on('before-quit', saveBounds);
+// not in before-quit, which runs before the windows close: the page can cancel the close, and the quit with it
+app.on('will-quit', update.onQuit);
+app.on('will-quit', stopCodeAgents);

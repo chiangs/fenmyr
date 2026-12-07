@@ -14,6 +14,7 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { fmtT, live, PAUSE, PLAY, players, warmMic, warmT } from './audio.ts';
+import { addRecording, dropRecording } from './recordings.ts';
 import { offerToWrite, transcribe } from './transcribe.ts';
 import { privacy } from './video.ts';
 
@@ -127,8 +128,27 @@ async function record(c: VoiceMemoCard) {
     an = ac.createAnalyser();
   an.fftSize = 256;
   ac.createMediaStreamSource(stream).connect(an);
-  const L = { recorder, stream, ac, start: Date.now(), paused: 0, pausedAt: 0 };
+  const saved = Promise.withResolvers<void>(),
+    L = { recorder, stream, ac, start: Date.now(), paused: 0, pausedAt: 0, saved: saved.promise, stopping: false };
   live.set(c.id, L);
+  addRecording({
+    card: c.id,
+    board: session.board.id,
+    kind: 'voiceMemo',
+    // once the recorder has stopped it is gone from `live` and its handler is saving: waiting for that is all there is left
+    stop: () => (live.has(c.id) ? stopMemo(c) : saved.promise),
+    discard: () => {
+      recorder.onstop = null;
+      if (recorder.state !== 'inactive') recorder.stop();
+      stream.getTracks().forEach(t => {
+        t.stop();
+      });
+      ac.close();
+      live.delete(c.id);
+      dropRecording(c.id);
+      saved.resolve();
+    },
+  });
   c.rec = true;
   c.ready = false;
   c.paused = false;
@@ -142,52 +162,58 @@ async function record(c: VoiceMemoCard) {
   }; // only say "Recording…" once it's really listening
   recorder.ondataavailable = e => chunks.push(e.data);
   recorder.onstop = async () => {
-    stream.getTracks().forEach(t => {
-      t.stop();
-    });
-    ac.close();
-    live.delete(c.id);
-    const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' }),
-      url = await new Promise<string>(r => {
-        const fr = new FileReader();
-        fr.onload = () => r(String(fr.result));
-        fr.readAsDataURL(blob);
-      });
-    let wave: number[] = [],
-      dur = (Date.now() - L.start - L.paused) / 1000;
     try {
-      const buf = await new AudioContext().decodeAudioData(await blob.arrayBuffer()),
-        d = buf.getChannelData(0),
-        n = 44,
-        step = Math.floor(d.length / n);
-      dur = buf.duration;
-      for (let i = 0; i < n; i++) {
-        let m = 0;
-        for (let j = i * step; j < (i + 1) * step; j += 16) m = Math.max(m, Math.abs(d[j] ?? 0));
-        wave.push(m);
+      stream.getTracks().forEach(t => {
+        t.stop();
+      });
+      ac.close();
+      live.delete(c.id);
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' }),
+        url = await new Promise<string>(r => {
+          const fr = new FileReader();
+          fr.onload = () => r(String(fr.result));
+          fr.readAsDataURL(blob);
+        });
+      let wave: number[] = [],
+        dur = (Date.now() - L.start - L.paused) / 1000;
+      try {
+        const buf = await new AudioContext().decodeAudioData(await blob.arrayBuffer()),
+          d = buf.getChannelData(0),
+          n = 44,
+          step = Math.floor(d.length / n);
+        dur = buf.duration;
+        for (let i = 0; i < n; i++) {
+          let m = 0;
+          for (let j = i * step; j < (i + 1) * step; j += 16) m = Math.max(m, Math.abs(d[j] ?? 0));
+          wave.push(m);
+        }
+        const top = Math.max(...wave, 0.01);
+        wave = wave.map(v => +(v / top).toFixed(2));
+      } catch (_e) {
+        wave = Array(44).fill(0.3);
       }
-      const top = Math.max(...wave, 0.01);
-      wave = wave.map(v => +(v / top).toFixed(2));
-    } catch (_e) {
-      wave = Array(44).fill(0.3);
+      const when = new Date();
+      Object.assign(c, {
+        rec: false,
+        paused: false,
+        src: url,
+        dur,
+        wave,
+        txNote: '',
+        title:
+          c.title ||
+          `Voice memo · ${when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`,
+      });
+      // the words belonged to the recording this one replaces
+      delete c.transcript;
+      renderCard(c);
+      save();
+      offerToWrite(c);
+    } finally {
+      // listed until the card holds the recording, so leaving the board in the meantime still waits for it
+      dropRecording(c.id);
+      saved.resolve();
     }
-    const when = new Date();
-    Object.assign(c, {
-      rec: false,
-      paused: false,
-      src: url,
-      dur,
-      wave,
-      txNote: '',
-      title:
-        c.title ||
-        `Voice memo · ${when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`,
-    });
-    // the words belonged to the recording this one replaces
-    delete c.transcript;
-    renderCard(c);
-    save();
-    offerToWrite(c);
   };
   // count 3·2·1 right away while the mic wakes up in the background; recording starts on "go" once real sound is coming in
   (async () => {
@@ -254,25 +280,36 @@ async function record(c: VoiceMemoCard) {
   })();
 }
 
+// Stops a memo and resolves once its card holds the recording. One that never began (still counting, or waiting for sound)
+// has nothing to save and goes back to ready at once.
+function stopMemo(c: VoiceMemoCard): Promise<void> {
+  const L = live.get(c.id);
+  if (!L) return Promise.resolve();
+  if (L.recorder.state !== 'inactive' || L.stopping) {
+    // a second press while the stop handler is on its way waits for it too, and is no stop before it began
+    L.stopping = true;
+    if (L.recorder.state !== 'inactive') L.recorder.stop();
+    return L.saved;
+  }
+  L.stream.getTracks().forEach(t => {
+    t.stop();
+  });
+  L.ac.close();
+  live.delete(c.id);
+  dropRecording(c.id);
+  c.rec = false;
+  c.count = 0;
+  c.starting = false;
+  if (!c.src) c.ready = true;
+  renderCard(c);
+  save();
+  return Promise.resolve();
+}
+
 export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
   const L = live.get(c.id),
     el = cardEl(c.id);
-  if (act === 'memo-stop' && L) {
-    if (L.recorder.state !== 'inactive') L.recorder.stop();
-    else {
-      L.stream.getTracks().forEach(t => {
-        t.stop();
-      });
-      L.ac.close();
-      live.delete(c.id);
-      c.rec = false;
-      c.count = 0;
-      c.starting = false;
-      if (!c.src) c.ready = true;
-      renderCard(c);
-      save();
-    }
-  } // stopped before it began
+  if (act === 'memo-stop' && L) void stopMemo(c);
   if (act === 'memo-pause' && L && L.recorder.state === 'inactive') return;
   if (act === 'memo-pause' && L) {
     if (c.paused) {

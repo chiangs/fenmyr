@@ -9,6 +9,10 @@ type Recording = {
   start: number;
   paused: number;
   pausedAt: number;
+  // settles when the recorder's stop handler has put the recording on the card
+  saved: Promise<void>;
+  // stop() has been called and the stop handler is still on its way, so another stop waits for it
+  stopping: boolean;
 };
 export let PLAY = '';
 export let PAUSE = '';

@@ -1,6 +1,6 @@
 // Quitting Fenmyr during a build stops Claude Code: a stand-in that writes App.tsx, then waits before writing again, is
 // gone once the app has closed, and its second write never happens. The stopped build isn't counted, so no temporary
-// index is left behind.
+// index is left behind. A quit the page cancels stops nothing: the stand-in is still there after one.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { launch } from './support/launch.ts';
+import { catchRefusedClose } from './support/refusedClose.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-quit-')));
 const repo = path.join(work, 'acme'),
@@ -81,7 +82,26 @@ try {
     if (fs.existsSync(pidFile) && fs.readFileSync(app, 'utf8').includes('Half built'))
       pid = Number(fs.readFileSync(pidFile, 'utf8'));
   assert(pid && alive(pid), 'Claude Code is partway through the build when Fenmyr quits');
+  // A quit the page cancels, as it does while something records, is no quit: Claude Code is not stopped for it.
+  catchRefusedClose(l.page);
+  await l.page.mouse.click(720, 450);
+  await l.page.evaluate(() => {
+    let held = 0;
+    Reflect.set(window, '__refuse', true);
+    addEventListener('beforeunload', e => {
+      if (!Reflect.get(window, '__refuse')) return;
+      e.preventDefault();
+      e.returnValue = '';
+      Reflect.set(window, '__refused', ++held);
+    });
+  });
+  await l.app.evaluate(({ app }) => app.quit());
+  await l.page.waitForFunction(() => Reflect.get(window, '__refused') === 1);
+  await l.page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert(alive(pid), 'a quit the page cancels leaves Claude Code running');
 } finally {
+  // the page would go on refusing, and the close would wait for an answer
+  await l.page.evaluate(() => Reflect.set(window, '__refuse', false)).catch(() => {});
   await l.close();
 }
 const left = alive(pid);

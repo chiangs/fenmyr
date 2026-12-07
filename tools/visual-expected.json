@@ -1,4 +1,5 @@
 {
-  "channel-about": "Settings → About says 1.1.0-beta.3 instead of 1.1.0-beta.2, in the version line and in the Updates row.",
-  "settings-about": "Settings → About says 1.1.0-beta.3 instead of 1.1.0-beta.2, in the version line and in the Updates row."
+  "recording-leave-dialog": "New: opening another board while a voice memo records asks first, so this state shows that question, where the base opens the other board with no question.",
+  "recording-leave-dark-dialog": "New: opening another board while a voice memo records asks first, so this state shows that question, where the base opens the other board with no question.",
+  "recording-leave-phone-dialog": "New: opening another board while a voice memo records asks first, so this state shows that question, where the base opens the other board with no question."
 }

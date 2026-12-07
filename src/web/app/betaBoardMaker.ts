@@ -72,7 +72,7 @@ export const openBetaBoard = () =>
       have = madeFor.has(version) && !!kept && appState.boardList.some(b => b.id === kept),
       id = have && kept ? kept : (await makeBoard(version)).id;
     closeHome();
-    await openBoard(id);
+    if (!(await openBoard(id))) return;
     const start = session.board.cards.find(c => c.type === 'section' && c.name === 'Start here');
     fit(start ? [start] : session.board.cards);
   });
