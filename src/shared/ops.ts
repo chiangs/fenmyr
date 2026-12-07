@@ -44,6 +44,8 @@ export type HostEvents = {
   caelestia: CaelestiaScheme | null;
   boardsChanged: null;
   settings: null;
+  // the window is closing: write the board before it does
+  flushBeforeClose: null;
   ghLogin: { ok: boolean; message: string };
   protoBuild: BuildEvent;
 };

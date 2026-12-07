@@ -4,6 +4,7 @@ import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, type WebContents } from 'electron';
 import type { Ops } from '../shared/ops.ts';
 import { stopCodeAgents } from './claudeCode.ts';
+import { holdCloseForSave } from './closeFlush.ts';
 import { appHandlers } from './handlers/app.ts';
 import { boardHandlers } from './handlers/board.ts';
 import { myraHandlers } from './handlers/myra.ts';
@@ -86,7 +87,7 @@ function createWindow() {
   setWin(w);
   if (maximized) w.maximize();
   w.once('ready-to-show', () => w.show());
-  w.on('close', saveBounds);
+  holdCloseForSave(w, saveBounds);
   w.loadFile(appPage());
   const wc = w.webContents;
   // links on the board open in the browser, not inside the app
