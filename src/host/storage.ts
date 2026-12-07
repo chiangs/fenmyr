@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { Board, BoardSummary, Template } from '../shared/ops.ts';
 import { readProto } from '../shared/repos.ts';
 import P from './paths.ts';
-import { isRecord, jsonSafe, readJSON, writeAtomic } from './util.ts';
+import { isRecord, jsonSafe, readJSONKeeping, writeAtomic } from './util.ts';
 
 const safe = (v: unknown) => String(v ?? 'x').replace(/[^\p{L}\p{N}-]/gu, '');
 const stringOr = <T>(v: unknown, otherwise: T) => (typeof v === 'string' ? v : otherwise);
@@ -12,6 +12,8 @@ const isBoard = (j: unknown): j is Board => isRecord(j) && typeof j.id === 'stri
 const isTemplate = (t: unknown): t is Template =>
   isRecord(t) && typeof t.id === 'string' && t.id !== '' && typeof t.name === 'string' && Array.isArray(t.cards);
 const jsonFiles = (dir: string) => fs.readdirSync(dir).filter(f => f.endsWith('.json'));
+// what keepAside leaves of a file that didn't parse; no list reads these, but the sweep must still honour what they name
+const keptFiles = (dir: string) => fs.readdirSync(dir).filter(f => /\.json\.bad-\d+$/.test(f));
 
 // boards with pictures can be many MB, so each board's summary is kept until its file changes (same size and time = same board)
 const summaries = new Map<string, { mtimeMs: number; size: number; row: BoardSummary }>();
@@ -41,7 +43,7 @@ export function list(): BoardSummary[] {
       }
       const known = summaries.get(f);
       if (known && known.mtimeMs === st.mtimeMs && known.size === st.size) return known.row;
-      const j = readJSON(full);
+      const j = readJSONKeeping(full);
       if (!isRecord(j)) return null;
       const base = {
           id: stringOr(j.id, ''),
@@ -61,7 +63,7 @@ export function list(): BoardSummary[] {
     .sort((a, b) => b.updated - a.updated);
 }
 export function load(id: string): Board | null {
-  const j = readJSON(path.join(P.boardsDir, `${safe(id)}.json`));
+  const j = readJSONKeeping(path.join(P.boardsDir, `${safe(id)}.json`));
   return isBoard(j) ? j : null;
 }
 // The board files the watcher has seen, kept up to date by Fenmyr's own saves and removals, so the watcher speaks up
@@ -88,7 +90,7 @@ export function templates(): Template[] {
   } catch {}
   const made = (t: Template) => Number(t.made) || 0;
   return files
-    .map(f => readJSON(path.join(P.templatesDir, f)))
+    .map(f => readJSONKeeping(path.join(P.templatesDir, f)))
     .filter(isTemplate)
     .sort((a, b) => made(a) - made(b));
 }
@@ -101,7 +103,7 @@ export function removeTemplate(id: string): true {
   fs.rmSync(path.join(P.templatesDir, `${safe(id)}.json`), { force: true });
   return true;
 }
-export const folders = (): unknown => readJSON(P.foldersFile) ?? [];
+export const folders = (): unknown => readJSONKeeping(P.foldersFile) ?? [];
 export function saveFolders(f: unknown): true {
   writeAtomic(P.foldersFile, jsonSafe(f ?? []));
   return true;
@@ -218,7 +220,7 @@ export function sweepMedia() {
   let used = '';
   try {
     for (const dir of [P.boardsDir, P.templatesDir])
-      for (const f of jsonFiles(dir)) used += fs.readFileSync(path.join(dir, f), 'utf8');
+      for (const f of [...jsonFiles(dir), ...keptFiles(dir)]) used += fs.readFileSync(path.join(dir, f), 'utf8');
   } catch {
     return;
   }
