@@ -47,8 +47,15 @@ export const checkBeforeClaude = (check: typeof beforeClaude) => {
   beforeClaude = check;
 };
 
-export const call = <K extends keyof Ops>(op: K, args?: Ops[K]['args']) =>
-  new Promise<Ops[K]['result']>((res, rej) => {
+// Run once each of those ops has settled, however it ended: a call that failed can still have taught the host something.
+// Set by modelPicker.ts too.
+let afterClaude: () => void = () => undefined;
+export const refreshAfterClaude = (refresh: typeof afterClaude) => {
+  afterClaude = refresh;
+};
+
+export const call = <K extends keyof Ops>(op: K, args?: Ops[K]['args']) => {
+  const done = new Promise<Ops[K]['result']>((res, rej) => {
     const id = ++seq;
     waiting.set(id, { res, rej });
     const post = () => {
@@ -60,6 +67,9 @@ export const call = <K extends keyof Ops>(op: K, args?: Ops[K]['args']) =>
     if (held) void held.then(post, post);
     else post();
   });
+  // what `finally` gives back settles as `done` did, so a rejection still reaches the caller
+  return runsClaude(op) ? done.finally(afterClaude) : done;
+};
 
 // The host takes a picture of the window: an export, or a build's picture of a wireframe screen. Every such op comes
 // through here, so no picture shows what is drawn only for the person looking, such as a waiting plan's preview. Two
