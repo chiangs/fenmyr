@@ -1,0 +1,53 @@
+import type { ImportResult, Manifest } from '../fenmyrZip.ts';
+import type { None } from './common.ts';
+
+export type Board = { id: string; [key: string]: unknown };
+
+export type BoardSummary = {
+  id: string;
+  name: string;
+  color: string;
+  folder: string | null;
+  parent: string | null;
+  updated: number;
+  // set when the board has its own vault access (not its project's): the vaults it may read, and whether AI may read them
+  vaultAccess?: { vault: string; ai: boolean }[];
+  // a prototype board carries its code folder, so the library knows which folders boards already use
+} & ({ kind?: never; dir?: never } | { kind: 'prototype'; dir: string });
+export type Template = {
+  id: string;
+  name: string;
+  // the format its cards were written in (src/shared/boardFormat.ts)
+  v?: number;
+  desc?: string;
+  mode?: string;
+  cards: unknown[];
+  [key: string]: unknown;
+};
+
+export type BoardOps = {
+  list: { args: None; result: BoardSummary[] };
+  load: { args: { id: string }; result: Board | null };
+  save: { args: { board: Board }; result: true };
+  remove: { args: { id: string }; result: true };
+  templates: { args: None; result: Template[] };
+  saveTemplate: { args: { template: Template }; result: true };
+  removeTemplate: { args: { id: string }; result: true };
+  // the page's library file (projects, folders, board order), stored as the page wrote it
+  folders: { args: None; result: unknown };
+  saveFolders: { args: { folders: unknown }; result: true };
+  export: {
+    args: { x: number; y: number; w: number; h: number; name: string; pdf: boolean; scale: number };
+    result: string;
+  };
+  saveFile: { args: { data: string; name: string; ext: string }; result: string };
+  docPDF: { args: { html: string; name: string; paper: 'a4' | 'letter' }; result: string };
+  mediaBegin: { args: { ext: string }; result: string };
+  mediaChunk: { args: { name: string; data: string }; result: true };
+  mediaEnd: { args: { name: string }; result: string };
+  // the stripped boards and the manifest that names them and their videos; the host asks where to save, streams the zip
+  // there, and answers with its path, or null when they changed their mind
+  zipExport: { args: { name: string; manifest: Manifest; boards: Board[] }; result: string | null };
+  // a Fenmyr zip, by path when one was dropped or by the open dialog when not; null when they changed their mind
+  zipImport: { args: { path?: string }; result: ImportResult | null };
+};
