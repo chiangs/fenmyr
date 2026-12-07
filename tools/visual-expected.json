@@ -1,5 +1,4 @@
 {
-  "card-menu": "The card menu has a new item, Lock Ctrl+Shift+L, after Send to back, so the items below it move down one row and the menu is one row taller (about 20,600 px, all inside and just under the menu).",
-  "zoom-in": "The card menu has a new item, Lock Ctrl+Shift+L, after Send to back, so the items below it move down one row and the menu is one row taller (about 20,600 px, all inside and just under the menu).",
-  "zoom-out": "The card menu has a new item, Lock Ctrl+Shift+L, after Send to back, so the items below it move down one row and the menu is one row taller (about 20,600 px, all inside and just under the menu)."
+  "channel-about": "Settings → About says 1.1.0-beta.3 instead of 1.1.0-beta.2, in the version line and in the Updates row.",
+  "settings-about": "Settings → About says 1.1.0-beta.3 instead of 1.1.0-beta.2, in the version line and in the Updates row."
 }
