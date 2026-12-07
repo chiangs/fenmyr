@@ -1,7 +1,10 @@
-import { upgradeBoard, upgradeCard, writtenFormat } from './boardFormat.ts';
+import { BOARD_FORMAT, formatOf, upgradeBoard, upgradeCard, writtenFormat } from './boardFormat.ts';
+import { repair } from './boardInvariants.ts';
 import { type CardType, fieldsRead, type GuideRole, isCardType, sizeOf } from './cardTypes.ts';
 import { type ChatDraft, type ChatMsg, readChats, readDraft, readMsgs, type SavedChat } from './chat.ts';
+import { mintId } from './mintId.ts';
 import type { SongDetails } from './ops.ts';
+import { readWires } from './readWires.ts';
 import { type Capture, type Proto, readProto, readRepoLink } from './repos.ts';
 import type { SpotifyDetails } from './spotifyPage.ts';
 
@@ -321,7 +324,7 @@ function readCard(x: unknown): Card | null {
 export function parseBoard(file: unknown): StoredBoard | null {
   if (!isRecord(file) || typeof file.id !== 'string') return null;
   const raw = upgradeBoard(file);
-  const cards = (x: unknown[]) => x.map(readCard).filter(c => c !== null);
+  const cards = (x: unknown) => (Array.isArray(x) ? x.map(readCard).filter(c => c !== null) : undefined);
   const proto = raw.kind === 'prototype' ? readProto(raw.proto) : null;
   const board: StoredBoard = {
     ...raw,
@@ -329,20 +332,18 @@ export function parseBoard(file: unknown): StoredBoard | null {
     ...(proto ? { kind: 'prototype', proto } : { kind: undefined, proto: undefined }),
   };
   // a missing list is left out, not set to undefined: openBoard spreads the board over its empty lists, and an undefined key would replace them
-  if (Array.isArray(raw.cards)) board.cards = cards(raw.cards);
-  else delete board.cards;
-  if (Array.isArray(raw.tray)) board.tray = cards(raw.tray);
-  else delete board.tray;
-  const access = readGrants(raw.vaultAccess);
-  if (access) board.vaultAccess = access;
-  else delete board.vaultAccess;
-  if (Array.isArray(raw.chat)) board.chat = readMsgs(raw.chat);
-  else delete board.chat;
-  if (Array.isArray(raw.chats)) board.chats = readChats(raw.chats);
-  else delete board.chats;
-  const draft = readDraft(raw.chatDraft);
-  if (draft) board.chatDraft = draft;
-  else delete board.chatDraft;
+  const set = <K extends keyof StoredBoard>(key: K, value: StoredBoard[K]) =>
+    value ? Reflect.set(board, key, value) : Reflect.deleteProperty(board, key);
+  for (const k of ['cards', 'tray'] as const) set(k, cards(raw[k]));
+  set('vaultAccess', readGrants(raw.vaultAccess));
+  set('chat', Array.isArray(raw.chat) ? readMsgs(raw.chat) : undefined);
+  set('chats', Array.isArray(raw.chats) ? readChats(raw.chats) : undefined);
+  set('chatDraft', readDraft(raw.chatDraft));
+  // a newer build's wires stay as written, as what an end may name is its to say; otherwise clashing ids and loose ends are mended here
+  if (formatOf(raw) <= BOARD_FORMAT) {
+    for (const k of ['wires', 'trayWires'] as const) set(k, Array.isArray(raw[k]) ? readWires(raw[k]) : undefined);
+    repair(board, mintId);
+  }
   return board;
 }
 
