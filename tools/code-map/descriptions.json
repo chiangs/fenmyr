@@ -1010,6 +1010,7 @@
     "tests/vibeLookupMood.ts": "Checks Look it up on a board that isn’t a prototype: the offer beside the offer card, a new card after the re-read, and Start and build copying the looked-up song with what was found.",
     "tests/vibeLyrics.ts": "Checks what comes of a song’s lyrics after Look it up: they go with the one re-read, her quotes are taken out, her themes are kept on the card, and no lyric reaches a file, the chat or a build.",
     "tests/voice.ts": "Asks the real Myra tricky questions so a person can read her answers.",
+    "tests/watchedIdle.ts": "A watched window left alone draws almost no main-thread frames, and after a change that no input announces the selection bar and resize corner still reach their card.",
     "tests/welcomeFit.ts": "Checks a new prototype opens with every card in view, clear of the widgets, the tools and the board’s name, brought cards included, folding the code column when the board is too narrow to read them.",
     "tests/wireArrows.ts": "A wire of both is drawn with two heads, set from the bar’s arrow picker, and Flip keeps it; a board from before draws as it did.",
     "tests/wireArrowsBuild.ts": "What a build sends the builder of the wires between its cards: each card lists its wires with the card at the other end, which way they point and the words on them.",

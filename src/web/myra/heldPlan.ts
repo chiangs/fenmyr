@@ -12,6 +12,7 @@ import { $ } from '../core/dom.ts';
 import { boardRevision, save } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { settings } from '../settings/settings.ts';
+import { nudge } from '../ui/away.ts';
 import { textField } from '../ui/dom.ts';
 import type { Piece } from './acts.ts';
 import { applyHeld, asItWouldLand, type Planned, planHeld, planNewBoard, Turn } from './apply.ts';
@@ -27,6 +28,12 @@ type PlanAct = Extract<ChatAction, { kind: 'plan' }>;
 type Waiting = { act: PlanAct; board: string; planned: Planned; parts: string[][] };
 
 let waiting: Waiting | null = null;
+// The board's preview follows the plan that waits, and her answer or theirs puts one there or takes it off with no input
+// and no card changed, so each says so to the frame loop that draws it.
+function wait(w: Waiting | null) {
+  waiting = w;
+  nudge();
+}
 // Skip plans from the button on a plan, which lasts until Fenmyr closes: it is never saved, so it is no setting. The
 // setting skips them for good, and this is the only place that asks whether either does.
 let skipped = false;
@@ -90,7 +97,7 @@ export async function settle(turn: Turn, held: HeldReply, about: string | null) 
   if (!turn.stillOpen()) return;
   const w = waiting?.act.plan === about ? waiting : null;
   if (w && held.reply.doPlan) {
-    waiting = null;
+    wait(null);
     if (held.reply.say) reply(noEmoji(held.reply.say), 9000);
     return land(turn, w);
   }
@@ -106,7 +113,7 @@ export async function settle(turn: Turn, held: HeldReply, about: string | null) 
 function hold(planned: Planned, steps: Step[]) {
   if (waiting) end(waiting, 'replaced');
   const act: PlanAct = { kind: 'plan', plan: uid(), steps: steps.map(s => s.line) };
-  waiting = { act, board: session.board.id, planned, parts: steps.map(s => s.cards) };
+  wait({ act, board: session.board.id, planned, parts: steps.map(s => s.cards) });
   hot = null;
   reply(LEAD, 0, [act]);
   renderHint();
@@ -120,7 +127,7 @@ function redraw() {
 }
 
 function end(w: Waiting, how: PlanEnd) {
-  if (waiting === w) waiting = null;
+  if (waiting === w) wait(null);
   w.act.ended = how;
   redraw();
 }
@@ -134,7 +141,7 @@ function dismiss(w: Waiting) {
 // It stops waiting at once, so a second press finds nothing, and lands when its turn comes.
 function doIt(w: Waiting) {
   if (waiting !== w) return Promise.resolve();
-  waiting = null;
+  wait(null);
   landing.add(w.act.plan);
   redraw();
   return Turn.take(turn => land(turn, w), w.board);
@@ -152,7 +159,7 @@ async function land(turn: Turn, w: Waiting) {
     else react('planDone');
   } catch {
     delete w.act.ended;
-    if (session.board.id === w.board) waiting ??= w;
+    if (session.board.id === w.board && !waiting) wait(w);
     redraw();
     reply(FAILED, 0);
   }
@@ -234,7 +241,7 @@ function restep(w: Waiting) {
     });
 }
 
-/** The waiting plan as the board preview draws it, asked every frame. key: changes when what Do it would land does.
+/** The waiting plan as the board preview draws it, asked in every frame of the loop in ui/away.ts. key: changes when what Do it would land does.
  *  When the cards it would leave change, its steps say so. */
 export function waitingNow() {
   const w = waiting;
@@ -287,7 +294,7 @@ export const planWaits = () => waiting !== null;
 // The plan stops waiting, in memory only, so its message reads Not done: another board opened, or the chat that held
 // its buttons was put away or cleared.
 export function dropPlan() {
-  waiting = null;
+  wait(null);
   renderHint();
 }
 

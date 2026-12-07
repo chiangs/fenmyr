@@ -13,6 +13,7 @@ import { say } from '../myra/say.ts';
 import { guidesSaved } from '../myra/seesStrip.ts';
 import { nudgeSaved } from '../myra/vibeNudge.ts';
 import { layersSoon } from '../panels/layers.ts';
+import { nudge } from '../ui/away.ts';
 import { cardEl } from '../ui/dom.ts';
 import { renderPalette } from '../ui/palette.ts';
 import { WF } from '../wireframe/wireframes.ts';
@@ -112,6 +113,8 @@ export const boardRevision = () => revision;
 
 export function save() {
   revision++;
+  // whatever the bars and overlays draw from the board may have changed with it, card or not
+  nudge();
   // the strip under the chat names the board's own rules and design, which every change to the board passes through here
   guidesSaved();
   nudgeSaved();
@@ -145,6 +148,7 @@ async function writeBoard() {
 export async function saveNow() {
   if (!session.board) return;
   revision++;
+  nudge();
   guidesSaved();
   clearTimeout(appState.saveT);
   await writeBoard();
