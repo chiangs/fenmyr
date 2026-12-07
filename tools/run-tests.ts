@@ -25,6 +25,8 @@ const SERIAL: Record<string, string> = {
   'tests/smoke.ts': 'one long script over the whole app, with waits sized for a quiet machine',
   'tests/panelGone.ts':
     'measures the update bar a moment after start-up, before the update check has put it in place (failed once in CI beside another file)',
+  'tests/planGlide.ts':
+    'spaces the events of a wheel pan in real time, and a stall between two reads as the pan ending (failed once in CI beside another file; #677 moves it to the fake clock)',
   'tests/updateNow.ts':
     'the update check at start-up can end after the click and write over the installer step (failed 1 run in 4 beside another file)',
 };
