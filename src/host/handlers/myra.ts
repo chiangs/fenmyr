@@ -1,7 +1,7 @@
 import * as claude from '../claude.ts';
 import { listModels } from '../models.ts';
 import * as speech from '../speech.ts';
-import { need, text } from '../util.ts';
+import { need } from '../util.ts';
 import type { Handlers } from './types.ts';
 
 export const myraHandlers = {
@@ -16,5 +16,5 @@ export const myraHandlers = {
   higgsMake: a => claude.higgsMake(a),
   drawFill: a => claude.drawFill(a),
   speechStatus: () => speech.status(),
-  transcribe: a => speech.transcribe(text(a.audio)),
+  transcribe: a => speech.transcribe(need.text(a.audio, 'audio')),
 } satisfies Partial<Handlers>;

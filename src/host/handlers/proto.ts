@@ -1,4 +1,5 @@
 import { shell } from 'electron';
+import { HostError } from '../../shared/hostError.ts';
 import { startBuild, stopBuild } from '../build.ts';
 import { explainCode } from '../explain.ts';
 import { keepPage } from '../previewPages.ts';
@@ -17,7 +18,7 @@ export const protoHandlers = {
   protoExists: a => prototypes.exists(root(a), dir(a)),
   protoFind: a => prototypes.find(root(a)),
   protoAtCommit: a => prototypes.atCommit(root(a), dir(a), need.text(a.commit, 'commit')),
-  protoRename: a => prototypes.rename(root(a), dir(a), text(a.name)),
+  protoRename: a => prototypes.rename(root(a), dir(a), need.text(a.name, 'name')),
   protoRestore: a => prototypes.restore(root(a), dir(a), text(a.name), a.stack === 'html' ? 'html' : 'react'),
   protoFiles: a => prototypes.files(root(a), dir(a)),
   protoRead: a => prototypes.read(root(a), dir(a), need.rel(a.file, 'file')),
@@ -35,7 +36,7 @@ export const protoHandlers = {
   protoBuildStop: a => stopBuild(need.id(a.id, 'build id')),
   captureArea: async a => {
     const r = { x: Number(a.x) || 0, y: Number(a.y) || 0, width: Number(a.w) || 0, height: Number(a.h) || 0 };
-    if (r.width < 4 || r.height < 4) throw new Error('Nothing to capture there.');
+    if (r.width < 4 || r.height < 4) throw new HostError('bad-args', 'Nothing to capture there.');
     const img = await theWindow().webContents.capturePage({
       x: Math.round(r.x),
       y: Math.round(r.y),
@@ -57,5 +58,5 @@ export const protoHandlers = {
   },
   protoModule: a => prototypes.moduleFile(root(a), need.rel(a.file, 'file')),
   protoInstall: a => prototypes.install(root(a), need.strings(a.packages, 'packages')),
-  protoWriteTweaks: a => prototypes.writeTweaks(root(a), dir(a), text(a.json)),
+  protoWriteTweaks: a => prototypes.writeTweaks(root(a), dir(a), need.text(a.json, 'json')),
 } satisfies Partial<Handlers>;

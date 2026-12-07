@@ -42,7 +42,7 @@ export const appHandlers = {
   linkPreview: a => net.linkPreview(text(a.url)),
   songLookup: a => lookupSong(a, update.appVersion()),
   fetchImage: async a => {
-    const d = await net.fetchImage(text(a.url));
+    const d = await net.fetchImage(need.text(a.url, 'url'));
     if (!d) throw new Error("couldn't load that image");
     return d;
   },
