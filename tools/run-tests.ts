@@ -5,8 +5,12 @@
 // times in a row: CI's Burn-in job uses both, so a new test is tried on a slow machine before it can flake there.
 // `--jobs 2` runs two files at once, each one's output held back and printed whole when it ends, so the files of a runner
 // that mostly waits overlap; the files runsAlone picks run alone afterwards.
-//   node tools/run-tests.ts [--shard i/n] [--lag ms] [--changed ref] [--repeat n] [--jobs n] [name ...]    run them
-//   node tools/run-tests.ts --list [--shard i/n] [--changed ref]   print the files a run would take, one per line
+// `--affected origin/feat/x` takes the files a change since that ref can break, the way tools/affected-tests.ts reads it,
+// or the whole suite when the change is to something every test depends on. CI runs it for a pull request into a
+// feature branch. `--with-node` adds every test that starts no Electron window, `--why` lists each pick with what
+// linked it to the change, and `--parts` says how many parts of about 10 minutes the pick needs, up to 8.
+//   node tools/run-tests.ts [--shard i/n] [--lag ms] [--changed ref | --affected ref [--with-node]] [--repeat n] [--jobs n] [name ...]    run them
+//   node tools/run-tests.ts --list [--shard i/n] [--changed ref | --affected ref [--with-node] [--why | --parts]]   print the files a run would take, one per line
 //   gh run view <id> --log | node tools/run-tests.ts --write-times    refresh tools/test-times.json from a run's log
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -37,18 +41,16 @@ const runsAlone = (file: string) =>
   file in SERIAL || MEASURES_TIME.test(fs.readFileSync(path.join(ROOT, file), 'utf8'));
 const RESULT = /(tests\/[\w.-]+\.ts) passed in ([\d.]+)s/g;
 
+// About how long one CI part should take by the recorded times, and the most parts a pick is split into
+const PART_SECONDS = 600;
+const MAX_PARTS = 8;
+
 type Shard = { index: number; count: number };
+// Which files a run or a list starts from: all of them, the ones changed since a ref, or the ones a change can break
+type Select = { shard: Shard | null; changed: string | null; affected: { ref: string; withNode: boolean } | null };
 type Mode =
-  | {
-      kind: 'run';
-      shard: Shard | null;
-      lag: number | null;
-      changed: string | null;
-      repeat: number;
-      jobs: number;
-      names: string[];
-    }
-  | { kind: 'list'; shard: Shard | null; changed: string | null }
+  | { kind: 'run'; select: Select; lag: number | null; repeat: number; jobs: number; names: string[] }
+  | { kind: 'list'; select: Select; show: 'files' | 'why' | 'parts' }
   | { kind: 'write-times' };
 type Load = { seconds: number; tests: string[] };
 
@@ -77,8 +79,8 @@ function parseJobs(text: string | undefined): number {
   return Number(text);
 }
 
-function parseRef(text: string | undefined): string {
-  if (!text || text.startsWith('--')) throw new Error(`--changed takes a git ref such as origin/main, not ${text}`);
+function parseRef(flag: string, text: string | undefined): string {
+  if (!text || text.startsWith('--')) throw new Error(`${flag} takes a git ref such as origin/main, not ${text}`);
   return text;
 }
 
@@ -86,6 +88,9 @@ function parseArgs(args: string[]): Mode {
   let shard: Shard | null = null,
     lag: number | null = null,
     changed: string | null = null,
+    affected: string | null = null,
+    withNode = false,
+    show: 'files' | 'why' | 'parts' = 'files',
     repeat = 1,
     jobs = 1,
     list = false;
@@ -102,12 +107,23 @@ function parseArgs(args: string[]): Mode {
     else if (arg.startsWith('--repeat=')) repeat = parseRepeat(arg.slice('--repeat='.length));
     else if (arg === '--jobs') jobs = parseJobs(rest.shift());
     else if (arg.startsWith('--jobs=')) jobs = parseJobs(arg.slice('--jobs='.length));
-    else if (arg === '--changed') changed = parseRef(rest.shift());
-    else if (arg.startsWith('--changed=')) changed = parseRef(arg.slice('--changed='.length));
+    else if (arg === '--changed') changed = parseRef(arg, rest.shift());
+    else if (arg.startsWith('--changed=')) changed = parseRef('--changed', arg.slice('--changed='.length));
+    else if (arg === '--affected') affected = parseRef(arg, rest.shift());
+    else if (arg.startsWith('--affected=')) affected = parseRef('--affected', arg.slice('--affected='.length));
+    else if (arg === '--with-node') withNode = true;
+    else if (arg === '--why') show = 'why';
+    else if (arg === '--parts') show = 'parts';
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else names.push(arg);
   }
-  return list ? { kind: 'list', shard, changed } : { kind: 'run', shard, lag, changed, repeat, jobs, names };
+  if (changed !== null && affected !== null) throw new Error('--changed and --affected are two ways to pick; use one');
+  if (withNode && affected === null)
+    throw new Error('--with-node adds to what --affected picks, so give --affected too');
+  if (show !== 'files' && !list) throw new Error('--why and --parts only go with --list');
+  if (show === 'parts' && shard) throw new Error('--parts counts the whole pick, so no --shard with it');
+  const select = { shard, changed, affected: affected === null ? null : { ref: affected, withNode } };
+  return list ? { kind: 'list', select, show } : { kind: 'run', select, lag, repeat, jobs, names };
 }
 
 const allTests = () =>
@@ -140,11 +156,15 @@ function readTimes(): Record<string, number> {
 
 // Longest first, each to the part with the fewest seconds so far. A test with no recorded time counts as the median,
 // so a new test needs no edit here and the parts drift apart only slowly until the times are refreshed.
-function shardOf(tests: string[], { index, count }: Shard): string[] {
+function weigher(tests: string[]): (t: string) => number {
   const times = readTimes();
   const known = tests.flatMap(t => times[t] ?? []).sort((a, b) => a - b);
   const median = known[known.length >> 1] ?? 1;
-  const weight = (t: string) => times[t] ?? median;
+  return t => times[t] ?? median;
+}
+
+function shardOf(tests: string[], { index, count }: Shard): string[] {
+  const weight = weigher(tests);
   const loads: Load[] = Array.from({ length: count }, () => ({ seconds: 0, tests: [] }));
   for (const t of [...tests].sort((a, b) => weight(b) - weight(a) || a.localeCompare(b))) {
     const lightest = loads.reduce((min, l) => (l.seconds < min.seconds ? l : min));
@@ -243,12 +263,39 @@ function writeTimes(log: string) {
   console.log(`${path.relative(ROOT, TIMES)}: ${Object.keys(sorted).length} of ${tests.size} tests timed`);
 }
 
+// The files `--affected` takes, each with what linked it to the change; the whole suite when the change is to something
+// every test depends on. The import is late because it reads the code map, which needs the TypeScript compiler.
+async function affectedTests(ref: string, withNode: boolean, all: string[]) {
+  const { affectedSince } = await import('./affected-tests.ts');
+  const picks = affectedSince(ROOT, ref, all, withNode);
+  if (picks.kind === 'all')
+    return {
+      tests: all,
+      reasons: new Map<string, string[]>(),
+      note: `the whole suite, because ${picks.file} changed: ${picks.why}`,
+    };
+  const tests = [...picks.reasons.keys()];
+  const left = picks.unmatched.length
+    ? `; no test is linked to ${picks.unmatched.slice(0, 6).join(', ')}${picks.unmatched.length > 6 ? ` and ${picks.unmatched.length - 6} more` : ''}`
+    : '';
+  return { tests, reasons: picks.reasons, note: `${tests.length} of ${all.length} test files${left}` };
+}
+
 // Names choose among the files the other options took, so `--changed` with a name that did not change runs nothing.
-function chosen(names: string[], changed: string | null, shard: Shard | null): string[] {
+async function chosen(names: string[], { shard, changed, affected }: Select) {
   const all = allTests();
-  const base = changed === null ? all : changedTests(changed);
+  const found = affected === null ? null : await affectedTests(affected.ref, affected.withNode, all);
+  const base = found?.tests ?? (changed === null ? all : changedTests(changed));
   const named = names.length ? pick(all, names).filter(t => base.includes(t)) : base;
-  return shard ? shardOf(named, shard) : named;
+  const note = found && affected ? `--affected ${affected.ref}: ${found.note}` : null;
+  return { tests: shard ? shardOf(named, shard) : named, reasons: found?.reasons ?? new Map<string, string[]>(), note };
+}
+
+// Enough parts that each takes about PART_SECONDS by the recorded times, and no more than a full run uses
+function partsFor(tests: string[]): number {
+  const weight = weigher(tests);
+  const seconds = tests.reduce((sum, t) => sum + weight(t), 0);
+  return tests.length ? Math.min(MAX_PARTS, Math.max(1, Math.ceil(seconds / PART_SECONDS))) : 0;
 }
 
 const mode = parseArgs(process.argv.slice(2));
@@ -256,14 +303,23 @@ switch (mode.kind) {
   case 'write-times':
     writeTimes(fs.readFileSync(0, 'utf8'));
     break;
-  case 'list':
-    for (const t of chosen([], mode.changed, mode.shard)) console.log(t);
+  case 'list': {
+    const { tests, reasons, note } = await chosen([], mode.select);
+    if (note) console.error(note);
+    if (mode.show === 'parts') console.log(partsFor(tests));
+    else
+      for (const t of tests)
+        console.log(mode.show === 'why' && reasons.has(t) ? `${t}: ${reasons.get(t)?.join('; ')}` : t);
     break;
+  }
   case 'run': {
-    const tests = chosen(mode.names, mode.changed, mode.shard);
-    const part = mode.shard ? ` in part ${mode.shard.index}/${mode.shard.count}` : '';
-    if (mode.changed !== null && !tests.length)
-      console.log(`No test files added or changed since ${mode.changed}${part}.`);
+    const { tests, note } = await chosen(mode.names, mode.select);
+    const part = mode.select.shard ? ` in part ${mode.select.shard.index}/${mode.select.shard.count}` : '';
+    if (note) console.log(note);
+    if (mode.select.changed !== null && !tests.length)
+      console.log(`No test files added or changed since ${mode.select.changed}${part}.`);
+    else if (mode.select.affected !== null && !tests.length)
+      console.log(`No test files affected by the changes since ${mode.select.affected.ref}${part}.`);
     else await run(tests, mode.lag, mode.repeat, mode.jobs);
     break;
   }
