@@ -20,6 +20,8 @@ const note = (id: string) => card(id, 'note', { x: 0, y: 0, w: 220, h: 140, r: 0
 const l = await launch({
   boards: [board('a', { v: BOARD_FORMAT, cards: [note('na')] }), board('b', { v: BOARD_FORMAT, cards: [note('nb')] })],
   open: 'a',
+  // the real Spotify page must not load: its own scripts raise errors this test would count as the app's
+  flags: ['--host-resolver-rules=MAP open.spotify.com ~NOTFOUND'],
 });
 const { page } = l;
 
