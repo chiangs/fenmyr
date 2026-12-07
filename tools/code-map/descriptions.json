@@ -662,6 +662,7 @@
     "tests/docColours.ts": "In all six looks the doc viewer’s bars and menu paint the flyouts’ fill, and its words and paper, on Auto, Light and Dark, meet the look’s contrast target.",
     "tests/docFence.ts": "Checks, with no window, that a fenced block in a doc’s Markdown becomes a code block with its lines as they are, and that the text around it is read as before.",
     "tests/docImage.ts": "The doc editor calls its inline picture button an image, on the toolbar and in the More menu, and keeps Body and Caption as paragraph styles.",
+    "tests/defaultWindow.ts": "Checks with no window that the host keeps the window Claude Code reports on Default (the smaller of two, never from a named model) and that windowOf gives it to a choice with no model.",
     "tests/drawingPicture.ts": "Checks the picture a build is sent of a drawing looks as the canvas draws it: a white pen outlined in dark on the board’s colour, a butter highlighter let through to the paper.",
     "tests/done.ts": "The end-to-end test of the Rapid Prototyping plan, from linking a repo to a pushed commit.",
     "tests/fit.ts": "Tests how the prototype board’s columns fold as the window narrows.",
