@@ -26,10 +26,13 @@ export const boardHandlers = {
   saveFolders: a => storage.saveFolders(a.folders),
   keptAside: () => keptAside(),
   export: a => output.exportRect(theWindow(), a),
-  saveFile: a => output.saveFile(theWindow(), a),
+  saveFile: a => {
+    need.text(a.data, 'data');
+    return output.saveFile(theWindow(), a);
+  },
   docPDF: a => output.docPDF(theWindow(), a),
   mediaBegin: a => storage.mediaBegin(text(a.ext)),
-  mediaChunk: a => storage.mediaChunk(need.id(a.name, 'media name'), text(a.data)),
+  mediaChunk: a => storage.mediaChunk(need.id(a.name, 'media name'), need.text(a.data, 'data')),
   mediaEnd: a => storage.mediaEnd(need.id(a.name, 'media name')),
   zipExport: a => zipExport(name => output.pickSavePath(theWindow(), name, 'zip'), a),
   // no path means the open dialog, which is how a zip that wasn't dropped is chosen
