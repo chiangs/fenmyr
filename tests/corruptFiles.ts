@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-corrupt-'));
 process.env.XDG_DATA_HOME = root;
-const { list, folders, saveFolders, sweepMedia } = await import('../src/host/storage.ts');
+const { list, folders, save, saveFolders, sweepMedia } = await import('../src/host/storage.ts');
 const { vaults, add } = await import('../src/host/vault.ts');
 const { default: P } = await import('../src/host/paths.ts');
 
@@ -99,6 +99,16 @@ const checks: [string, () => void][] = [
       assert.deepStrictEqual(list(), []);
       assert.ok(fs.statSync(path.join(P.boardsDir, 'x.json')).isDirectory());
       assert.deepStrictEqual(kept(P.boardsDir, 'x.json'), []);
+    },
+  ],
+  [
+    'a board with no id is refused and writes no file',
+    () => {
+      for (const board of [{ name: 'x' }, { id: '', name: 'x' }, { id: 7 }, 'x', null])
+        assert.throws(() => save(board), /bad board/);
+      assert.deepStrictEqual(fs.readdirSync(P.boardsDir), []);
+      assert.strictEqual(save({ id: 'b9', name: 'x' }), true);
+      assert.deepStrictEqual(fs.readdirSync(P.boardsDir), ['b9.json']);
     },
   ],
 ];

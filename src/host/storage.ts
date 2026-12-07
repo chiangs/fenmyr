@@ -71,7 +71,8 @@ export function load(id: string): Board | null {
 let known: Set<string> | null = null;
 
 export function save(board: unknown): true {
-  if (!isRecord(board)) throw new Error('bad board');
+  // a board with no id would be written as x.json, over whichever board had no id before it
+  if (!isRecord(board) || typeof board.id !== 'string' || !board.id) throw new Error('bad board');
   const file = `${safe(board.id)}.json`;
   writeAtomic(path.join(P.boardsDir, file), jsonSafe(board));
   known?.add(file);
