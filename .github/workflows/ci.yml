@@ -68,8 +68,10 @@ jobs:
       - &build
         name: Build
         run: npm run build
+      # One file at a time: with two at once (--jobs 2), timing tests failed beside a neighbour in three CI runs in a
+      # row (buildLongThread, planGlide, partNames) after the run-alone rule, so the 4 minutes a part saved cost more in reruns.
       - name: Tests
-        run: node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }} --jobs 2
+        run: node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
   # Only for a pull request into a feat/* branch: which tests to run, in how many parts, and whether `visual` is needed.
   # Its parts are the most that the picked tests' recorded times fill (about 10 minutes each), so a small change takes one.
@@ -127,7 +129,7 @@ jobs:
       - name: Tests the change can break, and every test that starts no window
         env:
           BASE: ${{ github.base_ref }}
-        run: node tools/run-tests.ts --affected "origin/$BASE" --with-node --shard ${{ matrix.part }}/${{ strategy.job-total }} --jobs 2
+        run: node tools/run-tests.ts --affected "origin/$BASE" --with-node --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
   # A new test proven only on a fast machine can reach CI with a timing bug. Each test file a pull request adds or
   # changes runs 5 times with every transition starting 50 ms late, so the bug shows here before it flakes elsewhere.
