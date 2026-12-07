@@ -5,8 +5,10 @@ import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, type WebCo
 import { errorReply, HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
 import { unlessBuilding } from './build.ts';
+import { logCall } from './callLog.ts';
 import { stopCodeAgents } from './claudeCode.ts';
 import { holdCloseForSave } from './closeFlush.ts';
+import { startCrashReporter, watchHost, watchWindow } from './diagnostics.ts';
 import { appHandlers } from './handlers/app.ts';
 import { boardHandlers } from './handlers/board.ts';
 import { myraHandlers } from './handlers/myra.ts';
@@ -31,6 +33,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
 }
+startCrashReporter();
+watchHost();
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'fenmyrmedia',
@@ -87,6 +91,7 @@ function createWindow() {
     },
   });
   setWin(w);
+  watchWindow(w);
   if (maximized) w.maximize();
   w.once('ready-to-show', () => w.show());
   holdCloseForSave(w, saveBounds);
@@ -163,17 +168,24 @@ const dispatch = (op: keyof Ops, args: Record<string, unknown>): unknown => {
   return unlessBuilding(op, args, () => handler(args));
 };
 
+// Each call gets a line in the log: its name, how long it took and, if it failed, its code. Never its arguments or what
+// it answered (callLog.ts).
 ipcMain.on('fenmyr', async (e, m: unknown) => {
   if (!fromAppPage(e.senderFrame, win?.webContents.mainFrame, appPage(), 'fenmyr', m)) return;
   if (!isRecord(m) || typeof m.id !== 'number' || typeof m.op !== 'string') return;
+  const started = performance.now();
   if (!isOp(m.op)) {
-    reply(e.sender, m.id, false, errorReply(new HostError('unknown-op', `unknown op ${m.op}`)));
+    const err = new HostError('unknown-op', `unknown op ${m.op}`);
+    reply(e.sender, m.id, false, errorReply(err));
+    logCall(m.op, started, { err });
     return;
   }
   try {
     reply(e.sender, m.id, true, await dispatch(m.op, isRecord(m.args) ? m.args : {}));
+    logCall(m.op, started);
   } catch (err) {
     reply(e.sender, m.id, false, errorReply(err));
+    logCall(m.op, started, { err });
   }
 });
 ipcMain.on('win', (e, what: unknown) => {
