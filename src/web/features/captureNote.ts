@@ -1,4 +1,5 @@
 // Shift+Enter in quick capture: the idea becomes a note on the board to write out first, and goes to Unsorted when the writing is done.
+import { removeCards } from '../../shared/removeCards.ts';
 import { placeInView } from '../canvas/handles.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { renderTray, sendToTray, takeFromTray } from '../canvas/tray.ts';
@@ -35,7 +36,7 @@ function finish(id: string) {
   const c = byId(id);
   if (c?.type !== 'note' || placed(id)) return;
   if (!c.body?.trim() && !c.title?.trim()) {
-    session.board.cards = session.board.cards.filter(x => x.id !== id);
+    removeCards(session.board, [id], { respectLock: true });
     cardEl(id)?.remove();
     session.sel.delete(id);
     save();

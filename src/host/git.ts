@@ -4,15 +4,25 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
-import { run } from './util.ts';
+import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
 // --no-optional-locks: reading status never takes git's index lock, so a git the person runs at the same time doesn't
 // fail with "index.lock exists".
 const SAFE = ['--no-optional-locks', '-c', 'core.fsmonitor=false'];
 
+// The only way the host runs git, so no caller can leave the safe flags off.
+export function runGit(
+  dir: string,
+  args: string[],
+  timeout = 30,
+  extraEnv: Record<string, string> = {},
+): Promise<RunResult> {
+  return run('git', [...SAFE, '-C', dir, ...args], timeout, extraEnv);
+}
+
 async function git(dir: string, args: string[]) {
-  const r = await run('git', [...SAFE, '-C', dir, ...args], 30);
+  const r = await runGit(dir, args);
   return { code: r.code, out: r.out.toString('utf8'), err: r.err.toString('utf8').trim().split('\n')[0] ?? '' };
 }
 
@@ -237,7 +247,7 @@ export async function push(root: string, credential: { gh: string; env: Record<s
   const helper = credential
     ? ['-c', 'credential.helper=', '-c', `credential.helper=!${credential.gh} auth git-credential`]
     : [];
-  const r = await run('git', [...SAFE, ...helper, '-C', s.root, 'push', '-u', 'origin', s.branch], 120, {
+  const r = await runGit(s.root, [...helper, 'push', '-u', 'origin', s.branch], 120, {
     ...credential?.env,
     GIT_TERMINAL_PROMPT: '0',
   });
@@ -250,7 +260,7 @@ const remote = async (root: string, credential: Credential, args: string[], time
   const helper = credential
     ? ['-c', 'credential.helper=', '-c', `credential.helper=!${credential.gh} auth git-credential`]
     : [];
-  const r = await run('git', [...SAFE, ...helper, '-C', root, ...args], timeout, {
+  const r = await runGit(root, [...helper, ...args], timeout, {
     ...credential?.env,
     GIT_TERMINAL_PROMPT: '0',
   });

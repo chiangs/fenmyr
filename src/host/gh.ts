@@ -1,9 +1,10 @@
 // GitHub's own command-line tool, gh, holds the sign-ins. Fenmyr never sees or stores a token.
-import { type ChildProcess, spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import type { GhAccount, GhState, HostEvents } from '../shared/ops.ts';
 import { githubOf, REPO_NAME } from '../shared/repos.ts';
-import { env, isRecord, pathDirs, run, text, which } from './util.ts';
+import { runGit } from './git.ts';
+import { env, isRecord, pathDirs, run, spawnTracked, stopGroup, text, which } from './util.ts';
 
 // Looked up on every call: it's a few file checks, and installing gh while Fenmyr is open then just works.
 const ghPath = () => which('gh', pathDirs());
@@ -37,8 +38,8 @@ let login: ChildProcess | null = null;
 export function startLogin(done: (r: HostEvents['ghLogin']) => void): Promise<{ code: string; url: string }> {
   const gh = ghPath();
   if (!gh) return Promise.reject(new Error("gh isn't installed yet."));
-  login?.kill();
-  const p = spawn(gh, ['auth', 'login', '--web', '--hostname', 'github.com', '--git-protocol', 'https'], {
+  if (login) stopGroup(login);
+  const p = spawnTracked(gh, ['auth', 'login', '--web', '--hostname', 'github.com', '--git-protocol', 'https'], {
     env: env(),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -46,7 +47,7 @@ export function startLogin(done: (r: HostEvents['ghLogin']) => void): Promise<{ 
   let said = '';
   return new Promise((res, rej) => {
     const late = setTimeout(() => {
-      p.kill();
+      stopGroup(p);
       rej(new Error("gh didn't start the sign-in. Try again."));
     }, 20000);
     const hear = (d: Buffer) => {
@@ -75,7 +76,7 @@ export function startLogin(done: (r: HostEvents['ghLogin']) => void): Promise<{ 
 }
 
 export function cancelLogin() {
-  login?.kill();
+  if (login) stopGroup(login);
   login = null;
   return true as const;
 }
@@ -145,7 +146,7 @@ export async function createRepo(dir: string, account: string, name: string, isP
   }
   // HTTPS, whatever protocol gh would pick, so Push can use this gh sign-in whatever the person's SSH setup is
   const url = `https://github.com/${made.owner}/${made.name}.git`;
-  const set = await run('git', ['-C', dir, 'remote', 'set-url', 'origin', url], 30);
-  if (set.code !== 0) await run('git', ['-C', dir, 'remote', 'add', 'origin', url], 30);
+  const set = await runGit(dir, ['remote', 'set-url', 'origin', url]);
+  if (set.code !== 0) await runGit(dir, ['remote', 'add', 'origin', url]);
   return made;
 }

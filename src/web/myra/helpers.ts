@@ -1,4 +1,5 @@
 import type { Connections } from '../../shared/ops.ts';
+import { removeCards } from '../../shared/removeCards.ts';
 import { removable } from '../canvas/lock.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { renderWires } from '../canvas/wires.ts';
@@ -123,12 +124,10 @@ const MANY_GONE = 5;
 
 export function removeSelected(how: 'delete' | 'cut' = 'delete') {
   const gone = removable(session.sel, how),
-    kept = [...session.sel].filter(id => !gone.has(id)),
-    before = session.board.cards.length;
+    kept = [...session.sel].filter(id => !gone.has(id));
   if (!gone.size) return;
-  session.board.cards = session.board.cards.filter(c => !gone.has(c.id));
-  if (how === 'delete' && before - session.board.cards.length >= MANY_GONE) react('manyDeleted');
-  session.board.wires = session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b));
+  const out = removeCards(session.board, gone, { respectLock: true });
+  if (how === 'delete' && out.length >= MANY_GONE) react('manyDeleted');
   gone.forEach(id => {
     cardEl(id)?.remove();
   });

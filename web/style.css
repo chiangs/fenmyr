@@ -1228,6 +1228,8 @@ body:not(.phone) .top.vitre::before, body:not(.phone) .top.vitre::after { opacit
 body:not(.phone) .top.vitre.covered::before, body:not(.phone) .top.vitre.covered::after { opacity: 1; visibility: visible; }
 /* the plate's glass lets a dark card show through, where soft and faint ink fall to 2:1 and a board colour's light ink to nothing. Bare, the words sit on the board and keep theirs. #boardName is an id, which only an id beats */
 body:not(.phone) .top.vitre.covered :is(.crumbs, .crumbs i, .saved, #boardName) { color: var(--vitre-ink); }
+/* a write that failed is the one word that must not take the board's or the plate's ink; the id and the plate's own selector are what beat theirs */
+#saved.failed, body:not(.phone) .top.vitre.covered #saved.failed { color: var(--danger); }
 /* following Caelestia on a phone: the bar over cards takes the panel colour (on a desktop the glass takes it as its fill, above) */
 body.following-caelestia:where(.phone) .top.covered { background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--ink); }
 .top.covered { padding-bottom: 26px; }

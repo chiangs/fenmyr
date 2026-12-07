@@ -13,7 +13,7 @@ export type Thing = {
 };
 
 import { $ } from '../core/dom.ts';
-import { save } from '../core/history.ts';
+import { forgetFailedSave, save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { dueForget } from '../features/due.ts';
 import { chirp, say } from '../myra/say.ts';
@@ -52,6 +52,7 @@ import { zipAction, zipMenu } from './zipMenu.ts';
 async function dropBoard(id: string) {
   for (const k of appState.boardList.filter(x => x.parent === id)) await dropBoard(k.id);
   dropWaiting(id);
+  forgetFailedSave(id);
   await Fenmyr.remove(id);
   dueForget(id);
 }

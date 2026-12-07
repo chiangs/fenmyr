@@ -25,6 +25,9 @@ export type Template = {
   [key: string]: unknown;
 };
 
+// a file the host couldn't parse and moved out of the way (src/host/util.ts): its name, what it held, and when
+export type KeptAside = { name: string; kind: 'board' | 'template' | 'folders' | 'vaults'; at: number };
+
 export type BoardOps = {
   list: { args: None; result: BoardSummary[] };
   load: { args: { id: string }; result: Board | null };
@@ -36,6 +39,8 @@ export type BoardOps = {
   // the page's library file (projects, folders, board order), stored as the page wrote it
   folders: { args: None; result: unknown };
   saveFolders: { args: { folders: unknown }; result: true };
+  // every file kept aside, newest first
+  keptAside: { args: None; result: KeptAside[] };
   export: {
     args: { x: number; y: number; w: number; h: number; name: string; pdf: boolean; scale: number };
     result: string;

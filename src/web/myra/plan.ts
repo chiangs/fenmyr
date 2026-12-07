@@ -2,6 +2,7 @@ import { hasName, hasPart, hasTitle, mainKeyOf, setMainWords } from '../../share
 import type { BoardLists } from '../../shared/changes.ts';
 import type { Card, CardOf, Wire } from '../../shared/model.ts';
 import type { MyraReply } from '../../shared/myraReply.ts';
+import { removeCards } from '../../shared/removeCards.ts';
 import { setArrow } from '../../shared/wireArrow.ts';
 import { setLabel } from '../../shared/wireLabel.ts';
 import { boxOf, nearestEmptySpot } from '../canvas/emptySpot.ts';
@@ -164,10 +165,8 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
   }
   const gone = new Set((r.remove ?? []).filter(id => !typedIn(id)));
   if (gone.size) {
-    b.cards = b.cards.filter(c => !gone.has(c.id));
-    b.tray = b.tray.filter(c => !gone.has(c.id));
+    removeCards(b, gone, { respectLock: false });
     tidyTies(b);
-    b.wires = b.wires.filter(l => !gone.has(l.a) && !gone.has(l.b));
   }
   for (const p of r.connect ?? []) {
     const [a, z] = Array.isArray(p) ? p : [p.a, p.b];

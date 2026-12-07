@@ -1,8 +1,9 @@
-import { type ChildProcessByStdio, spawn } from 'node:child_process';
+import { type ChildProcess, type ChildProcessByStdio, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Readable, Writable } from 'node:stream';
+import type { KeptAside } from '../shared/ops.ts';
 import P from './paths.ts';
 
 export type Untrusted<T> = { readonly [K in keyof T]?: unknown };
@@ -11,12 +12,80 @@ export const isRecord = (x: unknown): x is Record<string, unknown> => typeof x =
 export const text = (x: unknown): string => (typeof x === 'string' ? x : '');
 export const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter(s => typeof s === 'string') : []);
 
-export function readJSON(f: string): unknown {
+type JSONFile = { kind: 'ok'; value: unknown } | { kind: 'missing' } | { kind: 'corrupt' } | { kind: 'unreadable' };
+
+// A file that isn't there, one that is there but doesn't parse, and one that couldn't be read (a permissions error, too
+// many open files) are three different things, and only the first is safe to treat as empty.
+function readJSONFile(f: string): JSONFile {
+  let raw: string;
   try {
-    return JSON.parse(fs.readFileSync(f, 'utf8'));
-  } catch {
-    return undefined;
+    raw = fs.readFileSync(f, 'utf8');
+  } catch (e) {
+    return isRecord(e) && e.code === 'ENOENT' ? { kind: 'missing' } : { kind: 'unreadable' };
   }
+  try {
+    return { kind: 'ok', value: JSON.parse(raw) };
+  } catch {
+    return { kind: 'corrupt' };
+  }
+}
+
+// For files whose loss costs nothing, so missing, corrupt and unreadable all read as nothing.
+export const readJSON = (f: string): unknown => {
+  const r = readJSONFile(f);
+  return r.kind === 'ok' ? r.value : undefined;
+};
+
+// Moves a file the app can't parse out of the way, so a later save can't overwrite what a person may still repair.
+// If the move fails the folder can't be written either, so the save that would have overwritten it fails too.
+function keepAside(f: string): string | null {
+  const kept = `${f}.bad-${Date.now()}`;
+  try {
+    fs.renameSync(f, kept);
+    return kept;
+  } catch {
+    return null;
+  }
+}
+
+// What keepAside has left, newest first. Only the names it gives a file in the boards and templates folders and the two
+// files in the data folder are listed, so nothing else that happens to end in .bad-1 is mistaken for one.
+export function keptAside(): KeptAside[] {
+  const found: KeptAside[] = [];
+  const scan = (dir: string, kindOf: (base: string) => KeptAside['kind'] | null) => {
+    let names: string[] = [];
+    try {
+      names = fs.readdirSync(dir);
+    } catch {}
+    for (const name of names) {
+      const m = /^(.+)\.bad-(\d+)$/.exec(name),
+        kind = m?.[1] === undefined ? null : kindOf(m[1]);
+      if (m?.[2] !== undefined && kind) found.push({ name, kind, at: Number(m[2]) });
+    }
+  };
+  scan(P.boardsDir, base => (base.endsWith('.json') ? 'board' : null));
+  scan(P.templatesDir, base => (base.endsWith('.json') ? 'template' : null));
+  scan(P.support, base => (base === 'folders.json' ? 'folders' : base === 'vaults.json' ? 'vaults' : null));
+  return found.sort((a, b) => b.at - a.at);
+}
+
+// A file changed in the last few seconds may still be being written from outside (a copy, a sync, Claude Code), and a
+// writer that holds it open would go on writing into the renamed file, so only a settled one is kept aside.
+const SETTLED_MS = 5000;
+const settled = (f: string) => {
+  try {
+    return Date.now() - fs.statSync(f).mtimeMs > SETTLED_MS;
+  } catch {
+    return false;
+  }
+};
+
+// For files that hold a person's work: a corrupt one is kept aside and reads as missing, an unreadable one is left where
+// it is, because a passing glitch must never move a good file.
+export function readJSONKeeping(f: string): unknown {
+  const r = readJSONFile(f);
+  if (r.kind === 'corrupt' && settled(f)) keepAside(f);
+  return r.kind === 'ok' ? r.value : undefined;
 }
 
 // a temporary file swapped in, so a crash mid-save never leaves half a file
@@ -56,6 +125,58 @@ export const pathDirs = () =>
   ].filter(Boolean);
 export const env = () => ({ ...process.env, PATH: pathDirs().join(':') });
 
+// Every program the host starts, still running. Each is its own process group, so one signal reaches what it started in
+// turn (an MCP server, an npm script) and not just the program itself.
+const tracked = new Set<ChildProcess>();
+
+type Piped<I extends 'pipe' | 'ignore'> = { cwd?: string; env?: NodeJS.ProcessEnv; stdio: [I, 'pipe', 'pipe'] };
+
+export function spawnTracked(
+  cmd: string,
+  args: string[],
+  options: Piped<'pipe'>,
+): ChildProcessByStdio<Writable, Readable, Readable>;
+export function spawnTracked(
+  cmd: string,
+  args: string[],
+  options: Piped<'ignore'>,
+): ChildProcessByStdio<null, Readable, Readable>;
+export function spawnTracked(cmd: string, args: string[], options: Piped<'pipe'> | Piped<'ignore'>) {
+  const p =
+    options.stdio[0] === 'pipe'
+      ? spawn(cmd, args, { ...options, detached: true, stdio: ['pipe', 'pipe', 'pipe'] })
+      : spawn(cmd, args, { ...options, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  if (p.pid !== undefined) {
+    tracked.add(p);
+    p.once('exit', () => tracked.delete(p));
+  }
+  return p;
+}
+
+// ESRCH means the group is already gone, which is what was wanted. A program that never started has no group.
+function signalGroup(p: ChildProcess, signal: NodeJS.Signals) {
+  try {
+    if (p.pid === undefined) p.kill(signal);
+    else process.kill(-p.pid, signal);
+  } catch {}
+}
+
+const KILL_AFTER_MS = 5000;
+/** Stops a program and what it started, then kills them if the program is still there five seconds later. */
+export function stopGroup(p: ChildProcess) {
+  signalGroup(p, 'SIGTERM');
+  const late = setTimeout(() => {
+    if (p.exitCode === null && p.signalCode === null) signalGroup(p, 'SIGKILL');
+  }, KILL_AFTER_MS);
+  late.unref();
+  p.once('exit', () => clearTimeout(late));
+}
+
+/** Asks every program the host started to stop, as Fenmyr quits. */
+export function stopChildren() {
+  for (const p of tracked) signalGroup(p, 'SIGTERM');
+}
+
 // collects what the program prints and stops it after `timeout` seconds; `input` is what it reads on stdin, which is
 // /dev/null without it. `signal` stops it at once when it aborts, and a program that is stopped before it starts never
 // does; it ends as it does when it closes.
@@ -81,8 +202,8 @@ export function run(
       const opts = { cwd, env: { ...env(), ...extraEnv } };
       p =
         input === undefined
-          ? spawn(cmd, args, { ...opts, stdio: ['ignore', 'pipe', 'pipe'] })
-          : spawn(cmd, args, { ...opts, stdio: ['pipe', 'pipe', 'pipe'] });
+          ? spawnTracked(cmd, args, { ...opts, stdio: ['ignore', 'pipe', 'pipe'] })
+          : spawnTracked(cmd, args, { ...opts, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) {
       return resolve({ code: -1, out: Buffer.alloc(0), err: Buffer.from(e instanceof Error ? e.message : String(e)) });
     }
@@ -90,7 +211,7 @@ export function run(
     // EPIPE, and a stream error nobody listens to would crash the host.
     p.stdin?.on('error', () => {});
     p.stdin?.end(input);
-    const stop = () => p.kill('SIGTERM');
+    const stop = () => stopGroup(p);
     const killer = setTimeout(stop, timeout * 1000);
     signal?.addEventListener('abort', stop, { once: true });
     const ended = () => {

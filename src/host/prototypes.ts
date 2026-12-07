@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { FileDiff } from '../shared/build.ts';
 import { COMMIT, PROTO_DIR, type Proto, protoSlug } from '../shared/repos.ts';
-import { topLevel } from './git.ts';
+import { runGit, topLevel } from './git.ts';
 import { SHARED_FILES, STARTERS } from './protoStarter.ts';
 import { pathDirs, run, which } from './util.ts';
 
@@ -103,7 +103,7 @@ export async function exists(root: string, dir: string) {
 export async function rename(root: string, dir: string, name: string) {
   const repo = await inRepo(root, dir),
     to = freeDir(repo, protoSlug(name));
-  const r = await run('git', ['-C', repo, 'mv', dir, to], 30);
+  const r = await runGit(repo, ['mv', dir, to]);
   if (r.code !== 0) fs.renameSync(path.join(repo, dir), path.join(repo, to));
   return { dir: to };
 }
@@ -111,7 +111,7 @@ export async function rename(root: string, dir: string, name: string) {
 // A missing folder back as it was at the last commit, or fresh starter files when it was never committed.
 export async function restore(root: string, dir: string, name: string, stack: Proto['stack']) {
   const repo = await inRepo(root, dir);
-  const r = await run('git', ['-C', repo, 'checkout', 'HEAD', '--', dir], 30);
+  const r = await runGit(repo, ['checkout', 'HEAD', '--', dir]);
   if (r.code === 0) return 'restored' as const;
   write(path.join(repo, dir), STARTERS[stack](name.replace(/[<>&{}]/g, '')), true);
   return 'fresh' as const;
@@ -125,13 +125,13 @@ const MAX_AT_COMMIT = 8_000_000;
 export async function atCommit(root: string, dir: string, commit: string) {
   const repo = await inRepo(root, dir);
   if (!COMMIT.test(commit)) throw new Error("That isn't a commit.");
-  const ls = await run('git', ['-C', repo, 'ls-tree', '-r', '-z', '--name-only', commit, '--', dir], 30);
+  const ls = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
   if (ls.code !== 0) throw new Error('That version isn’t in this repo any more.');
   const out: Record<string, string> = {};
   let total = 0;
   for (const p of ls.out.toString('utf8').split('\0').filter(Boolean)) {
     if (p.split('/').some(part => SKIP.has(part))) continue;
-    const r = await run('git', ['-C', repo, 'show', `${commit}:${p}`], 30);
+    const r = await runGit(repo, ['show', `${commit}:${p}`]);
     total += r.out.length;
     if (r.code !== 0 || total > MAX_AT_COMMIT) break;
     out[p.slice(dir.length + 1)] = r.out.toString('utf8');
@@ -175,12 +175,7 @@ export function previewFile(html: string, name: string) {
 }
 
 async function git(repo: string, args: string[], extraEnv: Record<string, string> = {}) {
-  const r = await run(
-    'git',
-    ['-C', repo, '-c', 'user.name=Fenmyr', '-c', 'user.email=fenmyr@localhost', ...args],
-    30,
-    extraEnv,
-  );
+  const r = await runGit(repo, ['-c', 'user.name=Fenmyr', '-c', 'user.email=fenmyr@localhost', ...args], 30, extraEnv);
   if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t save a snapshot.');
   return r.out.toString('utf8');
 }
@@ -201,7 +196,7 @@ async function stage(repo: string, dir: string) {
 export async function snapshot(root: string, dir: string) {
   const repo = await inRepo(root, dir),
     tree = await stage(repo, dir);
-  const head = await run('git', ['-C', repo, 'rev-parse', '--verify', '-q', 'HEAD'], 30);
+  const head = await runGit(repo, ['rev-parse', '--verify', '-q', 'HEAD']);
   const parent = head.code === 0 ? ['-p', head.out.toString('utf8').trim()] : [];
   const commit = (await git(repo, ['commit-tree', tree, ...parent, '-m', `Before Myra's change to ${dir}`])).trim();
   await git(repo, ['update-ref', `refs/fenmyr/snapshots/${path.basename(dir)}/${Date.now()}`, commit]);
@@ -230,13 +225,13 @@ export async function filesSince(root: string, dir: string, commit: string): Pro
 export async function undo(root: string, dir: string, commit: string) {
   if (!/^[0-9a-f]{40,64}$/.test(commit)) throw new Error("That isn't a snapshot.");
   const repo = await inRepo(root, dir);
-  const listed = await run('git', ['-C', repo, 'ls-tree', '-r', '-z', '--name-only', commit, '--', dir], 30);
+  const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
   const kept = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
   const seen = await git(repo, ['ls-tree', '-r', '-z', '--name-only', await stage(repo, dir), '--', dir]);
   for (const f of seen.split('\0').filter(Boolean)) if (!kept.has(f)) fs.rmSync(path.join(repo, f), { force: true });
   if (kept.size) {
     // overlay, because without it restore removes a file the index tracks and the snapshot lacks
-    const r = await run('git', ['-C', repo, 'restore', `--source=${commit}`, '--worktree', '--overlay', '--', dir], 30);
+    const r = await runGit(repo, ['restore', `--source=${commit}`, '--worktree', '--overlay', '--', dir]);
     if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t put the snapshot back.');
   }
   return true as const;
@@ -299,8 +294,8 @@ export async function writeTweaks(root: string, dir: string, json: string) {
 export async function lastChange(root: string, dir: string) {
   const repo = await inRepo(root, dir);
   const [log, head] = await Promise.all([
-    run('git', ['-C', repo, 'log', '-1', '--format=%ct%x09%s', '--', dir], 30),
-    run('git', ['-C', repo, 'branch', '--show-current'], 30),
+    runGit(repo, ['log', '-1', '--format=%ct%x09%s', '--', dir]),
+    runGit(repo, ['branch', '--show-current']),
   ]);
   const [when = '', subject = ''] = log.out.toString('utf8').trim().split('\t');
   return { branch: head.out.toString('utf8').trim(), when: Number(when) || 0, subject: subject.slice(0, 120) };
