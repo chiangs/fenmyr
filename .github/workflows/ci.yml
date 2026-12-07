@@ -106,17 +106,40 @@ jobs:
   # A pull request is compared with the branch it merges into, so one into a feature branch lists only its own changes.
   visual:
     runs-on: ubuntu-latest
-    timeout-minutes: 25   # it shoots both sides, 13 to 15 minutes with 177 states (#704); #647 and #677 make it faster
+    timeout-minutes: 25   # a cache miss shoots both sides, 13 to 15 minutes with 177 states (#704); a hit shoots only this side
     container: *container
+    env:
+      BASE: ${{ github.base_ref || 'main' }}
     steps:
       - *packages
       - *checkout
       - *trust
       - *dependencies
+      # The base's screenshots depend on its commit (the one the diff compares against, not the pull request's recorded
+      # base, which can be older), on the tools and fixtures that shoot both sides, on the Electron in package-lock.json
+      # and on the system fonts and graphics libraries, which Arch updates under us. tools/visual-expected.json only
+      # judges the comparison, so it is not in the key.
+      - name: Find the base the screenshots depend on
+        id: base
+        run: |
+          echo "sha=$(git rev-parse "origin/$BASE")" >> "$GITHUB_OUTPUT"
+          echo "system=$(pacman -Q ttf-dejavu fontconfig mesa | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Base screenshots from an earlier run
+        id: ref-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/visual-ref-cache
+          key: visual-ref-${{ steps.base.outputs.sha }}-${{ steps.base.outputs.system }}-${{ hashFiles('tools/visual*.ts', 'tests/support/**', 'tests/fixtures/**', 'package-lock.json') }}
       - name: Visual check against the base branch
-        env:
-          BASE: ${{ github.base_ref || 'main' }}
-        run: VISUAL_OUT=/tmp/visual node tools/visual-diff.ts "origin/$BASE"
+        run: VISUAL_OUT=/tmp/visual VISUAL_REF_CACHE=/tmp/visual-ref-cache node tools/visual-diff.ts "origin/$BASE"
+      # saved even when the check finds a difference, because the base's shots are good then too; visual-diff.ts writes
+      # the cache only after shooting the whole base
+      - name: Keep the base screenshots for the next run
+        if: always() && steps.ref-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/visual-ref-cache
+          key: ${{ steps.ref-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
