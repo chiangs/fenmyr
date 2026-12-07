@@ -917,6 +917,7 @@
     "tests/support/fileText.ts": "A file’s text for a poll, null while the file is gone for the moment git or the host takes to write it again.",
     "tests/support/flight.ts": "Samples where Myra’s slot is every frame while she hops into a chat’s header, for the hop tests, on real time or on a frozen clock.",
     "tests/support/launch.ts": "Starts the app headless with a throwaway data folder for tests.",
+    "tests/ownTmp.ts": "Starts two apps at once and checks each keeps its preview and its question files in a temporary folder of its own.",
     "tests/support/library.ts": "A small library of projects, folders and boards for the tests of creating them, with what the page saved of it and what the person is left looking at.",
     "tests/support/newestSection.ts": "WHATSNEW.md’s lines with all but its newest section blanked, so a test reads only what the next release says and still names each line by its number.",
     "tests/support/stringLines.ts": "A TypeScript file’s lines with all but the words inside its quotes and templates blanked, so a test reads what a person or a model is told and still names each line by its number.",

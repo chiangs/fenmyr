@@ -114,6 +114,10 @@ export async function launch({
   const data = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-h-'));
   const boardsDir = path.join(data, 'fenmyr', 'boards');
   fs.mkdirSync(boardsDir, { recursive: true });
+  // the host writes to fixed names under the system's temporary folder (a preview, the files of a question), so two apps
+  // at once would share them; each gets its own
+  const tmp = path.join(data, 'tmp');
+  fs.mkdirSync(tmp, { recursive: true });
   if (claude) {
     fs.mkdirSync(path.join(data, '.local/bin'), { recursive: true });
     fs.writeFileSync(path.join(data, '.local/bin/claude'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
@@ -122,7 +126,7 @@ export async function launch({
   const version = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;
   const app = await _electron.launch({
     args: [dir, '--no-sandbox', TEST_RUN, ...(display ? [] : HEADLESS), ...flags],
-    env: { FENMYR_BUILD_STAMP: BUILD_STAMP, ...process.env, ...env, XDG_DATA_HOME: data, HOME: data },
+    env: { FENMYR_BUILD_STAMP: BUILD_STAMP, ...process.env, TMPDIR: tmp, ...env, XDG_DATA_HOME: data, HOME: data },
   });
   const page = await app.firstWindow();
   if (CPU_SLOW > 1)
