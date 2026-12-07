@@ -32,6 +32,8 @@ const SERIAL: Record<string, string> = {
     'reads the opacity of the bar on each frame of a fade, so a stalled frame jumps it from 1 to 0 (failed once in CI beside another file)',
   'tests/zoom.ts':
     'sends a pinch and a flick as timed wheel events, and a busy machine drops steps of them (failed once in CI beside another file)',
+  'tests/panelGone.ts':
+    'measures the update bar a moment after start-up, before the update check has put it in place (failed once in CI beside another file)',
   'tests/myraBusyLooks.ts':
     'draws her prop 60 and 100 ms into its slide, so a stall of the page between the two moves it (failed 1 run in 4 beside another file)',
   'tests/updateNow.ts':
