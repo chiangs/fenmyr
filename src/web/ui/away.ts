@@ -1,5 +1,6 @@
 // "Away" says nobody is looking: the page is hidden, the window has been without focus for a while, or the focused
 // window has had no input for a long time. Decorative motion rests while it is on, one cycle at a time so nothing snaps.
+import { cardsEl, stage, wires, world } from '../core/dom.ts';
 import { appState } from '../core/state.ts';
 import { restFor } from './awayRests.ts';
 
@@ -17,32 +18,35 @@ export function onAway(fn: (on: boolean) => void) {
   listeners.push(fn);
 }
 
-// How long the frame loop below carries on after something on the board changed, with nobody looking. Half a second
-// covers the gap between a change and its first drawn frame; a card that glides to its place sends word as it arrives
-// or is cut short (initAway), which asks for one more run.
+// The frame loop below runs only after something woke it, and for this long after the last wake, so what the bars follow
+// settles: the view's own timer takes the `moving` class off 300 ms after the last step of a zoom, which is a change in
+// itself and wakes it again. Half a second also covers the gap between a change and its first drawn frame.
 const NUDGE_MS = 500;
 const ticks: Array<() => void> = [];
 let lookFrame = 0;
 let nudgedUntil = 0;
 
+// A glide that is still on its way moves what the ticks follow in every frame, whoever started it and wherever it is.
+const gliding = () => document.getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running');
+
 function lookTick() {
   lookFrame = 0;
   for (const tick of ticks) tick();
-  if (!away || performance.now() < nudgedUntil) lookOn();
+  if (performance.now() < nudgedUntil || gliding()) lookOn();
 }
 
 function lookOn() {
-  // animates in JS: placing the resize corner and the bars follows cards that other code moves and no event says so, so it reads them every frame, but only while someone is looking or the board has just changed
+  // animates in JS: placing the resize corner and the bars follows cards that other code moves, so it reads them every frame, but only after input, a resize, a change to the board's elements or a transition has woken it, and for half a second after the last of them
   if (!lookFrame) lookFrame = requestAnimationFrame(lookTick);
 }
 
-/** Runs `tick` every frame, in the order these were added, while someone is looking and for a moment after a nudge. */
+/** Runs `tick` every frame, in the order these were added, from a wake until the board has settled after it. */
 export function whileLooking(tick: () => void) {
   ticks.push(tick);
-  lookOn();
+  nudge();
 }
 
-/** Something on the board changed, so the frame loop runs a little longer even if nobody is looking. */
+/** Something that the bars follow may have changed, so the frame loop runs for a moment, watched or away. */
 export function nudge() {
   nudgedUntil = performance.now() + NUDGE_MS;
   lookOn();
@@ -50,7 +54,7 @@ export function nudge() {
 
 // someone is back: the first frame puts the corner and the bars where the board has them now
 onAway(on => {
-  if (!on) lookOn();
+  if (!on) nudge();
 });
 
 const answer = (now: number) =>
@@ -136,6 +140,30 @@ function wake() {
   document.body.classList.remove('away');
 }
 
+// What wakes the frame loop. Input, a resize and a transition starting each say so themselves. A change to the board's
+// elements may come from no event at all (Myra's changes, Undo, a layout pass, a board that opens), so the cards, the
+// wires, the view and the stage's classes are watched. What the ticks write is left out: the resize corner and the turn
+// dot sit in #world, and the bars and overlays beside the stage, so watching them would keep the loop going for ever.
+function watchBoard() {
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown', 'keyup'])
+    addEventListener(type, nudge, { capture: true, passive: true });
+  addEventListener('resize', nudge);
+  // a card that glides to its place sends word as it starts, and as it arrives or is cut short (Myra's moves glide for
+  // 0.6 s, which she ends by clearing it at 0.65 s); the frame loop itself carries on while one is under way
+  for (const type of ['transitionrun', 'transitionend', 'transitioncancel']) addEventListener(type, nudge, true);
+  // a title takes the size of its words, which a font that has just loaded changes
+  document.fonts.addEventListener('loadingdone', nudge);
+  const watch = new MutationObserver(records => {
+    // a card's own attributes and the list of cards, not what is drawn inside a card
+    if (records.some(r => (r.type === 'childList' ? r.target === cardsEl : r.target.parentNode === cardsEl))) nudge();
+  });
+  watch.observe(cardsEl, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class'] });
+  const flat = new MutationObserver(nudge);
+  flat.observe(wires, { subtree: true, childList: true, attributes: true });
+  flat.observe(world, { attributes: true });
+  flat.observe(stage, { attributes: true, attributeFilter: ['class'] });
+}
+
 export function initAway() {
   blurredAt = document.hasFocus() ? null : Date.now();
   addEventListener('blur', () => {
@@ -152,17 +180,7 @@ export function initAway() {
     if (!document.hidden) appState.lastActive = Date.now();
     awayCheck();
   });
-  // A card that glides to its place can arrive after the loop has stopped, or be cut short where it is (Myra's moves are
-  // drawn with a glide of 0.6 s, which she ends by clearing it at 0.65 s); the last frame puts the bars where it is.
-  for (const type of ['transitionend', 'transitioncancel'])
-    addEventListener(
-      type,
-      e => {
-        if (e.target instanceof Element && e.target.closest('#cards')) nudge();
-      },
-      true,
-    );
-  addEventListener('resize', nudge);
+  watchBoard();
   onAway(on => {
     generation++;
     if (on) void rest(generation);

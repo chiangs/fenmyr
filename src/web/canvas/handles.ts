@@ -314,6 +314,6 @@ export function init9() {
   // the turn dot is a handle attached to what you selected: on top when it's straight, and it turns with it (and stays there after) like a real handle
   appState.mrotKeep = null;
 
-  // no event says when a card moved, turned or grew, so the resize corner reads the cards every frame to stay on them
+  // no event says when a card moved, turned or grew, so the resize corner reads the cards in every frame of the loop in ui/away.ts to stay on them
   whileLooking(syncRH);
 }

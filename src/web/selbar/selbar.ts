@@ -217,7 +217,7 @@ export function init56() {
   initScreenHints();
   initSketchNudge();
 
-  // the bars and overlays are placed again every frame someone is looking, because other code moves the cards they follow
+  // the bars and overlays are placed again in every frame of the loop in ui/away.ts, which runs after input, a resize, a change to the board's elements or a transition, because other code moves the cards they follow
   const tick = () => {
     syncScreenBar();
     syncMore();
