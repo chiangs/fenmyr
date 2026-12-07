@@ -814,6 +814,7 @@
     "tests/protoNeeds.ts": "Checks that without Myra's thinking or Claude Code, Templates → Prototype and a prototyping folder ask first in one dialog and make nothing, and putting it right goes on to the repo step.",
     "tests/prototype.ts": "Tests prototyping folders and new prototypes, names and shared files.",
     "tests/runTests.ts": "Checks run-tests.ts refuses a bad --repeat, --changed or --affected with a message, runs nothing when no file changed, and that --affected picks the tests a change can break.",
+    "tests/ciTiers.ts": "Tests with no app which jobs ci.yml takes for a push to main, a pull request into main or into a feat/* branch, a release and a manual run, reading each if and needs back, so main keeps every job.",
     "tests/recordingStop.ts": "Tests that stopping every recording waits until each memo or video is on its card (counting in, paused or being saved), that discarding saves nothing, and that no microphone or camera track stays on.",
     "tests/recordingClose.ts": "Tests that closing or quitting Fenmyr, and Update now, while a memo or video records ask first: Keep recording changes nothing, Stop saves the recording to its card before the app exits or updates.",
     "tests/recordingLeave.ts": "Tests that opening another board while a memo or video records asks first: Keep recording stays, Stop and open saves to its own board first, and deleting the open board discards unasked.",
