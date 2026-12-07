@@ -206,6 +206,12 @@ export async function saveNow() {
   await writeOpenBoard();
 }
 
+/** For the window closing: writes what a save still waiting, or a write that failed, holds. A board with neither is not
+ *  written again. */
+export async function saveBeforeClose() {
+  if (appState.saveT !== undefined || failing.has(session.board)) await saveNow();
+}
+
 /** Glides to show these beside the open chat, unless they're in view already. True when it glides. */
 export function bringIntoView(bs: readonly Bounds[]) {
   const r = stage.getBoundingClientRect(),

@@ -5,6 +5,7 @@ import { COLOR_NAMES } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { openSettingsKey } from '../input/shortcuts.ts';
+import { closeOnceFlushed } from '../media/closeRecording.ts';
 import { clearDrafts } from '../myra/chatDraft.ts';
 import { renderChat, sessionChats } from '../myra/chatLog.ts';
 import { hopMyra } from '../myra/goos.ts';
@@ -241,6 +242,7 @@ export function init29() {
       applySettings();
     } else if (name === 'boardsChanged') window.__boardsChanged?.();
     else if (name === 'settings') openSettingsKey();
+    else if (name === 'flushBeforeClose') void closeOnceFlushed();
     else if (name === 'ghLogin') ghLoginEnded(data);
     else if (name === 'protoBuild') buildEvent(data);
   };
