@@ -579,6 +579,7 @@
     "tests/chatButtons.ts": "Checks the buttons under Myra's replies: next steps in the chat and her bubble, and what a click does.",
     "tests/boardsWatch.ts": "Tests that Myra says a board just showed up only for one copied in from outside, never for the boards of a zip Fenmyr is importing.",
     "tests/chatClear.ts": "With the chat open below the right column, Unsorted ends 12 px above it and its list scrolls to the last idea; closed, Unsorted is full height again.",
+    "tests/mediaSweep.ts": "Tests with no app that the sweep of unused media keeps a file a template names, deletes nothing when a board, a template or a folder can’t be read, and still removes an old file nothing names.",
     "tests/makeRelease.ts": "Tests make-release.sh: a version with a prerelease part is published as a prerelease and tagged at the commit it built, and an unpushed commit or an odd version stops it first.",
     "tests/gooLoop.ts": "Checks Myra’s canvases are drawn only while shown and, under Calm, again whenever something about her changes, and that a state counted as still never hides motion.",
     "tests/myraBusyLooks.ts": "Checks each job gives Myra its look and prop, a build its laptop until it ends, and that calm, reduced motion and a narrow docked chat keep the props in check.",
