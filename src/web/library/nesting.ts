@@ -1,4 +1,5 @@
 import { parseLibrary } from '../../shared/model.ts';
+import { removeCards } from '../../shared/removeCards.ts';
 import { renderAll } from '../canvas/render.ts';
 import { appState, session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
@@ -34,8 +35,7 @@ export async function unhook(id: string) {
   await changeBoard(p, pb => {
     const gone = new Set(pb.cards.filter(c => c.type === 'canvas' && c.board === id).map(c => c.id));
     if (!gone.size) return false;
-    pb.cards = pb.cards.filter(c => !gone.has(c.id));
-    pb.wires = pb.wires.filter(l => !gone.has(l.a) && !gone.has(l.b));
+    removeCards(pb, gone, { respectLock: false });
     return true;
   });
   redrawIfOpen(p);

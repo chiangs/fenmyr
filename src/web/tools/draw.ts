@@ -1,5 +1,6 @@
 import { type InkPoint, isRecord } from '../../shared/model.ts';
 import { PEN_SIZE, penW } from '../../shared/pen.ts';
+import { removeCards } from '../../shared/removeCards.ts';
 import { toWorld } from '../canvas/handles.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
@@ -166,7 +167,7 @@ function eraseAt(e: PointerEvent) {
         return;
       if (c.pts.some(p => Math.hypot(c.x + p[0] * sx - w.x, c.y + p[1] * sy - w.y) < r + half)) {
         hit = true;
-        session.board.cards = session.board.cards.filter(x => x !== c);
+        removeCards(session.board, [c.id], { respectLock: true });
         const el = cardEl(c.id);
         if (el) {
           el.classList.add('fading');
