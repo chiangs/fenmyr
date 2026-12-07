@@ -23,7 +23,7 @@ import {
   writeFiles,
 } from './askFiles.ts';
 import { type Offer, offerArgs } from './connectors.ts';
-import { modelArgs, parseChoice } from './models.ts';
+import { modelArgs, noteDefaultWindow, parseChoice } from './models.ts';
 import P from './paths.ts';
 import * as prompts from './prompts.ts';
 import { isRecord, jsonSafe, readJSON, run, strings, text, type Untrusted } from './util.ts';
@@ -105,7 +105,7 @@ const readUsage = (): unknown[] => {
   return Array.isArray(a) ? a : [];
 };
 const at = (row: unknown, i: number) => (Array.isArray(row) ? Number(row[i]) || 0 : 0);
-function claudeResult(data: Buffer) {
+function claudeResult(data: Buffer, model: ModelChoice | undefined) {
   const raw = data.toString('utf8');
   let j: unknown;
   try {
@@ -115,6 +115,7 @@ function claudeResult(data: Buffer) {
   }
   if (!isRecord(j) || typeof j.result !== 'string') return { text: raw, isError: isRecord(j) && Boolean(j.is_error) };
   noteUsage(j);
+  noteDefaultWindow(j, model);
   return { text: j.result, isError: j.is_error === true };
 }
 // one call's tokens and cost, from Claude Code's result
@@ -197,7 +198,7 @@ async function runClaude(
     prompt,
     signal,
   );
-  const { text, isError } = claudeResult(r.out);
+  const { text, isError } = claudeResult(r.out, model);
   // a failed answer (not signed in, no plan…) comes back as an error, not as words for Myra to read
   if (isError) throw new Error(text.slice(0, 300));
   if (r.code !== 0 && !text) throw new Error((r.err.toString('utf8') || "Claude Code didn't answer").slice(0, 300));
