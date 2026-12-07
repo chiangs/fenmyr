@@ -25,6 +25,8 @@ export function onDragMove(e: PointerEvent) {
   const d = appState.drag;
   if (!d) return;
   const w = toWorld(e.clientX, e.clientY);
+  // read before the cards below are written, or the page lays out again to answer it, on every move
+  const onTray = d.mode === 'move' && overTray(e);
   if (d.mode === 'pan') {
     session.view.x = d.vx + e.clientX - d.sx;
     session.view.y = d.vy + e.clientY - d.sy;
@@ -55,7 +57,7 @@ export function onDragMove(e: PointerEvent) {
       el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
     });
     renderWires();
-    $('tray').classList.toggle('drop', overTray(e));
+    $('tray').classList.toggle('drop', onTray);
     const loose = d.start.filter(s => s.c.type !== 'collection'),
       skip = new Set(d.start.filter(s => s.c.type === 'collection').map(s => s.c.id));
     cardsEl.querySelectorAll('.drop-in, .drop-col').forEach(n => {

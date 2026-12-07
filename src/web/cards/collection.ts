@@ -1,7 +1,7 @@
 import { partName } from '../../shared/cardTypes.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import { titleW } from '../canvas/render.ts';
-import { session } from '../core/state.ts';
+import { byId, session } from '../core/state.ts';
 import { cardEl } from '../ui/dom.ts';
 import { drawKanban } from './kanban.ts';
 
@@ -27,22 +27,48 @@ export const collections = () => session.board.cards.filter(c => c.type === 'col
 export const parentOf = (id: string) =>
   session.board.cards.find((s): s is CardOf<'collection'> => s.type === 'collection' && s.kids.includes(id));
 
-export function naturalHeight(c: Card, el: HTMLElement) {
-  if (c.type === 'image') return Math.round(CW * (c.h / c.w));
-  if (!['note', 'checklist'].includes(c.type)) return c.h;
-  const was = el.style.height;
-  el.style.height = 'auto';
-  const b = el.querySelector('.card-content');
-  if (!(b instanceof HTMLElement)) {
-    el.style.height = was;
-    return c.h;
+// How tall each card is drawn when it is let grow to its words. Every height is written before any is read, so the page
+// lays out once for all of them, not once for each: a read between two writes makes it lay out again.
+function naturalHeights(items: readonly (readonly [Card, HTMLElement])[]) {
+  const out = new Map<string, number>(),
+    probes: { id: string; el: HTMLElement; body: HTMLElement; was: string }[] = [];
+  for (const [c, el] of items) {
+    if (out.has(c.id)) continue;
+    if (c.type === 'image') {
+      out.set(c.id, Math.round(CW * (c.h / c.w)));
+      continue;
+    }
+    const body = ['note', 'checklist'].includes(c.type) ? el.querySelector('.card-content') : null;
+    if (!(body instanceof HTMLElement)) {
+      out.set(c.id, c.h);
+      continue;
+    }
+    out.set(c.id, c.h); // stands until it is read below, and marks the card as taken, so a card listed twice isn't left at auto
+    probes.push({ id: c.id, el, body, was: el.style.height });
+    el.style.height = 'auto';
+    body.style.height = 'auto';
   }
-  b.style.height = 'auto';
-  const h = Math.max(64, b.offsetHeight);
-  el.style.height = was;
-  b.style.height = '';
-  return h;
+  for (const p of probes) out.set(p.id, Math.max(64, p.body.offsetHeight));
+  for (const p of probes) {
+    p.el.style.height = p.was;
+    p.body.style.height = '';
+  }
+  return out;
 }
+
+export const naturalHeight = (c: Card, el: HTMLElement) => naturalHeights([[c, el]]).get(c.id) ?? c.h;
+
+// the cards of these collections, each with the height it is drawn at now, read in one go
+export const drawnHeights = (sets: readonly CardOf<'collection'>[]) =>
+  naturalHeights(
+    sets.flatMap(s =>
+      s.kids.flatMap((id): [Card, HTMLElement][] => {
+        const c = byId(id),
+          el = cardEl(id);
+        return c && el ? [[c, el]] : [];
+      }),
+    ),
+  );
 
 // The little number on a collection's header and on each kanban column: the cards inside, or "inside / allowed" for a column with a limit.
 export function countBadge(n: number, limit = 0) {
@@ -116,13 +142,13 @@ export const layoutCount = () => layouts;
 /** Whether a card's last layout measured it selected or typed in, so as tall as it is drawn then. */
 export const laidMarked = (id: string) => measuredMarked.has(id);
 
-export function layoutCollection(s: CardOf<'collection'>) {
+// `heights` is for a caller that lays out several collections, which reads all their cards at once (drawnHeights)
+export function layoutCollection(s: CardOf<'collection'>, heights = drawnHeights([s])) {
   layouts++;
   const placed = arrange(s, session.board.cards, c => {
-    const el = cardEl(c.id);
     if (session.sel.has(c.id) || session.editing === c.id) measuredMarked.add(c.id);
     else measuredMarked.delete(c.id);
-    return el ? naturalHeight(c, el) : null;
+    return heights.get(c.id) ?? null;
   });
   placed.forEach(c => {
     const el = cardEl(c.id);
