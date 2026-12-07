@@ -1,4 +1,5 @@
 import type { AppBuild } from '../buildStamp.ts';
+import type { ErrorCode } from '../hostError.ts';
 import type { UpdateChannel } from '../updateChannel.ts';
 import type { None } from './common.ts';
 
@@ -44,4 +45,20 @@ export type AppOps = {
   // a file or folder shown in the system's file manager: the boards folder when no path is given
   reveal: { args: { path?: string }; result: true };
   openURL: { args: { url: string }; result: true };
+  // a script error or a promise rejection nobody caught, as the page saw it. The host keeps no page content: only the
+  // words of the error (cleaned), where it was thrown and a few frames of its stack (src/host/callLog.ts). `code` is the
+  // HostError code of a rejected bridge call, and `dropped` how many the page held back since the last one it sent
+  log: {
+    args: {
+      kind: 'error' | 'rejection';
+      message: string;
+      source?: string;
+      line?: number;
+      col?: number;
+      stack?: string;
+      code?: ErrorCode;
+      dropped?: number;
+    };
+    result: true;
+  };
 };

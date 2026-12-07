@@ -1,6 +1,7 @@
 // Runs each module's start-up code in a fixed order, so modules can import each other freely.
 import './icons.ts';
 import './bridge.ts';
+import './app/errorLog.ts';
 import './goo.ts';
 import { initBetaBoard } from './app/betaBoardMaker.ts';
 import * as m60 from './app/news.ts';

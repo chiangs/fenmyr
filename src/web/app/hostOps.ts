@@ -13,6 +13,7 @@ export const appOps = {
   songLookup: (song: Ops['songLookup']['args']) => call('songLookup', song),
   fetchImage: (url: string) => call('fetchImage', { url }),
   openURL: (url: string) => call('openURL', { url }),
+  log: (event: Ops['log']['args']) => call('log', event),
   reveal: (path?: string) => call('reveal', path ? { path } : {}),
   fonts: () => call('fonts'),
   updateCheck: (channel: UpdateChannel) => call('updateCheck', { channel }),
@@ -43,6 +44,10 @@ export const appFallbacks: typeof appOps = {
   },
   async fetchImage(url: string) {
     return url;
+  },
+  // a browser has no host to keep a log
+  async log() {
+    return true as const;
   },
   async openURL(url: string) {
     window.open(url, '_blank');
