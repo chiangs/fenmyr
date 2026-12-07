@@ -1,7 +1,9 @@
 // The offer to name a sketch also comes when the Pen rests 4 s after a stroke, with the Pen still out (#615). The page's
 // clock is Playwright's, so the test moves time on instead of waiting. Nothing is offered before the 4 s are up, nor
 // while a stroke is being drawn however long the button is held, and a stroke added to a sketch already offered
-// brings no second offer. tests/sketchNudge.ts covers the offer when the Pen is put away.
+// brings no second offer. With the Pen out, its buttons take a click (#750): × takes it down and leaves the Pen out,
+// and Name this sketch puts the Pen away and opens the name. tests/sketchNudge.ts covers the offer when the Pen is put
+// away.
 import assert from 'node:assert';
 import { sketchesOf } from '../src/shared/sketches.ts';
 import { skip } from './support/clock.ts';
@@ -9,6 +11,8 @@ import { launch } from './support/launch.ts';
 
 type P = [number, number];
 const SHOWN = '#sketchNudge .sn-box';
+const NAME = '#sketchNudge [data-nudge="name"]';
+const NOT_NOW = '#sketchNudge [data-nudge="dismiss"]';
 // the wait in src/web/tools/sketchNudge.ts, split round its end with room for the real time a step takes
 const BEFORE = 2000;
 const AFTER = 2500;
@@ -85,16 +89,19 @@ try {
     (await page.evaluate(() => localStorage.getItem('fenmyr:sketchNudged')))?.includes(first),
     'the sketch is remembered as offered',
   );
-
-  // a stroke that joins the sketch already offered: the pen going down takes the offer down, and the rest after it
-  // brings no second offer
+  // × takes a click with the Pen out: the offer goes, the Pen stays out, and the click draws nothing
   before = await drawingIds();
+  await page.click(NOT_NOW);
+  assert.ok(!(await shown()), '× takes the offer down');
+  assert.deepStrictEqual(await drawingIds(), before, 'the click on × drew no stroke');
+  assert.ok(await page.evaluate(() => document.getElementById('drawbar')?.hidden === false), '× leaves the Pen out');
+
+  // a stroke that joins the sketch already offered: the rest after it brings no second offer
   await draw([
     [480, 150],
     [540, 210],
   ]);
   const joined = await newStroke(before);
-  assert.ok(!(await shown()), 'the pen going down took the offer down');
   assert.deepStrictEqual(
     (await sketchOf(joined))?.strokes.toSorted(),
     [first, joined].toSorted(),
@@ -129,6 +136,20 @@ try {
     (await page.evaluate(() => localStorage.getItem('fenmyr:sketchNudged')))?.includes(held),
     'the offer is for the sketch of the held stroke, the last one drawn',
   );
+
+  // Name this sketch takes a click with the Pen out: the Pen is put away, and a sketch section round the held stroke
+  // opens its name
+  before = await drawingIds();
+  await page.click(NAME);
+  await page.waitForFunction(() => document.getElementById('drawbar')?.hidden === true);
+  assert.deepStrictEqual(await drawingIds(), before, 'the click on Name this sketch drew no stroke');
+  const named = await page.waitForFunction(() => {
+    const id = window.__fenmyr.editing;
+    const card = window.__fenmyr.board.cards.find(c => c.id === id);
+    return card?.type === 'section' && document.activeElement?.matches('.card.section .sec-name .text') ? id : null;
+  });
+  const section = await named.jsonValue();
+  assert.strictEqual((await sketchOf(held))?.in?.id, section, 'the held stroke is in the section whose name is open');
   console.log('SKETCH IDLE OFFER OK');
 } finally {
   await l.close();

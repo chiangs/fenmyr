@@ -6,6 +6,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 ## December 2026 · 1.1.0-beta.4
 
 - With **Default** chosen as Myra's model, Fenmyr now learns from each answer how much the model can read instead of guessing low, so a big board, or one full of pictures, reaches Myra whole instead of trimmed.
+- The offer to name a sketch that appears when the Pen rests can be clicked with the Pen still out. **Name this sketch** puts the Pen away for you, and **×** leaves it out so you can keep drawing.
 
 ## December 2026 · 1.1.0-beta.3
 
