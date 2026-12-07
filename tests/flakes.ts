@@ -45,11 +45,12 @@ assert.deepStrictEqual(
   'the reruns are the runs on a second attempt or later',
 );
 
-const MESSAGE = 'AssertionError [ERR_ASSERTION]: every check passes | + actual - expected';
+const MESSAGE =
+  'with a frame held back as she takes off, her hop is still as quick: Expected values to be strictly equal:';
 assert.deepStrictEqual(
   log(44533956512),
   [{ kind: 'test', job: 'Tests 2/4', file: 'tests/protoHopPath.ts', message: MESSAGE }],
-  'a failed test is named by the line run-tests prints, with the nearest assertion line above it',
+  'a failed test is named by the line run-tests prints, and by the first check it says failed, not by "every check passes"',
 );
 assert.deepStrictEqual(
   log(44842706165),
@@ -112,6 +113,63 @@ assert.strictEqual(
 );
 assert.strictEqual(said(err('A'), ...filler('A', 60), failedLine('A')), '', 'and no further than that');
 assert.strictEqual(said(err('B'), failedLine('A')), '', 'and only in the failing test’s own job');
+// a test that runs its checks one by one prints a FAILED line for each that failed, inside its own group
+const groupOf = (job: string, file: string) => madeUp(job, `##[group]${file}: a test`);
+const failedCheck = (job: string, text: string) => madeUp(job, `FAILED ${text}`);
+const endedAs = (job: string, file: string) => madeUp(job, `${file} failed (exit 1) in 1.0s`);
+const thrown = (job: string) => [
+  madeUp(job, 'AssertionError [ERR_ASSERTION]: 2 of 5 checks failed:'),
+  madeUp(job, '  a'),
+  madeUp(job, '  b'),
+];
+const withChecks = (job: string, between: string[] = []) => [
+  groupOf(job, 'tests/x.ts'),
+  madeUp(job, '##[error]boom'),
+  failedCheck(job, 'the first check: boom'),
+  ...between,
+  madeUp(job, '##[error]bang'),
+  failedCheck(job, 'the second check: bang'),
+  ...thrown(job),
+  madeUp(job, '##[endgroup]'),
+  failedLine(job),
+];
+assert.strictEqual(
+  said(...withChecks('A')),
+  'the first check: boom',
+  'a test with failed checks is named by the first, not by the assertion that lists them',
+);
+assert.strictEqual(
+  said(...withChecks('A', filler('A', 80))),
+  'the first check: boom',
+  'however far up it is, since many failed checks and the stack under them fill more than 60 lines',
+);
+assert.strictEqual(
+  said(...withChecks('A').slice(0, 2), ...thrown('A'), madeUp('A', '##[endgroup]'), failedLine('A')),
+  'AssertionError [ERR_ASSERTION]: 2 of 5 checks failed: | a',
+  'a test that crashed before any check failed is named as before',
+);
+const two = parseLog(
+  [
+    groupOf('A', 'tests/one.ts'),
+    failedCheck('A', 'one’s check: boom'),
+    madeUp('A', '##[endgroup]'),
+    endedAs('A', 'tests/one.ts'),
+    groupOf('A', 'tests/two.ts'),
+    err('A'),
+    madeUp('A', '    at file:///x.ts:1:1'),
+    madeUp('A', '##[endgroup]'),
+    endedAs('A', 'tests/two.ts'),
+    groupOf('A', 'tests/three.ts'),
+    failedCheck('A', 'three’s check: bang'),
+    madeUp('A', '##[endgroup]'),
+    endedAs('A', 'tests/three.ts'),
+  ].join('\n'),
+);
+assert.deepStrictEqual(
+  two.map(f => f.message),
+  ['one’s check: boom', 'locator.click: Timeout 5000ms exceeded.', 'three’s check: bang'],
+  'each test is named from its own group: another test’s failed check is not borrowed, and one with none keeps its error',
+);
 const jobSays = (...lines: string[]) => parseLog(lines.map(l => madeUp('build', l)).join('\n'))[0]?.message;
 assert.strictEqual(
   jobSays('##[error]npm warn deprecated rimraf@2.6.3', '##[error]Process completed with exit code 1.'),
