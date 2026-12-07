@@ -79,7 +79,7 @@ export function init17() {
     // the tool says why it is inactive in its tooltip, so its key stays quiet and is not swallowed
     if ($('tools').querySelector('[data-add="vnote"]')?.getAttribute('aria-disabled') === 'true') return;
     e.preventDefault();
-    openVaultPicker();
+    void openVaultPicker();
   });
 
   addEventListener('keydown', e => {

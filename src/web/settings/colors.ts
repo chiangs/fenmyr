@@ -168,7 +168,7 @@ async function fillDevices() {
       [...cams.keys()].forEach(cid => {
         const c = byId(cid);
         camOff(cid);
-        if (c?.type === 'video') camOn(c);
+        if (c?.type === 'video') void camOn(c);
       });
     };
   }
@@ -184,11 +184,11 @@ export function setTab(t: string) {
   child($('settings'), '.set-body').scrollTop = 0;
   // what a tab shows is drawn when it opens, however it was reached
   if (t === 'connections') {
-    showUsage();
+    void showUsage();
     if (Fenmyr.native) {
-      renderGitSetup();
-      renderWhisper();
-      renderVaults();
+      void renderGitSetup();
+      void renderWhisper();
+      void renderVaults();
     }
   }
   if (t === 'layout') renderTbList();
@@ -276,25 +276,25 @@ export function init28() {
         // ignores on purpose: the list below shows what the person allowed, so a refusal is already on screen
       } catch (_e2) {}
     }
-    fillDevices();
+    void fillDevices();
   };
 
   navigator.mediaDevices?.addEventListener?.('devicechange', () => {
-    if ($('settings').classList.contains('on')) fillDevices();
+    if ($('settings').classList.contains('on')) void fillDevices();
   });
 
   $('gearBtn').onclick = e => {
     e.stopPropagation();
-    fillDevices();
-    showConnections(true); // always a fresh look at Claude's connections
+    void fillDevices();
+    void showConnections(true); // always a fresh look at Claude's connections
     // Check again is there only while whisper.cpp is missing, so reopening Settings is how a found one is looked at again
-    if (Fenmyr.native) renderWhisper();
+    if (Fenmyr.native) void renderWhisper();
     if (placing) stopPlacing();
     if (session.sel.size) selectOnly([]);
-    checkUpdate();
-    showUsage();
+    void checkUpdate();
+    void showUsage();
     $('boardCount').textContent = boardsSaved(appState.boardList.length, appState.projects.filter(p => p.repo).length);
-    showConnections(true);
+    void showConnections(true);
     $('settings').classList.add('on');
   };
   // a saved height is a wish: on a short window the panel shrinks to fit instead of spilling out of its column
@@ -359,7 +359,7 @@ export function init28() {
   // ideas and bugs go to this version's GitHub issues
   $('usReset').onclick = async () => {
     await Fenmyr.resetUsage();
-    showUsage();
+    void showUsage();
   };
 
   $('setClose').onclick = closeSettings;

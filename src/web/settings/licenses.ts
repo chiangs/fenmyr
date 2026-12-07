@@ -217,7 +217,7 @@ export function init29() {
       if (v === undefined) return;
       setChoice(key, v);
       applySettings();
-      if (key === 'chatKeep' && v !== 'board') clearSavedChats(true);
+      if (key === 'chatKeep' && v !== 'board') void clearSavedChats(true);
       if (key === 'chatKeep') renderChat();
     };
   }

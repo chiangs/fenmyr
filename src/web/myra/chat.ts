@@ -160,7 +160,7 @@ type Asked = {
 // line as the person's (`confirmed` also sends a go-ahead to spend credits). `lyrics`: sent with this question alone.
 export function ask(q: string, confirmed = false, sees?: Sees, typed = false, echo = true, lyrics: SongLyrics[] = []) {
   const answered = typed && !confirmed ? answerPlan(q) : null;
-  if (answered) return answered;
+  if (answered !== null) return answered;
   const asked: Asked = {
     q,
     confirmed,
@@ -376,7 +376,7 @@ export function init31() {
     if (!q) return;
     if (q[0] === '/') return slash(q);
     renderHint();
-    ask(q, false, undefined, true);
+    void ask(q, false, undefined, true);
   };
 
   initChatInput();

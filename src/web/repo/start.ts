@@ -27,7 +27,7 @@ export function startPrototypeHere(seed?: Seed) {
   if (!readyToBuild(() => startPrototypeHere(seed))) return;
   const here = appState.projects.find(x => x.id === currentPlace().project);
   if (here) {
-    startPrototype(here, seed);
+    void startPrototype(here, seed);
     return;
   }
   pickProject(p => startPrototype(p, seed));

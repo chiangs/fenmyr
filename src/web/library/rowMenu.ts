@@ -217,7 +217,7 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
       return duplicate(kind, obj);
     }
     const zipped = zipAction(a, kind, obj);
-    if (zipped) {
+    if (zipped !== null) {
       m.remove();
       return zipped;
     }

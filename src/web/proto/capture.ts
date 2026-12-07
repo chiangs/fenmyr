@@ -41,7 +41,7 @@ async function commitThenTake(b: Prototype, root: string, message: string) {
   try {
     const s = await Fenmyr.gitCommit({ root, dir: b.proto.dir, message });
     if (s.kind === 'busy') return hostBusy('commit');
-    renderGitBar(b);
+    void renderGitBar(b);
     if (s.kind === 'repo' && s.head) await take(s.head);
   } catch (e) {
     failed(e);
@@ -101,7 +101,7 @@ export function watchCaptures() {
       if (!was || session.board.kind !== 'prototype' || Math.hypot(e.clientX - was.x, e.clientY - was.y) > 4) return;
       const c = session.board.cards.find(x => x.id === was.id),
         cap = c?.type === 'image' ? readCapture(c.capture) : null;
-      if (cap) showCommit(cap);
+      if (cap) void showCommit(cap);
     },
     true,
   );

@@ -26,12 +26,12 @@ export function init23() {
       const into = session.editing && inEditing ? byId(session.editing) : one;
       if (into?.type === 'note') {
         e.preventDefault();
-        pictureForNote(into, imgs);
+        void pictureForNote(into, imgs);
         return;
       }
       if (session.editing && inEditing) {
         e.preventDefault();
-        addImages(imgs, null);
+        void addImages(imgs, null);
         return;
       }
     }
@@ -56,14 +56,14 @@ export function init23() {
     const intoTray = $('capture').classList.contains('on');
     if (files.length) {
       e.preventDefault();
-      addImages(files, null, intoTray);
+      void addImages(files, null, intoTray);
       capture(false);
       return;
     }
     const t = clip.getData('text/plain').trim();
     if (!t) return;
     e.preventDefault();
-    if (/^https?:\/\/\S+$/.test(t) || spotifyOf(t)) linkCard(t, centerWorld());
+    if (/^https?:\/\/\S+$/.test(t) || spotifyOf(t)) void linkCard(t, centerWorld());
     else addAtCenter('note', { ...pastedNote(clip), color: 'butter' });
   });
 
@@ -75,21 +75,21 @@ export function init23() {
       w = toWorld(e.clientX, e.clientY);
     const bid = dt.getData('fenmyr/board');
     if (bid && session.board) {
-      nestBoard(bid, session.board.id, { x: w.x - 130, y: w.y - 90 }).then(ok => {
-        if (ok) refreshBoards();
+      void nestBoard(bid, session.board.id, { x: w.x - 130, y: w.y - 90 }).then(ok => {
+        if (ok) void refreshBoards();
       });
       return;
     }
     if (files.length) {
       const ed = session.editing && closestTo(e.target, '.card.editing') ? byId(session.editing) : null;
-      if (ed?.type === 'note') pictureForNote(ed, files);
+      if (ed?.type === 'note') void pictureForNote(ed, files);
       // the tools, the bar and Myra's open chat cover where it was dropped, and can cover Unsorted
-      else if (closestTo(e.target, '#tools, #dock')) addImages(files, w).then(placeInView);
-      else addImages(files, w, overTray(e));
+      else if (closestTo(e.target, '#tools, #dock')) void addImages(files, w).then(placeInView);
+      else void addImages(files, w, overTray(e));
       return;
     }
     const u = dt.getData('text/uri-list') || dt.getData('text/plain');
-    if (/^https?:/.test(u)) linkCard(u.trim(), w);
+    if (/^https?:/.test(u)) void linkCard(u.trim(), w);
   };
   for (const el of boardLayers) {
     el.addEventListener('dragover', e => e.preventDefault());

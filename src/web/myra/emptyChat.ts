@@ -40,7 +40,7 @@ export function renderGreeting(list: HTMLElement) {
     b.textContent = text;
     b.onclick = () => {
       if (text === VIBE_NUDGE) tryVibe();
-      else ask(text);
+      else void ask(text);
     };
     ideas.append(b);
   }

@@ -138,15 +138,15 @@ export function init55() {
     }
     if (d.pdf) {
       hidePop();
-      downloadPDF();
+      void downloadPDF();
       return;
     }
     if (d.word) {
       hidePop();
-      downloadWord();
+      void downloadWord();
       return;
     }
-    if (d.how) rewrite(d.how);
+    if (d.how) void rewrite(d.how);
   });
 
   closeOnOutsidePress('#dvPop, .dt-drop, .dt-myra, #cpop', () => !$('dvPop').hidden, hidePop);

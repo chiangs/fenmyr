@@ -309,11 +309,11 @@ export function timerCheck() {
   if (!timer) return;
   const left = timer.end - Date.now();
   if (left <= 0) {
-    timerDone();
+    void timerDone();
     return;
   }
   paintTimer();
-  if (!timer.warned && left <= 120000) timerWarn();
+  if (!timer.warned && left <= 120000) void timerWarn();
 }
 
 export function init38() {

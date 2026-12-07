@@ -369,7 +369,7 @@ export function init20() {
       return;
     }
     if (k === 'p') drawOn ? exitDraw() : enterDraw();
-    if (k === 'a') readyToRecord().then(ok => ok && startPlacing('audio'));
+    if (k === 'a') void readyToRecord().then(ok => ok && startPlacing('audio'));
     if (k === 'v') {
       if (e.shiftKey) startPlacing('video');
       else toPointer();

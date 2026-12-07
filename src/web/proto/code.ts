@@ -223,7 +223,7 @@ export async function openChanged() {
   fitBar();
   const many = el.classList.contains('pc-many'),
     pick = el.querySelector<HTMLElement>('.pc-pick');
-  if (first && many && pick) return openPicker(pick, listed, f => showFile(at.root, at.dir, f));
+  if (first && many && pick) return openPicker(pick, listed, f => void showFile(at.root, at.dir, f));
   // a second click while the column slid open may have opened the picker at the narrow width
   closePicker();
   (many ? pick : el.querySelector<HTMLElement>('.pc-file.on'))?.focus();
@@ -280,12 +280,14 @@ async function draw(b: Board) {
   }
   el.onclick = e => {
     const f = closestTo(e.target, '[data-file]')?.dataset.file;
-    if (f) showFile(root, dir, f);
+    if (f) void showFile(root, dir, f);
     const card = closestTo(e.target, '[data-card]')?.dataset.card;
     if (card) showCard(card);
     const pick = closestTo(e.target, '.pc-pick', HTMLElement);
     if (pick)
-      return document.querySelector('.pc-menu') ? closePicker() : openPicker(pick, list, f => showFile(root, dir, f));
+      return document.querySelector('.pc-menu')
+        ? closePicker()
+        : openPicker(pick, list, f => void showFile(root, dir, f));
     const copy = closestTo(e.target, '.pc-copy');
     if (copy) copyShown(copy);
     if (closestTo(e.target, '.pc-all')) {

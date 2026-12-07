@@ -94,7 +94,7 @@ export function startEdit(id: string, target?: Element | null) {
     return;
   }
   if (c.type === 'canvas' && target && !target.closest('.text')) {
-    openCanvas(c);
+    void openCanvas(c);
     return;
   }
   if (c.type === 'doc') return editIn('.text', partName(c.type, 'title'), setTitle);

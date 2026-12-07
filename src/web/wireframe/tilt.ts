@@ -239,7 +239,7 @@ export function loadFont(f: string | undefined, now = false): Promise<boolean> {
 }
 
 export function useFont(f: string | undefined) {
-  loadFont(f);
+  void loadFont(f);
 }
 
 // groups: ready-made pieces arrive grouped; Ctrl+G groups a selection, Ctrl+Shift+G ungroups

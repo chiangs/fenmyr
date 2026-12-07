@@ -180,7 +180,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   }
   if (c.type === 'link') el.classList.toggle('compact', !c.url || !c.image);
   if (c.type === 'canvas' && c.board)
-    mini(c.board).then(svg => {
+    void mini(c.board).then(svg => {
       const p = el.querySelector('.cv-prev');
       if (p && svg) p.innerHTML = svg;
     });

@@ -302,7 +302,7 @@ export function birthdayCheck(anyway?: boolean) {
   if (celebrating) return false;
   const due = birthdayDue();
   if (!due || !attentive(anyway) || !idleOK(true)) return false;
-  celebrateBirthday(due);
+  void celebrateBirthday(due);
   return true;
 }
 
@@ -311,7 +311,7 @@ export function slashBirthday(arg?: string) {
   const belated = /^belated/i.test((arg || '').trim()),
     d = new Date();
   if (belated) d.setDate(d.getDate() - 3);
-  celebrateBirthday({ kind: belated ? 'belated' : 'today', year: d.getFullYear(), days: 3, date: d }, true);
+  void celebrateBirthday({ kind: belated ? 'belated' : 'today', year: d.getFullYear(), days: 3, date: d }, true);
 }
 export function init37() {
   for (const [a, c] of PAIRS) {

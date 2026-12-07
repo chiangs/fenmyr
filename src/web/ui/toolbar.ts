@@ -130,8 +130,8 @@ export function init21() {
     pick.value = '';
     const c = tgt && byId(tgt),
       v = fs.find(f => f.type.startsWith('video/'));
-    if (c && c.type === 'video' && v) fillVideo(c, v);
-    else addImages(fs);
+    if (c && c.type === 'video' && v) void fillVideo(c, v);
+    else void addImages(fs);
   };
 
   const nameField = elementById('boardName', HTMLInputElement);

@@ -46,7 +46,7 @@ export function openHome(go = 'all') {
   stage.classList.add('at-home');
   stopPlacing();
   exitDraw();
-  refreshBoards();
+  void refreshBoards();
 }
 
 export function closeHome() {
@@ -54,7 +54,7 @@ export function closeHome() {
   homeAt = null;
   $('home').classList.remove('on');
   stage.classList.remove('at-home');
-  refreshBoards();
+  void refreshBoards();
 }
 
 export function renderHome(): void {
@@ -138,7 +138,7 @@ export function renderHome(): void {
     } else if (first) {
       art.classList.add('peekboard');
       art.innerHTML = chips;
-      mini(first.id).then(svg => {
+      void mini(first.id).then(svg => {
         if (svg) art.insertAdjacentHTML('afterbegin', svg);
         else {
           art.classList.remove('peekboard');
@@ -227,13 +227,13 @@ export function renderHome(): void {
       [['ren', 'Rename', '✎']],
     );
     child(t, '[data-a="ren"]').onclick = () => inlineRename(child(t, '.tile-meta b'), b, v => renameBoard(b, v));
-    mini(b.id).then(svg => {
+    void mini(b.id).then(svg => {
       child(t, '.tile-art').innerHTML = svg || '<em>empty board</em>';
     });
     draggable(t, 'board', b.id);
     dropZone(t, 'board', id => nestBoard(id, b.id));
     t.oncontextmenu = e => rowMenu(e, 'board', b, child(t, '.tile-meta b'));
-    if (b.kind === 'prototype') showLastChange(t, b);
+    if (b.kind === 'prototype') void showLastChange(t, b);
     return t;
   };
   const section = (label: string) => {

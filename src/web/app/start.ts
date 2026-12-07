@@ -28,9 +28,9 @@ export const fittedBoard = () => fitted;
 export function init64() {
   keepOfflineCopy();
   // ---------- start ----------
-  (async () => {
-    loadTemplates();
-    loadVaults();
+  void (async () => {
+    void loadTemplates();
+    void loadVaults();
     let list = await Fenmyr.list();
     if (!list.length) {
       const b = newBoard('My first board', 'My first board');
@@ -64,7 +64,7 @@ export function init64() {
         openSetup();
         fitted = session.board.id;
       }, 400);
-      showConnections(true);
+      void showConnections(true);
       return;
     } // brand new: the tour covers it, no what's new
     setTimeout(() => {
@@ -72,7 +72,7 @@ export function init64() {
       greet('start');
       fitted = session.board.id;
     }, 400);
-    showConnections(true);
+    void showConnections(true);
     setTimeout(maybeNews, 700);
     setTimeout(tellKeptAside, 1000);
     setTimeout(() => checkUpdate(), 4000);

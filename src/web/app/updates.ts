@@ -182,7 +182,7 @@ export function init59() {
   if (!Fenmyr.native) $('setUpdate').style.display = 'none';
 
   $('suCheck').onclick = () => checkUpdate(true);
-  initChannelRow(() => checkUpdate(true));
+  initChannelRow(() => void checkUpdate(true));
 
   setInterval(() => checkUpdate(), 60 * 60 * 1000);
   // still open: look again every hour

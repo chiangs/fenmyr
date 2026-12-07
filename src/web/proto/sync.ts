@@ -27,16 +27,16 @@ async function fetchNow(b: Prototype) {
   const root = rootOf(b);
   if (!root) return null;
   const s = await Fenmyr.gitFetch({ root, account: account(root) }).catch(() => null);
-  if (session.board?.id === b.id) renderGitBar(b);
+  if (session.board?.id === b.id) void renderGitBar(b);
   return s?.kind === 'repo' ? s : null;
 }
 
 export function startSync(b: Board) {
   clearInterval(hourly);
   if (b.kind !== 'prototype') return;
-  fetchNow(b);
+  void fetchNow(b);
   hourly = setInterval(() => {
-    if (session.board?.kind === 'prototype') fetchNow(session.board);
+    if (session.board?.kind === 'prototype') void fetchNow(session.board);
   }, HOUR);
 }
 
@@ -101,7 +101,7 @@ export async function pullNow(b: Prototype, redo: Redo | null = null) {
 }
 
 // Before Myra builds: when GitHub has commits this computer doesn't, she asks to pull them first.
-export async function beforeBuild(b: Prototype, redo: Redo, go: () => void) {
+export async function beforeBuild(b: Prototype, redo: Redo, go: () => Promise<void> | void): Promise<void> {
   const s = await fetchNow(b);
   if (!s?.behind) return go();
   const n = s.behind === 1 ? '1 commit' : `${s.behind} commits`;

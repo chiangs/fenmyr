@@ -29,6 +29,6 @@ export async function renameChild(c: CardOf<'canvas'>) {
   if (b && c.title && b.name !== c.title) {
     b.name = c.title;
     await Fenmyr.save(b);
-    refreshBoards();
+    void refreshBoards();
   }
 }

@@ -98,6 +98,6 @@ export function addVideo(file: File, at?: { x: number; y: number } | null) {
   c.x = p.x - c.w / 2;
   c.y = p.y - c.h / 2;
   addCard(c);
-  fillVideo(c, file);
+  void fillVideo(c, file);
   return c;
 }

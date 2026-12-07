@@ -188,5 +188,5 @@ export function ghLoginEnded(data: unknown) {
     message = typeof data === 'object' && data !== null && 'message' in data ? String(data.message) : '';
   if (ok) chirp('Signed in to GitHub ✦', 3000);
   else problem = message;
-  renderGitSetup();
+  void renderGitSetup();
 }

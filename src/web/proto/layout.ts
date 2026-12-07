@@ -302,8 +302,8 @@ export function showProto(b: Board) {
   if (on) {
     place();
     renderDockHead(b);
-    renderGitBar(b);
-    renderCode(b);
+    void renderGitBar(b);
+    void renderCode(b);
     // a build that landed while another board was open is checked now
     void renderPreview(b).then(() => checkNewest());
   }

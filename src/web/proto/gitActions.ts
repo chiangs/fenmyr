@@ -81,7 +81,7 @@ async function askPush(b: Prototype) {
           Fenmyr.gitPush({ root: where.root, account })
             .then(() => {
               say('Pushed. GitHub has this version now ✦', 4000);
-              if (session.board?.id === b.id) renderGitBar(b);
+              if (session.board?.id === b.id) void renderGitBar(b);
             })
             .catch(failed),
       },

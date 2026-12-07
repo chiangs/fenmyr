@@ -274,7 +274,7 @@ async function videoRecord(c: VideoCard) {
         c.title ||
         `Video · ${when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
       await fillVideo(c, blob, secs);
-      offerToWrite(c);
+      void offerToWrite(c);
     } finally {
       // listed until the card holds the video, so leaving the board in the meantime still waits for it
       dropRecording(c.id);
@@ -319,7 +319,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
     renderCard(c);
     save();
   }
-  if (act === 'vd-wake') camOn(c);
+  if (act === 'vd-wake') void camOn(c);
   // writing out what was said: the words open under the video, with Turn into notes and Copy
   if (act === 'vd-tx') {
     if (c.transcript) return;
@@ -329,11 +329,11 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
     }
     renderCard(c);
     save();
-    transcribe(c);
+    void transcribe(c);
     return;
   }
   if (act === 'vd-notes') {
-    ask(
+    void ask(
       `This is what I said in a video I recorded (card ${c.id}). Turn it into short notes on the board, placed just to the right of that card, grouped if there are a few ideas:\n"${c.transcript}"`,
     );
     return;
@@ -353,7 +353,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
     renderCard(c);
   }
   if (act === 'vd-dev' && e) {
-    devicePick(
+    void devicePick(
       e,
       [
         ['videoinput', 'Camera', 'camId'],
@@ -361,7 +361,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
       ],
       () => {
         camOff(c.id);
-        camOn(c);
+        void camOn(c);
       },
     );
     return;
@@ -380,7 +380,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
     selectOnly([c.id]);
     save();
   }
-  if (act === 'vd-start') videoRecord(c);
+  if (act === 'vd-start') void videoRecord(c);
   if (act === 'vd-stop') void stopVideo(c);
   if (act === 'vd-file') {
     $('filePick').dataset.into = c.id;

@@ -210,7 +210,7 @@ async function record(c: VoiceMemoCard) {
       delete c.transcript;
       renderCard(c);
       save();
-      offerToWrite(c);
+      void offerToWrite(c);
     } finally {
       // listed until the card holds the recording, so leaving the board in the meantime still waits for it
       dropRecording(c.id);
@@ -218,7 +218,7 @@ async function record(c: VoiceMemoCard) {
     }
   };
   // count 3·2·1 right away while the mic wakes up in the background; recording starts on "go" once real sound is coming in
-  (async () => {
+  void (async () => {
     const buf = new Uint8Array(an.fftSize),
       awake = () => {
         an.getByteTimeDomainData(buf);
@@ -325,18 +325,18 @@ export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
     renderCard(c);
   }
   if (act === 'memo-start') {
-    readyToRecord().then(ok => {
-      if (ok) record(c);
+    void readyToRecord().then(ok => {
+      if (ok) void record(c);
     });
     return;
   }
   if (act === 'memo-tx') {
     // her offer can outlast the card's button, and the words there may since have been corrected by hand
-    if (!c.transcript) transcribe(c);
+    if (!c.transcript) void transcribe(c);
     return;
   }
   if (act === 'memo-dev' && e) {
-    devicePick(e, [['audioinput', 'Microphone', 'micId']], async () => {
+    void devicePick(e, [['audioinput', 'Microphone', 'micId']], async () => {
       if (appState.warm) {
         appState.warm.getTracks().forEach(t => {
           t.stop();
@@ -351,10 +351,10 @@ export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
   if (act === 'memo-replace') {
     players.get(c.id)?.pause();
     players.delete(c.id);
-    record(c);
+    void record(c);
   }
   if (act === 'memo-notes')
-    ask(
+    void ask(
       `This is a voice memo I recorded (card ${c.id}). Turn it into short notes on the board, placed just to the right of that card, grouped if there are a few ideas:\n"${c.transcript}"`,
     );
   if (act === 'memo-play' || act === 'memo-seek') {

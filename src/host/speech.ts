@@ -36,7 +36,7 @@ function whisperPath() {
 const MODEL_BYTES = 4_000_000_000;
 let downloading: Promise<void> | null = null;
 function downloadModel() {
-  if (downloading) return downloading;
+  if (downloading !== null) return downloading;
   fs.mkdirSync(path.dirname(modelFile()), { recursive: true });
   downloading = download(modelURL(), modelFile(), 60, MODEL_BYTES).finally(() => {
     downloading = null;
@@ -46,7 +46,7 @@ function downloadModel() {
 
 export const status = (): SpeechStatus => ({
   program: whisperPath(),
-  model: fs.existsSync(modelFile()) ? 'ready' : downloading ? 'downloading' : 'missing',
+  model: fs.existsSync(modelFile()) ? 'ready' : downloading !== null ? 'downloading' : 'missing',
 });
 
 export async function transcribe(dataURL: string): Promise<string> {
@@ -55,7 +55,7 @@ export async function transcribe(dataURL: string): Promise<string> {
   const bin = whisperPath();
   if (!bin) throw new Error('To write this out, install whisper.cpp: Settings → Connections → whisper.cpp.');
   if (!fs.existsSync(modelFile())) {
-    if (downloading) throw new Error('The speech model is still downloading. Try again in a minute.');
+    if (downloading !== null) throw new Error('The speech model is still downloading. Try again in a minute.');
     downloadModel().catch(e => log('speech-model-failed', thrownFields(e)));
     throw new Error(
       `Downloading the speech model (once, about ${MODEL === 'tiny' ? 75 : MODEL === 'base' ? 140 : 500} MB). Try again in a minute.`,

@@ -63,7 +63,7 @@ export function initSeesAdd() {
   input.hidden = true;
   chat.appendChild(input);
   input.onchange = () => {
-    take([...(input.files ?? [])]);
+    void take([...(input.files ?? [])]);
     input.value = '';
   };
   $('mcSees').addEventListener('click', e => {
@@ -74,6 +74,6 @@ export function initSeesAdd() {
     const files = forChat(e.clipboardData?.files);
     if (!files.length) return;
     e.preventDefault();
-    take(files);
+    void take(files);
   });
 }

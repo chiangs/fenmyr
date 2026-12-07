@@ -173,7 +173,7 @@ async function draw(gen: number): Promise<Drawn | null> {
   if (then) showCaptured(knobs, then['src/tweaks.json'] ?? '{}');
   else
     await loadKnobs(knobs, { root, dir, files }, frame, () => {
-      if (board) renderGitBar(board);
+      if (board) void renderGitBar(board);
     });
   if (gen !== renders) return null;
   // With no frame, a check waits out its cap. The frame says it ran once its own scripts have, so an image or a font
@@ -240,7 +240,7 @@ addEventListener('message', e => {
     setChatText(`${field.value}${field.value ? ' ' : ''}[this: ${String(d.selector)}${said}${where}] `);
     field.focus();
     setPointing(false);
-    if (d.at) showSource(String(d.at));
+    if (d.at) void showSource(String(d.at));
   }
   showLog();
 });
@@ -320,7 +320,7 @@ export async function renderPreview(b: Board) {
       scale();
     }
     if (act === 'point') setPointing(!pointing);
-    if (act === 'capture') takeCapture(b);
+    if (act === 'capture') void takeCapture(b);
     // back on the live preview, a newest build left unchecked while a capture showed is checked
     if (act === 'latest') {
       viewing = null;
@@ -329,8 +329,8 @@ export async function renderPreview(b: Board) {
     // Refresh reads the files again everywhere, for changes made outside Fenmyr
     if (act === 'refresh') {
       void refreshPreview().then(checkNewest);
-      renderCode(b);
-      renderGitBar(b);
+      void renderCode(b);
+      void renderGitBar(b);
     }
     if (act === 'open' && html) Fenmyr.previewOpen({ html, name: b.name || 'prototype' });
   };
