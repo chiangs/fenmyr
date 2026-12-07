@@ -3437,7 +3437,8 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 .sn-chip .sn-x { color: var(--ink-soft); }
 .sn-chip .sn-x:hover { color: var(--ink); }
 .sn-chip button:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
-.stage:is(.placing, .drawing, .erasing, .pen-mode, .space) .sn-chip button { pointer-events: none; }
+.stage:is(.placing, .erasing, .pen-mode, .space) .sn-chip button { pointer-events: none; }
+.stage.drawing .sn-chip button { cursor: pointer !important; }
 
 /* the theme picker in Settings: a radio row per theme, with its name and its colours */
 .tp { display: grid; gap: 16px; padding: 6px 0 14px; }
