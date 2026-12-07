@@ -3,6 +3,7 @@
 // Calm, Calmest and reduced motion; and no hop between prototypes, on a phone, or as Fenmyr starts on a prototype.
 import assert from 'node:assert';
 import type { Edges } from './support/bar.ts';
+import { checks } from './support/checks.ts';
 import { FRAME, skip, thawed, tick } from './support/clock.ts';
 import * as hop from './support/flight.ts';
 import { launch, settle } from './support/launch.ts';
@@ -16,21 +17,18 @@ const { page } = l;
 await ignoreNewBoards(page);
 
 const open = (id: string) => page.evaluate(id => window.__fenmyr.openBoard(id), id);
-const failed: string[] = [];
 // Each check reports on its own, so a run against an older build lists every check it fails. One that fails partway
 // can leave a prototype or the chat open, so the next starts back on One with the chat closed.
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  const board = await page.evaluate(() => window.__fenmyr.curBoard()?.id),
-    chat = await page.evaluate(() => !!document.getElementById('myra')?.classList.contains('chat'));
-  if (board !== 'one') await open('one');
-  else if (chat) await page.click('#mcClose');
-  if (board !== 'one' || chat) await skip(page, 1000);
-};
+const c = checks({
+  after: async () => {
+    const board = await page.evaluate(() => window.__fenmyr.curBoard()?.id),
+      chat = await page.evaluate(() => !!document.getElementById('myra')?.classList.contains('chat'));
+    if (board !== 'one') await open('one');
+    else if (chat) await page.click('#mcClose');
+    if (board !== 'one' || chat) await skip(page, 1000);
+  },
+});
+const { check } = c;
 const size = (w: number, h: number) =>
   thawed(page, async () => {
     await l.app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0]?.setSize(s.w, s.h), { w, h });
@@ -266,8 +264,7 @@ try {
 } finally {
   const errors = [...l.errors];
   await l.close();
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(errors, []);
 }
 console.log('PROTO HOP OK');

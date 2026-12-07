@@ -3,6 +3,7 @@
 // errors. Unsorted moved left stays left. Settings has no Wireframe row, Ctrl+\ hides the chrome, and the update bar
 // centres between the board's name and Unsorted.
 import assert from 'node:assert';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -11,14 +12,8 @@ const OLD_ORDER = ['pointer', 'note', 'vnote', 'doc', 'todo', 'title', 'coll', '
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' };
 const board = { id: 'b', name: 'Upgrade', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } };
 
-const failed: string[] = [];
-const run = async (name: string, f: () => Promise<void>) => {
-  try {
-    await f();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-};
+const c = checks();
+const { check: run } = c;
 
 const l = await launch({
   boards: [board],
@@ -159,6 +154,5 @@ try {
   await left.close();
 }
 
-for (const f of failed) console.log(`FAILED ${f}`);
-assert.deepStrictEqual(failed, [], 'every check passes');
+c.done();
 console.log('panelGone: ok');

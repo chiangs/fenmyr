@@ -3,6 +3,7 @@
 // colour; Stroke's No stroke takes the stroke off; and Default puts an icon's and a title's colour back to the one a
 // new card of its kind has.
 import assert from 'node:assert';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -101,17 +102,14 @@ const titleInk = (id: string) =>
     return t ? getComputedStyle(t).color : '';
   }, id);
 
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await select([]);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await select([]);
+  },
+});
+const { check } = c;
 
 try {
   await still(page);
@@ -188,8 +186,7 @@ try {
     assert.ok(await lit('tfill', 'Default'), 'Default is lit');
   });
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('colourGlyphs: ok');
 } finally {

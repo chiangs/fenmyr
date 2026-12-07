@@ -3,6 +3,7 @@
 // Text in the row place each on the bare board, as the panel's tab did. Basics' Icon lands a star on the bare board.
 // The strip's Pieces opens the picker, and a pick lands in the screen.
 import assert from 'node:assert';
+import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
 
 const far = { id: 'far', type: 'note', x: -4000, y: -4000, w: 220, h: 120, r: 0, color: 'white', text: 'far away' };
@@ -41,19 +42,16 @@ const tap = async (fx: number, fy: number) => {
   await page.mouse.click(s.left + s.width * fx, s.top + s.height * fy);
   await settle(page, 300);
 };
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  if (await sheetOpen()) await page.click('#sheet .sh-x');
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__fenmyr.selectOnly([]));
-  await settle(page, 200);
-};
+const c = checks({
+  after: async () => {
+    if (await sheetOpen()) await page.click('#sheet .sh-x');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__fenmyr.selectOnly([]));
+    await settle(page, 200);
+  },
+});
+const { check } = c;
 
 try {
   await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(390, 844));
@@ -132,8 +130,7 @@ try {
     assert.ok(await page.evaluate(() => document.getElementById('piecePick')?.hidden), 'and closes the picker');
   });
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('phoneSheet: ok');
 } finally {

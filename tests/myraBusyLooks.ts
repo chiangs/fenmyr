@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 
@@ -18,16 +19,8 @@ const l = await launch({ boards: [replyBoard('b', 'Board')], open: 'b', claude: 
 const { page } = l;
 const standIn = buildStandIn(l);
 
-const failed: string[] = [];
-async function check(name: string, run: () => Promise<void>) {
-  try {
-    await run();
-    console.log(`ok    ${name}`);
-  } catch (e) {
-    failed.push(name);
-    console.log(`FAIL  ${name}: ${e instanceof Error ? e.message : e}`);
-  }
-}
+const c = checks({ progress: true });
+const { check } = c;
 const look = () => page.evaluate(() => window.__fenmyr.busyLook());
 const lookIs = async (want: string | null, what: string) => {
   await page.waitForFunction(w => window.__fenmyr.busyLook() === w, want, { timeout: 15000 }).catch(() => {});
@@ -235,5 +228,5 @@ try {
 } finally {
   await l.close();
 }
-assert.deepStrictEqual(failed, [], 'every check passes');
+c.done();
 console.log('MYRA BUSY LOOKS OK');

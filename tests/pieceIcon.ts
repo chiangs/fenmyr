@@ -3,6 +3,7 @@
 // is a row in Fill. The keyboard reaches the swap and Esc gives focus back to Change icon.
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
+import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
 
 const board = wireframeBoard();
@@ -35,17 +36,14 @@ const undo = async () => {
   await settle(page, 250);
 };
 const focusedAttr = (a: string) => page.evaluate(n => document.activeElement?.hasAttribute(n) ?? false, a);
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await settle(page, 150);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await settle(page, 150);
+  },
+});
+const { check } = c;
 
 try {
   await settle(page, 800);
@@ -170,8 +168,7 @@ try {
     assert.strictEqual(await page.locator('#selbar [data-bop]').count(), 0, 'a screen’s Fill has no Opacity');
   });
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('pieceIcon: ok');
 } finally {

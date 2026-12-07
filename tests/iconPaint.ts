@@ -2,6 +2,7 @@
 // closed icon (a star) takes a fill inside it from the selection bar, an open one (an arrow) is offered none, and an
 // icon changed to an open glyph paints no fill left over from the closed one.
 import assert from 'node:assert';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -85,17 +86,14 @@ async function painted(id: string, colour: string) {
 }
 const close = (a: readonly number[], b: Rgb) => a.every((v, i) => Math.abs(v - (b[i] ?? 0)) < 30);
 
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await select([]);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await select([]);
+  },
+});
+const { check } = c;
 
 try {
   await still(page);
@@ -149,8 +147,7 @@ try {
     assert.strictEqual(near, 0, 'the arrow paints no blue');
   });
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('iconPaint: ok');
 } finally {

@@ -2,6 +2,7 @@
 // panel's Opacity % used to give it. Boxes at different opacities show Fill's slider as Mixed, and an arrow or Page key
 // nudges each box from its own opacity rather than setting every one to the slider's.
 import assert from 'node:assert';
+import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
 
 const PNG =
@@ -43,17 +44,14 @@ const undo = async () => {
   await page.keyboard.press('Control+z');
   await settle(page, 250);
 };
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await settle(page, 150);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await settle(page, 150);
+  },
+});
+const { check } = c;
 
 try {
   await check("a picture's bar has its Opacity, and a typed 40 fades it as one undo step", async () => {
@@ -154,8 +152,7 @@ try {
     await undo();
   });
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('pictureOpacity: ok');
 } finally {

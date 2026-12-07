@@ -3,6 +3,7 @@
 // none for any other card. Work she is busy with wins over it, and it comes back when the work ends. On a phone the
 // chat's header shows Myra herself, making the faces the one on the board makes, and her icon only when she is off.
 import assert from 'node:assert';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -43,16 +44,8 @@ const CHANGES_AT_ONCE = '#myra.chat #mChat, #myra.chat #mChat *';
 if (process.env.FENMYR_MOTION_DELAY)
   await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
 
-const failed: string[] = [];
-async function check(name: string, run: () => Promise<void>) {
-  try {
-    await run();
-    console.log(`ok    ${name}`);
-  } catch (e) {
-    failed.push(name);
-    console.log(`FAIL  ${name}: ${e instanceof Error ? e.message : e}`);
-  }
-}
+const c = checks({ progress: true });
+const { check } = c;
 const lookIs = async (want: string | null, what: string) => {
   await page.waitForFunction(w => window.__fenmyr.busyLook() === w, want, { timeout: 5000 }).catch(() => {});
   assert.strictEqual(await page.evaluate(() => window.__fenmyr.busyLook()), want, what);
@@ -191,5 +184,5 @@ try {
 } finally {
   await l.close();
 }
-assert.deepStrictEqual(failed, [], 'every check passes');
+c.done();
 console.log('MYRA HELD PROPS OK');
