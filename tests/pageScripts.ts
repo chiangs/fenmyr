@@ -52,8 +52,11 @@ try {
   await press('.wc-min');
   assert.strictEqual((await windowState()).minimized, true, 'Minimise minimises');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.restore());
+  // every close, not just the first: the host holds the first while the page writes the board, then the page closes again
   await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows()[0]?.once('close', e => {
+    Reflect.set(globalThis, 'keepOpen', true);
+    BrowserWindow.getAllWindows()[0]?.on('close', e => {
+      if (!Reflect.get(globalThis, 'keepOpen')) return;
       e.preventDefault();
       Reflect.set(globalThis, 'closeAsked', true);
     });
@@ -112,5 +115,7 @@ try {
 
   console.log('PAGE SCRIPTS OK');
 } finally {
+  // the close check above keeps the window open on every close, so it lets go before the app is closed
+  await app.evaluate(() => Reflect.set(globalThis, 'keepOpen', false)).catch(() => {});
   await l.close();
 }
