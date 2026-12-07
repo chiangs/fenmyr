@@ -15,7 +15,9 @@ export type ModelChoice = { provider: ProviderId } & (
 );
 /** `context` is the model's context window in tokens. A model that doesn't say is treated as unknown. */
 export type ModelEntry = { id: string; name: string; efforts: readonly Effort[]; note?: string; context?: number };
-export type ProviderModels = { provider: ProviderId; name: string; models: ModelEntry[] };
+/** `defaultContext` is the context window, in tokens, of the model the provider ran on Default when it last answered on
+ *  Default. It is missing until it has, and it is per computer, since each computer's own settings pick the model. */
+export type ProviderModels = { provider: ProviderId; name: string; models: ModelEntry[]; defaultContext?: number };
 
 export function makeChoice(provider: ProviderId, id?: string, effort?: Effort): ModelChoice | undefined {
   if (id !== undefined) return effort ? { provider, id, effort } : { provider, id };

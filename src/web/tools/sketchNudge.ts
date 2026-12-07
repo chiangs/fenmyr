@@ -5,6 +5,7 @@ import { rememberedIds } from '../core/remembered.ts';
 import { appState, byId, session } from '../core/state.ts';
 import { closestTo } from '../ui/dom.ts';
 import { nameSketch, SKETCH_PAD } from '../wireframe/sections.ts';
+import { drawOn, exitDraw } from './draw.ts';
 
 // ---------- the offer to name a sketch just drawn: once, quietly, and never while the pen is down ----------
 // how long the pen can rest after a stroke before the offer comes without the pen being put away
@@ -92,7 +93,10 @@ export function initSketchNudge() {
     if (!shown || !act) return;
     const strokes = shown.strokes.flatMap(id => byId(id) ?? []);
     hide();
-    if (act === 'name') nameSketch(strokes);
+    if (act !== 'name') return;
+    // the idle offer comes with the Pen out, and the name is typed with it put away
+    if (drawOn) exitDraw();
+    nameSketch(strokes);
   });
   // before the keys' own handlers, so the Escape that puts the pen away and shows the offer doesn't also take it down
   addEventListener(

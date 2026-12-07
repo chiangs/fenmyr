@@ -12,13 +12,14 @@ import {
 } from '../../shared/models.ts';
 import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
-import { checkBeforeClaude } from '../hostCall.ts';
+import { checkBeforeClaude, refreshAfterClaude } from '../hostCall.ts';
 import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { closestTo, esc } from '../ui/dom.ts';
 import { menuKeys } from '../ui/menuKeys.ts';
 import { closeOnOutsidePress, openAbove, openFlyout } from '../ui/popover.ts';
 import { reply } from './say.ts';
+import { renderSees } from './seesStrip.ts';
 
 const LEVELS: Record<Effort, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' };
 const DEFAULT = 'Default';
@@ -230,8 +231,25 @@ export function checkSavedModel(): Promise<void> | undefined {
   }));
 }
 
+// A call to Claude Code on Default can teach the host the window Default runs with. The fit of what Myra is sent and the
+// board chip both read it from these lists, so they are asked for again after each call and the strip is drawn from them.
+// An answer of no providers says nothing, as `listing` reads it, and neither does a failure: the lists stay.
+async function refreshLists() {
+  let answer: ProviderModels[] = [];
+  try {
+    answer = await Fenmyr.models();
+  } catch {
+    // the lists held stand
+  }
+  if (!answer.length || JSON.stringify(answer) === JSON.stringify(lists)) return;
+  lists = answer;
+  showPill();
+  renderSees();
+}
+
 export function initModelPicker() {
   checkBeforeClaude(checkSavedModel);
+  refreshAfterClaude(refreshLists);
   showPill();
   pill().onclick = () => (menuEl() ? closeMenu() : void openMenu());
   closeOnOutsidePress('#mcModel, #mcModelMenu', () => !!menuEl(), closeMenu);
