@@ -28,6 +28,10 @@ const SERIAL: Record<string, string> = {
   'tests/glideStaleFrame.ts': 'reads the view on every frame after a long task, so the frames must come on time',
   'tests/protoHop.ts': 'samples where Myra is on every frame of a hop',
   'tests/protoHopPath.ts': 'samples every frame of a hop and checks its path',
+  'tests/contextBar.ts':
+    'reads the opacity of the bar on each frame of a fade, so a stalled frame jumps it from 1 to 0 (failed once in CI beside another file)',
+  'tests/zoom.ts':
+    'sends a pinch and a flick as timed wheel events, and a busy machine drops steps of them (failed once in CI beside another file)',
   'tests/myraBusyLooks.ts':
     'draws her prop 60 and 100 ms into its slide, so a stall of the page between the two moves it (failed 1 run in 4 beside another file)',
   'tests/updateNow.ts':
