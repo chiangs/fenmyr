@@ -12,10 +12,11 @@ import type { AppInstall } from '../shared/buildStamp.ts';
 import type { UpdateInfo } from '../shared/ops.ts';
 import { channelFor, isUpdateChannel, type UpdateChannel } from '../shared/updateChannel.ts';
 import { compareVersions } from '../shared/version.ts';
+import { runGit } from './git.ts';
 import { download as fetchTo, getBytes } from './net.ts';
 import P from './paths.ts';
 import { newestTag } from './updateTags.ts';
-import { isRecord, readJSON, run, text, which } from './util.ts';
+import { isRecord, readJSON, text, which } from './util.ts';
 
 type Release = { tag_name: string; body: string; assets: { name: string; url: string }[] };
 
@@ -56,7 +57,7 @@ export function installKind(): Exclude<AppInstall, 'web'> {
 }
 
 async function git(args: string[], dir: string, timeout = 30) {
-  const r = await run('git', ['-C', dir, ...args], timeout);
+  const r = await runGit(dir, args, timeout);
   return { ok: r.code === 0, out: r.out.toString('utf8').trim() };
 }
 // What is actually installed, not what the folder has: a `git pull` there must not hide an update.
