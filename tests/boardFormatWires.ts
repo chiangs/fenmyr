@@ -70,6 +70,8 @@ const newCards = () => [
   card('lk', 'link', { url: 'https://example.com', description: 'Zqdesc' }),
   card('bt', 'bigTitle', { text: 'Zqbig' }),
 ];
+// the cards a wire joins, so reading the board keeps it: a wire with an end that is no card is dropped
+const joined = (...ids: string[]) => ids.map(id => card(id, 'note'));
 const unsorted = () => [
   card('tn', 'note', { name: 'Zqtray', text: 'Zqtraywords' }),
   card('tm', 'note', { text: 'Zqmate' }),
@@ -97,7 +99,9 @@ assert.deepStrictEqual(
 
 // a board of format 7 takes only this step: what the steps before it move is left as it is
 const strayNote = () => card('n', 'note', { name: 'Zqstray', title: 'Zqkept', text: 'Zqstraytext', body: 'Zqbody' });
-const fromSeven = open(board('b7', { v: 7, cards: [strayNote()], links: [FULL], tray: [], trayLinks: [TRAYED] }));
+const fromSeven = open(
+  board('b7', { v: 7, cards: [strayNote(), ...joined('td')], links: [FULL], tray: unsorted(), trayLinks: [TRAYED] }),
+);
 assert.deepStrictEqual(
   [fromSeven.v, json(fromSeven.wires), json(fromSeven.trayWires), keys(rec(fromSeven), 'links', 'trayLinks')],
   [BOARD_FORMAT, [FULL], [TRAYED], [false, false]],
@@ -109,7 +113,13 @@ assert.deepStrictEqual(
   'the steps before it do not run again: a note keeps its stray name and text',
 );
 const fromSix = open(
-  board('b6', { v: 6, cards: [card('f', 'font', { text: 'Zqsample' })], links: [PLAIN], tray: [], trayLinks: [] }),
+  board('b6', {
+    v: 6,
+    cards: [card('f', 'font', { text: 'Zqsample' }), ...joined('td', 'dc')],
+    links: [PLAIN],
+    tray: [],
+    trayLinks: [],
+  }),
 );
 assert.deepStrictEqual(
   [byId(fromSix, 'f').sample, json(fromSix.wires), json(fromSix.trayWires)],
@@ -120,6 +130,7 @@ assert.deepStrictEqual(
 // the current format and a newer one are left as they are
 const stray = board('b8', {
   v: BOARD_FORMAT,
+  cards: joined('td', 'dc'),
   wires: [PLAIN],
   links: [FULL],
   tray: [],
@@ -136,7 +147,17 @@ assert.deepStrictEqual(json(parseBoard(later)), later, 'a board of a later forma
 assert.deepStrictEqual(json(storedBoard(open(later))), later, 'and saves back in that format');
 
 // a board that holds both takes the new name's and drops the old, as no row says the old one wins
-const both = open(board('bb', { v: 7, links: [FULL], wires: [PLAIN], tray: [], trayLinks: [TRAYED], trayWires: [] }));
+const both = open(
+  board('bb', {
+    v: 7,
+    cards: joined('td', 'dc'),
+    links: [FULL],
+    wires: [PLAIN],
+    tray: [],
+    trayLinks: [TRAYED],
+    trayWires: [],
+  }),
+);
 assert.deepStrictEqual(
   [json(both.wires), json(both.trayWires), keys(rec(both), 'links', 'trayLinks')],
   [[PLAIN], [], [false, false]],
@@ -157,7 +178,10 @@ assert.deepStrictEqual(upgradeBoard(upgradeBoard(seven)), upgradeBoard(seven), '
 
 // the rows are the board's own: a card that holds a part called links keeps it
 const odd = open(
-  board('bo', { cards: [card('x', 'note', { links: ['Zqkept'], trayLinks: ['Zqtoo'] })], links: [PLAIN] }),
+  board('bo', {
+    cards: [card('x', 'note', { links: ['Zqkept'], trayLinks: ['Zqtoo'] }), ...joined('td', 'dc')],
+    links: [PLAIN],
+  }),
 );
 assert.deepStrictEqual(
   [byId(odd, 'x').links, byId(odd, 'x').trayLinks, json(odd.wires)],
@@ -277,8 +301,14 @@ assert.deepStrictEqual(
 const r = readZip(
   zipOf(manifestFor(['b1', 'b7', 'b8']), {
     b1: board('b1', { cards: oldCards(), links: [FULL], tray: unsorted(), trayLinks: [TRAYED] }),
-    b7: board('b7', { v: 7, links: [PLAIN], trayLinks: [] }),
-    b8: board('b8', { v: BOARD_FORMAT, wires: [PLAIN], trayWires: [TRAYED] }),
+    b7: board('b7', { v: 7, cards: joined('td', 'dc'), links: [PLAIN], trayLinks: [] }),
+    b8: board('b8', {
+      v: BOARD_FORMAT,
+      cards: joined('td', 'dc'),
+      tray: joined('tn', 'tm'),
+      wires: [PLAIN],
+      trayWires: [TRAYED],
+    }),
   }),
 );
 assert.ok(r.ok, 'a zip of boards is accepted');

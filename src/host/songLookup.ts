@@ -25,6 +25,7 @@ import {
   type SpotifyTarget,
   spotifyTarget,
 } from '../shared/songSources.ts';
+import { readBody } from './net.ts';
 import { text, type Untrusted } from './util.ts';
 
 type Answer = { status: number; json: unknown };
@@ -36,6 +37,8 @@ export type Deps = { send?: Send; timeout?: number; gap?: number };
 type Music = Pick<SongFound, 'genres' | 'moodTags' | 'about' | 'aboutUrl'>;
 
 const MUSICBRAINZ = 'https://musicbrainz.org/ws/2/';
+// an answer from these sources is a few kilobytes of JSON; one past this is treated as no answer
+const ANSWER_BYTES = 5_000_000;
 const TIMEOUT = 8;
 // a little over the second MusicBrainz asks for, so a timer that fires early can't break it
 const GAP = 1100;
@@ -81,7 +84,8 @@ function asker(version: string, deps: Deps): Ask {
       timer = setTimeout(() => stop.abort(), timeout * 1000);
     try {
       const res = await send(url, { headers, signal: stop.signal }),
-        body = await res.text();
+        { bytes, cut } = await readBody(res, ANSWER_BYTES),
+        body = cut ? '' : bytes.toString('utf8');
       return { status: res.status, json: res.ok ? JSON.parse(body) : undefined };
     } catch {
       return { status: 0, json: undefined };

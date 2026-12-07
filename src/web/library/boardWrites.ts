@@ -1,4 +1,4 @@
-import type { Board } from '../../shared/model.ts';
+import type { Board, Card } from '../../shared/model.ts';
 import { saveNow } from '../core/history.ts';
 import { session } from '../core/state.ts';
 
@@ -48,3 +48,7 @@ export function changeBoard(id: string, change: (b: Board) => boolean): Promise<
     if (change(b)) await Fenmyr.save(b);
   });
 }
+
+/** A card on the board or in its Unsorted tray. */
+export const cardIn = (b: Board, id: string): Card | undefined =>
+  b.cards.find(c => c.id === id) ?? b.tray.find(c => c.id === id);

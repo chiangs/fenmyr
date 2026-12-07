@@ -1,4 +1,4 @@
-import { saveNow } from '../core/history.ts';
+import { saveBeforeClose, saveNow } from '../core/history.ts';
 import { askToLeave } from './leaveRecording.ts';
 import { recordingsRunning } from './recordings.ts';
 
@@ -14,10 +14,22 @@ export function initCloseRecording() {
   });
 }
 
+// The host holds every close while the page writes the board (src/host/closeFlush.ts), then the page closes the window
+// again. That second close reaches beforeunload above, so a running recording still gets its question, and the answer's
+// own close goes through the host's hold once more, with nothing left to write.
+export async function closeOnceFlushed() {
+  await saveBeforeClose();
+  closeWindow();
+}
+
+function closeWindow() {
+  if (window.fenmyrWindow) window.fenmyrWindow.close();
+  else window.close();
+}
+
 // The stop's save() waits a moment, so the board is written now. By then nothing records, and the window closes at once.
 async function closeOnceSaved() {
   if (!(await askToLeave({ type: 'close' }))) return;
   await saveNow();
-  if (window.fenmyrWindow) window.fenmyrWindow.close();
-  else window.close();
+  closeWindow();
 }

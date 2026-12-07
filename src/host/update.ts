@@ -12,10 +12,11 @@ import type { AppInstall } from '../shared/buildStamp.ts';
 import type { UpdateInfo } from '../shared/ops.ts';
 import { channelFor, isUpdateChannel, type UpdateChannel } from '../shared/updateChannel.ts';
 import { compareVersions } from '../shared/version.ts';
-import { download as fetchTo, get } from './net.ts';
+import { runGit } from './git.ts';
+import { download as fetchTo, getBytes } from './net.ts';
 import P from './paths.ts';
 import { newestTag } from './updateTags.ts';
-import { isRecord, readJSON, run, text, which } from './util.ts';
+import { isRecord, readJSON, text, which } from './util.ts';
 
 type Release = { tag_name: string; body: string; assets: { name: string; url: string }[] };
 
@@ -56,7 +57,7 @@ export function installKind(): Exclude<AppInstall, 'web'> {
 }
 
 async function git(args: string[], dir: string, timeout = 30) {
-  const r = await run('git', ['-C', dir, ...args], timeout);
+  const r = await runGit(dir, args, timeout);
   return { ok: r.code === 0, out: r.out.toString('utf8').trim() };
 }
 // What is actually installed, not what the folder has: a `git pull` there must not hide an update.
@@ -67,10 +68,15 @@ async function installedCommit(dir: string) {
   return commit && (await git(['cat-file', '-e', `${commit}^{commit}`], dir)).ok ? commit : 'HEAD';
 }
 const newer = (a: string, b: string) => compareVersions(a, b) > 0;
+// a release's notes and asset list are a few kilobytes; this is only a stop for a runaway answer
+const JSON_BYTES = 5_000_000;
 async function latestRelease(): Promise<Release | null> {
   try {
-    const r = await get(releaseAPI, 30, { Accept: 'application/vnd.github+json', 'User-Agent': 'Fenmyr' });
-    const j: unknown = r.ok ? await r.json() : null;
+    const r = await getBytes(releaseAPI, 30, JSON_BYTES, {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'Fenmyr',
+    });
+    const j: unknown = r.ok && !r.cut ? JSON.parse(r.bytes.toString('utf8')) : null;
     if (!isRecord(j) || !text(j.tag_name)) return null;
     const assets = Array.isArray(j.assets) ? j.assets.filter(isRecord) : [];
     return {
@@ -162,6 +168,9 @@ function pendingVersion() {
     return null;
   }
 }
+// the AppImage is an Electron app, a few hundred megabytes; a gigabyte leaves room to grow
+const APPIMAGE_BYTES = 1_000_000_000;
+const IDLE_SECONDS = 60;
 async function download() {
   const r = await latestRelease();
   if (!r) throw new Error("Couldn't reach GitHub.");
@@ -172,7 +181,7 @@ async function download() {
   fs.rmSync(P.pendingDir, { recursive: true, force: true });
   fs.mkdirSync(P.pendingDir, { recursive: true });
   try {
-    await fetchTo(asset.url, pendingFile(), 1800, { 'User-Agent': 'Fenmyr' });
+    await fetchTo(asset.url, pendingFile(), IDLE_SECONDS, APPIMAGE_BYTES, { 'User-Agent': 'Fenmyr' });
   } catch {
     throw new Error("The download didn't finish.");
   }

@@ -7,7 +7,7 @@ import type { RepoOps } from './ops/repo.ts';
 import type { VaultOps } from './ops/vault.ts';
 
 export type { CaelestiaScheme, LinkPreview, SongDetails, SongFound, UpdateInfo } from './ops/app.ts';
-export type { Board, BoardSummary, Template } from './ops/board.ts';
+export type { Board, BoardSummary, KeptAside, Template } from './ops/board.ts';
 export type {
   CardPicture,
   Chattiness,
@@ -44,6 +44,8 @@ export type HostEvents = {
   caelestia: CaelestiaScheme | null;
   boardsChanged: null;
   settings: null;
+  // the window is closing: write the board before it does
+  flushBeforeClose: null;
   ghLogin: { ok: boolean; message: string };
   protoBuild: BuildEvent;
 };

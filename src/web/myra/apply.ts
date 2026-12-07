@@ -20,7 +20,7 @@ import { renderTray } from '../canvas/tray.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { uid } from '../core/base.ts';
 import { remember, save, showWhatMyraMade } from '../core/history.ts';
-import { appState, session } from '../core/state.ts';
+import { appState, session, stillOn } from '../core/state.ts';
 import { mdToHTML } from '../docs/docText.ts';
 import { docCard, ed, syncDoc } from '../docs/editor.ts';
 import { instantiate } from '../features/templateCards.ts';
@@ -55,7 +55,7 @@ export class Turn {
   }
   // false when another board is open, and then she says so
   stillOpen() {
-    if (session.board.id === this.#board) return true;
+    if (stillOn(this.#board)) return true;
     reply(LEFT_ALONE, 9000);
     return false;
   }

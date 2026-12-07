@@ -2,7 +2,8 @@ import { nameOf } from '../../shared/cardTypes.ts';
 import { type Card, type CardOf, isRecord } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { save, showWhatMyraMade } from '../core/history.ts';
-import { byId, session } from '../core/state.ts';
+import { byId, session, stillOn } from '../core/state.ts';
+import { cardIn, changeBoard } from '../library/boardWrites.ts';
 import { DL } from '../myra/chat.ts';
 import { addMsg } from '../myra/chatLog.ts';
 import { chatOpen, myraOpen } from '../myra/chatWindow.ts';
@@ -122,22 +123,35 @@ async function quoteFill(spots: Spot[]) {
   }
 }
 
-async function placeImages(spots: Spot[], list: unknown, key: 'svg' | 'url') {
-  let n = 0;
+// The board can be left while the pictures come, so each lands on its card by board and id, open or not. A picture that
+// can't be fetched leaves its spot empty.
+async function placeImages(boardId: string, spots: Spot[], list: unknown, key: 'svg' | 'url') {
+  const fetched: { id: string; src: string }[] = [];
   for (const it of readMade(list)) {
-    const c = spots.find(s => s.id === it.id);
-    if (!c) continue;
+    if (!spots.some(s => s.id === it.id)) continue;
     try {
-      c.src =
+      const src =
         key === 'svg'
           ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(it.svg)}`
           : await Fenmyr.fetchImage(it.url);
-      renderCard(c);
-      n++;
+      fetched.push({ id: it.id, src });
     } catch (_e) {}
   }
-  save();
-  return n;
+  const placed: Spot[] = [];
+  await changeBoard(boardId, b => {
+    for (const f of fetched) {
+      const c = cardIn(b, f.id);
+      if (c?.type !== 'box') continue;
+      c.src = f.src;
+      placed.push(c);
+    }
+    return placed.length > 0;
+  });
+  if (stillOn(boardId)) {
+    for (const c of placed) renderCard(c);
+    save();
+  }
+  return placed;
 }
 
 async function makeFill(spots: Spot[]) {
@@ -145,6 +159,7 @@ async function makeFill(spots: Spot[]) {
     'myra',
     `Making ${spots.length} image${spots.length > 1 ? 's' : ''} with Higgsfield… this can take a minute or two ✦`,
   );
+  const boardId = session.board.id;
   const job = startJob({ kind: 'pictures', n: spots.length });
   try {
     const r = parse(
@@ -154,14 +169,15 @@ async function makeFill(spots: Spot[]) {
         images: spots.map(c => ({ id: c.id, label: c.img ?? '', aspect: aspect(c) })),
       }),
     );
-    const n = await placeImages(spots, r.images, 'url');
+    const placed = await placeImages(boardId, spots, r.images, 'url'),
+      n = placed.length;
     job.end();
     say(
       n
         ? `Done! ${n} image${n > 1 ? 's are' : ' is'} in place ✦`
         : "Hmm, the images didn't come back. Nothing was placed.",
     );
-    if (n) showWhatMyraMade(spots.filter(c => c.src));
+    if (n) showWhatMyraMade(placed);
   } catch (e) {
     job.end();
     say(`Something went wrong making those: ${messageOf(e)}`);
@@ -171,6 +187,7 @@ async function makeFill(spots: Spot[]) {
 async function drawFill(spots: Spot[]) {
   if (!chatOpen()) myraOpen(true);
   addMsg('myra', `Drawing ${spots.length} little illustration${spots.length > 1 ? 's' : ''}…`);
+  const boardId = session.board.id;
   const job = startJob({ kind: 'pictures', n: spots.length });
   try {
     const r = parse(
@@ -179,10 +196,11 @@ async function drawFill(spots: Spot[]) {
         images: spots.map(c => ({ id: c.id, label: c.img ?? '', w: Math.round(c.w), h: Math.round(c.h) })),
       }),
     );
-    const n = await placeImages(spots, r.images, 'svg');
+    const placed = await placeImages(boardId, spots, r.images, 'svg'),
+      n = placed.length;
     job.end();
     say(n ? `Drew ${n} ✦ (want real photos later? that's Higgsfield)` : "I couldn't draw those this time.");
-    if (n) showWhatMyraMade(spots.filter(c => c.src));
+    if (n) showWhatMyraMade(placed);
   } catch (e) {
     job.end();
     say(`I couldn't draw those: ${messageOf(e)}`);

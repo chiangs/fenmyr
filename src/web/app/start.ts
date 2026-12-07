@@ -9,6 +9,7 @@ import { showConnections } from '../myra/helpers.ts';
 import { phone } from '../platform/phone.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { loadVaults } from '../vault/vaults.ts';
+import { tellKeptAside } from './keptAside.ts';
 import { currentVersion, maybeNews, newsKey } from './news.ts';
 import { openSetup } from './onboarding.ts';
 import { checkUpdate } from './updates.ts';
@@ -69,6 +70,7 @@ export function init64() {
     }, 400);
     showConnections(true);
     setTimeout(maybeNews, 700);
+    setTimeout(tellKeptAside, 1000);
     setTimeout(() => checkUpdate(), 4000);
   })();
 }

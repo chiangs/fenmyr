@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, type WebContents } from 'electron';
 import type { Ops } from '../shared/ops.ts';
+import { unlessBuilding } from './build.ts';
 import { stopCodeAgents } from './claudeCode.ts';
+import { holdCloseForSave } from './closeFlush.ts';
 import { appHandlers } from './handlers/app.ts';
 import { boardHandlers } from './handlers/board.ts';
 import { myraHandlers } from './handlers/myra.ts';
@@ -18,7 +20,7 @@ import { fromAppPage } from './senderCheck.ts';
 import * as storage from './storage.ts';
 import * as theme from './theme.ts';
 import * as update from './update.ts';
-import { isRecord, readJSON } from './util.ts';
+import { isRecord, readJSON, stopChildren } from './util.ts';
 import { send, setWin, win } from './windowState.ts';
 
 app.setName('Fenmyr');
@@ -86,7 +88,7 @@ function createWindow() {
   setWin(w);
   if (maximized) w.maximize();
   w.once('ready-to-show', () => w.show());
-  w.on('close', saveBounds);
+  holdCloseForSave(w, saveBounds);
   w.loadFile(appPage());
   const wc = w.webContents;
   // links on the board open in the browser, not inside the app
@@ -157,7 +159,7 @@ const isOp = (op: string): op is keyof Ops => Object.hasOwn(OPS, op);
 // every handler narrows its own arguments, so here they all take the same untrusted object
 const dispatch = (op: keyof Ops, args: Record<string, unknown>): unknown => {
   const handler: (a: Record<string, unknown>) => unknown = OPS[op];
-  return handler(args);
+  return unlessBuilding(op, args, () => handler(args));
 };
 
 ipcMain.on('fenmyr', async (e, m: unknown) => {
@@ -204,3 +206,4 @@ app.on('before-quit', saveBounds);
 // not in before-quit, which runs before the windows close: the page can cancel the close, and the quit with it
 app.on('will-quit', update.onQuit);
 app.on('will-quit', stopCodeAgents);
+app.on('will-quit', stopChildren);

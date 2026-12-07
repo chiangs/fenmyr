@@ -232,6 +232,18 @@ export async function bridge(t: Smoke) {
     webPromptOn,
     webPromptOff: prompt().includes('switched off in Settings'),
   });
+  // a file the host set aside is listed once it exists, with the time in its name
+  const none = await page.evaluate(() => Fenmyr.keptAside());
+  fs.writeFileSync(path.join(data, 'fenmyr', 'boards', 'gone.json.bad-1700000000000'), '{');
+  const listed = await page.evaluate(() => Fenmyr.keptAside());
+  fs.rmSync(path.join(data, 'fenmyr', 'boards', 'gone.json.bad-1700000000000'));
+  t.check(
+    'keptAside',
+    none.length === 0 &&
+      JSON.stringify(listed) ===
+        JSON.stringify([{ name: 'gone.json.bad-1700000000000', kind: 'board', at: 1700000000000 }]),
+    { none, listed },
+  );
 }
 
 // the picture, PDF and Word files the bridge checks saved, and the board file itself
