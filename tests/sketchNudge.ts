@@ -3,7 +3,7 @@
 // drawn, a click on the chip makes a sketch section round exactly those strokes and opens its name, and × or Escape
 // takes it down, as does any change to the board or going to another board. A sketch is offered once, even after a
 // restart, and never when its strokes sit in a section already. Name sketch on strokes in a sketch section opens that
-// section's name, not a second section. The idle wait after the last stroke is not tested: it takes a real wait.
+// section's name, not a second section. tests/sketchIdleOffer.ts covers the offer after the Pen rests.
 import assert from 'node:assert';
 import { sketchesOf } from '../src/shared/sketches.ts';
 import { launch } from './support/launch.ts';
