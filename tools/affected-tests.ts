@@ -7,7 +7,7 @@
 //   - it names a class or id on a line that changed in web/ or src/web/ (what tools/touched-tests.ts finds);
 //   - one of its string literals, or one in a tests/ helper it imports, names a changed file by repo path or by a file
 //     name no other file shares: a test that spawns a tool, reads a document or a stylesheet, or loads a fixture;
-//   - a changed file under src/ or tools/ is named after what the test is about: every word of its name is a word of the
+//   - a changed .ts file under src/ or tools/ is named after what the test is about: every word of its name is a word of the
 //     test's file name or of its line in tools/code-map/descriptions.json (src/web/cards/kanban.ts picks tests/kanbanDrag.ts).
 // A change to a file in EVERYTHING picks every test instead. It can miss a test whose link to a change is none of these:
 // a renderer or host edit that moves no class or id, sits in a file no test or description is named after, and is
@@ -42,6 +42,9 @@ const GENERIC = new Set(
     ' ',
   ),
 );
+
+// Words nearly every test description uses, so a file name made of them says nothing: run-tests, idle-check
+const COMMON = new Set(['test', 'tests', 'run', 'runs', 'check', 'checks']);
 
 export type Picks =
   | { kind: 'all'; file: string; why: string }
@@ -168,8 +171,9 @@ export function pick(changedAll: readonly string[], facts: Facts): Picks {
       { name: new Set(wordsOf(stemOf(t))), text: new Set(wordsOf(facts.descriptions[t] ?? '')) },
     ]),
   );
-  for (const file of changed.filter(f => /^(src|tools)\//.test(f) && !GENERIC.has(stemOf(f).toLowerCase()))) {
-    const stem = wordsOf(stemOf(file));
+  for (const file of changed.filter(f => /^(src|tools)\/.*\.ts$/.test(f) && !GENERIC.has(stemOf(f).toLowerCase()))) {
+    const stem = wordsOf(stemOf(file)).filter(w => !COMMON.has(w));
+    if (!stem.length) continue;
     // a short name, like git, is too common a word to look for in prose
     const prose = stemOf(file).length >= 4;
     for (const [test, { name, text }] of bag)

@@ -88,7 +88,10 @@ const project: Facts = {
     'tests/lone.ts': "console.log('nothing about a panel'); // the panel here is only a comment",
   },
   tracked: ['src/shared/rule.ts', 'tools/thing.ts', 'docs/guide.md', 'src/web/cards/kanban.ts', 'src/web/ui/panel.ts'],
-  descriptions: { 'tests/kanbanDrag.ts': 'Drags a card between the kanban columns and back.' },
+  descriptions: {
+    'tests/kanbanDrag.ts': 'Drags a card between the kanban columns and back.',
+    'tests/lone.ts': 'Checks the tests run.',
+  },
   diff: '',
   markup: [],
   withNode: false,
@@ -133,6 +136,7 @@ assert.deepStrictEqual(
   'a source file picks the test its words describe',
 );
 assert.deepStrictEqual(picked(['tools/kanban.ts']), ['tests/kanbanDrag.ts'], 'and so does a tool');
+assert.deepStrictEqual(picked(['tools/run-tests.ts']), [], 'nor does one named with the words every description has');
 assert.deepStrictEqual(picked(['src/web/cards/index.ts']), [], 'a name as bare as index says nothing about a test');
 
 const none = pick(['docs/guide.md', 'src/web/cards/render.ts'], project);
