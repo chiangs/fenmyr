@@ -478,6 +478,7 @@
     "tests/appearanceTab.ts": "Settings' seven tabs and which section and control sits on each, and the Accessibility section (Colour names, Thicker focus ring, Straight cards, Solid panels) for Clear and Lantern only.",
     "tests/idleCheck.ts": "Checks what tools/idle-check.ts finds (forever animations, frame loops, fast setInterval, SVG repeats) and that it fails on what nothing answers for, a stale entry and a deleted body.away rule.",
     "tests/nestTogether.ts": "Tests that two boards dropped into one other board at once both land there, whether it is closed or open.",
+    "tests/netBounds.ts": "Checks, against a local server, that network reads are bounded: a body that never ends, a huge page or picture and a download that stalls or grows too big all stop, leaving no .part.",
     "tests/solidPanels.ts": "Clear and Lantern show the toolbar's glass solid, Solid panels in Settings brings the blur back and is kept, and more contrast forces it solid again.",
     "tests/askCardPictures.ts": "Tests with no app that the host keeps only real card pictures with their ids, at most 20, Myra’s prompt lists them and the left-out ids, and the strip’s pictures chip follows the selection.",
     "tests/askSketches.ts": "Tests with no app that the host keeps at most 3 sketch pictures, only real PNGs within the size limit, drops a bad one without a throw, and writes them after the person’s files.",

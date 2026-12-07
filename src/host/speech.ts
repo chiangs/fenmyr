@@ -30,11 +30,13 @@ function whisperPath() {
   return null;
 }
 
+// FENMYR_WHISPER_SIZE can name any size, and the largest (large-v3) is about 3 GB, so the cap leaves room above it
+const MODEL_BYTES = 4_000_000_000;
 let downloading: Promise<void> | null = null;
 function downloadModel() {
   if (downloading) return downloading;
   fs.mkdirSync(path.dirname(modelFile()), { recursive: true });
-  downloading = download(modelURL(), modelFile(), 1800).finally(() => {
+  downloading = download(modelURL(), modelFile(), 60, MODEL_BYTES).finally(() => {
     downloading = null;
   });
   return downloading;
