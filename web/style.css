@@ -2564,10 +2564,10 @@ body[data-tb="l"] #tools svg[viewBox="0 0 24 24"], body[data-tb="l"] .tools .ic 
 body[data-tb="s"] .m-pill { height: 46px; }
 body[data-tb="l"] .m-pill { height: 58px; }
 /* Myra's button: no outline ring (it made her look taller than the toolbar), the toolbar's own shadow, plus a soft cloudberry-amber glow that breathes and a tiny wobble
-   every few seconds. Glows and transforms never change the box, so she stays exactly the toolbar's height. Calm mode and reduced motion keep the glow still.
+   every few seconds. Glows and transforms never change the box, so she stays exactly the toolbar's height. Calm mode, Motion off and reduced motion keep the glow still.
    The glow breathes by opacity, which the compositor runs without repainting her glass: animating the box's own shadow repainted the box,
    and the blur behind it, every frame. So the box draws no shadow itself, and three layers under her glass do. .m-still holds her shadow
-   as it stands (--m-still, which Calm, reduced motion and a frame with its animations removed show) and fades out for as long as she
+   as it stands (--m-still, which Calm, Motion off, reduced motion and a frame with its animations removed show) and fades out for as long as she
    breathes. .m-halo's ::before holds the glow at rest (--m-rest) and its ::after the glow at its peak (--m-peak), and the breath trades
    one for the other: the pair draws the old shadow exactly at both ends, where a rest shadow with the peak faded in over it is too
    bright at the top. Her toolbar shadow (--m-base) is in both, over the glow as it was. The layers sit at z-index -2 and are no parent
@@ -2603,6 +2603,10 @@ body[data-tb="l"] .m-pill { height: 58px; }
 /* away: her glow and wobble rest as the stamps do; a busy glow keeps going, and hurry keeps its faster glow (a busy pill has no wobble of its own) */
 body.away .m-pill { animation-iteration-count: 0; animation-fill-mode: forwards; }
 body.away .m-pill:not(.glow-red, .glow-green, .hurry) .m-still, body.away .m-pill:not(.glow-red, .glow-green, .hurry) .m-halo::before, body.away .m-pill:not(.glow-red, .glow-green, .hurry) .m-halo::after { animation-iteration-count: 0; animation-fill-mode: forwards; }
+/* Motion off (Settings' switch, body.calm) holds her wobble and glow as reduced motion does above: no animation, so .m-still shows her glow at rest. Away's way (a cycle drawn at its first
+   frame) would start again when a window that went away comes back, since ui/away.ts wakes every animation drawn at rest. A busy glow and hurry keep going, as they do away. */
+body.calm .m-pill { animation: none; }
+body.calm .m-pill:not(.glow-red, .glow-green, .hurry) .m-still, body.calm .m-pill:not(.glow-red, .glow-green, .hurry) .m-halo::before, body.calm .m-pill:not(.glow-red, .glow-green, .hurry) .m-halo::after { animation: none; }
 .tools .tb-over { display: none !important; }
 /* ··· is always the last cell */
 .tools .tb-more { order: 1; }
