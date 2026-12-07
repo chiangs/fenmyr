@@ -292,6 +292,8 @@ export async function collectionCount(t: Smoke) {
   const before = await state();
   await page.click('#selbar [data-sb="count"]');
   await shows(2);
+  // the bar draws its button again apart from the header, so it can be a step behind the count
+  await until(t, () => document.querySelector('#selbar [data-sb="count"]')?.classList.contains('on'));
   const on = await state();
   await page.keyboard.press('Control+z');
   await shows(-1);
