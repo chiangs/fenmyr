@@ -109,12 +109,29 @@ const groupName = (ids: string[]) => {
 
 export const lyAll = (n: LayerNode): string[] => (n.kind === 'group' ? n.ids : [...n.ids, ...n.kids.flatMap(lyAll)]);
 
+// Whether the list can be seen: not minimised, not switched off in Settings, and on a phone, in the sheet that is up.
+function listShown() {
+  const box = $('layers').closest('.box');
+  if (!box) return true;
+  if (box.classList.contains('wg-off')) return false;
+  if (box.classList.contains('in-sheet')) return box.classList.contains('shown') && $('sheet').classList.contains('on');
+  return !box.classList.contains('min');
+}
+
+// a rebuild put off because the list was shut, which opening it brings back
+let owed = false;
+
 export function renderLayers() {
   const list = $('layers');
   if (!list || !session.board) return;
   if (list.querySelector('[contenteditable="true"]')) return; // never rebuild under someone renaming
+  // the count sits in the title, which a minimised panel still shows
+  const count = String(session.board.cards.length || '');
+  if ($('layerCount').textContent !== count) $('layerCount').textContent = count;
+  // a list nobody can see is rebuilt when it opens, not on every key typed
+  owed = !listShown();
+  if (owed) return;
   const tree = layerTree();
-  $('layerCount').textContent = String(session.board.cards.length || '');
   // open whatever holds the selection, so a picked piece is always visible in the list
   const walk = (ns: LayerNode[], up: string[]): void =>
     ns.forEach(n => {
@@ -253,4 +270,9 @@ export function lyBringIntoView(ids: string[]) {
 }
 export function init13() {
   initLayerIcons();
+  const box = $('layers').closest('.box');
+  if (box)
+    new MutationObserver(() => {
+      if (owed && listShown()) layersSoon();
+    }).observe(box, { attributes: true, attributeFilter: ['class'] });
 }

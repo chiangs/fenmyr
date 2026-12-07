@@ -346,6 +346,8 @@ for (const hurry of [false, true]) {
   const when = hurry ? ', in a timer’s last two minutes' : '';
   await check(`perched in her open chat she keeps still while her box glows${when}`, async () => {
     await setChat(true);
+    // the test launcher has Motion off, which holds her wobble and resting glow still, and this is about them in motion
+    await page.evaluate(() => document.body.classList.remove('calm'));
     const seen = await page.evaluate(hurry => {
       const pill = document.getElementById('mPill'),
         slot = document.getElementById('gooSlot');
@@ -377,6 +379,7 @@ for (const hurry of [false, true]) {
         travel: Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)),
       };
     }, hurry);
+    await page.evaluate(() => document.body.classList.add('calm'));
     await setChat(false);
     assert.ok(seen.glows, 'her box still glows');
     assert.deepStrictEqual(seen.glowProps, ['opacity'], 'her glow changes only opacity, which repaints nothing');

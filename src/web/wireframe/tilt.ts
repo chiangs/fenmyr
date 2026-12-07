@@ -138,8 +138,10 @@ type Snap = { d: number; at: number; o: Box };
 export function snapWF(start: { c: Card; x: number; y: number }[], dx: number, dy: number) {
   const moving = new Set(start.map(s => s.c.id)),
     mine = start.filter(s => s.c.type !== 'drawing').map(s => ({ ...s, c: { ...s.c, ...realBox(s.c) } }));
-  $('guides').innerHTML = '';
-  if (!mine.length || session.space) return { dx, dy };
+  if (!mine.length || session.space) {
+    $('guides').innerHTML = '';
+    return { dx, dy };
+  }
   const x0 = Math.min(...mine.map(s => s.x)) + dx,
     y0 = Math.min(...mine.map(s => s.y)) + dy,
     x1 = Math.max(...mine.map(s => s.x + s.c.w)) + dx,
@@ -190,7 +192,8 @@ export function snapWF(start: { c: Card; x: number; y: number }[], dx: number, d
       right = Math.max(x1, by.o.x + by.o.w) + O + 10;
     g += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}"/>`;
   }
-  $('guides').innerHTML = g;
+  // the guides are written once, after every card is read, so a bigTitle's size isn't asked of a page already changed
+  if (g || $('guides').innerHTML) $('guides').innerHTML = g;
   return { dx, dy };
 }
 

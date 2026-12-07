@@ -52,7 +52,7 @@
       "kind": "frame",
       "file": "src/web/ui/away.ts",
       "match": "lookFrame = requestAnimationFrame(",
-      "reason": "This is whileLooking, the shared loop. It stops while away and runs for half a second after a nudge."
+      "reason": "This is whileLooking, the shared loop. It runs only after a wake (input, a resize, a change to the board's elements, a transition) and for half a second after the last one, watched or away, and so ends by itself."
     },
     {
       "kind": "frame",
