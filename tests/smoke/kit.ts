@@ -20,6 +20,10 @@ declare global {
     __readArgs(): Promise<string>;
     // pointer and key events, kept while the tag check waits for its box to take focus
     __tagTrace?: [number, string, string][];
+    // every glow her button showed since a check began watching, in order
+    __glows?: string[];
+    // where her slot and perch were at the last frame landedOnPerch looked
+    __sat?: string;
   }
 }
 
@@ -91,13 +95,30 @@ export function makeSmoke(o: Pick<Smoke, 'app' | 'page' | 'data' | 'out' | 'erro
   };
 }
 
-// types a line into Myra's chat box and sends it
-export async function send(t: Smoke, line: string, ms = 200) {
+const WAIT = 8000;
+
+// Waits for the page to show something. A wait that runs out is left to the check that reads the state, so it fails by
+// name instead of a timeout thrown from here.
+export const until = (t: Smoke, ready: (n: number) => unknown, n = 0, timeout = WAIT) =>
+  t.page.waitForFunction(ready, n, { timeout }).then(
+    () => undefined,
+    () => undefined,
+  );
+
+// Types a line into Myra's chat box and sends it. A slash command has run by the time the box is let go; for a line
+// she answers, or one that starts something later, `ready` is what the page shows once it has.
+export async function send(t: Smoke, line: string, ready?: () => unknown) {
   await t.page.fill('#mcInput', line);
   await t.page.keyboard.press('ControlOrMeta+Enter');
-  await t.page.waitForTimeout(ms);
+  await until(t, () => window.__t.field('#mcInput').value === '');
+  if (ready) await until(t, ready);
 }
 
+// opens the chat from her box, or folds it when it is open (her box only opens it), the way the page gets the clicks
+export const pill = async (t: Smoke) =>
+  (await t.page.evaluate(() => window.__t.el('#myra').classList.contains('chat')))
+    ? closeChat(t)
+    : t.page.evaluate(() => window.__t.click('#mPill'));
 // a new, empty chat, with her animation stopped and the box let go
 export const freshChat = (t: Smoke) =>
   t.page.evaluate(() => {
@@ -108,6 +129,34 @@ export const freshChat = (t: Smoke) =>
 
 // her chat closed the way a person folds it (her box only opens it)
 export const closeChat = (t: Smoke) => t.page.evaluate(() => window.__t.click('#mcClose'));
+
+// She has hopped onto her perch at the start of the chat's header and sat still there. Her hop is drawn a frame at a
+// time, so still() cannot see it: she is there when her slot sits on the perch with no squash left, in the same place
+// two frames running. Confetti keeps still() waiting, so a check that wants the page quiet as well calls it too.
+export async function landedOnPerch(t: Smoke) {
+  await until(t, () => {
+    const slot = window.__t.el('#gooSlot'),
+      s = slot.getBoundingClientRect(),
+      p = window.__t.el('#mcPerch').getBoundingClientRect(),
+      at = [s.left, s.top, p.left, p.top].join();
+    const sat = window.__sat === at;
+    window.__sat = at;
+    return (
+      sat &&
+      window.__fenmyr.perched() &&
+      /^translate\([^)]*\)$/.test(slot.style.transform) &&
+      Math.abs(s.left - p.left) < 3 &&
+      Math.abs(s.top - p.top) < 4
+    );
+  });
+}
+
+// She is back in her box: her slot has no offset left
+export const landedHome = (t: Smoke) =>
+  until(t, () => {
+    const transform = window.__t.el('#gooSlot').style.transform;
+    return transform === '' || transform === 'translate(0px, 0px)';
+  });
 
 // her chat panel open or closed, without the opening animation
 export const chatOpen = (t: Smoke, on: boolean) =>
