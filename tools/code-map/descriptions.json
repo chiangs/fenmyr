@@ -864,6 +864,7 @@
     "tests/sketches.ts": "Checks pen strokes gather into sketches: by container (smallest wins), by a pen’s reach, hidden ones left out, then ranked selected, wired, named, newest, and which sketches are unnamed.",
     "tests/sketchSend.ts": "Tests with no app what a build is sent of pen strokes: a sketch whole where its first stroke ranks, a screen’s strokes not twice, a sketch of an unsent screen, and a wire to a stroke.",
     "tests/sketchSvg.ts": "Tests with no app that the SVG of drawings keeps each pen’s width, each ink’s colour, white’s outline, the highlighter’s see-through look and each stroke’s place in the box around them.",
+    "tests/stampEdge.ts": "Checks a moving stamp carries its edge and shadow on a copy of its picture that moves with it, under the picture, while a spinning stamp or one with Motion off is filtered whole.",
     "tests/slashMenuFit.ts": "The slash menu fits in a short window: below the top of the window and above its box, scrolling when it has more rows than room, with the row picked by the arrow keys always in view.",
     "tests/slashMake.ts": "Checks /project, /folder and /board in Myra’s chat: in the menu and /help, what each does with a name and without, and her line, in the new board’s chat for /board.",
     "tests/madeLines.ts": "Checks the words she says once she has made a project, folder or board are written only in madeLines.ts, which the slash commands and her replies both read.",

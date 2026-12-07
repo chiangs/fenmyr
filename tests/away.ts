@@ -51,18 +51,17 @@ const nudge = () => page.evaluate(() => dispatchEvent(new PointerEvent('pointerm
 const awayAfter = () => page.waitForFunction(() => window.__fenmyr.isAway(), null, { timeout: 5000 });
 const classOn = () => page.waitForFunction(() => document.body.classList.contains('away'), null, { timeout: 15000 });
 
-// the names of the infinite animations running on something that is drawn
+// the names of the infinite animations running on something that is drawn, each once: a stamp's picture and the copy of it
+// that carries its edge run the same one
 const running = () =>
-  page.evaluate(() =>
-    document
-      .getAnimations()
-      .flatMap(a => {
-        const target = a.effect instanceof KeyframeEffect ? a.effect.target : null;
-        const live = a instanceof CSSAnimation && a.playState === 'running' && target && target.getClientRects().length;
-        return live && a.effect?.getComputedTiming().iterations === Infinity ? [a.animationName] : [];
-      })
-      .sort(),
-  );
+  page.evaluate(() => {
+    const names = document.getAnimations().flatMap(a => {
+      const target = a.effect instanceof KeyframeEffect ? a.effect.target : null;
+      const live = a instanceof CSSAnimation && a.playState === 'running' && target && target.getClientRects().length;
+      return live && a.effect?.getComputedTiming().iterations === Infinity ? [a.animationName] : [];
+    });
+    return [...new Set(names)].sort();
+  });
 // puts each animation of this name part of the way through its cycle, so what it does next can't pass for rest
 const seek = (name: string, at: number) =>
   page.evaluate(
@@ -235,7 +234,7 @@ try {
   );
   const first = frames[0]?.anims ?? [];
   assert.deepStrictEqual(
-    first.map(a => a.name).sort(),
+    [...new Set(first.map(a => a.name))].sort(),
     [...DECORATIVE].sort(),
     'the pill, the stamps, the birthday note’s Myra and the tour ring',
   );
