@@ -2,7 +2,7 @@ import { dialog } from 'electron';
 import * as gh from '../gh.ts';
 import * as git from '../git.ts';
 import { packageManager } from '../install.ts';
-import { need, text } from '../util.ts';
+import { need } from '../util.ts';
 import { send, theWindow } from '../windowState.ts';
 import type { Handlers } from './types.ts';
 
@@ -15,7 +15,13 @@ const signedInAs = (account: unknown) => {
 export const repoHandlers = {
   gitStatus: a => git.status(need.path(a.path, 'path')),
   gitInit: a => git.init(need.path(a.path, 'path')),
-  gitSetIdentity: a => git.setIdentity(need.path(a.path, 'path'), text(a.name), text(a.email), a.everywhere === true),
+  gitSetIdentity: a =>
+    git.setIdentity(
+      need.path(a.path, 'path'),
+      need.text(a.name, 'name'),
+      need.text(a.email, 'email'),
+      a.everywhere === true,
+    ),
   ghStatus: () => gh.status(),
   repoPick: async () => {
     const r = await dialog.showOpenDialog(theWindow(), {
@@ -26,7 +32,7 @@ export const repoHandlers = {
   },
   packageManager: () => packageManager(),
   gitSetup: () => git.setup(),
-  gitSetGlobalIdentity: a => git.setGlobalIdentity(text(a.name), text(a.email)),
+  gitSetGlobalIdentity: a => git.setGlobalIdentity(need.text(a.name, 'name'), need.text(a.email, 'email')),
   ghLogin: () => gh.startLogin(r => send('ghLogin', r)),
   ghLoginCancel: () => gh.cancelLogin(),
   ghSetupGit: () => gh.setupGit(),
@@ -35,8 +41,13 @@ export const repoHandlers = {
   gitKeepMine: async a =>
     git.keepMine(need.path(a.root, 'root'), need.text(a.branch, 'branch'), await signedInAs(a.account)),
   gitTakeTheirs: a => git.takeTheirs(need.path(a.root, 'root')),
-  gitCommit: a => git.commitFolder(need.path(a.root, 'root'), need.rel(a.dir, 'dir'), text(a.message)),
+  gitCommit: a => git.commitFolder(need.path(a.root, 'root'), need.rel(a.dir, 'dir'), need.text(a.message, 'message')),
   gitPush: async a => git.push(need.path(a.root, 'root'), await signedInAs(a.account)),
   ghRepoCreate: a =>
-    gh.createRepo(need.path(a.path, 'path'), need.text(a.account, 'account'), text(a.name), a.private !== false),
+    gh.createRepo(
+      need.path(a.path, 'path'),
+      need.text(a.account, 'account'),
+      need.text(a.name, 'name'),
+      a.private !== false,
+    ),
 } satisfies Partial<Handlers>;

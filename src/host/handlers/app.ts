@@ -1,9 +1,12 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { shell } from 'electron';
+import { diagnosticsText, LOG_LINES } from '../../shared/diagnosticsText.ts';
 import { appBuild } from '../appBuild.ts';
 import { logPageError } from '../callLog.ts';
 import { fonts } from '../fonts.ts';
+import { readTail } from '../log.ts';
 import * as net from '../net.ts';
 import P from '../paths.ts';
 import { lookupSong } from '../songLookup.ts';
@@ -28,10 +31,18 @@ export const appHandlers = {
   },
   version: () => update.appVersion(),
   appBuild: () => appBuild(),
+  diagnostics: a =>
+    diagnosticsText({
+      build: appBuild(),
+      channel: update.channelOf(a.channel),
+      log: readTail(P.logsDir, LOG_LINES),
+      home: os.homedir(),
+      at: new Date(),
+    }),
   linkPreview: a => net.linkPreview(text(a.url)),
   songLookup: a => lookupSong(a, update.appVersion()),
   fetchImage: async a => {
-    const d = await net.fetchImage(text(a.url));
+    const d = await net.fetchImage(need.text(a.url, 'url'));
     if (!d) throw new Error("couldn't load that image");
     return d;
   },
