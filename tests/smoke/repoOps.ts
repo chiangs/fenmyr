@@ -1,17 +1,25 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Smoke } from './kit.ts';
 
 // The bridge operations for repos and prototypes, each called once against a throwaway repo: what they answer, and
-// that a wrong request is refused in words. Sign-in, GitHub and npm need the network or a person, and have tests of
-// their own. The builder has its own group, in builder.ts.
+// that a wrong request is refused in words. Keeping a branch pushes it to a bare repo on this machine; a package name
+// npm wouldn't take and a GitHub repo with a bad name or folder are refused before npm or gh is run. Signing in, the
+// install itself and the GitHub repo need the network or a person, and have tests of their own. The builder has its own
+// group, in builder.ts.
 export async function repoOps(t: Smoke) {
   const { page, data } = t;
   const repo = path.join(data, 'smoke-repo'),
-    other = path.join(data, 'smoke-other');
-  for (const d of [repo, other]) fs.mkdirSync(d, { recursive: true });
+    other = path.join(data, 'smoke-other'),
+    keep = path.join(data, 'smoke-keep'),
+    bare = path.join(data, 'smoke-bare.git');
+  for (const d of [repo, other, keep]) fs.mkdirSync(d, { recursive: true });
+  execFileSync('git', ['init', '-q', '--bare', bare]);
+  execFileSync('git', ['-C', keep, 'init', '-q']);
+  execFileSync('git', ['-C', keep, 'remote', 'add', 'origin', bare]);
   const r = await page.evaluate(
-    async ({ repo, other }) => {
+    async ({ repo, other, keep }) => {
       const F = window.Fenmyr,
         refused = (p: Promise<unknown>) =>
           p.then(
@@ -57,6 +65,21 @@ export async function repoOps(t: Smoke) {
       const renamed = await F.protoRename({ root: repo, dir: proto.dir, name: 'Smoke renamed' });
       const restored = await F.protoRestore({ root: repo, dir: 'prototypes/gone', name: 'Gone', stack: 'html' });
       const picture = await F.captureArea({ x: 0, y: 0, w: 40, h: 30 });
+      const badPackage = await refused(
+        F.protoInstall({ root: repo, packages: ['left-pad', '--ignore-scripts=false'] }),
+      );
+      const noPackage = await refused(F.protoInstall({ root: repo, packages: [] }));
+      const relativeFolder = await refused(
+        F.ghRepoCreate({ path: 'relative/folder', account: 'nobody', name: 'fine-name', private: true }),
+      );
+      const badRepoName = await refused(
+        F.ghRepoCreate({ path: repo, account: 'nobody', name: 'bad name!', private: true }),
+      );
+      await F.gitSetIdentity({ path: keep, name: 'Smoke', email: 'smoke@example.com', everywhere: false });
+      const mine = await F.protoCreate({ root: keep, name: 'Smoke keep', stack: 'html' });
+      await F.gitCommit({ root: keep, dir: mine.dir, message: 'Smoke keep' });
+      const notOurs = await refused(F.gitKeepMine({ root: keep, account: '', branch: 'main' }));
+      const kept = await F.gitKeepMine({ root: keep, account: '', branch: 'prototype/smoke-keep' });
       return {
         folder: folder.kind,
         made: made.kind === 'repo' && made.head === null,
@@ -84,10 +107,25 @@ export async function repoOps(t: Smoke) {
         renamed: renamed.dir,
         restored,
         picture: picture.startsWith('data:image/png;base64,'),
+        badPackage,
+        noPackage,
+        relativeFolder,
+        badRepoName,
+        notOurs,
+        kept: kept.kind === 'repo' ? { branch: kept.branch, upstream: kept.upstream, head: kept.head } : null,
       };
     },
-    { repo, other },
+    { repo, other, keep },
   );
+  const pushed = (() => {
+    try {
+      return execFileSync('git', ['-C', bare, 'rev-parse', '--verify', 'refs/heads/prototype/smoke-keep'])
+        .toString()
+        .trim();
+    } catch {
+      return '';
+    }
+  })();
   t.checkAll('repoOps', {
     folderIsNotRepo: r.folder === 'folder',
     init: r.made,
@@ -113,6 +151,16 @@ export async function repoOps(t: Smoke) {
     renamed: r.renamed === 'prototypes/smoke-renamed',
     restoredFresh: r.restored === 'fresh',
     capture: r.picture,
+    packageNameRefused: /“--ignore-scripts=false” isn't a package name npm accepts/.test(r.badPackage),
+    noPackagesRefused: /isn't a package name npm accepts/.test(r.noPackage),
+    repoNeedsFullPath: /full path/.test(r.relativeFolder),
+    repoNameRefused: /letters, numbers, dots, dashes and underscores/.test(r.badRepoName),
+    keepNeedsOurBranch: /isn't a branch name Fenmyr makes/.test(r.notOurs),
+    keptMine:
+      r.kept?.branch === 'prototype/smoke-keep' &&
+      r.kept.upstream === 'origin/prototype/smoke-keep' &&
+      !!r.kept.head &&
+      pushed === r.kept.head,
   });
 }
 

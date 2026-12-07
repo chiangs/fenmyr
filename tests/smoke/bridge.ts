@@ -51,17 +51,6 @@ export async function bridge(t: Smoke) {
       // a link that isn't Spotify's is answered with nothing and no request, so this never reaches the internet
       song = await Fenmyr.songLookup({ url: 'https://example.com/not-a-spotify-song', title: 'Song', by: 'Artist' }),
       speech = await Fenmyr.speechStatus();
-    const unknown = await new Promise(res => {
-      const id = 999999,
-        o = window.__fenmyrReply;
-      window.__fenmyrReply = (i, ok, v) => {
-        if (i === id) {
-          window.__fenmyrReply = o;
-          res(v);
-        } else o?.(i, ok, v);
-      };
-      window.fenmyrHost?.post({ id, op: 'nope', args: {} });
-    });
     // a video goes in by chunks and comes back through fenmyrmedia:// with byte ranges
     const blob = new Blob([new Uint8Array(5000).fill(7)], { type: 'video/mp4' }),
       media = await Fenmyr.saveMedia(blob),
@@ -121,7 +110,6 @@ export async function bridge(t: Smoke) {
       usage,
       song,
       speech,
-      unknown,
       media,
       range,
       png,
@@ -170,11 +158,6 @@ export async function bridge(t: Smoke) {
       ('behind' in r.update && typeof r.update.behind === 'number' && Array.isArray(r.update.notes)),
   });
   t.check('updateProgress', r.progress === null, r.progress);
-  t.check(
-    'unknownOp',
-    JSON.stringify(r.unknown) === JSON.stringify({ code: 'unknown-op', message: 'unknown op nope' }),
-    r.unknown,
-  );
   t.check('range', r.range[0] === 206 && r.range[1] === 100, r.range);
   t.checkAll('first', {
     name: r.first.name === 'My first board',
@@ -248,6 +231,7 @@ export async function bridge(t: Smoke) {
         JSON.stringify([{ name: 'gone.json.bad-1700000000000', kind: 'board', at: 1700000000000 }]),
     { none, listed },
   );
+  await hostPieces(t);
 }
 
 // the picture, PDF and Word files the bridge checks saved, and the board file itself
@@ -263,4 +247,88 @@ export async function exportsWritten(t: Smoke) {
     docx: files.includes('Doc.docx'),
     boardOnDisk: fs.existsSync(path.join(t.data, 'fenmyr/boards/smoke1.json')),
   });
+}
+
+// What the page has no method of its own for, or only reaches through another: an operation sent by name as the bridge
+// sends it (an unknown one is refused), a video in its three pieces, your own templates, the Caelestia scheme, and the
+// usage Myra keeps being cleared.
+async function hostPieces(t: Smoke) {
+  const r = await t.page.evaluate(async () => {
+    let seq = 0;
+    const refused = (p: Promise<unknown>) =>
+        p.then(
+          () => '',
+          e => (e instanceof Error ? e.message : String(Reflect.get(Object(e), 'message') ?? e)),
+        ),
+      op = (name: string, args: object) =>
+        new Promise<unknown>((res, rej) => {
+          const id = 900000 + ++seq,
+            was = window.__fenmyrReply;
+          window.__fenmyrReply = (i, ok, v) => {
+            if (i !== id) return was?.(i, ok, v);
+            window.__fenmyrReply = was;
+            // a refusal stays the host's own { code, message }, as it crossed the bridge
+            return ok ? res(v) : rej(v);
+          };
+          window.fenmyrHost?.post({ id, op: name, args });
+        });
+    const unknown = await op('nope', {}).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    const video = String(await op('mediaBegin', { ext: 'webm?!' }));
+    await op('mediaChunk', { name: video, data: btoa('abc') });
+    await op('mediaChunk', { name: video, data: btoa('def') });
+    const address = String(await op('mediaEnd', { name: video })),
+      emptyChunk = await refused(op('mediaChunk', { name: video, data: '' })),
+      slashes = await op('mediaEnd', { name: 'a/b.mp4' }),
+      served = await (await fetch(address)).text();
+    const tpl = { id: 'smoke-tpl', name: 'Smoke template', cards: [] },
+      tplSaved = await Fenmyr.saveTemplate(tpl),
+      tplListed = (await Fenmyr.templates()).some(x => x.id === tpl.id),
+      tplNoId = await refused(Fenmyr.saveTemplate({ ...tpl, id: '' })),
+      tplRemoved = await Fenmyr.removeTemplate(tpl.id),
+      tplGone = !(await Fenmyr.templates()).some(x => x.id === tpl.id);
+    const scheme = await Fenmyr.caelestia();
+    const asks = (await Fenmyr.usage()).all.asks,
+      reset = await Fenmyr.resetUsage(),
+      cleared = await Fenmyr.usage();
+    return {
+      unknown,
+      video,
+      address,
+      emptyChunk,
+      slashes,
+      served,
+      tpl: { tplSaved, tplListed, tplNoId, tplRemoved, tplGone },
+      scheme,
+      usage: { asks, reset, all: cleared.all.asks, since: cleared.since },
+    };
+  });
+  t.check(
+    'unknownOp',
+    JSON.stringify(r.unknown) === JSON.stringify({ code: 'unknown-op', message: 'unknown op nope' }),
+    r.unknown,
+  );
+  // the host knows the file by its name and ends it at an address under the media folder; a slash can't lead out of it
+  const kept = path.join(t.data, 'fenmyr', 'media', r.video);
+  t.checkAll('mediaPieces', {
+    named: /^[0-9a-f-]{36}\.webm$/.test(r.video),
+    written: fs.existsSync(kept) && fs.readFileSync(kept, 'utf8') === 'abcdef',
+    address: r.address === `fenmyrmedia://media/${r.video}` && r.served === 'abcdef',
+    emptyRefused: r.emptyChunk === "Couldn't save that video.",
+    slashes: r.slashes === 'fenmyrmedia://media/ab.mp4',
+  });
+  t.checkAll('ownTemplates', {
+    saved: r.tpl.tplSaved === true && r.tpl.tplListed,
+    noIdRefused: r.tpl.tplNoId === 'bad template',
+    removed: r.tpl.tplRemoved === true && r.tpl.tplGone,
+  });
+  // with no scheme file under the state folder there is none to follow; a real one has its surface and accent
+  t.check('caelestia', r.scheme === null || (!!r.scheme.colours.primary && !!r.scheme.colours.surface), r.scheme);
+  t.check(
+    'resetUsage',
+    r.usage.reset === true && r.usage.asks > 0 && r.usage.all === 0 && r.usage.since === 0,
+    r.usage,
+  );
 }

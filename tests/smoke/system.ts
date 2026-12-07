@@ -1,0 +1,93 @@
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import type { Smoke } from './kit.ts';
+
+// what the stand-ins for the file manager and the browser were asked, in order
+type Asked = { reveal: string[]; path: string[]; url: string[] };
+
+// What the host asks of the computer, with the programs it asks stood in for: the file manager, the browser and the
+// open dialog say what they were asked, and a page and a picture are fetched from a server of the test's own on this
+// machine. Only web, mail and Obsidian links are opened; the Chromium licences open when the file is next to Electron.
+export async function system(t: Smoke) {
+  const { app, page, data } = t;
+  const have = await app.evaluate(({ shell, dialog }) => {
+    const asked: Asked = { reveal: [], path: [], url: [] };
+    Reflect.set(globalThis, '__asked', asked);
+    shell.showItemInFolder = p => {
+      asked.reveal.push(p);
+    };
+    shell.openPath = async p => {
+      asked.path.push(p);
+      return '';
+    };
+    shell.openExternal = async u => {
+      asked.url.push(u);
+    };
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: ['/the/folder/chosen'] });
+    return process.execPath;
+  });
+  const server = http.createServer((req, res) => {
+    const ok = (type: string, body: string | Buffer) => res.writeHead(200, { 'content-type': type }).end(body);
+    if (req.url === '/page')
+      ok(
+        'text/html',
+        '<title>Smoke page</title><meta property="og:description" content="About the page"><meta property="og:image" content="/pic.png">',
+      );
+    else if (req.url === '/pic.png') ok('image/png', Buffer.alloc(300, 1));
+    else res.writeHead(404).end('no');
+  });
+  await new Promise<void>(res => server.listen(0, '127.0.0.1', res));
+  const address = server.address(),
+    base = `http://127.0.0.1:${address && typeof address === 'object' ? address.port : 0}`;
+  const r = await page
+    .evaluate(async base => {
+      const refused = (p: Promise<unknown>) =>
+        p.then(
+          () => '',
+          e => (e instanceof Error ? e.message : String(e)),
+        );
+      return {
+        reveal: [await Fenmyr.reveal(), await Fenmyr.reveal('/some/file.png')],
+        licences: await refused(Fenmyr.chromiumLicenses()),
+        opened: await Promise.all(
+          [
+            'https://example.com/a',
+            'mailto:me@example.com',
+            'obsidian://open?vault=v',
+            'javascript:alert(1)',
+            'file:///etc/passwd',
+          ].map(u => Fenmyr.openURL(u)),
+        ),
+        picked: await Fenmyr.repoPick(),
+        prepare: await refused(Fenmyr.updatePrepare()),
+        cancel: await Fenmyr.ghLoginCancel(),
+        preview: await Fenmyr.linkPreview(`${base}/page`),
+        image: await Fenmyr.fetchImage(`${base}/pic.png`),
+        noImage: await refused(Fenmyr.fetchImage(`${base}/gone.png`)),
+      };
+    }, base)
+    .finally(() => server.close());
+  const asked = await app.evaluate(() => {
+      const seen: Asked = Reflect.get(globalThis, '__asked');
+      return seen;
+    }),
+    licences = path.join(path.dirname(have), 'LICENSES.chromium.html');
+  t.checkAll('system', {
+    revealsBoards:
+      r.reveal.every(x => x === true) &&
+      asked.reveal.join() === `${path.join(data, 'fenmyr', 'boards')},/some/file.png`,
+    licences: fs.existsSync(licences)
+      ? r.licences === '' && asked.path.join() === licences
+      : /isn't next to Electron/.test(r.licences),
+    onlyLinksPeopleMean:
+      r.opened.every(x => x === true) &&
+      asked.url.join() === 'https://example.com/a,mailto:me@example.com,obsidian://open?vault=v',
+    repoPick: r.picked === '/the/folder/chosen',
+    updatePrepare: /update/i.test(r.prepare),
+    loginCancelNone: r.cancel === true,
+    linkPreview:
+      r.preview.title === 'Smoke page' && r.preview.desc === 'About the page' && r.preview.image === `${base}/pic.png`,
+    fetchImage: r.image.startsWith('data:image/png;base64,') && r.noImage === "couldn't load that image",
+  });
+}

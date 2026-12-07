@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { type Smoke, until } from './kit.ts';
+import { vaultOps } from './vaultOps.ts';
 
 // Your own templates, and Obsidian vaults: connecting one, notes on the board, and Myra reading them.
 export async function library(t: Smoke) {
@@ -8,6 +9,7 @@ export async function library(t: Smoke) {
   await vaults(t);
   await vaultAI(t);
   await vaultTasks(t);
+  await vaultOps(t);
 }
 
 // save the board as a template, see it under Yours, add it to a board (twice: new ids each time) and open it as a new board

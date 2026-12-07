@@ -15,6 +15,7 @@ import { previewPages, repoOps } from './smoke/repoOps.ts';
 import { sender } from './smoke/sender.ts';
 import { crashed, report, watchConsole } from './smoke/session.ts';
 import { writeStandIns } from './smoke/standIns.ts';
+import { system } from './smoke/system.ts';
 import { zipOps } from './smoke/zipOps.ts';
 import { HEADLESS, MOUSE, TEST_RUN } from './support/launch.ts';
 
@@ -76,6 +77,7 @@ import { HEADLESS, MOUSE, TEST_RUN } from './support/launch.ts';
   await askFiles(t);
   await repoOps(t);
   await previewPages(t);
+  await system(t);
   await builder(t);
   await explainer(t);
   const ok = report(t, 'Smoke test');
