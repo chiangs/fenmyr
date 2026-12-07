@@ -1,0 +1,79 @@
+import type { BoardGuides } from '../guides.ts';
+import type { ModelChoice } from '../models.ts';
+import type { CardPicture } from './myra.ts';
+
+export type ProtoOps = {
+  // a new prototype's code folder and starter files in a linked repo
+  protoCreate: {
+    args: { root: string; name: string; stack: 'react' | 'html' };
+    result: { dir: string; stack: 'react' | 'html' };
+  };
+  protoCopy: { args: { fromRoot: string; dir: string; toRoot: string }; result: { dir: string; files: number } };
+  protoExists: { args: { root: string; dir: string }; result: boolean };
+  // the prototypes already in a repo's prototypes/ folder, named by their page's title
+  protoFind: { args: { root: string }; result: { dir: string; stack: 'react' | 'html'; name: string }[] };
+  protoRename: { args: { root: string; dir: string; name: string }; result: { dir: string } };
+  // restored: from the last commit; fresh: starter files, since it was never committed
+  protoRestore: {
+    args: { root: string; dir: string; name: string; stack: 'react' | 'html' };
+    result: 'restored' | 'fresh';
+  };
+  protoFiles: { args: { root: string; dir: string }; result: string[] };
+  // a prototype's files as they were at a commit, by path inside its folder, for showing a capture again
+  protoAtCommit: { args: { root: string; dir: string; commit: string }; result: Record<string, string> };
+  protoRead: { args: { root: string; dir: string; file: string }; result: string };
+  // a built preview, saved as a page and opened in the person's browser
+  previewOpen: { args: { html: string; name: string }; result: true };
+  // a built preview, kept to be served to the preview frame from an origin of its own, fenmyrpreview://
+  previewPage: { args: { html: string }; result: { url: string } };
+  // Myra writing a prototype's code: answers with the build's id at once, and protoBuild events follow; busy when a
+  // build is already running in the repo
+  protoBuild: {
+    args: {
+      root: string;
+      dir: string;
+      stack: 'react' | 'html';
+      request: string;
+      purpose: string;
+      device: string;
+      // ranked, most worth keeping first, each as the builder reads it, in JSON; the host keeps as many as the model's
+      // window has room for
+      cards: { id: string; text: string }[];
+      // the board's own rules and design from its doc cards: they add to the repo's myra.md and design.md and win where
+      // they differ, or replace the repo's text when ignoreRepo is on
+      guides: BoardGuides;
+      // a vibe build: the design is left out of what the builder is sent and the look is its own call, following the
+      // request, which is Myra's reading of the board's mood; the rules are sent as usual
+      vibe: boolean;
+      errors: string;
+      // what the sketches, screenshots and wireframes look like, as data: URLs, ranked as the cards are; id: the card's
+      pictures: CardPicture[];
+      // card ids: screens out of view, so no picture was taken; pictures too big to send; and cards past the most
+      // pictures a build takes, whose picture wasn't
+      unseen: string[];
+      tooBig: string[];
+      over: string[];
+      // the renderer's names for the build and its board, which its end repeats
+      build: string;
+      board: string;
+      myraModel?: ModelChoice;
+    };
+    result: { kind: 'started'; id: string } | { kind: 'busy' };
+  };
+  // kills the Claude Code of the build with this id (the one protoBuild answered); false when none is running. The build
+  // ends with an error event that says the person stopped it, with the files it had changed
+  protoBuildStop: { args: { id: string }; result: boolean };
+  // part of the window as a PNG data: URL, for a wireframe's picture
+  captureArea: { args: { x: number; y: number; w: number; h: number }; result: string };
+  // when: seconds since 1970 of the last commit touching it, 0 when it has none
+  protoLastChange: { args: { root: string; dir: string }; result: { branch: string; when: number; subject: string } };
+  // a short explanation, in Myra's words, of how the prototype's code works now, starting with these files (paths inside
+  // its folder), from a Claude Code run that can only read
+  protoExplain: { args: { root: string; dir: string; files: string[]; myraModel?: ModelChoice }; result: string };
+  // busy, with nothing put back, while a build runs in the repo
+  protoUndo: { args: { root: string; dir: string; snapshot: string }; result: { kind: 'undone' } | { kind: 'busy' } };
+  // a file of an installed package, or null when there's none by that name
+  protoModule: { args: { root: string; file: string }; result: string | null };
+  protoInstall: { args: { root: string; packages: string[] }; result: string[] };
+  protoWriteTweaks: { args: { root: string; dir: string; json: string }; result: true };
+};

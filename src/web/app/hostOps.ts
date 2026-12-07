@@ -1,0 +1,82 @@
+import { appBuildOf, readStamp } from '../../shared/buildStamp.ts';
+import type { Ops } from '../../shared/ops.ts';
+import type { UpdateChannel } from '../../shared/updateChannel.ts';
+import { call, desktopOnly } from '../hostCall.ts';
+import { NEWS } from './newsItems.ts';
+
+export const appOps = {
+  caelestia: () => call('caelestia'),
+  chromiumLicenses: () => call('chromiumLicenses'),
+  version: () => call('version'),
+  appBuild: () => call('appBuild'),
+  linkPreview: (url: string) => call('linkPreview', { url }),
+  songLookup: (song: Ops['songLookup']['args']) => call('songLookup', song),
+  fetchImage: (url: string) => call('fetchImage', { url }),
+  openURL: (url: string) => call('openURL', { url }),
+  reveal: (path?: string) => call('reveal', path ? { path } : {}),
+  fonts: () => call('fonts'),
+  updateCheck: (channel: UpdateChannel) => call('updateCheck', { channel }),
+  updateNow: (channel: UpdateChannel) => call('updateNow', { channel }),
+  updateProgress: () => call('updateProgress'),
+  updatePrepare: () => call('updatePrepare'),
+};
+
+export const appFallbacks: typeof appOps = {
+  async caelestia() {
+    return null;
+  },
+  chromiumLicenses: desktopOnly,
+  updateCheck: desktopOnly,
+  updatePrepare: desktopOnly,
+  updateNow: desktopOnly,
+  updateProgress: async () => null,
+  version: desktopOnly,
+  // a browser has no build of its own, so it counts as the newest version with news
+  async appBuild() {
+    return appBuildOf(Object.keys(NEWS).at(-1) ?? '', readStamp(null), {
+      install: 'web',
+      platform: 'web',
+      arch: null,
+      electron: null,
+      chrome: null,
+    });
+  },
+  async fetchImage(url: string) {
+    return url;
+  },
+  async openURL(url: string) {
+    window.open(url, '_blank');
+    return true as const;
+  },
+  async fonts() {
+    return [
+      'DM Sans',
+      'Caveat',
+      'Inter',
+      'Helvetica Neue',
+      'Arial',
+      'Georgia',
+      'Times New Roman',
+      'Courier New',
+      'SF Pro Display',
+      'Avenir Next',
+      'Futura',
+      'Menlo',
+    ];
+  },
+  async reveal() {
+    alert('Your boards live in this browser while you try Fenmyr here. In the desktop app this opens their folder.');
+    return true as const;
+  },
+  async linkPreview(url: string) {
+    let host = url;
+    try {
+      host = new URL(url).hostname.replace(/^www\./, '');
+    } catch (_e) {}
+    return { title: host, desc: url, image: '', tags: {} };
+  },
+  // looking a song up is the desktop app's: the sources it asks don't answer a page
+  async songLookup() {
+    return { genres: [], moodTags: [], about: '', aboutUrl: '', lyrics: '' };
+  },
+};
