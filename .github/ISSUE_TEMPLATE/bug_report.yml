@@ -83,6 +83,12 @@ body:
         Fenmyr 1.1.0-beta.3 (Beta)
         Commit 1a2b3c4
       render: text
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        In Settings → About → Copy diagnostics, then paste it here. It holds the same details and the last lines of Fenmyr's log, which helps most when something crashed or stopped working. The log keeps out your boards, but look it over before you post it: issues are public.
   - type: input
     id: system
     attributes:

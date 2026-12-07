@@ -37,9 +37,24 @@ export function initAbout() {
     } catch (_e) {
       return;
     }
-    $('copyDetails').textContent = 'Copied';
-    setTimeout(() => {
-      $('copyDetails').textContent = 'Copy details';
-    }, 1500);
+    said('copyDetails', 'Copied', 'Copy details');
   };
+  $('copyDiagnostics').onclick = async () => {
+    await loadBuild();
+    try {
+      await navigator.clipboard.writeText(await Fenmyr.diagnostics(currentChannel()));
+    } catch (_e) {
+      said('copyDiagnostics', 'Couldn’t copy', 'Copy diagnostics');
+      return;
+    }
+    said('copyDiagnostics', 'Copied', 'Copy diagnostics');
+  };
+}
+
+// a button says what happened in its own words for a moment, then goes back to its name
+function said(id: string, words: string, name: string) {
+  $(id).textContent = words;
+  setTimeout(() => {
+    $(id).textContent = name;
+  }, 1500);
 }
