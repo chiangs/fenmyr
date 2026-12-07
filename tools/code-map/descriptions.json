@@ -1139,7 +1139,6 @@
     "tools/shortcuts-doc.ts": "Writes docs/shortcuts.md from the toolbar table and the keymap, and fails in check:fast when the page is out of date.",
     "tools/jsMotion.ts": "Finds the animation loops and .animate() calls in a renderer file, and which have no 'animates in JS' reason above them, for the budget and for the idle check.",
     "tools/sleeps.ts": "Finds the fixed sleeps in a test file for the budget: waitForTimeout, T.wait, a promise on setTimeout and settle(page, ms), minus those marked as the point of the test.",
-    "tools/move-checks.ts": "Moves a test that hand-rolls a failed list and check(name, run) onto tests/support/checks.ts, and lists the ones whose harness differs.",
     "tools/readme-art.ts": "Writes the README's art: Myra as looping animated PNGs drawn by her own sprite, and the heading icons in cloudberry colours.",
     "tools/readme-frame.ts": "What the README's screenshot tools share: opening the app at the picture size, grabbing the window or a part of it, and scaling or joining grabs into assets/readme/.",
     "tools/readme-scenes.ts": "The README's scene pictures: Myra's plan on the board, the six themes joined, Clear and Lantern's accessibility options, and Point at work on a prototype.",
