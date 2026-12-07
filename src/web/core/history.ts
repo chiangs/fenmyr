@@ -1,3 +1,4 @@
+import { check } from '../../shared/boardInvariants.ts';
 import { shareStrings } from '../../shared/changes.ts';
 import type { Board, Card } from '../../shared/model.ts';
 import { type Bounds, fit, toWorld } from '../canvas/handles.ts';
@@ -110,8 +111,20 @@ function cleanNumbers() {
 /** Goes up by one on every save, so something drawn from the board can tell it changed. */
 export const boardRevision = () => revision;
 
+// Only a test run looks: a save that leaves a wire, kid, column or screen link naming a card that isn't there fails the
+// page, so the path that left it is found where it happens. The throw is queued so the save itself still finishes.
+function assertBoardInvariants() {
+  if (!window.fenmyrHost?.test || !session.board) return;
+  const found = check(session.board);
+  if (found.length)
+    queueMicrotask(() => {
+      throw new Error(`The board broke an invariant on save: ${JSON.stringify(found)}`);
+    });
+}
+
 export function save() {
   revision++;
+  assertBoardInvariants();
   // the strip under the chat names the board's own rules and design, which every change to the board passes through here
   guidesSaved();
   nudgeSaved();
