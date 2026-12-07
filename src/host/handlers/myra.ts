@@ -1,14 +1,14 @@
 import * as claude from '../claude.ts';
 import { listModels } from '../models.ts';
 import * as speech from '../speech.ts';
-import { text } from '../util.ts';
+import { need, text } from '../util.ts';
 import type { Handlers } from './types.ts';
 
 export const myraHandlers = {
   usage: () => claude.usageSummary(),
   resetUsage: () => claude.resetUsage(),
   ask: a => claude.ask(a),
-  askStop: a => claude.askStop(text(a.id)),
+  askStop: a => claude.askStop(need.id(a.id, 'ask id')),
   rewrite: a => claude.rewrite(a),
   connections: () => claude.connections(),
   models: () => listModels(),

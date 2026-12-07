@@ -3,28 +3,36 @@ import { startBuild, stopBuild } from '../build.ts';
 import { explainCode } from '../explain.ts';
 import { keepPage } from '../previewPages.ts';
 import * as prototypes from '../prototypes.ts';
-import { strings, text } from '../util.ts';
+import { need, text } from '../util.ts';
 import { send, theWindow } from '../windowState.ts';
 import type { Handlers } from './types.ts';
 
+// the repo a call works in and the prototype's folder in it, which every call that takes them names the same way
+const root = (a: { root?: unknown }) => need.path(a.root, 'root');
+const dir = (a: { dir?: unknown }) => need.rel(a.dir, 'dir');
+
 export const protoHandlers = {
-  protoCreate: a => prototypes.create(text(a.root), text(a.name), a.stack === 'html' ? 'html' : 'react'),
-  protoCopy: a => prototypes.copy(text(a.fromRoot), text(a.dir), text(a.toRoot)),
-  protoExists: a => prototypes.exists(text(a.root), text(a.dir)),
-  protoFind: a => prototypes.find(text(a.root)),
-  protoAtCommit: a => prototypes.atCommit(text(a.root), text(a.dir), text(a.commit)),
-  protoRename: a => prototypes.rename(text(a.root), text(a.dir), text(a.name)),
-  protoRestore: a => prototypes.restore(text(a.root), text(a.dir), text(a.name), a.stack === 'html' ? 'html' : 'react'),
-  protoFiles: a => prototypes.files(text(a.root), text(a.dir)),
-  protoRead: a => prototypes.read(text(a.root), text(a.dir), text(a.file)),
+  protoCreate: a => prototypes.create(root(a), text(a.name), a.stack === 'html' ? 'html' : 'react'),
+  protoCopy: a => prototypes.copy(need.path(a.fromRoot, 'fromRoot'), dir(a), need.path(a.toRoot, 'toRoot')),
+  protoExists: a => prototypes.exists(root(a), dir(a)),
+  protoFind: a => prototypes.find(root(a)),
+  protoAtCommit: a => prototypes.atCommit(root(a), dir(a), need.text(a.commit, 'commit')),
+  protoRename: a => prototypes.rename(root(a), dir(a), text(a.name)),
+  protoRestore: a => prototypes.restore(root(a), dir(a), text(a.name), a.stack === 'html' ? 'html' : 'react'),
+  protoFiles: a => prototypes.files(root(a), dir(a)),
+  protoRead: a => prototypes.read(root(a), dir(a), need.rel(a.file, 'file')),
   previewOpen: async a => {
     const err = await shell.openPath(prototypes.previewFile(text(a.html), text(a.name)));
     if (err) throw new Error(err);
     return true as const;
   },
   previewPage: a => keepPage(text(a.html)),
-  protoBuild: a => startBuild(a, e => send('protoBuild', e)),
-  protoBuildStop: a => stopBuild(text(a.id)),
+  protoBuild: a => {
+    root(a);
+    dir(a);
+    return startBuild(a, e => send('protoBuild', e));
+  },
+  protoBuildStop: a => stopBuild(need.id(a.id, 'build id')),
   captureArea: async a => {
     const r = { x: Number(a.x) || 0, y: Number(a.y) || 0, width: Number(a.w) || 0, height: Number(a.h) || 0 };
     if (r.width < 4 || r.height < 4) throw new Error('Nothing to capture there.');
@@ -36,13 +44,18 @@ export const protoHandlers = {
     });
     return img.toDataURL();
   },
-  protoLastChange: a => prototypes.lastChange(text(a.root), text(a.dir)),
+  protoLastChange: a => prototypes.lastChange(root(a), dir(a)),
   protoUndo: async a => {
-    await prototypes.undo(text(a.root), text(a.dir), text(a.snapshot));
+    await prototypes.undo(root(a), dir(a), need.text(a.snapshot, 'snapshot'));
     return { kind: 'undone' } as const;
   },
-  protoExplain: a => explainCode(a),
-  protoModule: a => prototypes.moduleFile(text(a.root), text(a.file)),
-  protoInstall: a => prototypes.install(text(a.root), strings(a.packages)),
-  protoWriteTweaks: a => prototypes.writeTweaks(text(a.root), text(a.dir), text(a.json)),
+  protoExplain: a => {
+    root(a);
+    dir(a);
+    need.strings(a.files, 'files');
+    return explainCode(a);
+  },
+  protoModule: a => prototypes.moduleFile(root(a), need.rel(a.file, 'file')),
+  protoInstall: a => prototypes.install(root(a), need.strings(a.packages, 'packages')),
+  protoWriteTweaks: a => prototypes.writeTweaks(root(a), dir(a), text(a.json)),
 } satisfies Partial<Handlers>;

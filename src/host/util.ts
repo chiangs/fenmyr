@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Readable, Writable } from 'node:stream';
+import { HostError } from '../shared/hostError.ts';
 import type { KeptAside } from '../shared/ops.ts';
 import P from './paths.ts';
 
@@ -11,6 +12,61 @@ export type Untrusted<T> = { readonly [K in keyof T]?: unknown };
 export const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 export const text = (x: unknown): string => (typeof x === 'string' ? x : '');
 export const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter(s => typeof s === 'string') : []);
+
+const describe = (x: unknown) => {
+  if (x === undefined || x === null) return 'nothing';
+  if (Array.isArray(x)) return 'a list';
+  switch (typeof x) {
+    case 'number':
+      return 'a number';
+    case 'boolean':
+      return 'true or false';
+    default:
+      return 'an object';
+  }
+};
+const refuse = (words: string) => new HostError('bad-args', words);
+
+/** What an argument must be where it enters a handler. Each gives the value back as what it checked, or throws `bad-args`
+ *  with words that name the argument. `text` and `strings` are for what an empty value is a real call for; anything that
+ *  names a board, a vault, a build or a place on disk takes `id`, `path` or `rel`. A module that checks more, such as
+ *  a path that must sit inside a folder, still does. */
+export const need = {
+  text(x: unknown, what: string): string {
+    if (typeof x !== 'string') throw refuse(`${what} must be text, not ${describe(x)}.`);
+    return x;
+  },
+  /** One name, never a place: a slash would lead out of the folder the id names a file in, and `.` and `..` are places. */
+  id(x: unknown, what: string): string {
+    const s = need.text(x, what);
+    if (!s) throw refuse(`${what} can't be empty.`);
+    if (s.includes('/') || s.includes('\\') || s.includes('\0'))
+      throw refuse(`${what} can't have a slash, a backslash or a null character in it.`);
+    if (s === '.' || s === '..') throw refuse(`${what} can't be "." or "..".`);
+    return s;
+  },
+  /** A place on this computer, by its full path. */
+  path(x: unknown, what: string): string {
+    if (typeof x !== 'string') throw refuse(`${what} must be a full path, not ${describe(x)}.`);
+    if (!x) throw refuse(`${what} must be a full path, but it is empty.`);
+    if (x.includes('\0')) throw refuse(`${what} can't have a null character in it.`);
+    if (!path.isAbsolute(x)) throw refuse(`${what} must be a full path, starting with /.`);
+    return x;
+  },
+  /** A place inside a folder, by its path from there. Whether it stays inside is for the module that opens it. */
+  rel(x: unknown, what: string): string {
+    const s = need.text(x, what);
+    if (!s) throw refuse(`${what} can't be empty.`);
+    if (s.includes('\0')) throw refuse(`${what} can't have a null character in it.`);
+    return s;
+  },
+  strings(x: unknown, what: string): string[] {
+    if (!Array.isArray(x)) throw refuse(`${what} must be a list of text, not ${describe(x)}.`);
+    const odd = x.findIndex(item => typeof item !== 'string');
+    if (odd !== -1) throw refuse(`${what} must be a list of text, but one item is ${describe(x[odd])}.`);
+    return x.filter((item): item is string => typeof item === 'string');
+  },
+};
 
 type JSONFile = { kind: 'ok'; value: unknown } | { kind: 'missing' } | { kind: 'corrupt' } | { kind: 'unreadable' };
 

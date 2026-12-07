@@ -250,8 +250,8 @@ export async function exportsWritten(t: Smoke) {
 }
 
 // What the page has no method of its own for, or only reaches through another: an operation sent by name as the bridge
-// sends it (an unknown one is refused), a video in its three pieces, your own templates, the Caelestia scheme, and the
-// usage Myra keeps being cleared.
+// sends it (an unknown one is refused, and so is one whose id or path is not one), a video in its three pieces, your own
+// templates, the Caelestia scheme, and the usage Myra keeps being cleared.
 async function hostPieces(t: Smoke) {
   const r = await t.page.evaluate(async () => {
     let seq = 0;
@@ -276,17 +276,45 @@ async function hostPieces(t: Smoke) {
       () => null,
       (e: unknown) => e,
     );
+    // the code a call is refused with, or `accepted` when it ran
+    const codeOf = (p: Promise<unknown>) =>
+      p.then(
+        () => 'accepted',
+        (e: unknown) => String(Reflect.get(Object(e), 'code')),
+      );
+    // a slash in an id would lead out of the folder it names a file in; boards are filed by their id, so a board the
+    // refused calls name is made first, to show none of them reaches it
+    await Fenmyr.save({ id: 'keepme', name: 'Keep me', color: 'mint', cards: [] });
+    const refusedIds = {
+      loadNumber: await codeOf(op('load', { id: 5 })),
+      loadSlash: await codeOf(op('load', { id: '../keepme' })),
+      loadNothing: await codeOf(op('load', {})),
+      removeSlash: await codeOf(op('remove', { id: '../keepme' })),
+      removeDots: await codeOf(op('remove', { id: '..' })),
+      templateSlash: await codeOf(op('removeTemplate', { id: 'a/b' })),
+      vaultNumber: await codeOf(op('vaultNote', { id: 5, rel: 'a.md', allow: [''] })),
+      vaultNoRel: await codeOf(op('vaultNote', { id: 'v', rel: '', allow: [''] })),
+      vaultAllow: await codeOf(op('vaultSearch', { id: 'v', allow: 'all', query: 'x' })),
+      vaultFolder: await codeOf(op('vaultAdd', { path: 'relative/folder' })),
+      repoRoot: await codeOf(op('protoFiles', { root: 'relative', dir: 'prototypes/x' })),
+      repoPath: await codeOf(op('gitStatus', { path: 7 })),
+      mediaSlash: await codeOf(op('mediaEnd', { name: 'a/b.mp4' })),
+    };
+    // well formed, but there is no such vault: that is the call's own failure, not a refusal of its arguments
+    const unknownVault = await codeOf(op('vaultNote', { id: 'no-such-vault', rel: 'a.md', allow: [''] }));
+    const keptBoard = (await Fenmyr.load('keepme'))?.id,
+      normalCall = Reflect.get(Object(await op('load', { id: 'smoke1' })), 'id');
+    await Fenmyr.remove('keepme');
     const video = String(await op('mediaBegin', { ext: 'webm?!' }));
     await op('mediaChunk', { name: video, data: btoa('abc') });
     await op('mediaChunk', { name: video, data: btoa('def') });
     const address = String(await op('mediaEnd', { name: video })),
       emptyChunk = await refused(op('mediaChunk', { name: video, data: '' })),
-      slashes = await op('mediaEnd', { name: 'a/b.mp4' }),
       served = await (await fetch(address)).text();
     const tpl = { id: 'smoke-tpl', name: 'Smoke template', cards: [] },
       tplSaved = await Fenmyr.saveTemplate(tpl),
       tplListed = (await Fenmyr.templates()).some(x => x.id === tpl.id),
-      tplNoId = await refused(Fenmyr.saveTemplate({ ...tpl, id: '' })),
+      tplNoId = await codeOf(op('saveTemplate', { template: { ...tpl, id: '' } })),
       tplRemoved = await Fenmyr.removeTemplate(tpl.id),
       tplGone = !(await Fenmyr.templates()).some(x => x.id === tpl.id);
     const scheme = await Fenmyr.caelestia();
@@ -295,10 +323,13 @@ async function hostPieces(t: Smoke) {
       cleared = await Fenmyr.usage();
     return {
       unknown,
+      refusedIds,
+      unknownVault,
+      keptBoard,
+      normalCall,
       video,
       address,
       emptyChunk,
-      slashes,
       served,
       tpl: { tplSaved, tplListed, tplNoId, tplRemoved, tplGone },
       scheme,
@@ -310,18 +341,25 @@ async function hostPieces(t: Smoke) {
     JSON.stringify(r.unknown) === JSON.stringify({ code: 'unknown-op', message: 'unknown op nope' }),
     r.unknown,
   );
-  // the host knows the file by its name and ends it at an address under the media folder; a slash can't lead out of it
+  // a call whose id or path isn't one is refused with `bad-args` before it does anything, and a call that is well formed
+  // still runs
+  t.checkAll('badArgs', {
+    ...Object.fromEntries(Object.entries(r.refusedIds).map(([name, code]) => [name, code === 'bad-args'])),
+    unknownVaultIsNotBadArgs: r.unknownVault === 'failed',
+    refusedCallsLeftBoardsAlone: r.keptBoard === 'keepme',
+    normalCall: r.normalCall === 'smoke1',
+  });
+  // the host knows the file by its name and ends it at an address under the media folder
   const kept = path.join(t.data, 'fenmyr', 'media', r.video);
   t.checkAll('mediaPieces', {
     named: /^[0-9a-f-]{36}\.webm$/.test(r.video),
     written: fs.existsSync(kept) && fs.readFileSync(kept, 'utf8') === 'abcdef',
     address: r.address === `fenmyrmedia://media/${r.video}` && r.served === 'abcdef',
     emptyRefused: r.emptyChunk === "Couldn't save that video.",
-    slashes: r.slashes === 'fenmyrmedia://media/ab.mp4',
   });
   t.checkAll('ownTemplates', {
     saved: r.tpl.tplSaved === true && r.tpl.tplListed,
-    noIdRefused: r.tpl.tplNoId === 'bad template',
+    noIdRefused: r.tpl.tplNoId === 'bad-args',
     removed: r.tpl.tplRemoved === true && r.tpl.tplGone,
   });
   // with no scheme file under the state folder there is none to follow; a real one has its surface and accent
