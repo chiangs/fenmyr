@@ -13,8 +13,14 @@ const newPrototype: Step = async page => {
   await page.fill('#npName', 'Guides');
   await page.click('#npOk');
   await page.waitForFunction(() => window.__fenmyr.curBoard()?.name === 'Guides');
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     const H = window.__fenmyr;
+    // a new board takes a random colour, so each side would draw its own dot beside the board's name in the library
+    await H.changeBoard(H.board.id, b => {
+      b.color = 'mint';
+      return true;
+    });
+    await H.refreshBoards();
     H.board.cards = H.board.cards.filter(c => c.type !== 'stamp');
     H.renderAll();
   });
