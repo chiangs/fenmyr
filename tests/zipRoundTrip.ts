@@ -2,7 +2,8 @@
 // links, Unsorted, tags, a palette, a background, a picture, a voice memo and a video, and the video plays. A doc that is
 // a prototype's own rules or design keeps its role and Ignore switch. Two levels of canvases come back remapped and open;
 // one used twice is in the zip once; one whose board is gone keeps its card and is counted. A video bundled with the app
-// stays a reference. Opened twice, it is two boards and two videos, and a video is not swept away after.
+// stays a reference. Opened twice, it is two boards and two videos, and a video is not swept away after. The save dialog
+// starts on <name>.fenmyr.zip, and changing their mind at either dialog answers null.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,7 +12,7 @@ import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { openZip } from '../src/shared/fenmyrZip.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
-import { card, dialogsAnswer, rec } from './support/zipKit.ts';
+import { board, card, dialogAsked, dialogsAnswer, hostOp, manifestFor, rec } from './support/zipKit.ts';
 import { exportRow, importFromHome, readBoards, saidSaved, webm } from './support/zipUi.ts';
 
 const PNG =
@@ -89,6 +90,11 @@ assert.match(dialog.text, /Vault links, repo links and a prototype’s code stay
 assert.strictEqual(dialog.checked.zxVideos, true, 'videos are on to start with');
 await dialog.ok();
 await saidSaved(page, 'Roadmap');
+assert.strictEqual(
+  await dialogAsked(app),
+  path.join(l.data, 'Roadmap.fenmyr.zip'),
+  'the dialog starts on <name>.fenmyr.zip',
+);
 const zip = openZip(new Uint8Array(fs.readFileSync(zipPath)), true);
 assert.deepStrictEqual(
   [...zip.names].sort(),
@@ -338,6 +344,15 @@ sweepMedia();
 assert.ok(!fs.existsSync(decoy), 'a video no board uses is swept once it is old');
 assert.ok(fs.existsSync(path.join(mediaDir, copyOfVideo)), 'an imported video is still there after sweepMedia() runs');
 assert.ok(fs.existsSync(path.join(mediaDir, video)), 'and so is the first');
+
+// changing their mind at the open dialog or the save dialog makes nothing and answers null
+await dialogsAnswer(app, null, null);
+assert.strictEqual((await hostOp(page, 'zipImport', {})).value, null, 'cancelling the open dialog answers null');
+assert.strictEqual(
+  (await hostOp(page, 'zipExport', { name: 'Acme', manifest: manifestFor(['b1']), boards: [board('b1')] })).value,
+  null,
+  'and the save dialog',
+);
 
 console.log('zipRoundTrip ok');
 await l.close();

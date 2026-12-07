@@ -1,11 +1,11 @@
 // A Fenmyr zip to and from disk. A video is read from the media folder and written into the zip, or the other way round, a
 // piece at a time, so it never sits in memory and never crosses the bridge. Every name in a zip is checked before
 // anything is read from it or written, and the zip's own index (not a scan for headers) says where each file is, so a
-// video that happens to hold the bytes of a header can't be taken for the end of itself.
+// video that happens to hold the bytes of a header can't be taken for the end of itself. The dialogs are the caller's,
+// so nothing here needs a window.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { type BrowserWindow, dialog } from 'electron';
 import { Inflate, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import {
   type ImportResult,
@@ -22,7 +22,6 @@ import {
   relinkMedia,
 } from '../shared/fenmyrZip.ts';
 import type { Ops } from '../shared/ops.ts';
-import { pickSavePath } from './output.ts';
 import P from './paths.ts';
 import * as storage from './storage.ts';
 import { isRecord, jsonSafe, text, type Untrusted } from './util.ts';
@@ -101,8 +100,8 @@ async function writeZip(file: string, json: [name: string, data: () => Uint8Arra
   }
 }
 
-// null when they change their mind
-export async function zipExport(win: BrowserWindow, a: Untrusted<Ops['zipExport']['args']>) {
+// `saveTo` asks where to save a file of that name, and answers '' when they change their mind. null when they do.
+export async function zipExport(saveTo: (name: string) => Promise<string>, a: Untrusted<Ops['zipExport']['args']>) {
   const read = readManifest(a.manifest);
   if (!read.ok) throw new Error(BAD_EXPORT);
   const boards = new Map<string, Record<string, unknown>>();
@@ -119,7 +118,7 @@ export async function zipExport(win: BrowserWindow, a: Untrusted<Ops['zipExport'
   };
   const size = media.reduce((n, m) => n + fs.statSync(path.join(P.mediaDir, m)).size, 0);
   if (size > ZIP_LIMIT) throw new Error(TOO_BIG);
-  const file = await pickSavePath(win, `${clean(a.name)}.fenmyr.zip`, 'zip');
+  const file = await saveTo(`${clean(a.name)}.fenmyr.zip`);
   if (!file) return null;
   // one board at a time, so none of them waits in memory beside the others
   const json: [string, () => Uint8Array][] = [['fenmyr.json', () => jsonBytes(made)]];
@@ -256,21 +255,13 @@ async function copyMedia(fh: Handle, entries: Entry[], listed: string[], size: n
   return copies;
 }
 
-async function chooseZip(win: BrowserWindow) {
-  const r = await dialog.showOpenDialog(win, {
-    title: 'Open a Fenmyr zip',
-    properties: ['openFile'],
-    filters: [{ name: 'Zip', extensions: ['zip'] }],
-  });
-  return r.canceled ? '' : (r.filePaths[0] ?? '');
-}
-
-// null when they change their mind. Nothing is made until every check has passed.
+// `chooseZip` asks which zip to open when none is named, and answers '' when they change their mind. null when they do.
+// Nothing is made until every check has passed.
 export async function zipImport(
-  win: BrowserWindow,
+  chooseZip: () => Promise<string>,
   a: Untrusted<Ops['zipImport']['args']>,
 ): Promise<ImportResult | null> {
-  const file = text(a.path) || (await chooseZip(win));
+  const file = text(a.path) || (await chooseZip());
   if (!file) return null;
   if (!path.isAbsolute(file)) throw refuse('notZip');
   const fh = await fs.promises.open(file, 'r').catch(() => {
