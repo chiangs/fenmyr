@@ -162,6 +162,8 @@ function watchBoard() {
   flat.observe(wires, { subtree: true, childList: true, attributes: true });
   flat.observe(world, { attributes: true });
   flat.observe(stage, { attributes: true, attributeFilter: ['class'] });
+  // a theme, a mode or a layout set by code is a class on <body>, which can change the size of what the bars follow
+  flat.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // code that wants the bar built again on the next frame (a picker that opens, a crop, a tag) empties its key, and the
   // frame that builds it writes the key back, which is not a wish for another
   const bar = $('selbar');
