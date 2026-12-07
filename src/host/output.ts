@@ -27,6 +27,16 @@ export async function pickSavePath(win: BrowserWindow, defaultName: string, ext:
   return r.canceled || !r.filePath ? '' : r.filePath;
 }
 
+// the zip to open, or '' if they changed their mind
+export async function pickZip(win: BrowserWindow) {
+  const r = await dialog.showOpenDialog(win, {
+    title: 'Open a Fenmyr zip',
+    properties: ['openFile'],
+    filters: [{ name: 'Zip', extensions: ['zip'] }],
+  });
+  return r.canceled ? '' : (r.filePaths[0] ?? '');
+}
+
 // answers with the file's name, or '' if they changed their mind
 async function saveAs(win: BrowserWindow, defaultName: string, ext: string, data: Buffer | (() => Promise<Buffer>)) {
   const file = await pickSavePath(win, defaultName, ext);
