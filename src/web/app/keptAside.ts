@@ -47,6 +47,7 @@ export async function tellKeptAside() {
   if (!fresh.length) return;
   try {
     localStorage.setItem(TOLD, JSON.stringify([...before, ...fresh.map(keyOf)]));
+    // ignores on purpose: storage can be blocked or full; the person is told again next time
   } catch (_e) {}
   say(wordsForAll(fresh), 0, [
     { label: 'Show folder', run: () => Fenmyr.reveal() },

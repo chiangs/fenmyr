@@ -8,6 +8,8 @@ const tails = new Map<string, Promise<void>>();
 
 function queue(id: string, task: () => Promise<void>) {
   const run = (tails.get(id) ?? Promise.resolve()).then(task);
+  // ignores on purpose: the next task waits for this one to end, whether it worked or not, and its caller sees the
+  // failure through `run`
   const tail = run.catch(() => {});
   tails.set(id, tail);
   void tail.then(() => {

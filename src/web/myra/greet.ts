@@ -34,6 +34,7 @@ export function daily(id: string) {
   try {
     if (localStorage.getItem(k) === t) return false;
     localStorage.setItem(k, t);
+    // ignores on purpose: storage can be blocked or full; a daily line then shows again, rather than never
   } catch (_e) {}
   return true;
 }
@@ -50,6 +51,7 @@ export function greet(why: string) {
       try {
         const l = g.line(ctx);
         if (l?.text) lines.push(l);
+        // ignores on purpose: a greeter that throws leaves its own line out, and the others still speak
       } catch (_e) {}
     });
   // a prototype board's chat is kept with it and starts with her own welcome, so hellos would pile up there

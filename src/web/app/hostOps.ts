@@ -79,6 +79,7 @@ export const appFallbacks: typeof appOps = {
     let host = url;
     try {
       host = new URL(url).hostname.replace(/^www\./, '');
+      // ignores on purpose: an address that doesn't parse keeps its whole text as the host
     } catch (_e) {}
     return { title: host, desc: url, image: '', tags: {} };
   },

@@ -12,6 +12,8 @@ export function loadBuild() {
     b => {
       build = b;
     },
+    // ignores on purpose: without the build, About and the update line leave the version out, and the host logs a
+    // call that fails
     () => {},
   );
   return loading;

@@ -64,6 +64,7 @@ export async function devicePick(e: MouseEvent, kinds: DeviceKind[], onPick: () 
   let list: MediaDeviceInfo[] = [];
   try {
     list = await navigator.mediaDevices.enumerateDevices();
+    // ignores on purpose: a list that can't be read shows no devices
   } catch (_er) {}
   const items: MenuItem[] = [];
   for (const [kind, title, key] of kinds) {
@@ -95,6 +96,7 @@ export async function readyToRecord() {
     if (!appState.warm)
       try {
         warmMic(await openMedia(false));
+        // ignores on purpose: warming the microphone only saves a moment, and starting to record asks for it again
       } catch (_e) {}
     return true;
   }

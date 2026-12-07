@@ -57,6 +57,7 @@ const layout = () => (layouts[boardId] ??= { ...DEFAULT_LAYOUT, closed: [] });
 const remember = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(layouts));
+    // ignores on purpose: storage can be blocked or full; the layout holds until the app closes
   } catch {}
 };
 

@@ -41,6 +41,7 @@ export const idleState = (): IdleState => {
 const saveIdle = (st: IdleState) => {
   try {
     localStorage.setItem(IDLE_KEY, JSON.stringify(st));
+    // ignores on purpose: storage can be blocked or full; the idle state isn't kept for the next start
   } catch (_e) {}
 };
 

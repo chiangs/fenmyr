@@ -103,6 +103,7 @@ export async function renderVaults() {
         vaultInfo[v.id] = info;
         paintVaultCounts();
       })
+      // ignores on purpose: a vault that can't be scanned shows no counts, and the host logs a call that fails
       .catch(() => {});
   });
 }

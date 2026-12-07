@@ -8,6 +8,7 @@ export function rememberedIds(key: string, cap: number) {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
       if (Array.isArray(saved)) for (const id of saved) if (typeof id === 'string') ids.add(id);
+      // ignores on purpose: storage can be blocked or hold something unreadable; nothing is remembered then
     } catch {}
     return ids;
   };
@@ -18,6 +19,7 @@ export function rememberedIds(key: string, cap: number) {
       ids = new Set(kept);
       try {
         localStorage.setItem(key, JSON.stringify(kept));
+        // ignores on purpose: storage can be blocked or full; what was added stays in memory until the app closes
       } catch {}
     },
   };

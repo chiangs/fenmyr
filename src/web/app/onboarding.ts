@@ -90,6 +90,7 @@ function finishSetup(tour: boolean) {
   applySettings();
   try {
     localStorage.setItem('fenmyr:onboarded', '1');
+    // ignores on purpose: storage can be blocked or full; setup then shows again on the next start
   } catch (_e) {}
   $('onboard').classList.remove('on');
   // back to the board, where the tour's card takes the focus when it starts

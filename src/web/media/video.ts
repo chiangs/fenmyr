@@ -109,6 +109,7 @@ export function setupVideo(c: VideoCard, el: HTMLElement) {
     slot = el.querySelector('.vd-live');
   if (slot && cam) {
     slot.replaceWith(cam.view);
+    // ignores on purpose: play() rejects when the view is removed first, which leaves nothing to start
     cam.view.play().catch(() => {});
   }
 }
@@ -198,6 +199,7 @@ async function videoRecord(c: VideoCard) {
         }
         g.drawImage(cam.view, (fw - sw) / 2, 0, sw, fh, 0, 0, W, H);
         g.restore();
+        // ignores on purpose: a frame can't be drawn while the camera changes size; the next one is tried
       } catch (_e) {}
       // animates in JS: the camera is copied onto a canvas every frame to be recorded, so the picture is made here, not shown
       requestAnimationFrame(slice);
@@ -301,6 +303,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
   if (act === 'vd-play' && v) {
     if (v.paused) {
       if (v.ended) v.currentTime = 0;
+      // ignores on purpose: play() rejects when the clip is paused or reloaded first, which leaves nothing to start
       v.play().catch(() => {});
     } else v.pause();
   }
@@ -338,6 +341,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
   if (act === 'vd-copy') {
     navigator.clipboard?.writeText(c.transcript || '').then(
       () => chirp('Copied ✦', 1600),
+      // ignores on purpose: the clipboard can refuse a write, and then nothing is said to be copied
       () => {},
     );
     return;

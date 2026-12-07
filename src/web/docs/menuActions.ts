@@ -123,6 +123,7 @@ export function init55() {
     if (d.page) {
       try {
         localStorage.setItem('fenmyr:docPage', d.page);
+        // ignores on purpose: storage can be blocked or full; the page then stays as it was
       } catch (_er) {}
       applyDocPage();
       return hidePop();
@@ -130,6 +131,7 @@ export function init55() {
     if (group?.dataset.dp === 'paper' && choice) {
       try {
         localStorage.setItem('fenmyr:paper', choice);
+        // ignores on purpose: storage can be blocked or full; the paper then stays as it was
       } catch (_er) {}
       setSeg(group, choice);
       return;

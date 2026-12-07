@@ -62,6 +62,7 @@ export async function checkUpdate(force = false) {
   let last = 0;
   try {
     last = Number(localStorage.getItem('fenmyr:updChecked')) || 0;
+    // ignores on purpose: storage can be blocked; with no last check on record, it checks now
   } catch (_e) {}
   if (!force && Date.now() - last < 15 * 60 * 1000 && updInfo) return showUpdate(); // at most every 15 minutes (it used to wait 20 hours, so an app left open never noticed)
   $('suSub').textContent = 'Checking for a new version…';
@@ -120,6 +121,7 @@ function showUpdate() {
   let hid = '';
   try {
     hid = localStorage.getItem('fenmyr:upbarHidden') || '';
+    // ignores on purpose: storage can be blocked; the bar then shows even where it was hidden
   } catch (_e) {}
   $('ubText').textContent = u.latest ? `Fenmyr ${ver} is ready` : 'A new Fenmyr is ready';
   button('ubGo').disabled = false;
@@ -212,6 +214,7 @@ export function init59() {
   $('ubX').onclick = () => {
     try {
       localStorage.setItem('fenmyr:upbarHidden', $('upBar').dataset.key || '');
+      // ignores on purpose: storage can be blocked or full; the bar comes back on the next start
     } catch (_e) {}
     $('upBar').hidden = true;
   };

@@ -99,9 +99,9 @@ export function askToLeave(going: Leaving): Promise<boolean> {
       for (const b of d.querySelectorAll('button')) b.disabled = true;
       try {
         await stopRecordings();
-      } catch (_e) {
-        // every stop settles, so this is not expected; the person asked to leave, and a dialog that never closes would trap them here
-      }
+        // ignores on purpose: every stop settles, so this is not expected; the person asked to leave, and a dialog that
+        // never closes would trap them here
+      } catch (_e) {}
       close(true);
     };
     d.onclick = e => {

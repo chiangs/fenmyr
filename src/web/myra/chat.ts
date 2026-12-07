@@ -239,6 +239,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     try {
       ctx.tasks = await gatherVaultTasks(q, grants);
       ctx.used = ctx.tasks ? [] : await gatherVault(q, grants);
+      // ignores on purpose: reading a vault skips the one it can't read, so she answers without notes
     } catch (_e) {}
   }
   // the notes they chose go first, so the cap on notes never drops one

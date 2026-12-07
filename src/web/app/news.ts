@@ -24,9 +24,11 @@ export async function maybeNews() {
   let seen = null;
   try {
     seen = localStorage.getItem(newsKey);
+    // ignores on purpose: storage can be blocked; with nothing remembered as seen, all the news shows
   } catch (_e) {}
   try {
     localStorage.setItem(newsKey, v);
+    // ignores on purpose: storage can be blocked or full; the news shows again next time
   } catch (_e) {}
   // everything new since the version you last saw (a small fix release has no card of its own)
   const after = (x: string, y: string) => compareVersions(x, y) > 0;

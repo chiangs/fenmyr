@@ -299,6 +299,7 @@ export function init20() {
     ) {
       const r = copyCards();
       if (r) {
+        // ignores on purpose: the system clipboard can refuse a write, and the cards are still copied inside the app
         writeClip(r).catch(() => {});
         if (e.key.toLowerCase() === 'x') {
           e.preventDefault();

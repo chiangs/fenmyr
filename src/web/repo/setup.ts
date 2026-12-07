@@ -139,7 +139,9 @@ export async function renderGitSetup() {
   render();
 }
 
-const copy = (words: string | null | undefined) => navigator.clipboard.writeText(words ?? '').catch(() => {});
+const copy = (words: string | null | undefined) =>
+  // ignores on purpose: the clipboard can refuse a write, and copying is all the button does
+  navigator.clipboard.writeText(words ?? '').catch(() => {});
 
 async function act(a: string) {
   problem = '';

@@ -80,6 +80,7 @@ export const lsRead = (k: string, d: unknown): unknown => {
 const lsWrite = (k: string, v: unknown) => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
+    // ignores on purpose: storage can be blocked or full; the index is made again from a board each time it is opened
   } catch (_e) {}
 };
 

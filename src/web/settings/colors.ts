@@ -132,6 +132,7 @@ async function fillDevices() {
   let list: MediaDeviceInfo[] = [];
   try {
     list = await navigator.mediaDevices.enumerateDevices();
+    // ignores on purpose: a list that can't be read shows no devices
   } catch {}
   const named = list.some(d => d.label); // names only show once Myra has been allowed to use them
   $('devAllow').hidden = named || !navigator.mediaDevices;
@@ -223,6 +224,7 @@ async function showUsage() {
   let u = null;
   try {
     u = await Fenmyr.usage();
+    // ignores on purpose: the usage lines stay as they were, and the host logs a call that fails
   } catch (_e) {}
   if (!u) return;
   $('usToday').textContent = usLine(u.today);
@@ -271,6 +273,7 @@ export function init28() {
         st.getTracks().forEach(t => {
           t.stop();
         });
+        // ignores on purpose: the list below shows what the person allowed, so a refusal is already on screen
       } catch (_e2) {}
     }
     fillDevices();

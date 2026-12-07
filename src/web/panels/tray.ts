@@ -15,11 +15,13 @@ const trayMin = (min: boolean) => {
   $('trayMin').title = min ? 'Open' : 'Minimise';
   try {
     localStorage.setItem('fenmyr:trayMin', min ? '1' : '');
+    // ignores on purpose: storage can be blocked or full; the tray opens as it was at the next start
   } catch (_e) {}
 };
 export function init17() {
   try {
     trayMin(!!localStorage.getItem('fenmyr:trayMin'));
+    // ignores on purpose: storage can be blocked; the tray starts open
   } catch (_e) {}
 
   $('trayMin').onclick = e => {

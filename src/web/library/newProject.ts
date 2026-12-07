@@ -103,6 +103,7 @@ async function takeBack(had: Set<string>): Promise<boolean> {
   } catch {
     return true;
   } finally {
+    // ignores on purpose: a library that can't be read again stays as it was; takeBack has said what was left
     await refreshBoards().catch(() => {});
   }
 }

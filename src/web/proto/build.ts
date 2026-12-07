@@ -116,7 +116,9 @@ function stopBuild(build: string) {
   if (r.id) stopOnHost(r.id);
 }
 
-const stopOnHost = (id: string) => void Fenmyr.protoBuildStop(id).catch(() => {});
+const stopOnHost = (id: string) =>
+  // ignores on purpose: the host logs a call that fails
+  void Fenmyr.protoBuildStop(id).catch(() => {});
 
 // what a screen reader hears as a request waits its turn, the block showing it as waiting
 const waitsWords = (name: string) => `${name}’s build waits its turn`;

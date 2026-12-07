@@ -97,6 +97,7 @@ async function swapIn(id: string) {
   applyToolbar();
   try {
     localStorage.setItem('fenmyr:last', id);
+    // ignores on purpose: storage can be blocked or full; the next start then opens the first board
   } catch (_e) {}
   dueIndex();
 }

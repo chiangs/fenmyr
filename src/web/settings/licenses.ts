@@ -251,6 +251,7 @@ export function init29() {
       appState.cae = d;
       if (d) applySettings();
     })
+    // ignores on purpose: the colours of Caelestia are a nicety, and the host logs a call that fails
     .catch(() => {});
 
   appState.deselectAt = 0;

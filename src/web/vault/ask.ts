@@ -27,6 +27,7 @@ export async function gatherVault(q: string, grants: readonly VaultGrant[]) {
       (await Fenmyr.vaultSearch(g.vault, g.folders, q)).forEach(h => {
         all.push({ ...h, vault: v.name, vaultId: g.vault });
       });
+      // ignores on purpose: a vault that can't be searched adds nothing, and she answers from the others
     } catch (_e) {}
   }
   all.sort((a, b) => b.score - a.score);
@@ -69,6 +70,7 @@ export async function gatherVaultTasks(q: string, grants: readonly VaultGrant[])
       open += r.open;
       stopped ||= r.stopped;
       filtered ||= r.filtered;
+      // ignores on purpose: a vault that can't be read adds no tasks, and she answers from the others
     } catch (_e) {}
   }
   const notes = new Set(items.map(t => `${t.vault}/${t.rel}`)).size,

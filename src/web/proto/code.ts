@@ -153,6 +153,7 @@ function copyShown(btn: Element) {
         btn.innerHTML = copyLabel(false);
       }, 1500);
     })
+    // ignores on purpose: the clipboard can refuse a write, and then the button keeps its label
     .catch(() => {});
 }
 

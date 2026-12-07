@@ -37,6 +37,8 @@ const madeBoard = () => {
 let working: Promise<unknown> = Promise.resolve();
 const queue = <T>(job: () => Promise<T>): Promise<T> => {
   const done = working.then(job);
+  // ignores on purpose: the next job waits for this one to end, whether it worked or not, and its caller sees the
+  // failure through `done`
   working = done.catch(() => {});
   return done;
 };
@@ -58,6 +60,7 @@ async function makeBoard(version: string) {
   madeFor.add(version);
   try {
     localStorage.setItem(BOARD, board.id);
+    // ignores on purpose: storage can be blocked or full; the Open button then makes the board again
   } catch {}
   return board;
 }
@@ -91,6 +94,7 @@ async function afterEnd(end: OnboardingEnd) {
 
 export function initBetaBoard() {
   afterOnboarding(end => {
+    // ignores on purpose: the Beta news card's button makes the board when it finds none
     queue(() => afterEnd(end)).catch(() => {});
   });
   offerWhenTourEnds(() => (betaNow() ? { label: OPEN, cls: 'next', run: openBetaBoard } : null));

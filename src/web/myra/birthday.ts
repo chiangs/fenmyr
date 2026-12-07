@@ -47,6 +47,7 @@ export function bdState(): BdState {
   let raw: unknown = null;
   try {
     raw = JSON.parse(localStorage.getItem(BD_KEY) || 'null');
+    // ignores on purpose: storage can be blocked or hold something unreadable; no birthday is on record then
   } catch {}
   if (!isRecord(raw)) return {};
   const st: BdState = {};
@@ -62,6 +63,7 @@ export function bdState(): BdState {
 function saveBd(st: BdState) {
   try {
     localStorage.setItem(BD_KEY, JSON.stringify(st));
+    // ignores on purpose: storage can be blocked or full; what was said is said again next time
   } catch (_e) {}
 }
 
