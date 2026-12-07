@@ -251,7 +251,7 @@ export async function exportsWritten(t: Smoke) {
 
 // What the page has no method of its own for, or only reaches through another: an operation sent by name as the bridge
 // sends it (an unknown one is refused, and so is one whose id or path is not one), a video in its three pieces, your own
-// templates, the Caelestia scheme, and the usage Myra keeps being cleared.
+// templates, the Caelestia scheme, the usage Myra keeps being cleared, and the page's error reaching the host's log.
 async function hostPieces(t: Smoke) {
   const r = await t.page.evaluate(async () => {
     let seq = 0;
@@ -318,6 +318,12 @@ async function hostPieces(t: Smoke) {
       tplRemoved = await Fenmyr.removeTemplate(tpl.id),
       tplGone = !(await Fenmyr.templates()).some(x => x.id === tpl.id);
     const scheme = await Fenmyr.caelestia();
+    const logged = await Fenmyr.log({
+      kind: 'error',
+      message: 'Error: smoke log check',
+      source: 'file:///x/app.js',
+      line: 3,
+    });
     const asks = (await Fenmyr.usage()).all.asks,
       reset = await Fenmyr.resetUsage(),
       cleared = await Fenmyr.usage();
@@ -333,6 +339,7 @@ async function hostPieces(t: Smoke) {
       served,
       tpl: { tplSaved, tplListed, tplNoId, tplRemoved, tplGone },
       scheme,
+      logged,
       usage: { asks, reset, all: cleared.all.asks, since: cleared.since },
     };
   });
@@ -364,6 +371,21 @@ async function hostPieces(t: Smoke) {
   });
   // with no scheme file under the state folder there is none to follow; a real one has its surface and accent
   t.check('caelestia', r.scheme === null || (!!r.scheme.colours.primary && !!r.scheme.colours.surface), r.scheme);
+  // the page's error is a line of the host's log, written before the call was answered
+  const logFile = path.join(t.data, 'fenmyr', 'logs', 'fenmyr.log');
+  const pageLine = fs
+    .readFileSync(logFile, 'utf8')
+    .split('\n')
+    .find(row => row.includes('smoke log check'));
+  t.check(
+    'log',
+    r.logged === true &&
+      !!pageLine &&
+      pageLine.includes('"kind":"page-error"') &&
+      pageLine.includes('"message":"Error: smoke log check"') &&
+      pageLine.includes('"source":"app.js"'),
+    pageLine,
+  );
   t.check(
     'resetUsage',
     r.usage.reset === true && r.usage.asks > 0 && r.usage.all === 0 && r.usage.since === 0,

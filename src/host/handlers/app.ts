@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { shell } from 'electron';
 import { appBuild } from '../appBuild.ts';
+import { logPageError } from '../callLog.ts';
 import { fonts } from '../fonts.ts';
 import * as net from '../net.ts';
 import P from '../paths.ts';
@@ -46,6 +47,10 @@ export const appHandlers = {
   openURL: a => {
     const u = text(a.url);
     if (/^(https?|mailto|obsidian):/i.test(u)) shell.openExternal(u);
+    return true;
+  },
+  log: a => {
+    logPageError(a);
     return true;
   },
 } satisfies Partial<Handlers>;

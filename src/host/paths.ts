@@ -18,4 +18,6 @@ export default {
   pendingDir: path.join(support, 'pending-update'),
   whisperDir: path.join(support, 'whisper'),
   updateLog: path.join(support, 'update.log'),
+  // what the host and the page write about what went wrong, for a person to send with a bug report (src/host/log.ts)
+  logsDir: path.join(support, 'logs'),
 };
