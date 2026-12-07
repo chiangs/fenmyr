@@ -39,3 +39,16 @@ assert.strictEqual(
   'No test files added or changed since HEAD.',
   'and says there is nothing to run',
 );
+
+for (const bad of [['--jobs', '0'], ['--jobs', 'x'], ['--jobs'], ['--jobs=1.5']]) {
+  const r = runTests(...bad);
+  assert.notStrictEqual(r.status, 0, `run-tests ${bad.join(' ')} stops`);
+  assert.match(r.stderr, /--jobs takes a whole number of files/, `run-tests ${bad.join(' ')} says what to write`);
+}
+
+// two files at once: each one's output comes whole, under its own heading, and both are counted
+const two = runTests('--jobs', '2', 'askFirst', 'boardFormat');
+assert.strictEqual(two.status, 0, `--jobs 2 passes two plain tests: ${two.stdout}${two.stderr}`);
+assert.match(two.stdout, /Passed 2, failed 0/, '--jobs 2 counts both');
+for (const file of ['askFirst', 'boardFormat'])
+  assert.match(two.stdout, new RegExp(`tests/${file}\\.ts passed in [\\d.]+s`), `and says ${file} passed`);

@@ -39,8 +39,9 @@ jobs:
       - name: Types, lint, unused code and the budget
         run: npm run check:fast
 
-  # Every file in tests/ runs in one of these parts, alone and one at a time, split by tools/run-tests.ts so the
-  # slowest part takes about as long as the others. Add a part here and the split follows.
+  # Every file in tests/ runs in one of these parts, two at a time except the ones that measure time, which run alone
+  # at the end (SERIAL in tools/run-tests.ts). tools/run-tests.ts splits the files so the slowest part takes about as
+  # long as the others. Add a part here and the split follows.
   test:
     name: Tests ${{ matrix.part }}/${{ strategy.job-total }}
     runs-on: ubuntu-latest
@@ -59,7 +60,7 @@ jobs:
         name: Build
         run: npm run build
       - name: Tests
-        run: node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }}
+        run: node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }} --jobs 2
 
   # A new test proven only on a fast machine can reach CI with a timing bug. Each test file a pull request adds or
   # changes runs 5 times with every transition starting 50 ms late, so the bug shows here before it flakes elsewhere.
