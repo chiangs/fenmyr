@@ -3,6 +3,11 @@
 Each update gets short lines here. Fenmyr shows the new ones in Settings when an update is ready.
 Write them for people, not for code: one line each, saying what changed and why it helps.
 
+## December 2026 · 1.1.0-beta.4
+
+- With **Default** chosen as Myra's model, Fenmyr now learns from each answer how much the model can read instead of guessing low, so a big board, or one full of pictures, reaches Myra whole instead of trimmed.
+- The offer to name a sketch that appears when the Pen rests can be clicked with the Pen still out. **Name this sketch** puts the Pen away for you, and **×** leaves it out so you can keep drawing.
+
 ## December 2026 · 1.1.0-beta.3
 
 - Fenmyr now saves battery when you're not using it. Ten seconds after you switch to another app, or three minutes after you last touched it, Myra and the moving stamps finish what they're doing and rest, and the window stops redrawing until you come back.
