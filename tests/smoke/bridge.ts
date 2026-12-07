@@ -258,7 +258,7 @@ async function hostPieces(t: Smoke) {
     const refused = (p: Promise<unknown>) =>
         p.then(
           () => '',
-          e => (e instanceof Error ? e.message : String(e)),
+          e => (e instanceof Error ? e.message : String(Reflect.get(Object(e), 'message') ?? e)),
         ),
       op = (name: string, args: object) =>
         new Promise<unknown>((res, rej) => {
@@ -267,11 +267,15 @@ async function hostPieces(t: Smoke) {
           window.__fenmyrReply = (i, ok, v) => {
             if (i !== id) return was?.(i, ok, v);
             window.__fenmyrReply = was;
-            return ok ? res(v) : rej(new Error(String(v)));
+            // a refusal stays the host's own { code, message }, as it crossed the bridge
+            return ok ? res(v) : rej(v);
           };
           window.fenmyrHost?.post({ id, op: name, args });
         });
-    const unknown = await refused(op('nope', {}));
+    const unknown = await op('nope', {}).then(
+      () => null,
+      (e: unknown) => e,
+    );
     const video = String(await op('mediaBegin', { ext: 'webm?!' }));
     await op('mediaChunk', { name: video, data: btoa('abc') });
     await op('mediaChunk', { name: video, data: btoa('def') });
@@ -301,7 +305,11 @@ async function hostPieces(t: Smoke) {
       usage: { asks, reset, all: cleared.all.asks, since: cleared.since },
     };
   });
-  t.check('unknownOp', r.unknown === 'unknown op nope', r.unknown);
+  t.check(
+    'unknownOp',
+    JSON.stringify(r.unknown) === JSON.stringify({ code: 'unknown-op', message: 'unknown op nope' }),
+    r.unknown,
+  );
   // the host knows the file by its name and ends it at an address under the media folder; a slash can't lead out of it
   const kept = path.join(t.data, 'fenmyr', 'media', r.video);
   t.checkAll('mediaPieces', {

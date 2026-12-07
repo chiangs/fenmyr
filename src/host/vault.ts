@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { HostError } from '../shared/hostError.ts';
 import type { NoteProps, Vault, VaultHit, VaultListItem, VaultNote, VaultPatch, VaultScan } from '../shared/ops.ts';
 import P from './paths.ts';
 import { isRecord, jsonSafe, readJSONKeeping, strings, text, type Untrusted, writeAtomic } from './util.ts';
@@ -186,7 +187,7 @@ export function note(vault: Vault, rel: string, allow: string[], full = false): 
   const r = norm(rel);
   if (!reachable(vault, r, allow)) throw new Error('blocked');
   const f = realFile(vault, r);
-  if (!f) throw new Error('missing');
+  if (!f) throw new HostError('missing', 'That note is not in the vault.');
   const p = parseNote(fs.readFileSync(f, 'utf8'));
   if (isPrivate(p.tags)) throw new Error('blocked');
   const out = {

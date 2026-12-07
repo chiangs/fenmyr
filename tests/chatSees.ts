@@ -94,7 +94,8 @@ await page.evaluate(() => {
       confirmed: !!confirmed,
     });
     if (prompt.includes('slow')) await new Promise<void>(r => (open = r));
-    if (prompt.includes('SIGNIN')) throw new Error('Not logged in');
+    if (prompt.includes('SIGNIN')) throw Object.assign(new Error('Not logged in'), { code: 'signin' });
+    if (prompt.includes('NOCLAUDE')) throw Object.assign(new Error('No Claude Code'), { code: 'no-claude' });
     if (prompt.includes('CONFIRM') && !confirmed) return JSON.stringify({ say: 'Shall I?', confirm: 'Yes, make it' });
     if (prompt.includes('OFFER') && opts?.canVault) return JSON.stringify({ say: 'I could look', offerVault: true });
     return JSON.stringify({ say: 'ok' });
@@ -372,11 +373,13 @@ await check('"Search my vault" keeps the chips the question had and adds the vau
   await page.evaluate(() => window.__fenmyr.selectOnly([]));
 });
 
-await check('the header says Not signed in until an answer comes back', async () => {
+await check('the header says what a failed ask lacked until an answer comes back', async () => {
   await asked('SIGNIN hello');
   assert.strictEqual(await status(), 'Not signed in');
   await asked('hello again');
   assert.strictEqual(await status(), 'Ready');
+  await asked('NOCLAUDE hello');
+  assert.strictEqual(await status(), 'Needs Claude Code');
 });
 
 assert.deepStrictEqual(l.errors, []);

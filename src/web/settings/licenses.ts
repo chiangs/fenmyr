@@ -1,7 +1,7 @@
 import { isRecord } from '../../shared/model.ts';
 import type { CaelestiaScheme } from '../../shared/ops.ts';
 import { autoUpdateAnswered } from '../app/updates.ts';
-import { COLOR_NAMES } from '../core/base.ts';
+import { COLOR_NAMES, messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { openSettingsKey } from '../input/shortcuts.ts';
@@ -32,7 +32,6 @@ type Licence = {
   text: string;
 };
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // web/licenses.js is a script that sets a global, so what it holds is checked like any other outside data
 function readLicences() {

@@ -1,6 +1,7 @@
 import { nameOf } from '../../shared/cardTypes.ts';
 import { type Card, type CardOf, isRecord } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
+import { messageOf } from '../core/base.ts';
 import { save, showWhatMyraMade } from '../core/history.ts';
 import { byId, session, stillOn } from '../core/state.ts';
 import { cardIn, changeBoard } from '../library/boardWrites.ts';
@@ -16,7 +17,6 @@ import { onScreen } from '../wireframe/tilt.ts';
 
 type Spot = CardOf<'box'>;
 type Made = { id: string; url: string; svg: string };
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const textOf = (v: unknown) => (typeof v === 'string' ? v : '');
 // what Higgsfield or the drawing step sent back, one picture per spot
 const readMade = (list: unknown): Made[] =>

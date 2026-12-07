@@ -1,3 +1,4 @@
+import { readHostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
 import { settings } from './settings/settings.ts';
 
@@ -16,13 +17,14 @@ export const native = !!window.fenmyrHost;
 export const platform = native ? (window.fenmyrHost?.platform ?? 'linux') : 'web';
 const waiting = new Map<number, Waiting>();
 let seq = 0;
-// the host answers with window.__fenmyrReply(id, ok, value)
+// the host answers with window.__fenmyrReply(id, ok, value); a failure's value is { code, message }, which the call
+// rejects with as a HostError
 window.__fenmyrReply = (id, ok, value) => {
   const w = waiting.get(id);
   if (!w) return;
   waiting.delete(id);
   if (ok) (w.res as (v: unknown) => void)(value);
-  else w.rej(new Error(String(value)));
+  else w.rej(readHostError(value));
 };
 // Every op that runs Claude Code takes Myra's chosen model. The record names each one, and the compiler fails when an
 // op gains a `myraModel` argument that isn't listed, so no call site passes the choice and none can forget it.

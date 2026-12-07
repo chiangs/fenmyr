@@ -1,4 +1,5 @@
 import type { UpdateInfo } from '../../shared/ops.ts';
+import { messageOf } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
 import { saveNow } from '../core/history.ts';
 import { askToLeave } from '../media/leaveRecording.ts';
@@ -15,7 +16,6 @@ let updInfo: UpdateInfo | { error: true } | null = null;
 // the preview build asks about automatic updates every time it starts, until someone answers
 let answered = false;
 const button = (id: string) => elementById(id, HTMLButtonElement);
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 // A Mac rebuilds the whole app, which takes minutes; Linux reinstalls in about half a minute.
 const howLong = () => (OS === 'mac' ? 'in a few minutes' : 'in about 30 seconds');
 // The installer runs apart from this copy and closes it when the update works, so this only settles when it stopped

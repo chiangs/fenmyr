@@ -30,7 +30,6 @@ type Cam = {
   saved?: Promise<void>;
 };
 export type VideoInfo = { poster: string; vw: number; vh: number; dur: number };
-export const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // the speaker icon, then the one that shows while it is muted
 export let SPK = '';

@@ -1,5 +1,6 @@
 import type { Board, StoredBoard, VaultGrant } from '../../shared/model.ts';
 import type { VaultHit, VaultListItem, VaultPatch, VaultTaskForMyra } from '../../shared/ops.ts';
+import { messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { saveLib } from '../library/tree.ts';
@@ -13,7 +14,6 @@ import { activeGrants, folderChecklist, loadVaults, renderVaults, vaultById, vau
 
 type Found = VaultHit & { vault: string; vaultId: string };
 type Pickable = VaultListItem & { g: VaultGrant };
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export const aiGrants = (b: Board | StoredBoard) => activeGrants(b).filter(g => g.ai);
 

@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, type WebContents } from 'electron';
+import { errorReply, HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
 import { unlessBuilding } from './build.ts';
 import { stopCodeAgents } from './claudeCode.ts';
@@ -166,13 +167,13 @@ ipcMain.on('fenmyr', async (e, m: unknown) => {
   if (!fromAppPage(e.senderFrame, win?.webContents.mainFrame, appPage(), 'fenmyr', m)) return;
   if (!isRecord(m) || typeof m.id !== 'number' || typeof m.op !== 'string') return;
   if (!isOp(m.op)) {
-    reply(e.sender, m.id, false, `unknown op ${m.op}`);
+    reply(e.sender, m.id, false, errorReply(new HostError('unknown-op', `unknown op ${m.op}`)));
     return;
   }
   try {
     reply(e.sender, m.id, true, await dispatch(m.op, isRecord(m.args) ? m.args : {}));
   } catch (err) {
-    reply(e.sender, m.id, false, err instanceof Error && err.message ? err.message : String(err));
+    reply(e.sender, m.id, false, errorReply(err));
   }
 });
 ipcMain.on('win', (e, what: unknown) => {

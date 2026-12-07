@@ -1,3 +1,4 @@
+import { asCode, type ErrorCode } from '../../shared/hostError.ts';
 import { PASTELS } from '../settings/cardFills.ts';
 import { session } from './state.ts';
 
@@ -50,3 +51,9 @@ export function init4() {
 
 // Cards and boards are plain JSON (it's their file format), so a JSON round trip copies them exactly.
 export const copyOf = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+
+/** The words of whatever was thrown, for a person to read. Never branch on them: use `codeOf`. */
+export const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** The code the host gave an error that crossed the bridge, or undefined for one that has none. */
+export const codeOf = (e: unknown): ErrorCode | undefined =>
+  typeof e === 'object' && e !== null && 'code' in e ? asCode(e.code) : undefined;

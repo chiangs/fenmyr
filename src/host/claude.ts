@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
+import { HostError } from '../shared/hostError.ts';
 import type { ModelChoice } from '../shared/models.ts';
 import type {
   Chattiness,
@@ -165,6 +166,14 @@ export const hookArgs = (more: Record<string, unknown> = {}) => [
 // permission mode it runs in. Claude Code enforces this.
 export const FOLDER_ONLY = { blockWritesOutsideWorkingDirectories: true, blockReadsOutsideWorkingDirectories: true };
 
+// Claude Code's own words when nobody is signed in, or the plan or key it found won't do. It names no code of its own, so
+// this is the one place the words are read, and the page gets `signin` for them.
+const SIGNED_OUT = /log ?in|api key|auth|credential|subscription|not (signed|logged)|oauth|unauthori[sz]ed|401|403/i;
+const failure = (words: string) => {
+  const why = words.slice(0, 300);
+  return new HostError(SIGNED_OUT.test(why) ? 'signin' : 'failed', why);
+};
+
 // `offer`: the tools and connections the call may use, and nothing else (see connectors.ts)
 // `cwd`: run there, with file tools kept inside it, so a request never reaches the folder that holds the boards.
 // `signal`: aborting it kills Claude Code, and the call fails as it does for any run that gave no answer
@@ -178,7 +187,7 @@ async function runClaude(
   { need = 'I need Claude Code to do that.', cwd, model, signal, ephemeral }: RunOptions = {},
 ) {
   const claude = await claudePath();
-  if (!claude) throw new Error(need);
+  if (!claude) throw new HostError('no-claude', need);
   const { args, settings } = offerArgs(offer);
   // the prompt goes on stdin: one command-line argument can't pass 128 KiB on Linux
   const r = await run(
@@ -200,8 +209,8 @@ async function runClaude(
   );
   const { text, isError } = claudeResult(r.out, model);
   // a failed answer (not signed in, no plan…) comes back as an error, not as words for Myra to read
-  if (isError) throw new Error(text.slice(0, 300));
-  if (r.code !== 0 && !text) throw new Error((r.err.toString('utf8') || "Claude Code didn't answer").slice(0, 300));
+  if (isError) throw failure(text);
+  if (r.code !== 0 && !text) throw failure(r.err.toString('utf8') || "Claude Code didn't answer");
   return text;
 }
 
