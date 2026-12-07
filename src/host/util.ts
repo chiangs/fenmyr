@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Readable, Writable } from 'node:stream';
+import type { KeptAside } from '../shared/ops.ts';
 import P from './paths.ts';
 
 export type Untrusted<T> = { readonly [K in keyof T]?: unknown };
@@ -45,6 +46,27 @@ function keepAside(f: string): string | null {
   } catch {
     return null;
   }
+}
+
+// What keepAside has left, newest first. Only the names it gives a file in the boards and templates folders and the two
+// files in the data folder are listed, so nothing else that happens to end in .bad-1 is mistaken for one.
+export function keptAside(): KeptAside[] {
+  const found: KeptAside[] = [];
+  const scan = (dir: string, kindOf: (base: string) => KeptAside['kind'] | null) => {
+    let names: string[] = [];
+    try {
+      names = fs.readdirSync(dir);
+    } catch {}
+    for (const name of names) {
+      const m = /^(.+)\.bad-(\d+)$/.exec(name),
+        kind = m?.[1] === undefined ? null : kindOf(m[1]);
+      if (m?.[2] !== undefined && kind) found.push({ name, kind, at: Number(m[2]) });
+    }
+  };
+  scan(P.boardsDir, base => (base.endsWith('.json') ? 'board' : null));
+  scan(P.templatesDir, base => (base.endsWith('.json') ? 'template' : null));
+  scan(P.support, base => (base === 'folders.json' ? 'folders' : base === 'vaults.json' ? 'vaults' : null));
+  return found.sort((a, b) => b.at - a.at);
 }
 
 // A file changed in the last few seconds may still be being written from outside (a copy, a sync, Claude Code), and a
