@@ -256,7 +256,17 @@ export async function heightGrips(t: Smoke) {
   if (!g) throw new Error('no height grip');
   const rest = await h();
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
-  await still(page);
+  // still() watches boxes, not an SVG path's shape, so it can end before the late (--lag) peak starts: wait for the shape
+  await page
+    .waitForFunction(
+      rest => {
+        const p = document.querySelector('.rz-grip path');
+        return p instanceof SVGGraphicsElement && p.getBBox().height > rest + 5;
+      },
+      rest,
+      { timeout: 3000 },
+    )
+    .catch(() => {});
   const hot = await h(),
     own = await cursorClass('rsz');
   await page.mouse.move(5, 400);
