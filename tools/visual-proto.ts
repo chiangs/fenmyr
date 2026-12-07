@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +15,7 @@ import {
   stoppedChat,
 } from '../tests/fixtures/protoBuild.ts';
 import { writeBuildStandIn } from '../tests/support/buildStandIn.ts';
-import { settle } from '../tests/support/launch.ts';
+import { ROOT, settle } from '../tests/support/launch.ts';
 import type { Group, Step } from './visual-myra.ts';
 
 const screen: [string, Step][] = [['screen', async () => {}]];
@@ -154,9 +155,12 @@ export const PROTO_GROUPS: Record<string, Group> = {
 
 // A prototype board in a fresh repo, its starter running in the preview. A checkout without prototypes (main, until
 // the feature lands) has no protoCreate, so it shows its ordinary board and the state is listed as meant.
-// One fixed folder, so both sides, and a run that reuses the base's screenshots from an earlier run, show the same path
-// in the git bar's More menu. Two visual runs at once on one machine would share it.
-const parent = path.join(os.tmpdir(), 'fenmyr-visual-repo');
+// One folder per checkout, so both sides, and a run that reuses the base's screenshots from an earlier run, show the same
+// path in the git bar's More menu, while two checkouts running visual at once on one machine don't share it.
+const parent = path.join(
+  os.tmpdir(),
+  `fenmyr-visual-repo-${createHash('sha256').update(ROOT).digest('hex').slice(0, 8)}`,
+);
 export async function openPrototype(page: Page) {
   const repo = path.join(parent, 'acme');
   fs.rmSync(repo, { recursive: true, force: true });
