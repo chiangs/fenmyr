@@ -221,28 +221,40 @@ async function refuseUnsafe(dir: string, tags: boolean) {
   if (branch.ok && branch.out !== 'main')
     throw new Error(`Your Fenmyr folder is on the branch "${branch.out}". Switch it to main, or choose Every change.`);
 }
-// The installer that Update now started, once it has stopped. One that worked closes this copy before it ends, so this
-// only answers when it stopped early: an error, or a build that never got as far as reopening.
-let ended: Promise<string> | null = null;
-export const whenEnded = () => ended;
+// The installer Update now started: null before one is, and then what it said when it stopped. One that worked closes
+// this copy before it ends, so `stopped` is only ever set when it stopped early.
+let started: { stopped?: string } | null = null;
 
-// The installers say what went wrong on a line of their own, two spaces in; details under it are indented further.
-function stoppedWords(code: number | null) {
-  let said = '';
+// The installers say each step, and what went wrong, on a line of their own two spaces in. Details under a line are
+// indented further, and asides are in brackets; the picture in front of a line (🫧, ✓) is left off.
+function lastSaid() {
   try {
-    said =
+    return (
       fs
         .readFileSync(P.updateLog, 'utf8')
         .split('\n')
-        .filter(l => /^  \S/.test(l))
+        .filter(l => /^ {2}[^\s(]/.test(l))
         .at(-1)
-        ?.trim()
-        .replace(/:$/, '') ?? '';
-  } catch {}
+        ?.replace(/^[^\p{L}\p{N}"]+/u, '')
+        .trim()
+        .replace(/:$/, '') ?? ''
+    );
+  } catch {
+    return '';
+  }
+}
+
+function stoppedWords(code: number | null) {
+  const said = lastSaid();
   if (code === 0) return "The update finished, but Fenmyr didn't reopen. Quit Fenmyr and open it again.";
   const why = said ? ` ${said}${/[.!?]$/.test(said) ? '' : '.'}` : '';
   return `The update stopped before it finished.${why} Everything it did is in ${P.updateLog}.`;
 }
+
+/** How the update Update now started is going: the step its installer is on, so a wait of minutes on a Mac is seen to
+ *  move, and once it has stopped early, what to tell the person. Null when none was started. */
+export const progress = () =>
+  started && { step: lastSaid(), ...(started.stopped === undefined ? {} : { stopped: started.stopped }) };
 
 export async function now(channel: UpdateChannel): Promise<'updating'> {
   if (preview()) throw new Error('This is a preview, so nothing changed.');
@@ -278,9 +290,13 @@ export async function now(channel: UpdateChannel): Promise<'updating'> {
       env: { ...process.env, PATH: searchPath.join(':') },
     });
     child.unref();
-    ended = new Promise(done => {
-      child.on('error', () => done(stoppedWords(null)));
-      child.on('exit', code => done(stoppedWords(code)));
+    const run: { stopped?: string } = {};
+    started = run;
+    child.on('error', () => {
+      run.stopped = stoppedWords(null);
+    });
+    child.on('exit', code => {
+      run.stopped = stoppedWords(code);
     });
     return 'updating';
   }
