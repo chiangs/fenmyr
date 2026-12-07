@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
-import { launch } from '../support/launch.ts';
+import { launch, MOUSE } from '../support/launch.ts';
 import { installPageKit, makeSmoke, type Smoke } from './kit.ts';
 import { writeStandIns } from './standIns.ts';
 
@@ -61,6 +61,20 @@ export async function runSmoke(
     data,
     // her motion and the cards' tilt are on, as they are for a person; the test launch turns both off
     settings: { motion: true, tilt: true, ...settings },
+    // headless Chromium reports no mouse, which keeps the app's own cursor off; people have one
+    flags: [MOUSE],
+    prepare: async context => {
+      await context.addInitScript(() => {
+        // With every transition started late (tools/run-tests.ts --lag), the cursor's name tag changes the path's d on
+        // every frame, which starts a transition each time, and the page is never still. The tag has no transition of
+        // its own.
+        addEventListener('DOMContentLoaded', () => {
+          const style = document.createElement('style');
+          style.textContent = '.mcur .tagbg path { transition: none !important; }';
+          document.head.append(style);
+        });
+      });
+    },
     env: { FENMYR_WHISPER_BIN: whisper, FENMYR_WHISPER_MODEL: model },
   });
   try {

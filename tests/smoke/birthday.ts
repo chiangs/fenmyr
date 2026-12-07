@@ -151,7 +151,7 @@ export async function birthday(t: Smoke) {
     msgs0 = (await chatText()).split(' || ').length;
   const heard = await page.evaluate(() => window.__t.all('#mcList .mc-msg.myra').length);
   await send(t, '/birthday');
-  await until(t, n => window.__t.all('#mcList .mc-msg.myra').length > n, heard);
+  await until(t, n => window.__t.all('#mcList .mc-msg.myra').length > Number(n), heard);
   const demo = await page.evaluate(() => ({ stored: window.__fenmyr.bdState().hat, hat: window.__fenmyr.hatOn() })),
     msgs1 = (await chatText()).split(' || ').length;
   await page.evaluate(() => {

@@ -1,4 +1,5 @@
-import type { Smoke } from './kit.ts';
+import { still } from '../support/settled.ts';
+import { type Smoke, until } from './kit.ts';
 
 const PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC';
@@ -12,9 +13,12 @@ export async function pictures(t: Smoke) {
       const b = await (await fetch(u)).blob();
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
     }, PNG);
+  // pasted, and the picture is on the board (or in the note's place) beside it
   const paste = async () => {
+    const had = await page.evaluate(() => window.__fenmyr.board.cards.filter(c => c.type === 'image').length);
     await putImg();
     await page.keyboard.press('Control+v');
+    await until(t, had => window.__fenmyr.board.cards.filter(c => c.type === 'image').length > Number(had), had);
   };
   const clear = () =>
     page.evaluate(() => {
@@ -40,8 +44,8 @@ export async function pictures(t: Smoke) {
       };
     });
   const newNote = async (words?: string) => {
-    await page.evaluate(() => window.__fenmyr.newNote());
-    await page.waitForTimeout(250);
+    const id = await page.evaluate(() => window.__fenmyr.newNote());
+    await until(t, id => window.__fenmyr.editing === id, id);
     if (words) await page.keyboard.type(words);
   };
   // where the first card sits on screen, to press on it
@@ -63,15 +67,17 @@ export async function pictures(t: Smoke) {
     const tr = await page.locator('#tray').boundingBox();
     if (!tr) throw new Error('no Unsorted tray');
     await drag(await firstCard(), { x: tr.x + 60, y: tr.y + 60 });
-    await page.waitForTimeout(400);
+    await until(t, () => window.__fenmyr.board.cards.length === 0 && window.__fenmyr.board.tray.length > 0);
   };
-  const pull = async () => {
+  // the tied group in Unsorted comes out whole: `count` cards on the board, none left in the tray
+  const pull = async (count: number) => {
     const it = page.locator('#trayList .tray-item').first();
     await it.scrollIntoViewIfNeeded();
     const b = await it.boundingBox();
     if (!b) throw new Error('nothing in Unsorted');
     await drag({ x: b.x + 20, y: b.y + 10 }, { x: 500, y: 400 });
-    await page.waitForTimeout(500);
+    await until(t, n => window.__fenmyr.board.cards.length === n && !window.__fenmyr.board.tray.length, count);
+    await still(page);
   };
   const selectAll = () =>
     page.evaluate(() => {
@@ -83,26 +89,23 @@ export async function pictures(t: Smoke) {
   await clear();
   await newNote('hello');
   await paste();
-  await page.waitForTimeout(800);
   const a = await snap();
   await clear();
   await newNote();
   await paste();
-  await page.waitForTimeout(800);
   const d = await snap();
   await clear();
   await newNote('pair');
   await paste();
-  await page.waitForTimeout(800);
   await page.evaluate(() => {
     const l = window.__fenmyr.board.wires[0];
     if (l) l.w = 6;
   });
   await selectAll();
-  await page.waitForTimeout(300);
+  await still(page);
   await toTray();
   const away = await snap();
-  await pull();
+  await pull(2);
   const back = await snap();
   await clear();
   await page.evaluate(src => {
@@ -114,7 +117,6 @@ export async function pictures(t: Smoke) {
   }, PNG);
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Control+c');
-  await page.waitForTimeout(200);
   await page.evaluate(() => window.__fenmyr.selectOnly([]));
   await newNote('hello');
   await page.keyboard.press('Escape');
@@ -124,7 +126,7 @@ export async function pictures(t: Smoke) {
     if (n) M.selectOnly([n.id]);
   });
   await paste();
-  await page.waitForTimeout(900);
+  await still(page);
   const images = await page.evaluate(() => window.__fenmyr.board.cards.filter(c => c.type === 'image').length); // the 3 copied ones plus the one pasted, and no re-pasted copies
   // a note inside a group: its picture joins the group; and undo after pulling a tied group out of Unsorted keeps their connectors
   await clear();
@@ -140,16 +142,17 @@ export async function pictures(t: Smoke) {
     M.selectOnly(['g1']);
   }, PNG);
   await paste();
-  await page.waitForTimeout(800);
   const grouped = await page.evaluate(() => window.__fenmyr.board.cards.filter(c => c.group === 'G').length);
   await selectAll();
   await toTray();
-  await pull();
+  // sleeps on purpose: an edit becomes an undo step 350 ms after it (history.ts), so pulling the group out sooner leaves no step back to Unsorted
+  await page.waitForTimeout(400);
+  await pull(3);
   await page.evaluate(() => window.__fenmyr.selectOnly([]));
   await page.keyboard.press('Control+z');
-  await page.waitForTimeout(600);
+  await until(t, () => window.__fenmyr.board.tray.length === 3);
   const undone = await snap();
-  await pull();
+  await pull(3);
   const afterUndo = await snap();
   t.checkAll('notePics', {
     beside: a.types === 'note,image' && a.text === 'hello' && a.wires === 1 && !a.inline,

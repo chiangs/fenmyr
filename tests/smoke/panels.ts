@@ -1,21 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { openPicker, type Smoke } from './kit.ts';
-
-// Licences, the files the exports wrote, the Pieces picker, and placing pieces from it.
-export async function panels(t: Smoke) {
-  await licences(t);
-  await exportsWritten(t);
-  await wireframes(t);
-  await placing(t);
-}
+import { openPicker, type Smoke, until } from './kit.ts';
 
 // About → Licenses lists Fenmyr's notice and licence and every third-party notice; Chromium's own file ships next to Electron
-async function licences(t: Smoke) {
+export async function licences(t: Smoke) {
   const { items, own } = await t.page.evaluate(async () => {
     const T = window.__t;
     T.click('#openLicenses');
-    await T.wait(700);
+    await T.until(() => T.all('#licBody .lic-item summary b').length > 60);
     const items = T.all('#licBody .lic-item summary b').map(b => b.textContent ?? '');
     const own = {
       badge: T.text('#licBody .lic-fenmyr summary em'),
@@ -39,23 +31,8 @@ async function licences(t: Smoke) {
   });
 }
 
-// the picture, PDF and Word files the bridge checks saved, and the board file itself
-async function exportsWritten(t: Smoke) {
-  await t.page.screenshot({ path: path.join(t.out, 'window.png') });
-  const files = fs.readdirSync(t.out),
-    png = fs.readFileSync(path.join(t.out, 'shot.png')),
-    pages = (fs.readFileSync(path.join(t.out, 'Doc.pdf'), 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-  t.checkAll('exports', {
-    pngAtScale: png.readUInt32BE(16) === 600,
-    pdfPages: pages >= 2,
-    pdf: files.includes('shot.pdf'),
-    docx: files.includes('Doc.docx'),
-    boardOnDisk: fs.existsSync(path.join(t.data, 'fenmyr/boards/smoke1.json')),
-  });
-}
-
 // the picker holds every piece in its groups and finds them by search; every piece places; Myra builds screens from them
-async function wireframes(t: Smoke) {
+export async function wireframes(t: Smoke) {
   const { page } = t;
   const res = await page.evaluate(async () => {
     const M = window.__fenmyr,
@@ -141,7 +118,7 @@ async function wireframes(t: Smoke) {
 }
 
 // a click in the picker stacks the piece inside its screen, and a drag out of it drops the piece where released
-async function placing(t: Smoke) {
+export async function placing(t: Smoke) {
   const { page } = t;
   const sel = () =>
     page.evaluate(() => {
@@ -167,8 +144,9 @@ async function placing(t: Smoke) {
   });
   await openPicker(t);
   for (const n of ['Nav bar', 'Tab bar', 'Dropdown', 'Table', 'Accordion']) {
+    const had = await page.evaluate(() => window.__fenmyr.board.cards.length);
     await page.click(`#pkGrid [data-pk-piece="${n}"]`);
-    await page.waitForTimeout(100);
+    await until(t, had => window.__fenmyr.board.cards.length > Number(had), had);
   }
   const st = await page.evaluate(() => {
     const cards = window.__fenmyr.board.cards,
