@@ -332,6 +332,17 @@ export async function heightGrips(t: Smoke) {
     else rh.setAttribute('style', was);
   }, was);
   await page.mouse.move(5, 400);
+  // the same for the way back: still() can end before a late (--lag) return to rest has finished
+  await page
+    .waitForFunction(
+      rest => {
+        const p = document.querySelector('.rz-grip path');
+        return p instanceof SVGGraphicsElement && Math.abs(p.getBBox().height - rest) < 0.5;
+      },
+      rest,
+      { timeout: 3000 },
+    )
+    .catch(() => {});
   t.checkAll('grip', {
     cursor: own,
     cornerCursor,
