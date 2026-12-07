@@ -115,8 +115,9 @@ const allTests = () =>
     .sort();
 
 // Three dots: what this branch changed since it left `ref`, not what `ref` has gained since. A deleted file has nothing to run.
+// A file git reads as renamed or copied from another is new to run too (R, C): zipHost.ts, rewritten from fenmyrZip.ts, was missed.
 function changedTests(ref: string): string[] {
-  const r = spawnSync('git', ['diff', '--name-only', '--diff-filter=AM', `${ref}...HEAD`, '--', 'tests'], {
+  const r = spawnSync('git', ['diff', '--name-only', '--diff-filter=AMRC', `${ref}...HEAD`, '--', 'tests'], {
     cwd: ROOT,
     encoding: 'utf8',
   });
