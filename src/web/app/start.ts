@@ -19,6 +19,10 @@ function keepOfflineCopy() {
     navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+// The board whose opening fit has run, for a test to wait on: nothing in the page says when the 400 ms timer below is over.
+let fitted: string | null = null;
+export const fittedBoard = () => fitted;
+
 export function init64() {
   keepOfflineCopy();
   // ---------- start ----------
@@ -53,6 +57,7 @@ export function init64() {
       setTimeout(() => {
         fit(session.board.cards);
         openSetup();
+        fitted = session.board.id;
       }, 400);
       showConnections(true);
       return;
@@ -60,6 +65,7 @@ export function init64() {
     setTimeout(() => {
       fit(session.board.cards);
       greet('start');
+      fitted = session.board.id;
     }, 400);
     showConnections(true);
     setTimeout(maybeNews, 700);
