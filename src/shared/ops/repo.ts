@@ -1,0 +1,65 @@
+import type { None } from './common.ts';
+
+// what a folder is to git, so the page can say what linking it would mean
+export type GitChange = {
+  path: string;
+  change: 'added' | 'modified' | 'deleted' | 'renamed' | 'untracked' | 'conflict';
+};
+export type GitStatus =
+  | { kind: 'noGit' }
+  | { kind: 'missing' }
+  | { kind: 'folder' }
+  // root differs from the folder asked about when that folder sits inside a repo
+  | {
+      kind: 'repo';
+      root: string;
+      // null when no branch is checked out
+      branch: string | null;
+      // the commit checked out; null until the repo's first commit, when there's nothing yet to push
+      head: string | null;
+      upstream: string | null;
+      ahead: number;
+      behind: number;
+      changed: GitChange[];
+      remotes: { name: string; url: string }[];
+      identity: GitIdentity;
+    };
+// ok is false when a sign-in needs renewing
+export type GhAccount = { host: string; login: string; active: boolean; ok: boolean };
+export type GhState = { kind: 'missing' } | { kind: 'ready'; accounts: GhAccount[] };
+export type PackageManager = 'pacman' | 'apt' | 'dnf' | 'zypper' | 'brew';
+export type GitIdentity = { name: string; email: string };
+// ghForGit: git pushes to GitHub with gh's sign-in
+export type GitSetup = { git: boolean; identity: GitIdentity; ghForGit: boolean };
+
+export type RepoOps = {
+  gitStatus: { args: { path: string }; result: GitStatus };
+  gitInit: { args: { path: string }; result: GitStatus };
+  // everywhere: for every repo on this computer, not only this one
+  gitSetIdentity: { args: { path: string; name: string; email: string; everywhere: boolean }; result: GitStatus };
+  ghStatus: { args: None; result: GhState };
+  repoPick: { args: None; result: string | null };
+  packageManager: { args: None; result: PackageManager | null };
+  gitSetup: { args: None; result: GitSetup };
+  gitSetGlobalIdentity: { args: { name: string; email: string }; result: GitIdentity };
+  // answers once gh shows its one-time code; the ghLogin event says when the sign-in ends
+  ghLogin: { args: None; result: { code: string; url: string } };
+  ghLoginCancel: { args: None; result: true };
+  ghSetupGit: { args: None; result: true };
+  gitFetch: { args: { root: string; account: string }; result: GitStatus };
+  // busy, with nothing changed, while a build runs in the repo: the pull, the commit and taking GitHub's version
+  gitPull: {
+    args: { root: string; account: string };
+    result: { kind: 'pulled' } | { kind: 'conflict'; files: string[] } | { kind: 'busy' };
+  };
+  gitKeepMine: { args: { root: string; account: string; branch: string }; result: GitStatus };
+  gitTakeTheirs: { args: { root: string }; result: GitStatus | { kind: 'busy' } };
+  gitCommit: { args: { root: string; dir: string; message: string }; result: GitStatus | { kind: 'busy' } };
+  // account: the gh login that reaches this project's GitHub copy, if it has one
+  gitPush: { args: { root: string; account: string }; result: GitStatus };
+  // a new GitHub repo for a linked folder, made by that account and set as its origin
+  ghRepoCreate: {
+    args: { path: string; account: string; name: string; private: boolean };
+    result: { owner: string; name: string };
+  };
+};
