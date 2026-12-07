@@ -77,6 +77,8 @@ Put it in a new file in `tests/` and give it a line in `tools/code-map/descripti
 
 A test that needs no window is a plain Node test. It imports a module that touches no page, such as one in `src/shared/`, and checks it with `node:assert`, as `tests/boardFormat.ts` and `tests/askFirst.ts` do. It takes under a second and can't race the app's motion, because nothing moves. Start Electron only for what has to be drawn, clicked or measured: wording worked out from data, a table's entries or a board-format step need none of that. Tests that already start Electron stay as they are. Nothing checks this, because whether a test needs a window is a judgement.
 
+A test with several checks makes them with `checks()` from `tests/support/checks.ts` (`await c.check(name, run)` for each, `c.done()` last), not with a `failed` list of its own, so a check that fails is named in CI's annotations and in the `tools/flakes.ts` ledger and not recorded as "every check passes". Nothing checks this yet, because older tests still keep their own list.
+
 ## Rules
 
 Each rule names the check that enforces it.

@@ -3,6 +3,7 @@
 // Change icon still swaps it. A toolbar order saved before the tool existed shows it after Draw too.
 import assert from 'node:assert';
 import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -46,19 +47,16 @@ const pick = async (glyph: string) => {
   await pickerCloses();
   await still(page);
 };
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__fenmyr.selectOnly([]));
-  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
-  await still(page);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__fenmyr.selectOnly([]));
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
+    await still(page);
+  },
+});
+const { check } = c;
 
 try {
   await still(page);
@@ -133,8 +131,7 @@ try {
     assert.strictEqual((await newest())?.icon, 'bell', 'the glyph is swapped');
   });
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('iconTool: ok');
 } finally {

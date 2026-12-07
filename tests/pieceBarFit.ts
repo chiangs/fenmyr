@@ -6,6 +6,7 @@
 // and says its picker is open.
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
+import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
 
 const board = wireframeBoard();
@@ -80,17 +81,14 @@ const above = (sel: string) =>
       bar = document.getElementById('selbar')?.getBoundingClientRect();
     return !!box && !!bar && box.height > 0 && box.bottom <= bar.top && box.left >= 0 && box.right <= innerWidth;
   }, sel);
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await settle(page, 200);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await settle(page, 200);
+  },
+});
+const { check } = c;
 
 try {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1280, 800));
@@ -226,8 +224,7 @@ try {
     );
   });
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('pieceBarFit: ok');
 } finally {

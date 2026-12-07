@@ -3,21 +3,14 @@
 // open on a screen. In calm mode the hammer stays still as a screen lands.
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 
 const l = await launch({ boards: [wireframeBoard()], open: 'wire' });
 const { page } = l;
 
-const failed: string[] = [];
-async function check(name: string, run: () => Promise<void>) {
-  try {
-    await run();
-    console.log(`ok    ${name}`);
-  } catch (e) {
-    failed.push(name);
-    console.log(`FAIL  ${name}: ${e instanceof Error ? e.message : e}`);
-  }
-}
+const c = checks({ progress: true });
+const { check } = c;
 const look = () => page.evaluate(() => window.__fenmyr.busyLook());
 const lookIs = async (want: string | null, what: string) => {
   await page.waitForFunction(w => window.__fenmyr.busyLook() === w, want, { timeout: 5000 }).catch(() => {});
@@ -105,5 +98,5 @@ try {
 } finally {
   await l.close();
 }
-assert.deepStrictEqual(failed, [], 'every check passes');
+c.done();
 console.log('MYRA WIREFRAME PROPS OK');

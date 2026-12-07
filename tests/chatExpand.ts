@@ -3,6 +3,7 @@
 // taking the first Esc; Ctrl+Enter sends from either size; a send, a close and a board switch end Expand.
 import assert from 'node:assert';
 import { askStandIn } from './support/askStandIn.ts';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -70,17 +71,14 @@ const active = () => page.evaluate(() => document.activeElement?.id ?? '');
 const curBoard = () => page.evaluate(() => window.__fenmyr.curBoard()?.id ?? '');
 const lastSent = () => page.evaluate(() => [...document.querySelectorAll('.mc-msg.me')].pop()?.textContent ?? null);
 
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await open();
-  if (await writing()) await page.click('#mcExpand').catch(() => undefined);
-  await page.fill('#mcInput', '');
-};
+const c = checks({
+  after: async () => {
+    await open();
+    if (await writing()) await page.click('#mcExpand').catch(() => undefined);
+    await page.fill('#mcInput', '');
+  },
+});
+const { check } = c;
 
 const draft = 'first line\nsecond line\nthird line';
 
@@ -268,7 +266,6 @@ await check('the Send button ends Expand', async () => {
 
 const errors = [...l.errors];
 await l.close();
-for (const f of failed) console.log(`FAILED ${f}`);
-assert.deepStrictEqual(failed, [], 'every check passes');
+c.done();
 assert.deepStrictEqual(errors, []);
 console.log('CHAT EXPAND OK');

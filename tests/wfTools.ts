@@ -3,6 +3,7 @@
 // mode bar's Box and Text place each on a board with no screen, by pointer or keyboard; R and X light their tool.
 import assert from 'node:assert';
 import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
+import { checks } from './support/checks.ts';
 import { type Launched, launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -46,19 +47,16 @@ const newest = () =>
     );
   });
 const count = () => page.evaluate(() => window.__fenmyr.curBoard()?.cards.length ?? 0);
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__fenmyr.selectOnly([]));
-  await blur();
-  await still(page);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__fenmyr.selectOnly([]));
+    await blur();
+    await still(page);
+  },
+});
+const { check } = c;
 
 try {
   await check(
@@ -226,8 +224,7 @@ try {
     },
   );
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
 } finally {
   await l.close();
