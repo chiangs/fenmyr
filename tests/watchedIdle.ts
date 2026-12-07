@@ -41,11 +41,11 @@ const BOARD = {
 };
 
 const WINDOW_MS = 2000;
-// Myra's canvas looks at her blink about once a second even when she is calm, and a timer or two do the same, so a window
-// with nobody touching it still draws a frame or two a second; a loop that ran in every frame would draw 60
+// Calm keeps Myra's body and her props still but not her blink, so her canvas is drawn as her eyes shut and again as
+// they open, every 3.3 s, and a timer or two ask for a frame as well: a window with nobody touching it still draws a
+// frame or two a second. A loop that ran in every frame would draw 60.
 const MAX_FRAMES_PER_SECOND = 4;
-// Calm keeps her body and her props still but not her blink: she is drawn as her eyes shut and again as they open, every
-// 3.3 s, now and then with a frame more, so a window of this length holds two to four. Moving, she is drawn 60 times in it.
+// the frames of her blink in a window of this length: two to four. Moving, she is drawn 60 times in it.
 const BLINK_FRAMES = 6;
 
 const l = await launch({
@@ -86,7 +86,7 @@ const rests = async () => {
   await counts.quiet(page, 700, 4000).catch(() => undefined);
 };
 
-// Counts the main thread's frames and the canvas's draws in a window of `ms`, with no input
+// Counts the main thread's frames and the frames each canvas draws in a window of `ms`, with no input
 async function look(ms: number) {
   await watched();
   await rests();
@@ -224,6 +224,22 @@ try {
   await rests();
   await selectByCode(['n2']);
   await follows('n2', 'the selection back');
+  // as a picker that opens, a crop or a tag asks for it: the bar is to be built again, which it says by emptying its key.
+  // It waits two seconds, as Myra's bubble starts a transition now and then, which wakes the loop for a moment.
+  await rests();
+  await page.evaluate(() => {
+    const bar = document.getElementById('selbar');
+    if (bar) bar.dataset.key = '';
+  });
+  await page
+    .waitForFunction(() => document.getElementById('selbar')?.dataset.key !== '', null, {
+      polling: 100,
+      timeout: 2000,
+    })
+    .catch(() => {
+      throw new Error('the bar was asked to be built again, and nothing woke the loop that builds it');
+    });
+  await follows('n2', 'the bar built again');
 
   // (c) a drag and the wheel, with the pointer, still keep the bar on its card
   const box = await page.locator('#cards [data-id="n2"]').boundingBox();

@@ -1,6 +1,6 @@
 // "Away" says nobody is looking: the page is hidden, the window has been without focus for a while, or the focused
 // window has had no input for a long time. Decorative motion rests while it is on, one cycle at a time so nothing snaps.
-import { cardsEl, stage, wires, world } from '../core/dom.ts';
+import { $, cardsEl, stage, wires, world } from '../core/dom.ts';
 import { appState } from '../core/state.ts';
 import { restFor } from './awayRests.ts';
 
@@ -162,6 +162,12 @@ function watchBoard() {
   flat.observe(wires, { subtree: true, childList: true, attributes: true });
   flat.observe(world, { attributes: true });
   flat.observe(stage, { attributes: true, attributeFilter: ['class'] });
+  // code that wants the bar built again on the next frame (a picker that opens, a crop, a tag) empties its key, and the
+  // frame that builds it writes the key back, which is not a wish for another
+  const bar = $('selbar');
+  new MutationObserver(() => {
+    if (bar.dataset.key === '') nudge();
+  }).observe(bar, { attributes: true, attributeFilter: ['data-key'] });
 }
 
 export function initAway() {
