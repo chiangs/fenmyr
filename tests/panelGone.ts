@@ -102,16 +102,15 @@ try {
   });
 
   await run("the update bar centres between the board's name and Unsorted", async () => {
-    await page.evaluate(() => {
-      const bar = document.getElementById('upBar');
-      if (!bar) return;
-      bar.hidden = false;
-      dispatchEvent(new Event('resize'));
-    });
-    await still(page);
+    // shown, placed and measured in one step: the app's own update check, finding nothing, hides the bar again when it
+    // ends, and its entrance moves it only up and down, so its centre is final at once, once the lag run's delay is off it
+    if (process.env.FENMYR_MOTION_DELAY)
+      await page.addStyleTag({ content: '#upBar { transition-delay: 0s !important; }' });
     const r = await page.evaluate(() => {
       const bar = document.getElementById('upBar');
       if (!bar) return null;
+      bar.hidden = false;
+      dispatchEvent(new Event('resize'));
       const b = bar.getBoundingClientRect(),
         top = document.querySelector('.top')?.getBoundingClientRect(),
         tray = document.getElementById('tray')?.getBoundingClientRect(),
