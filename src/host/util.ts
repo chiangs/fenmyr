@@ -112,6 +112,7 @@ export function keptAside(): KeptAside[] {
     let names: string[] = [];
     try {
       names = fs.readdirSync(dir);
+      // ignores on purpose: a folder that can't be read has nothing kept aside in it
     } catch {}
     for (const name of names) {
       const m = /^(.+)\.bad-(\d+)$/.exec(name),
@@ -162,6 +163,7 @@ export function which(name: string, dirs = (process.env.PATH || '').split(':')):
     try {
       fs.accessSync(f, fs.constants.X_OK);
       return f;
+      // ignores on purpose: a folder without the program is the usual case, and the search goes on to the next
     } catch {}
   }
   return null;
@@ -209,11 +211,11 @@ export function spawnTracked(cmd: string, args: string[], options: Piped<'pipe'>
   return p;
 }
 
-// ESRCH means the group is already gone, which is what was wanted. A program that never started has no group.
 function signalGroup(p: ChildProcess, signal: NodeJS.Signals) {
   try {
     if (p.pid === undefined) p.kill(signal);
     else process.kill(-p.pid, signal);
+    // ignores on purpose: ESRCH means the group is already gone, which is what was wanted
   } catch {}
 }
 
@@ -253,6 +255,7 @@ export function run(
       return resolve({ code: -1, out: Buffer.alloc(0), err: Buffer.from('Stopped before it began.') });
     try {
       fs.mkdirSync(cwd, { recursive: true }); // the folder we run in has to exist (a fresh install, or a test)
+      // ignores on purpose: if the folder can't be made, the program fails to start just below and that is reported
     } catch {}
     try {
       const opts = { cwd, env: { ...env(), ...extraEnv } };

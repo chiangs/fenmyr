@@ -94,6 +94,7 @@ export function parseSketches(list: unknown): Added[] {
     try {
       const one = parseOne(f);
       if (one.ext === 'png') kept.push(one);
+      // ignores on purpose: a sketch that can't be read is left out and the others are kept
     } catch (_e) {}
   }
   return kept;

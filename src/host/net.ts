@@ -22,6 +22,7 @@ export async function readBody(res: Response, max: number): Promise<{ bytes: Buf
     }
   } finally {
     // after a normal end this does nothing; after a cut or an abort it frees the connection
+    // ignores on purpose: a reader that has ended or failed has no connection left to free
     reader.cancel().catch(() => {});
   }
 }
@@ -96,6 +97,7 @@ export async function linkPreview(s: string): Promise<LinkPreview> {
   let html = '';
   try {
     html = (await getBytes(url, 10, PAGE_BYTES, { 'User-Agent': UA })).bytes.toString('utf8');
+    // ignores on purpose: a page that can't be fetched still gets a card, titled by its address
   } catch {}
   const metas = metaTags(html);
   const meta = (keys: string[]) => {
@@ -111,6 +113,7 @@ export async function linkPreview(s: string): Promise<LinkPreview> {
   if (image) {
     try {
       image = new URL(image, url).href;
+      // ignores on purpose: an address that doesn't parse stays as the page wrote it
     } catch {}
   }
   return {

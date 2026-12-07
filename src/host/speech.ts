@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { SpeechStatus } from '../shared/ops.ts';
+import { thrownFields } from './callLog.ts';
+import { log } from './log.ts';
 import { download } from './net.ts';
 import P from './paths.ts';
 import { run, which } from './util.ts';
@@ -54,7 +56,7 @@ export async function transcribe(dataURL: string): Promise<string> {
   if (!bin) throw new Error('To write this out, install whisper.cpp: Settings → Connections → whisper.cpp.');
   if (!fs.existsSync(modelFile())) {
     if (downloading) throw new Error('The speech model is still downloading. Try again in a minute.');
-    downloadModel().catch(() => {});
+    downloadModel().catch(e => log('speech-model-failed', thrownFields(e)));
     throw new Error(
       `Downloading the speech model (once, about ${MODEL === 'tiny' ? 75 : MODEL === 'base' ? 140 : 500} MB). Try again in a minute.`,
     );

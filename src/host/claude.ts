@@ -23,7 +23,9 @@ import {
   parseSketches,
   writeFiles,
 } from './askFiles.ts';
+import { thrownFields } from './callLog.ts';
 import { type Offer, offerArgs } from './connectors.ts';
+import { log } from './log.ts';
 import { modelArgs, noteDefaultWindow, parseChoice } from './models.ts';
 import P from './paths.ts';
 import * as prompts from './prompts.ts';
@@ -79,6 +81,7 @@ async function findClaude(): Promise<string | null> {
         .reverse()
         .map(v => `${nvm}/${v}/bin/claude`),
     );
+    // ignores on purpose: no nvm folder is one place fewer to look in
   } catch {}
   const hit = spots.find(isExe);
   if (hit) return hit;
@@ -133,6 +136,7 @@ export function noteUsage(j: Record<string, unknown>) {
   if (all.length > 5000) all.splice(0, all.length - 5000);
   try {
     fs.writeFileSync(P.usageFile, JSON.stringify(all));
+    // ignores on purpose: a figure missing from the usage list is not worth failing an answer that has been given
   } catch {}
 }
 // tokens in include the context Claude re-reads from its cache
@@ -151,7 +155,9 @@ export function usageSummary(): UsageSummary {
 export function resetUsage(): true {
   try {
     fs.rmSync(P.usageFile, { force: true });
-  } catch {}
+  } catch (e) {
+    log('usage-reset-failed', thrownFields(e));
+  }
   return true;
 }
 

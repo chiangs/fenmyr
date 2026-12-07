@@ -67,6 +67,7 @@ async function snapshot(wc: WebContents, r: Rect, wanted: number) {
   } finally {
     try {
       wc.debugger.detach();
+      // ignores on purpose: the debugger is already gone when the page closed under it
     } catch {}
   }
 }

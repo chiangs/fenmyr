@@ -95,6 +95,7 @@ async function writeZip(file: string, json: [name: string, data: () => Uint8Arra
     await drain();
     await out.close();
   } catch (e) {
+    // ignores on purpose: the zip has failed already, and the error that is thrown below is the one to report
     await out.close().catch(() => {});
     fs.rmSync(file, { force: true });
     throw e;

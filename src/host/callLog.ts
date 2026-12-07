@@ -122,6 +122,7 @@ export function logCall(op: string, startedAt: number, failure?: { err: unknown 
   try {
     const fields = opFields(op, performance.now() - startedAt, failure);
     if (fields) log('op', fields);
+    // ignores on purpose: a record that can't be made must not break the call it records
   } catch {}
 }
 
