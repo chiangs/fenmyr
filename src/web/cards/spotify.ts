@@ -7,8 +7,9 @@ import { renderTray } from '../canvas/tray.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { uid } from '../core/base.ts';
 import { save } from '../core/history.ts';
-import { session } from '../core/state.ts';
+import { session, stillOn } from '../core/state.ts';
 import { endEdit } from '../edit/editing.ts';
+import { cardIn, changeBoard } from '../library/boardWrites.ts';
 import { addVideo } from '../media/videoFile.ts';
 import { card } from '../model/boards.ts';
 import { removeSelected } from '../myra/helpers.ts';
@@ -76,6 +77,7 @@ export async function spotifyFill(c: Card, url: string) {
   const s2 = spotifyOf(url);
   if (!s2) return false;
   const spotifyURL = `https://open.spotify.com/${s2.kind}/${s2.sid}`;
+  const boardId = session.board.id;
   const was = titleOf(c);
   let title = was && !/^https?:/.test(was) ? was : 'Spotify',
     image = 'image' in c ? (c.image ?? '') : '';
@@ -118,9 +120,19 @@ export async function spotifyFill(c: Card, url: string) {
     }
     details = spotifyDetails(s2.kind, p.tags);
   } catch {}
-  Object.assign(c, { title, image, description: `${SP_DESC[s2.kind]} on Spotify`, ...details });
-  renderCard(c);
-  save();
+  // the board can be left while this runs, so what was found goes to the card by its board and id, open or not
+  const found = { title, image, description: `${SP_DESC[s2.kind]} on Spotify`, ...details };
+  let filled: Card | undefined;
+  await changeBoard(boardId, b => {
+    filled = cardIn(b, c.id);
+    if (filled) Object.assign(filled, found);
+    return !!filled;
+  });
+  const shown = filled;
+  if (shown && stillOn(boardId)) {
+    renderCard(shown);
+    save();
+  }
   return true;
 }
 
@@ -134,25 +146,33 @@ export async function linkCard(url: string, at?: Point | null, toTray?: boolean)
       Object.assign(c, at || {});
       addCard(c);
     }
+    const boardId = session.board.id;
     await spotifyFill(c, url);
-    if (toTray) renderTray();
+    if (toTray && stillOn(boardId)) renderTray();
     return c;
   }
   const c = card('link', { url, title: url, description: '' });
-  if (toTray) session.board.tray.unshift(c);
-  else {
+  const boardId = session.board.id;
+  if (toTray) {
+    session.board.tray.unshift(c);
+    // saved now so that leaving the board before the preview comes back still keeps the card
+    save();
+  } else {
     Object.assign(c, at || {});
     addCard(c);
   }
-  try {
-    const p = await Fenmyr.linkPreview(url);
-    Object.assign(c, { title: p.title || url, description: p.desc || url, image: p.image || '' });
+  // the board can be left while this runs, so the preview goes to the card by its board and id, open or not
+  const p = await Fenmyr.linkPreview(url).catch(() => null);
+  let filled: Card | undefined;
+  await changeBoard(boardId, b => {
+    filled = cardIn(b, c.id);
+    if (filled && p) Object.assign(filled, { title: p.title || url, description: p.desc || url, image: p.image || '' });
+    return !!filled;
+  });
+  const shown = filled;
+  if (stillOn(boardId)) {
     if (toTray) renderTray();
-    else renderCard(c);
-    save();
-  } catch (_e) {}
-  if (toTray) {
-    renderTray();
+    else if (shown) renderCard(shown);
     save();
   }
   return c;
