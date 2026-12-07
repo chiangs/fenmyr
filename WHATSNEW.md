@@ -7,6 +7,9 @@ Write them for people, not for code: one line each, saying what changed and why 
 
 - With **Default** chosen as Myra's model, Fenmyr now learns from each answer how much the model can read instead of guessing low, so a big board, or one full of pictures, reaches Myra whole instead of trimmed.
 - The offer to name a sketch that appears when the Pen rests can be clicked with the Pen still out. **Name this sketch** puts the Pen away for you, and **×** leaves it out so you can keep drawing.
+- Fenmyr does much less while its window is open but you're not touching it: the bars and the resize handle are placed again only when something changes, not on every frame, and a moving stamp's white edge is drawn once instead of on every frame.
+- Dragging a card, typing in a note inside a collection and typing with the Layers panel closed all make the window redo its layout less, so they cost less power.
+- With Motion off in Settings, Myra's button no longer wobbles and its glow holds still, as the stamps already do. Her glow still shows when she's busy.
 
 ## December 2026 · 1.1.0-beta.3
 
