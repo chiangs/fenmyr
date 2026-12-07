@@ -1020,6 +1020,7 @@
     "tests/wireWordsFind.ts": "Find matches the words on a wire, steps to it in reading order, selects it and brings it into view, fades the words of a wire it left out, and Myra counts cards and wires apart.",
     "tests/wfTools.ts": "The Wireframe button and the mode bar's Box and Text: lighting, names, keyboard, placing on a bare board, R and X, and the button tucked in ···.",
     "tests/whisperRow.ts": "Tests Settings, Connections, whisper.cpp: its place, Not found with Check again, Copy and the repo icon, Connected with program and model, and a write-out error that names the row.",
+    "tests/workLayouts.ts": "A drag, a key typed in a collection's note and a shut Layers list force no extra layout, and a drag still snaps and drops into Unsorted, the collection keeps its heights, Layers is right once opened.",
     "tests/writeOffer.ts": "Tests that recordings are written out only when asked: Myra's offer after a memo or camera video, none for a dropped file or when Quiet, and the line when whisper.cpp is missing.",
     "tests/writeOut.ts": "Tests that writing out a memo or video can be retried, that late words land on the right card and board and not on the open one, and that recording over a memo drops its words.",
     "tests/zoom.ts": "Tests zoom steps, pinch, reset and the zoom menu.",

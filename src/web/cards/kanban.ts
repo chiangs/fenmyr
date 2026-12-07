@@ -8,7 +8,18 @@ import { byId, session } from '../core/state.ts';
 import { editField } from '../edit/text.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
 import { cardEl, esc } from '../ui/dom.ts';
-import { CGAP, CHEAD, CPAD, CW, collections, countBadge, KHEAD, layoutCollection, parentOf } from './collection.ts';
+import {
+  CGAP,
+  CHEAD,
+  CPAD,
+  CW,
+  collections,
+  countBadge,
+  drawnHeights,
+  KHEAD,
+  layoutCollection,
+  parentOf,
+} from './collection.ts';
 
 type Collection = CardOf<'collection'>;
 type Point = { x: number; y: number };
@@ -148,7 +159,11 @@ export function kanbanMenu(e: MouseEvent, s: Collection, k: number) {
 
 export function layoutAll() {
   if (!session.board) return;
-  collections().forEach(layoutCollection);
+  const sets = collections(),
+    heights = drawnHeights(sets);
+  sets.forEach(s => {
+    layoutCollection(s, heights);
+  });
   for (const el of cardsEl.querySelectorAll('.card.inside'))
     if (el instanceof HTMLElement && !parentOf(el.dataset.id ?? '')) el.classList.remove('inside');
 }
