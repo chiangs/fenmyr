@@ -15,6 +15,9 @@ const DIRECT = [new RegExp(`${WORDS}${TESTS}`), new RegExp(String.raw`\.test\(\s
 // a name that holds those words: `const why = messageOf(e)`
 const HOLDS = new RegExp(String.raw`\b(?:const|let)\s+(\w+)\s*=[^;\n]*${WORDS}`, 'g');
 
+// words that come with no code, such as the browser's own, may be tested when the line above says why
+const ON_PURPOSE = /\/\/ tests the words on purpose: \S/;
+
 /** The lines of one file that test an error's words. */
 function wordTests(source: string): number[] {
   const lines = source.split('\n');
@@ -24,7 +27,11 @@ function wordTests(source: string): number[] {
     new RegExp(String.raw`\.test\(\s*${n}\s*\)`),
   ]);
   const rules = [...DIRECT, ...byName];
-  return lines.flatMap((line, i) => (/^\s*(\/\/|\*|\/\*)/.test(line) || !rules.some(r => r.test(line)) ? [] : [i + 1]));
+  return lines.flatMap((line, i) =>
+    /^\s*(\/\/|\*|\/\*)/.test(line) || ON_PURPOSE.test(lines[i - 1] ?? '') || !rules.some(r => r.test(line))
+      ? []
+      : [i + 1],
+  );
 }
 
 // the scan finds what it is for, in the lines it replaced and in the other ways to write them
@@ -35,6 +42,7 @@ const MUST_FIND = [
   "const m = err instanceof Error ? err.message : '';\nif (SIGNIN.test(m)) return;",
   "if (e.message === 'missing') return;",
   "if (messageOf(e).includes('Claude Code')) return;",
+  '// tests the words on purpose:\nif (NOTE.test(e.message)) return;',
 ];
 for (const source of MUST_FIND) assert.notDeepStrictEqual(wordTests(source), [], `the scan missed: ${source}`);
 // and leaves alone what shows the words, or branches on a code or a result
@@ -44,6 +52,7 @@ const MUST_PASS = [
   "if (r.kind === 'busy') return;",
   "const why = (e instanceof Error ? e.message : String(e)).replace(/\\.$/, '');\nsay(why);",
   "// a message.includes('x') in a comment",
+  "// tests the words on purpose: the browser's event has no code\nif (NOTE.test(e.message)) return;",
 ];
 for (const source of MUST_PASS) assert.deepStrictEqual(wordTests(source), [], `the scan flagged: ${source}`);
 

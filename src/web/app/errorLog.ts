@@ -28,6 +28,7 @@ const RESIZE_NOTE = /^ResizeObserver loop (completed with undelivered notificati
 
 addEventListener('error', e => {
   const err: unknown = e.error;
+  // tests the words on purpose: the browser's note has no error object and no code, only these words
   if (!err && RESIZE_NOTE.test(e.message)) return;
   send({
     kind: 'error',
