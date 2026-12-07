@@ -1,7 +1,8 @@
-// The Fenmyr zip through the host: what the two operations write and read on disk. A zip is written a piece at a time
-// and read back by the index at its end, so a video that holds the bytes of a zip header comes back whole. A zip with a
-// name that leads out of the media folder, or sits outside the three places, or is not ours, or is from a newer
-// Fenmyr, is refused with nothing created. Cards that can't be kept and videos that are not there are counted.
+// The host's side of the Fenmyr zip, with no window: what the two operations write and read on disk. A zip is written a
+// piece at a time and read back by the index at its end, so a video that holds the bytes of a zip header comes back
+// whole. A zip with a name that leads out of the media folder, or sits outside the three places, or is not ours, or is
+// from a newer Fenmyr, is refused with nothing created. Cards that can't be kept and videos that are not there are
+// counted. The dialogs are stand-ins that answer for the person; tests/zipRoundTrip.ts tries the real ones.
 import assert from 'node:assert';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
@@ -16,28 +17,45 @@ import {
   REFUSALS,
   readImport,
 } from '../src/shared/fenmyrZip.ts';
-import { launch } from './support/launch.ts';
-import {
-  board,
-  build,
-  card,
-  dialogAsked,
-  dialogsAnswer,
-  hostOp,
-  manifestFor,
-  rec,
-  text,
-  zipOf,
-} from './support/zipKit.ts';
+import { board, build, card, manifestFor, rec, text, zipOf } from './support/zipKit.ts';
 
-const l = await launch();
-const { page, app } = l;
-const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-zip-'));
-const op = (name: string, args: Record<string, unknown>) => hostOp(page, name, args),
-  answer = (saveAs: string | null, open: string | null) => dialogsAnswer(app, saveAs, open),
-  asked = () => dialogAsked(app);
-const mediaDir = path.join(l.data, 'fenmyr', 'media');
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-zip-'));
+const out = path.join(work, 'zips');
+const mediaDir = path.join(work, 'fenmyr', 'media');
+fs.mkdirSync(out);
+fs.mkdirSync(mediaDir, { recursive: true });
+// the host keeps its files under XDG_DATA_HOME, read when its modules load
+process.env.XDG_DATA_HOME = work;
+const { zipExport, zipImport } = await import('../src/host/fenmyrZip.ts');
+
+// the two dialogs, answering for the person: save to this file, and open this one (or neither, as if they changed their
+// mind), and where the save dialog was last asked to start
+let saveAs: string | null = null,
+  chosen: string | null = null,
+  asked = '';
+const answer = (save: string | null, open: string | null) => {
+  saveAs = save;
+  chosen = open;
+};
+const attempt = async (what: Promise<unknown>) => {
+  try {
+    return { ok: true, value: await what };
+  } catch (e) {
+    return { ok: false, value: e instanceof Error ? e.message : String(e) };
+  }
+};
+const op = (name: 'zipExport' | 'zipImport', args: Record<string, unknown>) =>
+  attempt(
+    name === 'zipExport'
+      ? zipExport(async name => {
+          asked = name;
+          return saveAs ?? '';
+        }, args)
+      : zipImport(async () => chosen ?? '', args),
+  );
 const inMedia = () => fs.readdirSync(mediaDir).sort();
+// the folder goes however the test ends
+process.on('exit', () => fs.rmSync(work, { recursive: true, force: true }));
 
 const sig = (a: number, b: number) => Buffer.from([0x50, 0x4b, a, b]);
 const zipFile = (name: string, bytes: Uint8Array) => {
@@ -90,10 +108,10 @@ const manifest = makeManifest(
   build,
 );
 const target = path.join(out, 'Acme.fenmyr.zip');
-await answer(target, null);
+answer(target, null);
 const saved = await op('zipExport', { name: 'Acme', manifest, boards: [exportedBoard] });
 assert.ok(saved.ok && saved.value === target, `the export answers with the saved path (${String(saved.value)})`);
-assert.strictEqual(await asked(), path.join(l.data, 'Acme.fenmyr.zip'), 'the dialog starts on <name>.fenmyr.zip');
+assert.strictEqual(asked, 'Acme.fenmyr.zip', 'the dialog starts on <name>.fenmyr.zip');
 const inside = openZip(new Uint8Array(fs.readFileSync(target)), true);
 assert.deepStrictEqual(
   [...inside.names].sort(),
@@ -126,20 +144,24 @@ assert.strictEqual(src, `fenmyrmedia://media/${copies[0]}`, 'and the card points
 assert.deepStrictEqual([first.skipped, first.missing, first.manifest.root], [0, 0, { kind: 'board', id: 'b1' }]);
 
 // a zip made by another tool, with its video deflated, comes in as well
-const deflated = imported(await op('zipImport', { path: zipFile('deflated.zip', withVideo(video)) }));
+// (a quarter of a megabyte of it, past four of the 64 KB steps it is inflated in, since deflating the whole of it in the
+// test takes seconds)
+const deflated = imported(
+  await op('zipImport', { path: zipFile('deflated.zip', withVideo(video.subarray(0, 1 << 18))) }),
+);
 assert.strictEqual(deflated.missing, 0);
 assert.strictEqual(inMedia().length, 2 + 2, 'it is another file: coming in twice makes two');
 assert.notStrictEqual(rec(deflated.boards[0]?.cards?.[0]).src, src, 'with a name of its own');
 
 // the dialog: no path opens it, and changing their mind makes nothing
-await answer(null, null);
+answer(null, null);
 assert.strictEqual((await op('zipImport', {})).value, null, 'cancelling the open dialog answers null');
 assert.strictEqual(
   (await op('zipExport', { name: 'Acme', manifest, boards: [exportedBoard] })).value,
   null,
   'and the save dialog',
 );
-await answer(null, target);
+answer(null, target);
 assert.strictEqual(
   imported(await op('zipImport', {})).boards.length,
   1,
@@ -148,13 +170,18 @@ assert.strictEqual(
 const before = inMedia();
 
 // a zip that leads out, or is not ours, makes nothing
+// (the video is stored, as an export stores it: deflating it eleven times over would take seconds, and a name is refused
+// before any file is read)
 const listed = (extra: Record<string, Uint8Array>) =>
-  packZip({
-    'fenmyr.json': jsonBytes(manifestFor(['b1'], ['old.mp4'])),
-    'boards/b1.json': jsonBytes(gone),
-    'media/old.mp4': video,
-    ...extra,
-  });
+  packZip(
+    {
+      'fenmyr.json': jsonBytes(manifestFor(['b1'], ['old.mp4'])),
+      'boards/b1.json': jsonBytes(gone),
+      'media/old.mp4': video,
+      ...extra,
+    },
+    ['media/old.mp4'],
+  );
 const nothing = (what: string) =>
   assert.deepStrictEqual(inMedia(), before, `nothing was written to the media folder (${what})`);
 const outside = path.join(os.tmpdir(), `fenmyr-outside-${process.pid}`);
@@ -172,8 +199,8 @@ for (const name of leaving) {
   nothing(name);
   for (const f of [
     outside,
-    path.join(l.data, 'outside.txt'),
-    path.join(l.data, 'fenmyr', 'outside.txt'),
+    path.join(work, 'outside.txt'),
+    path.join(work, 'fenmyr', 'outside.txt'),
     path.join(mediaDir, '..', 'outside.txt'),
   ])
     assert.ok(!fs.existsSync(f), `nothing was written to ${f}`);
@@ -275,7 +302,7 @@ assert.strictEqual(listedOnly.missing, 1, 'a video the manifest lists and the zi
 nothing('a listed video that is missing');
 
 // the export checks what it is given
-await answer(path.join(out, 'bad.zip'), null);
+answer(path.join(out, 'bad.zip'), null);
 const badArgs: [string, Record<string, unknown>][] = [
   ['no manifest', { name: 'x', boards: [board('b1')] }],
   ['a video named with a path', { name: 'x', manifest: { ...manifest, media: ['../x.mp4'] }, boards: [exportedBoard] }],
@@ -292,7 +319,7 @@ for (const [what, args] of badArgs) {
 }
 // a video that has gone from this computer is left out, and the zip says so
 const lost = { ...manifest, media: [original, 'vanished.mp4'] };
-await answer(path.join(out, 'lost.zip'), null);
+answer(path.join(out, 'lost.zip'), null);
 assert.ok((await op('zipExport', { name: 'x', manifest: lost, boards: [exportedBoard] })).ok);
 const lostRead = openZip(new Uint8Array(fs.readFileSync(path.join(out, 'lost.zip'))), true);
 const lostManifest: Manifest = JSON.parse(Buffer.from(lostRead.json['fenmyr.json'] ?? []).toString());
@@ -303,10 +330,8 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(Object.keys(lostRead.media), [original], 'and is not in the zip');
 // a name with a slash can't make the file land somewhere else
-await answer(path.join(out, 'slash.zip'), null);
+answer(path.join(out, 'slash.zip'), null);
 assert.ok((await op('zipExport', { name: 'a/b', manifest, boards: [exportedBoard] })).ok);
-assert.strictEqual(await asked(), path.join(l.data, 'a-b.fenmyr.zip'), 'a slash in the name becomes a dash');
+assert.strictEqual(asked, 'a-b.fenmyr.zip', 'a slash in the name becomes a dash');
 
-console.log('fenmyrZip host ok');
-await l.close();
-fs.rmSync(out, { recursive: true, force: true });
+console.log('zipHost ok');

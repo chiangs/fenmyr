@@ -1,6 +1,5 @@
 import { type BuildEvent, readBuildEvent, wasStopped } from '../../shared/build.ts';
-import { rankCards } from '../../shared/contextFit.ts';
-import { guidesOf, isGuide } from '../../shared/guides.ts';
+import { guidesOf } from '../../shared/guides.ts';
 import type { Board } from '../../shared/model.ts';
 import { vibeRequest } from '../../shared/vibe.ts';
 import { uid } from '../core/base.ts';
@@ -11,7 +10,7 @@ import { askToName } from '../myra/sketchAsk.ts';
 import { noteHeard, noteStatus, startJob } from '../myra/status.ts';
 import { addStoppable } from '../myra/stop.ts';
 import { rootOf } from '../repo/codeFolder.ts';
-import { brief, screensOf, wiresOf } from './brief.ts';
+import { buildBriefs } from './brief.ts';
 import { refreshPanes } from './buildButtons.ts';
 import { checkComing, checkNewest } from './buildCheck.ts';
 import { asked, ended, endedLost, newestErrors, redrawBlock, redrawNewest, started } from './buildRecord.ts';
@@ -34,7 +33,7 @@ import { offerGuides } from './guideOffer.ts';
 import { offerLook } from './keepLook.ts';
 import { picturesOf } from './pictures.ts';
 import { previewErrors } from './preview.ts';
-import { idOf, sendList, sketchesSent } from './sketchSend.ts';
+import { sketchesSent } from './sketchSend.ts';
 import { beforeBuild } from './sync.ts';
 
 // Myra's "build": a request waits its turn behind any build running or waiting, then the host writes the code with
@@ -61,13 +60,8 @@ export async function startBuild(
     return beforeBuild(b, { request, vibe }, () => startBuild(request, cards, { synced: true, vibe }));
   }
   // the board's own rules and design go as guides, so the builder isn't given them again among the cards
-  const about = b.cards.filter(c => !isGuide(c)),
-    sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),
-    picked = about.filter(c => sel.has(c.id));
-  const ranked = rankCards(picked.length || (cards && 'brought' in cards) ? picked : about, sel, b.wires),
-    items = sendList(ranked, b.cards),
-    screens = screensOf(b.cards),
-    wires = wiresOf(items, b.wires);
+  const sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),
+    { items, briefs } = buildBriefs(b, sel, cards !== null && 'brought' in cards);
   const { dir, stack, purpose = '', device = '' } = b.proto,
     build = uid();
   const w: Waiting = {
@@ -84,7 +78,7 @@ export async function startBuild(
       request: vibe ? vibeRequest(request, vibe.reading) : request,
       purpose,
       device,
-      cards: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires)) })),
+      cards: briefs,
       guides: guidesOf(b.cards),
       vibe: vibe !== undefined,
       build,

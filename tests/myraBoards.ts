@@ -134,16 +134,15 @@ try {
     ]);
   });
 
+  // the shapes that make nothing are tried in tests/replyMakeNames.ts, so one stands for them here
   await check('nothing good to make is no board, no line of hers, and the board stays', async () => {
-    for (const odd of [{ create: [] }, { create: ['', '   ', null, 5] }, { create: 'Backlog' }, 'Backlog', 7, {}]) {
-      await startOn('a');
-      const before = await boardNames();
-      await answer({ say: 'Nothing to make.', boards: odd });
-      await ask('boards');
-      assert.deepStrictEqual(await boardNames(), before, `${JSON.stringify(odd)} makes nothing`);
-      assert.strictEqual(await openName(), 'a');
-      assert.strictEqual((await chat()).stored.at(-1), 'myra: Nothing to make.', 'she says only her own words');
-    }
+    await startOn('a');
+    const before = await boardNames();
+    await answer({ say: 'Nothing to make.', boards: { create: ['', '   ', null, 5] } });
+    await ask('boards');
+    assert.deepStrictEqual(await boardNames(), before, 'no board is made');
+    assert.strictEqual(await openName(), 'a');
+    assert.strictEqual((await chat()).stored.at(-1), 'myra: Nothing to make.', 'she says only her own words');
   });
 
   await check('twelve are made from one reply and she says she left the rest out', async () => {

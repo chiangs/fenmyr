@@ -19,16 +19,20 @@ const TIMES = path.join(import.meta.dirname, 'test-times.json');
 const SKIPPED = new Set(['tests/perf.ts', 'tests/voice.ts']);
 // Files that always run alone, after the others when --jobs is more than 1: what each one measures moves with the load
 // on the machine, so a second file running beside it would fail it for a reason the app doesn't have. A file that
-// samples frames or reads the clock runs alone by what it says (MEASURES_TIME); these are the ones that can't be seen so.
+// samples frames, reads the clock or counts what a trace caught runs alone by what it says (MEASURES_TIME); these are the
+// ones that can't be seen so.
 const SERIAL: Record<string, string> = {
   'tests/smoke.ts': 'one long script over the whole app, with waits sized for a quiet machine',
   'tests/panelGone.ts':
     'measures the update bar a moment after start-up, before the update check has put it in place (failed once in CI beside another file)',
+  'tests/planGlide.ts':
+    'spaces the events of a wheel pan in real time, and a stall between two reads as the pan ending (failed once in CI beside another file; #677 moves it to the fake clock)',
   'tests/updateNow.ts':
     'the update check at start-up can end after the click and write over the installer step (failed 1 run in 4 beside another file)',
 };
 // Adding these one at a time as each failed in CI missed the next one four times (myraBox was the fifth), so the rule reads the file.
-const MEASURES_TIME = /requestAnimationFrame|performance\.now|frameLoop|every frame|each frame|\bframes\b/;
+const MEASURES_TIME =
+  /requestAnimationFrame|performance\.now|frameLoop|every frame|each frame|\bframes\b|Tracing\.start/;
 const runsAlone = (file: string) =>
   file in SERIAL || MEASURES_TIME.test(fs.readFileSync(path.join(ROOT, file), 'utf8'));
 const RESULT = /(tests\/[\w.-]+\.ts) passed in ([\d.]+)s/g;
@@ -115,8 +119,9 @@ const allTests = () =>
     .sort();
 
 // Three dots: what this branch changed since it left `ref`, not what `ref` has gained since. A deleted file has nothing to run.
+// A file git reads as renamed or copied from another is new to run too (R, C): zipHost.ts, rewritten from fenmyrZip.ts, was missed.
 function changedTests(ref: string): string[] {
-  const r = spawnSync('git', ['diff', '--name-only', '--diff-filter=AM', `${ref}...HEAD`, '--', 'tests'], {
+  const r = spawnSync('git', ['diff', '--name-only', '--diff-filter=AMRC', `${ref}...HEAD`, '--', 'tests'], {
     cwd: ROOT,
     encoding: 'utf8',
   });
