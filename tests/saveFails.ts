@@ -15,7 +15,8 @@ const board = {
   tray: [],
   view: { x: 300, y: 200, z: 1 },
 };
-const l = await launch({ boards: [board], open: 'b' });
+const other = { ...board, id: 'c', name: 'C', cards: [card('m1', 100)] };
+const l = await launch({ boards: [board, other], open: 'b' });
 const { page } = l;
 const file = path.join(l.data, 'fenmyr', 'boards', 'b.json');
 const onDisk = (): string[] => JSON.parse(fs.readFileSync(file, 'utf8')).cards.map((c: { id: string }) => c.id);
@@ -56,6 +57,27 @@ try {
   assert.strictEqual(back.failed, false, 'once it lands the mark is gone');
   assert.strictEqual(back.title, '', 'and so is the reason');
   assert.deepStrictEqual(onDisk(), ['n3'], 'the file has both changes');
+
+  // a board deleted while its write is failing stays deleted: the retry goes with it. The write fails on its temporary
+  // file, which leaves the board's own file free to be deleted.
+  const tmp = `${file}.tmp`;
+  fs.mkdirSync(tmp);
+  await remove('n3');
+  await page.waitForFunction(() => document.getElementById('saved')?.textContent === "Couldn't save");
+  await page.evaluate(() => window.__fenmyr.openBoard('c'));
+  await page.waitForFunction(() => window.__fenmyr.curBoard()?.id === 'c');
+  await page.locator('#boards .board-row', { hasText: 'B' }).first().click({ button: 'right' });
+  await page.locator('#rowMenu [data-m="del"]').click();
+  await page.locator('#rowMenu [data-m="yes"]').click();
+  await page.waitForFunction(() => document.getElementById('saved')?.textContent !== "Couldn't save");
+  await page.waitForFunction(
+    () => ![...document.querySelectorAll('#boards .board-row')].some(e => e.textContent?.trim() === 'B'),
+  );
+  assert.ok(!fs.existsSync(file), 'the deleted board is gone from disk');
+  fs.rmdirSync(tmp);
+  // sleeps on purpose: a retry it failed to cancel would come within 4 s and write the board back
+  await page.waitForTimeout(4500);
+  assert.ok(!fs.existsSync(file), 'and no retry wrote it back');
   console.log('SAVE FAILS OK');
 } finally {
   await l.close();

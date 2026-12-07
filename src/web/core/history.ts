@@ -153,6 +153,16 @@ function writeOpenBoard() {
   return writeBoard(session.board);
 }
 
+/** Stops retrying a board's failed write, for a board being deleted, so a pending retry can't write it back. */
+export function forgetFailedSave(id: string) {
+  for (const [b, f] of failing)
+    if (b.id === id) {
+      clearTimeout(f.timer);
+      failing.delete(b);
+    }
+  showSaved();
+}
+
 async function writeBoard(board: Board) {
   const earlier = failing.get(board);
   // this write has every change the pending retry would
