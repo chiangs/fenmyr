@@ -28,6 +28,10 @@ const SERIAL: Record<string, string> = {
   'tests/glideStaleFrame.ts': 'reads the view on every frame after a long task, so the frames must come on time',
   'tests/protoHop.ts': 'samples where Myra is on every frame of a hop',
   'tests/protoHopPath.ts': 'samples every frame of a hop and checks its path',
+  'tests/myraBusyLooks.ts':
+    'draws her prop 60 and 100 ms into its slide, so a stall of the page between the two moves it (failed 1 run in 4 beside another file)',
+  'tests/updateNow.ts':
+    'the update check at start-up can end after the click and write over the installer step (failed 1 run in 4 beside another file)',
 };
 const RESULT = /(tests\/[\w.-]+\.ts) passed in ([\d.]+)s/g;
 
