@@ -1,15 +1,8 @@
-import type { Smoke } from './kit.ts';
-
-// On the board: connectors from the selection bar, sidebar rows, tags as you type, and earlier chats.
-export async function board(t: Smoke) {
-  await connectors(t);
-  await rowHover(t);
-  await tags(t);
-  await chatHistory(t);
-}
+import { still } from '../support/settled.ts';
+import { type Smoke, until } from './kit.ts';
 
 // weight (regular, medium, bold) and colour from the bar, remembered for the next connector, and a reset
-async function connectors(t: Smoke) {
+export async function connectors(t: Smoke) {
   const res = await t.page.evaluate(async () => {
     const T = window.__t,
       M = window.__fenmyr,
@@ -29,7 +22,7 @@ async function connectors(t: Smoke) {
     for (const c of b.cards.slice(-2)) M.renderCard(c);
     b.wires.push({ id: 'WL', a: 'wA', b: 'wB', arrow: true });
     M.selectWire('WL');
-    await T.wait(400);
+    await T.until(() => document.querySelector('#selbar [data-pop="wcol"]'));
     const bar = T.el('#selbar'),
       kept = () => {
         const s: unknown = JSON.parse(localStorage.getItem('fenmyr:settings') || '{}');
@@ -41,16 +34,16 @@ async function connectors(t: Smoke) {
       .slice(0, 5)
       .join();
     T.click('[data-pop="wcol"]');
-    await T.wait(200);
+    await T.until(() => document.querySelector('#selbar [data-wb="col:#4f8fc9"]'));
     T.click('#selbar [data-wb="col:#4f8fc9"]');
-    await T.wait(300);
+    await T.until(() => b.wires.find(x => x.id === 'WL')?.color === '#4f8fc9');
     T.click('[data-pop="wwt"]');
-    await T.wait(200);
+    await T.until(() => document.querySelector('#selbar [data-wb="w:6"]'));
     const weights = T.all('#selbar [data-wb^="w:"] span')
       .map(e => e.textContent)
       .join();
     T.click('#selbar [data-wb="w:6"]');
-    await T.wait(300);
+    await T.until(() => pathStyle().includes('stroke:#4f8fc9;stroke-width:6'));
     const l = b.wires.find(x => x.id === 'WL');
     const set = l?.color === '#4f8fc9' && l.w === 6,
       drawn = [...document.querySelectorAll('.wires path')].some(p =>
@@ -59,7 +52,7 @@ async function connectors(t: Smoke) {
       last = JSON.stringify(kept()),
       halo = !!document.querySelector('.wires path.w-halo');
     T.click('#selbar [data-wb="reset"]');
-    await T.wait(300);
+    await T.until(() => !pathStyle().includes('stroke:#'));
     const reset = !l?.color && !l?.w && !kept() && !pathStyle().includes('stroke:#');
     b.wires = b.wires.filter(x => x.id !== 'WL');
     b.cards = b.cards.filter(c => !['wA', 'wB'].includes(c.id));
@@ -78,8 +71,13 @@ async function connectors(t: Smoke) {
 }
 
 // hovering shows the row's buttons without making the row taller than its neighbours, and their icons have a real size
-async function rowHover(t: Smoke) {
+export async function rowHover(t: Smoke) {
   const { page } = t;
+  // two boards side by side in the sidebar, for the row to be as tall as its neighbour
+  await page.evaluate(async () => {
+    await Fenmyr.save({ id: 'rowhover', name: 'Next door', cards: [], wires: [] });
+    await window.__fenmyr.refreshBoards();
+  });
   const pt = await page
     .waitForFunction(
       () => {
@@ -99,7 +97,7 @@ async function rowHover(t: Smoke) {
     .catch(() => null);
   if (pt) {
     await page.locator('.board-row').nth(pt.i).hover();
-    await page.waitForTimeout(250);
+    await still(page);
   }
   const res = await page.evaluate(found => {
     const e = document.querySelector('.board-row:hover');
@@ -130,30 +128,30 @@ async function rowHover(t: Smoke) {
 }
 
 // "#bug" in a note becomes a tag; "#b" in another suggests it and Enter picks it; Myra's tags are cleaned up
-async function tags(t: Smoke) {
+export async function tags(t: Smoke) {
   const { page } = t;
   await page.evaluate(() => {
     window.__fenmyr.selectOnly([]);
     for (const c of window.__fenmyr.board.cards) if (c.type === 'note') delete c.tags;
   });
-  await page.evaluate(() => window.__fenmyr.newNote(-400, 600));
-  await page.waitForTimeout(300);
+  const one = await page.evaluate(() => window.__fenmyr.newNote(-400, 600));
+  await until(t, id => window.__fenmyr.editing === id, one);
   await page.keyboard.type('Fix the login #bug and issue #24 later', { delay: 15 });
   await page.keyboard.press('Space');
-  await page.waitForTimeout(200);
+  await until(t, id => window.__fenmyr.board.cards.find(x => x.id === id)?.tags?.length === 1, one);
   const first = await page.evaluate(() => {
     const M = window.__fenmyr,
       c = M.board.cards.find(x => x.id === M.editing);
     return { text: c?.type === 'note' ? c.body : undefined, tags: c?.tags };
   });
   await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__fenmyr.newNote(-100, 600));
-  await page.waitForTimeout(300);
+  const two = await page.evaluate(() => window.__fenmyr.newNote(-100, 600));
+  await until(t, id => window.__fenmyr.editing === id, two);
   await page.keyboard.type('Second #b', { delay: 20 });
-  await page.waitForTimeout(250);
+  await until(t, () => document.querySelector('#tagPop.on button'));
   const pop = await page.evaluate(() => window.__t.all('#tagPop.on button').map(b => b.textContent ?? ''));
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(250);
+  await until(t, id => document.querySelectorAll(`[data-id="${id}"] .ntags i`).length === 1, two);
   const second = await page.evaluate(async () => {
     const M = window.__fenmyr,
       c = M.board.cards.find(x => x.id === M.editing);
@@ -189,14 +187,14 @@ async function tags(t: Smoke) {
 }
 
 // with chats kept on the board, New chat files the conversation away (last 10 kept) and History brings it back
-async function chatHistory(t: Smoke) {
+export async function chatHistory(t: Smoke) {
   const res = await t.page.evaluate(async () => {
     const T = window.__t,
       M = window.__fenmyr;
     T.click('[data-seg="chatKeep"] [data-v="board"]');
-    await T.wait(100);
+    await T.until(() => T.el('[data-seg="chatKeep"] [data-v="board"]').getAttribute('aria-checked') === 'true');
     T.click('#mPill');
-    await T.wait(300);
+    await T.until(() => T.el('#myra').classList.contains('chat'));
     const mk = (q: string, a: string) => [
       { who: 'me', text: q, t: Date.now() },
       { who: 'myra', text: a, t: Date.now() },
@@ -205,29 +203,30 @@ async function chatHistory(t: Smoke) {
       M.board.chat = mk(`question ${i}`, `answer ${i}`);
       T.click('#mcNew');
       M.stopAnim();
-      await T.wait(30);
+      // each is filed under the moment it was; two in one millisecond would be one
+      await T.frames();
     }
     const kept = M.board.chats?.length,
       newest = M.board.chats?.[0]?.title,
       btn = !T.el('#mcHist').hidden;
     M.board.chat = mk('the current one', 'still here');
     T.click('#mcHist');
-    await T.wait(200);
+    await T.until(() => document.querySelector('#mcList .mh-row'));
     const rows = document.querySelectorAll('#mcList .mh-row').length;
     T.click('#mcList .mh-row:nth-child(3) .mh-open'); // the second-newest (row 1 is the header)
-    await T.wait(200);
+    await T.until(() => M.board.chat?.[0]?.text === 'question 10');
     const restored = M.board.chat?.[0]?.text,
       filed = M.board.chats?.[0]?.title,
       view = !!document.querySelector('#mcList .mc-msg');
     // an answer that arrives while the chat is closed still lands in the chat
     T.click('#mcClose');
-    await T.wait(100);
+    await T.until(() => !T.el('#myra').classList.contains('chat'));
     await M.applyMyra({ say: 'Your board has three saved colours.' }, 'what colours are saved?');
     const closedReply = !!M.board.chat?.some(
       m => m.who === 'myra' && m.text.startsWith('Your board has three saved colours'),
     );
     T.click('#mPill');
-    await T.wait(300);
+    await T.until(() => T.text('#mcList').includes('Your board has three saved colours'));
     const closedShown = T.text('#mcList').includes('Your board has three saved colours');
     T.click('#mcClose');
     M.board.chat = [];
@@ -257,9 +256,8 @@ export async function noteTags(t: Smoke) {
   await page.keyboard.type('tag me');
   await page.keyboard.press('Escape');
   await page.mouse.click(700, 150);
-  await page.waitForTimeout(200);
+  await until(t, () => !window.__fenmyr.editing);
   await page.evaluate(i => window.__fenmyr.selectOnly([i]), id);
-  await page.waitForTimeout(250);
   const st = () =>
     page.evaluate(i => {
       const b = window.__fenmyr.curBoard(),
@@ -268,6 +266,7 @@ export async function noteTags(t: Smoke) {
     }, id);
   const sel = `[data-id="${id}"]`,
     vis = (s: string) => page.locator(`${sel} ${s}`).first().isVisible();
+  await until(t, i => document.querySelector(`[data-id="${i}"] .nt-add`)?.getBoundingClientRect().width, id);
   const soloShown = await vis('.nt-add');
   // what the pointer and keys did, printed if the tag box never takes focus (it has failed that way once, rarely)
   await page.evaluate(() => {
@@ -313,17 +312,33 @@ export async function noteTags(t: Smoke) {
     });
   await page.keyboard.type('zeta');
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(350);
+  await until(
+    t,
+    i =>
+      window.__fenmyr
+        .curBoard()
+        .cards.find(k => k.id === i)
+        ?.tags?.join() === 'zeta',
+    id,
+  );
   const added = await st(),
     xShown = await vis('.nt-x');
   await page.locator(`${sel} .nt-x`).click();
-  await page.waitForTimeout(350);
+  await until(t, i => !window.__fenmyr.curBoard().cards.find(k => k.id === i)?.tags?.length, id);
   const removed = await st();
   await page.keyboard.press('Control+z');
-  await page.waitForTimeout(500);
+  await until(
+    t,
+    i =>
+      window.__fenmyr
+        .curBoard()
+        .cards.find(k => k.id === i)
+        ?.tags?.join() === 'zeta',
+    id,
+  );
   const undone = await st();
   await page.mouse.click(700, 120);
-  await page.waitForTimeout(200);
+  await until(t, i => !document.querySelector(`[data-id="${i}"] .nt-add`)?.getBoundingClientRect().width, id);
   const hidden = !(await vis('.nt-x')) && !(await vis('.nt-add'));
   t.checkAll('noteTags', {
     soloShown,

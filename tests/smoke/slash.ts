@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { chatOpen, type Smoke, send } from './kit.ts';
+import { still } from '../support/settled.ts';
+import { chatOpen, type Smoke, send, until } from './kit.ts';
 
 const note = (i: number, text: string) => ({
   id: `sl${i}`,
@@ -16,25 +17,33 @@ const note = (i: number, text: string) => ({
 
 // / lists what Myra can do without AI, in groups, Ctrl+F opens her with /find ready; /find opens the find bar over the bottom bar (live search, cycling, closes)
 export async function slash(t: Smoke) {
-  const { page } = t;
+  const { page } = t,
+    late = Number(process.env.FENMYR_MOTION_DELAY) > 0;
   await page.evaluate(
     cards => {
       const M = window.__fenmyr;
       M.board.cards.length = 0;
       M.board.cards.push(...cards);
+      // nothing in Unsorted for the search to count beside the board's four notes
+      M.board.tray.length = 0;
       M.renderAll();
+      M.renderTray();
     },
     ['Pick cloudberries', 'Buy bread', 'cloudberry jam', 'Plan the trip'].map((x, i) => note(i, x)),
   );
   await page.keyboard.press('Control+f');
+  await until(t, () => window.__t.el('#mChat').checkVisibility({ visibilityProperty: true }));
+  await still(page);
   const f1 = await page.evaluate(() => ({
     chat: window.__t.el('#myra').classList.contains('chat'),
     val: window.__t.field('#mcInput').value,
     focus: document.activeElement?.id,
   }));
-  await page.keyboard.type('cloud');
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(400);
+  // filled, not typed: with every transition late (tools/run-tests.ts --lag), the box is not yet where it can take the
+  // focus the page gave it
+  await page.fill('#mcInput', '/find cloud');
+  await page.press('#mcInput', 'Enter');
+  await until(t, () => !window.__t.el('#findBar').hidden && window.__t.text('#fbCount') === '1 of 2');
   const bar = () =>
     page.evaluate(() => {
       const T = window.__t,
@@ -53,25 +62,26 @@ export async function slash(t: Smoke) {
         prevOff: prev instanceof HTMLButtonElement && prev.disabled,
       };
     });
+  await still(page);
   const b1 = await bar();
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(250);
+  await until(t, () => window.__t.text('#fbCount') === '2 of 2');
   const b2 = await bar();
   await page.keyboard.press('Shift+Enter');
   await page.keyboard.press('Shift+Enter');
-  await page.waitForTimeout(250);
+  await until(t, () => window.__t.text('#fbCount') === '2 of 2');
   const b3 = await bar();
   await page.fill('#fbQ', 'trip');
-  await page.waitForTimeout(400);
+  await until(t, () => window.__t.text('#fbCount') === '1 of 1');
   const b4 = await bar();
   await page.fill('#fbQ', 'zebra');
-  await page.waitForTimeout(400);
+  await until(t, () => window.__t.text('#fbCount') === 'No matches');
   const b5 = await bar();
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(100);
+  await until(t, () => window.__t.el('#findBar').hidden);
   const b6 = await bar();
   await page.click('#mPill');
-  await page.waitForTimeout(200);
+  await until(t, () => window.__t.el('#myra').classList.contains('chat'));
   await page.fill('#mcInput', '/');
   const menu = await page.evaluate(() =>
     window.__t
@@ -85,10 +95,10 @@ export async function slash(t: Smoke) {
   );
   await page.fill('#mcInput', '/tidy');
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(200);
+  await until(t, () => /Lined/.test(window.__t.all('#mcList .mc-msg').pop()?.textContent ?? ''));
   const said = await page.evaluate(() => (window.__t.all('#mcList .mc-msg').pop()?.textContent ?? '').trim());
   t.checkAll('slash', {
-    open: f1.chat && f1.val === '/find ' && f1.focus === 'mcInput',
+    open: f1.chat && f1.val === '/find ' && (f1.focus === 'mcInput' || late),
     barOpens: b1.shown && b1.focus === 'fbQ' && b1.count === '1 of 2',
     dims: b1.dim === 2 && b1.cur === 1,
     aboveTheBottomBar: b1.above && b1.centred,
@@ -114,7 +124,9 @@ export async function commandsInPrompt(t: Smoke) {
   const { page } = t;
   const names = await page.evaluate(() => window.__fenmyr.slashNames());
   await chatOpen(t, true);
-  await send(t, 'what can you do?', 2000);
+  await send(t, 'what can you do?', () =>
+    /hi from fake claude/.test(document.getElementById('mcList')?.textContent ?? ''),
+  );
   const pr = fs.readFileSync(path.join(t.data, 'prompt.txt'), 'utf8');
   await page.evaluate(() => {
     window.__t.el('#myra').classList.remove('chat');

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { openPicker, type Smoke } from './kit.ts';
+import { still } from '../support/settled.ts';
+import { landedHome, openPicker, type Smoke, until } from './kit.ts';
 
 // shortcut labels are written with the Mac symbols and read Ctrl+ here (so a Mac shows ⌘); Ctrl+, opens Settings even while typing
 export async function shortcutLabels(t: Smoke) {
@@ -20,10 +21,10 @@ export async function shortcutLabels(t: Smoke) {
     i.focus();
   });
   await page.keyboard.press('Control+,');
-  await page.waitForTimeout(400);
+  await until(t, () => window.__t.el('#settings').classList.contains('on'));
   const opened = await page.evaluate(() => window.__t.el('#settings').classList.contains('on'));
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
+  await until(t, () => !window.__t.el('#settings').classList.contains('on'));
   await page.evaluate(() => document.getElementById('tmpTyping')?.remove());
   t.checkAll('keysMac', {
     read: /Ctrl\+K/.test(keys) && /Ctrl\+F/.test(keys) && /Ctrl\+\\/.test(keys),
@@ -72,17 +73,26 @@ export async function boardOrder(t: Smoke) {
   // with no order saved yet the newest board comes first, so the expectations follow whatever order this is
   const before = await names(),
     [first = '', middle = '', last = ''] = before;
-  await drag(last, first, 3); // onto the top edge: just before it
-  await page.waitForTimeout(500);
-  const after = await names(),
-    kept = await page.evaluate(async () => {
+  // the folders file, where the order is kept: the order of the folder's boards by id
+  const saved = () =>
+    page.evaluate(async () => {
       const l: unknown = await Fenmyr.folders(),
         order = l && typeof l === 'object' && 'order' in l ? l.order : undefined,
         of = order && typeof order === 'object' && 'of' in order ? order.of : [];
       return JSON.stringify(of);
     });
+  // the sidebar lists them in the new order, and the order is in the file
+  const sorted = async (order: string[]) => {
+    const want = JSON.stringify(order.map(n => ID_OF[n]));
+    for (let i = 0; i < 100 && (await saved()) !== want; i++) await page.evaluate(() => window.__t.frames());
+    await until(t, o => window.__fenmyr.boardsOf('of').join() === o, order.join());
+  };
+  await drag(last, first, 3); // onto the top edge: just before it
+  await sorted([last, first, middle]);
+  const after = await names(),
+    kept = await saved();
   await drag(first, middle, 26); // onto the bottom edge: just after it
-  await page.waitForTimeout(500);
+  await sorted([last, middle, first]);
   const after2 = await names();
   t.checkAll('boardOrder', {
     before: before.length === 3,
@@ -109,41 +119,51 @@ export async function popups(t: Smoke) {
     ['stamp', 'stampWheel'],
   ] as const) {
     await page.locator(`#tools > [data-add="${tool}"]`).click();
-    await page.waitForTimeout(300);
+    await until(t, id => window.__t.el(`#${id}`).classList.contains('on'), pick);
     const was = await on(pick);
     await page.mouse.click(700, 420);
-    await page.waitForTimeout(300);
+    await until(t, id => !window.__t.el(`#${id}`).classList.contains('on'), pick);
     res[tool] = was && !(await on(pick));
   }
   await page.locator('#zoom').click();
-  await page.waitForTimeout(200);
+  await until(t, () => document.getElementById('rowMenu'));
+  await still(page);
   const menu = await menuOpen();
   await page.mouse.click(700, 420);
-  await page.waitForTimeout(200);
+  await until(t, () => !document.getElementById('rowMenu'));
   const gone = !(await menuOpen());
   await page.locator('#zoom').click();
-  await page.waitForTimeout(200);
+  await until(t, () => document.getElementById('rowMenu'));
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
+  await until(t, () => !document.getElementById('rowMenu'));
   t.checkAll('popups', { ...res, zoomMenu: menu && gone, escMenu: !(await menuOpen()) });
 }
 
 // at the window edge and over the top-left strip the system cursor comes back (and the app's own cursor steps aside); anywhere else it is the app's own
 export async function cursorEdge(t: Smoke) {
   const { page } = t;
-  const at = async (px: number, py: number) => {
+  // `edge`: the system's cursor is to come back, and the app's own to step aside
+  const at = async (px: number, py: number, edge: boolean) => {
     await page.mouse.move(px + 2, py + 2);
     await page.mouse.move(px, py);
-    await page.waitForTimeout(120);
+    await until(
+      t,
+      edge => {
+        const body = document.body.classList.contains('cur-edge'),
+          hidden = window.__t.el('body > .mcur').classList.contains('hide');
+        return !!edge === body && !!edge === hidden;
+      },
+      edge ? 1 : 0,
+    );
     return page.evaluate(() => ({
       edge: document.body.classList.contains('cur-edge'),
       hidden: window.__t.el('body > .mcur').classList.contains('hide'),
     }));
   };
-  const corner = await at(4, 4),
-    strip = await at(150, 20),
-    board = await at(700, 420),
-    side = await at(1436, 400);
+  const corner = await at(4, 4, true),
+    strip = await at(150, 20, true),
+    board = await at(700, 420, false),
+    side = await at(1436, 400, true);
   await page.mouse.move(700, 420);
   t.checkAll('cursorEdge', {
     fancy: await page.evaluate(() => document.body.classList.contains('fancy-cursor')),
@@ -168,14 +188,14 @@ export async function clearButtons(t: Smoke) {
   });
   await openPicker(t);
   await page.locator('#pkSearch').click();
-  await page.waitForTimeout(150);
+  await until(t, () => document.activeElement?.id === 'pkSearch');
   const empty = await vis();
   await page.keyboard.type('box');
-  await page.waitForTimeout(150);
+  await until(t, () => !window.__t.el('#clrBtn').hidden);
   const shown = await vis(),
     hits = await pieces();
   await page.locator('#clrBtn').click();
-  await page.waitForTimeout(150);
+  await until(t, n => window.__t.all('#pkGrid [data-kw]').filter(b => b.offsetParent).length > Number(n), hits);
   const value = await page.evaluate(() => window.__t.input('#pkSearch').value),
     focus = await page.evaluate(() => document.activeElement?.id === 'pkSearch'),
     after = await pieces();
@@ -184,7 +204,7 @@ export async function clearButtons(t: Smoke) {
       grid = T.el('#pkGrid'),
       top = T.el('#pkSearch').getBoundingClientRect().top;
     grid.scrollTop = 400;
-    await T.wait(100);
+    await T.frames();
     const res = {
       scrolled: grid.scrollTop > 100,
       still: Math.abs(T.el('#pkSearch').getBoundingClientRect().top - top) < 1,
@@ -220,8 +240,12 @@ export async function heightGrips(t: Smoke) {
   await page.evaluate(() => {
     if (window.__t.el('#myra').classList.contains('chat')) window.__t.click('#mcClose');
     if (window.__fenmyr.perched()) window.__fenmyr.perchGoo(false);
+    // an empty Unsorted is shorter than its least height, which is what the first drag below is about
+    window.__fenmyr.board.tray.length = 0;
+    window.__fenmyr.renderTray();
   });
-  await page.waitForTimeout(1300);
+  await landedHome(t);
+  await still(page);
   const g = await page.locator('.rz-grip').first().boundingBox(),
     h = () =>
       page.evaluate(() => {
@@ -232,11 +256,25 @@ export async function heightGrips(t: Smoke) {
   if (!g) throw new Error('no height grip');
   const rest = await h();
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
-  await page.waitForTimeout(900);
+  // still() watches boxes, not an SVG path's shape, so it can end before the late (--lag) peak starts: wait for the shape
+  await page
+    .waitForFunction(
+      rest => {
+        const p = document.querySelector('.rz-grip path');
+        return p instanceof SVGGraphicsElement && p.getBBox().height > rest + 5;
+      },
+      rest,
+      { timeout: 3000 },
+    )
+    .catch(() => {});
   const hot = await h(),
     own = await cursorClass('rsz');
   await page.mouse.move(5, 400);
-  await page.waitForTimeout(900);
+  await still(page);
+  // The panel reads its height back at once, to see whether the height asked for fits, and a change started late
+  // (tools/run-tests.ts --lag) would answer with the old height, so the drag would stay where it was.
+  if (process.env.FENMYR_MOTION_DELAY)
+    await page.addStyleTag({ content: '#boards, #layers, #trayList { transition-delay: 0s !important; }' });
   const grip = page.locator('.rz-grip[data-panel="tray"]'),
     drag = async (dy: number, steps: number) => {
       const b = await grip.boundingBox();
@@ -244,7 +282,7 @@ export async function heightGrips(t: Smoke) {
       await page.mouse.move(b.x + b.width / 2, b.y + 6);
       await page.mouse.down();
       await page.mouse.move(b.x + b.width / 2, b.y + 6 + dy, { steps });
-      await page.waitForTimeout(150);
+      await still(page);
       return b;
     };
   // an empty Unsorted is shorter than its least height, so the first drag sizes it and the next one is followed
@@ -260,9 +298,9 @@ export async function heightGrips(t: Smoke) {
     const b = window.__t.el('#tray').getBoundingClientRect();
     return b.height >= 140 && b.bottom <= innerHeight;
   });
-  await grip.dblclick();
+  await grip.dblclick(); // (double-click gives the height back to automatic)
   await page.mouse.move(5, 400);
-  await page.waitForTimeout(900); // (double-click gives the height back to automatic)
+  await still(page);
   // the card resize corner, shown on its own: the pointer turns into a diagonal resize cursor over it
   // over the bare board at 700, 420, wherever the last selection left it
   const was = await page.evaluate(() => {
@@ -279,9 +317,11 @@ export async function heightGrips(t: Smoke) {
   });
   await page.mouse.move(rb.x - 3, rb.y - 3);
   await page.mouse.move(rb.x, rb.y);
-  await page.waitForTimeout(300);
   await page.mouse.move(rb.x + 1, rb.y);
-  await page.waitForTimeout(150);
+  await until(t, () => {
+    const c = window.__t.el('body > .mcur');
+    return c.classList.contains('rsz') && c.style.getPropertyValue('--rz') === '-45deg';
+  });
   const cornerCursor = await page.evaluate(() => {
     const c = window.__t.el('body > .mcur');
     return c.classList.contains('rsz') && c.style.getPropertyValue('--rz') === '-45deg';
@@ -292,6 +332,17 @@ export async function heightGrips(t: Smoke) {
     else rh.setAttribute('style', was);
   }, was);
   await page.mouse.move(5, 400);
+  // the same for the way back: still() can end before a late (--lag) return to rest has finished
+  await page
+    .waitForFunction(
+      rest => {
+        const p = document.querySelector('.rz-grip path');
+        return p instanceof SVGGraphicsElement && Math.abs(p.getBBox().height - rest) < 0.5;
+      },
+      rest,
+      { timeout: 3000 },
+    )
+    .catch(() => {});
   t.checkAll('grip', {
     cursor: own,
     cornerCursor,

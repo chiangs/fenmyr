@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Smoke } from './kit.ts';
+import { still } from '../support/settled.ts';
+import { type Smoke, until } from './kit.ts';
 
 // every icon the code asks for by name, wherever it is on screen: Icon('name') anywhere in the renderer
 function namedIcons() {
@@ -40,7 +41,7 @@ export async function look(t: Smoke) {
         duo: false,
       };
     T.click('[data-seg="iconStyle"] [data-v="duotone"]');
-    await T.wait(100);
+    await T.until(() => document.body.classList.contains('icons-duo'));
     res.duo =
       document.body.classList.contains('icons-duo') &&
       shown('#tools .ico-d') &&
@@ -65,18 +66,18 @@ export async function look(t: Smoke) {
     const T = window.__t,
       fam = (sel: string) => getComputedStyle(T.el(sel)).fontFamily;
     T.click('#gearBtn');
-    await T.wait(300);
+    await T.until(() => T.el('#settings').classList.contains('on'));
     T.click('#setTabs [data-tab="appearance"]');
-    await T.wait(200);
+    await T.until(() => T.el('#setTabs [data-tab="appearance"]').getAttribute('aria-selected') === 'true');
     const before = fam('.card.bigTitle .text');
     T.click('#defaultFontBtn');
-    await T.wait(200);
+    await T.until(() => document.querySelector('#fontPop .dp-font'));
     const pick = T.all('#fontPop .dp-font').find(
       b => b.dataset.bfont && b.dataset.bfont !== 'Figtree' && !b.querySelector('small'),
     ); // a font installed here (no network in the test)
     const name = pick?.dataset.bfont ?? '';
     pick?.click();
-    await T.wait(300);
+    await T.until(() => !name || fam('.card.bigTitle .text').includes(name));
     const chosen =
       !!name &&
       fam('.card.bigTitle .text').includes(name) &&
@@ -84,12 +85,12 @@ export async function look(t: Smoke) {
       !fam('.box').includes(name) &&
       T.text('#defaultFontBtn') === name;
     T.click('#defaultFontBtn');
-    await T.wait(200);
+    await T.until(() => document.querySelector('#fontPop [data-bfont=""]'));
     T.click('#fontPop [data-bfont=""]');
-    await T.wait(300);
+    await T.until(() => fam('.card.bigTitle .text') === before);
     const back = fam('.card.bigTitle .text') === before;
     T.click('#setClose');
-    await T.wait(200);
+    await T.until(() => !T.el('#settings').classList.contains('on'));
     return { chosen, back };
   });
   t.checkAll('defaultFont', font);
@@ -97,14 +98,14 @@ export async function look(t: Smoke) {
   const starters = await page.evaluate(async () => {
     const T = window.__t,
       res: Record<string, { name: boolean; cards: number }> = {};
-    for (const [name, key] of [
-      ['OKRs and opportunities', 'tree'],
-      ['Product kickoff', 'kickoff'],
-    ]) {
+    for (const [name, key, least] of [
+      ['OKRs and opportunities', 'tree', 12],
+      ['Product kickoff', 'kickoff', 18],
+    ] as const) {
       T.click('#tools [data-add="tpl"]');
-      await T.wait(200);
+      await T.until(() => T.el('#tplPick').classList.contains('on'));
       T.click(`[data-starter="${name}"]`);
-      await T.wait(1500);
+      await T.until(() => window.__fenmyr.board.name === name && document.querySelectorAll('.card').length >= least);
       res[key ?? ''] = { name: T.input('#boardName').value === name, cards: document.querySelectorAll('.card').length };
     }
     return res;
@@ -117,26 +118,22 @@ export async function look(t: Smoke) {
   const kanban = await page.evaluate(async () => {
     const T = window.__t;
     T.click('#tools [data-add="tpl"]');
-    await T.wait(200);
+    await T.until(() => T.el('#tplPick').classList.contains('on'));
     T.click('[data-tpl="kanban"]');
-    await T.wait(1200);
+    await T.until(() => T.all('.kb-h').length >= 3);
     const hs = T.all('.kb-h');
     return {
       cols: hs.map(h => h.querySelector('.text')?.textContent).join(),
       counts: hs.map(h => h.querySelector('.kb-n')?.textContent).join(),
     };
   });
-  await page.evaluate(() => {
-    document.getElementById('newsOk')?.click();
-    document.getElementById('onboard')?.classList.remove('on');
-  });
-  await page.waitForTimeout(800);
+  await still(page);
   const at = await page.evaluate(() => {
     const q = window.__t.all('.kb-h')[1]?.getBoundingClientRect();
     return q ? [q.x + 20, q.y + 12] : [0, 0];
   });
   await page.mouse.click(at[0] ?? 0, at[1] ?? 0, { button: 'right' });
-  await page.waitForTimeout(300);
+  await until(t, () => document.querySelector('#rowMenu button'));
   const menu = await page.evaluate(() => window.__t.all('#rowMenu button').map(b => b.textContent ?? ''));
   await page.keyboard.press('Escape');
   await page.mouse.click(5, 300);
@@ -150,9 +147,11 @@ export async function look(t: Smoke) {
   const opened = await page.evaluate(async () => {
     const T = window.__t;
     T.click('#tools [data-add="tpl"]');
-    await T.wait(200);
+    await T.until(() => T.el('#tplPick').classList.contains('on'));
     T.click('[data-starter="Workshop planning"]');
-    await T.wait(1800);
+    await T.until(
+      () => window.__fenmyr.board.name === 'Workshop planning' && document.querySelectorAll('.card').length >= 110,
+    );
     return {
       name: T.input('#boardName').value === 'Workshop planning',
       cards: document.querySelectorAll('.card').length,
@@ -183,19 +182,22 @@ export async function look(t: Smoke) {
     };
   });
   // the header of a collection and of a kanban column is what you click, not the frosted section behind it
-  const headHit = await page.evaluate(async () => {
+  const collectionId = await page.evaluate(() => {
     const M = window.__fenmyr,
       collection = M.board.cards.find(c => c.type === 'collection' && c.kanban);
-    if (!collection) return false;
+    if (!collection) return '';
     M.view.z = 1;
     M.view.x = innerWidth / 2 - (collection.x + collection.w / 2);
     M.view.y = innerHeight / 2 - (collection.y + 60);
     M.applyView();
-    await new Promise(r => setTimeout(r, 400));
-    const head = document.querySelector(`[data-id="${collection.id}"] .collection-header`)?.getBoundingClientRect(),
-      hit = head && document.elementFromPoint(head.x + head.width / 2, head.y + head.height / 2);
-    return hit?.closest('.card')?.getAttribute('data-id') === collection.id;
+    return collection.id;
   });
+  await still(page);
+  const headHit = await page.evaluate(id => {
+    const head = document.querySelector(`[data-id="${id}"] .collection-header`)?.getBoundingClientRect(),
+      hit = head && document.elementFromPoint(head.x + head.width / 2, head.y + head.height / 2);
+    return !!id && hit?.closest('.card')?.getAttribute('data-id') === id;
+  }, collectionId);
   t.checkAll('workshop', {
     headerClickable: headHit,
     opens: opened.name && opened.cards >= 110,
@@ -208,7 +210,7 @@ export async function look(t: Smoke) {
     sectionsBehind: workshop.behind,
   });
   await page.evaluate(id => window.__fenmyr.openBoard(id), before);
-  await page.waitForTimeout(500);
+  await until(t, id => window.__fenmyr.board.id === id && document.querySelector('#cards .card'), before);
 }
 
 // a collection's header can show how many cards are inside: from the selection bar or the right-click menu, following the
@@ -240,11 +242,32 @@ export async function collectionCount(t: Smoke) {
       document.getElementById('selbar')?.removeAttribute('data-key');
       M.placeSelbar();
     });
+  // the count the collection's header shows, or none (-1)
+  const shows = (n: number) =>
+    until(
+      t,
+      n => {
+        const c = window.__fenmyr.board.cards.find(x => x.type === 'collection' && x.name === 'Count me'),
+          badge = document.querySelector(`[data-id="${c?.id}"] .collection-header .kb-n`);
+        return n === -1 ? !badge : badge?.textContent === String(n);
+      },
+      n,
+    );
+  // the selection bar has its count button, and it is off (1) or on (0) as the header lets it be
+  const barButton = (disabled: boolean) =>
+    until(
+      t,
+      off => {
+        const btn = document.querySelector('#selbar [data-sb="count"]');
+        return btn instanceof HTMLButtonElement && btn.disabled === !!off;
+      },
+      disabled ? 1 : 0,
+    );
   const menu = async () => {
     const box = await page.locator('.card.collection:has-text("Count me")').boundingBox();
     if (!box) throw new Error('no collection');
     await page.mouse.click(box.x + 20, box.y + 20, { button: 'right' }); // the header, or the frame when the header is hidden
-    await page.waitForTimeout(250);
+    await until(t, () => document.querySelector('#rowMenu button'));
     const items = await page.evaluate(() =>
       window.__t.all('#rowMenu button').map(b => ({ text: b.textContent ?? '', disabled: b.hasAttribute('disabled') })),
     );
@@ -260,41 +283,48 @@ export async function collectionCount(t: Smoke) {
       ],
     });
   });
-  await page.waitForTimeout(600);
+  await until(t, () => {
+    const c = window.__fenmyr.board.cards.find(x => x.type === 'collection' && x.name === 'Count me');
+    return c?.type === 'collection' && c.kids.length === 2 && !!document.querySelector(`[data-id="${c.id}"]`);
+  });
   await select();
-  await page.waitForTimeout(200);
+  await barButton(false);
   const before = await state();
   await page.click('#selbar [data-sb="count"]');
-  await page.waitForTimeout(400);
+  await shows(2);
+  // the bar draws its button again apart from the header, so it can be a step behind the count
+  await until(t, () => document.querySelector('#selbar [data-sb="count"]')?.classList.contains('on'));
   const on = await state();
   await page.keyboard.press('Control+z');
-  await page.waitForTimeout(500);
+  await shows(-1);
   const undone = await state();
   await select();
   await page.click('#selbar [data-sb="count"]');
-  await page.waitForTimeout(400);
+  await shows(2);
   await page.evaluate(async () => {
     await window.__fenmyr.applyMyra({ say: 'ok', add: [{ type: 'note', body: 'three', in: 'Count me' }] });
   });
-  await page.waitForTimeout(500);
+  await shows(3);
   const three = await state();
   // right-click: Hide count turns it off, then Show count turns it back on
-  const countItem = async (label: string) => {
+  const countItem = async (label: string, then: number) => {
     const items = await menu(),
       item = items.find(i => i.text === label);
-    if (item && !item.disabled) await page.locator('#rowMenu button', { hasText: label }).click();
-    else await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
+    if (item && !item.disabled) {
+      await page.locator('#rowMenu button', { hasText: label }).click();
+      await shows(then);
+    } else await page.keyboard.press('Escape');
     return item;
   };
-  const hideItem = await countItem('Hide count'),
+  const hideItem = await countItem('Hide count', -1),
     viaMenuOff = await state(),
-    showItem = await countItem('Show count'),
+    showItem = await countItem('Show count', 3),
     viaMenuOn = await state();
   await page.mouse.click(5, 300);
   await select();
   await page.click('#selbar [data-sb="head"]');
-  await page.waitForTimeout(400);
+  await shows(-1);
+  await barButton(true);
   const noHeader = await state();
   const itemsOff = await menu(),
     showOff = itemsOff.find(i => i.text.endsWith('count'));
@@ -302,7 +332,8 @@ export async function collectionCount(t: Smoke) {
   await page.mouse.click(5, 300);
   await select();
   await page.click('#selbar [data-sb="head"]'); // header back: the count is still on
-  await page.waitForTimeout(400);
+  await shows(3);
+  await barButton(false);
   const headBack = await state();
   t.checkAll('collectionCount', {
     offByDefault: before.shown === null && before.saved === false,

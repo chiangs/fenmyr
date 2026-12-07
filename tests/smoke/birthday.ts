@@ -1,4 +1,4 @@
-import { type Smoke, send } from './kit.ts';
+import { landedHome, type Smoke, send, until } from './kit.ts';
 
 const BDAY_NOTE = /Happy birthday/;
 
@@ -32,11 +32,13 @@ export async function birthday(t: Smoke) {
         .map(m => m.textContent)
         .join(' || '),
     );
-  const settle = () =>
-    page.evaluate(() => {
+  const settle = async () => {
+    await page.evaluate(() => {
       window.__fenmyr.stopAnim();
       if (window.__fenmyr.perched()) window.__t.click('#mcClose');
     });
+    await landedHome(t);
+  };
   const bdayNotes = () =>
     page.evaluate(
       re => window.__fenmyr.board.cards.filter(c => c.type === 'note' && new RegExp(re).test(c.title || '')).length,
@@ -109,7 +111,10 @@ export async function birthday(t: Smoke) {
     window.__fenmyr.bdActive(500);
     return window.__fenmyr.birthdayCheck(false);
   });
-  await page.waitForTimeout(3200);
+  await until(t, () =>
+    window.__fenmyr.board.cards.some(c => c.type === 'note' && /Happy birthday/.test(c.title || '')),
+  );
+  await until(t, () => /Stub wishes you well/.test(window.__t.el('#mcList').textContent ?? ''));
   const noteInfo = await page.evaluate(() => {
     const n = window.__fenmyr.board.cards.filter(c => c.type === 'note' && /Happy birthday/.test(c.title || '')).pop();
     return n?.type === 'note' ? { text: n.body, img: n.myraImg, mv: n.myraMv } : undefined;
@@ -123,7 +128,6 @@ export async function birthday(t: Smoke) {
     notes1 = await bdayNotes(),
     text1 = await chatText();
   await settle();
-  await page.waitForTimeout(900);
   // missed it: the next time you are there, a belated wish (a different year's state)
   await page.evaluate(() => {
     localStorage.setItem('fenmyr:birthday', JSON.stringify({ setAt: '2026-01-01' }));
@@ -132,22 +136,22 @@ export async function birthday(t: Smoke) {
     window.__bdFocus = true;
     window.__fenmyr.birthdayCheck(false);
   });
-  await page.waitForTimeout(3200);
+  await until(t, () => /belated/i.test(window.__t.el('#mcList').textContent ?? ''));
   const text2 = await chatText();
   // the demo command stores nothing
   await settle();
   await page.evaluate(() =>
     localStorage.setItem('fenmyr:birthday', JSON.stringify({ setAt: '2026-01-01', last: 2027 })),
   );
-  await page.waitForTimeout(900);
   await page.evaluate(() => {
     window.__t.el('#myra').classList.add('chat');
     window.__fenmyr.birthdayCheck(false);
   });
-  await page.waitForTimeout(300);
   const hatBefore = await page.evaluate(() => window.__fenmyr.hatOn()),
     msgs0 = (await chatText()).split(' || ').length;
-  await send(t, '/birthday', 3200);
+  const heard = await page.evaluate(() => window.__t.all('#mcList .mc-msg.myra').length);
+  await send(t, '/birthday');
+  await until(t, n => window.__t.all('#mcList .mc-msg.myra').length > Number(n), heard);
   const demo = await page.evaluate(() => ({ stored: window.__fenmyr.bdState().hat, hat: window.__fenmyr.hatOn() })),
     msgs1 = (await chatText()).split(' || ').length;
   await page.evaluate(() => {

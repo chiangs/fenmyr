@@ -18,12 +18,12 @@ for (const odd of [
   { create: 9 },
   { create: null },
   { create: [] },
-])
-  assert.deepStrictEqual(
-    boardsToMake(parseReply({ say: 'ok', boards: odd })).items,
-    [],
-    `${JSON.stringify(odd)} makes nothing`,
-  );
+  { create: ['', '   ', null, 5] },
+]) {
+  const reply = parseReply({ say: 'ok', boards: odd });
+  assert.deepStrictEqual(boardsToMake(reply).items, [], `${JSON.stringify(odd)} makes nothing`);
+  assert.strictEqual(reply.say, 'ok', `${JSON.stringify(odd)} leaves her own words`);
+}
 assert.strictEqual(parseReply({ say: 'ok', boards: 'x' }).say, 'ok', 'and the rest of the reply stands');
 assert.strictEqual(parseReply({ say: 'ok', boards: { create: 'x' } }).say, 'ok');
 
@@ -111,6 +111,11 @@ assert.deepStrictEqual(
   'folders have the same cap',
 );
 assert.deepStrictEqual(folders(7).items, []);
+for (const odd of [{ create: [] }, { create: ['', '  '] }, { create: 'Alpha' }, 'Alpha', 7]) {
+  const reply = parseReply({ say: 'Nothing.', folders: odd });
+  assert.deepStrictEqual(foldersToMake(reply), { items: [], over: 0 }, `${JSON.stringify(odd)} makes nothing`);
+  assert.strictEqual(reply.say, 'Nothing.', `${JSON.stringify(odd)} leaves her own words`);
+}
 assert.deepStrictEqual(
   folders([7, null, ['x'], { project: 'Shop' }, 'Keep']).items,
   [{ name: 'Keep', project: '' }],

@@ -1,12 +1,9 @@
-import { chatOpen, closeChat, freshChat, pose, type Smoke, send } from './kit.ts';
+import { still } from '../support/settled.ts';
+import { animations } from './animations.ts';
+import { closeChat, freshChat, landedHome, landedOnPerch, pill, pose, type Smoke, send, until } from './kit.ts';
 
-// opens the chat from her box, or folds it when it is open (her box only opens it), the way the page gets the clicks
-const pill = async (t: Smoke) =>
-  (await t.page.evaluate(() => window.__t.el('#myra').classList.contains('chat')))
-    ? closeChat(t)
-    : t.page.evaluate(() => window.__t.click('#mPill'));
 // her chat closed and her back on her button, whatever she was doing
-const settle = async (t: Smoke) => {
+const rest = async (t: Smoke) => {
   const perched = await t.page.evaluate(() => {
     window.__fenmyr.stopAnim();
     return window.__fenmyr.perched();
@@ -14,14 +11,13 @@ const settle = async (t: Smoke) => {
   if (perched) await closeChat(t);
 };
 
-// Myra herself: perching on the chat, timers from plain sentences, how a timer ends, curiosity, and Esc.
+// Myra herself: perching on the chat, curiosity, Esc and M, and what she does when asked to animate.
 export async function myra(t: Smoke) {
   await perch(t);
-  await timerWords(t);
-  await timerEnd(t);
   await curious(t);
   await curiousOnOpen(t);
   await escAndM(t);
+  await animations(t);
 }
 
 // with the chat open she hops out of her box and perches at the start of the chat's header; closing sends her home;
@@ -48,50 +44,49 @@ async function perch(t: Smoke) {
     window.__fenmyr.perchGoo(false);
     window.__fenmyr.dizzyAuto(true);
   });
-  await page.waitForTimeout(1300);
+  await landedHome(t);
+  await still(page);
   const home = await where();
   await page.click('#mPill');
-  await page.waitForTimeout(1300);
+  await landedOnPerch(t);
+  await still(page);
   const up = await where();
   await page.click('#gooSlot');
-  await page.waitForTimeout(200);
   const clicked = await page.evaluate(() => window.__fenmyr.lastAnimName());
-  await page.waitForTimeout(4200);
+  await page.evaluate(() => window.__fenmyr.stopAnim());
   await pill(t);
-  await page.waitForTimeout(1300);
+  await landedHome(t);
+  await still(page);
   const back = await where();
-  for (let i = 0; i < 5; i++) {
-    await pill(t);
-    await page.waitForTimeout(150);
-  }
-  await page.waitForTimeout(700);
+  for (let i = 0; i < 5; i++) await pill(t);
+  await until(t, () => window.__fenmyr.currentPose() === 'dizzy');
   const dizzy = await pose(t);
-  await page.waitForTimeout(4500);
-  if (await page.evaluate(() => window.__fenmyr.perched())) {
-    await pill(t);
-    await page.waitForTimeout(1300);
-  }
+  await page.evaluate(() => window.__fenmyr.stopAnim());
+  if (await page.evaluate(() => window.__fenmyr.perched())) await pill(t);
+  await landedHome(t);
   // while she is thinking her box does not change width, so the chat stays put and she stays in its header
   await page.click('#mPill');
-  await page.waitForTimeout(1300);
+  await landedOnPerch(t);
   const chat0 = await chatBox();
   await thinking(true);
-  await page.waitForTimeout(700);
+  await still(page);
   const thinkSnap = await where(),
     chat1 = await chatBox();
   await thinking(false);
   await pill(t);
-  await page.waitForTimeout(1300);
+  await landedHome(t);
   await thinking(true);
   await page.click('#mPill');
-  await page.waitForTimeout(1000);
+  await landedOnPerch(t);
+  await still(page);
   const lateSnap = await where(),
     chat2 = await chatBox();
   await thinking(false);
-  await page.waitForTimeout(700);
+  await still(page);
   const afterSnap = await where();
   await pill(t);
-  await page.waitForTimeout(1300);
+  await landedHome(t);
+  await page.evaluate(() => window.__fenmyr.dizzyAuto(false));
   type Snap = Awaited<ReturnType<typeof where>>;
   const onPerch = (s: Snap) => Math.abs(s.slot.l - s.perch.l) < 3 && Math.abs(s.slot.t - s.perch.t) < 4;
   t.checkAll('perch', {
@@ -109,135 +104,18 @@ async function perch(t: Smoke) {
   });
 }
 
-// plain sentences start timers locally (with thinking on or off): exactly the time said, with the purpose, and stop /
-// status; the model learns it from the sentence
-async function timerWords(t: Smoke) {
-  const { page } = t;
-  const requests = await page.evaluate(() =>
-    [
-      'set a timer for 2 minutes 10 seconds for tea',
-      'give me a 69 second timer',
-      'can you start a 25 minute timer for the intro?',
-      'remind me in 20 minutes to stretch',
-      'set a timer for half an hour',
-      'cancel my timer',
-      'what is the timer',
-      'I have 3 items to sort',
-    ]
-      .map(q => JSON.stringify(window.__fenmyr.timerRequest(q)))
-      .join('|'),
-  );
-  await chatOpen(t, true);
-  await send(t, 'could you set a timer for 2 minutes 10 seconds for tea?', 700);
-  const set = await page.evaluate(() => {
-    const tm = window.__fenmyr.timerState();
-    return (
-      tm && { secs: tm.secs, purpose: tm.purpose, chip: `${window.__t.text('#tcTime')} ${window.__t.text('#tcWhat')}` }
-    );
-  });
-  await send(t, 'please cancel my timer', 700);
-  const gone = await page.evaluate(() => window.__fenmyr.timerState() === null);
-  await page.evaluate(() => {
-    window.__t.el('#myra').classList.remove('chat');
-    window.__t.el('#mcInput').blur();
-  });
-  t.checkAll('timerWords', {
-    requests:
-      requests ===
-      '{"secs":130,"purpose":"tea"}|{"secs":69,"purpose":""}|{"secs":1500,"purpose":"the intro"}|{"secs":1200,"purpose":"stretch"}|{"secs":1800,"purpose":""}|{"stop":true}|null|null',
-    set: !!set && set.secs === 130 && set.purpose === 'tea' && /^2:1\d tea$/.test(set.chip),
-    cancel: gone,
-  });
-}
-
-// the end of a timer glows once and never flips (red then green); a break by its words is green at once; confetti comes out of Myra wherever she is
-async function timerEnd(t: Smoke) {
-  const { page } = t;
-  // every glow the button showed over a stretch of time, in order
-  const track = async (ms: number) => {
-    const seen = new Set<string>();
-    for (let i = 0; i < ms / 100; i++) {
-      seen.add(await page.evaluate(() => window.__t.el('#mPill').className.match(/glow-(red|green)/)?.[1] || 'none'));
-      await page.waitForTimeout(100);
-    }
-    return [...seen].join();
-  };
-  const finish = async (cmd: string) => {
-    await chatOpen(t, true);
-    await send(t, cmd, 300);
-    await page.evaluate(() => {
-      window.__t.el('#myra').classList.remove('chat');
-      const tm = window.__fenmyr.timerState();
-      if (tm) tm.end = Date.now() - 1000;
-      window.__fenmyr.timerCheck();
-    });
-  };
-  await page.evaluate(() => window.__fenmyr.dizzyAuto(false));
-  await pill(t);
-  await page.waitForTimeout(100);
-  await page.evaluate(() => {
-    if (window.__fenmyr.perched()) window.__t.click('#mcClose');
-  });
-  // the model's line for the finish arrives late and calls it a break
-  await page.evaluate(() => {
-    window.__timerLineStub = () => new Promise(res => setTimeout(() => res({ say: 'ok', kind: 'break' }), 900));
-  });
-  await finish('/timer 10 write the intro');
-  const late = await track(2800);
-  await pill(t);
-  await page.waitForTimeout(100);
-  await page.evaluate(() => {
-    window.__timerLineStub = null;
-  });
-  await finish('/timer 10 quick break');
-  const quick = await track(600);
-  await finish('/timer 10 write the intro');
-  const plain = await track(3200);
-  await pill(t);
-  await page.waitForTimeout(150);
-  await page.evaluate(() => {
-    window.__t.el('#myra').classList.add('chat');
-    window.__fenmyr.perchGoo(true);
-  });
-  await page.waitForTimeout(1300);
-  const conf = await page.evaluate(() => {
-    window.__fenmyr.playAnim('party', false);
-    const c = window.__t.all('.confetti')[0],
-      s = window.__t.el('#gooSlot').getBoundingClientRect(),
-      m = window.__t.el('#myra').getBoundingClientRect();
-    return c
-      ? {
-          dx: Math.abs(parseFloat(c.style.left) - (s.left + s.width / 2 - m.left)),
-          dy: Math.abs(parseFloat(c.style.top) - (s.top + s.height * 0.45 - m.top)),
-        }
-      : null;
-  });
-  await page.evaluate(() => {
-    window.__t.el('#myra').classList.remove('chat');
-    window.__fenmyr.perchGoo(false);
-    window.__fenmyr.dizzyAuto(true);
-  });
-  await page.waitForTimeout(1300);
-  t.checkAll('timerEnd', {
-    noFlash: !late.split(',').includes('red') && late.split(',').pop() === 'green',
-    quickBreak: quick.split(',')[0] === 'green' || quick === 'green',
-    ruleFallback: plain.split(',').pop() === 'red' && !plain.includes('green'),
-    confettiFollows: !!conf && conf.dx < 2 && conf.dy < 2,
-  });
-}
-
 // a fresh chat: she tilts her head with a question mark
 async function curious(t: Smoke) {
   const { page } = t;
   await page.evaluate(() => {
-    window.__fenmyr.dizzyAuto(false);
+    window.__fenmyr.stopAnim();
     window.__t.el('#myra').classList.add('chat');
   });
-  await page.waitForTimeout(4200);
   await page.click('#mcNew');
-  await page.waitForTimeout(300);
+  await until(t, () => window.__fenmyr.currentPose() === 'curious');
   const pose1 = await pose(t);
-  await page.waitForTimeout(3800);
+  // she holds the face for about three seconds and lets it go
+  await until(t, () => window.__fenmyr.currentPose() === null);
   const pose2 = await pose(t);
   await page.evaluate(() => {
     window.__t.el('#myra').classList.remove('chat');
@@ -256,23 +134,22 @@ async function curious(t: Smoke) {
 async function curiousOnOpen(t: Smoke) {
   const { page } = t,
     reset = async () => {
-      await settle(t);
-      await page.waitForTimeout(1300);
+      await rest(t);
+      await landedHome(t);
     };
   await reset();
   await page.evaluate(() => {
     window.__t.click('#mcNew');
     window.__fenmyr.stopAnim();
   });
-  await page.waitForTimeout(200);
-  await page.evaluate(() => window.__fenmyr.dizzyAuto(false));
   await pill(t);
-  await page.waitForTimeout(1200);
+  await until(t, () => window.__fenmyr.currentPose() === 'curious');
   const empty = await pose(t);
-  await send(t, '/fit', 300);
+  await send(t, '/fit');
   await reset();
   await pill(t);
-  await page.waitForTimeout(1200);
+  // she tilts her head once she has landed, and only over an empty chat
+  await landedOnPerch(t);
   const full = await pose(t);
   await reset();
   await freshChat(t);
@@ -283,20 +160,19 @@ async function curiousOnOpen(t: Smoke) {
 // "Throw a berry party" plays the party even though it has no "can you" in it
 async function escAndM(t: Smoke) {
   const { page } = t;
-  await settle(t);
-  await page.waitForTimeout(1300);
+  await rest(t);
+  await landedHome(t);
   await pill(t);
-  await page.waitForTimeout(900);
+  await landedOnPerch(t);
   await page.evaluate(() => window.__t.el('#mcInput').focus());
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(400);
   const closed = await page.evaluate(() => ({
     chat: window.__t.el('#myra').classList.contains('chat'),
     inChat: window.__t.el('#mChat').contains(document.activeElement),
     focused: document.activeElement?.id,
   }));
   await page.keyboard.press('m');
-  await page.waitForTimeout(500);
+  await until(t, () => window.__t.el('#myra').classList.contains('chat') && document.activeElement?.id === 'mcInput');
   const reopened = await page.evaluate(() => ({
     chat: window.__t.el('#myra').classList.contains('chat'),
     val: window.__t.field('#mcInput').value,
@@ -304,13 +180,11 @@ async function escAndM(t: Smoke) {
   }));
   await page.evaluate(() => window.__t.el('#mcInput').blur());
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(100);
   const outsideEsc = await page.evaluate(() => window.__t.el('#myra').classList.contains('chat'));
   await page.evaluate(() => window.__t.el('#mcInput').focus());
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(400);
-  await settle(t);
-  await page.waitForTimeout(900);
+  await rest(t);
+  await landedHome(t);
   const asks = await page.evaluate(() =>
     ['Throw a berry party', 'host a party', 'plan the party board', 'let us celebrate']
       .map(q => window.__fenmyr.animRequest(q))

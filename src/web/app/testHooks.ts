@@ -80,6 +80,7 @@ import { afterOnboarding } from './afterOnboarding.ts';
 import { betaBoardIdle } from './betaBoardMaker.ts';
 import { maybeNews } from './news.ts';
 import { openSetup } from './onboarding.ts';
+import { fittedBoard } from './start.ts';
 import { startTour } from './tour.ts';
 import { TOUR } from './tourSteps.ts';
 
@@ -115,6 +116,8 @@ const makeHooks = () => ({
   // what dropping a board on another one calls
   nestBoard,
   curBoard: () => session.board,
+  // the board whose opening fit has run, or null while the start-up timer is still pending
+  fittedBoard,
   // what records now, which board each belongs to, and the two ways to end them: saved into their cards, or thrown away
   recordingsRunning: () => recordingsRunning().map(r => ({ card: r.card, board: r.board, kind: r.kind })),
   stopRecordings,

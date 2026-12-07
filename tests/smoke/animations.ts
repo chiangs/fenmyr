@@ -1,4 +1,4 @@
-import { chatOpen, freshChat, pose, type Smoke, send } from './kit.ts';
+import { chatOpen, freshChat, pose, type Smoke, send, until } from './kit.ts';
 
 // /animate: names in the menu, a named one and a random one play on her sprite, plain words are understood, her own
 // choice (animate) plays, and a timer's face wins
@@ -7,7 +7,7 @@ export async function animations(t: Smoke) {
   await chatOpen(t, true);
   await page.fill('#mcInput', '/animate');
   await page.keyboard.press('Space');
-  await page.waitForTimeout(200);
+  await until(t, () => document.querySelector('.slash-menu button'));
   const keys = await page.evaluate(() =>
     window.__t
       .all('.slash-menu button')
@@ -15,15 +15,14 @@ export async function animations(t: Smoke) {
       .join('|'),
   );
   await page.keyboard.press('Escape');
-  await send(t, '/animate dizzy', 250);
+  await send(t, '/animate dizzy');
   const named = await pose(t);
-  await send(t, '/animate love', 250);
+  await send(t, '/animate love');
   const switched = await pose(t);
   await page.evaluate(() => window.__fenmyr.applyMyra({ say: 'ok', animate: 'happy' }));
-  await page.waitForTimeout(250);
+  await until(t, () => window.__fenmyr.currentPose() === 'happy');
   const byAi = await pose(t);
   await page.evaluate(() => window.__fenmyr.applyMyra({ say: 'ok', animate: 'dizzy' }));
-  await page.waitForTimeout(250);
   const aiLimited = await pose(t);
   const intents = await page.evaluate(() =>
     ['can you do a jump?', 'show me your moves', 'tidy my notes', 'hello']
@@ -32,11 +31,13 @@ export async function animations(t: Smoke) {
   );
   await page.fill('#mcInput', '/animate');
   await page.keyboard.press('Space');
-  await send(t, '/animate', 300);
-  await send(t, '/timer 15 break', 300);
-  await send(t, '/animate happy', 300);
+  await send(t, '/animate');
+  await send(t, '/timer 15 break', () => window.__fenmyr.timerState());
+  await send(t, '/animate happy');
   const duringTimer = await pose(t);
-  await send(t, '/timer stop', 4500);
+  await send(t, '/timer stop');
+  // the one she played at random lets go of her face by itself, in four seconds at most
+  await until(t, () => window.__fenmyr.currentPose() === null);
   const after = await pose(t);
   t.checkAll('animate', {
     menu: keys.startsWith(
@@ -64,7 +65,7 @@ async function idleAnimations(t: Smoke) {
       window.__t.el('#mcInput').blur();
     });
   await closeChat();
-  await page.waitForTimeout(4500);
+  await until(t, () => window.__fenmyr.currentPose() === null);
   const names = await page.evaluate(() =>
       ['heart eyes', 'jump', 'DANCE', 'zzz'].map(n => window.__fenmyr.animName(n)).join('|'),
     ),
@@ -82,16 +83,16 @@ async function idleAnimations(t: Smoke) {
       second = M.idleCheck(true);
     return { first, second, gapMin: (st.next - before) / 60000 };
   });
-  await page.waitForTimeout(4500);
+  await page.evaluate(() => window.__fenmyr.stopAnim());
   await chatOpen(t, true);
-  await send(t, '/timer 15 break', 300);
+  await send(t, '/timer 15 break', () => window.__fenmyr.timerState());
   await page.evaluate(() => {
     window.__t.el('#myra').classList.remove('chat');
     localStorage.setItem('fenmyr:idleAnim', JSON.stringify({ last: 0, next: Date.now() - 1000 }));
   });
   const overTimer = await page.evaluate(() => window.__fenmyr.idleCheck(true));
   await chatOpen(t, true);
-  await send(t, '/timer stop', 300);
+  await send(t, '/timer stop');
   await closeChat();
   t.checkAll('idleAnim', {
     aliases: names === 'love|hop|party|',

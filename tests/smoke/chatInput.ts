@@ -1,4 +1,5 @@
-import { freshChat, type Smoke } from './kit.ts';
+import { still } from '../support/settled.ts';
+import { freshChat, landedHome, landedOnPerch, type Smoke, until } from './kit.ts';
 import { penTyping } from './penTyping.ts';
 
 // Myra's input: Enter adds a line and Ctrl+Enter sends; the slash menu takes Up, Down, Tab, Enter and Esc first; keys
@@ -10,9 +11,10 @@ export async function chatInput(t: Smoke) {
     window.__fenmyr.stopAnim();
     if (window.__fenmyr.perched()) window.__t.click('#mcClose');
   });
-  await page.waitForTimeout(1300);
+  await landedHome(t);
   await page.click('#mPill');
-  await page.waitForTimeout(1300);
+  await landedOnPerch(t);
+  await still(page);
   await keys(t);
   await menuKeys(t);
   await ime(t);
@@ -26,7 +28,7 @@ export async function chatInput(t: Smoke) {
   await freshChat(t);
   // closed again, as her open chat covers Unsorted and the right of the board
   await page.evaluate(() => window.__t.click('#mcClose'));
-  await page.waitForTimeout(1300);
+  await landedHome(t);
 }
 
 // the draft, the menu and what has been said
@@ -54,11 +56,16 @@ const look = (t: Smoke) =>
     };
   });
 
-// her answer lands before the next check starts
-const replied = async (t: Smoke) => {
-  await t.page.waitForTimeout(300);
-  await t.page.waitForFunction(() => !document.querySelector('#myra.thinking'), null, { timeout: 8000 });
-};
+// how many lines she has said in this chat
+const heard = (t: Smoke) => t.page.evaluate(() => window.__t.all('#mcList .mc-msg.myra').length);
+
+// her answer to the line just sent lands before the next check starts
+const replied = (t: Smoke, was: number) =>
+  until(
+    t,
+    n => window.__t.all('#mcList .mc-msg.myra').length > Number(n) && !document.querySelector('#myra.thinking'),
+    was,
+  );
 
 async function keys(t: Smoke) {
   const { page } = t;
@@ -67,15 +74,14 @@ async function keys(t: Smoke) {
   await page.keyboard.type('one');
   await page.keyboard.press('Enter');
   await page.keyboard.type('two');
-  const typed = await look(t);
+  const typed = await look(t),
+    was = await heard(t);
   await page.keyboard.press('Control+Enter');
-  await page.waitForTimeout(200);
   const sent = await look(t);
-  await replied(t);
+  await replied(t, was);
   await page.focus('#mcInput');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Control+Enter');
-  await page.waitForTimeout(150);
   const blank = await look(t);
   t.checkAll('chatKeys', {
     enterAddsALine: typed.val === 'one\ntwo' && typed.sent === before.sent,
@@ -106,7 +112,7 @@ async function menuKeys(t: Smoke) {
   await page.keyboard.press('Tab');
   const filled = await look(t);
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(300);
+  await until(t, () => /Lined|No loose notes/.test(window.__t.all('#mcList .mc-msg').at(-1)?.textContent ?? ''));
   const ran = await look(t);
   await page.fill('#mcInput', '/ti');
   await page.keyboard.press('Escape');
@@ -132,20 +138,17 @@ async function ime(t: Smoke) {
   const before = await look(t);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.imeSetComposition', { text: 'にほ', selectionStart: 2, selectionEnd: 2 });
-  await page.waitForTimeout(80);
   // Ctrl+Enter is the press that would send outside a composition, so it is the one that shows the IME is respected
   await page.keyboard.press('Control+Enter');
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(200);
   const composing = await look(t);
   await cdp.send('Input.insertText', { text: '日本' });
-  await page.waitForTimeout(80);
-  const chosen = await look(t);
+  const chosen = await look(t),
+    was = await heard(t);
   await page.keyboard.press('Control+Enter');
-  await page.waitForTimeout(200);
   const sent = await look(t);
   await cdp.detach();
-  await replied(t);
+  await replied(t, was);
   const imeEsc = await page.evaluate(() => {
     const M = window.__fenmyr,
       T = window.__t,
@@ -217,14 +220,15 @@ async function grows(t: Smoke) {
   for (let i = 1; i <= 9; i++) {
     if (i > 1) await page.keyboard.press('Enter');
     await page.keyboard.type(`l${i}`);
+    await still(page);
     hs.push((await size()).h);
   }
-  await page.waitForTimeout(300);
+  await still(page);
   const full = await size();
   await page.evaluate(() => {
     window.__t.el('#mcInput').scrollTop = 0;
   });
-  await page.waitForTimeout(200);
+  await until(t, () => !window.__t.el('#mcInput').classList.contains('fade-top'));
   const top = await size();
   const was = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0];
@@ -235,7 +239,8 @@ async function grows(t: Smoke) {
     w.setContentSize(cw, 330);
     return { cw, ch, mw, mh };
   });
-  await page.waitForTimeout(600);
+  await until(t, () => innerHeight <= 340);
+  await still(page);
   const short = await size();
   await app.evaluate(({ BrowserWindow }, was) => {
     const w = BrowserWindow.getAllWindows()[0];
@@ -243,12 +248,13 @@ async function grows(t: Smoke) {
     w.setMinimumSize(was.mw, was.mh);
     w.setContentSize(was.cw, was.ch);
   }, was);
-  await page.waitForTimeout(600);
+  await until(t, h => Math.abs(innerHeight - Number(h)) < 2, was?.ch ?? 0);
+  await still(page);
   await page.focus('#mcInput');
+  const asked = await heard(t);
   await page.keyboard.press('Control+Enter');
-  await page.waitForTimeout(200);
   const sent = await size();
-  await replied(t);
+  await replied(t, asked);
   const [first = 0, ...rest] = hs;
   t.checkAll('chatGrows', {
     growsLineByLine: hs.slice(1, 6).every((h, i) => h > (hs[i] ?? h)),
@@ -285,7 +291,7 @@ async function counts(t: Smoke) {
     }, n);
   await name('Wilhelmina-Rosamun');
   await page.fill('#mcInput', '');
-  await page.waitForTimeout(150);
+  await still(page);
   const empty = await seen();
   await name('');
   await page.fill('#mcInput', 'word '.repeat(150).trim());
@@ -293,7 +299,7 @@ async function counts(t: Smoke) {
     const el = window.__t.el('#mcInput');
     el.scrollTop = el.scrollHeight;
   });
-  await page.waitForTimeout(150);
+  await until(t, () => window.__t.el('#mcInput').classList.contains('fade-top'));
   const paragraph = await seen();
   await page.fill('#mcInput', '');
   t.checkAll('chatCounts', {
@@ -309,7 +315,7 @@ async function clears(t: Smoke) {
     value = () => page.evaluate(() => window.__t.field('#mcInput').value);
   await page.focus('#mcInput');
   await page.fill('#mcInput', draft);
-  await page.waitForTimeout(150);
+  await until(t, () => !window.__t.el('#clrBtn').hidden);
   const where = await page.evaluate(() => {
     const el = window.__t.field('#mcInput'),
       btn = window.__t.el('#clrBtn'),
@@ -362,7 +368,7 @@ async function findKeepsDraft(t: Smoke) {
   const draft = 'a draft\nof two lines';
   await page.fill('#mcInput', draft);
   await page.keyboard.press('Control+f');
-  await page.waitForTimeout(200);
+  await until(t, () => !window.__t.el('#findBar').hidden && document.activeElement?.id === 'fbQ');
   const seen = await page.evaluate(() => ({
     bar: !window.__t.el('#findBar').hidden,
     focus: document.activeElement?.id,
@@ -370,7 +376,7 @@ async function findKeepsDraft(t: Smoke) {
   }));
   await page.keyboard.press('Escape');
   await page.click('#mPill');
-  await page.waitForTimeout(1300);
+  await landedOnPerch(t);
   const after = await page.evaluate(() => window.__t.field('#mcInput').value);
   await page.fill('#mcInput', '');
   t.checkAll('chatFindKeepsDraft', {

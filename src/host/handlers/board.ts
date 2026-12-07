@@ -22,6 +22,6 @@ export const boardHandlers = {
   mediaBegin: a => storage.mediaBegin(text(a.ext)),
   mediaChunk: a => storage.mediaChunk(text(a.name), text(a.data)),
   mediaEnd: a => storage.mediaEnd(text(a.name)),
-  zipExport: a => zipExport(theWindow(), a),
-  zipImport: a => zipImport(theWindow(), a),
+  zipExport: a => zipExport(name => output.pickSavePath(theWindow(), name, 'zip'), a),
+  zipImport: a => zipImport(() => output.pickZip(theWindow()), a),
 } satisfies Partial<Handlers>;

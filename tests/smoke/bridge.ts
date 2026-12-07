@@ -245,3 +245,18 @@ export async function bridge(t: Smoke) {
     { none, listed },
   );
 }
+
+// the picture, PDF and Word files the bridge checks saved, and the board file itself
+export async function exportsWritten(t: Smoke) {
+  await t.page.screenshot({ path: path.join(t.out, 'window.png') });
+  const files = fs.readdirSync(t.out),
+    png = fs.readFileSync(path.join(t.out, 'shot.png')),
+    pages = (fs.readFileSync(path.join(t.out, 'Doc.pdf'), 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  t.checkAll('exports', {
+    pngAtScale: png.readUInt32BE(16) === 600,
+    pdfPages: pages >= 2,
+    pdf: files.includes('shot.pdf'),
+    docx: files.includes('Doc.docx'),
+    boardOnDisk: fs.existsSync(path.join(t.data, 'fenmyr/boards/smoke1.json')),
+  });
+}

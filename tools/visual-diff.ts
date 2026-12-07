@@ -6,7 +6,7 @@ import type { Page } from 'playwright';
 import { everyOfflineCard, richNotes } from '../tests/fixtures/boards.ts';
 import { appCopy } from '../tests/support/appCopy.ts';
 import { launch, ROOT, settle } from '../tests/support/launch.ts';
-import { checkout } from '../tests/support/ref.ts';
+import { build, checkout } from '../tests/support/ref.ts';
 import { CHANNEL_GROUPS } from './visual-channels.ts';
 import { DOC_GROUPS } from './visual-docs.ts';
 import { GUIDES_GROUPS } from './visual-guides.ts';
@@ -216,6 +216,8 @@ async function repaintAll(page: Page) {
   });
 }
 
+const shotFile = (group: string, state: string) => `${group === 'light' ? '' : `${group}-`}${state}.png`;
+
 async function shoot(dir: string, out: string) {
   fs.mkdirSync(out, { recursive: true });
   for (const [name, group] of Object.entries(GROUPS)) {
@@ -246,7 +248,7 @@ async function shoot(dir: string, out: string) {
     for (const [state, step] of group.states) {
       await step(l.page);
       await settle(l.page, 500);
-      await l.page.screenshot({ path: path.join(out, `${name === 'light' ? '' : `${name}-`}${state}.png`) });
+      await l.page.screenshot({ path: path.join(out, shotFile(name, state)) });
     }
     if (l.errors.length) throw new Error(`${name}: page errors in ${dir}: ${l.errors.join('; ')}`);
     // a window that still records asks before it closes, and a base built before that question has no way to discard
@@ -318,12 +320,46 @@ const hasRef = (r: string) => {
 };
 const ref = process.argv[2] ?? (hasRef('origin/main') ? 'origin/main' : 'main');
 const out = process.env.VISUAL_OUT ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-visual-'));
-const base = checkout(ref);
+const refOut = path.join(out, 'ref');
+const cacheDir = process.env.VISUAL_REF_CACHE;
+const wanted = [...new Set(Object.entries(GROUPS).flatMap(([n, g]) => g.states.map(([s]) => shotFile(n, s))))].sort();
+const refCommit = execFileSync('git', ['rev-parse', ref], { cwd: ROOT, encoding: 'utf8' }).trim();
+const COMMIT_FILE = 'commit';
+// A cache is used only when it holds the base's commit and exactly the states this run shoots, never a partial set.
+const cacheHolds = (dir: string) => {
+  try {
+    if (fs.readFileSync(path.join(dir, COMMIT_FILE), 'utf8').trim() !== refCommit) return false;
+    const have = fs
+      .readdirSync(dir)
+      .filter(f => f.endsWith('.png'))
+      .sort();
+    return have.length === wanted.length && have.every((f, i) => f === wanted[i]);
+  } catch {
+    return false;
+  }
+};
+const cached = cacheDir !== undefined && cacheHolds(cacheDir);
+let base: ReturnType<typeof checkout> | undefined;
 try {
-  await shoot(base.dir, path.join(out, 'ref'));
+  if (cacheDir && cached) {
+    build(ROOT);
+    fs.rmSync(refOut, { recursive: true, force: true });
+    fs.cpSync(cacheDir, refOut, { recursive: true });
+    fs.rmSync(path.join(refOut, COMMIT_FILE));
+  } else {
+    base = checkout(ref);
+    await shoot(base.dir, refOut);
+    if (cacheDir) {
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+      fs.cpSync(refOut, cacheDir, { recursive: true });
+      fs.writeFileSync(path.join(cacheDir, COMMIT_FILE), `${refCommit}\n`);
+    }
+  }
+  if (cacheDir)
+    console.log(`base: ${cached ? 'from cache' : 'shot'}, ${wanted.length} states${cached ? '' : ', saved to cache'}`);
   await shoot(ROOT, path.join(out, 'head'));
 } finally {
-  base.remove();
+  base?.remove();
   removeProtoFolders();
 }
 // States a branch changes on purpose, each with the reason, in tools/visual-expected.json. The file is reviewed in the

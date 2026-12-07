@@ -114,6 +114,10 @@ export async function launch({
   const data = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-h-'));
   const boardsDir = path.join(data, 'fenmyr', 'boards');
   fs.mkdirSync(boardsDir, { recursive: true });
+  // the host writes to fixed names under the system's temporary folder (a preview, the files of a question), so two apps
+  // at once would share them; each gets its own
+  const tmp = path.join(data, 'tmp');
+  fs.mkdirSync(tmp, { recursive: true });
   if (claude) {
     fs.mkdirSync(path.join(data, '.local/bin'), { recursive: true });
     fs.writeFileSync(path.join(data, '.local/bin/claude'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
@@ -122,7 +126,7 @@ export async function launch({
   const version = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;
   const app = await _electron.launch({
     args: [dir, '--no-sandbox', TEST_RUN, ...(display ? [] : HEADLESS), ...flags],
-    env: { FENMYR_BUILD_STAMP: BUILD_STAMP, ...process.env, ...env, XDG_DATA_HOME: data, HOME: data },
+    env: { FENMYR_BUILD_STAMP: BUILD_STAMP, ...process.env, TMPDIR: tmp, ...env, XDG_DATA_HOME: data, HOME: data },
   });
   const page = await app.firstWindow();
   if (CPU_SLOW > 1)
@@ -131,7 +135,6 @@ export async function launch({
   page.on('pageerror', e => errors.push(e.message));
   collectPolicyViolations(page, errors);
   await page.waitForFunction(() => window.__fenmyr?.curBoard());
-  await page.waitForTimeout(500);
   const store = {
     'fenmyr:onboarded': '1',
     'fenmyr:newsSeen': version,
@@ -163,8 +166,18 @@ export async function launch({
   await prepare?.(app.context());
   await page.reload();
   await page.waitForFunction(() => window.__fenmyr?.curBoard() && document.querySelector('#cards .card'));
-  // sleeps on purpose: the app fits the board 400 ms after it opens, and nothing in the page says when that is over
-  await settle(page);
+  // the app fits the board 400 ms after it opens, and fittedBoard() says when that has run. tools/visual-diff.ts and
+  // tests/perf.ts launch the other side's build with this launcher, and until the hook reaches it that side has none
+  if (await page.evaluate(() => typeof window.__fenmyr.fittedBoard === 'function')) {
+    await page.waitForFunction(() => {
+      const open = window.__fenmyr.curBoard();
+      return open && window.__fenmyr.fittedBoard() === open.id;
+    });
+    await untilQuiet(page);
+  } else {
+    // sleeps on purpose: a build with no fittedBoard() hook says nothing about when its fit is over
+    await settle(page);
+  }
   await still(page);
   const close = async () => {
     await app.close();
@@ -178,6 +191,11 @@ const STARTUP_TIMERS_MS = 900;
 export async function settle(page: Page, ms = STARTUP_TIMERS_MS) {
   // sleeps on purpose: it is the wait every settle(page, ms) call asks for, and the budget counts each of those calls
   await page.waitForTimeout(ms);
+  await untilQuiet(page);
+}
+
+// saved, fonts loaded and the view at rest, then Myra's face stopped and two frames drawn
+async function untilQuiet(page: Page) {
   await page.waitForFunction(
     () => {
       const busy = (id: string) => /saving|making/i.test(document.getElementById(id)?.textContent ?? '');

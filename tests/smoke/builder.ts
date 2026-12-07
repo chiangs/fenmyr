@@ -59,6 +59,7 @@ export async function builder(t: Smoke) {
           F.protoUndo({ root: repo, dir, snapshot: 'HEAD' }),
         ])
       ).map(x => x.kind);
+      // sleeps on purpose: the most the build is given to end, which the race above leaves at once when it does
       await Promise.race([ended.promise, new Promise(r => setTimeout(r, 20000))]);
     } finally {
       window.__fenmyrEvent = was;
