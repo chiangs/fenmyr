@@ -8,7 +8,7 @@ import P from '../paths.ts';
 import { lookupSong } from '../songLookup.ts';
 import * as theme from '../theme.ts';
 import * as update from '../update.ts';
-import { text } from '../util.ts';
+import { need, text } from '../util.ts';
 import type { Handlers } from './types.ts';
 
 export const appHandlers = {
@@ -40,7 +40,7 @@ export const appHandlers = {
   updateNow: a => update.now(update.channelOf(a.channel)),
   updateProgress: () => update.progress(),
   reveal: a => {
-    shell.showItemInFolder(text(a.path) || P.boardsDir);
+    shell.showItemInFolder(a.path === undefined || a.path === null ? P.boardsDir : need.path(a.path, 'path'));
     return true;
   },
   openURL: a => {
