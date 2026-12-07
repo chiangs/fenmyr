@@ -4,7 +4,7 @@
 // `--changed origin/main` takes only the test files added or changed since that ref, and `--repeat 5` runs each one five
 // times in a row: CI's Burn-in job uses both, so a new test is tried on a slow machine before it can flake there.
 // `--jobs 2` runs two files at once, each one's output held back and printed whole when it ends, so the files of a runner
-// that mostly waits overlap; the files in SERIAL run alone afterwards.
+// that mostly waits overlap; the files runsAlone picks run alone afterwards.
 //   node tools/run-tests.ts [--shard i/n] [--lag ms] [--changed ref] [--repeat n] [--jobs n] [name ...]    run them
 //   node tools/run-tests.ts --list [--shard i/n] [--changed ref]   print the files a run would take, one per line
 //   gh run view <id> --log | node tools/run-tests.ts --write-times    refresh tools/test-times.json from a run's log
@@ -18,27 +18,19 @@ const TIMES = path.join(import.meta.dirname, 'test-times.json');
 // perf compares against another checkout on a quiet machine, and voice asks the real Myra, so neither runs unattended
 const SKIPPED = new Set(['tests/perf.ts', 'tests/voice.ts']);
 // Files that always run alone, after the others when --jobs is more than 1: what each one measures moves with the load
-// on the machine, so a second file running beside it would fail it for a reason the app doesn't have.
+// on the machine, so a second file running beside it would fail it for a reason the app doesn't have. A file that
+// samples frames or reads the clock runs alone by what it says (MEASURES_TIME); these are the ones that can't be seen so.
 const SERIAL: Record<string, string> = {
   'tests/smoke.ts': 'one long script over the whole app, with waits sized for a quiet machine',
-  'tests/idle.ts': 'counts the frames and timers a window draws in a stretch of time',
-  'tests/idleScenes.ts': 'counts compositor frames per scene, and a busy neighbour draws some',
-  'tests/away.ts': 'times how soon the page rests and wakes, in frames and milliseconds',
-  'tests/gooLoop.ts': 'counts the frames Myra draws in a window of time',
-  'tests/glideStaleFrame.ts': 'reads the view on every frame after a long task, so the frames must come on time',
-  'tests/protoHop.ts': 'samples where Myra is on every frame of a hop',
-  'tests/protoHopPath.ts': 'samples every frame of a hop and checks its path',
-  'tests/contextBar.ts':
-    'reads the opacity of the bar on each frame of a fade, so a stalled frame jumps it from 1 to 0 (failed once in CI beside another file)',
-  'tests/zoom.ts':
-    'sends a pinch and a flick as timed wheel events, and a busy machine drops steps of them (failed once in CI beside another file)',
   'tests/panelGone.ts':
     'measures the update bar a moment after start-up, before the update check has put it in place (failed once in CI beside another file)',
-  'tests/myraBusyLooks.ts':
-    'draws her prop 60 and 100 ms into its slide, so a stall of the page between the two moves it (failed 1 run in 4 beside another file)',
   'tests/updateNow.ts':
     'the update check at start-up can end after the click and write over the installer step (failed 1 run in 4 beside another file)',
 };
+// Adding these one at a time as each failed in CI missed the next one four times (myraBox was the fifth), so the rule reads the file.
+const MEASURES_TIME = /requestAnimationFrame|performance\.now|frameLoop|every frame|each frame|\bframes\b/;
+const runsAlone = (file: string) =>
+  file in SERIAL || MEASURES_TIME.test(fs.readFileSync(path.join(ROOT, file), 'utf8'));
 const RESULT = /(tests\/[\w.-]+\.ts) passed in ([\d.]+)s/g;
 
 type Shard = { index: number; count: number };
@@ -225,7 +217,7 @@ async function run(tests: string[], lag: number | null, repeat: number, jobs: nu
     const r = await runFile(file, title, env, hold);
     if (!r.ok) failedRuns.set(file, (failedRuns.get(file) ?? 0) + 1);
   };
-  const alone = jobs > 1 ? tests.filter(t => t in SERIAL) : [];
+  const alone = jobs > 1 ? tests.filter(runsAlone) : [];
   await inPool(runs(tests.filter(t => !alone.includes(t))), jobs, r => one(r, jobs > 1));
   await inPool(runs(alone), 1, r => one(r, false));
   const total = ((performance.now() - started) / 1000).toFixed(0);
