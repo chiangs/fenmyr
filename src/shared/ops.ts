@@ -7,7 +7,7 @@ import type { RepoOps } from './ops/repo.ts';
 import type { VaultOps } from './ops/vault.ts';
 
 export type { CaelestiaScheme, LinkPreview, SongDetails, SongFound, UpdateInfo } from './ops/app.ts';
-export type { Board, BoardSummary, Template } from './ops/board.ts';
+export type { Board, BoardSummary, KeptAside, Template } from './ops/board.ts';
 export type {
   CardPicture,
   Chattiness,
