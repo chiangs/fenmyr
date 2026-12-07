@@ -705,6 +705,7 @@
     "tests/freshIds.ts": "Tests with no app that a copy of cards gets ids nothing else has, with every reference (collection kids and columns, a screen, a group, a wire's ends) moved onto the copies.",
     "tests/git.ts": "Tests the git and gh bridge against a real throwaway repo.",
     "tests/gitSafe.ts": "Tests with no app that the host starts git only through runGit, and that a repo's own core.fsmonitor program does not run when Fenmyr moves, restores or reads a prototype.",
+    "tests/childProcesses.ts": "Tests with no app that every program the host starts goes through run or spawnTracked, that stopping them reaches what they started, and that one ignoring SIGTERM is killed.",
     "tests/github.ts": "Tests giving a linked project a GitHub repo, new or taken from its origin.",
     "tests/gridNone.ts": "Tests Grid shape as the one setting for the grid: None and each shape through the picker, the board, the cursor preview and the saved setting, and the row’s place in Settings.",
     "tests/glassFade.ts": "The glass surfaces that fade (pickers, Templates, the Pieces panel, Myra’s chat) fade their layers and content, not themselves: halfway the blur is live, and closed they draw nothing and pass clicks.",

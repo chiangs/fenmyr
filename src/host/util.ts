@@ -1,4 +1,4 @@
-import { type ChildProcessByStdio, spawn } from 'node:child_process';
+import { type ChildProcess, type ChildProcessByStdio, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -103,6 +103,58 @@ export const pathDirs = () =>
   ].filter(Boolean);
 export const env = () => ({ ...process.env, PATH: pathDirs().join(':') });
 
+// Every program the host starts, still running. Each is its own process group, so one signal reaches what it started in
+// turn (an MCP server, an npm script) and not just the program itself.
+const tracked = new Set<ChildProcess>();
+
+type Piped<I extends 'pipe' | 'ignore'> = { cwd?: string; env?: NodeJS.ProcessEnv; stdio: [I, 'pipe', 'pipe'] };
+
+export function spawnTracked(
+  cmd: string,
+  args: string[],
+  options: Piped<'pipe'>,
+): ChildProcessByStdio<Writable, Readable, Readable>;
+export function spawnTracked(
+  cmd: string,
+  args: string[],
+  options: Piped<'ignore'>,
+): ChildProcessByStdio<null, Readable, Readable>;
+export function spawnTracked(cmd: string, args: string[], options: Piped<'pipe'> | Piped<'ignore'>) {
+  const p =
+    options.stdio[0] === 'pipe'
+      ? spawn(cmd, args, { ...options, detached: true, stdio: ['pipe', 'pipe', 'pipe'] })
+      : spawn(cmd, args, { ...options, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  if (p.pid !== undefined) {
+    tracked.add(p);
+    p.once('exit', () => tracked.delete(p));
+  }
+  return p;
+}
+
+// ESRCH means the group is already gone, which is what was wanted. A program that never started has no group.
+function signalGroup(p: ChildProcess, signal: NodeJS.Signals) {
+  try {
+    if (p.pid === undefined) p.kill(signal);
+    else process.kill(-p.pid, signal);
+  } catch {}
+}
+
+const KILL_AFTER_MS = 5000;
+/** Stops a program and what it started, then kills them if the program is still there five seconds later. */
+export function stopGroup(p: ChildProcess) {
+  signalGroup(p, 'SIGTERM');
+  const late = setTimeout(() => {
+    if (p.exitCode === null && p.signalCode === null) signalGroup(p, 'SIGKILL');
+  }, KILL_AFTER_MS);
+  late.unref();
+  p.once('exit', () => clearTimeout(late));
+}
+
+/** Asks every program the host started to stop, as Fenmyr quits. */
+export function stopChildren() {
+  for (const p of tracked) signalGroup(p, 'SIGTERM');
+}
+
 // collects what the program prints and stops it after `timeout` seconds; `input` is what it reads on stdin, which is
 // /dev/null without it. `signal` stops it at once when it aborts, and a program that is stopped before it starts never
 // does; it ends as it does when it closes.
@@ -128,8 +180,8 @@ export function run(
       const opts = { cwd, env: { ...env(), ...extraEnv } };
       p =
         input === undefined
-          ? spawn(cmd, args, { ...opts, stdio: ['ignore', 'pipe', 'pipe'] })
-          : spawn(cmd, args, { ...opts, stdio: ['pipe', 'pipe', 'pipe'] });
+          ? spawnTracked(cmd, args, { ...opts, stdio: ['ignore', 'pipe', 'pipe'] })
+          : spawnTracked(cmd, args, { ...opts, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) {
       return resolve({ code: -1, out: Buffer.alloc(0), err: Buffer.from(e instanceof Error ? e.message : String(e)) });
     }
@@ -137,7 +189,7 @@ export function run(
     // EPIPE, and a stream error nobody listens to would crash the host.
     p.stdin?.on('error', () => {});
     p.stdin?.end(input);
-    const stop = () => p.kill('SIGTERM');
+    const stop = () => stopGroup(p);
     const killer = setTimeout(stop, timeout * 1000);
     signal?.addEventListener('abort', stop, { once: true });
     const ended = () => {
