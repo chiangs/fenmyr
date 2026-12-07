@@ -1,5 +1,6 @@
+import { check } from '../../shared/boardInvariants.ts';
 import { shareStrings } from '../../shared/changes.ts';
-import type { Card } from '../../shared/model.ts';
+import type { Board, Card } from '../../shared/model.ts';
 import { type Bounds, fit, toWorld } from '../canvas/handles.ts';
 import { renderAll } from '../canvas/render.ts';
 import { layoutAll } from '../cards/kanban.ts';
@@ -110,8 +111,20 @@ function cleanNumbers() {
 /** Goes up by one on every save, so something drawn from the board can tell it changed. */
 export const boardRevision = () => revision;
 
+// Only a test run looks: a save that leaves a wire, kid, column or screen link naming a card that isn't there fails the
+// page, so the path that left it is found where it happens. The throw is queued so the save itself still finishes.
+function assertBoardInvariants() {
+  if (!window.fenmyrHost?.test || !session.board) return;
+  const found = check(session.board);
+  if (found.length)
+    queueMicrotask(() => {
+      throw new Error(`The board broke an invariant on save: ${JSON.stringify(found)}`);
+    });
+}
+
 export function save() {
   revision++;
+  assertBoardInvariants();
   // the strip under the chat names the board's own rules and design, which every change to the board passes through here
   guidesSaved();
   nudgeSaved();
@@ -126,16 +139,59 @@ export function save() {
   }
   if (!appState.drag) layersSoon();
   $('saved').textContent = 'saving…';
+  $('saved').classList.remove('failed');
   clearTimeout(appState.saveT);
-  appState.saveT = setTimeout(writeBoard, 400);
+  appState.saveT = setTimeout(writeOpenBoard, 400);
 }
 
-async function writeBoard() {
-  appState.saveT = undefined;
-  session.board.view = session.view;
-  await Fenmyr.save(session.board);
+const FIRST_RETRY = 2000;
+const LAST_RETRY = 30000;
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+// The boards whose last write failed, each with the timer that tries again. A board stays here until a write of it lands,
+// so closing it or opening another one doesn't drop its change.
+const failing = new Map<Board, { timer: ReturnType<typeof setTimeout>; wait: number }>();
+let failure = '';
+
+function showSaved() {
+  const el = $('saved');
+  const failed = failing.size > 0;
+  el.classList.toggle('failed', failed);
+  el.title = failed ? failure : '';
   // a change made while this was written is still to come, and "saved" waits for the write that has it
-  if (appState.saveT === undefined) $('saved').textContent = 'saved';
+  el.textContent = failed ? "Couldn't save" : appState.saveT === undefined ? 'saved' : 'saving…';
+}
+
+function writeOpenBoard() {
+  appState.saveT = undefined;
+  return writeBoard(session.board);
+}
+
+/** Stops retrying a board's failed write, for a board being deleted, so a pending retry can't write it back. */
+export function forgetFailedSave(id: string) {
+  for (const [b, f] of failing)
+    if (b.id === id) {
+      clearTimeout(f.timer);
+      failing.delete(b);
+    }
+  showSaved();
+}
+
+async function writeBoard(board: Board) {
+  const earlier = failing.get(board);
+  // this write has every change the pending retry would
+  if (earlier) clearTimeout(earlier.timer);
+  if (board === session.board) board.view = session.view;
+  try {
+    await Fenmyr.save(board);
+  } catch (e) {
+    const wait = earlier ? Math.min(earlier.wait * 2, LAST_RETRY) : FIRST_RETRY;
+    failure = messageOf(e);
+    failing.set(board, { timer: setTimeout(() => writeBoard(board), wait), wait });
+    showSaved();
+    return;
+  }
+  failing.delete(board);
+  showSaved();
   dueIndex();
   refreshBoardsAfterSave();
 }
@@ -147,7 +203,13 @@ export async function saveNow() {
   revision++;
   guidesSaved();
   clearTimeout(appState.saveT);
-  await writeBoard();
+  await writeOpenBoard();
+}
+
+/** For the window closing: writes what a save still waiting, or a write that failed, holds. A board with neither is not
+ *  written again. */
+export async function saveBeforeClose() {
+  if (appState.saveT !== undefined || failing.has(session.board)) await saveNow();
 }
 
 /** Glides to show these beside the open chat, unless they're in view already. True when it glides. */

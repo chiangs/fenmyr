@@ -1,4 +1,5 @@
 import type { Card } from '../../shared/model.ts';
+import { removeCards } from '../../shared/removeCards.ts';
 import { realBox } from '../canvas/handles.ts';
 import { removable } from '../canvas/lock.ts';
 import { renderCard } from '../canvas/render.ts';
@@ -96,11 +97,10 @@ export function removeSection(all: Card[]) {
   remember();
   const kids = secs.flatMap(inSection).map(c => c.id),
     gone = new Set(secs.map(c => c.id));
-  session.board.cards = session.board.cards.filter(c => !gone.has(c.id));
+  removeCards(session.board, gone, { respectLock: true });
   secs.forEach(c => {
     cardEl(c.id)?.remove();
   });
-  if (session.board.wires) session.board.wires = session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b));
   selectOnly(kids);
   renderWires();
   layersSoon();

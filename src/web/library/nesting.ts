@@ -1,10 +1,10 @@
-import type { StoredBoard } from '../../shared/model.ts';
 import { parseLibrary } from '../../shared/model.ts';
+import { removeCards } from '../../shared/removeCards.ts';
 import { renderAll } from '../canvas/render.ts';
-import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { chirp, say } from '../myra/say.ts';
+import { changeBoard } from './boardWrites.ts';
 import { renderCrumbs } from './crumbs.ts';
 import { refreshBoards } from './rowMenu.ts';
 import { boardsIn, looseBoards, moveBoard, orderKey, saveLib, topLevel } from './tree.ts';
@@ -21,19 +21,10 @@ const insideOf = (id: string, maybeAncestor: string) => {
   return false;
 };
 
-async function editBoard<R>(id: string, fn: (b: StoredBoard) => R) {
-  if (session.board && session.board.id === id) {
-    fn(session.board);
-    renderAll();
-    save();
-    return session.board;
-  }
-  const b = await Fenmyr.load(id);
-  if (!b) return null;
-  fn(b);
-  await Fenmyr.save(b);
-  return b;
-}
+// changeBoard changes the open board in place, so what it draws has to catch up
+const redrawIfOpen = (id: string) => {
+  if (session.board?.id === id) renderAll();
+};
 
 // take a canvas's card off the board it sat inside
 export async function unhook(id: string) {
@@ -41,12 +32,13 @@ export async function unhook(id: string) {
       appState.boardList.find(x => x.id === id) || (session.board && session.board.id === id ? session.board : null),
     p = kid?.parent;
   if (!p) return;
-  await editBoard(p, pb => {
-    const cards = pb.cards ?? [];
-    const gone = new Set(cards.filter(c => c.type === 'canvas' && c.board === id).map(c => c.id));
-    pb.cards = cards.filter(c => !gone.has(c.id));
-    pb.wires = (pb.wires || []).filter(l => !gone.has(l.a) && !gone.has(l.b));
+  await changeBoard(p, pb => {
+    const gone = new Set(pb.cards.filter(c => c.type === 'canvas' && c.board === id).map(c => c.id));
+    if (!gone.size) return false;
+    removeCards(pb, gone, { respectLock: false });
+    return true;
   });
+  redrawIfOpen(p);
 }
 
 // put a board inside another one, as a canvas card (at a spot, or to the right of what's there)
@@ -66,16 +58,20 @@ export async function nestBoard(id: string, intoId: string, at?: { x: number; y:
     return false;
   }
   await unhook(id);
-  await editBoard(id, b => {
+  await changeBoard(id, b => {
     b.parent = intoId;
     b.folder = into.folder || null;
+    return true;
   });
-  await editBoard(intoId, pb => {
-    const cards = (pb.cards ??= []);
+  redrawIfOpen(id);
+  await changeBoard(intoId, pb => {
+    const cards = pb.cards;
     const x = at ? at.x : cards.length ? Math.max(...cards.map(c => c.x + c.w)) + 60 : 0,
       y = at ? at.y : cards.length ? Math.min(...cards.map(c => c.y)) : 0;
     cards.push(card('canvas', { x, y, title: kid.name, board: id }));
+    return true;
   });
+  redrawIfOpen(intoId);
   chirp(`Moved “${kid.name}” inside “${into.name}” ✦`, 3000);
   return true;
 }

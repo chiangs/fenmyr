@@ -16,6 +16,7 @@ export const boardOps = {
   removeTemplate: (id: string) => call('removeTemplate', { id }),
   folders: () => call('folders'),
   saveFolders: (folders: unknown) => call('saveFolders', { folders }),
+  keptAside: () => call('keptAside'),
 };
 
 export const boardFallbacks: typeof boardOps = {
@@ -63,6 +64,10 @@ export const boardFallbacks: typeof boardOps = {
   async saveFolders(folders: unknown) {
     localStorage.setItem(`${LS}folders`, JSON.stringify(folders));
     return true;
+  },
+  // a browser keeps boards in its own storage, which has no file to set aside
+  async keptAside() {
+    return [];
   },
   async remove(id: string) {
     localStorage.removeItem(`${LS}board:${id}`);

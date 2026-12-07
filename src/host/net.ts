@@ -1,15 +1,39 @@
 import fs from 'node:fs';
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { LinkPreview } from '../shared/ops.ts';
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Myra';
 
-export async function get(url: string | URL, timeout: number, headers: Record<string, string> = {}) {
+// Reads a body chunk by chunk and stops at `max` bytes, cancelling the rest, so a huge or endless answer costs no more than
+// the cap. `cut` says the body went past it. A signal that aborts the request makes this throw, which is how a stalled body ends.
+export async function readBody(res: Response, max: number): Promise<{ bytes: Buffer; cut: boolean }> {
+  if (!res.body) return { bytes: Buffer.alloc(0), cut: false };
+  const reader = res.body.getReader(),
+    chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return { bytes: Buffer.concat(chunks), cut: false };
+      chunks.push(value);
+      size += value.length;
+      if (size > max) return { bytes: Buffer.concat(chunks).subarray(0, max), cut: true };
+    }
+  } finally {
+    // after a normal end this does nothing; after a cut or an abort it frees the connection
+    reader.cancel().catch(() => {});
+  }
+}
+
+// One deadline of `timeout` seconds covers the headers and the whole body, because a server that sends its headers and then
+// trickles the body would otherwise hold the caller for ever. At most `max` bytes are read; `cut` says there was more.
+export async function getBytes(url: string | URL, timeout: number, max: number, headers: Record<string, string> = {}) {
   const ctl = new AbortController(),
     t = setTimeout(() => ctl.abort(), timeout * 1000);
   try {
-    return await fetch(url, { signal: ctl.signal, headers, redirect: 'follow' });
+    const r = await fetch(url, { signal: ctl.signal, headers, redirect: 'follow' });
+    return { status: r.status, ok: r.ok, headers: r.headers, ...(await readBody(r, max)) };
   } finally {
     clearTimeout(t);
   }
@@ -57,6 +81,11 @@ function pageTags(metas: readonly [string, string][]) {
   return tags;
 }
 
+// the head of a page holds its tags, so the rest is never read
+const PAGE_BYTES = 400_000;
+// a picture bigger than this is more than a board should hold as data
+const IMAGE_BYTES = 25_000_000;
+
 export async function linkPreview(s: string): Promise<LinkPreview> {
   let url: URL;
   try {
@@ -66,10 +95,7 @@ export async function linkPreview(s: string): Promise<LinkPreview> {
   }
   let html = '';
   try {
-    const r = await get(url, 10, { 'User-Agent': UA });
-    html = Buffer.from(await r.arrayBuffer())
-      .subarray(0, 400000)
-      .toString('utf8');
+    html = (await getBytes(url, 10, PAGE_BYTES, { 'User-Agent': UA })).bytes.toString('utf8');
   } catch {}
   const metas = metaTags(html);
   const meta = (keys: string[]) => {
@@ -98,9 +124,9 @@ export async function linkPreview(s: string): Promise<LinkPreview> {
 // links from Mobbin or Higgsfield come home as data, so the pictures are saved with the board
 export async function fetchImage(s: string): Promise<string | null> {
   try {
-    const r = await get(new URL(s), 30),
-      data = Buffer.from(await r.arrayBuffer());
-    if (data.length <= 200) return null;
+    const r = await getBytes(new URL(s), 30, IMAGE_BYTES),
+      data = r.bytes;
+    if (r.cut || data.length <= 200) return null;
     const type = (r.headers.get('content-type') || 'image/jpeg').split(';')[0];
     return `data:${type};base64,${data.toString('base64')}`;
   } catch {
@@ -108,16 +134,42 @@ export async function fetchImage(s: string): Promise<string | null> {
   }
 }
 
-// straight to disk, never all in memory, and it only appears at `file` once it's complete
-export async function download(url: string, file: string, timeout: number, headers: Record<string, string> = {}) {
-  const r = await get(url, timeout, headers);
-  if (!r.ok || !r.body) throw new Error(`download failed (${r.status})`);
-  const part = `${file}.part`;
+// Straight to disk, never all in memory, and it only appears at `file` once it's complete. These are big files, so there is no
+// total deadline: `timeout` seconds without a byte ends it, and so does going past `maxBytes`. Either way no part is left.
+export async function download(
+  url: string,
+  file: string,
+  timeout: number,
+  maxBytes: number,
+  headers: Record<string, string> = {},
+) {
+  const ctl = new AbortController(),
+    part = `${file}.part`;
+  let idle: NodeJS.Timeout | undefined,
+    seen = 0;
+  const restart = () => {
+    clearTimeout(idle);
+    idle = setTimeout(() => ctl.abort(), timeout * 1000);
+  };
+  restart();
   try {
-    await pipeline(Readable.from(r.body), fs.createWriteStream(part));
+    const r = await fetch(url, { signal: ctl.signal, headers, redirect: 'follow' });
+    if (!r.ok || !r.body) throw new Error(`download failed (${r.status})`);
+    if (Number(r.headers.get('content-length')) > maxBytes) throw new Error('download too big');
+    const count = new Transform({
+      transform(chunk: Buffer, _enc, done) {
+        seen += chunk.length;
+        restart();
+        done(seen > maxBytes ? new Error('download too big') : null, chunk);
+      },
+    });
+    await pipeline(Readable.from(r.body), count, fs.createWriteStream(part));
     fs.renameSync(part, file);
   } catch (e) {
     fs.rmSync(part, { force: true });
     throw e;
+  } finally {
+    clearTimeout(idle);
+    ctl.abort();
   }
 }

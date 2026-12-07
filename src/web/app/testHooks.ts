@@ -29,6 +29,7 @@ import { addBoardHere, addFolderHere } from '../library/addHere.ts';
 import { changeBoard } from '../library/boardWrites.ts';
 import { createBoard, createExample, createFolder, createProject, currentPlace } from '../library/create.ts';
 import { openHome } from '../library/home.ts';
+import { nestBoard } from '../library/nesting.ts';
 import { openNewProject } from '../library/newProject.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { refreshBoards, renameBoard } from '../library/rowMenu.ts';
@@ -111,6 +112,8 @@ const makeHooks = () => ({
   openBoard,
   // a build's write to a board, open or not
   changeBoard,
+  // what dropping a board on another one calls
+  nestBoard,
   curBoard: () => session.board,
   // what records now, which board each belongs to, and the two ways to end them: saved into their cards, or thrown away
   recordingsRunning: () => recordingsRunning().map(r => ({ card: r.card, board: r.board, kind: r.kind })),
