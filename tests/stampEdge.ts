@@ -173,8 +173,15 @@ const running = (page: Page, name: string) =>
       );
   }
 
+  // an emoji stamp has no picture to copy. Its glyph's colours depend on the machine's fonts (CI's has no colour emoji),
+  // so it is checked by what it holds, not by its pixels
+  assert.strictEqual(
+    await page.locator('#cards [data-id="emoji"] .st img').count(),
+    0,
+    'emoji: an emoji stamp has no copy of a picture',
+  );
   // the picture is not covered by its copy, moving, still or of a motion nothing draws
-  for (const id of ['mv-pulse', 'mv-squish', 'unknown', 'emoji'])
+  for (const id of ['mv-pulse', 'mv-squish', 'unknown'])
     assert(
       (await inkShare(page, id)) > 0.5,
       `${id}: the middle of the stamp is its picture, not the white of its edge`,
