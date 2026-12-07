@@ -1,0 +1,51 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { shell } from 'electron';
+import { appBuild } from '../appBuild.ts';
+import { fonts } from '../fonts.ts';
+import * as net from '../net.ts';
+import P from '../paths.ts';
+import { lookupSong } from '../songLookup.ts';
+import * as theme from '../theme.ts';
+import * as update from '../update.ts';
+import { text } from '../util.ts';
+import type { Handlers } from './types.ts';
+
+export const appHandlers = {
+  caelestia: () => theme.read(),
+  // Chromium's (and Node's) licenses ship with Electron as LICENSES.chromium.html, next to the Electron program
+  chromiumLicenses: async () => {
+    const dirs = [
+      path.dirname(process.execPath),
+      ...(process.resourcesPath ? [path.dirname(process.resourcesPath)] : []),
+    ];
+    const f = dirs.map(d => path.join(d, 'LICENSES.chromium.html')).find(file => fs.existsSync(file));
+    if (!f) throw new Error("Chromium's licence file isn't next to Electron in this copy.");
+    const err = await shell.openPath(f);
+    if (err) throw new Error(err);
+    return true as const;
+  },
+  version: () => update.appVersion(),
+  appBuild: () => appBuild(),
+  linkPreview: a => net.linkPreview(text(a.url)),
+  songLookup: a => lookupSong(a, update.appVersion()),
+  fetchImage: async a => {
+    const d = await net.fetchImage(text(a.url));
+    if (!d) throw new Error("couldn't load that image");
+    return d;
+  },
+  fonts: () => fonts(),
+  updateCheck: a => update.check(update.channelOf(a.channel)),
+  updatePrepare: () => update.prepare(),
+  updateNow: a => update.now(update.channelOf(a.channel)),
+  updateProgress: () => update.progress(),
+  reveal: a => {
+    shell.showItemInFolder(text(a.path) || P.boardsDir);
+    return true;
+  },
+  openURL: a => {
+    const u = text(a.url);
+    if (/^(https?|mailto|obsidian):/i.test(u)) shell.openExternal(u);
+    return true;
+  },
+} satisfies Partial<Handlers>;

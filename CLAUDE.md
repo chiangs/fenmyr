@@ -66,7 +66,7 @@ To work on another branch while the app runs, use a worktree (next to the rules 
 ## Add a bridge operation
 
 1. Add its arguments and result to `src/shared/ops.ts`.
-2. Add the handler to `OPS` in `src/host/main.ts`. Put the real work in a module next to it.
+2. Add the handler to the area module in `src/host/handlers/` that fits (`board`, `vault`, `myra`, `proto`, `repo` or `app`). `OPS` in `src/host/main.ts` joins them, and `tsc` fails when an operation has no handler. Put the real work in a module next to `main.ts`.
 3. Add the method to `window.Fenmyr` in `src/web/bridge.ts`, with a browser fallback.
 4. Add a check for it to `tests/smoke.ts`.
 
