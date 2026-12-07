@@ -742,9 +742,20 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 .card.unknown > .card-paper { border: 1.5px dashed color-mix(in oklab, var(--ink-faint) 70%, transparent); background: var(--surface-2); }
 .unk { display: grid; place-content: center; gap: 6px; height: 100%; text-align: center; font: 500 12px/1.4 var(--font); color: var(--ink-soft); }
 .unk b { font-size: 13px; font-weight: 700; color: var(--ink); }
-.card.stamp .st { width: 100%; height: 100%; display: grid; place-items: center; filter: drop-shadow(0 0 0 var(--snow)) drop-shadow(2px 0 0 var(--snow)) drop-shadow(-2px 0 0 var(--snow)) drop-shadow(0 2px 0 var(--snow)) drop-shadow(0 -2px 0 var(--snow)) drop-shadow(0 4px 6px rgb(from var(--accent-deep) r g b / .2)); }
-.card.stamp .st img { width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.card.stamp .st { --sticker: drop-shadow(0 0 0 var(--snow)) drop-shadow(2px 0 0 var(--snow)) drop-shadow(-2px 0 0 var(--snow)) drop-shadow(0 2px 0 var(--snow)) drop-shadow(0 -2px 0 var(--snow)) drop-shadow(0 4px 6px rgb(from var(--accent-deep) r g b / .2)); width: 100%; height: 100%; display: grid; place-items: center; filter: var(--sticker); }
+.card.stamp .st img { grid-area: 1 / 1; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 .card.stamp .st span { font-size: calc(var(--sz, 56px) * .82); line-height: 1; }
+/* A stamp that moves has a copy of its picture behind it (.edge, in cardMarkup.ts) that carries the edge and the shadow instead
+   of the stamp as a whole. The compositor filters the copy once and only moves the finished layer; filtering the whole stamp
+   redid all six filters on every frame the picture moved. The copy is drawn soft as it moves, so it is made white (the edge's
+   colour, in every theme) to keep its fringe from showing past the sharp picture on top. With Motion off nothing moves, and
+   the stamp is filtered whole as before, so it is drawn exactly as it was. */
+.card.stamp .st > .edge { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm) .card.stamp .st:has(> .edge) { filter: none; }
+  body:not(.calm) .card.stamp .st > .edge { display: block; filter: brightness(0) invert(1) var(--sticker); }
+  body:not(.calm) .card.stamp .st > .edge + img { position: relative; }   /* a filter lifts the copy over a plain sibling, so the picture needs a stacking place of its own to stay on top */
+}
 .card.stamp .knob { display: none; }
 .ghost.stamp { background: none; box-shadow: none; display: none; }
 .ghost.stamp.on { display: grid; place-items: center; opacity: .85; }

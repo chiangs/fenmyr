@@ -44,8 +44,10 @@ function stamp(c: CardOf<'stamp'>) {
   const emoji = c.emoji || '⭐',
     src = c.src ? esc(c.src) : pxSrc(emoji),
     shown = esc(emoji),
-    face = src ? `<img src="${src}" alt="">` : `<span>${shown}</span>`;
-  return `<div class="st">${face}</div>`;
+    face = src ? `<img src="${src}" alt="">` : `<span>${shown}</span>`,
+    // a spinning picture would turn its shadow with it, so it keeps the stamp's own (style.css, .edge)
+    edge = src && c.mv && c.mv !== 'spin' ? `<img class="edge" src="${src}" alt="" aria-hidden="true">` : '';
+  return `<div class="st">${edge}${face}</div>`;
 }
 
 const SPOTIFY_LOGO =
