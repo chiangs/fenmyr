@@ -150,4 +150,5 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   fonts: after(30), // fc-list, or system_profiler on a Mac
   reveal: LOCAL,
   openURL: LOCAL,
+  log: LOCAL, // one line appended to the log file
 };
