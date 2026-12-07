@@ -8,6 +8,8 @@ Fenmyr has two layers that talk through one small channel, and most changes touc
 
 The host answers only the app's own page in the window's main frame. `src/host/senderCheck.ts` drops a message from anywhere else, such as a prototype's preview frame, and logs it, and the microphone, clipboard and notifications are given to that frame alone. A new op gets the same check without any work, but a test that calls the bridge from another frame gets no answer.
 
+The page doesn't wait for ever for an answer. Each op has a limit in `src/web/hostTimeouts.ts`, and a call that gets none fails with a `timeout` error. A new op needs a line there, which `tsc` asks for. Where the host has a limit of its own the page's is longer, so the host's error, which says more, comes first. Only an op that waits on a person, such as one that opens a dialog, has none.
+
 **To add an ability that needs the computer**, such as a file, a program or the network, follow [Add a bridge operation](CLAUDE.md#add-a-bridge-operation) in CLAUDE.md, then call `Fenmyr.yourThing()` from `src/web/`.
 
 **To change only the canvas**, such as a card type, a tool, a setting or the look, edit `src/web/` or `web/`, run `npm run build`, then reload the window (F12 → Ctrl+R in DevTools), or work on it in a browser with `python3 -m http.server` in `web/`, where Myra is pretend.

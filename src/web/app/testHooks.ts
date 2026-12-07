@@ -25,6 +25,8 @@ import { durText, parseTimer, timerRequest } from '../features/duration.ts';
 import { runTemplate, templateEntries } from '../features/templateList.ts';
 import { saveAsTemplate, saveWithDialog, useTemplate } from '../features/templates.ts';
 import { currentPose, timer, timerCheck } from '../features/timer.ts';
+import { pendingCalls } from '../hostCall.ts';
+import { TIMEOUTS } from '../hostTimeouts.ts';
 import { addBoardHere, addFolderHere } from '../library/addHere.ts';
 import { changeBoard } from '../library/boardWrites.ts';
 import { createBoard, createExample, createFolder, createProject, currentPlace } from '../library/create.ts';
@@ -126,6 +128,9 @@ const makeHooks = () => ({
   // what a build from the cards `sel` would take of a window of `window` tokens, as the chip's tooltip works it out
   buildUse: (sel: readonly string[], window: number) => buildUse(new Set(sel), window),
   draftBoards,
+  // how long each op's call waits for the host before it fails (a test shortens them), and how many calls wait now
+  callTimeouts: TIMEOUTS,
+  pendingCalls,
 
   refreshBoards: () => refreshBoards(),
   // what dropping a board or folder in the library calls
