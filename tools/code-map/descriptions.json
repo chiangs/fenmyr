@@ -582,6 +582,7 @@
     "tests/guideOffer.ts": "Checks Myra’s once-only offer of the rules and design cards to a prototype made before them: after a build, Add them, Not now, a second build, and a board that has them.",
     "tests/guides.ts": "Tests that a board’s own rules and design are read from its doc cards by role in reading order, trimmed, with Ignore on when any card has it, and that the host reads a damaged request as no text.",
     "tests/buildHost.ts": "Tests the host's build events with a fake code agent: the snapshot, lines added and removed, next steps, one build per repo and a stopped build ending as a failure that says so.",
+    "tests/buildLock.ts": "Checks that the host refuses ops that change files in a repo while a build writes there, also through a symlink, and allows them after.",
     "tests/buildLine.ts": "Tests that Myra's one line for a build's block names at most ten files, then how many more.",
     "tests/buildLongThread.ts": "Checks that a build on a 125-build thread restyles about as much as on a short one, and that the thread stays at the bottom, or where the person scrolled to, as a block grows.",
     "tests/buildQueue.ts": "Checks that a build asked for during another waits as a block with Cancel and starts by itself on any open board, and that Undo, Commit and Pull wait while a build runs or waits there.",

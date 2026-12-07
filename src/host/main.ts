@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, type WebContents } from 'electron';
 import type { Ops } from '../shared/ops.ts';
+import { unlessBuilding } from './build.ts';
 import { stopCodeAgents } from './claudeCode.ts';
 import { appHandlers } from './handlers/app.ts';
 import { boardHandlers } from './handlers/board.ts';
@@ -157,7 +158,7 @@ const isOp = (op: string): op is keyof Ops => Object.hasOwn(OPS, op);
 // every handler narrows its own arguments, so here they all take the same untrusted object
 const dispatch = (op: keyof Ops, args: Record<string, unknown>): unknown => {
   const handler: (a: Record<string, unknown>) => unknown = OPS[op];
-  return handler(args);
+  return unlessBuilding(op, args, () => handler(args));
 };
 
 ipcMain.on('fenmyr', async (e, m: unknown) => {

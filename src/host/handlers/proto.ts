@@ -1,5 +1,5 @@
 import { shell } from 'electron';
-import { startBuild, stopBuild, undoBuild } from '../build.ts';
+import { startBuild, stopBuild } from '../build.ts';
 import { explainCode } from '../explain.ts';
 import { keepPage } from '../previewPages.ts';
 import * as prototypes from '../prototypes.ts';
@@ -37,7 +37,10 @@ export const protoHandlers = {
     return img.toDataURL();
   },
   protoLastChange: a => prototypes.lastChange(text(a.root), text(a.dir)),
-  protoUndo: a => undoBuild(text(a.root), text(a.dir), text(a.snapshot)),
+  protoUndo: async a => {
+    await prototypes.undo(text(a.root), text(a.dir), text(a.snapshot));
+    return { kind: 'undone' } as const;
+  },
   protoExplain: a => explainCode(a),
   protoModule: a => prototypes.moduleFile(text(a.root), text(a.file)),
   protoInstall: a => prototypes.install(text(a.root), strings(a.packages)),
