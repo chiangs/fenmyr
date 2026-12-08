@@ -45,15 +45,16 @@ const inside = (name: string, title?: string, fill?: boolean, hover?: boolean) =
     duotone = e ? (e.d ?? (e.t ?? '') + e.r) : '';
   return `${label}${area}${glow}<g class="ico-r">${regular}</g><g class="ico-d">${duotone}</g>`;
 };
+// Icon('note', { cls: 'ic', size: 18, title: 'Note' }) → an <svg> string
+const icon: typeof Icon = (name, o = {}) => {
+  const cls = o.cls ? ` ${o.cls}` : '',
+    size = o.size ? ` width="${o.size}" height="${o.size}"` : '',
+    shown = esc(name),
+    content = inside(name, o.title, o.fill);
+  return `<svg class="ico${cls}" viewBox="0 0 256 256" aria-hidden="true" data-ico="${shown}"${size}>${content}</svg>`;
+};
 export function initIcons() {
-  // Icon('note', { cls: 'ic', size: 18, title: 'Note' }) → an <svg> string
-  window.Icon = (name, o = {}) => {
-    const cls = o.cls ? ` ${o.cls}` : '',
-      size = o.size ? ` width="${o.size}" height="${o.size}"` : '',
-      shown = esc(name),
-      content = inside(name, o.title, o.fill);
-    return `<svg class="ico${cls}" viewBox="0 0 256 256" aria-hidden="true" data-ico="${shown}"${size}>${content}</svg>`;
-  };
+  window.Icon = icon;
   // fills the empty <svg data-ico="note"> placeholders in the page (or in a part of it)
   window.hydrateIcons = (root = document) => {
     for (const s of root.querySelectorAll('svg[data-ico]:not(.ico)')) {
