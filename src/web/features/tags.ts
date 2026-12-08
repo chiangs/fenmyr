@@ -1,3 +1,4 @@
+import { syncBoardTags } from '../../shared/boardTags.ts';
 import type { Card, CardOf } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
@@ -40,20 +41,6 @@ export const cleanTags = (list: unknown) =>
         .map(t => [t.toLowerCase(), t]),
     ).values(),
   ].slice(0, 10);
-
-export function syncBoardTags() {
-  // the tags in use, in the order they first appeared; one nobody uses any more drops off
-  if (!session.board) return;
-  const used = new Map<string, string>();
-  for (const c of session.board.cards)
-    if (c.type === 'note') for (const t of c.tags || []) if (!used.has(t.toLowerCase())) used.set(t.toLowerCase(), t);
-  const keep = (session.board.tags || []).filter(t => used.has(t.toLowerCase()));
-  used.forEach((t, k) => {
-    if (!keep.some(x => x.toLowerCase() === k)) keep.push(t);
-  });
-  if (keep.length) session.board.tags = keep;
-  else delete session.board.tags;
-}
 
 export function tagSuggestions(typed: unknown, exclude: string[] = []): Suggest[] {
   const q = String(typed || '').toLowerCase();
@@ -130,7 +117,7 @@ export function addTag(c: Card, raw: unknown) {
   const t = existingTag(raw);
   if (!realTag(t)) return;
   c.tags = cleanTags([...(c.tags || []), t]);
-  syncBoardTags();
+  syncBoardTags(session.board);
   refreshTagChips(c);
   save();
 }
@@ -138,7 +125,7 @@ export function addTag(c: Card, raw: unknown) {
 export function removeTag(c: Card, t: unknown) {
   c.tags = (c.tags || []).filter(x => x.toLowerCase() !== String(t).toLowerCase());
   if (!c.tags.length) delete c.tags;
-  syncBoardTags();
+  syncBoardTags(session.board);
   refreshTagChips(c);
   save();
 }

@@ -3,6 +3,7 @@
 // between additions.
 import { hasVibeOffer, moodCount, NUDGE_AT, VIBE_NUDGE } from '../../shared/vibe.ts';
 import { $ } from '../core/dom.ts';
+import { whenSaved } from '../core/history.ts';
 import { rememberedIds } from '../core/remembered.ts';
 import { session } from '../core/state.ts';
 import { settings } from '../settings/settings.ts';
@@ -52,7 +53,7 @@ function speak(id: string) {
 }
 
 /** The board was saved. When that added cards to a board she hasn't said it on, and it now holds a mood, she says it. */
-export function nudgeSaved() {
+function nudgeSaved() {
   const b = session.board;
   if (!b || b.id !== seen.board) return;
   const added = b.cards.length > seen.cards;
@@ -61,4 +62,10 @@ export function nudgeSaved() {
   const id = b.id;
   // after the rest of the change, so a line it says in the same breath, such as "Pasted 3 cards", is not covered by this one
   queueMicrotask(() => speak(id));
+}
+
+export function initVibeNudge() {
+  whenSaved(s => {
+    if (!s.now) nudgeSaved();
+  });
 }

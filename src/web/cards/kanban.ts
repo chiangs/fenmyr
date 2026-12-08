@@ -3,7 +3,7 @@ import type { CardOf } from '../../shared/model.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { clamp } from '../core/base.ts';
 import { cardsEl } from '../core/dom.ts';
-import { remember, save } from '../core/history.ts';
+import { layoutOnSave, remember, save } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
 import { editField } from '../edit/text.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
@@ -167,6 +167,10 @@ export function layoutAll() {
   });
   for (const el of cardsEl.querySelectorAll('.card.inside'))
     if (el instanceof HTMLElement && !parentOf(el.dataset.id ?? '')) el.classList.remove('inside');
+}
+
+export function initKanban() {
+  layoutOnSave(layoutAll);
 }
 
 // which collection is under a point (or just to its right: dropping there adds a column)

@@ -2,6 +2,7 @@ import { kindOf, MAX_FILES } from '../../shared/askFiles.ts';
 import { labelOf } from '../../shared/cardTypes.ts';
 import { DRAFT_MAX } from '../../shared/chat.ts';
 import { $ } from '../core/dom.ts';
+import { whenSaved } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { calledAs } from '../richtext/render.ts';
 import { settings } from '../settings/settings.ts';
@@ -252,7 +253,7 @@ export function renderSees() {
 /** The board was saved, as it is after each change, a doc card's words and Ignore switch among them. Draws the strip
  *  again, and works the estimate out again, only when what it reads of the board's own rules and design has changed, so
  *  typing elsewhere costs a look at the doc cards and not a new strip. */
-export function guidesSaved() {
+function guidesSaved() {
   if (chatOpen() && drawnGuides !== guideKey(guideInput())) renderSees();
 }
 
@@ -345,6 +346,8 @@ export function takeSees(): Sees {
 }
 
 export function initSees() {
+  // the strip names the board's own rules and design, which every change to the board passes through save() to reach
+  whenSaved(guidesSaved);
   for (const type of ['pointerover', 'focusin'])
     $('mcSees').addEventListener(type, e => {
       const chip = closestTo(e.target, '.mcs-chip[data-tip]', HTMLElement);

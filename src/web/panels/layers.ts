@@ -2,7 +2,8 @@ import type { Card } from '../../shared/model.ts';
 import { allLocked } from '../canvas/lock.ts';
 import { applyView } from '../canvas/view.ts';
 import { $, cardsEl, stage, world } from '../core/dom.ts';
-import { byId, session } from '../core/state.ts';
+import { whenSaved } from '../core/history.ts';
+import { appState, byId, session } from '../core/state.ts';
 import { plainWordsOf } from '../richtext/render.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { scriptMotion } from '../ui/motion.ts';
@@ -273,6 +274,9 @@ export function lyBringIntoView(ids: string[]) {
 }
 export function initLayers() {
   initLayerIcons();
+  whenSaved(s => {
+    if (!s.now && !appState.drag) layersSoon();
+  });
   const box = $('layers').closest('.box');
   if (box)
     new MutationObserver(() => {

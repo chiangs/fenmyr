@@ -1,6 +1,7 @@
 // "Away" says nobody is looking: the page is hidden, the window has been without focus for a while, or the focused
 // window has had no input for a long time. Decorative motion rests while it is on, one cycle at a time so nothing snaps.
 import { $, cardsEl, stage, wires, world } from '../core/dom.ts';
+import { whenSaved } from '../core/history.ts';
 import { appState } from '../core/state.ts';
 import { restFor } from './awayRests.ts';
 
@@ -173,6 +174,8 @@ function watchBoard() {
 }
 
 export function initAway() {
+  // whatever the bars and overlays draw from the board may have changed with it, card or not
+  whenSaved(() => nudge());
   blurredAt = document.hasFocus() ? null : Date.now();
   addEventListener('blur', () => {
     blurredAt = Date.now();
