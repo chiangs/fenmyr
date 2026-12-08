@@ -104,6 +104,7 @@ export async function spotifyFill(c: Card, url: string) {
       if (isRecord(o) && typeof o.title === 'string' && o.title) title = o.title;
       if (isRecord(o) && typeof o.thumbnail_url === 'string' && o.thumbnail_url) image = o.thumbnail_url;
     }
+    // ignores on purpose: Spotify's own lookup is a nicety: without it the card keeps the name it already has
   } catch {}
   // and its page: who made it, its album, release date and length, for Myra and the builder, who can't hear it. A show's
   // oEmbed answer is its latest episode's title and cover, so a show takes its own from the page.
@@ -119,6 +120,7 @@ export async function spotifyFill(c: Card, url: string) {
       if (!image && p.image) image = p.image;
     }
     details = spotifyDetails(s2.kind, p.tags);
+    // ignores on purpose: the page's details are a nicety: without them the card keeps what the first lookup gave
   } catch {}
   // the board can be left while this runs, so what was found goes to the card by its board and id, open or not
   const found = { title, image, description: `${SP_DESC[s2.kind]} on Spotify`, ...details };

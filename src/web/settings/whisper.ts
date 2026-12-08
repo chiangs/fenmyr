@@ -47,8 +47,10 @@ function draw() {
   const el = $('whisperSetup');
   el.onclick = e => {
     const action = closestTo(e.target, '[data-w]')?.dataset.w;
-    if (action === 'check') renderWhisper();
-    if (action === 'copy') navigator.clipboard.writeText(found?.command ?? '').catch(() => {});
+    if (action === 'check') void renderWhisper();
+    if (action === 'copy')
+      // ignores on purpose: the clipboard can refuse a write, and copying is all the button does
+      navigator.clipboard.writeText(found?.command ?? '').catch(() => {});
     if (action === 'repo') Fenmyr.openURL(REPO);
   };
   if (!found) {

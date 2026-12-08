@@ -47,6 +47,7 @@ export function bdState(): BdState {
   let raw: unknown = null;
   try {
     raw = JSON.parse(localStorage.getItem(BD_KEY) || 'null');
+    // ignores on purpose: storage can be blocked or hold something unreadable; no birthday is on record then
   } catch {}
   if (!isRecord(raw)) return {};
   const st: BdState = {};
@@ -62,6 +63,7 @@ export function bdState(): BdState {
 function saveBd(st: BdState) {
   try {
     localStorage.setItem(BD_KEY, JSON.stringify(st));
+    // ignores on purpose: storage can be blocked or full; what was said is said again next time
   } catch (_e) {}
 }
 
@@ -300,7 +302,7 @@ export function birthdayCheck(anyway?: boolean) {
   if (celebrating) return false;
   const due = birthdayDue();
   if (!due || !attentive(anyway) || !idleOK(true)) return false;
-  celebrateBirthday(due);
+  void celebrateBirthday(due);
   return true;
 }
 
@@ -309,7 +311,7 @@ export function slashBirthday(arg?: string) {
   const belated = /^belated/i.test((arg || '').trim()),
     d = new Date();
   if (belated) d.setDate(d.getDate() - 3);
-  celebrateBirthday({ kind: belated ? 'belated' : 'today', year: d.getFullYear(), days: 3, date: d }, true);
+  void celebrateBirthday({ kind: belated ? 'belated' : 'today', year: d.getFullYear(), days: 3, date: d }, true);
 }
 export function init37() {
   for (const [a, c] of PAIRS) {

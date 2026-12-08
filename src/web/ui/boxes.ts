@@ -55,6 +55,7 @@ export function init58() {
       boxState[k] = min;
       try {
         localStorage.setItem(KEYS[mode()], JSON.stringify(boxState));
+        // ignores on purpose: storage can be blocked or full; the boxes open as they were at the next start
       } catch (_e) {}
     };
   applyBoxes();

@@ -24,7 +24,7 @@ export function askInstall(packages: string[]) {
           Fenmyr.protoInstall({ root, packages: names })
             .then(() => {
               say(`Installed ${list} ✦`, 4000);
-              if (session.board?.id === b.id) renderPreview(session.board);
+              if (session.board?.id === b.id) void renderPreview(session.board);
             })
             .catch(e => say(e instanceof Error ? e.message : String(e), 8000)),
       },

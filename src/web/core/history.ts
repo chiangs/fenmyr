@@ -196,7 +196,7 @@ async function writeBoard(board: Board) {
   failing.delete(board);
   showSaved();
   dueIndex();
-  refreshBoardsAfterSave();
+  void refreshBoardsAfterSave();
 }
 
 /** Writes the board now, taking the place of a save still waiting. For a change that moves no card: no layout pass and

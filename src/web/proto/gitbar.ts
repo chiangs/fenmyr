@@ -77,7 +77,7 @@ export async function renderGitBar(b: Board) {
   if (!watching) {
     watching = true;
     addEventListener('focus', () => {
-      if (session.board?.kind === 'prototype') renderGitBar(session.board);
+      if (session.board?.kind === 'prototype') void renderGitBar(session.board);
     });
   }
   const el = $('prGit'),
@@ -133,6 +133,6 @@ export async function renderGitBar(b: Board) {
     const at = closestTo(e.target, '[data-git]'),
       a = at?.dataset.git;
     if (at && a === 'more') openMore(at, heading, more);
-    else if (a) gitAction(a);
+    else if (a) void gitAction(a);
   };
 }

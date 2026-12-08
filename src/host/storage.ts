@@ -30,6 +30,7 @@ export function list(): BoardSummary[] {
   let files: string[] = [];
   try {
     files = jsonFiles(P.boardsDir);
+    // ignores on purpose: a boards folder that can't be read lists no boards, as it does before the first one is saved
   } catch {}
   for (const f of summaries.keys()) if (!files.includes(f)) summaries.delete(f);
   return files
@@ -88,6 +89,7 @@ export function templates(): Template[] {
   let files: string[] = [];
   try {
     files = jsonFiles(P.templatesDir);
+    // ignores on purpose: a templates folder that can't be read lists no templates, as before the first one is saved
   } catch {}
   const made = (t: Template) => Number(t.made) || 0;
   return files
@@ -134,6 +136,7 @@ export function watchBoards(onChange: () => void) {
         }
       }, 500);
     });
+    // ignores on purpose: a folder that can't be watched only means a board added from outside shows after a restart
   } catch {}
 }
 
@@ -167,6 +170,7 @@ export function serveMedia(req: Request): Response {
   let size = 0;
   try {
     size = fs.statSync(f).size;
+    // ignores on purpose: a file that can't be read has no size, which is the 404 just below
   } catch {}
   if (!name || name.includes('..') || !size) return new Response('not found', { status: 404 });
   let start = 0,
@@ -231,6 +235,7 @@ export function sweepMedia() {
       try {
         const full = path.join(P.mediaDir, f);
         if (fs.statSync(full).mtimeMs < old) fs.rmSync(full);
+        // ignores on purpose: a file that can't be removed stays until the next sweep
       } catch {}
     }
 }

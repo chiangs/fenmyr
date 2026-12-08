@@ -57,6 +57,7 @@ const layout = () => (layouts[boardId] ??= { ...DEFAULT_LAYOUT, closed: [] });
 const remember = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(layouts));
+    // ignores on purpose: storage can be blocked or full; the layout holds until the app closes
   } catch {}
 };
 
@@ -301,8 +302,8 @@ export function showProto(b: Board) {
   if (on) {
     place();
     renderDockHead(b);
-    renderGitBar(b);
-    renderCode(b);
+    void renderGitBar(b);
+    void renderCode(b);
     // a build that landed while another board was open is checked now
     void renderPreview(b).then(() => checkNewest());
   }

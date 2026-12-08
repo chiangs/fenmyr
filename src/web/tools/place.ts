@@ -247,14 +247,14 @@ export function placeAt(w: Point) {
     renderCard(c);
     selectOnly([c.id]);
     save();
-    readyToRecord().then(() => renderCard(c));
+    void readyToRecord().then(() => renderCard(c));
   }
   if (c.type === 'video') {
     c.ready = true;
     renderCard(c);
     selectOnly([c.id]);
     save();
-    camOn(c);
+    void camOn(c);
   } // it waits for Start recording, so nothing records by surprise
 }
 export function init41() {

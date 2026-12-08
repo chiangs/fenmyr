@@ -68,7 +68,7 @@ export function init18() {
     const v = captureField().value.trim();
     capture(false);
     if (!v) return;
-    if (/^https?:\/\//.test(v)) linkCard(v, null, true);
+    if (/^https?:\/\//.test(v)) void linkCard(v, null, true);
     else if (onBoard) return writeOnBoard(v);
     else {
       session.board.tray.unshift(card('note', { body: v }));

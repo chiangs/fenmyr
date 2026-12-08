@@ -63,6 +63,7 @@ export function readKnobs(raw: string): Record<string, Knob> {
   let parsed: unknown = {};
   try {
     parsed = JSON.parse(raw);
+    // ignores on purpose: tweaks that don't parse have no controls, as the line above says
   } catch {}
   const entries = typeof parsed === 'object' && parsed !== null ? Object.entries(parsed) : [];
   return Object.fromEntries(

@@ -73,5 +73,6 @@ export function init46() {
     .then(f => {
       if (f?.length) FONTS = f;
     })
+    // ignores on purpose: the built-in fonts stay, and the host logs a call that fails
     .catch(() => {});
 }

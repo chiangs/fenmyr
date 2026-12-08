@@ -269,6 +269,7 @@ export function applySettings() {
     if (t instanceof HTMLInputElement) t.checked = !!flagOn(t.dataset.set ?? '');
   try {
     localStorage.setItem('fenmyr:settings', JSON.stringify(settings));
+    // ignores on purpose: storage can be blocked or full; the settings hold until the app closes
   } catch (_e) {}
 }
 export function init26() {

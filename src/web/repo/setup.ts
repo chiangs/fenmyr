@@ -139,7 +139,9 @@ export async function renderGitSetup() {
   render();
 }
 
-const copy = (words: string | null | undefined) => navigator.clipboard.writeText(words ?? '').catch(() => {});
+const copy = (words: string | null | undefined) =>
+  // ignores on purpose: the clipboard can refuse a write, and copying is all the button does
+  navigator.clipboard.writeText(words ?? '').catch(() => {});
 
 async function act(a: string) {
   problem = '';
@@ -186,5 +188,5 @@ export function ghLoginEnded(data: unknown) {
     message = typeof data === 'object' && data !== null && 'message' in data ? String(data.message) : '';
   if (ok) chirp('Signed in to GitHub ✦', 3000);
   else problem = message;
-  renderGitSetup();
+  void renderGitSetup();
 }

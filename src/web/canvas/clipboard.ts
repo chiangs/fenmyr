@@ -90,7 +90,8 @@ export function copyCards() {
   pasteN = 0;
   try {
     localStorage.setItem(CLIP, JSON.stringify({ ...lastClip, v: BOARD_FORMAT }));
-  } catch (_e) {} // big pictures may not fit; the copy still works while the app is open
+    // ignores on purpose: big pictures may not fit in storage; the copy still works while the app is open
+  } catch (_e) {}
   return lastClip;
 }
 
@@ -173,6 +174,7 @@ export function init22() {
 
   try {
     lastClip = readClip(JSON.parse(localStorage.getItem(CLIP) || 'null'));
+    // ignores on purpose: storage can be blocked or hold something unreadable; the copy then starts empty
   } catch {}
 
   // The board stops a press from moving the page's selection, so words picked elsewhere would stay selected and keep Copy

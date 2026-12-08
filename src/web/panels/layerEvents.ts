@@ -171,6 +171,7 @@ export function wireLayers() {
     e.dataTransfer.effectAllowed = 'move';
     try {
       e.dataTransfer.setData('text/plain', '');
+      // ignores on purpose: a drag doesn't need its data here, and setData is refused in some places
     } catch (_er) {}
   });
   const parentKey = (key: string) => {

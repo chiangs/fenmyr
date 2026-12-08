@@ -119,7 +119,7 @@ export const dropZone = (el: HTMLElement, kind: string, onDrop: (id: string) => 
     el.classList.remove('drop');
     await onDrop(id);
     await saveLib();
-    refreshBoards();
+    void refreshBoards();
   });
 };
 
@@ -175,7 +175,7 @@ export function reorderZone(el: HTMLElement, b: { id: string; folder?: string | 
     e.stopImmediatePropagation();
     await placeBoard(id, b, z === 'after');
     await saveLib();
-    refreshBoards();
+    void refreshBoards();
   });
 }
 
@@ -218,6 +218,6 @@ export function inlineRename(el: HTMLElement, obj: { id: string; name: string },
       obj.name = v;
     }
     await (after ? after(v) : saveLib());
-    refreshBoards();
+    void refreshBoards();
   };
 }

@@ -96,6 +96,8 @@ export function applyToolbar() {
   try {
     renderSees();
     paintStatus();
+    // ignores on purpose: the chat's strip and status line are drawn after the toolbar is laid out, and a throw in
+    // them must not stop it being returned
   } catch (_e) {}
   return order;
 }

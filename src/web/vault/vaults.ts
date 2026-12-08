@@ -103,6 +103,7 @@ export async function renderVaults() {
         vaultInfo[v.id] = info;
         paintVaultCounts();
       })
+      // ignores on purpose: a vault that can't be scanned shows no counts, and the host logs a call that fails
       .catch(() => {});
   });
 }
@@ -186,7 +187,7 @@ async function vaultAccessDialog({
               mine.findIndex(x => x.vault === v.id),
               1,
             );
-          paint();
+          void paint();
         };
         if (!g) continue;
         const body = document.createElement('div');
@@ -221,7 +222,7 @@ async function vaultAccessDialog({
       const b = closestTo(e.target, '#vaFollow [data-v]');
       if (b) {
         follow = b.dataset.v === '1';
-        paint();
+        void paint();
       }
       const id = e.target instanceof Element ? e.target.id : '';
       if (id === 'vaGo') {
@@ -236,7 +237,7 @@ async function vaultAccessDialog({
       e.stopPropagation();
       if (e.key === 'Escape') done(null);
     };
-    paint();
+    void paint();
   });
 }
 
@@ -249,7 +250,7 @@ export async function editVaultAccess(kind: 'project' | 'board', obj: Project | 
     if (!r) return;
     obj.vaults = r.grants;
     await saveLib();
-    refreshVaultNotes();
+    void refreshVaultNotes();
     applyToolbar();
     chirp(
       r.grants.length
@@ -274,7 +275,7 @@ export async function editVaultAccess(kind: 'project' | 'board', obj: Project | 
   else b.vaultAccess = r.grants;
   if (session.board && session.board.id === b.id) {
     save();
-    refreshVaultNotes();
+    void refreshVaultNotes();
     applyToolbar();
   } else await Fenmyr.save(b);
   chirp(r.follow ? `“${b.name}” follows its project ✦` : `Saved: “${b.name}” has its own vault access ✦`, 3500);

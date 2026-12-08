@@ -132,6 +132,7 @@ async function fillDevices() {
   let list: MediaDeviceInfo[] = [];
   try {
     list = await navigator.mediaDevices.enumerateDevices();
+    // ignores on purpose: a list that can't be read shows no devices
   } catch {}
   const named = list.some(d => d.label); // names only show once Myra has been allowed to use them
   $('devAllow').hidden = named || !navigator.mediaDevices;
@@ -167,7 +168,7 @@ async function fillDevices() {
       [...cams.keys()].forEach(cid => {
         const c = byId(cid);
         camOff(cid);
-        if (c?.type === 'video') camOn(c);
+        if (c?.type === 'video') void camOn(c);
       });
     };
   }
@@ -183,11 +184,11 @@ export function setTab(t: string) {
   child($('settings'), '.set-body').scrollTop = 0;
   // what a tab shows is drawn when it opens, however it was reached
   if (t === 'connections') {
-    showUsage();
+    void showUsage();
     if (Fenmyr.native) {
-      renderGitSetup();
-      renderWhisper();
-      renderVaults();
+      void renderGitSetup();
+      void renderWhisper();
+      void renderVaults();
     }
   }
   if (t === 'layout') renderTbList();
@@ -223,6 +224,7 @@ async function showUsage() {
   let u = null;
   try {
     u = await Fenmyr.usage();
+    // ignores on purpose: the usage lines stay as they were, and the host logs a call that fails
   } catch (_e) {}
   if (!u) return;
   $('usToday').textContent = usLine(u.today);
@@ -271,27 +273,28 @@ export function init28() {
         st.getTracks().forEach(t => {
           t.stop();
         });
+        // ignores on purpose: the list below shows what the person allowed, so a refusal is already on screen
       } catch (_e2) {}
     }
-    fillDevices();
+    void fillDevices();
   };
 
   navigator.mediaDevices?.addEventListener?.('devicechange', () => {
-    if ($('settings').classList.contains('on')) fillDevices();
+    if ($('settings').classList.contains('on')) void fillDevices();
   });
 
   $('gearBtn').onclick = e => {
     e.stopPropagation();
-    fillDevices();
-    showConnections(true); // always a fresh look at Claude's connections
+    void fillDevices();
+    void showConnections(true); // always a fresh look at Claude's connections
     // Check again is there only while whisper.cpp is missing, so reopening Settings is how a found one is looked at again
-    if (Fenmyr.native) renderWhisper();
+    if (Fenmyr.native) void renderWhisper();
     if (placing) stopPlacing();
     if (session.sel.size) selectOnly([]);
-    checkUpdate();
-    showUsage();
+    void checkUpdate();
+    void showUsage();
     $('boardCount').textContent = boardsSaved(appState.boardList.length, appState.projects.filter(p => p.repo).length);
-    showConnections(true);
+    void showConnections(true);
     $('settings').classList.add('on');
   };
   // a saved height is a wish: on a short window the panel shrinks to fit instead of spilling out of its column
@@ -356,7 +359,7 @@ export function init28() {
   // ideas and bugs go to this version's GitHub issues
   $('usReset').onclick = async () => {
     await Fenmyr.resetUsage();
-    showUsage();
+    void showUsage();
   };
 
   $('setClose').onclick = closeSettings;

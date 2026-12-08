@@ -27,7 +27,7 @@ export function startPrototypeHere(seed?: Seed) {
   if (!readyToBuild(() => startPrototypeHere(seed))) return;
   const here = appState.projects.find(x => x.id === currentPlace().project);
   if (here) {
-    startPrototype(here, seed);
+    void startPrototype(here, seed);
     return;
   }
   pickProject(p => startPrototype(p, seed));
@@ -75,11 +75,13 @@ export function screenTip() {
   let told: unknown = [];
   try {
     told = JSON.parse(localStorage.getItem(TIPPED) || '[]');
+    // ignores on purpose: storage can be blocked; with nothing on record, the tip may show again
   } catch {}
   const seen = Array.isArray(told) ? told.filter(x => typeof x === 'string') : [];
   if (seen.includes(where)) return;
   try {
     localStorage.setItem(TIPPED, JSON.stringify([...seen, where]));
+    // ignores on purpose: storage can be blocked or full; the tip comes again next time
   } catch {}
   chirp('Want to see these working? I can turn them into a clickable prototype ✦', 12000, [
     {

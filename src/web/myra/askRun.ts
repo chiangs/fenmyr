@@ -26,6 +26,7 @@ export class AskRun {
         if (mine) markStopped(mine);
         this.#job?.end();
         // before the call is made there is nothing to kill, and `sent` is never called once this is stopped
+        // ignores on purpose: the person has stopped waiting, and the host logs a call that fails
         if (this.#sent) Fenmyr.askStop(this.id).catch(() => {});
       },
     });

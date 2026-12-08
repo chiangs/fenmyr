@@ -135,6 +135,7 @@ async function placeImages(boardId: string, spots: Spot[], list: unknown, key: '
           ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(it.svg)}`
           : await Fenmyr.fetchImage(it.url);
       fetched.push({ id: it.id, src });
+      // ignores on purpose: a picture that can't be fetched leaves its spot empty, and the host logs the failed call
     } catch (_e) {}
   }
   const placed: Spot[] = [];

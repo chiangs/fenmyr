@@ -67,9 +67,8 @@ contextBridge.exposeInMainWorld('fenmyrHost', {
       try {
         ipcRenderer.send('fenmyr', { ...msg, args: { ...msg.args, audio: await toWav16k(audio) } });
         return;
-      } catch {
-        // the host reports what it can't read
-      }
+        // ignores on purpose: the recording is sent as it is, and the host reports what it can't read
+      } catch {}
     }
     ipcRenderer.send('fenmyr', msg);
   },

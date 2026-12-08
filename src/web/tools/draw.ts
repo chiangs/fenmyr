@@ -64,6 +64,7 @@ function setSize(v: number) {
   paintSize();
   try {
     localStorage.setItem('fenmyr:pen', JSON.stringify(pen));
+    // ignores on purpose: storage can be blocked or full; the pen's size is not kept for the next start
   } catch (_e) {}
 }
 
@@ -103,6 +104,7 @@ function renderDrawbar() {
   stage.classList.toggle('drawing', drawOn && pen.tool !== 'eraser');
   try {
     localStorage.setItem('fenmyr:pen', JSON.stringify(pen));
+    // ignores on purpose: storage can be blocked or full; the pen is not kept for the next start
   } catch (_e) {}
 }
 
@@ -182,6 +184,7 @@ export function init50() {
   let saved: unknown = null;
   try {
     saved = JSON.parse(localStorage.getItem('fenmyr:pen') || '{}');
+    // ignores on purpose: storage can be blocked or hold something unreadable; the pen starts at its defaults
   } catch {}
   const kept: Record<string, number> = {};
   if (isRecord(saved)) {

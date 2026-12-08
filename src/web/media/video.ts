@@ -109,6 +109,7 @@ export function setupVideo(c: VideoCard, el: HTMLElement) {
     slot = el.querySelector('.vd-live');
   if (slot && cam) {
     slot.replaceWith(cam.view);
+    // ignores on purpose: play() rejects when the view is removed first, which leaves nothing to start
     cam.view.play().catch(() => {});
   }
 }
@@ -198,6 +199,7 @@ async function videoRecord(c: VideoCard) {
         }
         g.drawImage(cam.view, (fw - sw) / 2, 0, sw, fh, 0, 0, W, H);
         g.restore();
+        // ignores on purpose: a frame can't be drawn while the camera changes size; the next one is tried
       } catch (_e) {}
       // animates in JS: the camera is copied onto a canvas every frame to be recorded, so the picture is made here, not shown
       requestAnimationFrame(slice);
@@ -272,7 +274,7 @@ async function videoRecord(c: VideoCard) {
         c.title ||
         `Video · ${when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
       await fillVideo(c, blob, secs);
-      offerToWrite(c);
+      void offerToWrite(c);
     } finally {
       // listed until the card holds the video, so leaving the board in the meantime still waits for it
       dropRecording(c.id);
@@ -301,6 +303,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
   if (act === 'vd-play' && v) {
     if (v.paused) {
       if (v.ended) v.currentTime = 0;
+      // ignores on purpose: play() rejects when the clip is paused or reloaded first, which leaves nothing to start
       v.play().catch(() => {});
     } else v.pause();
   }
@@ -316,7 +319,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
     renderCard(c);
     save();
   }
-  if (act === 'vd-wake') camOn(c);
+  if (act === 'vd-wake') void camOn(c);
   // writing out what was said: the words open under the video, with Turn into notes and Copy
   if (act === 'vd-tx') {
     if (c.transcript) return;
@@ -326,11 +329,11 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
     }
     renderCard(c);
     save();
-    transcribe(c);
+    void transcribe(c);
     return;
   }
   if (act === 'vd-notes') {
-    ask(
+    void ask(
       `This is what I said in a video I recorded (card ${c.id}). Turn it into short notes on the board, placed just to the right of that card, grouped if there are a few ideas:\n"${c.transcript}"`,
     );
     return;
@@ -338,6 +341,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
   if (act === 'vd-copy') {
     navigator.clipboard?.writeText(c.transcript || '').then(
       () => chirp('Copied ✦', 1600),
+      // ignores on purpose: the clipboard can refuse a write, and then nothing is said to be copied
       () => {},
     );
     return;
@@ -349,7 +353,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
     renderCard(c);
   }
   if (act === 'vd-dev' && e) {
-    devicePick(
+    void devicePick(
       e,
       [
         ['videoinput', 'Camera', 'camId'],
@@ -357,7 +361,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
       ],
       () => {
         camOff(c.id);
-        camOn(c);
+        void camOn(c);
       },
     );
     return;
@@ -376,7 +380,7 @@ export function videoAct(c: VideoCard, act: string, e?: MouseEvent) {
     selectOnly([c.id]);
     save();
   }
-  if (act === 'vd-start') videoRecord(c);
+  if (act === 'vd-start') void videoRecord(c);
   if (act === 'vd-stop') void stopVideo(c);
   if (act === 'vd-file') {
     $('filePick').dataset.into = c.id;

@@ -217,7 +217,7 @@ export function init29() {
       if (v === undefined) return;
       setChoice(key, v);
       applySettings();
-      if (key === 'chatKeep' && v !== 'board') clearSavedChats(true);
+      if (key === 'chatKeep' && v !== 'board') void clearSavedChats(true);
       if (key === 'chatKeep') renderChat();
     };
   }
@@ -251,6 +251,7 @@ export function init29() {
       appState.cae = d;
       if (d) applySettings();
     })
+    // ignores on purpose: the colours of Caelestia are a nicety, and the host logs a call that fails
     .catch(() => {});
 
   appState.deselectAt = 0;

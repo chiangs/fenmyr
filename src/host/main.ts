@@ -63,6 +63,7 @@ function saveBounds() {
   if (!win || win.isDestroyed()) return;
   try {
     fs.writeFileSync(P.windowFile, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }));
+    // ignores on purpose: a window size that isn't kept only means the next start opens at the old one
   } catch {}
 }
 function createWindow() {

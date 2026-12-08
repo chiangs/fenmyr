@@ -50,7 +50,9 @@ export class Turn {
   }
   static take<T>(work: (turn: Turn) => Promise<T>, board: string): Promise<T> {
     const run = Turn.#tail.then(() => work(new Turn(board)));
-    Turn.#tail = run.catch(() => undefined);
+    // ignores on purpose: the next turn waits for this one to end, whether it worked or not, and its caller sees the
+    // failure through `run`
+    Turn.#tail = run.catch(() => {});
     return run;
   }
   // false when another board is open, and then she says so

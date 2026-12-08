@@ -62,6 +62,8 @@ export function wireLinkInput(c: CardOf<'link'>) {
     let p: Partial<LinkPreview> = {};
     try {
       p = await Fenmyr.linkPreview(url);
+      // ignores on purpose: a link that can't be previewed still gets its card, named by its host, and the host logs
+      // the failed call
     } catch {}
     Object.assign(c, {
       url,

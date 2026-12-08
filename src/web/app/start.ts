@@ -17,6 +17,7 @@ import { checkUpdate } from './updates.ts';
 // the website version keeps a copy of itself so it still opens with no internet; the desktop app reads its files from disk
 function keepOfflineCopy() {
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+    // ignores on purpose: the offline copy is a nicety, and the page works without it
     navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
@@ -27,9 +28,9 @@ export const fittedBoard = () => fitted;
 export function init64() {
   keepOfflineCopy();
   // ---------- start ----------
-  (async () => {
-    loadTemplates();
-    loadVaults();
+  void (async () => {
+    void loadTemplates();
+    void loadVaults();
     let list = await Fenmyr.list();
     if (!list.length) {
       const b = newBoard('My first board', 'My first board');
@@ -39,6 +40,7 @@ export function init64() {
     let last = null;
     try {
       last = localStorage.getItem('fenmyr:last');
+      // ignores on purpose: storage can be blocked; the first board in the list opens instead
     } catch (_e) {}
     const first = list.find(b => b.id === last) ?? list[0];
     // projects and folders before the first board: a prototype board finds its repo through them
@@ -49,18 +51,20 @@ export function init64() {
     let onboarded = true;
     try {
       onboarded = !!localStorage.getItem('fenmyr:onboarded');
+      // ignores on purpose: storage can be blocked; the person then counts as set up, not met by setup every start
     } catch (_e) {}
     if (!onboarded) {
       appState.firstRunSetup = true;
       try {
         localStorage.setItem(newsKey, await currentVersion());
+        // ignores on purpose: storage can be blocked or full; the news then shows, as for anyone who has seen none
       } catch (_e) {}
       setTimeout(() => {
         fit(session.board.cards);
         openSetup();
         fitted = session.board.id;
       }, 400);
-      showConnections(true);
+      void showConnections(true);
       return;
     } // brand new: the tour covers it, no what's new
     setTimeout(() => {
@@ -68,7 +72,7 @@ export function init64() {
       greet('start');
       fitted = session.board.id;
     }, 400);
-    showConnections(true);
+    void showConnections(true);
     setTimeout(maybeNews, 700);
     setTimeout(tellKeptAside, 1000);
     setTimeout(() => checkUpdate(), 4000);

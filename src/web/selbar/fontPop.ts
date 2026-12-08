@@ -172,7 +172,7 @@ function fontShell({ key, html, at, place, defName, pick, back }: Shell) {
       pop.hidden = true;
       pick(name, keyed);
     };
-    if (row.classList.contains('dp-use')) useTyped(pop, f, done);
+    if (row.classList.contains('dp-use')) void useTyped(pop, f, done);
     else done(f);
   };
   setTimeout(() => q.focus(), 30);
@@ -238,7 +238,7 @@ function boardFontPop(btn: Element, list: Card[], back: string) {
       previewed = false;
       remember();
       // a font that failed earlier, offline say, is asked for again
-      loadFont(f, true);
+      void loadFont(f, true);
       list.forEach(c => {
         if (f) c.font = f;
         else delete c.font;

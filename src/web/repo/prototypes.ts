@@ -156,7 +156,7 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
   d.onkeydown = e => {
     e.stopPropagation();
     if (e.key === 'Escape') d.remove();
-    if (e.key === 'Enter') create();
+    if (e.key === 'Enter') void create();
   };
   return true;
 }

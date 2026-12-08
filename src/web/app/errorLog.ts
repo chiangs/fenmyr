@@ -16,6 +16,7 @@ function send(event: Omit<Ops['log']['args'], 'dropped'>) {
   const go = limit.take(performance.now());
   if (!go.send) return;
   // a log that fails must not raise an error of its own, which would be sent here again
+  // ignores on purpose: a log that fails must not raise an error of its own, which would be sent here again
   Fenmyr.log(go.dropped ? { ...event, dropped: go.dropped } : event).catch(() => {});
 }
 

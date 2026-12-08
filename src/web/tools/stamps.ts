@@ -152,6 +152,7 @@ export function init51() {
   wheel = WHEEL_DEFAULT;
   try {
     wheel = readWheel(JSON.parse(localStorage.getItem('fenmyr:wheel') || 'null')) ?? WHEEL_DEFAULT;
+    // ignores on purpose: storage can be blocked or hold something unreadable; the wheel starts at its defaults
   } catch {}
 
   $('wsRing').onclick = e => {
@@ -184,6 +185,7 @@ export function init51() {
       wheel = [clean, ...wheel].slice(0, 8);
       try {
         localStorage.setItem('fenmyr:wheel', JSON.stringify(wheel));
+        // ignores on purpose: storage can be blocked or full; the wheel is not kept for the next start
       } catch (_e2) {}
     }
     pickStamp(clean);
