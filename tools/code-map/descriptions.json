@@ -1009,6 +1009,7 @@
     "tests/support/refusedClose.ts": "Takes the beforeunload dialog Playwright is sent when a page refuses to close, so its failed answer to a dialog Electron never showed does not end the test.",
     "tests/support/recordKit.ts": "What tests of recording share: Chromium's fake microphone and camera, a list of every stream the page opens to see none is left on, and the waits for a memo or a video to be recording.",
     "tests/support/segPills.ts": "pillsIn() checks that the pill of every segmented group in view is its chosen button's box, and chosenIn() reads which option a group has chosen.",
+    "tests/support/reveal.ts": "Pans the board until a card’s part is clear of the panels before a test presses it, since the clipped stage can’t be scrolled to uncover it.",
     "tests/support/settled.ts": "still() waits for the page's animations, transitions and script motion (springs, Myra's hop, the view's glide) to end, and rect() reads a box after it, so a test never reads or presses mid-motion.",
     "tests/support/worded.ts": "worded() gives a tooltip as the page spells it for this computer, ⌥N as Alt+N on Linux, by setting it on a probe element the page's own watcher rewrites.",
     "tests/support/retiredRules.ts": "The retired phrases for card parts and types, with the name each goes by, for tests/retiredPhrases.ts and tests/tourSteps.ts.",
