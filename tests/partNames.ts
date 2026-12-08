@@ -296,6 +296,10 @@ try {
       if (n === 0 && hasPart(type, 'label')) {
         const label = called(type, 'label');
         await page.evaluate(() => document.querySelector<HTMLElement>('#selbar [data-sb="label"]')?.click());
+        // An empty link's box takes the keyboard 20 ms after the card is drawn, and the Label has to keep it. This timer is
+        // due later than that one, and timers run in the order they are due, so the box has had its turn when this ends.
+        // sleeps on purpose: the Label is read once the address box's own 20 ms timer has run
+        await page.evaluate(() => new Promise(done => setTimeout(done, 60)));
         const f = await typedIn();
         const where = `${at}: the ${label}`;
         if (!f) problems.push(`${where} can't be typed in`);
