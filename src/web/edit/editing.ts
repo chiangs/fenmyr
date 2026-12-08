@@ -2,7 +2,7 @@ import { hasName, hasTitle, mainName, partName, setMainWords } from '../../share
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { openCanvas, renameChild } from '../cards/canvas.ts';
-import { layoutCollection } from '../cards/collection.ts';
+import { renameKanbanCol } from '../cards/kanban.ts';
 import { wireLinkInput } from '../cards/links.ts';
 import { cardsEl } from '../core/dom.ts';
 import { save } from '../core/history.ts';
@@ -59,26 +59,9 @@ export function startEdit(id: string, target?: Element | null) {
     );
     return;
   }
-  const kh = closestTo(target ?? null, '.kb-h'),
-    column = partName('collection', 'colNames');
+  const kh = closestTo(target ?? null, '.kb-h');
   if (c.type === 'collection' && c.kanban && kh) {
-    const k = Number(kh.dataset.k),
-      names = (c.colNames ??= []),
-      text = kh.querySelector('.text');
-    if (text instanceof HTMLElement)
-      editField(
-        el,
-        text,
-        column,
-        v => {
-          names[k] = v;
-        },
-        () => {
-          names[k] = names[k] || `${column} ${k + 1}`;
-          layoutCollection(c);
-          save();
-        },
-      );
+    renameKanbanCol(c, Number(kh.dataset.k), false);
     return;
   }
   const setText = (v: string) => setMainWords(c, v);
