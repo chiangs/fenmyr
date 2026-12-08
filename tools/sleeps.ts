@@ -9,7 +9,10 @@ export const MARKER = 'sleeps on purpose';
 const MARKER_LINE = new RegExp(`^\\s*//\\s*${MARKER}\\b:?\\s*(.*?)\\s*$`);
 
 export type SleepStyle = 'waitForTimeout' | 'T.wait' | 'promise' | 'settle';
-export type Sleep = { line: number; style: SleepStyle };
+// `start` and `end` are the call's place in the text, and `page` is the expression it waits on the page with (`page` in
+// `page.waitForTimeout(300)` and in `settle(page, 300)`), for tools/sleep-migrate.ts; it is null when there is none to
+// name, as for a promise on setTimeout.
+export type Sleep = { line: number; style: SleepStyle; start: number; end: number; page: string | null };
 export type Found = { sleeps: Sleep[]; bareMarkers: number[] };
 
 const isName = (n: ts.Node | undefined, name: string): boolean => !!n && ts.isIdentifier(n) && n.text === name;
@@ -57,6 +60,18 @@ function helper(n: ts.Node): { name: string; body: ts.Node } | null {
   return named?.body && isSleepPromise(named.body) ? { name: named.name, body: named.body } : null;
 }
 
+// a name, or a chain of property reads off one: `page`, `l.page`
+const isChain = (e: ts.Node): boolean =>
+  ts.isIdentifier(e) || (ts.isPropertyAccessExpression(e) && isChain(e.expression));
+
+function pageOf(n: ts.Node, style: SleepStyle, sf: ts.SourceFile): string | null {
+  if (!ts.isCallExpression(n)) return null;
+  const waited =
+    style === 'waitForTimeout' && ts.isPropertyAccessExpression(n.expression) ? n.expression.expression : null;
+  const page = style === 'settle' ? n.arguments[0] : waited;
+  return page && isChain(page) ? page.getText(sf) : null;
+}
+
 function styleOf(n: ts.Node, helpers: Set<string>, helperBodies: Set<ts.Node>): SleepStyle | null {
   if (ts.isNewExpression(n)) return isSleepPromise(n) && !helperBodies.has(n) ? 'promise' : null;
   if (!ts.isCallExpression(n)) return null;
@@ -88,7 +103,8 @@ export function findSleeps(sf: ts.SourceFile): Found {
   const visit = (n: ts.Node) => {
     const style = styleOf(n, helpers, helperBodies);
     const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
-    if (style && !reasonAbove(line)) sleeps.push({ line, style });
+    if (style && !reasonAbove(line))
+      sleeps.push({ line, style, start: n.getStart(sf), end: n.getEnd(), page: pageOf(n, style, sf) });
     ts.forEachChild(n, visit);
   };
   visit(sf);
