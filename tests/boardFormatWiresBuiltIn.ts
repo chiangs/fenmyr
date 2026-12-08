@@ -4,6 +4,7 @@
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
+import { savesQuiet } from './support/saves.ts';
 import { still } from './support/settled.ts';
 import { board, card } from './support/zipKit.ts';
 import { readBoards } from './support/zipUi.ts';
@@ -55,9 +56,7 @@ try {
   const okrsId = made['OKRs and opportunities']?.id ?? '';
   await page.evaluate(id => window.__fenmyr.openBoard(id), okrsId);
   await page.waitForFunction(id => window.__fenmyr.curBoard().id === id, okrsId);
-  await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-    polling: 50,
-  });
+  await savesQuiet(page);
   await page.evaluate(() => window.Fenmyr.save(window.__fenmyr.curBoard()).then(() => {}));
   const okrs = readBoards(l.data).find(b => b.id === okrsId);
   assert.ok(okrs, 'the board is saved');

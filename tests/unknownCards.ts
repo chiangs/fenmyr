@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { askStandIn } from './support/askStandIn.ts';
 import { launch } from './support/launch.ts';
+import { saveWatch } from './support/saves.ts';
 import { still } from './support/settled.ts';
 
 const at = { r: 0 };
@@ -52,8 +53,9 @@ const read = (id: string): { cards: Record<string, unknown>[]; tray: Record<stri
   JSON.parse(fs.readFileSync(fileOf(id), 'utf8'));
 const without = (c: Record<string, unknown> | undefined, ...keys: string[]) =>
   Object.fromEntries(Object.entries(c ?? {}).filter(([k]) => !keys.includes(k)));
+const written = saveWatch(page);
 const saved = async () => {
-  await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved');
+  await written();
   await still(page);
 };
 

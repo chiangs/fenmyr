@@ -5,6 +5,7 @@ import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { type Card, type CardOf, isRecord } from '../../src/shared/model.ts';
 import type { SongFound } from '../../src/shared/ops.ts';
+import { savesQuiet } from './saves.ts';
 import { still } from './settled.ts';
 import { templateChat } from './templateChat.ts';
 
@@ -124,9 +125,7 @@ export function lookupKit(page: Page) {
   };
   // the board as it is on disk, once what was changed is written
   async function stored(id: string): Promise<Card[]> {
-    await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-      polling: 50,
-    });
+    await savesQuiet(page);
     return page.evaluate(async id => (await window.Fenmyr.load(id))?.cards ?? [], id);
   }
   // Ctrl+Z with nothing typed in

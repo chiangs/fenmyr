@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { saveWatch } from './support/saves.ts';
 import { still } from './support/settled.ts';
 import { templateChat } from './support/templateChat.ts';
 
@@ -98,7 +99,7 @@ const box = () =>
 const nudges = async () => (await lines()).filter(m => m.who === 'myra' && m.text === NUDGE).length;
 const told = (): Promise<string[]> =>
   page.evaluate(() => JSON.parse(localStorage.getItem('fenmyr:vibeNudged') ?? '[]'));
-const saved = () => page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved');
+const saved = saveWatch(page);
 const shut = async () => {
   if (await chatOpen()) await page.click('#mcClose');
   await page.waitForFunction(() => !document.getElementById('myra')?.classList.contains('chat'));

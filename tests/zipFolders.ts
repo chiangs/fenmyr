@@ -55,7 +55,7 @@ assert.deepStrictEqual([...(Array.isArray(manifest.boards) ? manifest.boards : [
 await quiet(page);
 await row('project', 'Acme').click({ button: 'right' });
 await page.locator('#rowMenu [data-m="dup"]').click();
-assert.strictEqual(await heard(page), 'Made “Acme copy” ✦', 'Myra says what she made');
+assert.strictEqual(await heard(page, /^Made /), 'Made “Acme copy” ✦', 'Myra says what she made');
 await still(page);
 const dup = await stored(page);
 const acmeCopy = dup.projects.find(p => p.name === 'Acme copy');
@@ -100,8 +100,7 @@ const landed = async (act: () => Promise<unknown>, name: string, words: string) 
   const before = new Set((await stored(page)).folders.map(f => f.id));
   await dialogsAnswer(app, null, zipPath);
   await act();
-  const said = await heard(page);
-  assert.match(said, new RegExp(`^I added “${name}” ${words}`), `Myra says what came as ${name}`);
+  await heard(page, new RegExp(`^I added “${name}” ${words}`), `Myra says what came as ${name}`);
   await still(page);
   const now = await stored(page),
     fresh = now.folders.filter(f => !before.has(f.id));
@@ -195,7 +194,11 @@ const count = async () => (await stored(page)).folders.length;
 const was = await count();
 await dialogsAnswer(app, null, zipPath);
 await menuIn('folder', 'Protos');
-assert.strictEqual(await heard(page), 'Prototyping folders hold only prototype boards.', 'Myra says why');
+assert.strictEqual(
+  await heard(page, /^Prototyping folders/),
+  'Prototyping folders hold only prototype boards.',
+  'Myra says why',
+);
 assert.strictEqual(await count(), was, 'no folder was made');
 
 // a board zip made by the first version of the zip still opens as it did
@@ -211,7 +214,7 @@ await quiet(page);
 const boardsBefore = readBoards(l.data).map(b => b.id);
 await dialogsAnswer(app, null, fixture);
 await page.locator('#homeImport').click();
-assert.match(await heard(page), /^I added “Roadmap” with 1 board inside it ✦/, 'Myra says what came');
+await heard(page, /^I added “Roadmap” with 1 board inside it ✦/, 'Myra says what came');
 await still(page);
 const fresh = readBoards(l.data).filter(b => !boardsBefore.includes(b.id));
 const root = rec(fresh.find(b => b.name === 'Roadmap')),

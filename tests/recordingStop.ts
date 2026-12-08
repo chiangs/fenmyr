@@ -15,6 +15,7 @@ import {
   videoRecording,
   watchStreams,
 } from './support/recordKit.ts';
+import { saveWatch } from './support/saves.ts';
 import { board, card } from './support/zipKit.ts';
 
 const memo = (id: string, x: number, y: number) =>
@@ -48,9 +49,8 @@ const { page } = l;
 const el = (id: string, selector: string) => page.locator(`#cards [data-id="${id}"] ${selector}`);
 const fileOf = (id: string): { cards: Record<string, unknown>[] } =>
   JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${id}.json`), 'utf8'));
-// the board is written once Fenmyr says so, so a file is read only after this
-const written = () =>
-  page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, { polling: 50 });
+// a file is read only once a write that began after the change has finished (tests/support/saves.ts)
+const written = saveWatch(page);
 const inFile = (id: string) => fileOf('ba').cards.find(c => c.id === id);
 const stateOf = (id: string) =>
   page.evaluate(id => {

@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
+import { savedAfter, savesQuiet } from './support/saves.ts';
 import { still } from './support/settled.ts';
 import { silentWav } from './support/silentWav.ts';
 import { board, byId, card } from './support/zipKit.ts';
@@ -84,9 +85,7 @@ try {
     ['Zqalready', undefined],
     'writing out a video that already has its words does nothing, and leaves them as they are',
   );
-  await w.page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-    polling: 50,
-  });
+  await savesQuiet(w.page);
   const file = JSON.parse(fs.readFileSync(path.join(w.data, 'fenmyr', 'boards', 'b2.json'), 'utf8'));
   assert.deepStrictEqual(
     [
@@ -132,12 +131,12 @@ try {
     ['Zqsixsample', 'Zqsixmemo', 'Zqsixvideo', 'Zqsixbig'],
     'a format 6 board draws a font’s sample, a memo’s words, a video’s and a big title’s',
   );
-  await k.page.locator('#cards [data-id="f"] .fs-sample').dblclick();
-  await k.page.keyboard.press('Control+End');
-  await k.page.keyboard.type(' moved');
-  await k.page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
-  await k.page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-    polling: 50,
+  // the typing is what asks for the saves, and the blur ends it
+  await savedAfter(k.page, async () => {
+    await k.page.locator('#cards [data-id="f"] .fs-sample').dblclick();
+    await k.page.keyboard.press('Control+End');
+    await k.page.keyboard.type(' moved');
+    await k.page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   });
   const file = JSON.parse(fs.readFileSync(path.join(k.data, 'fenmyr', 'boards', 'b6.json'), 'utf8'));
   assert.deepStrictEqual(

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { isRecord } from '../../src/shared/model.ts';
+import { savesQuiet } from './saves.ts';
 import { rect, still } from './settled.ts';
 import { card } from './zipKit.ts';
 
@@ -42,7 +43,7 @@ export function lockKit(page: Page, data: string) {
   };
   // the cards the file holds, once the app has written what it was told to
   const saved = async () => {
-    await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved');
+    await savesQuiet(page);
     const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (!isRecord(parsed) || !Array.isArray(parsed.cards)) throw new Error('the saved board has no cards');
     return parsed.cards.flatMap(c => (isRecord(c) && typeof c.id === 'string' ? [c.id] : []));

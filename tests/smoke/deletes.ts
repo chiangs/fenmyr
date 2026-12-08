@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { savesQuiet } from '../support/saves.ts';
 import { still } from '../support/settled.ts';
 import type { Smoke } from './kit.ts';
 
@@ -148,9 +149,9 @@ export async function deleteCurrent(t: Smoke) {
   const loose = await del('.loose-zone .board-row:has-text("DC Two")', 'DC Two', '.loose-zone'),
     at = loose.indexOf('DC Two'),
     expected1 = loose[at + 1] ?? loose[at - 1];
-  // the note's save waits 400 ms (history.ts), and if the delete left it waiting it would write the deleted board back
-  // sleeps on purpose: the disk is read once the save's 400 ms have passed
-  await page.waitForTimeout(600);
+  // The delete opens the next board first, which writes the edit that was waiting (nextBoard.ts), so nothing is left to
+  // write. A save left waiting would write the deleted board back; this waits for it to land, and the disk is read after.
+  await savesQuiet(page, 'the open board');
   const first = { now: await current(), disk: await onDisk('dc2'), rows: await rows('#boards') };
   // 2) the last board of a folder: the one above it opens
   const inFolder = await rows('.node.folder:has-text("DC folder")'),

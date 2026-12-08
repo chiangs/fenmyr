@@ -11,6 +11,7 @@ import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
 import { reveal } from './support/reveal.ts';
+import { saveWatch } from './support/saves.ts';
 import { still } from './support/settled.ts';
 import { silentWav } from './support/silentWav.ts';
 import { board, byId, card, dialogsAnswer, rec } from './support/zipKit.ts';
@@ -85,8 +86,7 @@ const editIn = async (id: string, selector: string, words: string) => {
   await blur();
   await still(page);
 };
-const saved = () =>
-  page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, { polling: 50 });
+const saved = saveWatch(page);
 try {
   // a format 1 board draws each of them, and holds them under their new names
   assert.deepStrictEqual(

@@ -8,6 +8,7 @@ import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { launch } from './support/launch.ts';
+import { savesQuiet } from './support/saves.ts';
 import { rect, still } from './support/settled.ts';
 import { check } from './support/wireKit.ts';
 import { board, card, rec } from './support/zipKit.ts';
@@ -155,9 +156,7 @@ try {
   });
 
   await check('the board file keeps the new ids, and opens again drawing them', async () => {
-    await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-      polling: 50,
-    });
+    await savesQuiet(page);
     await flush();
     const disk = readBoards(l.data).find(b => b.id === 'b1');
     assert.ok(disk, 'the board is saved');

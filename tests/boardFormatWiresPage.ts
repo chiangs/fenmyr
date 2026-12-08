@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
+import { savesQuiet, saveWatch } from './support/saves.ts';
 import { rect, still } from './support/settled.ts';
 import { BOTH, BOTH_STYLE, check, style, wireKit, wiresBoard, wiresIn } from './support/wireKit.ts';
 import { dialogsAnswer, rec } from './support/zipKit.ts';
@@ -74,8 +75,7 @@ const drag = async (from: { x: number; y: number }, to: { x: number; y: number }
   await still(page);
 };
 // a change is its own undo step once the board has saved, which the page does a little after the last change
-const saved = () =>
-  page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, { polling: 50 });
+const saved = saveWatch(page);
 const cardsOnPage = () => page.evaluate(() => window.__fenmyr.curBoard().cards.length);
 
 try {
@@ -276,9 +276,7 @@ try {
   });
 
   await check('the board file holds wires and trayWires, and no links', async () => {
-    await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-      polling: 50,
-    });
+    await savesQuiet(page);
     await flush();
     const disk = readBoards(l.data).find(b => b.id === 'wf');
     assert.ok(disk, 'the board is saved');

@@ -9,6 +9,7 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { overlaps, roleDocs } from './support/guides.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { saveWatch } from './support/saves.ts';
 import { still } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-guide-offer-');
@@ -19,9 +20,8 @@ const { page } = l;
 const boardFile = (id: string): { cards: Record<string, unknown>[] } =>
   JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${id}.json`), 'utf8'));
 const cardsOf = (): Promise<Card[]> => page.evaluate(() => window.__fenmyr.curBoard()?.cards ?? []);
-// the board is written once Fenmyr says so, so a file is read only after this
-const saved = () =>
-  page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, { polling: 50 });
+// a file is read only once a write that began after the change has finished (tests/support/saves.ts)
+const saved = saveWatch(page);
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
   await page.waitForFunction(id => window.__fenmyr.curBoard()?.id === id, id);

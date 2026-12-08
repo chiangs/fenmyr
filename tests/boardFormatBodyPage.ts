@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
+import { savedAfter, saveWatch } from './support/saves.ts';
 import { still } from './support/settled.ts';
 import { board, byId, card, rec } from './support/zipKit.ts';
 
@@ -80,8 +81,7 @@ const stop = async () => {
   await page.waitForFunction(() => window.__fenmyr.editing === null);
   await still(page);
 };
-const saved = () =>
-  page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, { polling: 50 });
+const saved = saveWatch(page);
 try {
   // a format 1 board draws each note from its words, and holds them as body
   assert.deepStrictEqual(
@@ -309,12 +309,12 @@ try {
     ['Zqfivewords', 'Zqfivebig'],
     'a format 5 board draws a note’s words and a big title’s',
   );
-  await k.page.locator('#cards [data-id="n"] .note-body').dblclick();
-  await k.page.keyboard.press('Control+End');
-  await k.page.keyboard.type(' moved');
-  await k.page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
-  await k.page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-    polling: 50,
+  // the typing is what asks for the saves, and the blur ends it
+  await savedAfter(k.page, async () => {
+    await k.page.locator('#cards [data-id="n"] .note-body').dblclick();
+    await k.page.keyboard.press('Control+End');
+    await k.page.keyboard.type(' moved');
+    await k.page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   });
   const file = JSON.parse(fs.readFileSync(path.join(k.data, 'fenmyr', 'boards', 'b5.json'), 'utf8'));
   assert.deepStrictEqual(

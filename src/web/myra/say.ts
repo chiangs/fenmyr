@@ -8,6 +8,12 @@ import { drawActs } from './replyView.ts';
 
 let sayT: ReturnType<typeof setTimeout> | undefined;
 
+// What say() has shown, in order, for a test (window.__fenmyr.said), each with the labels of its buttons. Kept only in a
+// test run.
+type Said = { text: string; acts: string[] };
+const said: Said[] = [];
+export const saidLines = (): Said[] => said.map(s => ({ ...s, acts: [...s.acts] }));
+
 // the little extras: skipped when she's set to Quiet
 export const reply = (text: string, ms?: number, acts?: Act[]) => say(text, ms, acts, true);
 
@@ -36,6 +42,7 @@ export const inChat = () => chatOpen() || document.body.classList.contains('prot
 
 // keep: an answer to something you asked, so it also goes into the chat even when the chat window is closed
 export function say(text: string, ms = 6000, acts: Act[] = [], keep = false) {
+  if (text && window.fenmyrHost?.test) said.push({ text, acts: acts.map(a => ('label' in a ? a.label : a.kind)) });
   $('mBubble').classList.remove('party');
   if (inChat()) {
     if (text) addMsg('myra', text, acts);

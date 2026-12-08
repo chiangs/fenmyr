@@ -3,6 +3,7 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
@@ -150,15 +151,12 @@ try {
   fs.mkdirSync(path.join(src, 'components'));
   fs.writeFileSync(path.join(src, 'components', 'PromoField.tsx'), 'export const PromoField = () => null;\n');
   await page.click('.pc-all');
-  // All files is wide enough to be a dropdown already, so wait for the prototype's own list, not for the dropdown
-  await page.waitForFunction(() => {
-    const tabs = [...document.querySelectorAll('.pc-file')].map(b => b.textContent);
-    return tabs.includes('components/PromoField.tsx') && !tabs.includes('index.html');
-  });
-  assert.deepStrictEqual(
-    await bar(),
+  // The list comes in as the files are read and the dropdown once its width is measured, so one file showing says the
+  // rest is on its way, not that it is there: the whole bar is read again until it is the one expected.
+  await eventually(
+    bar,
     { tabs: ['App.tsx', 'components/PromoField.tsx', 'styles.css', 'Values'], dropdown: true },
-    'a styles.css with styles of its own counts, and tabs that no longer fit become a dropdown',
+    { label: 'a styles.css with styles of its own counts, and tabs that no longer fit become a dropdown' },
   );
   const drag = async (dx: number) => {
     const div = await page.locator('.pr-div[data-d="code"]').boundingBox();
@@ -169,10 +167,11 @@ try {
     await page.mouse.up();
     await still(page);
   };
+  const dropdown = async () => (await bar()).dropdown;
   await drag(-300);
-  assert.strictEqual((await bar()).dropdown, false, 'a wider code column has room for the tabs again');
+  await eventually(dropdown, false, { label: 'a wider code column has room for the tabs again' });
   await drag(300);
-  assert.strictEqual((await bar()).dropdown, true, 'and a narrower one goes back to the dropdown');
+  await eventually(dropdown, true, { label: 'and a narrower one goes back to the dropdown' });
   assert.deepStrictEqual(
     await page.evaluate(() =>
       [...document.querySelectorAll('.pc-acts button')].map(b => [b.className, b.querySelector('svg')?.dataset.ico]),
