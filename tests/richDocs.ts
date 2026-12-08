@@ -2,6 +2,7 @@
 // number arrive as the Doc's own formatting, on a Doc card and on the open page. A plain note drops as it always has.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const GUIDE = 'https://example.org/guide';
 const note = (id: string, y: number, h: number, name: string, text: string, rich: boolean) => ({
@@ -123,14 +124,14 @@ const at = async (selector: string) => {
 async function drag(from: string, to: string, down = 0.5) {
   // nothing selected, so the selection bar floating over the board can't cover the corner pressed here
   await page.evaluate(() => window.__fenmyr.selectOnly([]));
-  await page.waitForTimeout(50);
+  await quiet(page, { motion: false });
   const a = await at(from),
     b = await at(to);
   await page.mouse.move(a.x + 8, a.y + 8);
   await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height * down, { steps: 12 });
   await page.mouse.up();
-  await page.waitForTimeout(400);
+  await quiet(page, { motion: false });
 }
 
 await drag('#cards [data-id="rich"]', '#cards [data-id="Rich doc"]');
@@ -158,7 +159,7 @@ assert.strictEqual(
 
 await page.locator('#cards [data-id="Rich doc"]').dblclick();
 await page.waitForSelector('.dv-prose', { timeout: 8000 });
-await page.waitForTimeout(500);
+await quiet(page, { motion: false });
 const shown = await page.evaluate(() => {
   const prose = document.querySelector('.dv-prose'),
     words = (selector: string) => [...(prose?.querySelectorAll(selector) ?? [])].map(e => e.textContent);

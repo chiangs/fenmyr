@@ -37,7 +37,7 @@ const useName = async (name: string) => {
   await page.keyboard.press('Control+a');
   await page.keyboard.type(name);
   await page.click('#fontPop .dp-use');
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 // whether a stylesheet for this family is on the page and loaded
 const loaded = (family: string) =>
@@ -48,7 +48,7 @@ const loaded = (family: string) =>
 const MISSING = 'Google Fonts has no font called “zila slab”. Check the spelling and capitals.';
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 // the picker puts the keyboard in its search a moment after it opens
 const openFonts = async (button = '#selbar [data-sbfont="1"]') => {
@@ -83,18 +83,18 @@ const c = checks({
   after: async () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await settle(page, 150);
+    await settle(page, { motion: false });
   },
 });
 const { check } = c;
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     Object.assign(window.__fenmyr.view, { x: 300, y: 60, z: 0.8 });
     window.__fenmyr.applyView();
   });
-  await settle(page, 300);
+  await settle(page, { motion: false });
 
   await check('the Use row reads as one run of text', async () => {
     for (const dark of [false, true]) {
@@ -110,7 +110,7 @@ try {
         `with the quote marks against the name in ${theme}: ${JSON.stringify(g)}`,
       );
       await page.keyboard.press('Escape');
-      await settle(page, 150);
+      await settle(page, { motion: false });
     }
     await page.evaluate(() => document.body.classList.remove('dark'));
   });
@@ -164,7 +164,7 @@ try {
     await select(['head0']);
     await openFonts();
     await page.click('#fontPop [data-bfont="Rubik Dirt"]');
-    await settle(page, 300);
+    await settle(page, { motion: false });
     assert.strictEqual(await fontOf('head0'), 'Rubik Dirt', 'it is picked from Used on this board');
     assert.ok(await loaded('Rubik Dirt'), 'and loads now the network is back');
   });

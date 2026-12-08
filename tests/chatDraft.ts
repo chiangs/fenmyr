@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DRAFT_MAX } from '../src/shared/chat.ts';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const card = (id: string) => ({ id, type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, color: 'butter', text: id });
 const plain = (id: string, name: string, more = {}) => ({
@@ -55,7 +56,7 @@ function session(l: Awaited<ReturnType<typeof launch>>) {
   const open = async () => {
     if (!(await page.evaluate(() => !!document.getElementById('myra')?.classList.contains('chat'))))
       await page.click('#mPill');
-    await page.waitForTimeout(400);
+    await quiet(page, { motion: false });
   };
   const go = async (id: string) => {
     await page.evaluate(id => window.__fenmyr.openBoard(id), id);

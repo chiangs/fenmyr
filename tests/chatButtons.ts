@@ -8,6 +8,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const l = await launch({ boards: [replyBoard('one', 'One'), replyBoard('two', 'Two')], open: 'one', claude: true });
 const { page } = l;
@@ -49,7 +50,7 @@ await check('next steps show as chips in the chat, and a click asks them and tak
   );
   assert.deepStrictEqual(await actsOf(page, 'Here you go.'), ['next:Make it a list', 'next:Add a due date']);
   await page.locator('#mcList .m-acts button', { hasText: 'Make it a list' }).click();
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await actsOf(page, 'Here you go.'), [], 'the row goes once one is clicked');
   assert.ok(
     (await rows(page)).some(r => r.text === 'Make it a list'),
@@ -69,7 +70,7 @@ await check('with the chat closed they show in her bubble and are kept in the ch
     ['Sort them'],
   );
   await page.locator('#mActs button', { hasText: 'Sort them' }).click();
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.ok(
     (await sent()).some(s => s.startsWith('Sort them')),
     'a click in the bubble asks too',
@@ -79,14 +80,14 @@ await check('with the chat closed they show in her bubble and are kept in the ch
 const reopenChat = async () => {
   await chat(false);
   await chat(true);
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 const reopenBoard = async () => {
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(() => window.__fenmyr.openBoard('two'));
-  await settle(page, 300);
+  await settle(page, { motion: false });
   await page.evaluate(() => window.__fenmyr.openBoard('one'));
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 
 await check('a click in her bubble takes the chips away from the chat too', async () => {
@@ -162,7 +163,7 @@ await check('a reply that changes the board keeps what it changed, and the cards
     'which draws Show on board and Undo, before her next steps',
   );
   await page.locator('#mcList .m-acts button', { hasText: 'Again' }).click();
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(
     (await storedActs('Changed.')).map(a => a.kind),
     ['changes'],

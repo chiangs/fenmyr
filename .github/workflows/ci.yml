@@ -137,7 +137,8 @@ jobs:
     name: Burn-in ${{ matrix.part }}/${{ strategy.job-total }}
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # a change to a hundred tests at once, such as moving their sleeps to waits, takes over half an hour a part
+    timeout-minutes: 50
     container: *container
     strategy:
       fail-fast: false

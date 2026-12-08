@@ -5,6 +5,7 @@ import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const board = wireframeBoard();
 board.cards.push({ id: 'ttl', type: 'bigTitle', x: 0, y: 1300, w: 320, h: 50, r: 0, color: 'white', text: 'A title' });
@@ -21,23 +22,23 @@ const fontOf = (id: string) =>
 const fonts = (ids: string[]) => Promise.all(ids.map(fontOf));
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const pickerOpen = () => page.evaluate(() => document.getElementById('fontPop')?.hidden === false);
 const pick = async (name: string) => {
   await page.click(`#fontPop [data-bfont="${name}"]`);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const fontButtons = () => page.locator('#selbar [data-sbfont="1"]');
 // the picker puts the keyboard in its search a moment after it opens
 const openFonts = async () => {
   await fontButtons().evaluate(b => (b instanceof HTMLElement ? b.click() : null));
-  await page.waitForTimeout(120);
+  await quiet(page, { motion: false });
 };
 const undo = async () => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 // the Sign in screen's texts, one from each of its pieces
 const SIGNIN_TEXTS = ['nav2', 'head0', 'email0', 'email2', 'pass0', 'pass2', 'go1'];
@@ -45,18 +46,18 @@ const c = checks({
   after: async () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await settle(page, 150);
+    await settle(page, { motion: false });
   },
 });
 const { check } = c;
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     Object.assign(window.__fenmyr.view, { x: 300, y: 60, z: 0.8 });
     window.__fenmyr.applyView();
   });
-  await settle(page, 300);
+  await settle(page, { motion: false });
 
   await check('a wireframe text takes a font from the bar', async () => {
     await select(['head0']);
@@ -171,7 +172,7 @@ try {
     await select(['head0']);
     await fontButtons().focus();
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(100);
+    await quiet(page, { motion: false });
     assert.strictEqual(
       await page.evaluate(() => document.activeElement?.getAttribute('aria-label')),
       'Search fonts',
@@ -179,7 +180,7 @@ try {
     );
     await page.keyboard.type('Zilla Slab');
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual(await fontOf('head0'), 'Zilla Slab', 'typing a name and Enter applies it through the Use row');
     assert.strictEqual(
       await page.evaluate(() => document.activeElement?.hasAttribute('data-sbfont')),
@@ -192,10 +193,10 @@ try {
     await page.keyboard.press('Enter');
     await page.locator('#selbar [data-sbfont="screen"]').focus();
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(100);
+    await quiet(page, { motion: false });
     await page.keyboard.type('shantell');
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual(await fontOf('go1'), 'Shantell Sans', 'the Font row works from the keyboard');
     assert.strictEqual(
       await page.evaluate(() => document.activeElement?.getAttribute('data-pop')),

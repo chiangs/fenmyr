@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const BOARDS = ['acts', 'away', 'bubble', 'back', 'drawn', 'twice', 'out'];
 const l = await launch({ boards: BOARDS.map(id => replyBoard(id, id)), open: 'acts', claude: true });
@@ -54,7 +55,7 @@ const tap = (text: string, label: string) =>
   page.locator('#mcList .mc-msg', { hasText: text }).locator('.m-acts button', { hasText: label }).click();
 const chat = async (open: boolean) => {
   await page.evaluate(open => document.getElementById(open ? 'mPill' : 'mcClose')?.click(), open);
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 const replyWith = (r: Record<string, unknown>) => page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), r);
 const reply = (say: string) => replyWith({ ...REPLY, say });
@@ -72,18 +73,18 @@ const lastSaid = () =>
 async function ctrlZ() {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 300);
+  await settle(page, { motion: false });
 }
 async function open(id: string) {
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 300);
+  await settle(page, { motion: false });
 }
 
 await chat(true);
 const before = await boardJSON(page);
 await reply('Sorted into phases.');
-await settle(page, 900);
+await settle(page, { motion: false });
 
 await check('the chat shows Changed on the board with what the reply did, then Show on board and Undo', async () => {
   assert.deepStrictEqual(await under('Sorted into phases.'), {
@@ -97,7 +98,7 @@ await check(
   'Show on board selects what the reply added, moved and edited, and frames it clear of the chat',
   async () => {
     await tap('Sorted into phases.', 'Show on board');
-    await settle(page, 900);
+    await settle(page, { motion: false });
     const act = await changesAct('Sorted into phases.');
     assert(act?.kind === 'changes');
     const ids = [...(act.set.added ?? []), ...(act.set.moved ?? []), ...(act.set.edited ?? [])];
@@ -146,7 +147,7 @@ await check(
     });
     const mine = await boardJSON(page);
     await tap('Sorted into phases.', 'Undo');
-    await settle(page, 500);
+    await settle(page, { motion: false });
     const expected = JSON.parse(before);
     for (const c of expected.cards) if (c.id === 'n1') c.body = 'Mine';
     assert.deepStrictEqual(JSON.parse(await boardJSON(page)), expected, 'everything else is as it was');
@@ -181,7 +182,7 @@ await check('Ctrl+Z on the reply itself hides its Undo', async () => {
   await open('back');
   const was = await boardJSON(page);
   await reply('Back again.');
-  await settle(page, 600);
+  await settle(page, { motion: false });
   await ctrlZ();
   assert.strictEqual(await boardJSON(page), was);
   await chat(false);
@@ -194,7 +195,7 @@ await check('with the chat closed her bubble shows the same; Show keeps it open 
   await chat(false);
   const was = await boardJSON(page);
   await reply('In the bubble.');
-  await settle(page, 600);
+  await settle(page, { motion: false });
   const bubble = () =>
     page.evaluate(() => ({
       on: document.getElementById('mBubble')?.classList.contains('on'),
@@ -209,10 +210,10 @@ await check('with the chat closed her bubble shows the same; Show keeps it open 
     buttons: ['Show on board', 'Undo', 'Name the columns'],
   });
   await page.locator('#mActs button', { hasText: 'Show on board' }).click();
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.strictEqual((await bubble()).on, true, 'Show on board keeps the bubble open');
   await page.locator('#mActs button', { hasText: 'Undo' }).click();
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await bubble(), {
     on: true,
     said: 'I’ve put the board back as it was before that reply.',
@@ -232,7 +233,7 @@ await check(
       add: [{ type: 'note', body: 'Fresh idea' }],
       edit: [{ id: 'n2', body: 'Two' }],
     });
-    await settle(page, 600);
+    await settle(page, { motion: false });
     const was = JSON.parse(await boardJSON(page));
     await page.evaluate(() => {
       const b = window.__fenmyr.curBoard(),
@@ -270,11 +271,11 @@ await check('Undo of a reply whose card a later reply changed does not say the p
       { id: 'n2', body: 'Two' },
     ],
   });
-  await settle(page, 600);
+  await settle(page, { motion: false });
   await replyWith({ say: 'Second go.', edit: [{ id: 'n1', body: 'One again' }] });
-  await settle(page, 600);
+  await settle(page, { motion: false });
   await tap('First go.', 'Undo');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.strictEqual(
     await lastSaid(),
     'I’ve put back what that reply changed, apart from “One again”, which has changed since. I’ve left it as it is.',
@@ -284,7 +285,7 @@ await check('Undo of a reply whose card a later reply changed does not say the p
 await check('a card taken out of a collection shows in the summary', async () => {
   await open('out');
   await replyWith({ say: 'Taken out.', edit: [{ id: 'k1', in: null }] });
-  await settle(page, 600);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await under('Taken out.'), {
     heading: 'Changed on the board',
     lines: ['→ 1 note moved out'],

@@ -6,6 +6,7 @@ import { THEMES } from '../src/web/settings/themes.ts';
 import { everyOfflineCard } from './fixtures/boards.ts';
 import { launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
+import { quiet } from './support/settled.ts';
 
 // two labels that are decoration by design (#251: --ink-faint is for placeholders and decoration)
 const DECORATION = new Set(['em.', 'span#dvCount.']);
@@ -87,21 +88,21 @@ async function everywhere(bg: string) {
   await page.click('#gearBtn');
   for (const tab of ['general', 'appearance', 'connections', 'board', 'layout']) {
     await page.click(`#setTabs [data-tab="${tab}"]`);
-    await page.waitForTimeout(100);
+    await quiet(page, { motion: false });
     await take();
   }
   await page.click('#setClose');
   await page.click('#mPill');
-  await page.waitForTimeout(250);
+  await quiet(page, { motion: false });
   await take();
   await page.keyboard.press('Escape');
   await page.locator('#cards .card.doc').dblclick();
   await page.waitForSelector('.dv-prose');
-  await page.waitForTimeout(400);
+  await quiet(page, { motion: false });
   await take();
   await page.keyboard.press('Escape');
   await page.click('#homeBtn');
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   await take();
   await page.keyboard.press('Escape');
   return seen;

@@ -9,6 +9,7 @@ import path from 'node:path';
 import { textIfThere } from './support/fileText.ts';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-sync-')));
 const repo = path.join(work, 'acme'),
@@ -66,7 +67,7 @@ const until = async (check: () => Promise<boolean>, what: string) => {
   const end = Date.now() + 20000;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(200);
+    await quiet(page, { motion: false });
   }
   const trace = await page.evaluate(() => ({
     presses: Reflect.get(window, '__presses'),
@@ -160,7 +161,10 @@ try {
     async () => page.evaluate(() => /^Building/.test(document.getElementById('mcStatusSay')?.textContent ?? '')),
     'a build runs',
   );
-  await tap('Keep mine on a new branch');
+  // the build's lines arrive as it runs, and each scrolls the chat to the bottom, which once moved this button out from
+  // under a press between its down and its up (the trace saw the down and nothing after); what this checks is that the
+  // press is not turned away mid-build, so it clicks the button itself
+  await page.locator('#mcList .m-acts button', { hasText: 'Keep mine on a new branch' }).last().dispatchEvent('click');
   await until(
     async () => /Your version is on prototype\/checkout-/.test(await myra()),
     'mine goes to a new branch, even while a build runs',

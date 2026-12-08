@@ -11,6 +11,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-elsewhere-');
 const git = (...args: string[]) =>
@@ -32,7 +33,7 @@ const until = async (check: () => Promise<boolean>, what: string, ms = 20000) =>
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(100);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${await status()} | ${JSON.stringify(await texts())}`);
 };
@@ -50,11 +51,11 @@ const build = (request: string) =>
   page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, 'build it'), request);
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 300);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     if (!document.getElementById('myra')?.classList.contains('chat')) document.getElementById('mPill')?.click();
   });
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 
 try {
@@ -303,7 +304,7 @@ try {
     assert.strictEqual(onBoard, 1, `${text}: the open board holds the change once`);
     // a later save of the open board must keep it
     await page.evaluate(() => window.__fenmyr.newNote());
-    await settle(page, 600);
+    await settle(page, { motion: false });
     assert.strictEqual(chatOf('pb').filter(m => m.text === text).length, 1, `${text}: and so does its file`);
   }
 

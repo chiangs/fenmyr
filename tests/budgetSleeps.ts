@@ -18,10 +18,15 @@ assert.deepStrictEqual(styles('const T = window.__t;', 'await T.wait(400);', 'aw
 assert.deepStrictEqual(styles('await new Promise(r => setTimeout(r, 700));'), ['promise']);
 assert.deepStrictEqual(styles('await new Promise<void>(res => setTimeout(() => res(), 700));'), ['promise']);
 assert.deepStrictEqual(styles('await new Promise(function (r) { setTimeout(r, 7); });'), ['promise']);
-assert.deepStrictEqual(styles('await settle(page, 400);', 'await settle(page);', 'await r.settle(0, "ok");'), [
-  'settle',
-  'settle',
-]);
+assert.deepStrictEqual(
+  styles(
+    'await settle(page, 400);',
+    'await settle(page);',
+    'await settle(page, { motion: false });',
+    'await r.settle(0, "ok");',
+  ),
+  ['settle'],
+);
 
 assert.deepStrictEqual(styles('const png = await new Promise(res => setTimeout(() => res(late), 1500));'), []);
 assert.deepStrictEqual(styles('new Promise(r => requestAnimationFrame(r));', 'setTimeout(() => go(), 5);'), []);

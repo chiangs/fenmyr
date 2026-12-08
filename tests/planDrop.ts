@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { replyBoard } from './fixtures/boards.ts';
 import { type Launched, launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-drop-'));
 let l: Launched = await launch({
@@ -51,12 +52,12 @@ const eleven = async () => {
       add: Array.from({ length: 11 }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}` })),
     }),
   );
-  await settle(page, 600);
+  await settle(page, { motion: false });
   assert.strictEqual((await plan())?.head, 'If you say yes', 'a plan waits');
 };
 async function open(id: string) {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 600);
+  await settle(page, { motion: false });
 }
 
 await chat();
@@ -81,7 +82,7 @@ await check(
     });
     await page.fill('#mcInput', 'yes');
     await page.click('.mc-send');
-    await settle(page, 400);
+    await settle(page, { motion: false });
     assert.strictEqual(await page.evaluate(() => Reflect.get(window, 'asked')), 1, 'a typed yes now goes to her');
     assert.strictEqual(await lists(), before);
   },
@@ -108,7 +109,7 @@ await check('Clear all chats drops the plan', async () => {
 await check('after a restart the plan reads Not done, with nothing landed', async () => {
   await eleven();
   const before = await lists();
-  await page.waitForTimeout(800);
+  await quiet(page, { motion: false });
   await l.close();
   l = await launch({ open: 'one', claude: true, data });
   page = l.page;

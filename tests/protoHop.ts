@@ -32,7 +32,7 @@ const { check } = c;
 const size = (w: number, h: number) =>
   thawed(page, async () => {
     await l.app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0]?.setSize(s.w, s.h), { w, h });
-    await settle(page, 400);
+    await settle(page, { motion: false });
   });
 type Spot = { l: number; t: number };
 const near = (a: Spot, b: Spot, px: number) => Math.hypot(a.l - b.l, a.t - b.t) <= px;

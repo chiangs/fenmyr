@@ -81,7 +81,7 @@ const ideas = () =>
   );
 
 await page.evaluate(() => document.getElementById('mPill')?.click());
-await settle(page, 300);
+await settle(page, { motion: false });
 
 await check(
   'a message while a plan waits goes to her with the plan and its notes, and words alone keep it',
@@ -113,7 +113,7 @@ await check(
 await check('her changed plan replaces the waiting one, as a plan though it is small', async () => {
   await answer({ say: 'Two then.', add: notes(2) });
   await send('just two please');
-  await settle(page, 800);
+  await settle(page, { motion: false });
   const [opts] = JSON.parse(await sent());
   assert.deepStrictEqual(opts.plan.steps, ['+ 13 cards']);
   assert.strictEqual(opts.plan.request, 'Eleven ideas');
@@ -167,7 +167,7 @@ await check('her reading of their message as a yes lands the plan as held, after
   await eleven();
   await answer({ say: 'Lovely, doing it now.', doPlan: true, add: notes(2) });
   await send('Looks good, go ahead');
-  await settle(page, 800);
+  await settle(page, { motion: false });
   assert.strictEqual(JSON.parse(await sent()).length, 1, 'only their message is asked');
   assert.deepStrictEqual(
     (await rows()).slice(-3).map(r => [r.who, r.text]),
@@ -186,7 +186,7 @@ await check(
   'an old "Yes" button while a plan waits goes to her with the plan, and does nothing by itself',
   async () => {
     await page.evaluate(() => window.__fenmyr.answerMyra({ say: 'Shall I tag them?', next: ['Yes', 'No'] }, 'tags?'));
-    await settle(page, 400);
+    await settle(page, { motion: false });
     const before = await board();
     await eleven();
     await answer({ say: 'Tags or the ideas? Tell me which.' });
@@ -223,7 +223,7 @@ await check('Skip plans does Do it and lands the next big change at once, leavin
   const had = await ideas();
   await eleven();
   await page.locator('#mcList .m-acts button:text-is("Skip plans")').click();
-  await settle(page, 800);
+  await settle(page, { motion: false });
   assert.strictEqual(await ideas(), had + 11, 'the plan landed');
   assert.strictEqual((await plans()).at(-1)?.head, 'Done');
   const line = (await rows()).at(-1);
@@ -267,7 +267,7 @@ await check(
     assert.strictEqual(await skipping(), true, 'Skip plans is turned on in Settings while it waits');
     await answer({ say: 'Two then.', add: notes(2) });
     await send('just two please');
-    await settle(page, 800);
+    await settle(page, { motion: false });
     assert.strictEqual(await ideas(), had + 2, 'her answer lands at once');
     const [old] = (await plans()).slice(-1);
     assert.deepStrictEqual([old?.head, old?.acts], ['Replaced by the change below', []]);

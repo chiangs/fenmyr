@@ -13,6 +13,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-checks-queue-');
 const git = (...args: string[]) =>
@@ -44,7 +45,7 @@ const until = async (check: () => Promise<boolean> | boolean, what: string, ms =
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(50);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${JSON.stringify(await blocks())} ${JSON.stringify(await texts())}`);
 };
@@ -52,7 +53,7 @@ const ask = (request: string) =>
   page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, r), request);
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 400);
+  await settle(page, { motion: false });
 };
 type Stored = Extract<NonNullable<ChatMsg['acts']>[number], { kind: 'build' }>;
 const records = (board: string): Stored[] =>

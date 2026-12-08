@@ -5,6 +5,7 @@
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'An old note' };
 const board = { id: 'b', name: 'B', cards: [note], links: [], tray: [], view: { x: 400, y: 200, z: 2 } };
@@ -54,7 +55,7 @@ try {
   await page.mouse.click(200, 700);
   await pastePicture(page);
   // the pop lasts half a second
-  await page.waitForTimeout(1500);
+  await quiet(page);
 
   const cards = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('#cards .card')].map(el => ({

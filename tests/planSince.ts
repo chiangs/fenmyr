@@ -5,6 +5,7 @@
 import assert from 'node:assert';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const BOARDS = ['moved', 'resized', 'clicked', 'docClosed', 'docOpen', 'editing'];
 const l = await launch({ boards: BOARDS.map(id => replyBoard(id, id)), open: 'moved', claude: true });
@@ -30,7 +31,7 @@ async function planned(reply: object) {
     };
     await window.__fenmyr.ask('q');
   }, reply);
-  await settle(page, 400);
+  await settle(page, { motion: false });
   assert.strictEqual(await page.locator('#mcList .m-summary.plan.waiting').count(), 1, 'it waits as a plan');
 }
 const chat = () => page.evaluate(() => document.getElementById('mPill')?.click());
@@ -47,9 +48,9 @@ const doItInPlace = () =>
 const said = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg.myra')].at(-1)?.firstChild?.textContent);
 async function open(id: string) {
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 300);
+  await settle(page, { motion: false });
 }
 const place = (id: string) =>
   page.evaluate(id => {
@@ -67,7 +68,7 @@ async function drag(id: string, dx: number, dy: number) {
   await page.mouse.down();
   await page.mouse.move(x + dx, y + dy, { steps: 8 });
   await page.mouse.up();
-  await settle(page, 400);
+  await settle(page, { motion: false });
 }
 const notes = (n: number) => Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}` }));
 
@@ -107,7 +108,7 @@ await check('a note they resized since takes her words at the size they gave it'
   await page.mouse.down();
   await page.mouse.move(box.x + 80, box.y + 60, { steps: 6 });
   await page.mouse.up();
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const size = () =>
     page.evaluate(() => {
       const c = window.__fenmyr.curBoard().cards.find(x => x.id === 'n1');
@@ -139,7 +140,7 @@ await check(
       await page.locator(`#cards .card[data-id="${id}"] .note-body`).dblclick();
       assert.strictEqual(await page.evaluate(() => window.__fenmyr.editing), id, `they are in ${id}`);
       await page.keyboard.press('Escape');
-      await settle(page, 300);
+      await settle(page, { motion: false });
     }
     assert.strictEqual(await page.evaluate(() => window.__fenmyr.editing), null, 'and left them');
     await chat();
@@ -161,7 +162,7 @@ async function herDoc(title: string) {
     const body = `# ${t}\n\n- Who it is for\n- **Why** it matters`;
     await window.__fenmyr.applyMyra({ say: 'A brief.', add: [{ type: 'doc', title: t, body, x: 300, y: 950 }] }, 'q');
   }, title);
-  await settle(page, 400);
+  await settle(page, { motion: false });
   const id = await page.evaluate(
     t => window.__fenmyr.curBoard().cards.find(c => c.type === 'doc' && c.title === t)?.id ?? '',
     title,
@@ -179,7 +180,7 @@ async function readDoc(id: string) {
   // away from its title, which a double-click would edit instead
   await page.locator(`#cards [data-id="${id}"]`).dblclick({ position: { x: 8, y: 8 } });
   await page.waitForSelector('.dv-prose');
-  await page.waitForTimeout(800);
+  await quiet(page, { motion: false });
 }
 
 await check('a doc she wrote that they only opened and closed again takes her rewrite', async () => {

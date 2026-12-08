@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const board = wireframeBoard();
 const on = (id: string, type: string, x: number, y: number, w: number, h: number, more = {}) => ({
@@ -42,11 +43,11 @@ const prop = (id: string, k: 'size' | 'lh' | 'opacity') =>
   );
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const openTo = async (pop: string, field: string) => {
   await page.click(`#selbar [data-pop="${pop}"]`);
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
   await page.click(`#selbar ${field}`);
   await page.keyboard.press('Control+a');
 };
@@ -62,31 +63,31 @@ const typeEach = async (keys: string, read: () => Promise<unknown>) => {
 const undo = async () => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const c = checks({
   after: async () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await settle(page, 150);
+    await settle(page, { motion: false });
   },
 });
 const { check } = c;
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     Object.assign(window.__fenmyr.view, { x: -100, y: 40, z: 1 });
     window.__fenmyr.applyView();
   });
-  await settle(page, 300);
+  await settle(page, { motion: false });
 
   await check('a typed size lands once, whole, on Enter', async () => {
     await select(['ta']);
     await openTo('type', '[data-ty-size]');
     assert.deepStrictEqual(await typeEach('60', () => prop('ta', 'size')), [18, 18], 'typing 60 sets neither 6 nor 60');
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual(await prop('ta', 'size'), 60, 'Enter lands 60');
     await undo();
     assert.strictEqual(await prop('ta', 'size'), 18, 'and one undo takes it back');
@@ -97,7 +98,7 @@ try {
     await openTo('type', '[data-ty-size]');
     await page.keyboard.type('72');
     await page.keyboard.press('Tab');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual(await prop('ta', 'size'), 72, 'Tab away lands 72');
     await page.keyboard.press('Escape');
     await undo();
@@ -108,7 +109,7 @@ try {
     await openTo('type', '[data-ty-size]');
     await page.keyboard.type('0');
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     const least = await prop('ta', 'size');
     assert.ok(typeof least === 'number' && least > 0 && least < 18, `0 lands at the least size: ${least}`);
     assert.strictEqual(
@@ -119,7 +120,7 @@ try {
     await openTo('type', '[data-ty-size]');
     await page.keyboard.type('99999');
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     const most = await prop('ta', 'size');
     assert.ok(typeof most === 'number' && most > 18 && most < 99999, `99999 lands at the most: ${most}`);
     await undo();
@@ -131,7 +132,7 @@ try {
     await openTo('type', '[data-ty-size]');
     await page.keyboard.press('Backspace');
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual(await prop('ta', 'size'), 18, 'the text keeps 18');
   });
 
@@ -148,12 +149,12 @@ try {
       'typing 80 sets neither 8% nor 80%',
     );
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.deepStrictEqual(await both(), [0.8, 0.8], 'Enter lands 80%');
     await openTo('fill', '[data-bopn]');
     await page.keyboard.press('Backspace');
     await page.keyboard.press('Tab');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.deepStrictEqual(await both(), [0.8, 0.8], 'a cleared field leaves them at 80%');
     assert.strictEqual(await page.inputValue('#selbar [data-bopn]'), '80', 'and reads 80 again');
     await page.click('#selbar [data-bopn]');
@@ -172,12 +173,12 @@ try {
     await openTo('type', '[data-ty-size]');
     await page.keyboard.type('500');
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual(await prop('ta', 'size'), 500, 'a size of 500 lands');
     await openTo('type', '[data-ty-lhn]');
     await page.keyboard.type('0.5');
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual(await prop('ta', 'lh'), 0.5, 'and a line height of 0.5');
     await page.click('#selbar [data-pop="type"]');
     assert.ok(+((await page.getAttribute('#selbar [data-ty-lh]', 'min')) ?? 1) <= 0.5, 'the slider reaches 0.5 too');
@@ -195,7 +196,7 @@ try {
       'the trigger reads Type, mixed sizes',
     );
     await trig.click();
-    await page.waitForTimeout(150);
+    await quiet(page, { motion: false });
     const box = page.locator('#selbar [data-popw="type"]'),
       num = box.getByRole('spinbutton', { name: 'Line height as a multiple of the size', exact: true }),
       slider = box.getByRole('slider', { name: 'Line height', exact: true });

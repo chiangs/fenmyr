@@ -43,6 +43,7 @@ import util from 'node:util';
 import type { Page } from 'playwright';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const GOLDEN = path.join(import.meta.dirname, 'fixtures/replies.json');
 const writing = process.argv.includes('--write');
@@ -109,7 +110,7 @@ async function shot(page: Page) {
 
 async function open(page: Page, id: string) {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
 }
 
 const l = await launch({ boards, open: 'everything', settings: { emoji: false } });
@@ -187,7 +188,7 @@ await page.evaluate(() =>
     'do everything',
   ),
 );
-await page.waitForTimeout(2000);
+await quiet(page);
 result.everything = await shot(page);
 
 // 2. vault notes: only the ones she was given, once each, and the line about what she read

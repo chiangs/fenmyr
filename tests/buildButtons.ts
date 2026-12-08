@@ -9,6 +9,7 @@ import path from 'node:path';
 import { replyBoard } from './fixtures/boards.ts';
 import { textIfThere } from './support/fileText.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-buttons-')));
 const repo = path.join(work, 'acme');
@@ -56,24 +57,24 @@ const until = async (check: () => Promise<boolean>, what: string, ms = 20000) =>
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(200);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${JSON.stringify(await builtRows())}`);
 };
 const built = async (n: number) => {
   await until(async () => (await builtRows()).length === n, `build ${n} lands`);
-  await settle(page, 500);
+  await settle(page, { motion: false });
 };
 const build = (request: string) =>
   page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, 'build it'), request);
 const open = async (id: string) => {
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 400);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     if (!document.getElementById('myra')?.classList.contains('chat')) document.getElementById('mPill')?.click();
   });
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 const reopen = async (id: string) => {
   await open(id === 'one' ? 'pb' : 'one');

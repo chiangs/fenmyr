@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-dock-head-');
 const note = { id: 'n1', type: 'note', x: 40, y: 40, w: 220, h: 120, body: 'People miss the promo field' };
@@ -82,12 +83,12 @@ try {
     await window.__fenmyr.refreshBoards();
     await window.__fenmyr.openBoard('hb');
   }, repo);
-  await page.waitForTimeout(600);
+  await quiet(page, { motion: false });
   h = await head();
   assert.deepStrictEqual([h.name, h.stack], ['Landing', 'Prototype · HTML'], 'a plain HTML prototype says so');
 
   await page.evaluate(() => window.__fenmyr.openBoard('plain'));
-  await page.waitForTimeout(600);
+  await quiet(page, { motion: false });
   await page.click('#mPill');
   await page.waitForTimeout(400);
   h = await head();

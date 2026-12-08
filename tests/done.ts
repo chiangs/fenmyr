@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type Launched, launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
-import { still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-done-')));
 const repo = path.join(work, 'acme'),
@@ -64,7 +64,7 @@ const until = async (check: () => Promise<boolean>, what: string) => {
   const end = Date.now() + 30000;
   while (Date.now() < end) {
     if (await check().catch(() => false)) return;
-    await page.waitForTimeout(250);
+    await quiet(page, { motion: false });
   }
   assert.fail(what);
 };
@@ -230,7 +230,7 @@ try {
 
   // close Fenmyr and open it again
   // a board saves a moment after its last change
-  await page.waitForTimeout(1000);
+  await quiet(page, { motion: false });
   const chatBefore = await said();
   await l.app.close();
   l = await launch({ data, env });

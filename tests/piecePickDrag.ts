@@ -5,6 +5,7 @@
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const l = await launch({ boards: [wireframeBoard()], open: 'wire' });
 const { page } = l;
@@ -62,16 +63,16 @@ const dragOut = async (cell: string, to: { x: number; y: number }) => {
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 12 });
   await page.mouse.up();
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 const shown = () => page.evaluate(() => !document.getElementById('piecePick')?.hidden);
 // selects the screen and opens the picker on it, unless it is open there already
 const openOn = async (id: string) => {
   await page.evaluate(i => window.__fenmyr.selectOnly([i]), id);
-  await settle(page, 250);
+  await settle(page, { motion: false });
   if ((await page.getAttribute('#selbar [data-pieces]', 'aria-expanded')) !== 'true')
     await page.click('#selbar [data-pieces]');
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 // a piece or icon is let go with its top-left corner 14 px up and left of the pointer, as the ghost carries it
 const near = (c: { x: number; y: number } | undefined, w: { x: number; y: number; z: number }) =>
@@ -79,15 +80,15 @@ const near = (c: { x: number; y: number } | undefined, w: { x: number; y: number
 const corner = (cs: Made[]) => ({ x: Math.min(...cs.map(c => c.x)), y: Math.min(...cs.map(c => c.y)) });
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await openOn('signin');
 
   await page.click('#piecePick [data-pk-view="icons"]');
   await page.fill('#pkSearch', 'heart');
-  await page.waitForTimeout(60);
+  await quiet(page, { motion: false });
   let before = await cards();
   await page.click('#pkGrid [data-pk-icon="heart"]');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const heart = (await made(before))[0],
     signin = (await cards()).find(c => c.id === 'signin');
   assert.ok(
@@ -134,7 +135,7 @@ try {
   await page.click('#piecePick [data-pk-view="pieces"]');
   await page.fill('#pkSearch', '');
   await page.click('#pkGrid [data-pk-piece="Heading"]');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(
     [
       await shown(),

@@ -11,6 +11,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-queue-reload-');
 const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args]).toString();
@@ -38,7 +39,7 @@ const until = async (check: () => Promise<boolean> | boolean, what: string, ms =
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(100);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${JSON.stringify(await blocks())} ${JSON.stringify(await texts())}`);
 };
@@ -52,7 +53,7 @@ const tapCommit = () =>
 const commits = () => git('rev-list', '--all', '--count').trim();
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 600);
+  await settle(page, { motion: false });
 };
 
 try {

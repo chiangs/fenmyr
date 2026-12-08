@@ -13,7 +13,7 @@ const zoom = async (z: number) => {
     Object.assign(window.__fenmyr.view, { x: 200, y: 60, z });
     window.__fenmyr.applyView();
   }, z);
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 const hints = () =>
   page.evaluate(() =>
@@ -49,7 +49,7 @@ const picker = () =>
   });
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await zoom(0.5);
   const shown = await hints(),
     mid = await middleOf('empty');
@@ -78,7 +78,7 @@ try {
   await page.keyboard.press('w');
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.strictEqual(
     (await screens()) - before,
     1,
@@ -86,20 +86,20 @@ try {
   );
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Escape');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   await page.click('#screenHints [data-hint="empty"]');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(
     [await page.evaluate(() => window.__fenmyr.sel), (await picker()).open, (await picker()).focus],
     [['empty'], true, 'pkSearch'],
     'Add pieces selects its screen and opens the picker, with the cursor in its search',
   );
   await page.click('#pkGrid [data-pk-piece="Button"]');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await hints(), [], 'once a piece sits on the screen its hint goes');
 
   await page.keyboard.press('Control+z');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const undone = [(await hints()).length, (await picker()).open];
   await page.keyboard.press('Escape');
   await settle(page, 300);
@@ -116,7 +116,7 @@ try {
   assert.deepStrictEqual(await hints(), [], 'a note dropped on the screen, though not filed into it, hides the hint');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+z');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(
     (await hints()).map(h => h.id),
     ['empty'],
@@ -128,15 +128,15 @@ try {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(390, 844));
-  await settle(page, 600);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     Object.assign(window.__fenmyr.view, { x: 20, y: 80, z: 0.4 });
     window.__fenmyr.applyView();
     window.__fenmyr.selectOnly(['signin']);
   });
-  await settle(page, 400);
+  await settle(page, { motion: false });
   await page.click('#dock #selbar [data-pieces]');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const phone = await picker(),
     dock = await page.evaluate(() => document.getElementById('dock')?.getBoundingClientRect().toJSON());
   assert.ok(
@@ -151,7 +151,7 @@ try {
   );
   const n = await page.evaluate(() => window.__fenmyr.curBoard()?.cards.length ?? 0);
   await page.click('#pkGrid [data-pk-piece="Divider"]');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const landed = await page.evaluate(
     n =>
       window.__fenmyr
