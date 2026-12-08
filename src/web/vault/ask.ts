@@ -195,7 +195,7 @@ export async function openVaultPicker(use: NotePick = TO_BOARD) {
     }
   };
 }
-export function init39() {
+export function initVaults() {
   initVaultAccess();
   $('vaultAdd').onclick = async () => {
     try {

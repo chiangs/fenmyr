@@ -181,7 +181,7 @@ export function keepSettings() {
   } catch {}
 }
 
-export function init25() {
+export function initSettings() {
   let raw: unknown = {};
   try {
     raw = JSON.parse(localStorage.getItem('fenmyr:settings') || '{}');

@@ -147,7 +147,7 @@ export function renderWires(live?: { a: Point; b: Point }) {
   drawWireWords();
 }
 
-export function init11() {
+export function initWires() {
   // ---------- connectors: curved lines from edge to edge; select one to bend it, re-attach it, or restyle it ----------
   session.selWire = null;
   const warm = (on: boolean) => (e: PointerEvent) => warmWords(closestTo(e.target, '.w-hit')?.dataset.wire, on);

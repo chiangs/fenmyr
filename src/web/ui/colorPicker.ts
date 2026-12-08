@@ -242,7 +242,7 @@ const keepCpopOnScreen = () => {
 
 export const boardBg = () => (typeof session.board.bg === 'string' ? session.board.bg : '');
 
-export function init57() {
+export function initColourPicker() {
   wheelCv = elementById('wheelCv', HTMLCanvasElement);
   const g = wheelCv.getContext('2d');
   if (!g) throw new Error('no 2D canvas for the colour wheel');

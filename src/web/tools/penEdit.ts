@@ -252,7 +252,7 @@ export function addCard<T extends Card>(c: T, pop = true) {
   save();
   return c;
 }
-export function init12() {
+export function initPenEdit() {
   stage.addEventListener(
     'pointerdown',
     e => {

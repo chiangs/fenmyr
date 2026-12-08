@@ -293,7 +293,7 @@ export function renderHome(): void {
   }
 }
 
-export function init7() {
+export function initHome() {
   $('crumbs').onclick = async e => {
     const pb = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-board]')?.dataset.board : undefined;
     if (pb) {

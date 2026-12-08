@@ -178,7 +178,7 @@ function prepareUpdate() {
     preparing = null;
   });
 }
-export function init59() {
+export function initUpdates() {
   if (!Fenmyr.native) $('setUpdate').style.display = 'none';
 
   $('suCheck').onclick = () => checkUpdate(true);

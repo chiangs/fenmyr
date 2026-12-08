@@ -210,7 +210,7 @@ export function placeSelbar() {
   floatBar(bar, ctx, barPaused());
 }
 
-export function init56() {
+export function initSelbar() {
   initIcons();
   initFontPop();
   initPiecePick();

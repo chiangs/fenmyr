@@ -18,7 +18,7 @@ const trayMin = (min: boolean) => {
     // ignores on purpose: storage can be blocked or full; the tray opens as it was at the next start
   } catch (_e) {}
 };
-export function init17() {
+export function initTray() {
   try {
     trayMin(!!localStorage.getItem('fenmyr:trayMin'));
     // ignores on purpose: storage can be blocked; the tray starts open

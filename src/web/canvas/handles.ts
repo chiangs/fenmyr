@@ -298,7 +298,7 @@ export function placeInView(made: Card[]) {
   showPlaced(made, { x: spot.x, y: spot.y, w, h });
 }
 
-export function init9() {
+export function initHandles() {
   // ---------- the resize corner lives on its own layer above every card (like Figma), so a neighbor that overlaps can never hide it ----------
   rh = document.createElement('div');
   rhEl = rh;

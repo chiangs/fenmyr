@@ -169,7 +169,7 @@ export function pasteCards() {
   selectOnly(fresh.filter(c => !inside.has(c.id) && !(c.onFrame && freshIds.has(c.onFrame))).map(c => c.id)); // select the tops, not every card inside them
   if (c0.from !== session.board.id) chirp(`Pasted ${fresh.length} card${fresh.length > 1 ? 's' : ''} ✦`, 2200);
 }
-export function init22() {
+export function initClipboard() {
   appState.pendingPaste = false;
 
   try {

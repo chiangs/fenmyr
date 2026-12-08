@@ -231,7 +231,7 @@ export function applyDocPage() {
   const paper = cssToHex(getComputedStyle(view).getPropertyValue('--paper').trim());
   view.classList.toggle('paper-dark', paper !== null && luminance(paper) < MIDDLE);
 }
-export function init53() {
+export function initDocEditor() {
   bubbleEl = $('dvBubble');
   initGuideBand();
 

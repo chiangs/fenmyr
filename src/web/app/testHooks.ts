@@ -291,6 +291,6 @@ const makeHooks = () => ({
 });
 export type TestHooks = ReturnType<typeof makeHooks>;
 
-export function init65() {
+export function initTestHooks() {
   if (window.fenmyrHost?.test) window.__fenmyr = makeHooks();
 }

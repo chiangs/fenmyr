@@ -7,7 +7,7 @@ import { closestTo } from '../ui/dom.ts';
 
 type Point = { x: number; y: number };
 type Pinch = { d: number; z: number; wx: number; wy: number };
-export function init63() {
+export function initTouch() {
   // ---------- touch: one finger pans an empty board, two fingers pinch to zoom, press and hold for the menu ----------
   {
     const pts = new Map<number, Point>();

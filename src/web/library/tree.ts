@@ -153,7 +153,7 @@ export async function moveBoard(id: string, folderId: string | null) {
     return true;
   });
 }
-export function init5() {
+export function initLibrary() {
   // ---------- the library: projects hold folders, folders hold boards ----------
   // stored as one small file: { projects: [{id, name, color, open}], folders: [{id, name, project, open}] }
   appState.projects = [];

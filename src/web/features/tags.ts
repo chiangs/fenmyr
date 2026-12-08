@@ -282,7 +282,7 @@ export function wireTagTyping(c: CardOf<'note'>, t: HTMLElement) {
   t.addEventListener('blur', () => setTimeout(close, 120));
 }
 
-export function init15() {
+export function initTags() {
   initTagAdd();
 
   $('selbar').addEventListener(

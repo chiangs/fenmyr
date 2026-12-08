@@ -68,7 +68,7 @@ export function styleWF(c: Card, el: HTMLElement) {
   }
   applyStroke(c, el);
 }
-export function init46() {
+export function initWireframes() {
   Fenmyr.fonts()
     .then(f => {
       if (f?.length) FONTS = f;

@@ -132,7 +132,7 @@ export const cardName = (cs: Card[]) => {
     name = one ? calledAs(one) || KIND_NAMES[one.type] || 'Card' : `${session.board.name} – ${cs.length} cards`;
   return name.slice(0, 60).trim() || 'Card';
 };
-export function init43() {
+export function initContextMenus() {
   const onMenu = (e: MouseEvent) => {
     // holding something (a sticker, a note to place, a shape) or a picker is open: a right-click just puts it down, like Esc
     if (placing || ['stampWheel', 'stampPick', 'shapePick', 'tplPick'].some(id => $(id).classList.contains('on'))) {

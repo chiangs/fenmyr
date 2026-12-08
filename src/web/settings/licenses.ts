@@ -141,7 +141,7 @@ export const newNoteColor = () =>
 
 export const snapTo = (v: number) => (settings.snap ? Math.round(v / 26) * 26 : v);
 
-export function init29() {
+export function initLicences() {
   $('openLicenses').onclick = openLicenses;
   $('licClose').onclick = closeLicenses;
 

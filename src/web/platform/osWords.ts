@@ -8,7 +8,7 @@ function uaPlatform() {
   const data: unknown = Reflect.get(navigator, 'userAgentData');
   return isRecord(data) && typeof data.platform === 'string' ? data.platform : '';
 }
-export function init3() {
+export function initOsWords() {
   // ---------- on Windows and Linux: ⌘K reads Ctrl+K, ⇧⌘G reads Ctrl+Shift+G (the keys themselves already take Ctrl), and the app's own words say PC, not Mac ----------
   // the browser version on a Windows or Linux computer counts too (an iPhone or iPad keeps ⌘)
   OS =

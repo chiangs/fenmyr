@@ -257,7 +257,7 @@ export function placeAt(w: Point) {
     void camOn(c);
   } // it waits for Start recording, so nothing records by surprise
 }
-export function init41() {
+export function initPlacing() {
   addEventListener(
     'pointermove',
     e => {

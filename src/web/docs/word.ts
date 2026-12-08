@@ -72,7 +72,7 @@ export async function downloadPDF() {
     $('dvSaved').textContent = '';
   }
 }
-export function init54() {
+export function initWordExport() {
   $('dvWide').onclick = () => {
     const w = $('docview').classList.toggle('wide');
     requestAnimationFrame(fitTools);

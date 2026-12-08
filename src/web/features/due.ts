@@ -301,7 +301,7 @@ export function slashDue(arg?: string) {
     acts,
   );
 }
-export function init32() {
+export function initDueReminders() {
   appState.dueHold = true;
 
   addEventListener('focus', () => dueArm());
