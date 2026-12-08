@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { type Launched, launch } from './support/launch.ts';
 import { longText, pasteIntoChat } from './support/paste.ts';
+import { quiet } from './support/settled.ts';
 
 const card = (id: string) => ({ id, type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, color: 'butter', text: id });
 const plain = (id: string, name: string) => ({
@@ -40,7 +41,7 @@ function rig(l: Launched) {
   };
   const until = async (ok: () => boolean | Promise<boolean>, what: string, ms = 6000) => {
     const end = Date.now() + ms;
-    while (Date.now() < end && !(await ok())) await page.waitForTimeout(80);
+    while (Date.now() < end && !(await ok())) await quiet(page, { motion: false });
     assert.ok(await ok(), what);
   };
   const chips = () => page.locator('#mcSees .mcs-chip.paste .mcs-t').allTextContents();
@@ -48,7 +49,7 @@ function rig(l: Launched) {
   const log = () => page.locator('#mcList').innerText();
   const go = async (id: string) => {
     await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-    await page.waitForTimeout(250);
+    await quiet(page, { motion: false });
   };
   // each ask waits in `gates` until the test refuses it, answers it or makes it fail
   const gate = () =>
@@ -81,7 +82,7 @@ function rig(l: Launched) {
   const paste = (lines: number) => pasteIntoChat(page, longText(lines));
   const open = async () => {
     await page.click('#mPill');
-    await page.waitForTimeout(400);
+    await quiet(page, { motion: false });
   };
   const label = (lines: number) => `Pasted text · ${lines} lines`;
   return { page, stored, until, chips, text, log, go, gate, settle, pending, send, paste, open, label };
@@ -153,7 +154,7 @@ const four = [80, 81, 82, 83],
       await page.fill('#mcInput', 'newer words');
       await r.settle(4, 'refuse');
       await r.until(async () => (await r.log()).includes('Not sent'), 'refused');
-      await page.waitForTimeout(200);
+      await quiet(page, { motion: false });
       assert.strictEqual(await r.text(), 'newer words', 'left alone');
       assert.match(await r.log(), /words two/, 'the log keeps them');
       await page.fill('#mcInput', '');
@@ -210,7 +211,7 @@ const four = [80, 81, 82, 83],
     await r.until(async () => (await r.pending()) === 10, 'the second is in flight');
     await r.settle(9, 'refuse');
     await r.until(async () => (await r.chips()).length === 2, 'both back');
-    await page.waitForTimeout(300);
+    await quiet(page, { motion: false });
     assert.deepStrictEqual((await r.chips()).sort(), [r.label(100), r.label(101)]);
     assert.strictEqual(await r.text(), 'one', 'the first refilled the empty input and the second left it');
     await page.fill('#mcInput', '');

@@ -28,7 +28,7 @@ await app
 
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const fontOf = (id: string) =>
   page.evaluate(i => window.__fenmyr.curBoard()?.cards.find(k => k.id === i)?.font ?? null, id);
@@ -49,18 +49,18 @@ const c = checks({
   after: async () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await settle(page, 150);
+    await settle(page, { motion: false });
   },
 });
 const { check } = c;
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     Object.assign(window.__fenmyr.view, { x: 300, y: 60, z: 0.8 });
     window.__fenmyr.applyView();
   });
-  await settle(page, 300);
+  await settle(page, { motion: false });
 
   await check('Esc on a row reached with Tab closes the picker, keeping the selection', async () => {
     await select(['head0']);
@@ -87,10 +87,10 @@ try {
     await page.keyboard.press('ArrowUp');
     assert.strictEqual(await focused(), 'row Use “Nunito”Google Fonts', '↑ from the search reaches the Use row');
     await page.keyboard.press('Enter');
-    await settle(page, 300);
+    await settle(page, { motion: false });
     assert.strictEqual(await fontOf('head0'), 'Nunito', 'where Enter uses Nunito itself');
     await page.keyboard.press('Control+z');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     await select(['head0']);
     await openFonts();
     await page.keyboard.type('Nunito');

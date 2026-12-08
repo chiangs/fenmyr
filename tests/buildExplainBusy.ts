@@ -12,6 +12,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-explain-busy-');
 const git = (...args: string[]) =>
@@ -36,7 +37,7 @@ const until = async (check: () => Promise<boolean> | boolean, what: string, ms =
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(100);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${JSON.stringify(await texts())} ${JSON.stringify(await heads())} ${await say()}`);
 };
@@ -46,7 +47,7 @@ const landed = (request: string) =>
   until(async () => (await texts()).includes(`Done: ${request}`), `the build “${request}” lands`);
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 400);
+  await settle(page, { motion: false });
 };
 const buttonsUnder = (text: string) =>
   page.evaluate(
@@ -82,7 +83,7 @@ const narrow = async () => {
   await page.mouse.down();
   await page.mouse.move(grip.x + 200, grip.y + 10, { steps: 4 });
   await page.mouse.up();
-  await settle(page, 400);
+  await settle(page, { motion: false });
   const width = await page.evaluate(() => document.getElementById('mcList')?.getBoundingClientRect().width ?? 0);
   assert(width < 282, `the chat is at its narrowest: ${width}`);
 };
@@ -106,7 +107,7 @@ try {
   }, repo);
   git('add', '-A');
   git('commit', '-qm', 'start');
-  await settle(page, 600);
+  await settle(page, { motion: false });
 
   standIn.next({ files: { 'src/App.tsx': app('A') }, reply: 'Done: A.' });
   await ask('A.');

@@ -1,6 +1,7 @@
 // Each check types Q after the change, so the stored text also shows where the caret was left.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const TAGGED = {
   id: 'keep',
@@ -53,7 +54,7 @@ async function fresh(n: Note) {
     f.applyView();
     return id;
   }, n);
-  await page.waitForTimeout(60);
+  await quiet(page, { motion: false });
   return id;
 }
 

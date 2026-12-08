@@ -13,6 +13,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-check-wait-');
 const git = (...args: string[]) =>
@@ -46,7 +47,7 @@ const until = async (check: () => Promise<boolean> | boolean, what: string, ms =
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(50);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${await lastLine()} ${JSON.stringify(await texts())}`);
 };
@@ -87,7 +88,7 @@ async function queuedBehind(request: string, files: Record<string, string>, mean
   while (Date.now() - at < 40000 && (kept < 0 || started < 0)) {
     if (kept < 0 && checkOf(request)) kept = Date.now() - at;
     if (started < 0 && standIn.builds().length > ran) started = Date.now() - at;
-    await page.waitForTimeout(50);
+    await quiet(page, { motion: false });
   }
   await landed(`Behind ${request}`);
   return { kept, started };
@@ -123,7 +124,7 @@ try {
     },
     { proto, capture },
   );
-  await settle(page, 600);
+  await settle(page, { motion: false });
 
   standIn.next({ files: { 'src/App.tsx': app('Captured') }, reply: 'Done: Captured.' });
   await ask('Captured.');
@@ -161,7 +162,7 @@ try {
     'Taken.',
     { 'index.html': stuck(await hangs()), 'src/App.tsx': app('Taken') },
     async () => {
-      await page.waitForTimeout(1000);
+      await quiet(page, { motion: false });
       fs.writeFileSync(path.join(repo, proto.dir, 'index.html'), index(''));
       await page.click('#pr-preview [data-pv="refresh"]');
     },
@@ -178,7 +179,7 @@ try {
   assert(taken.started > 0 && taken.started < 10000, `and the build behind it starts then (${taken.started} ms)`);
 
   const again = await queuedBehind('Again.', { 'index.html': index(''), 'src/App.tsx': app('Again') }, async () => {
-    await page.waitForTimeout(500);
+    await quiet(page, { motion: false });
     await page.click('#pr-preview [data-pv="refresh"]');
   });
   assert.deepStrictEqual(

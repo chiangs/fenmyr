@@ -12,6 +12,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-long-');
 fs.mkdirSync(path.join(repo, 'prototypes'));
@@ -66,7 +67,7 @@ const thread = (board: string, builds: number) =>
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
   await page.frameLocator('#pr-preview iframe').locator('h1').waitFor({ timeout: 30000 });
-  await settle(page, 800);
+  await settle(page, { motion: false });
 };
 // the words of each line, without its block or buttons
 const texts = () =>
@@ -75,7 +76,7 @@ const until = async (check: () => Promise<boolean>, what: string, ms = 20000) =>
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(50);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${JSON.stringify((await texts()).slice(-4))}`);
 };
@@ -97,7 +98,7 @@ async function restyled(cdp: CDPSession, act: () => Promise<unknown>) {
   cdp.on('Tracing.dataCollected', collect);
   await cdp.send('Tracing.start', { categories: 'devtools.timeline', transferMode: 'ReportEvents' });
   await act();
-  await page.waitForTimeout(600);
+  await quiet(page, { motion: false });
   const complete = new Promise(resolve => cdp.once('Tracing.tracingComplete', resolve));
   await cdp.send('Tracing.end');
   await complete;
@@ -119,7 +120,7 @@ async function costs(cdp: CDPSession, board: string) {
     );
     await until(async () => (await texts()).includes(`Three on ${board}.`), 'her line lands');
   });
-  await settle(page, 600);
+  await settle(page, { motion: false });
   const undo = await restyled(cdp, async () => {
     await page.locator('#mcList button', { hasText: 'Undo this build' }).last().click();
     await until(async () => (await lastHead()).endsWith('· undone'), 'the block says it is undone');

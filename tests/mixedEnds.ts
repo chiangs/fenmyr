@@ -3,6 +3,7 @@
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const board = wireframeBoard();
 const on = (id: string, type: string, y: number, more = {}) => ({
@@ -45,19 +46,19 @@ const shown = (sel: string) =>
 let slid: Awaited<ReturnType<typeof shown>> = null;
 const press = async (ids: string[], pop: string, slider: string, key: string) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
   await page.click(`#selbar [data-pop="${pop}"]`);
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
   assert.strictEqual(await page.getAttribute(`#selbar ${slider}`, 'aria-valuetext'), 'Mixed', `${pop} reads Mixed`);
   await page.focus(`#selbar ${slider}`);
   await page.keyboard.press(key);
-  await settle(page, 250);
+  await settle(page, { motion: false });
   const got = await values(ids);
   slid = await shown(`#selbar ${slider}`);
   await page.keyboard.press('Escape');
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 250);
+  await settle(page, { motion: false });
   return got;
 };
 

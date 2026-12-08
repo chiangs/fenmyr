@@ -2,6 +2,7 @@
 // and it goes to Unsorted when the writing is done, unless it's empty, a link, connected, or kept on the board.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 // the launcher waits for a card, so the board has one, well away from the middle of the view
 const far = { id: 'far', type: 'bigTitle', x: 4000, y: 4000, w: 200, h: 60, r: 0, text: 'Far away' };
@@ -21,11 +22,11 @@ const capture = async (text: string, key: string) => {
   await page.keyboard.press('Control+k');
   await page.locator('#capInput').fill(text);
   await page.keyboard.press(key);
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
 };
 const finishEditing = async () => {
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
 };
 
 await capture('plain idea', 'Enter');
@@ -47,7 +48,7 @@ assert.deepStrictEqual(
 assert.ok(!(await page.locator('#tray').getAttribute('class'))?.includes('closed'), 'Unsorted opens');
 
 await page.getByRole('button', { name: 'Keep on board' }).click();
-await page.waitForTimeout(150);
+await quiet(page, { motion: false });
 assert.deepStrictEqual(
   (await where()).board,
   ['longer idea with more words'],
@@ -91,9 +92,9 @@ await page.evaluate(() => {
 
 await capture('to undo', 'Shift+Enter');
 await finishEditing();
-await page.waitForTimeout(500);
+await quiet(page, { motion: false });
 await page.keyboard.press('Control+z');
-await page.waitForTimeout(300);
+await quiet(page, { motion: false });
 assert.deepStrictEqual(
   { board: (await where()).board, tray: (await where()).tray.includes('to undo') },
   { board: ['to undo'], tray: false },

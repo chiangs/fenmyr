@@ -4,6 +4,7 @@
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const board = wireframeBoard();
 const box = (id: string, x: number, y: number, more = {}) => ({
@@ -57,7 +58,7 @@ const card = async (id: string) => {
 };
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const arrange = () =>
   page.evaluate(() => ({
@@ -73,12 +74,12 @@ const arrange = () =>
   }));
 const pick = async (how: string) => {
   await page.click(`#selbar .sb-pop-align [data-arr="${how}"]`);
-  await page.waitForTimeout(450);
+  await quiet(page, { motion: false });
 };
 const undo = async () => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 
 try {
@@ -101,7 +102,7 @@ try {
   );
 
   await page.click('#selbar [data-pop="align"]');
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
   await pick('hcenter');
   const empty = await card('empty');
   assert.strictEqual(
@@ -127,7 +128,7 @@ try {
   await select(go.map(c => c.id));
   assert.strictEqual((await arrange()).dropdown, 'Align', 'a whole piece on a screen shows Align ▾');
   await page.click('#selbar [data-pop="align"]');
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
   await pick('bottom');
   const moved = (await cards(go.map(c => c.id))).sort((a, b) => a.id.localeCompare(b.id)),
     signin = await card('signin'),
@@ -156,7 +157,7 @@ try {
     b.disabled = false;
     b.click();
   });
-  await settle(page, 200);
+  await settle(page, { motion: false });
   const stayed = await card('lbox');
   assert.deepStrictEqual(
     [stayed.x, stayed.y],
@@ -172,7 +173,7 @@ try {
     'two pieces keep today’s inline buttons',
   );
   await page.click('#selbar [data-arr="top"]');
-  await settle(page, 200);
+  await settle(page, { motion: false });
   const [a, b] = await cards(['fbox', 'b2']);
   assert.deepStrictEqual([a?.y, b?.y], [100, 100], 'and Align tops lines them up with each other');
 

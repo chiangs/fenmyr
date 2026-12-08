@@ -4,6 +4,7 @@
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const board = wireframeBoard();
 const piece = (id: string, onFrame: string, x: number, y: number) => ({
@@ -60,18 +61,18 @@ const card = (id: string) =>
   }, id);
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const typeEnter = async (field: string, value: string) => {
   await page.click('#selbar [data-pop="place"]');
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
   await page.fill(`#selbar [data-size="${field}"]`, value);
   await page.keyboard.press('Enter');
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   // counts each time the box's x is set, which is each time a typed X is applied to it
   await page.evaluate(() => {
     const c = window.__fenmyr.curBoard()?.cards.find(k => k.id === 'fbox');
@@ -115,7 +116,7 @@ try {
     });
     window.__fenmyr.renderAll();
   });
-  await settle(page, 400);
+  await settle(page, { motion: false });
   await select(['cscr']);
   const before = { screen: await card('cscr'), piece: await card(added) };
   await typeEnter('x', String(before.screen.x + 300));
@@ -125,7 +126,7 @@ try {
     'a screen in a collection stays where the collection puts it, and so does what sits on it',
   );
   await page.click('#selbar [data-pop="place"]');
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
   assert.strictEqual(
     await page.inputValue('#selbar [data-size="x"]'),
     String(before.screen.x),
