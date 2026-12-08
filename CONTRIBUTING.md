@@ -34,7 +34,7 @@ The smoke test uses a throwaway data folder and stand-in `claude` and `whisper-c
 
 CLAUDE.md says how to [add a test](CLAUDE.md#add-a-test) and why each branch is its own worktree (under Rules). Two habits keep tests steady:
 
-- **Wait on the page, never on the clock.** Read a box or a colour after `still(page)`, or take it with `rect(page, selector)`, both from `tests/support/settled.ts`. A fixed sleep counts against the budget, and one that is the point of the test, such as a debounce, needs a `// sleeps on purpose: <why>` comment.
+- **Wait on the page, never on the clock.** Read a box or a colour after `still(page)`, or take it with `rect(page, selector)`, both from `tests/support/settled.ts`. After a click or a key whose effect comes from a timer or a save, `quiet(page)` from the same file also waits for the app's short timers and for the write, which `still` does not. A fixed sleep counts against the budget, and one that is the point of the test, such as a debounce, needs a `// sleeps on purpose: <why>` comment.
 - **Try the lag run.** `node tools/run-tests.ts --lag 50 <test>` starts every transition 50 ms late, so a test that guesses at timing fails on your machine before it flakes in CI.
 
 **A change people can see** runs `npm run visual`, which compares every state listed in `tools/visual-diff.ts` pixel by pixel with `origin/main`. Each state your change is meant to alter goes in `tools/visual-expected.json` with a reason, which the reviewer reads; anything else that moved is a mistake to fix. Once the change is on `main`, its entries no longer match a difference, and the next run lists them as stale: remove them then, so the file never excuses a change nobody meant.

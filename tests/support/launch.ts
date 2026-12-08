@@ -5,6 +5,7 @@ import { _electron, type BrowserContext, type ElectronApplication, type Page } f
 import { installClock } from './clock.ts';
 import { assertNoStrayPageErrors, type PageErrors } from './pageErrors.ts';
 import { still } from './settled.ts';
+import { watchTimers } from './timers.ts';
 
 export const ROOT = path.resolve(import.meta.dirname, '../..');
 const SCREEN = { width: 1440, height: 900 };
@@ -158,6 +159,8 @@ export async function launch({
       for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
     } catch {}
   }, store);
+  // before the clock, which replaces the page's timers with its own
+  await watchTimers(app.context());
   if (clock) await installClock(app.context());
   // A change with no transition is delayed too, so a test that measures one at once cancels the delay for those elements (CHANGES_AT_ONCE in tests/modeBar.ts).
   if (MOTION_DELAY_MS > 0)
