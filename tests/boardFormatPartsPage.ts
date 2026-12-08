@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
+import { reveal } from './support/reveal.ts';
 import { still } from './support/settled.ts';
 import { silentWav } from './support/silentWav.ts';
 import { board, byId, card, dialogsAnswer, rec } from './support/zipKit.ts';
@@ -177,8 +178,11 @@ try {
       const list: unknown = Reflect.get(window, key);
       return Array.isArray(list) ? list.map(String) : [];
     }, key);
+  await reveal(page, '#cards [data-id="au"] [data-act="memo-notes"]');
   await page.locator('#cards [data-id="au"] [data-act="memo-notes"]').click();
+  await reveal(page, '#cards [data-id="vd"] [data-act="vd-notes"]');
   await page.locator('#cards [data-id="vd"] [data-act="vd-notes"]').click();
+  await reveal(page, '#cards [data-id="vd"] [data-act="vd-copy"]');
   await page.locator('#cards [data-id="vd"] [data-act="vd-copy"]').click();
   await page.waitForFunction(() => {
     const asked: unknown = Reflect.get(window, '__asked'),

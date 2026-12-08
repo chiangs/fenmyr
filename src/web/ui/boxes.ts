@@ -1,5 +1,5 @@
 import { isRecord } from '../../shared/model.ts';
-import { $, stage, world } from '../core/dom.ts';
+import { $, world } from '../core/dom.ts';
 import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 
@@ -65,14 +65,14 @@ export function init58() {
     applySettings();
   };
 
-  // the board area never scrolls (it pans instead); if focusing something nudges it, snap it straight back
-  [stage, document.scrollingElement].forEach(el => {
-    el?.addEventListener('scroll', () => {
-      if (el.scrollTop || el.scrollLeft) {
-        el.scrollTop = 0;
-        el.scrollLeft = 0;
-      }
-    });
+  // the board area never scrolls (it pans instead): the stage is clipped, so nothing can scroll it, not even for a
+  // frame; if focusing something nudges the page itself, snap that straight back
+  const page = document.scrollingElement;
+  page?.addEventListener('scroll', () => {
+    if (page.scrollTop || page.scrollLeft) {
+      page.scrollTop = 0;
+      page.scrollLeft = 0;
+    }
   });
 
   addEventListener('scroll', () => {

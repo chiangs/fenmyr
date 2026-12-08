@@ -54,7 +54,7 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
 .keys.hide { display: none; }
 
 /* ---------- the stage ---------- */
-.stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; cursor: default; }
+.stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: clip; cursor: default; }
 .stage.panning, .stage.space { cursor: grab; } .stage.panning { cursor: grabbing; }
 .grid { position: absolute; inset: 0; background-image: radial-gradient(var(--dot) 1.4px, transparent 1.8px); background-size: 26px 26px; pointer-events: none; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }   /* will-change only while moving (below): left on, the board stays a picture drawn at its old size and zoomed-in text goes blurry */

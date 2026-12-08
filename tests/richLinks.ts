@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { reveal } from './support/reveal.ts';
 
 const GUIDE = 'https://example.org/guide';
 const LINKED = {
@@ -95,6 +96,7 @@ async function edit(text: string) {
     return id;
   }, text);
   const body = page.locator(`#cards [data-id="${id}"] .note-body`);
+  await reveal(page, `#cards [data-id="${id}"] .note-body`);
   await body.click();
   await page.waitForTimeout(450);
   await body.dblclick();
