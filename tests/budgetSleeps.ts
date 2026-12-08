@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import ts from 'typescript';
 import { findAsyncWaits } from '../tools/asyncWaits.ts';
+import { findLongLines, LINE_WIDTH } from '../tools/longLines.ts';
 import { findSleeps, MARKER, type SleepStyle } from '../tools/sleeps.ts';
 
 const find = (...lines: string[]) =>
@@ -83,6 +84,59 @@ assert.deepStrictEqual(
   ),
   [],
   'a sync predicate is not counted, nor an async call that is not waitForFunction, nor an async function inside a sync predicate',
+);
+
+const longLines = (lines: string[], prose = false) =>
+  findLongLines(ts.createSourceFile('x.ts', lines.join('\n'), ts.ScriptTarget.Latest, true), prose);
+// a line of `head`, as many `fill`s as fit and `tail`, `n` characters long when `fill` is one character
+const pad = (n: number, head: string, tail: string, fill = 'a') =>
+  head + fill.repeat(Math.floor((n - head.length - tail.length) / fill.length)) + tail;
+const W = LINE_WIDTH;
+// a template's ${ written inside a test's strings
+const D = '$';
+assert.strictEqual(W, 120, "the width is Biome's lineWidth in biome.json");
+assert.deepStrictEqual(
+  longLines([pad(W, 'const ', ' = 1;'), pad(W + 1, 'const ', ' = 1;'), pad(130, 'f(a, ', ');')]),
+  [2, 3],
+  'a line of code over the width is counted, and one at it is not',
+);
+assert.deepStrictEqual(
+  longLines([
+    pad(200, '// ', '.', ' word'),
+    '/**',
+    pad(200, ' *  ', '.', ' word'),
+    ' */',
+    pad(200, 'x(); // ', '.', ' word'),
+    pad(200, "  '", "',", ' word'),
+    pad(200, "throw new Error('", "');", ' word'),
+    pad(200, 'const said = `', '`;', ` ${D}{who} said`),
+    pad(200, "const url = 'https://example.com/", "';"),
+    pad(200, 'const re = /', '/;', '(a|b)'),
+    pad(200, "const ask = 'Reply as <why>: ", "';", ' <file>'),
+  ]),
+  [],
+  'a comment, a regular expression, and the words of a string or template that is not markup are not counted',
+);
+assert.deepStrictEqual(
+  longLines([
+    pad(200, 'const svg = \'<svg viewBox="0 0 24 24">', "</svg>';", '<i></i>'),
+    pad(200, `return \`<div class="${D}{cls}">`, '</div>`;', `<b>${D}{x}</b>`),
+    pad(200, 'const s = `${', '}`;', 'a.b().c(d) + '),
+    pad(200, '`<<<task ${', '}`', 'k.map(c => c.t).join(x) + '),
+  ]),
+  [1, 2, 3, 4],
+  'markup is counted with its code, and so is code inside a template',
+);
+assert.deepStrictEqual(
+  longLines([pad(200, 'const said = `', '`;', ` <b class="x">${D}{who}</b>`)], true),
+  [],
+  'in a file of prompts, markup in a literal is words',
+);
+const faces = '😀'.repeat(W - 20);
+assert.deepStrictEqual(
+  longLines([`const s = '<b>${faces}</b>';`]),
+  [],
+  'the width is counted in characters, not UTF-16 units',
 );
 
 console.log('budgetSleeps: ok');
