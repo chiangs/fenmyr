@@ -11,6 +11,7 @@ import type { Page } from 'playwright';
 import { writeStandIns } from '../smoke/standIns.ts';
 import { LONG, LONG_LENGTH, type Valid } from './fuzzInputs.ts';
 import { launch, ROOT } from './launch.ts';
+import { assertNoStrayPageErrors } from './pageErrors.ts';
 import { silentWav } from './silentWav.ts';
 import { board, manifestFor } from './zipKit.ts';
 
@@ -201,6 +202,8 @@ export async function startWorld(opNames: string[]) {
     async close() {
       server.close();
       await app.close().catch(() => undefined);
+      // not l.close(): an app the calls brought down is already a failed check, which this must not mask
+      assertNoStrayPageErrors(l.errors, undefined);
     },
     /** Notes a call that took the page down. */
     fell(why: string) {

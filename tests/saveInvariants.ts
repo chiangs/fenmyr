@@ -13,7 +13,14 @@ const onPage = board('b1', {
   view: VIEW,
   cards: [note('A', 0, 0), note('B', 1, 0)],
 });
-const l = await launch({ boards: [onPage], open: 'b1' });
+const l = await launch({
+  boards: [onPage],
+  open: 'b1',
+  pageErrors: {
+    allow: /^The board broke an invariant on save: /,
+    why: 'the test saves a board with a wire to a card that is gone, which fails the page in a test run',
+  },
+});
 const { page } = l;
 const { select, press } = lockKit(page, l.data);
 const named = () => l.errors.filter(e => e.includes('broke an invariant'));

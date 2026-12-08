@@ -14,7 +14,14 @@ import { rect, still } from './support/settled.ts';
 // a note's words, which the log must never hold: they are in the board and in an error that quotes them
 const SECRET = 'SECRET NOTE TEXT 8830';
 const note = { id: 'n1', type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, color: 'butter', name: 'Plan', text: SECRET };
-const l = await launch({ boards: [{ id: 'diag', name: 'Diagnostics', color: 'mint', cards: [note] }], open: 'diag' });
+const l = await launch({
+  boards: [{ id: 'diag', name: 'Diagnostics', color: 'mint', cards: [note] }],
+  open: 'diag',
+  pageErrors: {
+    allow: /^Unexpected token 'S', "SECRET NOT"/,
+    why: 'the test parses the note’s words as JSON on the page on purpose, so the log holds an error that quotes them',
+  },
+});
 const { page, app, data } = l;
 const c = checks();
 const button = '#copyDiagnostics';
@@ -34,7 +41,6 @@ fs.appendFileSync(
   path.join(data, 'fenmyr', 'logs', 'fenmyr.log'),
   `${JSON.stringify({ t: '2026-12-07T10:00:00.000Z', kind: 'by-hand', where: `${data}/boards/diag.json` })}\n`,
 );
-l.errors.length = 0;
 
 await page.click('#gearBtn');
 await page.click('#setTabs [data-tab="about"]');
@@ -106,7 +112,6 @@ await c.check('in a browser, there is no button and no line about it', async () 
   await page.evaluate(() => document.body.classList.remove('web'));
 });
 
-assert.deepStrictEqual(l.errors, [], 'no page errors');
 await l.close();
 c.done();
 console.log('DIAGNOSTICS COPY OK');

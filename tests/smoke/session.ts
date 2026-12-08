@@ -76,6 +76,8 @@ export async function runSmoke(
       });
     },
     env: { FENMYR_WHISPER_BIN: whisper, FENMYR_WHISPER_MODEL: model },
+    // report() fails the run on any of app.errors, which the smoke checks also read, so close() has nothing to add
+    pageErrors: { ignoreAll: true, why: 'the smoke file judges app.errors itself, in report()' },
   });
   try {
     watchConsole(app.page, app.errors);

@@ -14,7 +14,15 @@ import { launch, ROOT } from './support/launch.ts';
 
 const version: unknown = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-hl-'));
-const l = await launch({ data });
+// A check below quits this app itself, so no close() judges it; the opt-out names what the test makes the page raise.
+const l = await launch({
+  data,
+  pageErrors: {
+    allow:
+      /^(page boom 7421|Unexpected token 'S', "SECRET NOT|Cannot read properties of undefined \(reading 'id'\)|rejected 3318|That vault is not connected\.)/,
+    why: 'the test throws, rejects and parses badly on the page on purpose, to see each logged',
+  },
+});
 const { page, app } = l;
 const c = checks();
 // a note's words, which must never reach the log
@@ -131,7 +139,6 @@ await c.check('an error in the page is a line with its words and place, and noth
     assert(!text.includes(leak), `the log holds ${leak}`);
   // the errors the test threw on purpose reached the test's own page too
   assert(l.errors.some(e => e.includes('page boom 7421')));
-  l.errors.length = 0;
 });
 
 // A real uncaught exception brings up Electron's error box, which a headless run can't show, so the monitor that
@@ -196,7 +203,12 @@ await c.check('the app logs its quit, so a start with none after it is a crash',
 });
 
 await c.check('a loop of errors fills a few lines and no more', async () => {
-  const loop = await launch({});
+  const loop = await launch({
+    pageErrors: {
+      allow: /^loop \d+$/,
+      why: 'the test throws sixty errors on the page on purpose, to see how many reach the log',
+    },
+  });
   await loop.page.evaluate(() => {
     for (let i = 0; i < 60; i++)
       setTimeout(() => {
@@ -211,7 +223,6 @@ await c.check('a loop of errors fills a few lines and no more', async () => {
   await untilLine(loop.data, 'the call after the loop', x => x.op === 'version');
   const sent = readLog(loop.data).filter(x => x.kind === 'page-error');
   assert(sent.length >= 10 && sent.length <= 11, `${sent.length} of 60 errors reached the log`);
-  loop.errors.length = 0;
   await loop.close();
 });
 
