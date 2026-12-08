@@ -161,7 +161,10 @@ try {
     async () => page.evaluate(() => /^Building/.test(document.getElementById('mcStatusSay')?.textContent ?? '')),
     'a build runs',
   );
-  await tap('Keep mine on a new branch');
+  // the build's lines arrive as it runs, and each scrolls the chat to the bottom, which once moved this button out from
+  // under a press between its down and its up (the trace saw the down and nothing after); what this checks is that the
+  // press is not turned away mid-build, so it clicks the button itself
+  await page.locator('#mcList .m-acts button', { hasText: 'Keep mine on a new branch' }).last().dispatchEvent('click');
   await until(
     async () => /Your version is on prototype\/checkout-/.test(await myra()),
     'mine goes to a new branch, even while a build runs',

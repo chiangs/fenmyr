@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
 
@@ -59,14 +60,22 @@ assert.strictEqual(saved.subarray(1, 4).toString(), 'PNG', 'Download saves the p
 await app.evaluate(({ clipboard }) => clipboard.clear());
 await choose('Copy image');
 // Electron's clipboard reads and writes like the browser's: items holding a Blob per type
-const copied = await app.evaluate(async ({ clipboard, nativeImage }) => {
-  for (const item of await clipboard.read()) {
-    if (!item.types.includes('image/png')) continue;
-    const png = await item.getType('image/png');
-    return png instanceof Blob ? nativeImage.createFromBuffer(Buffer.from(await png.arrayBuffer())).getSize() : null;
-  }
-  return null;
-});
+// the copy decodes the picture and encodes a PNG before it writes, work quiet() can't see, so the clipboard is read until
+// the picture is on it
+const copied = await eventually(
+  () =>
+    app.evaluate(async ({ clipboard, nativeImage }) => {
+      for (const item of await clipboard.read()) {
+        if (!item.types.includes('image/png')) continue;
+        const png = await item.getType('image/png');
+        return png instanceof Blob
+          ? nativeImage.createFromBuffer(Buffer.from(await png.arrayBuffer())).getSize()
+          : null;
+      }
+      return null;
+    }),
+  { width: 4, height: 2 },
+);
 assert.deepStrictEqual(copied, { width: 4, height: 2 }, 'Copy image puts the picture on the clipboard');
 
 await app.evaluate(async ({ clipboard, ClipboardItem }, src) => {

@@ -21,8 +21,9 @@ try {
       const real = window.Fenmyr.gitStatus;
       let asked = 0;
       window.Fenmyr.gitStatus = async path => {
-        const s = await real(path),
-          first = ++asked === 1;
+        // counted as it is asked, not as git answers, which can be in either order
+        const first = ++asked === 1,
+          s = await real(path);
         // sleeps on purpose: the first read answers after the second, as a slow git status does under load
         if (first) await new Promise(done => setTimeout(done, 400));
         return s.kind === 'repo' ? { ...s, branch: first ? 'older' : 'newer' } : s;
