@@ -155,6 +155,19 @@ const LAST_RETRY = 30000;
 const failing = new Map<Board, { timer: ReturnType<typeof setTimeout>; wait: number }>();
 let failure = '';
 
+// What a test reads (window.__fenmyr.saves) to know its change is on disk. `changes` counts every save() and saveNow(). A
+// write takes the count it began at, so `written` is the last change a finished write holds, and a change made after a
+// test's mark is written once `written` reaches the `changes` of that moment. `writes` counts the writes that finished.
+let written = 0;
+let writes = 0;
+export const saveCounts = () => ({
+  changes: revision,
+  written,
+  writes,
+  pending: revision > written,
+  failing: failing.size > 0,
+});
+
 function showSaved() {
   const el = $('saved');
   const failed = failing.size > 0;
@@ -180,6 +193,8 @@ export function forgetFailedSave(id: string) {
 }
 
 async function writeBoard(board: Board) {
+  const began = revision,
+    open = board === session.board;
   const earlier = failing.get(board);
   // this write has every change the pending retry would
   if (earlier) clearTimeout(earlier.timer);
@@ -194,6 +209,8 @@ async function writeBoard(board: Board) {
     return;
   }
   failing.delete(board);
+  writes++;
+  if (open) written = Math.max(written, began);
   showSaved();
   dueIndex();
   void refreshBoardsAfterSave();
