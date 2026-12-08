@@ -4,7 +4,7 @@ import { selectOnly } from '../canvas/selection.ts';
 import { clamp } from '../core/base.ts';
 import { cardsEl } from '../core/dom.ts';
 import { save } from '../core/history.ts';
-import { appState, session } from '../core/state.ts';
+import { appState, session, stillOn } from '../core/state.ts';
 import type { MenuItem } from '../features/export.ts';
 import { boardMenu } from '../features/export.ts';
 import { ask } from '../myra/chat.ts';
@@ -24,6 +24,10 @@ const errorName = (e: unknown) => (e instanceof Error ? e.name : '');
 
 // ---------- which camera and microphone: the person picks, Myra remembers, and falls back to the default if one is unplugged ----------
 const micC = () => (settings.micId ? { deviceId: { exact: settings.micId } } : true);
+
+export const stopTracks = (stream: MediaStream) => {
+  for (const t of stream.getTracks()) t.stop();
+};
 
 export async function openMedia(video: boolean) {
   const want = () => ({
@@ -114,9 +118,11 @@ async function record(c: VoiceMemoCard) {
   let stream = appState.warm?.active ? appState.warm : null;
   appState.warm = null;
   clearTimeout(warmT);
+  const boardId = session.board.id;
   try {
     if (!stream) stream = await openMedia(false);
   } catch (_e) {
+    if (!stillOn(boardId)) return;
     say(`I can't hear you yet. Let Fenmyr use the microphone (${privacy('Microphone')}), then try again.`, 9000);
     if (!c.src) {
       session.sel = new Set([c.id]);
@@ -124,6 +130,8 @@ async function record(c: VoiceMemoCard) {
     }
     return;
   }
+  // the microphone was asked for on a board that has been left while it was allowed: nothing records for a card not here
+  if (!stillOn(boardId)) return stopTracks(stream);
   const chunks: Blob[] = [],
     recorder = new MediaRecorder(stream),
     ac = new AudioContext(),
@@ -142,9 +150,7 @@ async function record(c: VoiceMemoCard) {
     discard: () => {
       recorder.onstop = null;
       if (recorder.state !== 'inactive') recorder.stop();
-      stream.getTracks().forEach(t => {
-        t.stop();
-      });
+      stopTracks(stream);
       ac.close();
       live.delete(c.id);
       dropRecording(c.id);
@@ -165,9 +171,7 @@ async function record(c: VoiceMemoCard) {
   recorder.ondataavailable = e => chunks.push(e.data);
   recorder.onstop = async () => {
     try {
-      stream.getTracks().forEach(t => {
-        t.stop();
-      });
+      stopTracks(stream);
       ac.close();
       live.delete(c.id);
       const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' }),
@@ -293,9 +297,7 @@ function stopMemo(c: VoiceMemoCard): Promise<void> {
     if (L.recorder.state !== 'inactive') L.recorder.stop();
     return L.saved;
   }
-  L.stream.getTracks().forEach(t => {
-    t.stop();
-  });
+  stopTracks(L.stream);
   L.ac.close();
   live.delete(c.id);
   dropRecording(c.id);
@@ -336,15 +338,14 @@ export function voiceMemoAct(c: VoiceMemoCard, act: string, e?: MouseEvent) {
     return;
   }
   if (act === 'memo-dev' && e) {
+    const boardId = session.board.id;
     void devicePick(e, [['audioinput', 'Microphone', 'micId']], async () => {
       if (appState.warm) {
-        appState.warm.getTracks().forEach(t => {
-          t.stop();
-        });
+        stopTracks(appState.warm);
         appState.warm = null;
       }
       await readyToRecord();
-      renderCard(c);
+      if (stillOn(boardId)) renderCard(c);
     });
     return;
   }

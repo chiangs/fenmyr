@@ -1,7 +1,7 @@
 import type { Board, CardOf } from '../../shared/model.ts';
 import { inCommit, readCapture } from '../../shared/repos.ts';
 import { stage } from '../core/dom.ts';
-import { session } from '../core/state.ts';
+import { session, stillOn } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { say } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
@@ -20,10 +20,14 @@ type Prototype = Extract<Board, { kind: 'prototype' }>;
 const CARD_W = 260;
 const failed = (e: unknown) => say(e instanceof Error ? e.message : String(e), 8000);
 
-async function take(commit: string) {
+// `board`: the prototype asked about. A commit or git can take a while, and a picture of the screen once another board
+// is open would not be of its preview, so nothing is taken then.
+async function take(board: string, commit: string) {
+  if (!stillOn(board)) return say('Another board is open now, so I didn’t take the capture.', 5000);
   const shot = previewShot();
   if (!shot || shot.rect.w < 4 || shot.rect.h < 4) return say('Open the preview first, then capture it.', 5000);
   const src = await Fenmyr.captureArea(shot.rect).catch(() => '');
+  if (!stillOn(board)) return say('Another board is open now, so I didn’t take the capture.', 5000);
   if (!src) return say('I couldn’t take a picture of the preview.', 5000);
   const h = Math.round((CARD_W * shot.rect.h) / shot.rect.w) + 16,
     capture = { commit, device: shot.device, width: shot.width, at: Date.now() },
@@ -42,7 +46,7 @@ async function commitThenTake(b: Prototype, root: string, message: string) {
     const s = await Fenmyr.gitCommit({ root, dir: b.proto.dir, message });
     if (s.kind === 'busy') return hostBusy('commit');
     void renderGitBar(b);
-    if (s.kind === 'repo' && s.head) await take(s.head);
+    if (s.kind === 'repo' && s.head) await take(b.id, s.head);
   } catch (e) {
     failed(e);
   }
@@ -57,7 +61,7 @@ export async function takeCapture(b: Prototype) {
   const s = await Fenmyr.gitStatus(root).catch(() => null);
   if (s?.kind !== 'repo') return say('Git can’t read this prototype’s repo.', 5000);
   const pending = s.changed.filter(c => inCommit(b.proto.dir, c.path)).length;
-  if (!pending && s.head) return take(s.head);
+  if (!pending && s.head) return take(b.id, s.head);
   const repo = s.root.split('/').pop() ?? s.root,
     branch = s.branch ?? 'this branch',
     message = `Update ${b.name}`,

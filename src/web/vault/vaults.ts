@@ -2,8 +2,8 @@ import type { Board, Project, StoredBoard, VaultGrant } from '../../shared/model
 import type { Vault, VaultScan } from '../../shared/ops.ts';
 import { copyOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
-import { save } from '../core/history.ts';
-import { appState, session } from '../core/state.ts';
+import { appState, session, stillOn } from '../core/state.ts';
+import { changeBoard } from '../library/boardWrites.ts';
 import { saveLib } from '../library/tree.ts';
 import { chirp } from '../myra/say.ts';
 import { setTab } from '../settings/colors.ts';
@@ -271,13 +271,16 @@ export async function editVaultAccess(kind: 'project' | 'board', obj: Project | 
     inherit: p ? p.name : null,
   });
   if (!r) return;
-  if (r.follow) delete b.vaultAccess;
-  else b.vaultAccess = r.grants;
-  if (session.board && session.board.id === b.id) {
-    save();
+  // the board may have been opened or left while the dialog was up, so the change goes to it wherever it is now
+  await changeBoard(b.id, x => {
+    if (r.follow) delete x.vaultAccess;
+    else x.vaultAccess = r.grants;
+    return true;
+  });
+  if (stillOn(b.id)) {
     void refreshVaultNotes();
     applyToolbar();
-  } else await Fenmyr.save(b);
+  }
   chirp(r.follow ? `“${b.name}” follows its project ✦` : `Saved: “${b.name}” has its own vault access ✦`, 3500);
   document.dispatchEvent(new Event(USE_EVENT));
 }

@@ -5,7 +5,8 @@ import { selectOnly } from '../canvas/selection.ts';
 import { codeOf, messageOf } from '../core/base.ts';
 import { $, cardsEl } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
-import { session } from '../core/state.ts';
+import { session, stillOn } from '../core/state.ts';
+import { toTrayOf } from '../library/boardWrites.ts';
 import { card } from '../model/boards.ts';
 import { say } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
@@ -71,8 +72,11 @@ export async function toggleVaultNoteFull(c: VaultNote) {
     say('This board isn’t allowed to read that note.', 3500);
     return;
   }
+  const boardId = session.board.id;
   try {
     const n = await Fenmyr.vaultNote(vault, path, g.folders, true);
+    // the full text is only shown, never saved, so a board left meanwhile has nothing to keep
+    if (!stillOn(boardId)) return;
     vaultNoteFull.set(c.id, { body: n.body || '', truncated: !!n.truncated });
     renderCard(c);
   } catch (e) {
@@ -188,6 +192,7 @@ export async function refreshVaultNotes(b = session.board) {
 }
 
 export async function addVaultNote(g: VaultGrant, rel: string) {
+  const boardId = session.board.id;
   const n = await Fenmyr.vaultNote(g.vault, rel, g.folders),
     w = centerWorld(),
     c = card('vaultNote', {
@@ -201,6 +206,8 @@ export async function addVaultNote(g: VaultGrant, rel: string) {
     });
   c.x = snapTo(w.x - c.w / 2);
   c.y = snapTo(w.y - c.h / 2);
+  // picked just before the person opened another board: it waits in the Unsorted tray of the board it was picked for
+  if (!stillOn(boardId)) return void (await toTrayOf(boardId, [c]));
   remember();
   addCard(c, true);
   selectOnly([c.id]);

@@ -1,5 +1,6 @@
 import { codeOf, messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
+import { session, stillOn } from '../core/state.ts';
 import { GUIDE } from '../myra/chat.ts';
 import { say } from '../myra/say.ts';
 import { startJob } from '../myra/status.ts';
@@ -11,8 +12,10 @@ import { hidePop } from './menus.ts';
 // ---------- Myra rewrites the words you selected ----------
 export async function rewrite(how: string) {
   hidePop();
-  const e = ed;
-  if (!e) return;
+  const e = ed,
+    doc = docCard,
+    boardId = session.board.id;
+  if (!e || !doc) return;
   const { from, to } = e.state.selection;
   if (from === to) return;
   const text = e.state.doc.textBetween(from, to, '\n'),
@@ -22,8 +25,13 @@ export async function rewrite(how: string) {
   const job = startJob({ kind: 'rewriting' });
   $('dvSaved').textContent = 'Myra is rewriting…';
   try {
-    const out = ((await Fenmyr.rewrite(text, how, docCard?.title || '', around)) || '').trim();
+    const out = ((await Fenmyr.rewrite(text, how, doc.title || '', around)) || '').trim();
     if (!out) throw new Error('Myra came back empty-handed');
+    // the editor is shared by every doc, so once this one is closed its words would land in another, or nowhere
+    if (docCard !== doc || !stillOn(boardId)) {
+      say('That doc was closed before I finished, so I left it as it was.', 6000);
+      return;
+    }
     const multi = /\n/.test(out);
     e.chain()
       .focus()
