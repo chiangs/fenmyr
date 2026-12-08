@@ -7,7 +7,8 @@
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { checks } from './support/checks.ts';
-import { launch, settle } from './support/launch.ts';
+import { launch } from './support/launch.ts';
+import { still } from './support/settled.ts';
 
 const board = wireframeBoard();
 const on = (id: string, type: string, x: number, y: number, w: number, h: number, more = {}) => ({
@@ -72,8 +73,18 @@ const strip = () =>
   });
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 300);
+  await still(page);
 };
+// the window has its new size, and the bar and the page have answered it
+const resize = async (w: number, h: number) => {
+  await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0]?.setSize(size.w, size.h), { w, h });
+  await page.waitForFunction(size => innerWidth === size.w && innerHeight === size.h, { w, h });
+  await still(page);
+};
+// Esc hands the keyboard back to the button that opened the dropdown or picker a frame later. A wait that gives up says
+// nothing of what had it instead, so the assertion that follows does.
+const keyboardOn = (pop: string) =>
+  page.waitForFunction(p => document.activeElement?.getAttribute('data-pop') === p, pop).catch(() => undefined);
 // where an open box sits against the strip
 const above = (sel: string) =>
   page.evaluate(s => {
@@ -85,14 +96,13 @@ const c = checks({
   after: async () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await settle(page, 200);
+    await still(page);
   },
 });
 const { check } = c;
 
 try {
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1280, 800));
-  await settle(page, 800);
+  await resize(1280, 800);
   for (const [what, ids] of Object.entries(SELECTIONS))
     await check(`at 1280, the ${what}`, async () => {
       await select(ids);
@@ -101,13 +111,12 @@ try {
       const before = BEFORE[what];
       if (!before) return;
       await page.click('#selbar [data-pieces]');
-      await settle(page, 400);
+      await still(page);
       const old = (await strip()).tucked.filter(n => !NEW.includes(n));
       assert.deepStrictEqual(old.sort(), [...before].sort(), `with the picker open it tucks away what it did before`);
     });
 
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(390, 844));
-  await settle(page, 800);
+  await resize(390, 844);
   await check('the phone, a text', async () => {
     await select(['ftext']);
     const s = await strip();
@@ -122,10 +131,10 @@ try {
     );
     await page.click('#selbar [data-pop="more"]');
     await page.click('#selbar [data-pop="type"]');
-    await page.waitForTimeout(250);
+    await still(page);
     assert.ok(await above('#selbar [data-popw="type"] > .sb-pop'), 'Type ▾ opens above the strip, inside the window');
     await page.getByRole('button', { name: 'Bold' }).click();
-    await settle(page, 200);
+    await still(page);
     const w = await page.evaluate(() => {
       const c = window.__fenmyr.curBoard()?.cards.find(k => k.id === 'ftext');
       return c?.type === 'text' ? c.weight : null;
@@ -146,7 +155,7 @@ try {
     );
     await page.click('#selbar [data-pop="more"]');
     await page.click('#selbar [data-chicon]');
-    await page.waitForTimeout(300);
+    await still(page);
     const p = await page.evaluate(() => {
       const r = document.getElementById('piecePick')?.getBoundingClientRect(),
         dock = document.getElementById('dock')?.getBoundingClientRect();
@@ -161,7 +170,7 @@ try {
     );
     // a press on Change icon again, as from ···, closes it
     await page.evaluate(() => document.querySelector<HTMLElement>('#selbar [data-chicon]')?.click());
-    await settle(page, 250);
+    await still(page);
     assert.ok(await page.evaluate(() => document.getElementById('piecePick')?.hidden), 'a second press closes it');
     assert.strictEqual(
       await page.getAttribute('#selbar [data-chicon]', 'aria-expanded'),
@@ -193,9 +202,9 @@ try {
     await page.click('#selbar [data-pop="place"]');
     await page.locator('#selbar [data-sbfont="screen"]').focus();
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(150);
+    await page.waitForFunction(() => document.activeElement?.closest('#fontPop'));
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
+    await keyboardOn('more');
     assert.strictEqual(
       await page.evaluate(() => document.activeElement?.getAttribute('data-pop')),
       'more',
@@ -203,8 +212,7 @@ try {
     );
   });
 
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(800, 800));
-  await settle(page, 800);
+  await resize(800, 800);
   await check('at 800, Change icon from ··· gives the keyboard back to ··· on Esc', async () => {
     await select(['ficon']);
     await page.click('#selbar [data-pop="more"]');
@@ -216,7 +224,7 @@ try {
       '··· closes as the picker opens',
     );
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
+    await keyboardOn('more');
     assert.strictEqual(
       await page.evaluate(() => document.activeElement?.getAttribute('data-pop')),
       'more',
