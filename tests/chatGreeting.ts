@@ -2,6 +2,7 @@
 // open, the starters come from the board, and a click on one asks it as your question.
 import assert from 'node:assert';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const card = (id: string, type: string, i: number, more = {}) => ({
   id,
@@ -44,11 +45,11 @@ const ideas = () =>
 async function openChat() {
   if (!(await page.evaluate(() => !!document.getElementById('myra')?.classList.contains('chat'))))
     await page.click('#mPill');
-  await page.waitForTimeout(400);
+  await quiet(page, { motion: false });
 }
 async function closeChat() {
   await page.click('#mcClose');
-  await page.waitForTimeout(400);
+  await quiet(page, { motion: false });
 }
 
 await page.evaluate(() => {
@@ -72,7 +73,7 @@ await check('a rename while the chat is open shows in her hello', async () => {
     field.value = 'Juniper';
     field.dispatchEvent(new Event('input'));
   });
-  await page.waitForTimeout(100);
+  await quiet(page, { motion: false });
   assert.strictEqual(await hello(), 'Hi! I’m Juniper ✦');
 });
 
@@ -96,16 +97,16 @@ await check('selecting cards with the chat open updates the starters', async () 
   await page.keyboard.down('Shift');
   await page.mouse.click(other.x + 20, other.y + 10);
   await page.keyboard.up('Shift');
-  await page.waitForTimeout(200);
+  await quiet(page, { motion: false });
   assert.strictEqual((await ideas())[0], 'Compare these 2 cards', 'two cards');
 });
 
 await check('a selection left out of the next message offers the board starters', async () => {
   await page.click('#mcSees [data-chip="sel"] .mcs-x');
-  await page.waitForTimeout(200);
+  await quiet(page, { motion: false });
   assert.strictEqual((await ideas())[0], 'Group my 6 notes by theme', 'left out');
   await page.click('#mcSees [data-chip="sel"]');
-  await page.waitForTimeout(200);
+  await quiet(page, { motion: false });
   assert.strictEqual((await ideas())[0], 'Compare these 2 cards', 'put back');
 });
 
@@ -131,7 +132,7 @@ await check('a long name with no spaces wraps in a 280 px chat', async () => {
     field.value = 'WWWWWWWWWWWWWWWWWW';
     field.dispatchEvent(new Event('input'));
   });
-  await page.waitForTimeout(100);
+  await quiet(page, { motion: false });
   const fit = await page.evaluate(() => {
     const list = document.getElementById('mcList');
     return { scroll: list?.scrollWidth ?? 0, client: list?.clientWidth ?? 0 };
@@ -149,7 +150,7 @@ await check('with one card selected the starters offer to add to it', async () =
 
 await check('a click on a starter asks it as your question', async () => {
   await page.locator('#mcList .mc-ideas button', { hasText: 'Sum up my doc' }).click();
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const rows = await page.evaluate(() =>
     [...document.querySelectorAll('#mcList .mc-msg.me')].map(d => d.firstChild?.textContent ?? ''),
   );

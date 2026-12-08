@@ -19,12 +19,12 @@ const focus = () =>
   });
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const openOn = async (id: string) => {
   await select([id]);
   if (!(await open())) await page.click('#selbar [data-pieces]');
-  await settle(page, 250);
+  await settle(page, { motion: false });
   assert.ok(await open(), `the picker opens on ${id}`);
 };
 const screenPoint = (id: string, fx: number, fy: number) =>
@@ -49,12 +49,12 @@ const bare = () =>
 const closes = async (why: string, act: () => Promise<void>, on = 'signin') => {
   await openOn(on);
   await act();
-  await settle(page, 250);
+  await settle(page, { motion: false });
   assert.ok(!(await open()), `${why} closes the picker`);
 };
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
 
   await openOn('signin');
   await page.fill('#pkSearch', 'abc');
@@ -65,7 +65,7 @@ try {
     'Esc with words clears them and keeps the picker',
   );
   await page.press('#pkSearch', 'Escape');
-  await settle(page, 150);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(
     [await open(), await focus()],
     [false, 'signin'],
@@ -89,15 +89,15 @@ try {
     'empty',
   );
   await page.keyboard.press('Control+z');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   await closes('Home', () => page.evaluate(() => window.__fenmyr.openHome()));
   await page.keyboard.press('Escape');
-  await settle(page, 400);
+  await settle(page, { motion: false });
 
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('w');
   await page.keyboard.press('Enter');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const made = await page.evaluate(() => window.__fenmyr.sel[0] ?? '');
   await closes(
     'undoing its screen',
@@ -111,7 +111,7 @@ try {
   await openOn('signin');
   const piece = await screenPoint('head0', 0.5, 0.5);
   await page.mouse.click(piece.x, piece.y);
-  await settle(page, 250);
+  await settle(page, { motion: false });
   assert.ok(await open(), 'a press on a piece in its screen keeps the picker');
   const held = await page.evaluate(() => window.__fenmyr.sel);
   await page.keyboard.press('Escape');
@@ -123,9 +123,9 @@ try {
   await openOn('signin');
   const before = await count();
   await page.click('#pkGrid [data-pk-piece="Divider"]');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   await page.keyboard.press('Control+z');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual([await count(), await open()], [before, true], 'an undo of a pick keeps the picker');
 
   // selecting the screen opens the picker by itself, so × closes it after, to open it from the keyboard
@@ -135,7 +135,7 @@ try {
   await page.keyboard.press('F10');
   assert.strictEqual(await focus(), 'signin', 'F10 lands on Pieces, the bar’s first control');
   await page.keyboard.press('Enter');
-  await settle(page, 250);
+  await settle(page, { motion: false });
   assert.deepStrictEqual([await open(), await focus()], [true, 'pkSearch'], 'Enter opens the picker, in its search');
   const told = () =>
     page.evaluate(() => {
@@ -147,7 +147,7 @@ try {
         [...document.querySelectorAll('#piecePick [data-pk-view]')].map(b => b.getAttribute('aria-pressed')).join(),
       ];
     });
-  await settle(page, 100);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(
     await told(),
     ['true', 'dialog', 'Pieces', 'true,false'],
@@ -177,7 +177,7 @@ try {
   assert.ok((await count()) > n && heading, 'Enter on a cell adds it to the screen');
   assert.ok(await open(), 'and the picker stays open');
   await page.keyboard.press('Escape');
-  await settle(page, 150);
+  await settle(page, { motion: false });
   assert.deepStrictEqual([await open(), await focus()], [false, 'signin'], 'Esc on a cell closes, back on Pieces');
   assert.strictEqual((await told())[0], 'false', 'and Pieces says it is collapsed');
 
@@ -195,7 +195,7 @@ try {
       { x, y, z },
     );
     await openOn(on);
-    await settle(page, 300);
+    await settle(page, { motion: false });
     const r = await page.evaluate(() => {
       const a = document.getElementById('selbar')?.getBoundingClientRect(),
         b = document.getElementById('piecePick')?.getBoundingClientRect(),
@@ -218,12 +218,12 @@ try {
     window.__fenmyr.applyView();
   });
   await openOn('empty');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     Object.assign(window.__fenmyr.view, { x: 665, y: 60, z: 0.5 });
     window.__fenmyr.applyView();
   });
-  await settle(page, 400);
+  await settle(page, { motion: false });
   const moved = await page.evaluate(() => ({
     bar: document.getElementById('selbar')?.getBoundingClientRect().right ?? 0,
     side: document.getElementById('sideR')?.firstElementChild?.getBoundingClientRect().left ?? 0,

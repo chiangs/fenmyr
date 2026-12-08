@@ -4,6 +4,7 @@
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -27,7 +28,7 @@ const opacityOf = (id: string) =>
   }, id);
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const trigger = () =>
   page.evaluate(() => {
@@ -42,13 +43,13 @@ const slider = () =>
 const undo = async () => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const c = checks({
   after: async () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await settle(page, 150);
+    await settle(page, { motion: false });
   },
 });
 const { check } = c;
@@ -63,12 +64,12 @@ try {
     );
     assert.ok(!(await page.locator('#selbar [data-pop="fill"]').count()), 'a picture still has no Fill');
     await page.click('#selbar [data-pop="opacity"]');
-    await page.waitForTimeout(150);
+    await quiet(page, { motion: false });
     await page.click('#selbar [data-bopn]');
     await page.keyboard.press('Control+a');
     await page.keyboard.type('40');
     await page.keyboard.press('Enter');
-    await settle(page, 200);
+    await settle(page, { motion: false });
     assert.strictEqual(await opacityOf('pic'), 0.4, 'the picture is at 40%');
     assert.deepStrictEqual(await trigger(), { shows: '40%', name: 'Opacity, 40%' }, 'and the trigger says so');
     assert.ok(
@@ -83,11 +84,11 @@ try {
     await select(['pic', 'pic2']);
     assert.deepStrictEqual(await trigger(), { shows: 'Opacity', name: 'Opacity, mixed' }, 'the trigger reads mixed');
     await page.click('#selbar [data-pop="opacity"]');
-    await page.waitForTimeout(150);
+    await quiet(page, { motion: false });
     assert.deepStrictEqual(await slider(), { mixed: true, read: 'Mixed' }, 'the slider reads Mixed');
     await page.focus('#selbar [data-bop]');
     await page.keyboard.press('ArrowLeft');
-    await settle(page, 150);
+    await settle(page, { motion: false });
     assert.deepStrictEqual([await opacityOf('pic'), await opacityOf('pic2')], [0.99, 0.49], 'each fades a step');
     await page.keyboard.press('Escape');
     await undo();
@@ -111,7 +112,7 @@ try {
       );
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('ArrowRight');
-      await settle(page, 150);
+      await settle(page, { motion: false });
       assert.deepStrictEqual([await opacityOf('b1'), await opacityOf('b2')], [0.41, 0.81], 'and ArrowRight back up');
       await page.keyboard.press('PageDown');
       await settle(page, 150);
@@ -134,7 +135,7 @@ try {
   await check('dragging the Mixed slider sets both, and it reads their opacity from then on', async () => {
     await select(['b1', 'b2']);
     await page.click('#selbar [data-pop="fill"]');
-    await page.waitForTimeout(150);
+    await quiet(page, { motion: false });
     await page.$eval('#selbar [data-bop]', el => {
       if (!(el instanceof HTMLInputElement)) return;
       el.value = '60';

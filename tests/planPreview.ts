@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import type { MyraReply } from '../src/shared/myraReply.ts';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const BOARDS = ['layer', 'pointer', 'hover', 'glide'];
 const l = await launch({ boards: BOARDS.map(id => replyBoard(id, id)), open: 'layer', claude: true });
@@ -22,9 +23,9 @@ async function check(name: string, run: () => Promise<void>) {
   }
 }
 async function open(id: string) {
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 300);
+  await settle(page, { motion: false });
 }
 const chat = () => page.evaluate(() => document.getElementById('mPill')?.click());
 const lists = () =>
@@ -35,7 +36,7 @@ const lists = () =>
 // her reply, held as a plan, as if Claude had just sent it
 async function planned(reply: MyraReply) {
   await page.evaluate(r => window.__fenmyr.answerMyra(r, 'q'), reply);
-  await settle(page, 800);
+  await settle(page, { motion: false });
   assert(await page.evaluate(() => window.__fenmyr.heldLists() !== null), 'it waits as a plan');
 }
 const boxes = () =>
@@ -127,7 +128,7 @@ await check('a click and a marquee through the preview reach the card and the bo
     remove: ['n4'],
   });
   await page.keyboard.press('Escape');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const gone = await onScreen('n4'),
     here = (await boxes()).find(b => b.kind === 'add'),
     spot = here && (await onScreen(here.id));
@@ -142,7 +143,7 @@ await check('a click and a marquee through the preview reach the card and the bo
   );
   assert.deepStrictEqual(under, ['card', 'stage'], 'the pointer finds the card and the board under the boxes');
   await page.mouse.click(gone.cx, gone.cy);
-  await settle(page, 200);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await page.evaluate(() => window.__fenmyr.sel), ['n4'], 'a click selects the card under it');
   await page.keyboard.press('Escape');
   // from inside the new note's box, on the empty board, to the middle of the second note below it
@@ -152,7 +153,7 @@ await check('a click and a marquee through the preview reach the card and the bo
   await page.mouse.down();
   await page.mouse.move(n2.x + n2.width / 2, n2.y + n2.height / 2, { steps: 8 });
   await page.mouse.up();
-  await settle(page, 200);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await page.evaluate(() => window.__fenmyr.sel), ['n2'], 'a marquee from inside a box selects');
 });
 
@@ -164,14 +165,14 @@ await check('hovering a step lights its boxes and dims the rest', async () => {
     lit = async () => (await boxes()).filter(b => b.hot).map(b => b.id),
     dimmed = () => page.evaluate(() => document.getElementById('planPreview')?.classList.contains('lit'));
   await step(1).hover();
-  await settle(page, 100);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await lit(), ['n1'], 'step 2 lights the reworded note');
   assert.strictEqual(await dimmed(), true, 'and the others dim');
   await step(0).hover();
-  await settle(page, 100);
+  await settle(page, { motion: false });
   assert.strictEqual((await lit()).length, 13, 'step 1 lights the kanban and its cards');
   await step(2).hover();
-  await settle(page, 100);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await lit(), ['n4']);
   await page.mouse.move(1, 1);
   await settle(page, 100);
@@ -183,7 +184,7 @@ await check('the view glides to show the preview beside the open chat', async ()
   await open('glide');
   await chat();
   await planned(FAR);
-  await page.waitForTimeout(700);
+  await quiet(page, { motion: false });
   const shown = await page.evaluate(() => {
     const c = document.getElementById('mChat')?.getBoundingClientRect(),
       bs = [...document.querySelectorAll('#planPreview .pp-box')].map(b => b.getBoundingClientRect());

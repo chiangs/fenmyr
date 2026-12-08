@@ -6,6 +6,7 @@
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const board = wireframeBoard();
 const on = (id: string, type: string, x: number, y: number, w: number, h: number, more = {}) => ({
@@ -38,12 +39,12 @@ const card = (id: string): Promise<Shot> =>
   }, id);
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const trigger = () => page.evaluate(() => document.querySelector('#selbar [data-pop="place"]')?.textContent?.trim());
 const open = async () => {
   await page.click('#selbar [data-pop="place"]');
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
 };
 const isOpen = () => page.evaluate(() => !!document.querySelector('#selbar [data-popw="place"].open'));
 const focused = () =>
@@ -65,11 +66,11 @@ const field = (name: string) =>
 const undo = async () => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await select(['fbox']);
   assert.strictEqual(await trigger(), '160 × 100', 'a box’s trigger shows its size');
   await open();
@@ -85,11 +86,11 @@ try {
     ['Rotation in degrees', '15'],
   ] as const) {
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(450);
+    await quiet(page, { motion: false });
     await field(name).fill(v);
   }
   await page.keyboard.press('Enter');
-  await settle(page, 200);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(
     await card('fbox'),
     { x: 520, y: 120, w: 200, h: 90, rot: 15 },
@@ -116,7 +117,7 @@ try {
   await page.evaluate(() =>
     window.__fenmyr.applyMyra({ say: 'Moved it.', move: [{ id: 'fbox', x: 530, y: 160 }] }, 'q'),
   );
-  await settle(page, 400);
+  await settle(page, { motion: false });
   const mid = await page.evaluate(() => {
     const i = document.activeElement;
     return {
@@ -133,7 +134,7 @@ try {
   );
   assert.strictEqual((await fields()).y, '160', 'while the other fields follow Myra’s change');
   await page.keyboard.press('Escape');
-  await settle(page, 150);
+  await settle(page, { motion: false });
   assert.strictEqual((await card('fbox')).x, 530, 'Esc leaves the typed X uncommitted');
   assert.strictEqual(await focused(), 'place', 'and puts focus back on the trigger');
   assert.ok(!(await isOpen()), 'and closes the dropdown');
@@ -144,7 +145,7 @@ try {
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2 + 30, { steps: 6 });
   await page.mouse.up();
-  await settle(page, 250);
+  await settle(page, { motion: false });
   const dragged = await card('fbox');
   assert.ok(dragged.x > 530, `the drag moved the box: ${dragged.x}`);
   await open();
@@ -171,7 +172,7 @@ try {
   for (let i = 0; i < 12 && (await focused()) !== 'place'; i++) await page.keyboard.press('Tab');
   assert.strictEqual(await focused(), 'place', 'Tab reaches the size trigger');
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
   assert.ok(await isOpen(), 'Enter opens it');
   const walk: string[] = [];
   for (let i = 0; i < 5; i++) {
@@ -183,7 +184,7 @@ try {
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.type('240');
   await page.keyboard.press('Enter');
-  await settle(page, 150);
+  await settle(page, { motion: false });
   assert.strictEqual((await card('fbox')).w, 240, 'Enter commits W 240');
   assert.deepStrictEqual([await isOpen(), await focused()], [false, 'place'], 'and closes onto the trigger');
 
@@ -194,7 +195,7 @@ try {
   const textH = (await card('ftext')).h;
   await field('Width').fill('300');
   await page.keyboard.press('Enter');
-  await settle(page, 150);
+  await settle(page, { motion: false });
   const text = await card('ftext');
   assert.deepStrictEqual([text.w, text.h], [300, textH], 'W 300 widens the text and leaves its height');
 
@@ -204,12 +205,12 @@ try {
   assert.deepStrictEqual(Object.keys(await fields()), ['x', 'y', 'isz', 'rot'], 'an icon has one Size');
   await field('Icon size').fill('40');
   await page.keyboard.press('Tab');
-  await page.waitForTimeout(100);
+  await quiet(page, { motion: false });
   const big = await card('ficon');
   assert.deepStrictEqual([big.w, big.h], [40, 40], 'Size 40 makes it 40 × 40');
   await field('Icon size').fill('2');
   await page.keyboard.press('Enter');
-  await settle(page, 150);
+  await settle(page, { motion: false });
   const small = await card('ficon');
   assert.deepStrictEqual([small.w, small.h], [8, 8], 'Size 2 makes it 8 × 8, the least');
 
@@ -224,7 +225,7 @@ try {
     const c = window.__fenmyr.curBoard()?.cards.find(k => k.id === 'lbox');
     if (c) c.locked = false;
   });
-  await settle(page, 250);
+  await settle(page, { motion: false });
   await open();
   const unlocked = await page.evaluate(() =>
     [...document.querySelectorAll('#selbar [data-size]')].map(i => i.matches(':disabled')),
@@ -233,7 +234,7 @@ try {
   await page.keyboard.press('Escape');
 
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(390, 844));
-  await settle(page, 700);
+  await settle(page, { motion: false });
   await select(['fbox']);
   const strip = await page.evaluate(() => {
     const bar = document.getElementById('selbar');
@@ -252,9 +253,9 @@ try {
     'at 390 px the strip shows Pieces, Fill, Stroke, ··· and Delete, with Align, Size and Corners in ···',
   );
   await page.click('#selbar [data-pop="more"]');
-  await page.waitForTimeout(250);
+  await quiet(page, { motion: false });
   await page.click('#selbar [data-pop="place"]');
-  await page.waitForTimeout(250);
+  await quiet(page, { motion: false });
   const sheet = await page.evaluate(() => {
     const p = document.querySelector('.sb-pop-place')?.getBoundingClientRect(),
       strip = document.getElementById('selbar')?.getBoundingClientRect(),

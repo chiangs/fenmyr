@@ -9,6 +9,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { replyBoard } from './fixtures/boards.ts';
 import { type Launched, launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-sources-'));
 const vaultDir = path.join(data, 'vault');
@@ -51,7 +52,7 @@ async function start(fresh = false): Promise<Launched> {
   const l = await launch({ boards: fresh ? boards : [], open: 'read', claude: true, data });
   await stubBridge(l.page);
   await l.page.evaluate(() => document.getElementById('mPill')?.click());
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
   return l;
 }
 
@@ -114,7 +115,7 @@ await l.page.evaluate(({ r, used }) => window.__fenmyr.applyMyra(r, 'q', { asked
   r: REPLY,
   used: USED,
 });
-await settle(l.page, 600);
+await settle(l.page, { motion: false });
 
 await check(
   'under her words: the summary, Show on board and Undo, her other buttons, what she read, then three next steps',
@@ -144,7 +145,7 @@ await check('pages she lists while the web was off are not shown', async () => {
     r: { say: 'Offline read.', pages: REPLY.pages, vaultNotes: REPLY.vaultNotes.slice(0, 1) },
     used: USED,
   });
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
   assert.deepStrictEqual(await under(l.page, 'Offline read.'), [
     'summary',
     'row: Show on board | Undo',
@@ -165,7 +166,7 @@ await check(
         { url: 'https://example.net/' },
       ],
     });
-    await settle(l.page, 300);
+    await settle(l.page, { motion: false });
     assert.deepStrictEqual(await under(l.page, 'Long titles.'), [
       `sources: I read 4 web pages | ${'Long '.repeat(16).slice(0, 79)}… · example.com | abc gpj.exe · example.org | x · xn--e1afmkfd.xn--p1ai | example.net`,
     ]);
@@ -180,18 +181,18 @@ await check(
 const LASTING = ['summary', 'row: Show on board | Undo', ...SOURCES, NEXT];
 await check('closing and opening the chat keeps what she read and her next steps', async () => {
   await l.page.evaluate(() => document.getElementById('mcClose')?.click());
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
   await l.page.evaluate(() => document.getElementById('mPill')?.click());
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
   assert.deepStrictEqual(await under(l.page, 'Read up.'), LASTING);
 });
 
 await check('opening the board again keeps them, and they are saved in its file', async () => {
-  await l.page.waitForTimeout(500);
+  await quiet(l.page, { motion: false });
   await l.page.evaluate(() => window.__fenmyr.openBoard('away'));
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
   await l.page.evaluate(() => window.__fenmyr.openBoard('read'));
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
   assert.deepStrictEqual(await under(l.page, 'Read up.'), ['summary', 'row: Show on board', ...SOURCES, NEXT]);
   const file = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', 'read.json'), 'utf8'));
   const read = file.chat
@@ -231,7 +232,7 @@ await check(
 
 await check('a next step sends its words as hers to answer, and the steps go once one is used', async () => {
   await l.page.locator('#mcList .m-acts button', { hasText: 'Find recipes' }).click();
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
   assert.ok(
     (await kept(l.page, 'sent')).some(s => s.startsWith('Find recipes')),
     'the words are asked',
@@ -241,7 +242,7 @@ await check('a next step sends its words as hers to answer, and the steps go onc
 
 await check('with the chat closed, a bubble with links stays up as long as one with next steps', async () => {
   await l.page.evaluate(() => document.getElementById('mcClose')?.click());
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
   await l.page.evaluate(r => window.__fenmyr.applyMyra(r, 'q', { asked: false, used: [], web: true }), {
     say: 'Only pages.',
     pages: [{ url: 'https://example.com/only', title: 'Only' }],
