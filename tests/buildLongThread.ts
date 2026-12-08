@@ -67,7 +67,7 @@ const thread = (board: string, builds: number) =>
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
   await page.frameLocator('#pr-preview iframe').locator('h1').waitFor({ timeout: 30000 });
-  await settle(page, { motion: false });
+  await settle(page);
 };
 // the words of each line, without its block or buttons
 const texts = () =>
@@ -98,7 +98,8 @@ async function restyled(cdp: CDPSession, act: () => Promise<unknown>) {
   cdp.on('Tracing.dataCollected', collect);
   await cdp.send('Tracing.start', { categories: 'devtools.timeline', transferMode: 'ReportEvents' });
   await act();
-  await quiet(page, { motion: false });
+  // sleeps on purpose: the trace spans the same 600 ms after each act, the window the limits below were set against
+  await page.waitForTimeout(600);
   const complete = new Promise(resolve => cdp.once('Tracing.tracingComplete', resolve));
   await cdp.send('Tracing.end');
   await complete;
@@ -120,7 +121,7 @@ async function costs(cdp: CDPSession, board: string) {
     );
     await until(async () => (await texts()).includes(`Three on ${board}.`), 'her line lands');
   });
-  await settle(page, { motion: false });
+  await settle(page);
   const undo = await restyled(cdp, async () => {
     await page.locator('#mcList button', { hasText: 'Undo this build' }).last().click();
     await until(async () => (await lastHead()).endsWith('· undone'), 'the block says it is undone');
@@ -162,9 +163,10 @@ try {
   const short = await costs(cdp, 'short'),
     long = await costs(cdp, 'long');
   console.log(`restyled: short ${JSON.stringify(short)}, long ${JSON.stringify(long)}`);
-  // the long thread's own lines, drawn again or restyled once each, would add hundreds
-  assert.ok(long.build < short.build + 150, `asking and landing restyle about as much on a long thread: ${long.build}`);
-  assert.ok(long.undo < short.undo + 150, `Undo this build restyles about as much on a long thread: ${long.undo}`);
+  // the long thread's own lines, drawn again or restyled once each, would add 500 or more; a build on it measures 35 to
+  // 165 above the short one from run to run, so the limit sits above that spread and well below a regression
+  assert.ok(long.build < short.build + 250, `asking and landing restyle about as much on a long thread: ${long.build}`);
+  assert.ok(long.undo < short.undo + 250, `Undo this build restyles about as much on a long thread: ${long.undo}`);
 
   standIn.next({
     files: Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`src/g${i}.tsx`, `g${i}\n`])),
