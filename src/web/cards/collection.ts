@@ -141,6 +141,8 @@ const measuredMarked = new Set<string>();
 export const layoutCount = () => layouts;
 /** Whether a card's last layout measured it selected or typed in, so as tall as it is drawn then. */
 export const laidMarked = (id: string) => measuredMarked.has(id);
+/** For a board being left, whose card ids a card of the next board can share. */
+export const forgetMeasured = () => measuredMarked.clear();
 
 // `heights` is for a caller that lays out several collections, which reads all their cards at once (drawnHeights)
 export function layoutCollection(s: CardOf<'collection'>, heights = drawnHeights([s])) {
