@@ -54,7 +54,7 @@ jobs:
     name: Tests ${{ matrix.part }}/${{ strategy.job-total }}
     if: github.event_name != 'pull_request' || !startsWith(github.base_ref, 'feat/')
     runs-on: ubuntu-latest
-    timeout-minutes: 20   # each part takes 11 to 14 minutes, and a slower runner pushed one past 15 with every test passed
+    timeout-minutes: 20   # each part takes 8 to 12 minutes two files at a time; one at a time, a slow runner pushed one past 15
     container: *container
     strategy:
       fail-fast: false
