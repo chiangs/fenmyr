@@ -115,7 +115,8 @@ export async function readAdded(notes: readonly { vault: string; rel: string; ti
 // What the picker offers and does with a note: put it on the board as a card (the default), or add it to Myra's next
 // message, where only the vaults she may read with AI count.
 type NotePick = { grants: (b: Board) => VaultGrant[]; pick: (g: VaultGrant, r: VaultListItem) => Promise<unknown> };
-const TO_BOARD: NotePick = { grants: activeGrants, pick: (g, r) => addVaultNote(g, r.rel) };
+// activeGrants is reached through a call, because vaults.ts and this file import each other
+const TO_BOARD: NotePick = { grants: b => activeGrants(b), pick: (g, r) => addVaultNote(g, r.rel) };
 
 export async function openVaultPicker(use: NotePick = TO_BOARD) {
   await loadVaults();

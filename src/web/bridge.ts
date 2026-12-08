@@ -1,7 +1,7 @@
 import { appFallbacks, appOps } from './app/hostOps.ts';
 import { boardFallbacks, boardOps } from './core/boardOps.ts';
 import { exportFallbacks, exportOps } from './features/exportOps.ts';
-import { call, native, platform } from './hostCall.ts';
+import { call, listenForReplies, native, platform } from './hostCall.ts';
 import { zipFallbacks, zipOps } from './library/zipOps.ts';
 import { mediaFallbacks, mediaOps } from './media/mediaOps.ts';
 import { myraFallbacks, myraOps } from './myra/hostOps.ts';
@@ -47,4 +47,7 @@ const nativeApi = {
 };
 export type FenmyrApi = typeof nativeApi;
 const api: FenmyrApi = native ? nativeApi : Object.assign({ native: false, platform }, browser);
-window.Fenmyr = api;
+export function initBridge() {
+  listenForReplies();
+  window.Fenmyr = api;
+}

@@ -45,31 +45,33 @@ const inside = (name: string, title?: string, fill?: boolean, hover?: boolean) =
     duotone = e ? (e.d ?? (e.t ?? '') + e.r) : '';
   return `${label}${area}${glow}<g class="ico-r">${regular}</g><g class="ico-d">${duotone}</g>`;
 };
-// Icon('note', { cls: 'ic', size: 18, title: 'Note' }) → an <svg> string
-window.Icon = (name, o = {}) => {
-  const cls = o.cls ? ` ${o.cls}` : '',
-    size = o.size ? ` width="${o.size}" height="${o.size}"` : '',
-    shown = esc(name),
-    content = inside(name, o.title, o.fill);
-  return `<svg class="ico${cls}" viewBox="0 0 256 256" aria-hidden="true" data-ico="${shown}"${size}>${content}</svg>`;
-};
-// fills the empty <svg data-ico="note"> placeholders in the page (or in a part of it)
-window.hydrateIcons = (root = document) => {
-  for (const s of root.querySelectorAll('svg[data-ico]:not(.ico)')) {
-    if (!(s instanceof SVGElement)) continue;
-    s.setAttribute('viewBox', '0 0 256 256');
-    s.setAttribute('aria-hidden', 'true');
-    s.classList.add('ico');
-    s.innerHTML = inside(s.dataset.ico ?? '', undefined, false, s.dataset.icoFill !== undefined);
-  }
-};
-window.iconKnown = name => !!ICONS[name];
-// open shapes (arrows, carets, check) have no tone layer, so nothing to fill
-window.iconClosed = name => !!ICONS[name]?.t;
-// for the picker: every name with the words people might search for
-window.iconList = () =>
-  Object.entries(ICONS)
-    .filter(([, e]) => e.p)
-    .sort((a, b) => (a[1].p ?? 0) - (b[1].p ?? 0))
-    .map(([name, e]) => ({ name, kw: (e.kw || name).toLowerCase() }));
-window.hydrateIcons();
+export function initIcons() {
+  // Icon('note', { cls: 'ic', size: 18, title: 'Note' }) → an <svg> string
+  window.Icon = (name, o = {}) => {
+    const cls = o.cls ? ` ${o.cls}` : '',
+      size = o.size ? ` width="${o.size}" height="${o.size}"` : '',
+      shown = esc(name),
+      content = inside(name, o.title, o.fill);
+    return `<svg class="ico${cls}" viewBox="0 0 256 256" aria-hidden="true" data-ico="${shown}"${size}>${content}</svg>`;
+  };
+  // fills the empty <svg data-ico="note"> placeholders in the page (or in a part of it)
+  window.hydrateIcons = (root = document) => {
+    for (const s of root.querySelectorAll('svg[data-ico]:not(.ico)')) {
+      if (!(s instanceof SVGElement)) continue;
+      s.setAttribute('viewBox', '0 0 256 256');
+      s.setAttribute('aria-hidden', 'true');
+      s.classList.add('ico');
+      s.innerHTML = inside(s.dataset.ico ?? '', undefined, false, s.dataset.icoFill !== undefined);
+    }
+  };
+  window.iconKnown = name => !!ICONS[name];
+  // open shapes (arrows, carets, check) have no tone layer, so nothing to fill
+  window.iconClosed = name => !!ICONS[name]?.t;
+  // for the picker: every name with the words people might search for
+  window.iconList = () =>
+    Object.entries(ICONS)
+      .filter(([, e]) => e.p)
+      .sort((a, b) => (a[1].p ?? 0) - (b[1].p ?? 0))
+      .map(([name, e]) => ({ name, kw: (e.kw || name).toLowerCase() }));
+  window.hydrateIcons();
+}

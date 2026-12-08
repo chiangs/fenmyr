@@ -1,15 +1,14 @@
 // Runs each module's start-up code in a fixed order, so modules can import each other freely.
-import './icons.ts';
-import './bridge.ts';
-import './app/errorLog.ts';
-import './goo.ts';
+
 import { initBetaBoard } from './app/betaBoardMaker.ts';
+import { initErrorLog } from './app/errorLog.ts';
 import * as m60 from './app/news.ts';
 import * as m59 from './app/onboarding.ts';
 import * as m63 from './app/start.ts';
 import * as m64 from './app/testHooks.ts';
 import { initTour } from './app/tour.ts';
 import * as m58 from './app/updates.ts';
+import { initBridge } from './bridge.ts';
 import * as m21 from './canvas/clipboard.ts';
 import * as m22 from './canvas/drop.ts';
 import * as m8 from './canvas/handles.ts';
@@ -29,6 +28,8 @@ import * as m17 from './features/focus.ts';
 import * as m14 from './features/tags.ts';
 import * as m41 from './features/templates.ts';
 import * as m37 from './features/timer.ts';
+import { initGoo } from './goo.ts';
+import { initIcons } from './icons.ts';
 import * as m19 from './input/shortcuts.ts';
 import * as m62 from './input/touch.ts';
 import * as m6 from './library/home.ts';
@@ -70,6 +71,7 @@ import { initAway } from './ui/away.ts';
 import * as m57 from './ui/boxes.ts';
 import * as m1 from './ui/clearButton.ts';
 import * as m56 from './ui/colorPicker.ts';
+import { initMenuKeys } from './ui/menuKeys.ts';
 import { startSegs } from './ui/seg.ts';
 import { startSliders } from './ui/slider.ts';
 import * as m20 from './ui/toolbar.ts';
@@ -78,6 +80,14 @@ import * as m38 from './vault/ask.ts';
 import * as m46 from './wireframe/tilt.ts';
 import * as m45 from './wireframe/wireframes.ts';
 
+// The globals every module calls (Fenmyr, Icon, Goo) and the error log, before anything else runs, so an error in any
+// start-up below reaches the log. No module does anything when it is imported (tools/import-check.ts), so this order
+// is the whole of start-up.
+initErrorLog();
+initBridge();
+initIcons();
+initGoo();
+initMenuKeys();
 // before every init: start-up code looks the tool buttons up by their data-add, and binds every switch it finds
 m18.renderTools();
 m39.startHelperRows();
