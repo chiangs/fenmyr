@@ -72,8 +72,12 @@ function draw(el: HTMLElement, html: string) {
 
 // files change outside Fenmyr too (an editor, a terminal commit), so coming back to the window reads the repo again
 let watching = false;
+// several reads overlap (the board opening, the preview starting, a fetch landing) and git can answer them out of order,
+// so only the newest draws: an older answer would put back counts from before a fetch and close a More menu just opened
+let reads = 0;
 
 export async function renderGitBar(b: Board) {
+  const read = ++reads;
   if (!watching) {
     watching = true;
     addEventListener('focus', () => {
@@ -87,6 +91,7 @@ export async function renderGitBar(b: Board) {
     return;
   }
   const s = await Fenmyr.gitStatus(root).catch(() => null);
+  if (read !== reads) return;
   if (s?.kind !== 'repo') {
     const where = esc(root);
     draw(el, `<span class="pg-warn">Git can’t read the repo at ${where}.</span>`);
