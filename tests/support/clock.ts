@@ -53,8 +53,9 @@ export async function onFrame(page: Page) {
 }
 
 // pauseAt only jumps forward, from the page's own time, which a test's runFor calls take ahead of the wall clock; 5 s is
-// clear of the page's real-time sync, and what was due in it runs once
-async function freeze(page: Page) {
+// clear of the page's real-time sync, and what was due in it runs once. A test that needs no real second after launch
+// freezes the clock once and moves it with tick and skip alone.
+export async function freeze(page: Page) {
   const now = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(now + 5000);
   await onFrame(page);

@@ -2,13 +2,17 @@
 // the view with the wheel or a pinch, or typing in a card. A glide held back comes on the first frame they stop, while
 // the plan still waits, unless they moved the view themselves after it arrived, since they chose where to look. Words
 // in Myra's input don't hold it back: a glide moves only the board.
+// The page's time is the test's (support/clock.ts), so how long a wheel notch, a frame or a wait takes never depends on
+// how busy the machine is.
 import assert from 'node:assert';
 import { replyBoard } from './fixtures/boards.ts';
-import { launch, settle } from './support/launch.ts';
+import { FRAME, freeze, skip, tick } from './support/clock.ts';
+import { launch } from './support/launch.ts';
 
 const BOARDS = ['words', 'wheel', 'zoom', 'typing', 'drag', 'pan'];
-const l = await launch({ boards: BOARDS.map(id => replyBoard(id, id)), open: 'words', claude: true });
+const l = await launch({ boards: BOARDS.map(id => replyBoard(id, id)), open: 'words', claude: true, clock: true });
 const { page } = l;
+await freeze(page);
 
 const failed: string[] = [];
 async function check(name: string, run: () => Promise<void>) {
@@ -40,10 +44,15 @@ const FAR = {
   say: 'Over there.',
   add: notes(11, i => ({ x: 4000 + (i % 4) * 260, y: 3000 + Math.floor(i / 4) * 180 })),
 };
-// her plan, as if Claude had just sent it, in the middle of whatever they are doing
+// A glide takes 0.52 s and the view stops counting as moving 0.3 s after its last step, so this is time for any glide to
+// start and end, and for a held one to show itself.
+const GLIDE = 900;
+// her plan, as if Claude had just sent it, in the middle of whatever they are doing. The next two frames draw its
+// preview and note the view it arrived on, as they do for a person, so what they do after it is after it arrived.
 const arrive = async () => {
   await page.evaluate(r => window.__fenmyr.answerMyra(r, 'q'), FAR);
   assert(await page.evaluate(() => window.__fenmyr.heldLists() !== null), 'it waits as a plan');
+  await tick(page, 2 * FRAME);
 };
 // the preview's boxes inside the window
 const seen = () =>
@@ -56,25 +65,24 @@ const seen = () =>
   );
 // another board, which ends the last plan, shown where the board starts, with the chat open
 async function start(id: string) {
-  await page.waitForTimeout(500);
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 300);
+  // what the board's opening leaves for a moment later
+  await skip(page, 400);
   await page.evaluate(() => {
     if (!document.getElementById('myra')?.classList.contains('chat')) document.getElementById('mPill')?.click();
     Object.assign(window.__fenmyr.view, { x: 160, y: 140, z: 1 });
     window.__fenmyr.applyView();
   });
-  await settle(page, 500);
+  // her hop onto the open chat takes 0.92 s
+  await skip(page, 1500);
 }
-async function wheel(ms: number, ctrl: boolean) {
-  const end = Date.now() + ms;
-  await page.mouse.move(600, 450);
-  if (ctrl) await page.keyboard.down('Control');
-  for (let i = 0; Date.now() < end; i++) {
+// a wheel notch every 60 ms, alternately in and out when it zooms
+const NOTCH = 60;
+async function notches(count: number, ctrl: boolean) {
+  for (let i = 0; i < count; i++) {
     await page.mouse.wheel(0, ctrl ? (i % 2 ? 120 : -120) : 40);
-    await page.waitForTimeout(60);
+    await tick(page, NOTCH);
   }
-  if (ctrl) await page.keyboard.up('Control');
 }
 const box = async (id: string) => {
   const b = await page.locator(`#cards .card[data-id="${id}"]`).boundingBox();
@@ -87,7 +95,7 @@ await check('words in her input don’t hold the glide back', async () => {
   const g = await glides();
   await page.fill('#mcInput', 'and then');
   await arrive();
-  await page.waitForTimeout(900);
+  await tick(page, GLIDE);
   assert.strictEqual((await glides()) - g, 1, 'it glides once');
   assert.strictEqual(await seen(), 11, 'to all eleven boxes');
   assert.strictEqual(await page.inputValue('#mcInput'), 'and then', 'and their words stay');
@@ -99,14 +107,20 @@ for (const [name, id, ctrl] of [
 ] as const)
   await check(`never during ${name}, nor after it, since they moved the view`, async () => {
     await start(id);
-    const g = await glides(),
-      moving = wheel(2500, ctrl);
-    await page.waitForTimeout(500);
-    await arrive();
-    await moving;
+    const g = await glides();
+    await page.mouse.move(600, 450);
+    if (ctrl) await page.keyboard.down('Control');
+    try {
+      // the plan arrives half a second in, and they go on for two seconds more
+      await notches(8, ctrl);
+      await arrive();
+      await notches(34, ctrl);
+    } finally {
+      if (ctrl) await page.keyboard.up('Control');
+    }
     const ended = await view();
     assert.strictEqual((await glides()) - g, 0, `no glide during ${name}`);
-    await page.waitForTimeout(1200);
+    await tick(page, 1200);
     assert.strictEqual((await glides()) - g, 0, 'nor after it');
     assert.deepStrictEqual(await view(), ended, 'and the view stays where they left it');
   });
@@ -118,11 +132,11 @@ await check('held back while they type in a card, then glides once they stop', a
   await page.mouse.dblclick(n2.x + 40, n2.y + 40);
   await page.keyboard.type('more ');
   await arrive();
-  await page.waitForTimeout(900);
+  await tick(page, GLIDE);
   assert.strictEqual((await glides()) - g, 0, 'not while typing');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(900);
+  await tick(page, GLIDE);
   assert.strictEqual((await glides()) - g, 1, 'then it glides once');
   assert.strictEqual(await seen(), 11, 'to all eleven boxes');
 });
@@ -136,10 +150,10 @@ await check('held back while they drag a card, then glides once they let go', as
   await page.mouse.down();
   await page.mouse.move(n2.x + 70, n2.y + 60, { steps: 4 });
   await arrive();
-  await page.waitForTimeout(900);
+  await tick(page, GLIDE);
   assert.strictEqual((await glides()) - g, 0, 'not while dragging');
   await page.mouse.up();
-  await page.waitForTimeout(900);
+  await tick(page, GLIDE);
   assert.strictEqual((await glides()) - g, 1, 'then it glides once');
   assert.strictEqual(await seen(), 11, 'to all eleven boxes');
 });
@@ -159,7 +173,7 @@ await check('never once they pan the board themselves after it arrives', async (
   await page.mouse.up();
   await page.keyboard.up('Space');
   const panned = await view();
-  await page.waitForTimeout(1200);
+  await tick(page, 1200);
   assert.strictEqual((await glides()) - g, 0, 'it never glides');
   assert.deepStrictEqual(await view(), panned, 'the view stays where they panned it');
 });
