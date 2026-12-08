@@ -10,6 +10,7 @@ import type { Card } from '../src/shared/model.ts';
 import { overlaps, roleDocs } from './support/guides.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { saveWatch } from './support/saves.ts';
 import { still } from './support/settled.ts';
 import { tipKit } from './support/tipSeen.ts';
 
@@ -21,9 +22,9 @@ const { seen } = tipKit(page);
 const boardFile = (id: string): { cards: Record<string, unknown>[] } =>
   JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${id}.json`), 'utf8'));
 const cardsOf = (): Promise<Card[]> => page.evaluate(() => window.__fenmyr.curBoard()?.cards ?? []);
-// the board is written once Fenmyr says so, so a file is read only after this
-const saved = () =>
-  page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, { polling: 50 });
+// A file is read only once a write that began after the change has finished. The top bar's word can't say so: it is
+// "saved" before the change is made, and a write that was going when the change came can bring it.
+const saved = saveWatch(page, 'the board file');
 // the selection bar's Open, so the card needn't be in view
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
