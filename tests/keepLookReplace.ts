@@ -95,7 +95,25 @@ try {
     t => window.__fenmyr.curBoard()?.cards.some(c => c.type === 'doc' && c.title === t && !c.role),
     TOKENS,
   );
-  const [before] = await docs(TOKENS);
+  // It failed once in CI with no card here although the wait above had seen one, and the card there at the end. What the
+  // board held at this moment is in the message, so the next one says what took it away.
+  const [before, ...more] = await docs(TOKENS);
+  assert.ok(
+    before && !more.length,
+    `one Design tokens card once this run's Replace has written it, and the board is ${await page.evaluate(() => {
+      const b = window.__fenmyr.curBoard();
+      return JSON.stringify({
+        id: b?.id,
+        cards: b?.cards.map(c => [
+          c.type,
+          c.id,
+          'title' in c ? c.title : '',
+          'role' in c ? c.role : '',
+          'body' in c && !!c.body,
+        ]),
+      });
+    })}`,
+  );
   kit.write(kit.dirs.has ?? '', 'src/styles.css', STYLES.replace('#c8553d', '#112233'));
   await happy('Glad you like it still.');
   await tap('Keep the look');
