@@ -68,10 +68,10 @@ jobs:
       - &build
         name: Build
         run: npm run build
-      # One file at a time: with two at once (--jobs 2), timing tests failed beside a neighbour in three CI runs in a
-      # row (buildLongThread, planGlide, partNames) after the run-alone rule, so the 4 minutes a part saved cost more in reruns.
+      # Two files at a time. Three timing tests once failed beside a neighbour: buildLongThread now runs alone (the run-alone
+      # rule in tools/run-tests.ts reads Tracing.start), and planGlide and partNames no longer depend on real time (#677).
       - name: Tests
-        run: node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }}
+        run: node tools/run-tests.ts --jobs 2 --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
   # Only for a pull request into a feat/* branch: which tests to run, in how many parts, and whether `visual` is needed.
   # Its parts are the most that the picked tests' recorded times fill (about 10 minutes each), so a small change takes one.
