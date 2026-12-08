@@ -319,4 +319,7 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
   };
 }
 
-window.Goo = Goo;
+// the tests and the art tools draw her through the window
+export function initGoo() {
+  window.Goo = Goo;
+}

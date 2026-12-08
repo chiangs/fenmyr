@@ -10,8 +10,10 @@ const MOVES: Record<string, (at: number) => number> = {
 // whether the person's last move was a key or the pointer: a click focuses its button too, and a button tabbed to and
 // then clicked still matches :focus-visible
 let keyed = false;
-addEventListener('keydown', () => (keyed = true), true);
-addEventListener('pointerdown', () => (keyed = false), true);
+export function initMenuKeys() {
+  addEventListener('keydown', () => (keyed = true), true);
+  addEventListener('pointerdown', () => (keyed = false), true);
+}
 
 export function menuKeys(m: HTMLElement) {
   const active = document.activeElement,

@@ -222,7 +222,7 @@ function setPointing(on: boolean) {
 }
 
 // what the frame reports, and only from the frame
-addEventListener('message', e => {
+function fromFrame(e: MessageEvent) {
   const f = frame();
   if (!f || e.source !== f.contentWindow || typeof e.data !== 'object' || e.data === null) return;
   const d: Record<string, unknown> = e.data;
@@ -243,7 +243,7 @@ addEventListener('message', e => {
     if (d.at) void showSource(String(d.at));
   }
   showLog();
-});
+}
 
 // The preview runs in a frame of its own, which takes the pointer from a drag passing over it, even a captured one, so
 // the drag would stop and never end. A drag turns the frame's pointer off until it's done.
@@ -335,6 +335,8 @@ export async function renderPreview(b: Board) {
     if (act === 'open' && html) Fenmyr.previewOpen({ html, name: b.name || 'prototype' });
   };
   dragWidth(child(el, '.pv-handle'));
+  // listened for once there is a frame to hear from; adding the same listener again changes nothing
+  addEventListener('message', fromFrame);
   new ResizeObserver(scale).observe(child(el, '.pv-stage'));
   pointing = false;
   scale();
