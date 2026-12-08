@@ -50,7 +50,7 @@ export async function startBuild(
   request: string,
   cards: readonly string[] | { brought: readonly string[] } | null,
   opts: { synced?: boolean; vibe?: { reading: string } } = {},
-) {
+): Promise<void> {
   const b = session.board;
   const root = b ? rootOf(b) : null;
   if (b?.kind !== 'prototype' || !root) return;
@@ -116,7 +116,9 @@ function stopBuild(build: string) {
   if (r.id) stopOnHost(r.id);
 }
 
-const stopOnHost = (id: string) => void Fenmyr.protoBuildStop(id).catch(() => {});
+const stopOnHost = (id: string) =>
+  // ignores on purpose: the host logs a call that fails
+  void Fenmyr.protoBuildStop(id).catch(() => {});
 
 // what a screen reader hears as a request waits its turn, the block showing it as waiting
 const waitsWords = (name: string) => `${name}’s build waits its turn`;
@@ -243,6 +245,7 @@ function landOn(board: string, name: string, e: End, done: (wrote: boolean) => v
         // the open board shows no note, since its block says how it went, but a screen reader hears it
         if (landed !== null) (open ? noteHeard : noteStatus)(words);
         // even when the panes fail to catch up, so the block doesn't go on saying it is being checked
+        // biome-ignore lint/nursery/noMisusedPromises: finally waits for the promise its callback returns
         return open ? refreshPanes().finally(checkNewest) : undefined;
       },
       (err: unknown) => {

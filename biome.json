@@ -51,6 +51,17 @@
   },
   "overrides": [
     {
+      "includes": ["src/**"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noFloatingPromises": "error",
+            "noMisusedPromises": "error"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/web/**"],
       "linter": {
         "rules": {

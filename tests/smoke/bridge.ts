@@ -51,17 +51,6 @@ export async function bridge(t: Smoke) {
       // a link that isn't Spotify's is answered with nothing and no request, so this never reaches the internet
       song = await Fenmyr.songLookup({ url: 'https://example.com/not-a-spotify-song', title: 'Song', by: 'Artist' }),
       speech = await Fenmyr.speechStatus();
-    const unknown = await new Promise(res => {
-      const id = 999999,
-        o = window.__fenmyrReply;
-      window.__fenmyrReply = (i, ok, v) => {
-        if (i === id) {
-          window.__fenmyrReply = o;
-          res(v);
-        } else o?.(i, ok, v);
-      };
-      window.fenmyrHost?.post({ id, op: 'nope', args: {} });
-    });
     // a video goes in by chunks and comes back through fenmyrmedia:// with byte ranges
     const blob = new Blob([new Uint8Array(5000).fill(7)], { type: 'video/mp4' }),
       media = await Fenmyr.saveMedia(blob),
@@ -121,7 +110,6 @@ export async function bridge(t: Smoke) {
       usage,
       song,
       speech,
-      unknown,
       media,
       range,
       png,
@@ -170,7 +158,6 @@ export async function bridge(t: Smoke) {
       ('behind' in r.update && typeof r.update.behind === 'number' && Array.isArray(r.update.notes)),
   });
   t.check('updateProgress', r.progress === null, r.progress);
-  t.check('unknownOp', r.unknown === 'unknown op nope', r.unknown);
   t.check('range', r.range[0] === 206 && r.range[1] === 100, r.range);
   t.checkAll('first', {
     name: r.first.name === 'My first board',
@@ -244,6 +231,7 @@ export async function bridge(t: Smoke) {
         JSON.stringify([{ name: 'gone.json.bad-1700000000000', kind: 'board', at: 1700000000000 }]),
     { none, listed },
   );
+  await hostPieces(t);
 }
 
 // the picture, PDF and Word files the bridge checks saved, and the board file itself
@@ -259,4 +247,148 @@ export async function exportsWritten(t: Smoke) {
     docx: files.includes('Doc.docx'),
     boardOnDisk: fs.existsSync(path.join(t.data, 'fenmyr/boards/smoke1.json')),
   });
+}
+
+// What the page has no method of its own for, or only reaches through another: an operation sent by name as the bridge
+// sends it (an unknown one is refused, and so is one whose id or path is not one), a video in its three pieces, your own
+// templates, the Caelestia scheme, the usage Myra keeps being cleared, and the page's error reaching the host's log.
+async function hostPieces(t: Smoke) {
+  const r = await t.page.evaluate(async () => {
+    let seq = 0;
+    const refused = (p: Promise<unknown>) =>
+        p.then(
+          () => '',
+          e => (e instanceof Error ? e.message : String(Reflect.get(Object(e), 'message') ?? e)),
+        ),
+      op = (name: string, args: object) =>
+        new Promise<unknown>((res, rej) => {
+          const id = 900000 + ++seq,
+            was = window.__fenmyrReply;
+          window.__fenmyrReply = (i, ok, v) => {
+            if (i !== id) return was?.(i, ok, v);
+            window.__fenmyrReply = was;
+            // a refusal stays the host's own { code, message }, as it crossed the bridge
+            return ok ? res(v) : rej(v);
+          };
+          window.fenmyrHost?.post({ id, op: name, args });
+        });
+    const unknown = await op('nope', {}).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    // the code a call is refused with, or `accepted` when it ran
+    const codeOf = (p: Promise<unknown>) =>
+      p.then(
+        () => 'accepted',
+        (e: unknown) => String(Reflect.get(Object(e), 'code')),
+      );
+    // a slash in an id would lead out of the folder it names a file in; boards are filed by their id, so a board the
+    // refused calls name is made first, to show none of them reaches it
+    await Fenmyr.save({ id: 'keepme', name: 'Keep me', color: 'mint', cards: [] });
+    const refusedIds = {
+      loadNumber: await codeOf(op('load', { id: 5 })),
+      loadSlash: await codeOf(op('load', { id: '../keepme' })),
+      loadNothing: await codeOf(op('load', {})),
+      removeSlash: await codeOf(op('remove', { id: '../keepme' })),
+      removeDots: await codeOf(op('remove', { id: '..' })),
+      templateSlash: await codeOf(op('removeTemplate', { id: 'a/b' })),
+      vaultNumber: await codeOf(op('vaultNote', { id: 5, rel: 'a.md', allow: [''] })),
+      vaultNoRel: await codeOf(op('vaultNote', { id: 'v', rel: '', allow: [''] })),
+      vaultAllow: await codeOf(op('vaultSearch', { id: 'v', allow: 'all', query: 'x' })),
+      vaultFolder: await codeOf(op('vaultAdd', { path: 'relative/folder' })),
+      repoRoot: await codeOf(op('protoFiles', { root: 'relative', dir: 'prototypes/x' })),
+      repoPath: await codeOf(op('gitStatus', { path: 7 })),
+      mediaSlash: await codeOf(op('mediaEnd', { name: 'a/b.mp4' })),
+    };
+    // well formed, but there is no such vault: that is the call's own failure, not a refusal of its arguments
+    const unknownVault = await codeOf(op('vaultNote', { id: 'no-such-vault', rel: 'a.md', allow: [''] }));
+    const keptBoard = (await Fenmyr.load('keepme'))?.id,
+      normalCall = Reflect.get(Object(await op('load', { id: 'smoke1' })), 'id');
+    await Fenmyr.remove('keepme');
+    const video = String(await op('mediaBegin', { ext: 'webm?!' }));
+    await op('mediaChunk', { name: video, data: btoa('abc') });
+    await op('mediaChunk', { name: video, data: btoa('def') });
+    const address = String(await op('mediaEnd', { name: video })),
+      emptyChunk = await refused(op('mediaChunk', { name: video, data: '' })),
+      served = await (await fetch(address)).text();
+    const tpl = { id: 'smoke-tpl', name: 'Smoke template', cards: [] },
+      tplSaved = await Fenmyr.saveTemplate(tpl),
+      tplListed = (await Fenmyr.templates()).some(x => x.id === tpl.id),
+      tplNoId = await codeOf(op('saveTemplate', { template: { ...tpl, id: '' } })),
+      tplRemoved = await Fenmyr.removeTemplate(tpl.id),
+      tplGone = !(await Fenmyr.templates()).some(x => x.id === tpl.id);
+    const scheme = await Fenmyr.caelestia();
+    const logged = await Fenmyr.log({
+      kind: 'error',
+      message: 'Error: smoke log check',
+      source: 'file:///x/app.js',
+      line: 3,
+    });
+    const asks = (await Fenmyr.usage()).all.asks,
+      reset = await Fenmyr.resetUsage(),
+      cleared = await Fenmyr.usage();
+    return {
+      unknown,
+      refusedIds,
+      unknownVault,
+      keptBoard,
+      normalCall,
+      video,
+      address,
+      emptyChunk,
+      served,
+      tpl: { tplSaved, tplListed, tplNoId, tplRemoved, tplGone },
+      scheme,
+      logged,
+      usage: { asks, reset, all: cleared.all.asks, since: cleared.since },
+    };
+  });
+  t.check(
+    'unknownOp',
+    JSON.stringify(r.unknown) === JSON.stringify({ code: 'unknown-op', message: 'unknown op nope' }),
+    r.unknown,
+  );
+  // a call whose id or path isn't one is refused with `bad-args` before it does anything, and a call that is well formed
+  // still runs
+  t.checkAll('badArgs', {
+    ...Object.fromEntries(Object.entries(r.refusedIds).map(([name, code]) => [name, code === 'bad-args'])),
+    unknownVaultIsNotBadArgs: r.unknownVault === 'failed',
+    refusedCallsLeftBoardsAlone: r.keptBoard === 'keepme',
+    normalCall: r.normalCall === 'smoke1',
+  });
+  // the host knows the file by its name and ends it at an address under the media folder
+  const kept = path.join(t.data, 'fenmyr', 'media', r.video);
+  t.checkAll('mediaPieces', {
+    named: /^[0-9a-f-]{36}\.webm$/.test(r.video),
+    written: fs.existsSync(kept) && fs.readFileSync(kept, 'utf8') === 'abcdef',
+    address: r.address === `fenmyrmedia://media/${r.video}` && r.served === 'abcdef',
+    emptyRefused: r.emptyChunk === "Couldn't save that video.",
+  });
+  t.checkAll('ownTemplates', {
+    saved: r.tpl.tplSaved === true && r.tpl.tplListed,
+    noIdRefused: r.tpl.tplNoId === 'bad-args',
+    removed: r.tpl.tplRemoved === true && r.tpl.tplGone,
+  });
+  // with no scheme file under the state folder there is none to follow; a real one has its surface and accent
+  t.check('caelestia', r.scheme === null || (!!r.scheme.colours.primary && !!r.scheme.colours.surface), r.scheme);
+  // the page's error is a line of the host's log, written before the call was answered
+  const logFile = path.join(t.data, 'fenmyr', 'logs', 'fenmyr.log');
+  const pageLine = fs
+    .readFileSync(logFile, 'utf8')
+    .split('\n')
+    .find(row => row.includes('smoke log check'));
+  t.check(
+    'log',
+    r.logged === true &&
+      !!pageLine &&
+      pageLine.includes('"kind":"page-error"') &&
+      pageLine.includes('"message":"Error: smoke log check"') &&
+      pageLine.includes('"source":"app.js"'),
+    pageLine,
+  );
+  t.check(
+    'resetUsage',
+    r.usage.reset === true && r.usage.asks > 0 && r.usage.all === 0 && r.usage.since === 0,
+    r.usage,
+  );
 }

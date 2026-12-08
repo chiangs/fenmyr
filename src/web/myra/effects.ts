@@ -159,7 +159,7 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
       out.later.push(() => offerLook(true));
       break;
     case 'git':
-      gitAction(e.action, e.message);
+      void gitAction(e.action, e.message);
       break;
     case 'install':
       askInstall(e.packages);

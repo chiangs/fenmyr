@@ -189,7 +189,7 @@ export function showPop(kind: string, btn: Element | null) {
       form.onsubmit = e => {
         e.preventDefault();
         const v = ask.value.trim();
-        if (v) rewrite(v);
+        if (v) void rewrite(v);
       };
     }
   }

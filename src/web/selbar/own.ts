@@ -191,7 +191,7 @@ export const canvas = group({
   html: () => btn('open', 'open', 'Open this canvas'),
   init: () =>
     onBar('sb', (a, [one]) => {
-      if (a === 'open' && one.type === 'canvas') openCanvas(one);
+      if (a === 'open' && one.type === 'canvas') void openCanvas(one);
     }),
 });
 

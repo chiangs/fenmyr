@@ -47,9 +47,9 @@ export function reportedWindow(result: Record<string, unknown>): number | undefi
 export function noteDefaultWindow(result: Record<string, unknown>, model: ModelChoice | undefined) {
   const window = reportedWindow(result);
   if (model?.id !== undefined || window === undefined) return;
-  // a write that fails only leaves the last window in place, or the guess, so it never stops a call
   try {
     fs.writeFileSync(P.defaultWindowFile, String(window));
+    // ignores on purpose: a write that fails only leaves the last window in place, or the guess, and a call goes on
   } catch {}
 }
 const readDefaultWindow = () => {

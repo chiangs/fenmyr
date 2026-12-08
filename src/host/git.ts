@@ -3,7 +3,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { HostError } from '../shared/hostError.ts';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
+import { PROTO_DIR } from '../shared/repos.ts';
 import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
@@ -222,6 +224,7 @@ const sharedFiles = (root: string) => {
 // Commits the prototype's folder and the shared files only: anything else the person has staged stays staged and out
 // of this commit.
 export async function commitFolder(root: string, dir: string, message: string) {
+  if (!PROTO_DIR.test(dir)) throw new HostError('bad-args', "That isn't a prototype's folder.");
   const s = await status(root);
   if (s.kind !== 'repo') throw new Error("This prototype's repo isn't there any more.");
   const m = message.trim();
@@ -306,7 +309,8 @@ export async function pull(
 
 // After a conflict: this computer's version goes to a new branch on GitHub, so nothing is lost.
 export async function keepMine(root: string, branch: string, credential: Credential) {
-  if (!/^prototype\/[a-z0-9-]+$/.test(branch)) throw new Error("That isn't a branch name Fenmyr makes.");
+  if (!/^prototype\/[a-z0-9-]+$/.test(branch))
+    throw new HostError('bad-args', "That isn't a branch name Fenmyr makes.");
   const s = await status(root);
   if (s.kind !== 'repo') throw new Error("This repo isn't there any more.");
   const sw = await git(s.root, ['switch', '-c', branch]);

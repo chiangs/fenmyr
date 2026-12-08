@@ -43,6 +43,7 @@ const saveTimer = () => {
   try {
     if (timer) localStorage.setItem(TIMER_KEY, JSON.stringify(timer));
     else localStorage.removeItem(TIMER_KEY);
+    // ignores on purpose: storage can be blocked or full; the timer runs on in memory but doesn't survive a restart
   } catch (_e) {}
 };
 
@@ -206,6 +207,7 @@ export const osNotify = (title: string, body: string) => {
   if (Fenmyr.web || document.hasFocus() || typeof Notification === 'undefined') return;
   try {
     new Notification(title, { body });
+    // ignores on purpose: a system can refuse a desktop notification, and the timer still rings in the app
   } catch (_e) {}
 };
 
@@ -307,11 +309,11 @@ export function timerCheck() {
   if (!timer) return;
   const left = timer.end - Date.now();
   if (left <= 0) {
-    timerDone();
+    void timerDone();
     return;
   }
   paintTimer();
-  if (!timer.warned && left <= 120000) timerWarn();
+  if (!timer.warned && left <= 120000) void timerWarn();
 }
 
 export function init38() {

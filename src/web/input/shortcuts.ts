@@ -299,6 +299,7 @@ export function init20() {
     ) {
       const r = copyCards();
       if (r) {
+        // ignores on purpose: the system clipboard can refuse a write, and the cards are still copied inside the app
         writeClip(r).catch(() => {});
         if (e.key.toLowerCase() === 'x') {
           e.preventDefault();
@@ -368,7 +369,7 @@ export function init20() {
       return;
     }
     if (k === 'p') drawOn ? exitDraw() : enterDraw();
-    if (k === 'a') readyToRecord().then(ok => ok && startPlacing('audio'));
+    if (k === 'a') void readyToRecord().then(ok => ok && startPlacing('audio'));
     if (k === 'v') {
       if (e.shiftKey) startPlacing('video');
       else toPointer();

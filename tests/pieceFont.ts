@@ -3,6 +3,7 @@
 // A hover previews a font and leaving puts the card back exactly, with no undo step. The keyboard reaches all of it.
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
+import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
 
 const board = wireframeBoard();
@@ -40,17 +41,14 @@ const undo = async () => {
 };
 // the Sign in screen's texts, one from each of its pieces
 const SIGNIN_TEXTS = ['nav2', 'head0', 'email0', 'email2', 'pass0', 'pass2', 'go1'];
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await settle(page, 150);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await settle(page, 150);
+  },
+});
+const { check } = c;
 
 try {
   await settle(page, 800);
@@ -215,8 +213,7 @@ try {
     );
   });
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('pieceFont: ok');
 } finally {

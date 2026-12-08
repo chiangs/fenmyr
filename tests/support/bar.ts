@@ -1,5 +1,6 @@
 // A board for the selection bar's tests, and what they read and do in the page.
 import assert from 'node:assert';
+import { checks } from './checks.ts';
 import { launch } from './launch.ts';
 
 const at = (id: string, type: string, x: number, y: number, w: number, h: number, more = {}) => ({
@@ -116,27 +117,21 @@ export async function openBar() {
         header: Math.max(...header.map(h => h?.getBoundingClientRect().bottom ?? 0)),
       };
     }, id);
-  const failed: string[] = [];
-  // each check reports on its own, so a run against an older build lists every check it fails
-  const check = async (name: string, run: () => Promise<void>) => {
-    try {
-      await run();
-    } catch (e) {
-      failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-    await page.mouse.up();
-    await page.keyboard.up('Space');
-    await page.keyboard.up('Control');
-  };
+  const c = checks({
+    after: async () => {
+      await page.mouse.up();
+      await page.keyboard.up('Space');
+      await page.keyboard.up('Control');
+    },
+  });
   const done = async (ok: string) => {
     const errors = [...l.errors];
     await l.close();
-    for (const f of failed) console.log(`FAILED ${f}`);
-    assert.deepStrictEqual(failed, [], 'every check passes');
+    c.done();
     assert.deepStrictEqual(errors, []);
     console.log(ok);
   };
-  return { l, page, frames, still, view, select, selectWire, barUp, cardOf, focused, shape, check, done };
+  return { l, page, frames, still, view, select, selectWire, barUp, cardOf, focused, shape, check: c.check, done };
 }
 
 export const near = (actual: number | undefined, expected: number, what: string) =>

@@ -4,6 +4,7 @@
 // network is back. Google Fonts is stubbed, so the test never reaches it.
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
+import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
 
 const board = wireframeBoard();
@@ -78,17 +79,14 @@ const quoteGaps = () =>
       at = (i: number) => rects[i] ?? new DOMRect();
     return { text, before: at(open + 1).left - at(open).right, after: at(close).left - at(close - 1).right };
   });
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await settle(page, 150);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await settle(page, 150);
+  },
+});
+const { check } = c;
 
 try {
   await settle(page, 800);
@@ -189,8 +187,7 @@ try {
 
   assert.ok(asked.length > 0, 'every font request went to the stub');
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('fontUse: ok');
 } finally {

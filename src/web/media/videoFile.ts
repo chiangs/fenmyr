@@ -1,11 +1,12 @@
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
+import { messageOf } from '../core/base.ts';
 import { save } from '../core/history.ts';
 import { card } from '../model/boards.ts';
 import { say } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
 import { addCard } from '../tools/penEdit.ts';
-import { messageOf, VBAR, type VideoCard, type VideoInfo, vEl, vids } from './video.ts';
+import { VBAR, type VideoCard, type VideoInfo, vEl, vids } from './video.ts';
 
 // a still from the video (for the poster and the board's thumbnails), plus its size and length
 function videoInfo(url: string) {
@@ -97,6 +98,6 @@ export function addVideo(file: File, at?: { x: number; y: number } | null) {
   c.x = p.x - c.w / 2;
   c.y = p.y - c.h / 2;
   addCard(c);
-  fillVideo(c, file);
+  void fillVideo(c, file);
   return c;
 }

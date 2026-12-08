@@ -2,6 +2,7 @@ import type { Board, CardOf, VaultGrant } from '../../shared/model.ts';
 import type { Vault } from '../../shared/ops.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
+import { codeOf, messageOf } from '../core/base.ts';
 import { $, cardsEl } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { session } from '../core/state.ts';
@@ -14,7 +15,6 @@ import { esc } from '../ui/dom.ts';
 import { activeGrants, loadVaults, vaultById } from './vaults.ts';
 
 type VaultNote = CardOf<'vaultNote'>;
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // ---------- vault notes on a board: a card that shows a note's title, tags, properties and first lines, and opens it in Obsidian ----------
 const obsLink = (v: Vault, rel: string) =>
@@ -76,8 +76,7 @@ export async function toggleVaultNoteFull(c: VaultNote) {
     vaultNoteFull.set(c.id, { body: n.body || '', truncated: !!n.truncated });
     renderCard(c);
   } catch (e) {
-    const why = messageOf(e);
-    say(/missing/.test(why) ? 'I can’t find that note any more.' : `Hmm: ${why}`, 3500);
+    say(codeOf(e) === 'missing' ? 'I can’t find that note any more.' : `Hmm: ${messageOf(e)}`, 3500);
   }
 }
 
@@ -177,7 +176,7 @@ export async function refreshVaultNotes(b = session.board) {
       });
     } catch (e) {
       vaultNoteFull.delete(c.id);
-      const miss = /missing/.test(messageOf(e));
+      const miss = codeOf(e) === 'missing';
       Object.assign(c, { blocked: !miss, missing: miss, tags: [], props: [], excerpt: '' });
     }
     if (before !== JSON.stringify([c.title, c.tags, c.props, c.excerpt, c.blocked, c.missing])) {

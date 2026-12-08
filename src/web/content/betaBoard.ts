@@ -1,7 +1,7 @@
 import { type AppBuild, systemOf } from '../../shared/buildStamp.ts';
 import { renewAll } from '../../shared/freshIds.ts';
 import { type Card, parseBoard } from '../../shared/model.ts';
-import type { UpdateChannel } from '../../shared/updateChannel.ts';
+import { CHANNEL_NAMES, type UpdateChannel } from '../../shared/updateChannel.ts';
 import file from './betaBoard.json' with { type: 'json' };
 
 // The Beta testing board, as the owner finished it by hand in the app. tools/beta-board.ts carries it between the app and
@@ -11,12 +11,10 @@ import file from './betaBoard.json' with { type: 'json' };
 // the note whose words are filled in when the board is made
 const THIS_BUILD = 'This build';
 
-const CHANNELS: Record<UpdateChannel, string> = { stable: 'Stable', beta: 'Beta', main: 'Every change' };
-
 /** What the This build note says: the version, the commit, the channel and the system, on one line. */
 export function thisBuildLine(b: AppBuild, channel: UpdateChannel) {
   const commit = b.short && (b.changes ? `Commit ${b.short} with uncommitted changes` : `Commit ${b.short}`);
-  return [`Fenmyr ${b.version}`, commit, `Channel: ${CHANNELS[channel]}`, systemOf(b)].filter(Boolean).join(' · ');
+  return [`Fenmyr ${b.version}`, commit, `Channel: ${CHANNEL_NAMES[channel]}`, systemOf(b)].filter(Boolean).join(' · ');
 }
 
 /** The board's cards, wires and Unsorted cards, each with an id of its own, and the This build note filled in. With no

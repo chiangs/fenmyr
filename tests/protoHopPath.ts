@@ -4,6 +4,7 @@
 // chat.
 import assert from 'node:assert';
 import type { Edges } from './support/bar.ts';
+import { checks } from './support/checks.ts';
 import { FRAME, skip, thawed, tick } from './support/clock.ts';
 import * as hop from './support/flight.ts';
 import { launch, settle } from './support/launch.ts';
@@ -16,26 +17,23 @@ const { page } = l;
 await ignoreNewBoards(page);
 
 const open = (id: string) => page.evaluate(id => window.__fenmyr.openBoard(id), id);
-const failed: string[] = [];
 // One that fails partway can leave a prototype, Home or the chat open, so the next starts back on One, chat closed.
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  if (await page.evaluate(() => !!document.getElementById('home')?.classList.contains('on')))
-    await page.keyboard.press('Escape');
-  const board = await page.evaluate(() => window.__fenmyr.curBoard()?.id),
-    chat = await page.evaluate(() => !!document.getElementById('myra')?.classList.contains('chat'));
-  if (board !== 'one') await open('one');
-  else if (chat) await page.click('#mcClose');
-  await skip(page, 1000);
-  await page.evaluate(() => {
-    window.__fenmyr.playAnim('love', false);
-    window.__fenmyr.stopAnim();
-  });
-};
+const c = checks({
+  after: async () => {
+    if (await page.evaluate(() => !!document.getElementById('home')?.classList.contains('on')))
+      await page.keyboard.press('Escape');
+    const board = await page.evaluate(() => window.__fenmyr.curBoard()?.id),
+      chat = await page.evaluate(() => !!document.getElementById('myra')?.classList.contains('chat'));
+    if (board !== 'one') await open('one');
+    else if (chat) await page.click('#mcClose');
+    await skip(page, 1000);
+    await page.evaluate(() => {
+      window.__fenmyr.playAnim('love', false);
+      window.__fenmyr.stopAnim();
+    });
+  },
+});
+const { check } = c;
 const size = (w: number, h: number) =>
   thawed(page, async () => {
     await l.app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0]?.setSize(s.w, s.h), { w, h });
@@ -350,8 +348,7 @@ try {
 } finally {
   const errors = [...l.errors];
   await l.close();
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(errors, []);
 }
 console.log('PROTO HOP PATH OK');

@@ -6,6 +6,7 @@ import type { Page } from 'playwright';
 import { everyOfflineCard, richNotes } from '../tests/fixtures/boards.ts';
 import { appCopy } from '../tests/support/appCopy.ts';
 import { launch, ROOT, settle } from '../tests/support/launch.ts';
+import { OTHER_BUILD, type PageErrors } from '../tests/support/pageErrors.ts';
 import { build, checkout } from '../tests/support/ref.ts';
 import { CHANNEL_GROUPS } from './visual-channels.ts';
 import { DOC_GROUPS } from './visual-docs.ts';
@@ -218,7 +219,7 @@ async function repaintAll(page: Page) {
 
 const shotFile = (group: string, state: string) => `${group === 'light' ? '' : `${group}-`}${state}.png`;
 
-async function shoot(dir: string, out: string) {
+async function shoot(dir: string, out: string, pageErrors?: PageErrors) {
   fs.mkdirSync(out, { recursive: true });
   for (const [name, group] of Object.entries(GROUPS)) {
     const shown = (group.board ?? everyOfflineCard)();
@@ -230,6 +231,7 @@ async function shoot(dir: string, out: string) {
       settings: group.settings,
       env: group.env,
       flags: group.flags,
+      pageErrors,
     });
     const width = group.phone ? 600 : group.width;
     if (width) {
@@ -250,10 +252,11 @@ async function shoot(dir: string, out: string) {
       await settle(l.page, 500);
       await l.page.screenshot({ path: path.join(out, shotFile(name, state)) });
     }
-    if (l.errors.length) throw new Error(`${name}: page errors in ${dir}: ${l.errors.join('; ')}`);
     // a window that still records asks before it closes, and a base built before that question has no way to discard
     await l.page.evaluate(() => window.__fenmyr.discardRecordings?.());
-    await l.close();
+    await l.close().catch((e: unknown) => {
+      throw new Error(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+    });
     as?.remove();
   }
 }
@@ -348,7 +351,7 @@ try {
     fs.rmSync(path.join(refOut, COMMIT_FILE));
   } else {
     base = checkout(ref);
-    await shoot(base.dir, refOut);
+    await shoot(base.dir, refOut, OTHER_BUILD);
     if (cacheDir) {
       fs.rmSync(cacheDir, { recursive: true, force: true });
       fs.cpSync(refOut, cacheDir, { recursive: true });

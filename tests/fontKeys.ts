@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { wireframeBoard } from './fixtures/boards.ts';
+import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
 
 // a computer with 450 fonts: the app lists them with fc-list, so a stand-in one answers first on the PATH
@@ -44,17 +45,14 @@ const focused = () =>
       ? `row ${a.textContent}`
       : a?.id || a?.getAttribute('aria-label') || a?.tagName;
   });
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await settle(page, 150);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await settle(page, 150);
+  },
+});
+const { check } = c;
 
 try {
   await settle(page, 800);
@@ -132,8 +130,7 @@ try {
     },
   );
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('fontKeys: ok');
 } finally {

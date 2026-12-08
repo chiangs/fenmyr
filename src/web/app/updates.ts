@@ -1,4 +1,5 @@
 import type { UpdateInfo } from '../../shared/ops.ts';
+import { messageOf } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
 import { saveNow } from '../core/history.ts';
 import { askToLeave } from '../media/leaveRecording.ts';
@@ -15,7 +16,6 @@ let updInfo: UpdateInfo | { error: true } | null = null;
 // the preview build asks about automatic updates every time it starts, until someone answers
 let answered = false;
 const button = (id: string) => elementById(id, HTMLButtonElement);
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 // A Mac rebuilds the whole app, which takes minutes; Linux reinstalls in about half a minute.
 const howLong = () => (OS === 'mac' ? 'in a few minutes' : 'in about 30 seconds');
 // The installer runs apart from this copy and closes it when the update works, so this only settles when it stopped
@@ -62,6 +62,7 @@ export async function checkUpdate(force = false) {
   let last = 0;
   try {
     last = Number(localStorage.getItem('fenmyr:updChecked')) || 0;
+    // ignores on purpose: storage can be blocked; with no last check on record, it checks now
   } catch (_e) {}
   if (!force && Date.now() - last < 15 * 60 * 1000 && updInfo) return showUpdate(); // at most every 15 minutes (it used to wait 20 hours, so an app left open never noticed)
   $('suSub').textContent = 'Checking for a new version…';
@@ -120,6 +121,7 @@ function showUpdate() {
   let hid = '';
   try {
     hid = localStorage.getItem('fenmyr:upbarHidden') || '';
+    // ignores on purpose: storage can be blocked; the bar then shows even where it was hidden
   } catch (_e) {}
   $('ubText').textContent = u.latest ? `Fenmyr ${ver} is ready` : 'A new Fenmyr is ready';
   button('ubGo').disabled = false;
@@ -180,7 +182,7 @@ export function init59() {
   if (!Fenmyr.native) $('setUpdate').style.display = 'none';
 
   $('suCheck').onclick = () => checkUpdate(true);
-  initChannelRow(() => checkUpdate(true));
+  initChannelRow(() => void checkUpdate(true));
 
   setInterval(() => checkUpdate(), 60 * 60 * 1000);
   // still open: look again every hour
@@ -212,6 +214,7 @@ export function init59() {
   $('ubX').onclick = () => {
     try {
       localStorage.setItem('fenmyr:upbarHidden', $('upBar').dataset.key || '');
+      // ignores on purpose: storage can be blocked or full; the bar comes back on the next start
     } catch (_e) {}
     $('upBar').hidden = true;
   };

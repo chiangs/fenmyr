@@ -1,0 +1,5 @@
+{
+  "export": "The page reaches it as Fenmyr.exportRect, which tests/smoke/bridge.ts calls and exportsWritten checks for the PNG scale and the PDF pages it wrote.",
+  "ghLogin": "Starts gh's browser sign-in, which waits for a person to approve a one-time code at github.com; tests/setup.ts drives it through Settings with a stand-in gh.",
+  "ghSetupGit": "Runs gh auth setup-git, which rewrites git's credential settings for the signed-in GitHub account; tests/setup.ts presses it through Settings with a stand-in gh."
+}

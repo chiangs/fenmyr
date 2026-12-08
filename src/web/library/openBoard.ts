@@ -60,9 +60,9 @@ async function swapIn(id: string) {
   setExpanded(false);
   session.board = { name: '', cards: [], wires: [], tray: [], ...b };
   restoreDraft();
-  checkCode(session.board);
+  void checkCode(session.board);
   showProto(session.board);
-  askAboutCopy(session.board);
+  void askAboutCopy(session.board);
   if (chatOpen()) setTimeout(renderChat, 0);
   session.board.palette = session.board.palette || [];
   setTimeout(resetHistory, 0);
@@ -92,11 +92,12 @@ async function swapIn(id: string) {
   const field = $('boardName');
   if (field instanceof HTMLInputElement) field.value = session.board.name;
   renderAll();
-  refreshBoards();
-  refreshVaultNotes();
+  void refreshBoards();
+  void refreshVaultNotes();
   applyToolbar();
   try {
     localStorage.setItem('fenmyr:last', id);
+    // ignores on purpose: storage can be blocked or full; the next start then opens the first board
   } catch (_e) {}
   dueIndex();
 }

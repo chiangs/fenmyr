@@ -20,7 +20,12 @@ const repo = path.join(work, 'acme');
 fs.mkdirSync(repo);
 execFileSync('git', ['-C', repo, 'init', '-q', '-b', 'main']);
 
-const l = await launch();
+const l = await launch({
+  pageErrors: {
+    allow: /^Loading the image 'https:\/\/example\.com\/a\.png' violates .*img-src 'none'/,
+    why: 'the test gives the page an img-src of none and loads a picture, to see the violation collected',
+  },
+});
 const { page } = l;
 // read through a call: an assertion that errors is [] would otherwise narrow it to never[] for the rest of the file
 const errors = (): string[] => l.errors;
@@ -227,7 +232,14 @@ try {
 
   // Then through a stray innerHTML, the bug the policy is the last line against: there the handler does get into the page,
   // and only the policy stops it.
-  const stray = await launch({ boards: [everyOfflineCard()], open: 'every' });
+  const stray = await launch({
+    boards: [everyOfflineCard()],
+    open: 'every',
+    pageErrors: {
+      allow: /inline event handler violates .*script-src/,
+      why: 'the test injects an inline handler, which the policy refuses, to see the refusal collected',
+    },
+  });
   try {
     // Chromium words it "Executing inline event handler violates the following Content Security Policy directive 'script-src …'"
     const refused = stray.page.waitForEvent(

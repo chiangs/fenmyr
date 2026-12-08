@@ -60,7 +60,7 @@ async function commitCopy(b: Prototype, root: string, message: string) {
     const done = await Fenmyr.gitCommit({ root, dir: b.proto.dir, message });
     if (done.kind === 'busy') return hostBusy('commit');
     say('Committed. This version is in the history now ✦', 4000);
-    renderGitBar(b);
+    void renderGitBar(b);
   } catch (e) {
     failed(e);
   }

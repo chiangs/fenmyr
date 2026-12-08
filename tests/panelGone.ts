@@ -3,6 +3,7 @@
 // errors. Unsorted moved left stays left. Settings has no Wireframe row, Ctrl+\ hides the chrome, and the update bar
 // centres between the board's name and Unsorted.
 import assert from 'node:assert';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -11,14 +12,8 @@ const OLD_ORDER = ['pointer', 'note', 'vnote', 'doc', 'todo', 'title', 'coll', '
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' };
 const board = { id: 'b', name: 'Upgrade', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } };
 
-const failed: string[] = [];
-const run = async (name: string, f: () => Promise<void>) => {
-  try {
-    await f();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-};
+const c = checks();
+const { check: run } = c;
 
 const l = await launch({
   boards: [board],
@@ -107,16 +102,15 @@ try {
   });
 
   await run("the update bar centres between the board's name and Unsorted", async () => {
-    await page.evaluate(() => {
-      const bar = document.getElementById('upBar');
-      if (!bar) return;
-      bar.hidden = false;
-      dispatchEvent(new Event('resize'));
-    });
-    await still(page);
+    // shown, placed and measured in one step: the app's own update check, finding nothing, hides the bar again when it
+    // ends, and its entrance moves it only up and down, so its centre is final at once, once the lag run's delay is off it
+    if (process.env.FENMYR_MOTION_DELAY)
+      await page.addStyleTag({ content: '#upBar { transition-delay: 0s !important; }' });
     const r = await page.evaluate(() => {
       const bar = document.getElementById('upBar');
       if (!bar) return null;
+      bar.hidden = false;
+      dispatchEvent(new Event('resize'));
       const b = bar.getBoundingClientRect(),
         top = document.querySelector('.top')?.getBoundingClientRect(),
         tray = document.getElementById('tray')?.getBoundingClientRect(),
@@ -159,6 +153,5 @@ try {
   await left.close();
 }
 
-for (const f of failed) console.log(`FAILED ${f}`);
-assert.deepStrictEqual(failed, [], 'every check passes');
+c.done();
 console.log('panelGone: ok');

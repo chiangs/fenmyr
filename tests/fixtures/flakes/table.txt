@@ -6,7 +6,7 @@ run          created     event              branch                     attempts 
 44574277480  2026-11-19  pull_request       fix/proto-hop-slow-frames  2         success       yes, on the rerun
   install job: failed checks: deleteCurrent.nextDown
 44533956512  2026-11-19  pull_request       feat/tools-panel-modebars  2         success       yes, on the rerun
-  protoHopPath: AssertionError [ERR_ASSERTION]: every check passes | + actual - expected
+  protoHopPath: with a frame held back as she takes off, her hop is still as quick: Expected values to be str…
 43974954420  2026-11-16  pull_request       feat/myra-chat-8a          2         success       yes, on the rerun
   link: name: 'TimeoutError' | }
 43888404670  2026-11-16  workflow_dispatch  feat/myra-chat-7l          3         failure       yes, in another run

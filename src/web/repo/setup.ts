@@ -86,7 +86,10 @@ function render() {
     if (a) act(a).catch(err => show(err instanceof Error ? err.message : String(err)));
   };
   if (!found) {
-    el.innerHTML = note('Checking…');
+    // a first check that failed says why, with a way to try again, where it would go on saying "Checking…"
+    const said = esc(problem),
+      again = button('check', 'Check again');
+    el.innerHTML = problem ? `<p class="rl-problem">${said}</p>${again}` : note('Checking…');
     return;
   }
   const { setup, gh, gitCmd, ghCmd } = found;
@@ -122,17 +125,23 @@ function show(message: string) {
 
 export async function renderGitSetup() {
   render();
-  const [setup, gh, gitCmd, ghCmd] = await Promise.all([
-    Fenmyr.gitSetup(),
-    Fenmyr.ghStatus(),
-    installCommand('git'),
-    installCommand('gh'),
-  ]);
-  found = { setup, gh, gitCmd, ghCmd };
+  try {
+    const [setup, gh, gitCmd, ghCmd] = await Promise.all([
+      Fenmyr.gitSetup(),
+      Fenmyr.ghStatus(),
+      installCommand('git'),
+      installCommand('gh'),
+    ]);
+    found = { setup, gh, gitCmd, ghCmd };
+  } catch (e) {
+    problem = `Couldn't check just now: ${e instanceof Error ? e.message : String(e)}`;
+  }
   render();
 }
 
-const copy = (words: string | null | undefined) => navigator.clipboard.writeText(words ?? '').catch(() => {});
+const copy = (words: string | null | undefined) =>
+  // ignores on purpose: the clipboard can refuse a write, and copying is all the button does
+  navigator.clipboard.writeText(words ?? '').catch(() => {});
 
 async function act(a: string) {
   problem = '';
@@ -179,5 +188,5 @@ export function ghLoginEnded(data: unknown) {
     message = typeof data === 'object' && data !== null && 'message' in data ? String(data.message) : '';
   if (ok) chirp('Signed in to GitHub ✦', 3000);
   else problem = message;
-  renderGitSetup();
+  void renderGitSetup();
 }

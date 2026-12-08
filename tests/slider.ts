@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { calm } from './support/calm.ts';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
@@ -45,17 +46,14 @@ await installPaint(page);
 const TRIGGER = '#selbar [data-pop="opacity"]';
 const RANGE = '#selbar .sb-popw.open [data-bop]';
 const WRAP = '#selbar .sb-popw.open .slider';
-const failed: string[] = [];
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await still(page);
-};
+const c = checks({
+  after: async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await still(page);
+  },
+});
+const { check } = c;
 
 const opacityOf = (id: string) =>
   page.evaluate(i => {
@@ -330,8 +328,7 @@ try {
     );
   });
 
-  for (const f of failed) console.log(`FAILED ${f}`);
-  assert.deepStrictEqual(failed, [], 'every check passes');
+  c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
   console.log('slider: ok');
 } finally {

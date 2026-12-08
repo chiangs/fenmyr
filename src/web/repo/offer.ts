@@ -88,7 +88,7 @@ function startAndBuild(a: Offer) {
   const o = a.offer,
     seed = freshCopies(session.board.cards.filter(c => o.from.includes(c.id))),
     p = projectFor(o.project);
-  if (p) buildIn(p, a, seed);
+  if (p) void buildIn(p, a, seed);
   else pickProject(chosen => buildIn(chosen, a, seed));
 }
 

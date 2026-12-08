@@ -14,6 +14,8 @@ const MODEL: Record<SpeechStatus['model'], string> = {
 };
 type Found = { speech: SpeechStatus; command: string | null };
 let found: Found | null = null;
+// why the first check failed, so the row says so where it would go on saying "Checking…"
+let failed = '';
 
 const button = (action: string, label: string) => `<button class="set-btn" data-w="${action}">${label}</button>`;
 
@@ -45,12 +47,16 @@ function draw() {
   const el = $('whisperSetup');
   el.onclick = e => {
     const action = closestTo(e.target, '[data-w]')?.dataset.w;
-    if (action === 'check') renderWhisper();
-    if (action === 'copy') navigator.clipboard.writeText(found?.command ?? '').catch(() => {});
+    if (action === 'check') void renderWhisper();
+    if (action === 'copy')
+      // ignores on purpose: the clipboard can refuse a write, and copying is all the button does
+      navigator.clipboard.writeText(found?.command ?? '').catch(() => {});
     if (action === 'repo') Fenmyr.openURL(REPO);
   };
   if (!found) {
-    el.innerHTML = '<small>Checking…</small>';
+    const said = esc(failed),
+      again = button('check', 'Check again');
+    el.innerHTML = failed ? `<small>${said}</small>${again}` : '<small>Checking…</small>';
     return;
   }
   const { speech, command } = found;
@@ -58,8 +64,13 @@ function draw() {
 }
 
 export async function renderWhisper() {
+  failed = '';
   draw();
-  const [speech, command] = await Promise.all([Fenmyr.speechStatus(), installCommand('whisper')]);
-  found = { speech, command };
+  try {
+    const [speech, command] = await Promise.all([Fenmyr.speechStatus(), installCommand('whisper')]);
+    found = { speech, command };
+  } catch (e) {
+    failed = `Couldn't check just now: ${e instanceof Error ? e.message : String(e)}`;
+  }
   draw();
 }

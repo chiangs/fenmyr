@@ -42,6 +42,7 @@ export function offerGuides() {
   if (seen.includes(b.id) || seen.includes(EVERY_BOARD)) return false;
   try {
     localStorage.setItem(OFFERED, JSON.stringify([...seen, b.id]));
+    // ignores on purpose: storage can be blocked or full; the offer then comes again on the next open
   } catch {}
   chirp(
     'I can keep rules and design just for this prototype, on top of the repo’s. Shall I add the two cards?',

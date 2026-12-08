@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import type { CDPSession, Page } from 'playwright';
 import { bigBoard, everyOfflineCard } from './fixtures/boards.ts';
 import { launch, ROOT } from './support/launch.ts';
+import { OTHER_BUILD, type PageErrors } from './support/pageErrors.ts';
 import { type DocMetrics, docBoard, measureDoc } from './support/perfDoc.ts';
 import { build, checkout } from './support/ref.ts';
 import { still } from './support/settled.ts';
@@ -50,10 +51,10 @@ function pssMB(pid: number, workingSetKB: number) {
   return workingSetKB / 1024;
 }
 
-async function measure(dir: string): Promise<Metrics> {
+async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
   // with highlighters on it: each blends with what is under it, which a board of notes alone doesn't measure
   const big = bigBoard(500, 10, 100);
-  const l = await launch({ dir, boards: [everyOfflineCard(), big, docBoard()], open: 'every' });
+  const l = await launch({ dir, boards: [everyOfflineCard(), big, docBoard()], open: 'every', pageErrors });
   const { page, app } = l;
   const cdp = await app.context().newCDPSession(page);
   await cdp.send('Performance.enable');
@@ -170,7 +171,6 @@ async function measure(dir: string): Promise<Metrics> {
   // Last, on its own board: it leaves the board Find and the rest were measured on. The doc viewer's desk is glass, which
   // is where a doc would get slower.
   const doc = await measureDoc(page, app, act => mainThread(cdp, act));
-  if (l.errors.length) throw new Error(`page errors: ${l.errors.join('; ')}`);
   await l.close();
   return {
     ...doc,
@@ -255,7 +255,7 @@ const baseRuns: Metrics[] = [];
 try {
   for (let i = 0; i < RUNS; i++) {
     headRuns.push(await measure(ROOT));
-    if (base) baseRuns.push(await measure(base.dir));
+    if (base) baseRuns.push(await measure(base.dir, OTHER_BUILD));
   }
 } finally {
   base?.remove();

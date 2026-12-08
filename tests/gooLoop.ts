@@ -3,21 +3,14 @@
 // chat's header and wherever else she is), and the states the loop counts as still really don't move between blinks.
 // Draws are counted on clearRect, which every frame of hers starts with.
 import assert from 'node:assert';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
 const l = await launch();
 const { page, app } = l;
-const failed: string[] = [];
-async function check(name: string, run: () => Promise<void>) {
-  try {
-    await run();
-    console.log(`ok    ${name}`);
-  } catch (e) {
-    failed.push(name);
-    console.log(`FAIL  ${name}: ${e instanceof Error ? e.message : e}`);
-  }
-}
+const c = checks({ progress: true });
+const { check } = c;
 
 // in the page: how often each canvas was cleared, how many of its pixels are drawn, and Myras of the test's own
 await page.evaluate(() => {
@@ -356,5 +349,5 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' }).catch(() => {});
   await l.close();
 }
-assert.deepStrictEqual(failed, [], 'every check passes');
+c.done();
 console.log('GOO LOOP OK');

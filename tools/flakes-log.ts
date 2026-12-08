@@ -10,6 +10,9 @@ type Line = { job: string; text: string };
 // first line of a log starts with a byte order mark, which \s matches.
 const PREFIX = /^([^\t]+)\t[^\t]*\t(?:\s?\d{4}-\d\d-\d\dT[\d:.]+Z ?)?/;
 const RUN_TESTS_FAILED = /^(tests\/[\w.-]+\.ts) failed \(.*\) in [\d.]+s/;
+const RUN_TESTS_ENDED = /^tests\/[\w.-]+\.ts (?:passed|failed) /;
+const GROUP = '##[group]';
+const FAILED_CHECK = /^FAILED (.+)/;
 const TEST_SIGNAL = /AssertionError|TimeoutError|Error:|locator\.|expect\(/;
 const JOB_SIGNAL = /Error:|failed checks:|VISUAL CHANGED|PERF WORSE|SMOKE FAILED|Timeout/;
 const RUNNER_ERROR = '##[error]';
@@ -23,7 +26,25 @@ function splitLines(log: string): Line[] {
   });
 }
 
+// A test that runs its checks one by one (tests/support/checks.ts) prints `FAILED <check>: <message>` for each that
+// failed, and the runner shows its annotation as a bare ##[error] line, so the check is named only here. The first is
+// looked for back to the start of the test's own output, which run-tests opens as a group, since a run with many
+// failures puts it further up than the lookback below.
+function firstFailedCheck(lines: Line[], at: number): string {
+  const job = lines[at]?.job;
+  let first = '';
+  for (let i = at - 1; i >= 0; i--) {
+    const line = lines[i];
+    if (!line || line.job !== job) continue;
+    if (line.text.startsWith(GROUP) || RUN_TESTS_ENDED.test(line.text)) break;
+    first = FAILED_CHECK.exec(line.text)?.[1] ?? first;
+  }
+  return first.slice(0, MAX_MESSAGE);
+}
+
 function testMessage(lines: Line[], at: number): string {
+  const checked = firstFailedCheck(lines, at);
+  if (checked) return checked;
   const job = lines[at]?.job;
   for (let i = at - 1; i >= Math.max(at - LOOK_BACK, 0); i--) {
     const line = lines[i];

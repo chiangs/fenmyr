@@ -2,6 +2,7 @@
 // card's wheel and quick capture open over it; a tall Unsorted list keeps the bar clear of it; what is being placed
 // stays under a menu; and with a doc open, presses where the bar was reach the doc.
 import assert from 'node:assert';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -85,16 +86,13 @@ const onTopWhereMeets = (top: string, under: string) =>
     { top, under },
   );
 
-const failed: string[] = [];
 // each check reports on its own, so a run against an older build lists every check it fails
-const check = async (name: string, run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (e) {
-    failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  await page.mouse.up();
-};
+const c = checks({
+  after: async () => {
+    await page.mouse.up();
+  },
+});
+const { check } = c;
 
 // at 1300 × 560 Myra's joined chat is clear of the tools, so it rises beside them, where their pickers open
 await size(1300, 560);
@@ -204,7 +202,6 @@ await check('with a doc open, a press where the bar was reaches the doc', async 
 
 const errors = [...l.errors];
 await l.close();
-for (const f of failed) console.log(`FAILED ${f}`);
-assert.deepStrictEqual(failed, [], 'every check passes');
+c.done();
 assert.deepStrictEqual(errors, []);
 console.log('BAR LAYER OK');

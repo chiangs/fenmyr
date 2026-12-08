@@ -90,7 +90,7 @@ on the pull request, and a test that passes once on this machine can still fail 
 - **Budget.** `npm run budget` prints each count beside its limit in `tools/budget.json`, and fails when one rises.
   `casts`, `darkRules` and `fixedSleeps` are being paid down. The others stay 0: `uncheckedFiles`, `anys`, `longFiles`
   (a file over 400 lines by the budget's count), `markupLogic`, `rawColours`, `sliders`, `segs`, `unexplainedSleeps`,
-  `asyncWaits` and `jsMotion`. After paying a count down, run `node tools/budget.ts --write` to lower its limit.
+  `asyncWaits`, `jsMotion`, `silentCatches` and `unexplainedCatches`. After paying a count down, run `node tools/budget.ts --write` to lower its limit.
 
 ## In the cloud container
 

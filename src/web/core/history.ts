@@ -18,6 +18,7 @@ import { nudge } from '../ui/away.ts';
 import { cardEl } from '../ui/dom.ts';
 import { renderPalette } from '../ui/palette.ts';
 import { WF } from '../wireframe/wireframes.ts';
+import { messageOf } from './base.ts';
 import { $, stage } from './dom.ts';
 import { appState, session } from './state.ts';
 
@@ -149,7 +150,6 @@ export function save() {
 
 const FIRST_RETRY = 2000;
 const LAST_RETRY = 30000;
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 // The boards whose last write failed, each with the timer that tries again. A board stays here until a write of it lands,
 // so closing it or opening another one doesn't drop its change.
 const failing = new Map<Board, { timer: ReturnType<typeof setTimeout>; wait: number }>();
@@ -196,7 +196,7 @@ async function writeBoard(board: Board) {
   failing.delete(board);
   showSaved();
   dueIndex();
-  refreshBoardsAfterSave();
+  void refreshBoardsAfterSave();
 }
 
 /** Writes the board now, taking the place of a save still waiting. For a change that moves no card: no layout pass and

@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { still } from './support/settled.ts';
@@ -48,20 +49,16 @@ const l = await launch({ boards: [board, replyBoard('plan', 'Plan')], open: 'b',
 const { page } = l;
 const standIn = buildStandIn(l);
 
-const failed: string[] = [];
-async function check(name: string, run: () => Promise<void>) {
-  try {
+const c = checks({
+  before: async () => {
     await page.evaluate(() => {
       window.__fenmyr.stopAnim();
       window.__fenmyr.forgetReactions();
     });
-    await run();
-    console.log(`ok    ${name}`);
-  } catch (e) {
-    failed.push(name);
-    console.log(`FAIL  ${name}: ${e instanceof Error ? e.message : e}`);
-  }
-}
+  },
+  progress: true,
+});
+const { check } = c;
 const reaction = () => page.evaluate(() => window.__fenmyr.lastReaction());
 const pose = () => page.evaluate(() => window.__fenmyr.currentPose());
 // the reaction the last step brought, once it has come
@@ -243,5 +240,5 @@ try {
 } finally {
   await l.close();
 }
-assert.deepStrictEqual(failed, [], 'every check passes');
+c.done();
 console.log('MYRA REACTIONS OK');

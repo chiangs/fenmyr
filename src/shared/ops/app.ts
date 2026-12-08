@@ -1,4 +1,5 @@
 import type { AppBuild } from '../buildStamp.ts';
+import type { ErrorCode } from '../hostError.ts';
 import type { UpdateChannel } from '../updateChannel.ts';
 import type { None } from './common.ts';
 
@@ -26,6 +27,9 @@ export type AppOps = {
   chromiumLicenses: { args: None; result: true };
   version: { args: None; result: string };
   appBuild: { args: None; result: AppBuild };
+  // the text Settings → About → Copy diagnostics copies: the build, what it runs on and the last lines of the host's log,
+  // with the home folder written as ~ (src/shared/diagnosticsText.ts). The channel is the page's, as in updateCheck
+  diagnostics: { args: { channel: UpdateChannel }; result: string };
   linkPreview: { args: { url: string }; result: LinkPreview };
   // the card's own Spotify link, title, artist, album and length (seconds): the title, artist and length are what LRCLIB
   // matches lyrics by, and a link that isn't a Spotify song, album or artist gets an empty answer with no request made.
@@ -44,4 +48,20 @@ export type AppOps = {
   // a file or folder shown in the system's file manager: the boards folder when no path is given
   reveal: { args: { path?: string }; result: true };
   openURL: { args: { url: string }; result: true };
+  // a script error or a promise rejection nobody caught, as the page saw it. The host keeps no page content: only the
+  // words of the error (cleaned), where it was thrown and a few frames of its stack (src/host/callLog.ts). `code` is the
+  // HostError code of a rejected bridge call, and `dropped` how many the page held back since the last one it sent
+  log: {
+    args: {
+      kind: 'error' | 'rejection';
+      message: string;
+      source?: string;
+      line?: number;
+      col?: number;
+      stack?: string;
+      code?: ErrorCode;
+      dropped?: number;
+    };
+    result: true;
+  };
 };

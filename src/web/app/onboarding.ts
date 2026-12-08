@@ -52,7 +52,7 @@ function obGo(i: number) {
   $('obNext').textContent = obAt === 0 ? "Let's go" : 'Next';
   $('onboard').classList.toggle('last', obAt === OB_N - 1);
   $('obSkip').style.display = obAt === OB_N - 1 ? 'none' : '';
-  if (obAt === 2) showConnections(true);
+  if (obAt === 2) void showConnections(true);
   if (obAt === OB_N - 1) $('obDoneTitle').textContent = `You're all set${settings.name ? `, ${settings.name}` : ''}!`;
   if (obAt === 0) setTimeout(() => nameField().focus(), 50);
   // focus left on what this step hides (Next on the last step, Back on the first, a field on the step before) moves to
@@ -90,6 +90,7 @@ function finishSetup(tour: boolean) {
   applySettings();
   try {
     localStorage.setItem('fenmyr:onboarded', '1');
+    // ignores on purpose: storage can be blocked or full; setup then shows again on the next start
   } catch (_e) {}
   $('onboard').classList.remove('on');
   // back to the board, where the tour's card takes the focus when it starts

@@ -177,6 +177,7 @@ export function setChoice(k: string, v: string) {
 export function keepSettings() {
   try {
     localStorage.setItem('fenmyr:settings', JSON.stringify(settings));
+    // ignores on purpose: storage can be blocked or full; the settings hold until the app closes
   } catch {}
 }
 
@@ -184,6 +185,7 @@ export function init25() {
   let raw: unknown = {};
   try {
     raw = JSON.parse(localStorage.getItem('fenmyr:settings') || '{}');
+    // ignores on purpose: storage can be blocked or hold something unreadable; the settings start at their defaults
   } catch {}
   settings = readSettings(raw);
 }

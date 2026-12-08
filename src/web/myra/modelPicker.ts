@@ -176,9 +176,8 @@ function onClick(e: MouseEvent, m: HTMLElement) {
 async function openMenu() {
   try {
     lists = await Fenmyr.models();
-  } catch {
-    // the last answer stands, and a model the host can't list yet is still chosen by its id
-  }
+    // ignores on purpose: the last answer stands, and a model the host can't list yet is still chosen by its id
+  } catch {}
   if (menuEl()) return;
   showPill();
   const m = document.createElement('div');
@@ -205,9 +204,8 @@ async function verify() {
   let answer: ProviderModels[] = [];
   try {
     answer = await Fenmyr.models();
-  } catch {
-    // nothing came back, so nothing is known about the model
-  }
+    // ignores on purpose: nothing came back, so nothing is known about the model
+  } catch {}
   const standing = listing(answer, choice);
   if (standing === 'unknown') return;
   verified = true;
@@ -238,9 +236,8 @@ async function refreshLists() {
   let answer: ProviderModels[] = [];
   try {
     answer = await Fenmyr.models();
-  } catch {
-    // the lists held stand
-  }
+    // ignores on purpose: the lists held stand
+  } catch {}
   if (!answer.length || JSON.stringify(answer) === JSON.stringify(lists)) return;
   lists = answer;
   showPill();
@@ -259,6 +256,8 @@ export function initModelPicker() {
       lists = l;
       showPill();
     },
-    () => undefined,
+    // ignores on purpose: the pill reads a saved model by its id until the names arrive, and the host logs a call
+    // that fails
+    () => {},
   );
 }

@@ -1,4 +1,6 @@
+import { HostError, readHostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
+import { TIMEOUTS } from './hostTimeouts.ts';
 import { settings } from './settings/settings.ts';
 
 declare global {
@@ -9,20 +11,24 @@ declare global {
   }
 }
 
-type Waiting = { res: (value: never) => void; rej: (err: Error) => void };
+type Waiting = { res: (value: never) => void; rej: (err: Error) => void; limit?: ReturnType<typeof setTimeout> };
 
 // How the page reaches the host (src/host/main.ts). Outside the desktop app there is no host, and the bridge falls back.
 export const native = !!window.fenmyrHost;
 export const platform = native ? (window.fenmyrHost?.platform ?? 'linux') : 'web';
 const waiting = new Map<number, Waiting>();
+/** How many calls wait for an answer now, for a test to see that none is left behind. */
+export const pendingCalls = () => waiting.size;
 let seq = 0;
-// the host answers with window.__fenmyrReply(id, ok, value)
+// the host answers with window.__fenmyrReply(id, ok, value); a failure's value is { code, message }, which the call
+// rejects with as a HostError. An answer for a call that has timed out finds nothing waiting and is dropped.
 window.__fenmyrReply = (id, ok, value) => {
   const w = waiting.get(id);
   if (!w) return;
+  clearTimeout(w.limit);
   waiting.delete(id);
   if (ok) (w.res as (v: unknown) => void)(value);
-  else w.rej(new Error(String(value)));
+  else w.rej(readHostError(value));
 };
 // Every op that runs Claude Code takes Myra's chosen model. The record names each one, and the compiler fails when an
 // op gains a `myraModel` argument that isn't listed, so no call site passes the choice and none can forget it.
@@ -54,12 +60,28 @@ export const refreshAfterClaude = (refresh: typeof afterClaude) => {
   afterClaude = refresh;
 };
 
+const waited = (ms: number) =>
+  ms >= 120_000 ? `${Math.round(ms / 60_000)} minutes` : `${Math.round(ms / 1000)} seconds`;
+
+// A message the host drops, or a handler that hangs, is never answered, so a call gives up when its op's limit
+// (hostTimeouts.ts) has passed since the message went out. It no longer waits, and a late answer is dropped above.
+function startLimit(id: number, op: keyof Ops) {
+  const ms = TIMEOUTS[op],
+    w = waiting.get(id);
+  if (!w || ms === 'none') return;
+  w.limit = setTimeout(() => {
+    waiting.delete(id);
+    w.rej(new HostError('timeout', `Fenmyr stopped waiting for “${op}” after ${waited(ms)}.`));
+  }, ms);
+}
+
 export const call = <K extends keyof Ops>(op: K, args?: Ops[K]['args']) => {
   const done = new Promise<Ops[K]['result']>((res, rej) => {
     const id = ++seq;
     waiting.set(id, { res, rej });
     const post = () => {
       const myraModel = runsClaude(op) ? settings.myraModel : undefined;
+      startLimit(id, op);
       window.fenmyrHost?.post({ id, op, args: myraModel ? { ...args, myraModel } : (args ?? {}) });
     };
     const held = runsClaude(op) ? beforeClaude() : undefined;

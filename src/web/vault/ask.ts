@@ -1,5 +1,6 @@
 import type { Board, StoredBoard, VaultGrant } from '../../shared/model.ts';
 import type { VaultHit, VaultListItem, VaultPatch, VaultTaskForMyra } from '../../shared/ops.ts';
+import { messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { saveLib } from '../library/tree.ts';
@@ -13,7 +14,6 @@ import { activeGrants, folderChecklist, loadVaults, renderVaults, vaultById, vau
 
 type Found = VaultHit & { vault: string; vaultId: string };
 type Pickable = VaultListItem & { g: VaultGrant };
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export const aiGrants = (b: Board | StoredBoard) => activeGrants(b).filter(g => g.ai);
 
@@ -27,6 +27,7 @@ export async function gatherVault(q: string, grants: readonly VaultGrant[]) {
       (await Fenmyr.vaultSearch(g.vault, g.folders, q)).forEach(h => {
         all.push({ ...h, vault: v.name, vaultId: g.vault });
       });
+      // ignores on purpose: a vault that can't be searched adds nothing, and she answers from the others
     } catch (_e) {}
   }
   all.sort((a, b) => b.score - a.score);
@@ -69,6 +70,7 @@ export async function gatherVaultTasks(q: string, grants: readonly VaultGrant[])
       open += r.open;
       stopped ||= r.stopped;
       filtered ||= r.filtered;
+      // ignores on purpose: a vault that can't be read adds no tasks, and she answers from the others
     } catch (_e) {}
   }
   const notes = new Set(items.map(t => `${t.vault}/${t.rel}`)).size,
@@ -165,7 +167,7 @@ export async function openVaultPicker(use: NotePick = TO_BOARD) {
     clearTimeout(t);
     t = setTimeout(run, 120);
   };
-  run();
+  void run();
   q.focus();
   const close = () => d.remove();
   d.onclick = async e => {
@@ -247,9 +249,9 @@ export function init39() {
         obsidian = esc(v.obsidian || '');
       more.innerHTML = `<label class="vr-f">Name here<input data-k="name" value="${name}" maxlength="60"></label><label class="vr-f">Name in Obsidian<input data-k="obsidian" value="${obsidian}" maxlength="120"><small>Used for the “Open in Obsidian” link. It's the vault's name in Obsidian, normally its folder name.</small></label><div class="vr-h">Off-limits folders<small>Never read, whatever a project or board allows.</small></div>`;
       more.appendChild(
-        folderChecklist(info.folders, v.off, async off => {
+        folderChecklist(info.folders, v.off, off => {
           v.off = off;
-          await Fenmyr.vaultUpdate(v.id, { off });
+          void Fenmyr.vaultUpdate(v.id, { off });
         }),
       );
       more.onchange = async ev => {

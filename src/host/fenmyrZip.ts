@@ -21,6 +21,7 @@ import {
   readManifest,
   relinkMedia,
 } from '../shared/fenmyrZip.ts';
+import { HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
 import P from './paths.ts';
 import * as storage from './storage.ts';
@@ -94,6 +95,7 @@ async function writeZip(file: string, json: [name: string, data: () => Uint8Arra
     await drain();
     await out.close();
   } catch (e) {
+    // ignores on purpose: the zip has failed already, and the error that is thrown below is the one to report
     await out.close().catch(() => {});
     fs.rmSync(file, { force: true });
     throw e;
@@ -103,12 +105,12 @@ async function writeZip(file: string, json: [name: string, data: () => Uint8Arra
 // `saveTo` asks where to save a file of that name, and answers '' when they change their mind. null when they do.
 export async function zipExport(saveTo: (name: string) => Promise<string>, a: Untrusted<Ops['zipExport']['args']>) {
   const read = readManifest(a.manifest);
-  if (!read.ok) throw new Error(BAD_EXPORT);
+  if (!read.ok) throw new HostError('bad-args', BAD_EXPORT);
   const boards = new Map<string, Record<string, unknown>>();
   for (const b of list(a.boards)) if (isRecord(b) && typeof b.id === 'string') boards.set(b.id, b);
   const manifest = read.value;
   if (boards.size !== manifest.boards.length || manifest.boards.some(id => !boards.has(id)))
-    throw new Error(BAD_EXPORT);
+    throw new HostError('bad-args', BAD_EXPORT);
   // a video that is gone from this computer is left out, and the zip says so
   const media = [...new Set(manifest.media)].filter(n => isFile(path.join(P.mediaDir, n)));
   const made: Manifest = {

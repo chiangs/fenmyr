@@ -1,14 +1,18 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { shell } from 'electron';
+import { diagnosticsText, LOG_LINES } from '../../shared/diagnosticsText.ts';
 import { appBuild } from '../appBuild.ts';
+import { logPageError } from '../callLog.ts';
 import { fonts } from '../fonts.ts';
+import { readTail } from '../log.ts';
 import * as net from '../net.ts';
 import P from '../paths.ts';
 import { lookupSong } from '../songLookup.ts';
 import * as theme from '../theme.ts';
 import * as update from '../update.ts';
-import { text } from '../util.ts';
+import { need, text } from '../util.ts';
 import type { Handlers } from './types.ts';
 
 export const appHandlers = {
@@ -27,10 +31,18 @@ export const appHandlers = {
   },
   version: () => update.appVersion(),
   appBuild: () => appBuild(),
+  diagnostics: a =>
+    diagnosticsText({
+      build: appBuild(),
+      channel: update.channelOf(a.channel),
+      log: readTail(P.logsDir, LOG_LINES),
+      home: os.homedir(),
+      at: new Date(),
+    }),
   linkPreview: a => net.linkPreview(text(a.url)),
   songLookup: a => lookupSong(a, update.appVersion()),
   fetchImage: async a => {
-    const d = await net.fetchImage(text(a.url));
+    const d = await net.fetchImage(need.text(a.url, 'url'));
     if (!d) throw new Error("couldn't load that image");
     return d;
   },
@@ -40,12 +52,16 @@ export const appHandlers = {
   updateNow: a => update.now(update.channelOf(a.channel)),
   updateProgress: () => update.progress(),
   reveal: a => {
-    shell.showItemInFolder(text(a.path) || P.boardsDir);
+    shell.showItemInFolder(a.path === undefined || a.path === null ? P.boardsDir : need.path(a.path, 'path'));
     return true;
   },
   openURL: a => {
     const u = text(a.url);
     if (/^(https?|mailto|obsidian):/i.test(u)) shell.openExternal(u);
+    return true;
+  },
+  log: a => {
+    logPageError(a);
     return true;
   },
 } satisfies Partial<Handlers>;
