@@ -1020,6 +1020,7 @@
     "tests/support/templateChat.ts": "What the template tests read and do in Myra’s chat and the template picker: her lines and buttons, the slash menu’s rows, typing a command and what a template made.",
     "tests/still.ts": "Checks still() and rect() on a page with delayed, chained and queued transitions, an infinite animation and a timeout, each read straight after the call.",
     "tests/stageNoScroll.ts": "Checks the board area never scrolls, not even for a frame: a scroll into view of a button in the bar's open dropdown moves nothing, and a click aimed after it, a frame later, still reaches the button.",
+    "tests/tagPopStale.ts": "Checks the tag suggestions of the note being typed in stay open when the note typed in before is let go of: its late close, 120 ms after, leaves the other note's pop alone and Enter still picks #bug.",
     "tests/sync.ts": "Tests keeping a prototype in step with GitHub: fetch, pull and clashes.",
     "tests/testHooksFlag.ts": "Tests that the test hooks exist only in a launch with --fenmyr-test.",
     "tests/theme.ts": "Tests following the Caelestia colour scheme.",
