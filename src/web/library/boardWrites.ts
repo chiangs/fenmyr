@@ -51,6 +51,15 @@ export function changeBoard(id: string, change: (b: Board) => boolean): Promise<
   });
 }
 
+/** Puts cards made after an await into the Unsorted tray of the board they were made for, once another board is open,
+ *  so a picture dropped just before the person left is kept there. The caller checks stillOn first, with no await between
+ *  that and placing them on the open board. */
+export const toTrayOf = (id: string, cards: readonly Card[]) =>
+  changeBoard(id, b => {
+    b.tray.unshift(...cards);
+    return cards.length > 0;
+  });
+
 /** A card on the board or in its Unsorted tray. */
 export const cardIn = (b: Board, id: string): Card | undefined =>
   b.cards.find(c => c.id === id) ?? b.tray.find(c => c.id === id);

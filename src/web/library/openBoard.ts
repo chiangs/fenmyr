@@ -1,6 +1,6 @@
 import { renderAll } from '../canvas/render.ts';
 import { $ } from '../core/dom.ts';
-import { resetHistory, saveNow } from '../core/history.ts';
+import { resetHistory, saveNow, writeLeftBoard } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { dueIndex } from '../features/due.ts';
 import { askToLeave } from '../media/leaveRecording.ts';
@@ -35,6 +35,8 @@ export async function openBoard(id: string): Promise<boolean> {
   const release = await holdBoards(session.board ? [id, session.board.id] : [id]);
   try {
     await swapIn(id);
+    // an edit made to the board you left while this one loaded is written to that board, before the hold on it ends
+    await writeLeftBoard();
   } finally {
     release();
   }

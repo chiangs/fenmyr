@@ -1,6 +1,8 @@
 import type { CardOf } from '../../shared/model.ts';
 import { fit } from '../canvas/handles.ts';
+import { saveNow } from '../core/history.ts';
 import { session } from '../core/state.ts';
+import { changeBoard } from '../library/boardWrites.ts';
 import { miniCache } from '../library/homeTiles.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
@@ -15,8 +17,8 @@ export async function openCanvas(c: CardOf<'canvas'>) {
     c.board = child.id;
     await Fenmyr.save(child);
   }
-  session.board.view = session.view;
-  await Fenmyr.save(session.board);
+  // the view it is left at, written with the board as every save writes it
+  await saveNow();
   const id = c.board;
   miniCache.delete(id);
   if (!(await openBoard(id))) return;
@@ -25,10 +27,13 @@ export async function openCanvas(c: CardOf<'canvas'>) {
 
 export async function renameChild(c: CardOf<'canvas'>) {
   if (!c.board) return;
-  const b = await Fenmyr.load(c.board);
-  if (b && c.title && b.name !== c.title) {
-    b.name = c.title;
-    await Fenmyr.save(b);
-    void refreshBoards();
-  }
+  const name = c.title;
+  if (!name) return;
+  let renamed = false;
+  await changeBoard(c.board, b => {
+    renamed = b.name !== name;
+    b.name = name;
+    return renamed;
+  });
+  if (renamed) void refreshBoards();
 }

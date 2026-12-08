@@ -9,7 +9,7 @@ import {
 } from '../../shared/myraReply.ts';
 import { type PictureLeft, type VibeReading, vibeNow } from '../../shared/vibe.ts';
 import { offerFill, spotsIn } from '../cards/imageFill.ts';
-import { appState, session } from '../core/state.ts';
+import { appState, session, stillOn } from '../core/state.ts';
 import { buildTplPick, freeName, myTpls, saveAsTemplate } from '../features/templates.ts';
 import { startTimer, stopTimer, timer } from '../features/timer.ts';
 import { loadLib } from '../library/nesting.ts';
@@ -139,12 +139,15 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
       buildTplPick();
       break;
     }
-    case 'offerFill':
-      setTimeout(
-        () => offerFill(spotsIn(session.board.cards.filter(c => c.type === 'screen').slice(-e.screens))),
-        1500,
-      );
+    case 'offerFill': {
+      // the screens she just made, so not those of a board opened meanwhile
+      const boardId = session.board.id;
+      setTimeout(() => {
+        if (stillOn(boardId))
+          offerFill(spotsIn(session.board.cards.filter(c => c.type === 'screen').slice(-e.screens)));
+      }, 1500);
       break;
+    }
     case 'newPrototype':
       out.acts.push(...(await applyNewPrototype(e.want)));
       break;

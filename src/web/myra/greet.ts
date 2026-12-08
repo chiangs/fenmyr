@@ -12,10 +12,10 @@ import { glideView, zoomFit } from '../panels/zoomMenu.ts';
 import { settings } from '../settings/settings.ts';
 import { ANIMS, slashAnimate } from './anim.ts';
 import { bdNow, dayKey, slashBirthday } from './birthday.ts';
-import { tidyNotes } from './chat.ts';
 import type { SayAction } from './say.ts';
 import { reply, say } from './say.ts';
 import { slashBoard, slashFolder, slashProject } from './slashMake.ts';
+import { tidyNotes } from './tidyNotes.ts';
 import { slashVibe } from './vibe.ts';
 
 type GreetContext = { why: string; firstToday: boolean; now: Date; name: string };

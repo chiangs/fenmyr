@@ -2,6 +2,8 @@ import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { messageOf } from '../core/base.ts';
 import { save } from '../core/history.ts';
+import { session, stillOn } from '../core/state.ts';
+import { cardIn, changeBoard } from '../library/boardWrites.ts';
 import { card } from '../model/boards.ts';
 import { say } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
@@ -58,6 +60,7 @@ export async function fillVideo(c: VideoCard, blob: Blob, secs?: number) {
   c.pct = 0;
   c.title = c.title || (blob instanceof File ? blob.name.replace(/\.[^.]+$/, '') : 'Video');
   renderCard(c);
+  const boardId = session.board.id;
   const local = URL.createObjectURL(blob),
     info = await videoInfo(local);
   URL.revokeObjectURL(local);
@@ -69,27 +72,43 @@ export async function fillVideo(c: VideoCard, blob: Blob, secs?: number) {
       if (s2) s2.textContent = `${Math.round(f * 100)}%`;
     });
   } catch (e) {
-    c.saving = false;
-    c.ready = true;
-    renderCard(c);
+    const shown = await landVideo(boardId, c.id, x => Object.assign(x, { saving: false, ready: true }));
+    if (shown) renderCard(shown);
     say(`I couldn't save that video: ${messageOf(e)}`, 8000);
     return;
   }
   vids.get(c.id)?.pause();
   vids.delete(c.id);
-  Object.assign(c, {
-    saving: false,
-    pct: 0,
-    src,
-    poster: info.poster,
-    dur: info.dur || secs || 0,
-    vw: info.vw,
-    vh: info.vh,
+  const shown = await landVideo(boardId, c.id, x => {
+    Object.assign(x, {
+      saving: false,
+      pct: 0,
+      src,
+      poster: info.poster,
+      dur: info.dur || secs || 0,
+      vw: info.vw,
+      vh: info.vh,
+    });
+    if (info.vw && info.vh) x.h = Math.round((x.w * info.vh) / info.vw) + VBAR;
   });
-  if (info.vw && info.vh) c.h = Math.round((c.w * info.vh) / info.vw) + VBAR;
-  renderCard(c);
-  selectOnly([c.id]);
+  if (!shown) return;
+  renderCard(shown);
+  selectOnly([shown.id]);
   save();
+}
+
+// A big file takes a while to save, and its board can be left meanwhile, so the result goes to the card by its board and
+// id, open or not. Returns the card when its board is still the open one, for the caller to draw.
+async function landVideo(boardId: string, id: string, change: (c: VideoCard) => void) {
+  let found: VideoCard | undefined;
+  await changeBoard(boardId, b => {
+    const x = cardIn(b, id);
+    if (x?.type !== 'video') return false;
+    change(x);
+    found = x;
+    return true;
+  });
+  return stillOn(boardId) ? found : undefined;
 }
 
 export function addVideo(file: File, at?: { x: number; y: number } | null) {

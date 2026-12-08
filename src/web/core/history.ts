@@ -135,6 +135,8 @@ function assertBoardInvariants() {
 }
 
 export function save() {
+  // before the count goes up, so that write holds only the changes made before this one
+  void writeLeftBoard();
   revision++;
   // whatever the bars and overlays draw from the board may have changed with it, card or not
   nudge();
@@ -147,15 +149,20 @@ export function save() {
     cleanNumbers();
     syncBoardTags();
   }
+  const board = session.board;
   if (!restoring) {
     clearTimeout(snapT);
-    snapT = setTimeout(remember, 350);
+    // the step is of the board this change was made on: once another is open, its steps are gone (resetHistory)
+    snapT = setTimeout(() => {
+      if (session.board === board) remember();
+    }, 350);
   }
   if (!appState.drag) layersSoon();
   $('saved').textContent = 'saving…';
   $('saved').classList.remove('failed');
   clearTimeout(appState.saveT);
-  appState.saveT = setTimeout(writeOpenBoard, 400);
+  waiting = board;
+  appState.saveT = setTimeout(writeWaiting, 400);
 }
 
 const FIRST_RETRY = 2000;
@@ -187,13 +194,32 @@ function showSaved() {
   el.textContent = failed ? "Couldn't save" : appState.saveT === undefined ? 'saved' : 'saving…';
 }
 
-function writeOpenBoard() {
+// The board the waiting write is for, taken when save() was called, so a board opened before its timer ends is not
+// written in its place and the change still lands on the board it was made on.
+let waiting: Board | undefined;
+
+function writeWaiting() {
   appState.saveT = undefined;
-  return writeBoard(session.board);
+  const board = waiting;
+  waiting = undefined;
+  return board ? writeBoard(board, true) : Promise.resolve();
 }
 
-/** Stops retrying a board's failed write, for a board being deleted, so a pending retry can't write it back. */
+/** Writes now a waiting change to a board that is no longer the open one. openBoard calls it while it still holds the
+ *  board it left, so a change landing in that board's file afterwards (boardWrites.ts) is not overwritten by it. */
+export function writeLeftBoard(): Promise<void> {
+  if (!waiting || waiting === session.board) return Promise.resolve();
+  clearTimeout(appState.saveT);
+  return writeWaiting();
+}
+
+/** Stops a waiting or failed write of a board being deleted, so neither can write it back. */
 export function forgetFailedSave(id: string) {
+  if (waiting?.id === id) {
+    clearTimeout(appState.saveT);
+    appState.saveT = undefined;
+    waiting = undefined;
+  }
   for (const [b, f] of failing)
     if (b.id === id) {
       clearTimeout(f.timer);
@@ -202,9 +228,11 @@ export function forgetFailedSave(id: string) {
   showSaved();
 }
 
-async function writeBoard(board: Board) {
+// `holds`: the write takes every change asked for so far, so `written` may move up to it. A retry of a closed board's
+// write does not.
+async function writeBoard(board: Board, holds: boolean) {
   const began = revision,
-    open = board === session.board;
+    counts = holds || board === session.board;
   const earlier = failing.get(board);
   // this write has every change the pending retry would
   if (earlier) clearTimeout(earlier.timer);
@@ -214,13 +242,13 @@ async function writeBoard(board: Board) {
   } catch (e) {
     const wait = earlier ? Math.min(earlier.wait * 2, LAST_RETRY) : FIRST_RETRY;
     failure = messageOf(e);
-    failing.set(board, { timer: setTimeout(() => writeBoard(board), wait), wait });
+    failing.set(board, { timer: setTimeout(() => writeBoard(board, false), wait), wait });
     showSaved();
     return;
   }
   failing.delete(board);
   writes++;
-  if (open) written = Math.max(written, began);
+  if (counts) written = Math.max(written, began);
   showSaved();
   dueIndex();
   void refreshBoardsAfterSave();
@@ -230,11 +258,14 @@ async function writeBoard(board: Board) {
  *  no undo step. */
 export async function saveNow() {
   if (!session.board) return;
+  const left = writeLeftBoard();
   revision++;
   nudge();
   guidesSaved();
   clearTimeout(appState.saveT);
-  await writeOpenBoard();
+  appState.saveT = undefined;
+  waiting = undefined;
+  await Promise.all([left, writeBoard(session.board, true)]);
 }
 
 /** For the window closing: writes what a save still waiting, or a write that failed, holds. A board with neither is not
