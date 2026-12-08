@@ -82,7 +82,9 @@ function styleOf(n: ts.Node, helpers: Set<string>, helperBodies: Set<ts.Node>): 
   }
   if (!ts.isIdentifier(callee)) return null;
   if (helpers.has(callee.text)) return 'promise';
-  return callee.text === 'settle' && n.arguments.length > 0 ? 'settle' : null;
+  // settle(page) and settle(page, { motion: false }) wait on the page and sleep nothing; it is the milliseconds that make it a sleep
+  const how = callee.text === 'settle' ? n.arguments[1] : undefined;
+  return how && !ts.isObjectLiteralExpression(how) ? 'settle' : null;
 }
 
 export function findSleeps(sf: ts.SourceFile): Found {
