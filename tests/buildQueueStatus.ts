@@ -156,14 +156,16 @@ try {
   await until(waits, 'a request on Receipt waits behind it');
   await open('one');
   const ran = standIn.builds().length;
-  standIn.next({ files: { 'src/Receipt.tsx': 'export const receipt = 1;\n' }, ms: 10000 });
+  // the line can say what is building only between the 8 s note ending and this build ending, and the note starts once
+  // the build before is written to its board, which a busy runner can put seconds after this one starts; 20 s keeps
+  // that window open, and the wait below ends as soon as the line changes
+  standIn.next({ files: { 'src/Receipt.tsx': 'export const receipt = 1;\n' }, ms: 20000 });
   standIn.release();
   await until(() => standIn.builds().length === ran + 1, 'Receipt’s build starts as soon as Checkout Two’s lands');
   assert.equal(await status(), 'Checkout Two is built', 'and the status line still says the one before is built');
   await until(
     async () => (await status()) === 'Building Receipt',
     'then, once that note has had its time, the line says what is building',
-    12000,
   );
   assert.deepStrictEqual(l.errors, [], 'no errors');
   console.log('BUILD QUEUE STATUS OK');
