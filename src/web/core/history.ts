@@ -76,6 +76,16 @@ export function resetHistory() {
   future = [];
 }
 
+/** Forgets the board being left: its steps, and the step still waiting to be taken, which would otherwise be taken of
+ *  the next board. Takes no step of its own, so an undo before resetHistory gives the next board its first finds nothing. */
+export function dropHistory() {
+  clearTimeout(snapT);
+  snapT = undefined;
+  past = [];
+  future = [];
+  visitStep = undefined;
+}
+
 export function travel(dir: -1 | 1) {
   clearTimeout(snapT);
   remember(); // catch the very latest change first

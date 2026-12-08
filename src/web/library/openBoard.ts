@@ -3,26 +3,21 @@ import { $ } from '../core/dom.ts';
 import { resetHistory, saveNow } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { dueIndex } from '../features/due.ts';
-import { findClose } from '../features/find.ts';
 import { askToLeave } from '../media/leaveRecording.ts';
 import { recordingsRunning } from '../media/recordings.ts';
 import { leaveDraft, restoreDraft } from '../myra/chatDraft.ts';
-import { setExpanded } from '../myra/chatExpand.ts';
 import { renderChat } from '../myra/chatLog.ts';
 import { chatOpen } from '../myra/chatWindow.ts';
-import { dropPlan } from '../myra/heldPlan.ts';
-import { forgetReplies } from '../myra/replyMemory.ts';
-import { dropVibe } from '../myra/vibeHeld.ts';
 import { nudgeBoardOpened } from '../myra/vibeNudge.ts';
 import { showProto } from '../proto/layout.ts';
 import { checkCode } from '../repo/codeFolder.ts';
 import { askAboutCopy } from '../repo/copy.ts';
-import { closeColor } from '../ui/colorPicker.ts';
 import { renderPalette } from '../ui/palette.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
-import { refreshVaultNotes, vaultNoteFull } from '../vault/notes.ts';
+import { refreshVaultNotes } from '../vault/notes.ts';
 import { holdBoards } from './boardWrites.ts';
 import { miniCache } from './homeTiles.ts';
+import { resetForBoard } from './resetForBoard.ts';
 import { refreshBoards } from './rowMenu.ts';
 
 // False only when the person chose to stay on the open board, because something on it records.
@@ -54,11 +49,8 @@ async function swapIn(id: string) {
   // words typed while that saved still belong to this board. The call saves them before the board is swapped, with no await between.
   void leaveDraft();
   miniCache.clear();
-  vaultNoteFull.clear();
-  appState.histOpen = false;
-  findClose(undefined);
-  setExpanded(false);
   session.board = { name: '', cards: [], wires: [], tray: [], ...b };
+  resetForBoard();
   restoreDraft();
   void checkCode(session.board);
   showProto(session.board);
@@ -66,15 +58,8 @@ async function swapIn(id: string) {
   if (chatOpen()) setTimeout(renderChat, 0);
   session.board.palette = session.board.palette || [];
   setTimeout(resetHistory, 0);
-  forgetReplies();
-  dropPlan();
-  dropVibe();
   nudgeBoardOpened();
   session.view = { x: 160, y: 140, z: 1, ...b.view };
-  session.sel.clear();
-  session.editing = null;
-  session.focusSet = null;
-  closeColor();
   renderPalette();
   session.board.cards.forEach(c => {
     if (c.type === 'voiceMemo' && c.rec) {
