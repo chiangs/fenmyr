@@ -1212,6 +1212,7 @@
     "tests/contextFit.ts": "Tests that what Myra is sent from a board follows the model’s window, is cut in ranked order, and says every cut in words.",
     "tests/dueCues.ts": "An overdue chip has its own icon and says Overdue, so its red is not the only cue; a chip that turns overdue while the board is open gets both, and one that is not overdue keeps the clock.",
     "tests/dueKinds.ts": "Myra says what is due by its kind (notes, checklists, or cards for a mix), says what can have a Due when nothing does, and the Workshop starter says Due.",
+    "tests/kanbanRename.ts": "Renaming a kanban column keeps every letter typed, whether it starts from a double-click, Rename column in its menu or Add a column after.",
     "src/web/settings/shortcutList.ts": "The Keyboard shortcuts list in Settings → Board: a block per group with its entries, each a description and its keys in a keycap."
   }
 }

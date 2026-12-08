@@ -67,11 +67,11 @@ function kanbanOp(s: Collection, fn: () => void) {
   save();
 }
 
-// start typing a column's name (a new column comes up like this, with 'New column' selected)
-function renameKanbanCol(s: Collection, k: number, undoStep = true) {
+// start typing a column's name (a new column comes up like this, with 'New column' selected). Every write reads the
+// names again, because each keystroke saves and arrange() then makes a new array
+export function renameKanbanCol(s: Collection, k: number, undoStep = true) {
   const el = cardEl(s.id),
-    t = el?.querySelector(`.kb-h[data-k="${k}"] .text`),
-    { names } = columns(s);
+    t = el?.querySelector(`.kb-h[data-k="${k}"] .text`);
   if (el && t instanceof HTMLElement) {
     if (undoStep) remember();
     editField(
@@ -79,9 +79,10 @@ function renameKanbanCol(s: Collection, k: number, undoStep = true) {
       t,
       COLUMN,
       v => {
-        names[k] = v;
+        columns(s).names[k] = v;
       },
       () => {
+        const names = columns(s).names;
         names[k] = names[k] || `${COLUMN} ${k + 1}`;
         layoutCollection(s);
         save();
