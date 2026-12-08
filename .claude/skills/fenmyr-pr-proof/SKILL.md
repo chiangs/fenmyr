@@ -35,6 +35,37 @@ say which base you used in the report.
 7. Screenshots of what you changed, in light and dark and at phone width, taken through `tests/support/launch.ts`
    (headless Electron, no display needed).
 
+## The test tools in full
+
+- `node tools/run-tests.ts --lag 50` runs the tests with every CSS transition and animation starting 50 ms late (it
+  sets `FENMYR_MOTION_DELAY`), so a test that waits a fixed time for motion instead of for the page to settle fails.
+  `docs`, `smoke`, `theme` and `zoom` start Electron themselves and are not delayed. A change with no transition is
+  delayed too, so a test that measures one at once cancels the delay for those elements, as `CHANGES_AT_ONCE` in
+  `tests/modeBar.ts` does. The Stress workflow runs it nightly in four parts, lists the failing files in its summary,
+  and turns red when any file fails.
+- `node tools/run-tests.ts --affected <ref>` runs only the test files a change since `<ref>` can break (the ones that
+  changed, import a changed file, name a changed class, id or file, or are named for a changed source file), or the
+  whole suite when the change is to something every test needs, such as `web/style.css` or `tests/support/launch.ts`.
+  `--with-node` adds the tests that start no window, and `--list --why` says what picked each file. A pull request into
+  a `feat/*` branch runs this in place of the 8 parts and skips install, and runs visual only with the `full-ci` label
+  (read at the next push) or a change under `web/` or a CSS file in `src/web/`; one into `main` runs everything, so it
+  catches what the picking missed.
+- `node tools/run-tests.ts --changed <ref> --repeat 5` runs only the test files added or changed since `<ref>`, each 5
+  times in a row, and lists a file once with how many runs failed. CI's Burn-in job runs it with `--lag 50` on every
+  pull request, in four parts, so a new test with a timing bug fails there. `--list --changed <ref>` prints the files it
+  would run.
+- `node tools/touched-tests.ts [ref]` lists the tests that name a class or id on a line your branch changed in `web/` or
+  `src/web/`, since the merge base with `ref` (`origin/main` by default, uncommitted changes included), with the names
+  that matched. A test that finds an element by name breaks when a change moves or hides it, whether or not the change
+  mentions the test, as `tests/settingsFrame.ts` did twice. A class and an id on one element count for each other.
+  `--run` runs them through `tools/run-tests.ts` and forwards `--lag n` and `--repeat n`, `--list` prints bare file
+  names, and `--range a..b` reads those commits instead.
+- `node tools/idle-probe.ts`, after `npm run build`, measures what an idle window does in a second: rAF callbacks by
+  call site, canvas draws, running animations, main-thread work and compositor frames (`DrawFrame`). `--away` backdates
+  the last input and waits for the pill and stamps to rest first, so it measures a window nobody is looking at, which
+  should show `DrawFrame` 0 and rAF 0. `--display` opens on the real screen and GPU instead of the headless one and adds
+  CPU % and wakeups a second for the renderer and GPU processes. `--variant`, `--secs` and `--json` are in its header.
+
 ## Revert check
 
 For each claim the change makes:
@@ -91,6 +122,15 @@ on the pull request, and a test that passes once on this machine can still fail 
   `casts`, `darkRules` and `fixedSleeps` are being paid down. The others stay 0: `uncheckedFiles`, `anys`, `longFiles`
   (a file over 400 lines by the budget's count), `markupLogic`, `rawColours`, `sliders`, `segs`, `unexplainedSleeps`,
   `asyncWaits`, `jsMotion`, `silentCatches` and `unexplainedCatches`. After paying a count down, run `node tools/budget.ts --write` to lower its limit.
+- **Paying down `fixedSleeps`.** `node tools/sleep-migrate.ts --top 20` swaps the fixed sleeps in the 20 test files with
+  the most for a wait on the page's state: `page.waitForTimeout(ms)` becomes `quiet(page, { motion: false })` (no short
+  timer of the app pending, no change waiting to be written; `tests/support/settled.ts`) and `settle(page, ms)` becomes
+  `settle(page, { motion: false })`, and where a test needs it, the same without `motion: false`, which also waits for
+  animations to end. It runs each file with `--repeat 5 --lag 50` with every swap in, then in halves down to single
+  sleeps, keeps what stays green, puts back what fails and prints the line it failed on, then runs
+  `node tools/budget.ts --write`. It leaves a sleep marked `// sleeps on purpose`, and holds back one above an assertion
+  that something did not happen, which quiet() would stop waiting for. `--dry` lists what it would try, `--jobs n` runs
+  n files at once, and named files replace `--top`.
 
 ## In the cloud container
 
