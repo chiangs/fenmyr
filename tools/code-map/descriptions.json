@@ -94,6 +94,7 @@
     "src/shared/askFirst.ts": "When one of Myra’s replies waits as a plan: what it would add, move, edit or remove, counted per card.",
     "src/shared/build.ts": "A build’s events as the host sends them, the record its prototype’s chat keeps, and how a build reads in words.",
     "src/shared/boardFormat.ts": "The format a board, template or copy was written in (v), and the table of renames that brings an older one up to date when it is read.",
+    "src/shared/bridgeWindow.ts": "The window properties the page and the preload script share across the bridge, declared once for both.",
     "src/shared/buildStamp.ts": "What a build knows about itself, as the host reports it, and the one line and the details that name it in About, the exports and Myra’s answers.",
     "src/shared/cardTypes.ts": "The one table of facts about each kind of card: its size, label and traits, and the parts it is made of, with the name people call each by, which calls the card and which hold its words.",
     "src/shared/fenmyrStrip.ts": "What a Fenmyr zip leaves out and when: the one table of fields that never go, that go unless ticked, and that stay, and the cut that reads it.",

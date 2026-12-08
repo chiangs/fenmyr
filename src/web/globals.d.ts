@@ -1,3 +1,4 @@
+import type {} from '../shared/bridgeWindow.ts';
 import type { TestHooks } from './app/testHooks.ts';
 import type { FenmyrApi } from './bridge.ts';
 import type { DocxBundle, EditorBundle } from './docs/editorTypes.ts';

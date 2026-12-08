@@ -1,23 +1,12 @@
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "target": "es2024",
-    "lib": ["es2024", "dom", "dom.iterable", "dom.asynciterable"],
-    "module": "preserve",
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "resolveJsonModule": true,
+    "composite": false,
+    "emitDeclarationOnly": false,
     "noEmit": true,
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true,
-    "isolatedModules": true,
-    "types": ["node"],
-    "skipLibCheck": true
+    "incremental": true,
+    "tsBuildInfoFile": ".tsbuild/dev.tsbuildinfo"
   },
-  "include": ["src", "tests", "tools/*.ts", "tools/icons/*.ts", "tools/code-map", ".claude/hooks"]
+  "include": ["tests", "tools/*.ts", "tools/icons/*.ts", "tools/code-map", ".claude/hooks", "src/web/globals.d.ts"],
+  "references": [{ "path": "src/shared" }, { "path": "src/host" }, { "path": "src/web" }]
 }

@@ -3,14 +3,6 @@ import type { Ops } from '../shared/ops.ts';
 import { TIMEOUTS } from './hostTimeouts.ts';
 import { settings } from './settings/settings.ts';
 
-declare global {
-  interface Window {
-    fenmyrHost?: { platform?: string; test?: boolean; post(msg: unknown): void; pathOf?(file: File): string };
-    fenmyrWindow?: { minimize(): void; maximize(): void; close(): void };
-    __fenmyrReply?: (id: number, ok: boolean, value: unknown) => void;
-  }
-}
-
 type Waiting = { res: (value: never) => void; rej: (err: Error) => void; limit?: ReturnType<typeof setTimeout> };
 
 // How the page reaches the host (src/host/main.ts). Outside the desktop app there is no host, and the bridge falls back.

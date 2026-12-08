@@ -11,7 +11,7 @@
   "scripts": {
     "build": "node tools/build.ts",
     "start": "npm run build && electron . --ozone-platform-hint=auto",
-    "typecheck": "tsc",
+    "typecheck": "tsc -b",
     "lint": "biome check",
     "knip": "knip",
     "budget": "node tools/budget.ts",

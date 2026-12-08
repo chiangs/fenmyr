@@ -1,12 +1,6 @@
 // The page reaches the host only through window.fenmyrHost.post({id, op, args}); answers arrive as __fenmyrReply(id, ok, value).
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-
-declare global {
-  interface Window {
-    __fenmyrReply?: (id: number, ok: boolean, value: unknown) => void;
-    __fenmyrEvent?: (name: string, data: unknown) => void;
-  }
-}
+import type {} from '../shared/bridgeWindow.ts';
 
 // voice memos arrive as webm/opus and whisper wants 16 kHz mono WAV; the page can decode audio itself, so it's converted here
 async function toWav16k(dataURL: string) {
