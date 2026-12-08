@@ -7,6 +7,7 @@ import type { Page } from 'playwright';
 import { launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'butter', text: 'A note' },
   board = { id: 'b', name: 'B', cards: [note], links: [], tray: [] };
@@ -56,7 +57,7 @@ try {
 
   // a normal board: top centre of the window, as before
   await page.click('#tools [data-add="note"]');
-  await page.waitForTimeout(400);
+  await quiet(page, { motion: false });
   const s = await look(page);
   assert.ok(s.shown && s.hint, 'the hint is shown on a normal board');
   assert.ok(
@@ -75,10 +76,10 @@ try {
   });
   await page.reload();
   await page.waitForFunction(() => window.__fenmyr?.curBoard()?.id === 'pb');
-  await page.waitForTimeout(1200);
+  await quiet(page, { motion: false });
   await installPaint(page);
   await page.click('#tools [data-add="note"]');
-  await page.waitForTimeout(400);
+  await quiet(page, { motion: false });
   // in the board pane as the window has it (the other panes narrow it), and with the Code pane folded so the pane is wide
   const inPane = async (what: string) => {
     const s = await look(page);

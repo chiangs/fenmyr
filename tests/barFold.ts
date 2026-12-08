@@ -72,7 +72,7 @@ const folded = () =>
 
 try {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1280, 800));
-  await settle(page, 800);
+  await settle(page, { motion: false });
   for (const [what, ids] of Object.entries(SELECTIONS)) {
     await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
     await settle(page, 300);
@@ -84,7 +84,7 @@ try {
     const before = BEFORE[what];
     if (!before) continue;
     await page.click('#selbar [data-pieces]');
-    await settle(page, 400);
+    await settle(page, { motion: false });
     const { tucked } = await folded(),
       old = tucked.filter(n => !NEW.includes(n));
     assert.deepStrictEqual(

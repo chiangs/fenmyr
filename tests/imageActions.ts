@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 // a 4×2 picture and a 2×4 one, so a replacement visibly changes the card's shape
 const wide =
@@ -37,7 +38,7 @@ const menu = async () => {
 const choose = async (label: string) => {
   await menu();
   await page.locator('#rowMenu button', { hasText: label }).click();
-  await page.waitForTimeout(400);
+  await quiet(page, { motion: false });
 };
 
 const items = await menu();

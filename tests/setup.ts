@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-setup-')));
 const bin = path.join(work, 'bin');
@@ -39,13 +40,13 @@ const { page } = l;
 const text = () => page.evaluate(() => document.getElementById('gitSetup')?.innerText ?? '');
 const press = async (action: string) => {
   await page.click(`#gitSetup [data-g="${action}"]`);
-  await page.waitForTimeout(400);
+  await quiet(page, { motion: false });
 };
 const until = async (re: RegExp, what: string) => {
   const end = Date.now() + 8000;
   while (Date.now() < end) {
     if (re.test(await text())) return;
-    await page.waitForTimeout(150);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${await text()}`);
 };

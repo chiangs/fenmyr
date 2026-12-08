@@ -22,7 +22,7 @@ try {
       width,
       height,
     });
-    await settle(page, 600);
+    await settle(page, { motion: false });
     const bar = await page.evaluate(() => ({
       tucked: [...document.querySelectorAll<HTMLElement>('#tools > [data-add].tb-over')]
         .map(b => b.dataset.add)

@@ -17,16 +17,16 @@ const icons = () =>
 try {
   await page.click('#tools [data-add="icon"]');
   await page.mouse.click(900, 650);
-  await settle(page, 500);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await icons(), ['star'], 'the Icon tool lands a star');
   assert.ok(await page.evaluate(() => !document.getElementById('piecePick')?.hidden), 'and the picker opens');
   await page.keyboard.type('heart');
   await page.keyboard.press('Enter');
-  await settle(page, 500);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await icons(), ['heart'], 'the glyph picked replaces the star');
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 500);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await icons(), [], 'one undo takes the icon away');
   assert.deepStrictEqual(
     await page.evaluate(() => window.__fenmyr.curBoard()?.cards.map(c => c.id)),

@@ -9,6 +9,7 @@ import path from 'node:path';
 import { textIfThere } from './support/fileText.ts';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-sync-')));
 const repo = path.join(work, 'acme'),
@@ -66,7 +67,7 @@ const until = async (check: () => Promise<boolean>, what: string) => {
   const end = Date.now() + 20000;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(200);
+    await quiet(page, { motion: false });
   }
   const trace = await page.evaluate(() => ({
     presses: Reflect.get(window, '__presses'),

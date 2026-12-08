@@ -5,6 +5,7 @@
 import assert from 'node:assert';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const BOARDS = ['cancel', 'doit', 'read', 'tpl'];
 const l = await launch({ boards: BOARDS.map(id => replyBoard(id, id)), open: 'cancel', claude: true });
@@ -22,9 +23,9 @@ async function check(name: string, run: () => Promise<void>) {
   }
 }
 async function open(id: string) {
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 300);
+  await settle(page, { motion: false });
 }
 const lists = () =>
   page.evaluate(() => {
@@ -58,7 +59,7 @@ const press = async (label: string) => {
     .filter({ hasText: new RegExp(`^${label}$`) })
     .last()
     .click();
-  await settle(page, 600);
+  await settle(page, { motion: false });
 };
 const notes = (n: number, more: object = {}) =>
   Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}`, ...more }));
@@ -84,7 +85,7 @@ await check(
     await watchSaves();
     await answer({ say: 'Here are eleven ideas.', add: notes(11) });
     await ask('Give me eleven ideas');
-    await settle(page, 800);
+    await settle(page, { motion: false });
     assert.deepStrictEqual(
       await plan(),
       {

@@ -2,16 +2,17 @@
 import assert from 'node:assert';
 import { everyOfflineCard } from './fixtures/boards.ts';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const l = await launch({ boards: [everyOfflineCard()], open: 'every' });
 const { page } = l;
 const pressOutside = async () => {
   await page.mouse.click(720, 120);
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
 };
 const opened = async (open: () => Promise<void>, isOpen: () => Promise<boolean>, name: string) => {
   await open();
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
   assert(await isOpen(), `${name} opens`);
   await pressOutside();
   assert(!(await isOpen()), `${name} closes on an outside press`);
@@ -19,7 +20,7 @@ const opened = async (open: () => Promise<void>, isOpen: () => Promise<boolean>,
 const rowMenuOpen = async () => (await page.locator('#rowMenu').count()) > 0;
 
 await page.evaluate(() => window.__fenmyr.selectOnly(['note']));
-await page.waitForTimeout(250);
+await quiet(page, { motion: false });
 await opened(
   () => page.locator('#selbar .sb-poptrig').first().click(),
   () => page.evaluate(() => !!document.querySelector('.sb-popw.open')),

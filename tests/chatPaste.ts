@@ -107,7 +107,7 @@ async function check(name: string, run: () => Promise<void>) {
 }
 
 await page.click('#mPill');
-await settle(page, 300);
+await settle(page, { motion: false });
 
 await check('a starter takes the pending paste along, as it does a file', async () => {
   const starter = page.locator('#mcList .mc-ideas button').first();

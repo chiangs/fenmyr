@@ -223,7 +223,7 @@ const four = [80, 81, 82, 83],
     await r.send('to be cleared');
     await r.until(async () => (await r.pending()) === 11, 'in flight');
     await page.evaluate(() => document.getElementById('clearChats')?.click());
-    await page.waitForTimeout(300);
+    await quiet(page, { motion: false });
     await r.settle(10, 'refuse');
     await r.until(async () => (await r.log()).includes('Not sent'), 'refused');
     await page.waitForTimeout(3000);

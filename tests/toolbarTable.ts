@@ -170,7 +170,7 @@ try {
   await page.click('#setClose');
 
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1280, 560));
-  await settle(page, 600);
+  await settle(page, { motion: false });
   const bar = await page.$$eval('#tools > [data-add]', bs =>
     bs
       .filter(b => b instanceof HTMLElement && !b.hidden)

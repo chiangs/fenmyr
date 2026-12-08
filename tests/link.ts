@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { heardLine, saidLike, saidMark } from './support/said.ts';
-import { still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-link-')));
 const folder = path.join(work, 'acme');
@@ -68,7 +68,7 @@ try {
   assert.strictEqual(await page.inputValue('#rlName'), 'Ann Lee', 'what was typed is kept');
   await page.fill('#rlEmail', 'ann@example.com');
   await press('identity');
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   assert.match(await screen(), /Branch\s*main/);
   assert.match(await screen(), /Only on this computer/);
   assert.deepStrictEqual(library().projects[0].repo, { path: folder }, 'the link is saved with the project');
@@ -93,7 +93,7 @@ try {
 
   await openMenu('Acme');
   await page.click('#rowMenu [data-m="repo"]');
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await press('unlink');
   assert.match(await screen(), /Nothing is deleted/);
   await press('unlinkYes');
@@ -107,7 +107,7 @@ try {
     window.__fenmyr.applyMyra({ say: 'The button below opens it.', openRepo: 'acme' }, 'link acme'),
   );
   await page.locator('button:visible', { hasText: 'Link “Acme” to a repo' }).first().click();
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   assert.match(await screen(), /Choose an empty folder/, 'Myra’s button opens the project’s repo dialog');
   await press('done');
 

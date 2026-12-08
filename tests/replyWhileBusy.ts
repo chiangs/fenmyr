@@ -4,6 +4,7 @@
 import assert from 'node:assert';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const BOARDS = ['drag', 'dragColl', 'name', 'column', 'gone', 'asked', 'other'];
 // with plans skipped her removals land at once too, as these checks time
@@ -26,9 +27,9 @@ async function check(name: string, run: () => Promise<void>) {
   }
 }
 async function open(id: string) {
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 300);
+  await settle(page, { motion: false });
 }
 // asked the real way, with Claude's answer arriving `ms` later; settles once it has landed
 const answered = (reply: object, ms: number) =>

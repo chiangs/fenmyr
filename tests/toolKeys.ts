@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const structure = TOOLBAR.tools.filter(t => t.group === 'structure');
 assert.strictEqual(TOOLBAR.tool('tpl')?.group, 'structure', 'Templates is in the structure group');
@@ -28,11 +29,11 @@ const closed = { picker: false, lit: false, title: false, drawing: false };
 const tidy = async () => {
   await page.keyboard.press('Escape');
   await page.mouse.click(900, 650);
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
 };
 const press = async (keys: string) => {
   await page.keyboard.press(keys);
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
 };
 
 try {
