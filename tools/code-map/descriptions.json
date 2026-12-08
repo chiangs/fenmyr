@@ -1019,6 +1019,7 @@
     "tests/support/replyChat.ts": "What the tests of Myra’s replies do to feed one in and read where her line landed: Claude’s answer, asking the real way, and the open board’s chat as stored and as drawn.",
     "tests/support/templateChat.ts": "What the template tests read and do in Myra’s chat and the template picker: her lines and buttons, the slash menu’s rows, typing a command and what a template made.",
     "tests/still.ts": "Checks still() and rect() on a page with delayed, chained and queued transitions, an infinite animation and a timeout, each read straight after the call.",
+    "tests/stageNoScroll.ts": "Checks the board area never scrolls, not even for a frame: a scroll into view of a button in the bar's open dropdown moves nothing, and a click aimed after it, a frame later, still reaches the button.",
     "tests/sync.ts": "Tests keeping a prototype in step with GitHub: fetch, pull and clashes.",
     "tests/testHooksFlag.ts": "Tests that the test hooks exist only in a launch with --fenmyr-test.",
     "tests/theme.ts": "Tests following the Caelestia colour scheme.",
