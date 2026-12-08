@@ -2,7 +2,9 @@
 // name matches exactly, then by start, then by containing, and asks when several fit; each template does what the
 // picker's row does; it all works with thinking off, and one undo takes a framework back.
 import assert from 'node:assert';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
+import { heardLine, saidLike, saidMark, saidSince } from './support/said.ts';
 import { still } from './support/settled.ts';
 import { templateChat } from './support/templateChat.ts';
 
@@ -36,12 +38,25 @@ const {
   togglePicker,
   pickerNames,
   typed,
-  heard,
   opened,
   goTo,
   made,
   lines,
 } = templateChat(page);
+
+// Her lines are read from her log (tests/support/said.ts), not from the chat as drawn: the log is every line she said, in
+// order, whatever the chat showed or redrew meanwhile, so a line is found whole, and "said once" counts what she said.
+// A mark is taken before the command goes; her lines after it come once the one waited for is there.
+const typedAt = async (text: string) => {
+  const mark = await saidMark(page);
+  await typed(text);
+  return mark;
+};
+async function heardAfter(mark: number, part: string) {
+  await heardLine(page, mark, part);
+  await still(page);
+  return saidSince(page, mark);
+}
 
 const GROUPS = ['Think', 'Capture', 'Plan', 'Look back', 'Build'];
 const NAME = 'Weekly review';
@@ -96,14 +111,14 @@ try {
     );
     await page.fill('#mcInput', '');
     await page.fill('#mcInput', '/template');
-    assert.deepStrictEqual(await menuGroups(), [...GROUPS, 'Yours']);
-    const rows = await menuRows();
-    assert.deepStrictEqual(
-      rows.slice(-2).map(r => [r.name, r.line, r.tag]),
+    await eventually(menuGroups, [...GROUPS, 'Yours'], { label: 'the menu’s groups, with the saved ones under Yours' });
+    await eventually(
+      async () => (await menuRows()).slice(-2).map(r => [r.name, r.line, r.tag]),
       [
         [NAME, 'Every Friday', 'Adds to this board'],
         [NEW_NAME, '1 card', 'Opens a new board ↗'],
       ],
+      { label: 'the saved templates, last in the menu' },
     );
     await togglePicker(true);
     const picker = await pickerRows();
@@ -140,10 +155,10 @@ try {
     assert.ok(!(await menuShown()), 'Esc closes the menu');
     assert.ok(await chatIsOpen(), 'and the chat stays');
     await page.fill('#mcInput', '/template');
-    const mark = (await lines()).length,
+    const mark = await saidMark(page),
       before = await cardCount();
     await page.click('.slash-menu [data-key="framework:retro"]');
-    const said = await heard(mark, 'start, stop, continue');
+    const said = await heardAfter(mark, 'start, stop, continue');
     assert.ok(said.length, 'a click runs the row');
     assert.ok((await cardCount()) > before, 'and puts the cards on the board');
     assert.ok(!(await menuShown()), 'and the menu closes');
@@ -152,9 +167,9 @@ try {
   await check('Enter runs the selected row, filtered or not', async () => {
     const before = await cardCount();
     await page.fill('#mcInput', '/template kan');
-    const mark = (await lines()).length;
+    const mark = await saidMark(page);
     await page.keyboard.press('Enter');
-    await heard(mark, 'kanban');
+    await heardAfter(mark, 'kanban');
     assert.ok(
       await page.evaluate(() => window.__fenmyr.curBoard().cards.some(c => c.type === 'collection' && c.kanban)),
       'a Kanban is on the board',
@@ -163,9 +178,9 @@ try {
     await page.fill('#mcInput', '/template');
     const second = (await menuRows())[1]?.name ?? '';
     await page.keyboard.press('ArrowDown');
-    const mark2 = (await lines()).length;
+    const mark2 = await saidMark(page);
     await page.keyboard.press('Enter');
-    await heard(mark2, second.toLowerCase());
+    await heardAfter(mark2, second.toLowerCase());
   });
 
   await check('a name matches exactly, by its start, by containing it, or by its key, ignoring case', async () => {
@@ -180,8 +195,8 @@ try {
     ];
     for (const [text, part] of cases) {
       const before = await cardCount(),
-        mark = await typed(text),
-        said = await heard(mark, part);
+        mark = await typedAt(text),
+        said = await heardAfter(mark, part);
       assert.ok((await cardCount()) > before, `${text} adds cards`);
       assert.strictEqual(said.length, 1, `${text} is said once`);
       assert.deepStrictEqual(said[0]?.acts, [], `${text} asks nothing`);
@@ -192,23 +207,24 @@ try {
     await page.evaluate(async () => {
       await window.__fenmyr.saveAsTemplate('Kan', null, { desc: '', mode: 'add' });
     });
-    const mark = await typed('/template kan');
-    const said = await heard(mark, 'Here’s “Kan” ✦');
+    const mark = await typedAt('/template kan');
+    const said = await heardAfter(mark, 'Here’s “Kan” ✦');
     assert.deepStrictEqual(said[0]?.acts, [], 'it ran, rather than asking between Kan and Kanban');
   });
 
   await check('several matches are asked about, up to five, and a button runs its template', async () => {
     const before = await cardCount();
-    let mark = await typed('/template map');
-    let said = await heard(mark, 'Which one?');
+    let mark = await typedAt('/template map');
+    let said = await heardAfter(mark, 'Which one?');
     assert.deepStrictEqual(said[0]?.acts, ['Empathy map', 'Journey map', 'Affinity map', 'Opportunity map']);
     assert.strictEqual(await cardCount(), before, 'nothing is added until one is chosen');
+    const asked = await saidMark(page);
     await page.locator('#mcList .m-acts button', { hasText: 'Journey map' }).click();
-    said = await heard(mark + 1, 'journey map');
+    said = await heardAfter(asked, 'journey map');
     assert.ok((await cardCount()) > before, 'a button adds its template');
     assert.deepStrictEqual((await lines()).find(m => m.text === 'Which one? ✦')?.acts.length, 0, 'and the row goes');
-    mark = await typed('/template n');
-    said = await heard(mark, 'Which one?');
+    mark = await typedAt('/template n');
+    said = await heardAfter(mark, 'Which one?');
     assert.deepStrictEqual(
       said[0]?.acts,
       ['Journey map', 'Affinity map', 'Opportunity map', 'Brain dump', 'OKRs and opportunities'],
@@ -218,20 +234,20 @@ try {
 
   await check('an unknown word offers close names and the picker', async () => {
     const before = await cardCount();
-    let mark = await typed('/template kanbn');
-    let said = await heard(mark, 'I don’t have a template called');
+    let mark = await typedAt('/template kanbn');
+    let said = await heardAfter(mark, 'I don’t have a template called');
     assert.strictEqual(said[0]?.text, 'I don’t have a template called “kanbn” ✦');
     assert.deepStrictEqual(said[0]?.acts, ['Kanban', 'Open the template picker']);
-    mark = await typed('/template zzzz');
-    said = await heard(mark, '“zzzz”');
+    mark = await typedAt('/template zzzz');
+    said = await heardAfter(mark, '“zzzz”');
     assert.deepStrictEqual(said[0]?.acts, ['Open the template picker'], 'no name is close to zzzz');
     assert.strictEqual(await cardCount(), before, 'nothing is added');
     assert.ok(!(await pickerOn()));
     await page.locator('#mcList .m-acts button', { hasText: 'Open the template picker' }).last().click();
     await page.waitForFunction(() => document.getElementById('tplPick')?.classList.contains('on'));
     await togglePicker(false);
-    mark = await typed('/template');
-    said = await heard(mark, 'Say which one');
+    mark = await typedAt('/template');
+    said = await heardAfter(mark, 'Say which one');
     assert.deepStrictEqual(said[0]?.acts, ['Open the template picker'], 'with no name she says how, and offers it');
   });
 
@@ -241,16 +257,21 @@ try {
       [`/template ${NEW_NAME}`, NEW_NAME],
       ['/template moodboard', 'Moodboard'],
     ]) {
+      const mark = await saidMark(page);
       await typed(text ?? '');
       await opened(name ?? '');
-      const said = await heard(0, `I opened a new ${name} ✦`);
-      assert.strictEqual(said.length, 1, `${name}: the new board’s chat has her line, once`);
+      await heardAfter(mark, `I opened a new ${name} ✦`);
+      assert.strictEqual(
+        (await saidLike(page, mark, `I opened a new ${name} ✦`)).length,
+        1,
+        `${name}: she says the board opened, once`,
+      );
       assert.notStrictEqual(await boardId(), id);
       await goTo(id);
       await openChat();
     }
-    const mark = await typed(`/template ${NAME}`);
-    const said = await heard(mark, `Here’s “${NAME}” ✦`);
+    const mark = await typedAt(`/template ${NAME}`);
+    const said = await heardAfter(mark, `Here’s “${NAME}” ✦`);
     assert.strictEqual(said.length, 1, 'a template added to this board is not confirmed twice');
   });
 
@@ -337,8 +358,8 @@ try {
   });
 
   await check('/help lists the command', async () => {
-    const mark = await typed('/help');
-    const said = await heard(mark, '/template <name>');
+    const mark = await typedAt('/help');
+    const said = await heardAfter(mark, '/template <name>');
     assert.match(said[0]?.text ?? '', /\/template <name> {2}Add a template, or start a board from one/);
   });
 

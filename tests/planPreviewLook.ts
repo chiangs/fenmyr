@@ -30,9 +30,9 @@ const PLAN: MyraReply = {
 };
 async function waiting(l: Launched) {
   await l.page.evaluate(() => document.getElementById('mPill')?.click());
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
   await l.page.evaluate(r => window.__fenmyr.answerMyra(r, 'q'), PLAN);
-  await settle(l.page, 800);
+  await settle(l.page, { motion: false });
   assert(await l.page.evaluate(() => window.__fenmyr.heldLists() !== null), 'it waits as a plan');
   await l.page.click('#mcClose');
 }
@@ -41,7 +41,7 @@ async function at(l: Launched, z: number) {
     Object.assign(window.__fenmyr.view, { x: 300, y: 120, z });
     window.__fenmyr.applyView();
   }, z);
-  await settle(l.page, 500);
+  await settle(l.page, { motion: false });
 }
 // Each name's fill and the contrast of its words on it, and whether it covers any of its card's words on screen.
 const names = async (l: Launched) => {

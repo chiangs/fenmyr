@@ -5,6 +5,7 @@ import { $, cardsEl, stage, world } from '../core/dom.ts';
 import { byId, session } from '../core/state.ts';
 import { plainWordsOf } from '../richtext/render.ts';
 import { cardEl, esc } from '../ui/dom.ts';
+import { scriptMotion } from '../ui/motion.ts';
 import { initLayerIcons, LICON, layerIcon, layerName, lyText } from './layerNames.ts';
 
 // ---------- layers: every piece on the board, top of the stack first (like Figma). Frames and collections fold open, groups stay together ----------
@@ -254,6 +255,7 @@ export function lyBringIntoView(ids: string[]) {
     ty = r.height / 2 - ((y0 + y1) / 2) * session.view.z,
     fx = session.view.x,
     fy = session.view.y;
+  const end = scriptMotion('the view gliding');
   // on the frames' own clock, as glideView is: a frame stamped before the glide began would move the view the wrong way
   let t0: number | undefined;
   const step = (t: number) => {
@@ -265,6 +267,7 @@ export function lyBringIntoView(ids: string[]) {
     applyView();
     // animates in JS: the view's own x and y move, because the board is placed from session.view, so a CSS transform would move the picture and leave the view behind
     if (k < 1) requestAnimationFrame(step);
+    else end();
   };
   requestAnimationFrame(step);
 }

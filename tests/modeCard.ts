@@ -6,6 +6,7 @@
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { type Edges, near, openBar } from './support/bar.ts';
+import { eventually } from './support/eventually.ts';
 import { type Launched, launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
@@ -68,6 +69,9 @@ function besidePanel(g: Geo, card: Edges | null, what: string) {
 }
 
 const { l, page, view, select, barUp, check, done } = await openBar();
+// what shows in the slot left of the panel, read again until it is what a step expects: a picker fades in and out, and a
+// mode ends a frame after its key
+const slot = async () => (await geo(page)).slot;
 const CHANGES_AT_ONCE = '#myra.chat #mChat, #myra.chat #mChat *, #modebar, #modeCard';
 if (process.env.FENMYR_MOTION_DELAY)
   await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
@@ -294,22 +298,18 @@ for (const [k, mode] of [
     await check(`the ${mode} card and the ${id} picker never share the left of the panel`, async () => {
       await key(k);
       await page.click(`#tools [data-add="${tool}"]`);
-      await still(page);
-      assert.deepStrictEqual((await geo(page)).slot, [id], 'only the picker shows there');
+      await eventually(slot, [id], { label: 'only the picker shows there' });
       await key('Escape');
-      await still(page);
-      assert.deepStrictEqual((await geo(page)).slot, [], 'and the mode is over once it closes');
+      await eventually(slot, [], { label: 'the mode is over once it closes' });
     });
   // a right-click puts a tool being placed down, as it always has, and leaves drawing on
   const after = mode === 'draw' ? ['drawbar'] : [];
   await check(`the ${mode} card and the panel’s own menu never share the left of the panel`, async () => {
     await key(k);
     await page.click('#tools [data-add="link"]', { button: 'right' });
-    await still(page);
-    assert.deepStrictEqual((await geo(page)).slot, ['rowMenu'], 'only the menu shows there');
+    await eventually(slot, ['rowMenu'], { label: 'only the menu shows there' });
     await page.keyboard.press('Escape');
-    await still(page);
-    assert.deepStrictEqual((await geo(page)).slot, after, 'once it closes');
+    await eventually(slot, after, { label: 'what shows once the menu closes' });
   });
   await stopAll();
 }

@@ -64,11 +64,11 @@ const shown = () => page.evaluate(() => document.getElementById('mcList')?.inner
 const send = async (text: string) => {
   await page.fill('#mcInput', text);
   await page.keyboard.press('Control+Enter');
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 const clearRow = async () => {
   await page.fill('#mcInput', '/cle');
-  await settle(page, 100);
+  await settle(page, { motion: false });
   const row = await page.locator('.slash-menu button[data-key="clear"] span').textContent();
   await page.fill('#mcInput', '');
   return row;
@@ -84,7 +84,7 @@ try {
   );
   assert.notStrictEqual(newChatOnPlain, 'none', 'an ordinary board has New chat');
   await page.evaluate(() => document.getElementById('mPill')?.click());
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.strictEqual(await clearRow(), 'Start a fresh chat', 'and its /clear starts a fresh chat');
   await send('/help');
   assert.strictEqual(await helpLine(), '/clear  Start a fresh chat', 'as /help says');
@@ -139,11 +139,11 @@ try {
   const before = await board();
   assert.ok(await page.isVisible('#mcHist'), 'Earlier chats shows the chat put away before');
   await page.click('#mcHist');
-  await settle(page, 200);
+  await settle(page, { motion: false });
   assert.match(await shown(), /Make the pay button bigger/, 'it lists that chat');
   const listed = (await page.locator('#mcList .mh-open small').first().textContent())?.split(' · ')[0];
   await page.click('#mcList .mh-open');
-  await settle(page, 200);
+  await settle(page, { motion: false });
   const reading = await page.evaluate(() => ({
     text: document.getElementById('mcList')?.innerText ?? '',
     buttons: document.querySelectorAll('#mcList .m-acts button').length,
@@ -172,7 +172,7 @@ try {
   assert.match(back, /I added the coupon field under the total\.[\s\S]*\/help[\s\S]*Here is what I can do/, 'with it');
   assert.strictEqual(await helpLine(), `/clear  ${prototypeClear}`, 'and /help says what /clear does there');
   await page.click('#mcHist');
-  await settle(page, 200);
+  await settle(page, { motion: false });
   assert.strictEqual(await page.locator('#mcList .mh-row').count(), 2, 'Earlier chats opens on the list again');
   await page.click('#mcHist');
 
@@ -203,12 +203,12 @@ try {
 
   await page.evaluate(() => window.__fenmyr.openBoard('plain'));
   await page.waitForFunction(() => window.__fenmyr?.curBoard()?.id === 'plain');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.strictEqual(await say30(), 20, 'an ordinary board keeps the 20 Settings asks for');
 
   await page.evaluate(() => window.__fenmyr.openBoard('pb'));
   await page.waitForFunction(() => window.__fenmyr?.curBoard()?.id === 'pb');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   await page.click('#mcHist');
   await page.click('#mcList .mh-row[data-i="1"] .mh-del');
   await page.click('#mcList .mh-row[data-i="1"] .mh-del');

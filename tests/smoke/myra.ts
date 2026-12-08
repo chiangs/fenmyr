@@ -89,6 +89,8 @@ async function perch(t: Smoke) {
   await page.evaluate(() => window.__fenmyr.dizzyAuto(false));
   type Snap = Awaited<ReturnType<typeof where>>;
   const onPerch = (s: Snap) => Math.abs(s.slot.l - s.perch.l) < 3 && Math.abs(s.slot.t - s.perch.t) < 4;
+  // what backHome compares: it failed once in CI with only its name, so a failure now says where she was and by how much
+  t.check('perchWhere', true, { home: home.slot, up: up.slot, back: back.slot, backPerched: back.perched });
   t.checkAll('perch', {
     hopsUp: up.perched && onPerch(up),
     namesStay: Math.abs(up.name.l - home.name.l) < 1 && Math.abs(up.name.t - home.name.t) < 1,

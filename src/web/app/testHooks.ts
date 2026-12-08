@@ -6,6 +6,7 @@ import { renderAll, renderCard } from '../canvas/render.ts';
 import { selectOnly, selectWire } from '../canvas/selection.ts';
 import { renderTray } from '../canvas/tray.ts';
 import { applyView } from '../canvas/view.ts';
+import { saveCounts } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { liveEditor } from '../docs/editor.ts';
 import { docPrintHTML } from '../docs/pdf.ts';
@@ -60,6 +61,7 @@ import { dozeCheck, idleCheck, idleState } from '../myra/idle.ts';
 import { perched, perchGoo } from '../myra/perch.ts';
 import { forgetReactions, lastReaction, react } from '../myra/react.ts';
 import { replyRecord } from '../myra/replyMemory.ts';
+import { saidLines } from '../myra/say.ts';
 import { buildUse } from '../myra/seesEstimate.ts';
 import { nextBoards, peekSees } from '../myra/seesStrip.ts';
 import { snapshot } from '../myra/snapshot.ts';
@@ -70,6 +72,7 @@ import { placeSelbar } from '../selbar/selbar.ts';
 import { settings } from '../settings/settings.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { AWAY_BLUR_MS, AWAY_IDLE_MS, awayCheck, blurredAgo, isAway } from '../ui/away.ts';
+import { scriptMoving } from '../ui/motion.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { openVaultPicker } from '../vault/ask.ts';
 import { refreshVaultNotes } from '../vault/notes.ts';
@@ -131,6 +134,14 @@ const makeHooks = () => ({
   // how long each op's call waits for the host before it fails (a test shortens them), and how many calls wait now
   callTimeouts: TIMEOUTS,
   pendingCalls,
+  // the script motion under way, by name: what still() waits for beside the page's CSS animations and transitions
+  scriptMoving,
+  // how many changes the board has had and how far its writes have got, so a test waits for a write that began after its
+  // own change, not for the top bar's word, which the write before it can also bring
+  saves: saveCounts,
+  // every line Myra has said, oldest first, each with the labels of its buttons: a test waits for the whole line, or
+  // counts how often she said it, instead of reading whichever line her bubble shows
+  said: saidLines,
 
   refreshBoards: () => refreshBoards(),
   // what dropping a board or folder in the library calls

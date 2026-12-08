@@ -11,6 +11,7 @@ import { boardMenu } from '../features/export.ts';
 import { card } from '../model/boards.ts';
 import type { Box } from '../selbar/place.ts';
 import { addCard } from '../tools/penEdit.ts';
+import { scriptMotion } from '../ui/motion.ts';
 import { openBelow } from '../ui/popover.ts';
 
 // ---------- zoom from the menu (click the %) or the keyboard: it glides there, centered on the part of the board you're looking at ----------
@@ -20,6 +21,7 @@ export function glideView(to: View) {
   // and a k below 0 eases far past `from`, to a zoom below 0
   let t0: number | undefined;
   stage.classList.add('moving');
+  const end = scriptMotion('the view gliding');
   const step = (t: number) => {
     t0 ??= t;
     const k = Math.min(1, (t - t0) / 260),
@@ -30,7 +32,10 @@ export function glideView(to: View) {
     applyView();
     // animates in JS: the view's own x, y and zoom move, because the board is placed from session.view, so a CSS transform would move the picture and leave the view behind
     if (k < 1) requestAnimationFrame(step);
-    else stage.classList.remove('moving');
+    else {
+      stage.classList.remove('moving');
+      end();
+    }
   };
   requestAnimationFrame(step);
 }

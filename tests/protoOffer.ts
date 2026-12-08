@@ -131,11 +131,11 @@ const lineOf = async (text: string) => (await myra()).findLast(m => m.text === t
 const ask = (q: string) => l.page.evaluate(q => window.__fenmyr.ask(q), q);
 const open = async (id: string) => {
   await l.page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(l.page, 400);
+  await settle(l.page, { motion: false });
   await l.page.evaluate(() => {
     if (!document.getElementById('myra')?.classList.contains('chat')) document.getElementById('mPill')?.click();
   });
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
 };
 const tap = (label: string) => l.page.locator('#mcList .m-acts button', { hasText: label }).last().click();
 const until = async (check: () => boolean | Promise<boolean>, what: string, ms = 30000) => {
@@ -197,7 +197,7 @@ try {
   });
 
   await check('the card outlasts a restart, and its buttons are still there', async () => {
-    await settle(l.page, 600);
+    await settle(l.page, { motion: false });
     await l.close();
     l = await launch({ data, open: 'one' });
     await open('one');
@@ -279,7 +279,7 @@ try {
     assert.strictEqual(await l.page.textContent('.rl h3'), 'Repo for “Shop”', 'the Repo dialog opens for Shop');
     await press('pick');
     await press('done');
-    await settle(l.page, 300);
+    await settle(l.page, { motion: false });
     assert.ok(
       await l.page.evaluate(() => document.getElementById('myra')?.classList.contains('chat')),
       'the chat opens',

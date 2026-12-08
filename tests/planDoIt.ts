@@ -6,6 +6,7 @@
 import assert from 'node:assert';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const BOARDS = ['dragged', 'doc', 'count', 'linked', 'effect', 'after', 'throws'];
 const l = await launch({ boards: BOARDS.map(id => replyBoard(id, id)), open: 'dragged', claude: true });
@@ -22,9 +23,9 @@ async function check(name: string, run: () => Promise<void>) {
   }
 }
 async function open(id: string) {
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 300);
+  await settle(page, { motion: false });
 }
 // her reply, held as a plan: asked the real way, with Claude's answer counted
 async function planned(reply: object) {
@@ -36,7 +37,7 @@ async function planned(reply: object) {
     };
     await window.__fenmyr.ask('q');
   }, reply);
-  await settle(page, 400);
+  await settle(page, { motion: false });
   assert.strictEqual(await page.locator('#mcList .m-summary.plan.waiting').count(), 1, 'it waits as a plan');
 }
 const chat = () => page.evaluate(() => document.getElementById('mPill')?.click());
@@ -91,7 +92,7 @@ await check('Do it with the doc they are writing in open keeps the words they ju
     window.__fenmyr.docEditor().chain().insertContent(' and their line').run();
     document.querySelector<HTMLElement>('#mcList .m-acts button:not(.ghost)')?.click();
   });
-  await settle(page, 1000);
+  await settle(page, { motion: false });
   const words = await page.evaluate(() => ({
     editor: window.__fenmyr.docEditor().getText(),
     card: window.__fenmyr.curBoard().cards.find(c => c.id === 'd1'),
@@ -117,7 +118,7 @@ await check('after Do it her count and glow cover only the cards that landed', a
   await page.keyboard.press('End');
   await page.keyboard.type(' and theirs');
   await page.keyboard.press('Escape');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   await page.click(DO_IT);
   await page.waitForSelector('#cards .card.just-made');
   const glow = await page.evaluate(() =>

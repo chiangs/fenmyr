@@ -10,6 +10,7 @@ import { addTo, capture, chipsOf, NO_FLIPS, type SeesInput } from '../src/web/my
 import { replyBoard } from './fixtures/boards.ts';
 import { askStandIn } from './support/askStandIn.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const pic = { kind: 'file' as const, id: 'f1', name: 'dot.png', data: 'data:image/png;base64,AA==' },
   note = { kind: 'note' as const, id: 'n1', vault: 'v', rel: 'a.md', title: 'A' };
@@ -38,7 +39,7 @@ async function pick(files: ReturnType<typeof file>[]) {
   const chooser = page.waitForEvent('filechooser');
   await page.click('#rowMenu button:has-text("Picture or file…")');
   await (await chooser).setFiles(files);
-  await page.waitForTimeout(200);
+  await quiet(page, { motion: false });
 }
 
 async function check(name: string, run: () => Promise<void>) {
@@ -112,7 +113,7 @@ await check('a picture pasted into the chat box is added', async () => {
       .getElementById('mcInput')
       ?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
   }, PNG.toString('base64'));
-  await page.waitForTimeout(200);
+  await quiet(page, { motion: false });
   assert.deepStrictEqual(await added(), ['image.png']);
   await page.click('#mcSees [data-chip="added"] .mcs-x');
 });
@@ -147,7 +148,7 @@ async function addNote(search: string) {
   await page.click('#mcSees .mcs-add');
   await page.click('#rowMenu button:has-text("Vault note…")');
   await page.fill('#vpQ', search);
-  await page.waitForTimeout(400);
+  await quiet(page, { motion: false });
   const rows = await page.locator('#vpList .vp-row b').allTextContents();
   if (rows.includes(search)) await page.click(`#vpList .vp-row:has-text("${search}")`);
   else await page.click('#vpNo');

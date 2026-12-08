@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
-import { myraHome } from './support/settled.ts';
+import { heardLine, saidLike, saidMark } from './support/said.ts';
+import { quiet, still } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-link-')));
 const folder = path.join(work, 'acme');
@@ -67,7 +68,7 @@ try {
   assert.strictEqual(await page.inputValue('#rlName'), 'Ann Lee', 'what was typed is kept');
   await page.fill('#rlEmail', 'ann@example.com');
   await press('identity');
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   assert.match(await screen(), /Branch\s*main/);
   assert.match(await screen(), /Only on this computer/);
   assert.deepStrictEqual(library().projects[0].repo, { path: folder }, 'the link is saved with the project');
@@ -92,7 +93,7 @@ try {
 
   await openMenu('Acme');
   await page.click('#rowMenu [data-m="repo"]');
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await press('unlink');
   assert.match(await screen(), /Nothing is deleted/);
   await press('unlinkYes');
@@ -106,7 +107,7 @@ try {
     window.__fenmyr.applyMyra({ say: 'The button below opens it.', openRepo: 'acme' }, 'link acme'),
   );
   await page.locator('button:visible', { hasText: 'Link “Acme” to a repo' }).first().click();
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   assert.match(await screen(), /Choose an empty folder/, 'Myra’s button opens the project’s repo dialog');
   await press('done');
 
@@ -203,6 +204,9 @@ try {
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.mouse.click(stage.x + stage.width * x, stage.y + y);
   };
+  // what she says about prototypes is read from her lines, whole: her bubble keeps the first one up for 12 s
+  const TIP = /Want to see these working\?/;
+  const sketching = await saidMark(page);
   // left of the Wireframe column, which sits at the top beside the tools
   await placeScreen(0.45, 200);
   // the first screen is taller than the view, so its selection bar holds at the top, where the second one goes
@@ -211,9 +215,7 @@ try {
   if (!held) throw new Error('no selection bar');
   // in its foot, left of the Wireframe column beside the tools
   await placeScreen(0.6, held.y - stage.y + held.height - 4);
-  await page.waitForFunction(() =>
-    /Want to see these working\?/.test(document.getElementById('mSay')?.textContent ?? ''),
-  );
+  await heardLine(page, sketching, TIP, { label: 'her offer to prototype the two screens' });
   await page.evaluate(() => {
     const frame = window.__fenmyr.curBoard()?.cards.find(c => c.type === 'screen');
     if (frame) window.__fenmyr.selectOnly([frame.id]);
@@ -239,18 +241,19 @@ try {
   );
   await page.evaluate(() => window.__fenmyr.openBoard('sketch'));
   // she hops home from the prototype's header, over this board, and a click that lands on her is not a click on it
-  await myraHome(page);
+  await still(page);
+  const third = await saidMark(page);
   await placeScreen(0.55, 500);
-  // she says it, if she does, as the screen lands
+  // she says it, if she does, as the screen lands: in the same task that adds the card (screenTool.ts), so a board with
+  // three screens has had her say it. Her bubble can't tell: the first line may still be up.
   await page.waitForFunction(() => window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'screen').length === 3);
   assert.deepStrictEqual(
-    await page.evaluate(() => ({
-      screens: window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'screen').length,
-      tip:
-        !!document.getElementById('mBubble')?.classList.contains('on') &&
-        /Want to see these working/.test(document.getElementById('mSay')?.textContent ?? ''),
-    })),
-    { screens: 3, tip: false },
+    {
+      screens: await page.evaluate(() => window.__fenmyr.curBoard()?.cards.filter(c => c.type === 'screen').length),
+      again: (await saidLike(page, third, TIP)).map(line => line.text),
+      inAll: (await saidLike(page, 0, TIP)).length,
+    },
+    { screens: 3, again: [], inAll: 1 },
     'a third screen lands, and she says it only once',
   );
   assert.deepStrictEqual(l.errors, []);

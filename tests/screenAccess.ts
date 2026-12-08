@@ -50,7 +50,7 @@ const sees = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
   await blur();
   await key('m');
-  await settle(page, 400);
+  await settle(page, { motion: false });
   const read = await page.evaluate(() => {
     const chip = document.querySelector('#mcSees .mcs-chip.sel'),
       x = chip?.querySelector('.mcs-x');
@@ -132,10 +132,10 @@ try {
   await blur();
 
   await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(390, 844));
-  await settle(page, 700);
+  await settle(page, { motion: false });
   const width = await page.evaluate(() => innerWidth);
   await key('w');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const row = await box('#screenbar'),
     close = await box('#scX'),
     hint = await box('#placeHint'),
@@ -151,7 +151,7 @@ try {
   );
   await key('Escape');
   await key('p');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const pens = await box('#drawbar');
   assert.ok(
     pens && pens.left >= 0 && pens.right <= width,

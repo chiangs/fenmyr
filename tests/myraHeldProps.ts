@@ -5,6 +5,7 @@
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
+import { reveal } from './support/reveal.ts';
 import { still } from './support/settled.ts';
 
 const base = { x: 0, y: 0, w: 220, h: 140, r: 0, color: 'white' };
@@ -61,6 +62,7 @@ const clear = async () => {
   await lookIs(null, 'she holds nothing between checks');
 };
 const edit = async (selector: string) => {
+  await reveal(page, selector);
   await page.dblclick(selector);
   await page.waitForFunction(() => !!document.querySelector('#cards .card.editing'));
 };

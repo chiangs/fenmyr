@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-controls-')));
 const repo = path.join(work, 'acme');
@@ -43,7 +44,7 @@ const until = async (check: () => Promise<boolean>, what: string) => {
   const end = Date.now() + 15000;
   while (Date.now() < end) {
     if (await check().catch(() => false)) return;
-    await page.waitForTimeout(200);
+    await quiet(page, { motion: false });
   }
   assert.fail(what);
 };

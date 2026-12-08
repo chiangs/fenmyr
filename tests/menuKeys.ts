@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-menu-keys-');
 const git = (...a: string[]) => execFileSync('git', ['-C', repo, ...a]).toString();
@@ -25,7 +26,7 @@ const focus = () =>
 const expanded = (sel: string) => page.locator(sel).getAttribute('aria-expanded');
 const press = async (key: string) => {
   await page.keyboard.press(key);
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
 };
 
 try {
@@ -76,10 +77,10 @@ try {
   assert.deepStrictEqual(await focus(), { menu: true, item: null, on: 'more' }, 'a click opens More, focus stays put');
   assert.strictEqual(await expanded(MORE), 'true', 'More says it’s open either way');
   await page.evaluate(() => dispatchEvent(new Event('focus')));
-  await page.waitForTimeout(800);
+  await quiet(page, { motion: false });
   assert.strictEqual((await focus()).menu, true, 'reading the repo again to the same result leaves More open');
   await page.click('#mcList', { position: { x: 20, y: 20 } });
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
   assert.strictEqual((await focus()).menu, false, 'a press outside closes it');
   assert.strictEqual(await expanded(MORE), 'false', 'and More says so');
 
@@ -97,7 +98,7 @@ try {
   );
 
   await page.evaluate(() => window.__fenmyr.openBoard('plain'));
-  await page.waitForTimeout(600);
+  await quiet(page, { motion: false });
   await page.evaluate(() => window.__fenmyr.selectOnly(['note']));
   await page.focus('#zoom');
   await press('Enter');

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { longText, pasteIntoChat } from './support/paste.ts';
+import { quiet } from './support/settled.ts';
 
 const card = (id: string) => ({ id, type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, color: 'butter', text: id });
 const plain = (id: string, name: string, more = {}) => ({
@@ -35,11 +36,11 @@ try {
     const { page } = l;
     const go = async (id: string) => {
       await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-      await page.waitForTimeout(150);
+      await quiet(page, { motion: false });
     };
     const held = () => page.evaluate(() => [window.__fenmyr.nextBoards(), window.__fenmyr.draftBoards()]);
     await page.click('#mPill');
-    await page.waitForTimeout(400);
+    await quiet(page, { motion: false });
     await page.fill('#mcInput', 'to be deleted');
     assert.strictEqual(await pasteIntoChat(page, longText(120)), true);
     await go('c');
@@ -71,13 +72,13 @@ try {
     };
     const until = async (ok: () => boolean, what: string) => {
       const end = Date.now() + 6000;
-      while (Date.now() < end && !ok()) await page.waitForTimeout(80);
+      while (Date.now() < end && !ok()) await quiet(page, { motion: false });
       assert.ok(ok(), what);
     };
     const text = () => page.inputValue('#mcInput');
     const go = async (id: string) => {
       await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-      await page.waitForTimeout(250);
+      await quiet(page, { motion: false });
     };
     const blur = () => page.evaluate(() => document.getElementById('mcInput')?.blur());
     const keep = (v: string) =>
@@ -99,7 +100,7 @@ try {
     assert.strictEqual(await text(), '', 'switching away and back does not bring it back');
     await go('a');
     await page.click('#mPill');
-    await page.waitForTimeout(400);
+    await quiet(page, { motion: false });
     await page.fill('#mcInput', 'plain words');
     await blur();
     await until(() => stored('a') === 'plain words', 'a plain board holds one');
@@ -109,7 +110,7 @@ try {
     await go('p');
     await go('a');
     assert.strictEqual(await text(), 'plain words', 'memory still has it');
-    await page.waitForTimeout(2800);
+    await quiet(page, { motion: false });
     assert.strictEqual(stored('a'), undefined, 'but the file gets it back only with the next edit');
     await l.close();
   });

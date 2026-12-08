@@ -5,6 +5,7 @@
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 // the picker that selecting a screen opens would fold the bar into ···, and this checks the bar's own controls
 const l = await launch({ boards: [wireframeBoard()], open: 'wire', settings: { autoPieces: false } });
@@ -27,12 +28,12 @@ const card = (id: string): Promise<Shot> =>
   }, id);
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const trigger = () => page.evaluate(() => document.querySelector('#selbar [data-pop="place"]')?.textContent?.trim());
 const open = async () => {
   await page.click('#selbar [data-pop="place"]');
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
 };
 const isOpen = () => page.evaluate(() => !!document.querySelector('#selbar [data-popw="place"].open'));
 const fields = () =>
@@ -47,16 +48,16 @@ const fields = () =>
 const type = async (f: string, v: string, then = 'Tab') => {
   await page.fill(`#selbar [data-size="${f}"]`, v);
   await page.keyboard.press(then);
-  await page.waitForTimeout(100);
+  await quiet(page, { motion: false });
 };
 const undo = async () => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await select(['signin']);
   const order = await page.evaluate(() =>
     [...document.querySelectorAll('#selbar button')]
@@ -100,7 +101,7 @@ try {
 
   await open();
   await page.click('#selbar [data-device="iPad"]');
-  await settle(page, 200);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(
     await card('signin'),
     { x: 0, y: 0, w: 834, h: 1194, radius: 20, device: 'iPad', name: 'Log in' },
@@ -147,7 +148,7 @@ try {
   await page.mouse.down();
   await page.mouse.move(rh.x + 60, rh.y + 40, { steps: 6 });
   await page.mouse.up();
-  await settle(page, 250);
+  await settle(page, { motion: false });
   const resized = await card('signin');
   assert.ok(resized.w > 393 && resized.h > 852, `the handle made it bigger: ${resized.w} × ${resized.h}`);
   assert.strictEqual(await trigger(), 'Custom', 'after a handle resize the trigger says Custom');
@@ -171,7 +172,7 @@ try {
   await page.mouse.down();
   await page.mouse.move(grh.x + 40, grh.y + 30, { steps: 6 });
   await page.mouse.up();
-  await settle(page, 250);
+  await settle(page, { motion: false });
   await select(['empty']);
   assert.deepStrictEqual(
     [await trigger(), (await card('empty')).device],

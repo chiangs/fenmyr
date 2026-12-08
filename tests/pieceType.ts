@@ -5,6 +5,7 @@ import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { checks } from './support/checks.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const board = wireframeBoard();
 const on = (id: string, type: string, x: number, y: number, w: number, h: number, more = {}) => ({
@@ -36,31 +37,31 @@ const look = (id: string): Promise<Look> =>
   }, id);
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const trigger = () => page.evaluate(() => document.querySelector('#selbar [data-pop="type"] b')?.textContent ?? null);
 const open = async () => {
   await page.click('#selbar [data-pop="type"]');
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
 };
 const isOpen = () => page.evaluate(() => !!document.querySelector('#selbar [data-popw="type"].open'));
 const box = () => page.locator('#selbar [data-popw="type"]');
 const undo = async () => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const c = checks({
   after: async () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await settle(page, 150);
+    await settle(page, { motion: false });
   },
 });
 const { check } = c;
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     Object.assign(window.__fenmyr.view, { x: -100, y: 40, z: 1 });
     window.__fenmyr.applyView();
@@ -79,15 +80,15 @@ try {
     await open();
     // a pause past the board's 350 ms settle between changes, so each would be its own step without the visit
     await box().getByRole('spinbutton', { name: 'Text size in pixels' }).fill('24');
-    await page.waitForTimeout(450);
+    await quiet(page, { motion: false });
     await box().getByRole('button', { name: 'Smaller' }).click();
-    await page.waitForTimeout(450);
+    await quiet(page, { motion: false });
     await box().getByRole('button', { name: 'Bold' }).click();
-    await page.waitForTimeout(450);
+    await quiet(page, { motion: false });
     await box().getByRole('spinbutton', { name: 'Line height' }).fill('1.6');
-    await page.waitForTimeout(450);
+    await quiet(page, { motion: false });
     await box().getByRole('button', { name: 'Centre' }).click();
-    await settle(page, 450);
+    await settle(page, { motion: false });
     assert.deepStrictEqual(
       await look('ta'),
       { size: 23, weight: 700, lh: 1.6, align: 'center' },
@@ -107,12 +108,12 @@ try {
     await select(['ta']);
     await open();
     await box().getByRole('button', { name: 'Extra' }).click();
-    await page.waitForTimeout(450);
+    await quiet(page, { motion: false });
     await page.evaluate(() => window.__fenmyr.applyMyra({ say: 'ok', edit: [{ id: 'ta', text: 'Hers' }] }, 'q'));
     await page.waitForTimeout(450);
     assert.ok(await isOpen(), 'Type ▾ stays open through her change');
     await box().getByRole('button', { name: 'Light' }).click();
-    await settle(page, 450);
+    await settle(page, { motion: false });
     await page.keyboard.press('Escape');
     const text = () =>
       page.evaluate(() => {
@@ -135,7 +136,7 @@ try {
     await select(['ta', 'tb']);
     await open();
     await box().getByRole('button', { name: 'Align right' }).click();
-    await settle(page, 300);
+    await settle(page, { motion: false });
     assert.deepStrictEqual(
       [(await look('ta')).align, (await look('tb')).align],
       ['right', 'right'],
@@ -151,7 +152,7 @@ try {
     assert.strictEqual(await trig.getAttribute('aria-label'), 'Type, 18', 'the trigger reads Type, 18');
     await trig.focus();
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(150);
+    await quiet(page, { motion: false });
     assert.ok(await isOpen(), 'Enter on the trigger opens Type ▾');
     for (const name of ['Smaller', 'Bigger', 'Light', 'Regular', 'Medium', 'Semi', 'Bold', 'Extra'])
       assert.strictEqual(
@@ -171,7 +172,7 @@ try {
     assert.strictEqual((await look('ta')).size, 18, 'a 3 on its way to 30 leaves the text at its size, not 6');
     await page.keyboard.type('0');
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual((await look('ta')).size, 30, 'Tab reaches the size, and a typed 30 lands');
     assert.ok(
       !(await isOpen()) && (await page.evaluate(() => document.activeElement?.getAttribute('data-pop'))) === 'type',

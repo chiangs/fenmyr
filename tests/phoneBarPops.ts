@@ -4,6 +4,7 @@
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const board = wireframeBoard();
 const note = (id: string, x: number) => ({
@@ -47,36 +48,36 @@ const look = (pop: string, hit: string) =>
 
 try {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(390, 844));
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await page.evaluate(() => window.__fenmyr.selectOnly(['signin']));
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.ok(
     await page.evaluate(() => document.body.classList.contains('phone')),
     'at 390 px the app is in its phone layout',
   );
   await page.click('#selbar [data-pop="more"]');
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   assert.deepStrictEqual(
     await look('.sb-pop-more', '.sb-pop-more [data-pop="corners"]'),
     { above: true, inside: true, hits: true, holds: true },
     '··· opens above the strip, and Corners in it takes a press',
   );
   await page.click('.sb-pop-more [data-pop="corners"]');
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   assert.deepStrictEqual(
     await look('.sb-pop-corners', '.sb-pop-corners [data-corners="8"]'),
     { above: true, inside: true, hits: true, holds: true },
     'and Corners opens above the strip too, with its chips in reach',
   );
   await page.click('.sb-pop-corners [data-corners="8"]');
-  await settle(page, 200);
+  await settle(page, { motion: false });
   const radius = await page.evaluate(() => window.__fenmyr.curBoard()?.cards.find(c => c.id === 'signin')?.radius);
   assert.strictEqual(radius, 8, 'a chip there sets the corners');
 
   await page.evaluate(() => window.__fenmyr.selectOnly(['note1', 'note2']));
-  await settle(page, 300);
+  await settle(page, { motion: false });
   await page.click('#selbar [data-pop="more"]');
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   assert.deepStrictEqual(
     await look('.sb-pop-more', '.sb-pop-more [data-pop="spacing"]'),
     { above: true, inside: true, hits: true, holds: true },

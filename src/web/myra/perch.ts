@@ -1,5 +1,6 @@
 import { $ } from '../core/dom.ts';
 import { appState } from '../core/state.ts';
+import { scriptMotion } from '../ui/motion.ts';
 import { liveOff, liveOn, pickAnim, playAnim } from './anim.ts';
 import { chatLog } from './chatLog.ts';
 import { boxRect, chatOpen, chatOverBoard } from './chatWindow.ts';
@@ -134,6 +135,8 @@ function flyGoo(to: Point, fade: boolean, hop: Hop) {
   aloft = true;
   const sm = (k: number) => k * k * (3 - 2 * k),
     lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+  // counted from the call, a frame before the first step, so a test never sees her still just before she leaves
+  const endHop = scriptMotion('Myra’s hop');
   let target = to,
     landFrom: Point | null = null,
     raf = 0,
@@ -174,6 +177,7 @@ function flyGoo(to: Point, fade: boolean, hop: Hop) {
         gooRest();
         gooMove(target);
         gooAnim = null;
+        endHop();
         landed();
         return;
       }
@@ -192,6 +196,7 @@ function flyGoo(to: Point, fade: boolean, hop: Hop) {
       stopped = true;
       aloft = false;
       cancelAnimationFrame(raf);
+      endHop();
     },
   };
   raf = requestAnimationFrame(step);

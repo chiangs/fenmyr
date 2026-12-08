@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-race-')));
 const repo = path.join(work, 'acme'),
@@ -50,7 +51,7 @@ const builtRows = () =>
       .map(m => [...m.querySelectorAll('.m-acts button')].map(b => b.textContent ?? '')),
   );
 const until = async (check: () => Promise<boolean>, what: string) => {
-  for (let end = Date.now() + 20000; Date.now() < end; await page.waitForTimeout(200)) if (await check()) return;
+  for (let end = Date.now() + 20000; Date.now() < end; await quiet(page, { motion: false })) if (await check()) return;
   assert.fail(`${what}: ${JSON.stringify(await lines())}`);
 };
 const build = (request: string) =>
@@ -61,13 +62,13 @@ const newest = () =>
     return b?.kind === 'prototype' ? b.proto.build : null;
   });
 const open = async (id: string) => {
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 400);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     if (!document.getElementById('myra')?.classList.contains('chat')) document.getElementById('mPill')?.click();
   });
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 
 try {
@@ -158,7 +159,7 @@ try {
   await until(async () => (await builtRows()).length === 3, 'it runs once the other build ends');
   assert.equal(fs.readFileSync(count, 'utf8').trim(), '4', 'after the build the host was writing');
   assert.notEqual(await newest(), kept, 'and it is the newest now');
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await open('one');
   await open('pb');
   assert.deepStrictEqual(

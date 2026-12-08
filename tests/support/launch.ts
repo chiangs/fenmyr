@@ -4,7 +4,8 @@ import path from 'node:path';
 import { _electron, type BrowserContext, type ElectronApplication, type Page } from 'playwright';
 import { installClock } from './clock.ts';
 import { assertNoStrayPageErrors, type PageErrors } from './pageErrors.ts';
-import { still } from './settled.ts';
+import { quiet } from './settled.ts';
+import { watchTimers } from './timers.ts';
 
 export const ROOT = path.resolve(import.meta.dirname, '../..');
 const SCREEN = { width: 1440, height: 900 };
@@ -158,6 +159,8 @@ export async function launch({
       for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
     } catch {}
   }, store);
+  // before the clock, which replaces the page's timers with its own
+  await watchTimers(app.context());
   if (clock) await installClock(app.context());
   // A change with no transition is delayed too, so a test that measures one at once cancels the delay for those elements (CHANGES_AT_ONCE in tests/modeBar.ts).
   if (MOTION_DELAY_MS > 0)
@@ -174,18 +177,14 @@ export async function launch({
   await page.reload();
   await page.waitForFunction(() => window.__fenmyr?.curBoard() && document.querySelector('#cards .card'));
   // the app fits the board 400 ms after it opens, and fittedBoard() says when that has run. tools/visual-diff.ts and
-  // tests/perf.ts launch the other side's build with this launcher, and until the hook reaches it that side has none
-  if (await page.evaluate(() => typeof window.__fenmyr.fittedBoard === 'function')) {
+  // tests/perf.ts launch the other side's build with this launcher, and until the hook reaches it that side has none; its
+  // fit and the start-up timers are then waited out by the timer count, which the launcher puts on any build
+  if (await page.evaluate(() => typeof window.__fenmyr.fittedBoard === 'function'))
     await page.waitForFunction(() => {
       const open = window.__fenmyr.curBoard();
       return open && window.__fenmyr.fittedBoard() === open.id;
     });
-    await untilQuiet(page);
-  } else {
-    // sleeps on purpose: a build with no fittedBoard() hook says nothing about when its fit is over
-    await settle(page);
-  }
-  await still(page);
+  await settle(page);
   const close = async () => {
     try {
       await app.close();
@@ -197,15 +196,26 @@ export async function launch({
   return { app, page, data, errors, close };
 }
 
-const STARTUP_TIMERS_MS = 900;
-
-export async function settle(page: Page, ms = STARTUP_TIMERS_MS) {
-  // sleeps on purpose: it is the wait every settle(page, ms) call asks for, and the budget counts each of those calls
-  await page.waitForTimeout(ms);
+/**
+ * Without `ms`, waits for the page to be quiet (quiet() in settled.ts: no motion, no short timer of the app, no change
+ * waiting to be written), after the top bars' saving words go and the fonts, the view and Myra's face are at rest. It
+ * sleeps nothing: the start-up timers (the fit at 400 ms, the news at 700, the kept-aside line at 1000) are in the count.
+ * `{ motion: false }` is the same without waiting for animations to end (see quiet()). With `ms` it sleeps that long
+ * first and then waits for the saving words, the fonts and the view only, as it always has, which a test that guesses how
+ * long the page takes writes; the budget counts those, and tools/sleep-migrate.ts swaps them for the first.
+ */
+export async function settle(page: Page, how?: number | { motion?: boolean }) {
+  if (typeof how === 'number') {
+    // sleeps on purpose: it is the wait every settle(page, ms) call asks for, and the budget counts each of those calls
+    await page.waitForTimeout(how);
+    await untilQuiet(page);
+    return;
+  }
   await untilQuiet(page);
+  await quiet(page, how);
 }
 
-// saved, fonts loaded and the view at rest, then Myra's face stopped and two frames drawn
+// the top bars' saving words gone, fonts loaded and the view at rest, then Myra's face stopped and two frames drawn
 async function untilQuiet(page: Page) {
   await page.waitForFunction(
     () => {

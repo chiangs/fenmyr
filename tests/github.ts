@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-github-')));
 const bin = path.join(work, 'bin'),
@@ -75,7 +76,7 @@ const openRepo = async (name: string) => {
     head?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
     document.querySelector<HTMLElement>('#rowMenu [data-m="repo"]')?.click();
   }, name);
-  await page.waitForTimeout(600);
+  await quiet(page, { motion: false });
 };
 
 try {
@@ -111,7 +112,7 @@ try {
   assert.strictEqual(await page.inputValue('#rlAcct'), 'ann-work', 'the account picked is kept');
   await page.fill('#rlRepoName', 'acme-protos');
   await press('createGitHub');
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   assert.match(await screen(), /github\.com\/ann-work\/acme-protos · as ann-work/);
   assert.deepStrictEqual(JSON.parse(library()).projects[0].repo, {
     path: acme,
@@ -200,7 +201,7 @@ try {
   );
   await page.waitForSelector('#prGit [data-git="more"]');
   await fromGitMenu(page, /^Open .+ on GitHub$/);
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   assert.strictEqual(
     await l.app.evaluate(() => Reflect.get(globalThis, '__opened')),
     'https://github.com/ann-work/acme-protos',

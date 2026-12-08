@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import type { MyraReply } from '../src/shared/myraReply.ts';
 import { replyBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const BOARDS = ['clicked', 'scrolled', 'bubble'];
 const l = await launch({ boards: BOARDS.map(id => replyBoard(id, id)), open: 'clicked', claude: true });
@@ -22,16 +23,16 @@ async function check(name: string, run: () => Promise<void>) {
   }
 }
 async function open(id: string, chat: boolean) {
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 300);
+  await settle(page, { motion: false });
   if ((await page.locator('#mcInput').isVisible()) !== chat)
     await page.evaluate(chat => document.getElementById(chat ? 'mPill' : 'mcClose')?.click(), chat);
-  await settle(page, 400);
+  await settle(page, { motion: false });
 }
 async function planned(reply: MyraReply) {
   await page.evaluate(r => window.__fenmyr.answerMyra(r, 'q'), reply);
-  await settle(page, 800);
+  await settle(page, { motion: false });
   assert(await page.evaluate(() => window.__fenmyr.heldLists() !== null), 'it waits as a plan');
 }
 const steps = (host: string) => page.locator(`${host} .m-summary.plan.waiting li`).allTextContents();
@@ -58,7 +59,7 @@ await check('a card they only clicked into still takes her change, and no step s
   await open('clicked', true);
   await planned(PLAN);
   await into('n2');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await steps('#mcList'), STEPS, 'the steps are as she planned');
   assert.strictEqual(await page.locator('#planPreview [data-pp="n2"]').count(), 1, 'n2 keeps its box');
   const doIt = await page
@@ -68,7 +69,7 @@ await check('a card they only clicked into still takes her change, and no step s
     .boundingBox();
   assert(doIt, 'Do it shows');
   await page.mouse.click(doIt.x + doIt.width / 2, doIt.y + doIt.height / 2);
-  await settle(page, 1200);
+  await settle(page, { motion: false });
   assert.strictEqual(await text('n2'), 'Her second', 'pressing Do it puts her words into it');
 });
 
@@ -90,7 +91,7 @@ await check('typing into a card rewords the step in place, and the chat neither 
   assert.deepStrictEqual(scrolled, { room: true, top: 0 }, 'the chat is scrolled to its top');
   await into('n2');
   await page.keyboard.type(' and mine');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(await steps('#mcList'), LEFT, 'the step says she will leave it');
   const after = await page.evaluate(() => {
     const list = document.getElementById('mcList'),

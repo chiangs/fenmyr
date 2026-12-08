@@ -10,6 +10,7 @@ import path from 'node:path';
 import { textIfThere } from './support/fileText.ts';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-')));
 const repo = path.join(work, 'acme');
@@ -58,7 +59,7 @@ const until = async (check: () => Promise<boolean>, what: string) => {
   const end = Date.now() + 20000;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(200);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${await lastMyra()}`);
 };
@@ -141,12 +142,12 @@ try {
     [['↗ Checkout: show the total first'], ['Undo this build', 'Explain the code', 'Commit']],
     'Myra links the code back to the card it came from',
   );
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   await page.evaluate(id => window.__fenmyr.openBoard(id), home);
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   await page.evaluate(() => window.__fenmyr.openBoard('pb'));
   await until(async () => (await lastMyra()).includes('I built the heading'), 'the prototype opens again');
-  await page.waitForTimeout(300);
+  await quiet(page, { motion: false });
   assert.deepStrictEqual(await buttons(), built, 'Commit, Undo and the card button are back after opening it again');
   await page.evaluate(() => window.__fenmyr.selectOnly([]));
   await page.locator('#mcList button', { hasText: '↗ Checkout' }).last().click();

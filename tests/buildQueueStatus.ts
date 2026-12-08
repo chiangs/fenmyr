@@ -11,6 +11,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-queue-status-');
 const other = freshRepo('fenmyr-build-queue-status-other-');
@@ -34,7 +35,7 @@ const until = async (check: () => Promise<boolean> | boolean, what: string, ms =
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(50);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${JSON.stringify(await status())} ${JSON.stringify(await heads())}`);
 };
@@ -42,7 +43,7 @@ const build = (request: string) =>
   page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, r), request);
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 400);
+  await settle(page, { motion: false });
 };
 // every change to what only a screen reader hears from the status line, oldest first
 const heard = async (): Promise<string[]> =>
@@ -145,7 +146,7 @@ try {
     'and hears the waiting build start by itself',
   );
   await until(async () => !(await heads()).includes('Building…'), 'it lands');
-  await settle(page, 1000);
+  await settle(page, { motion: false });
 
   standIn.next({ files: { 'src/App.tsx': 'export const App = () => <h1>Again</h1>;\n' }, hold: true });
   await build('Checkout build.');
@@ -155,14 +156,16 @@ try {
   await until(waits, 'a request on Receipt waits behind it');
   await open('one');
   const ran = standIn.builds().length;
-  standIn.next({ files: { 'src/Receipt.tsx': 'export const receipt = 1;\n' }, ms: 10000 });
+  // the line can say what is building only between the 8 s note ending and this build ending, and the note starts once
+  // the build before is written to its board, which a busy runner can put seconds after this one starts; 20 s keeps
+  // that window open, and the wait below ends as soon as the line changes
+  standIn.next({ files: { 'src/Receipt.tsx': 'export const receipt = 1;\n' }, ms: 20000 });
   standIn.release();
   await until(() => standIn.builds().length === ran + 1, 'Receipt’s build starts as soon as Checkout Two’s lands');
   assert.equal(await status(), 'Checkout Two is built', 'and the status line still says the one before is built');
   await until(
     async () => (await status()) === 'Building Receipt',
     'then, once that note has had its time, the line says what is building',
-    12000,
   );
   assert.deepStrictEqual(l.errors, [], 'no errors');
   console.log('BUILD QUEUE STATUS OK');

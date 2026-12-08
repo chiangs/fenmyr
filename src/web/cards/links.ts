@@ -32,6 +32,8 @@ export function wireLinkInput(c: CardOf<'link'>) {
   inp.dataset.wired = '1';
   if (!c.loading)
     setTimeout(() => {
+      // a Label added from the bar, or any field of this card, may be typed in by now, and keeps the keyboard
+      if (el?.contains(document.activeElement)) return;
       inp.focus();
       inp.select();
     }, 20);

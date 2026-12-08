@@ -12,6 +12,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-dock-changes-which-');
 const git = (...args: string[]) =>
@@ -41,7 +42,7 @@ const until = async (check: () => Promise<boolean> | boolean, what: string, ms =
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(100);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${JSON.stringify(await head())}`);
 };
@@ -53,11 +54,11 @@ const build = async (request: string, files: Record<string, string>, fail?: stri
     () => page.evaluate(t => !!document.getElementById('mcList')?.textContent?.includes(t), said),
     `the build “${request}” lands`,
   );
-  await settle(page, 600);
+  await settle(page, { motion: false });
 };
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 800);
+  await settle(page, { motion: false });
 };
 type Kept = Extract<NonNullable<ChatMsg['acts']>[number], { kind: 'build' }>;
 const record = (build: string, extra: Partial<Kept>): ChatMsg => ({
@@ -105,7 +106,7 @@ try {
   }, repo);
   git('add', '-A');
   git('commit', '-qm', 'start');
-  await settle(page, 1500);
+  await settle(page, { motion: false });
 
   const app = 'export function App() { return <h1>One</h1>; }\n';
   await build('Say one.', { 'src/App.tsx': app });

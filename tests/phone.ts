@@ -2,6 +2,7 @@
 import assert from 'node:assert';
 import { everyOfflineCard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const l = await launch({ boards: [everyOfflineCard()], open: 'every' });
 await l.app.evaluate(({ BrowserWindow }) => {
@@ -16,7 +17,7 @@ const hint = await l.page.evaluate(() => ({
   shown: getComputedStyle(document.getElementById('mcHint') ?? document.body).display !== 'none',
 }));
 await l.page.click('[data-sheet="layers"]');
-await l.page.waitForTimeout(500);
+await quiet(l.page, { motion: false });
 const opened = await l.page.evaluate(() => document.querySelector('[data-sheet="layers"]')?.classList.contains('on'));
 const errors = [...l.errors];
 await l.close();

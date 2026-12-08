@@ -54,10 +54,10 @@ try {
     { earlier, card },
   );
   await page.waitForFunction(() => window.__fenmyr?.curBoard()?.id === 'pb');
-  await settle(page, 600);
+  await settle(page, { motion: false });
   await page.click('#mcHist');
   await page.click('#mcList .mh-open');
-  await settle(page, 200);
+  await settle(page, { motion: false });
   const opened = await reader();
   assert.deepStrictEqual(opened, { reading: true, scrollTop: 0, onBack: true }, 'the earlier chat opens at its top');
 
@@ -70,7 +70,7 @@ try {
 
   await page.evaluate(() => window.__fenmyr.selectOnly(['c1']));
   await page.keyboard.press('Shift');
-  await settle(page, 200);
+  await settle(page, { motion: false });
   // the Board chip, the repo's two files a build is sent, then the selection
   assert.deepStrictEqual(
     await sees(),

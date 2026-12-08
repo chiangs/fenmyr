@@ -6,6 +6,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { reveal } from './support/reveal.ts';
+import { savesQuiet } from './support/saves.ts';
+import { quiet } from './support/settled.ts';
 
 const GUIDE = 'https://example.org/guide';
 const LINKED = {
@@ -45,19 +48,19 @@ const drawn = (id: string) =>
   page.evaluate(id => document.querySelector(`#cards [data-id="${id}"] .note-body`)?.innerHTML, id);
 const blur = async () => {
   await page.mouse.click(1380, 860);
-  await page.waitForTimeout(150);
+  await quiet(page, { motion: false });
 };
 const TAP_WAIT = 700;
 
 await watchBrowser();
 const link = page.locator('#cards [data-id="linked"] .note-body a');
 await link.click();
-await page.waitForTimeout(TAP_WAIT);
+await quiet(page, { motion: false });
 assert.deepStrictEqual(await opened(), [GUIDE], 'T9: a click on a link opens its address in the browser');
 assert.strictEqual(await editing(), null, 'and leaves the note as it was');
 
 await link.dblclick();
-await page.waitForTimeout(TAP_WAIT);
+await quiet(page, { motion: false });
 assert.deepStrictEqual(
   [await opened(), await editing()],
   [[GUIDE], 'linked'],
@@ -65,7 +68,7 @@ assert.deepStrictEqual(
 );
 await link.click();
 await page.keyboard.type('Q');
-await page.waitForTimeout(TAP_WAIT);
+await quiet(page, { motion: false });
 assert.match((await card('linked')).text ?? '', /^Read \[the [a-z]*Q[a-z]*\]\(https:\/\/example\.org\/guide\) first$/);
 assert.strictEqual((await opened()).length, 1, 'while editing, a click on a link places the caret in it');
 await blur();
@@ -95,8 +98,9 @@ async function edit(text: string) {
     return id;
   }, text);
   const body = page.locator(`#cards [data-id="${id}"] .note-body`);
+  await reveal(page, `#cards [data-id="${id}"] .note-body`);
   await body.click();
-  await page.waitForTimeout(450);
+  await quiet(page, { motion: false });
   await body.dblclick();
   await page.waitForFunction(id => window.__fenmyr.editing === id, id);
   await page.keyboard.press('Control+End');
@@ -169,14 +173,14 @@ assert.ok(
 );
 await type('example.com/two');
 await page.keyboard.press('Enter');
-await page.waitForTimeout(150);
+await quiet(page, { motion: false });
 assert.strictEqual(await editing(), id, 'Enter links them and goes back to the note');
 await page.keyboard.press('End');
 await type(' and ');
 await page.keyboard.press('Control+k');
 await type('me@example.com');
 await page.keyboard.press('Enter');
-await page.waitForTimeout(150);
+await quiet(page, { motion: false });
 await selectWords(id, 'two');
 await page.keyboard.press('Control+k');
 await page.waitForSelector('.note-link input');
@@ -216,12 +220,12 @@ await page.evaluate(async () => {
   ]);
 });
 await page.keyboard.press('Control+v');
-await page.waitForTimeout(150);
+await quiet(page, { motion: false });
 await blur();
 const pasted = 'See [the page](https://example.com/a)',
   kept = await card(id);
 assert.deepStrictEqual([kept.text, kept.rich], [pasted, true], 'a pasted link is kept');
-await page.waitForFunction(() => document.getElementById('saved')?.textContent?.toLowerCase() === 'saved');
+await savesQuiet(page);
 assert.deepStrictEqual(l.errors, []);
 await l.close();
 
@@ -232,7 +236,7 @@ assert.strictEqual((await card(id)).text, pasted, 'reopened, the pasted link is 
 const reopened = page.locator(`#cards [data-id="${id}"] .note-body a`);
 assert.strictEqual(await reopened.getAttribute('href'), 'https://example.com/a', 'and drawn as a link');
 await reopened.click();
-await page.waitForTimeout(TAP_WAIT);
+await quiet(page, { motion: false });
 assert.deepStrictEqual(await opened(), ['https://example.com/a'], 'that a click opens');
 assert.deepStrictEqual(l.errors, []);
 await l.close();

@@ -10,6 +10,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-queue-errors-');
 const git = (...args: string[]) =>
@@ -27,7 +28,7 @@ const until = async (check: () => Promise<boolean> | boolean, what: string, ms =
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(100);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${JSON.stringify(await texts())}`);
 };
@@ -61,7 +62,7 @@ try {
   }, repo);
   git('add', '-A');
   git('commit', '-qm', 'start');
-  await settle(page, 600);
+  await settle(page, { motion: false });
 
   standIn.next({
     files: { 'src/App.tsx': OLD },

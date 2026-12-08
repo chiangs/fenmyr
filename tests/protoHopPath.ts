@@ -37,7 +37,7 @@ const { check } = c;
 const size = (w: number, h: number) =>
   thawed(page, async () => {
     await l.app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0]?.setSize(s.w, s.h), { w, h });
-    await settle(page, 400);
+    await settle(page, { motion: false });
   });
 const reload = (id: string) =>
   thawed(page, async () => {

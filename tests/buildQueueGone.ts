@@ -12,6 +12,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-queue-gone-');
 const other = freshRepo('fenmyr-build-queue-gone-other-');
@@ -36,7 +37,7 @@ const until = async (check: () => Promise<boolean> | boolean, what: string, ms =
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(100);
+    await quiet(page, { motion: false });
   }
   assert.fail(`${what}: ${JSON.stringify(await heads())} ${JSON.stringify(await texts())}`);
 };
@@ -44,7 +45,7 @@ const build = (request: string) =>
   page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, r), request);
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(page, 400);
+  await settle(page, { motion: false });
 };
 const boardFile = (id: string) => path.join(data, 'fenmyr', 'boards', `${id}.json`);
 const chatOf = (id: string): ChatMsg[] => JSON.parse(fs.readFileSync(boardFile(id), 'utf8')).chat ?? [];

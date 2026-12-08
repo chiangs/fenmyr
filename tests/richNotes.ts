@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { launch } from './support/launch.ts';
+import { savesQuiet } from './support/saves.ts';
 import { still } from './support/settled.ts';
 
 const OLD_TEXT = '- not a list\n**not bold** & <b>2 * 3</b>';
@@ -249,7 +250,7 @@ assert.ok(
 );
 await stopEditing(page);
 
-await page.waitForFunction(() => document.getElementById('saved')?.textContent?.toLowerCase() === 'saved');
+await savesQuiet(page);
 assert.deepStrictEqual(l.errors, []);
 await l.close();
 l = await launch({ data, open: 'rich' });

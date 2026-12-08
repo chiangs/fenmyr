@@ -17,7 +17,7 @@ const card = (id: string) =>
   }, id);
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const picker = () =>
   page.evaluate(() => {
@@ -33,25 +33,25 @@ const picker = () =>
 const undo = async () => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.keyboard.press('Control+z');
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const focusedAttr = (a: string) => page.evaluate(n => document.activeElement?.hasAttribute(n) ?? false, a);
 const c = checks({
   after: async () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await settle(page, 150);
+    await settle(page, { motion: false });
   },
 });
 const { check } = c;
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   await page.evaluate(() => {
     Object.assign(window.__fenmyr.view, { x: 300, y: 120, z: 1 });
     window.__fenmyr.applyView();
   });
-  await settle(page, 300);
+  await settle(page, { motion: false });
 
   await check('Change icon swaps every selected icon as one step, and closes', async () => {
     await select(['nav1', 'nav3']);
@@ -62,7 +62,7 @@ try {
       'two icons show Change icon, read with the first one’s glyph',
     );
     await btn.click();
-    await settle(page, 200);
+    await settle(page, { motion: false });
     assert.strictEqual(await btn.getAttribute('aria-expanded'), 'true', 'it says its picker is open');
     assert.deepStrictEqual(
       await picker(),
@@ -71,7 +71,7 @@ try {
     );
     await page.keyboard.type('heart');
     await page.click('#piecePick [data-pk-icon="heart"]');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.deepStrictEqual(
       [(await card('nav1'))?.icon, (await card('nav3'))?.icon],
       ['heart', 'heart'],
@@ -89,17 +89,17 @@ try {
   await check('the picker’s add mode is unchanged', async () => {
     await select(['nav1']);
     await page.click('#selbar [data-chicon]');
-    await settle(page, 200);
+    await settle(page, { motion: false });
     await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
     await page.keyboard.press('Escape');
-    await settle(page, 150);
+    await settle(page, { motion: false });
     assert.deepStrictEqual(
       [await picker(), await page.evaluate(() => [...window.__fenmyr.sel])],
       [null, ['nav1']],
       'Esc on the board closes the swap first, keeping the icon selected',
     );
     await page.click('#selbar [data-chicon]');
-    await settle(page, 200);
+    await settle(page, { motion: false });
     await select(['font']);
     assert.strictEqual(await picker(), null, 'selecting something else closes the swap');
     await select(['signin']);
@@ -114,17 +114,17 @@ try {
     await select(['nav1']);
     await page.locator('#selbar [data-chicon]').focus();
     await page.keyboard.press('Enter');
-    await settle(page, 200);
+    await settle(page, { motion: false });
     await page.keyboard.press('Escape');
-    await settle(page, 200);
+    await settle(page, { motion: false });
     assert.strictEqual(await picker(), null, 'Esc closes the swap');
     assert.ok(await focusedAttr('data-chicon'), 'with the keyboard back on Change icon');
     await page.keyboard.press('Enter');
-    await settle(page, 200);
+    await settle(page, { motion: false });
     await page.keyboard.type('heart');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual((await card('nav1'))?.icon, 'heart', 'Down and Enter swap it for the first match');
     assert.ok(await focusedAttr('data-chicon'), 'and the keyboard is back on Change icon');
     await undo();
@@ -137,7 +137,7 @@ try {
     await trig.click();
     assert.strictEqual(await page.locator('#selbar [data-tf="none"]').count(), 0, 'No fill is not offered');
     await page.click('#selbar [data-tf="#ff5a6e"]');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual((await card('nav1'))?.color, '#ff5a6e', 'red sets the icon’s colour');
     await undo();
   });
@@ -158,7 +158,7 @@ try {
     const num = page.getByRole('spinbutton', { name: 'Opacity in per cent' });
     assert.strictEqual(await page.getByRole('slider', { name: 'Opacity' }).count(), 1, 'Fill holds an Opacity slider');
     await num.fill('40');
-    await settle(page, 250);
+    await settle(page, { motion: false });
     assert.strictEqual((await card('go0'))?.opacity, 0.4, 'Opacity 40 sets 0.4');
     await num.press('Enter');
     await undo();

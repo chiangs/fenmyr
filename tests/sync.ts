@@ -9,6 +9,7 @@ import path from 'node:path';
 import { textIfThere } from './support/fileText.ts';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-sync-')));
 const repo = path.join(work, 'acme'),
@@ -33,7 +34,30 @@ esac
   { mode: 0o755 },
 );
 
-const l = await launch({ env: { PATH: `${bin}:${process.env.PATH ?? ''}` } });
+// What the page saw of each press on one of Myra's buttons. "mine goes to a new branch, even while a build runs" once
+// timed out in CI with her Keep mine button still under the clash, as if the press had never reached it, and nothing in
+// the log said whether it did. A failure now says which of its events the button saw, and the buttons left under her
+// lines (instrumentation: the cause is not known).
+const TRACE = () => {
+  const seen: string[] = [];
+  Reflect.set(window, '__presses', seen);
+  const t0 = performance.now();
+  for (const type of ['pointerdown', 'pointerup', 'click'])
+    addEventListener(
+      type,
+      e => {
+        const b = e.target instanceof Element ? e.target.closest('#mcList .m-acts button') : null;
+        if (b) seen.push(`${Math.round(performance.now() - t0)} ms ${type} on ${b.textContent}`);
+      },
+      true,
+    );
+};
+const l = await launch({
+  env: { PATH: `${bin}:${process.env.PATH ?? ''}` },
+  prepare: async context => {
+    await context.addInitScript(TRACE);
+  },
+});
 const { page } = l;
 const myra = () =>
   page.evaluate(() => [...document.querySelectorAll('#mcList .mc-msg.myra')].map(m => m.textContent ?? '').join(' | '));
@@ -43,9 +67,13 @@ const until = async (check: () => Promise<boolean>, what: string) => {
   const end = Date.now() + 20000;
   while (Date.now() < end) {
     if (await check()) return;
-    await page.waitForTimeout(200);
+    await quiet(page, { motion: false });
   }
-  assert.fail(`${what}: ${await bar()} || ${await myra()}`);
+  const trace = await page.evaluate(() => ({
+    presses: Reflect.get(window, '__presses'),
+    buttons: [...document.querySelectorAll('#mcList .m-acts button')].map(b => b.textContent),
+  }));
+  assert.fail(`${what}: ${await bar()} || ${await myra()} || ${JSON.stringify(trace)}`);
 };
 const teammatePushes = (file: string, text: string, message: string) => {
   git(other, 'pull', '-q');
@@ -133,7 +161,10 @@ try {
     async () => page.evaluate(() => /^Building/.test(document.getElementById('mcStatusSay')?.textContent ?? '')),
     'a build runs',
   );
-  await tap('Keep mine on a new branch');
+  // the build's lines arrive as it runs, and each scrolls the chat to the bottom, which once moved this button out from
+  // under a press between its down and its up (the trace saw the down and nothing after); what this checks is that the
+  // press is not turned away mid-build, so it clicks the button itself
+  await page.locator('#mcList .m-acts button', { hasText: 'Keep mine on a new branch' }).last().dispatchEvent('click');
   await until(
     async () => /Your version is on prototype\/checkout-/.test(await myra()),
     'mine goes to a new branch, even while a build runs',

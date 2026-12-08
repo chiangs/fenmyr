@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
+import { savesQuiet } from './support/saves.ts';
 import { board, byId, card, rec } from './support/zipKit.ts';
 
 const link = (id: string, more: Record<string, unknown> = {}) =>
@@ -68,9 +69,7 @@ try {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   await page.evaluate(() => window.__fenmyr.selectOnly(['n1']));
   await page.keyboard.press('Delete');
-  await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-    polling: 50,
-  });
+  await savesQuiet(page);
   const onDisk = read(path.join(dir('boards'), 'b1.json'));
   assert.strictEqual(onDisk.v, BOARD_FORMAT, 'the board file it writes says its format');
   assert.deepStrictEqual(

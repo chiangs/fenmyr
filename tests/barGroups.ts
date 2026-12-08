@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { everyOfflineCard } from './fixtures/boards.ts';
 import { launch, ROOT, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const at = (id: string, type: string, x: number, y: number, w: number, h: number, more = {}) => ({
   id,
@@ -133,7 +134,7 @@ const select = async (ids: string[]) => {
   await frames();
   await page.evaluate(ids => window.__fenmyr.selectOnly(ids), ids);
   await frames();
-  await page.waitForTimeout(100);
+  await quiet(page, { motion: false });
 };
 
 const seen: Record<string, string[]> = {};

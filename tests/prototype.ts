@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-proto-')));
 const repo = path.join(work, 'acme'),
@@ -36,7 +37,7 @@ const menu = async (project: string, item: string) => {
     head?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
   }, project);
   await page.click(`#rowMenu [data-m="${item}"]`);
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
 };
 const newPrototype = async (name: string, stack: 'react' | 'html') => {
   // the folder's buttons show on hover
@@ -46,7 +47,7 @@ const newPrototype = async (name: string, stack: 'react' | 'html') => {
   await page.fill('#npName', name);
   await page.click(`#npStack [data-v="${stack}"]`);
   await page.click('#npOk');
-  await page.waitForTimeout(1200);
+  await quiet(page, { motion: false });
   return page.evaluate(() => window.__fenmyr.curBoard());
 };
 
@@ -226,11 +227,11 @@ try {
   await page.fill('#boardName', 'Landing page');
   await page.press('#boardName', 'Enter');
   await page.locator('#boardName').blur();
-  await page.waitForTimeout(400);
+  await quiet(page, { motion: false });
   assert.match(await said(), /I can rename prototypes\/checkout-flow-2 to prototypes\/landing-page with git mv/);
   assert.match(await said(), /Your code keeps working either way/, 'the question comes in plain words too');
   await tap('Rename');
-  await page.waitForTimeout(800);
+  await quiet(page, { motion: false });
   assert.strictEqual(boardFile(second.id).proto.dir, 'prototypes/landing-page', 'the board follows its folder');
   assert.match(
     git('status', '--porcelain'),
@@ -240,14 +241,14 @@ try {
 
   fs.rmSync(path.join(repo, 'prototypes/checkout-flow'), { recursive: true });
   await page.evaluate(id => window.__fenmyr.openBoard(id), first.id);
-  await page.waitForTimeout(800);
+  await quiet(page, { motion: false });
   assert.match(
     await said(),
     /I can't find prototypes\/checkout-flow in/,
     'a missing code folder is noticed on opening',
   );
   await tap('Bring it back');
-  await page.waitForTimeout(800);
+  await quiet(page, { motion: false });
   assert.ok(
     fs.existsSync(path.join(repo, 'prototypes/checkout-flow/src/App.tsx')),
     'it comes back from the last commit',
@@ -269,7 +270,7 @@ try {
       'make a prototype',
     ),
   );
-  await page.waitForTimeout(1200);
+  await quiet(page, { motion: false });
   const made = await page.evaluate(() => window.__fenmyr.curBoard());
   assert.ok(made?.kind === 'prototype', 'Myra’s new prototype opens');
   assert.deepStrictEqual(made.proto, {
@@ -301,7 +302,7 @@ try {
       'make one',
     ),
   );
-  await page.waitForTimeout(500);
+  await quiet(page, { motion: false });
   assert.ok(
     await page.locator('button:visible', { hasText: 'Link “Personal” to a repo' }).count(),
     'an unlinked project gets the link button instead',
@@ -309,7 +310,7 @@ try {
   execFileSync('git', ['-C', lionRepo, 'config', 'user.name', 'Lee']);
   execFileSync('git', ['-C', lionRepo, 'config', 'user.email', 'lee@example.com']);
   await page.evaluate(id => window.__fenmyr.openBoard(id), copy.id);
-  await page.waitForTimeout(800);
+  await quiet(page, { motion: false });
   assert.match(
     await said(),
     /I copied “Checkout \{flow\}” from Acme into lion\/prototypes\/checkout-flow\. 10 new files, not committed yet\. Commit them to main\?[\s\S]*Committing saves it in Lioness’s history/,
@@ -323,7 +324,7 @@ try {
     'with Commit, Show files and Not now',
   );
   await tap('Commit');
-  await page.waitForTimeout(800);
+  await quiet(page, { motion: false });
   assert.match(
     execFileSync('git', ['-C', lionRepo, 'log', '-1', '--format=%s']).toString(),
     /Copy “Checkout \{flow\}” from Acme/,

@@ -4,6 +4,7 @@
 import assert from 'node:assert';
 import { wireframeBoard } from './fixtures/boards.ts';
 import { launch, settle } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 const board = wireframeBoard();
 board.cards.push(
@@ -34,7 +35,7 @@ const card = async (id: string) => {
 };
 const select = async (ids: string[]) => {
   await page.evaluate(i => window.__fenmyr.selectOnly(i), ids);
-  await settle(page, 250);
+  await settle(page, { motion: false });
 };
 const piecesShown = () =>
   page.evaluate(() => {
@@ -60,7 +61,7 @@ const visible = (sel = '[data-pk-piece]') =>
   );
 const search = async (words: string) => {
   await page.fill('#pkSearch', words);
-  await page.waitForTimeout(60);
+  await quiet(page, { motion: false });
 };
 const toScreen = (c: Box) =>
   page.evaluate(
@@ -81,7 +82,7 @@ const made = async (before: Box[]) => {
 };
 
 try {
-  await settle(page, 800);
+  await settle(page, { motion: false });
   for (const [ids, shows, why] of [
     [['signin'], true, 'a screen'],
     [['nav0'], true, 'a piece on a screen'],
@@ -169,7 +170,7 @@ try {
   assert.ok(!(await picker()).open, 'Esc with no words closes it');
   await select(['go0']);
   await page.click('#selbar [data-pieces]');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.ok((await picker()).open, 'Pieces on a piece opens the picker for its screen');
   for (const n of ['Divider', 'Space', 'Toggle']) {
     before = await cards();
@@ -188,10 +189,10 @@ try {
   await page.click('#pkGrid [data-pk-piece="Space"]');
   const both = (await cards()).length;
   await page.keyboard.press('Control+z');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const once = (await cards()).length;
   await page.keyboard.press('Control+z');
-  await settle(page, 300);
+  await settle(page, { motion: false });
   assert.deepStrictEqual(
     [both - before.length, once - before.length, (await cards()).length - before.length],
     [2, 1, 0],
@@ -207,7 +208,7 @@ try {
   await page.mouse.move(at.l + 50, at.b - 40, { steps: 4 });
   await page.mouse.move(at.l + 80, at.b - 30, { steps: 4 });
   await page.mouse.up();
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const z = await page.evaluate(() => window.__fenmyr.view.z),
     box = (await made(before)).find(c => c.type === 'box');
   assert.ok(
@@ -219,7 +220,7 @@ try {
   before = await cards();
   await page.click('#pkGrid [data-pk-tool="text"]');
   await page.mouse.click(at.l + 30, at.b - 90);
-  await settle(page, 300);
+  await settle(page, { motion: false });
   const text = (await made(before)).find(c => c.type === 'text'),
     editing = await page.evaluate(() => window.__fenmyr.editing);
   assert.ok(
@@ -242,7 +243,7 @@ try {
     const id = key === 'layouts' ? 'desk' : 'empty';
     await select([id]);
     if (!(await picker()).open) await page.click('#selbar [data-pieces]');
-    await settle(page, 300);
+    await settle(page, { motion: false });
     for (const n of names) {
       before = await cards();
       await search(n);

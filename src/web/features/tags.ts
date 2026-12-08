@@ -159,6 +159,8 @@ const redrawTags = ({ box, c }: { box: HTMLElement; c: Card }) => {
 };
 
 let tagPop: HTMLElement | null = null;
+// the note whose suggestions the one pop shows: a note let go of closes its own, never the one that another is showing
+let popOwner: HTMLElement | null = null;
 
 export function wireTagTyping(c: CardOf<'note'>, t: HTMLElement) {
   if (wiredTags.has(t)) return;
@@ -178,7 +180,10 @@ export function wireTagTyping(c: CardOf<'note'>, t: HTMLElement) {
       }),
     ));
   const close = () => {
-    tagPop?.classList.remove('on');
+    if (popOwner === t) {
+      tagPop?.classList.remove('on');
+      popOwner = null;
+    }
     t.removeAttribute('aria-controls');
     t.removeAttribute('aria-activedescendant');
     token = null;
@@ -217,6 +222,7 @@ export function wireTagTyping(c: CardOf<'note'>, t: HTMLElement) {
     p.style.left = `${bx.left}px`;
     p.style.top = `${bx.bottom + 6}px`;
     p.classList.add('on');
+    popOwner = t;
     p.onmousedown = e => {
       e.preventDefault();
       const bt = closestTo(e.target, '[data-i]');

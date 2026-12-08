@@ -35,12 +35,12 @@ const wireframe = async () => {
   await page.click('[data-sheet="add"]');
   await page.click('#shTabs [data-t="0"]');
   await page.click('#shBody [data-add="frame"]');
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 const tap = async (fx: number, fy: number) => {
   const s = await page.evaluate(() => document.getElementById('stage')?.getBoundingClientRect().toJSON());
   await page.mouse.click(s.left + s.width * fx, s.top + s.height * fy);
-  await settle(page, 300);
+  await settle(page, { motion: false });
 };
 const c = checks({
   after: async () => {
@@ -48,18 +48,18 @@ const c = checks({
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await page.evaluate(() => window.__fenmyr.selectOnly([]));
-    await settle(page, 200);
+    await settle(page, { motion: false });
   },
 });
 const { check } = c;
 
 try {
   await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(390, 844));
-  await settle(page, 600);
+  await settle(page, { motion: false });
 
   await check("the + sheet's tabs are Basics and Colours, and Basics holds the Wireframe button", async () => {
     await page.click('[data-sheet="add"]');
-    await settle(page, 300);
+    await settle(page, { motion: false });
     assert.deepStrictEqual(
       await page.evaluate(() => [...document.querySelectorAll('#shTabs button')].map(b => b.textContent)),
       ['Basics', 'Colours'],
@@ -79,12 +79,12 @@ try {
     const screen = await page.evaluate(() => window.__fenmyr.curBoard()?.cards.find(c => c.type === 'screen')?.id);
     assert.ok(screen, 'a screen to add to');
     await page.evaluate(id => window.__fenmyr.selectOnly([id]), screen);
-    await settle(page, 300);
+    await settle(page, { motion: false });
     await page.evaluate(() => document.querySelector<HTMLElement>('#selbar [data-pieces]')?.click());
-    await settle(page, 300);
+    await settle(page, { motion: false });
     assert.ok(await page.evaluate(() => !document.getElementById('piecePick')?.hidden), 'the picker opens');
     await page.evaluate(() => document.querySelector<HTMLElement>('#pkGrid [data-pk-piece="Button"]')?.click());
-    await settle(page, 400);
+    await settle(page, { motion: false });
     const c = await newest();
     assert.strictEqual(c?.onFrame, screen, 'the pick lands in the screen');
   });
@@ -94,7 +94,7 @@ try {
     Object.assign(window.__fenmyr.view, { x: 3000, y: 0, z: 0.5 });
     window.__fenmyr.applyView();
   });
-  await settle(page, 300);
+  await settle(page, { motion: false });
 
   for (const [tool, type] of [
     ['box', 'box'],

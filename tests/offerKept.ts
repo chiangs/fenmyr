@@ -124,12 +124,12 @@ const bubble = () =>
 const ask = (q: string) => l.page.evaluate(q => window.__fenmyr.ask(q), q);
 const open = async (id: string, chat = true) => {
   await l.page.evaluate(id => window.__fenmyr.openBoard(id), id);
-  await settle(l.page, 400);
+  await settle(l.page, { motion: false });
   await l.page.evaluate(chat => {
     if (chat !== !!document.getElementById('myra')?.classList.contains('chat'))
       document.getElementById(chat ? 'mPill' : 'mcClose')?.click();
   }, chat);
-  await settle(l.page, 300);
+  await settle(l.page, { motion: false });
 };
 const tap = (label: string) => l.page.locator('#mcList .m-acts button', { hasText: label }).last().click();
 const until = async (check: () => boolean | Promise<boolean>, what: string, ms = 20000) => {
@@ -240,7 +240,7 @@ try {
     await l.page.locator('#mcList .m-acts button', { hasText: 'Start and build' }).last().dblclick();
     await until(async () => (await kind()) === 'prototype', 'the board opens');
     await until(() => built() > before.builds, 'the build starts');
-    await settle(l.page, 1500);
+    await settle(l.page, { motion: false });
     assert.deepStrictEqual(
       { protos: await protos(), builds: built() },
       {

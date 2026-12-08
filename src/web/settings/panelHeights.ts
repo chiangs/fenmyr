@@ -105,7 +105,7 @@ function gripBulge(grip: HTMLElement) {
       st.w = g ? HOT.w : REST.w;
       st.t = g ? HOT.t : REST.t;
       draw();
-    } else frameLoop(tick);
+    } else frameLoop(tick, 'a panel grip');
   };
   ['pointerenter', 'pointerleave', 'pointerdown', 'pointerup', 'lostpointercapture'].forEach(ev => {
     grip.addEventListener(ev, () => setTimeout(kick, 0));
