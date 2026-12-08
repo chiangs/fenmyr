@@ -51,9 +51,10 @@ DEST=""
 for d in /Applications "$HOME/Applications"; do [ -d "$d/Fenmyr.app" ] && { DEST="$d"; break; }; done
 [ -n "$DEST" ] || { if [ -w /Applications ]; then DEST=/Applications; else DEST="$HOME/Applications"; fi; }
 mkdir -p "$DEST"
-# let a running copy finish quitting before replacing it
-if pkill -f "Fenmyr.app/Contents/MacOS/Fenmyr" 2>/dev/null; then
-  for _ in $(seq 20); do pgrep -f "Fenmyr.app/Contents/MacOS/Fenmyr" >/dev/null || break; sleep 0.5; done
+# let a running copy finish quitting before replacing it. -a, because the Mac's pkill and pgrep skip their own parents
+# without it, and Update now starts this from the app: the app went on running, and open only brought it to the front.
+if pkill -a -f "Fenmyr.app/Contents/MacOS/Fenmyr" 2>/dev/null; then
+  for _ in $(seq 20); do pgrep -a -f "Fenmyr.app/Contents/MacOS/Fenmyr" >/dev/null || break; sleep 0.5; done
 fi
 rm -rf "$DEST/Fenmyr.app"
 ditto "$BUILT" "$DEST/Fenmyr.app"

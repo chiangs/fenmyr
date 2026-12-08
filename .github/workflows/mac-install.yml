@@ -1,6 +1,6 @@
 name: Mac install
 # Runs install.sh on a Mac the way a person would: builds Fenmyr.app, installs it, opens it,
-# reinstalls over the running copy, then uninstalls. Only when the installers change.
+# reinstalls over the running copy, updates from the app's own Update now, then uninstalls. Only when the installers change.
 on:
   pull_request:
     paths: [install.sh, uninstall.sh, packaging/install-mac.sh, src/host/update.ts, package.json, .github/workflows/mac-install.yml]
@@ -13,9 +13,18 @@ jobs:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      # Update now on Every change pulls main from origin, so the clone is on main and follows a copy of itself
+      - name: Put the clone on main
+        run: |
+          git checkout -B main
+          git clone --quiet --bare . "$RUNNER_TEMP/origin.git"
+          git remote set-url origin "$RUNNER_TEMP/origin.git"
+          git fetch --quiet origin && git branch -u origin/main
       - name: Install
         run: ./install.sh --yes --no-open
       - name: Check the installed app
@@ -34,6 +43,25 @@ jobs:
           ./install.sh --yes --no-open
           ! pgrep -f "Fenmyr.app/Contents/MacOS/Fenmyr"
           codesign --verify --deep --strict /Applications/Fenmyr.app
+      # The app starts the installer itself, so the installer must close its own parent and open the new copy
+      - name: Update now closes the app and opens the new copy
+        run: |
+          open /Applications/Fenmyr.app --args --remote-debugging-port=9222
+          for _ in $(seq 60); do curl -s 127.0.0.1:9222/json/version >/dev/null && break; sleep 1; done
+          old=$(pgrep -f "Fenmyr.app/Contents/MacOS/Fenmyr")
+          node --input-type=module -e '
+            import { chromium } from "playwright";
+            const b = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const page = b.contexts()[0].pages().find(p => p.url().endsWith("index.html"));
+            await page.waitForFunction(() => window.Fenmyr?.updateNow);
+            console.log(await page.evaluate(() => window.Fenmyr.updateNow("main")));
+            process.exit(0);'
+          for _ in $(seq 120); do
+            new=$(pgrep -f "Fenmyr.app/Contents/MacOS/Fenmyr" || true)
+            if ! kill -0 "$old" 2>/dev/null && [ -n "$new" ]; then echo "reopened: $old became $new"; exit 0; fi
+            sleep 5
+          done
+          echo "The old copy is still running, or no new one opened."; cat ~/.local/share/fenmyr/update.log; exit 1
       - name: Uninstall
         run: |
           ./uninstall.sh --yes
