@@ -10,6 +10,7 @@ import { lyFlash, renderLayers } from '../panels/layers.ts';
 import { drawOn } from '../tools/draw.ts';
 import { placing } from '../tools/place.ts';
 import { child, closestTo } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 
 export type Phone = { on: boolean; set(on: boolean): void; hide(): void; count(): void; init(): void };
 type Sheet = { title: string; tabs: [label: string, get: () => HTMLElement | null][] };
@@ -134,25 +135,23 @@ export function initPhone() {
     {
       const grab = child(sh, '.sh-grab'),
         panel = child(sh, '.sh-panel');
-      let y0: number | null = null,
-        dy = 0;
       grab.addEventListener('pointerdown', e => {
-        y0 = e.clientY;
-        dy = 0;
-        grab.setPointerCapture(e.pointerId);
+        const y0 = e.clientY;
+        let dy = 0;
         panel.style.transition = 'none';
-      });
-      grab.addEventListener('pointermove', e => {
-        if (y0 === null) return;
-        dy = Math.max(0, e.clientY - y0);
-        panel.style.transform = `translateY(${dy}px)`;
-      });
-      grab.addEventListener('pointerup', () => {
-        if (y0 === null) return;
-        y0 = null;
-        panel.style.transition = '';
-        if (dy > 90) hide();
-        else panel.style.transform = '';
+        // only letting go closes it: a drag the system takes back slides the sheet up again
+        dragLoop(e, {
+          capture: grab,
+          move: ev => {
+            dy = Math.max(0, ev.clientY - y0);
+            panel.style.transform = `translateY(${dy}px)`;
+          },
+          end: how => {
+            panel.style.transition = '';
+            if (how === 'released' && dy > 90) hide();
+            else panel.style.transform = '';
+          },
+        });
       });
     }
     // picking something to place closes the sheet, so the next tap lands on the board

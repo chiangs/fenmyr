@@ -123,15 +123,15 @@ function dragDivider(d: HTMLElement) {
     const l = layout(),
       start = l[right],
       x0 = e.clientX;
-    dragOverFrame(d, e);
-    d.onpointermove = m => {
-      l[right] = Math.max(MIN[right], Math.min(1200, start - (m.clientX - x0)));
-      place();
-    };
-    d.onpointerup = () => {
-      d.onpointermove = null;
-      remember();
-    };
+    dragOverFrame(
+      d,
+      e,
+      m => {
+        l[right] = Math.max(MIN[right], Math.min(1200, start - (m.clientX - x0)));
+        place();
+      },
+      remember,
+    );
   };
 }
 

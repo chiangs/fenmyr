@@ -5,6 +5,7 @@ import { $ } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { homeAt } from '../library/home.ts';
 import { closestTo } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 import { openVaultPicker } from '../vault/ask.ts';
 
 // ---------- the tray: drag ideas out onto the board ----------
@@ -47,23 +48,22 @@ export function initTray() {
     });
     document.body.appendChild(ghost);
     it.style.opacity = '0.3';
-    const mv = (ev: PointerEvent) => {
-      ghost.style.left = `${ev.clientX - 40}px`;
-      ghost.style.top = `${ev.clientY - 20}px`;
-    };
-    const up = (ev: PointerEvent) => {
-      removeEventListener('pointermove', mv);
-      removeEventListener('pointerup', up);
-      ghost.remove();
-      it.style.opacity = '';
-      if (!overTray(ev) && !closestTo(ev.target, '.side, .box')) {
-        const w = toWorld(ev.clientX, ev.clientY);
-        takeFromTray(c, { x: w.x - c.w / 2, y: w.y - 20 });
-        renderTray();
-      }
-    };
-    addEventListener('pointermove', mv);
-    addEventListener('pointerup', up);
+    // a drag the system takes back puts nothing on the board: where it ended is not a place anyone chose
+    dragLoop(e, {
+      move: ev => {
+        ghost.style.left = `${ev.clientX - 40}px`;
+        ghost.style.top = `${ev.clientY - 20}px`;
+      },
+      end: (how, ev) => {
+        ghost.remove();
+        it.style.opacity = '';
+        if (how === 'released' && !overTray(ev) && !closestTo(ev.target, '.side, .box')) {
+          const w = toWorld(ev.clientX, ev.clientY);
+          takeFromTray(c, { x: w.x - c.w / 2, y: w.y - 20 });
+          renderTray();
+        }
+      },
+    });
   });
 
   // no system beep: keys pressed on the board (not while typing) are Myra's own, so tell the system they were handled.

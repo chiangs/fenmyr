@@ -9,6 +9,7 @@ import { askGit } from '../repo/askGit.ts';
 import { rootOf } from '../repo/codeFolder.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { esc } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 import { hostBusy } from './buildWait.ts';
 import { renderGitBar } from './gitbar.ts';
 import { knobsChanged } from './knobs.ts';
@@ -88,24 +89,21 @@ export function captureTag(c: CardOf<'image'>) {
 
 // clicking a capture card, without dragging it, shows its commit in the preview
 export function watchCaptures() {
-  let down: { x: number; y: number; id: string } | null = null;
   stage.addEventListener(
     'pointerdown',
     e => {
       const id = e.target instanceof Element ? e.target.closest<HTMLElement>('.card')?.dataset.id : undefined;
-      down = id ? { x: e.clientX, y: e.clientY, id } : null;
-    },
-    true,
-  );
-  stage.addEventListener(
-    'pointerup',
-    e => {
-      const was = down;
-      down = null;
-      if (!was || session.board.kind !== 'prototype' || Math.hypot(e.clientX - was.x, e.clientY - was.y) > 4) return;
-      const c = session.board.cards.find(x => x.id === was.id),
-        cap = c?.type === 'image' ? readCapture(c.capture) : null;
-      if (cap) void showCommit(cap);
+      if (!id) return;
+      // only a press let go where it began is a click: one the system takes back shows nothing
+      dragLoop(e, {
+        end: (how, up) => {
+          if (how !== 'released' || session.board.kind !== 'prototype') return;
+          if (Math.hypot(up.clientX - e.clientX, up.clientY - e.clientY) > 4) return;
+          const c = session.board.cards.find(x => x.id === id),
+            cap = c?.type === 'image' ? readCapture(c.capture) : null;
+          if (cap) void showCommit(cap);
+        },
+      });
     },
     true,
   );

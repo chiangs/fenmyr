@@ -6,6 +6,7 @@ import { pokeGoos } from '../gooLoop.ts';
 import { renderHint } from '../myra/chatWindow.ts';
 import { goos } from '../myra/goos.ts';
 import { closestTo, htmlIn } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 import { setSeg } from '../ui/seg.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { useFont } from '../wireframe/tilt.ts';
@@ -119,8 +120,6 @@ function wgDragStart(e: PointerEvent, el: HTMLElement) {
     }
   };
   const end = (drop: boolean) => {
-    removeEventListener('pointermove', move);
-    removeEventListener('pointerup', up);
     removeEventListener('keydown', esc, true);
     if (drop && pick) pick.parentNode?.insertBefore(el, pick);
     else home[0]?.insertBefore(el, home[1]?.parentNode === home[0] ? home[1] : null);
@@ -148,15 +147,15 @@ function wgDragStart(e: PointerEvent, el: HTMLElement) {
       applySettings();
     }
   };
-  const up = () => end(true),
+  // a drag the system takes back puts the widget home, as Esc does
+  const stop = dragLoop(e, { move, end: how => end(how === 'released') }),
     esc = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') {
         ev.stopPropagation();
+        stop();
         end(false);
       }
     };
-  addEventListener('pointermove', move);
-  addEventListener('pointerup', up);
   addEventListener('keydown', esc, true);
   move(e);
 }
@@ -284,17 +283,13 @@ export function initWidgets() {
       if (!el || el.dataset.box === 'boards') return;
       const x0 = e.clientX,
         y0 = e.clientY;
-      const go = (ev: PointerEvent) => {
-        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
-        stop();
-        wgDragStart(ev, el);
-      };
-      const stop = () => {
-        removeEventListener('pointermove', go);
-        removeEventListener('pointerup', stop);
-      };
-      addEventListener('pointermove', go);
-      addEventListener('pointerup', stop);
+      const stop = dragLoop(e, {
+        move: ev => {
+          if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+          stop();
+          wgDragStart(ev, el);
+        },
+      });
     },
     true,
   );
