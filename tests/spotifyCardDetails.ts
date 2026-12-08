@@ -8,6 +8,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { savesQuiet } from './support/saves.ts';
 import { still } from './support/settled.ts';
 import { tagsOf } from './support/spotifyTags.ts';
 import { templateChat } from './support/templateChat.ts';
@@ -220,9 +221,7 @@ try {
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
 
   // and they are written with the board and read back with it
-  await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-    polling: 50,
-  });
+  await savesQuiet(page);
   const file: unknown = JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', 'b.json'), 'utf8'));
   const written: unknown = typeof file === 'object' && file !== null ? Reflect.get(file, 'cards') : undefined;
   const songOnDisk = (Array.isArray(written) ? written : []).find(c => typeof c === 'object' && c?.url === TRACK);

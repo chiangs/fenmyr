@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
+import { savedAfter, savesQuiet } from './support/saves.ts';
 import { still } from './support/settled.ts';
 import { board, byId, card, rec } from './support/zipKit.ts';
 
@@ -180,9 +181,7 @@ try {
   await page.evaluate(() => window.__fenmyr.selectOnly([]));
 
   // what the board holds when saved: save() says saving until the write that has the last change is done
-  await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-    polling: 50,
-  });
+  await savesQuiet(page);
   const onDisk = JSON.parse(fs.readFileSync(path.join(dir('boards'), 'b1.json'), 'utf8'));
   assert.deepStrictEqual(
     [
@@ -284,12 +283,12 @@ try {
     ['n', 'sw'].map(id => document.querySelector(`#cards [data-id="${id}"] > .card-label`)?.textContent ?? null),
   );
   assert.deepStrictEqual(seen, ['Zqfourpill', 'Zqfourswatch'], 'a format 4 board draws its pills');
-  await k.page.dblclick('#cards [data-id="n"] > .card-label');
-  await k.page.keyboard.press('Control+A');
-  await k.page.keyboard.type('Zqfourpill moved');
-  await k.page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
-  await k.page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-    polling: 50,
+  // the typing is what asks for the saves, and the blur ends it
+  await savedAfter(k.page, async () => {
+    await k.page.dblclick('#cards [data-id="n"] > .card-label');
+    await k.page.keyboard.press('Control+A');
+    await k.page.keyboard.type('Zqfourpill moved');
+    await k.page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
   });
   const file = JSON.parse(fs.readFileSync(path.join(k.data, 'fenmyr', 'boards', 'b4.json'), 'utf8'));
   assert.deepStrictEqual(

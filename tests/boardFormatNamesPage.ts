@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
+import { savesQuiet } from './support/saves.ts';
 import { still } from './support/settled.ts';
 import { board, byId, card, rec, typeAt } from './support/zipKit.ts';
 
@@ -291,9 +292,7 @@ try {
   );
 
   // what the board holds when saved
-  await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, {
-    polling: 50,
-  });
+  await savesQuiet(page);
   const onDisk = JSON.parse(fs.readFileSync(path.join(dir('boards'), 'b1.json'), 'utf8'));
   assert.deepStrictEqual(
     [

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
+import { saveWatch } from './support/saves.ts';
 import { still } from './support/settled.ts';
 import { board, card, rec } from './support/zipKit.ts';
 
@@ -46,8 +47,7 @@ const apply = (reply: Record<string, unknown>) => page.evaluate(r => window.__fe
 const lines = () => page.locator('#mcList .m-summary li').allTextContents();
 const tap = (text: string, label: string) =>
   page.locator('#mcList .mc-msg', { hasText: text }).locator('.m-acts button', { hasText: label }).click();
-const saved = () =>
-  page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved', undefined, { polling: 50 });
+const saved = saveWatch(page);
 try {
   await page.click('#mPill');
   await page.waitForFunction(() => document.getElementById('mChat')?.checkVisibility({ visibilityProperty: true }));

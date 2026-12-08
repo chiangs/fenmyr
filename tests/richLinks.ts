@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { reveal } from './support/reveal.ts';
+import { savesQuiet } from './support/saves.ts';
 
 const GUIDE = 'https://example.org/guide';
 const LINKED = {
@@ -223,7 +224,7 @@ await blur();
 const pasted = 'See [the page](https://example.com/a)',
   kept = await card(id);
 assert.deepStrictEqual([kept.text, kept.rich], [pasted, true], 'a pasted link is kept');
-await page.waitForFunction(() => document.getElementById('saved')?.textContent?.toLowerCase() === 'saved');
+await savesQuiet(page);
 assert.deepStrictEqual(l.errors, []);
 await l.close();
 

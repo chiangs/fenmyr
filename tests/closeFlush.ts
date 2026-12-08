@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { savesQuiet } from './support/saves.ts';
 
 const at = { r: 0 };
 const card = (id: string, x: number) => ({ id, type: 'note', x, y: 100, w: 220, h: 120, ...at, text: id });
@@ -43,7 +44,7 @@ const remove = async (l: Awaited<ReturnType<typeof launch>>, id: string) => {
 
 async function closeWindow() {
   await inFreshApp(async (l, file) => {
-    await l.page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved');
+    await savesQuiet(l.page);
     const gone = l.app.waitForEvent('close');
     await remove(l, 'n1');
     await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close()).catch(() => {});
@@ -54,7 +55,7 @@ async function closeWindow() {
 
 async function quit() {
   await inFreshApp(async (l, file) => {
-    await l.page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved');
+    await savesQuiet(l.page);
     const gone = l.app.waitForEvent('close');
     await remove(l, 'n2');
     // Playwright's keyboard reaches the page without passing the window's before-input-event, where Ctrl+Q is taken, so the
@@ -75,7 +76,7 @@ async function quit() {
 
 async function writeFails() {
   await inFreshApp(async (l, file) => {
-    await l.page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved');
+    await savesQuiet(l.page);
     // the write goes through a temporary file, so a folder there makes every write fail
     fs.mkdirSync(`${file}.tmp`);
     const gone = l.app.waitForEvent('close');
@@ -93,7 +94,7 @@ async function writeFails() {
 
 async function reload() {
   await inFreshApp(async l => {
-    await l.page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved');
+    await savesQuiet(l.page);
     await remove(l, 'n1');
     await l.page.reload();
     await l.page.waitForFunction(() => window.__fenmyr?.curBoard());
