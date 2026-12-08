@@ -2,166 +2,175 @@
 
 import { initBetaBoard } from './app/betaBoardMaker.ts';
 import { initErrorLog } from './app/errorLog.ts';
-import * as m60 from './app/news.ts';
-import * as m59 from './app/onboarding.ts';
-import * as m63 from './app/start.ts';
-import * as m64 from './app/testHooks.ts';
+import { initNews } from './app/news.ts';
+import { initOnboarding } from './app/onboarding.ts';
+import { initStart } from './app/start.ts';
+import { runSteps, type Step } from './app/startUp.ts';
+import { initTestHooks } from './app/testHooks.ts';
 import { initTour } from './app/tour.ts';
-import * as m58 from './app/updates.ts';
+import { initUpdates } from './app/updates.ts';
 import { initBridge } from './bridge.ts';
-import * as m21 from './canvas/clipboard.ts';
-import * as m22 from './canvas/drop.ts';
-import * as m8 from './canvas/handles.ts';
-import * as m15 from './canvas/pointer.ts';
-import * as m10 from './canvas/wires.ts';
-import * as m48 from './cards/crop.ts';
-import * as m9 from './cards/shapes.ts';
-import * as m3 from './core/base.ts';
-import * as m0 from './core/dom.ts';
-import * as m52 from './docs/editor.ts';
-import * as m54 from './docs/menuActions.ts';
-import * as m53 from './docs/word.ts';
-import * as m31 from './features/due.ts';
-import * as m42 from './features/export.ts';
-import * as m33 from './features/find.ts';
-import * as m17 from './features/focus.ts';
-import * as m14 from './features/tags.ts';
-import * as m41 from './features/templates.ts';
-import * as m37 from './features/timer.ts';
+import { initClipboard } from './canvas/clipboard.ts';
+import { initDrop } from './canvas/drop.ts';
+import { initHandles } from './canvas/handles.ts';
+import { initPointer } from './canvas/pointer.ts';
+import { initWires } from './canvas/wires.ts';
+import { initCrop } from './cards/crop.ts';
+import { initCardIcons } from './cards/shapes.ts';
+import { initSession } from './core/base.ts';
+import { initDom } from './core/dom.ts';
+import { initDocEditor } from './docs/editor.ts';
+import { initDocMenus } from './docs/menuActions.ts';
+import { initWordExport } from './docs/word.ts';
+import { initDueReminders } from './features/due.ts';
+import { initContextMenus } from './features/export.ts';
+import { initFind } from './features/find.ts';
+import { initCapture } from './features/focus.ts';
+import { initTags } from './features/tags.ts';
+import { initTemplates } from './features/templates.ts';
+import { initTimer } from './features/timer.ts';
 import { initGoo } from './goo.ts';
 import { initIcons } from './icons.ts';
-import * as m19 from './input/shortcuts.ts';
-import * as m62 from './input/touch.ts';
-import * as m6 from './library/home.ts';
-import * as m5 from './library/rowMenu.ts';
-import * as m4 from './library/tree.ts';
+import { initShortcuts } from './input/shortcuts.ts';
+import { initTouch } from './input/touch.ts';
+import { initHome } from './library/home.ts';
+import { initRowMenu } from './library/rowMenu.ts';
+import { initLibrary } from './library/tree.ts';
 import { initZipDrops } from './library/zipImport.ts';
-import * as m43 from './media/audio.ts';
+import { initAudio } from './media/audio.ts';
 import { initCloseRecording } from './media/closeRecording.ts';
-import * as m44 from './media/video.ts';
-import * as m34 from './myra/anim.ts';
-import * as m36 from './myra/birthday.ts';
-import * as m30 from './myra/chat.ts';
-import * as m29 from './myra/chatWindow.ts';
-import * as m23 from './myra/goos.ts';
-import * as m32 from './myra/greet.ts';
-import * as m39 from './myra/helpers.ts';
-import * as m35 from './myra/idle.ts';
+import { initVideo } from './media/video.ts';
+import { initMyraAnim } from './myra/anim.ts';
+import { initBirthday } from './myra/birthday.ts';
+import { initChat } from './myra/chat.ts';
+import { initChatWindow } from './myra/chatWindow.ts';
+import { initGoos } from './myra/goos.ts';
+import { initGreeting } from './myra/greet.ts';
+import { initConnections, startHelperRows } from './myra/helpers.ts';
+import { initMyraIdle } from './myra/idle.ts';
 import { initModelPicker } from './myra/modelPicker.ts';
-import * as m12 from './panels/layers.ts';
-import * as m16 from './panels/tray.ts';
-import * as m13 from './panels/zoomMenu.ts';
-import * as m2 from './platform/osWords.ts';
-import * as m61 from './platform/phone.ts';
+import { initLayers } from './panels/layers.ts';
+import { initTray } from './panels/tray.ts';
+import { initZoomMenu } from './panels/zoomMenu.ts';
+import { initOsWords } from './platform/osWords.ts';
+import { initPhone } from './platform/phone.ts';
 import { initWindowButtons } from './platform/windowButtons.ts';
-import * as m55 from './selbar/selbar.ts';
+import { initSelbar } from './selbar/selbar.ts';
 import { initAbout } from './settings/about.ts';
-import * as m27 from './settings/colors.ts';
-import * as m26 from './settings/cursor.ts';
-import * as m28 from './settings/licenses.ts';
-import * as m24 from './settings/settings.ts';
-import * as m25 from './settings/widgets.ts';
-import * as m49 from './tools/draw.ts';
-import * as m11 from './tools/penEdit.ts';
-import * as m40 from './tools/place.ts';
+import { initColours } from './settings/colors.ts';
+import { initCursor } from './settings/cursor.ts';
+import { initLicences } from './settings/licenses.ts';
+import { initSettings } from './settings/settings.ts';
+import { initWidgets } from './settings/widgets.ts';
+import { initPen } from './tools/draw.ts';
+import { initPenEdit } from './tools/penEdit.ts';
+import { initPlacing } from './tools/place.ts';
 import { initScreenTool } from './tools/screenTool.ts';
-import * as m51 from './tools/shapes.ts';
-import * as m50 from './tools/stamps.ts';
+import { initShapeTool } from './tools/shapes.ts';
+import { initStamps } from './tools/stamps.ts';
 import { initAway } from './ui/away.ts';
-import * as m57 from './ui/boxes.ts';
-import * as m1 from './ui/clearButton.ts';
-import * as m56 from './ui/colorPicker.ts';
+import { initBoxes } from './ui/boxes.ts';
+import { initClearButton } from './ui/clearButton.ts';
+import { initColourPicker } from './ui/colorPicker.ts';
 import { initMenuKeys } from './ui/menuKeys.ts';
 import { startSegs } from './ui/seg.ts';
 import { startSliders } from './ui/slider.ts';
-import * as m20 from './ui/toolbar.ts';
-import * as m18 from './ui/toolbarConfig.ts';
-import * as m38 from './vault/ask.ts';
-import * as m46 from './wireframe/tilt.ts';
-import * as m45 from './wireframe/wireframes.ts';
+import { initToolbar } from './ui/toolbar.ts';
+import { initToolbarSettings, renderTools } from './ui/toolbarConfig.ts';
+import { initVaults } from './vault/ask.ts';
+import { initTilt } from './wireframe/tilt.ts';
+import { initWireframes } from './wireframe/wireframes.ts';
 
-// The globals every module calls (Fenmyr, Icon, Goo) and the error log, before anything else runs, so an error in any
-// start-up below reaches the log. No module does anything when it is imported (tools/import-check.ts), so this order
-// is the whole of start-up.
+// No module does anything when it is imported (tools/import-check.ts), so this file is the whole of start-up. The error
+// log and the bridge start outside the list: the log is what a failed step reports to, so it goes first, and every later
+// step and the log itself talk to the host through the bridge (window.Fenmyr), so without it there is nothing to start.
 initErrorLog();
 initBridge();
-initIcons();
-initGoo();
-initMenuKeys();
-// before every init: start-up code looks the tool buttons up by their data-add, and binds every switch it finds
-m18.renderTools();
-m39.startHelperRows();
-m0.init1();
-m1.init2();
-m2.init3();
-m3.init4();
-m4.init5();
-m5.init6();
-m6.init7();
-m8.init9();
-m9.init10();
-m10.init11();
-m11.init12();
-m12.init13();
-m13.init14();
-m14.init15();
-m15.init16();
-m16.init17();
-m17.init18();
-m18.init19();
-m19.init20();
-m20.init21();
-m21.init22();
-m22.init23();
-m23.init24();
-m24.init25();
-m25.init26();
-m26.init27();
-m27.init28();
-m28.init29();
-m29.init30();
-m30.init31();
-m31.init32();
-m32.init33();
-m33.init34();
-m34.init35();
-m35.init36();
-initAway();
-m36.init37();
-m37.init38();
-m38.init39();
-m39.init40();
-m40.init41();
-m41.init42();
-m42.init43();
-m43.init44();
-m44.init45();
-initCloseRecording();
-m45.init46();
-m46.init47();
-initScreenTool();
-initZipDrops();
-m48.init49();
-m49.init50();
-m50.init51();
-m51.init52();
-m52.init53();
-m53.init54();
-m54.init55();
-m55.init56();
-m56.init57();
-m57.init58();
-m58.init59();
-m59.init60();
-initTour();
-initBetaBoard();
-m60.init61();
-m61.init62();
-m62.init63();
-m63.init64();
-m64.init65();
-initAbout();
-initWindowButtons();
-initModelPicker();
-startSliders();
-startSegs();
+
+// Each step that throws is reported by its name and the next one starts. reportError raises it as an uncaught error, so
+// it reaches the error log (and Copy diagnostics) and fails a test's launch() like any other page error.
+const STEPS: Step[] = [
+  // the globals every module calls (Icon, Goo) and the menus' keys, before anything else
+  ['icons', initIcons],
+  ['Goo', initGoo],
+  ['menu keys', initMenuKeys],
+  // before every other step: start-up code looks the tool buttons up by their data-add, and binds every switch it finds
+  ['toolbar buttons', renderTools],
+  ['helper rows', startHelperRows],
+  ['page elements', initDom],
+  ['clear button', initClearButton],
+  ['shortcut words', initOsWords],
+  ['session', initSession],
+  ['library', initLibrary],
+  ['library row menu', initRowMenu],
+  ['home', initHome],
+  ['resize handles', initHandles],
+  ['card icons', initCardIcons],
+  ['wires', initWires],
+  ['path editing', initPenEdit],
+  ['layers', initLayers],
+  ['zoom menu', initZoomMenu],
+  ['tags', initTags],
+  ['pointer', initPointer],
+  ['Unsorted tray', initTray],
+  ['quick capture', initCapture],
+  ['toolbar settings', initToolbarSettings],
+  ['shortcuts', initShortcuts],
+  ['toolbar', initToolbar],
+  ['clipboard', initClipboard],
+  ['paste and drop', initDrop],
+  ['Myra on the board', initGoos],
+  ['settings', initSettings],
+  ['widgets', initWidgets],
+  ['cursor', initCursor],
+  ['colours', initColours],
+  ['licences', initLicences],
+  ['chat window', initChatWindow],
+  ['chat', initChat],
+  ['due reminders', initDueReminders],
+  ['greeting', initGreeting],
+  ['find', initFind],
+  ['Myra animations', initMyraAnim],
+  ['Myra idle', initMyraIdle],
+  ['away', initAway],
+  ['birthday', initBirthday],
+  ['timer', initTimer],
+  ['vaults', initVaults],
+  ['helper connections', initConnections],
+  ['placing', initPlacing],
+  ['templates', initTemplates],
+  ['right-click menus', initContextMenus],
+  ['audio', initAudio],
+  ['video', initVideo],
+  ['close while recording', initCloseRecording],
+  ['wireframes', initWireframes],
+  ['tilt', initTilt],
+  ['screen tool', initScreenTool],
+  ['zip drops', initZipDrops],
+  ['crop', initCrop],
+  ['pen', initPen],
+  ['stamps', initStamps],
+  ['shape tool', initShapeTool],
+  ['doc editor', initDocEditor],
+  ['Word export', initWordExport],
+  ['doc menus', initDocMenus],
+  ['selection bar', initSelbar],
+  ['colour picker', initColourPicker],
+  ['boxes', initBoxes],
+  ['updates', initUpdates],
+  ['onboarding', initOnboarding],
+  ['tour', initTour],
+  ['beta board', initBetaBoard],
+  ['news', initNews],
+  ['phone', initPhone],
+  ['touch', initTouch],
+  ['first board', initStart],
+  ['test hooks', initTestHooks],
+  ['about', initAbout],
+  ['window buttons', initWindowButtons],
+  ['model picker', initModelPicker],
+  ['sliders', startSliders],
+  ['segmented controls', startSegs],
+];
+
+runSteps(STEPS, reportError);

@@ -46,7 +46,7 @@ export function applyBoxes() {
   for (const [k, el, btn] of widgets()) show(el, btn, !!boxState[k]);
 }
 
-export function init58() {
+export function initBoxes() {
   // ---------- the floating boxes: minimize to their title ----------
   for (const [k, el, btn] of widgets())
     btn.onclick = () => {

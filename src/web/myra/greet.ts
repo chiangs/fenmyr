@@ -110,7 +110,7 @@ const slashClear = () =>
     ? reply('I keep one chat for each prototype, so how it was built stays in one place.')
     : $('mcNew').click();
 
-export function init33() {
+export function initGreeting() {
   addEventListener('focus', () => {
     if (greetDay && dayKey(bdNow()) !== greetDay) greet('newday');
   });

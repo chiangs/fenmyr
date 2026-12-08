@@ -180,7 +180,7 @@ function eraseAt(e: PointerEvent) {
   });
   if (hit) save();
 }
-export function init50() {
+export function initPen() {
   let saved: unknown = null;
   try {
     saved = JSON.parse(localStorage.getItem('fenmyr:pen') || '{}');

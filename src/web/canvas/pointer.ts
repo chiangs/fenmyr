@@ -33,7 +33,7 @@ const BIG_LIST = 10;
 let ctrlHeld = false;
 let wheelSum = 0;
 let wheelAt = 0;
-export function init16() {
+export function initPointer() {
   // ---------- pointer: drag cards, resize, connect, marquee, pan ----------
   appState.drag = null;
 

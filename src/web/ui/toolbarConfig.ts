@@ -202,7 +202,7 @@ export function syncMore() {
   if ((more.ariaPressed === 'true') !== held) more.ariaPressed = held ? 'true' : null;
 }
 
-export function init19() {
+export function initToolbarSettings() {
   // ---------- your toolbar: pick which tools show at the bottom and in what order (shortcuts keep working for hidden ones) ----------
   (() => {
     const L = $('setTbList');

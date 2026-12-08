@@ -1,7 +1,7 @@
 import { $ } from '../core/dom.ts';
 import { closestTo } from '../ui/dom.ts';
 import { startPlacing } from './place.ts';
-export function init52() {
+export function initShapeTool() {
   // ---------- shapes: pick one from the little row, then place it ----------
   $('shapePick').onclick = e => {
     const b = closestTo(e.target, '[data-shape]');

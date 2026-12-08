@@ -321,7 +321,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     job.end();
   }
 }
-export function init31() {
+export function initChat() {
   initStatus();
   // with the chat open she perches at the start of its header, and hops back to her box when it closes
   initPerch();

@@ -73,7 +73,7 @@ export function cropDown(e: PointerEvent) {
   };
   stage.setPointerCapture(e.pointerId);
 }
-export function init49() {
+export function initCrop() {
   addEventListener('pointermove', e => {
     if (!cropDrag || !cropping) return;
     const { h, r, b0 } = cropDrag,

@@ -271,7 +271,7 @@ export function lyBringIntoView(ids: string[]) {
   };
   requestAnimationFrame(step);
 }
-export function init13() {
+export function initLayers() {
   initLayerIcons();
   const box = $('layers').closest('.box');
   if (box)

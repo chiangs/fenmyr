@@ -393,7 +393,7 @@ export const privacy = (what: string) =>
   Fenmyr.platform === 'windows'
     ? `Windows Settings → Privacy & security → ${what}`
     : `System Settings → Privacy & Security → ${what}`;
-export function init45() {
+export function initVideo() {
   // ---------- video cards: record yourself with the camera, or drop in a video file ----------
   SPK = Icon('volume', { size: 15 }) + Icon('volume-off', { size: 15 });
 }

@@ -56,7 +56,7 @@ function mirrored(main: ReturnType<typeof Goo>, head: ReturnType<typeof Goo>): R
     },
   };
 }
-export function init24() {
+export function initGoos() {
   goo = mirrored(Goo(canvas('goo'), { headroom: 8 }), Goo(canvas('mcGoo'), { headroom: 4 }));
   // small Myras get room above them
   goos = [

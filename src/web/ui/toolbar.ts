@@ -47,7 +47,7 @@ function syncPointer() {
   p.classList.toggle('on', !toolInHand() && !pickerOpen());
 }
 
-export function init21() {
+export function initToolbar() {
   {
     const mo = new MutationObserver(() => syncPointer());
     mo.observe($('tools'), { subtree: true, attributes: true, attributeFilter: ['class'] });

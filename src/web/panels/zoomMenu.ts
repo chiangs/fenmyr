@@ -131,7 +131,7 @@ export function addAtCenter<T extends CardType>(type: T, extra: Partial<CardOf<T
   if (['note', 'bigTitle', 'checklist'].includes(type)) startEdit(c.id);
   return c;
 }
-export function init14() {
+export function initZoomMenu() {
   $('zoom').onclick = e => {
     e.stopPropagation();
     const b = $('zoom').getBoundingClientRect();

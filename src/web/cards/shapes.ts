@@ -151,7 +151,7 @@ export function shapeSVG(c: Shape) {
     line = (c.shape || 'rect') === 'line' ? ' is-line' : '';
   return `<svg class="sh${line}" viewBox="0 0 100 100" preserveAspectRatio="none">${body}</svg>`;
 }
-export function init10() {
+export function initCardIcons() {
   // ---------- round 2 pieces: icons, shapes, link hosts ----------
   CIC = { doc: Icon('doc', { cls: 'cic' }), canvas: Icon('grid', { cls: 'cic' }), link: Icon('link', { cls: 'cic' }) };
 }

@@ -60,7 +60,7 @@ function setClean(on: boolean) {
 export const openSettingsKey = () => {
   if (!$('settings').classList.contains('on') && !$('onboard').classList.contains('on')) $('gearBtn').click();
 };
-export function init20() {
+export function initShortcuts() {
   // ---------- just the board: every panel tucks away (Ctrl+\, like Figma), and comes back with Ctrl+\ or Esc ----------
   CLEAN_EL = [
     ...['side', 'tray', 'tools', 'modeCard', 'dock', 'modebar', 'keys'].map(id => $(id)),

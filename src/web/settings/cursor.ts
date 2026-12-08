@@ -66,7 +66,7 @@ export function paintCursor() {
     settings.fancyCursor !== false && matchMedia('(hover: hover) and (pointer: fine)').matches,
   );
 }
-export function init27() {
+export function initCursor() {
   // ---------- your cursor: a little pointer and name tag in Myra's color ----------
   // It follows the mouse; over a card it turns into an open hand, and a fist while you drag. Text and inputs keep the system's own I-beam.
   myCur = document.createElement('div');

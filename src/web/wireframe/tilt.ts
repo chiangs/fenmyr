@@ -247,7 +247,7 @@ export const groupOf = (id: string) => {
   const g = byId(id)?.group;
   return g ? session.board.cards.filter(c => c.group === g).map(c => c.id) : [id];
 };
-export function init47() {
+export function initTilt() {
   addEventListener(
     'keydown',
     e => {

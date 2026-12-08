@@ -41,7 +41,7 @@ export const hasAll = (words: string[], text: string) => words.every(w => text.i
 export type FindHit = { id: string; wire: boolean; at: { x: number; y: number; w: number; h: number } };
 type FindState = { on: boolean; hits: FindHit[]; i: number; set: Set<string> | null; cur: string | null };
 export const find: FindState = { on: false, hits: [], i: 0, set: null, cur: null };
-export function init4() {
+export function initSession() {
   session.view = { x: 0, y: 0, z: 1 };
   session.sel = new Set();
   session.editing = null;

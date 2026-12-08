@@ -11,7 +11,7 @@ import { initPlainPaste, isPlainPaste } from '../ui/plainPaste.ts';
 import { lastClip, pasteCards } from './clipboard.ts';
 import { placeInView, toWorld } from './handles.ts';
 import { overTray } from './pointerKit.ts';
-export function init23() {
+export function initDrop() {
   // ---------- paste and drop ----------
   initPlainPaste();
   addEventListener('paste', e => {

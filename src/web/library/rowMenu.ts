@@ -329,7 +329,7 @@ export async function refreshBoards() {
   renderCrumbs();
   if (homeAt) renderHome();
 }
-export function init6() {
+export function initRowMenu() {
   // the little row buttons use the same line icons as the toolbar
   initRowIcons();
 

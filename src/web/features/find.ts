@@ -152,7 +152,7 @@ export function startFind() {
   el.focus();
   el.setSelectionRange(had ? 6 : el.value.length, el.value.length);
 }
-export function init34() {
+export function initFind() {
   $('fbQ').addEventListener('input', () => {
     clearTimeout(findT);
     findT = setTimeout(() => findRun(false), 120);

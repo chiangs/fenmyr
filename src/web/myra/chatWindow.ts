@@ -262,7 +262,7 @@ function closeRules() {
   $('mcInput').addEventListener('input', renderDraft);
 }
 
-export function init30() {
+export function initChatWindow() {
   closeRules();
   addEventListener('resize', relayout);
   // her box moves as the bar's width changes, at Home and back, and the chat with it; it keeps under the tools and the

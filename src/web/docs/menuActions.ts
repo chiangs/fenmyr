@@ -12,7 +12,7 @@ import { run, setBlock } from './toolbar.ts';
 import { downloadPDF, downloadWord } from './word.ts';
 
 // ---------- what the doc menus' buttons do ----------
-export function init55() {
+export function initDocMenus() {
   $('dvPop').addEventListener('mousedown', e => {
     if (!closestTo(e.target, 'input')) e.preventDefault();
   });

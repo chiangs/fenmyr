@@ -22,7 +22,7 @@ const box = (k: string) => {
 // the hub's buttons, each with the sheet it opens
 const sheetButtons = (hub: HTMLElement) =>
   [...hub.querySelectorAll('[data-sheet]')].filter(b => b instanceof HTMLElement);
-export function init62() {
+export function initPhone() {
   // ---------- phone: the board gets the whole screen. Panels slide up as bottom sheets, and the bottom bar becomes a hub ----------
   // The sheets hold the app's real panels (moved in while on a phone, put back on a bigger screen), so everything works the same.
   phone = (() => {

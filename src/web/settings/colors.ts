@@ -236,7 +236,7 @@ async function showUsage() {
       : ''
   }Just Myra's share, counted on this computer. Your plan's limits cover everything you do with Claude.`;
 }
-export function init28() {
+export function initColours() {
   // Settings → Appearance → Follow Caelestia: the desktop's Material You scheme (from the host, live) stands in for your own colors
   appState.cae = null;
 

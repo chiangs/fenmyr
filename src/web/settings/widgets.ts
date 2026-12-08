@@ -272,7 +272,7 @@ export function applySettings() {
     // ignores on purpose: storage can be blocked or full; the settings hold until the app closes
   } catch (_e) {}
 }
-export function init26() {
+export function initWidgets() {
   document.addEventListener(
     'pointerdown',
     e => {
