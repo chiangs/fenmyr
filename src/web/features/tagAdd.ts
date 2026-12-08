@@ -3,6 +3,7 @@ import { cardsEl } from '../core/dom.ts';
 import { remember } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
 import { child, closestTo } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 
 import { addTag, cleanTag, nameOf, realTag, removeTag, type Suggest, suggestRow, tagSuggestions } from './tags.ts';
 
@@ -69,7 +70,6 @@ export function initTagAdd() {
   }
   // the action runs on pointer-up (remembering what was pressed, not the element: the card may be redrawn between the press and the release, which would cancel a click)
   type Chip = { kind: 'x' | 'add'; card: string; tag: string };
-  let down: Chip | null = null;
   const chipOf = (t: EventTarget | null): Chip | null => {
     const b = closestTo(t, '.card .nt-x, .card .nt-add'),
       card = closestTo(b, '.card');
@@ -77,40 +77,31 @@ export function initTagAdd() {
       ? { kind: b.matches('.nt-x') ? 'x' : 'add', card: card.dataset.id ?? '', tag: b.dataset.tagx ?? '' }
       : null;
   };
+  const release = (d: Chip, e: PointerEvent) => {
+    const h = chipOf(e.target);
+    e.stopPropagation();
+    if (!h || h.kind !== d.kind || h.card !== d.card) return;
+    const c = byId(d.card);
+    if (!c) return;
+    if (d.kind === 'x') {
+      remember();
+      removeTag(c, d.tag);
+    } else {
+      const at =
+        cardsEl.querySelector(`[data-id="${c.id}"] .nt-add`) ?? (e.target instanceof Element ? e.target : null);
+      if (at) openTagAdd(c, at);
+    }
+  };
   addEventListener(
     'pointerdown',
     e => {
       const h = chipOf(e.target);
       if (h) {
-        down = h;
         e.stopPropagation();
         e.preventDefault();
-      } else {
-        down = null;
-        if (pop?.classList.contains('on') && !closestTo(e.target, '#tagAdd')) closeAdd();
-      }
-    },
-    true,
-  );
-  addEventListener(
-    'pointerup',
-    e => {
-      const h = chipOf(e.target),
-        d = down;
-      down = null;
-      if (!d) return;
-      e.stopPropagation();
-      if (!h || h.kind !== d.kind || h.card !== d.card) return;
-      const c = byId(d.card);
-      if (!c) return;
-      if (d.kind === 'x') {
-        remember();
-        removeTag(c, d.tag);
-      } else {
-        const at =
-          cardsEl.querySelector(`[data-id="${c.id}"] .nt-add`) ?? (e.target instanceof Element ? e.target : null);
-        if (at) openTagAdd(c, at);
-      }
+        // a press the system takes back does nothing, as a click that never ends does nothing
+        dragLoop(e, { end: (how, ev) => how === 'released' && release(h, ev) });
+      } else if (pop?.classList.contains('on') && !closestTo(e.target, '#tagAdd')) closeAdd();
     },
     true,
   );

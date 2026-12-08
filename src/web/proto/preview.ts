@@ -5,6 +5,7 @@ import { $ } from '../core/dom.ts';
 import { setChatText } from '../myra/chatInput.ts';
 import { rootOf } from '../repo/codeFolder.ts';
 import { child, closestTo, esc, textField } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 import { segHtml, setSeg } from '../ui/seg.ts';
 import { checkNewest } from './buildCheck.ts';
 import { type Built, buildPreview } from './bundle.ts';
@@ -246,11 +247,18 @@ function fromFrame(e: MessageEvent) {
 }
 
 // The preview runs in a frame of its own, which takes the pointer from a drag passing over it, even a captured one, so
-// the drag would stop and never end. A drag turns the frame's pointer off until it's done.
-export function dragOverFrame(el: HTMLElement, e: PointerEvent) {
-  el.setPointerCapture(e.pointerId);
+// the drag would stop and never end. A drag turns the frame's pointer off until it's done. A width follows the pointer
+// as it goes, so one the system takes back is kept as it shows.
+export function dragOverFrame(el: HTMLElement, e: PointerEvent, move: (e: PointerEvent) => void, end?: () => void) {
   document.body.classList.add('pr-dragging');
-  el.addEventListener('lostpointercapture', () => document.body.classList.remove('pr-dragging'), { once: true });
+  dragLoop(e, {
+    capture: el,
+    move,
+    end: () => {
+      document.body.classList.remove('pr-dragging');
+      end?.();
+    },
+  });
 }
 
 function dragWidth(handle: HTMLElement) {
@@ -258,14 +266,10 @@ function dragWidth(handle: HTMLElement) {
     const start = width,
       x0 = e.clientX,
       s = Math.min(1, ((handle.closest<HTMLElement>('.pv-stage')?.clientWidth ?? width) - 24) / width);
-    dragOverFrame(handle, e);
-    handle.onpointermove = m => {
+    dragOverFrame(handle, e, m => {
       width = Math.round(Math.max(240, Math.min(1920, start + (m.clientX - x0) / s)));
       scale();
-    };
-    handle.onpointerup = () => {
-      handle.onpointermove = null;
-    };
+    });
   };
 }
 
@@ -289,8 +293,14 @@ export function previewShot() {
   return { rect, width, device: DEVICES.find(d => WIDTHS[d] === width) ?? 'custom' };
 }
 
+// one watch on the stage the preview is drawn in, moved to the new stage at each render
+// made at the first render, not when the file loads, so importing it starts nothing
+let watcher: ResizeObserver | undefined;
+const stageWatch = () => (watcher ??= new ResizeObserver(() => scale()));
+
 export async function renderPreview(b: Board) {
   const el = $('pr-preview');
+  watcher?.disconnect();
   viewing = null;
   root = rootOf(b) ?? '';
   if (b.kind !== 'prototype' || !root) {
@@ -337,7 +347,7 @@ export async function renderPreview(b: Board) {
   dragWidth(child(el, '.pv-handle'));
   // listened for once there is a frame to hear from; adding the same listener again changes nothing
   addEventListener('message', fromFrame);
-  new ResizeObserver(scale).observe(child(el, '.pv-stage'));
+  stageWatch().observe(child(el, '.pv-stage'));
   pointing = false;
   scale();
   await refreshPreview();

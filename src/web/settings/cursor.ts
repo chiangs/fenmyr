@@ -139,7 +139,8 @@ export function initCursor() {
     true,
   );
 
-  addEventListener('pointerup', () => myCur.classList.remove('down'), true);
+  // a native drag of a picture or a link cancels the mouse's pointer, which is let go all the same
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => myCur.classList.remove('down'), true);
 
   document.addEventListener('pointerleave', () => myCur.classList.remove('show'));
 

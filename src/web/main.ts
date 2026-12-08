@@ -15,7 +15,6 @@ import { initDrop } from './canvas/drop.ts';
 import { initHandles } from './canvas/handles.ts';
 import { initPointer } from './canvas/pointer.ts';
 import { initWires } from './canvas/wires.ts';
-import { initCrop } from './cards/crop.ts';
 import { initCardIcons } from './cards/shapes.ts';
 import { initSession } from './core/base.ts';
 import { initDom } from './core/dom.ts';
@@ -147,7 +146,6 @@ const STEPS: Step[] = [
   ['tilt', initTilt],
   ['screen tool', initScreenTool],
   ['zip drops', initZipDrops],
-  ['crop', initCrop],
   ['pen', initPen],
   ['stamps', initStamps],
   ['shape tool', initShapeTool],

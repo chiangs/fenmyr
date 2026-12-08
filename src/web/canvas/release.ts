@@ -10,7 +10,6 @@ import { startEdit } from '../edit/editing.ts';
 import { snapTo } from '../settings/licenses.ts';
 import { settings } from '../settings/settings.ts';
 import { finishDrawn } from '../tools/drawn.ts';
-import { drawPen, penT } from '../tools/pen.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { cardEl } from '../ui/dom.ts';
 import { fileIntoScreen } from '../wireframe/tilt.ts';
@@ -30,11 +29,6 @@ function sizedByHand(c: Card | undefined, w0: number, h0: number) {
 
 // letting go: the drag lands (snaps, files into a column or a screen, goes to Unsorted) and is saved
 export function onRelease(e: PointerEvent) {
-  if (penT) {
-    penT.down = null;
-    drawPen();
-    return;
-  }
   if (!appState.drag) return;
   const d = appState.drag;
   appState.drag = null;

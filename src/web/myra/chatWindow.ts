@@ -273,7 +273,7 @@ export function initChatWindow() {
   watch.observe($('modeCard'));
 
   initSees();
-  ['pointerup', 'keyup'].forEach(ev => {
+  ['pointerup', 'pointercancel', 'keyup'].forEach(ev => {
     document.addEventListener(
       ev,
       () => {

@@ -9,6 +9,7 @@ import { byId, session } from '../core/state.ts';
 import { endEdit } from '../edit/editing.ts';
 import { say } from '../myra/say.ts';
 import { closestTo } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 import { pathD, penT } from './pen.ts';
 import { vecDown, vecHit, vecMove, vecToggle, vecUp } from './penPointer.ts';
 
@@ -258,32 +259,22 @@ export function initPenEdit() {
     e => {
       if (!vec || e.button !== 0 || session.space) return;
       if (closestTo(e.target, '.tools, .selbar, .modebar, .dock, .side, .top, .cpop, .myra')) return;
-      if (vecDown(e)) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-    },
-    true,
-  );
-
-  stage.addEventListener(
-    'pointermove',
-    e => {
-      if (vec?.drag) {
-        e.stopImmediatePropagation();
-        vecMove(e);
-      }
-    },
-    true,
-  );
-
-  stage.addEventListener(
-    'pointerup',
-    e => {
-      if (vec?.drag) {
-        e.stopImmediatePropagation();
-        vecUp();
-      }
+      if (!vecDown(e)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      // nothing else on the board hears a point being dragged; a cancel puts the points down where they are, as letting
+      // go does, and Undo takes them back
+      if (vec?.drag)
+        dragLoop(e, {
+          move: ev => {
+            ev.stopImmediatePropagation();
+            vecMove(ev);
+          },
+          end: (_how, ev) => {
+            ev.stopImmediatePropagation();
+            vecUp();
+          },
+        });
     },
     true,
   );

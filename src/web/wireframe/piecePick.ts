@@ -17,6 +17,7 @@ import { type Box, dockBeside, GAP } from '../selbar/place.ts';
 import { selCards } from '../selbar/selected.ts';
 import { placeAt, placing, startPlacing, stopPlacing } from '../tools/place.ts';
 import { closestTo, oneIn, textField } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 import { fillGrid, filterGrid, rove, stepCell, type View, visibleCells } from './pieceGrid.ts';
 import { addToScreen } from './placePiece.ts';
@@ -267,7 +268,10 @@ function pick(cell: HTMLElement, keyed: boolean) {
 
 /** A press on a piece or icon in the grid: after 6 px it rides the cursor, and lands where it is let go. */
 function startGridDrag(e: PointerEvent, drop: Drop) {
-  if (!e.button) gridDrag = { drop, x: e.clientX, y: e.clientY, on: false };
+  if (e.button) return;
+  gridDrag = { drop, x: e.clientX, y: e.clientY, on: false };
+  // a finger that scrolls the grid hands the pointer to the scroll, which stops the drag without landing
+  dragLoop(e, { move: dragMove, end: (how, ev) => (how === 'released' ? dragEnd(ev) : endGridDrag()) });
 }
 
 function dragMove(e: PointerEvent) {
@@ -384,9 +388,5 @@ export function initPiecePick() {
     if (piece) startGridDrag(e, { kind: 'piece', name: piece });
     if (icon) startGridDrag(e, { kind: 'icon', name: icon });
   });
-  addEventListener('pointermove', dragMove, true);
-  addEventListener('pointerup', dragEnd, true);
-  // a finger that scrolls the grid hands the pointer to the scroll
-  addEventListener('pointercancel', endGridDrag, true);
   closeOnOutsidePress(KEEPS, () => picker !== null, closePicker);
 }
