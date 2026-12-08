@@ -3,7 +3,7 @@
 import assert from 'node:assert';
 import { type Edges, near, openBar } from './support/bar.ts';
 import * as hop from './support/flight.ts';
-import { myraHome, still } from './support/settled.ts';
+import { still } from './support/settled.ts';
 
 const { l, page, frames, check, done } = await openBar();
 // The lag knob also delays style changes that have no transition. Her hop sets her slot's transform every frame, so a
@@ -33,7 +33,6 @@ const setChat = async (open: boolean) => {
   );
   await still(page);
 };
-const home = () => myraHome(page);
 const overlaps = (a: Edges, b: Edges) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 // fits the board to these cards (all of them by default), then where they sit on screen together
 const fitAll = async (ids?: string[]) => {
@@ -115,7 +114,7 @@ const flight = async () => {
     ),
     { mcPerch } = await edges(['mcPerch']);
   await setChat(false);
-  await home();
+  await still(page);
   assert.ok(before && mcPerch, 'her slot and the header’s spot are up');
   near(after.l, mcPerch.l, 'where she lands, left');
   near(after.t, mcPerch.t, 'where she lands, top');
@@ -241,7 +240,7 @@ for (const w of [1100, 1280]) {
 }
 
 // the checks above close her chat as they end, and she hops back into her box before a hop from it is timed
-await home();
+await still(page);
 await check('she hops from her box into the chat’s header', async () => {
   const between = await flight();
   assert.ok(between > 5, `she is between her box and the header in ${between} frames`);

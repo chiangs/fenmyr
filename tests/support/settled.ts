@@ -5,7 +5,7 @@ import type { Page } from 'playwright';
 
 type Motion = { target: string; kind: 'transition' | 'animation'; property: string };
 export type Rect = { x: number; y: number; width: number; height: number };
-type Settled = { moving: Motion[]; fontsLoaded: boolean };
+type Settled = { moving: Motion[]; scripts: string[]; fontsLoaded: boolean };
 
 const SHOWN = 6;
 
@@ -19,9 +19,13 @@ function parseMotion(v: unknown): Motion | null {
 }
 
 function parseSettled(v: unknown): Settled {
-  if (!isRecord(v) || !Array.isArray(v.moving) || typeof v.fontsLoaded !== 'boolean')
+  if (!isRecord(v) || !Array.isArray(v.moving) || !Array.isArray(v.scripts) || typeof v.fontsLoaded !== 'boolean')
     throw new Error(`still: the page answered ${JSON.stringify(v)}, not what it was asked for`);
-  return { moving: v.moving.flatMap(m => parseMotion(m) ?? []), fontsLoaded: v.fontsLoaded };
+  return {
+    moving: v.moving.flatMap(m => parseMotion(m) ?? []),
+    scripts: v.scripts.filter(n => typeof n === 'string'),
+    fontsLoaded: v.fontsLoaded,
+  };
 }
 
 function parseRect(v: unknown): Rect | null {
@@ -32,16 +36,18 @@ function parseRect(v: unknown): Rect | null {
     : null;
 }
 
-function describeUnsettled({ moving, fontsLoaded }: Settled): string {
+function describeUnsettled({ moving, scripts, fontsLoaded }: Settled): string {
   const named = moving.slice(0, SHOWN).map(m => `${m.target} ${m.kind} of ${m.property}`);
   if (moving.length > SHOWN) named.push(`and ${moving.length - SHOWN} more`);
+  named.push(...scripts.map(n => `${n} (script)`));
   if (!fontsLoaded) named.push('fonts still loading');
   return named.join(', ');
 }
 
 // Runs in the page, so it can't use anything from this file. Settled means two frames in a row with no finite animation
-// or transition running or waiting out its delay: one that ends can start the next from its transitionend, so a
-// single empty look is not enough.
+// or transition running or waiting out its delay, and no script motion (a spring, a hop, a glide of the view: what
+// window.__fenmyr.scriptMoving names, which getAnimations() cannot see): one that ends can start the next from its
+// transitionend, so a single empty look is not enough.
 async function untilStill(timeout: number): Promise<unknown> {
   const frame = () => new Promise<void>(done => requestAnimationFrame(() => done()));
   const name = (e: Element, pseudo: string | null) =>
@@ -57,23 +63,26 @@ async function untilStill(timeout: number): Promise<unknown> {
         { target, kind: 'animation', property: a instanceof CSSAnimation ? a.animationName : a.id || 'animate()' },
       ];
     });
+  // the other side of a visual or perf comparison is an older build, which has no such hook until the change reaches it
+  const scripts = () => window.__fenmyr?.scriptMoving?.() ?? [];
   const end = performance.now() + timeout;
   let quiet = 0;
   // a class change takes effect, and its transition is created, at the next style recalculation, and the page often
   // queues the change itself a frame or two ahead
   await frame();
   for (;;) {
-    const moving = look();
+    const moving = look(),
+      running = scripts();
     const fontsLoaded = document.fonts.status === 'loaded';
-    quiet = moving.length === 0 && fontsLoaded ? quiet + 1 : 0;
-    if (quiet >= 2 || performance.now() > end) return { moving, fontsLoaded };
+    quiet = moving.length === 0 && running.length === 0 && fontsLoaded ? quiet + 1 : 0;
+    if (quiet >= 2 || performance.now() > end) return { moving, scripts: running, fontsLoaded };
     await frame();
   }
 }
 
 export async function still(page: Page, { timeout = 5000 }: { timeout?: number } = {}): Promise<void> {
   const settled = parseSettled(await page.evaluate<unknown, number>(untilStill, timeout));
-  if (settled.moving.length === 0 && settled.fontsLoaded) return;
+  if (settled.moving.length === 0 && settled.scripts.length === 0 && settled.fontsLoaded) return;
   throw new Error(`the page was still moving after ${timeout} ms: ${describeUnsettled(settled)}`);
 }
 
@@ -89,15 +98,4 @@ export async function rect(page: Page, selector: string): Promise<Rect> {
   );
   if (!box) throw new Error(`rect: nothing on the page matches ${selector}`);
   return box;
-}
-
-// Her hop is drawn by script, a frame at a time, so still() cannot see it, and while she is in the air a press under her
-// is a press on her, not on the board. She is home when her slot has no offset left. Leaving a prototype board sends
-// her from its docked header across the board to her box.
-export async function myraHome(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const transform = document.getElementById('gooSlot')?.style.transform;
-    return transform === '' || transform === 'translate(0px, 0px)';
-  });
-  await still(page);
 }

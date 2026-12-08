@@ -93,7 +93,7 @@ function pressTo(wrap: HTMLElement, goal: 0 | 1) {
     st.x = goal;
     st.v = 0;
     drawPress(wrap, goal);
-  } else frameLoop(st.tick);
+  } else frameLoop(st.tick, 'a slider handle');
 }
 
 const sliderInput = (t: EventTarget | null) =>

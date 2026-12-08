@@ -70,6 +70,7 @@ import { placeSelbar } from '../selbar/selbar.ts';
 import { settings } from '../settings/settings.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { AWAY_BLUR_MS, AWAY_IDLE_MS, awayCheck, blurredAgo, isAway } from '../ui/away.ts';
+import { scriptMoving } from '../ui/motion.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { openVaultPicker } from '../vault/ask.ts';
 import { refreshVaultNotes } from '../vault/notes.ts';
@@ -131,6 +132,8 @@ const makeHooks = () => ({
   // how long each op's call waits for the host before it fails (a test shortens them), and how many calls wait now
   callTimeouts: TIMEOUTS,
   pendingCalls,
+  // the script motion under way, by name: what still() waits for beside the page's CSS animations and transitions
+  scriptMoving,
 
   refreshBoards: () => refreshBoards(),
   // what dropping a board or folder in the library calls
