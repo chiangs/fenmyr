@@ -91,7 +91,7 @@
     }
   },
   "dependencies": {
-    "@tailwindcss/browser": "^4.3.4",
+    "@tailwindcss/browser": "^4.3.5",
     "esbuild": "^0.28.2",
     "esbuild-wasm": "^0.28.2",
     "fflate": "^0.8.3",
