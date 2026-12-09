@@ -1,4 +1,4 @@
-// Chromium rechecks a `:has()` rule on every text change in the page when its argument looks at `:empty`, and one such rule
+// Chromium rechecks a `:has()` rule as text is typed when its argument looks at `:empty`, and one such rule
 // cost about 18 ms a key while typing on a big board (#596). This reads every stylesheet in web/ (not vendor/ or dist/), finds
 // each `:has(` with its balanced argument, and fails on one that holds `:empty`. Toggle a class where the state changes instead.
 import assert from 'node:assert';
@@ -52,7 +52,7 @@ for (const file of files)
     assert.deepStrictEqual(
       bad,
       [],
-      'a :has() that looks at :empty is rechecked on every text change; toggle a class where the state changes',
+      'a :has() that looks at :empty is rechecked as text is typed; toggle a class where the state changes',
     );
   });
 c.done();
