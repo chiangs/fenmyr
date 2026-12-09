@@ -3,7 +3,8 @@
 // the installer is started with the release as an argument, or with --update alone on Every change. The installer is
 // a stand-in that writes down what it was given. One that stops early, as a failed build on a Mac does, puts what it
 // said in place of "Updating…" with where its log is, and Update now can be pressed again; one that ends without
-// closing the app says to reopen it. While it runs, the step it is on shows, without its picture or its asides.
+// closing the app says to reopen it. While it runs, the step it is on shows, without its picture or its asides, and
+// a check for a new version leaves it alone.
 // A Node.js that is installed but won't start is refused the same way, with the loader's line.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -166,6 +167,15 @@ try {
   try {
     await l.page.evaluate(() => document.getElementById('suGo')?.click());
     await l.page.waitForFunction(() => document.getElementById('suSub')?.textContent?.startsWith('Building'));
+    // a check that starts now writes "Checking for a new version…" at once, so it is read in the same tick
+    const during = await l.page.evaluate(() => {
+      document.getElementById('suCheck')?.click();
+      return document.getElementById('suSub')?.textContent ?? '';
+    });
+    assert.ok(
+      during.startsWith('Building Fenmyr'),
+      `a check while the update runs leaves its progress alone (got: ${during})`,
+    );
     assert.match(
       (await l.page.textContent('#suSub')) ?? '',
       /^Building Fenmyr \(arm64\)… Fenmyr will close and reopen in (a few minutes|about 30 seconds)\.$/,
