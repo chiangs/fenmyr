@@ -86,7 +86,14 @@ echo "  Building Fenmyr…"
 npm run build --silent
 
 # --- 3. the app itself ---
-pkill -f "lectron[^ ]* .*$LIB/app( |$)" 2>/dev/null && sleep 1 || true   # let the old one finish quitting before replacing it
+# Close the open Fenmyr and wait until it has quit, for up to 10 s: it holds the one-Fenmyr lock, so a new one opened
+# while it is still quitting closes at once. The pattern also stops its page, which it reloads first, so quitting can
+# take a few seconds.
+OPEN_APP="lectron[^ ]* .*$LIB/app( |$)"
+if pkill -f "$OPEN_APP" 2>/dev/null; then
+  for _ in $(seq 50); do pgrep -f "$OPEN_APP" >/dev/null || break; sleep 0.2; done
+  pkill -9 -f "$OPEN_APP" 2>/dev/null || true
+fi
 rm -rf "$LIB/app"; mkdir -p "$LIB/app/assets"
 cp -R dist web package.json LICENSE NOTICE THIRD-PARTY-NOTICES.md "$LIB/app/"
 cp assets/icon.png "$LIB/app/assets/icon.png"
