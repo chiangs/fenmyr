@@ -11,10 +11,10 @@ import type { Bounds } from '../canvas/handles.ts';
 import { paintCard } from '../canvas/render.ts';
 import { arrange, CW, laidMarked, layoutCount, naturalHeight } from '../cards/collection.ts';
 import { $, stage } from '../core/dom.ts';
-import { bringIntoView } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { cardEl, isTyping, textField } from '../ui/dom.ts';
 import { waitingNow } from './heldPlan.ts';
+import { bringIntoView } from './showMade.ts';
 
 type Now = NonNullable<ReturnType<typeof waitingNow>>;
 // laid: a card no step names, which Do it moves or resizes only by laying out its collection again

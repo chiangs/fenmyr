@@ -1,6 +1,6 @@
 import { selectOnly } from '../canvas/selection.ts';
-import { bringIntoView } from '../core/history.ts';
 import { byId } from '../core/state.ts';
+import { bringIntoView } from '../myra/showMade.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { recordingsRunning, stopRecordings } from './recordings.ts';

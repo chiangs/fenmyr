@@ -15,6 +15,7 @@ import { initDrop } from './canvas/drop.ts';
 import { initHandles } from './canvas/handles.ts';
 import { initPointer } from './canvas/pointer.ts';
 import { initWires } from './canvas/wires.ts';
+import { initKanban } from './cards/kanban.ts';
 import { initCardIcons } from './cards/shapes.ts';
 import { initSession } from './core/base.ts';
 import { initDom } from './core/dom.ts';
@@ -48,6 +49,7 @@ import { initGreeting } from './myra/greet.ts';
 import { initConnections, startHelperRows } from './myra/helpers.ts';
 import { initMyraIdle } from './myra/idle.ts';
 import { initModelPicker } from './myra/modelPicker.ts';
+import { initVibeNudge } from './myra/vibeNudge.ts';
 import { initLayers } from './panels/layers.ts';
 import { initTray } from './panels/tray.ts';
 import { initZoomMenu } from './panels/zoomMenu.ts';
@@ -100,6 +102,8 @@ const STEPS: Step[] = [
   ['clear button', initClearButton],
   ['shortcut words', initOsWords],
   ['session', initSession],
+  // before any step can save a board: save() lays out the kanbans before it writes
+  ['kanban layout', initKanban],
   ['library', initLibrary],
   ['library row menu', initRowMenu],
   ['home', initHome],
@@ -126,6 +130,7 @@ const STEPS: Step[] = [
   ['licences', initLicences],
   ['chat window', initChatWindow],
   ['chat', initChat],
+  ['vibe offer', initVibeNudge],
   ['due reminders', initDueReminders],
   ['greeting', initGreeting],
   ['find', initFind],

@@ -1,26 +1,37 @@
 import { check } from '../../shared/boardInvariants.ts';
+import { syncBoardTags } from '../../shared/boardTags.ts';
 import { shareStrings } from '../../shared/changes.ts';
-import type { Board, Card } from '../../shared/model.ts';
-import { type Bounds, fit, toWorld } from '../canvas/handles.ts';
-import { renderAll } from '../canvas/render.ts';
-import { layoutAll } from '../cards/kanban.ts';
-import { endEdit } from '../edit/editing.ts';
-import { dueIndex } from '../features/due.ts';
-import { syncBoardTags } from '../features/tags.ts';
-import { refreshBoardsAfterSave } from '../library/rowMenu.ts';
-import { freeOf } from '../myra/chatRules.ts';
-import { chatOverBoard } from '../myra/chatWindow.ts';
-import { say } from '../myra/say.ts';
-import { guidesSaved } from '../myra/seesStrip.ts';
-import { nudgeSaved } from '../myra/vibeNudge.ts';
-import { layersSoon } from '../panels/layers.ts';
-import { nudge } from '../ui/away.ts';
-import { cardEl } from '../ui/dom.ts';
-import { renderPalette } from '../ui/palette.ts';
-import { WF } from '../wireframe/wireframes.ts';
+import type { Board } from '../../shared/model.ts';
 import { messageOf } from './base.ts';
-import { $, stage } from './dom.ts';
+import { $ } from './dom.ts';
 import { appState, session } from './state.ts';
+
+/** What a save tells the areas that draw from the board. `now` is a saveNow(): a change that moves no card, with no
+ *  layout pass and no undo step. */
+export type Saved = { now: boolean };
+
+// The areas that react to a change, each added by its own init function. This module, which every change passes
+// through, imports none of them, so it stays out of their import cycles. They run in the order their inits run; none
+// reads what another does (each draws, or queues work for later).
+const onSaved: ((s: Saved) => void)[] = [];
+const onWritten: (() => void)[] = [];
+
+/** Calls `fn` after every save() and saveNow(), before the board is written. For an area's init function. */
+export function whenSaved(fn: (s: Saved) => void) {
+  onSaved.push(fn);
+}
+
+/** Calls `fn` each time a write of a board lands. For an area's init function. */
+export function whenWritten(fn: () => void) {
+  onWritten.push(fn);
+}
+
+// The kanban layout save() runs on the board before it is written and before its undo step, set by cards/kanban.ts at
+// start-up before any step can save. A slot, not a list: it has to run at its place in save(), ahead of cleanNumbers.
+let layout = () => {};
+export function layoutOnSave(fn: () => void) {
+  layout = fn;
+}
 
 // ---------- undo / redo: a snapshot of the board after each change settles ----------
 let past: string[] = [];
@@ -86,13 +97,14 @@ export function dropHistory() {
   visitStep = undefined;
 }
 
-export function travel(dir: -1 | 1) {
+/** Puts the board back a step (-1) or forward one (1) and saves it. `redraw` runs once the board holds that step, before
+ *  the save. False when there is no step that way. */
+export function restoreStep(dir: -1 | 1, redraw: () => void) {
   clearTimeout(snapT);
   remember(); // catch the very latest change first
-  if (dir < 0 ? past.length < 2 : !future.length)
-    return say(dir < 0 ? 'Nothing left to undo' : 'Nothing to redo', 1800);
+  if (dir < 0 ? past.length < 2 : !future.length) return false;
   const moved = dir < 0 ? past.pop() : future.pop();
-  if (moved === undefined) return;
+  if (moved === undefined) return true;
   (dir < 0 ? future : past).push(moved);
   const st = JSON.parse(past[past.length - 1] ?? '{}');
   shareStrings(st, session.board);
@@ -101,11 +113,10 @@ export function travel(dir: -1 | 1) {
   if (!st.trayWires) delete session.board.trayWires;
   session.sel.clear();
   session.selWire = null;
-  endEdit();
-  renderAll();
-  renderPalette();
+  redraw();
   save();
   restoring = false;
+  return true;
 }
 
 // every card keeps real numbers for its place and size (a bad one would break saving)
@@ -138,16 +149,12 @@ export function save() {
   // before the count goes up, so that write holds only the changes made before this one
   void writeLeftBoard();
   revision++;
-  // whatever the bars and overlays draw from the board may have changed with it, card or not
-  nudge();
   assertBoardInvariants();
-  // the strip under the chat names the board's own rules and design, which every change to the board passes through here
-  guidesSaved();
-  nudgeSaved();
+  for (const fn of onSaved) fn({ now: false });
   if (!appState.drag && session.board) {
-    layoutAll();
+    layout();
     cleanNumbers();
-    syncBoardTags();
+    syncBoardTags(session.board);
   }
   const board = session.board;
   if (!restoring) {
@@ -157,7 +164,6 @@ export function save() {
       if (session.board === board) remember();
     }, 350);
   }
-  if (!appState.drag) layersSoon();
   $('saved').textContent = 'saving…';
   $('saved').classList.remove('failed');
   clearTimeout(appState.saveT);
@@ -250,8 +256,7 @@ async function writeBoard(board: Board, holds: boolean) {
   writes++;
   if (counts) written = Math.max(written, began);
   showSaved();
-  dueIndex();
-  void refreshBoardsAfterSave();
+  for (const fn of onWritten) fn();
 }
 
 /** Writes the board now, taking the place of a save still waiting. For a change that moves no card: no layout pass and
@@ -260,8 +265,7 @@ export async function saveNow() {
   if (!session.board) return;
   const left = writeLeftBoard();
   revision++;
-  nudge();
-  guidesSaved();
+  for (const fn of onSaved) fn({ now: true });
   clearTimeout(appState.saveT);
   appState.saveT = undefined;
   waiting = undefined;
@@ -272,36 +276,4 @@ export async function saveNow() {
  *  written again. */
 export async function saveBeforeClose() {
   if (appState.saveT !== undefined || failing.has(session.board)) await saveNow();
-}
-
-/** Glides to show these beside the open chat, unless they're in view already. True when it glides. */
-export function bringIntoView(bs: readonly Bounds[]) {
-  const r = stage.getBoundingClientRect(),
-    free = freeOf({ l: r.left + 270, t: r.top + 60, r: r.right - 260, b: r.bottom - 110 }, chatOverBoard()),
-    a = toWorld(free.l, free.t),
-    b = toWorld(free.r, free.b);
-  const inView =
-    bs.every(c => c.x >= a.x && c.y >= a.y && c.x + c.w <= b.x && c.y + c.h <= b.y) && session.view.z > 0.45;
-  if (!inView) fit(bs, 140, 1);
-  return !inView;
-}
-
-// after Myra works: glide to what she made (unless it's already in view) and let it glow for a moment
-export function showWhatMyraMade(made: Card[]) {
-  const cs = [...new Set(made)].filter(c => session.board.cards.includes(c));
-  if (!cs.length) return;
-  const inView = !bringIntoView(cs);
-  const glow = cs.filter(c => !WF.includes(c.type) || c.type === 'screen' || !c.onFrame); // whole screens glow, not every word on them
-  setTimeout(
-    () =>
-      glow.forEach(c => {
-        const el = cardEl(c.id);
-        if (!el) return;
-        el.classList.remove('just-made');
-        void el.offsetWidth;
-        el.classList.add('just-made');
-        setTimeout(() => el.classList.remove('just-made'), 1900);
-      }),
-    inView ? 0 : 450,
-  );
 }

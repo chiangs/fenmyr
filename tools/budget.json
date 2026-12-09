@@ -14,5 +14,6 @@
   "asyncWaits": 0,
   "jsMotion": 0,
   "silentCatches": 0,
-  "unexplainedCatches": 0
+  "unexplainedCatches": 0,
+  "importCycles": 206
 }

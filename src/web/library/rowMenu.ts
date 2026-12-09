@@ -13,7 +13,7 @@ export type Thing = {
 };
 
 import { $ } from '../core/dom.ts';
-import { forgetFailedSave, save } from '../core/history.ts';
+import { forgetFailedSave, save, whenWritten } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { dueForget } from '../features/due.ts';
 import { chirp, say } from '../myra/say.ts';
@@ -269,7 +269,7 @@ const sidebarKey = () =>
     session.board?.id,
     session.board?.name,
   ]);
-export async function refreshBoardsAfterSave() {
+async function refreshBoardsAfterSave() {
   if (homeAt || document.querySelector('[contenteditable="true"]')) return refreshBoards();
   await loadLib();
   if (sidebarKey() !== sidebarShown) await refreshBoards();
@@ -332,6 +332,7 @@ export async function refreshBoards() {
 export function initRowMenu() {
   // the little row buttons use the same line icons as the toolbar
   initRowIcons();
+  whenWritten(() => void refreshBoardsAfterSave());
 
   // a board added from outside the app (Claude Code, a copied file): show it right away, and say where it went if it isn't in view
   window.__boardsChanged = async () => {

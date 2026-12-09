@@ -5,7 +5,7 @@ import type { RawGraph } from './graph.ts';
 import type { CodeMap, MapArea, MapFile } from './types.ts';
 
 // groups of files that can reach each other through runtime imports (Tarjan), largest first
-function cyclesOf(paths: string[], edges: RawGraph['edges']): string[][] {
+export function cyclesOf(paths: string[], edges: RawGraph['edges']): string[][] {
   const next = new Map<string, string[]>(paths.map(p => [p, []]));
   for (const e of edges) if (!e.typeOnly) next.get(e.from)?.push(e.to);
   const index = new Map<string, number>(),
