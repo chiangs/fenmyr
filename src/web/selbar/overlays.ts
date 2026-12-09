@@ -3,11 +3,15 @@ import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { drawPlanPreview } from '../myra/planPreview.ts';
 import { drawSketchNudge } from '../tools/sketchNudge.ts';
+import { NUDGE_MS } from '../ui/away.ts';
 import { drawScreenHints } from '../wireframe/screenHint.ts';
 import { selCards } from './selected.ts';
 
-let coverT = 0;
-
+// The name check reads the heading's box, so while the view moves it runs at most this often. It counts time, not frames:
+// the frame loop in ui/away.ts runs for NUDGE_MS after the last change, longer than this, so its last frame always checks
+// the view it settled at, however few frames a slow machine draws in that time.
+const COVER_MS = NUDGE_MS / 4;
+let coverAt = -Infinity;
 let coverKey = '';
 
 // the board's name dims when a card sits under it
@@ -25,6 +29,9 @@ function checkTitleCover() {
     ',' +
     (appState.drag ? 1 : 0);
   if (key === coverKey && !appState.drag) return;
+  const now = performance.now();
+  if (now - coverAt < COVER_MS) return;
+  coverAt = now;
   coverKey = key;
   const r = t.getBoundingClientRect(),
     a = toWorld(r.left - 6, r.top - 6),
@@ -63,11 +70,11 @@ function drawGroupBoxes() {
 }
 
 // every frame: the outline around each selected group, a waiting plan's preview, the empty screens' hints, the offer to
-// name a sketch, and every eighth frame the name check
+// name a sketch, and the name check
 export function drawOverlays() {
   drawGroupBoxes();
   drawPlanPreview();
   drawScreenHints();
   drawSketchNudge();
-  if (++coverT % 8 === 0) checkTitleCover();
+  checkTitleCover();
 }
