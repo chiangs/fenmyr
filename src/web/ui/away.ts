@@ -22,7 +22,7 @@ export function onAway(fn: (on: boolean) => void) {
 // The frame loop below runs only after something woke it, and for this long after the last wake, so what the bars follow
 // settles: the view's own timer takes the `moving` class off 300 ms after the last step of a zoom, which is a change in
 // itself and wakes it again. Half a second also covers the gap between a change and its first drawn frame.
-const NUDGE_MS = 500;
+export const NUDGE_MS = 500;
 const ticks: Array<() => void> = [];
 let lookFrame = 0;
 let nudgedUntil = 0;

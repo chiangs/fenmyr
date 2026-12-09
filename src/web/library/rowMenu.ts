@@ -275,9 +275,14 @@ async function refreshBoardsAfterSave() {
   if (sidebarKey() !== sidebarShown) await refreshBoards();
 }
 
+// don't redraw under someone typing a name: the rename draws the list when it ends
+const renaming = () => document.querySelector('#boards [contenteditable="true"], .home [contenteditable="true"]');
+
 export async function refreshBoards() {
-  if (document.querySelector('#boards [contenteditable="true"], .home [contenteditable="true"]')) return; // don't redraw under someone typing a name
+  if (renaming()) return;
   await loadLib();
+  // a rename can open while the list loads
+  if (renaming()) return;
   const el = $('boards');
   el.innerHTML = '';
   // inside a project (on Home or on one of its boards) the left box shows just that project; in All projects it shows everything
