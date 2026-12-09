@@ -1079,7 +1079,7 @@
     "tests/updateClone.ts": "Checks that an install from the code doesn't promise to update when Fenmyr quits, which only an AppImage can do.",
     "tests/updateHover.ts": "Hovers the update buttons in the update bar and Settings → About in all six looks: each label meets the look's contrast target on the hovered fill, and the bar's buttons visibly change.",
     "tests/updateInstall.ts": "Tests install.sh --to (name checked before any git command, tag checked out detached, --update from a tag returns to main) and that a node or npm that won't start stops it first.",
-    "tests/updateNow.ts": "Tests Update now on a clone: Stable and Beta refuse local changes, commits of its own and another branch, and start the installer with the release as an argument.",
+    "tests/updateNow.ts": "Tests Update now on a clone: Stable and Beta refuse local changes, commits of its own, another branch and a Node.js that won't start, and start the installer with the release as an argument.",
     "tests/visualParts.ts": "Tests with no app that the visual check's parts take whole groups and together shoot every state once.",
     "tests/version.ts": "Tests that versions are read and ordered as semver does, a beta before its release and numbers as numbers, and that junk never wins.",
     "tests/versionLine.ts": "Tests the version line and Copy details text for a release, a beta, changed files and no commit, and that a damaged build stamp reads as no commit.",
