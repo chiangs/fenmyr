@@ -5,11 +5,12 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 
-type Job = { needs: string[]; condition: string | null; matrix: number; lines: string[] };
-const text = fs.readFileSync(path.join(import.meta.dirname, '..', '.github/workflows/ci.yml'), 'utf8');
+type Job = { needs: string[]; condition: string | null; matrix: string | null; lines: string[] };
+const WORKFLOWS = path.join(import.meta.dirname, '..', '.github/workflows');
+const text = fs.readFileSync(path.join(WORKFLOWS, 'ci.yml'), 'utf8');
 
-// Only the lines this file writes in one style: `  name:` for a job, `    if: ...`, `    needs: ...` and a fixed
-// `        part: [1, 2, ...]` matrix inside it
+// Only the lines this file writes in one style: `  name:` for a job, `    if: ...`, `    needs: ...` and a
+// `        part: [1, 2, ...]` matrix inside it, or `        part: ${{ ... }}` worked out for each kind of run
 function readJobs(source: string): Map<string, Job> {
   const jobs = new Map<string, Job>();
   let job: Job | null = null;
@@ -19,14 +20,14 @@ function readJobs(source: string): Map<string, Job> {
     if (!inJobs) continue;
     const header = /^ {2}([\w-]+):\s*$/.exec(line);
     if (header?.[1]) {
-      job = { needs: [], condition: null, matrix: 1, lines: [] };
+      job = { needs: [], condition: null, matrix: null, lines: [] };
       jobs.set(header[1], job);
     }
     job?.lines.push(line);
     const needs = /^ {4}needs:\s*\[?([\w\s,-]+?)\]?\s*(#.*)?$/.exec(line);
     if (job && needs?.[1]) job.needs = needs[1].split(',').map(n => n.trim());
-    const matrix = /^ {8}part:\s*\[([\d,\s]+)\]/.exec(line);
-    if (job && matrix?.[1]) job.matrix = matrix[1].split(',').length;
+    const matrix = /^ {8}part:\s*(.+?)\s*$/.exec(line);
+    if (job && matrix?.[1]) job.matrix = matrix[1];
     const condition = /^ {4}if:\s*(.*?)\s*$/.exec(line);
     if (job && condition?.[1])
       job.condition = condition[1].replace(/^\$\{\{\s*|\s*\}\}(\s+#.*)?$/g, '').replace(/\s+#.*$/, '');
@@ -44,10 +45,13 @@ const lookup = (context: Context, dotted: string): unknown =>
     ) ?? '';
 const truthy = (v: unknown) => !(v === '' || v === false || v === null || v === undefined || v === 0);
 
-// ||, &&, !, ==, !=, parentheses, 'strings', context paths and the functions the file uses
-function evaluate(expression: string, context: Context): boolean {
-  const tokens = [...expression.matchAll(/\s*(\|\||&&|==|!=|!|\(|\)|,|'[^']*'|[A-Za-z_][\w.]*)/g)].map(m => m[1] ?? '');
-  assert.strictEqual(tokens.join('').length, expression.replace(/\s/g, '').length, `${expression} reads whole`);
+// ||, &&, !, ==, !=, parentheses, 'strings', context paths and the functions the file uses. && and || give one of their
+// sides, as GitHub's do, so `a && 'x' || 'y'` picks a value.
+function read(expression: string, context: Context): unknown {
+  const matches = [...expression.matchAll(/\s*(\|\||&&|==|!=|!|\(|\)|,|'[^']*'|[A-Za-z_][\w.]*)/g)];
+  const tokens = matches.map(m => m[1] ?? '');
+  const covered = matches.reduce((sum, m) => sum + m[0].length, 0);
+  assert.strictEqual(covered, expression.trimEnd().length, `${expression} reads whole`);
   let at = 0;
   const next = () => tokens[at++] ?? '';
   const peek = () => tokens[at] ?? '';
@@ -70,6 +74,7 @@ function evaluate(expression: string, context: Context): boolean {
     if (token === 'startsWith') return String(args[0]).toLowerCase().startsWith(String(args[1]).toLowerCase());
     if (token === 'cancelled') return false;
     if (token === 'always') return true;
+    if (token === 'fromJSON') return JSON.parse(String(args[0]));
     throw new Error(`${expression}: no function ${token}`);
   };
   const not = (): unknown => {
@@ -91,7 +96,7 @@ function evaluate(expression: string, context: Context): boolean {
     while (peek() === '&&') {
       next();
       const right = equals();
-      left = truthy(left) && truthy(right);
+      left = truthy(left) ? right : left;
     }
     return left;
   };
@@ -100,28 +105,45 @@ function evaluate(expression: string, context: Context): boolean {
     while (peek() === '||') {
       next();
       const right = and();
-      left = truthy(left) || truthy(right);
+      left = truthy(left) ? left : right;
     }
     return left;
   };
-  const result = truthy(or());
+  const result = or();
   assert.strictEqual(at, tokens.length, `${expression} is read to its end`);
   return result;
 }
+const evaluate = (expression: string, context: Context) => truthy(read(expression, context));
+
+// How many parts a job runs in: one with no matrix, the list's length, or the length of the list its expression gives
+function partsOf(matrix: string | null, context: Context): number {
+  if (matrix === null) return 1;
+  const list: unknown = matrix.startsWith('[')
+    ? JSON.parse(matrix)
+    : read(matrix.replace(/^\$\{\{\s*|\s*\}\}$/g, ''), context);
+  assert.ok(Array.isArray(list) && list.length > 0, `the matrix ${matrix} gives a list of parts`);
+  return list.length;
+}
 
 // What GitHub does with a job: its `if` decides, but a job whose `if` has no status function also needs every job it
-// needs to have run, and is skipped when one was skipped. `outputs` are what the plan job writes when it runs.
-function jobsRun(jobs: Map<string, Job>, github: Record<string, string>, outputs: Record<string, string>): string[] {
-  const ran = new Set<string>();
-  for (const [id, { needs, condition }] of jobs) {
+// needs to have run, and is skipped when one was skipped. `outputs` are what the plan job writes when it runs. Gives
+// each job that runs with its number of parts.
+function jobsRun(
+  jobs: Map<string, Job>,
+  github: Record<string, string>,
+  outputs: Record<string, string>,
+): Map<string, number> {
+  const ran = new Map<string, number>();
+  for (const [id, { needs, condition, matrix }] of jobs) {
     const plan = { result: ran.has('plan') ? 'success' : 'skipped', outputs: ran.has('plan') ? outputs : {} };
     const context: Context = { github, needs: { plan } };
     const seesStatus = condition !== null && /\b(always|cancelled)\(/.test(condition);
     const blocked = !seesStatus && !needs.every(n => ran.has(n));
-    if (!blocked && (condition === null || evaluate(condition, context))) ran.add(id);
+    if (!blocked && (condition === null || evaluate(condition, context))) ran.set(id, partsOf(matrix, context));
   }
-  return [...ran];
+  return ran;
 }
+const width = (ran: Map<string, number>) => [...ran.values()].reduce((sum, n) => sum + n, 0);
 
 const jobs = readJobs(text);
 assert.deepStrictEqual(
@@ -169,17 +191,55 @@ const cases: { name: string; github: Record<string, string>; plan: Record<string
   },
 ];
 for (const { name, github, plan, runs } of cases)
-  assert.deepStrictEqual(jobsRun(jobs, github, plan), runs, `${name} takes exactly these jobs`);
+  assert.deepStrictEqual([...jobsRun(jobs, github, plan).keys()], runs, `${name} takes exactly these jobs`);
 
-// GitHub's free plan runs 20 jobs at once and queues the rest, so a pull request into main, the widest run, fits in 20
-const intoMain = jobsRun(jobs, { event_name: 'pull_request', base_ref: 'main' }, {});
-const wide = intoMain.reduce((sum, id) => sum + (jobs.get(id)?.matrix ?? 1), 0);
-assert.ok(wide <= 20, `a pull request into main starts ${wide} jobs at once, more than the 20 the free plan runs`);
+// GitHub's free plan runs 20 jobs at once and queues the rest, so a pull request into main, the widest run, fits in 20.
+// One into a feat/* branch runs no test parts, so its Burn-in takes more parts, and its affected tests take at most 8.
+const intoMain = width(jobsRun(jobs, { event_name: 'pull_request', base_ref: 'main' }, {}));
+assert.ok(
+  intoMain <= 20,
+  `a pull request into main starts ${intoMain} jobs at once, more than the 20 the free plan runs`,
+);
+const most = { tests: '500', parts: '[1, 2, 3, 4, 5, 6, 7, 8]', visual: 'true' };
+const intoFeat = width(jobsRun(jobs, { event_name: 'pull_request', base_ref: 'feat/x' }, most));
+assert.ok(
+  intoFeat <= 20,
+  `a pull request into feat/x starts up to ${intoFeat} jobs, more than the 20 the free plan runs`,
+);
+
+// Only install.sh runs Arch's electron package; the tests and the AppImage use the Electron in node_modules, so every
+// other job skips the download. A step shared by alias counts in each job that uses it.
+function installsElectron(source: string): string[] {
+  const lines = source.split('\n');
+  const anchors = new Map<string, string[]>();
+  for (const [i, line] of lines.entries()) {
+    const name = /(?:^\s*-\s+|:\s+)&([\w-]+)\s*$/.exec(line)?.[1];
+    if (!name) continue;
+    const indent = line.search(/\S/);
+    const end = lines.findIndex((l, j) => j > i && l.trim() !== '' && l.search(/\S/) <= indent);
+    anchors.set(name, lines.slice(i, end === -1 ? undefined : end));
+  }
+  const expand = (l: string) => {
+    const alias = /(?:^\s*-\s+|:\s+)\*([\w-]+)\s*$/.exec(l)?.[1];
+    return alias ? (anchors.get(alias) ?? []) : [l];
+  };
+  return [...readJobs(source)]
+    .filter(([, job]) =>
+      /pacman\s+-S\w*\s.*\belectron\d*\b/.test(job.lines.flatMap(expand).join('\n').replace(/\\\n/g, ' ')),
+    )
+    .map(([id]) => id);
+}
+const electron = fs
+  .readdirSync(WORKFLOWS)
+  .filter(f => /\.ya?ml$/.test(f))
+  .sort()
+  .flatMap(f => installsElectron(fs.readFileSync(path.join(WORKFLOWS, f), 'utf8')).map(id => `${f} ${id}`));
+assert.deepStrictEqual(electron, ['ci.yml install'], "only the install job installs Arch's electron package");
 
 // A matrix job's parts run side by side, so a cache key or an artifact name that doesn't name the part is written by
 // every part at once: the artifact upload fails, and one part restores another's screenshots.
 for (const [id, { matrix, lines }] of jobs) {
-  if (matrix === 1) continue;
+  if (matrix === null) continue;
   const keys = lines.filter(l => /^\s+key:/.test(l));
   const artifacts = lines.flatMap((l, i) =>
     l.includes('actions/upload-artifact')
@@ -201,5 +261,6 @@ for (const [id, { matrix, lines }] of jobs) {
 const sample = readJobs(
   "jobs:\n  a:\n    if: github.base_ref == 'x'\n  b:\n    needs: a\n  c:\n    needs: [a]\n    if: always()\n",
 );
-assert.deepStrictEqual(jobsRun(sample, { base_ref: 'y' }, {}), ['c'], 'a job after a skipped one runs only if it asks');
-assert.deepStrictEqual(jobsRun(sample, { base_ref: 'x' }, {}), ['a', 'b', 'c'], 'and after one that ran, it runs');
+const ran = (github: Record<string, string>) => [...jobsRun(sample, github, {}).keys()];
+assert.deepStrictEqual(ran({ base_ref: 'y' }), ['c'], 'a job after a skipped one runs only if it asks');
+assert.deepStrictEqual(ran({ base_ref: 'x' }), ['a', 'b', 'c'], 'and after one that ran, it runs');

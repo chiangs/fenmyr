@@ -10,7 +10,7 @@
 // or the whole suite when the change is to something every test depends on. CI runs it for a pull request into a
 // feature branch. `--with-node` adds every test that starts no Electron window, `--why` lists each pick with what
 // linked it to the change, and `--parts` says how many parts of about 10 minutes the pick needs, up to 8.
-// `--list --predict 10 --jobs 2` prints how long each of 10 parts should take, two files at a time, as CI's test job runs.
+// `--list --predict 12 --jobs 2` prints how long each of 12 parts should take, two files at a time, as CI's test job runs.
 //   node tools/run-tests.ts [--shard i/n] [--lag ms] [--changed ref | --affected ref [--with-node]] [--repeat n] [--jobs n] [name ...]    run them
 //   node tools/run-tests.ts --list [--shard i/n] [--jobs n] [--changed ref | --affected ref [--with-node] [--why | --parts]]   print the files a run would take, one per line
 //   node tools/run-tests.ts --list --predict n [--jobs n] [--changed ref | --affected ref [--with-node]]   print each of n parts' predicted seconds

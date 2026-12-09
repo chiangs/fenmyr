@@ -47,13 +47,13 @@ say which base you used in the report.
   changed, import a changed file, name a changed class, id or file, or are named for a changed source file), or the
   whole suite when the change is to something every test needs, such as `web/style.css` or `tests/support/launch.ts`.
   `--with-node` adds the tests that start no window, and `--list --why` says what picked each file. A pull request into
-  a `feat/*` branch runs this in place of the 10 parts and skips install, and runs visual only with the `full-ci` label
+  a `feat/*` branch runs this in place of the 12 parts and skips install, and runs visual only with the `full-ci` label
   (read at the next push) or a change under `web/` or a CSS file in `src/web/`; one into `main` runs everything, so it
   catches what the picking missed.
 - `node tools/run-tests.ts --changed <ref> --repeat 5` runs only the test files added or changed since `<ref>`, each 5
   times in a row, and lists a file once with how many runs failed. CI's Burn-in job runs it with `--lag 50` on every
-  pull request, in four parts, so a new test with a timing bug fails there. `--list --changed <ref>` prints the files it
-  would run.
+  pull request, in two parts (four for one into a `feat/*` branch), so a new test with a timing bug fails there.
+  `--list --changed <ref>` prints the files it would run.
 - `node tools/touched-tests.ts [ref]` lists the tests that name a class or id on a line your branch changed in `web/` or
   `src/web/`, since the merge base with `ref` (`origin/main` by default, uncommitted changes included), with the names
   that matched. A test that finds an element by name breaks when a change moves or hides it, whether or not the change
