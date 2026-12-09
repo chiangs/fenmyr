@@ -48,18 +48,21 @@ jobs:
         run: npm run check:fast
 
   # Every file in tests/ runs in one of these parts, two at a time except the ones that measure time, which run alone
-  # at the end (SERIAL in tools/run-tests.ts). tools/run-tests.ts splits the files so the slowest part takes about as
-  # long as the others. Add a part here and the split follows.
+  # at the end (runsAlone in tools/test-parts.ts). The split weighs each file by its seconds in tools/test-times.json,
+  # halved for a file that shares the runner, so the parts end together; each part's notice gives its time beside the
+  # prediction, and the Test times workflow refreshes the file when they drift apart. Add a part here and the split
+  # follows. A pull request into main runs 17 jobs at once (checks, these 10, 4 Burn-in, install and visual), under the
+  # 20 that GitHub's free plan runs side by side; tests/ciTiers.ts fails past 20.
   test:
     name: Tests ${{ matrix.part }}/${{ strategy.job-total }}
     if: github.event_name != 'pull_request' || !startsWith(github.base_ref, 'feat/')
     runs-on: ubuntu-latest
-    timeout-minutes: 20   # each part takes 8 to 12 minutes two files at a time; one at a time, a slow runner pushed one past 15
+    timeout-minutes: 20   # each part's tests take about 400 s two files at a time, after about 50 s of setup; 8 parts took 407 to 577 s
     container: *container
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - *packages
       - *checkout
@@ -69,7 +72,7 @@ jobs:
         name: Build
         run: npm run build
       # Two files at a time. Three timing tests once failed beside a neighbour: buildLongThread now runs alone (the run-alone
-      # rule in tools/run-tests.ts reads Tracing.start), and planGlide and partNames no longer depend on real time (#677).
+      # rule in tools/test-parts.ts reads Tracing.start), and planGlide and partNames no longer depend on real time (#677).
       - name: Tests
         run: node tools/run-tests.ts --jobs 2 --shard ${{ matrix.part }}/${{ strategy.job-total }}
 

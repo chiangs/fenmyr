@@ -42,7 +42,7 @@ every pull request into `main`.
 3. CI for a pull request into `feat/*` (`.github/workflows/ci.yml`, read back by `tests/ciTiers.ts`):
    - `checks`: types, lint, knip and the budget.
    - `Plan`, then `Affected tests`: only the tests the change can break (`tools/affected-tests.ts`) and every test that
-     starts no window, in place of the 8 parts.
+     starts no window, in place of the 10 parts.
    - `Burn-in`: each added or changed test 5 times with the 50 ms lag.
    - `visual` against the feature branch, only with the `full-ci` label or a change under `web/` or to a CSS file in
      `src/web/`. The label counts from the next push, since a rerun reads the labels its run began with.
@@ -71,7 +71,7 @@ A part merges into `feat/<name>` (`gh pr merge <n> --squash`) only when every ch
    on it, so it is never force-pushed. `gh pr update-branch` on the final pull request merges `main` into it.
 2. Open it: `gh pr create --base main --head feat/<name>`. The body lists each part's pull request with one line on what
    it did, and links the issue.
-3. It runs the whole of CI: the 8 test parts, `install`, Burn-in on every test the feature changed, and `visual` against
+3. It runs the whole of CI: the 10 test parts, `install`, Burn-in on every test the feature changed, and `visual` against
    `main`. Every changed visual state is in `tools/visual-expected.json` with an accurate reason, and entries the parts
    added for states `main` already has are removed.
 4. The rest of the proof from `fenmyr-pr-proof`, run at the feature branch's head: `node tests/perf.ts origin/main` for

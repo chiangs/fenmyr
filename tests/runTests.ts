@@ -56,6 +56,28 @@ assert.match(two.stdout, /Passed 2, failed 0/, '--jobs 2 counts both');
 for (const file of ['askFirst', 'boardFormat'])
   assert.match(two.stdout, new RegExp(`tests/${file}\\.ts passed in [\\d.]+s`), `and says ${file} passed`);
 
+// a part in CI says how long it took beside what the recorded times predicted for it, so parts drifting apart show
+const inCi = spawnSync(process.execPath, ['tools/run-tests.ts', '--jobs', '2', '--shard', '1/1', 'askFirst'], {
+  cwd: root,
+  encoding: 'utf8',
+  env: { ...process.env, GITHUB_ACTIONS: 'true' },
+});
+assert.match(
+  inCi.stdout,
+  /^::notice title=Part 1\/1::took \d+ s; tools\/test-times\.json predicted \d+ s for it and \d+ to \d+ s for the 1 parts$/m,
+  `a shard run in CI ends with its time and the prediction: ${inCi.stdout}`,
+);
+assert.doesNotMatch(runTests('--jobs', '2', '--shard', '1/1', 'askFirst').stdout, /::notice/, 'and only in CI');
+
+// each of n parts' predicted seconds, and the slowest and fastest
+const predicted = runTests('--list', '--predict', '3', '--jobs', '2');
+assert.strictEqual(predicted.status, 0, `--list --predict 3 works: ${predicted.stderr}`);
+assert.match(
+  predicted.stdout,
+  /^3 parts, 2 files at a time, by tools\/test-times\.json \(\d+ of \d+ files untimed\):\n( {2}part \d: \d+ s, \d+ files\n){3}slowest \d+ s, fastest \d+ s\n$/,
+  `--predict prints a line a part: ${predicted.stdout}`,
+);
+
 // --affected: which files a change can break. A fixed project, so no repo or app is needed.
 const edge = (from: string, to: string, typeOnly = false) => ({ from, to, typeOnly });
 const project: Facts = {
@@ -225,8 +247,10 @@ assert.match(both.stderr, /two ways to pick/, 'and say to use one');
 
 for (const [args, said] of [
   [['--list', '--with-node'], /--with-node adds to what --affected picks/],
-  [['--why'], /--why and --parts only go with --list/],
+  [['--why'], /--why, --parts and --predict only go with --list/],
   [['--list', '--affected', 'HEAD', '--parts', '--shard', '1/2'], /--parts counts the whole pick/],
+  [['--list', '--predict', '2', '--shard', '1/2'], /--predict counts the whole pick/],
+  [['--list', '--predict', '0'], /--predict takes a whole number of parts/],
 ] as const) {
   const r = runTests(...args);
   assert.notStrictEqual(r.status, 0, `run-tests ${args.join(' ')} stops`);

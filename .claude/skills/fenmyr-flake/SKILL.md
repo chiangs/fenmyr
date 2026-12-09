@@ -44,7 +44,7 @@ comment, and keep the wait ending as soon as the state arrives.
 | A late timer from an earlier step | smokeCards tags (the first note's 120 ms close shut the second's pop), partNames (a 20 ms focus took the keyboard back) | fix the app so the timer checks it still owns what it acts on; the test waits out the timer so the old code fails every time (`tests/tagPopStale.ts`) |
 | A window a busy runner closes | buildQueueStatus (the line names the build only between a note ending and the build ending) | widen the window the test sets up (the stand-in build takes 20 s) with a comment saying why, and keep the wait ending as soon as the line changes |
 | Wall-clock timing | planGlide (60 ms between wheel notches) | the fake clock in `tests/support/clock.ts`: `installClock`, `freeze`, `tick`, `skip` |
-| A neighbour under `--jobs 2` | panelGone, updateNow | a reason in `SERIAL` in `tools/run-tests.ts`; a file that matches `MEASURES_TIME` (rAF, `performance.now`, frames, a trace) runs alone already |
+| A neighbour under `--jobs 2` | panelGone, updateNow | a reason in `SERIAL` in `tools/test-parts.ts`; a file that matches `MEASURES_TIME` (rAF, `performance.now`, frames, a trace) runs alone already |
 
 ## What each wait can and can't see
 
