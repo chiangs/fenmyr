@@ -3,13 +3,22 @@ import { $, cardsEl, stage } from '../core/dom.ts';
 import { FS } from '../selbar/textSize.ts';
 import { htmlIn } from '../ui/dom.ts';
 
+// what a drag on the board draws while it runs, cleared when one is cancelled or left behind
 export function clearStuckDrag() {
   htmlIn(cardsEl, '.card.dragging').forEach(el => {
     el.classList.remove('dragging');
     el.style.transform = '';
     el.style.willChange = '';
   });
+  htmlIn(cardsEl, '.tilting, .drop-in, .drop-col').forEach(el => {
+    el.classList.remove('tilting', 'drop-in', 'drop-col');
+  });
   stage.classList.remove('dragging-cards', 'cloning', 'panning');
+  $('marquee').style.display = 'none';
+  $('guides').innerHTML = '';
+  $('tray').classList.remove('drop');
+  $('docview').classList.remove('drop');
+  $('rotBadge').classList.remove('on');
 }
 
 export const overTray = (e: { clientX: number; clientY: number }) => {

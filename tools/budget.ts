@@ -9,13 +9,20 @@
 // Playwright doesn't await, so the wait ends at once. Motion in the renderer is counted too (tools/jsMotion.ts): CSS is
 // the default, and a loop in script says why on the line above it. So are the errors that src/ swallows
 // (tools/silentCatches.ts): an empty catch or a promise handler that does nothing says why on the line above it.
+// Lines over 120 characters in src/ and tools/ are counted (tools/longLines.ts), so a file meets the line limit by
+// being split, not squeezed.
+// Import cycles are counted as the source files that sit in one (tools/code-map: a group of files that reach each other
+// through runtime imports, `import type` left out). A file in a cycle can't be imported, tested or moved on its own.
 // Lower the budget after paying some down: node tools/budget.ts --write
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { findAsyncWaits } from './asyncWaits.ts';
+import { readGraph } from './code-map/graph.ts';
+import { cyclesOf } from './code-map/model.ts';
 import { findJsMotion, MARKER as MOTION_MARKER } from './jsMotion.ts';
+import { findLongLines, LINE_WIDTH } from './longLines.ts';
 import { MARKER as CATCH_MARKER, findSilentCatches } from './silentCatches.ts';
 import { findSleeps, MARKER } from './sleeps.ts';
 
@@ -24,6 +31,7 @@ const KINDS = [
   'anys',
   'casts',
   'longFiles',
+  'longLines',
   'markupLogic',
   'rawColours',
   'darkRules',
@@ -35,6 +43,7 @@ const KINDS = [
   'jsMotion',
   'silentCatches',
   'unexplainedCatches',
+  'importCycles',
 ] as const;
 type Kind = (typeof KINDS)[number];
 type Counts = Record<Kind, number>;
@@ -81,6 +90,8 @@ function inspect(file: string): Finding[] {
   if (/^\s*\/\/\s*@ts-nocheck/m.test(source)) found.push({ file, line: 1, kind: 'uncheckedFiles' });
   const lines = source.split('\n').length;
   if (lines > MAX_LINES) found.push({ file, line: lines, kind: 'longFiles' });
+  if (file.startsWith('src/') || file.startsWith('tools/'))
+    for (const line of findLongLines(sf, NOT_MARKUP.has(file))) found.push({ file, line, kind: 'longLines' });
   const visit = (node: ts.Node) => {
     if (node.kind === ts.SyntaxKind.AnyKeyword) add(node, 'anys');
     if ((ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) && !ts.isConstTypeReference(node.type))
@@ -178,8 +189,20 @@ function pageSliders(file: string): Finding[] {
   }));
 }
 
+// Each file in a cycle is one finding, at the cycle's place in the list (1 is the largest), so the over-budget report
+// can show which cycle grew.
+const graph = readGraph(ROOT);
+const cycles = cyclesOf(
+  graph.files.map(f => f.path),
+  graph.edges,
+);
+const cycleFindings: Finding[] = cycles.flatMap((group, i) =>
+  group.map(file => ({ file, line: i + 1, kind: 'importCycles' as const })),
+);
+
 const findings = [
   ...files.flatMap(inspect),
+  ...cycleFindings,
   ...STYLESHEETS.flatMap(rawColours),
   ...STYLESHEETS.flatMap(darkRules),
   ...PAGES.flatMap(pageSliders),
@@ -189,6 +212,7 @@ const counts: Counts = {
   anys: 0,
   casts: 0,
   longFiles: 0,
+  longLines: 0,
   markupLogic: 0,
   rawColours: 0,
   darkRules: 0,
@@ -200,6 +224,7 @@ const counts: Counts = {
   jsMotion: 0,
   silentCatches: 0,
   unexplainedCatches: 0,
+  importCycles: 0,
 };
 for (const f of findings) counts[f.kind]++;
 const raw: unknown = fs.existsSync(BUDGET) ? JSON.parse(fs.readFileSync(BUDGET, 'utf8')) : {};
@@ -212,6 +237,7 @@ const budget: Counts = {
   anys: saved('anys'),
   casts: saved('casts'),
   longFiles: saved('longFiles'),
+  longLines: saved('longLines'),
   markupLogic: saved('markupLogic'),
   rawColours: saved('rawColours'),
   darkRules: saved('darkRules'),
@@ -223,6 +249,7 @@ const budget: Counts = {
   jsMotion: saved('jsMotion'),
   silentCatches: saved('silentCatches'),
   unexplainedCatches: saved('unexplainedCatches'),
+  importCycles: saved('importCycles'),
 };
 const keys = KINDS;
 
@@ -235,7 +262,7 @@ if (process.argv.includes('--write')) {
 const over = keys.filter(k => counts[k] > budget[k]);
 const under = keys.filter(k => counts[k] < budget[k]);
 for (const k of keys) console.log(`${k.padEnd(19)} ${String(counts[k]).padStart(5)} / ${budget[k]}`);
-// a new sleep is one among a thousand old ones, so list the ones in the files this branch touches
+// a new sleep or long line is one among hundreds of old ones, so list the ones in the files this branch touches
 function touchedFiles(): Set<string> {
   const git = (...args: string[]) => {
     try {
@@ -252,10 +279,22 @@ function touchedFiles(): Set<string> {
     ...git('diff', '--name-only', 'origin/main...HEAD'),
   ]);
 }
-const touched = over.includes('fixedSleeps') ? touchedFiles() : new Set<string>();
+const MANY: Kind[] = ['fixedSleeps', 'longLines'];
+const touched = over.some(k => MANY.includes(k) || k === 'importCycles') ? touchedFiles() : new Set<string>();
 for (const k of over) {
+  if (k === 'importCycles') {
+    // a cycle of hundreds is listed by the files this branch changed in it, which is where a new import closed it
+    for (const [i, group] of cycles.slice(0, 5).entries()) {
+      const mine = group.filter(f => touched.has(f));
+      const shown = (mine.length ? mine : group).slice(0, 12);
+      const more = group.length > shown.length ? ` and ${group.length - shown.length} more` : '';
+      const which = mine.length ? 'changed here' : 'among them';
+      console.log(`  importCycles: cycle ${i + 1}, ${group.length} files; ${which}: ${shown.join(', ')}${more}`);
+    }
+    continue;
+  }
   const all = findings.filter(x => x.kind === k);
-  const mine = k === 'fixedSleeps' ? all.filter(x => touched.has(x.file)) : [];
+  const mine = MANY.includes(k) ? all.filter(x => touched.has(x.file)) : [];
   for (const f of mine.length ? mine : all) console.log(`  ${k}: ${f.file}:${f.line}`);
 }
 if (under.length) console.log(`Paid down ${under.join(', ')}: run node tools/budget.ts --write to lower the budget.`);
@@ -265,6 +304,11 @@ if (over.length) {
     console.log(
       `A new fixed sleep: wait on the page instead (still() and rect() in tests/support/settled.ts, or waitForFunction). ` +
         `A sleep that is the point of the test takes "// ${MARKER}: <why>" on the line above it.`,
+    );
+  if (over.includes('longLines'))
+    console.log(
+      `A line of code or markup over ${LINE_WIDTH} characters: break it, and split a file near the line limit ` +
+        'rather than joining its lines. Comments and the words of a string that is not markup are not counted.',
     );
   if (over.includes('unexplainedSleeps')) console.log(`A "// ${MARKER}" comment needs its reason after the colon.`);
   if (over.includes('asyncWaits'))
@@ -284,5 +328,11 @@ if (over.length) {
     );
   if (over.includes('unexplainedCatches'))
     console.log(`A "// ${CATCH_MARKER}" comment needs its reason after the colon.`);
+  if (over.includes('importCycles'))
+    console.log(
+      'A new import joined files into a cycle. Import the other way round, move what both need into a module that ' +
+        'imports neither, or let the lower module offer a callback that the higher one sets from its init function. ' +
+        '`node tools/code-map/query.ts <file>` shows what a file imports and what imports it.',
+    );
   process.exit(1);
 }

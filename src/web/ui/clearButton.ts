@@ -1,5 +1,5 @@
 import { closestTo } from './dom.ts';
-export function init2() {
+export function initClearButton() {
   // ---------- a clear (×) button on every search and text field ----------
   // One floating button, not one per field: it sits at the right edge of the field you are in (or pointing at) while it has text, so no field is wrapped and fields made later get it too.
   // It is set up first, so its pointerdown stops the "click outside closes" handlers registered further on (the button is not part of a popup).

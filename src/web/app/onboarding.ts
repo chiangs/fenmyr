@@ -135,7 +135,7 @@ export function obKeys(e: KeyboardEvent) {
   }
 }
 
-export function init60() {
+export function initOnboarding() {
   appState.firstRunSetup = false;
 
   $('obFirst').onclick = e => {

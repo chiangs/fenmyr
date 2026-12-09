@@ -58,7 +58,7 @@ export function coolMic() {
     appState.warm = null;
   }
 }
-export function init44() {
+export function initAudio() {
   PLAY = Icon('play');
   PAUSE = Icon('pause');
   // card id → Audio

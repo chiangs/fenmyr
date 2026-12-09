@@ -108,17 +108,20 @@ const owner = new WeakMap<HTMLElement, HTMLElement>();
 
 // Every option button is watched, not the group: a group stretched to its column keeps its size while the font loads
 // and its buttons grow, and watching only the group left pills a few pixels off. The border box, so padding counts.
-const watch = new ResizeObserver(entries => {
-  const groups = new Set<HTMLElement>();
-  for (const e of entries) {
-    const group = e.target instanceof HTMLElement ? owner.get(e.target) : undefined;
-    if (group) groups.add(group);
-  }
-  for (const group of groups) {
-    const on = optionsOf(group).find(b => b.classList.contains('on'));
-    if (on) place(group, on, true);
-  }
-});
+// Made at the first choice, not when the file loads, so importing it starts nothing.
+let watcher: ResizeObserver | undefined;
+const watch = () =>
+  (watcher ??= new ResizeObserver(entries => {
+    const groups = new Set<HTMLElement>();
+    for (const e of entries) {
+      const group = e.target instanceof HTMLElement ? owner.get(e.target) : undefined;
+      if (group) groups.add(group);
+    }
+    for (const group of groups) {
+      const on = optionsOf(group).find(b => b.classList.contains('on'));
+      if (on) place(group, on, true);
+    }
+  }));
 
 // The only place a choice changes. `.on` is what tests and the owners' own CSS read; aria-checked (aria-selected for a
 // tab) is what a screen reader reads. Choosing what is already chosen moves nothing, and null leaves no pill.
@@ -133,7 +136,7 @@ export function setSeg(group: HTMLElement, value: string | null): void {
     b.classList.toggle('on', on);
     b.setAttribute(stateAttr(b), String(on));
     b.tabIndex = b === tabbable ? 0 : -1;
-    watch.observe(b, { box: 'border-box' });
+    watch().observe(b, { box: 'border-box' });
     owner.set(b, group);
   }
   if (!chosen) {

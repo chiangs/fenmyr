@@ -2,7 +2,7 @@ import type { Folder, Project, StoredBoard } from '../../shared/model.ts';
 import type { BoardSummary } from '../../shared/ops.ts';
 import { placeBoard, placeFolder } from '../../shared/placement.ts';
 import { COLOR_NAMES, COLORS, uid } from '../core/base.ts';
-import { appState, session } from '../core/state.ts';
+import { appState, session, stillOn } from '../core/state.ts';
 import { chirp, say } from '../myra/say.ts';
 import { copyPrototype, copyPrototypingFolder } from '../repo/copy.ts';
 import { changeBoard } from './boardWrites.ts';
@@ -140,20 +140,15 @@ export async function moveBoard(id: string, folderId: string | null) {
     appState.boardOrder[k] = appState.boardOrder[k]?.filter(x => x !== id) ?? [];
   }); // moved: no longer placed anywhere (it lands on top of its new folder)
 
-  if (session.board && session.board.id === id) {
-    session.board.folder = folderId;
-    delete session.board.parent;
-    await Fenmyr.save(session.board);
-    renderCrumbsSoon();
-    return;
-  }
+  // the board may have been opened or left while it was unhooked, so it changes wherever it is now
   await changeBoard(id, b => {
     b.folder = folderId;
     delete b.parent;
     return true;
   });
+  if (stillOn(id)) renderCrumbsSoon();
 }
-export function init5() {
+export function initLibrary() {
   // ---------- the library: projects hold folders, folders hold boards ----------
   // stored as one small file: { projects: [{id, name, color, open}], folders: [{id, name, project, open}] }
   appState.projects = [];

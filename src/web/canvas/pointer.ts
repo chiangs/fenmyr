@@ -17,6 +17,7 @@ import { settings } from '../settings/settings.ts';
 import { endPen, penT } from '../tools/pen.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { cardEl, closestTo } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 import { flipVaultNote, openVaultNote, toggleVaultNoteFull } from '../vault/notes.ts';
 import { onDragMove } from './dragMove.ts';
 import { stepZoom, toWorld, viewSoon, zoomAt } from './handles.ts';
@@ -25,38 +26,46 @@ import { onPress } from './press.ts';
 import { DOUBLE_TAP_MS, onRelease } from './release.ts';
 import { renderCard } from './render.ts';
 import { selectOnly } from './selection.ts';
+import { renderWires } from './wires.ts';
 import { editWireWords } from './wireWords.ts';
 
 // a list this long, ticked off, is a bigger moment than most
 const BIG_LIST = 10;
 
+// A drag on the board the system takes back lands nowhere: cards being moved stay where they were carried, unsnapped
+// and filed nowhere, and what the drag drew goes.
+function cancelDrag() {
+  const d = appState.drag;
+  appState.drag = null;
+  if (d?.mode === 'move')
+    d.start.forEach(s => {
+      const el = s.el || cardEl(s.c.id);
+      if (el) {
+        el.style.left = `${s.c.x}px`;
+        el.style.top = `${s.c.y}px`;
+      }
+    });
+  if (d?.mode === 'drawbox') d.rect?.remove();
+  clearStuckDrag();
+  renderWires();
+  placeSelbar();
+}
+
 let ctrlHeld = false;
 let wheelSum = 0;
 let wheelAt = 0;
-export function init16() {
+export function initPointer() {
   // ---------- pointer: drag cards, resize, connect, marquee, pan ----------
   appState.drag = null;
 
-  stage.addEventListener('pointercancel', () => {
-    if (appState.drag?.mode === 'move') {
-      appState.drag.start?.forEach(s => {
-        const el = s.el || cardEl(s.c.id);
-        if (el) {
-          el.style.left = `${s.c.x}px`;
-          el.style.top = `${s.c.y}px`;
-        }
-      });
-    }
-    appState.drag = null;
-    clearStuckDrag();
-    placeSelbar();
+  // A press that starts a drag ends it through the loop; the moves stay on the stage, which also follows the pen's
+  // hover with no button held.
+  stage.addEventListener('pointerdown', e => {
+    onPress(e);
+    if (appState.drag) dragLoop(e, { end: (how, ev) => (how === 'released' ? onRelease(ev) : cancelDrag()) });
   });
 
-  stage.addEventListener('pointerdown', onPress);
-
   stage.addEventListener('pointermove', onDragMove);
-
-  stage.addEventListener('pointerup', onRelease);
 
   stage.addEventListener('dblclick', e => {
     if (penT) {

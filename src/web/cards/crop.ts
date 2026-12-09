@@ -6,16 +6,14 @@ import { clamp } from '../core/base.ts';
 import { $, cardsEl, stage } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { closestTo } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 
 type Box = { x: number; y: number; w: number; h: number };
 type ImageCard = CardOf<'image'>;
-// h: what's dragged, 'move' or the corners and edges it names (n, e, s, w); r: the picture's rect; b0: the box when it started
-type CropDrag = { h: string; r: DOMRect; sx: number; sy: number; b0: Box };
 
 // ---------- crop an image: see the whole picture, drag the box or its corners, then Done ----------
 // prevH, prevCrop: how it was, for Cancel
 export let cropping: { c: ImageCard; nw: number; nh: number; prevH: number; prevCrop?: Box; box: Box } | null = null;
-let cropDrag: CropDrag | null = null;
 
 export function startCrop(c: ImageCard) {
   const img = cardsEl.querySelector(`[data-id="${c.id}"] img`),
@@ -60,53 +58,57 @@ export function endCrop(how?: 'reset' | 'done' | 'cancel') {
   if (how === 'done') save();
 }
 
-export function cropDown(e: PointerEvent) {
-  if (!cropping) return;
-  const img = cardsEl.querySelector(`[data-id="${cropping.c.id}"] img`);
-  if (!img) return;
-  cropDrag = {
-    h: closestTo(e.target, '[data-h]')?.dataset.h || 'move',
-    r: img.getBoundingClientRect(),
-    sx: e.clientX,
-    sy: e.clientY,
-    b0: { ...cropping.box },
-  };
-  stage.setPointerCapture(e.pointerId);
+// the box as the crop shows it, over the whole picture
+function showBox(c: ImageCard, b: Box) {
+  const box = cardsEl.querySelector(`[data-id="${c.id}"] .crop-box`);
+  if (box instanceof HTMLElement)
+    Object.assign(box.style, {
+      left: `${b.x * 100}%`,
+      top: `${b.y * 100}%`,
+      width: `${b.w * 100}%`,
+      height: `${b.h * 100}%`,
+    });
 }
-export function init49() {
-  addEventListener('pointermove', e => {
-    if (!cropDrag || !cropping) return;
-    const { h, r, b0 } = cropDrag,
-      dx = (e.clientX - cropDrag.sx) / r.width,
-      dy = (e.clientY - cropDrag.sy) / r.height,
-      MIN = 0.08,
-      b = { ...b0 };
-    if (h === 'move') {
-      b.x = clamp(b0.x + dx, 0, 1 - b0.w);
-      b.y = clamp(b0.y + dy, 0, 1 - b0.h);
-    }
-    if (h.includes('w')) {
-      b.x = clamp(b0.x + dx, 0, b0.x + b0.w - MIN);
-      b.w = b0.x + b0.w - b.x;
-    }
-    if (h.includes('e')) b.w = clamp(b0.w + dx, MIN, 1 - b0.x);
-    if (h.includes('n')) {
-      b.y = clamp(b0.y + dy, 0, b0.y + b0.h - MIN);
-      b.h = b0.y + b0.h - b.y;
-    }
-    if (h.includes('s')) b.h = clamp(b0.h + dy, MIN, 1 - b0.y);
-    cropping.box = b;
-    const box = cardsEl.querySelector(`[data-id="${cropping.c.id}"] .crop-box`);
-    if (box instanceof HTMLElement)
-      Object.assign(box.style, {
-        left: `${b.x * 100}%`,
-        top: `${b.y * 100}%`,
-        width: `${b.w * 100}%`,
-        height: `${b.h * 100}%`,
-      });
-  });
 
-  addEventListener('pointerup', () => {
-    cropDrag = null;
+// h: what's dragged, 'move' or the corners and edges it names (n, e, s, w); r: the picture's rect; b0: the box when it started
+export function cropDown(e: PointerEvent) {
+  const crop = cropping;
+  if (!crop) return;
+  const img = cardsEl.querySelector(`[data-id="${crop.c.id}"] img`);
+  if (!img) return;
+  const h = closestTo(e.target, '[data-h]')?.dataset.h || 'move',
+    r = img.getBoundingClientRect(),
+    b0 = { ...crop.box };
+  // a drag the system takes back leaves the box where it was before the drag
+  dragLoop(e, {
+    capture: stage,
+    move: ev => {
+      if (cropping !== crop) return;
+      const dx = (ev.clientX - e.clientX) / r.width,
+        dy = (ev.clientY - e.clientY) / r.height,
+        MIN = 0.08,
+        b = { ...b0 };
+      if (h === 'move') {
+        b.x = clamp(b0.x + dx, 0, 1 - b0.w);
+        b.y = clamp(b0.y + dy, 0, 1 - b0.h);
+      }
+      if (h.includes('w')) {
+        b.x = clamp(b0.x + dx, 0, b0.x + b0.w - MIN);
+        b.w = b0.x + b0.w - b.x;
+      }
+      if (h.includes('e')) b.w = clamp(b0.w + dx, MIN, 1 - b0.x);
+      if (h.includes('n')) {
+        b.y = clamp(b0.y + dy, 0, b0.y + b0.h - MIN);
+        b.h = b0.y + b0.h - b.y;
+      }
+      if (h.includes('s')) b.h = clamp(b0.h + dy, MIN, 1 - b0.y);
+      crop.box = b;
+      showBox(crop.c, b);
+    },
+    end: how => {
+      if (how !== 'cancelled' || cropping !== crop) return;
+      crop.box = b0;
+      showBox(crop.c, b0);
+    },
   });
 }

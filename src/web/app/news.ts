@@ -58,7 +58,7 @@ export async function maybeNews() {
 }
 
 const closeNews = () => $('news').classList.remove('on');
-export function init61() {
+export function initNews() {
   $('newsOk').onclick = closeNews;
 
   $('news').onclick = e => {

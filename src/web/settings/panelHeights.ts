@@ -1,4 +1,5 @@
 import { $ } from '../core/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 import { frameLoop, motionOff, stepSpring } from '../ui/motion.ts';
 import { htmlOrNull, PANELS } from './colors.ts';
 import { settings } from './settings.ts';
@@ -107,7 +108,7 @@ function gripBulge(grip: HTMLElement) {
       draw();
     } else frameLoop(tick, 'a panel grip');
   };
-  ['pointerenter', 'pointerleave', 'pointerdown', 'pointerup', 'lostpointercapture'].forEach(ev => {
+  ['pointerenter', 'pointerleave', 'pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => {
     grip.addEventListener(ev, () => setTimeout(kick, 0));
   });
   draw();
@@ -128,17 +129,16 @@ export function heightGrip(
     e.stopPropagation();
     const y0 = e.clientY,
       move = h.start();
-    grip.setPointerCapture(e.pointerId);
     grip.classList.add('on');
-    const mv = (ev: PointerEvent) => move(ev.clientY - y0);
-    const up = () => {
-      grip.classList.remove('on');
-      grip.removeEventListener('pointermove', mv);
-      grip.removeEventListener('pointerup', up);
-      h.end?.();
-    };
-    grip.addEventListener('pointermove', mv);
-    grip.addEventListener('pointerup', up);
+    // the height follows the pointer as it goes, so one the system takes back is kept as it shows
+    dragLoop(e, {
+      capture: grip,
+      move: ev => move(ev.clientY - y0),
+      end: () => {
+        grip.classList.remove('on');
+        h.end?.();
+      },
+    });
   });
   grip.addEventListener('dblclick', e => {
     e.stopPropagation();

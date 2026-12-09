@@ -138,6 +138,6 @@ export function removeSelected(how: 'delete' | 'cut' = 'delete') {
   renderWires();
   save();
 }
-export function init40() {
+export function initConnections() {
   addEventListener('focus', () => showConnections());
 }

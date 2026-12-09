@@ -5,6 +5,7 @@ import { COLOR_NAMES, messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { openSettingsKey } from '../input/shortcuts.ts';
+import { changeBoard } from '../library/boardWrites.ts';
 import { closeOnceFlushed } from '../media/closeRecording.ts';
 import { clearDrafts } from '../myra/chatDraft.ts';
 import { renderChat, sessionChats } from '../myra/chatLog.ts';
@@ -124,16 +125,16 @@ const closeLicenses = () => $('licView').classList.remove('on');
 // boards always keep their chat and draft, so that switch leaves them alone. Clear all chats clears them too.
 async function clearSavedChats(keepPrototypes: boolean) {
   const list = await Fenmyr.list();
-  for (const b of list) {
-    const bb = b.id === session.board?.id ? session.board : await Fenmyr.load(b.id);
-    const has = (log: unknown) => Array.isArray(log) && log.length > 0;
-    if (bb && !(keepPrototypes && bb.kind === 'prototype') && (has(bb.chat) || has(bb.chats) || bb.chatDraft)) {
+  const has = (log: unknown) => Array.isArray(log) && log.length > 0;
+  // each board as it is when its turn comes, open or not, so a board opened meanwhile is not written from an older copy
+  for (const b of list)
+    await changeBoard(b.id, bb => {
+      if ((keepPrototypes && bb.kind === 'prototype') || !(has(bb.chat) || has(bb.chats) || bb.chatDraft)) return false;
       bb.chat = [];
       delete bb.chats;
       delete bb.chatDraft;
-      await Fenmyr.save(bb);
-    }
-  }
+      return true;
+    });
 }
 
 export const newNoteColor = () =>
@@ -141,7 +142,7 @@ export const newNoteColor = () =>
 
 export const snapTo = (v: number) => (settings.snap ? Math.round(v / 26) * 26 : v);
 
-export function init29() {
+export function initLicences() {
   $('openLicenses').onclick = openLicenses;
   $('licClose').onclick = closeLicenses;
 

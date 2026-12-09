@@ -6,6 +6,7 @@ import { remember } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { hold } from '../myra/status.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 import { drawOn, exitDraw } from './draw.ts';
 import { addCard } from './penEdit.ts';
 import { stopPlacing } from './place.ts';
@@ -215,7 +216,14 @@ export function penDown(e: PointerEvent) {
     return endPen(true, true);
   P.push({ x: w.x, y: w.y });
   pen.down = P.length - 1;
-  stage.setPointerCapture(e.pointerId);
+  // the moves on the stage pull out the point's handles while it is down; letting go or a cancel both put it down
+  dragLoop(e, {
+    capture: stage,
+    end: () => {
+      pen.down = null;
+      drawPen();
+    },
+  });
   drawPen();
 }
 

@@ -313,7 +313,7 @@ export function slashBirthday(arg?: string) {
   if (belated) d.setDate(d.getDate() - 3);
   void celebrateBirthday({ kind: belated ? 'belated' : 'today', year: d.getFullYear(), days: 3, date: d }, true);
 }
-export function init37() {
+export function initBirthday() {
   for (const [a, c] of PAIRS) {
     const month = select(a),
       day = select(c);

@@ -66,7 +66,7 @@ export function paintCursor() {
     settings.fancyCursor !== false && matchMedia('(hover: hover) and (pointer: fine)').matches,
   );
 }
-export function init27() {
+export function initCursor() {
   // ---------- your cursor: a little pointer and name tag in Myra's color ----------
   // It follows the mouse; over a card it turns into an open hand, and a fist while you drag. Text and inputs keep the system's own I-beam.
   myCur = document.createElement('div');
@@ -139,7 +139,8 @@ export function init27() {
     true,
   );
 
-  addEventListener('pointerup', () => myCur.classList.remove('down'), true);
+  // a native drag of a picture or a link cancels the mouse's pointer, which is let go all the same
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => myCur.classList.remove('down'), true);
 
   document.addEventListener('pointerleave', () => myCur.classList.remove('show'));
 

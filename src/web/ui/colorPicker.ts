@@ -10,6 +10,7 @@ import { chirp } from '../myra/say.ts';
 import { hexOf, type Rgb, rgbOf } from './color.ts';
 import { type ColourFormat, FORMATS, readColour, writeColour } from './colourFormat.ts';
 import { cardEl, closestTo, elementById, esc } from './dom.ts';
+import { dragLoop } from './dragLoop.ts';
 import { renderPalette, tintPicker } from './palette.ts';
 import { closeOnOutsidePress } from './popover.ts';
 import { setSeg } from './seg.ts';
@@ -103,16 +104,9 @@ function showHSV() {
 function dragOn(el: HTMLElement, fn: (e: PointerEvent) => void) {
   el.addEventListener('pointerdown', e => {
     e.stopPropagation();
-    el.setPointerCapture(e.pointerId);
+    // the colour follows the pointer as it goes, so one the system takes back is kept as it shows
+    dragLoop(e, { capture: el, move: fn, end: () => save() });
     fn(e);
-    const mv = (ev: PointerEvent) => fn(ev),
-      up = () => {
-        el.removeEventListener('pointermove', mv);
-        el.removeEventListener('pointerup', up);
-        save();
-      };
-    el.addEventListener('pointermove', mv);
-    el.addEventListener('pointerup', up);
   });
 }
 
@@ -242,7 +236,7 @@ const keepCpopOnScreen = () => {
 
 export const boardBg = () => (typeof session.board.bg === 'string' ? session.board.bg : '');
 
-export function init57() {
+export function initColourPicker() {
   wheelCv = elementById('wheelCv', HTMLCanvasElement);
   const g = wheelCv.getContext('2d');
   if (!g) throw new Error('no 2D canvas for the colour wheel');

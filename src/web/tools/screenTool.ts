@@ -18,8 +18,8 @@ import { centreOnTap, newCard, placeAt, placing, startPlacing, stopPlacing } fro
 
 type Point = { x: number; y: number };
 type Rect = Point & { w: number; h: number };
-// keys 1 to 5 pick these, in this order
-const ORDER = Object.keys(DEVICES).filter(isDevice);
+// keys 1 to 5 pick these, in this order; read when asked, because wireframes.ts and this file import each other
+const order = () => Object.keys(DEVICES).filter(isDevice);
 // the smallest screen a drag draws, so a slip of the hand still makes one there is room to work in
 const MIN = 120;
 
@@ -154,7 +154,7 @@ const chip = (d: Device, i: number) => {
 
 export function initScreenTool() {
   wfButton = $('tools').querySelector('[data-add="frame"]');
-  $('scDevs').innerHTML = ORDER.map(chip).join('');
+  $('scDevs').innerHTML = order().map(chip).join('');
   $('screenbar').addEventListener('pointerdown', e => e.stopPropagation());
   $('screenbar').onclick = e => {
     if (closestTo(e.target, '#scX')) return stopPlacing();
@@ -170,7 +170,7 @@ export function initScreenTool() {
   addEventListener('keydown', e => {
     const t = wfTool();
     if (!t || appState.drag || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || isTyping(e.target)) return;
-    const d = ORDER[Number(e.key) - 1];
+    const d = order()[Number(e.key) - 1];
     if (d && t.kind === 'screen') return hold(d);
     if (e.key !== 'Enter' || keyedButton(e.target)) return;
     e.preventDefault();

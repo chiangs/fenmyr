@@ -2,7 +2,8 @@ import type { Folder, Project } from '../../shared/model.ts';
 import type { BoardSummary } from '../../shared/ops.ts';
 import { colorHex } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
-import { appState, session } from '../core/state.ts';
+import { saveNow } from '../core/history.ts';
+import { appState } from '../core/state.ts';
 import { findClose } from '../features/find.ts';
 import { showLastChange } from '../proto/homeInfo.ts';
 import { addBoardTo } from '../repo/prototypes.ts';
@@ -293,12 +294,12 @@ export function renderHome(): void {
   }
 }
 
-export function init7() {
+export function initHome() {
   $('crumbs').onclick = async e => {
     const pb = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-board]')?.dataset.board : undefined;
     if (pb) {
-      session.board.view = session.view;
-      await Fenmyr.save(session.board);
+      // the view it is left at, written with the board as every save writes it
+      await saveNow();
       await openBoard(pb);
       return;
     }

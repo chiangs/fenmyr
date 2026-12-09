@@ -316,7 +316,7 @@ export function timerCheck() {
   if (!timer.warned && left <= 120000) void timerWarn();
 }
 
-export function init38() {
+export function initTimer() {
   try {
     timer = readTimer(JSON.parse(localStorage.getItem(TIMER_KEY) || 'null'));
   } catch {

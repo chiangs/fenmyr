@@ -105,7 +105,7 @@ export function stampAt(w: { x: number; y: number }, st: Stamp) {
   stage.appendChild(b);
   setTimeout(() => b.remove(), 500);
 }
-export function init51() {
+export function initStamps() {
   STAMPS = {
     myra: [
       ['Myra', M('')],

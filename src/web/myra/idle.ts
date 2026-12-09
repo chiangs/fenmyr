@@ -85,7 +85,7 @@ export function idleCheck(anyway?: boolean) {
   saveIdle({ last: now, next: now + idleGap() });
   return name;
 }
-export function init36() {
+export function initMyraIdle() {
   appState.lastActive = Date.now();
   appState.lastKey = 0;
 

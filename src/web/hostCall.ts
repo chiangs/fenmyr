@@ -3,14 +3,6 @@ import type { Ops } from '../shared/ops.ts';
 import { TIMEOUTS } from './hostTimeouts.ts';
 import { settings } from './settings/settings.ts';
 
-declare global {
-  interface Window {
-    fenmyrHost?: { platform?: string; test?: boolean; post(msg: unknown): void; pathOf?(file: File): string };
-    fenmyrWindow?: { minimize(): void; maximize(): void; close(): void };
-    __fenmyrReply?: (id: number, ok: boolean, value: unknown) => void;
-  }
-}
-
 type Waiting = { res: (value: never) => void; rej: (err: Error) => void; limit?: ReturnType<typeof setTimeout> };
 
 // How the page reaches the host (src/host/main.ts). Outside the desktop app there is no host, and the bridge falls back.
@@ -22,14 +14,16 @@ export const pendingCalls = () => waiting.size;
 let seq = 0;
 // the host answers with window.__fenmyrReply(id, ok, value); a failure's value is { code, message }, which the call
 // rejects with as a HostError. An answer for a call that has timed out finds nothing waiting and is dropped.
-window.__fenmyrReply = (id, ok, value) => {
-  const w = waiting.get(id);
-  if (!w) return;
-  clearTimeout(w.limit);
-  waiting.delete(id);
-  if (ok) (w.res as (v: unknown) => void)(value);
-  else w.rej(readHostError(value));
-};
+export function listenForReplies() {
+  window.__fenmyrReply = (id, ok, value) => {
+    const w = waiting.get(id);
+    if (!w) return;
+    clearTimeout(w.limit);
+    waiting.delete(id);
+    if (ok) (w.res as (v: unknown) => void)(value);
+    else w.rej(readHostError(value));
+  };
+}
 // Every op that runs Claude Code takes Myra's chosen model. The record names each one, and the compiler fails when an
 // op gains a `myraModel` argument that isn't listed, so no call site passes the choice and none can forget it.
 // (an op with no arguments is typed with an index signature, which would match any name)

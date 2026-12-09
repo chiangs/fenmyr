@@ -3,7 +3,9 @@ import type { CardOf } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { remember, save } from '../core/history.ts';
+import { session, stillOn } from '../core/state.ts';
 import type { MenuItem } from '../features/export.ts';
+import { cardIn, changeBoard } from '../library/boardWrites.ts';
 import { chirp, say } from '../myra/say.ts';
 import { imageFromFile } from './spotify.ts';
 
@@ -54,17 +56,28 @@ async function copy(c: ImageCard) {
   chirp('Copied the image', 2500);
 }
 
-// the card keeps its place and width; its height follows the new picture, and an old crop or capture no longer applies
+// the card keeps its place and width; its height follows the new picture, and an old crop or capture no longer applies.
+// The board can be left while the file is read, so the picture goes to the card by its board and id, open or not.
 async function replace(c: ImageCard, f: File) {
+  const boardId = session.board.id;
   const im = await imageFromFile(f);
-  remember();
-  c.src = im.src;
-  c.h = Math.round((c.w * im.h) / im.w) + 16;
-  delete c.crop;
-  delete c.cropEdit;
-  delete c.capture;
-  renderCard(c);
-  selectOnly([c.id]);
+  if (stillOn(boardId)) remember();
+  let replaced: ImageCard | undefined;
+  await changeBoard(boardId, b => {
+    const x = cardIn(b, c.id);
+    if (x?.type !== 'image') return false;
+    x.src = im.src;
+    x.h = Math.round((x.w * im.h) / im.w) + 16;
+    delete x.crop;
+    delete x.cropEdit;
+    delete x.capture;
+    replaced = x;
+    return true;
+  });
+  const shown = replaced;
+  if (!shown || !stillOn(boardId)) return;
+  renderCard(shown);
+  selectOnly([shown.id]);
   save();
 }
 

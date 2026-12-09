@@ -37,7 +37,9 @@ import { openNewProject } from '../library/newProject.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { refreshBoards, renameBoard } from '../library/rowMenu.ts';
 import { boardsIn, moveBoard, putFolder } from '../library/tree.ts';
+import { players } from '../media/audio.ts';
 import { discardRecordings, recordingsRunning, stopRecordings } from '../media/recordings.ts';
+import { vids } from '../media/video.ts';
 import { card } from '../model/boards.ts';
 import { ANIMS, animIntent, animName, animRequest, lastAnim, playAnim, stopAnim } from '../myra/anim.ts';
 import { applyHeld, asItWouldLand, holdReply, planHeld, Turn } from '../myra/apply.ts';
@@ -274,6 +276,12 @@ const makeHooks = () => ({
   get sel() {
     return [...session.sel];
   },
+  get selWire() {
+    return session.selWire;
+  },
+  // each card's player, by its id: videos, and voice memos
+  videoPlayers: () => [...vids.entries()],
+  memoPlayers: () => [...players.entries()],
   placeSelbar,
   renderAll,
   get view() {
@@ -283,6 +291,6 @@ const makeHooks = () => ({
 });
 export type TestHooks = ReturnType<typeof makeHooks>;
 
-export function init65() {
+export function initTestHooks() {
   if (window.fenmyrHost?.test) window.__fenmyr = makeHooks();
 }

@@ -55,7 +55,7 @@ export function setFocus(on: boolean) {
     say('Focus mode: just these. Press Esc when you want everything back.');
   }
 }
-export function init18() {
+export function initCapture() {
   // clicking anywhere outside the box closes it (what you typed isn't saved unless you pressed Enter)
   closeOnOutsidePress(
     '.capture',

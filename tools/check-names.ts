@@ -7,8 +7,8 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const WINDOW_GLOBALS = new Set(['Fenmyr', 'Icon', 'Goo', 'FenmyrEditor', 'FenmyrDocx']);
 const UNDECLARED = new Set([2304, 2552]);
 
-const { config } = ts.readConfigFile(path.join(ROOT, 'tsconfig.json'), ts.sys.readFile);
-const { options, fileNames } = ts.parseJsonConfigFileContent(config, ts.sys, ROOT);
+const { config } = ts.readConfigFile(path.join(ROOT, 'src/web/tsconfig.json'), ts.sys.readFile);
+const { options, fileNames } = ts.parseJsonConfigFileContent(config, ts.sys, path.join(ROOT, 'src/web'));
 const host = ts.createCompilerHost(options);
 const read = host.readFile.bind(host);
 host.readFile = file => read(file)?.replace('// @ts-nocheck', '');

@@ -73,7 +73,8 @@ const TIMER_PRESETS = [
   { fill: '/timer 5 breather', title: '5 min breather', desc: 'Stand up, look away, stretch' },
 ];
 
-const GROUP_ORDER = Object.keys(SLASH_GROUPS);
+// read when asked, not when the file loads, because greet.ts and this file import each other
+const groupAt = (group: string) => Object.keys(SLASH_GROUPS).indexOf(group);
 
 function rows(value: string): SlashRow[] {
   if (/^\/timer *$/i.test(value) && !timer)
@@ -117,7 +118,7 @@ function rows(value: string): SlashRow[] {
   if (typed === undefined) return [];
   // a stable sort, so the registry's order holds inside each group
   return SLASH.filter(c => c.cmd.startsWith(typed.toLowerCase()))
-    .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group))
+    .sort((a, b) => groupAt(a.group) - groupAt(b.group))
     .map((c): SlashRow => {
       const words = esc(c.arg),
         arg = c.arg ? ` <i>${words}</i>` : '';

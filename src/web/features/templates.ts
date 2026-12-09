@@ -268,7 +268,7 @@ export function filterTpl() {
   const none = $('tplPick').querySelector('.tp-none');
   if (none instanceof HTMLElement) none.hidden = shown > 0 || !words.length;
 }
-export function init42() {
+export function initTemplates() {
   buildTplPick();
 
   $('tplPick').addEventListener('input', e => {

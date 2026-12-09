@@ -9,7 +9,7 @@ import { renderWires } from '../canvas/wires.ts';
 import { cropping, endCrop } from '../cards/crop.ts';
 import { copyOf, tilt, uid } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
-import { remember, save, travel } from '../core/history.ts';
+import { remember, save } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
 import { closeDoc, docCard } from '../docs/editor.ts';
 import { endEdit } from '../edit/editing.ts';
@@ -35,6 +35,7 @@ import { wrapSelection } from '../wireframe/sections.ts';
 import { groupSel, restack } from '../wireframe/stack.ts';
 import { initKeyed, keyedButton } from './keyed.ts';
 import { TOOL_KEYS } from './keymap.ts';
+import { travel } from './undo.ts';
 
 let CLEAN_EL: Element[] = [];
 
@@ -60,7 +61,7 @@ function setClean(on: boolean) {
 export const openSettingsKey = () => {
   if (!$('settings').classList.contains('on') && !$('onboard').classList.contains('on')) $('gearBtn').click();
 };
-export function init20() {
+export function initShortcuts() {
   // ---------- just the board: every panel tucks away (Ctrl+\, like Figma), and comes back with Ctrl+\ or Esc ----------
   CLEAN_EL = [
     ...['side', 'tray', 'tools', 'modeCard', 'dock', 'modebar', 'keys'].map(id => $(id)),

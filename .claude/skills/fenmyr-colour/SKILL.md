@@ -5,7 +5,8 @@ description: Change or add a colour, a token, a theme, or Follow Caelestia in Fe
 
 # Colour work in Fenmyr
 
-CLAUDE.md has the rules and the commands. This is how the parts fit and how to change them without repeating a mistake.
+CLAUDE.md has the colour rule and its check. This has the colour tools with their flags, how the parts fit, and how to
+change them without repeating a mistake.
 
 ## Where a colour lives
 
@@ -27,33 +28,64 @@ CLAUDE.md has the rules and the commands. This is how the parts fit and how to c
 
 ## Tools, in the order you'd use them
 
-1. `colour-fit.ts` rewrites where a colour is *used* onto a core token or a mix of two. `colour-derive.ts` rewrites what a
-   token *is*. Both take `--prefix` to work area by area and `--apply --pairs pairs.json`.
-2. `colour-compare.ts pairs.json --tolerance 0.02` proves it in the running app, in light and dark. A pair can name the old
-   dark value and the one mode it must hold in.
-3. `npm run visual`, then measure each changed state (see the pr-proof skill). `tests/themeAudit.ts` measures text contrast
+Each tool's header in `tools/` gives the rest of its options.
+
+1. `node tools/colour-convert.ts --map map.json --pairs pairs.json` moves raw colours in `web/style.css` onto variables
+   of the same value, from a map of colour to token. `--include`/`--exclude` pick rules by selector, `--dry` changes
+   nothing. Its header says how to write the map.
+2. `node tools/colour-fit.ts --core tools/colour-core.json --apply --pairs pairs.json` says which area colours are the
+   core tokens in disguise: each light and dark pair is matched to one core token or a mix of two, within a tolerance.
+   It rewrites where a colour is *used*. `--prefix` picks the area tokens, so you can work area by area, and `--apply`
+   rewrites the matched uses and drops the `body.dark` swaps they made redundant.
+3. `node tools/colour-derive.ts --core tools/colour-core.json --apply --pairs pairs.json` rewrites what a token *is*: it
+   turns area colours into mixes of the core tokens, so every use follows the theme. It fits each token in the mode it
+   is used in, writes the expressions to `src/web/settings/derived.ts`, removes the old definitions from
+   `web/style.css`, and lists what doesn't fit. It takes `--prefix` too.
+4. `node tools/colour-compare.ts pairs.json` proves a conversion changed nothing: the running app computes the same
+   colour from every old and new value in the pairs file, in light and dark mode. After `colour-fit` or `colour-derive`,
+   run it with `--tolerance 0.02`. A pair can name the old dark value and the one mode it must hold in.
+5. `node tools/themes-css.ts` writes `web/themes.css` from the theme table in `src/web/settings/themes.ts`: the core
+   colours, one block per theme, applied by the class on `<body>`, and the derived area colours from `derived.ts` in a
+   block on `<body>`. Change a colour in the tables, not in the CSS. `--check` fails when the file is out of date, and
+   `check:fast` runs it.
+6. `npm run visual`, then measure each changed state (see the pr-proof skill). `tests/themeAudit.ts` measures text contrast
    in every theme; `tests/greyMixes.ts` finds oklch mixes that would paint pink.
 
 ## Folding `body.dark` rules
 
 A `body.dark` rule in `style.css` is the older way to give an area its dark value. A fold turns the rule into a per-mode
-token and lowers the budget's `darkRules` count. CLAUDE.md gives each tool's options. Use them in this order:
+token and lowers the budget's `darkRules` count. Use the tools in this order:
 
-1. `dark-survey.ts` sorts the rules by area into delete, clean, check and blocked. Its answers are leads, not proof.
+1. `node tools/dark-survey.ts [--area name] [--status name]` counts the `body.dark` selectors in `web/style.css` by area
+   and by what can be done: delete (the declaration never applies or repeats the light rule), clean (fold into a token,
+   no rival), check (rivals named only by a tag or attribute) or blocked (no light twin, or a rival that shares a class
+   or id and would win). `--area` and `--status` list each rule with its light twin and rivals. Its answers are leads,
+   not proof: a hover rule and an on rule that fold together show each other as rivals, so prove a slice with a sweep
+   or `dark-probe.ts`.
 2. Save the stylesheet from before the fold with `git show origin/main:web/style.css > base.css`. Run `npm run build`,
-   then take a `dark-sweep.ts` snapshot with `--css base.css`. It records the colours of each rule's elements in the
-   scenes of `dark-scenes.ts`, in all six looks.
-3. `dark-fold.ts plan` lists the rules it can fold and says why it skips the others. `apply --manifest out.json` writes
-   the tokens into `derivedModes.ts` and removes the dark rules. Then run `node tools/themes-css.ts` and
-   `node tools/budget.ts --write`.
-4. Build again, take a second snapshot with the same `base.css`, and diff the two. A value that moved means a rival rule
-   now wins.
-5. `dark-fold.ts mutate out.json` sets every new token to red in `themes.css`. Sweep a third time. `verify` compares
-   the red sweep with an earlier one and marks a folded rule `DEAD in dark` when its dark colours did not turn red. A
-   rival always beats that rule, so delete the dark rule and keep the light one. `node tools/themes-css.ts` takes the red
-   out.
+   then `node tools/dark-sweep.ts snapshot before.json --css base.css [--lines a-b] [--match text] [--scenes words]
+   [--looks words]`. For every `body.dark` rule in `base.css` it finds the elements in the scenes of
+   `tools/dark-scenes.ts` (the selection bar and its popovers, the doc, Settings, Myra's chat, the library, the phone,
+   the plan preview and more), forces the hover or focus the selector asks for, and records the colours the rule
+   declares, in all six looks. `--scenes` and `--looks` run only those whose name has one of the words, to try a scene.
+3. `node tools/dark-fold.ts plan` lists the rules it can fold and says why it skips the others. For each rule the survey
+   finds a twin for, the light rule reads a new `--m-` token holding the light and dark value, and the dark rule goes. It
+   skips a rule with a raw colour, a variable an element redefines, or an element no sweep scene shows, and says why.
+   `apply [--sweep all.json] [--lines a-b] [--skip n] --manifest out.json` writes the tokens into `derivedModes.ts` and
+   removes the dark rules. Then run `node tools/themes-css.ts` and `node tools/budget.ts --write`.
+4. Build again, take a second snapshot with the same `base.css`, and run `node tools/dark-sweep.ts diff before.json
+   after.json`. A value that moved means a rival rule now wins.
+5. `dark-fold.ts mutate out.json` sets every new token to red in `themes.css`, so a sweep can show which are live. Sweep
+   a third time. `verify` compares the red sweep with an earlier one and marks a folded rule `DEAD in dark` when its dark
+   colours did not turn red. A rival always beats that rule, so delete the dark rule and keep the light one.
+   `node tools/themes-css.ts` takes the red out.
 6. A rule whose element no scene shows is BLIND, and the snapshot lists it and exits 1. Add a scene to `dark-scenes.ts`.
-   For what no scene can reach, such as the range track's pseudo-element, add a step to `dark-probe.ts`.
+   For what no scene can reach, such as the range track's pseudo-element, add a step to `dark-probe.ts`:
+   `node tools/dark-probe.ts snapshot out.json`, then `node tools/dark-probe.ts diff before.json after.json`. It reads
+   the colours the running app computes for the folded elements (plain, hovered, selected) in Default and the four
+   themes, light and dark, and lists any value that moved with its OKLab distance. Take the snapshot before and after,
+   with `npm run build` each time; each fold adds its elements to the steps in the tool. The sweep is the same proof
+   without writing a step per rule.
 
 ## Mistakes already made, and what now stops them
 

@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../.tsbuild/host"
+  },
+  "include": ["**/*", "icon-names.json"],
+  "references": [
+    {
+      "path": "../shared"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ import { shapeSVG } from '../cards/shapes.ts';
 import { clamp } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
 import { save } from '../core/history.ts';
-import { session } from '../core/state.ts';
+import { session, stillOn } from '../core/state.ts';
 import { startEdit } from '../edit/editing.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
 import { coolMic } from '../media/audio.ts';
@@ -247,7 +247,10 @@ export function placeAt(w: Point) {
     renderCard(c);
     selectOnly([c.id]);
     save();
-    void readyToRecord().then(() => renderCard(c));
+    const boardId = session.board.id;
+    void readyToRecord().then(() => {
+      if (stillOn(boardId)) renderCard(c);
+    });
   }
   if (c.type === 'video') {
     c.ready = true;
@@ -257,7 +260,7 @@ export function placeAt(w: Point) {
     void camOn(c);
   } // it waits for Start recording, so nothing records by surprise
 }
-export function init41() {
+export function initPlacing() {
   addEventListener(
     'pointermove',
     e => {

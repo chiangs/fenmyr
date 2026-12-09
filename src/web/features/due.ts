@@ -2,12 +2,13 @@ import { calledBy, hasPart, labelOf, nounOf, partName, typesWithPart } from '../
 import { type Card, isRecord } from '../../shared/model.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { cardsEl } from '../core/dom.ts';
-import { remember, save, showWhatMyraMade } from '../core/history.ts';
+import { remember, save, whenWritten } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
 import { closeHome } from '../library/home.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { bdNow } from '../myra/birthday.ts';
 import { chirp, reply, say } from '../myra/say.ts';
+import { showWhatMyraMade } from '../myra/showMade.ts';
 import { calledAs } from '../richtext/render.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { osNotify } from './timer.ts';
@@ -301,8 +302,9 @@ export function slashDue(arg?: string) {
     acts,
   );
 }
-export function init32() {
+export function initDueReminders() {
   appState.dueHold = true;
+  whenWritten(() => dueIndex());
 
   addEventListener('focus', () => dueArm());
   document.addEventListener('visibilitychange', () => {

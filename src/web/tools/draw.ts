@@ -11,6 +11,7 @@ import { session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { hold } from '../myra/status.ts';
 import { cardEl, child, closestTo, elementById, htmlIn, isTyping } from '../ui/dom.ts';
+import { dragLoop } from '../ui/dragLoop.ts';
 import { setSlider, sliderHtml } from '../ui/slider.ts';
 import { INKS, inkPath } from './ink.ts';
 import { stopPlacing } from './place.ts';
@@ -141,10 +142,11 @@ export function exitDraw() {
 
 export const O = 5000;
 
+// a stroke the system takes back (a pen lifted off the screen) is kept as far as it was drawn, as letting go keeps it
 export function drawDown(e: PointerEvent) {
   strokeDown();
   const w = toWorld(e.clientX, e.clientY);
-  stage.setPointerCapture(e.pointerId);
+  dragLoop(e, { capture: stage, move: strokeMove, end: strokeUp });
   if (pen.tool === 'eraser') {
     erasing = true;
     eraseAt(e);
@@ -180,7 +182,7 @@ function eraseAt(e: PointerEvent) {
   });
   if (hit) save();
 }
-export function init50() {
+export function initPen() {
   let saved: unknown = null;
   try {
     saved = JSON.parse(localStorage.getItem('fenmyr:pen') || '{}');
@@ -217,19 +219,11 @@ export function init50() {
     const input = elementById('dbsInput', HTMLInputElement),
       wrap = child($('dbSize'), '.slider');
     input.addEventListener('input', () => setSize(tToSize(input.valueAsNumber / SLIDER_MAX)));
-    let held = false;
-    input.addEventListener('pointerdown', () => {
+    input.addEventListener('pointerdown', e => {
       paintSample(); // the board may have zoomed since the bubble was last drawn
-      held = true;
       $('dbSize').classList.add('sizing');
+      dragLoop(e, { end: () => $('dbSize').classList.remove('sizing') });
     });
-    const up = () => {
-      if (!held) return;
-      held = false;
-      $('dbSize').classList.remove('sizing');
-    };
-    addEventListener('pointerup', up);
-    addEventListener('pointercancel', up);
     // in real pixels, because a native step would move the handle along the curve
     input.addEventListener('keydown', e => {
       const step = Math.max(1, Math.round(curSize() * 0.08)),
@@ -290,58 +284,61 @@ export function init50() {
   addEventListener('pointermove', e => {
     if (!drawOn) return;
     const ring = document.getElementById('eraseRing');
-    if (ring) {
-      const r = stage.getBoundingClientRect();
-      ring.style.left = `${e.clientX - r.left}px`;
-      ring.style.top = `${e.clientY - r.top}px`;
-    }
-    if (erasing) return eraseAt(e);
-    if (!stroke) return;
-    const w = toWorld(e.clientX, e.clientY),
-      last = stroke.pts.at(-1);
-    if (last && Math.hypot(w.x - last[0], w.y - last[1]) < 1.5 / session.view.z) return;
-    stroke.pts.push([w.x, w.y, performance.now()]);
-    if (!liveSvg) return;
-    liveSvg.innerHTML = inkPath(
-      stroke.pts.map((p): InkPoint => [p[0] + O, p[1] + O, p[2]]),
-      stroke.tool,
-      stroke.size,
-      stroke.color,
-      false,
-    );
+    if (!ring) return;
+    const r = stage.getBoundingClientRect();
+    ring.style.left = `${e.clientX - r.left}px`;
+    ring.style.top = `${e.clientY - r.top}px`;
   });
+}
 
-  addEventListener('pointerup', () => {
-    if (!drawOn) return;
-    erasing = false;
-    if (!stroke) return;
-    const s2 = stroke;
-    stroke = null;
-    if (liveSvg) liveSvg.innerHTML = '';
-    const pad = penW(s2.tool, s2.size) + 4,
-      xs = s2.pts.map(p => p[0]),
-      ys = s2.pts.map(p => p[1]);
-    const x0 = Math.min(...xs) - pad,
-      y0 = Math.min(...ys) - pad,
-      w = Math.max(...xs) - x0 + pad,
-      h = Math.max(...ys) - y0 + pad;
-    const pts = s2.pts.map((p): InkPoint => [+(p[0] - x0).toFixed(1), +(p[1] - y0).toFixed(1), Math.round(p[2] ?? 0)]);
-    const c = card('drawing', {
-      x: x0,
-      y: y0,
-      w,
-      h,
-      ow: w,
-      oh: h,
-      r: 0,
-      pts,
-      pen: s2.tool,
-      size: s2.size,
-      ink: s2.color,
-    });
-    session.board.cards.push(c);
-    renderCard(c);
-    save();
-    noteStroke(c.id);
+function strokeMove(e: PointerEvent) {
+  if (!drawOn) return;
+  if (erasing) return eraseAt(e);
+  if (!stroke) return;
+  const w = toWorld(e.clientX, e.clientY),
+    last = stroke.pts.at(-1);
+  if (last && Math.hypot(w.x - last[0], w.y - last[1]) < 1.5 / session.view.z) return;
+  stroke.pts.push([w.x, w.y, performance.now()]);
+  if (!liveSvg) return;
+  liveSvg.innerHTML = inkPath(
+    stroke.pts.map((p): InkPoint => [p[0] + O, p[1] + O, p[2]]),
+    stroke.tool,
+    stroke.size,
+    stroke.color,
+    false,
+  );
+}
+
+function strokeUp() {
+  if (!drawOn) return;
+  erasing = false;
+  if (!stroke) return;
+  const s2 = stroke;
+  stroke = null;
+  if (liveSvg) liveSvg.innerHTML = '';
+  const pad = penW(s2.tool, s2.size) + 4,
+    xs = s2.pts.map(p => p[0]),
+    ys = s2.pts.map(p => p[1]);
+  const x0 = Math.min(...xs) - pad,
+    y0 = Math.min(...ys) - pad,
+    w = Math.max(...xs) - x0 + pad,
+    h = Math.max(...ys) - y0 + pad;
+  const pts = s2.pts.map((p): InkPoint => [+(p[0] - x0).toFixed(1), +(p[1] - y0).toFixed(1), Math.round(p[2] ?? 0)]);
+  const c = card('drawing', {
+    x: x0,
+    y: y0,
+    w,
+    h,
+    ow: w,
+    oh: h,
+    r: 0,
+    pts,
+    pen: s2.tool,
+    size: s2.size,
+    ink: s2.color,
   });
+  session.board.cards.push(c);
+  renderCard(c);
+  save();
+  noteStroke(c.id);
 }

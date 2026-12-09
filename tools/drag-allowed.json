@@ -1,0 +1,32 @@
+{
+  "allowed": [
+    {
+      "file": "src/web/input/touch.ts",
+      "reason": "Counts the fingers on the board for a pinch and a press-and-hold. It follows every finger at once rather than one drag, and a finger taken back ends the same way as one lifted."
+    },
+    {
+      "file": "src/web/myra/chatWindow.ts",
+      "reason": "Redraws what Myra sees after a press or a key changes the selection. It is not a drag: nothing is held between the press and the redraw."
+    },
+    {
+      "file": "src/web/settings/cursor.ts",
+      "reason": "The drawn cursor's pressed look while the mouse button is down. It is not a drag, and a cancel takes the look off as letting go does."
+    },
+    {
+      "file": "src/web/settings/panelHeights.ts",
+      "reason": "Springs a height grip's bulge on hover, press and release. The drag itself runs through dragLoop(); this only starts the spring towards its new goal."
+    },
+    {
+      "file": "src/web/ui/away.ts",
+      "reason": "Any input at all wakes the window from away. It is not a drag: each event only says someone is there."
+    },
+    {
+      "file": "src/web/ui/popover.ts",
+      "reason": "Measures how far every press travels so a press that closes a popup is not also a click. It follows all pointers for every watcher at once, and a cancelled press is dropped unmeasured."
+    },
+    {
+      "file": "src/web/ui/slider.ts",
+      "reason": "Thins a slider's handle while it is held. The native range input does the drag; a cancel lets the handle go as letting go does."
+    }
+  ]
+}

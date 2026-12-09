@@ -9,7 +9,7 @@ import { uid } from '../core/base.ts';
 import { save } from '../core/history.ts';
 import { session, stillOn } from '../core/state.ts';
 import { endEdit } from '../edit/editing.ts';
-import { cardIn, changeBoard } from '../library/boardWrites.ts';
+import { cardIn, changeBoard, toTrayOf } from '../library/boardWrites.ts';
 import { addVideo } from '../media/videoFile.ts';
 import { card } from '../model/boards.ts';
 import { removeSelected } from '../myra/helpers.ts';
@@ -221,10 +221,16 @@ export async function addImages(files: File[], at?: { x: number; y: number } | n
   const vfs = files.filter(f => f.type.startsWith('video/'));
   files = files.filter(f => !f.type.startsWith('video/'));
   const made: Card[] = vfs.map((f, n) => addVideo(f, at ? { x: at.x + n * 30, y: at.y + n * 30 } : null));
+  const boardId = session.board.id;
   let i = 0;
   for (const f of files) {
     if (!f.type.startsWith('image/')) continue;
     const c = await imageCardFrom(f);
+    // a picture read after the person opened another board waits in the Unsorted tray of the board it was dropped on
+    if (!stillOn(boardId)) {
+      await toTrayOf(boardId, [c]);
+      continue;
+    }
     if (toTray) {
       session.board.tray.unshift(c);
       renderTray();
@@ -251,9 +257,11 @@ export async function pictureForNote(c: CardOf<'note'>, files: File[]) {
     hasWords =
       !![shown('.note-body') ?? c.body, shown('.note-title') ?? titleOf(c)].join('').trim() || (c.tags || []).length;
   if (session.editing === c.id) endEdit();
+  const boardId = session.board.id;
   const pics: Card[] = [];
   for (const f of files) if (f.type.startsWith('image/')) pics.push(await imageCardFrom(f));
   if (!pics.length) return;
+  if (!stillOn(boardId)) return void (await toTrayOf(boardId, pics));
   let anchor: Card = c;
   const made: Card[] = [];
   const first = pics.shift();

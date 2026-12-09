@@ -1,9 +1,10 @@
-import type { CardOf } from '../../shared/model.ts';
+import type { Card, CardOf } from '../../shared/model.ts';
 import type { LinkPreview } from '../../shared/ops.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { save } from '../core/history.ts';
-import { session } from '../core/state.ts';
+import { session, stillOn } from '../core/state.ts';
+import { cardIn, changeBoard } from '../library/boardWrites.ts';
 import { removeSelected } from '../myra/helpers.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { CIC, host } from './shapes.ts';
@@ -61,23 +62,35 @@ export function wireLinkInput(c: CardOf<'link'>) {
     c.loading = true;
     renderCard(c);
     selectOnly([c.id]);
+    const boardId = session.board.id;
     let p: Partial<LinkPreview> = {};
     try {
       p = await Fenmyr.linkPreview(url);
       // ignores on purpose: a link that can't be previewed still gets its card, named by its host, and the host logs
       // the failed call
     } catch {}
-    Object.assign(c, {
-      url,
-      title: p.title || host(url),
-      description: p.desc || host(url),
-      image: p.image || '',
-      loading: false,
-      draft: '',
+    const image = p.image || '',
+      found = {
+        url,
+        title: p.title || host(url),
+        description: p.desc || host(url),
+        image,
+        loading: false,
+        draft: '',
+        h: image ? 210 : 52,
+      };
+    // the board can be left while this runs, so the preview goes to the card by its board and id, open or not
+    let filled: Card | undefined;
+    await changeBoard(boardId, b => {
+      const x = cardIn(b, c.id);
+      if (x?.type === 'link') filled = Object.assign(x, found);
+      return !!filled;
     });
-    c.h = c.image ? 210 : 52;
-    renderCard(c);
-    selectOnly([c.id]);
-    save();
+    const shown = filled;
+    if (shown && stillOn(boardId)) {
+      renderCard(shown);
+      selectOnly([shown.id]);
+      save();
+    }
   };
 }

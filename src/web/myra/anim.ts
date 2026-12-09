@@ -150,6 +150,6 @@ export const animRequest = (q: string) => {
 // with thinking on, only sentences that ask for it (so "I love how this board looks" is left to the model)
 export const animIntent = (q: string) =>
   /group|sort|organi[sz]e|tidy|line up/i.test(q) ? '' : (ANIM_WORDS.find(([, re]) => re.test(q))?.[0] ?? '');
-export function init35() {
+export function initMyraAnim() {
   appState.flightLive = false;
 }

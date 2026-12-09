@@ -1,9 +1,7 @@
 import { windowOf } from '../../shared/contextFit.ts';
 import type { SongLyrics } from '../../shared/ops.ts';
-import { renderCard } from '../canvas/render.ts';
-import { renderWires } from '../canvas/wires.ts';
 import { parentOf } from '../cards/collection.ts';
-import { codeOf, messageOf, tilt } from '../core/base.ts';
+import { codeOf, messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
@@ -41,24 +39,8 @@ import { chatSketches, sketchPictures, sketchTokens } from './sketchSees.ts';
 import { initSlashMenu, slash } from './slash.ts';
 import { initStatus, noteSignIn, paintStatus, startJob } from './status.ts';
 import { initStop } from './stopWork.ts';
+import { tidyNotes } from './tidyNotes.ts';
 import { dropVibe, isReadingAsk, vibeAsk, vibeSees } from './vibeHeld.ts';
-
-// without AI (switched off, or Claude Code not installed) Myra still helps with the simple stuff, right here on your computer
-export function tidyNotes() {
-  const notes = session.board.cards.filter(c => c.type === 'note' && !parentOf(c.id));
-  if (!notes.length) return 0;
-  const x0 = Math.min(...notes.map(c => c.x)),
-    y0 = Math.min(...notes.map(c => c.y));
-  notes.forEach((c, i) => {
-    c.x = x0 + (i % 4) * 250;
-    c.y = y0 + Math.floor(i / 4) * 180;
-    c.r = tilt();
-    renderCard(c);
-  });
-  renderWires();
-  save();
-  return notes.length;
-}
 
 // set when Claude Code answered that it isn't signed in, so the next offline line offers the how-to
 let signinHint = false;
@@ -216,6 +198,8 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
   } // look again first: they may have just set it up
   if (!navigator.onLine)
     return cannot("You're offline, so I can't think with Claude right now. I'll be back when the internet is.");
+  // what she is sent is read from the open board, so a board opened while she looked for Claude Code sends nothing
+  if (!turn.stillOpen()) return unsent();
   if (confirmed) addMsg('myra', 'Making it… this can take a minute ✦');
   const job = startJob({ kind: 'thinking' });
   run.working(job);
@@ -233,6 +217,12 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
       aiGrants(session.board),
     ),
     files = askFilesOf(sees.added);
+  // a board opened while her notes were read: nothing is sent, nor said in the chat of the board now open
+  const left = () => {
+    job.end();
+    unsent();
+  };
+  if (!turn.stillOpen()) return left();
   if (chosen.refused.length) addMsg('myra', leftOut(chosen.refused));
   if (grants.length) {
     ctx.asked = true;
@@ -242,6 +232,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
       // ignores on purpose: reading a vault skips the one it can't read, so she answers without notes
     } catch (_e) {}
   }
+  if (!turn.stillOpen()) return left();
   // the notes they chose go first, so the cap on notes never drops one
   ctx.used = [...chosen.used, ...ctx.used];
   const notes = (ctx.tasks ? ctx.tasks.notes : 0) + ctx.used.length;
@@ -259,6 +250,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
       sketches = await sketchPictures(drawn, session.board.cards),
       cards = sees.pictures ? await cardPicturesOf(session.board.cards, picked) : NO_CARD_PICTURES;
     if (run.stopped) return;
+    if (!turn.stillOpen()) return unsent();
     const count = sketches.length + cards.pictures.length,
       pictures = { count, tokens: sketchTokens(drawn) + cards.tokens },
       { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures, run.mine);
@@ -329,7 +321,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     job.end();
   }
 }
-export function init31() {
+export function initChat() {
   initStatus();
   // with the chat open she perches at the start of its header, and hops back to her box when it closes
   initPerch();

@@ -25,7 +25,7 @@ function keepOfflineCopy() {
 let fitted: string | null = null;
 export const fittedBoard = () => fitted;
 
-export function init64() {
+export function initStart() {
   keepOfflineCopy();
   // ---------- start ----------
   void (async () => {

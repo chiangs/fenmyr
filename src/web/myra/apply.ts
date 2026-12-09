@@ -19,7 +19,7 @@ import { renderAll, renderCard } from '../canvas/render.ts';
 import { renderTray } from '../canvas/tray.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { uid } from '../core/base.ts';
-import { remember, save, showWhatMyraMade } from '../core/history.ts';
+import { remember, save } from '../core/history.ts';
 import { appState, session, stillOn } from '../core/state.ts';
 import { mdToHTML } from '../docs/docText.ts';
 import { docCard, ed, syncDoc } from '../docs/editor.ts';
@@ -35,6 +35,7 @@ import { namedIn, planBoard, type ViewAt } from './plan.ts';
 import { replyLine } from './replyLine.ts';
 import { keepReply } from './replyMemory.ts';
 import { reply, say } from './say.ts';
+import { showWhatMyraMade } from './showMade.ts';
 
 const LEFT_ALONE = 'Another board is open now, so I’ve left the one you asked about as it was.';
 const AFTER = 'I’ve made the changes on the board, and Undo puts them back, but something after that went wrong.';

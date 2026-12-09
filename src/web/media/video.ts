@@ -4,14 +4,14 @@ import { selectOnly } from '../canvas/selection.ts';
 import { clamp } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
-import { byId, session } from '../core/state.ts';
+import { byId, session, stillOn } from '../core/state.ts';
 import { ask } from '../myra/chat.ts';
 import { chirp } from '../myra/say.ts';
 import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { cardEl } from '../ui/dom.ts';
 import { fmtT } from './audio.ts';
-import { devicePick, openMedia } from './devices.ts';
+import { devicePick, openMedia, stopTracks } from './devices.ts';
 import { addRecording, dropRecording } from './recordings.ts';
 import { offerToWrite, transcribe } from './transcribe.ts';
 import { fillVideo } from './videoFile.ts';
@@ -117,10 +117,13 @@ export function setupVideo(c: VideoCard, el: HTMLElement) {
 export async function camOn(c: VideoCard): Promise<Cam | null> {
   const on = cams.get(c.id);
   if (on) return on;
-  let stream: MediaStream;
-  try {
-    stream = await openMedia(true);
-  } catch (_e) {
+  const boardId = session.board.id;
+  const stream = await openMedia(true).catch(() => null);
+  if (!stillOn(boardId)) {
+    if (stream) stopTracks(stream);
+    return null;
+  }
+  if (!stream) {
     c.camErr = `Fenmyr needs the camera. Turn it on in ${privacy('Camera')}, then click Start recording again.`;
     c.camRest = false;
     renderCard(c);
@@ -155,9 +158,7 @@ export function camOff(id: string) {
   const cam = cams.get(id);
   if (!cam) return;
   clearInterval(cam.tick);
-  cam.stream.getTracks().forEach(t => {
-    t.stop();
-  });
+  stopTracks(cam.stream);
   cams.delete(id);
 }
 
@@ -392,7 +393,7 @@ export const privacy = (what: string) =>
   Fenmyr.platform === 'windows'
     ? `Windows Settings → Privacy & security → ${what}`
     : `System Settings → Privacy & Security → ${what}`;
-export function init45() {
+export function initVideo() {
   // ---------- video cards: record yourself with the camera, or drop in a video file ----------
   SPK = Icon('volume', { size: 15 }) + Icon('volume-off', { size: 15 });
 }
