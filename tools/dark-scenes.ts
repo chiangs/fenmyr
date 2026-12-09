@@ -276,7 +276,9 @@ export const SCENES: Scene[] = [
         .fill('', { timeout: 1000 })
         .catch(() => undefined);
       await pressEscape(page);
-      await page.locator('#cards [data-id="doc"]').dblclick();
+      // the bar's Open button, not a double click: by now the chat's plan has zoomed the board out, and the sidebar covers the card
+      await SELECTED('doc')(page);
+      await page.locator('#selbar [data-sb="open"]').click();
       await page.waitForSelector('.dv-prose', { timeout: 8000 });
     },
   },
