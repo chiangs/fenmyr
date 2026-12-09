@@ -25,7 +25,7 @@ jobs:
     steps:
       - name: Install packages
         run: |
-          pacman -Syu --noconfirm --needed git nodejs npm electron fontconfig ttf-dejavu nss alsa-lib gtk3 libxss libxtst at-spi2-core libdrm mesa
+          pacman -Syu --noconfirm --needed git nodejs npm fontconfig ttf-dejavu nss alsa-lib gtk3 libxss libxtst at-spi2-core libdrm mesa
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0

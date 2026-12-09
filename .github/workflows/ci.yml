@@ -28,10 +28,12 @@ jobs:
       image: archlinux:latest
       options: --shm-size=1g   # Chromium shares big messages through /dev/shm; Docker's default 64 MB is far below any desktop's
     steps:
+      # The libraries the Electron in node_modules needs, not Arch's electron package: only install.sh runs that, so
+      # only `install` adds it (tests/ciTiers.ts holds this)
       - &packages
         name: Install packages
         run: |
-          pacman -Syu --noconfirm --needed git nodejs npm electron fontconfig ttf-dejavu nss alsa-lib gtk3 libxss libxtst at-spi2-core libdrm mesa
+          pacman -Syu --noconfirm --needed git nodejs npm fontconfig ttf-dejavu nss alsa-lib gtk3 libxss libxtst at-spi2-core libdrm mesa
       - &checkout
         uses: actions/checkout@v5
         with:
@@ -51,18 +53,18 @@ jobs:
   # at the end (runsAlone in tools/test-parts.ts). The split weighs each file by its seconds in tools/test-times.json,
   # halved for a file that shares the runner, so the parts end together; each part's notice gives its time beside the
   # prediction, and the Test times workflow refreshes the file when they drift apart. Add a part here and the split
-  # follows. A pull request into main runs 19 jobs at once (checks, these 10, 4 Burn-in, install and 3 visual parts), under
+  # follows. A pull request into main runs 19 jobs at once (checks, these 12, 2 Burn-in, install and 3 visual parts), under
   # the 20 that GitHub's free plan runs side by side; tests/ciTiers.ts fails past 20.
   test:
     name: Tests ${{ matrix.part }}/${{ strategy.job-total }}
     if: github.event_name != 'pull_request' || !startsWith(github.base_ref, 'feat/')
     runs-on: ubuntu-latest
-    timeout-minutes: 20   # each part's tests take about 400 s two files at a time, after about 50 s of setup; 8 parts took 407 to 577 s
+    timeout-minutes: 20   # each part's tests take about 350 s two files at a time, after about 40 s of setup; 10 parts took 387 to 493 s
     container: *container
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - *packages
       - *checkout
@@ -136,17 +138,19 @@ jobs:
 
   # A new test proven only on a fast machine can reach CI with a timing bug. Each test file a pull request adds or
   # changes runs 5 times with every transition starting 50 ms late, so the bug shows here before it flakes elsewhere.
+  # In 2 parts beside a pull request into main's 12 test parts, which fill the 20 jobs that run at once, and in 4 for
+  # one into a feat/* branch, which runs no test parts.
   burn-in:
     name: Burn-in ${{ matrix.part }}/${{ strategy.job-total }}
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    # a change to a hundred tests at once, such as moving their sleeps to waits, takes over half an hour a part
-    timeout-minutes: 50
+    # a change to a hundred tests at once, such as moving their sleeps to waits, took over half an hour a part in 4 parts
+    timeout-minutes: 90
     container: *container
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: ${{ fromJSON(startsWith(github.base_ref, 'feat/') && '[1, 2, 3, 4]' || '[1, 2]') }}
     steps:
       - *packages
       - *checkout
@@ -165,6 +169,8 @@ jobs:
     container: *container
     steps:
       - *packages
+      - name: Arch's Electron, which install.sh runs the app with
+        run: pacman -S --noconfirm --needed electron
       - *checkout
       - *trust
       - name: Install from a fresh clone, run the installed copy, uninstall
