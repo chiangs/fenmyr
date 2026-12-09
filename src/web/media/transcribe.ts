@@ -63,7 +63,7 @@ export async function offerToWrite(c: Recording) {
         else if (card) voiceMemoAct(card, 'memo-tx');
       },
     },
-    { label: 'Not now', ghost: true, run: () => {} },
+    { label: 'Not now', quiet: true, run: () => {} },
   ];
   chirp(`Want me to write out your ${called(c)}?`, 10000, offer);
 }
@@ -105,6 +105,6 @@ export async function transcribe(c: Recording) {
         label: 'Turn into notes',
         run: () => (done.type === 'video' ? videoAct(done, 'vd-notes') : voiceMemoAct(done, 'memo-notes')),
       },
-      { label: 'Not now', ghost: true, run: () => {} },
+      { label: 'Not now', quiet: true, run: () => {} },
     ]);
 }

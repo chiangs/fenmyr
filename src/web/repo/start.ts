@@ -89,6 +89,6 @@ export function screenTip() {
       cls: 'next',
       run: () => prototypeThis(session.board.cards.filter(c => c.type === 'screen')),
     },
-    { label: 'Not now', ghost: true, run: () => {} },
+    { label: 'Not now', quiet: true, run: () => {} },
   ]);
 }

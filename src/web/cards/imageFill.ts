@@ -74,14 +74,14 @@ export function offerFill(spots: Spot[]) {
   if (settings.ai)
     acts.push({
       label: 'Draw simple illustrations (free)',
-      ghost: !!(settings.ai && settings.higgs),
+      quiet: !!(settings.ai && settings.higgs),
       run: () => drawFill(spots),
     });
   if (!acts.length) return;
   say(
     `There ${n === 1 ? 'is 1 image spot' : `are ${n} image spots`} waiting for pictures. ${settings.higgs ? 'Higgsfield makes real photos (that uses credits, and I check the price with you first), or I can draw simple illustrations for free.' : 'I can draw simple illustrations for them, free.'}`,
     0,
-    [...acts, { label: 'Leave them empty', ghost: true, run: () => {} }],
+    [...acts, { label: 'Leave them empty', quiet: true, run: () => {} }],
   );
 }
 
@@ -111,11 +111,11 @@ async function quoteFill(spots: Spot[]) {
       short
         ? [
             { label: 'Draw illustrations instead (free)', run: () => drawFill(spots) },
-            { label: 'Not now', ghost: true, run: () => {} },
+            { label: 'Not now', quiet: true, run: () => {} },
           ]
         : [
             { label: `Yes, make ${spots.length} ✦`, run: () => makeFill(spots) },
-            { label: 'Not now', ghost: true, run: () => {} },
+            { label: 'Not now', quiet: true, run: () => {} },
           ],
     );
   } catch (e) {

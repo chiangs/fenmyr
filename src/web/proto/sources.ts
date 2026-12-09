@@ -39,7 +39,7 @@ export function keepSources(b: Board, sources: Sources) {
 // a stored card button, while its card is still on the board
 export function sourceButton(id: string): SayAction | null {
   const c = cardById(id);
-  return c ? { label: `↗ ${cardName(c)}`, ghost: true, run: () => showCard(id) } : null;
+  return c ? { label: `↗ ${cardName(c)}`, quiet: true, run: () => showCard(id) } : null;
 }
 
 // the code pane's row of the cards a file came from

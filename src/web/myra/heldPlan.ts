@@ -180,7 +180,7 @@ function backButton(): SayAction {
   let used = false;
   return {
     label: 'Bring plans back',
-    ghost: true,
+    quiet: true,
     run: () => {
       if (used || !skipped) return;
       used = true;
@@ -265,11 +265,11 @@ export function planPieces(a: PlanAct): Piece[] {
   if (w)
     pieces.push(
       { slot: 'reply', button: { label: 'Do it', after: 'stay', run: () => doIt(w) } },
-      { slot: 'reply', button: { label: 'Change the plan', ghost: true, after: 'stay', run: changePlan } },
-      { slot: 'reply', button: { label: 'Cancel', ghost: true, after: 'stay', run: () => dismiss(w) } },
+      { slot: 'reply', button: { label: 'Change the plan', quiet: true, after: 'stay', run: changePlan } },
+      { slot: 'reply', button: { label: 'Cancel', quiet: true, after: 'stay', run: () => dismiss(w) } },
       {
         slot: 'reply',
-        button: { label: 'Skip plans', ghost: true, title: SKIP_TIP, after: 'stay', run: () => skipPlans(w) },
+        button: { label: 'Skip plans', quiet: true, title: SKIP_TIP, after: 'stay', run: () => skipPlans(w) },
       },
     );
   return pieces;

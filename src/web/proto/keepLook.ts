@@ -130,7 +130,7 @@ async function keepLook(board: string, replacing = false) {
   if (design && hasWords(design) && !replacing) {
     return void reply('This prototype’s design already has words in it. Shall I replace them with this guide?', 0, [
       { label: 'Replace', cls: 'next', run: () => void keepLook(board, true) },
-      { label: 'Not now', ghost: true, run: () => {} },
+      { label: 'Not now', quiet: true, run: () => {} },
     ]);
   }
 
@@ -171,6 +171,6 @@ export function offerLook(asked: boolean) {
   const id = b.id;
   (asked ? reply : chirp)(OFFER, 12000, [
     { label: 'Keep the look', cls: 'next', run: () => void keepLook(id) },
-    { label: 'Not now', ghost: true, run: () => {} },
+    { label: 'Not now', quiet: true, run: () => {} },
   ]);
 }

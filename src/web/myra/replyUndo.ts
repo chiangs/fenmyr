@@ -57,7 +57,7 @@ export function changesPieces({ reply: id, set, lines }: Extract<ChatAction, { k
   if (record && undoable(record, session.board))
     pieces.push({
       slot: 'reply',
-      button: { label: 'Undo', ghost: true, title: UNDO_TIP, after: 'stay', run: () => undoReply(id) },
+      button: { label: 'Undo', quiet: true, title: UNDO_TIP, after: 'stay', run: () => undoReply(id) },
     });
   return pieces;
 }

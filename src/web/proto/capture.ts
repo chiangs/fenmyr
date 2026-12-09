@@ -72,7 +72,7 @@ export async function takeCapture(b: Prototype) {
     'Everything in the prototype has to be committed before I can capture it, so the picture always matches a version you can come back to. I can commit it now and then take the capture.',
     [
       { label: 'Commit and capture', cls: 'next', run: () => commitThenTake(b, root, message) },
-      { label: 'Not now', ghost: true, run: () => {} },
+      { label: 'Not now', quiet: true, run: () => {} },
     ],
   );
 }

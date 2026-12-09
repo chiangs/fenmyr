@@ -80,13 +80,13 @@ export function drawActs(
   const pieces = acts.flatMap(a => piecesOf(a).map((p): [Act, Piece] => [a, p]));
   const button = (
     into: HTMLElement,
-    { label, cls, ghost, title, after, live, held, run }: Button,
+    { label, cls, quiet, title, after, live, held, run }: Button,
     a: Act,
     slotActs: readonly Act[],
   ) => {
     const b = into.appendChild(document.createElement('button'));
     b.textContent = label;
-    b.className = cls || (ghost ? 'ghost' : '');
+    b.className = cls || (quiet ? 'm-quiet' : '');
     if (title) b.title = title;
     b.onclick = () => {
       if (held?.()) return;

@@ -133,6 +133,23 @@ try {
     'a request during a build waits, with its first line and Cancel',
   );
   assert(!(await texts()).some(t => /still writing|Ask me again/.test(t)), 'and Myra doesn’t turn it away');
+  // a quiet button in a build's bordered block has no fill in Default dark, where the drag preview's surface once reached it
+  const setMode = async (mode: 'light' | 'dark') => {
+    await page.evaluate(m => document.querySelector<HTMLElement>(`[data-seg="theme"] [data-v="${m}"]`)?.click(), mode);
+    await quiet(page, { motion: false });
+  };
+  await setMode('dark');
+  assert.deepStrictEqual(
+    await page.evaluate(() => {
+      const b = [...document.querySelectorAll<HTMLElement>('#mcList .mc-msg.bare .m-acts button')].find(
+        x => x.textContent === 'Cancel',
+      );
+      return [document.body.classList.contains('dark'), b ? getComputedStyle(b).backgroundColor : 'no button'];
+    }),
+    [true, 'rgba(0, 0, 0, 0)'],
+    'in Default dark, Cancel in a build’s block has no fill',
+  );
+  await setMode('light');
   const [reply, waiting] = (await texts()).slice(-2);
   assert(
     reply === 'Writing it now.' && waiting?.startsWith('Waiting'),

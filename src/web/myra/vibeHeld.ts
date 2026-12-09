@@ -144,7 +144,7 @@ export function holdReading(board: string, reading: VibeReading, hers: MyraReply
   if (session.board.kind === 'prototype')
     reply(text, 0, [
       { label: 'Build it', run: () => buildIt(id) },
-      { label: 'Cancel', ghost: true, run: () => setAside(id) },
+      { label: 'Cancel', quiet: true, run: () => setAside(id) },
     ]);
   else {
     const offer = vibeOffer(hers, v.what, v.cards, text);
@@ -161,7 +161,7 @@ function offerSongs(v: Vibe) {
   if (!songs) return;
   reply(songs.words, 0, [
     { label: 'Look it up', run: () => lookUpSongs(v.id, songs.cards) },
-    { label: 'Not now', ghost: true, run: () => skipSongs(v.id) },
+    { label: 'Not now', quiet: true, run: () => skipSongs(v.id) },
   ]);
 }
 

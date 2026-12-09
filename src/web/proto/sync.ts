@@ -116,7 +116,7 @@ export async function beforeBuild(b: Prototype, redo: Redo, go: () => Promise<vo
         held: () => stillBuilding(b, 'pull'),
         run: () => pullNow(b, redo).then(r => (r === true ? go() : r)),
       },
-      { label: 'Build anyway', ghost: true, run: go },
+      { label: 'Build anyway', quiet: true, run: go },
     ],
   );
 }

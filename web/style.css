@@ -352,7 +352,7 @@ html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width:
 .m-sources .m-link { min-width: 24px; min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklch, currentColor 40%, transparent); text-underline-offset: 2px; cursor: pointer; text-align: left; }
 .m-sources .m-link:hover { text-decoration-color: currentColor; }
 .m-acts button { padding: 8px 14px; border-radius: var(--pill-r); corner-shape: squircle; border: 1.5px solid var(--hilite); background: var(--snow); color: var(--chat-ink); font: 600 12px/1 var(--font); cursor: pointer; }
-.m-acts button.ghost { background: none; color: var(--snow); }
+.m-acts button.m-quiet { background: none; color: var(--snow); }
 .card .card-label.src { font: 600 11px/1.3 var(--font); padding: 4px 9px 5px; rotate: -2deg; }
 
 /* the board's own palette (left box) */
@@ -985,8 +985,8 @@ body.calm .seg::before, body.calm .seg button { transition: none; }
 .m-pill { background: var(--m-m-pill-bg); color: var(--ink); box-shadow: 0 12px 30px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); }
 .m-bubble { box-shadow: 0 12px 30px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); }
 .m-acts button { border-color: var(--m-m-acts-button-line); background: var(--m-m-acts-button-bg); color: var(--surface); }
-.m-acts button.ghost { background: none; color: var(--ink); }
-body.dark .m-acts button.ghost { background: none; color: var(--hilite); }
+.m-acts button.m-quiet { background: none; color: var(--ink); }
+body.dark .m-acts button.m-quiet { background: none; color: var(--hilite); }
 
 /* ---------- dark mode ---------- */
 body.dark { --sh: 0, 0, 0; --sh-k: 2.2;   /* dark mode: plain dark shadows, not an amber glow */
@@ -1063,8 +1063,8 @@ body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: 
 .mc-msg code { padding: 0 4px; border-radius: 5px; background: color-mix(in oklab, var(--ink) 8%, transparent); font: 500 .9em/1.3 ui-monospace, monospace; overflow-wrap: anywhere; }
 .mc-msg .m-acts { margin-top: 8px; }
 .mc-msg .m-acts button { background: var(--m-m-acts-button-bg); color: var(--paper); border-color: var(--m-m-acts-button-line); }
-.mc-msg .m-acts button.ghost { background: none; color: var(--ink); }
-body.dark .mc-msg .m-acts button.ghost { background: none; color: var(--hilite); }
+.mc-msg .m-acts button.m-quiet { background: none; color: var(--ink); }
+body.dark .mc-msg .m-acts button.m-quiet { background: none; color: var(--hilite); }
 .mc-msg.typing { display: flex; gap: 4px; padding: 13px 14px; }
 .mc-msg.typing i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in oklab, var(--on-myra-light) 70%, transparent); animation: mc-dot 1s ease-in-out infinite; }
 .mc-msg.typing i:nth-child(2) { animation-delay: .15s; } .mc-msg.typing i:nth-child(3) { animation-delay: .3s; }
@@ -1138,8 +1138,7 @@ body.dark .mc-msg .m-acts button { color: var(--chat-ink); }
 :is(.mc-msg.myra:not(.bare), .m-bubble) { background: var(--myra-light); color: var(--on-myra-light); }
 :is(.mc-msg.myra:not(.bare), .m-bubble) code { background: color-mix(in oklab, var(--on-myra-light) 8%, var(--myra-light)); }
 :is(.mc-msg.myra:not(.bare), .m-bubble) .m-acts button { background: var(--on-myra-light); color: var(--myra-light); border-color: var(--on-myra-light); }
-/* !important because body.dark .ghost, meant for the drag preview, paints every .ghost, buttons included, as a surface */
-:is(.mc-msg.myra:not(.bare), .m-bubble) .m-acts button.ghost { background: none !important; color: var(--on-myra-light); }
+:is(.mc-msg.myra:not(.bare), .m-bubble) .m-acts button.m-quiet { background: none; color: var(--on-myra-light); }
 :is(.mc-msg.myra:not(.bare), .m-bubble) .m-acts button.next { background: none; border: 1.5px solid color-mix(in oklab, var(--on-myra-light) 45%, transparent); color: var(--on-myra-light); }
 :is(.mc-msg.myra:not(.bare), .m-bubble) .m-acts button.next:hover { background: color-mix(in oklab, var(--on-myra-light) 8%, var(--myra-light)); }
 :is(.mc-msg.myra:not(.bare), .m-bubble) :is(.m-summary, .m-sources) b { opacity: 1; }
@@ -1305,9 +1304,7 @@ body.dark .card.box { background: none !important; }
 .bx-ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; text-align: center; color: var(--bx-ink); pointer-events: none; overflow: hidden; }
 .bx-ph svg.ico { width: 28px; height: 28px; }
 .bx-l { font: 500 12px/1.35 var(--font); max-width: 90%; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-/* Myra's quieter answer buttons share the .ghost name with the drag preview: keep them visible */
 .m-acts { flex-wrap: wrap; }
-.m-acts button.ghost { display: inline-block; position: static; z-index: auto; pointer-events: auto; box-shadow: none; border-radius: var(--pill-r); corner-shape: squircle; }
 /* wireframe pieces keep their stacking (a section's background must never jump over its words) */
 .card.wf:hover, .card.wf.dragging { z-index: 2; }
 

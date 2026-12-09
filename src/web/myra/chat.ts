@@ -385,7 +385,7 @@ export function initChat() {
 
   DL = [
     { label: 'Download Fenmyr ✦', run: getApp },
-    { label: 'Keep playing', ghost: true, run: () => {} },
+    { label: 'Keep playing', quiet: true, run: () => {} },
   ];
   appState.aiAnimAt = 0;
 }
