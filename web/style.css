@@ -1570,7 +1570,8 @@ body:not(.fancy-cursor) > .mcur { display: none; }
   transition: translate .3s cubic-bezier(.34, 1.56, .64, 1); }
 .mcur .tagbg { position: absolute; overflow: visible; pointer-events: none; transition: translate .3s cubic-bezier(.34, 1.56, .64, 1); filter: drop-shadow(0 5px 10px rgba(var(--sh), calc(.2 * var(--sh-k)))); }
 .mcur .tagbg path { fill: var(--myra); }
-.mcur .bub:empty + .tagbg, .mcur:has(.bub:empty) .tagbg { display: none; }
+/* a class, not :has(.bub:empty): Chromium rechecked that on every text change in the page, about 18 ms a key (#596) */
+.mcur:not(.named) .tagbg { display: none; }
 .mcur .bub:empty { display: none; }
 .mcur .ring { position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--myra-deep); opacity: 0; }
 .mcur.tap .ring { animation: mcurRing .45s ease-out; } .mcur.tap .tipv { animation: mcurTap .26s ease-out; }

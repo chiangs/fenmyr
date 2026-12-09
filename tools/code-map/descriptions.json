@@ -710,6 +710,7 @@
     "tests/caelestia.ts": "Follow Caelestia on every theme: three recorded schemes keep each theme's promises, take the scheme's surfaces and cards, and fall back for cards that would blur.",
     "tests/callTimeout.ts": "A call the host never answers fails with a timeout, a late answer changes nothing, one that waits on a person never times out, and panels that said Checking… say why they couldn’t check.",
     "tests/greyMixes.ts": "Finds every color-mix(in oklch, …) and fails when a side is white, black or a warm grey in any theme or mode, since Chrome tints those pink.",
+    "tests/hasEmpty.ts": "Fails when a rule in a stylesheet in web/ has a :has() whose argument holds :empty, which Chromium rechecks on every text change (about 18 ms a key typing, #596).",
     "tests/colourGlyphs.ts": "The selection bar's colour triggers on an icon, a title and a box each show a glyph for what they colour, No stroke takes a stroke off, and Default puts an icon's and a title's colour back.",
     "tests/colourFit.ts": "The colour fitter: a colour that is a core token, a mix of two, one that fits in light but not dark, and one that fits nothing.",
     "tests/colourConvert.ts": "The colour converter: hex and rgba, token pairs, comments and custom properties left alone, unknown colours reported, and a second run finding nothing.",
