@@ -13,6 +13,11 @@ import { boardsIn, foldersIn, holdsBoard, moveBoard, putFolder, saveLib, subFold
 let FBTN: { add: string; ren: string; del: string };
 export const FBTN_OF = (a: string) => (a === 'add' ? FBTN.add : a === 'ren' ? FBTN.ren : FBTN.del);
 
+// One click opens a board and a double-click renames it right here, so a click waits a beat to tell them apart. The
+// wait is shared by every row: the list can be drawn again between the two clicks, and the double-click on the new row
+// must still cancel the open the first click started on the old one.
+let tap: ReturnType<typeof setTimeout> | undefined;
+
 // the left box: a small tree (projects ▸ folders ▸ boards)
 export function boardRow(b: BoardSummary): Node {
   const r = document.createElement('div');
@@ -20,8 +25,6 @@ export function boardRow(b: BoardSummary): Node {
   const shade = tint(b.color);
   r.innerHTML = `<i style="background:${shade}"></i><span></span>`;
   child(r, 'span').textContent = b.name;
-  // one click opens the board; a double-click renames it right here (so wait a beat to tell them apart)
-  let tap: ReturnType<typeof setTimeout> | undefined;
   const name = child(r, 'span');
   r.onclick = () => {
     if (name.isContentEditable) return;
