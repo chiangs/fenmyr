@@ -66,6 +66,8 @@ const timerKind = (t: Timer): Kind =>
 // her faces follow the timer: sleepy through a break, shook in the last two minutes, and after a focus timer ends she sighs until you answer
 let glowT: ReturnType<typeof setTimeout> | undefined;
 let sighing = false;
+// counts the timers started: a finished timer's glow is decided up to 2.5 s after it ends, and a timer started since has put that glow out for good
+let started = 0;
 export let currentPose: Pose | null = null;
 
 export const setPose = (p: Pose | null) => {
@@ -127,6 +129,7 @@ export function startTimer(t: TimerAsk, replace = false, quiet = false): void {
     return;
   }
   clearGlow();
+  started++;
   timer = { end: Date.now() + t.secs * 1000, secs: t.secs, purpose: t.purpose, warned: t.secs < 180 };
   saveTimer();
   paintTimer();
@@ -277,16 +280,17 @@ async function timerDone() {
   partyMyra();
   osNotify("Time's up", t.purpose || `${durText(t.secs)} timer`);
   // the glow (and the sigh after focus) is decided once and never flips: when the rules are sure (a break by its words, or the model already said at the two-minute warning) it is at once; when not, the model gets a couple of seconds, then the rules decide
-  const doneAt = Date.now();
+  const doneAt = Date.now(),
+    mine = started;
   let decided = false;
   const decide = (kind: Kind) => {
-    if (decided) return;
+    if (decided || mine !== started) return;
     decided = true;
     setGlow(kind);
     if (kind !== 'break')
       setTimeout(
         () => {
-          if ($('mPill').classList.contains('glow-red')) {
+          if (mine === started && $('mPill').classList.contains('glow-red')) {
             sighing = true;
             setPose('sigh');
           }
