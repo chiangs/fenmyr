@@ -1,4 +1,4 @@
-import { still } from '../support/settled.ts';
+import { rect, still } from '../support/settled.ts';
 import { type Smoke, until } from './kit.ts';
 
 const PNG =
@@ -64,10 +64,26 @@ export async function pictures(t: Smoke) {
     await page.mouse.up();
   };
   const toTray = async () => {
-    const tr = await page.locator('#tray').boundingBox();
-    if (!tr) throw new Error('no Unsorted tray');
+    // the press is aimed at where the view will be after a fit, which glides for half a second; the cards and the tray
+    // are read once it has settled
+    await still(page);
+    const tr = await rect(page, '#tray');
     await drag(await firstCard(), { x: tr.x + 60, y: tr.y + 60 });
-    await until(t, () => window.__fenmyr.board.cards.length === 0 && window.__fenmyr.board.tray.length > 0);
+    const sent = () => window.__fenmyr.board.cards.length === 0 && window.__fenmyr.board.tray.length > 0;
+    await until(t, sent);
+    // a wait that ran out is left to the check that reads the state, but here the next step would only wait 30 s for an
+    // item that is not coming, and say nothing of why
+    if (!(await page.evaluate(sent)))
+      throw new Error(
+        `dropping on Unsorted left ${await page.evaluate(() => {
+          const M = window.__fenmyr;
+          return JSON.stringify({
+            cards: M.board.cards.map(c => c.id),
+            tray: M.board.tray.map(c => c.id),
+            sel: [...M.sel],
+          });
+        })}`,
+      );
   };
   // the tied group in Unsorted comes out whole: `count` cards on the board, none left in the tray
   const pull = async (count: number) => {
