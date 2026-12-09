@@ -1,5 +1,6 @@
-// Typing in a note's title changes that note's row in Layers and no other: the list swaps the one row, so a key does not
-// rewrite and restyle every row of a big board (#596). A card added or deleted still rebuilds the list.
+// Typing in a note's title changes that note's row in Layers and no other, and only once typing pauses: a key does not
+// rewrite the list, and the one row that changed is swapped when the keys stop, not every row restyled (#596). A card
+// added or deleted still rebuilds the list, and an empty board's message is written once, not on every redraw.
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
@@ -9,6 +10,7 @@ import { board, card } from './support/zipKit.ts';
 declare global {
   interface Window {
     __kept?: WeakSet<Element>;
+    __typed?: { keys: number[]; redraws: number[] };
   }
 }
 
@@ -32,6 +34,8 @@ const { page } = l;
 const c = checks();
 
 const TYPED = 'abcde';
+// the pause the list waits for after a key (TYPING_PAUSE in src/web/panels/layers.ts), less what a timer may fire early
+const PAUSED = 250;
 const TARGET = 'n2';
 const row = (id: string) => `#layers > .ly[data-key="${id}"]`;
 const rowsNow = () =>
@@ -70,13 +74,34 @@ try {
       window.__kept = new WeakSet(document.querySelectorAll('#layers > .ly'));
     });
 
-    let words = `Title ${TARGET}`;
+    // Whether the list redrew while keys were still coming is read from the page's own clock, not from how fast the test
+    // types: each key and each change to the list is stamped, and a change is allowed only when the last key before it is
+    // old enough. A slow machine that stalls between two keys then can't fail the check, and a list that redraws on a
+    // key, a frame after it, does.
+    await page.evaluate(() => {
+      const log: { keys: number[]; redraws: number[] } = { keys: [], redraws: [] };
+      window.__typed = log;
+      addEventListener('keydown', () => log.keys.push(performance.now()), true);
+      const list = document.getElementById('layers');
+      if (list)
+        new MutationObserver(() => log.redraws.push(performance.now())).observe(list, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+    });
+
+    const words = `Title ${TARGET}${TYPED}`;
+    await page.keyboard.type(TYPED);
     await shows(TARGET, words);
-    for (const ch of TYPED) {
-      await page.keyboard.type(ch);
-      words += ch;
-      await shows(TARGET, words);
-    }
+
+    const log = await page.evaluate(() => window.__typed);
+    if (!log?.redraws.length) throw new Error('the list did not redraw once typing paused');
+    const early = log.redraws.filter(at => {
+      const last = log.keys.filter(k => k <= at).pop();
+      return last !== undefined && at - last < PAUSED;
+    });
+    if (early.length) throw new Error(`the list redrew ${early.length} time(s) within ${PAUSED} ms of a key`);
 
     const after = await kept();
     const redrawn = Object.entries(after)
@@ -115,6 +140,31 @@ try {
     const want = left.filter(key => key !== 'n4');
     if (gone.join() !== want.join())
       throw new Error(`the rows are ${gone.join()} after deleting n4, not ${want.join()}`);
+  });
+
+  await c.check('an empty board’s message is drawn once and left alone', async () => {
+    const all = await rowsNow();
+    await page.evaluate(ids => {
+      window.__fenmyr.selectOnly(ids.filter(id => id !== null));
+    }, all);
+    await page.keyboard.press('Delete');
+    await page.waitForSelector('#layers > .ly-empty');
+    await quiet(page);
+    await page.evaluate(() => {
+      window.__kept = new WeakSet(document.querySelectorAll('#layers > .ly-empty'));
+    });
+    // each of these asks for the list again, and none of them changes it
+    for (let i = 0; i < 3; i++) {
+      await page.evaluate(() => {
+        window.__fenmyr.selectOnly([]);
+      });
+      await quiet(page);
+    }
+    const same = await page.evaluate(() => {
+      const kids = [...document.querySelectorAll('#layers > *')];
+      return kids.length === 1 && kids.every(e => window.__kept?.has(e));
+    });
+    if (!same) throw new Error('the empty board’s message was written again');
   });
 
   c.done();
