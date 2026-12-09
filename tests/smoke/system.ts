@@ -66,6 +66,7 @@ export async function system(t: Smoke) {
         preview: await Fenmyr.linkPreview(`${base}/page`),
         image: await Fenmyr.fetchImage(`${base}/pic.png`),
         noImage: await refused(Fenmyr.fetchImage(`${base}/gone.png`)),
+        random: CSS.supports('rotate', 'random(0deg, 360deg)'),
       };
     }, base)
     .finally(() => server.close());
@@ -91,6 +92,9 @@ export async function system(t: Smoke) {
       r.preview.title === 'Smoke page' && r.preview.desc === 'About the page' && r.preview.image === `${base}/pic.png`,
     fetchImage: r.image.startsWith('data:image/png;base64,') && r.noImage === "couldn't load that image",
   });
+  // #827 waits for the Chromium inside Electron to turn CSS random() on by default (today it needs the CSSRandomFunction
+  // Blink flag), and this is how someone finds out, when an Electron bump brings it
+  t.check('Chromium now ships CSS random() by default: start #827 and delete this check', !r.random, r.random);
   // what Copy diagnostics copies: the build, then the log in a fence with the line the app wrote as it started. The home
   // folder is the data folder here, and the log never names it, so ~ is checked where it can appear (tests/diagnosticsCopy.ts)
   const [build, text] = await page.evaluate(() => Promise.all([Fenmyr.appBuild(), Fenmyr.diagnostics('stable')]));
