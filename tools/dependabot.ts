@@ -45,10 +45,11 @@ const ENTRIES: readonly Entry[] = [
     holds: [{ name: 'typescript', below: '7', issue: 844 }],
   },
   {
-    // its build writes web/vendor/editor.js and docx.js, which are committed: tools/editor-stamp.ts says when they are stale
+    // its build writes web/vendor/editor.js and docx.js, which are committed: tools/editor-stamp.ts says when they are stale.
+    // One group, so a week's bumps share one pull request and one rebuild instead of conflicting in the one lockfile
     kind: 'npm',
     directory: '/tools/editor',
-    groups: [group('tiptap', '@tiptap/*'), group('docx', 'docx'), group('esbuild', 'esbuild')],
+    groups: [group('editor', '@tiptap/*', 'docx', 'esbuild')],
   },
   { kind: 'github-actions', directory: '/', groups: [group('actions', '*')] },
 ];
