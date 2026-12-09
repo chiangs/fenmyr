@@ -53,6 +53,7 @@ The main variables:
 | `--select` | `#0090f5` | Selection handles and the focus ring, the one cold colour. It is each theme's `focus` colour, which Follow Caelestia takes from the desktop |
 | `--border`, `--border-strong` | `#e4dccf`, worked out | Dividers, and the edge of an input or a toggle, which reads at the theme's contrast |
 | `--danger`, `--warn`, `--ok` | `#e0455a`, `#e8a317`, `#3fae6a` | Status colours, with `--on-status` for text on them |
+| `--on-danger`, `--danger-fill`, `--danger-hover` | `#ffffff`, `#d53a51`, `#c02240` (worked out per theme) | What a destructive button wears: the label, the fill (`--danger` itself when the label holds the theme's target on it, else moved in lightness until it does) and the hover, one step further from the label, so the label gains contrast |
 | `--sh` | `150, 95, 35` | The shadow colour, warm amber in light mode |
 
 People can change the board, dots, panels and accent per light and dark mode, and Follow Caelestia can replace them. New UI must therefore read its colours from these variables and must work in all six themes, light and dark.

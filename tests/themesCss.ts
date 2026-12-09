@@ -5,7 +5,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DERIVED } from '../src/web/settings/derived.ts';
-import { CSS_VARS, cardVars, LABEL_VAR, THEMES } from '../src/web/settings/themes.ts';
+import { cardVars, LABEL_VAR, THEMES } from '../src/web/settings/themes.ts';
+import { CSS_VARS } from '../src/web/settings/themeVars.ts';
 import { launch } from './support/launch.ts';
 
 const root = path.resolve(import.meta.dirname, '..'),

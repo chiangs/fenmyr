@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { ROOT } from '../tests/support/launch.ts';
 import { freshRepo, openPrototype } from '../tests/support/prototype.ts';
+import { ROW_DELETE_SCENES, VAULT_SURE_SCENES } from './dark-danger-scenes.ts';
 import { UPDATE_SCENES } from './dark-update-scenes.ts';
 
 // Escape, then a pause: while the chat is open its strip redraws on a key's release, one timer later, with whatever is
@@ -132,6 +133,7 @@ export const SCENES: Scene[] = [
     run: page => page.locator('.board-row').first().click({ button: 'right' }),
     done: page => pressEscape(page),
   },
+  ...ROW_DELETE_SCENES,
   {
     name: 'row rename',
     run: MENU_RENAME('.board-row', '.row-menu [data-m="ren"]'),
@@ -205,6 +207,7 @@ export const SCENES: Scene[] = [
       await TAB('connections')(page);
     },
   },
+  ...VAULT_SURE_SCENES,
   ...UPDATE_SCENES,
   {
     name: 'chat',
