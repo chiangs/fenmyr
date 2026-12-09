@@ -49,7 +49,7 @@ export function offerGuides() {
     12000,
     [
       { label: 'Add them', cls: 'next', run: () => addGuides(b.id) },
-      { label: 'Not now', ghost: true, run: () => {} },
+      { label: 'Not now', quiet: true, run: () => {} },
     ],
   );
   return true;

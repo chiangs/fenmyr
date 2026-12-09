@@ -31,7 +31,7 @@ export function tip(text: string) {
 export type SayAction = {
   label: string;
   cls?: string;
-  ghost?: boolean;
+  quiet?: boolean;
   held?: () => boolean;
   stays?: boolean;
   run: () => unknown;

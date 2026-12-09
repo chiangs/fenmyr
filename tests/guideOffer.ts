@@ -41,7 +41,7 @@ const offers = () =>
         .filter(m => m.firstChild?.textContent === t)
         .map(m =>
           [...m.querySelectorAll('.m-acts button')].map(
-            b => `${b.textContent}${b.classList.contains('ghost') ? ' (ghost)' : ''}`,
+            b => `${b.textContent}${b.classList.contains('m-quiet') ? ' (quiet)' : ''}`,
           ),
         ),
     OFFER,
@@ -107,7 +107,7 @@ try {
   await says(OFFER);
   assert.deepStrictEqual(
     await offers(),
-    [['Add them', 'Not now (ghost)']],
+    [['Add them', 'Not now (quiet)']],
     'after the build she offers, with Add them and Not now',
   );
   assert.deepStrictEqual(await remembered(), ['old'], 'and remembers the board');

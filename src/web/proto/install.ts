@@ -28,7 +28,7 @@ export function askInstall(packages: string[]) {
             })
             .catch(e => say(e instanceof Error ? e.message : String(e), 8000)),
       },
-      { label: 'Not now', ghost: true, run: () => {} },
+      { label: 'Not now', quiet: true, run: () => {} },
     ],
   );
 }

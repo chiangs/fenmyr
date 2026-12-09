@@ -23,7 +23,7 @@ const SKIPPING =
 const TIP = 'Do this, and make big changes straight away until Fenmyr closes';
 const BACK = 'Plans are back. I’ll show you big changes first.';
 const BACK_BUT = 'Skip plans is still on in Settings → Myra, so I’ll still make big changes straight away.';
-const WAITING = [':Do it', 'ghost:Change the plan', 'ghost:Cancel', 'ghost:Skip plans'];
+const WAITING = [':Do it', 'm-quiet:Change the plan', 'm-quiet:Cancel', 'm-quiet:Skip plans'];
 const skipBox = 'input[data-set="skipPlans"]';
 
 const failed: string[] = [];
@@ -146,7 +146,7 @@ await check('Skip plans does the plan, says how long it lasts, and offers Bring 
   assert.strictEqual((await plans()).at(-1)?.head, 'Done');
   assert.deepStrictEqual(
     (await rows()).at(-1)?.acts,
-    ['ghost:Bring plans back'],
+    ['m-quiet:Bring plans back'],
     'her line is the last, with its button',
   );
   assert.strictEqual((await rows()).at(-1)?.text, SKIPPING);

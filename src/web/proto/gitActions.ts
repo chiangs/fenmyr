@@ -54,7 +54,7 @@ export async function askCommit(b: Prototype, message: string) {
         held: () => stillBuilding(b, 'commit'),
         run: () => commit(b, where.root, said).catch(failed),
       },
-      { label: 'Not now', ghost: true, run: () => {} },
+      { label: 'Not now', quiet: true, run: () => {} },
     ],
   );
 }
@@ -85,7 +85,7 @@ async function askPush(b: Prototype) {
             })
             .catch(failed),
       },
-      { label: 'Not now', ghost: true, run: () => {} },
+      { label: 'Not now', quiet: true, run: () => {} },
     ],
   );
 }

@@ -51,6 +51,6 @@ export async function tellKeptAside() {
   } catch (_e) {}
   say(wordsForAll(fresh), 0, [
     { label: 'Show folder', run: () => Fenmyr.reveal() },
-    { label: 'Dismiss', ghost: true, run: () => {} },
+    { label: 'Dismiss', quiet: true, run: () => {} },
   ]);
 }
