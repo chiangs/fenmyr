@@ -15,6 +15,8 @@ import { initChannelRow, paintChannel } from './channelRow.ts';
 let updInfo: UpdateInfo | { error: true } | null = null;
 // the preview build asks about automatic updates every time it starts, until someone answers
 let answered = false;
+// while Update now runs, a check must not cover its progress or re-enable its button
+let updating = false;
 const button = (id: string) => elementById(id, HTMLButtonElement);
 // A Mac rebuilds the whole app, which takes minutes; Linux reinstalls in about half a minute.
 const howLong = () => (OS === 'mac' ? 'in a few minutes' : 'in about 30 seconds');
@@ -22,18 +24,24 @@ const howLong = () => (OS === 'mac' ? 'in a few minutes' : 'in about 30 seconds'
 // early, and then what it said takes the place of "Updating…". Until then the step it is on shows, asked for every 2 s,
 // so a wait of minutes is seen to move; `then` is what follows the step.
 function updateNow(show: (words: string) => void, then: string) {
-  return Fenmyr.updateNow(currentChannel()).then(
-    () =>
-      new Promise<never>((_, fail) => {
-        const ask = setInterval(async () => {
-          const p = await Fenmyr.updateProgress();
-          if (p?.stopped) {
-            clearInterval(ask);
-            fail(new Error(p.stopped));
-          } else if (p?.step) show(`${p.step} ${then}`);
-        }, 2000);
-      }),
-  );
+  updating = true;
+  return Fenmyr.updateNow(currentChannel())
+    .then(
+      () =>
+        new Promise<never>((_, fail) => {
+          const ask = setInterval(async () => {
+            const p = await Fenmyr.updateProgress();
+            if (p?.stopped) {
+              clearInterval(ask);
+              fail(new Error(p.stopped));
+            } else if (p?.step) show(`${p.step} ${then}`);
+          }, 2000);
+        }),
+    )
+    .catch(e => {
+      updating = false;
+      throw e;
+    });
 }
 
 // every kind of answer the host can give, read the same way
@@ -58,7 +66,7 @@ export function autoUpdateAnswered(on: boolean) {
 }
 
 export async function checkUpdate(force = false) {
-  if (!Fenmyr.native) return;
+  if (!Fenmyr.native || updating) return;
   let last = 0;
   try {
     last = Number(localStorage.getItem('fenmyr:updChecked')) || 0;
@@ -93,6 +101,7 @@ function updateLine(u: ReturnType<typeof readUpdate>, have: string) {
 }
 
 function showUpdate() {
+  if (updating) return;
   const u = readUpdate(updInfo),
     n = u.behind;
   if (u.since && !u.release) {

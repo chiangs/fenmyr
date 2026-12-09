@@ -26,6 +26,16 @@ if [ "$NAMED" = 1 ] && ! [[ "$TO" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ 
 fi
 ask() { if [ "$YES" = 1 ]; then REPLY="${2:-y}"; else read -r -p "$1" REPLY || true; REPLY="${REPLY:-${2:-y}}"; fi; }
 
+# before anything is fetched, so a Node.js that won't start leaves the clone as it was
+for tool in node npm; do
+  if command -v "$tool" >/dev/null && ! out="$("$tool" --version 2>&1)"; then
+    [ "$tool" = node ] && name="Node.js" || name="npm"
+    echo "  $name is installed but won't start, so nothing was changed:"
+    printf '%s\n' "$out" | head -n 3 | sed 's/^/    /'
+    echo "  Reinstall or update Node.js with your package manager, then run ./install.sh again."; exit 1
+  fi
+done
+
 if [ -n "$TO" ]; then
   echo "  Getting Fenmyr ${TO#v}…"
   git fetch --tags origin
