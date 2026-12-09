@@ -651,7 +651,7 @@
     "tests/buildStop.ts": "Tests that Stop and Ctrl+. end a prototype's running build and its waiting ones together with its questions, in one line of hers, and leave other boards' builds alone.",
     "tests/saveFails.ts": "A board file the host can't write makes the top bar say Couldn't save, and the write is tried again until it lands with every change.",
     "tests/closeFlush.ts": "A change made in the last 400 ms is in the board file after the window closes or Ctrl+Q quits, a failing write never stops the app closing, and a reload doesn't close the window.",
-    "tests/savedIndicator.ts": "The top bar says saved only once the board file has every change: a write that was going when a newer change came leaves saving… up.",
+    "tests/savedIndicator.ts": "The top bar says saved only once the board file has every change: a write that was going when a newer change came leaves saving… up, and keys typed while it says saving… do not write the bar again.",
     "tests/quietTimers.ts": "Tests that quiet() waits for the app\u2019s short timers and a write under way, not for a cleared timer, one of 1.5 s or more or a poll such as Myra\u2019s redraw, and that its failure names what it waits on.",
     "tests/sleepSwap.ts": "What tools/sleep-migrate.ts writes: waitForTimeout becomes quiet(page) with its import, settle(page, ms) loses its ms, a marked sleep is left and one above an assertion that nothing happened is held.",
     "tests/stillScript.ts": "Tests that still() waits for script motion as well as CSS: Myra’s hop, the view’s glide and a grip’s spring, and that a window left alone runs none.",
