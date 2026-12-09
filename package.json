@@ -29,13 +29,13 @@
     "dist:mac": "npm run build && electron-builder --mac dir"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
+    "@biomejs/biome": "^2.6.10",
     "@phosphor-icons/core": "^2.1.1",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/prismjs": "^1.26.6",
     "electron": "44.9.1",
     "electron-builder": "26.15.3",
-    "knip": "^6.44.0",
+    "knip": "^6.51.1",
     "linkedom": "^0.18.15",
     "playwright": "1.63.0",
     "typescript": "^6.0.3"
