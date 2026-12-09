@@ -1,7 +1,17 @@
 // Fills in the tokens a theme doesn't choose. A theme sets what someone picked: its board and panel, its ink, its accent
 // and the seven card fills. Everything else is worked out from those by rules, so the contrast the theme promises holds
 // for the derived colours too: text and status colours are moved in lightness until they read, and the rest are mixes.
-import { bestInk, contrast, hexOfOklch, mixHex, oklchOf, readableShade, solidOklch, vividShade } from '../ui/color.ts';
+import {
+  bestInk,
+  contrast,
+  hexOfOklch,
+  luminance,
+  mixHex,
+  oklchOf,
+  readableShade,
+  solidOklch,
+  vividShade,
+} from '../ui/color.ts';
 import type { Mode, Target, Tokens } from './themes.ts';
 
 export const TEXT: Record<Target, number> = { aa: 4.5, aaa: 7 };
@@ -38,6 +48,30 @@ export function strongBorder(border: string, ink: string, panel: string, target:
 export function onStatusOf(ink: string, panel: string, statuses: string[]) {
   const weakest = (text: string) => Math.min(...statuses.map(s => contrast(text, s)));
   return weakest(panel) >= weakest(ink) ? panel : ink;
+}
+
+// How far the hover of a destructive button moves from its fill, in OKLCH lightness, away from its label.
+const DANGER_STEP = 0.06;
+
+// What a destructive button wears (#632): the label that reads best on the status red, the fill, which is the red itself
+// when the label holds the target on it with 0.1 to spare and else its lightness moved away from the label (darker for a
+// light one, lighter for a dark one) until it does, and the hover, one step further the same way, so the label gains
+// contrast on hover where a mix toward it would lose it. `inks` are the theme's candidates for the label.
+export function dangerOf(danger: string, target: Target, inks: string[]) {
+  const need = TEXT[target] + 0.1,
+    onDanger = bestInk(danger, inks),
+    sign = luminance(onDanger) < luminance(danger) ? 1 : -1,
+    [L, C, H] = oklchOf(danger),
+    at = (lightness: number) => hexOfOklch([Math.min(1, Math.max(0, lightness)), C, H]);
+  let dangerFill = sign > 0 ? at(1) : at(0);
+  for (let i = 0; i <= 100; i++) {
+    const fill = i ? at(L + sign * i * 0.01) : danger;
+    if (contrast(onDanger, fill) >= need) {
+      dangerFill = fill;
+      break;
+    }
+  }
+  return { onDanger, dangerFill, dangerHover: at(oklchOf(dangerFill)[0] + sign * DANGER_STEP) };
 }
 
 // the ink on the soft accent, which Myra's send and stop button and the phone's Unsorted count are filled with: the first
@@ -104,6 +138,7 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     warn,
     ok,
     onStatus: onStatusOf(c.ink, c.panel, [danger, warn, ok]),
+    ...dangerOf(danger, target, [c.ink, c.panel, '#ffffff']),
     border: c.border,
     borderStrong: strongBorder(c.border, c.ink, c.panel, target),
     pen: c.ink,

@@ -1,7 +1,7 @@
 // The colour themes. Each one sets every token for its mode, and the contrast it promises: AA or AAA.
 // tests/themes.ts checks each theme against its promise, and the gaps a theme is still known to have.
 import { DARK_FILLS, DEEP, PASTELS } from './cardFills.ts';
-import { derive, onSoftOf, onStatusOf, quiet, segOf, strongBorder, switchOf } from './derive.ts';
+import { dangerOf, derive, onSoftOf, onStatusOf, quiet, segOf, strongBorder, switchOf } from './derive.ts';
 import type { CheckId } from './themeChecks.ts';
 
 export type Mode = 'light' | 'dark';
@@ -38,6 +38,9 @@ export type Tokens = {
   warn: string;
   ok: string;
   onStatus: string;
+  onDanger: string;
+  dangerFill: string;
+  dangerHover: string;
   pen: string;
   rec: string;
   snow: string;
@@ -66,43 +69,6 @@ export type Theme = {
   glass: Glass;
   solid: boolean;
   knownGaps: CheckId[];
-};
-
-// The CSS variable each token sets, in the order tools/themes-css.ts writes them. `bg` isn't here: the board's colour is
-// set at run time (a board can have its own). The cards' fills and link colour are written as --card-<key>.
-export const CSS_VARS: Record<Exclude<keyof Tokens, 'bg' | 'cards'>, string> = {
-  ink: '--ink',
-  inkSoft: '--ink-soft',
-  inkFaint: '--ink-faint',
-  inkInverse: '--ink-inverse',
-  panel: '--surface',
-  surface2: '--surface-2',
-  dot: '--dot',
-  blush: '--blush',
-  accent: '--pink-deep',
-  accentSoft: '--accent-soft',
-  onAccentSoft: '--on-accent-soft',
-  tglOnHandle: '--tgl-on-handle',
-  tglCheck: '--tgl-check',
-  segInk: '--seg-ink',
-  accentDeep: '--accent-deep',
-  accentText: '--accent-text',
-  accentTint: '--accent-tint',
-  accentWash: '--accent-wash',
-  accentMid: '--accent-mid',
-  onAccent: '--on-accent',
-  onPastel: '--on-pastel',
-  focus: '--select',
-  border: '--border',
-  borderStrong: '--border-strong',
-  danger: '--danger',
-  warn: '--warn',
-  ok: '--ok',
-  onStatus: '--on-status',
-  pen: '--pen-ink',
-  rec: '--rec',
-  snow: '--snow',
-  shade: '--shade',
 };
 
 // the variables a card's colours are written as: its fill and what reads on it. style.css gives each card its own
@@ -195,6 +161,7 @@ export const THEMES: Theme[] = [
       border: '#e4dccf',
       borderStrong: strongBorder('#e4dccf', '#3b342d', '#ffffff', 'aa'),
       onStatus: onStatusOf('#3b342d', '#ffffff', STATUS),
+      ...dangerOf(SAME.danger, 'aa', ['#3b342d', '#ffffff']),
       pen: '#3b342d',
       cards: cardsOf(PASTELS, '#3b342d', '#a24900'),
     },
@@ -232,6 +199,7 @@ export const THEMES: Theme[] = [
       border: '#332d25',
       borderStrong: strongBorder('#332d25', '#f6f2ec', '#242019', 'aa'),
       onStatus: onStatusOf('#f6f2ec', '#242019', STATUS),
+      ...dangerOf(SAME.danger, 'aa', ['#242019', '#ffffff']),
       pen: '#f0ebe4',
       cards: cardsOf(DARK_FILLS, '#3f3a34', '#842e00', {
         white: {

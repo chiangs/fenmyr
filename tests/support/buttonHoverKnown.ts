@@ -15,7 +15,6 @@ export const KNOWN: Known[] = [
   // danger
   ...group('a danger button with a hover of its own', [
     ['board | selbar | sb-ic | Delete', 'change', [CL]],
-    ['row menu | rowMenu | danger | Delete', 'readable'],
     ['doc table | dvPop |  | Delete table', 'change', [CL]],
   ]),
   // selected

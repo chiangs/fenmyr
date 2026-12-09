@@ -28,6 +28,9 @@
   --warn: #e8a317;
   --ok: #3fae6a;
   --on-status: #3b342d;
+  --on-danger: #ffffff;
+  --danger-fill: #d53a51;
+  --danger-hover: #c02240;
   --pen-ink: #3b342d;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -111,6 +114,9 @@ body.dark {
   --warn: #e8a317;
   --ok: #3fae6a;
   --on-status: #242019;
+  --on-danger: #ffffff;
+  --danger-fill: #d53a51;
+  --danger-hover: #c02240;
   --pen-ink: #f0ebe4;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -194,6 +200,9 @@ body.theme-midsummer {
   --warn: #a15c00;
   --ok: #287c41;
   --on-status: #ffffff;
+  --on-danger: #ffffff;
+  --danger-fill: #bc4946;
+  --danger-hover: #a83635;
   --pen-ink: #24302a;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -277,6 +286,9 @@ body.theme-clear {
   --warn: #7e3c00;
   --ok: #005e25;
   --on-status: #fbfaf6;
+  --on-danger: #ffffff;
+  --danger-fill: #972527;
+  --danger-hover: #830c16;
   --pen-ink: #14110e;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -360,6 +372,9 @@ body.dark.theme-polar-night {
   --warn: #be7717;
   --ok: #46975b;
   --on-status: #16202c;
+  --on-danger: #16202c;
+  --danger-fill: #db6460;
+  --danger-hover: #f07771;
   --pen-ink: #e6edf3;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -443,6 +458,9 @@ body.dark.theme-lantern {
   --warn: #e69c47;
   --ok: #6cbd7e;
   --on-status: #1e2125;
+  --on-danger: #1e2125;
+  --danger-fill: #ff8d86;
+  --danger-hover: #ff9f97;
   --pen-ink: #f4f2ee;
   --rec: #ff5a6e;
   --snow: #ffffff;
