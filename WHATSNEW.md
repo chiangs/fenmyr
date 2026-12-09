@@ -10,6 +10,15 @@ Write them for people, not for code: one line each, saying what changed and why 
 - Fenmyr does much less while its window is open but you're not touching it: the bars and the resize handle are placed again only when something changes, not on every frame, and a moving stamp's white edge is drawn once instead of on every frame.
 - Dragging a card, typing in a note inside a collection and typing with the Layers panel closed all make the window redo its layout less, so they cost less power.
 - With Motion off in Settings, Myra's button no longer wobbles and its glow holds still, as the stamps already do. Her glow still shows when she's busy.
+- If something is recording when you open another board, close Fenmyr or press **Update now**, Fenmyr asks first: **Keep recording**, or stop and go on. The recording is saved to its own card, and the microphone no longer stays on.
+- Your boards are safer. A board file Fenmyr can't read is set aside instead of being written over, and Fenmyr shows you where. A save that fails says **Couldn't save** and keeps trying until it works, and an edit made just before you close is saved.
+- An edit made while another board opens is saved to the board you made it on. Link previews, pictures and vault notes that finish after you switch boards land on the board you started them on, and an undo pressed while a board opens no longer copies the last board's cards into it.
+- A voice memo or video stops playing when you switch boards.
+- For a bug report, **Copy diagnostics** in Settings → About copies the version and Fenmyr's recent log, which keeps out your boards. A check in Settings that fails, such as Git and GitHub, says so instead of staying on "Checking…".
+- On a Mac, **Update now** reopens Fenmyr once the update is installed.
+- Renaming a kanban column keeps every letter you type, not just the first.
+- Renaming a board in the board list keeps every letter even when the list redraws, and the board's name at the top dims under a card as it should, even on a slow computer.
+- A drag the system interrupts now ends, so a card from Unsorted no longer stays stuck to the pointer, and panning with the Pen out stops when you let go.
 
 ## December 2026 · 1.1.0-beta.3
 

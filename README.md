@@ -177,7 +177,7 @@ An AppImage follows Stable only. A copy from a `.dmg` doesn't update.
 To install the beta on Linux or a Mac, run:
 
 ```bash
-git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.3
+git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.4
 ```
 
 A beta follows the Beta channel until you choose another, so later betas arrive with **Update now**. To switch an install you already have:
@@ -185,7 +185,7 @@ A beta follows the Beta channel until you choose another, so later betas arrive 
 1. [Install from the code](#install).
 2. Choose **Beta** in Settings → About → Channel, then **Update now**.
 
-Work through the **Beta testing** board that a beta build makes for you, then export it as a zip and send it back. Found something that isn't on the board? [Report it](https://github.com/chiangs/fenmyr/issues/new/choose), and paste in what **Copy details** in Settings → About gives you.
+Work through the **Beta testing** board that a beta build makes for you, then export it as a zip and send it back. Found something that isn't on the board? [Report it](https://github.com/chiangs/fenmyr/issues/new/choose), and paste in what **Copy details** in Settings → About gives you. If something crashed or stopped working, paste **Copy diagnostics** too: it adds Fenmyr's recent log, which keeps out your boards.
 
 Going back to Stable keeps the beta you have until a newer stable release arrives. A card that an older Fenmyr can't read is kept as it is when you save.
 
@@ -230,7 +230,7 @@ Open Settings with **Ctrl+,** or the ⚙ in the Boards panel.
 | **Board** | Double-click for a new note, snapping to the grid, the shortcut hints, and every keyboard shortcut |
 | **Myra** | Her name and colour, whether her character shows, how lively and chatty she is, emojis, whether she says hi when you open the app, how chats are kept, her thinking on or off, and plans |
 | **Connections** | Claude usage, Myra's helpers, whisper.cpp, Git and GitHub, and Obsidian vaults |
-| **About** | The version and **Copy details**, updates and the channel, the tour and the example board, feedback, and licences |
+| **About** | The version and **Copy details**, updates and the channel, the tour and the example board, feedback and **Copy diagnostics**, and licences |
 
 ## Your data
 
