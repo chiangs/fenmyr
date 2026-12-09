@@ -12,8 +12,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 type Group = { name: string; patterns: readonly string[] };
+// a dependency kept below a version until an issue is done; --check fails when it names no dependency
+type Hold = { name: string; below: string; issue: number };
 type Entry =
-  | { kind: 'npm'; directory: string; groups: readonly Group[] }
+  | { kind: 'npm'; directory: string; groups: readonly Group[]; holds?: readonly Hold[] }
   | { kind: 'github-actions'; directory: string; groups: readonly Group[] };
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -39,6 +41,8 @@ const ENTRIES: readonly Entry[] = [
       group('phosphor-icons', '@phosphor-icons/core'),
       group('linkedom', 'linkedom'),
     ],
+    // TypeScript 7 has no compiler API, which the source scanners in tools/ and tests/ use
+    holds: [{ name: 'typescript', below: '7', issue: 844 }],
   },
   {
     // its build writes web/vendor/editor.js and docx.js, which are committed: tools/editor-stamp.ts says when they are stale
@@ -84,6 +88,14 @@ function entryYaml(e: Entry): string {
     lines.push(`      ${g.name}:`, '        patterns:', ...g.patterns.map(p => `          - ${quote(p)}`));
     if (e.kind === 'npm') lines.push('        update-types:', '          - minor', '          - patch');
   }
+  const holds = e.kind === 'npm' ? (e.holds ?? []) : [];
+  if (holds.length) lines.push('    ignore:');
+  for (const h of holds)
+    lines.push(
+      `      # held below ${h.below} until #${h.issue}`,
+      `      - dependency-name: ${quote(h.name)}`,
+      `        versions: [${quote(`>=${h.below}`)}]`,
+    );
   return lines.join('\n');
 }
 
@@ -139,6 +151,9 @@ function problems(): string[] {
           `${name} in ${shown(e.directory)} has no group: add it to a group in tools/dependabot.ts and run node tools/dependabot.ts`,
         );
     }
+    for (const h of e.holds ?? [])
+      if (!names.includes(h.name))
+        out.push(`the hold on ${h.name} in ${e.directory} names no dependency in ${shown(e.directory)}: remove it`);
     for (const g of e.groups)
       for (const p of g.patterns)
         if (!names.some(n => matches(p, n)))
