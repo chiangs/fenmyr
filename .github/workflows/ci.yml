@@ -51,8 +51,8 @@ jobs:
   # at the end (runsAlone in tools/test-parts.ts). The split weighs each file by its seconds in tools/test-times.json,
   # halved for a file that shares the runner, so the parts end together; each part's notice gives its time beside the
   # prediction, and the Test times workflow refreshes the file when they drift apart. Add a part here and the split
-  # follows. A pull request into main runs 17 jobs at once (checks, these 10, 4 Burn-in, install and visual), under the
-  # 20 that GitHub's free plan runs side by side; tests/ciTiers.ts fails past 20.
+  # follows. A pull request into main runs 19 jobs at once (checks, these 10, 4 Burn-in, install and 3 visual parts), under
+  # the 20 that GitHub's free plan runs side by side; tests/ciTiers.ts fails past 20.
   test:
     name: Tests ${{ matrix.part }}/${{ strategy.job-total }}
     if: github.event_name != 'pull_request' || !startsWith(github.base_ref, 'feat/')
@@ -179,14 +179,21 @@ jobs:
           test ! -e /home/tester/.local/bin/fenmyr
 
   # A pull request is compared with the branch it merges into, so one into a feature branch lists only its own changes.
+  # The states are split into parts of whole groups, weighed so the parts end together (partOf in tools/visual-groups.ts).
   visual:
+    name: Visual ${{ matrix.part }}/${{ strategy.job-total }}
     needs: plan   # skipped, and so no wait, unless the pull request is into a feat/* branch
     if: ${{ !cancelled() && needs.plan.result != 'failure' && needs.plan.outputs.visual != 'false' }}   # a bare ! starts a YAML tag
     runs-on: ubuntu-latest
-    timeout-minutes: 25   # a cache miss shoots both sides, 13 to 15 minutes with 177 states (#704); a hit shoots only this side
+    timeout-minutes: 15   # a cache miss shoots both sides of the part's states, a third of what took one job 13 to 15 minutes; a hit shoots only this side
     container: *container
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     env:
       BASE: ${{ github.base_ref || 'main' }}
+      SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
     steps:
       - *packages
       - *checkout
@@ -194,8 +201,8 @@ jobs:
       - *dependencies
       # The base's screenshots depend on its commit (the one the diff compares against, not the pull request's recorded
       # base, which can be older), on the tools and fixtures that shoot both sides, on the Electron in package-lock.json
-      # and on the system fonts and graphics libraries, which Arch updates under us. tools/visual-expected.json only
-      # judges the comparison, so it is not in the key.
+      # and on the system fonts and graphics libraries, which Arch updates under us, and each part keeps its own.
+      # tools/visual-expected.json only judges the comparison, so it is not in the key.
       - name: Find the base the screenshots depend on
         id: base
         run: |
@@ -206,11 +213,11 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: /tmp/visual-ref-cache
-          key: visual-ref-${{ steps.base.outputs.sha }}-${{ steps.base.outputs.system }}-${{ hashFiles('tools/visual*.ts', 'tests/support/**', 'tests/fixtures/**', 'package-lock.json') }}
+          key: visual-ref-${{ matrix.part }}of${{ strategy.job-total }}-${{ steps.base.outputs.sha }}-${{ steps.base.outputs.system }}-${{ hashFiles('tools/visual*.ts', 'tests/support/**', 'tests/fixtures/**', 'package-lock.json') }}
       - name: Visual check against the base branch
-        run: VISUAL_OUT=/tmp/visual VISUAL_REF_CACHE=/tmp/visual-ref-cache node tools/visual-diff.ts "origin/$BASE"
+        run: VISUAL_OUT=/tmp/visual VISUAL_REF_CACHE=/tmp/visual-ref-cache node tools/visual-diff.ts "origin/$BASE" --shard "$SHARD"
       # saved even when the check finds a difference, because the base's shots are good then too; visual-diff.ts writes
-      # the cache only after shooting the whole base
+      # the cache only after shooting the whole of its part's base
       - name: Keep the base screenshots for the next run
         if: always() && steps.ref-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -220,7 +227,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
-          name: visual-diff
+          name: visual-diff-${{ matrix.part }}
           path: /tmp/visual
 
   appimage:

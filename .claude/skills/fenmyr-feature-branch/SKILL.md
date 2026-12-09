@@ -72,7 +72,7 @@ A part merges into `feat/<name>` (`gh pr merge <n> --squash`) only when every ch
 2. Open it: `gh pr create --base main --head feat/<name>`. The body lists each part's pull request with one line on what
    it did, and links the issue.
 3. It runs the whole of CI: the 10 test parts, `install`, Burn-in on every test the feature changed, and `visual` against
-   `main`. Every changed visual state is in `tools/visual-expected.json` with an accurate reason, and entries the parts
+   `main` in 3 parts. Every changed visual state is in `tools/visual-expected.json` with an accurate reason, and entries the parts
    added for states `main` already has are removed.
 4. The rest of the proof from `fenmyr-pr-proof`, run at the feature branch's head: `node tests/perf.ts origin/main` for
    any renderer change, `node tools/idle-probe.ts --away` for new motion, loops or timers, and the screenshots.

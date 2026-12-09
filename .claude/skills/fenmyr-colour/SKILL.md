@@ -107,4 +107,4 @@ token and lowers the budget's `darkRules` count. Use the tools in this order:
 
 One entry in `THEMES` (`themes.ts`): the colours the theme chooses (board, panel, ink, accent, focus and the seven card fills), passed through `derive()`, which works out the rest at the theme's target. Run `node tools/themes-css.ts`.
 `tests/themes.ts` checks its contrast and colour-blind separation, `tests/themesCss.ts` that the page computes it, and
-`tests/themeAudit.ts` that no text is left behind. Its `glass` numbers are held by `tests/glassContrast.ts`, which reads text and icons on every glass surface. Add its four states to `tools/visual-diff.ts`.
+`tests/themeAudit.ts` that no text is left behind. Its `glass` numbers are held by `tests/glassContrast.ts`, which reads text and icons on every glass surface. Add its four states to `tools/visual-groups.ts`.
