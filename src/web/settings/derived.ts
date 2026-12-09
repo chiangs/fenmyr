@@ -6,6 +6,8 @@ import { MODE_DERIVED } from './derivedModes.ts';
 
 export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   ...MODE_DERIVED,
+  // the main action's hover fill, a fifth of the way from its fill to its label
+  '--action-hover-bg': 'color-mix(in oklab, var(--action-bg) 80%, var(--action-ink))',
   // the theme's own ink, which a card's ink replaces inside the card; a dark panel inside a light card reads these
   '--ink-page': 'var(--ink)',
   '--ink-soft-page': 'var(--ink-soft)',
@@ -74,10 +76,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   '--dt-ink': 'var(--ink-soft)',
   '--dt-ink-2': 'var(--on-accent)',
   '--dt-shadow': 'var(--pink-deep)',
-  '--dv-back-hover': [
-    'color-mix(in oklab, var(--shade) 68%, var(--surface-2))',
-    'color-mix(in oklab, var(--ink) 32%, var(--shade))',
-  ],
   '--dv-btn': ['var(--surface-2)', 'color-mix(in oklab, var(--ink-soft) 16%, var(--snow))'],
   '--dv-dark-ink': '#1d1a16',
   // the text cursor on a dark paper, in every theme: amber stands out on any dark page, where an accent can sink into it

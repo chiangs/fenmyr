@@ -11,10 +11,6 @@ export const KNOWN: Known[] = [
     ['chat | #mcSend | mc-send | Send', 'readable', [CL]],
     ['chat | #mcSend | mc-send | Send', 'change'],
     ['plan | mcList |  | Do it', 'change'],
-    ['doc link | dpLink | dp-go | Add link', 'readable', [DL]],
-    ['doc myra | dpAsk | dp-go | ✦', 'readable', [DL]],
-    ["setup | #obNext | ob-primary | Let's go", 'change', [MS]],
-    ['tour | #coachNext | ob-primary | Continue', 'change', [MS]],
   ]),
   // danger
   ...group('a danger button with a hover of its own', [
@@ -85,8 +81,6 @@ export const KNOWN: Known[] = [
   ...group('a plain control with no hover that shows', [
     ['board | layers | ly-tw | Open', 'change'],
     ['board | cards | add-item | + add', 'change'],
-    ['board | cards | memo-play | ', 'change'],
-    ['board | cards | vd-pp | Play or pause', 'change'],
     ['board | selbar | sb-poptrig | Colour', 'change'],
     ['board | selbar | sb-poptrig | Tags', 'change'],
     ['board | selbar | sb-poptrig | Due', 'change'],
@@ -193,7 +187,6 @@ export const KNOWN: Known[] = [
     ['phone sheet | tools | tb-end | Pen · Shift+P', 'change'],
     ['phone sheet | tools | tb-end | Draw · P', 'change'],
     ['phone sheet | #tbMore | tb-more | More tools', 'change'],
-    ['doc | #dvBack | dv-back | ← Back to board', 'change', [DD, MS, PN, LA]],
     ['doc | #dvPageMode | dv-btn.dv-pagebtn | Page colour', 'change', [DD, PN, CL, LA]],
     ['doc | #dvWide | dv-btn | Full page', 'change', [DD, PN, CL, LA]],
     ['doc | #dvClose | dv-btn | Close', 'change', [DD, PN, CL, LA]],

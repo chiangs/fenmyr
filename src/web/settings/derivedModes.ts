@@ -8,7 +8,10 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--raised': ['var(--snow)', 'var(--surface)'],
   // a fill one step in from a raised one: rows, previews, tile art
   '--inset': ['color-mix(in oklab, var(--ink-faint) 8%, var(--surface))', 'var(--surface-2)'],
-  '--m-au-play-fill': ['var(--ink-inverse)', 'var(--au-bg-3)'],
+  // the fill of the button that does a view's main thing
+  '--action-bg': ['var(--ink)', 'color-mix(in oklab, var(--ink) 88%, var(--ink-soft))'],
+  // its label
+  '--action-ink': ['var(--ink-inverse)', 'var(--on-accent)'],
   '--m-bd-pick-select-option-bg': ['var(--snow)', 'var(--bd-bg)'],
   '--m-bd-pick-select-option-ink': ['var(--ink)', 'var(--bd-ink-2)'],
   '--m-bd-select-bg': ['color-mix(in oklab, var(--on-accent) 4%, var(--snow))', 'rgb(from var(--hilite) r g b / .08)'],
@@ -55,8 +58,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-dp-pdf-bg': ['var(--dp-bg)', 'rgb(from var(--hilite) r g b / .07)'],
   '--m-dt-a-bg': ['var(--ink)', 'var(--coll-ink)'],
   '--m-dt-b-ink': ['var(--ink-soft)', 'var(--dt-ink)'],
-  '--m-dt-myra-bg': ['var(--ink)', 'var(--dt-bg-3)'],
-  '--m-dt-myra-ink': ['var(--ink-inverse)', 'var(--dt-ink-2)'],
   '--m-dv-bubble-shadow': [
     '0 10px 28px rgb(from var(--dv-pop-shadow) r g b / .22), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))',
     '0 10px 28px rgb(from var(--shade) r g b / .4), inset 0 0 0 1px rgb(from var(--hilite) r g b / .06)',
@@ -112,11 +113,7 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-news-nw-e-bg': ['var(--snow)', 'var(--surface-2)'],
   '--m-ob-field-input-bg': ['var(--surface-2)', 'var(--ob-bg-4)'],
   '--m-ob-field-input-line': ['var(--ob-line-2)', 'var(--ob-line)'],
-  '--m-ob-primary-bg': ['var(--ink)', 'var(--coll-ink)'],
   // dark mode's main button is light with dark words, so its hover leans towards the words, not to a dark grey
-  '--m-ob-primary-hover-bg': ['var(--ob-bg-3)', 'color-mix(in oklab, var(--coll-ink) 85%, var(--au-bg-3))'],
-  '--m-ob-primary-ink': ['var(--ink-inverse)', 'var(--au-bg-3)'],
-  '--m-ob-primary-line': ['var(--ink)', 'var(--coll-ink)'],
   '--m-onboard-bg': ['rgb(from var(--onboard-bg) r g b / .55)', 'rgb(from var(--crop-shadow) r g b / .6)'],
   '--m-piece-pick-bg-2': [
     'color-mix(in oklab, var(--ink-faint) 12%, var(--snow))',
@@ -172,8 +169,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     'inset 0 1px 0 rgb(from var(--hilite) r g b / .95), inset 0 0 0 1px rgb(from var(--hilite) r g b / .6), 0 10px 30px rgb(from var(--sec-shadow) r g b / .16)',
     'inset 0 1px 0 rgb(from var(--hilite) r g b / .16), inset 0 0 0 1px rgb(from var(--hilite) r g b / .08), 0 10px 30px rgb(from var(--shade) r g b / .35)',
   ],
-  '--m-set-btn-hot-bg': ['var(--ink)', 'var(--set-light-ink)'],
-  '--m-set-btn-hot-ink': ['var(--ink-inverse)', 'var(--set-dark-ink)'],
   '--m-set-feedback-bg': ['var(--set-feedback)', 'rgb(from var(--set-feedback-dark) r g b / .14)'],
   '--m-set-input-bg': ['rgb(from var(--shade) r g b / .05)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-set-update-ready-bg': ['color-mix(in oklab, var(--ok) 16%, var(--surface))', 'var(--set-dark-ready)'],
@@ -237,10 +232,7 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   ],
   '--m-tplpick-tp-search-bg': ['var(--vd-bg)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-tray-bg': ['rgb(from var(--hilite) r g b / .82)', 'var(--surface)'],
-  '--m-ub-go-bg': ['var(--ink)', 'var(--clean-ink)'],
-  '--m-ub-go-ink': ['color-mix(in oklab, var(--accent-wash) 8%, var(--surface))', 'var(--vd-ink)'],
   '--m-ub-link-ink': ['var(--ink-soft)', 'var(--ub-ink)'],
-  '--m-ub-yes-bg': ['var(--ink)', 'var(--clean-ink)'],
   '--m-upbar-bg': ['var(--snow)', 'var(--clean-bg-2)'],
   '--m-upbar-ink': ['var(--ink)', 'var(--clean-ink)'],
   '--m-upbar-shadow': [

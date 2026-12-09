@@ -329,7 +329,7 @@ html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width:
 .conn.on .dot { background: var(--mint-deep); box-shadow: 0 0 0 3px var(--mint); }
 .conn em { margin-left: auto; font: 600 10px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--mint-deep); font-style: normal; }
 .conn button { margin-left: auto; padding: 4px 10px; border: 1.5px solid var(--ink); border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 11px/1 var(--font); cursor: pointer; }
-.conn button:hover { background: var(--ink); color: var(--ink-inverse); }
+.conn button:hover { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
 .set-row > .conn { flex: none; padding: 0; }   /* a helper's state, just left of its switch */
 .set-row > label { flex: 1; margin: -10px 0; padding: 10px 0; cursor: pointer; }   /* the words still flip the switch, over the row's full height */
 /* buttons inside Myra's bubble */
@@ -385,7 +385,8 @@ html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width:
 .cp-quick button:hover { transform: scale(1.15); }
 .cp-acts { display: flex; gap: 8px; margin-top: 4px; }
 .cp-acts button { flex: 1; padding: 9px 10px; border-radius: var(--pill-r); corner-shape: squircle; border: 1.5px solid var(--ink); background: none; font: 600 12px/1 var(--font); cursor: pointer; }
-.cp-acts .solid { background: var(--ink); color: var(--ink-inverse); }
+.cp-acts .solid { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
+.cp-acts .solid:not(.saved-ok):hover { background: var(--action-hover-bg); border-color: var(--action-hover-bg); }
 .cp-acts .saved-ok { background: var(--mint-deep); border-color: var(--mint-deep); }
 
 /* the tree in the left box: projects ▸ folders ▸ boards */
@@ -438,7 +439,7 @@ html.native .home-in { padding-top: 40px; }
 .home-head p { margin: 10px 0 0; font-size: 14px; color: var(--ink-soft); }
 .home-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .home-close { white-space: nowrap; padding: 11px 18px; border-radius: var(--pill-r); corner-shape: squircle; border: 1.5px solid var(--ink); background: none; font: 600 13px/1 var(--font); cursor: pointer; }
-.home-close:hover { background: var(--ink); color: var(--ink-inverse); }
+.home-close:hover { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
 .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 30px 26px; }
 .home-sec { grid-column: 1 / -1; margin-top: 18px; font: 700 10.5px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .tile { position: relative; background: var(--raised); border-radius: var(--pill-r); corner-shape: squircle; padding: 10px; cursor: pointer; box-shadow: 0 10px 30px rgba(var(--sh), calc(.12 * var(--sh-k))); transition: transform .25s cubic-bezier(.2, .9, .3, 1.3), box-shadow .25s, rotate .25s; }
@@ -675,8 +676,8 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .docview.wide { width: 100%; }
 .dv-bar { display: flex; align-items: center; gap: 8px; padding: 14px 16px; }
 html.native .dv-bar { padding-top: 14px; }
-.dv-back { padding: 9px 15px 9px 12px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--ink); color: var(--ink-inverse); font: 600 12.5px/1 var(--font); cursor: pointer; }
-.dv-back:hover { background: var(--dv-back-hover); }
+.dv-back { padding: 9px 15px 9px 12px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--action-bg); color: var(--action-ink); font: 600 12.5px/1 var(--font); cursor: pointer; }
+.dv-back:hover { background: var(--action-hover-bg); }
 .dv-where { flex: 1; min-width: 0; font: 600 12px/1 var(--font); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dv-btn { width: 34px; height: 34px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--surface-2); font: 500 17px/1 var(--font); color: var(--ink); cursor: pointer; }
 .dv-btn:hover { background: var(--blush); }
@@ -864,7 +865,7 @@ body.calm .tgl, body.calm .tgl::before, body.calm .tgl::after { transition: none
 .set-note { margin-top: 6px; font: 400 12.5px/1.5 var(--font); color: var(--ink-soft); }
 .set-link { border: 0; background: none; padding: 0; font: inherit; color: var(--select); text-decoration: underline; cursor: pointer; }
 .set-btn { flex: none; padding: 9px 15px; border-radius: var(--pill-r); corner-shape: squircle; border: 1.5px solid var(--ink); background: none; font: 600 12.5px/1 var(--font); cursor: pointer; }
-.set-btn:hover { background: var(--ink); color: var(--ink-inverse); }
+.set-btn:hover { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
 .set-about { display: flex; gap: 12px; align-items: center; }
 .set-about svg { width: 34px; height: 34px; flex: none; }
 .set-about b { font: 800 14px/1.3 var(--font); } .set-about small { display: block; font: 400 12.5px/1.45 var(--font); color: var(--ink-soft); }
@@ -885,7 +886,8 @@ body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img, .card.note .nmyra
 .memo-time { font: 600 11.5px/1 var(--font); color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .memo-live { width: 100%; height: 34px; display: block; }
 .memo-row { display: flex; align-items: center; gap: 10px; }
-.memo-play { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: var(--ink); color: var(--ink-inverse); font-size: 11px; cursor: pointer; display: grid; place-items: center; padding-left: 2px; }
+.memo-play { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: var(--action-bg); color: var(--action-ink); font-size: 11px; cursor: pointer; display: grid; place-items: center; padding-left: 2px; }
+.memo-play:hover { background: var(--action-hover-bg); }
 .memo-play.on { padding-left: 0; }
 .memo-wave { flex: 1; height: 30px; display: flex; align-items: center; gap: 2px; cursor: pointer; }
 .memo-wave i { flex: 1; min-width: 2px; border-radius: 2px; background: var(--ink-faint); }
@@ -920,7 +922,8 @@ body:has(.modebar:hover) .ghost { visibility: hidden; }   /* pointing at a devic
 body.phone .dock .screenbar .sc-dev { height: 44px; padding: 0 8px; font-size: 13.5px; } body.phone .dock .screenbar .fb-b { width: 44px; height: 44px; }
 /* the phone's strip scrolls to reach Box, Text and Icon, and its × stays at the end, in view */
 body.phone .dock .screenbar #scX { position: sticky; right: 0; background: inherit; }
-.db-done { height: 38px; padding: 0 16px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--ink); color: var(--ink-inverse); font: 600 12.5px/1 var(--font); cursor: pointer; }
+.db-done { height: 38px; padding: 0 16px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--action-bg); color: var(--action-ink); font: 600 12.5px/1 var(--font); cursor: pointer; }
+.db-done:hover { background: var(--action-hover-bg); }
 .db-tool { width: 38px; height: 38px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; display: grid; place-items: center; cursor: pointer; color: var(--ink-soft); }
 .db-tool svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .db-tool:hover { background: var(--blush); color: var(--ink); }
@@ -962,7 +965,7 @@ body:has(#rowMenu.left-of-panel, .left-of-panel.on) .mode-card { visibility: hid
    multiply over a dark board goes nearly black */
 .card.drawing.ink-hi { mix-blend-mode: var(--m-hi-blend); }
 /* play/pause icons for voice memos (drawn, so they sit dead center) */
-.memo-play svg { width: 13px; height: 13px; fill: var(--m-au-play-fill); display: block; }
+.memo-play svg { width: 13px; height: 13px; fill: var(--action-ink); display: block; }
 .memo-play, .memo-play.on { padding: 0; }
 
 /* segmented choices (src/web/ui/seg.ts): the chosen option is a pill, the group's ::before, that slides to it on the switch's spring */
@@ -997,7 +1000,7 @@ body.dark, body.dark .stage { background: var(--body-bg); }
 /* these keep their dark rule: another rule on the same element sets a background that loses to it today, so a light rule alone would show it in dark (.tile.folder and .tile.add, the kbd in .clean-back, a selected row, a drop target, the hover of .home-row and .dv-btn, .tile.folder .tile-art) */
 body.dark .tile, body.dark .tile.project .mf, body.dark .ghost, body.dark kbd:not(.keycap) { background: var(--surface) !important; color: var(--ink); }
 body.dark .board-row:hover, body.dark .node-head:hover, body.dark .home-row, body.dark .dv-btn, body.dark .tile-art { background: var(--surface-2) !important; }
-body.dark .tile.folder .tile-art .front, body.dark .memo-acts button, body.dark .crumbs button:hover, body.dark .home-crumbs button:hover { background: var(--dark-line) !important; color: var(--ink); }
+body.dark .tile.folder .tile-art .front, body.dark .memo-acts button:not(.solid), body.dark .crumbs button:hover, body.dark .home-crumbs button:hover { background: var(--dark-line) !important; color: var(--ink); }
 .home { background-color: var(--m-home-bg); }
 body.dark .set-body section { border-color: var(--set-dark-line); }
 body.dark .pill-btn, body.dark .tile.add { border-color: var(--pn-dark-add-edge); }
@@ -1235,8 +1238,7 @@ body.following-caelestia:where(.phone) .top.covered { background: color-mix(in s
 .memo-count.soft i { width: 7px; height: 7px; border-radius: 50%; background: var(--pink-deep); animation: mc-dot 1s ease-in-out infinite; }
 .memo-count.soft i:nth-child(2) { animation-delay: .15s; } .memo-count.soft i:nth-child(3) { animation-delay: .3s; }
 /* dark mode: anything filled with "ink" (which turns light in dark mode) gets dark text, so nothing is white on white */
-body.dark .sb-sizes button.on, body.dark .selbar .sb-txt.on, body.dark .cp-acts .solid, body.dark .home-close:hover, body.dark .set-btn:hover,
-body.dark .conn button:hover, body.dark .dv-back, body.dark .db-done, body.dark .memo-play { background: var(--sb-bg); color: var(--sb-ink-2); border-color: var(--sb-bg); }
+body.dark .sb-sizes button.on, body.dark .selbar .sb-txt.on { background: var(--sb-bg); color: var(--sb-ink-2); border-color: var(--sb-bg); }
 .sb-sizes button.on i { background: var(--m-sb-sizes-button-on-i-bg); }
 /* ---------- wireframes ---------- */
 /* wireframe things sit straight and crisp: no tilt */
@@ -1332,8 +1334,8 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .ob-dots i.done { background: var(--accent-wash); }
 .ob-dots i.on { width: 22px; background: var(--accent-tint); }
 .ob-primary, .ob-ghost { padding: 11px 20px; border-radius: var(--pill-r); corner-shape: squircle; font: 700 14px/1 var(--font); cursor: pointer; border: 1.5px solid var(--ink); }
-.ob-primary { background: var(--m-ob-primary-bg); color: var(--m-ob-primary-ink); }
-.ob-primary:hover { background: var(--m-ob-primary-hover-bg); }
+.ob-primary { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
+.ob-primary:hover { background: var(--action-hover-bg); border-color: var(--action-hover-bg); }
 .ob-ghost { background: none; color: var(--ink); border-color: transparent; }
 .ob-ghost:hover { background: var(--blush); }
 .ob-big { display: grid; gap: 8px; justify-items: center; margin: 4px 0 14px; }
@@ -1363,7 +1365,6 @@ body.dark .ob-dots i { background: var(--ob-line); }
 }
 .set-btns { display: flex; gap: 6px; flex: none; }
 .ob-field input { border-color: var(--m-ob-field-input-line); }
-.ob-primary { border-color: var(--m-ob-primary-line); }
 /* ---------- the tour ---------- */
 .coach { position: fixed; inset: 0; z-index: 94; pointer-events: none; display: none; }
 .coach.on { display: block; }
@@ -1401,8 +1402,8 @@ body.dark .m-acts button.next { background: var(--chat-bg-10); border-color: var
 .set-start canvas { width: 34px; height: 30px; image-rendering: pixelated; flex: none; margin-top: -4px; }
 .set-start > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .set-start b { font: 700 14px/1.2 var(--font); color: var(--ink); } .set-start small { font: 500 12px/1.35 var(--font); color: var(--ink-soft); }
-.set-btn.hot { background: var(--m-set-btn-hot-bg); color: var(--m-set-btn-hot-ink); border-color: var(--m-set-btn-hot-bg); }
-body .set-btn.hot:hover:where(:not(:disabled)) { background: color-mix(in oklab, var(--m-set-btn-hot-bg) 80%, var(--m-set-btn-hot-ink)); border-color: color-mix(in oklab, var(--m-set-btn-hot-bg) 80%, var(--m-set-btn-hot-ink)); color: var(--m-set-btn-hot-ink); }
+.set-btn.hot { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
+body .set-btn.hot:hover:where(:not(:disabled)) { background: var(--action-hover-bg); border-color: var(--action-hover-bg); color: var(--action-ink); }
 @media (max-width: 560px) { .set-start { flex-wrap: wrap; } }
 .set-start > .set-btns { flex: none; display: grid; gap: 6px; }
 .set-start .set-btn { padding: 9px 16px; white-space: nowrap; }
@@ -1864,18 +1865,18 @@ html.native .side { top: 18px; }
 .dt-t { font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
 .dt-sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--m-dv-sep-bg); }
 .dt-drop { display: inline-flex; gap: 6px; padding: 0 9px; }
-.dt-lbl { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m-ob-primary-bg); font-weight: 600; }
+.dt-lbl { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--action-bg); font-weight: 600; }
 .dt-style .dt-lbl { width: 78px; text-align: left; } .dt-font .dt-lbl { width: 104px; text-align: left; font-size: 13.5px; }
 .dt-car { width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; rotate: 45deg; translate: 0 -2px; opacity: .6; }
 .dt-size { flex: none; display: inline-flex; align-items: center; margin: 0 2px; border-radius: 14px; corner-shape: squircle; box-shadow: var(--m-dv-size-ring); }
 .dt-size .dt-b { min-width: 26px; font-size: 16px; }
-.dt-size input { width: 34px; height: 28px; border: 0; padding: 0; background: none; text-align: center; font: 600 13px/1 var(--font); color: var(--m-ob-primary-bg); font-variant-numeric: tabular-nums; outline: none; }
+.dt-size input { width: 34px; height: 28px; border: 0; padding: 0; background: none; text-align: center; font: 600 13px/1 var(--font); color: var(--action-bg); font-variant-numeric: tabular-nums; outline: none; }
 /* focus keeps the bar's own ground, so the number keeps its contrast in every look (a white fill hid the light number of a dark look); the ring says where typing goes */
 .dt-size input:focus { border-radius: 6px; box-shadow: 0 0 0 1.5px var(--pink-deep); }
-.dt-a { display: grid; justify-items: center; gap: 1px; font: 700 15px/1 Georgia, serif; color: var(--m-ob-primary-bg); }
+.dt-a { display: grid; justify-items: center; gap: 1px; font: 700 15px/1 Georgia, serif; color: var(--action-bg); }
 .dt-a i { width: 15px; height: 3px; border-radius: 2px; background: var(--m-dt-a-bg); }
 
-.dt-myra { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-left: auto; padding: 0 12px 0 10px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-dt-myra-bg); color: var(--m-dt-myra-ink); font: 700 12.5px/1 var(--font); cursor: pointer; }
+.dt-myra { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-left: auto; padding: 0 12px 0 10px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--action-bg); color: var(--action-ink); font: 700 12.5px/1 var(--font); cursor: pointer; }
 .dt-myra svg { width: 16px; height: 16px; }
 .dt-myra:hover, .dt-myra.open { background: var(--pink-deep); color: var(--on-accent); }
 
@@ -1913,8 +1914,8 @@ html.native .side { top: 18px; }
 .dp-ic svg { width: 19px; height: 19px; } .dp-ic:hover { background: var(--m-dv-soft-bg); color: var(--m-dv-hover-ink); } .dp-ic.on { background: var(--blush); color: var(--ink); }
 /* link and Myra */
 .dp-link { display: flex; gap: 6px; margin: 2px; } .dp-link input { flex: 1; min-width: 0; }
-.dp-go { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 14px; corner-shape: squircle; background: var(--ink); color: var(--ink-inverse); font: 700 13px/1 var(--font); cursor: pointer; }
-.dp-go:hover { background: var(--accent-mid); }
+.dp-go { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 14px; corner-shape: squircle; background: var(--action-bg); color: var(--action-ink); font: 700 13px/1 var(--font); cursor: pointer; }
+.dp-go:hover { background: var(--action-hover-bg); }
 .dp-linkacts { display: flex; gap: 4px; } .dp-linkacts .dp-row { justify-content: center; }
 .dp-tip { margin: 4px 6px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 /* more */
@@ -1942,7 +1943,7 @@ body.phone:has(.stage.doc-open) .dock { display: none; }   /* a doc takes the wh
 /* the toolbar's Myra: a round sparkle button that says "Myra" when you hover, so the whole toolbar fits on one row */
 .dt-myra.dt-round { position: relative; width: 32px; height: 32px; padding: 0; justify-content: center; margin-left: 4px; }
 .dt-myra.dt-round svg { width: 17px; height: 17px; }
-.dt-myra.dt-round { --tip-bg: var(--m-dt-myra-bg); }
+.dt-myra.dt-round { --tip-bg: var(--action-bg); }
 .dt-myra.dt-round.open::after { opacity: 0; }   /* her popover is open, so the name has done its job */
 /* a little tighter, so it all fits beside the board */
 .dv-tools .dt-sep { margin: 0 3px; }
@@ -2005,9 +2006,8 @@ position: absolute; z-index: 12; top: 16px; left: 50%; translate: -50% 0; displa
 .upbar button { border: 0; cursor: pointer; font: inherit; border-radius: var(--pill-r); corner-shape: squircle; }
 .ub-link { padding: 7px 10px; background: none; color: var(--m-ub-link-ink); text-decoration: underline; text-underline-offset: 3px; }
 .ub-link:hover { color: var(--ink); }
-.ub-go { padding: 8px 14px; background: var(--m-ub-go-bg); color: var(--m-ub-go-ink); font-weight: 700; }
-/* a step from the fill towards the label, so it follows every theme and the words never match the fill */
-.ub-go:hover:not(:disabled) { background: color-mix(in oklab, var(--m-ub-go-bg) 80%, var(--m-ub-go-ink)); }
+.ub-go { padding: 8px 14px; background: var(--action-bg); color: var(--action-ink); font-weight: 700; }
+.ub-go:hover:not(:disabled) { background: var(--action-hover-bg); }
 .ub-go:disabled { opacity: .7; cursor: default; }
 .ub-x { width: 28px; height: 28px; background: none; color: var(--m-ub-link-ink); font-size: 17px; line-height: 1; }
 .ub-x:hover { background: rgb(from var(--accent-deep) r g b / .08); color: var(--ink); }
@@ -2015,8 +2015,8 @@ position: absolute; z-index: 12; top: 16px; left: 50%; translate: -50% 0; displa
 body.clean .upbar, body.exporting .upbar, .stage.doc-open .upbar { display: none; }
 body.phone .upbar { top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: calc(100% - 24px); }
 body.phone .ub-link { display: none; }
-.ub-yes { padding: 8px 14px; background: var(--m-ub-yes-bg); color: var(--m-ub-go-ink); font-weight: 700; }
-.ub-yes:hover { background: color-mix(in oklab, var(--m-ub-yes-bg) 80%, var(--m-ub-go-ink)); }
+.ub-yes { padding: 8px 14px; background: var(--action-bg); color: var(--action-ink); font-weight: 700; }
+.ub-yes:hover { background: var(--action-hover-bg); }
 .upbar.ask .ub-text { margin-right: 10px; }
 .upbar.low { top: 84px; }
 html.native .upbar.low { top: 80px; }
@@ -2061,7 +2061,8 @@ body.dark .grid-shapes button { box-shadow: inset 0 0 0 1.5px var(--sh-bg-2); }
 .card.video.playing .vd-play { opacity: 0; pointer-events: none; }
 .vd-bar { flex: none; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--fill, var(--snow)); }
 .vd-bar button { border: 0; background: none; cursor: pointer; color: var(--ink); font: 600 12px/1 var(--font); }
-.vd-pp { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--ink) !important; color: color-mix(in oklab, var(--accent-wash) 8%, var(--surface)) !important; }
+.vd-pp { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--action-bg) !important; color: var(--action-ink) !important; }
+.vd-pp:hover { background: var(--action-hover-bg) !important; }
 .vd-pp svg { width: 11px; height: 11px; fill: currentColor; margin-left: 2px; }
 .card.video.playing .vd-pp svg { display: none; } .card.video.playing .vd-pp::before { content: ""; width: 9px; height: 10px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; box-sizing: border-box; }
 .vd-prog { position: relative; flex: 1; height: 6px; border-radius: 134px; corner-shape: squircle; background: rgb(from var(--accent-deep) r g b / .14); cursor: pointer; }
@@ -2082,7 +2083,6 @@ button.vd-msg { cursor: pointer; } button.vd-msg:hover b { text-decoration: unde
 .vd-recdot { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 134px; corner-shape: squircle; background: rgb(from var(--shade) r g b / .45); color: var(--snow); font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums; }
 .vd-recdot i { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); animation: vdBlink 1.2s ease-in-out infinite; }
 @keyframes vdBlink { 50% { opacity: .35; } }
-body.dark .vd-pp { background: var(--clean-ink) !important; color: var(--vd-ink) !important; }
 
 /* your toolbar: a little panel above the toolbar to show, hide and reorder tools */
 .tools > button[hidden] { display: none; }

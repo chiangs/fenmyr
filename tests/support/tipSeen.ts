@@ -28,7 +28,7 @@ type Tip = {
 // was shared, so a surface that lost its colours falls back to --ink and shows the difference in dark
 const SURFACE = {
   toolbar: { bg: 'var(--m-tools-button-after-bg)', ink: 'var(--m-tools-button-after-ink)' },
-  doc: { bg: 'var(--m-dt-myra-bg)', ink: 'var(--ink-inverse)' },
+  doc: { bg: 'var(--action-bg)', ink: 'var(--ink-inverse)' },
   gear: { bg: 'var(--m-gear-tip-bg)', ink: 'color-mix(in oklab, var(--accent-wash) 8%, var(--surface))' },
   video: { bg: 'var(--ink)', ink: 'var(--snow)' },
   chat: { bg: 'var(--ink)', ink: 'var(--ink-inverse)' },
