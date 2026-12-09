@@ -38,7 +38,7 @@
     "knip": "^6.51.1",
     "linkedom": "^0.18.15",
     "playwright": "1.65.2",
-    "typescript": "^6.0.3"
+    "typescript": "^7.0.2"
   },
   "build": {
     "appId": "io.github.chiangs.fenmyr",
