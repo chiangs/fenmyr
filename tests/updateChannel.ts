@@ -28,9 +28,10 @@ async function aboutOf(dir?: string, settings: Record<string, unknown> = {}): Pr
       calls.push(['check', channel]);
       return Reflect.get(window, '__answer') ?? {};
     });
+    // refuses once it has noted the channel, so the page isn't left mid-update, when no check redraws the line
     Reflect.set(Fenmyr, 'updateNow', async (channel: unknown) => {
       calls.push(['now', channel]);
-      return 'updating';
+      throw new Error('Nothing to update in this test.');
     });
   });
   await l.page.click('#gearBtn');
