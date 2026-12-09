@@ -128,7 +128,15 @@ try {
   assert.equal(await reaction(), '', 'a build the person stopped does not startle her');
   assert.equal(standIn.builds().length, 1, 'one build reached Claude Code');
   await page.getByRole('button', { name: 'Undo this build' }).click();
-  await until('Undo puts the folder back', () => fs.readFileSync(path.join(dir, 'src/App.tsx'), 'utf8') === starter);
+  // git restore, which Undo runs, writes each file anew, so it can be missing for a moment while the read looks
+  const app = path.join(dir, 'src/App.tsx');
+  await until('Undo puts the folder back', () => {
+    try {
+      return fs.readFileSync(app, 'utf8') === starter;
+    } catch {
+      return false;
+    }
+  });
 
   // the same check proves a build that fails on its own still startles her
   await calm();

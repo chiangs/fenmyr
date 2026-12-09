@@ -3,26 +3,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
-import { everyOfflineCard, richNotes } from '../tests/fixtures/boards.ts';
+import { everyOfflineCard } from '../tests/fixtures/boards.ts';
 import { appCopy } from '../tests/support/appCopy.ts';
 import { launch, ROOT, settle } from '../tests/support/launch.ts';
 import { OTHER_BUILD, type PageErrors } from '../tests/support/pageErrors.ts';
 import { build, checkout } from '../tests/support/ref.ts';
-import { CHANNEL_GROUPS } from './visual-channels.ts';
-import { DOC_GROUPS } from './visual-docs.ts';
-import { GUIDES_GROUPS } from './visual-guides.ts';
-import { HOME_EMPTY_GROUPS } from './visual-homeempty.ts';
-import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
-import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
-import { ONBOARDING_GROUPS } from './visual-onboarding.ts';
-import { openPrototype, PROTO_GROUPS, removeProtoFolders } from './visual-proto.ts';
-import { PROTO_NEEDS_GROUPS } from './visual-protoNeeds.ts';
-import { RECORDING_GROUPS } from './visual-recording.ts';
-import { SKETCH_GROUPS } from './visual-sketch.ts';
-import { TOOL_GROUPS } from './visual-tools.ts';
-import { WHISPER_GROUPS } from './visual-whisper.ts';
-import { WIREFRAME_GROUPS } from './visual-wireframe.ts';
-import { WIRE_GROUPS } from './visual-wires.ts';
+import { GROUPS, partOf, shotFile } from './visual-groups.ts';
+import { openPrototype, removeProtoFolders } from './visual-proto.ts';
 
 const FROZEN_MOTION =
   '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }';
@@ -35,174 +22,6 @@ const STRAY_PIXELS_SCALED: Record<string, number> = {
   'zoom-out.png': 3000,
 };
 const CHANNEL_TOLERANCE = 2;
-const TABS = ['general', 'appearance', 'layout', 'board', 'myra', 'connections', 'about'];
-
-const center = async (page: Page, sel: string) => {
-  const r = await page.locator(sel).first().boundingBox();
-  if (!r) throw new Error(`${sel} is not on screen`);
-  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-};
-const select =
-  (ids: string[]): Step =>
-  async page => {
-    await page.evaluate(x => window.__fenmyr.selectOnly(x), ids);
-  };
-const keys =
-  (...k: string[]): Step =>
-  async page => {
-    for (const key of k) {
-      await page.keyboard.press(key);
-      await settle(page, 500);
-    }
-  };
-
-const board: [string, Step][] = [
-  ['board', async () => {}],
-  ['select-note', select(['note'])],
-  ['select-shape', select(['shape'])],
-  ['select-several', select(['note', 'todo', 'swatch'])],
-  [
-    'card-menu',
-    async page => {
-      const p = await center(page, '#cards [data-id="note"]');
-      await page.mouse.click(p.x, p.y, { button: 'right' });
-    },
-  ],
-  // card-menu leaves the pointer on the note, and zooming would slide a selection bar button under it, hovered or not
-  // depending on when the browser next checks; the window's bottom-right corner has nothing a zoom can move there
-  [
-    'zoom-in',
-    async page => {
-      const corner = await page.evaluate(() => ({ x: innerWidth - 1, y: innerHeight - 1 }));
-      await page.mouse.move(corner.x, corner.y);
-      await keys('Control+0', 'Control+=', 'Control+=', 'Control+=')(page);
-    },
-  ],
-  ['zoom-out', keys('Control+0', 'Control+-', 'Control+-', 'Control+-')],
-  [
-    'home',
-    async page => {
-      await page.click('#homeBtn');
-    },
-  ],
-  // Home covers the board but not the left box: the open board's row, its menu, and the dialog that Export as zip opens
-  [
-    'export-dialog',
-    async page => {
-      await page.locator('#boards .board-row.on').first().click({ button: 'right' });
-      // a reference without the entry only has the menu open
-      const entry = page.locator('#rowMenu [data-m="zipOut"]');
-      if (await entry.count()) await entry.click();
-    },
-  ],
-];
-// each new theme: the board, a selected card, Myra's chat open, and Settings with the picker
-const themeGroup = (name: string, mode: 'light' | 'dark'): Group => ({
-  settings: { theme: mode, [mode === 'dark' ? 'darkTheme' : 'lightTheme']: name },
-  states: [
-    ['board', async () => {}],
-    ['select-note', select(['note'])],
-    [
-      'chat',
-      async page => {
-        await page.click('#mPill');
-      },
-    ],
-    [
-      'settings',
-      async page => {
-        await page.click('#gearBtn');
-        // the theme picker, which is what a theme's own Settings state is for, is on the Appearance tab; the reference may not have it yet
-        const tab = page.locator('#setTabs [data-tab="appearance"]');
-        if (await tab.count()) await tab.click();
-      },
-    ],
-  ],
-});
-// Follow Caelestia on: the dark scheme from the tests' fixtures, where the app looks for it
-const caelestiaState = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-visual-cae-'));
-fs.mkdirSync(path.join(caelestiaState, 'caelestia'));
-fs.copyFileSync(
-  path.join(import.meta.dirname, '../tests/fixtures/caelestia/dark.json'),
-  path.join(caelestiaState, 'caelestia', 'scheme.json'),
-);
-const GROUPS: Record<string, Group> = {
-  light: { states: board },
-  ...PROTO_GROUPS,
-  dark: { settings: { theme: 'dark' }, states: board.slice(0, 3) },
-  midsummer: themeGroup('midsummer', 'light'),
-  clear: themeGroup('clear', 'light'),
-  'polar-night': themeGroup('polar-night', 'dark'),
-  lantern: themeGroup('lantern', 'dark'),
-  caelestia: {
-    ...themeGroup('default', 'dark'),
-    settings: { caelestia: true },
-    env: { XDG_STATE_HOME: caelestiaState },
-  },
-  phone: { phone: true, states: [['board', async () => {}]] },
-  rich: {
-    board: richNotes,
-    states: [
-      ['notes', async () => {}],
-      ['select', select(['rn-list'])],
-    ],
-  },
-  modes: {
-    states: [
-      [
-        'drawing',
-        async page => {
-          // a field on this board holds focus at start, and would take the P
-          await page.evaluate(() =>
-            document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null,
-          );
-          await page.keyboard.press('p');
-        },
-      ],
-      [
-        'find',
-        async page => {
-          await page.keyboard.press('Escape');
-          await page.keyboard.press('Control+f');
-          await page.keyboard.type('a');
-          await page.keyboard.press('Enter');
-          await page.waitForSelector('#findBar:not([hidden])');
-        },
-      ],
-      [
-        'find-chat',
-        async page => {
-          await page.click('#mPill');
-        },
-      ],
-    ],
-  },
-  settings: {
-    states: TABS.map(t => [
-      t,
-      async page => {
-        if (!(await page.locator('#settings.on').count())) await page.click('#gearBtn');
-        // a tab the reference doesn't have yet leaves Settings on General
-        const tab = page.locator(`#setTabs [data-tab="${t}"]`);
-        if (await tab.count()) await tab.click();
-      },
-    ]),
-  },
-  ...MYRA_GROUPS,
-  ...WIREFRAME_GROUPS,
-  ...CHANNEL_GROUPS,
-  ...NEW_PROJECT_GROUPS,
-  ...ONBOARDING_GROUPS,
-  ...HOME_EMPTY_GROUPS,
-  ...GUIDES_GROUPS,
-  ...PROTO_NEEDS_GROUPS,
-  ...RECORDING_GROUPS,
-  ...DOC_GROUPS,
-  ...WIRE_GROUPS,
-  ...SKETCH_GROUPS,
-  ...TOOL_GROUPS,
-  ...WHISPER_GROUPS,
-};
 
 // The tiles first drawn at start-up keep their rounded-corner anti-aliasing from whichever raster they got, and one run in
 // four draws a sidebar box 26 px differently with the same layout and colours; a full repaint makes every run draw it alike.
@@ -217,11 +36,12 @@ async function repaintAll(page: Page) {
   });
 }
 
-const shotFile = (group: string, state: string) => `${group === 'light' ? '' : `${group}-`}${state}.png`;
-
-async function shoot(dir: string, out: string, pageErrors?: PageErrors) {
+// Each group's seconds are printed, so the weights that split the parts (tools/visual-groups.ts) can be checked against them.
+async function shoot(side: string, dir: string, out: string, pageErrors?: PageErrors) {
+  fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
-  for (const [name, group] of Object.entries(GROUPS)) {
+  for (const [name, group] of chosen) {
+    const started = performance.now();
     const shown = (group.board ?? everyOfflineCard)();
     const as = group.version ? appCopy(group.version, dir) : null;
     const l = await launch({
@@ -258,6 +78,7 @@ async function shoot(dir: string, out: string, pageErrors?: PageErrors) {
       throw new Error(`${name}: ${e instanceof Error ? e.message : String(e)}`);
     });
     as?.remove();
+    console.log(`shot  ${side}  ${name.padEnd(24)} ${((performance.now() - started) / 1000).toFixed(1)} s`);
   }
 }
 
@@ -321,11 +142,21 @@ const hasRef = (r: string) => {
     return false;
   }
 };
-const ref = process.argv[2] ?? (hasRef('origin/main') ? 'origin/main' : 'main');
+// node tools/visual-diff.ts [ref] [--shard i/n]: --shard shoots, compares and reports only the groups in part i of n
+const args = process.argv.slice(2);
+const shardAt = args.indexOf('--shard');
+const shard = shardAt < 0 ? null : (args.splice(shardAt, 2)[1] ?? '');
+const ref = args[0] ?? (hasRef('origin/main') ? 'origin/main' : 'main');
+const part = shard === null ? null : partOf(shard);
+const chosen = Object.entries(GROUPS).filter(([n]) => part === null || part.tests.includes(n));
+if (part)
+  console.log(
+    `part ${shard}: ${part.tests.length} groups, weighed at ${Math.round(part.seconds)} s a side: ${part.tests.join(' ')}`,
+  );
 const out = process.env.VISUAL_OUT ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-visual-'));
 const refOut = path.join(out, 'ref');
 const cacheDir = process.env.VISUAL_REF_CACHE;
-const wanted = [...new Set(Object.entries(GROUPS).flatMap(([n, g]) => g.states.map(([s]) => shotFile(n, s))))].sort();
+const wanted = [...new Set(chosen.flatMap(([n, g]) => g.states.map(([s]) => shotFile(n, s))))].sort();
 const refCommit = execFileSync('git', ['rev-parse', ref], { cwd: ROOT, encoding: 'utf8' }).trim();
 const COMMIT_FILE = 'commit';
 // A cache is used only when it holds the base's commit and exactly the states this run shoots, never a partial set.
@@ -351,7 +182,7 @@ try {
     fs.rmSync(path.join(refOut, COMMIT_FILE));
   } else {
     base = checkout(ref);
-    await shoot(base.dir, refOut, OTHER_BUILD);
+    await shoot('base', base.dir, refOut, OTHER_BUILD);
     if (cacheDir) {
       fs.rmSync(cacheDir, { recursive: true, force: true });
       fs.cpSync(refOut, cacheDir, { recursive: true });
@@ -360,7 +191,7 @@ try {
   }
   if (cacheDir)
     console.log(`base: ${cached ? 'from cache' : 'shot'}, ${wanted.length} states${cached ? '' : ', saved to cache'}`);
-  await shoot(ROOT, path.join(out, 'head'));
+  await shoot('head', ROOT, path.join(out, 'head'));
 } finally {
   base?.remove();
   removeProtoFolders();
@@ -375,7 +206,7 @@ const expected: Record<string, string> = (() => {
 const judge = await launch({ boards: [everyOfflineCard()], open: 'every' });
 let failed = 0,
   meant = 0;
-for (const f of fs.readdirSync(path.join(out, 'ref')).sort()) {
+for (const f of wanted) {
   const r = await compare(judge.page, path.join(out, 'ref', f), path.join(out, 'head', f), path.join(out, `diff-${f}`));
   const allowed = Number(process.env.VISUAL_ALLOW_PIXELS) || (STRAY_PIXELS_SCALED[f] ?? STRAY_PIXELS);
   const ok = r.changed >= 0 && r.changed <= allowed,
@@ -388,7 +219,8 @@ for (const f of fs.readdirSync(path.join(out, 'ref')).sort()) {
   console.log(`${verdict}  ${name.padEnd(20)} ${r.changed < 0 ? 'size changed' : `${r.changed} px`}${note}`);
 }
 await judge.close();
+const inPart = shard === null ? '' : ` in part ${shard}`;
 console.log(
-  `${failed ? 'VISUAL CHANGED' : 'VISUAL SAME'}: ${failed} of ${fs.readdirSync(path.join(out, 'ref')).length} states differ from ${ref} unexpectedly, ${meant} as listed in tools/visual-expected.json. Screenshots in ${out}`,
+  `${failed ? 'VISUAL CHANGED' : 'VISUAL SAME'}: ${failed} of ${wanted.length} states${inPart} differ from ${ref} unexpectedly, ${meant} as listed in tools/visual-expected.json. Screenshots in ${out}`,
 );
 process.exit(failed ? 1 : 0);
