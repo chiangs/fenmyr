@@ -67,7 +67,13 @@ assert.match(
   /^::notice title=Part 1\/1::took \d+ s; tools\/test-times\.json predicted \d+ s for it and \d+ to \d+ s for the 1 parts$/m,
   `a shard run in CI ends with its time and the prediction: ${inCi.stdout}`,
 );
-assert.doesNotMatch(runTests('--jobs', '2', '--shard', '1/1', 'askFirst').stdout, /::notice/, 'and only in CI');
+// this test itself runs in CI, so the run outside it clears what CI sets
+const outsideCi = spawnSync(process.execPath, ['tools/run-tests.ts', '--jobs', '2', '--shard', '1/1', 'askFirst'], {
+  cwd: root,
+  encoding: 'utf8',
+  env: { ...process.env, GITHUB_ACTIONS: '' },
+});
+assert.doesNotMatch(outsideCi.stdout, /::notice/, 'and only in CI');
 
 // each of n parts' predicted seconds, and the slowest and fastest
 const predicted = runTests('--list', '--predict', '3', '--jobs', '2');
