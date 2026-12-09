@@ -164,8 +164,10 @@ export function save() {
       if (session.board === board) remember();
     }, 350);
   }
-  $('saved').textContent = 'saving…';
-  $('saved').classList.remove('failed');
+  // each write to the bar, even of the same word, restyles the page, and a note's keys come here one by one
+  const saved = $('saved');
+  if (saved.textContent !== 'saving…') saved.textContent = 'saving…';
+  if (saved.classList.contains('failed')) saved.classList.remove('failed');
   clearTimeout(appState.saveT);
   waiting = board;
   appState.saveT = setTimeout(writeWaiting, 400);

@@ -114,7 +114,7 @@ export function wireLayers() {
     if (!(r instanceof HTMLElement) || !(nm instanceof HTMLElement)) return;
     const n = lyFind(key);
     if (!n) return;
-    LY.html = '';
+    LY.rows = [];
     nm.contentEditable = 'true';
     nm.focus();
     getSelection()?.selectAllChildren(nm);

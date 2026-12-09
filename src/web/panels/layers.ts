@@ -19,16 +19,21 @@ export type LayerNode = {
   c?: Card;
   inCollection?: string;
 };
+type LayerRow = { key: string; html: string };
+// t: the frame that draws the list; pause: the timer that asks for that frame once typing stops
+// rows: the list as drawn, with each row's own markup, and no other copy of it. No rows means the page's rows can't be
+// trusted, so the next render rebuilds them all (an empty board is drawn as one row, so it is never taken for this)
 // reveal: scroll the selection into view at the next render
 export const LY: {
   open: Set<string>;
   t: number;
+  pause: ReturnType<typeof setTimeout> | undefined;
   drag: string | null;
-  html: string;
+  rows: LayerRow[];
   tree: LayerNode[];
   reveal: boolean;
   lastClick: { key: string; t: number } | null;
-} = { open: new Set(), t: 0, drag: null, html: '', tree: [], reveal: false, lastClick: null };
+} = { open: new Set(), t: 0, pause: undefined, drag: null, rows: [], tree: [], reveal: false, lastClick: null };
 // the tree: [{ key, ids, kind, c?, kids: [...] }], ordered top of the stack first (collections list their cards in reading order)
 function layerTree() {
   const z = new Map<string, number>(),
@@ -123,6 +128,34 @@ function listShown() {
 // a rebuild put off because the list was shut, which opening it brings back
 let owed = false;
 
+// the list of a board with nothing on it, which is a row with no piece behind it, so that it is drawn once and then left
+const EMPTY_ROW: LayerRow = {
+  key: '',
+  html: '<div class="ly-empty">Nothing on this board yet. Everything you add shows up here.</div>',
+};
+
+// whether the page's rows are these rows with some of their markup changed: the same pieces in the same order
+const sameRows = (rows: LayerRow[]) =>
+  rows.length === LY.rows.length && rows.every((r, i) => r.key === LY.rows[i]?.key);
+
+// swaps the rows whose markup differs for new ones, so the rest of the list is not touched: no style recalculation of
+// every row, and no scroll position to put back. False, with nothing changed, when the page's rows are not the ones the
+// list last drew, which only a full rebuild puts right.
+function replaceRows(list: HTMLElement, rows: LayerRow[]) {
+  const els = [...list.querySelectorAll(':scope > .ly')];
+  const changed = rows.flatMap((r, i) => (r.html === LY.rows[i]?.html ? [] : [{ r, el: els[i] }]));
+  if (
+    els.length !== rows.length ||
+    changed.some(({ r, el }) => !(el instanceof HTMLElement) || el.dataset.key !== r.key)
+  )
+    return false;
+  changed.forEach(({ r, el }) => {
+    el?.insertAdjacentHTML('afterend', r.html);
+    el?.remove();
+  });
+  return true;
+}
+
 export function renderLayers() {
   const list = $('layers');
   if (!list || !session.board) return;
@@ -144,12 +177,16 @@ export function renderLayers() {
       walk(n.kids, [...up, n.key]);
     });
   walk(tree, []);
-  const row = (n: LayerNode, depth: number): string => {
+  // one lookup for the whole list: finding each card again in the board's array costs more than the rest of the render
+  const cardOf = new Map(session.board.cards.map(c => [c.id, c]));
+  const rows: LayerRow[] = [];
+  // a row's own markup goes in `rows` ahead of its open children's, which are siblings of it in the list, not inside it
+  const row = (n: LayerNode, depth: number): void => {
     const c = n.c,
       kids = n.kids.length,
       open = LY.open.has(n.key),
       ids = lyAll(n),
-      hidden = ids.length && ids.every(i => byId(i)?.hidden),
+      hidden = ids.length && ids.every(i => cardOf.get(i)?.hidden),
       locked = allLocked(ids),
       whole = n.kind === 'group' || !c,
       name = esc(whole ? groupName(n.ids) : layerName(c)),
@@ -168,23 +205,32 @@ export function renderLayers() {
       lockIcon = Icon(locked ? 'lock' : 'unlock'),
       eyeTip = hidden ? 'Show' : 'Hide',
       eyeIcon = Icon(hidden ? 'eye-off' : 'eye'),
-      inside = kids && open ? n.kids.map(k => row(k, depth + 1)).join('') : '';
-    return `<div class="ly${classes}" data-key="${key}" draggable="true" style="--d:${depth}">
+      markup = `<div class="ly${classes}" data-key="${key}" draggable="true" style="--d:${depth}">
         <button class="ly-tw${twisty}" tabindex="-1" aria-label="${twistLabel}">${caret}</button>
         <span class="ly-ic">${icon}</span><span class="ly-n">${name}</span>
         <button class="ly-b ly-lock" title="${lockTip}">${lockIcon}</button>
         <button class="ly-b ly-eye" title="${eyeTip}">${eyeIcon}</button>
-      </div>${inside}`;
+      </div>`;
+    rows.push({ key: n.key, html: markup });
+    if (kids && open)
+      n.kids.forEach(k => {
+        row(k, depth + 1);
+      });
   };
-  const st = list.scrollTop;
-  const html = tree.length
-    ? tree.map(n => row(n, 0)).join('')
-    : '<div class="ly-empty">Nothing on this board yet. Everything you add shows up here.</div>';
+  tree.forEach(n => {
+    row(n, 0);
+  });
+  if (!rows.length) rows.push(EMPTY_ROW);
+  const same = sameRows(rows);
   // moving a card changes nothing here, and rewriting hundreds of rows costs more than the rest of an edit
-  if (html !== LY.html) {
-    LY.html = html;
-    list.innerHTML = html;
-    list.scrollTop = st;
+  if (!same || rows.some((r, i) => r.html !== LY.rows[i]?.html)) {
+    // a title typed in a note changes one row's name, and rewriting all of them to show it costs far more than that row
+    if (!same || !replaceRows(list, rows)) {
+      const st = list.scrollTop;
+      list.innerHTML = rows.map(r => r.html).join('');
+      list.scrollTop = st;
+    }
+    LY.rows = rows;
   }
   LY.tree = tree;
   const on = list.querySelector('.ly.on');
@@ -196,9 +242,20 @@ export function renderLayers() {
   }
 }
 
-export const layersSoon = () => {
+// how long typing must stop before the list follows it: a row's name that changes under every key costs the keys more than
+// it tells, and the next key comes within this
+const TYPING_PAUSE = 300;
+
+function layersFrame() {
   cancelAnimationFrame(LY.t);
   LY.t = requestAnimationFrame(renderLayers);
+}
+
+// while a card is being typed in, each call puts the draw off by the pause, so the list is drawn once typing stops
+export const layersSoon = () => {
+  clearTimeout(LY.pause);
+  if (session.editing) LY.pause = setTimeout(layersFrame, TYPING_PAUSE);
+  else layersFrame();
 };
 
 export const lyFind = (key: string, ns: LayerNode[] = LY.tree): LayerNode | null => {

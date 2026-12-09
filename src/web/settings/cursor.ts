@@ -59,7 +59,9 @@ export function holdTags(held = isAway()) {
 }
 
 export function paintCursor() {
-  child(myCur, '.bub').textContent = (settings.name || 'You').slice(0, 24);
+  const name = (settings.name || 'You').slice(0, 24);
+  child(myCur, '.bub').textContent = name;
+  myCur.classList.toggle('named', name !== '');
   requestAnimationFrame(shapeTag);
   document.body.classList.toggle(
     'fancy-cursor',

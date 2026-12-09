@@ -1,25 +1,27 @@
 import fs from 'node:fs';
-import type { CDPSession, Page } from 'playwright';
+import type { CDPSession } from 'playwright';
 import { bigBoard, everyOfflineCard } from './fixtures/boards.ts';
 import { launch, ROOT } from './support/launch.ts';
 import { OTHER_BUILD, type PageErrors } from './support/pageErrors.ts';
 import { type DocMetrics, docBoard, measureDoc } from './support/perfDoc.ts';
+import { measureTyping, saved, type Task, type TypingMetrics } from './support/perfTyping.ts';
 import { build, checkout } from './support/ref.ts';
 import { still } from './support/settled.ts';
 
-type Metrics = DocMetrics & {
-  openMs: number;
-  openTaskMs: number;
-  dragTaskMsPerMove: number;
-  zoomTaskMsPerStep: number;
-  editTaskMs: number;
-  findTaskMs: number;
-  findScriptMs: number;
-  heapMB: number;
-  appMB: number;
-  mainMB: number;
-  windowMB: number;
-};
+type Metrics = DocMetrics &
+  TypingMetrics & {
+    openMs: number;
+    openTaskMs: number;
+    dragTaskMsPerMove: number;
+    zoomTaskMsPerStep: number;
+    editTaskMs: number;
+    findTaskMs: number;
+    findScriptMs: number;
+    heapMB: number;
+    appMB: number;
+    mainMB: number;
+    windowMB: number;
+  };
 const RUNS = Number(process.env.PERF_RUNS ?? 5);
 
 async function metric(cdp: CDPSession, name: string) {
@@ -59,6 +61,7 @@ async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
   const cdp = await app.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const task: Task = (act, counter) => mainThread(cdp, act, counter);
 
   let openMs = 0;
   const openTaskMs = await mainThread(cdp, async () => {
@@ -141,6 +144,10 @@ async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
   ).map(p => ({ type: p.type, mb: pssMB(p.pid, p.kb) }));
   const sum = (type?: string) => procs.filter(p => !type || p.type === type).reduce((n, p) => n + p.mb, 0);
 
+  // After the memory is read, so typing can't change it, and before Find. The chat is closed again, so Find opens it as it
+  // always did.
+  const typing = await measureTyping(page, task);
+
   // After the memory is read, so Find's work can't change it. The bar is opened outside the timing: that is the chat's work.
   await page.keyboard.press('Control+f');
   await page.waitForFunction(() => document.getElementById('mChat')?.checkVisibility({ visibilityProperty: true }));
@@ -169,11 +176,12 @@ async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
     await page.waitForFunction(() => !document.getElementById('stage')?.classList.contains('moving'));
   }
   // Last, on its own board: it leaves the board Find and the rest were measured on. The doc viewer's desk is glass, which
-  // is where a doc would get slower.
-  const doc = await measureDoc(page, app, act => mainThread(cdp, act));
+  // is where a doc would get slower. A key typed into it is timed there too.
+  const doc = await measureDoc(page, app, task);
   await l.close();
   return {
     ...doc,
+    ...typing,
     openMs,
     openTaskMs,
     dragTaskMsPerMove: dragTask / MOVES,
@@ -187,11 +195,6 @@ async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
     windowMB: sum('Tab'),
   };
 }
-
-const saved = async (page: Page) => {
-  await page.waitForFunction(() => /saving/i.test(document.getElementById('saved')?.textContent ?? ''));
-  await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'saved');
-};
 
 const METRICS = [
   'openMs',
@@ -212,6 +215,18 @@ const METRICS = [
   'docWideScrollMsPerFrame',
   'docWideScrollTaskMsPerFrame',
   'docResizeTaskMs',
+  'docKeyTaskMs',
+  'docKeyP95Ms',
+  'noteKeyTaskMs',
+  'noteKeyP95Ms',
+  'noteKeyScriptMs',
+  'notePauseTaskMs',
+  'titleKeyTaskMs',
+  'titleKeyP95Ms',
+  'listKeyTaskMs',
+  'listKeyP95Ms',
+  'chatKeyTaskMs',
+  'chatKeyP95Ms',
 ] as const;
 const SLOWER = 1.1;
 type Spread = { median: number; min: number; max: number };
@@ -244,6 +259,18 @@ function summary(runs: Metrics[]): Record<keyof Metrics, Spread> {
     docWideScrollMsPerFrame: of('docWideScrollMsPerFrame'),
     docWideScrollTaskMsPerFrame: of('docWideScrollTaskMsPerFrame'),
     docResizeTaskMs: of('docResizeTaskMs'),
+    docKeyTaskMs: of('docKeyTaskMs'),
+    docKeyP95Ms: of('docKeyP95Ms'),
+    noteKeyTaskMs: of('noteKeyTaskMs'),
+    noteKeyP95Ms: of('noteKeyP95Ms'),
+    noteKeyScriptMs: of('noteKeyScriptMs'),
+    notePauseTaskMs: of('notePauseTaskMs'),
+    titleKeyTaskMs: of('titleKeyTaskMs'),
+    titleKeyP95Ms: of('titleKeyP95Ms'),
+    listKeyTaskMs: of('listKeyTaskMs'),
+    listKeyP95Ms: of('listKeyP95Ms'),
+    chatKeyTaskMs: of('chatKeyTaskMs'),
+    chatKeyP95Ms: of('chatKeyP95Ms'),
   };
 }
 
