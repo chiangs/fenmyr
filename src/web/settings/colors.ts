@@ -123,6 +123,7 @@ export function applyColors() {
     pv.innerHTML = myCur.innerHTML;
     pv.setAttribute('style', myCur.getAttribute('style') || '');
     pv.style.transform = '';
+    pv.classList.toggle('named', myCur.classList.contains('named'));
     holdTags();
   }
 }
