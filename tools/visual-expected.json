@@ -1,4 +1,9 @@
 {
-  "channel-about": "Settings → About says 1.1.0-beta.4 instead of 1.1.0-beta.3, in the version line and in the Updates row.",
-  "settings-about": "Settings → About says 1.1.0-beta.4 instead of 1.1.0-beta.3, in the version line and in the Updates row."
+  "doc-lantern-menu": "the Send button of the Myra popover in the doc toolbar takes the shared main action fill at rest: #f4f2ee to #f0ede9 (0.014 OKLab, 36 by 36 px).",
+  "doc-polar-night-menu": "the Send button of the Myra popover in the doc toolbar takes the shared main action fill at rest: #e6edf3 to #dfe6ed (0.021 OKLab, 36 by 36 px).",
+  "onboarding-dark-setup-look": "the Let's go button (the pointer is on it) takes the shared main action hover, a fifth of the way from its fill to its label: its fill goes from #cdc8c1 to #c1bcb6 (0.037 OKLab); the rest is the label's anti-aliased edge. 2,665 px, largest per-pixel distance 0.144 on the label's edge.",
+  "onboarding-dark-setup-thinking": "the Let's go button (the pointer is on it) takes the shared main action hover, a fifth of the way from its fill to its label: its fill goes from #cdc8c1 to #c1bcb6 (0.037 OKLab); the rest is the label's anti-aliased edge. 2,665 px, largest per-pixel distance 0.144 on the label's edge.",
+  "onboarding-setup-look": "the Let's go button (the pointer is on it) takes the shared main action hover, a fifth of the way from its fill to its label: its fill goes from #302f2e to #5e5852 (0.159 OKLab); the rest is the label's anti-aliased edge. 2,679 px.",
+  "onboarding-setup-thinking": "the Let's go button (the pointer is on it) takes the shared main action hover, a fifth of the way from its fill to its label: its fill goes from #302f2e to #5e5852 (0.159 OKLab); the rest is the label's anti-aliased edge. 2,679 px.",
+  "recording-leave-dark-dialog": "the record button of the voice memo behind the dialog keeps its red in dark (#3f3327 to #ac4548, 0.231 OKLab, a 3 px strip of it shows under the dialog), where a shared dark rule used to paint it grey. 122 px."
 }

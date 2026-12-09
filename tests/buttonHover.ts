@@ -3,7 +3,7 @@
 // reads its fill and label at rest, forces :hover on it alone with the debugger, and reads them again. Two rules:
 //   readable: the hovered label against the hovered fill holds the look's target (4.5, or 7 in Clear and Lantern), and 3
 //     for a button of a picture alone;
-//   visible: the fill, or the label, changes by 1.15:1 or more (the ratio tests/updateHover.ts asks of the update bar).
+//   visible: the fill, or the label, changes by 1.15:1 or more (the ratio the update bar's buttons were once held to).
 // What fails today is in KNOWN (tests/support/buttonHoverKnown.ts), so this lands green; a part that moves a group of
 // buttons onto shared colours must take its entries out, and an entry that no longer fails fails the test.
 //   FENMYR_HOVER_REPORT=file.json  writes every button's readings, for working out what an entry should say

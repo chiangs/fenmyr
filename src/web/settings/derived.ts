@@ -6,6 +6,8 @@ import { MODE_DERIVED } from './derivedModes.ts';
 
 export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   ...MODE_DERIVED,
+  // the main action's hover fill, a fifth of the way from its fill to its label
+  '--action-hover-bg': 'color-mix(in oklab, var(--action-bg) 80%, var(--action-ink))',
   // the theme's own ink, which a card's ink replaces inside the card; a dark panel inside a light card reads these
   '--ink-page': 'var(--ink)',
   '--ink-soft-page': 'var(--ink-soft)',
@@ -70,14 +72,8 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   ],
   '--dp-bg': ['var(--surface-2)', 'color-mix(in oklab, var(--ink-soft) 16%, var(--snow))'],
   '--dt-bg': ['var(--surface-2)', 'color-mix(in oklab, var(--ink-faint) 16%, var(--snow))'],
-  '--dt-bg-3': 'color-mix(in oklab, var(--ink) 88%, var(--ink-soft))',
   '--dt-ink': 'var(--ink-soft)',
-  '--dt-ink-2': 'var(--on-accent)',
   '--dt-shadow': 'var(--pink-deep)',
-  '--dv-back-hover': [
-    'color-mix(in oklab, var(--shade) 68%, var(--surface-2))',
-    'color-mix(in oklab, var(--ink) 32%, var(--shade))',
-  ],
   '--dv-btn': ['var(--surface-2)', 'color-mix(in oklab, var(--ink-soft) 16%, var(--snow))'],
   '--dv-dark-ink': '#1d1a16',
   // the text cursor on a dark paper, in every theme: amber stands out on any dark page, where an accent can sink into it
@@ -137,10 +133,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   '--notecolors-bg-4': [
     'color-mix(in oklab, var(--select) 40%, var(--surface))',
     'color-mix(in oklab, var(--snow) 60%, var(--select))',
-  ],
-  '--ob-bg-3': [
-    'color-mix(in oklab, var(--shade) 68%, var(--surface-2))',
-    'color-mix(in oklab, var(--ink) 32%, var(--shade))',
   ],
   '--ob-bg-4': 'var(--dot)',
   '--ob-line': 'color-mix(in oklab, var(--ink-soft) 24%, var(--on-accent))',
@@ -227,7 +219,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   ],
   '--sec-tint': ['var(--card-butter)', 'color-mix(in oklab, var(--snow) 16%, var(--accent-wash))'],
   '--set-chip': ['var(--surface-2)', 'color-mix(in oklab, var(--ink-soft) 12%, var(--snow))'],
-  '--set-dark-ink': 'var(--on-accent)',
   '--set-dark-input-edge': 'color-mix(in oklab, var(--dot) 92%, var(--snow))',
   '--set-dark-knob': 'color-mix(in oklab, var(--ink) 92%, var(--shade))',
   '--set-dark-line': 'color-mix(in oklab, var(--snow) 8%, var(--surface-2))',
@@ -239,7 +230,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   '--set-feedback-dark': 'color-mix(in oklch, var(--accent-text) 16%, var(--accent-tint))',
   '--set-input': ['var(--surface-2)', 'color-mix(in oklab, var(--ink) 64%, var(--snow))'],
   '--set-input-edge': ['var(--surface-2)', 'color-mix(in oklab, var(--ink-soft) 28%, var(--snow))'],
-  '--set-light-ink': 'color-mix(in oklab, var(--ink) 88%, var(--ink-soft))',
   '--set-line': ['var(--surface-2)', 'color-mix(in oklab, var(--ink) 96%, var(--ink-soft))'],
   '--set-link-on-dark': 'var(--accent-tint)',
   '--set-rand-1': 'var(--accent-wash)',
