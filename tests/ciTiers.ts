@@ -197,6 +197,46 @@ for (const [id, { matrix, lines }] of jobs) {
     );
 }
 
+// A step written once is marked `- &name` and reused as `- *name`, so a job's own lines don't show what an alias brings
+function expandAliases(source: string, lines: string[]): string[] {
+  const all = source.split('\n');
+  const anchors = new Map<string, string[]>();
+  all.forEach((line, i) => {
+    const anchor = /(?:^|\s)&([\w-]+)\s*$/.exec(line);
+    if (!anchor?.[1]) return;
+    const indent = line.search(/\S/);
+    const end = all.findIndex((l, j) => j > i && /\S/.test(l) && l.search(/\S/) <= indent);
+    anchors.set(anchor[1], all.slice(i, end === -1 ? undefined : end));
+  });
+  return lines.flatMap(line => {
+    const alias = /(?:^|\s)\*([\w-]+)\s*(#.*)?$/.exec(line)?.[1];
+    if (alias === undefined) return [line];
+    const block = anchors.get(alias);
+    assert.ok(block, `*${alias} names a block marked &${alias}`);
+    return block;
+  });
+}
+
+// `install` proves that a fresh clone installs and runs, so nothing it uses comes from a cache, aliased steps included
+const install = expandAliases(text, jobs.get('install')?.lines ?? []);
+assert.ok(
+  install.some(l => l.includes('install.sh')),
+  'the install job is read',
+);
+for (const line of install) assert.doesNotMatch(line, /actions\/cache/, `install restores no cache: ${line.trim()}`);
+
+// A cache hands back only what its key names: a near match would be node_modules from an older lockfile, or another
+// commit's screenshots
+assert.ok(!/^\s+restore-keys:/m.test(text), 'no cache restores a near match');
+
+const aliased = 'jobs:\n  a:\n    steps:\n      - &restore\n        uses: actions/cache/restore@v4\n      - &other\n';
+const expanded = expandAliases(aliased, ['  b:', '    steps:', '      - *restore   # why']);
+assert.ok(
+  expanded.some(l => l.includes('actions/cache')),
+  'a step reused by alias is read where it is reused',
+);
+assert.ok(!expanded.some(l => l.includes('&other')), 'and only that step');
+
 // the reader itself: a false `if` on a skipped need skips the job, and a status function overrides that
 const sample = readJobs(
   "jobs:\n  a:\n    if: github.base_ref == 'x'\n  b:\n    needs: a\n  c:\n    needs: [a]\n    if: always()\n",

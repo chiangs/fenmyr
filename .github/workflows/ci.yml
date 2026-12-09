@@ -41,9 +41,36 @@ jobs:
         run: git config --global --add safe.directory "$PWD"
       - name: Shell syntax
         run: bash -n install.sh && bash -n uninstall.sh && bash -n make-release.sh && bash -n packaging/install-mac.sh
+      # node_modules, Electron's binary included, comes from a cache when nothing it is made of has changed: the lockfile,
+      # the system npm picks prebuilt binaries for (the OS and the CPU) and the npm that writes the tree. Nothing in it is
+      # compiled (npm blocks install scripts, and the native parts are prebuilt Node-API files), but Node's ABI is in the
+      # key too, so a package that ever builds against Node gets a fresh tree when pacman moves Node to a new major. There
+      # are no restore-keys, so a near match is never handed back. `install` restores nothing (tests/ciTiers.ts).
+      - &modules-key
+        name: Key the installed packages
+        id: modules
+        run: |
+          system="$(. /etc/os-release && echo "$ID")-$(uname -m)-node$(node -p process.versions.modules)-npm$(npm -v)"
+          echo "key=node-modules-$system-${{ hashFiles('package-lock.json') }}" >> "$GITHUB_OUTPUT"
+      - &modules-restore
+        name: Installed packages from an earlier run
+        id: modules-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules
+          key: ${{ steps.modules.outputs.key }}
       - &dependencies
         name: Dependencies
+        if: steps.modules-cache.outputs.cache-hit != 'true'
         run: npm ci --no-audit --no-fund && node node_modules/electron/install.js
+      # Only this job saves, straight after the install and before anything runs that could write into node_modules, so
+      # the parts that start beside it don't each pack the same tree on a miss
+      - name: Keep the installed packages for the next run
+        if: steps.modules-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules
+          key: ${{ steps.modules-cache.outputs.cache-primary-key }}
       - name: Types, lint, unused code and the budget
         run: npm run check:fast
 
@@ -67,6 +94,8 @@ jobs:
       - *packages
       - *checkout
       - *trust
+      - *modules-key
+      - *modules-restore
       - *dependencies
       - &build
         name: Build
@@ -127,6 +156,8 @@ jobs:
       - *packages
       - *checkout
       - *trust
+      - *modules-key
+      - *modules-restore
       - *dependencies
       - *build
       - name: Tests the change can break, and every test that starts no window
@@ -151,6 +182,8 @@ jobs:
       - *packages
       - *checkout
       - *trust
+      - *modules-key
+      - *modules-restore
       - *dependencies
       - *build
       - name: Run each added or changed test 5 times with the motion lag
@@ -198,6 +231,8 @@ jobs:
       - *packages
       - *checkout
       - *trust
+      - *modules-key
+      - *modules-restore
       - *dependencies
       # The base's screenshots depend on its commit (the one the diff compares against, not the pull request's recorded
       # base, which can be older), on the tools and fixtures that shoot both sides, on the Electron in package-lock.json
@@ -240,7 +275,7 @@ jobs:
       - *packages
       - *checkout
       - *trust
-      - *dependencies
+      - *dependencies   # no cache step before it, so a release is built from a fresh install
       - *build
       - name: Build the AppImage
         run: npx electron-builder --linux AppImage --x64 --publish never
