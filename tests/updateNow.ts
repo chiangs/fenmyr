@@ -4,8 +4,10 @@
 // a stand-in that writes down what it was given. One that stops early, as a failed build on a Mac does, puts what it
 // said in place of "Updating…" with where its log is, and Update now can be pressed again; one that ends without
 // closing the app says to reopen it. While it runs, the step it is on shows, without its picture or its asides.
+// A Node.js that is installed but won't start is refused the same way, with the loader's line.
 import assert from 'node:assert';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import type { UpdateChannel } from '../src/shared/updateChannel.ts';
@@ -18,7 +20,14 @@ const r = makeRepo();
 r.tag('v1.0.0', r.first);
 const app = appCopy('1.0.0');
 fs.writeFileSync(path.join(app.dir, 'install.json'), JSON.stringify({ repo: r.repo, commit: r.first }));
-const l = await launch({ dir: app.dir, boards: [everyOfflineCard()], open: 'every' });
+// stand-in programs go first on the app's PATH, so a case can put a broken `node` in front of the real one
+const programs = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-bin-'));
+const l = await launch({
+  dir: app.dir,
+  boards: [everyOfflineCard()],
+  open: 'every',
+  env: { PATH: `${programs}:${process.env.PATH}` },
+});
 const updateLog = path.join(l.data, 'fenmyr', 'update.log');
 
 // the message Update now refuses with, or "started"
@@ -122,6 +131,22 @@ try {
   r.git('checkout', '-q', 'main');
   r.git('branch', '-q', '-D', 'other');
 
+  // a Node.js that is installed but won't start, as after a system update moved a library it needs: refused with the
+  // loader's line, and the installer never starts
+  const node = path.join(programs, 'node');
+  fs.writeFileSync(
+    node,
+    '#!/bin/sh\necho "node: error while loading shared libraries: libsimdjson.so.37: cannot open shared object file: No such file or directory" >&2\nexit 127\n',
+    { mode: 0o755 },
+  );
+  const wontStart =
+    /Node\.js is installed but won't start, so nothing was changed: node: error while loading shared libraries: libsimdjson\.so\.37/;
+  await refused("with a Node.js that won't start", [
+    ['stable', wontStart],
+    ['main', wontStart],
+  ]);
+  fs.rmSync(node);
+
   // nothing in the way: the release goes to the installer as an argument
   standIn();
   assert.deepStrictEqual(await started('stable'), ['--update', '--to', 'v1.1.0'], 'Stable installs the newest release');
@@ -184,5 +209,6 @@ try {
   await l.close();
   app.remove();
   r.remove();
+  fs.rmSync(programs, { recursive: true, force: true });
 }
 console.log('UPDATE NOW OK');

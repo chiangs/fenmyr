@@ -16,7 +16,7 @@ import { runGit } from './git.ts';
 import { download as fetchTo, getBytes } from './net.ts';
 import P from './paths.ts';
 import { newestTag } from './updateTags.ts';
-import { isRecord, readJSON, text, which } from './util.ts';
+import { isRecord, readJSON, run, text, which } from './util.ts';
 
 type Release = { tag_name: string; body: string; assets: { name: string; url: string }[] };
 
@@ -265,6 +265,24 @@ function stoppedWords(code: number | null) {
 export const progress = () =>
   started && { step: lastSaid(), ...(started.stopped === undefined ? {} : { stopped: started.stopped }) };
 
+const firstLine = (b: Buffer) =>
+  b
+    .toString('utf8')
+    .split('\n')
+    .map(l => l.trim())
+    .find(Boolean) ?? '';
+// A Node.js that is installed but can't start (a system update moved a library it was built against) would otherwise
+// show only as the last line of the installer's log, after the installer had already moved the clone.
+async function wontStart(name: string, label: string, searchPath: string[]) {
+  const found = which(name, searchPath);
+  if (!found) return null;
+  const r = await run(found, ['--version'], 15, { PATH: searchPath.join(':') });
+  if (r.code === 0) return null;
+  const said = (firstLine(r.err) || firstLine(r.out)).replace(/\.+$/, '');
+  const cause = said ? `: ${said}` : '';
+  return `${label} is installed but won't start, so nothing was changed${cause}. Reinstall or update Node.js with your package manager, then try again.`;
+}
+
 export async function now(channel: UpdateChannel): Promise<'updating'> {
   if (preview()) throw new Error('This is a preview, so nothing changed.');
   const dir = repoDir();
@@ -288,6 +306,8 @@ export async function now(channel: UpdateChannel): Promise<'updating'> {
     const getNode = process.platform === 'darwin' ? 'brew install node' : 'sudo pacman -S nodejs npm';
     if (!which('npm', searchPath))
       throw new Error(`Updating needs Node.js and npm. Install them (${getNode}), then try again.`);
+    const broken = (await wontStart('node', 'Node.js', searchPath)) ?? (await wontStart('npm', 'npm', searchPath));
+    if (broken) throw new Error(broken);
     // The installer pulls (or checks out the tag), builds, reinstalls and reopens the app; it runs on its own so it can
     // close this one. The tag goes in as an argument, never inside the script. An app opened from the desktop has a
     // short PATH, so it gets the folders npm was found in.
