@@ -22,7 +22,12 @@ const fresh = timesFrom(log, tests, old);
 const { count, jobs } = ciSplit();
 const d = drift(tests, count, jobs, old, fresh);
 const s = (n: number) => `${n.toFixed(0)} s`;
-const untimed = d.timed.length ? ` ${d.timed.length} tests had no recorded time.` : '';
+const untimed =
+  d.timed.length > 1
+    ? ` ${d.timed.length} tests had no recorded time.`
+    : d.timed.length
+      ? ' 1 test had no recorded time.'
+      : '';
 const finding =
   `By tools/test-times.json the slowest of the ${count} test parts takes ${s(d.predicted)}. By the run's times it ` +
   `takes ${s(d.actual)}, and a split on the run's times would make the slowest ${s(d.refreshed)}.${untimed}`;
