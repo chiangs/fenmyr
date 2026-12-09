@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { ROOT } from '../tests/support/launch.ts';
 import { freshRepo, openPrototype } from '../tests/support/prototype.ts';
+import { UPDATE_SCENES } from './dark-update-scenes.ts';
 
 // Escape, then a pause: while the chat is open its strip redraws on a key's release, one timer later, with whatever is
 // selected then, so a selection made straight after Escape would be in the strip in one run and not in the next
@@ -204,6 +205,7 @@ export const SCENES: Scene[] = [
       await TAB('connections')(page);
     },
   },
+  ...UPDATE_SCENES,
   {
     name: 'chat',
     run: async page => {
