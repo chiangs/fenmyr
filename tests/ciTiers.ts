@@ -5,10 +5,11 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 
-type Job = { needs: string[]; condition: string | null };
+type Job = { needs: string[]; condition: string | null; matrix: number };
 const text = fs.readFileSync(path.join(import.meta.dirname, '..', '.github/workflows/ci.yml'), 'utf8');
 
-// Only the lines this file writes in one style: `  name:` for a job, `    if: ...` and `    needs: ...` inside it
+// Only the lines this file writes in one style: `  name:` for a job, `    if: ...`, `    needs: ...` and a fixed
+// `        part: [1, 2, ...]` matrix inside it
 function readJobs(source: string): Map<string, Job> {
   const jobs = new Map<string, Job>();
   let job: Job | null = null;
@@ -18,11 +19,13 @@ function readJobs(source: string): Map<string, Job> {
     if (!inJobs) continue;
     const header = /^ {2}([\w-]+):\s*$/.exec(line);
     if (header?.[1]) {
-      job = { needs: [], condition: null };
+      job = { needs: [], condition: null, matrix: 1 };
       jobs.set(header[1], job);
     }
     const needs = /^ {4}needs:\s*\[?([\w\s,-]+?)\]?\s*(#.*)?$/.exec(line);
     if (job && needs?.[1]) job.needs = needs[1].split(',').map(n => n.trim());
+    const matrix = /^ {8}part:\s*\[([\d,\s]+)\]/.exec(line);
+    if (job && matrix?.[1]) job.matrix = matrix[1].split(',').length;
     const condition = /^ {4}if:\s*(.*?)\s*$/.exec(line);
     if (job && condition?.[1])
       job.condition = condition[1].replace(/^\$\{\{\s*|\s*\}\}(\s+#.*)?$/g, '').replace(/\s+#.*$/, '');
@@ -166,6 +169,11 @@ const cases: { name: string; github: Record<string, string>; plan: Record<string
 ];
 for (const { name, github, plan, runs } of cases)
   assert.deepStrictEqual(jobsRun(jobs, github, plan), runs, `${name} takes exactly these jobs`);
+
+// GitHub's free plan runs 20 jobs at once and queues the rest, so a pull request into main, the widest run, fits in 20
+const intoMain = jobsRun(jobs, { event_name: 'pull_request', base_ref: 'main' }, {});
+const wide = intoMain.reduce((sum, id) => sum + (jobs.get(id)?.matrix ?? 1), 0);
+assert.ok(wide <= 20, `a pull request into main starts ${wide} jobs at once, more than the 20 the free plan runs`);
 
 // the reader itself: a false `if` on a skipped need skips the job, and a status function overrides that
 const sample = readJobs(
