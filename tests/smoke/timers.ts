@@ -231,6 +231,12 @@ async function timerEnd(t: Smoke) {
   await page.evaluate(() => {
     if (window.__fenmyr.perched()) window.__t.click('#mcClose');
   });
+  // a timer that has ended and not yet got its glow (the model's line, or the rules at 2.5 s, decide it) loses it to the
+  // next timer started: the glow below must not turn red when the old one's moment comes
+  await page.evaluate(() => {
+    window.__timerLineStub = () => new Promise(res => setTimeout(() => res({ say: 'ok', kind: 'focus' }), 2000));
+  });
+  await finish('/timer 10 write the intro');
   // the model's line for the finish arrives late and calls it a break
   await page.evaluate(() => {
     window.__timerLineStub = () => new Promise(res => setTimeout(() => res({ say: 'ok', kind: 'break' }), 900));
