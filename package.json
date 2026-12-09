@@ -34,10 +34,10 @@
     "@types/node": "^26.6.11",
     "@types/prismjs": "^1.26.6",
     "electron": "44.9.1",
-    "electron-builder": "26.15.3",
+    "electron-builder": "26.18.0",
     "knip": "^6.51.1",
     "linkedom": "^0.18.15",
-    "playwright": "1.63.0",
+    "playwright": "1.65.2",
     "typescript": "^6.0.3"
   },
   "build": {
