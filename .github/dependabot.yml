@@ -97,20 +97,10 @@ updates:
     labels:
       - dependencies
     groups:
-      tiptap:
+      editor:
         patterns:
           - "@tiptap/*"
-        update-types:
-          - minor
-          - patch
-      docx:
-        patterns:
           - "docx"
-        update-types:
-          - minor
-          - patch
-      esbuild:
-        patterns:
           - "esbuild"
         update-types:
           - minor
