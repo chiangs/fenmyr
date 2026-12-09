@@ -81,6 +81,10 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # held below 7 until #844
+      - dependency-name: "typescript"
+        versions: [">=7"]
   - package-ecosystem: npm
     directory: "/tools/editor"
     schedule:
