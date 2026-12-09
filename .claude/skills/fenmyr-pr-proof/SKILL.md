@@ -15,7 +15,7 @@ say which base you used in the report.
 
 ## Gates, in this order
 
-1. `npm run check:fast` after every hand edit. Type check, lint, knip and the budget, then `check-names`, the idle check
+1. `npm run check:fast` after every hand edit. Type check, lint, knip and the budget, then the idle check
    (`tools/idle-check.ts`), the code map, and the checks that `web/themes.css`, the licence and `docs/shortcuts.md` are
    in step.
 2. `node tools/touched-tests.ts --run` before pushing any change to markup, CSS or the script that draws them. It runs

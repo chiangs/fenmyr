@@ -35,7 +35,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed git nodejs npm fontconfig ttf-dejavu nss alsa-lib gtk3 libxss libxtst at-spi2-core libdrm mesa
       - &checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - &trust
@@ -219,7 +219,7 @@ jobs:
           echo "system=$(pacman -Q ttf-dejavu fontconfig mesa | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - name: Base screenshots from an earlier run
         id: ref-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /tmp/visual-ref-cache
           key: visual-ref-${{ matrix.part }}of${{ strategy.job-total }}-${{ steps.base.outputs.sha }}-${{ steps.base.outputs.system }}-${{ hashFiles('tools/visual*.ts', 'tests/support/**', 'tests/fixtures/**', 'package-lock.json') }}
@@ -229,11 +229,11 @@ jobs:
       # the cache only after shooting the whole of its part's base
       - name: Keep the base screenshots for the next run
         if: always() && steps.ref-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /tmp/visual-ref-cache
           key: ${{ steps.ref-cache.outputs.cache-primary-key }}
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: visual-diff-${{ matrix.part }}
@@ -253,7 +253,7 @@ jobs:
       - *build
       - name: Build the AppImage
         run: npx electron-builder --linux AppImage --x64 --publish never
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: Fenmyr-x86_64.AppImage
           path: build/release/*.AppImage

@@ -1140,7 +1140,6 @@
     "tools/budget.ts": "Counts untyped files, any, casts, long files, markup logic, raw colours, body.dark rules, fixed sleeps, async waits, script motion and swallowed errors, and fails if any count rises.",
     "tools/build.ts": "Bundles the host and the renderer with esbuild.",
     "tools/buildStamp.ts": "Says which commit a build was made from and whether tracked files differed, for dist/build.json.",
-    "tools/check-names.ts": "Fails on undeclared names in modules that skip type checking.",
     "tools/code-map/areas.ts": "Names the area and zone a file belongs to, from its path.",
     "tools/code-map/boundary.ts": "Lists every import that breaks the line between the renderer and the host, which meet only at src/shared, type-only ones included.",
     "tools/code-map/build.ts": "Builds the code map site: the interactive page, code-map.json, code-map.md and the README preview.",

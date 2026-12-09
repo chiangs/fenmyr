@@ -26,7 +26,7 @@ jobs:
       - name: Install packages
         run: |
           pacman -Syu --noconfirm --needed git nodejs npm fontconfig ttf-dejavu nss alsa-lib gtk3 libxss libxtst at-spi2-core libdrm mesa
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Trust the checkout (the container runs as a different user)
