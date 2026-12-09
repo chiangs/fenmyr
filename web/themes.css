@@ -702,9 +702,7 @@ body {
   --dbs-shadow: color-mix(in oklab, var(--accent-deep) 20%, var(--ink));
   --dp-bg: var(--surface-2);
   --dt-bg: var(--surface-2);
-  --dt-bg-3: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
   --dt-ink: var(--ink-soft);
-  --dt-ink-2: var(--on-accent);
   --dt-shadow: var(--pink-deep);
   --dv-btn: var(--surface-2);
   --dv-dark-ink: #1d1a16;
@@ -731,7 +729,6 @@ body {
   --notecolors-bg: var(--accent-wash);
   --notecolors-bg-3: #a8e6c3;
   --notecolors-bg-4: color-mix(in oklab, var(--select) 40%, var(--surface));
-  --ob-bg-3: color-mix(in oklab, var(--shade) 68%, var(--surface-2));
   --ob-bg-4: var(--dot);
   --ob-line: color-mix(in oklab, var(--ink-soft) 24%, var(--on-accent));
   --ob-line-2: color-mix(in oklab, var(--ink-faint) 16%, var(--surface-2));
@@ -778,7 +775,6 @@ body {
   --sec-shadow: color-mix(in oklab, var(--accent-text) 24%, var(--ink-soft));
   --sec-tint: var(--card-butter);
   --set-chip: var(--surface-2);
-  --set-dark-ink: var(--on-accent);
   --set-dark-input-edge: color-mix(in oklab, var(--dot) 92%, var(--snow));
   --set-dark-knob: color-mix(in oklab, var(--ink) 92%, var(--shade));
   --set-dark-line: color-mix(in oklab, var(--snow) 8%, var(--surface-2));
@@ -787,7 +783,6 @@ body {
   --set-feedback-dark: color-mix(in oklch, var(--accent-text) 16%, var(--accent-tint));
   --set-input: var(--surface-2);
   --set-input-edge: var(--surface-2);
-  --set-light-ink: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
   --set-line: var(--surface-2);
   --set-link-on-dark: var(--accent-tint);
   --set-rand-1: var(--accent-wash);
@@ -1016,7 +1011,6 @@ body.dark {
   --mint: color-mix(in oklab, var(--snow) 80%, var(--ok));
   --news-bg: color-mix(in oklab, var(--snow) 96%, var(--accent-deep));
   --notecolors-bg-4: color-mix(in oklab, var(--snow) 60%, var(--select));
-  --ob-bg-3: color-mix(in oklab, var(--ink) 32%, var(--shade));
   --ob-line-2: color-mix(in oklab, var(--ink-soft) 36%, var(--snow));
   --onboard-bg: color-mix(in oklab, var(--snow) 76%, var(--accent-tint));
   --pg-bg: color-mix(in oklab, var(--surface-2) 92%, var(--shade));
