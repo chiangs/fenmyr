@@ -1,7 +1,7 @@
 // How CI's test parts are split and how long each should take, from the seconds each test last took in CI
 // (tools/test-times.json). A part runs `jobs` files at a time and then, one at a time, the files runsAlone picks, so a
 // file that shares the runner costs its part its seconds over `jobs` and one that runs alone costs them whole. That sum
-// came within 16 s of every part's Tests step in the run on main after #807; the plain sum over two was up to 146 s out.
+// came within 16 s of every part's Tests step in the run on main after #807; the plain sum over two was up to 149 s out.
 import fs from 'node:fs';
 import path from 'node:path';
 
