@@ -17,13 +17,13 @@ export const boardIn = (id: string, folder?: string) => ({
 });
 
 // Shop (Ideas), Garden (Plants, Tools), Empty and Bare (no folder); a board in Ideas, one in Plants, and one in no folder
-const PROJECTS: Project[] = [
+export const PROJECTS: Project[] = [
   { id: 'p1', name: 'Shop', open: true },
   { id: 'p2', name: 'Garden', open: true },
   { id: 'p3', name: 'Empty', open: true },
   { id: 'p4', name: 'Bare', open: true },
 ];
-const FOLDERS: Folder[] = [
+export const FOLDERS: Folder[] = [
   { id: 'f1', name: 'Ideas', project: 'p1', open: true },
   { id: 'f2', name: 'Plants', project: 'p2', open: true },
   { id: 'f3', name: 'Tools', project: 'p2', open: true },
@@ -47,8 +47,8 @@ export async function stored(page: Page): Promise<Stored> {
   return { projects: lib.projects, folders: lib.folders, boards: await page.evaluate(() => Fenmyr.list()) };
 }
 
-type Kinds = { project: Project; folder: Folder; board: BoardSummary };
-const LISTS: { [K in keyof Kinds]: (s: Stored) => Kinds[K][] } = {
+export type Kinds = { project: Project; folder: Folder; board: BoardSummary };
+export const LISTS: { [K in keyof Kinds]: (s: Stored) => Kinds[K][] } = {
   project: s => s.projects,
   folder: s => s.folders,
   board: s => s.boards,
