@@ -1,13 +1,10 @@
 name: Test times
 # Keeps CI's test parts ending together without anyone remembering to refresh tools/test-times.json. Each week it reads
 # the newest green run of CI on main and, when the slowest part has drifted more than 10% from what the file predicts or
-# the run timed a test the file lacks (tools/refresh-times.ts), opens or updates the pull request "Refresh the test
-# times" into the branch it ran on. Otherwise it does nothing but say so on the run's page.
-#
-# A pull request opened with GITHUB_TOKEN starts no workflow, so this one gets no CI of its own. That is fine for a change
-# to the times alone: it can't break a test, only move one to another part. Opening it needs the repository's Actions
-# setting "Allow GitHub Actions to create and approve pull requests"; without it the branch is still pushed and the run
-# fails with a link to compare it.
+# the run timed a test the file lacks (tools/refresh-times.ts), pushes the refreshed file to the ci/test-times branch and
+# opens or updates the issue "Refresh the test times" in the Performance milestone, with a link to open the pull request.
+# Otherwise it does nothing but say so on the run's page. An issue, not a pull request, because a workflow may open a
+# pull request only with the repository setting that also lets workflows approve them, which stays off.
 on:
   schedule:
     - cron: '23 5 * * 1'   # Mondays, after the weekend's merges
@@ -16,7 +13,7 @@ on:
 permissions:
   actions: read          # read CI's runs and their logs
   contents: write        # push the ci/test-times branch
-  pull-requests: write   # open or update its pull request
+  issues: write          # open or update its issue
 
 concurrency:
   group: test-times
@@ -29,7 +26,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       BRANCH: ci/test-times
-      BASE: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -47,33 +43,29 @@ jobs:
       - name: Refresh the times if the parts have drifted
         id: times
         run: node tools/refresh-times.ts --summary "$RUNNER_TEMP/finding.md" < "$RUNNER_TEMP/ci.log"
-      - name: Open or update the pull request
+      - name: Push the times and open or update the issue
         if: steps.times.outputs.refresh == 'true'
         env:
           URL: ${{ steps.run.outputs.url }}
+          COMPARE: ${{ github.server_url }}/${{ github.repository }}/compare/${{ github.ref_name }}...ci/test-times?expand=1
+          TITLE: Refresh the test times
         run: |
           finding=$(cat "$RUNNER_TEMP/finding.md")
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$BRANCH"
-          git commit -s -m 'Refresh the test times' -m "From $URL. $finding" -- tools/test-times.json
+          git commit -s -m "$TITLE" -m "From $URL. $finding" -- tools/test-times.json
           git push --force origin "$BRANCH"
           cat > "$RUNNER_TEMP/body.md" <<EOF
-          ## Why
+          CI's test parts have drifted apart. $finding
 
-          $finding
+          The \`$BRANCH\` branch holds \`tools/test-times.json\` refreshed from $URL. [Open the pull request]($COMPARE) and merge it; it changes the times alone, so it moves tests between parts but can't break one. A later run replaces the branch and this text.
 
-          ## What changes
-
-          tools/test-times.json takes each test's seconds from $URL, so CI's test parts end together again.
-
-          ## Proof
-
-          Times only. A pull request opened by a workflow starts no CI, and none is needed: a time moves a test to another part but can't break one.
+          By hand: \`gh run view <run id> --log | node tools/run-tests.ts --write-times\`.
           EOF
-          if [ "$(gh pr view "$BRANCH" --json state --jq .state 2>/dev/null)" = OPEN ]; then
-            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
-          elif ! gh pr create --base "$BASE" --head "$BRANCH" --title 'Refresh the test times' --body-file "$RUNNER_TEMP/body.md"; then
-            echo "::error title=No pull request::GitHub refused to open it. Turn on the repository's Actions setting \"Allow GitHub Actions to create and approve pull requests\", or open it by hand: ${{ github.server_url }}/${{ github.repository }}/compare/$BASE...$BRANCH"
-            exit 1
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [ -n "$open" ]; then
+            gh issue edit "$open" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/body.md" --label tooling --milestone 'Performance (1.2.x)'
           fi
