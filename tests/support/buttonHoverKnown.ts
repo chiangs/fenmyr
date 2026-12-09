@@ -295,6 +295,5 @@ export const KNOWN: Known[] = [
     ['doc export | dvPop |  | A4', 'readable', [DL]],
     ['prototype | pr-preview |  | Tablet', 'readable', [DL]],
     ['prototype | pr-preview |  | Desktop', 'readable', [DL]],
-    ['home folder | #homeBack | home-back | ← Back', 'readable', [DD, PN, LA]],
   ]),
 ];
