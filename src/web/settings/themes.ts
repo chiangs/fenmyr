@@ -66,6 +66,9 @@ export type Theme = {
   // find see-through panels hard to read
   glass: Glass;
   solid: boolean;
+  // the resting fill of a control on the selection bar (--m-selbar-pill, which the mode gives every theme a wash for), for a
+  // theme whose quiet hover, its blush, sits too near that wash to show (#868)
+  barPill?: string;
   knownGaps: CheckId[];
 };
 
@@ -254,6 +257,7 @@ export const THEMES: Theme[] = [
     ring: true,
     glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
     solid: true,
+    barPill: 'rgb(from var(--ink) r g b / .14)',
     tokens: derive('light', 'aaa', {
       bg: '#f3f0e9',
       dot: '#cbc2b4',

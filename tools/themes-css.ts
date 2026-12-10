@@ -45,6 +45,7 @@ function blockOf(t: Theme) {
     `  --vitre-sheen-3: ${sheen3}%;`,
     `  --vitre-dim: ${t.glass.dim};`,
   );
+  if (t.barPill) lines.push(`  --m-selbar-pill: ${t.barPill};`);
   for (const [key, card] of Object.entries(t.tokens.cards))
     lines.push(...cardVars(key, card).map(([n, v]) => `  ${n}: ${v};`));
   return `${selectorOf(t)} {\n${lines.join('\n')}\n}`;
