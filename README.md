@@ -100,7 +100,7 @@ Each of Fenmyr's rules comes with the check that enforces it.
 - **One bridge.** The canvas and the host meet only through a typed contract, and a check fails if either imports the other.
 - **A budget that only goes down.** Casts, long files, raw colours and fixed sleeps in tests are counted, and CI fails if a count rises.
 - **Tests that wait on the page.** Headless Electron tests run on every pull request, and a nightly run delays every animation to catch a test that guesses at timing.
-- **Proof, not promises.** Every pull request compares the app's screens pixel by pixel with the base branch. A benchmark times opening, dragging, zooming and editing a 500-card board, and measures memory, against `main`.
+- **Proof, not promises.** Every pull request compares the app's screens pixel by pixel with the base branch. A benchmark times opening, dragging, zooming and editing a 1000-card board, and measures memory, against `main`.
 
 [![Fenmyr's code map: every source file as a circle, larger when more files connect to it](https://code-map.fenmyr.com/preview.svg)](https://code-map.fenmyr.com/)
 

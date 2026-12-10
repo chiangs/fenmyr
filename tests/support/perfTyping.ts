@@ -140,7 +140,7 @@ async function startAtEnd(page: Page, id: string) {
 }
 
 /**
- * Types in each surface of the 500-card board, in turn, and puts each back as it was: a note's words (and the pause
+ * Types in each surface of the big board, in turn, and puts each back as it was: a note's words (and the pause
  * after them, which is the undo step and the board write, and a second round read with ScriptDuration), the same
  * note's title, an item of a list, and Myra's chat input. The doc is typed in by perfDoc.ts, on its own board.
  */
