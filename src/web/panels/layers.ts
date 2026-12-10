@@ -5,9 +5,10 @@ import { $, cardsEl, stage, world } from '../core/dom.ts';
 import { whenSaved } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
 import { plainWordsOf } from '../richtext/render.ts';
-import { cardEl, esc } from '../ui/dom.ts';
+import { cardEl, closestTo, esc } from '../ui/dom.ts';
 import { scriptMotion } from '../ui/motion.ts';
 import { initLayerIcons, LICON, layerIcon, layerName, lyText } from './layerNames.ts';
+import { drawRows, type LayerRow, type Look, moveWindow, scrollToRow, watchWindow } from './layerWindow.ts';
 
 // ---------- layers: every piece on the board, top of the stack first (like Figma). Frames and collections fold open, groups stay together ----------
 // key: a card id, or 'g:' and a group id; inCollection: the collection a card sits in, which it can be reordered within
@@ -19,10 +20,10 @@ export type LayerNode = {
   c?: Card;
   inCollection?: string;
 };
-type LayerRow = { key: string; html: string };
 // t: the frame that draws the list; pause: the timer that asks for that frame once typing stops
-// rows: the list as drawn, with each row's own markup, and no other copy of it. No rows means the page's rows can't be
-// trusted, so the next render rebuilds them all (an empty board is drawn as one row, so it is never taken for this)
+// rows: the whole list as drawn, with each row's own markup, and no other copy of it. Only the rows in view are in the
+// page (layerWindow.ts). A row whose markup is '' is one the page changed under it (a name being typed), which the next
+// render swaps for a new one
 // reveal: scroll the selection into view at the next render
 export const LY: {
   open: Set<string>;
@@ -134,26 +135,32 @@ const EMPTY_ROW: LayerRow = {
   html: '<div class="ly-empty">Nothing on this board yet. Everything you add shows up here.</div>',
 };
 
-// whether the page's rows are these rows with some of their markup changed: the same pieces in the same order
-const sameRows = (rows: LayerRow[]) =>
-  rows.length === LY.rows.length && rows.every((r, i) => r.key === LY.rows[i]?.key);
+// the row whose element a redraw must leave in the page: the one being dragged, whose drag would end with nobody to tell
+// if its element went, or being renamed, which holds the focus
+const pinned = (list: HTMLElement) =>
+  LY.drag ?? closestTo(list.querySelector('.ly-n[contenteditable="true"]'), '.ly', HTMLElement)?.dataset.key;
 
-// swaps the rows whose markup differs for new ones, so the rest of the list is not touched: no style recalculation of
-// every row, and no scroll position to put back. False, with nothing changed, when the page's rows are not the ones the
-// list last drew, which only a full rebuild puts right.
-function replaceRows(list: HTMLElement, rows: LayerRow[]) {
-  const els = [...list.querySelectorAll(':scope > .ly')];
-  const changed = rows.flatMap((r, i) => (r.html === LY.rows[i]?.html ? [] : [{ r, el: els[i] }]));
-  if (
-    els.length !== rows.length ||
-    changed.some(({ r, el }) => !(el instanceof HTMLElement) || el.dataset.key !== r.key)
-  )
-    return false;
-  changed.forEach(({ r, el }) => {
-    el?.insertAdjacentHTML('afterend', r.html);
-    el?.remove();
-  });
-  return true;
+// whole: on a phone the list sits in a sheet that scrolls and is as tall as its rows, so all of them are in view
+const look = (list: HTMLElement): Look => ({ pin: pinned(list), whole: !!list.closest('.in-sheet') });
+
+// puts the rows in view into the page: after a scroll, a resize, or a drag that has ended
+export function lyWindow() {
+  const list = $('layers');
+  if (listShown()) moveWindow(list, LY.rows, look(list));
+}
+
+// a row whose name is being typed no longer matches its markup, so the next render swaps it for a new one
+export function lyDistrust(key: string) {
+  LY.rows = LY.rows.map(r => (r.key === key ? { key, html: '' } : r));
+}
+
+// scrolls a row into the page, so it can be found there
+export function lyShow(key: string) {
+  const list = $('layers'),
+    at = LY.rows.findIndex(r => r.key === key);
+  if (at < 0) return;
+  scrollToRow(list, at);
+  moveWindow(list, LY.rows, look(list));
 }
 
 export function renderLayers() {
@@ -164,6 +171,7 @@ export function renderLayers() {
   const count = String(session.board.cards.length || '');
   if ($('layerCount').textContent !== count) $('layerCount').textContent = count;
   // a list nobody can see is rebuilt when it opens, not on every key typed
+  const wasShut = owed;
   owed = !listShown();
   if (owed) return;
   const tree = layerTree();
@@ -180,6 +188,7 @@ export function renderLayers() {
   // one lookup for the whole list: finding each card again in the board's array costs more than the rest of the render
   const cardOf = new Map(session.board.cards.map(c => [c.id, c]));
   const rows: LayerRow[] = [];
+  let firstOn = -1;
   // a row's own markup goes in `rows` ahead of its open children's, which are siblings of it in the list, not inside it
   const row = (n: LayerNode, depth: number): void => {
     const c = n.c,
@@ -192,11 +201,8 @@ export function renderLayers() {
       name = esc(whole ? groupName(n.ids) : layerName(c)),
       icon = whole ? (LICON.group ?? '') : layerIcon(c),
       holds = c?.type === 'screen' || c?.type === 'collection' || c?.type === 'section' || n.kind === 'group',
-      classes =
-        (n.ids.every(i => session.sel.has(i)) ? ' on' : '') +
-        (hidden ? ' off' : '') +
-        (locked ? ' lk' : '') +
-        (holds ? ' parent' : ''),
+      picked = n.ids.every(i => session.sel.has(i)),
+      classes = (picked ? ' on' : '') + (hidden ? ' off' : '') + (locked ? ' lk' : '') + (holds ? ' parent' : ''),
       key = esc(n.key),
       twisty = (kids ? '' : ' none') + (open ? ' open' : ''),
       twistLabel = open ? 'Close' : 'Open',
@@ -211,6 +217,7 @@ export function renderLayers() {
         <button class="ly-b ly-lock" title="${lockTip}">${lockIcon}</button>
         <button class="ly-b ly-eye" title="${eyeTip}">${eyeIcon}</button>
       </div>`;
+    if (firstOn < 0 && picked) firstOn = rows.length;
     rows.push({ key: n.key, html: markup });
     if (kids && open)
       n.kids.forEach(k => {
@@ -221,24 +228,15 @@ export function renderLayers() {
     row(n, 0);
   });
   if (!rows.length) rows.push(EMPTY_ROW);
-  const same = sameRows(rows);
   // moving a card changes nothing here, and rewriting hundreds of rows costs more than the rest of an edit
-  if (!same || rows.some((r, i) => r.html !== LY.rows[i]?.html)) {
-    // a title typed in a note changes one row's name, and rewriting all of them to show it costs far more than that row
-    if (!same || !replaceRows(list, rows)) {
-      const st = list.scrollTop;
-      list.innerHTML = rows.map(r => r.html).join('');
-      list.scrollTop = st;
-    }
-    LY.rows = rows;
-  }
+  drawRows(list, rows, LY.rows, look(list));
+  LY.rows = rows;
   LY.tree = tree;
-  const on = list.querySelector('.ly.on');
-  if (on && LY.reveal) {
+  // a list that was shut opens at the top, wherever its rows in the page were
+  if (wasShut) moveWindow(list, rows, look(list));
+  if (firstOn >= 0 && LY.reveal) {
     LY.reveal = false;
-    const r = on.getBoundingClientRect(),
-      lr = list.getBoundingClientRect();
-    if (r.top < lr.top || r.bottom > lr.bottom) on.scrollIntoView({ block: 'nearest' });
+    if (scrollToRow(list, firstOn)) moveWindow(list, rows, look(list));
   }
 }
 
@@ -331,6 +329,7 @@ export function lyBringIntoView(ids: string[]) {
 }
 export function initLayers() {
   initLayerIcons();
+  watchWindow($('layers'), lyWindow);
   whenSaved(s => {
     if (!s.now && !appState.drag) layersSoon();
   });

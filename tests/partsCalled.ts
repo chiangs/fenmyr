@@ -306,11 +306,23 @@ const lists: Record<string, Map<string, string | null>> = Object.fromEntries(SUR
 const put = (surface: string | undefined, id: string, words: string | null) => lists[surface ?? '']?.set(id, words);
 try {
   await still(page);
-  const [layers, due, tray] = await page.evaluate(() => [
-    [...document.querySelectorAll('#layers .ly[data-key]')].map(e => [
-      e.getAttribute('data-key'),
-      e.querySelector('.ly-n')?.textContent,
-    ]),
+  // Layers holds only the rows in view in the page, so the list is read a half view at a time down to its end
+  const layers = await page.evaluate(async () => {
+    const list = document.getElementById('layers');
+    const seen = new Map<string | null, string | null | undefined>();
+    if (!list) return [];
+    const frames = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    for (let top = 0; ; top += Math.max(1, list.clientHeight / 2)) {
+      list.scrollTop = top;
+      await frames();
+      for (const e of list.querySelectorAll('.ly[data-key]'))
+        seen.set(e.getAttribute('data-key'), e.querySelector('.ly-n')?.textContent);
+      if (top >= list.scrollHeight - list.clientHeight) break;
+    }
+    list.scrollTop = 0;
+    return [...seen];
+  });
+  const [due, tray] = await page.evaluate(() => [
     Object.values<{ c: string; n: string }>(JSON.parse(localStorage.getItem('fenmyr:due') ?? '{}')).map(d => [
       d.c,
       d.n,
