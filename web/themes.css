@@ -293,6 +293,7 @@ body.theme-clear {
   --vitre-sheen-2: 9%;
   --vitre-sheen-3: 5%;
   --vitre-dim: 1;
+  --m-selbar-pill: rgb(from var(--ink) r g b / .14);
   --card-white: #ffffff;
   --card-white-ink: #14110e;
   --card-white-soft: #43413e;

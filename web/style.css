@@ -2350,7 +2350,6 @@ body.exporting .card .rot-h { display: none !important; }
 body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { background: rgb(from var(--hilite) r g b / .12); }
 /* no divider lines: each control (or tight group, like B I U S) is its own soft pill */
 .selbar .sb-sep { display: none !important; }
-.selbar { --pill: rgba(128, 110, 92, .07); }
 /* a chosen text button keeps its ink fill, which the plain pill below would cover (white words on a pale pill) */
 /* the pill is a resting fill: a chosen control and an open dropdown's trigger leave it, and `:where()` keeps those exclusions from adding weight, so the hover rule below (and the lit rules above) outrank it */
 .selbar > .sb-ic:where(:not(.on)), .selbar > .sb-txt:not(.on), .selbar > :where(.sb-popw:not(.open)) > .sb-poptrig, .selbar > .sb-tilt, .selbar > .sb-sizes, .selbar > .sb-font,
@@ -2371,7 +2370,6 @@ body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { backgr
 /* the selection bar itself is frosted glass (the pills inside stay as they are); on a desktop it is .vitre, and only the phone's bar in the dock blurs with its own filter */
 .selbar { background: var(--m-selbar-bg); box-shadow: var(--m-selbar-shadow); }
 body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
-.selbar { --pill: rgba(255, 255, 255, .7); }
 .selbar .sb-sizes.sb-style button:not(.on):hover { background: var(--m-sb-style-hover-bg); }   /* a chosen button keeps its ink fill under the pointer: a pale hover there hides its pale words */
 /* ---------- one look for every selection bar: same icon size, color and line weight; same text size and color ---------- */
 .selbar { --sb-icon: 19px; --sb-ink: var(--ink-soft); --sb-on: var(--ink); --sb-text: 600 12.5px/1 var(--font); }

@@ -75,6 +75,8 @@ A control takes its colour from one of these roles, and does not get a token of 
 
 `--raised` and `--inset` differ by mode (they are in `MODE_DERIVED`); `--action-hover-bg` and `--lit-hover-bg` are mixed from the role's own fill, so a hovered fill can't match its label. Each role's tokens are in `src/web/settings/derivedModes.ts`, `derived.ts` and `derive.ts`.
 
+The selection bar's buttons rest on a pill, a faint wash over the bar (`--m-selbar-pill`, one value for light and one for dark), and a quiet hover has to show against it. Clear's blush sat 0.010 OKLab from that wash, so a theme can set `barPill` in `src/web/settings/themes.ts` to give its own pill, and `tools/themes-css.ts` writes it over the mode's. Clear's is a darker wash of its ink, 0.06 from its blush. `tests/buttonHover.ts` holds the bar's labels and hovers to each look's target.
+
 What is not a role, and stays as it is:
 
 - The `--select` chips, the cold-blue chosen chips on the selection bar (line style, text type, box corners, note tilt). They are a selection, which wears the focus colour, and not a lit control. Their label, and any other text drawn on `--select`, is `--on-select`, not white.
