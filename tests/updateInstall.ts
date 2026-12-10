@@ -22,7 +22,9 @@ const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' 
 const program = (name: string, body: string) =>
   fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
 program('git', `echo "$*" >> "${gitLog}"\nexec "${realGit}" "$@"`);
-program('electron', 'exit 0');
+// the version the clone's package.json pins, so the installer takes it as the system's Electron
+program('electron', '[ "$1" = --version ] && echo v1.0.0\nexit 0');
+program('pacman', 'exit 1');
 program('npm', 'exit 0');
 
 // what a clone of Fenmyr holds: the files the installer copies, with the release's name in one of them
@@ -173,7 +175,7 @@ program('oldelectron', `trap 'sleep 2; exit 0' TERM\nwhile :; do sleep 0.1; done
 // the whole command line: a process that has quit but isn't yet reaped has none, and pgrep -f falls back to its name
 program(
   'electron',
-  `case "$*" in *"${app}"*) pgrep -f "oldelectron ${app}" >/dev/null && echo still-open > "${opened}" || echo closed > "${opened}";; esac`,
+  `[ "$1" = --version ] && echo v1.0.0 && exit 0\ncase "$*" in *"${app}"*) pgrep -f "oldelectron ${app}" >/dev/null && echo still-open > "${opened}" || echo closed > "${opened}";; esac`,
 );
 const old = spawn(path.join(bin, 'oldelectron'), [app], { stdio: 'ignore' });
 const reopen = spawnSync('bash', [path.join(r.repo, 'install.sh'), '--yes', '--update'], {

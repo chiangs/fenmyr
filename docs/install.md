@@ -20,7 +20,7 @@ cd fenmyr
 
 The installer:
 
-1. Finds Electron. It uses Arch's `electron` package and offers to install it. On other distros, or if you say no, it downloads a private copy.
+1. Finds Electron. Fenmyr needs the major version of Electron that its `package.json` names. It uses Arch's Electron when it is that version (for Electron 45, `electron45`, or `electron` when it is 45), and offers to install the versioned package with pacman when Arch has one. Otherwise, on other distros, or if you say no, it downloads a private copy of that version, and replaces a copy of another version.
 2. Builds Fenmyr with Node.js and npm, and offers to install them with pacman if they're missing.
 3. Puts Fenmyr in `~/.local/lib/fenmyr`, the `fenmyr` command in `~/.local/bin`, and an entry in your app launcher.
 4. Opens Fenmyr. The first time, Myra walks you through setup and a short tour.
@@ -111,4 +111,4 @@ Work through the **Beta testing** board that a beta build makes for you, then ex
 ./uninstall.sh --yes      # removes the app and keeps your boards and settings, no questions
 ```
 
-It removes everything `install.sh` added, any `~/Applications/Fenmyr*.AppImage`, and `Fenmyr.app` from `/Applications` or `~/Applications` on a Mac. Electron from pacman stays, since other apps may use it. To remove it, run `sudo pacman -Rs electron`.
+It removes everything `install.sh` added, any `~/Applications/Fenmyr*.AppImage`, and `Fenmyr.app` from `/Applications` or `~/Applications` on a Mac. Electron from pacman stays, since other apps may use it. To remove it, run `sudo pacman -Rs` with the package it installed, such as `electron45`.

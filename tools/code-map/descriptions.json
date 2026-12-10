@@ -1099,6 +1099,7 @@
     "tests/typeFields.ts": "Tests the number fields in Type ▾ and Fill’s Opacity: a typed number lands once, whole, within each end, and a blank one changes nothing.",
     "tests/update.ts": "Tests that the updater follows each channel against a stand-in GitHub: commits for Every change, release tags for Stable and Beta with a beta before its release, and the AppImage’s latest release.",
     "tests/updateChannel.ts": "Tests the Channel row in About: only a clone install shows it, Stable or Beta until chosen, saved choices read back, a switch runs a fresh check, and a beta moves to Stable only with a newer release.",
+    "tests/installElectron.ts": "Tests that install.sh runs Fenmyr on the Electron major version package.json pins: the system's only when it matches, else a private copy of the pinned version, also after an update's pull.",
     "tests/updateClone.ts": "Checks that an install from the code doesn't promise to update when Fenmyr quits, which only an AppImage can do.",
     "tests/updateInstall.ts": "Tests install.sh --to (name checked before any git command, tag checked out detached, --update from a tag returns to main) and that a node or npm that won't start stops it first.",
     "tests/updateNow.ts": "Tests Update now on a clone: Stable and Beta refuse local changes, commits of its own, another branch and a Node.js that won't start, and start the installer with the release as an argument.",

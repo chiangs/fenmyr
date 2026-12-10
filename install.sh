@@ -13,7 +13,6 @@ REPO="$PWD"
 LIB="$HOME/.local/lib/fenmyr"
 BIN="$HOME/.local/bin"
 APPS="$HOME/.local/share/applications"
-ELECTRON_VERSION="$(node -p "require('./package.json').devDependencies.electron" 2>/dev/null || sed -n 's/.*"electron": "\([0-9.]*\)".*/\1/p' package.json)"
 YES=0; OPEN=1; UPDATE=0; TO=""; PREV=""; NAMED=0
 for a in "$@"; do
   case "$a" in --update) UPDATE=1;; --yes|-y) YES=1;; --no-open) OPEN=0;; esac
@@ -53,23 +52,36 @@ echo ""
 echo "  🫧  Installing Fenmyr…"
 
 # --- 1. Electron (the window Fenmyr runs in) ---
-# Arch and CachyOS: the system's electron package, kept up to date by pacman. Anywhere else (or if you'd rather not): a private copy from npm.
+# Read after the update above, so a pull that moves Fenmyr to a newer Electron gets that one. Fenmyr needs this major
+# version: an older Electron is an older Chromium, where what Fenmyr uses may be missing or switched off.
+ELECTRON_VERSION="$(node -p "require('./package.json').devDependencies.electron" 2>/dev/null || sed -n 's/.*"electron": "\([0-9.]*\)".*/\1/p' package.json)"
+MAJOR="$(printf '%s' "$ELECTRON_VERSION" | sed 's/^[^0-9]*\([0-9]*\).*/\1/')"
+major_of() { "$1" --version 2>/dev/null | sed -n 's/^v\{0,1\}\([0-9]*\)\..*/\1/p' | head -n 1; }
+# Arch and CachyOS: the system's Electron, kept up to date by pacman, when it is the version Fenmyr needs (electron45,
+# or electron when that is 45). Anywhere else, or when the system's is another version: a private copy from npm.
 ELECTRON=""
-if command -v electron >/dev/null; then ELECTRON="$(command -v electron)"
-elif command -v pacman >/dev/null; then
-  ask "  Fenmyr runs in Electron. Install it with pacman (sudo pacman -S electron)? [Y/n]: " y
-  if [[ "$REPLY" =~ ^[Yy] ]]; then sudo pacman -S --needed --noconfirm electron && ELECTRON="$(command -v electron)"; fi
+for name in "electron$MAJOR" electron; do
+  found="$(command -v "$name" || true)"
+  if [ -n "$found" ] && [ "$(major_of "$found")" = "$MAJOR" ]; then ELECTRON="$found"; break; fi
+done
+if [ -z "$ELECTRON" ] && command -v pacman >/dev/null && pacman -Si "electron$MAJOR" >/dev/null 2>&1; then
+  ask "  Fenmyr runs in Electron $MAJOR. Install it with pacman (sudo pacman -S electron$MAJOR)? [Y/n]: " y
+  if [[ "$REPLY" =~ ^[Yy] ]]; then sudo pacman -S --needed --noconfirm "electron$MAJOR" && ELECTRON="$(command -v "electron$MAJOR" || true)"; fi
 fi
 if [ -z "$ELECTRON" ]; then
-  if [ -x "$LIB/electron/node_modules/electron/dist/electron" ]; then ELECTRON="$LIB/electron/node_modules/electron/dist/electron"
+  OTHER="$(command -v electron || true)"
+  [ -n "$OTHER" ] && echo "  The system's Electron is version $(major_of "$OTHER" || true), and Fenmyr needs $MAJOR, so it uses a copy of its own."
+  PRIVATE="$LIB/electron/node_modules/electron"
+  HAS="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$PRIVATE/package.json" 2>/dev/null | head -n 1)"
+  if [ -x "$PRIVATE/dist/electron" ] && [ "$HAS" = "$ELECTRON_VERSION" ]; then ELECTRON="$PRIVATE/dist/electron"
   elif command -v npm >/dev/null; then
     echo "  Getting Electron $ELECTRON_VERSION (about 100 MB, once)…"
     mkdir -p "$LIB/electron"
     ( cd "$LIB/electron" && npm install --no-audit --no-fund --loglevel=error "electron@$ELECTRON_VERSION" >/dev/null \
       && { [ -x node_modules/electron/dist/electron ] || node node_modules/electron/install.js; } )   # newer Electrons fetch the binary on first use; get it now
-    ELECTRON="$LIB/electron/node_modules/electron/dist/electron"
+    ELECTRON="$PRIVATE/dist/electron"
   else
-    echo "  Fenmyr needs Electron. Install it (Arch: sudo pacman -S electron) or Node.js/npm, then run ./install.sh again."; exit 1
+    echo "  Fenmyr needs Electron $MAJOR. Install it (Arch: sudo pacman -S electron$MAJOR) or Node.js/npm, then run ./install.sh again."; exit 1
   fi
 fi
 command -v fc-list >/dev/null || echo "  (fontconfig isn't installed, so Fenmyr won't list your fonts: sudo pacman -S fontconfig)"
