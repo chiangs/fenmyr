@@ -1,4 +1,5 @@
 import type { Card } from '../../shared/model.ts';
+import { assistiveOn, onAssistive } from '../app/assistive.ts';
 import { allLocked } from '../canvas/lock.ts';
 import { applyView } from '../canvas/view.ts';
 import { $, cardsEl, stage, world } from '../core/dom.ts';
@@ -140,8 +141,9 @@ const EMPTY_ROW: LayerRow = {
 const pinned = (list: HTMLElement) =>
   LY.drag ?? closestTo(list.querySelector('.ly-n[contenteditable="true"]'), '.ly', HTMLElement)?.dataset.key;
 
-// whole: on a phone the list sits in a sheet that scrolls and is as tall as its rows, so all of them are in view
-const look = (list: HTMLElement): Look => ({ pin: pinned(list), whole: !!list.closest('.in-sheet') });
+// whole: on a phone the list sits in a sheet that scrolls and is as tall as its rows, so all of them are in view; with a
+// screen reader running every row is in the page, since it reads the page and not the rows that are left out
+const look = (list: HTMLElement): Look => ({ pin: pinned(list), whole: !!list.closest('.in-sheet') || assistiveOn() });
 
 // puts the rows in view into the page: after a scroll, a resize, or a drag that has ended
 export function lyWindow() {
@@ -330,6 +332,7 @@ export function lyBringIntoView(ids: string[]) {
 export function initLayers() {
   initLayerIcons();
   watchWindow($('layers'), lyWindow);
+  onAssistive(lyWindow);
   whenSaved(s => {
     if (!s.now && !appState.drag) layersSoon();
   });

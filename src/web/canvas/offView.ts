@@ -3,11 +3,13 @@
 // screen, while painting, hit tests and the browser's layers skip it. Which cards is worked out from the board's
 // numbers, not from the elements, so a pass costs about as much as a loop over the cards.
 import type { Card, View } from '../../shared/model.ts';
+import { assistiveOn, onAssistive } from '../app/assistive.ts';
 import { cardsEl, world } from '../core/dom.ts';
 import { whenSaved } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { cardEl } from '../ui/dom.ts';
 import type { Drag } from './drag.ts';
+import { watchTab } from './offViewTab.ts';
 
 // An attribute and not a class: paintCard writes a card's whole className each time it draws it.
 const ATTR = 'data-offview';
@@ -220,6 +222,10 @@ export function showAll() {
 }
 
 export function initOffView() {
+  // a screen reader reads the page and not the board's numbers, so while one runs every card is in it
+  setOffView(!assistiveOn());
+  onAssistive(on => setOffView(!on));
+  watchTab(showCard);
   // a save that moves cards (a saveNow moves none) may carry one into or out of the window with no change to the view
   whenSaved(s => {
     if (!s.now) recount(true);
