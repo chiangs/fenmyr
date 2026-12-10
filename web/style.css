@@ -44,7 +44,7 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
 .board-row { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 14px; corner-shape: squircle; cursor: pointer; font-size: 13.5px; }
 .board-row i { width: 9px; height: 9px; border-radius: 3px; flex: none; rotate: -6deg; }
 .board-row:hover { background: var(--inset); }
-.board-row.on { background: var(--blush); font-weight: 700; }
+.board-row.on { background: var(--lit-bg); font-weight: 700; }
 .pill-btn { margin: 0; width: 100%; padding: 8px 10px; border: 1.5px dashed var(--ink-faint); border-radius: 16px; corner-shape: squircle; background: none; font-size: 12.5px; cursor: pointer; text-align: left; }
 .pill-btn:hover { border-color: var(--ink); }
 /* the shortcut hints, floating at the bottom left of the canvas */
@@ -84,7 +84,7 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
 }
 .selbar .sb-txt { height: 34px; padding: 0 11px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
 .selbar .sb-txt:hover { background: var(--blush); color: var(--ink); }
-.selbar .sb-txt.on { background: var(--ink); color: var(--ink-inverse); }
+.selbar .sb-txt.on { background: var(--action-bg); color: var(--action-ink); }
 .wires path.live { stroke: var(--select); stroke-dasharray: none; }
 .wires circle { fill: var(--ink-faint); }
 
@@ -545,7 +545,7 @@ body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-da
 .tools .tb-start { grid-column: 1; margin-top: 11px; }
 .tools .tb-start::before { content: ''; position: absolute; left: 0; top: -7px; width: calc(var(--tools-w) - 12px); height: 1px; background: rgb(from var(--ink) r g b / .1); pointer-events: none; }
 /* ··· lights too (syncMore) while a tool tucked in it is in hand, so drawing with Draw tucked still shows */
-.tools button.on { background: var(--blush); }
+.tools button.on { background: var(--lit-bg); }
 .tools button.on .ic { color: var(--ink); }
 /* the icon fills in the accent under the pointer or the keyboard's focus, deeper while pressed; the tool in hand keeps it */
 .tools .ico-h { transition: opacity 140ms ease-out; }
@@ -582,7 +582,7 @@ body { --bar-b: 18px; }
 .selbar :focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
 .selbar .sb-ic { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; }
 .selbar .sb-ic svg { width: 18px; height: 18px; }
-.selbar button.on { background: var(--blush); }
+.selbar button.on { background: var(--lit-bg); }
 .selbar .sb-label { font: 600 12px/1 var(--font); color: var(--ink-soft); padding: 0 8px 0 10px; }
 .top { max-width: calc(100% - var(--side) - 340px); }
 .side { bottom: 84px; }
@@ -665,7 +665,8 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .shapepick { position: fixed; transform: translateY(6px); z-index: 22; display: flex; gap: 2px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); --vitre-shadow: 0 10px 28px rgba(var(--sh), calc(.18 * var(--sh-k))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .2s cubic-bezier(.2, .8, .3, 1); }
 .shapepick.on { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
 .shapepick button { width: 38px; height: 38px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; display: grid; place-items: center; cursor: pointer; color: var(--ink-soft); }
-.shapepick button:hover, .shapepick button.on { background: var(--blush); color: var(--ink); }
+.shapepick button:hover { background: var(--blush); color: var(--ink); }
+.shapepick button.on { background: var(--lit-bg); color: var(--ink); }
 .shapepick svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .ghost.shape { background: rgb(from color-mix(in oklab, var(--on-accent) 12%, var(--snow)) r g b / .8); }
 .ghost.doc span, .ghost.link span { top: 50%; transform: translateY(-50%); }
@@ -731,7 +732,7 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 .stamp-pick.on { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
 .sp-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
 .sp-tabs button { flex: 1; padding: 8px 6px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
-.sp-tabs button.on { background: var(--blush); color: var(--ink); }
+.sp-tabs button.on { background: var(--lit-bg); color: var(--ink); }
 .sp-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; max-height: calc(100vh - 140px); overflow: hidden auto; }
 .sp-grid button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 16px; corner-shape: squircle; background: none; display: grid; place-items: center; font-size: 28px; line-height: 1; cursor: pointer; }
 .sp-grid button:hover { background: var(--blush); }
@@ -792,7 +793,7 @@ body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"],
 .sb-sizes { display: flex; gap: 1px; padding: 0 2px; }
 .sb-sizes button { min-width: 30px; height: 34px; padding: 0 7px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 700 11.5px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
 .sb-sizes button:hover { background: var(--blush); color: var(--ink); }
-.sb-sizes button.on { background: var(--ink); color: var(--ink-inverse); }
+.sb-sizes button.on { background: var(--action-bg); color: var(--action-ink); }
 
 /* bold / italic / underline / strikethrough, for the whole card's words */
 .card :is(.text, .note-body, .note-title, .checklist-title, li span) { text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
@@ -917,7 +918,7 @@ body.exporting .card.sel::after { display: none; }
 .screenbar .sc-tool svg { fill: currentColor; stroke: none; }
 .sc-dev { height: 38px; padding: 0 12px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 12.5px/1 var(--font); color: var(--ink-soft); white-space: nowrap; cursor: pointer; }
 .sc-dev:hover { background: var(--blush); color: var(--ink); }
-.sc-dev.on { background: var(--blush); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent-soft); }
+.sc-dev.on { background: var(--lit-bg); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent-soft); }
 body:has(.modebar:hover) .ghost { visibility: hidden; }   /* pointing at a device shows the device, not the screen riding the pointer */
 body.phone .dock .screenbar .sc-dev { height: 44px; padding: 0 8px; font-size: 13.5px; } body.phone .dock .screenbar .fb-b { width: 44px; height: 44px; }
 /* the phone's strip scrolls to reach Box, Text and Icon, and its × stays at the end, in view */
@@ -927,7 +928,7 @@ body.phone .dock .screenbar #scX { position: sticky; right: 0; background: inher
 .db-tool { width: 38px; height: 38px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; display: grid; place-items: center; cursor: pointer; color: var(--ink-soft); }
 .db-tool svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .db-tool:hover { background: var(--blush); color: var(--ink); }
-.db-tool.on { background: var(--blush); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent-soft); }
+.db-tool.on { background: var(--lit-bg); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent-soft); }
 .db-colors { display: flex; gap: 5px; padding: 0 6px; }
 .db-colors button { width: 22px; height: 22px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(from var(--shade) r g b / .12); }
 .db-colors button.on { box-shadow: 0 0 0 2px var(--snow), 0 0 0 3.5px var(--ink); }
@@ -1237,8 +1238,6 @@ body.following-caelestia:where(.phone) .top.covered { background: color-mix(in s
 .memo-count.soft { display: flex; gap: 5px; align-items: center; justify-content: center; }
 .memo-count.soft i { width: 7px; height: 7px; border-radius: 50%; background: var(--pink-deep); animation: mc-dot 1s ease-in-out infinite; }
 .memo-count.soft i:nth-child(2) { animation-delay: .15s; } .memo-count.soft i:nth-child(3) { animation-delay: .3s; }
-/* dark mode: anything filled with "ink" (which turns light in dark mode) gets dark text, so nothing is white on white */
-body.dark .sb-sizes button.on, body.dark .selbar .sb-txt.on { background: var(--sb-bg); color: var(--sb-ink-2); border-color: var(--sb-bg); }
 .sb-sizes button.on i { background: var(--m-sb-sizes-button-on-i-bg); }
 /* ---------- wireframes ---------- */
 /* wireframe things sit straight and crisp: no tilt */
@@ -1685,10 +1684,10 @@ body.phone .hub { display: grid; grid-template-columns: repeat(5, 1fr); align-it
   box-shadow: 0 14px 34px rgba(var(--sh), calc(.18 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.05 * var(--sh-k))); }
 .hub button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; height: 52px; border: 0; border-radius: 22px; corner-shape: squircle; background: none; color: var(--ink-soft); font: 600 10.5px/1 var(--font); -webkit-tap-highlight-color: transparent; }
 .hub button svg { width: 22px; height: 22px; }
-.hub button.on { color: var(--ink); background: var(--blush); }
+.hub button.on { color: var(--ink); background: var(--lit-bg); }
 .hub .hub-add { width: 58px; height: 58px; justify-self: center; margin-top: -26px; border-radius: 50%; background: var(--pink-deep); color: var(--on-accent); box-shadow: 0 10px 24px rgb(from var(--hub-shadow) r g b / .45), 0 0 0 5px rgb(from var(--hilite) r g b / .95); transition: transform .2s; }
 .hub .hub-add svg { width: 26px; height: 26px; }
-.hub .hub-add.on { background: var(--ink); color: var(--snow); transform: rotate(45deg); }
+.hub .hub-add.on { background: var(--action-bg); color: var(--action-ink); transform: rotate(45deg); }
 .hub canvas { width: 30px; height: 26px; image-rendering: pixelated; }
 .hub-n { position: absolute; top: 3px; right: calc(50% - 22px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 134px; corner-shape: squircle; background: var(--accent-soft); color: var(--on-accent-soft); font: 700 10px/17px var(--font); }
 .hub-n:empty { display: none; }
@@ -1769,7 +1768,8 @@ body.phone .dock .drawbar .db-colors button { width: 28px; height: 28px; } body.
 /* the action bar's icons are the toolbar's icons: same size, same soft ink, same hover and "on" states */
 .selbar .sb-ic { width: 40px; height: 38px; border-radius: var(--pill-r); corner-shape: squircle; color: var(--ink-soft); }
 .selbar .sb-ic svg { width: 19px; height: 19px; }
-.selbar .sb-ic:hover, .selbar .sb-ic.on { color: var(--ink); background: var(--blush); }
+.selbar .sb-ic:hover { color: var(--ink); background: var(--blush); }
+.selbar .sb-ic.on { color: var(--ink); background: var(--lit-bg); }
 body.dark .selbar .sb-ic:hover, body.dark .selbar .sb-ic.on { color: var(--hilite); }/* phone: hub, action bar and pen bar all use the same 22px icons */
 body.phone .selbar .sb-ic { width: 46px; height: 46px; border-radius: 20px; corner-shape: squircle; }
 body.phone .selbar .sb-ic svg, body.phone .dock .drawbar .db-tool svg { width: 22px; height: 22px; }
@@ -1861,7 +1861,7 @@ html.native .side { top: 18px; }
 .dt-b { position: relative; flex: none; display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; border: 0; border-radius: 14px; corner-shape: squircle; background: none; color: var(--m-dt-b-ink); font: 600 13px/1 var(--font); cursor: pointer; }
 .dt-b svg { width: 18px; height: 18px; }
 .dt-b:hover, .dt-b.open { background: var(--m-dv-soft-bg); color: var(--m-dv-hover-ink); }
-.dt-b.on { background: var(--blush); color: var(--ink); }
+.dt-b.on { background: var(--lit-bg); color: var(--ink); }
 .dt-b:disabled { opacity: .35; cursor: default; background: none; }
 .dt-t { font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
 .dt-sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--m-dv-sep-bg); }
@@ -1890,7 +1890,7 @@ html.native .side { top: 18px; }
 .dv-pop[hidden] { display: none; }
 .pop-style { width: 230px; } .pop-font { width: 270px; } .pop-color, .pop-hl { width: 228px; } .pop-link { width: 320px; } .pop-more { width: 250px; } .pop-myra { width: 270px; } .pop-align { width: auto; }
 .dp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 14px; corner-shape: squircle; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
-.dp-row:hover { background: var(--m-dv-soft-bg); } .dp-row.on { background: var(--blush); }
+.dp-row:hover { background: var(--m-dv-soft-bg); } .dp-row.on { background: var(--lit-bg); }
 .dp-row small { flex: none; font-size: 10.5px; color: var(--ink-faint); font-family: var(--font); }
 .dp-h { padding: 8px 10px 3px; font: 600 10.5px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
 .dp-h:empty { padding: 4px 0 0; border-top: 1px solid color-mix(in oklab, var(--ink-faint) 16%, var(--raised)); margin-top: 4px; }
@@ -1912,7 +1912,7 @@ html.native .side { top: 18px; }
 .dp-none { color: var(--ink-soft); } .dp-any { color: color-mix(in oklab, var(--accent-mid) 80%, var(--on-accent)); font-weight: 600; }
 /* align */
 .dp-icons { display: flex; gap: 2px; } .dp-ic { display: grid; place-items: center; width: 38px; height: 36px; border: 0; border-radius: 14px; corner-shape: squircle; background: none; color: var(--ink-soft); cursor: pointer; }
-.dp-ic svg { width: 19px; height: 19px; } .dp-ic:hover { background: var(--m-dv-soft-bg); color: var(--m-dv-hover-ink); } .dp-ic.on { background: var(--blush); color: var(--ink); }
+.dp-ic svg { width: 19px; height: 19px; } .dp-ic:hover { background: var(--m-dv-soft-bg); color: var(--m-dv-hover-ink); } .dp-ic.on { background: var(--lit-bg); color: var(--ink); }
 /* link and Myra */
 .dp-link { display: flex; gap: 6px; margin: 2px; } .dp-link input { flex: 1; min-width: 0; }
 .dp-go { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 14px; corner-shape: squircle; background: var(--action-bg); color: var(--action-ink); font: 700 13px/1 var(--font); cursor: pointer; }
@@ -2328,7 +2328,7 @@ body.dark .sb-tilt:hover { background: rgb(from var(--hilite) r g b / .1); }
 .selbar .sb-poptrig b { font: 700 12.5px/1 var(--font); color: var(--ink); min-width: 1.6ch; text-align: center; }
 .sb-caret { width: 10px; height: 10px; fill: none; stroke: var(--ink-soft); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sb-cur { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(from var(--shade) r g b / .12); }
-.sb-popw.open > .sb-poptrig { background: var(--blush); }
+.sb-popw.open > .sb-poptrig { background: var(--lit-bg); }
 .sb-pop { position: absolute; left: 50%; bottom: calc(100% + 14px); translate: -50% 0; z-index: 30; display: none; padding: 8px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-sb-pop-bg);
   box-shadow: var(--m-sb-pop-shadow); white-space: nowrap; }
 .sb-popw.open > .sb-pop { display: flex; animation: sbPop .18s cubic-bezier(.3, 1.4, .5, 1); }
@@ -2339,7 +2339,7 @@ body.dark .sb-tilt:hover { background: rgb(from var(--hilite) r g b / .1); }
 .sb-sizelist button { display: flex; align-items: baseline; gap: 12px; padding: 8px 12px !important; border-radius: 10px !important; text-align: left; }
 .sb-sizelist button b { width: 34px; font-weight: 700; color: var(--ink); } .sb-sizelist button span { font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .sb-sizelist .sz-s b { font-size: 12px; } .sb-sizelist .sz-m b { font-size: 15px; } .sb-sizelist .sz-l b { font-size: 19px; } .sb-sizelist .sz-xl b { font-size: 24px; }
-.sb-sizelist button.on { background: var(--blush); }
+.sb-sizelist button.on { background: var(--lit-bg); }
 .sb-morebody { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .sb-morebody .sb-sep { display: none; }
 .sb-morebody .sb-pop { bottom: auto; top: 50%; left: calc(100% + 12px); translate: 0 -50%; }   /* a dropdown inside the ··· menu opens to the side */
@@ -2353,7 +2353,7 @@ body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { backgr
 #selbar:not(.typing) .sb-typing { display: none; }
 .selbar .sb-sizes.sb-style { padding: 0 3px; gap: 0; }
 .selbar .sb-sizes.sb-style button { background: none; }
-.selbar .sb-sizes.sb-style button.on { background: var(--m-sb-style-on-bg); color: color-mix(in oklab, var(--accent-wash) 8%, var(--surface)); }
+.selbar .sb-sizes.sb-style button.on { background: var(--action-bg); color: var(--action-ink); }
 .selbar > .sb-ic:hover, .selbar > .sb-g > .sb-ic:hover, .selbar .sb-poptrig:hover, .selbar .sb-tilt:hover, .selbar .sb-font:hover { background: var(--blush); }
 .selbar .sb-ic:disabled, .selbar .sb-tilt:disabled { opacity: .35; cursor: default; }   /* e.g. the count, while the header is hidden, or the tilt of a locked card */
 .selbar > .sb-g > .sb-ic:disabled:hover { background: var(--pill); color: var(--ink-soft); }
@@ -2375,20 +2375,19 @@ body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop
 /* the words and numbers inside the pills */
 .selbar .sb-label, .selbar .sb-txt, .selbar .sb-font, .selbar .sb-font span, .selbar .sb-deg, .selbar .sb-poptrig b, .selbar button.sb-txt { font: var(--sb-text) !important; color: var(--sb-ink); }
 .selbar .sb-txt:hover, .selbar .sb-font:hover, .selbar .sb-poptrig:hover b, .selbar .sb-tilt:hover .sb-deg { color: var(--sb-on); }
-.selbar .sb-txt.on { color: var(--ink-inverse); }
+.selbar .sb-txt.on { color: var(--action-ink); }
 /* the little dropdown arrows */
 .selbar .sb-caret { width: 10px !important; height: 10px !important; stroke: var(--sb-ink); stroke-width: 1.6; }
 .selbar .sb-tilt svg { stroke: currentColor; }
 /* B I U S are letters, so they get one shared size */
 .selbar .sb-style button { font-size: 14px; font-weight: 700; color: var(--sb-ink); }
-.selbar .sb-style button.on { color: color-mix(in oklab, var(--accent-wash) 8%, var(--surface)); }
-body.dark .selbar .sb-style button.on { color: var(--sb-ink-3); }
+.selbar .sb-style button.on { color: var(--action-ink); }
 .selbar .sb-font svg { width: 10px !important; height: 10px !important; }
 .selbar .sb-font svg path { stroke-width: 1.6; }
 .selbar { --pill: var(--m-selbar-pill); }
 .selbar .sb-ic.on { color: var(--sb-on); }
 .selbar [data-sb="hidename"], .selbar [data-sb="hidehex"] { color: var(--sb-ink); }
-.selbar [data-sb="hidename"].on, .selbar [data-sb="hidehex"].on { background: var(--blush); color: var(--sb-on); }
+.selbar [data-sb="hidename"].on, .selbar [data-sb="hidehex"].on { background: var(--lit-bg); color: var(--sb-on); }
 .sb-tipbub { position: fixed; z-index: 9997; padding: 6px 10px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-sb-tipbub-bg); color: var(--m-sb-tipbub-ink); font: 600 11px/1 var(--font); white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .12s, transform .12s; }
 .sb-tipbub.on { opacity: 1; transform: none; }/* Corners: a slider + number, and quick picks with a little corner preview */
 .sb-corners { display: grid; gap: 10px; width: 300px; padding: 4px; }
@@ -2706,8 +2705,36 @@ body.myra-calm :is(#goo, .m-pill, #mPill).hopping, body.myra-calm #goo.hopping, 
 .sb-cases { grid-template-columns: repeat(4, 1fr); }
 .sb-cases button { flex-direction: column; gap: 3px !important; padding: 7px 2px !important; }
 .sb-cases button b { font: 700 14px/1 var(--font); } .sb-cases button small { font: 600 9.5px/1 var(--font); color: var(--ink-soft); white-space: nowrap; }
-.sb-cases button.on { background: var(--blush) !important; } body.dark .sb-cases button.on { background: rgb(from var(--hilite) r g b / .14) !important; }
+.sb-cases button.on { background: var(--lit-bg) !important; } body.dark .sb-cases button.on { background: rgb(from var(--hilite) r g b / .14) !important; }
 .sb-cases button.on, .sb-cases button.on b { color: var(--ink) !important; } .sb-cases button.on, .sb-cases button.on b { color: var(--m-sb-cases-button-on-ink) !important; }
+/* a chosen control under the pointer: the soft lit fill one step deeper, the strong one mixed toward its label, so hovering it still shows */
+.board-row.on:hover,
+.tools button.on:hover,
+.selbar button.on:hover,
+.shapepick button.on:hover,
+.sp-tabs button.on:hover,
+.sc-dev.on:hover,
+.db-tool.on:hover,
+.hub button.on:hover,
+.selbar .sb-ic.on:hover,
+.dt-b.on:hover,
+.dp-row.on:hover,
+.dp-ic.on:hover,
+.sb-popw.open > .sb-poptrig:hover,
+.sb-sizelist button.on:hover,
+.selbar [data-sb="hidename"].on:hover,
+.selbar [data-sb="hidehex"].on:hover,
+.sb-pop-wwt .sb-sizelist button.on:hover,
+.sb-pop-warr .sb-sizelist button.on:hover,
+#mcHist.on:hover,
+.tag-pop button.on:hover,
+.pc-menu button.on:hover,
+.np-row.on:hover { background: var(--lit-hover-bg); }
+.selbar .sb-txt.on:hover,
+.sb-sizes button.on:hover,
+.hub .hub-add.on:hover,
+.selbar .sb-sizes.sb-style button.on:hover { background: var(--action-hover-bg); }
+.sb-cases button.on:hover { background: var(--lit-hover-bg) !important; }
 /* the selection bar (and anything that opens from it, like dropdowns inside ···) sits above Myra's pill */
 .dock .selbar, .dock .modebar { position: relative; z-index: 6; } .dock .myra { z-index: 2; } .dock .selbar .sb-popw.open { z-index: 10; }
 .set-feedback { background: var(--m-set-feedback-bg); } .set-feedback .sf-ic { font-size: 24px; flex: none; }
@@ -2929,7 +2956,7 @@ button.mcs-chip.guide:is(:hover, :focus-visible) { background: rgb(from var(--in
 .sb-wdef { background: linear-gradient(135deg, var(--snow) 50%, color-mix(in oklab, var(--on-accent) 28%, var(--on-pastel)) 50%) !important; box-shadow: inset 0 0 0 1px rgb(from var(--shade) r g b / .18); }
 .sb-wcustom { background: conic-gradient(var(--rec), var(--sb-bg-14), var(--sb-bg-15), var(--sb-bg-16), var(--sb-bg-17), var(--sb-bg-18), var(--rec)) !important; }
 .sb-pop-wwt .sb-sizelist button, .sb-pop-warr .sb-sizelist button { gap: 10px; align-items: center; }
-.sb-pop-wwt .sb-sizelist button.on, .sb-pop-warr .sb-sizelist button.on { background: var(--blush); }
+.sb-pop-wwt .sb-sizelist button.on, .sb-pop-warr .sb-sizelist button.on { background: var(--lit-bg); }
 .selbar .sb-txt:disabled { opacity: .35; cursor: default; }
 .selbar > .sb-g > .sb-txt:disabled:hover { background: var(--pill); color: var(--sb-ink); }
 /* following Caelestia: the sidebar. All projects is a quiet tonal button; the open board is the panel tinted with the accent (like a lit tool); other rows pick up the scheme's outline colour on hover */
@@ -2963,7 +2990,7 @@ body.following-caelestia .set-head .dv-btn { background: color-mix(in srgb, var(
 
 /* earlier chats in Myra's chat window */
 #mcHist { display: inline-flex; align-items: center; gap: 5px; } #mcHist[hidden] { display: none; } #mcHist svg { width: 15px; height: 15px; }
-#mcHist.on { background: var(--blush); color: var(--ink); }
+#mcHist.on { background: var(--lit-bg); color: var(--ink); }
 .mc-hist { display: grid; gap: 4px; align-content: start; }
 .mh-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font: 600 11px/1.2 var(--font); color: var(--ink-soft); }
 .mh-top .mc-btn { white-space: nowrap; } .mh-top span { text-align: right; text-wrap: pretty; }
@@ -2981,7 +3008,8 @@ body.following-caelestia .set-head .dv-btn { background: color-mix(in srgb, var(
 .tag-pop { position: fixed; z-index: 10050; display: none; min-width: 150px; max-width: 260px; padding: 5px; border-radius: 14px; corner-shape: squircle; background: var(--m-tag-pop-bg); box-shadow: 0 12px 30px rgb(from var(--tdlg-bg) r g b / .22), 0 0 0 1px rgb(from var(--shade) r g b / .05); }
 .tag-pop.on { display: grid; gap: 1px; }
 .tag-pop button { text-align: left; padding: 7px 10px; border: 0; border-radius: 9px; background: none; font: 500 13px/1.2 var(--font); color: var(--ink); cursor: pointer; }
-.tag-pop button.on, .tag-pop button:hover { background: var(--blush); }
+.tag-pop button:hover { background: var(--blush); }
+.tag-pop button.on { background: var(--lit-bg); }
 .tag-pop b { font-weight: 700; }
 .sb-tags { display: grid; gap: 8px; width: 230px; padding: 2px; white-space: normal; }
 .te-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -3216,7 +3244,7 @@ body.pr-dragging #pr-preview iframe { pointer-events: none; }
 .pc-acts .pv-btn { display: inline-flex; align-items: center; gap: 5px; }
 .pc-menu { max-height: 60vh; overflow-y: auto; }
 .pc-menu button { font-family: ui-monospace, monospace; font-weight: 500; }
-.pc-menu button.on { background: var(--blush); }
+.pc-menu button.on { background: var(--lit-bg); }
 .pc-menu .pc-group { padding: 8px 12px 4px; font: 700 10.5px/1 var(--font); letter-spacing: .04em; color: var(--ink-soft); }
 .pc-file { flex: none; white-space: nowrap; padding: 4px 8px; border: 0; border-radius: 8px; background: none; cursor: pointer; font: 500 11.5px/1 ui-monospace, monospace; color: var(--ink-soft); }
 .pc-file.on { background: rgb(from var(--accent-deep) r g b / .12); color: var(--ink); }
@@ -3341,7 +3369,7 @@ body.proto #mcInput { height: var(--input-h, 140px); max-height: none; field-siz
 .np-list [hidden] { display: none; }
 .np-row { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
 .np-row:hover { background: color-mix(in oklab, var(--blush) 50%, transparent); }
-.np-row.on { background: var(--blush); }
+.np-row.on { background: var(--lit-bg); }
 .np-e { flex: none; width: 34px; height: 34px; border-radius: 16px; corner-shape: squircle; display: grid; place-items: center; background: var(--surface-2); color: var(--ink); }
 .np-e svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .np-t { display: grid; gap: 1px; flex: 1; min-width: 0; }

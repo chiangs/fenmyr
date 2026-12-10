@@ -154,7 +154,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-sb-stroke-sbc-chips-button-on-bg': ['var(--blush)', 'rgb(from var(--hilite) r g b / .14)'],
   '--m-sb-stroke-sbc-chips-button-on-ink': ['var(--ink)', 'var(--hilite)'],
   '--m-sb-style-hover-bg': ['rgb(from var(--snow) r g b / .9)', 'var(--blush)'],
-  '--m-sb-style-on-bg': ['var(--ink)', 'var(--sb-bg-3)'],
   '--m-sb-tipbub-bg': ['var(--ink)', 'var(--sb-bg-3)'],
   '--m-sb-tipbub-ink': ['color-mix(in oklab, var(--accent-wash) 8%, var(--surface))', 'var(--sb-ink-3)'],
   '--m-sbz-f-input-bg': ['rgb(from var(--shade) r g b / .05)', 'rgb(from var(--hilite) r g b / .08)'],
