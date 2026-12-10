@@ -58,6 +58,31 @@ The main variables:
 
 People can change the board, dots, panels and accent per light and dark mode, and Follow Caelestia can replace them. New UI must therefore read its colours from these variables and must work in all six themes, light and dark.
 
+### Colour roles
+
+A control takes its colour from one of these roles, and does not get a token of its own. A role is a few tokens that move together from look to look, so a label reads on its fill at rest and on hover in all six. Pick the role by what the control does. Make a new token only when no role fits, and say why in the pull request.
+
+| Role | Rest | Hover | Label | For |
+|---|---|---|---|---|
+| Raised | `--raised` | none | `--ink` | A panel, menu or popover lifted off the board: the find bar, a row menu, a Settings panel, a tray item |
+| Inset | `--inset` | none | `--ink` | A fill one step in from a raised one: a list row under the pointer, tile art, a preview, a transcript |
+| Main action | `--action-bg` | `--action-hover-bg` | `--action-ink` | The button that does a view's main thing: Settings' hot buttons, the doc's Back, the onboarding primary, the update bar's Update now |
+| Danger | `--danger-fill` | `--danger-hover` | `--on-danger` | A destructive button, and the button that confirms it |
+| Lit, soft | `--lit-bg` | `--lit-hover-bg` | `--ink` | A chosen or open control among quiet ones: the board you are on, a tool in use, a chip that is on |
+| Lit, strong | `--action-bg` | `--action-hover-bg` | `--action-ink` | A chosen control that has to stand out: the selection bar's text and size choices, the phone's Add button |
+| Quiet hover | none | `--blush` | unchanged | A chip, icon button, menu row or crumb that shows nothing until it is pointed at |
+
+`--raised` and `--inset` differ by mode (they are in `MODE_DERIVED`); `--action-hover-bg` and `--lit-hover-bg` are mixed from the role's own fill, so a hovered fill can't match its label. Each role's tokens are in `src/web/settings/derivedModes.ts`, `derived.ts` and `derive.ts`.
+
+What is not a role, and stays as it is:
+
+- The `--select` chips, the cold-blue chosen chips on the selection bar (line style, text type, box corners, note tilt). They are a selection, which wears the focus colour, and not a lit control.
+- The segmented control and the switch, which share `--accent-soft` and `--on-accent-soft` (see their sections).
+- Washes over pictures and cards, which take their colour from the card or picture under them.
+- The selection bar's dark-mode washes (the open dropdown trigger, the size and Case lists, the alignment and weight chips). In the dark looks the lit fill reads weaker than the white wash against the rest of a popover list, so these keep their `body.dark` rules (#853).
+
+`tests/buttonHover.ts` holds every control to its look's contrast target, at rest and on hover, in all six looks, and fails when a hover shows nothing. `tests/support/buttonHoverKnown.ts` lists the controls that still fall short and why, and fails on an entry that no longer does, so a change that fixes one has to remove its entry. `tools/token-check.ts` fails on a token nothing reads and on a `var()` of one nothing defines, so a role can't be left behind with copies of it.
+
 ## Accessibility
 
 Clear and Lantern are made for accessibility. They hold AAA contrast, where the others hold AA, and they:

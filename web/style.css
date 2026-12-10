@@ -275,7 +275,7 @@ button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabul
 .myra { position: absolute; left: calc(50% + 8px); bottom: 22px; transform: translateX(-50%); z-index: 15; display: flex; flex-direction: column; align-items: center; }
 /* the colours left in Myra's chat and bubble, the builder dock and prototype board and the phone hub, named by area and job; #251 turns these into per-theme tokens */
 :root {
-  --chat-ink: #222222; --chat-ink-2: #7fd8ff;
+  --chat-ink: #222222;
   --chat-shadow: #3a2816;
   --proto-shadow: #3c2814;
 }
@@ -3411,8 +3411,8 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   --gear-bg: #3fc48a;
   --html-bg: #faf7f2;
   --notecolors-bg-2: #f8e08a;
-  --sf-bg-5: #a98ad6; --sh-bg: #f6f3f0; --sh-bg-2: #524c44; --sh-bg-3: #413c34; --sh-bg-4: #3a2d1f; --sh-bg-5: #e5e0dc; --sh-bg-6: #28231d;
-  --sh-shadow: #58412a; --tdlg-bg: #3c2814;
+  --sf-bg-5: #a98ad6; --sh-bg: #f6f3f0; --sh-bg-2: #524c44; --sh-bg-3: #413c34; --sh-bg-4: #3a2d1f; --sh-bg-6: #28231d;
+  --tdlg-bg: #3c2814;
   --ub-ink: #c2bab0;
   --vd-ink: #302c26;
 }
