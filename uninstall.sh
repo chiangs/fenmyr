@@ -16,6 +16,8 @@ pkill -f "lectron[^ ]* .*$LIB/app( |$)" 2>/dev/null || true
 pkill -x fenmyr 2>/dev/null || true   # the AppImage
 pkill -f "Fenmyr.app/Contents/MacOS/Fenmyr" 2>/dev/null && sleep 1 || true   # the Mac app
 for d in /Applications "$HOME/Applications"; do [ -d "$d/Fenmyr.app" ] && rm -rf "$d/Fenmyr.app" && echo "  ✓ Removed $d/Fenmyr.app"; done
+# the Electron the app ran on, which pacman may own (electron, or a versioned one such as electron45)
+USED="$(sed -n 's/.*"electron": *"\([^"]*\)".*/\1/p' "$LIB/app/install.json" 2>/dev/null)"
 rm -rf "$LIB"
 rm -f "$HOME/.local/bin/fenmyr" "$HOME/.local/share/applications/fenmyr.desktop"
 for f in "$HOME"/Applications/Fenmyr*.AppImage; do [ -e "$f" ] && rm -f "$f" && echo "  ✓ Removed $f"; done
@@ -32,5 +34,6 @@ if [ -d "$DATA" ] || [ -d "$CONF" ]; then
   if [[ "$REPLY" =~ ^[Yy] ]]; then rm -rf "$DATA" "$CONF"; echo "  ✓ Boards and settings deleted."
   else echo "  Your boards are still in $DATA (reinstall any time and they'll be right there)."; fi
 fi
-command -v pacman >/dev/null && pacman -Q electron >/dev/null 2>&1 && echo "  (Electron stays installed, since other apps may use it. Remove it with: sudo pacman -Rs electron)"
+PKG="$(command -v pacman >/dev/null && [ -n "$USED" ] && pacman -Qqo "$USED" 2>/dev/null || true)"
+[ -n "$PKG" ] && echo "  (Electron stays installed, since other apps may use it. Remove it with: sudo pacman -Rs $PKG)"
 echo ""
