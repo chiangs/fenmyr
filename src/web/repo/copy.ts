@@ -88,8 +88,8 @@ export async function askAboutCopy(b: Board) {
     `Committing saves it in ${to}’s history, so you can always come back to this version. It stays on this computer until you push, which sends it to GitHub.`,
     [
       { label: 'Commit', cls: 'next', run: () => commitCopy(b, root, `Copy “${name}” from ${from}`) },
-      { label: 'Show files', ghost: true, run: () => openColumn('code') },
-      { label: 'Not now', ghost: true, run: () => {} },
+      { label: 'Show files', quiet: true, run: () => openColumn('code') },
+      { label: 'Not now', quiet: true, run: () => {} },
     ],
   );
 }

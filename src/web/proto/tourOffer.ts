@@ -40,7 +40,7 @@ export function tourOffer(): HTMLElement | null {
     answered();
     startTour(PROTO_TOUR);
   };
-  later.className = 'ghost';
+  later.className = 'm-quiet';
   later.textContent = 'Not now';
   later.onclick = () => {
     answered();

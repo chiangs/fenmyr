@@ -90,7 +90,7 @@ await check('Do it with the doc they are writing in open keeps the words they ju
   // typed, then Do it at once, before the editor has written to its card
   await page.evaluate(() => {
     window.__fenmyr.docEditor().chain().insertContent(' and their line').run();
-    document.querySelector<HTMLElement>('#mcList .m-acts button:not(.ghost)')?.click();
+    document.querySelector<HTMLElement>('#mcList .m-acts button:not(.m-quiet)')?.click();
   });
   await settle(page, { motion: false });
   const words = await page.evaluate(() => ({

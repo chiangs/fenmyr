@@ -119,7 +119,7 @@ await check('opening the board again keeps them, and they are saved in its file'
 
 await check('one-off buttons go when the chat opens again, as before', async () => {
   await page.evaluate(() => window.__fenmyr.applyMyra({ say: 'Shall I?', confirm: 'Yes, do it' }, 'q'));
-  assert.deepStrictEqual(await actsOf(page, 'Shall I?'), [':Yes, do it ✦', 'ghost:Not now']);
+  assert.deepStrictEqual(await actsOf(page, 'Shall I?'), [':Yes, do it ✦', 'm-quiet:Not now']);
   await reopenChat();
   assert.deepStrictEqual(await actsOf(page, 'Shall I?'), []);
 });
@@ -159,7 +159,7 @@ await check('a reply that changes the board keeps what it changed, and the cards
   );
   assert.deepStrictEqual(
     await actsOf(page, 'Changed.'),
-    [':Show on board', 'ghost:Undo', 'next:Again'],
+    [':Show on board', 'm-quiet:Undo', 'next:Again'],
     'which draws Show on board and Undo, before her next steps',
   );
   await page.locator('#mcList .m-acts button', { hasText: 'Again' }).click();
@@ -171,7 +171,7 @@ await check('a reply that changes the board keeps what it changed, and the cards
   );
   assert.deepStrictEqual(
     await actsOf(page, 'Changed.'),
-    [':Show on board', 'ghost:Undo'],
+    [':Show on board', 'm-quiet:Undo'],
     'and Show on board and Undo stay',
   );
   const said = await page.evaluate(() => window.__fenmyr.applyMyra({ say: 'Only words.' }, 'q'));

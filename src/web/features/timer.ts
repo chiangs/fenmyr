@@ -124,7 +124,7 @@ export function startTimer(t: TimerAsk, replace = false, quiet = false): void {
   if (timer && !replace) {
     reply(`You already have ${clock(timer.end - Date.now())} left on ${timerWhat(timer)}. Start this one instead?`, 0, [
       { label: 'Replace it', cls: 'next', run: () => startTimer(t, true) },
-      { label: 'Keep it', ghost: true, run: () => {} },
+      { label: 'Keep it', quiet: true, run: () => {} },
     ]);
     return;
   }
@@ -273,7 +273,7 @@ async function timerDone() {
   const plain = `Time's up! ${durText(t.secs)}${t.purpose ? ` (${t.purpose})` : ''} ✦`,
     acts: SayAction[] = [
       { label: '5 more minutes', cls: 'next', run: () => startTimer({ secs: 300, purpose: t.purpose }, true) },
-      { label: 'Thanks', ghost: true, run: clearGlow },
+      { label: 'Thanks', quiet: true, run: clearGlow },
     ];
   reply(plain, 0, acts);
   $('mBubble').classList.add('party');

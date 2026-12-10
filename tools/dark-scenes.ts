@@ -6,6 +6,8 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { ROOT } from '../tests/support/launch.ts';
 import { freshRepo, openPrototype } from '../tests/support/prototype.ts';
+import { ROW_DELETE_SCENES, VAULT_SURE_SCENES } from './dark-danger-scenes.ts';
+import { UPDATE_SCENES } from './dark-update-scenes.ts';
 
 // Escape, then a pause: while the chat is open its strip redraws on a key's release, one timer later, with whatever is
 // selected then, so a selection made straight after Escape would be in the strip in one run and not in the next
@@ -131,6 +133,7 @@ export const SCENES: Scene[] = [
     run: page => page.locator('.board-row').first().click({ button: 'right' }),
     done: page => pressEscape(page),
   },
+  ...ROW_DELETE_SCENES,
   {
     name: 'row rename',
     run: MENU_RENAME('.board-row', '.row-menu [data-m="ren"]'),
@@ -204,6 +207,8 @@ export const SCENES: Scene[] = [
       await TAB('connections')(page);
     },
   },
+  ...VAULT_SURE_SCENES,
+  ...UPDATE_SCENES,
   {
     name: 'chat',
     run: async page => {
@@ -274,7 +279,9 @@ export const SCENES: Scene[] = [
         .fill('', { timeout: 1000 })
         .catch(() => undefined);
       await pressEscape(page);
-      await page.locator('#cards [data-id="doc"]').dblclick();
+      // the bar's Open button, not a double click: by now the chat's plan has zoomed the board out, and the sidebar covers the card
+      await SELECTED('doc')(page);
+      await page.locator('#selbar [data-sb="open"]').click();
       await page.waitForSelector('.dv-prose', { timeout: 8000 });
     },
   },

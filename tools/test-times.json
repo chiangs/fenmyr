@@ -476,7 +476,6 @@
   "tests/update.ts": 19.1,
   "tests/updateChannel.ts": 32.2,
   "tests/updateClone.ts": 4.8,
-  "tests/updateHover.ts": 42.5,
   "tests/updateInstall.ts": 1.3,
   "tests/updateNow.ts": 13.8,
   "tests/vault.ts": 0.2,

@@ -61,7 +61,7 @@ function phasePieces(a: BuildRecord): Piece[] {
       // nothing is stored for a cancel: a request that isn't waiting and never started reads not started
       const stop: Button = {
         label: 'Cancel',
-        ghost: true,
+        quiet: true,
         after: 'stay',
         // The chat draws the block again after the press, reading not started with no button, so focus stays on the
         // block, where Tab goes on to the next Cancel.
