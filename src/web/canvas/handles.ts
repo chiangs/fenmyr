@@ -155,7 +155,7 @@ function syncRH() {
   rh.classList.toggle('on', !!ok);
   if (ok && c) {
     const el = cardEl(c.id);
-    const h = c.type === 'bigTitle' && el ? el.offsetHeight : c.h;
+    const h = (c.type === 'bigTitle' && el?.offsetHeight) || c.h;
     // a title's real width (its saved width lags a moment after the text, size or font changes, which left the corner floating off to the side)
     const w = c.type === 'bigTitle' && el && el.offsetWidth ? el.offsetWidth : c.w;
     if (c.type === 'bigTitle' && !c.fixedW && Math.abs(w - c.w) > 1) c.w = w;

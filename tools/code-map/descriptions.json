@@ -770,6 +770,7 @@
     "tests/titleCoverSlow.ts": "The board heading follows every pan under a card and away on a page that draws four frames a second, since its check counts time, not frames.",
     "tests/helperRows.ts": "Tests Myra's helpers in Settings: ready or Connect beside the Mobbin and Higgsfield switches without flipping them, and the same rows in setup.",
     "tests/heldSwap.ts": "With the screen tool held and the Pieces picker open, a heart dragged from the grid swaps the tool in hand and lands as a heart.",
+    "tests/hiddenSizes.ts": "A card hidden with the eye in Layers keeps its height: a note or checklist in a collection when it is laid out, and a voice memo when it is fitted, and the cards below stay where they were.",
     "tests/highlighterBlend.ts": "Reads pixels from a screenshot to check a highlighter multiplies with a marker stroke under it in a light mode and is laid over it at .38 in a dark one, and looks as before over bare paper.",
     "tests/homeEmpty.ts": "Checks what each level of Home says when it is empty: no project, no folder, no board, no prototype. It names the tile and the slash command, and goes once something is added.",
     "tests/homeThumbOpen.ts": "Checks that Home draws the open board's thumbnail from what is on screen: a card dragged just before the click is drawn where it now is, though the save has not reached disk.",

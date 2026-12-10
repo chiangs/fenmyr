@@ -4,6 +4,7 @@ import type { Card, CardOf } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';
 import { pictureCost } from '../../shared/pictureSize.ts';
 import { type Box, union } from '../../shared/sketches.ts';
+import { session } from '../core/state.ts';
 import { cardEl } from '../ui/dom.ts';
 import { idOf, type SendItem } from './sketchSend.ts';
 import { sketchPictureSize, sketchSvg } from './sketchSvg.ts';
@@ -80,8 +81,11 @@ function imageTokens(src: string, id: string) {
 function screenTokens(c: Card) {
   const r = cardEl(c.id)?.getBoundingClientRect();
   if (!r) return PICTURE_TOKENS;
-  const pixels = (n: number) => Math.round(Math.round(n) * devicePixelRatio);
-  return pictureTokens(pixels(r.width), pixels(r.height));
+  const pixels = (n: number) => Math.round(Math.round(n) * devicePixelRatio),
+    // a card with no box (hidden in Layers) reads 0 by 0, so it is priced at the size it is drawn at when shown
+    empty = !r.width || !r.height,
+    { z } = session.view;
+  return pictureTokens(pixels(empty ? c.w * z : r.width), pixels(empty ? c.h * z : r.height));
 }
 
 /** What the model would be charged for the picture `pictureOf` makes of an item, worked out without making it, so an

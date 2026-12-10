@@ -48,7 +48,8 @@ function naturalHeights(items: readonly (readonly [Card, HTMLElement])[]) {
     el.style.height = 'auto';
     body.style.height = 'auto';
   }
-  for (const p of probes) out.set(p.id, Math.max(64, p.body.offsetHeight));
+  // a card with no box (hidden in Layers, say) reads 0, which is no height, so it keeps the one it has
+  for (const p of probes) if (p.body.offsetParent !== null) out.set(p.id, Math.max(64, p.body.offsetHeight));
   for (const p of probes) {
     p.el.style.height = p.was;
     p.body.style.height = '';

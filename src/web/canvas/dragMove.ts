@@ -111,7 +111,7 @@ export function onDragMove(e: PointerEvent) {
     if (c.type === 'note' || c.type === 'checklist') c.userH = c.h;
     el.style.width = `${c.w}px`;
     if (c.type !== 'bigTitle') el.style.height = `${c.h}px`;
-    else c.h = el.offsetHeight;
+    else c.h = el.offsetHeight || c.h;
     renderWires();
     if (scaling) return;
   }
