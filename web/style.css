@@ -106,6 +106,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 /* hovering never changes the stacking: a card under the mouse popping to the top made send to back look broken */
 .card.dragging { rotate: 0deg; z-index: 50; }
 .card.dragging .card-paper { box-shadow: var(--card-edge, 0 0 0 0 transparent), 0 24px 50px rgba(var(--sh), calc(.22 * var(--sh-k))); }
+#cards .card[data-offview] { visibility: hidden; }   /* more than a window from the view: still in the page with its box, but nothing draws or hit-tests it (canvas/offView.ts) */
 .card.sel::after { content: ""; position: absolute; inset: -9px; border: 2.5px solid var(--select); border-radius: 32px; corner-shape: squircle; pointer-events: none;
   box-shadow: var(--m-card-sel-ring); }   /* a sturdy frame that clears the cards' hand-cut edges */
 .card .handle { position: absolute; right: -15px; bottom: -15px; width: 14px; height: 14px; border-radius: 4px; background: var(--snow); border: 2.5px solid var(--select); box-shadow: 0 1px 4px rgb(from var(--select) r g b / .3); cursor: nwse-resize; opacity: 0; }

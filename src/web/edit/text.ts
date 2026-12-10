@@ -1,5 +1,6 @@
 import { partName, partWord } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
+import { showCard } from '../canvas/offView.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { renderWires } from '../canvas/wires.ts';
@@ -53,6 +54,7 @@ export function editField(
 ) {
   session.editing = el.dataset.id ?? null;
   holdForEdit(session.editing);
+  if (session.editing) showCard(session.editing);
   el.classList.add('editing');
   t.contentEditable = 'true';
   t.focus();

@@ -12,6 +12,7 @@ import { vec } from '../tools/penEdit.ts';
 import { whileLooking } from '../ui/away.ts';
 import { cardEl } from '../ui/dom.ts';
 import { boxOf, nearestEmptySpot } from './emptySpot.ts';
+import { recount, startGlide } from './offView.ts';
 import { applyView } from './view.ts';
 
 let rh: HTMLElement;
@@ -245,10 +246,15 @@ function fitted(cards: readonly Bounds[], pad: number, maxZ: number): View {
 }
 
 function glideTo(v: View) {
+  startGlide();
   Object.assign(session.view, v);
   world.style.transition = 'transform .5s cubic-bezier(.2,.8,.3,1)';
   applyView(520);
-  setTimeout(() => (world.style.transition = ''), 520);
+  setTimeout(() => {
+    world.style.transition = '';
+    // the slide is over, so the cards it passed can go
+    recount(true);
+  }, 520);
 }
 
 export function fit(cards: readonly Bounds[], pad = 120, maxZ = 1.4) {

@@ -2,6 +2,7 @@ import { $, grid, stage, world } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { nudge } from '../ui/away.ts';
 import { rhEl } from './handles.ts';
+import { recount } from './offView.ts';
 
 // ---------- view ----------
 let movingT: ReturnType<typeof setTimeout> | undefined;
@@ -23,7 +24,10 @@ export function applyView(holdMs = 300) {
     clearTimeout(movingT);
     // Dropping the moving class is what redraws the board sharp, so a short pause in a pinch or between wheel
     // notches shouldn't trigger it.
-    movingT = setTimeout(() => stage.classList.remove('moving'), holdMs);
+    movingT = setTimeout(() => {
+      stage.classList.remove('moving');
+      recount(true);
+    }, holdMs);
   }
   let s = 26 * session.view.z;
   while (s < 20) s *= 2;
@@ -35,4 +39,5 @@ export function applyView(holdMs = 300) {
     grid.style.webkitMaskPosition = grid.style.maskPosition = `${session.view.x}px ${session.view.y}px`;
   }
   $('zoom').textContent = `${Math.round(session.view.z * 100)}%`;
+  recount();
 }

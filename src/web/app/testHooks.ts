@@ -2,6 +2,7 @@ import type { MyraReply } from '../../shared/myraReply.ts';
 import type { Chattiness } from '../../shared/ops.ts';
 import { copyCards, pasteCards } from '../canvas/clipboard.ts';
 import { fit } from '../canvas/handles.ts';
+import { recount, setOffView } from '../canvas/offView.ts';
 import { renderAll, renderCard } from '../canvas/render.ts';
 import { selectOnly, selectWire } from '../canvas/selection.ts';
 import { renderTray } from '../canvas/tray.ts';
@@ -288,6 +289,9 @@ const makeHooks = () => ({
   memoPlayers: () => [...players.entries()],
   placeSelbar,
   renderAll,
+  // which cards are drawn: a full pass at once, and the switch that draws every card
+  recountOffView: () => recount(true),
+  setOffView,
   get view() {
     return session.view;
   },
