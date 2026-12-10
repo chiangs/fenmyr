@@ -1,5 +1,6 @@
 // Runs each module's start-up code in a fixed order, so modules can import each other freely.
 
+import { initAssistive } from './app/assistive.ts';
 import { initBetaBoard } from './app/betaBoardMaker.ts';
 import { initErrorLog } from './app/errorLog.ts';
 import { initNews } from './app/news.ts';
@@ -102,6 +103,8 @@ const STEPS: Step[] = [
   ['clear button', initClearButton],
   ['shortcut words', initOsWords],
   ['session', initSession],
+  // asks the host at once, before the steps that draw cards and Layers rows, so a part that leaves some out can read it
+  ['assistive technology', initAssistive],
   // before any step can save a board: save() lays out the kanbans before it writes
   ['kanban layout', initKanban],
   ['library', initLibrary],

@@ -1,5 +1,6 @@
 import { isRecord } from '../../shared/model.ts';
 import type { CaelestiaScheme } from '../../shared/ops.ts';
+import { assistiveChanged } from '../app/assistive.ts';
 import { autoUpdateAnswered } from '../app/updates.ts';
 import { COLOR_NAMES, messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
@@ -241,6 +242,7 @@ export function initLicences() {
       appState.cae = readScheme(data);
       applySettings();
     } else if (name === 'boardsChanged') window.__boardsChanged?.();
+    else if (name === 'assistiveTech') assistiveChanged(data);
     else if (name === 'settings') openSettingsKey();
     else if (name === 'flushBeforeClose') void closeOnceFlushed();
     else if (name === 'ghLogin') ghLoginEnded(data);

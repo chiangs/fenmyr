@@ -210,6 +210,7 @@ app.whenReady().then(() => {
   theme.watch(s => send('caelestia', s));
   storage.watchBoards(() => send('boardsChanged', null));
 });
+app.on('accessibility-support-changed', (_e, on) => send('assistiveTech', on));
 app.on('second-instance', () => {
   if (!win) return;
   if (win.isMinimized()) win.restore();

@@ -27,6 +27,9 @@ export type AppOps = {
   chromiumLicenses: { args: None; result: true };
   version: { args: None; result: string };
   appBuild: { args: None; result: AppBuild };
+  // whether a screen reader or other assistive technology is running, as Electron's app.isAccessibilitySupportEnabled
+  // says it. Starting or stopping one reaches the page as the host event of the same name (src/web/app/assistive.ts)
+  assistiveTech: { args: None; result: boolean };
   // the text Settings → About → Copy diagnostics copies: the build, what it runs on and the last lines of the host's log,
   // with the home folder written as ~ (src/shared/diagnosticsText.ts). The channel is the page's, as in updateCheck
   diagnostics: { args: { channel: UpdateChannel }; result: string };

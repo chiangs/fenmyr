@@ -84,6 +84,7 @@ import { PIECES } from '../wireframe/pieces.ts';
 import { placePiece } from '../wireframe/placePiece.ts';
 import { restack } from '../wireframe/stack.ts';
 import { afterOnboarding } from './afterOnboarding.ts';
+import { assistiveOn, onAssistive } from './assistive.ts';
 import { betaBoardIdle } from './betaBoardMaker.ts';
 import { maybeNews } from './news.ts';
 import { openSetup } from './onboarding.ts';
@@ -165,6 +166,9 @@ const makeHooks = () => ({
     appState.lastActive = Date.now() - ms;
     appState.lastKey = Date.now() - keyMs;
   },
+  // whether assistive technology is on, and a listener for when that changes
+  assistiveOn,
+  onAssistive,
   // the away signal: how long a blur and a quiet spell last before it comes on, a blur dated back, and a check at once
   awayLimits: () => ({ blurMs: AWAY_BLUR_MS, idleMs: AWAY_IDLE_MS }),
   isAway,

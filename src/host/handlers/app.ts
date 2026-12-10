@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { shell } from 'electron';
+import { app, shell } from 'electron';
 import { diagnosticsText, LOG_LINES } from '../../shared/diagnosticsText.ts';
 import { appBuild } from '../appBuild.ts';
 import { logPageError } from '../callLog.ts';
@@ -31,6 +31,7 @@ export const appHandlers = {
   },
   version: () => update.appVersion(),
   appBuild: () => appBuild(),
+  assistiveTech: () => app.isAccessibilitySupportEnabled(),
   diagnostics: a =>
     diagnosticsText({
       build: appBuild(),
