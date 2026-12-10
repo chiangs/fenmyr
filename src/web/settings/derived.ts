@@ -8,6 +8,10 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   ...MODE_DERIVED,
   // the main action's hover fill, a fifth of the way from its fill to its label
   '--action-hover-bg': 'color-mix(in oklab, var(--action-bg) 80%, var(--action-ink))',
+  // a chosen control's fill: the quiet hover's blush, held as its own name so a lit control reads the same in every area
+  '--lit-bg': 'var(--blush)',
+  // a chosen control under the pointer: its fill one step deeper toward the ink, so the hover shows on it
+  '--lit-hover-bg': 'color-mix(in oklab, var(--blush) 88%, var(--ink))',
   // the theme's own ink, which a card's ink replaces inside the card; a dark panel inside a light card reads these
   '--ink-page': 'var(--ink)',
   '--ink-soft-page': 'var(--ink-soft)',

@@ -605,7 +605,6 @@ body {
   --m-sb-stroke-sbc-chips-button-on-bg: var(--blush);
   --m-sb-stroke-sbc-chips-button-on-ink: var(--ink);
   --m-sb-style-hover-bg: rgb(from var(--snow) r g b / .9);
-  --m-sb-style-on-bg: var(--ink);
   --m-sb-tipbub-bg: var(--ink);
   --m-sb-tipbub-ink: color-mix(in oklab, var(--accent-wash) 8%, var(--surface));
   --m-sbz-f-input-bg: rgb(from var(--shade) r g b / .05);
@@ -681,6 +680,8 @@ body {
   --m-ws-mid-shadow: inset 0 0 0 1px rgb(from var(--select) r g b / .15);
   --m-x-bg: rgb(from var(--shade) r g b / .08);
   --action-hover-bg: color-mix(in oklab, var(--action-bg) 80%, var(--action-ink));
+  --lit-bg: var(--blush);
+  --lit-hover-bg: color-mix(in oklab, var(--blush) 88%, var(--ink));
   --ink-page: var(--ink);
   --ink-soft-page: var(--ink-soft);
   --anim-shadow-2: color-mix(in oklch, var(--accent-text) 44%, var(--accent-wash));
@@ -926,7 +927,6 @@ body.dark {
   --m-sb-stroke-sbc-chips-button-on-bg: rgb(from var(--hilite) r g b / .14);
   --m-sb-stroke-sbc-chips-button-on-ink: var(--hilite);
   --m-sb-style-hover-bg: var(--blush);
-  --m-sb-style-on-bg: var(--sb-bg-3);
   --m-sb-tipbub-bg: var(--sb-bg-3);
   --m-sb-tipbub-ink: var(--sb-ink-3);
   --m-sbz-f-input-bg: rgb(from var(--hilite) r g b / .08);
