@@ -25,6 +25,7 @@ export const CSS_VARS: Record<Exclude<keyof Tokens, 'bg' | 'cards'>, string> = {
   onAccent: '--on-accent',
   onPastel: '--on-pastel',
   focus: '--select',
+  onSelect: '--on-select',
   border: '--border',
   danger: '--danger',
   ok: '--ok',

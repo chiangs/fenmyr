@@ -32,6 +32,13 @@ export type Chosen = Pick<
 // a card's quieter text and its placeholders: its own ink eased towards its fill, so they read on that card whichever theme it is in
 export const quiet = (ink: string, fill: string) => ({ soft: mixHex(ink, fill, 0.2), faint: mixHex(ink, fill, 0.5) });
 
+// the darkest ink a theme may put on a bright fill, for a label that none of its own inks reads on
+const DARK_INK = '#14110e';
+
+// the label on the focus colour, which the chosen chips of the selection bar are filled with (--select): whichever of the
+// theme's ink, its panel, white and a dark ink reads best on it
+export const onSelectOf = (select: string, inks: string[]) => bestInk(select, [...inks, '#ffffff', DARK_INK]);
+
 // How far the hover of a destructive button moves from its fill, in OKLCH lightness, away from its label.
 const DANGER_STEP = 0.06;
 
@@ -116,6 +123,7 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     onAccent: c.onAccent,
     onPastel: c.cardInk,
     focus: c.focus,
+    onSelect: onSelectOf(c.focus, [c.ink, c.panel]),
     danger,
     ok,
     ...dangerOf(danger, target, [c.ink, c.panel, '#ffffff']),

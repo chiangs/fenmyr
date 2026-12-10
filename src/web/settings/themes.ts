@@ -1,7 +1,7 @@
 // The colour themes. Each one sets every token for its mode, and the contrast it promises: AA or AAA.
 // tests/themes.ts checks each theme against its promise, and the gaps a theme is still known to have.
 import { DARK_FILLS, DEEP, PASTELS } from './cardFills.ts';
-import { dangerOf, derive, onSoftOf, quiet, segOf, switchOf } from './derive.ts';
+import { dangerOf, derive, onSelectOf, onSoftOf, quiet, segOf, switchOf } from './derive.ts';
 import type { CheckId } from './themeChecks.ts';
 
 export type Mode = 'light' | 'dark';
@@ -32,6 +32,7 @@ export type Tokens = {
   onAccent: string;
   onPastel: string;
   focus: string;
+  onSelect: string;
   border: string;
   danger: string;
   ok: string;
@@ -152,6 +153,7 @@ export const THEMES: Theme[] = [
       ...switchOf(SAME.accentSoft, 'aa', ['#3b342d', '#ffffff']),
       ...segOf('#796f63', '#f4f0ed', 'aa'),
       focus: '#0090f5',
+      onSelect: onSelectOf('#0090f5', ['#3b342d', '#ffffff']),
       border: '#e4dccf',
       ...dangerOf(SAME.danger, 'aa', ['#3b342d', '#ffffff']),
       pen: '#3b342d',
@@ -188,6 +190,7 @@ export const THEMES: Theme[] = [
       ...switchOf(SAME.accentSoft, 'aa', ['#f6f2ec', '#242019']),
       ...segOf('#c6bcae', '#2e2922', 'aa'),
       focus: '#0090f5',
+      onSelect: onSelectOf('#0090f5', ['#f6f2ec', '#242019']),
       border: '#332d25',
       ...dangerOf(SAME.danger, 'aa', ['#242019', '#ffffff']),
       pen: '#f0ebe4',

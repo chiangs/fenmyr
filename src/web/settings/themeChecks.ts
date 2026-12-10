@@ -12,6 +12,7 @@ export type CheckId =
   | 'onAccent'
   | 'onAccentSoft'
   | 'focus'
+  | 'onSelect'
   | 'status'
   | 'dangerFill'
   | 'dangerHover'
@@ -38,6 +39,7 @@ export function checksOf(t: Theme): Check[] {
       accentSoft,
       onAccentSoft,
       focus,
+      onSelect,
       danger,
       ok,
       onDanger,
@@ -77,6 +79,8 @@ export function checksOf(t: Theme): Check[] {
       ['focus on board', contrast(focus, bg)],
       ['focus on panel', contrast(focus, panel)],
     ]),
+    // the label of a chosen chip on the selection bar is drawn on the focus colour
+    check('onSelect', text, [['text on the focus colour', contrast(onSelect, focus)]]),
     check(
       'status',
       text,
