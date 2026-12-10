@@ -2,7 +2,7 @@ import { $, grid, stage, world } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { nudge } from '../ui/away.ts';
 import { gridLook, isGridShape } from './gridLook.ts';
-import { gridTile, snapTo } from './gridTile.ts';
+import { gridTile, onDevicePixel } from './gridTile.ts';
 import { rhEl } from './handles.ts';
 import { recount } from './offView.ts';
 
@@ -17,7 +17,7 @@ function paintGrid() {
     { view } = session,
     tile = gridTile(view.z, dpr),
     size = `${tile.css}px ${tile.css}px`,
-    at = `${snapTo(view.x, dpr)}px ${snapTo(view.y, dpr)}px`;
+    at = `${onDevicePixel(view.x, dpr)}px ${onDevicePixel(view.y, dpr)}px`;
   grid.style.backgroundSize = size;
   grid.style.backgroundPosition = at;
   const shape = grid.dataset.shape;

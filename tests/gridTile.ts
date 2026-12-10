@@ -2,10 +2,11 @@
 // so the browser never resamples the shapes drawn on it; the origin is on a whole device pixel too. On a screen under 2
 // device pixels per CSS pixel each shape is drawn in whole pixels for the tile it is in (every number in its drawing is a
 // whole number, and the cross's bars are as thick on both axes and cross on one centre); from 2 up, the drawings are the
-// 26-unit ones as they always were. Plain Node: nothing here needs a window.
+// 26-unit ones as they always were, in the middle of the 28 px pitch. Plain Node: nothing here needs a window.
 import assert from 'node:assert';
+import fs from 'node:fs';
 import { GRID_SHAPES, gridLook } from '../src/web/canvas/gridLook.ts';
-import { GRID_PITCH, gridTile, snapTile, snapTo } from '../src/web/canvas/gridTile.ts';
+import { GRID_PITCH, gridTile, onDevicePixel, SHAPE_INSET, SHAPE_UNITS, snapTile } from '../src/web/canvas/gridTile.ts';
 
 const DENSITIES = [1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 const whole = (n: number) => Math.abs(n - Math.round(n)) < 1e-9;
@@ -22,14 +23,25 @@ for (const dpr of DENSITIES) {
     if (!whole(GRID_PITCH * z * dpr)) unrounded += 1;
   }
   for (const x of [0, 0.4, 100.5, 300.26, -123.7, -0.5, 1234.567]) {
-    assert.ok(whole(snapTo(x, dpr) * dpr), `${x} at ${dpr}: the origin is on a whole device pixel`);
-    assert.ok(Math.abs(snapTo(x, dpr) - x) <= 0.5 / dpr + 1e-9, `${x} at ${dpr}: and moves by half a pixel at most`);
+    assert.ok(whole(onDevicePixel(x, dpr) * dpr), `${x} at ${dpr}: the origin is on a whole device pixel`);
+    assert.ok(
+      Math.abs(onDevicePixel(x, dpr) - x) <= 0.5 / dpr + 1e-9,
+      `${x} at ${dpr}: and moves by half a pixel at most`,
+    );
   }
 }
 assert.ok(unrounded > 100, 'the zooms swept would leave the tile between device pixels without the rounding');
-assert.deepStrictEqual(gridTile(1, 1), { dev: 26, css: 26 }, 'a tile that is whole already keeps its size');
-assert.deepStrictEqual(gridTile(1, 2), { dev: 52, css: 26 }, 'also at 2');
-assert.deepStrictEqual(gridTile(0.5, 1), { dev: 26, css: 26 }, 'zoomed out, a tile that is too small is doubled');
+assert.deepStrictEqual(
+  gridTile(1, 1),
+  { dev: GRID_PITCH, css: GRID_PITCH },
+  'a tile that is whole already keeps its size',
+);
+assert.deepStrictEqual(gridTile(1, 2), { dev: 2 * GRID_PITCH, css: GRID_PITCH }, 'also at 2');
+assert.deepStrictEqual(
+  gridTile(0.5, 1),
+  { dev: GRID_PITCH, css: GRID_PITCH },
+  'zoomed out, a tile that is too small is doubled',
+);
 assert.deepStrictEqual(snapTile(60, 1.5), { dev: 90, css: 60 }, 'any other length snaps to device pixels the same way');
 
 // the drawing of a shape, read back from the mask a caller sets
@@ -68,27 +80,62 @@ for (const dpr of [1, 1.25, 1.5, 1.75]) {
         assert.ok(ah >= 1, 'a bar is at least one pixel');
         assert.strictEqual(ax + aw / 2, bx + bw / 2, `cross at ${dpr}, tile ${dev}: crossing on one centre across`);
         assert.strictEqual(ay + ah / 2, by + bh / 2, `cross at ${dpr}, tile ${dev}: and down`);
+        assert.ok(
+          Math.abs(ax + aw / 2 - dev / 2) <= 0.5,
+          `cross at ${dpr}, tile ${dev}: in the middle of the tile across`,
+        );
+        assert.ok(Math.abs(ay + ah / 2 - dev / 2) <= 0.5, `cross at ${dpr}, tile ${dev}: and down`);
+      }
+      if (shape === 'square' || shape === 'berry') {
+        // drawn rows run from the first row to the last, and the centre of what they cover is the tile's
+        const rows = [...d.matchAll(/M(\d+) (\d+)h(\d+)v(\d+)/g)].map(m => m.slice(1).map(Number));
+        const left = Math.min(...rows.map(r => r[0] ?? 0)),
+          right = Math.max(...rows.map(r => (r[0] ?? 0) + (r[2] ?? 0))),
+          top = Math.min(...rows.map(r => r[1] ?? 0)),
+          bottom = Math.max(...rows.map(r => (r[1] ?? 0) + (r[3] ?? 0)));
+        assert.ok(Math.abs((left + right) / 2 - dev / 2) <= 0.5, `${shape} at ${dpr}, tile ${dev}: centred across`);
+        assert.ok(Math.abs((top + bottom) / 2 - dev / 2) <= 0.5, `${shape} at ${dpr}, tile ${dev}: and down`);
       }
     }
   }
 }
 
-// from 2 up the drawings are the 26-unit ones, the same at every tile size
+// from 2 up the drawings are the 26-unit ones inset into the pitch, the same at every tile size
 for (const dpr of [2, 3]) {
   for (const shape of SHAPES) {
     const first = gridLook(shape, 20, dpr).mask;
     assert.strictEqual(gridLook(shape, 40, dpr).mask, first, `${shape} at ${dpr}: one drawing for every tile`);
-    assert.ok(svgOf(first).includes('viewBox="0 0 26 26"'), `${shape} at ${dpr}: drawn on the 26-unit tile`);
+    const svg = svgOf(first);
+    assert.ok(svg.includes(`viewBox="0 0 ${GRID_PITCH} ${GRID_PITCH}"`), `${shape} at ${dpr}: drawn on the pitch`);
+    assert.ok(svg.includes(`translate(${SHAPE_INSET} ${SHAPE_INSET})`), `${shape} at ${dpr}: shifted, not scaled`);
   }
 }
 assert.notStrictEqual(
-  gridLook('cross', 26, 1).mask,
-  gridLook('cross', 26, 2).mask,
+  gridLook('cross', GRID_PITCH, 1).mask,
+  gridLook('cross', GRID_PITCH, 2).mask,
   'a screen under 2 has its own cross',
 );
 assert.strictEqual(
-  gridLook('cross', 26, 1).mask,
-  gridLook('cross', 26, 1).mask,
+  gridLook('cross', GRID_PITCH, 1).mask,
+  gridLook('cross', GRID_PITCH, 1).mask,
   'and asking twice gives the same mask',
+);
+
+// the cross's bars are 2 device pixels at 1 and 100% zoom, a bar that is whole at every tile size, and the shapes keep
+// their 26-unit design size: the cross is 8 pixels long on the 28 pixel tile at 1
+const bars = /M(\d+) (\d+)h(\d+)v(\d+)h-\d+ZM(\d+) (\d+)h(\d+)v(\d+)/.exec(
+  decodeURIComponent(svgOf(gridLook('cross', GRID_PITCH, 1).mask)),
+);
+assert.deepStrictEqual(bars?.slice(3, 5).map(Number), [8, 2], 'the cross is 8 long and 2 thick at 100% and 1');
+assert.strictEqual(SHAPE_UNITS, 26, 'the shapes are drawn on the 26-unit square they always were');
+
+// the sizes in the stylesheet follow the pitch: the grid before the page first sets it, and what masks default to
+const css = fs.readFileSync(new URL('../web/style.css', import.meta.url), 'utf8');
+const grid = /\n\.grid \{[^}]*background-size: (\d+)px/.exec(css)?.[1];
+assert.strictEqual(Number(grid), GRID_PITCH, '.grid starts at the pitch');
+assert.strictEqual(
+  Number(/\.cur-prev\.shaped::before \{[^}]*var\(--gs, (\d+)px\)/.exec(css)?.[1]),
+  GRID_PITCH,
+  'and the cursor preview defaults to it',
 );
 console.log('gridTile: ok');

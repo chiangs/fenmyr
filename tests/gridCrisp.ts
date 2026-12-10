@@ -1,9 +1,10 @@
 // The board's grid snaps to device pixels in the real page, at 1 and at 2 device pixels per CSS pixel, at every zoom: the
 // mask's tile and origin are whole in device pixels, and the mask is the drawing for that density and tile (a 1x one drawn
-// in the tile's own pixels, a 2x one on the 26-unit tile). The window moving to a screen of another density is the page's
+// in the tile's own pixels, a 2x one on the 28 px pitch). The window moving to a screen of another density is the page's
 // devicePixelRatio changing, which the grid, the cursor preview and the picker in Settings follow without a reload.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
+import { GRID_PITCH } from '../src/web/canvas/gridTile.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
@@ -96,7 +97,7 @@ try {
       const svg = drawn(g.mask);
       if (dpr < 2)
         assert.ok(svg.includes(`width="${Math.round(g.size * dpr)}"`), `zoom ${z}: drawn in the tile's own pixels`);
-      else assert.ok(svg.includes('viewBox="0 0 26 26"'), `zoom ${z}: drawn on the 26-unit tile`);
+      else assert.ok(svg.includes(`viewBox="0 0 ${GRID_PITCH} ${GRID_PITCH}"`), `zoom ${z}: drawn on the pitch`);
     }
   };
 
@@ -108,7 +109,7 @@ try {
     await zoomTo(page, 1, 300);
     one = await read(page);
     assert.strictEqual(one.mask, one.preview, 'the preview is the board at zoom 1');
-    assert.strictEqual(one.previewSize, 26, 'at its own 26 px tile');
+    assert.strictEqual(one.previewSize, GRID_PITCH, 'at the pitch');
     assert.notStrictEqual(one.glyph, one.mask, 'the picker draws it larger, so in its own pixels');
   });
 
@@ -125,7 +126,7 @@ try {
       await zoomTo(page, 1, 300);
       const two = await read(page);
       assert.strictEqual(two.preview, two.mask, 'the preview follows');
-      assert.ok(drawn(two.glyph).includes('viewBox="0 0 26 26"'), 'and so does the picker');
+      assert.ok(drawn(two.glyph).includes(`viewBox="0 0 ${GRID_PITCH} ${GRID_PITCH}"`), 'and so does the picker');
       assert.notStrictEqual(two.glyph, one.glyph, 'which no longer draws what it drew at 1');
     },
   );

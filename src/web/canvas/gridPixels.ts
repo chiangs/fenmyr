@@ -1,9 +1,9 @@
-// The drawings for screens under 2 device pixels per CSS pixel, where a shape drawn on the 26-unit tile (gridLook.ts)
+// The drawings for screens under 2 device pixels per CSS pixel, where a shape drawn on the 26-unit square (gridLook.ts)
 // lands between pixels and blurs. Each is drawn straight in device pixels for one tile size: bars are whole pixels
 // thick, and the round shapes are scanned one pixel at a time, a pixel being drawn when its centre is inside, so no
-// edge ever falls between two pixels. Sizes follow the 26-unit design (`k` device pixels per unit) and the tile's
-// size, so the shapes still grow as the board zooms in.
-import { GRID_PITCH } from './gridTile.ts';
+// edge ever falls between two pixels. Sizes follow the 26-unit design (`k` device pixels per CSS pixel of the 28 px
+// pitch) and the tile's size, so the shapes still grow as the board zooms in, and sit in the middle of the pitch.
+import { GRID_PITCH, SHAPE_INSET } from './gridTile.ts';
 
 type Inside = (x: number, y: number) => boolean;
 
@@ -16,7 +16,7 @@ function scan(dev: number, inside: Inside) {
   for (let y = 0; y < dev; y++) {
     let from = -1;
     for (let x = 0; x <= dev; x++) {
-      const on = x < dev && inside((x + 0.5) / k, (y + 0.5) / k);
+      const on = x < dev && inside((x + 0.5) / k - SHAPE_INSET, (y + 0.5) / k - SHAPE_INSET);
       if (on && from < 0) from = x;
       else if (!on && from >= 0) {
         path += rect(from, y, x - from, 1);
@@ -65,7 +65,7 @@ const BAR = 1.5;
 // the bars cross on one centre only when both lengths are odd or both even
 function cross(dev: number) {
   const k = dev / GRID_PITCH,
-    bar = Math.max(1, Math.floor(BAR * k));
+    bar = Math.max(1, Math.round(BAR * k));
   let arm = Math.round(6.8 * k);
   if ((arm - bar) % 2 !== 0) arm += 1;
   const a = middle(dev, arm),

@@ -779,6 +779,7 @@
     "tests/github.ts": "Tests giving a linked project a GitHub repo, new or taken from its origin.",
     "tests/gridCrisp.ts": "Tests that the board's grid tile and origin are whole device pixels at 1, 1.5 and 2 device pixels per CSS pixel, and that a change of density redraws the grid, the preview and the picker.",
     "tests/gridNone.ts": "Tests Grid shape as the one setting for the grid: None and each shape through the picker, the board, the cursor preview and the saved setting, and the row’s place in Settings.",
+    "tests/gridSnapsCards.ts": "Tests that with Snap to the grid on, a note made by a double-click lands a whole number of grid pitches from the origin, at any zoom.",
     "tests/gridTile.ts": "Tests that the grid tile is whole device pixels between 20 and 40 CSS pixels at every zoom and density, and that each shape's 1x drawing sits on whole pixels.",
     "tests/glassFade.ts": "The glass surfaces that fade (pickers, Templates, the Pieces panel, Myra’s chat) fade their layers and content, not themselves: halfway the blur is live, and closed they draw nothing and pass clicks.",
     "tests/glassContrast.ts": "Text and icons that paint on a glass surface stay at 4.5:1 and 3:1 in all six looks over the board and four card fills; the ground is checked against a painted pixel.",
