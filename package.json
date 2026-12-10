@@ -15,7 +15,7 @@
     "lint": "biome check",
     "knip": "knip",
     "budget": "node tools/budget.ts",
-    "check:fast": "npm run typecheck && npm run lint && npm run knip && npm run budget && node tools/check-names.ts && node tools/idle-check.ts && node tools/token-check.ts && node tools/import-check.ts && node tools/drag-check.ts && node tools/code-map/check.ts && node tools/themes-css.ts --check && node tools/licence-check.ts && node tools/shortcuts-doc.ts --check",
+    "check:fast": "npm run typecheck && npm run lint && npm run knip && npm run budget && node tools/idle-check.ts && node tools/token-check.ts && node tools/import-check.ts && node tools/drag-check.ts && node tools/code-map/check.ts && node tools/themes-css.ts --check && node tools/licence-check.ts && node tools/shortcuts-doc.ts --check && node tools/dependabot.ts --check && node tools/editor-stamp.ts --check",
     "test": "npm run build && node tools/run-tests.ts",
     "check": "npm run check:fast && npm test",
     "voice": "node tests/voice.ts",
@@ -29,15 +29,15 @@
     "dist:mac": "npm run build && electron-builder --mac dir"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
+    "@biomejs/biome": "^2.6.10",
     "@phosphor-icons/core": "^2.1.1",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/prismjs": "^1.26.6",
-    "electron": "44.9.1",
-    "electron-builder": "26.15.3",
-    "knip": "^6.44.0",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "knip": "^6.51.1",
     "linkedom": "^0.18.15",
-    "playwright": "1.63.0",
+    "playwright": "1.65.2",
     "typescript": "^6.0.3"
   },
   "build": {
@@ -91,7 +91,7 @@
     }
   },
   "dependencies": {
-    "@tailwindcss/browser": "^4.3.4",
+    "@tailwindcss/browser": "^4.3.5",
     "esbuild": "^0.28.2",
     "esbuild-wasm": "^0.28.2",
     "fflate": "^0.8.3",

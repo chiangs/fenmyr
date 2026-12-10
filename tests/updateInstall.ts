@@ -1,8 +1,11 @@
 // install.sh --to moves a clone to one release: it checks the name before it runs any git command, checks the tag out
 // detached in place of pulling, and records that commit. --update from a tag goes back to main and pulls. The real
 // script runs against a bare repo standing in for GitHub, with Electron and npm replaced by programs that do nothing.
+// A node, then an npm, that is on the PATH but won't start stops it before any git command, naming it and quoting
+// what it printed. The Fenmyr that is open closes before the new one opens, however long it takes to quit: the open
+// one holds the one-Fenmyr lock, so a new one opened while it is still quitting closes at once.
 import assert from 'node:assert';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../src/shared/model.ts';
@@ -128,6 +131,65 @@ const missing = install('--update', '--to', 'v9.9.9');
 assert.notStrictEqual(missing.status, 0, 'a release GitHub doesn’t have stops the install');
 assert.strictEqual(branch(), 'main', 'the clone stays on main');
 assert.strictEqual(installed(), ahead, 'and the install is as it was');
+
+// a node or npm that is on the PATH but won't start (a library it was built against moved) stops the installer before
+// it fetches or checks out anything, says which one and quotes what it printed
+const library = 'libsimdjson.so.37';
+const gitBefore = gitCommands().length;
+const unmoved = (run: ReturnType<typeof install>, words: RegExp, quoted: string, what: string) => {
+  assert.notStrictEqual(run.status, 0, `${what} stops the installer`);
+  assert.match(run.stdout, words, `${what} says which one won't start`);
+  assert.ok(run.stdout.includes(quoted), `${what} quotes what it printed`);
+  assert.strictEqual(r.git('rev-parse', 'HEAD'), ahead, `${what} leaves HEAD where it was`);
+  assert.strictEqual(branch(), 'main', `${what} leaves the clone on main`);
+  assert.strictEqual(gitCommands().length, gitBefore, `${what} runs no git command`);
+  assert.strictEqual(installed(), ahead, `${what} leaves the install as it was`);
+};
+const loader = `node: error while loading shared libraries: ${library}: cannot open shared object file: No such file or directory`;
+program('node', `echo "${loader}" >&2\nexit 127`);
+const brokenNode = install('--update', '--to', 'v1.1.0');
+unmoved(
+  brokenNode,
+  /Node\.js is installed but won't start, so nothing was changed/,
+  library,
+  'a node that won’t start',
+);
+fs.rmSync(path.join(bin, 'node'));
+
+program('npm', 'echo "npm error something broke" >&2\nexit 1');
+const brokenNpm = install('--update', '--to', 'v1.1.0');
+unmoved(
+  brokenNpm,
+  /npm is installed but won't start, so nothing was changed/,
+  'npm error something broke',
+  'an npm that won’t start',
+);
+program('npm', 'exit 0');
+
+// an open Fenmyr that takes 2 s to quit, as one does when its page was stopped with it and comes back first (#784)
+const app = path.join(home, '.local/lib/fenmyr/app');
+const opened = path.join(r.tmp, 'opened.txt');
+program('oldelectron', `trap 'sleep 2; exit 0' TERM\nwhile :; do sleep 0.1; done`);
+// the whole command line: a process that has quit but isn't yet reaped has none, and pgrep -f falls back to its name
+program(
+  'electron',
+  `case "$*" in *"${app}"*) pgrep -f "oldelectron ${app}" >/dev/null && echo still-open > "${opened}" || echo closed > "${opened}";; esac`,
+);
+const old = spawn(path.join(bin, 'oldelectron'), [app], { stdio: 'ignore' });
+const reopen = spawnSync('bash', [path.join(r.repo, 'install.sh'), '--yes', '--update'], {
+  env: { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}`, DISPLAY: ':99' },
+  encoding: 'utf8',
+});
+assert.strictEqual(reopen.status, 0, `the update installs: ${reopen.stderr}`);
+const deadline = Date.now() + 10_000;
+// sleeps on purpose: the installer opens Fenmyr in the background, and this test runs no page to wait on
+while (!fs.existsSync(opened) && Date.now() < deadline) spawnSync('sleep', ['0.1']);
+assert.strictEqual(
+  fs.readFileSync(opened, 'utf8').trim(),
+  'closed',
+  'the new Fenmyr opens only once the old one has quit',
+);
+old.kill('SIGKILL');
 
 r.remove();
 console.log('UPDATE INSTALL OK');

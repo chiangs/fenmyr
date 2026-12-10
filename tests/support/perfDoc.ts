@@ -1,10 +1,11 @@
 // The doc step of tests/perf.ts: a doc of about 5000 words opened, scrolled from top to bottom at half width and at the full
 // page, and the window resized once. The doc viewer's desk is frosted glass (#623), which the board behind it is blurred
 // for, so this is where its cost would show: in the time to open, in the main thread's time per scroll frame, and in the
-// wall time per frame, which a slow blur makes longer than the screen's refresh.
+// wall time per frame, which a slow blur makes longer than the screen's refresh. Then forty keys typed into it.
 import type { ElectronApplication, Page } from 'playwright';
 import type { Board } from './launch.ts';
-import { still } from './settled.ts';
+import { type Task, typeKeys } from './perfTyping.ts';
+import { quiet, still } from './settled.ts';
 
 const WORDS = 5000;
 // each paragraph is four of these sentences, 26 words each
@@ -42,14 +43,11 @@ export type DocMetrics = {
   docWideScrollMsPerFrame: number;
   docWideScrollTaskMsPerFrame: number;
   docResizeTaskMs: number;
+  docKeyTaskMs: number;
+  docKeyP95Ms: number;
 };
 
-// `task` is how perf.ts reads the main thread's time over an action
-export async function measureDoc(
-  page: Page,
-  app: ElectronApplication,
-  task: (act: () => Promise<unknown>) => Promise<number>,
-): Promise<DocMetrics> {
+export async function measureDoc(page: Page, app: ElectronApplication, task: Task): Promise<DocMetrics> {
   const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.evaluate(() => window.__fenmyr.openBoard('doc5k'));
   await page.waitForSelector('#cards [data-id="doc"]');
@@ -126,6 +124,14 @@ export async function measureDoc(
     await page.waitForFunction(w => innerWidth !== w, width);
     await frames();
   });
+
+  // Last, so the scrolling and the resize above read the page as they always did. The caret goes to the end of the page, as
+  // opening the doc put it there.
+  await page.focus('.dv-prose');
+  await page.keyboard.press('Control+End');
+  await still(page);
+  const typed = await typeKeys(page, task, 'the doc');
+  await quiet(page);
   return {
     docOpenMs,
     docOpenTaskMs,
@@ -134,5 +140,7 @@ export async function measureDoc(
     docWideScrollMsPerFrame: wide.perFrame,
     docWideScrollTaskMsPerFrame: wide.taskPerFrame,
     docResizeTaskMs,
+    docKeyTaskMs: typed.perKeyMs,
+    docKeyP95Ms: typed.p95Ms,
   };
 }
