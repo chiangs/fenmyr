@@ -33,11 +33,6 @@ const ALLOWED: Allowed[] = [
     names: SHAPE_FILLS.map(k => `--sh-${k}`),
     reason: 'a shape is filled with var(--sh-<fill>) by cards/shapes.ts and selbar/fill.ts, for each key of SHAPE_FILL',
   },
-  {
-    names: ['--border-strong', '--warn', '--on-status'],
-    reason:
-      'core tokens every theme sets and src/web/settings/themeChecks.ts measures, which no rule reads yet; #632 R5 left them for a decision, because deleting one means changing the theme tables, the tests and DESIGN.md',
-  },
 ];
 
 // the tables web/themes.css is written from: their keys are tokens, and what they read is in the file they write

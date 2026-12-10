@@ -33,7 +33,7 @@ The interface takes every colour from a variable. Never write a new hex, `rgb()`
 
 `npm run budget` counts raw colours in `web/style.css` and fails when the count rises; there are none. The colours come in three layers, and `web/themes.css` is written from all three by `node tools/themes-css.ts`, which `check:fast` checks:
 
-- **Core tokens**, set per theme in `THEMES` (`src/web/settings/themes.ts`): a block of variables per theme, switched by the class on `<body>`. A theme chooses its board, panel, ink, accent, focus and card fills, and `derive()` (`src/web/settings/derive.ts`) works out the rest, such as the borders, the status colours (`--danger`, `--warn`, `--ok` and `--on-status`) and each card's text and deep shade, moving them in lightness until they read at the contrast the theme promises. Don't define a core token in `style.css`.
+- **Core tokens**, set per theme in `THEMES` (`src/web/settings/themes.ts`): a block of variables per theme, switched by the class on `<body>`. A theme chooses its board, panel, ink, accent, focus and card fills, and `derive()` (`src/web/settings/derive.ts`) works out the rest, such as the status colours (`--danger` and `--ok`) and each card's text and deep shade, moving them in lightness until they read at the contrast the theme promises. Don't define a core token in `style.css`.
 - **Area colours**, written in `src/web/settings/derived.ts` as mixes of core tokens, so a theme that sets the core sets these too. A new one is a `color-mix()` there, not a hex in `style.css`.
 - **Per-mode colours**, the `--m-` tokens in `src/web/settings/derivedModes.ts`, for an area colour that differs between light and dark. Each holds a light and a dark expression, which replaced a `body.dark` rule. Some `body.dark` rules are still in `style.css`, and #530 folds them. `npm run budget` prints how many on its `darkRules` line, and fails if the number rises.
 
@@ -51,8 +51,8 @@ The main variables:
 | `--tool-amber` | `#e88a24` | The fill of a tool's hover on Polar Night and when following Caelestia, where the accent isn't amber |
 | `--dot` | `#e4dccf` | The grid dots |
 | `--select` | `#0090f5` | Selection handles and the focus ring, the one cold colour. It is each theme's `focus` colour, which Follow Caelestia takes from the desktop |
-| `--border`, `--border-strong` | `#e4dccf`, worked out | Dividers, and the edge of an input or a toggle, which reads at the theme's contrast |
-| `--danger`, `--warn`, `--ok` | `#e0455a`, `#e8a317`, `#3fae6a` | Status colours, with `--on-status` for text on them |
+| `--border` | `#e4dccf` | Dividers |
+| `--danger`, `--ok` | `#e0455a`, `#3fae6a` | Status colours |
 | `--on-danger`, `--danger-fill`, `--danger-hover` | `#ffffff`, `#d53a51`, `#c02240` (worked out per theme) | What a destructive button wears: the label, the fill (`--danger` itself when the label holds the theme's target on it, else moved in lightness until it does) and the hover, one step further from the label, so the label gains contrast |
 | `--sh` | `150, 95, 35` | The shadow colour, warm amber in light mode |
 

@@ -1,7 +1,7 @@
 // Every colour theme keeps its promise: AA or AAA contrast for text, focus and card text, and card colours that stay
 // apart for every kind of colour blindness. Gaps a theme is known to have are recorded, and must still be real.
 import assert from 'node:assert';
-import { accentOver, NON_TEXT, TEXT } from '../src/web/settings/derive.ts';
+import { accentOver, TEXT } from '../src/web/settings/derive.ts';
 import { checksOf } from '../src/web/settings/themeChecks.ts';
 import { cardVars, THEMES } from '../src/web/settings/themes.ts';
 import { apart, bestInk, contrast, readableShade } from '../src/web/ui/color.ts';
@@ -38,13 +38,9 @@ for (const t of THEMES) {
 }
 assert.deepStrictEqual(problems, [], 'every theme keeps its promise');
 
-// the strong border is the decorative one where that already reads on the panel, and a stronger one where it doesn't; a
-// theme's pen is its ink, except Default dark's, which has always been a shade softer
+// a theme's pen is its ink, except Default dark's, which has always been a shade softer
 for (const t of THEMES) {
-  const { border, borderStrong, panel, ink, pen } = t.tokens,
-    need = NON_TEXT[t.target];
-  if (contrast(border, panel) >= need) assert.strictEqual(borderStrong, border, `${t.id}: a border that reads is kept`);
-  else assert.notStrictEqual(borderStrong, border, `${t.id}: a border that doesn't read is made stronger`);
+  const { ink, pen } = t.tokens;
   if (!t.id.startsWith('default')) assert.strictEqual(pen, ink, `${t.id}: the pen is the ink`);
 }
 // every colour but Snow has a kanban dot, written as --k-<colour>

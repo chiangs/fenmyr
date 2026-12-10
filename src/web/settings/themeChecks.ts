@@ -12,9 +12,7 @@ export type CheckId =
   | 'onAccent'
   | 'onAccentSoft'
   | 'focus'
-  | 'borderStrong'
   | 'status'
-  | 'onStatus'
   | 'dangerFill'
   | 'dangerHover'
   | 'dangerHoverApart'
@@ -40,11 +38,8 @@ export function checksOf(t: Theme): Check[] {
       accentSoft,
       onAccentSoft,
       focus,
-      borderStrong,
       danger,
-      warn,
       ok,
-      onStatus,
       onDanger,
       dangerFill,
       dangerHover,
@@ -82,19 +77,13 @@ export function checksOf(t: Theme): Check[] {
       ['focus on board', contrast(focus, bg)],
       ['focus on panel', contrast(focus, panel)],
     ]),
-    check('borderStrong', NON_TEXT[t.target], [['strong border on panel', contrast(borderStrong, panel)]]),
     check(
       'status',
       text,
-      Object.entries({ danger, warn, ok }).flatMap(([k, c]): [string, number][] => [
+      Object.entries({ danger, ok }).flatMap(([k, c]): [string, number][] => [
         [`${k} on panel`, contrast(c, panel)],
         [`${k} on board`, contrast(c, bg)],
       ]),
-    ),
-    check(
-      'onStatus',
-      text,
-      Object.entries({ danger, warn, ok }).map(([k, c]): [string, number] => [`text on ${k}`, contrast(onStatus, c)]),
     ),
     // a destructive button's label on its fill and on its hover (#632), which no theme is excused from
     check('dangerFill', text, [['text on danger fill', contrast(onDanger, dangerFill)]]),

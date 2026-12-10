@@ -1,7 +1,7 @@
 // The colour themes. Each one sets every token for its mode, and the contrast it promises: AA or AAA.
 // tests/themes.ts checks each theme against its promise, and the gaps a theme is still known to have.
 import { DARK_FILLS, DEEP, PASTELS } from './cardFills.ts';
-import { dangerOf, derive, onSoftOf, onStatusOf, quiet, segOf, strongBorder, switchOf } from './derive.ts';
+import { dangerOf, derive, onSoftOf, quiet, segOf, switchOf } from './derive.ts';
 import type { CheckId } from './themeChecks.ts';
 
 export type Mode = 'light' | 'dark';
@@ -33,11 +33,8 @@ export type Tokens = {
   onPastel: string;
   focus: string;
   border: string;
-  borderStrong: string;
   danger: string;
-  warn: string;
   ok: string;
-  onStatus: string;
   onDanger: string;
   dangerFill: string;
   dangerHover: string;
@@ -94,15 +91,12 @@ const SAME = {
   accentWash: '#fbdcbc',
   accentMid: '#d9771f',
   danger: '#e0455a',
-  warn: '#e8a317',
   ok: '#3fae6a',
   rec: '#ff5a6e',
   snow: '#ffffff',
   shade: '#000000',
   onPastel: '#3f3a34',
 };
-
-const STATUS = [SAME.danger, SAME.warn, SAME.ok];
 
 // whether a theme prints each note's colour name on it; style.css shows the label when this is not none
 export const LABEL_VAR = '--colour-label';
@@ -159,14 +153,12 @@ export const THEMES: Theme[] = [
       ...segOf('#796f63', '#f4f0ed', 'aa'),
       focus: '#0090f5',
       border: '#e4dccf',
-      borderStrong: strongBorder('#e4dccf', '#3b342d', '#ffffff', 'aa'),
-      onStatus: onStatusOf('#3b342d', '#ffffff', STATUS),
       ...dangerOf(SAME.danger, 'aa', ['#3b342d', '#ffffff']),
       pen: '#3b342d',
       cards: cardsOf(PASTELS, '#3b342d', '#a24900'),
     },
     labels: false,
-    knownGaps: ['status', 'onStatus', 'deep'],
+    knownGaps: ['status', 'deep'],
   },
   {
     id: 'default-dark',
@@ -197,8 +189,6 @@ export const THEMES: Theme[] = [
       ...segOf('#c6bcae', '#2e2922', 'aa'),
       focus: '#0090f5',
       border: '#332d25',
-      borderStrong: strongBorder('#332d25', '#f6f2ec', '#242019', 'aa'),
-      onStatus: onStatusOf('#f6f2ec', '#242019', STATUS),
       ...dangerOf(SAME.danger, 'aa', ['#242019', '#ffffff']),
       pen: '#f0ebe4',
       cards: cardsOf(DARK_FILLS, '#3f3a34', '#842e00', {
@@ -213,7 +203,7 @@ export const THEMES: Theme[] = [
       }),
     },
     labels: false,
-    knownGaps: ['status', 'onStatus'],
+    knownGaps: ['status'],
   },
   // the four themes from #251: a pair for light and a pair for dark, one made for looks and one for accessibility
   {
