@@ -4,7 +4,7 @@
 // wall time per frame, which a slow blur makes longer than the screen's refresh. Then forty keys typed into it.
 import type { ElectronApplication, Page } from 'playwright';
 import type { Board } from './launch.ts';
-import { type Task, typeKeys } from './perfTyping.ts';
+import { slowestPress, type Task, typeKeys } from './perfTyping.ts';
 import { quiet, still } from './settled.ts';
 
 const WORDS = 5000;
@@ -56,30 +56,16 @@ export async function measureDoc(page: Page, app: ElectronApplication, task: Tas
   const box = await page.locator('#cards [data-id="doc"]').boundingBox();
   if (!box) throw new Error('the doc card is not on the board');
 
-  await page.evaluate(() =>
-    addEventListener('dblclick', () => Reflect.set(window, 'docClickAt', performance.now()), {
-      capture: true,
-      once: true,
-    }),
-  );
+  // From the second press, whose release opens the doc, to the paint that shows it, as the browser times it. A clock started
+  // at the double-click would start after the doc had opened, and end on a frame that drawing the new page sometimes holds
+  // back, so it read about 35 or about 130 ms from run to run.
   let docOpenMs = 0;
   const docOpenTaskMs = await task(async () => {
-    await page.mouse.dblclick(box.x + 12, box.y + 15);
-    docOpenMs = await page.evaluate(async paragraphs => {
-      // as soon as the page has them all, which a poll on a timer would round up to its step
-      await new Promise<void>(done => {
-        const all = () => document.querySelectorAll('.dv-prose p').length >= paragraphs;
-        if (all()) return done();
-        const watch = new MutationObserver(() => {
-          if (!all()) return;
-          watch.disconnect();
-          done();
-        });
-        watch.observe(document.body, { childList: true, subtree: true });
-      });
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      return performance.now() - Number(Reflect.get(window, 'docClickAt'));
-    }, PARAGRAPHS);
+    docOpenMs = await slowestPress(page, async () => {
+      await page.mouse.dblclick(box.x + 12, box.y + 15);
+      await page.waitForFunction(n => document.querySelectorAll('.dv-prose p').length >= n, PARAGRAPHS);
+      await frames();
+    });
   });
   // opening puts the caret at the end a moment later, which scrolls the doc there; wait for it, then start from the top
   await page.waitForFunction(() => document.activeElement?.classList.contains('dv-prose') === true);

@@ -60,6 +60,15 @@ function p95Of(longest: number[]) {
   return all[Math.ceil(P95 * all.length) - 1] ?? 0;
 }
 
+/** Runs `act`, which ends once its presses have painted, and returns the longest of them from the press to the next paint. */
+export async function slowestPress(page: Page, act: () => Promise<unknown>): Promise<number> {
+  const watch = await page.evaluateHandle(watchKeys, SHORTEST_REPORTED);
+  await act();
+  const longest = await watch.evaluate(w => w.stop());
+  await watch.dispose();
+  return Math.max(0, ...longest);
+}
+
 /**
  * Types the 40 characters into the field that has the focus, a `page.keyboard.type` for each, and waits two frames for
  * the last one to paint. Returns the main thread's time per key (read with `counter`) and key to next paint at p95.
