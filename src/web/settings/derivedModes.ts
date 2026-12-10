@@ -139,6 +139,15 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     'inset 0 0 0 1px rgb(from var(--shade) r g b / .12)',
     'inset 0 0 0 1px rgb(from var(--hilite) r g b / .3)',
   ],
+  '--m-sb-glass-bg': [
+    'linear-gradient(150deg, rgb(from var(--hilite) r g b / .9), rgb(from var(--sb-bg-6) r g b / .7))',
+    'rgb(from var(--sb-shadow) r g b / .2)',
+  ],
+  '--m-sb-glass-hover-bg': ['var(--blush)', 'rgb(from var(--sb-shadow) r g b / .27)'],
+  '--m-sb-glass-shadow': [
+    'inset 0 0 0 1px rgb(from var(--sb-shadow) r g b / .35)',
+    'inset 0 0 0 1px rgb(from var(--sb-shadow-3) r g b / .35)',
+  ],
   '--m-sb-due-sd-chips-button-bg': ['rgb(from var(--shade) r g b / .05)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-sb-pop-bg': ['var(--panel, var(--snow))', 'var(--sb-bg-8)'],
   '--m-sb-pop-shadow': [
@@ -153,6 +162,8 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-sb-style-hover-bg': ['rgb(from var(--snow) r g b / .9)', 'var(--blush)'],
   '--m-sb-tipbub-bg': ['var(--ink)', 'var(--sb-bg-3)'],
   '--m-sb-tipbub-ink': ['color-mix(in oklab, var(--accent-wash) 8%, var(--surface))', 'var(--sb-ink-3)'],
+  '--m-sbc-chips-button-bg': ['rgb(from var(--shade) r g b / .04)', 'rgb(from var(--hilite) r g b / .08)'],
+  '--m-sbc-top-input-bg': ['rgb(from var(--shade) r g b / .05)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-sbz-f-input-bg': ['rgb(from var(--shade) r g b / .05)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-sbz-fontrow-bg': ['rgb(from var(--shade) r g b / .04)', 'rgb(from var(--hilite) r g b / .08)'],
   '--m-sec-shine': [
