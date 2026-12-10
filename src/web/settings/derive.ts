@@ -32,24 +32,6 @@ export type Chosen = Pick<
 // a card's quieter text and its placeholders: its own ink eased towards its fill, so they read on that card whichever theme it is in
 export const quiet = (ink: string, fill: string) => ({ soft: mixHex(ink, fill, 0.2), faint: mixHex(ink, fill, 0.5) });
 
-// the boundary of an input or a toggle: the decorative border if it already reads at the target against the panel,
-// otherwise the colour on the line from the panel to the ink that first does
-export function strongBorder(border: string, ink: string, panel: string, target: Target) {
-  const need = NON_TEXT[target];
-  if (contrast(border, panel) >= need) return border;
-  for (let i = 1; i <= 100; i++) {
-    const mix = mixHex(panel, ink, i / 100);
-    if (contrast(mix, panel) >= need) return mix;
-  }
-  return ink;
-}
-
-// the text on a status colour: the panel or the ink, whichever reads better on the weakest of the three
-export function onStatusOf(ink: string, panel: string, statuses: string[]) {
-  const weakest = (text: string) => Math.min(...statuses.map(s => contrast(text, s)));
-  return weakest(panel) >= weakest(ink) ? panel : ink;
-}
-
 // How far the hover of a destructive button moves from its fill, in OKLCH lightness, away from its label.
 const DANGER_STEP = 0.06;
 
@@ -109,7 +91,7 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     on = [c.panel, c.bg],
     // a status colour has a hue and a chroma of its own; only its lightness is solved, against the panel and the board
     status = (hue: number, chroma: number) => readableShade(solidOklch(0.6, chroma, hue), on, text),
-    [danger, warn, ok] = [status(25, 0.15), status(70, 0.14), status(150, 0.12)],
+    [danger, ok] = [status(25, 0.15), status(150, 0.12)],
     accentSoft = mixHex(c.accent, mode === 'dark' ? c.ink : c.panel, 0.3);
   return {
     bg: c.bg,
@@ -135,12 +117,9 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     onPastel: c.cardInk,
     focus: c.focus,
     danger,
-    warn,
     ok,
-    onStatus: onStatusOf(c.ink, c.panel, [danger, warn, ok]),
     ...dangerOf(danger, target, [c.ink, c.panel, '#ffffff']),
     border: c.border,
-    borderStrong: strongBorder(c.border, c.ink, c.panel, target),
     pen: c.ink,
     rec: '#ff5a6e',
     snow: '#ffffff',
