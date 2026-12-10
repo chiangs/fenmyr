@@ -534,7 +534,6 @@ body {
   --m-clean-back-ink: var(--ink, var(--vd-ink));
   --m-clean-back-shadow: 0 8px 24px rgba(var(--sh), calc(.16 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)));
   --m-clr-btn-bg: rgb(from var(--shade) r g b / .08);
-  --m-clr-btn-hover-bg: rgb(from var(--shade) r g b / .16);
   --m-clr-btn-hover-ink: var(--ink, var(--bd-ink));
   --m-clr-btn-ink: var(--ink-soft, var(--clr-ink));
   --m-coach-try-bg: var(--blush);
@@ -569,7 +568,6 @@ body {
   --m-home-bg: var(--bg, var(--pn-home));
   --m-home-img: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
   --m-lic-item-bg: var(--blush);
-  --m-ly-hover-bg: var(--au-bg-2);
   --m-ly-n-bg: var(--snow);
   --m-ly-on-bg: var(--blush);
   --m-m-acts-button-bg: var(--ink);
@@ -585,7 +583,6 @@ body {
   --m-ob-field-input-line: var(--ob-line-2);
   --m-onboard-bg: rgb(from var(--onboard-bg) r g b / .55);
   --m-piece-pick-bg-2: color-mix(in oklab, var(--ink-faint) 12%, var(--snow));
-  --m-piece-pick-hover-bg: var(--blush);
   --m-piece-pick-pk-cell-bg: color-mix(in oklab, var(--ink) 4%, transparent);
   --m-piece-pick-pk-tabs-bg: var(--snow);
   --m-piece-pick-shadow: 0 12px 32px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)));
@@ -652,8 +649,6 @@ body {
   --m-tp-chips-button-bg: rgb(from var(--shade) r g b / .04);
   --m-tp-chips-button-on-ink: var(--snow);
   --m-tp-in-input-bg: rgb(from var(--shade) r g b / .05);
-  --m-tp-reset-hover-bg: var(--blush, var(--tp-bg));
-  --m-tplpick-button-hover-bg: var(--blush);
   --m-tplpick-button-hover-tp-e-bg: var(--snow);
   --m-tplpick-shadow: 0 10px 28px rgba(var(--sh), calc(.18 * var(--sh-k)));
   --m-tplpick-tp-search-bg: var(--vd-bg);
@@ -779,7 +774,6 @@ body {
   --sb-bg-3: var(--ink);
   --sb-bg-4: color-mix(in oklch, var(--blush) 8%, var(--rec));
   --sb-bg-6: var(--blush);
-  --sb-bg-7: color-mix(in oklab, var(--danger) 20%, var(--surface));
   --sb-bg-8: var(--surface-2);
   --sb-ink-2: var(--on-accent);
   --sb-ink-3: var(--dot);
@@ -817,7 +811,6 @@ body {
   --su-bg: color-mix(in oklab, var(--dot) 92%, var(--snow));
   --sub-line: color-mix(in oklab, var(--dot) 48%, var(--surface-2));
   --tl-bg: color-mix(in oklab, var(--surface) 52%, var(--surface-2));
-  --tp-bg: color-mix(in oklab, var(--danger) 20%, var(--surface));
   --tplpick-ink: color-mix(in oklab, var(--blush) 44%, var(--ink));
   --usage-bg: var(--surface-2);
   --vd-bg: var(--surface-2);
@@ -856,7 +849,6 @@ body.dark {
   --m-clean-back-ink: var(--clean-ink);
   --m-clean-back-shadow: 0 8px 24px rgb(from var(--shade) r g b / .4), 0 0 0 1px rgb(from var(--hilite) r g b / .06);
   --m-clr-btn-bg: rgb(from var(--hilite) r g b / .14);
-  --m-clr-btn-hover-bg: rgb(from var(--hilite) r g b / .26);
   --m-clr-btn-hover-ink: var(--hilite);
   --m-clr-btn-ink: var(--clr-ink-2);
   --m-coach-try-bg: var(--coach-bg-2);
@@ -891,7 +883,6 @@ body.dark {
   --m-home-bg: var(--pn-dark-home);
   --m-home-img: radial-gradient(var(--pn-dark-home-dot) 1.2px, transparent 1.2px);
   --m-lic-item-bg: var(--surface-2);
-  --m-ly-hover-bg: rgb(from var(--hilite) r g b / .05);
   --m-ly-n-bg: var(--pn-dark-ink);
   --m-ly-on-bg: rgb(from var(--lf-shadow) r g b / .22);
   --m-m-acts-button-bg: var(--snow);
@@ -907,7 +898,6 @@ body.dark {
   --m-ob-field-input-line: var(--ob-line);
   --m-onboard-bg: rgb(from var(--crop-shadow) r g b / .6);
   --m-piece-pick-bg-2: rgb(from var(--hilite) r g b / .08);
-  --m-piece-pick-hover-bg: var(--ob-line);
   --m-piece-pick-pk-cell-bg: var(--surface-2);
   --m-piece-pick-pk-tabs-bg: var(--surface-2);
   --m-piece-pick-shadow: 0 12px 32px rgb(from var(--shade) r g b / .45);
@@ -974,8 +964,6 @@ body.dark {
   --m-tp-chips-button-bg: rgb(from var(--hilite) r g b / .07);
   --m-tp-chips-button-on-ink: var(--hilite);
   --m-tp-in-input-bg: rgb(from var(--hilite) r g b / .08);
-  --m-tp-reset-hover-bg: rgb(from var(--hilite) r g b / .14);
-  --m-tplpick-button-hover-bg: var(--surface-2);
   --m-tplpick-button-hover-tp-e-bg: var(--ob-line);
   --m-tplpick-shadow: 0 10px 28px rgb(from var(--shade) r g b / .45);
   --m-tplpick-tp-search-bg: rgb(from var(--hilite) r g b / .08);
@@ -1043,7 +1031,6 @@ body.dark {
   --sb-bg-2: color-mix(in oklab, var(--shade) 40%, var(--accent-wash));
   --sb-bg-4: var(--rec);
   --sb-bg-6: color-mix(in oklab, var(--snow) 56%, var(--accent-wash));
-  --sb-bg-7: color-mix(in oklab, var(--snow) 80%, var(--danger));
   --sb-shadow-2: color-mix(in oklab, var(--dot) 84%, var(--pink-deep));
   --sb-shadow-4: color-mix(in oklab, var(--surface) 92%, var(--select));
   --scrim: color-mix(in oklab, var(--surface) 72%, var(--shade));
@@ -1063,7 +1050,6 @@ body.dark {
   --sky-deep: color-mix(in oklab, var(--accent-soft) 28%, var(--select));
   --sub-line: color-mix(in oklab, var(--ink) 80%, var(--ink-soft));
   --tl-bg: color-mix(in oklab, var(--snow) 96%, var(--accent-deep));
-  --tp-bg: color-mix(in oklab, var(--snow) 80%, var(--danger));
   --tplpick-ink: color-mix(in oklab, var(--ink-soft) 76%, var(--shade));
   --usage-bg: color-mix(in oklab, var(--ink-soft) 12%, var(--snow));
   --vd-bg: color-mix(in oklab, var(--ink-soft) 20%, var(--snow));

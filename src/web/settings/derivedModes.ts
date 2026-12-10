@@ -44,7 +44,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     '0 8px 24px rgb(from var(--shade) r g b / .4), 0 0 0 1px rgb(from var(--hilite) r g b / .06)',
   ],
   '--m-clr-btn-bg': ['rgb(from var(--shade) r g b / .08)', 'rgb(from var(--hilite) r g b / .14)'],
-  '--m-clr-btn-hover-bg': ['rgb(from var(--shade) r g b / .16)', 'rgb(from var(--hilite) r g b / .26)'],
   '--m-clr-btn-hover-ink': ['var(--ink, var(--bd-ink))', 'var(--hilite)'],
   '--m-clr-btn-ink': ['var(--ink-soft, var(--clr-ink))', 'var(--clr-ink-2)'],
   '--m-coach-try-bg': ['var(--blush)', 'var(--coach-bg-2)'],
@@ -99,7 +98,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     'radial-gradient(var(--pn-dark-home-dot) 1.2px, transparent 1.2px)',
   ],
   '--m-lic-item-bg': ['var(--blush)', 'var(--surface-2)'],
-  '--m-ly-hover-bg': ['var(--au-bg-2)', 'rgb(from var(--hilite) r g b / .05)'],
   '--m-ly-n-bg': ['var(--snow)', 'var(--pn-dark-ink)'],
   '--m-ly-on-bg': ['var(--blush)', 'rgb(from var(--lf-shadow) r g b / .22)'],
   '--m-m-acts-button-bg': ['var(--ink)', 'var(--snow)'],
@@ -119,7 +117,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     'color-mix(in oklab, var(--ink-faint) 12%, var(--snow))',
     'rgb(from var(--hilite) r g b / .08)',
   ],
-  '--m-piece-pick-hover-bg': ['var(--blush)', 'var(--ob-line)'],
   '--m-piece-pick-pk-cell-bg': ['color-mix(in oklab, var(--ink) 4%, transparent)', 'var(--surface-2)'],
   '--m-piece-pick-pk-tabs-bg': ['var(--snow)', 'var(--surface-2)'],
   '--m-piece-pick-shadow': [
@@ -222,8 +219,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--m-tp-chips-button-bg': ['rgb(from var(--shade) r g b / .04)', 'rgb(from var(--hilite) r g b / .07)'],
   '--m-tp-chips-button-on-ink': ['var(--snow)', 'var(--hilite)'],
   '--m-tp-in-input-bg': ['rgb(from var(--shade) r g b / .05)', 'rgb(from var(--hilite) r g b / .08)'],
-  '--m-tp-reset-hover-bg': ['var(--blush, var(--tp-bg))', 'rgb(from var(--hilite) r g b / .14)'],
-  '--m-tplpick-button-hover-bg': ['var(--blush)', 'var(--surface-2)'],
   '--m-tplpick-button-hover-tp-e-bg': ['var(--snow)', 'var(--ob-line)'],
   '--m-tplpick-shadow': [
     '0 10px 28px rgba(var(--sh), calc(.18 * var(--sh-k)))',

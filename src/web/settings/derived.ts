@@ -190,10 +190,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   '--sb-bg-3': 'var(--ink)',
   '--sb-bg-4': ['color-mix(in oklch, var(--blush) 8%, var(--rec))', 'var(--rec)'],
   '--sb-bg-6': ['var(--blush)', 'color-mix(in oklab, var(--snow) 56%, var(--accent-wash))'],
-  '--sb-bg-7': [
-    'color-mix(in oklab, var(--danger) 20%, var(--surface))',
-    'color-mix(in oklab, var(--snow) 80%, var(--danger))',
-  ],
   '--sb-bg-8': 'var(--surface-2)',
   '--sb-ink-2': 'var(--on-accent)',
   '--sb-ink-3': 'var(--dot)',
@@ -269,10 +265,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   '--tl-bg': [
     'color-mix(in oklab, var(--surface) 52%, var(--surface-2))',
     'color-mix(in oklab, var(--snow) 96%, var(--accent-deep))',
-  ],
-  '--tp-bg': [
-    'color-mix(in oklab, var(--danger) 20%, var(--surface))',
-    'color-mix(in oklab, var(--snow) 80%, var(--danger))',
   ],
   '--tplpick-ink': [
     'color-mix(in oklab, var(--blush) 44%, var(--ink))',
