@@ -1,12 +1,34 @@
 import { $, grid, stage, world } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { nudge } from '../ui/away.ts';
+import { gridLook, isGridShape } from './gridLook.ts';
+import { gridTile, snapTo } from './gridTile.ts';
 import { rhEl } from './handles.ts';
 import { recount } from './offView.ts';
 
-// ---------- view ----------
 let movingT: ReturnType<typeof setTimeout> | undefined;
 let shown = '';
+let gridMask = '';
+
+// The grid's tile and origin are whole device pixels, so its shapes aren't resampled. A shape drawn for a screen under
+// 2 device pixels per CSS pixel depends on the tile's size, so its mask is asked for again at each size.
+function paintGrid() {
+  const dpr = devicePixelRatio || 1,
+    { view } = session,
+    tile = gridTile(view.z, dpr),
+    size = `${tile.css}px ${tile.css}px`,
+    at = `${snapTo(view.x, dpr)}px ${snapTo(view.y, dpr)}px`;
+  grid.style.backgroundSize = size;
+  grid.style.backgroundPosition = at;
+  const shape = grid.dataset.shape;
+  if (!grid.classList.contains('shaped') || !isGridShape(shape)) return;
+  grid.style.webkitMaskSize = grid.style.maskSize = size;
+  grid.style.webkitMaskPosition = grid.style.maskPosition = at;
+  const { mask } = gridLook(shape, tile.css, dpr);
+  if (mask === null || mask === gridMask) return;
+  gridMask = mask;
+  grid.style.setProperty('--gm', mask);
+}
 
 // holdMs: how long the view counts as moving after this step; fit() glides for longer than a wheel notch
 export function applyView(holdMs = 300) {
@@ -29,15 +51,7 @@ export function applyView(holdMs = 300) {
       recount(true);
     }, holdMs);
   }
-  let s = 26 * session.view.z;
-  while (s < 20) s *= 2;
-  while (s > 40) s /= 2; // dots keep their size; zooming out skips every other dot instead of crowding them
-  grid.style.backgroundSize = `${s}px ${s}px`;
-  grid.style.backgroundPosition = `${session.view.x}px ${session.view.y}px`;
-  if (grid.classList.contains('shaped')) {
-    grid.style.webkitMaskSize = grid.style.maskSize = `${s}px ${s}px`;
-    grid.style.webkitMaskPosition = grid.style.maskPosition = `${session.view.x}px ${session.view.y}px`;
-  }
+  paintGrid();
   $('zoom').textContent = `${Math.round(session.view.z * 100)}%`;
   recount();
 }
