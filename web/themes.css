@@ -28,6 +28,9 @@
   --warn: #e8a317;
   --ok: #3fae6a;
   --on-status: #3b342d;
+  --on-danger: #ffffff;
+  --danger-fill: #d53a51;
+  --danger-hover: #c02240;
   --pen-ink: #3b342d;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -111,6 +114,9 @@ body.dark {
   --warn: #e8a317;
   --ok: #3fae6a;
   --on-status: #242019;
+  --on-danger: #ffffff;
+  --danger-fill: #d53a51;
+  --danger-hover: #c02240;
   --pen-ink: #f0ebe4;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -194,6 +200,9 @@ body.theme-midsummer {
   --warn: #a15c00;
   --ok: #287c41;
   --on-status: #ffffff;
+  --on-danger: #ffffff;
+  --danger-fill: #bc4946;
+  --danger-hover: #a83635;
   --pen-ink: #24302a;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -277,6 +286,9 @@ body.theme-clear {
   --warn: #7e3c00;
   --ok: #005e25;
   --on-status: #fbfaf6;
+  --on-danger: #ffffff;
+  --danger-fill: #972527;
+  --danger-hover: #830c16;
   --pen-ink: #14110e;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -360,6 +372,9 @@ body.dark.theme-polar-night {
   --warn: #be7717;
   --ok: #46975b;
   --on-status: #16202c;
+  --on-danger: #16202c;
+  --danger-fill: #db6460;
+  --danger-hover: #f07771;
   --pen-ink: #e6edf3;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -443,6 +458,9 @@ body.dark.theme-lantern {
   --warn: #e69c47;
   --ok: #6cbd7e;
   --on-status: #1e2125;
+  --on-danger: #1e2125;
+  --danger-fill: #ff8d86;
+  --danger-hover: #ff9f97;
   --pen-ink: #f4f2ee;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -498,7 +516,10 @@ body.dark.theme-lantern {
   --k-peach: #dcb992;
 }
 body {
-  --m-au-play-fill: var(--ink-inverse);
+  --raised: var(--snow);
+  --inset: color-mix(in oklab, var(--ink-faint) 8%, var(--surface));
+  --action-bg: var(--ink);
+  --action-ink: var(--ink-inverse);
   --m-bd-pick-select-option-bg: var(--snow);
   --m-bd-pick-select-option-ink: var(--ink);
   --m-bd-select-bg: color-mix(in oklab, var(--on-accent) 4%, var(--snow));
@@ -513,7 +534,6 @@ body {
   --m-clean-back-ink: var(--ink, var(--vd-ink));
   --m-clean-back-shadow: 0 8px 24px rgba(var(--sh), calc(.16 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)));
   --m-clr-btn-bg: rgb(from var(--shade) r g b / .08);
-  --m-clr-btn-hover-bg: rgb(from var(--shade) r g b / .16);
   --m-clr-btn-hover-ink: var(--ink, var(--bd-ink));
   --m-clr-btn-ink: var(--ink-soft, var(--clr-ink));
   --m-coach-try-bg: var(--blush);
@@ -522,11 +542,8 @@ body {
   --m-dbs-bub-bg: var(--snow);
   --m-dbs-bub-shadow: 0 8px 24px rgba(var(--sh), calc(.2 * var(--sh-k)));
   --m-dp-pdf-bg: var(--dp-bg);
-  --m-drawbar-bg: var(--snow);
   --m-dt-a-bg: var(--ink);
   --m-dt-b-ink: var(--ink-soft);
-  --m-dt-myra-bg: var(--ink);
-  --m-dt-myra-ink: var(--ink-inverse);
   --m-dv-bubble-shadow: 0 10px 28px rgb(from var(--dv-pop-shadow) r g b / .22), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)));
   --m-dv-dark-paper: var(--ink);
   --m-dv-dark-paper-ink: var(--surface);
@@ -538,7 +555,6 @@ body {
   --m-dv-field-focus-bg: var(--snow);
   --m-dv-field-ink: var(--ink);
   --m-dv-hover-ink: var(--ink);
-  --m-dv-panel-bg: var(--snow);
   --m-dv-panel-ink: var(--ink);
   --m-dv-pop-shadow: 0 16px 40px rgb(from var(--dv-pop-shadow) r g b / .22), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)));
   --m-dv-sep-bg: var(--dt-bg);
@@ -552,7 +568,6 @@ body {
   --m-home-bg: var(--bg, var(--pn-home));
   --m-home-img: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
   --m-lic-item-bg: var(--blush);
-  --m-ly-hover-bg: var(--au-bg-2);
   --m-ly-n-bg: var(--snow);
   --m-ly-on-bg: var(--blush);
   --m-m-acts-button-bg: var(--ink);
@@ -564,24 +579,16 @@ body {
   --m-mc-msg-me-ink: currentcolor;
   --m-news-li-bg: var(--news-bg);
   --m-news-nw-e-bg: var(--snow);
-  --m-news-ob-panel-bg: var(--m-ob-panel-bg);
   --m-ob-field-input-bg: var(--surface-2);
   --m-ob-field-input-line: var(--ob-line-2);
-  --m-ob-panel-bg: var(--snow);
-  --m-ob-primary-bg: var(--ink);
-  --m-ob-primary-hover-bg: var(--ob-bg-3);
-  --m-ob-primary-ink: var(--ink-inverse);
-  --m-ob-primary-line: var(--ink);
   --m-onboard-bg: rgb(from var(--onboard-bg) r g b / .55);
-  --m-piece-pick-bg: var(--snow);
   --m-piece-pick-bg-2: color-mix(in oklab, var(--ink-faint) 12%, var(--snow));
-  --m-piece-pick-hover-bg: var(--blush);
   --m-piece-pick-pk-cell-bg: color-mix(in oklab, var(--ink) 4%, transparent);
   --m-piece-pick-pk-tabs-bg: var(--snow);
-  --m-piece-pick-pk-th-tl-fill: var(--snow);
   --m-piece-pick-shadow: 0 12px 32px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)));
   --m-pill-base: 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)));
   --m-place-hint-ink: var(--ink-inverse);
+  --m-rm-sep-bg: color-mix(in oklab, var(--on-accent) 8%, var(--snow));
   --m-rz-grip-svg-path-fill: rgb(from var(--rz-bg) r g b / .18);
   --m-sb-cases-button-on-ink: var(--ink);
   --m-sb-dots-button-on-shadow: 0 0 0 2px var(--snow), 0 0 0 3.5px var(--select);
@@ -595,7 +602,6 @@ body {
   --m-sb-stroke-sbc-chips-button-on-bg: var(--blush);
   --m-sb-stroke-sbc-chips-button-on-ink: var(--ink);
   --m-sb-style-hover-bg: rgb(from var(--snow) r g b / .9);
-  --m-sb-style-on-bg: var(--ink);
   --m-sb-tipbub-bg: var(--ink);
   --m-sb-tipbub-ink: color-mix(in oklab, var(--accent-wash) 8%, var(--surface));
   --m-sbz-f-input-bg: rgb(from var(--shade) r g b / .05);
@@ -604,11 +610,8 @@ body {
   --m-selbar-bg: rgb(from var(--hilite) r g b / .55);
   --m-selbar-pill: rgba(128, 110, 92, .075);
   --m-selbar-shadow: inset 0 1px 0 rgb(from var(--hilite) r g b / .95), inset 0 0 0 1px rgb(from var(--hilite) r g b / .6), 0 10px 30px rgb(from var(--sec-shadow) r g b / .16);
-  --m-set-btn-hot-bg: var(--ink);
-  --m-set-btn-hot-ink: var(--ink-inverse);
   --m-set-feedback-bg: var(--set-feedback);
   --m-set-input-bg: rgb(from var(--shade) r g b / .05);
-  --m-set-panel-bg: var(--snow);
   --m-set-update-ready-bg: color-mix(in oklab, var(--ok) 16%, var(--surface));
   --m-settings-bg: rgb(from var(--set-scrim) r g b / .18);
   --m-sh-body-tools-in-sheet-bg: transparent;
@@ -617,14 +620,12 @@ body {
   --m-sh-panel-bg: var(--snow);
   --m-sh-tabs-button-on-bg: var(--snow);
   --m-sh-tabs-button-on-ink: var(--ink);
-  --m-shapepick-bg: var(--snow);
   --m-popup-bg: var(--panel, var(--snow));
   --m-slash-menu-button-on-bg: rgb(from var(--shade) r g b / .06);
   --m-slider-rest: rgb(from var(--shade) r g b / .1);
   --m-slider-lift-to: var(--shade);
   --m-sm-sig-ink: color-mix(in oklab, var(--accent-soft) 76%, var(--ink));
   --m-sp-body-bg: var(--snow);
-  --m-stamp-pick-bg: var(--snow);
   --m-su-icon-bg: var(--snow);
   --m-svg-ico-ico-d-ink: currentcolor;
   --m-tag-add-ta-in-bg: rgb(from var(--shade) r g b / .05);
@@ -640,7 +641,6 @@ body {
   --m-tilt-pop-shadow: 0 16px 40px rgb(from var(--dbs-shadow) r g b / .2), 0 0 0 1px rgb(from var(--shade) r g b / .05);
   --m-timer-chip-bg: var(--snow);
   --m-timer-chip-ink: var(--ink);
-  --m-tools-bg: var(--snow);
   --m-tools-button-after-bg: var(--ink);
   --m-tools-button-after-ink: var(--ink-inverse);
   --m-top-covered-bg: var(--pn-top);
@@ -649,16 +649,11 @@ body {
   --m-tp-chips-button-bg: rgb(from var(--shade) r g b / .04);
   --m-tp-chips-button-on-ink: var(--snow);
   --m-tp-in-input-bg: rgb(from var(--shade) r g b / .05);
-  --m-tp-reset-hover-bg: var(--blush, var(--tp-bg));
-  --m-tplpick-button-hover-bg: var(--blush);
   --m-tplpick-button-hover-tp-e-bg: var(--snow);
   --m-tplpick-shadow: 0 10px 28px rgba(var(--sh), calc(.18 * var(--sh-k)));
   --m-tplpick-tp-search-bg: var(--vd-bg);
   --m-tray-bg: rgb(from var(--hilite) r g b / .82);
-  --m-ub-go-bg: var(--ink);
-  --m-ub-go-ink: color-mix(in oklab, var(--accent-wash) 8%, var(--surface));
   --m-ub-link-ink: var(--ink-soft);
-  --m-ub-yes-bg: var(--ink);
   --m-upbar-bg: var(--snow);
   --m-upbar-ink: var(--ink);
   --m-upbar-shadow: 0 10px 28px rgba(var(--sh), calc(.16 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.07 * var(--sh-k)));
@@ -674,12 +669,14 @@ body {
   --m-web-pill-ink: var(--web-ink-2);
   --m-wg-slot-bg: rgb(from var(--wg-bg) r g b / .25);
   --m-wg-slot-on-bg: rgb(from var(--wg-bg) r g b / .7);
-  --m-wheel-stamps-bg: var(--snow);
   --m-ws-mid-bg: var(--ws-bg);
   --m-ws-mid-hover-bg: var(--ws-bg-2);
   --m-ws-mid-ink: var(--ink);
   --m-ws-mid-shadow: inset 0 0 0 1px rgb(from var(--select) r g b / .15);
   --m-x-bg: rgb(from var(--shade) r g b / .08);
+  --action-hover-bg: color-mix(in oklab, var(--action-bg) 80%, var(--action-ink));
+  --lit-bg: var(--blush);
+  --lit-hover-bg: color-mix(in oklab, var(--blush) 88%, var(--ink));
   --ink-page: var(--ink);
   --ink-soft-page: var(--ink-soft);
   --anim-shadow-2: color-mix(in oklch, var(--accent-text) 44%, var(--accent-wash));
@@ -702,7 +699,6 @@ body {
   --clean-bg: var(--accent-deep);
   --clean-bg-2: var(--surface-2);
   --clean-ink: var(--ink);
-  --clean-ink-2: color-mix(in oklab, var(--ink-soft) 80%, var(--surface));
   --clr-ink: color-mix(in oklab, var(--ink) 60%, var(--ink-faint));
   --clr-ink-2: color-mix(in oklab, var(--ink-soft) 68%, var(--snow));
   --coach-bg-2: var(--blush);
@@ -719,11 +715,8 @@ body {
   --dbs-shadow: color-mix(in oklab, var(--accent-deep) 20%, var(--ink));
   --dp-bg: var(--surface-2);
   --dt-bg: var(--surface-2);
-  --dt-bg-3: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
   --dt-ink: var(--ink-soft);
-  --dt-ink-2: var(--on-accent);
   --dt-shadow: var(--pink-deep);
-  --dv-back-hover: color-mix(in oklab, var(--shade) 68%, var(--surface-2));
   --dv-btn: var(--surface-2);
   --dv-dark-ink: #1d1a16;
   --caret-amber: #ffb000;
@@ -749,7 +742,6 @@ body {
   --notecolors-bg: var(--accent-wash);
   --notecolors-bg-3: #a8e6c3;
   --notecolors-bg-4: color-mix(in oklab, var(--select) 40%, var(--surface));
-  --ob-bg-3: color-mix(in oklab, var(--shade) 68%, var(--surface-2));
   --ob-bg-4: var(--dot);
   --ob-line: color-mix(in oklab, var(--ink-soft) 24%, var(--on-accent));
   --ob-line-2: color-mix(in oklab, var(--ink-faint) 16%, var(--surface-2));
@@ -781,12 +773,10 @@ body {
   --sb-bg-3: var(--ink);
   --sb-bg-4: color-mix(in oklch, var(--blush) 8%, var(--rec));
   --sb-bg-6: var(--blush);
-  --sb-bg-7: color-mix(in oklab, var(--danger) 20%, var(--surface));
   --sb-bg-8: var(--surface-2);
   --sb-ink-2: var(--on-accent);
   --sb-ink-3: var(--dot);
   --sb-ink-4: color-mix(in oklab, var(--ink-soft) 44%, var(--shade));
-  --sb-ink-5: var(--ink-soft);
   --sb-shadow: color-mix(in oklch, var(--accent-text) 8%, var(--accent-tint));
   --sb-shadow-2: color-mix(in oklab, var(--accent-deep) 20%, var(--ink));
   --sb-shadow-3: color-mix(in oklab, var(--accent-tint) 80%, var(--ink));
@@ -796,7 +786,6 @@ body {
   --sec-shadow: color-mix(in oklab, var(--accent-text) 24%, var(--ink-soft));
   --sec-tint: var(--card-butter);
   --set-chip: var(--surface-2);
-  --set-dark-ink: var(--on-accent);
   --set-dark-input-edge: color-mix(in oklab, var(--dot) 92%, var(--snow));
   --set-dark-knob: color-mix(in oklab, var(--ink) 92%, var(--shade));
   --set-dark-line: color-mix(in oklab, var(--snow) 8%, var(--surface-2));
@@ -805,7 +794,6 @@ body {
   --set-feedback-dark: color-mix(in oklch, var(--accent-text) 16%, var(--accent-tint));
   --set-input: var(--surface-2);
   --set-input-edge: var(--surface-2);
-  --set-light-ink: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
   --set-line: var(--surface-2);
   --set-link-on-dark: var(--accent-tint);
   --set-rand-1: var(--accent-wash);
@@ -821,7 +809,6 @@ body {
   --su-bg: color-mix(in oklab, var(--dot) 92%, var(--snow));
   --sub-line: color-mix(in oklab, var(--dot) 48%, var(--surface-2));
   --tl-bg: color-mix(in oklab, var(--surface) 52%, var(--surface-2));
-  --tp-bg: color-mix(in oklab, var(--danger) 20%, var(--surface));
   --tplpick-ink: color-mix(in oklab, var(--blush) 44%, var(--ink));
   --usage-bg: var(--surface-2);
   --vd-bg: var(--surface-2);
@@ -842,7 +829,10 @@ body {
   --ws-shadow: color-mix(in oklab, var(--ink) 44%, var(--select));
 }
 body.dark {
-  --m-au-play-fill: var(--au-bg-3);
+  --raised: var(--surface);
+  --inset: var(--surface-2);
+  --action-bg: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
+  --action-ink: var(--on-accent);
   --m-bd-pick-select-option-bg: var(--bd-bg);
   --m-bd-pick-select-option-ink: var(--bd-ink-2);
   --m-bd-select-bg: rgb(from var(--hilite) r g b / .08);
@@ -857,7 +847,6 @@ body.dark {
   --m-clean-back-ink: var(--clean-ink);
   --m-clean-back-shadow: 0 8px 24px rgb(from var(--shade) r g b / .4), 0 0 0 1px rgb(from var(--hilite) r g b / .06);
   --m-clr-btn-bg: rgb(from var(--hilite) r g b / .14);
-  --m-clr-btn-hover-bg: rgb(from var(--hilite) r g b / .26);
   --m-clr-btn-hover-ink: var(--hilite);
   --m-clr-btn-ink: var(--clr-ink-2);
   --m-coach-try-bg: var(--coach-bg-2);
@@ -866,11 +855,8 @@ body.dark {
   --m-dbs-bub-bg: var(--dbs-bg);
   --m-dbs-bub-shadow: 0 8px 24px rgb(from var(--shade) r g b / .45);
   --m-dp-pdf-bg: rgb(from var(--hilite) r g b / .07);
-  --m-drawbar-bg: var(--surface);
   --m-dt-a-bg: var(--coll-ink);
   --m-dt-b-ink: var(--dt-ink);
-  --m-dt-myra-bg: var(--dt-bg-3);
-  --m-dt-myra-ink: var(--dt-ink-2);
   --m-dv-bubble-shadow: 0 10px 28px rgb(from var(--shade) r g b / .4), inset 0 0 0 1px rgb(from var(--hilite) r g b / .06);
   --m-dv-dark-paper: var(--surface);
   --m-dv-dark-paper-ink: var(--ink);
@@ -882,7 +868,6 @@ body.dark {
   --m-dv-field-focus-bg: rgb(from var(--hilite) r g b / .07);
   --m-dv-field-ink: var(--coll-ink);
   --m-dv-hover-ink: var(--hilite);
-  --m-dv-panel-bg: var(--surface);
   --m-dv-panel-ink: var(--dv-light-ink);
   --m-dv-pop-shadow: 0 10px 28px rgb(from var(--shade) r g b / .4), inset 0 0 0 1px rgb(from var(--hilite) r g b / .06);
   --m-dv-sep-bg: rgb(from var(--hilite) r g b / .1);
@@ -896,7 +881,6 @@ body.dark {
   --m-home-bg: var(--pn-dark-home);
   --m-home-img: radial-gradient(var(--pn-dark-home-dot) 1.2px, transparent 1.2px);
   --m-lic-item-bg: var(--surface-2);
-  --m-ly-hover-bg: rgb(from var(--hilite) r g b / .05);
   --m-ly-n-bg: var(--pn-dark-ink);
   --m-ly-on-bg: rgb(from var(--lf-shadow) r g b / .22);
   --m-m-acts-button-bg: var(--snow);
@@ -908,24 +892,16 @@ body.dark {
   --m-mc-msg-me-ink: var(--hilite);
   --m-news-li-bg: rgb(from var(--hilite) r g b / .05);
   --m-news-nw-e-bg: var(--surface-2);
-  --m-news-ob-panel-bg: var(--surface);
   --m-ob-field-input-bg: var(--ob-bg-4);
   --m-ob-field-input-line: var(--ob-line);
-  --m-ob-panel-bg: var(--surface);
-  --m-ob-primary-bg: var(--coll-ink);
-  --m-ob-primary-hover-bg: color-mix(in oklab, var(--coll-ink) 85%, var(--au-bg-3));
-  --m-ob-primary-ink: var(--au-bg-3);
-  --m-ob-primary-line: var(--coll-ink);
   --m-onboard-bg: rgb(from var(--crop-shadow) r g b / .6);
-  --m-piece-pick-bg: var(--surface);
   --m-piece-pick-bg-2: rgb(from var(--hilite) r g b / .08);
-  --m-piece-pick-hover-bg: var(--ob-line);
   --m-piece-pick-pk-cell-bg: var(--surface-2);
   --m-piece-pick-pk-tabs-bg: var(--surface-2);
-  --m-piece-pick-pk-th-tl-fill: var(--surface);
   --m-piece-pick-shadow: 0 12px 32px rgb(from var(--shade) r g b / .45);
   --m-pill-base: 0 8px 26px rgb(from var(--shade) r g b / .31);
   --m-place-hint-ink: var(--au-bg-3);
+  --m-rm-sep-bg: var(--set-dark-line);
   --m-rz-grip-svg-path-fill: rgb(from var(--hilite) r g b / .18);
   --m-sb-cases-button-on-ink: var(--hilite);
   --m-sb-dots-button-on-shadow: 0 0 0 2px var(--hilite), 0 0 0 3.5px var(--select), inset 0 0 0 1px rgb(from var(--hilite) r g b / .3);
@@ -939,7 +915,6 @@ body.dark {
   --m-sb-stroke-sbc-chips-button-on-bg: rgb(from var(--hilite) r g b / .14);
   --m-sb-stroke-sbc-chips-button-on-ink: var(--hilite);
   --m-sb-style-hover-bg: var(--blush);
-  --m-sb-style-on-bg: var(--sb-bg-3);
   --m-sb-tipbub-bg: var(--sb-bg-3);
   --m-sb-tipbub-ink: var(--sb-ink-3);
   --m-sbz-f-input-bg: rgb(from var(--hilite) r g b / .08);
@@ -948,11 +923,8 @@ body.dark {
   --m-selbar-bg: var(--surface);
   --m-selbar-pill: rgb(from var(--hilite) r g b / .09);
   --m-selbar-shadow: inset 0 1px 0 rgb(from var(--hilite) r g b / .16), inset 0 0 0 1px rgb(from var(--hilite) r g b / .08), 0 10px 30px rgb(from var(--shade) r g b / .35);
-  --m-set-btn-hot-bg: var(--set-light-ink);
-  --m-set-btn-hot-ink: var(--set-dark-ink);
   --m-set-feedback-bg: rgb(from var(--set-feedback-dark) r g b / .14);
   --m-set-input-bg: rgb(from var(--hilite) r g b / .08);
-  --m-set-panel-bg: var(--surface);
   --m-set-update-ready-bg: var(--set-dark-ready);
   --m-settings-bg: rgb(from var(--shade) r g b / .45);
   --m-sh-body-tools-in-sheet-bg: var(--surface);
@@ -961,14 +933,12 @@ body.dark {
   --m-sh-panel-bg: var(--sh-bg-6);
   --m-sh-tabs-button-on-bg: var(--sh-bg-3);
   --m-sh-tabs-button-on-ink: var(--hilite);
-  --m-shapepick-bg: var(--surface);
   --m-popup-bg: var(--surface);
   --m-slash-menu-button-on-bg: rgb(from var(--hilite) r g b / .1);
   --m-slider-rest: rgb(from var(--hilite) r g b / .14);
   --m-slider-lift-to: var(--hilite);
   --m-sm-sig-ink: var(--web-ink);
   --m-sp-body-bg: var(--dark-raised);
-  --m-stamp-pick-bg: var(--surface);
   --m-su-icon-bg: var(--su-bg);
   --m-svg-ico-ico-d-ink: var(--ink);
   --m-tag-add-ta-in-bg: rgb(from var(--hilite) r g b / .08);
@@ -984,7 +954,6 @@ body.dark {
   --m-tilt-pop-shadow: 0 16px 40px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .1);
   --m-timer-chip-bg: rgb(from var(--clean-bg-2) r g b / .97);
   --m-timer-chip-ink: var(--hilite);
-  --m-tools-bg: var(--surface);
   --m-tools-button-after-bg: var(--sb-bg);
   --m-tools-button-after-ink: var(--sb-ink-2);
   --m-top-covered-bg: var(--surface);
@@ -993,16 +962,11 @@ body.dark {
   --m-tp-chips-button-bg: rgb(from var(--hilite) r g b / .07);
   --m-tp-chips-button-on-ink: var(--hilite);
   --m-tp-in-input-bg: rgb(from var(--hilite) r g b / .08);
-  --m-tp-reset-hover-bg: rgb(from var(--hilite) r g b / .14);
-  --m-tplpick-button-hover-bg: var(--surface-2);
   --m-tplpick-button-hover-tp-e-bg: var(--ob-line);
   --m-tplpick-shadow: 0 10px 28px rgb(from var(--shade) r g b / .45);
   --m-tplpick-tp-search-bg: rgb(from var(--hilite) r g b / .08);
   --m-tray-bg: var(--surface);
-  --m-ub-go-bg: var(--clean-ink);
-  --m-ub-go-ink: var(--vd-ink);
   --m-ub-link-ink: var(--ub-ink);
-  --m-ub-yes-bg: var(--clean-ink);
   --m-upbar-bg: var(--clean-bg-2);
   --m-upbar-ink: var(--clean-ink);
   --m-upbar-shadow: 0 10px 28px rgb(from var(--shade) r g b / .45), 0 0 0 1px rgb(from var(--hilite) r g b / .07);
@@ -1018,7 +982,6 @@ body.dark {
   --m-web-pill-ink: var(--web-ink);
   --m-wg-slot-bg: rgb(from var(--hilite) r g b / .04);
   --m-wg-slot-on-bg: rgb(from var(--anim-shadow-2) r g b / .18);
-  --m-wheel-stamps-bg: var(--surface);
   --m-ws-mid-bg: var(--ws-bg-3);
   --m-ws-mid-hover-bg: var(--ws-bg-4);
   --m-ws-mid-ink: var(--ink);
@@ -1030,13 +993,11 @@ body.dark {
   --bx-ink: color-mix(in oklab, var(--shade) 28%, var(--snow));
   --chat-bg: color-mix(in oklab, var(--shade) 72%, var(--snow));
   --chat-ink-4: color-mix(in oklab, var(--shade) 20%, var(--pink-deep));
-  --clean-ink-2: color-mix(in oklab, var(--ink) 52%, var(--surface-2));
   --clr-ink: color-mix(in oklab, var(--ink-soft) 40%, var(--dot));
   --cp-line: color-mix(in oklab, var(--ink-soft) 28%, var(--snow));
   --dbs-shadow: color-mix(in oklab, var(--dot) 84%, var(--pink-deep));
   --dp-bg: color-mix(in oklab, var(--ink-soft) 16%, var(--snow));
   --dt-bg: color-mix(in oklab, var(--ink-faint) 16%, var(--snow));
-  --dv-back-hover: color-mix(in oklab, var(--ink) 32%, var(--shade));
   --dv-btn: color-mix(in oklab, var(--ink-soft) 16%, var(--snow));
   --dv-dark-pre: color-mix(in oklab, var(--surface-2) 72%, var(--shade));
   --dv-pop-shadow: color-mix(in oklab, var(--blush) 84%, var(--accent-tint));
@@ -1053,7 +1014,6 @@ body.dark {
   --mint: color-mix(in oklab, var(--snow) 80%, var(--ok));
   --news-bg: color-mix(in oklab, var(--snow) 96%, var(--accent-deep));
   --notecolors-bg-4: color-mix(in oklab, var(--snow) 60%, var(--select));
-  --ob-bg-3: color-mix(in oklab, var(--ink) 32%, var(--shade));
   --ob-line-2: color-mix(in oklab, var(--ink-soft) 36%, var(--snow));
   --onboard-bg: color-mix(in oklab, var(--snow) 76%, var(--accent-tint));
   --pg-bg: color-mix(in oklab, var(--surface-2) 92%, var(--shade));
@@ -1068,7 +1028,6 @@ body.dark {
   --sb-bg-2: color-mix(in oklab, var(--shade) 40%, var(--accent-wash));
   --sb-bg-4: var(--rec);
   --sb-bg-6: color-mix(in oklab, var(--snow) 56%, var(--accent-wash));
-  --sb-bg-7: color-mix(in oklab, var(--snow) 80%, var(--danger));
   --sb-shadow-2: color-mix(in oklab, var(--dot) 84%, var(--pink-deep));
   --sb-shadow-4: color-mix(in oklab, var(--surface) 92%, var(--select));
   --scrim: color-mix(in oklab, var(--surface) 72%, var(--shade));
@@ -1088,7 +1047,6 @@ body.dark {
   --sky-deep: color-mix(in oklab, var(--accent-soft) 28%, var(--select));
   --sub-line: color-mix(in oklab, var(--ink) 80%, var(--ink-soft));
   --tl-bg: color-mix(in oklab, var(--snow) 96%, var(--accent-deep));
-  --tp-bg: color-mix(in oklab, var(--snow) 80%, var(--danger));
   --tplpick-ink: color-mix(in oklab, var(--ink-soft) 76%, var(--shade));
   --usage-bg: color-mix(in oklab, var(--ink-soft) 12%, var(--snow));
   --vd-bg: color-mix(in oklab, var(--ink-soft) 20%, var(--snow));

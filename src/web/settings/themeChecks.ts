@@ -15,6 +15,9 @@ export type CheckId =
   | 'borderStrong'
   | 'status'
   | 'onStatus'
+  | 'dangerFill'
+  | 'dangerHover'
+  | 'dangerHoverApart'
   | 'cardText'
   | 'cardLink'
   | 'deep'
@@ -42,6 +45,9 @@ export function checksOf(t: Theme): Check[] {
       warn,
       ok,
       onStatus,
+      onDanger,
+      dangerFill,
+      dangerHover,
       cards,
     } = t.tokens,
     text = TEXT[t.target],
@@ -90,6 +96,10 @@ export function checksOf(t: Theme): Check[] {
       text,
       Object.entries({ danger, warn, ok }).map(([k, c]): [string, number] => [`text on ${k}`, contrast(onStatus, c)]),
     ),
+    // a destructive button's label on its fill and on its hover (#632), which no theme is excused from
+    check('dangerFill', text, [['text on danger fill', contrast(onDanger, dangerFill)]]),
+    check('dangerHover', text, [['text on danger hover', contrast(onDanger, dangerHover)]]),
+    check('dangerHoverApart', APART.aa, [['danger hover from its fill', apart(dangerFill, dangerHover, 'typical')]]),
     check(
       'cardText',
       text,

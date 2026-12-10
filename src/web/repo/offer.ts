@@ -77,7 +77,7 @@ export function offerPieces(a: Offer): Piece[] {
     card,
     { slot: 'reply', button: go },
     // Not now on a vibe card sets her reading aside too, so the next message isn't taken for a correction of it
-    { slot: 'reply', button: { label: 'Not now', ghost: true, after: 'self', live, run: () => notNow(a) } },
+    { slot: 'reply', button: { label: 'Not now', quiet: true, after: 'self', live, run: () => notNow(a) } },
   ];
 }
 

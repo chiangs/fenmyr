@@ -92,7 +92,7 @@ await check(
         text: LEAD,
         head: 'If you say yes',
         lines: ['+ 11 notes'],
-        acts: [':Do it', 'ghost:Change the plan', 'ghost:Cancel', 'ghost:Skip plans'],
+        acts: [':Do it', 'm-quiet:Change the plan', 'm-quiet:Cancel', 'm-quiet:Skip plans'],
       },
       'her plan, numbered, with Do it, Change the plan and Cancel',
     );
@@ -153,7 +153,7 @@ await check('Do it lands the held reply with no second request, and the board is
   const said = (await rows()).at(-1);
   assert.deepStrictEqual(
     said && [said.text, said.head, said.acts.filter(a => !a.startsWith('next:'))],
-    ['I’ve gathered them into a sprint.', 'Changed on the board', [':Show on board', 'ghost:Undo']],
+    ['I’ve gathered them into a sprint.', 'Changed on the board', [':Show on board', 'm-quiet:Undo']],
     'her own line comes with what changed, Show on board and Undo',
   );
   await press('Undo');

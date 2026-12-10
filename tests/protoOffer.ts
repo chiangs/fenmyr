@@ -173,7 +173,7 @@ const ACME_CARD = {
     'Code goes in acme/prototypes/checkout',
     'React, for phones',
   ],
-  buttons: [':Start and build', 'ghost:Not now'],
+  buttons: [':Start and build', 'm-quiet:Not now'],
 };
 let made = '';
 
@@ -263,7 +263,7 @@ try {
     assert.deepStrictEqual(await lineOf(SAID), {
       ...ACME_CARD,
       lines: [ACME_CARD.lines[0], 'Code goes in a repo linked to “Shop”', 'React, for phones'],
-      buttons: [':Link a repo first', 'ghost:Not now'],
+      buttons: [':Link a repo first', 'm-quiet:Not now'],
     });
     await l.page.evaluate(() => document.getElementById('mcClose')?.click());
     await l.page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), REPLIES.OFFER);
@@ -271,7 +271,7 @@ try {
       await l.page.evaluate(() =>
         [...document.querySelectorAll('#mActs button')].map(b => `${b.className}:${b.textContent}`),
       ),
-      [':Link a repo first', 'ghost:Not now'],
+      [':Link a repo first', 'm-quiet:Not now'],
       'with the chat closed, her bubble offers the same',
     );
     await pickFolder(shop);
@@ -306,7 +306,7 @@ try {
       text: REPLIES.NAMED.say,
       head: 'New prototype board: Basket',
       lines: ['Made from 1 card: “First note”', 'Code goes in shop/prototypes/basket', 'React'],
-      buttons: [':Start and build', 'ghost:Not now'],
+      buttons: [':Start and build', 'm-quiet:Not now'],
     });
     const n = lines(builds).length;
     await tap('Start and build');

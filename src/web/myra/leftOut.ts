@@ -21,7 +21,7 @@ export function leftOutButton(use: ContextUse, board: string): Piece[] {
   return [
     {
       slot: 'other',
-      button: { label: 'Select these cards', ghost: true, after: 'stay', live: () => session.board?.id === board, run },
+      button: { label: 'Select these cards', quiet: true, after: 'stay', live: () => session.board?.id === board, run },
     },
   ];
 }

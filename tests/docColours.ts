@@ -1,6 +1,6 @@
 // The doc viewer's menus take the look's own panel colour, and their words stay readable on it (#623). In each of the six
 // looks a doc full of text is opened, its words are selected and "Myra, make this…" is opened. The menu must then paint the
-// same fill as the toolbar's flyouts (--m-shapepick-bg), and every word and number in it must meet the look's target over
+// same fill as the toolbar's flyouts (--raised), and every word and number in it must meet the look's target over
 // that fill: 4.5:1, or 7:1 in Clear and Lantern. The formatting bar and the selection bubble sit on the doc's glass, so
 // tests/glassContrast.ts holds their words to the glass. Every failure is collected and reported once, with the look, the
 // element and the numbers.
@@ -213,7 +213,7 @@ for (const look of LOOKS) {
 
     const flyout = await page.evaluate(() => {
       const probe = document.createElement('div');
-      probe.style.backgroundColor = 'rgb(from var(--m-shapepick-bg) r g b / 1)';
+      probe.style.backgroundColor = 'rgb(from var(--raised) r g b / 1)';
       document.body.append(probe);
       const colour = window.__paint(getComputedStyle(probe).backgroundColor);
       probe.remove();

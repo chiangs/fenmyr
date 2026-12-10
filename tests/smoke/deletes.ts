@@ -60,6 +60,14 @@ export async function deleteConfirm(t: Smoke) {
         sub: m?.querySelector('.rm-sub')?.textContent ?? '',
         label: yes?.textContent ?? '',
         red: yes ? getComputedStyle(yes).backgroundColor : '',
+        // the colour --danger-fill computes to, read off a probe, as the page paints it
+        want: (() => {
+          const probe = document.body.appendChild(document.createElement('i'));
+          probe.style.background = 'var(--danger-fill)';
+          const c = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return c;
+        })(),
         wide: (m?.getBoundingClientRect().width ?? 0) >= 340,
       };
     });
@@ -70,9 +78,8 @@ export async function deleteConfirm(t: Smoke) {
   const folder = await asked('.node.folder > .node-head:has-text("Del folder")');
   await page.locator('#rowMenu [data-m="no"]').click();
   const board = await asked('.board-row:has-text("Del board")');
-  // the one danger colour, which the menu's red button shares with Settings' (it had its own, 0.015 apart, until #251)
-  const RED = 'rgb(224, 69, 90)',
-    SUB = 'This can’t be undone.';
+  // the one danger fill, which the menu's red button shares with Settings' (it had its own, 0.015 apart, until #251)
+  const SUB = 'This can’t be undone.';
   t.checkAll('deleteConfirm', {
     project:
       project.question === 'Delete “Del project” and the 1 board inside it?' &&
@@ -81,7 +88,7 @@ export async function deleteConfirm(t: Smoke) {
       folder.question === 'Delete “Del folder” and the 1 board inside it?' && folder.label === 'Delete “Del folder”',
     board: board.question === 'Delete “Del board”?' && board.label === 'Delete “Del board”',
     secondLine: [project, folder, board].every(c => c.sub === SUB),
-    red: [project, folder, board].every(c => c.red === RED),
+    red: [project, folder, board].every(c => c.red === c.want),
     wide: [project, folder, board].every(c => c.wide),
     cancelCloses: closed,
   });

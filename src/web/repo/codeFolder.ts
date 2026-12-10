@@ -48,7 +48,7 @@ export function offerRename(b: StoredBoard) {
             .then(r => setDir(b.id, r.dir).then(() => say(`Renamed it to ${r.dir} ✦`, 4000)))
             .catch(failed),
       },
-      { label: 'Keep the old name', ghost: true, run: () => {} },
+      { label: 'Keep the old name', quiet: true, run: () => {} },
     ],
   );
 }

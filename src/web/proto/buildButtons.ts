@@ -70,7 +70,7 @@ export function buildUndoButton(a: BuildUndo): Omit<Button, 'after'> | null {
   if (!b || !root || !isLatest(b, a)) return null;
   return {
     label: 'Undo this build',
-    ghost: true,
+    quiet: true,
     held: () => stillBuilding(b, 'undo'),
     run: () => undo(b, root, a.snapshot, a.build),
   };
@@ -110,7 +110,7 @@ export function stoppedUndo(a: BuildRecord): Omit<Button, 'after'> | null {
   if (!b || !root || !start || a.undone || newestBuild(b) !== a.build) return null;
   return {
     label: 'Undo this build',
-    ghost: true,
+    quiet: true,
     held: () => stillBuilding(b, 'undo'),
     run: () => undo(b, root, start.snapshot, a.build),
   };
@@ -213,5 +213,5 @@ export function explainButton(a: Explain): Omit<Button, 'after'> | null {
   const b = openProto(a.board),
     root = b && rootOf(b);
   if (!b || !root || explaining.has(a.build) || newestBuild(b) !== a.build || recordOf(a.build)?.undone) return null;
-  return { label: 'Explain the code', ghost: true, run: () => explain(b, root, a) };
+  return { label: 'Explain the code', quiet: true, run: () => explain(b, root, a) };
 }

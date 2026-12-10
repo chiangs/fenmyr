@@ -39,7 +39,7 @@ const rows = () =>
     })),
   );
 const plans = async () => (await rows()).filter(r => r.text === LEAD);
-const WAITING = [':Do it', 'ghost:Change the plan', 'ghost:Cancel', 'ghost:Skip plans'];
+const WAITING = [':Do it', 'm-quiet:Change the plan', 'm-quiet:Cancel', 'm-quiet:Skip plans'];
 const notes = (n: number) => Array.from({ length: n }, (_, i) => ({ type: 'note', body: `Idea ${i + 1}` }));
 const note = (rel: string, title: string) => ({
   vault: 'Notes',
@@ -229,7 +229,7 @@ await check('Skip plans does Do it and lands the next big change at once, leavin
   const line = (await rows()).at(-1);
   assert.deepStrictEqual(
     [line?.text, line?.acts],
-    [SKIPPING, ['ghost:Bring plans back']],
+    [SKIPPING, ['m-quiet:Bring plans back']],
     'she says so, with a way back',
   );
   assert.strictEqual(await skipping(), false, 'the saved setting is still off');

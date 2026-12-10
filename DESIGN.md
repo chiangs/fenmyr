@@ -53,9 +53,35 @@ The main variables:
 | `--select` | `#0090f5` | Selection handles and the focus ring, the one cold colour. It is each theme's `focus` colour, which Follow Caelestia takes from the desktop |
 | `--border`, `--border-strong` | `#e4dccf`, worked out | Dividers, and the edge of an input or a toggle, which reads at the theme's contrast |
 | `--danger`, `--warn`, `--ok` | `#e0455a`, `#e8a317`, `#3fae6a` | Status colours, with `--on-status` for text on them |
+| `--on-danger`, `--danger-fill`, `--danger-hover` | `#ffffff`, `#d53a51`, `#c02240` (worked out per theme) | What a destructive button wears: the label, the fill (`--danger` itself when the label holds the theme's target on it, else moved in lightness until it does) and the hover, one step further from the label, so the label gains contrast |
 | `--sh` | `150, 95, 35` | The shadow colour, warm amber in light mode |
 
 People can change the board, dots, panels and accent per light and dark mode, and Follow Caelestia can replace them. New UI must therefore read its colours from these variables and must work in all six themes, light and dark.
+
+### Colour roles
+
+A control takes its colour from one of these roles, and does not get a token of its own. A role is a few tokens that move together from look to look, so a label reads on its fill at rest and on hover in all six. Pick the role by what the control does. Make a new token only when no role fits, and say why in the pull request.
+
+| Role | Rest | Hover | Label | For |
+|---|---|---|---|---|
+| Raised | `--raised` | none | `--ink` | A panel, menu or popover lifted off the board: the find bar, a row menu, a Settings panel, a tray item |
+| Inset | `--inset` | none | `--ink` | A fill one step in from a raised one: a list row under the pointer, tile art, a preview, a transcript |
+| Main action | `--action-bg` | `--action-hover-bg` | `--action-ink` | The button that does a view's main thing: Settings' hot buttons, the doc's Back, the onboarding primary, the update bar's Update now |
+| Danger | `--danger-fill` | `--danger-hover` | `--on-danger` | A destructive button, and the button that confirms it |
+| Lit, soft | `--lit-bg` | `--lit-hover-bg` | `--ink` | A chosen or open control among quiet ones: the board you are on, a tool in use, a chip that is on |
+| Lit, strong | `--action-bg` | `--action-hover-bg` | `--action-ink` | A chosen control that has to stand out: the selection bar's text and size choices, the phone's Add button |
+| Quiet hover | none | `--blush` | unchanged | A chip, icon button, menu row or crumb that shows nothing until it is pointed at |
+
+`--raised` and `--inset` differ by mode (they are in `MODE_DERIVED`); `--action-hover-bg` and `--lit-hover-bg` are mixed from the role's own fill, so a hovered fill can't match its label. Each role's tokens are in `src/web/settings/derivedModes.ts`, `derived.ts` and `derive.ts`.
+
+What is not a role, and stays as it is:
+
+- The `--select` chips, the cold-blue chosen chips on the selection bar (line style, text type, box corners, note tilt). They are a selection, which wears the focus colour, and not a lit control.
+- The segmented control and the switch, which share `--accent-soft` and `--on-accent-soft` (see their sections).
+- Washes over pictures and cards, which take their colour from the card or picture under them.
+- The selection bar's dark-mode washes (the open dropdown trigger, the size and Case lists, the alignment and weight chips). In the dark looks the lit fill reads weaker than the white wash against the rest of a popover list, so these keep their `body.dark` rules (#853).
+
+`tests/buttonHover.ts` holds every control to its look's contrast target, at rest and on hover, in all six looks, and fails when a hover shows nothing. `tests/support/buttonHoverKnown.ts` lists the controls that still fall short and why, and fails on an entry that no longer does, so a change that fixes one has to remove its entry. `tools/token-check.ts` fails on a token nothing reads and on a `var()` of one nothing defines, so a role can't be left behind with copies of it.
 
 ## Accessibility
 
@@ -89,7 +115,7 @@ People can set a default font for board text and docs. Menus and panels keep Fig
 
 Some surfaces on a desktop show the board through them, blurred and lightly lit, like the header of fenmyr.com. They are the toolbar, the panels in the side columns, the tray, the selection bar, Myra's button and her chat panel (all of it, behind the messages too, while it floats over the board), and what opens from the toolbar: the shape picker, the stamp wheel and the stamp picker, Templates, the drawing and Wireframe bars, and the Pieces panel. The board heading wears it too, as a plate while a card is under it, and is bare otherwise. So does the doc viewer's desk, the ground around its paper and behind its bar and word count, at half width and full page, and so does the bubble that floats over selected words. The paper and the doc's menus stay solid, and the formatting bar is a clear pill with its edge that sits on the desk's glass, not a second layer of it. The chat docked on a prototype board, the find bar, menus and other popovers stay solid, and so does everything on a phone.
 
-- A surface opts in with the class `.vitre` and names its own fill in `--vitre-fill` (`--m-tools-bg`, `--m-box-bg`, `--m-tray-bg`, `--m-selbar-bg`, and one for each flyout such as `--m-shapepick-bg`, each a light and dark fill in one token; the doc viewer and its bubble use `--m-dv-panel-bg`, the fill of its bars and menus). Only the fill's colour counts, not its alpha, so every surface is tinted the same, and a solid one is opaque. `web/style.css` draws two layers behind its content: a blur of the board, then the fill tinted over it with a white highlight. Because the tint is the surface's own fill, it needs no dark-mode rule.
+- A surface opts in with the class `.vitre` and names its own fill in `--vitre-fill` (`--raised`, the fill of a panel, menu or popover raised off the board, for the toolbar, the flyouts, the drawing bar and the doc viewer's bars, bubble and menus; `--m-box-bg`, `--m-tray-bg` and `--m-selbar-bg` where the fill differs; each a light and dark fill in one token). Only the fill's colour counts, not its alpha, so every surface is tinted the same, and a solid one is opaque. `web/style.css` draws two layers behind its content: a blur of the board, then the fill tinted over it with a white highlight. Because the tint is the surface's own fill, it needs no dark-mode rule.
 - The look is data. `glass` in each theme of `src/web/settings/themes.ts` holds `tint` (the percent of the fill kept), `sheen` (the highlight's three stops) and `dim` (how far the board behind is darkened, so a light card doesn't wash out the icons in dark mode). `tools/themes-css.ts` writes them as `--vitre-tint`, `--vitre-sheen-1` to `-3` and `--vitre-dim`. No selector names a theme.
 - Clear and Lantern show the glass solid (`solid` in the table): the fill opaque, with no highlight and no blur, so it costs no blur. Turning off Settings → Appearance → Accessibility → Solid panels gives them the glass. Reduced transparency, more contrast and forced colours make it solid in every theme.
 - Text on glass holds 4.5:1 and icons 3:1 in every look, Clear and Lantern with their glass on, over the bare board, the Snow, Cloudberry, Lingonberry and Fjord cards and a board in the look's own ink, with the highlight at its strongest and at none. `tests/glassContrast.ts` works out the glass from each look's `glass` numbers and fails with the surface, the element and the ratio. It holds the model to a painted pixel of the toolbar and of the doc viewer's desk beside its paper, over the bare board and a pink card, which also fails if something above the desk becomes a backdrop root. The paper's own words sit on an opaque fill and are left out. Lantern dims the board as far as the other dark looks (0.42), or light ink sits on mid-grey over a Snow card.

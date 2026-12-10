@@ -9,7 +9,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DERIVED } from '../src/web/settings/derived.ts';
 import {
-  CSS_VARS,
   cardVars,
   LABEL_VAR,
   RING,
@@ -20,6 +19,7 @@ import {
   type Theme,
   themeClass,
 } from '../src/web/settings/themes.ts';
+import { CSS_VARS } from '../src/web/settings/themeVars.ts';
 
 const FILE = path.resolve(import.meta.dirname, '..', 'web', 'themes.css');
 

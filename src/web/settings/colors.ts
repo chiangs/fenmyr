@@ -23,7 +23,8 @@ import { MYRA_VARS, myraPaint } from './myraPaint.ts';
 import { applyPanelH, fitSides, heightGrip, panelMin } from './panelHeights.ts';
 import { myraColors, settings } from './settings.ts';
 import { renderShortcutList } from './shortcutList.ts';
-import { CARD_VAR_NAMES, CSS_VARS, cardVars, type Mode } from './themes.ts';
+import { CARD_VAR_NAMES, cardVars, type Mode } from './themes.ts';
+import { CSS_VARS } from './themeVars.ts';
 import { renderWhisper } from './whisper.ts';
 import { applySettings } from './widgets.ts';
 

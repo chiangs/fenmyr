@@ -35,7 +35,7 @@ export function replyLine(
   const acts: Act[] = r.confirm
     ? [
         { label: `${r.confirm || 'Yes, make it'} ✦`, run: () => ask(q, true, ctx.sees) },
-        { label: 'Not now', ghost: true, run: () => {} },
+        { label: 'Not now', quiet: true, run: () => {} },
       ]
     : [];
   if (r.offerVault && !ctx.asked && aiGrants(session.board).length)
