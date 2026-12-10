@@ -140,7 +140,7 @@
   "wireframe-pieces": "The grid's pitch is 28 px, not 26, so every dot sits on a different tile and the dots are spaced wider apart. Nothing else in the state changes.",
   "wireframe-screen": "The grid's pitch is 28 px, not 26, so every dot sits on a different tile and the dots are spaced wider apart. Nothing else in the state changes.",
   "wireframe-size": "The grid's pitch is 28 px, not 26, so every dot sits on a different tile and the dots are spaced wider apart. Nothing else in the state changes.",
-  "wireframe-text": "The grid's pitch is 28 px, not 26, so every dot sits on a different tile and the dots are spaced wider apart. Nothing else in the state changes.",
+  "wireframe-text": "the chosen weight chip (Extra) and the chosen alignment chip in the open Type (28) dropdown wear --on-select (#14110e) for their label and icon in place of white on the select blue #0090f5, 3.33:1 to 5.65:1. 270 px.",
   "wireframe-tool": "The grid's pitch is 28 px, not 26, so every dot sits on a different tile and the dots are spaced wider apart. Nothing else in the state changes.",
   "wires-board": "The grid's pitch is 28 px, not 26, so every dot sits on a different tile and the dots are spaced wider apart. Nothing else in the state changes.",
   "wires-both": "The grid's pitch is 28 px, not 26, so every dot sits on a different tile and the dots are spaced wider apart. Nothing else in the state changes.",
