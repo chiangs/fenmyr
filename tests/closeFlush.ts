@@ -31,7 +31,8 @@ async function inFreshApp(run: (l: Awaited<ReturnType<typeof launch>>, file: str
     await run(l, path.join(data, 'fenmyr', 'boards', 'b.json'));
   } finally {
     if (!exited) l.app.process().kill('SIGKILL');
-    fs.rmSync(data, { recursive: true, force: true });
+    // Chromium's helper processes can still be writing into the folder just after the app has gone (ENOTEMPTY in CI)
+    fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
 
