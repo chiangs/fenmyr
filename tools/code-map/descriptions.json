@@ -826,7 +826,7 @@
     "tests/pageScripts.ts": "Checks that index.html has no inline script or handler, and that what they did still happens: the native class, the window buttons, and the website version's service worker keeping boot.js.",
     "tests/panelGone.ts": "The Wireframe panel is gone: saved layouts, settings, boxes and a toolbar order from before load cleanly, plus Settings, Ctrl+\\ and the update bar.",
     "tests/pasteLinks.ts": "Pastes a kanban collection and two grouped, wired notes onto another board and checks every copy has its own id and the collection, columns, group and wire point at the copies.",
-    "tests/perf.ts": "Times opening, dragging, zooming, editing, finding in and typing on a 500-card board, and opening, scrolling, resizing and typing in a 5000-word doc, against another branch.",
+    "tests/perf.ts": "Times opening, dragging, zooming, editing, finding in and typing on a 1000-card board, and opening, scrolling, resizing and typing in a 5000-word doc, against another branch.",
     "tests/persist.ts": "Checks a saved card keeps its content and drops what only mattered while running.",
     "tests/unknownCards.ts": "A card of a type this build does not know, or one that fails the shape check, opens as a placeholder, is moved, undone, copied and taken to another board, and is saved back as it was.",
     "tests/phone.ts": "Checks the phone layout opens a panel as a bottom sheet.",

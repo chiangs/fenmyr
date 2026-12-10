@@ -23,6 +23,9 @@ type Metrics = DocMetrics &
     windowMB: number;
   };
 const RUNS = Number(process.env.PERF_RUNS ?? 5);
+// several times the cards of a big board in daily use, so a cost that grows with the board shows before anyone's board
+// reaches it; PERF_CARDS=n times another size, with a highlighter stroke for every five cards
+const CARDS = Number(process.env.PERF_CARDS ?? 1000);
 
 async function metric(cdp: CDPSession, name: string) {
   const { metrics } = await cdp.send('Performance.getMetrics');
@@ -55,7 +58,7 @@ function pssMB(pid: number, workingSetKB: number) {
 
 async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
   // with highlighters on it: each blends with what is under it, which a board of notes alone doesn't measure
-  const big = bigBoard(500, 10, 100);
+  const big = bigBoard(CARDS, 10, Math.round(CARDS / 5));
   const l = await launch({ dir, boards: [everyOfflineCard(), big, docBoard()], open: 'every', pageErrors });
   const { page, app } = l;
   const cdp = await app.context().newCDPSession(page);
