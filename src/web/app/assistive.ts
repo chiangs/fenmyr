@@ -30,6 +30,6 @@ export function initAssistive() {
     .then(answer => {
       if (!heard) set(answer);
     })
-    // ignores on purpose: until the host answers nothing is left out, and the host logs a call that fails
+    // ignores on purpose: the page then takes it as off, as it does until the answer comes, and the host logs a call that fails
     .catch(() => {});
 }
