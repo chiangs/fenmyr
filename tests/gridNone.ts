@@ -5,6 +5,7 @@
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { GRID_SHAPES, type GridShape, gridGlyph, gridLook } from '../src/web/canvas/gridLook.ts';
+import { GRID_PITCH } from '../src/web/canvas/gridTile.ts';
 import { launch } from './support/launch.ts';
 
 const IDS: GridShape[] = ['none', 'dot', 'cross', 'square', 'cloudberry', 'berry', 'leaf'];
@@ -44,7 +45,7 @@ const read = (page: Page) =>
 const l = await launch({ boards: [board], open: 'b' });
 try {
   const { page } = l;
-  // the preview is drawn for a 26 px tile, which is the board's at zoom 1 (the board is fitted when it opens)
+  // the preview is drawn for a pitch-sized tile, which is the board's at zoom 1 (the board is fitted when it opens)
   await page.evaluate(() => {
     window.__fenmyr.view.z = 1;
     window.__fenmyr.applyView();
@@ -153,11 +154,11 @@ assert.notStrictEqual(odd.boardDisplay, 'none', 'and the grid is drawn');
 
 // one place says what each shape looks like
 assert.deepStrictEqual([...GRID_SHAPES], IDS, 'the shapes, None first');
-assert.deepStrictEqual(gridLook('none', 26, 1), { visible: false, mask: null }, 'none draws nothing');
-assert.deepStrictEqual(gridLook('dot', 26, 1), { visible: true, mask: null }, 'dots are plain, with no mask');
+assert.deepStrictEqual(gridLook('none', GRID_PITCH, 1), { visible: false, mask: null }, 'none draws nothing');
+assert.deepStrictEqual(gridLook('dot', GRID_PITCH, 1), { visible: true, mask: null }, 'dots are plain, with no mask');
 const masks = new Set<string>();
 for (const id of GRID_SHAPES.slice(2)) {
-  const look = gridLook(id, 26, 1);
+  const look = gridLook(id, GRID_PITCH, 1);
   assert.strictEqual(look.visible, true, `${id} is drawn`);
   assert.match(look.mask ?? '', /^url\(/, `${id} has a mask`);
   masks.add(look.mask ?? '');

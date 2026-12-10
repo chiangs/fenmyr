@@ -1,13 +1,13 @@
 // What each grid shape looks like, decided here and nowhere else: the board's grid, the picker in Settings and the cursor
 // preview behind "Your cursor" all read it, so they cannot disagree about which shape is drawn or whether any is.
 import { isPixelled, type Pixelled, pixelDrawing } from './gridPixels.ts';
-import { snapTile } from './gridTile.ts';
+import { GRID_PITCH, SHAPE_INSET, snapTile } from './gridTile.ts';
 
 export const GRID_SHAPES = ['none', 'dot', 'cross', 'square', 'cloudberry', 'berry', 'leaf'] as const;
 export type GridShape = (typeof GRID_SHAPES)[number];
 export const isGridShape = (v: unknown): v is GridShape => GRID_SHAPES.some(s => s === v);
 
-// each shape's name, and its SVG drawn in a 26 × 26 tile
+// each shape's name, and its SVG drawn on a 26 × 26 square, which sits in the middle of the 28 px tile
 const DRAWN: Record<GridShape, [name: string, svg: string]> = {
   none: [
     'None',
@@ -37,7 +37,7 @@ export const gridName = (shape: GridShape) => DRAWN[shape][0];
 
 const url = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 
-// from this many device pixels per CSS pixel, the 26-unit drawings above are sharp as they are
+// from this many device pixels per CSS pixel, the drawings above are sharp as they are
 const SHARP = 2;
 
 const svg = (size: number, body: string, more: string[] = []) => {
@@ -53,8 +53,9 @@ const svg = (size: number, body: string, more: string[] = []) => {
 };
 
 const tile = (shape: GridShape) => {
-  const [, drawing] = DRAWN[shape];
-  return svg(26, drawing);
+  const [, drawing] = DRAWN[shape],
+    inset = `translate(${SHAPE_INSET} ${SHAPE_INSET})`;
+  return svg(GRID_PITCH, `<g transform="${inset}">${drawing}</g>`);
 };
 
 // the same shape drawn in whole device pixels for a tile `dev` pixels across (gridPixels.ts)
@@ -93,5 +94,6 @@ export const gridLook = (
 });
 
 // the picker draws every choice at this size, so plain dots and None get a glyph of their own where the board has no mask
-export const GLYPH_TILE = 60;
+// (the 26-unit design at 60 px, grown to the 28 pitch and made even so it centres on a whole pixel in its 32 px button)
+export const GLYPH_TILE = 64;
 export const gridGlyph = (shape: GridShape, dpr: number) => gridLook(shape, GLYPH_TILE, dpr).mask ?? tile(shape);

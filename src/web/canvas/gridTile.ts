@@ -1,7 +1,10 @@
 // How big the board's grid tile is and where it starts, in whole device pixels. A tile or an origin that falls between
 // two device pixels is resampled by the browser, which smears each shape over the pixels around it. Pure, so a test can
 // sweep every zoom and density without a window.
-export const GRID_PITCH = 26;
+export const GRID_PITCH = 28;
+// the shapes are drawn on a square this many units across, and sit in the middle of the pitch
+export const SHAPE_UNITS = 26;
+export const SHAPE_INSET = (GRID_PITCH - SHAPE_UNITS) / 2;
 const MIN_TILE = 20;
 const MAX_TILE = 40;
 
@@ -23,4 +26,4 @@ export function gridTile(zoom: number, dpr: number): Tile {
 }
 
 // a position on the nearest whole device pixel
-export const snapTo = (css: number, dpr: number) => Math.round(css * dpr) / dpr;
+export const onDevicePixel = (css: number, dpr: number) => Math.round(css * dpr) / dpr;

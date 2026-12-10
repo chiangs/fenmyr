@@ -3,10 +3,10 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { closestTo, htmlIn } from '../ui/dom.ts';
 import { GLYPH_TILE, GRID_SHAPES, type GridShape, gridGlyph, gridLook, gridName, isGridShape } from './gridLook.ts';
-import { snapTile } from './gridTile.ts';
+import { GRID_PITCH, snapTile } from './gridTile.ts';
 import { applyView } from './view.ts';
 
-const PREVIEW_TILE = 26;
+const PREVIEW_TILE = GRID_PITCH;
 
 // The board's grid and the cursor preview in Settings are painted the same way, from the same look, so they cannot
 // disagree. The board's mask depends on the zoom, so applyView() sets it (view.ts); the preview sits at zoom 1.
