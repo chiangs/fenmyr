@@ -14,6 +14,7 @@ import { initBridge } from './bridge.ts';
 import { initClipboard } from './canvas/clipboard.ts';
 import { initDrop } from './canvas/drop.ts';
 import { initHandles } from './canvas/handles.ts';
+import { initOffView } from './canvas/offView.ts';
 import { initPointer } from './canvas/pointer.ts';
 import { initWires } from './canvas/wires.ts';
 import { initKanban } from './cards/kanban.ts';
@@ -111,6 +112,7 @@ const STEPS: Step[] = [
   ['library row menu', initRowMenu],
   ['home', initHome],
   ['resize handles', initHandles],
+  ['cards far from the view', initOffView],
   ['card icons', initCardIcons],
   ['wires', initWires],
   ['path editing', initPenEdit],

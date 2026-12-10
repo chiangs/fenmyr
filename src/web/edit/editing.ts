@@ -1,4 +1,5 @@
 import { hasName, hasTitle, mainName, partName, setMainWords } from '../../shared/cardTypes.ts';
+import { showCard } from '../canvas/offView.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { openCanvas, renameChild } from '../cards/canvas.ts';
@@ -27,6 +28,8 @@ export function startEdit(id: string, target?: Element | null) {
   const el = cardEl(id),
     c = byId(id);
   if (!el || !c) return;
+  // a card that isn't drawn can't take the focus
+  showCard(id);
   const field = (selector: string) => {
     const f = el.querySelector(selector);
     return f instanceof HTMLElement ? f : null;

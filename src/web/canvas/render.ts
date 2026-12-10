@@ -22,6 +22,7 @@ import { cardEl, esc, oneIn } from '../ui/dom.ts';
 import { useFont } from '../wireframe/tilt.ts';
 import { styleWF, WF } from '../wireframe/wireframes.ts';
 import { inner } from './cardMarkup.ts';
+import { cardDrawn, forgetCards } from './offView.ts';
 import { renderTray } from './tray.ts';
 import { unknownCard } from './unknownCard.ts';
 import { applyView } from './view.ts';
@@ -107,6 +108,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     (isDim(c) ? ' dim' : '') +
     (find.cur === c.id ? ' find-cur' : '') +
     (pop ? ' pop' : '');
+  cardDrawn(el, c.id);
   Object.assign(el.style, {
     left: `${c.x}px`,
     top: `${c.y}px`,
@@ -258,6 +260,7 @@ export function renderAll() {
   wireLayers();
   layersSoon();
   applyColors();
+  forgetCards();
   cardsEl.innerHTML = '';
   session.board.cards
     .filter(c => c.type === 'collection')

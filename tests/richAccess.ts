@@ -2,6 +2,7 @@
 // Chromium's own accessibility tree, which is what a screen reader gets.
 import assert from 'node:assert';
 import { calm } from './support/calm.ts';
+import { cardsAtOnce } from './support/cardsAtOnce.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -41,6 +42,8 @@ const board = {
 };
 let l = await launch({ boards: [board], open: 'access' });
 let { page } = l;
+// Tab reaches a far note the moment it is drawn, which the lag run would otherwise hold back
+await cardsAtOnce(page);
 const cdp = await l.app.context().newCDPSession(page);
 await cdp.send('Accessibility.enable');
 

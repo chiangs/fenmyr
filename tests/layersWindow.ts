@@ -3,6 +3,7 @@
 // row were there.
 import { GAP, ROW_H, STRIDE } from '../src/web/panels/layerWindow.ts';
 import { bigBoard } from './fixtures/boards.ts';
+import { cardsAtOnce } from './support/cardsAtOnce.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { quiet, still } from './support/settled.ts';
@@ -13,6 +14,7 @@ const MOST = 100;
 const l = await launch({ boards: [bigBoard(N, 0)], open: 'big' });
 const { page } = l;
 const c = checks();
+await cardsAtOnce(page);
 
 const row = (id: string) => `#layers > .ly[data-key="${id}"]`;
 // the list is top of the stack first, so the board's last card is its first row and its first card is the last
@@ -220,7 +222,8 @@ try {
     await page.waitForSelector(`${row('c600')}.on`);
     await quiet(page);
     await page.locator(`${row('c601')} .ly-n`).hover();
-    await page.waitForSelector('#cards [data-id="c601"].ly-hl');
+    // the card is far from the view, so it is not drawn and is not "visible" to Playwright, but the outline is on it
+    await page.waitForSelector('#cards [data-id="c601"].ly-hl', { state: 'attached' });
     await page.locator(`${row('c601')} .ly-n`).click({ modifiers: ['Shift'] });
     await page.waitForFunction(() => window.__fenmyr.sel.length === 2);
     await page.locator(`${row('c602')} .ly-n`).click();
