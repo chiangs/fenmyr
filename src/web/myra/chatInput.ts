@@ -56,7 +56,11 @@ function onKey(e: KeyboardEvent, el: HTMLTextAreaElement) {
 function showSize(el: HTMLTextAreaElement, lines: HTMLElement) {
   const over = !!el.value && el.scrollHeight - el.clientHeight > 1,
     n = el.value.split('\n').length;
-  lines.hidden = !over || n < 2;
-  lines.textContent = `${n} lines`;
+  const hide = !over || n < 2,
+    words = `${n} lines`;
+  // written only when it changes: a write, even of the same words, has the page check its :has() rules again and restyle
+  // about 500 elements of a big board on every key (#851)
+  if (lines.hidden !== hide) lines.hidden = hide;
+  if (lines.textContent !== words) lines.textContent = words;
   el.classList.toggle('fade-top', over && el.scrollTop > 0);
 }
