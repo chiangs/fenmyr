@@ -2243,7 +2243,7 @@ position: absolute; left: 22px; top: 16px; top: auto; bottom: calc(100% - 50px);
 .card.section .rot-h { display: none !important; }
 body.dark .card.section .sec-glass { background: linear-gradient(150deg, color-mix(in srgb, var(--fill) 16%, rgb(from var(--hilite) r g b / .1)), color-mix(in srgb, var(--fill) 8%, rgb(from var(--hilite) r g b / .03)));
   box-shadow: inset 0 1px 0 rgb(from var(--hilite) r g b / .28), inset 0 0 0 1.5px rgb(from var(--hilite) r g b / .14), 0 18px 50px rgb(from var(--shade) r g b / .3); }
-.sb-glass { background: linear-gradient(150deg, rgb(from var(--hilite) r g b / .9), rgb(from var(--sb-bg-6) r g b / .7)) !important; box-shadow: inset 0 0 0 1px rgb(from var(--sb-shadow) r g b / .35); }
+.sb-glass { box-shadow: var(--m-sb-glass-shadow); }
 .card.section > .card-paper { display: none; }   /* no paper behind the glass */
 .card.section .sec-name:hover { box-shadow: 0 2px 8px rgb(from var(--sec-shadow) r g b / .1), inset 0 0 0 1.5px var(--pink-deep); }   /* the name looks clickable: double-click to rename */
 .card.section .card-content { overflow: visible; padding: 0; }   /* the name rises above the bubble when zoomed out: never clip it */
@@ -2355,6 +2355,9 @@ body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { backgr
 /* the pill is a resting fill: a chosen control and an open dropdown's trigger leave it, and `:where()` keeps those exclusions from adding weight, so the hover rule below (and the lit rules above) outrank it */
 .selbar > .sb-ic:where(:not(.on)), .selbar > .sb-txt:not(.on), .selbar > :where(.sb-popw:not(.open)) > .sb-poptrig, .selbar > .sb-tilt, .selbar > .sb-sizes, .selbar > .sb-font,
 .selbar > .sb-g > .sb-ic:where(:not(.on)), .selbar > .sb-g > .sb-txt:not(.on), .selbar > .sb-g > :where(.sb-popw:not(.open)) > .sb-poptrig, .selbar > .sb-g > .sb-tilt, .selbar > .sb-g > .sb-sizes, .selbar > .sb-g > .sb-font { background: var(--pill); border-radius: var(--pill-r); corner-shape: squircle; }
+/* a glass button rests on its own fill, which the hover rule after it outweighs; the mode picks the fill */
+.selbar > .sb-g > .sb-txt.sb-glass { background: var(--m-sb-glass-bg); }
+.selbar > .sb-g > .sb-txt.sb-glass:hover { background: var(--m-sb-glass-hover-bg); }   /* in the dark looks the rest wash is as warm as the blush, so the hover is a deeper wash of it */
 #selbar:not(.typing) .sb-typing { display: none; }
 .selbar .sb-sizes.sb-style { padding: 0 3px; gap: 0; }
 .selbar .sb-sizes.sb-style button { background: none; }
@@ -2365,7 +2368,6 @@ body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { backgr
 .selbar .sb-tilt:disabled:hover { background: var(--pill); }
 .selbar .sb-label { padding: 0 6px 0 10px; }
 .sb-morebody > .sb-g > * { background: var(--pill); border-radius: var(--pill-r); corner-shape: squircle; }
-body.dark .sb-glass { background: rgb(from var(--sb-shadow) r g b / .2) !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1px rgb(from var(--sb-shadow-3) r g b / .35) !important; }
 /* the selection bar itself is frosted glass (the pills inside stay as they are); on a desktop it is .vitre, and only the phone's bar in the dock blurs with its own filter */
 .selbar { background: var(--m-selbar-bg); box-shadow: var(--m-selbar-shadow); }
 body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
@@ -2445,14 +2447,15 @@ body.phone .slider { --slider-handle-h: 44px; --slider-track-h: 16px; --slider-g
 body.calm .slider::before, body.calm .slider::after { transition: none; }
 @media (prefers-reduced-motion: reduce) { .slider::before, .slider::after { transition: none; } }
 .sbc-top .slider { flex: 1; }
-.sbc-top input[type=number] { width: 54px; padding: 7px 8px; border: 0; border-radius: 9px; background: rgb(from var(--shade) r g b / .05); font: 700 13px/1 var(--font); color: var(--ink); text-align: right; outline: none; -moz-appearance: textfield; }
+.sbc-top input[type=number] { width: 54px; padding: 7px 8px; border: 0; border-radius: 9px; background: var(--m-sbc-top-input-bg); font: 700 13px/1 var(--font); color: var(--ink); text-align: right; outline: none; -moz-appearance: textfield; }
 .sbc-top input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .sbc-top input[type=number]:focus { box-shadow: inset 0 0 0 2px var(--select); }
 .sbc-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-.sbc-chips button { display: flex; align-items: center; gap: 6px; padding: 7px 8px !important; border-radius: 9px !important; background: rgb(from var(--shade) r g b / .04) !important; font: 600 11.5px/1 var(--font); color: var(--ink); }
+.sbc-chips button { display: flex; align-items: center; gap: 6px; padding: 7px 8px !important; border-radius: 9px !important; background: var(--m-sbc-chips-button-bg); font: 600 11.5px/1 var(--font); color: var(--ink); }
 .sbc-chips button i { width: 14px; height: 14px; border-top: 2px solid currentColor; border-left: 2px solid currentColor; opacity: .7; }
-.sbc-chips button:hover { background: var(--blush) !important; } .sbc-chips button.on { background: var(--select) !important; color: var(--snow); }
-body.dark .sbc-top input[type=number], body.dark .sbc-chips button { background: rgb(from var(--hilite) r g b / .08) !important; }
+.sbc-chips button:hover { background: var(--blush); }
+/* a chosen chip keeps its colour under the pointer: the `:hover` here outweighs the lit hover for `.selbar button.on` below */
+.selbar .sbc-chips button.on, .selbar .sbc-chips button.on:hover { background: var(--select); color: var(--snow); }
 /* a screen's device dropdown and a piece's size dropdown: labelled fields, two to a row */
 .sb-size { display: grid; gap: 8px; width: 232px; padding: 4px; }
 .sbz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
@@ -3152,7 +3155,7 @@ body.dark .card .due.over { background: var(--due-over); color: var(--due-over-i
 .sb-due { display: grid; gap: 10px; width: 250px; padding: 2px; white-space: normal; }
 .sb-due .sd-row { display: flex; gap: 8px; } .sb-due label { display: grid; gap: 3px; flex: 1; font: 600 11px/1 var(--font); color: var(--ink-soft); }
 .sb-due input { font: 600 13px/1 var(--font); padding: 8px 9px; border: 0; border-radius: 10px; corner-shape: squircle; background: rgb(from var(--shade) r g b / .05); color: var(--ink); min-width: 0; } body.dark .sb-due input { background: rgb(from var(--hilite) r g b / .08); color-scheme: dark; }
-.sb-due .sd-chips { display: flex; flex-wrap: wrap; gap: 5px; } .sb-due .sd-chips button { font: 600 12px/1 var(--font); padding: 7px 10px; border-radius: 99px; background: rgb(from var(--shade) r g b / .05); color: var(--ink); } .sb-due .sd-chips button { background: var(--m-sb-due-sd-chips-button-bg); }
+.sb-due .sd-chips { display: flex; flex-wrap: wrap; gap: 5px; } .sb-due .sd-chips button { font: 600 12px/1 var(--font); padding: 7px 10px; border-radius: 99px; background: rgb(from var(--shade) r g b / .05); color: var(--ink); } .sb-due .sd-chips button { background: var(--m-sb-due-sd-chips-button-bg); } .sb-due .sd-chips button:hover { background: var(--blush); }
 
 /* the clear (×) button on search and text fields: one floating button (see the top of app.js); the fields leave room for it */
 .clr-btn { position: fixed; z-index: 2147482000; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--m-clr-btn-bg); color: var(--m-clr-btn-ink); cursor: pointer; }

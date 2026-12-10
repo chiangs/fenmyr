@@ -575,6 +575,9 @@ body {
   --m-sb-cases-button-on-ink: var(--ink);
   --m-sb-dots-button-on-shadow: 0 0 0 2px var(--snow), 0 0 0 3.5px var(--select);
   --m-sb-dots-button-shadow: inset 0 0 0 1px rgb(from var(--shade) r g b / .12);
+  --m-sb-glass-bg: linear-gradient(150deg, rgb(from var(--hilite) r g b / .9), rgb(from var(--sb-bg-6) r g b / .7));
+  --m-sb-glass-hover-bg: var(--blush);
+  --m-sb-glass-shadow: inset 0 0 0 1px rgb(from var(--sb-shadow) r g b / .35);
   --m-sb-due-sd-chips-button-bg: rgb(from var(--shade) r g b / .05);
   --m-sb-pop-bg: var(--panel, var(--snow));
   --m-sb-pop-shadow: 0 16px 40px rgb(from var(--sb-shadow-2) r g b / .2), 0 0 0 1px rgb(from var(--shade) r g b / .05);
@@ -586,6 +589,8 @@ body {
   --m-sb-style-hover-bg: rgb(from var(--snow) r g b / .9);
   --m-sb-tipbub-bg: var(--ink);
   --m-sb-tipbub-ink: color-mix(in oklab, var(--accent-wash) 8%, var(--surface));
+  --m-sbc-chips-button-bg: rgb(from var(--shade) r g b / .04);
+  --m-sbc-top-input-bg: rgb(from var(--shade) r g b / .05);
   --m-sbz-f-input-bg: rgb(from var(--shade) r g b / .05);
   --m-sbz-fontrow-bg: rgb(from var(--shade) r g b / .04);
   --m-sec-shine: linear-gradient(180deg, rgb(from var(--hilite) r g b / .45), rgb(from var(--hilite) r g b / 0));
@@ -888,6 +893,9 @@ body.dark {
   --m-sb-cases-button-on-ink: var(--hilite);
   --m-sb-dots-button-on-shadow: 0 0 0 2px var(--hilite), 0 0 0 3.5px var(--select), inset 0 0 0 1px rgb(from var(--hilite) r g b / .3);
   --m-sb-dots-button-shadow: inset 0 0 0 1px rgb(from var(--hilite) r g b / .3);
+  --m-sb-glass-bg: rgb(from var(--sb-shadow) r g b / .2);
+  --m-sb-glass-hover-bg: rgb(from var(--sb-shadow) r g b / .27);
+  --m-sb-glass-shadow: inset 0 0 0 1px rgb(from var(--sb-shadow-3) r g b / .35);
   --m-sb-due-sd-chips-button-bg: rgb(from var(--hilite) r g b / .08);
   --m-sb-pop-bg: var(--sb-bg-8);
   --m-sb-pop-shadow: 0 16px 40px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .1);
@@ -899,6 +907,8 @@ body.dark {
   --m-sb-style-hover-bg: var(--blush);
   --m-sb-tipbub-bg: var(--sb-bg-3);
   --m-sb-tipbub-ink: var(--sb-ink-3);
+  --m-sbc-chips-button-bg: rgb(from var(--hilite) r g b / .08);
+  --m-sbc-top-input-bg: rgb(from var(--hilite) r g b / .08);
   --m-sbz-f-input-bg: rgb(from var(--hilite) r g b / .08);
   --m-sbz-fontrow-bg: rgb(from var(--hilite) r g b / .08);
   --m-sec-shine: linear-gradient(180deg, rgb(from var(--hilite) r g b / .05), rgb(from var(--hilite) r g b / 0));
