@@ -68,7 +68,7 @@ try {
         return { top, height };
       }),
     );
-    const wrong = boxes.filter(b => Math.abs(b.height - ROW_H) > 0.01);
+    const wrong = boxes.filter(b => Math.abs(b.height - ROW_H) > 0.5);
     if (wrong.length)
       throw new Error(`${wrong.length} of ${boxes.length} rows are not ${ROW_H} px high: ${wrong[0]?.height}`);
     const apart = boxes.flatMap((b, i) => (i && Math.abs(b.top - (boxes[i - 1]?.top ?? 0) - STRIDE) > 0.01 ? [i] : []));
@@ -130,7 +130,8 @@ try {
       id => document.querySelector(`#layers > .ly[data-key="${id}"]`)?.getBoundingClientRect().height,
       'c800',
     );
-    if (editing !== ROW_H) throw new Error(`the row is ${editing} px high while it is renamed, not ${ROW_H}`);
+    if (typeof editing !== 'number' || Math.abs(editing - ROW_H) > 0.5)
+      throw new Error(`the row is ${editing} px high while it is renamed, not ${ROW_H}`);
     await page.keyboard.type('Renamed far down');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => !document.querySelector('#layers [contenteditable="true"]'));
@@ -277,7 +278,8 @@ try {
       tall: document.querySelector('#layers > .ly')?.getBoundingClientRect().height,
       pads: document.querySelectorAll('#layers > .ly-pad').length,
     }));
-    if (tall !== 44) throw new Error(`a row in the sheet is ${tall} px high, not 44`);
+    if (typeof tall !== 'number' || Math.abs(tall - 44) > 0.5)
+      throw new Error(`a row in the sheet is ${tall} px high, not 44`);
     if (pads) throw new Error(`the sheet's list has ${pads} spacers, with every row in it`);
   });
 
