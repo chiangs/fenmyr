@@ -50,10 +50,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   '--clean-bg': 'var(--accent-deep)',
   '--clean-bg-2': 'var(--surface-2)',
   '--clean-ink': 'var(--ink)',
-  '--clean-ink-2': [
-    'color-mix(in oklab, var(--ink-soft) 80%, var(--surface))',
-    'color-mix(in oklab, var(--ink) 52%, var(--surface-2))',
-  ],
   '--clr-ink': [
     'color-mix(in oklab, var(--ink) 60%, var(--ink-faint))',
     'color-mix(in oklab, var(--ink-soft) 40%, var(--dot))',
@@ -194,7 +190,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   '--sb-ink-2': 'var(--on-accent)',
   '--sb-ink-3': 'var(--dot)',
   '--sb-ink-4': 'color-mix(in oklab, var(--ink-soft) 44%, var(--shade))',
-  '--sb-ink-5': 'var(--ink-soft)',
   '--sb-shadow': 'color-mix(in oklch, var(--accent-text) 8%, var(--accent-tint))',
   '--sb-shadow-2': [
     'color-mix(in oklab, var(--accent-deep) 20%, var(--ink))',

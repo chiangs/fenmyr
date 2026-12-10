@@ -8,6 +8,21 @@ description: Change or add a colour, a token, a theme, or Follow Caelestia in Fe
 CLAUDE.md has the colour rule and its check. This has the colour tools with their flags, how the parts fit, and how to
 change them without repeating a mistake.
 
+## Colouring a control: which role?
+
+Before you write a colour for a button, chip, row or panel, pick a role from the table under "Colour roles" in DESIGN.md:
+Raised, Inset, Main action, Danger, Lit (soft or strong) or Quiet hover. Each role is a few tokens (rest, hover, label)
+that hold the look's contrast target in all six looks, so a control that reads them needs no colour of its own. Make a new
+token only when no role fits, and say why in the pull request. `--select` chips, the segmented control, the switch, washes
+over pictures and cards and the selection bar's dark-mode washes are not roles and stay as DESIGN.md says.
+
+`tests/buttonHover.ts` holds every control to the look's target at rest and on hover, and `tests/support/buttonHoverKnown.ts`
+lists the ones that still fall short; fixing one means taking its entry out. Run the test with
+`FENMYR_HOVER_REPORT=file.json`, once on the base and once on your branch, to write every button's readings (fill and label,
+at rest and hovered, in each look), and compare the two files: it is how to see what a change moved, beyond what the
+pictures show. `tools/token-check.ts` (part of `check:fast`) fails on a token nothing reads and on a `var()` of one
+nothing defines, so a token you stop using goes in the same change.
+
 ## Where a colour lives
 
 - **Core tokens** (`--ink`, `--surface`, `--pink-deep`, `--card-<key>` and the rest in `tools/colour-core.json`) are set
@@ -102,6 +117,19 @@ token and lowers the budget's `darkRules` count. Use the tools in this order:
 - **Light-only tokens are still on screen in dark** where no dark rule beats them. Making them follow dark changes Default
   dark, so they keep their old dark value in the table until someone has looked.
 - **Measuring a colour mid-fade.** Turn transitions off.
+- **A role rule that loses to a more specific area rule.** The selection bar's resting pill (`--pill`) sat four classes
+  deep, so it beat the quiet hover and the lit fill and the hover showed nothing (#858). If a control reads the role and
+  still doesn't change, compare the specificity of the rule that sets its resting fill before you add `!important`.
+- **`!important` area rules that beat a role.** The shared `body.dark` fill rule and the dark `.set-btn:hover` rule won
+  over the role's hover until they were removed (#629, #839). A role needs the rule gone, not another `!important`; look
+  for one on the same element and property with `dark-survey.ts`.
+- **A hover that matches its rest in one look.** Clear's blush is 0.010 OKLab from the selection bar's pill, so a quiet
+  hover there shows nothing even though the same rule shows in the other five. Measure the hover in every look, which
+  the hover report and `buttonHover` do, and don't trust a look or two.
+- **A rest fill that is mixed from blush moves when blush moves.** A lighter Polar Night blush would have widened some
+  quiet hovers and narrowed others, because rest fills mixed from it moved too: `.mc-model`'s gap to its hover fell from
+  0.039 OKLab to 0.037 or less (#858). Before you change a core token, search for the rules that mix from it and measure
+  them after.
 
 ## Adding a theme
 

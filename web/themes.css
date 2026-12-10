@@ -699,7 +699,6 @@ body {
   --clean-bg: var(--accent-deep);
   --clean-bg-2: var(--surface-2);
   --clean-ink: var(--ink);
-  --clean-ink-2: color-mix(in oklab, var(--ink-soft) 80%, var(--surface));
   --clr-ink: color-mix(in oklab, var(--ink) 60%, var(--ink-faint));
   --clr-ink-2: color-mix(in oklab, var(--ink-soft) 68%, var(--snow));
   --coach-bg-2: var(--blush);
@@ -778,7 +777,6 @@ body {
   --sb-ink-2: var(--on-accent);
   --sb-ink-3: var(--dot);
   --sb-ink-4: color-mix(in oklab, var(--ink-soft) 44%, var(--shade));
-  --sb-ink-5: var(--ink-soft);
   --sb-shadow: color-mix(in oklch, var(--accent-text) 8%, var(--accent-tint));
   --sb-shadow-2: color-mix(in oklab, var(--accent-deep) 20%, var(--ink));
   --sb-shadow-3: color-mix(in oklab, var(--accent-tint) 80%, var(--ink));
@@ -995,7 +993,6 @@ body.dark {
   --bx-ink: color-mix(in oklab, var(--shade) 28%, var(--snow));
   --chat-bg: color-mix(in oklab, var(--shade) 72%, var(--snow));
   --chat-ink-4: color-mix(in oklab, var(--shade) 20%, var(--pink-deep));
-  --clean-ink-2: color-mix(in oklab, var(--ink) 52%, var(--surface-2));
   --clr-ink: color-mix(in oklab, var(--ink-soft) 40%, var(--dot));
   --cp-line: color-mix(in oklab, var(--ink-soft) 28%, var(--snow));
   --dbs-shadow: color-mix(in oklab, var(--dot) 84%, var(--pink-deep));
