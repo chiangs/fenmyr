@@ -43,6 +43,8 @@ export type Ops = BoardOps & VaultOps & MyraOps & ProtoOps & RepoOps & AppOps;
 export type HostEvents = {
   caelestia: CaelestiaScheme | null;
   boardsChanged: null;
+  // a screen reader or other assistive technology started or stopped: true while one is running
+  assistiveTech: boolean;
   settings: null;
   // the window is closing: write the board before it does
   flushBeforeClose: null;

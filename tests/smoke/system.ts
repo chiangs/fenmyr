@@ -9,7 +9,7 @@ type Asked = { reveal: string[]; path: string[]; url: string[] };
 // What the host asks of the computer, with the programs it asks stood in for: the file manager, the browser and the
 // open dialog say what they were asked, and a page and a picture are fetched from a server of the test's own on this
 // machine. Only web, mail and Obsidian links are opened; the Chromium licences open when the file is next to Electron.
-// It also reads what the host says about this computer: the text Copy diagnostics copies.
+// It also reads what the host says about this computer: the text Copy diagnostics copies, and whether assistive technology is on.
 export async function system(t: Smoke) {
   const { app, page, data } = t;
   const have = await app.evaluate(({ shell, dialog }) => {
@@ -100,4 +100,10 @@ export async function system(t: Smoke) {
     log: /\nLog, [^\n]*newest last\n```\n\{"t":"/.test(text) && text.includes('"kind":"start"'),
     home: !text.includes(data),
   });
+  // whether assistive technology is on is what Electron says, as a plain true or false; the event is in tests/assistiveTech.ts
+  const [said, electronSays] = await Promise.all([
+    page.evaluate(() => Fenmyr.assistiveTech()),
+    app.evaluate(({ app }) => app.isAccessibilitySupportEnabled()),
+  ]);
+  t.checkAll('assistiveTech', { sameAsElectron: said === electronSays, plainBoolean: typeof said === 'boolean' });
 }
