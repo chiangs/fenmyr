@@ -189,7 +189,8 @@ export async function launch({
     try {
       await app.close();
     } finally {
-      if (!kept) fs.rmSync(data, { recursive: true, force: true });
+      // Chromium's helper processes can still be writing into the folder just after the app has gone
+      if (!kept) fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
     assertNoStrayPageErrors(errors, pageErrors);
   };
