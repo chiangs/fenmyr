@@ -12,6 +12,7 @@ import { vec } from '../tools/penEdit.ts';
 import { whileLooking } from '../ui/away.ts';
 import { cardEl } from '../ui/dom.ts';
 import { boxOf, nearestEmptySpot } from './emptySpot.ts';
+import { recount, startGlide } from './offView.ts';
 import { applyView } from './view.ts';
 
 let rh: HTMLElement;
@@ -155,7 +156,7 @@ function syncRH() {
   rh.classList.toggle('on', !!ok);
   if (ok && c) {
     const el = cardEl(c.id);
-    const h = c.type === 'bigTitle' && el ? el.offsetHeight : c.h;
+    const h = (c.type === 'bigTitle' && el?.offsetHeight) || c.h;
     // a title's real width (its saved width lags a moment after the text, size or font changes, which left the corner floating off to the side)
     const w = c.type === 'bigTitle' && el && el.offsetWidth ? el.offsetWidth : c.w;
     if (c.type === 'bigTitle' && !c.fixedW && Math.abs(w - c.w) > 1) c.w = w;
@@ -245,10 +246,15 @@ function fitted(cards: readonly Bounds[], pad: number, maxZ: number): View {
 }
 
 function glideTo(v: View) {
+  startGlide();
   Object.assign(session.view, v);
   world.style.transition = 'transform .5s cubic-bezier(.2,.8,.3,1)';
   applyView(520);
-  setTimeout(() => (world.style.transition = ''), 520);
+  setTimeout(() => {
+    world.style.transition = '';
+    // the slide is over, so the cards it passed can go
+    recount(true);
+  }, 520);
 }
 
 export function fit(cards: readonly Bounds[], pad = 120, maxZ = 1.4) {

@@ -147,6 +147,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   chromiumLicenses: OPENER,
   version: LOCAL,
   appBuild: LOCAL,
+  assistiveTech: LOCAL,
   fonts: after(30), // fc-list, or system_profiler on a Mac
   reveal: LOCAL,
   openURL: LOCAL,

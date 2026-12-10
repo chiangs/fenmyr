@@ -29,8 +29,10 @@ export function fitVoiceMemo(c: Card, el: HTMLElement) {
   const b = el.querySelector('.card-content');
   if (!(b instanceof HTMLElement)) return;
   b.style.height = 'auto';
-  const h = Math.max(150, b.offsetHeight);
+  const natural = b.offsetHeight;
   b.style.height = '';
+  if (!natural) return; // no box, as for a card hidden in Layers: nothing to fit, and 150 would cut a taller memo
+  const h = Math.max(150, natural);
   if (Math.abs(h - c.h) > 2) {
     c.h = h;
     el.style.height = `${h}px`;

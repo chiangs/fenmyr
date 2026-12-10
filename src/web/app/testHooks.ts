@@ -2,6 +2,7 @@ import type { MyraReply } from '../../shared/myraReply.ts';
 import type { Chattiness } from '../../shared/ops.ts';
 import { copyCards, pasteCards } from '../canvas/clipboard.ts';
 import { fit } from '../canvas/handles.ts';
+import { recount, setOffView } from '../canvas/offView.ts';
 import { renderAll, renderCard } from '../canvas/render.ts';
 import { selectOnly, selectWire } from '../canvas/selection.ts';
 import { renderTray } from '../canvas/tray.ts';
@@ -84,6 +85,7 @@ import { PIECES } from '../wireframe/pieces.ts';
 import { placePiece } from '../wireframe/placePiece.ts';
 import { restack } from '../wireframe/stack.ts';
 import { afterOnboarding } from './afterOnboarding.ts';
+import { assistiveOn, onAssistive } from './assistive.ts';
 import { betaBoardIdle } from './betaBoardMaker.ts';
 import { maybeNews } from './news.ts';
 import { openSetup } from './onboarding.ts';
@@ -165,6 +167,9 @@ const makeHooks = () => ({
     appState.lastActive = Date.now() - ms;
     appState.lastKey = Date.now() - keyMs;
   },
+  // whether assistive technology is on, and a listener for when that changes
+  assistiveOn,
+  onAssistive,
   // the away signal: how long a blur and a quiet spell last before it comes on, a blur dated back, and a check at once
   awayLimits: () => ({ blurMs: AWAY_BLUR_MS, idleMs: AWAY_IDLE_MS }),
   isAway,
@@ -284,6 +289,9 @@ const makeHooks = () => ({
   memoPlayers: () => [...players.entries()],
   placeSelbar,
   renderAll,
+  // which cards are drawn: a full pass at once, and the switch that draws every card
+  recountOffView: () => recount(true),
+  setOffView,
   get view() {
     return session.view;
   },

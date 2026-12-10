@@ -2,6 +2,7 @@ import { stage } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { LY, layersSoon } from '../panels/layers.ts';
 import { cardEl } from '../ui/dom.ts';
+import { showSelected } from './offView.ts';
 import { renderWires } from './wires.ts';
 
 export function selectWire(id: string | null) {
@@ -17,6 +18,7 @@ export function selectOnly(ids: string[]) {
     renderWires();
   }
   session.sel = new Set(ids);
+  showSelected();
   stage.classList.toggle('multi', session.sel.size > 1);
   LY.reveal = true;
   layersSoon();

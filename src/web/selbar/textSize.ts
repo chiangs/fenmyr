@@ -32,7 +32,7 @@ export function fitNote(c: Card) {
     b2 = el ? oneIn(el, '.card-content') : null;
   if (!b2) return;
   b2.style.height = 'auto';
-  c.h = Math.max(80, b2.offsetHeight);
+  c.h = b2.offsetHeight ? Math.max(80, b2.offsetHeight) : c.h;
   b2.style.height = '';
   renderCard(c);
 }
@@ -85,7 +85,7 @@ export function setSpacing(kind: 'lh' | 'ls', v: string) {
     fitText(c);
     if (c.type === 'bigTitle') {
       const el = cardEl(c.id);
-      if (el) c.h = el.offsetHeight;
+      if (el) c.h = el.offsetHeight || c.h;
     }
   });
   renderWires();

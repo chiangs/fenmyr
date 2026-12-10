@@ -9,6 +9,7 @@ export const appOps = {
   chromiumLicenses: () => call('chromiumLicenses'),
   version: () => call('version'),
   appBuild: () => call('appBuild'),
+  assistiveTech: () => call('assistiveTech'),
   diagnostics: (channel: UpdateChannel) => call('diagnostics', { channel }),
   linkPreview: (url: string) => call('linkPreview', { url }),
   songLookup: (song: Ops['songLookup']['args']) => call('songLookup', song),
@@ -32,6 +33,8 @@ export const appFallbacks: typeof appOps = {
   updatePrepare: desktopOnly,
   updateNow: desktopOnly,
   updateProgress: async () => null,
+  // a browser has no host to ask
+  assistiveTech: async () => false,
   version: desktopOnly,
   diagnostics: desktopOnly,
   // a browser has no build of its own, so it counts as the newest version with news

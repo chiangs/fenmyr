@@ -1,5 +1,6 @@
 // Runs each module's start-up code in a fixed order, so modules can import each other freely.
 
+import { initAssistive } from './app/assistive.ts';
 import { initBetaBoard } from './app/betaBoardMaker.ts';
 import { initErrorLog } from './app/errorLog.ts';
 import { initNews } from './app/news.ts';
@@ -13,6 +14,7 @@ import { initBridge } from './bridge.ts';
 import { initClipboard } from './canvas/clipboard.ts';
 import { initDrop } from './canvas/drop.ts';
 import { initHandles } from './canvas/handles.ts';
+import { initOffView } from './canvas/offView.ts';
 import { initPointer } from './canvas/pointer.ts';
 import { initWires } from './canvas/wires.ts';
 import { initKanban } from './cards/kanban.ts';
@@ -102,12 +104,15 @@ const STEPS: Step[] = [
   ['clear button', initClearButton],
   ['shortcut words', initOsWords],
   ['session', initSession],
+  // asks the host at once, before the steps that draw cards and Layers rows, so a part that leaves some out can read it
+  ['assistive technology', initAssistive],
   // before any step can save a board: save() lays out the kanbans before it writes
   ['kanban layout', initKanban],
   ['library', initLibrary],
   ['library row menu', initRowMenu],
   ['home', initHome],
   ['resize handles', initHandles],
+  ['cards far from the view', initOffView],
   ['card icons', initCardIcons],
   ['wires', initWires],
   ['path editing', initPenEdit],

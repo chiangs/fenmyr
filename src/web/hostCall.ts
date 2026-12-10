@@ -1,5 +1,6 @@
 import { HostError, readHostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
+import { showAll } from './canvas/offView.ts';
 import { TIMEOUTS } from './hostTimeouts.ts';
 import { settings } from './settings/settings.ts';
 
@@ -93,11 +94,14 @@ export const call = <K extends keyof Ops>(op: K, args?: Ops[K]['args']) => {
 // reach.
 export async function picture<K extends 'captureArea' | 'export'>(op: K, args: Ops[K]['args']) {
   document.body.classList.add('picturing');
+  // every card is drawn for it, the ones far from the window too: a card still hidden when the host captures is blank
+  const drawn = showAll();
   try {
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 100))));
     return await call(op, args);
   } finally {
     document.body.classList.remove('picturing');
+    drawn();
   }
 }
 

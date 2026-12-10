@@ -13,7 +13,19 @@ import { chirp } from '../myra/say.ts';
 import { closestTo } from '../ui/dom.ts';
 import { renderPalette } from '../ui/palette.ts';
 import { layerName } from './layerNames.ts';
-import { type LayerNode, LY, lyAll, lyBringIntoView, lyFind, lyFlash, lyHL, renderLayers } from './layers.ts';
+import {
+  type LayerNode,
+  LY,
+  lyAll,
+  lyBringIntoView,
+  lyDistrust,
+  lyFind,
+  lyFlash,
+  lyHL,
+  lyShow,
+  lyWindow,
+  renderLayers,
+} from './layers.ts';
 
 // a colour's new name goes to its board colour too, and stops following the colour
 function nameColour(c: CardOf<'colour'>, name: string) {
@@ -109,12 +121,15 @@ export function wireLayers() {
     if (again) setTimeout(() => lyRename(n.key), 0);
   });
   function lyRename(key: string) {
-    const r = list.querySelector(`.ly[data-key="${CSS.escape(key)}"]`),
+    const rowOf = () => list.querySelector(`.ly[data-key="${CSS.escape(key)}"]`);
+    // only the rows in view are in the page, so one that has left it is brought back before it is renamed
+    if (!rowOf()) lyShow(key);
+    const r = rowOf(),
       nm = r?.querySelector('.ly-n');
     if (!(r instanceof HTMLElement) || !(nm instanceof HTMLElement)) return;
     const n = lyFind(key);
     if (!n) return;
-    LY.rows = [];
+    lyDistrust(key);
     nm.contentEditable = 'true';
     nm.focus();
     getSelection()?.selectAllChildren(nm);
@@ -146,6 +161,7 @@ export function wireLayers() {
         save();
       }
       renderLayers();
+      lyWindow(); // a list scrolled away from the renamed row kept it in the page, which can go now
     };
     nm.onkeydown = ev => {
       ev.stopPropagation();
@@ -200,6 +216,7 @@ export function wireLayers() {
     list.querySelectorAll('.dragging, .drop-a, .drop-b').forEach(x => {
       x.classList.remove('dragging', 'drop-a', 'drop-b');
     });
+    lyWindow(); // a drag that scrolled the list kept its row in the page, which can go now
   });
   list.addEventListener('drop', e => {
     const r = closestTo(e.target, '.drop-a, .drop-b', HTMLElement);
