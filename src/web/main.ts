@@ -13,6 +13,7 @@ import { initUpdates } from './app/updates.ts';
 import { initBridge } from './bridge.ts';
 import { initClipboard } from './canvas/clipboard.ts';
 import { initDrop } from './canvas/drop.ts';
+import { initGridShape } from './canvas/gridShape.ts';
 import { initHandles } from './canvas/handles.ts';
 import { initOffView } from './canvas/offView.ts';
 import { initPointer } from './canvas/pointer.ts';
@@ -130,6 +131,7 @@ const STEPS: Step[] = [
   ['Myra on the board', initGoos],
   ['settings', initSettings],
   ['widgets', initWidgets],
+  ['grid shape', initGridShape],
   ['cursor', initCursor],
   ['colours', initColours],
   ['licences', initLicences],

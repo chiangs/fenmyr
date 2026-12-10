@@ -4,9 +4,10 @@
 // row ends "On the board", directly above the cursor preview it now drives.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
+import { GRID_SHAPES, type GridShape, gridGlyph, gridLook } from '../src/web/canvas/gridLook.ts';
 import { launch } from './support/launch.ts';
 
-const IDS = ['none', 'dot', 'cross', 'square', 'cloudberry', 'berry', 'leaf'];
+const IDS: GridShape[] = ['none', 'dot', 'cross', 'square', 'cloudberry', 'berry', 'leaf'];
 const NAMES = ['None', 'Dots', 'Crosses', 'Squares', 'Cloudberries', 'Berries', 'Leaves'];
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'butter', text: 'A note' },
   board = { id: 'b', name: 'B', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } };
@@ -43,6 +44,11 @@ const read = (page: Page) =>
 const l = await launch({ boards: [board], open: 'b' });
 try {
   const { page } = l;
+  // the preview is drawn for a 26 px tile, which is the board's at zoom 1 (the board is fitted when it opens)
+  await page.evaluate(() => {
+    window.__fenmyr.view.z = 1;
+    window.__fenmyr.applyView();
+  });
   await page.click('#gearBtn');
   await page.click('#setTabs [data-tab="appearance"]');
 
@@ -73,7 +79,12 @@ try {
       assert.strictEqual(s.previewDots, 'none', `${id}: the preview draws no plain dots`);
       assert.strictEqual(s.previewMask, s.boardMask, `${id}: the preview masks the board's own shape`);
       assert.strictEqual(s.previewVar, s.boardVar, `${id}: from the same mask value`);
-      assert.strictEqual(s.glyphs[id], s.boardVar, `${id}: and its button draws that shape too`);
+      assert.strictEqual(
+        s.glyphs[id],
+        gridGlyph(id, 1),
+        `${id}: and its button draws that shape too, as the picker's size`,
+      );
+      assert.match(s.glyphs[id], /^url\(/, `${id}: through a mask`);
     }
   }
   assert.deepStrictEqual(l.errors, [], 'no page errors');
@@ -141,13 +152,12 @@ assert.deepStrictEqual(odd.picked, ['dot'], 'a saved shape that does not exist f
 assert.notStrictEqual(odd.boardDisplay, 'none', 'and the grid is drawn');
 
 // one place says what each shape looks like
-const { GRID_SHAPES, gridLook } = await import('../src/web/canvas/gridLook.ts');
 assert.deepStrictEqual([...GRID_SHAPES], IDS, 'the shapes, None first');
-assert.deepStrictEqual(gridLook('none'), { visible: false, mask: null }, 'none draws nothing');
-assert.deepStrictEqual(gridLook('dot'), { visible: true, mask: null }, 'dots are plain, with no mask');
+assert.deepStrictEqual(gridLook('none', 26, 1), { visible: false, mask: null }, 'none draws nothing');
+assert.deepStrictEqual(gridLook('dot', 26, 1), { visible: true, mask: null }, 'dots are plain, with no mask');
 const masks = new Set<string>();
 for (const id of GRID_SHAPES.slice(2)) {
-  const look = gridLook(id);
+  const look = gridLook(id, 26, 1);
   assert.strictEqual(look.visible, true, `${id} is drawn`);
   assert.match(look.mask ?? '', /^url\(/, `${id} has a mask`);
   masks.add(look.mask ?? '');

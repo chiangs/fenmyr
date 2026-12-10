@@ -1,5 +1,8 @@
 // What each grid shape looks like, decided here and nowhere else: the board's grid, the picker in Settings and the cursor
 // preview behind "Your cursor" all read it, so they cannot disagree about which shape is drawn or whether any is.
+import { isPixelled, type Pixelled, pixelDrawing } from './gridPixels.ts';
+import { snapTile } from './gridTile.ts';
+
 export const GRID_SHAPES = ['none', 'dot', 'cross', 'square', 'cloudberry', 'berry', 'leaf'] as const;
 export type GridShape = (typeof GRID_SHAPES)[number];
 export const isGridShape = (v: unknown): v is GridShape => GRID_SHAPES.some(s => s === v);
@@ -32,19 +35,63 @@ const DRAWN: Record<GridShape, [name: string, svg: string]> = {
 
 export const gridName = (shape: GridShape) => DRAWN[shape][0];
 
-const tile = (shape: GridShape) => {
-  const drawing = DRAWN[shape][1],
-    svg = encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26" fill="#000">${drawing}</svg>`,
-    );
-  return `url("data:image/svg+xml,${svg}")`;
+const url = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+
+// from this many device pixels per CSS pixel, the 26-unit drawings above are sharp as they are
+const SHARP = 2;
+
+const svg = (size: number, body: string, more: string[] = []) => {
+  const attrs = [
+    'xmlns="http://www.w3.org/2000/svg"',
+    `width="${size}"`,
+    `height="${size}"`,
+    `viewBox="0 0 ${size} ${size}"`,
+    'fill="#000"',
+    ...more,
+  ].join(' ');
+  return url(`<svg ${attrs}>${body}</svg>`);
 };
 
-// visible: whether the grid is drawn at all. mask: the CSS mask that draws the shape, null for the plain dots that a gradient draws
-export const gridLook = (shape: GridShape): { visible: boolean; mask: string | null } => ({
+const tile = (shape: GridShape) => {
+  const [, drawing] = DRAWN[shape];
+  return svg(26, drawing);
+};
+
+// the same shape drawn in whole device pixels for a tile `dev` pixels across (gridPixels.ts)
+const pixelTile = (shape: Pixelled, dev: number) => {
+  const drawing = pixelDrawing(shape, dev);
+  return svg(dev, drawing, ['shape-rendering="crispEdges"']);
+};
+
+// the board asks at every zoom step and every pan, so a mask is made once and the same string comes back
+const made = new Map<string, string>();
+const once = (key: string, make: () => string) => {
+  let mask = made.get(key);
+  if (mask === undefined) {
+    mask = make();
+    made.set(key, mask);
+  }
+  return mask;
+};
+
+const maskOf = (shape: GridShape, tileCss: number, dpr: number) => {
+  if (dpr >= SHARP || !isPixelled(shape)) return once(shape, () => tile(shape));
+  const { dev } = snapTile(tileCss, dpr);
+  return once(`${shape} ${dev}`, () => pixelTile(shape, dev));
+};
+
+// visible: whether the grid is drawn at all. mask: the CSS mask that draws the shape in a tile `tileCss` across on a screen of
+// `dpr` device pixels per CSS pixel, null for the plain dots that a gradient draws. Shapes drawn for a screen under 2 depend
+// on the tile, so a caller that zooms asks again at each tile size.
+export const gridLook = (
+  shape: GridShape,
+  tileCss: number,
+  dpr: number,
+): { visible: boolean; mask: string | null } => ({
   visible: shape !== 'none',
-  mask: shape === 'none' || shape === 'dot' ? null : tile(shape),
+  mask: shape === 'none' || shape === 'dot' ? null : maskOf(shape, tileCss, dpr),
 });
 
-// the picker draws every choice, so plain dots and None get a glyph of their own where the board has no mask
-export const gridGlyph = (shape: GridShape) => gridLook(shape).mask ?? tile(shape);
+// the picker draws every choice at this size, so plain dots and None get a glyph of their own where the board has no mask
+export const GLYPH_TILE = 60;
+export const gridGlyph = (shape: GridShape, dpr: number) => gridLook(shape, GLYPH_TILE, dpr).mask ?? tile(shape);
