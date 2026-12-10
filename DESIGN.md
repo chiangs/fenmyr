@@ -51,6 +51,7 @@ The main variables:
 | `--tool-amber` | `#e88a24` | The fill of a tool's hover on Polar Night and when following Caelestia, where the accent isn't amber |
 | `--dot` | `#e4dccf` | The grid dots |
 | `--select` | `#0090f5` | Selection handles and the focus ring, the one cold colour. It is each theme's `focus` colour, which Follow Caelestia takes from the desktop |
+| `--on-select` | `#14110e` (varies by theme) | The label on `--select`: whichever of the theme's ink, its panel, white and a dark ink reads best on it, so a chosen chip holds the theme's target (4.5:1, 7:1 in Clear and Lantern) |
 | `--border` | `#e4dccf` | Dividers |
 | `--danger`, `--ok` | `#e0455a`, `#3fae6a` | Status colours |
 | `--on-danger`, `--danger-fill`, `--danger-hover` | `#ffffff`, `#d53a51`, `#c02240` (worked out per theme) | What a destructive button wears: the label, the fill (`--danger` itself when the label holds the theme's target on it, else moved in lightness until it does) and the hover, one step further from the label, so the label gains contrast |
@@ -76,7 +77,7 @@ A control takes its colour from one of these roles, and does not get a token of 
 
 What is not a role, and stays as it is:
 
-- The `--select` chips, the cold-blue chosen chips on the selection bar (line style, text type, box corners, note tilt). They are a selection, which wears the focus colour, and not a lit control.
+- The `--select` chips, the cold-blue chosen chips on the selection bar (line style, text type, box corners, note tilt). They are a selection, which wears the focus colour, and not a lit control. Their label, and any other text drawn on `--select`, is `--on-select`, not white.
 - The segmented control and the switch, which share `--accent-soft` and `--on-accent-soft` (see their sections).
 - Washes over pictures and cards, which take their colour from the card or picture under them.
 - The selection bar's dark-mode washes (the open dropdown trigger, the size and Case lists, the alignment and weight chips). In the dark looks the lit fill reads weaker than the white wash against the rest of a popover list, so these keep their `body.dark` rules (#853).

@@ -85,6 +85,8 @@ export function caelestiaTokens(scheme: CaelestiaScheme, theme: Theme): Tokens {
       text: { ink: base.ink },
       softText: { inkSoft: base.inkSoft },
       focus: { focus: base.focus },
+      // the focus colour is solved for the board and panel alone: where no ink reads on it at the target, the theme's own comes back
+      onSelect: { focus: base.focus },
     };
   // each promise the theme makes is checked on what came out, and the text, focus and card colours behind one that fails go
   // back to the theme's. The scheme's board, dots, panel and accent are never given up: if a promise still can't be kept

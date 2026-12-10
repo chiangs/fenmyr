@@ -22,6 +22,7 @@
   --on-accent: #3b342d;
   --on-pastel: #3f3a34;
   --select: #0090f5;
+  --on-select: #14110e;
   --border: #e4dccf;
   --danger: #e0455a;
   --ok: #3fae6a;
@@ -105,6 +106,7 @@ body.dark {
   --on-accent: #1d1a16;
   --on-pastel: #3f3a34;
   --select: #0090f5;
+  --on-select: #14110e;
   --border: #332d25;
   --danger: #e0455a;
   --ok: #3fae6a;
@@ -188,6 +190,7 @@ body.theme-midsummer {
   --on-accent: #ffffff;
   --on-pastel: #24302a;
   --select: #2f6fd6;
+  --on-select: #ffffff;
   --border: #d6ddd0;
   --danger: #bc4946;
   --ok: #287c41;
@@ -271,6 +274,7 @@ body.theme-clear {
   --on-accent: #ffffff;
   --on-pastel: #14110e;
   --select: #0047b3;
+  --on-select: #ffffff;
   --border: #6e655a;
   --danger: #972527;
   --ok: #005e25;
@@ -354,6 +358,7 @@ body.dark.theme-polar-night {
   --on-accent: #0e1621;
   --on-pastel: #eef2f6;
   --select: #8ab4ff;
+  --on-select: #14110e;
   --border: #2c3a4a;
   --danger: #d8615d;
   --ok: #46975b;
@@ -437,6 +442,7 @@ body.dark.theme-lantern {
   --on-accent: #141619;
   --on-pastel: #101214;
   --select: #7cc0ff;
+  --on-select: #14110e;
   --border: #8d939b;
   --danger: #ff8a83;
   --ok: #6cbd7e;
