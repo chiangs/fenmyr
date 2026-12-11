@@ -2,12 +2,16 @@
 // made with the process kit in its src/, starts on the desktop device and is named a process in the chat's header, and
 // its preview opens on the sample flow's Cases and lists each of its steps under Walk. Myra can make one with
 // "kind": "process", whatever stack she names, and anything else she says is screens. A missing code folder comes back
-// with the kit in it.
+// with the kit in it. A new process board starts with the process welcome notes and its rules and design cards start as
+// headings, where a screens board starts with its own notes and empty cards. Myra is told a process board is one, and a
+// screens board is not.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { WELCOME_NOTES, welcomeFor } from '../src/web/proto/welcomeWords.ts';
+import { askStandIn } from './support/askStandIn.ts';
 import { launch } from './support/launch.ts';
 import { chosenIn, pillsIn } from './support/segPills.ts';
 import { quiet } from './support/settled.ts';
@@ -25,6 +29,7 @@ assert.equal(sample.steps.length, 4, 'the sample flow has four steps');
 
 const l = await launch({ claude: true });
 const { page } = l;
+const { sentFor, send } = askStandIn(l);
 const code = (dir: string, file: string) => path.join(repo, dir, file);
 const kitFiles = ['src/flow.json', 'src/kit.json', 'src/engine/flow.ts', 'src/engine/parse.ts', 'src/App.tsx'];
 
@@ -45,6 +50,7 @@ try {
   await page.waitForSelector('#npWhat button.on');
   assert.strictEqual(await chosenIn(page, '#npWhat'), 'screens', 'a prototype starts as screens');
   assert.ok(await page.locator('#npCode').isVisible(), 'with its Code row');
+  assert.strictEqual(await page.locator('#npName').getAttribute('placeholder'), 'Checkout flow');
   const screensNote = await page.locator('#npNote').textContent();
   assert.match(screensNote ?? '', /React suits screens/);
   await pillsIn(page, '.tdlg', 'the dialog for screens');
@@ -56,11 +62,17 @@ try {
     await page.locator('#npNote').textContent(),
     'A process: people, steps and the messages between them, which you can walk through case by case.',
   );
+  assert.strictEqual(
+    await page.locator('#npName').getAttribute('placeholder'),
+    'Expense approval',
+    'a process suggests a process’s name',
+  );
   await pillsIn(page, '.tdlg', 'the dialog for a process');
 
   await page.click('#npWhat [data-v="screens"]');
   assert.ok(await page.locator('#npCode').isVisible(), 'screens bring the Code row back');
   assert.strictEqual(await page.locator('#npNote').textContent(), screensNote, 'and its note');
+  assert.strictEqual(await page.locator('#npName').getAttribute('placeholder'), 'Checkout flow', 'and its name');
   await pillsIn(page, '.tdlg', 'the dialog for screens again');
   await page.click('#npStack [data-v="html"]');
   await page.click('#npWhat [data-v="process"]');
@@ -83,6 +95,25 @@ try {
     kind: 'process',
     device: 'desktop',
   });
+  // its first cards are the process notes and skeletons, not the screens ones
+  const welcomed = (b: typeof board) => ({
+    notes: b.cards.filter(c => c.type === 'note').map(c => c.title),
+    docs: b.cards.flatMap(c => (c.type === 'doc' ? [[c.role, c.body]] : [])),
+    stamps: b.cards.filter(c => c.type === 'stamp').length,
+  });
+  const starts = welcomeFor('process');
+  assert.deepStrictEqual(
+    welcomed(board),
+    {
+      notes: starts.notes.map(n => n.title),
+      docs: [
+        ['rules', starts.rules],
+        ['design', starts.design],
+      ],
+      stamps: 1,
+    },
+    'a process board starts with the process notes, and rules and design cards that start as headings',
+  );
   const saved = JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${board.id}.json`), 'utf8'));
   assert.strictEqual(saved.proto.kind, 'process', 'the kind is saved with the board');
   for (const f of kitFiles) assert.ok(fs.existsSync(code('prototypes/leave-flow', f)), `${f} is there`);
@@ -136,10 +167,34 @@ try {
   const html = await made({ name: 'Onboarding', stack: 'html', kind: 'process' });
   assert.ok(html?.kind === 'prototype');
   assert.deepStrictEqual([html.proto.stack, html.proto.kind], ['react', 'process'], 'a process is never plain HTML');
+  // Myra is told this board is a process, and reads its cards that way
+  const q = 'what do you read here?';
+  await send(q);
+  const onProcess = (await sentFor(q)).prompt;
+  assert.match(onProcess, /"prototype":\{[^}]*"kind":"process"/, 'the board she is shown says it is a process');
+  assert.ok(onProcess.includes('PROCESS BOARD:'), 'and she is told how to read one');
+  assert.ok(onProcess.includes('a step with nobody to do it'), 'to ask about what is missing');
   const screens = await made({ name: 'Landing', stack: 'html', kind: 'flowchart' });
   assert.ok(screens?.kind === 'prototype');
   assert.deepStrictEqual(screens.proto, { dir: 'prototypes/landing', stack: 'html' }, 'any other kind is screens');
   assert.ok(!fs.existsSync(code('prototypes/landing', 'src/engine')), 'and has no kit');
+  assert.deepStrictEqual(
+    welcomed(screens),
+    {
+      notes: WELCOME_NOTES.map(n => n.title),
+      docs: [
+        ['rules', undefined],
+        ['design', undefined],
+      ],
+      stamps: 1,
+    },
+    'screens start with their own notes and empty rules and design cards',
+  );
+  const q2 = 'and what do you read here?';
+  await send(q2);
+  const onScreens = (await sentFor(q2)).prompt;
+  assert.ok(!onScreens.includes('PROCESS BOARD:'), 'she is not told to read screens as a process');
+  assert.doesNotMatch(onScreens, /"kind":"process"/, 'and the board she is shown does not say so');
   assert.deepStrictEqual(l.errors, []);
 } finally {
   await l.close();

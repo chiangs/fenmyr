@@ -4,7 +4,7 @@
 // sound) fails here until the note changes with it. The notes also keep to her voice.
 import assert from 'node:assert';
 import { allCardTypes, labelOf, missedOf, partsOf, typesWith } from '../src/shared/cardTypes.ts';
-import { WELCOME_NOTES, WHAT_I_SEE } from '../src/web/proto/welcomeWords.ts';
+import { PROCESS_NOTES, WELCOME_NOTES, WHAT_I_SEE, welcomeFor } from '../src/web/proto/welcomeWords.ts';
 
 assert.ok(
   WELCOME_NOTES.some(n => n.text === WHAT_I_SEE),
@@ -48,9 +48,30 @@ for (const key of ['by', 'album', 'released'])
     `a Spotify card has the ${key} the note says she gets`,
   );
 
-// her voice (DESIGN.md): no long dashes, and ✦ at most once on a note
-for (const n of WELCOME_NOTES) {
+// her voice (DESIGN.md): no long dashes, and ✦ at most once on a note, on a process board's notes too
+for (const n of [...WELCOME_NOTES, ...PROCESS_NOTES]) {
   assert.ok(!/[—–]/.test(n.title + n.text), `“${n.title}” has no long dash`);
   assert.ok((n.text.match(/✦/g) ?? []).length <= 1, `“${n.title}” uses ✦ at most once`);
 }
+
+// a process board's notes are its own, and its rules and design cards start as headings with nothing under them, so the
+// builder reads them as nothing said until the person writes there; screens start with none of either
+const starts = welcomeFor('process');
+assert.strictEqual(starts.notes, PROCESS_NOTES, 'a process board has the process notes');
+assert.ok(
+  starts.notes.every(n => !WELCOME_NOTES.some(w => w.title === n.title)),
+  'and none of the screens notes',
+);
+for (const [what, text] of [
+  ['rules', starts.rules],
+  ['design', starts.design],
+] as const) {
+  const lines = text.split('\n').filter(Boolean);
+  assert.ok(lines.length >= 3 && lines.every(l => l.startsWith('## ')), `the ${what} skeleton is only headings`);
+}
+assert.deepStrictEqual(
+  welcomeFor(undefined),
+  { notes: WELCOME_NOTES, rules: '', design: '' },
+  'screens start with their notes and empty cards',
+);
 console.log('myraSees: ok');
