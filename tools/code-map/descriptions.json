@@ -1161,6 +1161,7 @@
     "tests/wireKindStyle.ts": "Tests in the app that the kind kept in the settings is read back when the app starts, so the next wire is Flow with its arrowhead or Hierarchy angled, and any other kind leaves it Plain.",
     "tests/wireOrder.ts": "Tests with no app the order of a card’s wires: children left to right, branches top to bottom, tops within 20 px as one row, sources as they came, and a card with no place last.",
     "tests/wireOrderBuild.ts": "Tests with no app that a card’s wires reach the builder in the order of where their cards sit, that nothing of an angled wire does, and that the prompt says what the order is.",
+    "tests/wireParentFirst.ts": "Tests with no app that a Hierarchy wire is listed parent first, the higher card or the left one within 20 px, an arrowhead at the parent reading as start, and that other wires stay as drawn.",
     "tests/wireRoute.ts": "Tests with no app the route of an angled wire: facing sides, top to bottom unless cards overlap, a shared bar, the turn, pins, an L, arrowhead and words, and what a file may say of angled and turn.",
     "tests/wireTurn.ts": "The dot in the middle of an angled wire's bar: it puts the bar on the pointer, wires that share an end follow, a cancel puts every turn back, a reload keeps them, and an L has no dot.",
     "tests/wireWords.ts": "A wire’s words are drawn at the middle of its line, bent or not, in the board’s colour and ink and a note name’s font, cut short with … and whole on hover or select, under the bend handle.",
