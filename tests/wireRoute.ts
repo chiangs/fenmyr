@@ -64,6 +64,41 @@ await c.check('a child beside its parent uses the right and left middles', () =>
   assert.deepStrictEqual(at(back.pts, 0), { x: 494, y: 90 }, 'and the other way round');
 });
 
+await c.check('a wide chart: every child leaves the parent’s bottom, the outer ones too', () => {
+  const top = box(400, 0, 220, 100);
+  const routes = [0, 250, 500, 750, 1000].map(x => angledRoute(top, box(x, 200, 220, 100), undefined, undefined, 0.5));
+  assert(
+    routes.every(r => r.axis === 'v'),
+    'all run top to bottom',
+  );
+  assert.strictEqual(new Set(routes.map(r => JSON.stringify(at(r.pts, 0)))).size, 1, 'one start');
+  assert.deepStrictEqual(at(routes[0]?.pts ?? [], 0), { x: 510, y: 106 }, 'the bottom middle');
+  assert.strictEqual(new Set(routes.map(r => at(r.pts, 1).y)).size, 1, 'one bar');
+  assert.strictEqual(at(routes[4]?.pts ?? [], 1).y, 150, 'halfway down the gap');
+  assert.deepStrictEqual(at(routes[4]?.pts ?? [], 3), { x: 1110, y: 194 }, 'into the top of the furthest child');
+});
+
+await c.check('cards side by side that overlap vertically use the right and left middles', () => {
+  const { pts, axis } = angledRoute(box(0, 0), box(500, 0), undefined, undefined, 0.5);
+  assert.strictEqual(axis, 'h');
+  assert.deepStrictEqual(at(pts, 0), { x: 206, y: 50 }, 'out of the right middle');
+  assert.deepStrictEqual(at(pts, 3), { x: 494, y: 50 }, 'into the left middle');
+  assert(square(pts));
+});
+
+await c.check('a near miss stays sideways until one card is more than the outsets above the other', () => {
+  const lower = angledRoute(box(0, 0), box(500, 8), undefined, undefined, 0.5);
+  assert.strictEqual(lower.axis, 'h', '8 px lower, still overlapping');
+  const gap = (g: number) => angledRoute(box(0, 0), box(500, 100 + g), undefined, undefined, 0.5).axis;
+  assert.strictEqual(gap(8), 'h', 'an 8 px gap');
+  assert.strictEqual(gap(12), 'h', 'a 12 px gap, the two outsets');
+  assert.strictEqual(gap(13), 'v', 'a 13 px gap');
+  const close = (dx: number, dy: number) =>
+    angledRoute(box(0, 0), box(200 + dx, 100 + dy), undefined, undefined, 0.5).axis;
+  assert.strictEqual(close(3, 5), 'v', 'within the outsets both ways: the bigger gap, up and down');
+  assert.strictEqual(close(5, 3), 'h', 'and sideways');
+});
+
 await c.check('turn moves the bar along the run between the ends', () => {
   const barAt = (turn: number) => at(angledRoute(parent, below, undefined, undefined, turn).pts, 1).y;
   assert.strictEqual(barAt(0.25), 106 + 0.25 * (294 - 106), 'a quarter of the way');

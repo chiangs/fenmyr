@@ -49,13 +49,15 @@ function facing(c: Box, axis: Axis, toward: Point): Point {
 }
 
 /** The line from card a to card b. An end pinned to a card's edge leaves straight out from that side. An end with no pin
- *  sits on the middle of the side that faces the other end, along the axis the cards are further apart on, or along the
- *  axis of the pinned end it faces. Two ends on one axis make a Z, whose middle segment sits turn of the way from a to b
- *  (0 at a, 1 at b), so wires that leave one card level share one bar. Ends on two axes make an L, and turn is ignored. */
+ *  sits on the middle of the side that faces the other end, or on the side of the pinned end it faces. It runs top to
+ *  bottom whenever one card is more than the two outsets above the other, so the outer children of a wide chart still
+ *  leave their parent's bottom, and side to side only when the cards overlap vertically. Two ends on one axis make a Z,
+ *  whose middle segment sits turn of the way from a to b (0 at a, 1 at b), so wires that leave one card level share one
+ *  bar. Ends on two axes make an L, and turn is ignored. */
 export function angledRoute(a: Box, b: Box, pa: Pin | undefined, pb: Pin | undefined, turn: number): Route {
   const gapY = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h)),
     gapX = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w)),
-    free: Axis = gapY >= gapX ? 'v' : 'h',
+    free: Axis = gapY > 2 * OUTSET ? 'v' : gapX > 2 * OUTSET ? 'h' : gapY >= gapX ? 'v' : 'h',
     sa = pa && sideOf(pa),
     sb = pb && sideOf(pb),
     axisA = sa ? axisOf(sa) : sb ? axisOf(sb) : free,
