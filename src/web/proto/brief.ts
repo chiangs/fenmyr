@@ -2,7 +2,7 @@ import { rankCards } from '../../shared/contextFit.ts';
 import { isGuide } from '../../shared/guides.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { sitsIn } from '../../shared/processSeed.ts';
-import { type Arrow, arrowOf } from '../../shared/wireArrow.ts';
+import { type Heads, kindOf, parentFirst } from '../../shared/wireKind.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { inBranchOrder } from '../../shared/wireOrder.ts';
 import { idOf, type SendItem, type SketchItem, sendList } from './sketchSend.ts';
@@ -22,13 +22,14 @@ function layout(c: Card, screens: ReadonlyMap<string, Card>) {
 export const screensOf = (cards: readonly Card[]) =>
   new Map(cards.filter(c => c.type === 'screen').map(c => [c.id, c]));
 
-type WireTo = { to: string; arrow: Arrow; label?: string; optional?: boolean };
+type WireTo = { to: string; arrow: Heads; kind?: 'flow' | 'hierarchy'; label?: string; optional?: boolean };
 
 /** The wires between `items`, each under the id it starts from, which `brief` lists them on, in the order of where their
- *  cards sit (`inBranchOrder`), so a card's branches are read top to bottom and then left to right. A wire to a card that
- *  is not among them is left out: the builder has nothing to read at its other end. A wire to a stroke goes to its sketch,
- *  unless the sketch is in a section or on a screen: its id is that container's, which a wire to the container already
- *  uses, so the two could not be told apart. */
+ *  cards sit (`inBranchOrder`), so a card's branches are read top to bottom and then left to right. A hierarchy wire
+ *  starts from its parent whichever end it was drawn from (`parentFirst`). A wire to a card that is not among them is
+ *  left out: the builder has nothing to read at its other end. A wire to a stroke goes to its sketch, unless the sketch is
+ *  in a section or on a screen: its id is that container's, which a wire to the container already uses, so the two could
+ *  not be told apart. */
 export function wiresOf(items: readonly SendItem[], wires: readonly Wire[]) {
   const sent = new Map<string, string>(),
     places = new Map<string, Card>(),
@@ -40,16 +41,23 @@ export function wiresOf(items: readonly SendItem[], wires: readonly Wire[]) {
     if (item.type === 'sketch') for (const s of item.strokes) places.set(s.id, s);
     else places.set(idOf(item), item.type === 'sketched' ? item.container : item);
   }
-  for (const l of inBranchOrder(wires, id => places.get(id))) {
-    const a = sent.get(l.a),
-      b = sent.get(l.b);
+  const placeOf = (id: string) => places.get(id);
+  for (const listed of inBranchOrder(
+    wires.map(w => parentFirst(w, placeOf)),
+    placeOf,
+  )) {
+    const { wire: l } = listed,
+      a = sent.get(listed.a),
+      b = sent.get(listed.b);
     if (a !== undefined && b !== undefined && a !== b) {
-      const label = cleanLabel(l.label);
+      const label = cleanLabel(l.label),
+        kind = kindOf(l);
       // a dashed wire is an optional path: the builder is told that, never how the line is drawn, so an angled wire, which
       // is only drawn that way, says nothing
       const wire: WireTo = {
         to: b,
-        arrow: arrowOf(l),
+        arrow: listed.heads,
+        ...(kind === 'plain' ? {} : { kind }),
         ...(label ? { label } : {}),
         ...(l.dash ? { optional: true } : {}),
       };

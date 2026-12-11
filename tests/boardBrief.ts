@@ -5,6 +5,8 @@
 // optional that isn't true.
 import assert from 'node:assert';
 import { readBoardBrief } from '../src/kit/process/engine/board.ts';
+import type { Card, Wire } from '../src/shared/model.ts';
+import { buildBriefs } from '../src/web/proto/brief.ts';
 import { checks } from './support/checks.ts';
 
 const c = checks();
@@ -23,6 +25,8 @@ const sent = {
         { to: 'pay', arrow: 'end', label: 'Approve' },
         { to: 'paid', arrow: 'both', label: 'Skip', optional: true },
         { to: 'lane', arrow: 'none' },
+        { to: 'check', arrow: 'start', kind: 'hierarchy' },
+        { to: 'pay', arrow: 'end', kind: 'flow' },
       ],
     },
     { id: 'todo', type: 'checklist', title: 'Before paying', items: [{ t: 'Receipt', done: true }] },
@@ -82,7 +86,8 @@ await c.check('a wire with no card to go to, an unknown arrow, a bad label or op
     ['a card that is not text', { to: 4, arrow: 'end' }],
     ['no arrow', { to: 'pay' }],
     ['an arrow of true, as the board stores it', { to: 'pay', arrow: true }],
-    ['an arrow it is not told of', { to: 'pay', arrow: 'start' }],
+    ['an arrow it is not told of', { to: 'pay', arrow: 'sideways' }],
+    ['a kind it is not told of', { to: 'pay', arrow: 'end', kind: 'loop' }],
     ['a label that is not text', { to: 'pay', arrow: 'end', label: 3 }],
     ['an optional of false', { to: 'pay', arrow: 'end', optional: false }],
     ['an optional that is not true', { to: 'pay', arrow: 'end', optional: 'yes' }],
@@ -93,6 +98,27 @@ await c.check('a wire with no card to go to, an unknown arrow, a bad label or op
 await c.check('one bad card refuses the board, since what it was sent is then not what it says', () => {
   assert.strictEqual(readBoardBrief(withCard({ id: 'n' })), null);
   assert.notStrictEqual(readBoardBrief(withCard({ id: 'n', type: 'note' })), null);
+});
+
+// The page's brief and the kit's reader are written apart, so a board the page sends must be one the kit reads: a process
+// build whose brief the kit refused would fail before it ran.
+await c.check('what the page sends for a board with lanes and every kind of wire is a board the kit reads', () => {
+  const base = { w: 120, h: 60, r: 0, color: 'white' };
+  const note = (id: string, x: number, y: number): Card => ({ ...base, id, type: 'note', x, y, title: id });
+  const lane: Card = { ...base, id: 'lane', type: 'section', x: 0, y: 0, w: 600, h: 300, name: 'Priya' };
+  const wires: Wire[] = [
+    { id: 'w1', a: 'a', b: 'b', arrow: true, kind: 'flow' },
+    { id: 'w2', a: 'c', b: 'a', arrow: true, kind: 'hierarchy', angled: true },
+    { id: 'w3', a: 'b', b: 'c', dash: true, label: 'maybe' },
+  ];
+  const board = { cards: [lane, note('a', 20, 20), note('b', 300, 20), note('c', 20, 200)], wires };
+  const { briefs } = buildBriefs(board, new Set(), false);
+  const brief = readBoardBrief({ v: 1, cards: briefs.map(b => JSON.parse(b.text)) });
+  assert.notStrictEqual(brief, null, `the kit reads it: ${briefs.map(b => b.text).join('\n')}`);
+  assert.ok(
+    brief?.cards.some(x => x.wires?.some(w => w.kind === 'hierarchy')),
+    'with its hierarchy wire kept',
+  );
 });
 
 c.done();

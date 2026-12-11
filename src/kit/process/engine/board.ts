@@ -2,11 +2,14 @@
 // them, each as the page briefs it. Fenmyr writes it before each build and the builder never changes it, so it says what
 // the flow was made from, whatever the flow has become since. It is read here, once, and what isn't one is refused.
 
-const ARROWS = ['none', 'end', 'both'] as const;
+// "start" is an arrowhead pointing back at the card the wire is listed on: a hierarchy wire is always listed on its parent
+const ARROWS = ['none', 'end', 'both', 'start'] as const;
 type Arrow = (typeof ARROWS)[number];
+const KINDS = ['flow', 'hierarchy'] as const;
+type Kind = (typeof KINDS)[number];
 
-// a wire drawn from a card to another, the way its card lists it
-type BriefWire = { to: string; arrow: Arrow; label?: string; optional?: true };
+// a wire drawn from a card to another, the way its card lists it, with its kind when it has one
+type BriefWire = { to: string; arrow: Arrow; kind?: Kind; label?: string; optional?: true };
 
 // a card's own words (a note's title and body, a checklist's items, a section's name) stay as they were sent, beside the
 // parts every card has: its id and type, the section it sits in when it sits in one, and its wires
@@ -17,15 +20,18 @@ export type BoardBrief = { v: 1; cards: BriefCard[] };
 type Raw = Record<string, unknown>;
 const isRecord = (x: unknown): x is Raw => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isArrow = (x: unknown): x is Arrow => ARROWS.some(a => a === x);
+const isKind = (x: unknown): x is Kind => KINDS.some(k => k === x);
 const isText = (x: unknown): x is string => typeof x === 'string' && x !== '';
 
 function readWire(x: unknown): BriefWire | null {
   if (!isRecord(x) || !isText(x.to) || !isArrow(x.arrow)) return null;
   if (x.label !== undefined && typeof x.label !== 'string') return null;
   if (x.optional !== undefined && x.optional !== true) return null;
+  if (x.kind !== undefined && !isKind(x.kind)) return null;
   return {
     to: x.to,
     arrow: x.arrow,
+    ...(x.kind !== undefined ? { kind: x.kind } : {}),
     ...(x.label !== undefined ? { label: x.label } : {}),
     ...(x.optional ? { optional: true } : {}),
   };

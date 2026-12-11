@@ -4,6 +4,7 @@ import type { Card, CardOf, Wire } from '../../shared/model.ts';
 import type { MyraReply } from '../../shared/myraReply.ts';
 import { removeCards } from '../../shared/removeCards.ts';
 import { setArrow } from '../../shared/wireArrow.ts';
+import { applyKind } from '../../shared/wireKind.ts';
 import { setLabel } from '../../shared/wireLabel.ts';
 import { boxOf, nearestEmptySpot } from '../canvas/emptySpot.ts';
 import { pullFromTray } from '../canvas/tray.ts';
@@ -180,6 +181,8 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     if (!Array.isArray(p) && p.label) setLabel(wire, p.label);
     if (!Array.isArray(p) && p.dash) wire.dash = true;
     if (!Array.isArray(p) && p.angled) wire.angled = true;
+    // the bar's rule, after her own words: hierarchy angles the wire, flow gives it an arrowhead at b only if it has none
+    if (!Array.isArray(p) && p.kind) applyKind(wire, p.kind);
     b.wires.push(wire);
   }
   // wireframes: real screens built from the pieces, left to right, with arrows for the flow
