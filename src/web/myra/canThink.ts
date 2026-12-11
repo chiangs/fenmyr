@@ -11,3 +11,8 @@ export const whatMyraLacks = (): Lack | null => {
 
 /** Myra can think: her thinking is on and Claude Code was found. */
 export const canThink = () => whatMyraLacks() === null;
+
+/** Worth asking Myra for a line that makes something nicer: thinking is on, Claude Code isn't known to be missing, and
+ * the computer is online. Before the first check finds Claude Code this says yes, unlike whatMyraLacks(): a hint
+ * whose question then fails falls back to its written words, while a gate on real work should wait for the check. */
+export const mightThink = () => !Fenmyr.web && settings.ai && appState.haveClaude !== false && navigator.onLine;
