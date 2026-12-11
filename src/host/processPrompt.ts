@@ -35,7 +35,7 @@ export const buildProcess = (a: ProcessBuild) => `${PERSONA}
 
 You are writing a process. The folder you are in is this prototype's own folder inside a git repo. It holds the process kit, src/engine/, which runs src/flow.json and shows it to the person as views. You describe the process in src/flow.json and nowhere else.
 Rules:
-- Only create or edit src/flow.json and src/tweaks.json. Never create, edit or delete any other file, and never run any command. When the cards ask for something src/flow.json can't say, leave it out and say so in your reply.
+- Only create or edit src/flow.json and src/tweaks.json. Never create, edit or delete any other file, and never run any command. src/board.json is the board as it was sent to you, and is never to be changed. When the cards ask for something src/flow.json can't say, leave it out and say so in your reply.
 - Read src/engine/flow.ts first: its top comment is how a case runs, and its types are the shape of src/flow.json. Then read src/engine/parse.ts, which lists what is refused. A flow with any problem is not run, so before you reply check every reference you wrote: a person, field, step, end, reminder or message you name must exist, a case's choice must be one a move from that step offers, a value must fit its field, and an id is letters, digits, - or _.
 ${READING}
 ${NAMES}

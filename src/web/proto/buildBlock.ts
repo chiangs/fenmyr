@@ -1,4 +1,4 @@
-import { type BuildRecord, buildHead, buildState, fileLines } from '../../shared/build.ts';
+import { type BuildRecord, buildHead, buildState, fileLines, putBackWords } from '../../shared/build.ts';
 import { type ContextUse, leftWords, partWords, readList, shareWords } from '../../shared/contextFit.ts';
 import { VIBE_LINE } from '../../shared/vibe.ts';
 import { session } from '../core/state.ts';
@@ -84,12 +84,18 @@ function phasePieces(a: BuildRecord): Piece[] {
         ),
       ];
     case 'built': {
-      const outside = s.end.outside.length
+      const kept = s.end.putBack?.length ? [putBackWords(s.end.putBack)] : [],
+        outside = s.end.outside.length
           ? [`Also changed outside this prototype: ${s.end.outside.join(', ')}. Undo this build won’t put that back.`]
           : [],
         check = checkShown(a),
         checks = check ? [check.line] : [],
-        marks = [...files.map((): Mark => 'done'), ...outside.map((): Mark => 'bad'), ...(check ? [check.mark] : [])];
+        marks = [
+          ...files.map((): Mark => 'done'),
+          ...kept.map((): Mark => 'done'),
+          ...outside.map((): Mark => 'bad'),
+          ...(check ? [check.mark] : []),
+        ];
       // a click on a card mustn't take the record with it
       const links = s.end.from.slice(0, MAX_FROM).flatMap((id): Button[] => {
         const b = sourceButton(id);
@@ -99,7 +105,7 @@ function phasePieces(a: BuildRecord): Piece[] {
       // the record says when it no longer shows: a click mustn't take the record with it
       const fix = fixButton(a),
         fixing: Piece[] = fix ? [{ slot: 'other', button: { ...fix, after: 'stay' } }] : [];
-      return [box([...files, ...outside, ...checks], marks), ...fixing, ...made];
+      return [box([...files, ...kept, ...outside, ...checks], marks), ...fixing, ...made];
     }
     case 'failed':
       return [box(files)];

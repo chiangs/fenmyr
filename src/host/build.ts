@@ -14,8 +14,9 @@ import { claudeCode, quitting } from './claudeCode.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
 import { listModels, parseChoice } from './models.ts';
+import { PROCESS_FILES, writeBoard } from './processFiles.ts';
 import { buildProcess } from './processPrompt.ts';
-import { filesSince, installed, snapshot } from './prototypes.ts';
+import { filesSince, installed, putBackExcept, snapshot } from './prototypes.ts';
 import { ensureUiFiles } from './protoUi.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
 
@@ -211,6 +212,8 @@ export function startBuild(
       ignoreRepo: fit.ignoreRepo,
       pictures: pictures.join('\n'),
     };
+    // a process build is sent the board as a file it never changes, after the snapshot so Undo this build puts it back
+    if (isProcess) writeBoard(path.join(s.root, dir), fit.cards);
     const prompt = isProcess
       ? buildProcess(told)
       : buildPrototype({ ...told, stack, vibe: fit.vibe, packages: installed(s.root).join(', ') });
@@ -219,7 +222,7 @@ export function startBuild(
         cwd: path.join(s.root, dir),
         prompt,
         readable: pictures.length ? [shots] : [],
-        access: 'edit',
+        access: isProcess ? 'process' : 'edit',
         model,
         signal: stop.signal,
       },
@@ -227,10 +230,14 @@ export function startBuild(
     ).finally(() => fs.rmSync(shots, { recursive: true, force: true }));
     // Claude Code can finish in the moment before the kill lands. The person was told it stopped, so it did.
     stop.signal.throwIfAborted();
+    // a process build changes its flow and nothing else, whatever the builder did: the rest goes back as it was
+    // and the board it was sent stays as it was sent, whatever the builder wrote there
+    if (isProcess) writeBoard(path.join(s.root, dir), fit.cards);
+    const putBack = isProcess ? await putBackExcept(s.root, dir, snap, PROCESS_FILES) : [];
     const files = await changed(),
       strays = (await outside(s.root, dir)).filter(p => !before.has(p));
     const { text: reply, sources, next } = splitBuildReply(said);
-    end({ id, ...named, type: 'done', text: reply, snapshot: snap, files, outside: strays, sources, next });
+    end({ id, ...named, type: 'done', text: reply, snapshot: snap, files, outside: strays, putBack, sources, next });
   };
   run().catch(async e => {
     const snapshot = saved?.snapshot ?? null;
