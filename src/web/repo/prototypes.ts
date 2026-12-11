@@ -131,6 +131,7 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = '', first?: Proto[
   const root = p.repo.path,
     title = esc(`New prototype in “${f.name}”`),
     note = first ? PROCESS_NOTE : SCREENS_NOTE,
+    hint = first ? PROCESS_NAME : SCREENS_NAME,
     hideCode = first ? ' hidden' : '',
     whats = segHtml({
       label: 'What',
@@ -151,7 +152,7 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = '', first?: Proto[
       attrs: 'id="npStack"',
     });
   const d = showDialog(`<div class="tdlg" role="dialog"><h3>${title}</h3>
-    <label>Name<input id="npName" placeholder="${SCREENS_NAME}"></label>
+    <label>Name<input id="npName" placeholder="${hint}"></label>
     <div class="tdlg-row"><span>What</span>${whats}</div>
     <div class="tdlg-row" id="npCode"${hideCode}><span>Code</span>${stacks}</div>
     <p class="set-note" id="npNote">${note}</p>
