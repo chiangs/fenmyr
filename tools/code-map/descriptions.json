@@ -769,6 +769,7 @@
     "tests/fixtures/protoBuild.ts": "Seeded chats of a prototype after one build, built, failed or cut off by quitting, for the visual check.",
     "tests/flakes.ts": "Tests the CI ledger from saved gh output: what attempt 1 of a rerun failed on, which reruns passed on the same commit, and the table.",
     "tests/checks.ts": "Tests the shared checks harness in Node: what a failed check prints for GitHub and the flake ledger, the escapes, the assertion that names the checks, and the hooks around each check.",
+    "tests/wonderStale.ts": "Checks Myra's head tilt on an empty chat belongs to the opening that asked for it: New chat drops a tilt still waiting for her to land, so a used chat emptied later gets no late tilt.",
     "tests/zipHost.ts": "Tests with no app the Fenmyr zip on disk: a video written and read back whole, unsafe or foreign zips refused with nothing made, and missing parts counted.",
     "tests/fontKeys.ts": "Tests the font picker from the keyboard: Esc anywhere in it, the arrow keys, and every font on the computer found by search.",
     "tests/fontUse.ts": "Tests the font picker’s Use row: one run of text, a name landing only once Google Fonts sends it, and what it says when it can’t.",
