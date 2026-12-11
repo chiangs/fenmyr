@@ -4,6 +4,7 @@
 // be read folds the code column, which a new prototype has nothing in yet, to give the board its room.
 import assert from 'node:assert';
 import fs from 'node:fs';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { still } from './support/settled.ts';
@@ -11,6 +12,7 @@ import { still } from './support/settled.ts';
 const { work, repo } = freshRepo('fenmyr-fit-');
 const l = await launch({ claude: true });
 const { page } = l;
+const c = checks();
 // The lag knob also delays style changes that have no transition. The app measures the stage and the panels over it
 // the moment it opens the prototype, and the code column folds at once, so a delay on the columns, the stage or the
 // panels would fit the cards to the board as it was before.
@@ -201,6 +203,30 @@ try {
   assertAllInView(processBoard, 'a new process at 1440 x 900', NEW);
   assert(processBoard.z >= READABLE, `at a zoom that can be read (${processBoard.z})`);
 
+  // a window with room for every column: a screens board keeps its code column open, and a process board's starts
+  // folded, since its code is for checking a build and not for shaping the process
+  await resize(2200, 900);
+  await newPrototype('Room');
+  await c.check('a screens board with room keeps its code column open', async () => {
+    assert.strictEqual((await look()).codeFolded, false);
+  });
+  // a process's code is for checking a build, so its column starts folded even where there is room for it
+  await newPrototype('Room process', 'process');
+  await c.check('a process board starts with its code column folded', async () => {
+    assert.strictEqual((await look()).codeFolded, true);
+  });
+  await c.check('and a column its person opens stays open when they come back to the board', async () => {
+    await page.click('[data-p="code"] .pr-strip');
+    await page.waitForFunction(() => !document.querySelector('[data-p="code"]')?.classList.contains('folded'));
+    const id = await page.evaluate(() => window.__fenmyr.curBoard()?.id ?? '');
+    await page.evaluate(() => window.__fenmyr.openBoard('plain'));
+    await page.waitForFunction(() => window.__fenmyr.curBoard()?.id === 'plain');
+    await page.evaluate(id => window.__fenmyr.openBoard(id), id);
+    await page.waitForFunction(id => window.__fenmyr.curBoard()?.id === id, id);
+    await still(page);
+    assert.strictEqual((await look()).codeFolded, false);
+  });
+
   // a wide window and a short, narrower one, each with a column that has room
   for (const [width, height, screens] of [
     [2200, 900, ['a', 'b', 'c']],
@@ -220,6 +246,7 @@ try {
     );
   }
   assert.deepStrictEqual(l.errors, []);
+  c.done();
   console.log('WELCOME FIT OK');
 } finally {
   await l.close();

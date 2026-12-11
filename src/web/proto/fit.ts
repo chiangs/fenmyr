@@ -6,6 +6,9 @@ export type Foldable = Exclude<Pane, 'preview'>;
 export type Layout = { chat: number; preview: number; code: number; closed: Foldable[] };
 
 export const DEFAULT_LAYOUT: Layout = { chat: 320, preview: 400, code: 360, closed: [] };
+// A board nobody has laid out yet. A process's code is the kit's files and its flow, there to check a build by and not to
+// shape the process with, so its column starts folded.
+export const defaultLayout = (isProcess: boolean): Layout => ({ ...DEFAULT_LAYOUT, closed: isProcess ? ['code'] : [] });
 export const MIN = { chat: 280, preview: 320, code: 260, canvas: 300 };
 export const STRIP = 30;
 export const DIVIDER = 6;

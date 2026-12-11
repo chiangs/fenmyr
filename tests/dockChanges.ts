@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { rect, still } from './support/settled.ts';
@@ -31,6 +32,7 @@ const l = await launch({
 });
 const { page } = l;
 const standIn = buildStandIn(l);
+const c = checks();
 // The lag knob also delays style changes that have no transition. The app ends a column's slide with a timer set to its
 // 240 ms and sizes the pane when that timer fires, so a delay on the column would put the timer ahead of the slide.
 const CHANGES_AT_ONCE = '.pr-pane';
@@ -228,7 +230,41 @@ try {
   await page.evaluate(() => document.getElementById('clearChats')?.click());
   await until(async () => (await head()).counter === null, 'Clear all chats takes the build it counted');
   assert.deepStrictEqual((await head()).dots, [], 'and its dots');
+
+  // a process board's code column starts folded; the counter opens it on the file the build changed
+  await page.evaluate(async repo => {
+    const proto = await window.Fenmyr.protoCreate({ root: repo, name: 'Leave', stack: 'react', kind: 'process' });
+    await window.Fenmyr.save({
+      id: 'pp',
+      name: 'Leave',
+      folder: 'pf',
+      kind: 'prototype',
+      proto,
+      cards: [],
+      wires: [],
+      tray: [],
+    });
+    await window.__fenmyr.refreshBoards();
+    await window.__fenmyr.openBoard('pp');
+  }, repo);
+  await until(async () => (await head()).dots.length === 0 && (await head()).git !== '', 'the process board opens');
+  await still(page);
+  await c.check('a process board opens with its code column folded', async () => {
+    assert.strictEqual((await head()).folded, true);
+  });
+  await build('Change the flow.', { 'src/flow.json': '{"name":"Leave","steps":[],"people":[]}\n' });
+  await landed('Change the flow.');
+  await c.check('and its changes counter opens the folded column on a file the build changed', async () => {
+    // the build's own file, and the board's cards, which a process build writes beside it for the builder to read
+    await until(async () => (await head()).counter === '2 changes', 'the build is counted');
+    await page.click('#mcChanges');
+    await until(async () => !(await head()).folded && (await head()).focused !== '', 'the column opens');
+    const h = await head();
+    assert.deepStrictEqual(h.dots.sort(), ['src/board.json', 'src/flow.json'], 'both changed files carry the dot');
+    assert.ok(h.dots.includes(h.shown), `and the column is on one of them (${h.shown})`);
+  });
   assert.deepStrictEqual(l.errors, []);
+  c.done();
   console.log('DOCK CHANGES OK');
 } finally {
   await l.close();
