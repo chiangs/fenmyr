@@ -66,6 +66,7 @@ try {
     '[data-set="winButtons"]',
     '#curPrev',
     '[data-set="fancyCursor"]',
+    '[data-set="cursorTag"]',
     '[data-set="colourNames"]',
     '[data-set="thickFocus"]',
     '[data-set="straightCards"]',

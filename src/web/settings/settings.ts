@@ -79,6 +79,8 @@ export const DEFAULTS = {
   chatMax: '60',
   cursor: '#f6b45e',
   fancyCursor: true,
+  // the name tag beside Fenmyr's cursor; off leaves the pointer, hands and arrows without it
+  cursorTag: true,
 };
 type Defaults = typeof DEFAULTS;
 
