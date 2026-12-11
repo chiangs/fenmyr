@@ -16,14 +16,32 @@ import { type Prototype, SPEC_MAX, whenSpecAsked } from './specAsk.ts';
 const nameOf = (spec: string) =>
   (spec.match(/^#[ \t]+(.+)$/m)?.[1] ?? '').replace(/\\([\\|<])/g, '$1').trim() || 'Process';
 
+// What the card says it is, under the spec's first heading: a printout of the process as the preview showed it, which
+// the person's edits don't reach and Myra and the builder leave out of the process, so a change goes where it counts, on
+// the cards.
+const snapshotNote = (at: Date) => {
+  const day = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const time = at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `> A snapshot of the process as the preview showed it on ${day} at ${time}. Editing it here changes nothing: ask Myra in the chat for changes, and press Put spec on board again for a fresh one.`;
+};
+
+function withNote(spec: string, at: Date) {
+  const note = snapshotNote(at),
+    heading = /^#[ \t]+.*$/m.exec(spec);
+  if (!heading) return `${note}\n\n${spec}`;
+  const end = heading.index + heading[0].length;
+  return `${spec.slice(0, end)}\n\n${note}${spec.slice(end)}`;
+}
+
 function put(spec: string) {
   const b = session.board;
   if (b.kind !== 'prototype') return;
   const title = `${nameOf(spec)} spec`,
+    body = withNote(spec, new Date()),
     have = b.cards.find(c => c.id === b.proto.spec);
   if (have?.type === 'doc') {
     have.title = title;
-    have.body = spec;
+    have.body = body;
     // the card's own words are the spec now; what the editor kept of the last one would be shown in their place
     delete have.doc;
     renderCard(have, true);
@@ -34,7 +52,7 @@ function put(spec: string) {
     selectOnly([have.id]);
     return;
   }
-  const made = card('doc', { title, body: spec });
+  const made = card('doc', { title, body });
   b.cards.push(made);
   renderCard(made, true);
   placeInView([made]);

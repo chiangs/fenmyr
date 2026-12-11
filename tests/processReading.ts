@@ -1,6 +1,8 @@
 // What Myra is told on a process board: its cards are a process, read as people, steps, moves, decisions, rules and
 // messages, summed up before the first build with a question about anything missing, and asked for as a request that
-// names them and asks for no screen. A screens board and a board that is no prototype are told none of it.
+// names them and asks for no screen. A process with its spec put on the board as a doc card is told which card, that it is
+// a snapshot of an earlier build and not the process, and that the other cards win when they disagree; one with no spec
+// card is told nothing of it. A screens board and a board that is no prototype are told none of it.
 import assert from 'node:assert';
 import { ask } from '../src/host/prompts.ts';
 
@@ -65,6 +67,23 @@ for (const says of [
   'offer numbers in the flow, such as how long a step takes, when a reminder goes out or a threshold',
 ])
   assert.ok(reading.includes(says), `she is told: ${says}`);
+
+// the spec card: named only when the board has one, and always as a printout the other cards outrank
+const SPEC =
+  'The doc card with id "sp1" is the spec Fenmyr wrote from an earlier build: a snapshot, not part of the process. It may be out of date, so when it disagrees with the other cards the other cards are right; never change it, and never ask the person which is right because of it. Changes go on the other cards.';
+assert.ok(!reading.includes('snapshot'), 'with no spec card she is told nothing of one');
+assert.strictEqual(
+  section(ask({ ...base, prototype: true, process: true, spec: '' })),
+  reading,
+  'an empty spec id is no spec card',
+);
+const printed = section(ask({ ...base, prototype: true, process: true, spec: 'sp1' }));
+assert.ok(printed.includes(SPEC), 'with one, she is told which it is and what it is');
+assert.strictEqual(printed.replace(` ${SPEC}`, ''), reading, 'and nothing else of what she reads changes');
+assert.ok(
+  ask({ ...base, prototype: true, process: false, spec: 'sp1' }) === ask({ ...base, prototype: true }),
+  'a board that is not a process is never told of a spec',
+);
 
 // no other prototype, and no other board, is told any of it
 const screens = ask({ ...base, boardJSON: '{"prototype":{"stack":"react"}}', prototype: true });
