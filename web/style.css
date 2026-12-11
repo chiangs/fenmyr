@@ -1301,6 +1301,31 @@ body.dark .card.box { background: none !important; }
 .card.wf.just-made::before { border-radius: 6px; }
 .card.screen.just-made::before { border-radius: calc(var(--fr-r, 0px) + 10px); }
 
+/* A finished checklist's confetti (cards/listBurst.ts): 12 squares from the card's centre, each to its own spot a little
+   past the card's edge. The direction is the square's place round the clock (--burst-k), nudged by random(), which draws
+   afresh at each use of --burst-a and --burst-d. Registering them with @property would draw once per square, but cost
+   every card's style on a big board (Find, in tests/perf.ts). A square keeps its random values for life, so each burst
+   makes new squares. sqrt() pushes the corners out to the card's corners. */
+.list-burst { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; }
+.list-burst i { position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 1.5px; background: var(--pink-deep);
+  --burst-a: calc(var(--burst-k, 0) * 30deg + random(-12deg, 12deg)); --burst-d: random(10px, 44px);
+  animation: list-burst 700ms cubic-bezier(.15, .7, .3, 1) both; }
+.list-burst i:nth-child(7n+2) { background: var(--card-pink); }
+.list-burst i:nth-child(7n+3) { background: var(--card-butter); }
+.list-burst i:nth-child(7n+4) { background: var(--card-mint); }
+.list-burst i:nth-child(7n+5) { background: var(--card-lilac); }
+.list-burst i:nth-child(7n+6) { background: var(--card-sky); }
+.list-burst i:nth-child(7n) { background: var(--card-peach); }
+@keyframes list-burst {
+  from { translate: 0 0; rotate: 0deg; opacity: 1; }
+  65% { opacity: 1; }
+  to {
+    translate: calc(sign(cos(var(--burst-a))) * sqrt(abs(cos(var(--burst-a)))) * (var(--burst-w, 0px) / 2 + var(--burst-d)))
+      calc(sign(sin(var(--burst-a))) * sqrt(abs(sin(var(--burst-a)))) * (var(--burst-h, 0px) / 2 + var(--burst-d)));
+    rotate: random(-420deg, 420deg); opacity: 0;
+  }
+}
+
 /* image spots: what picture goes here, until it's filled */
 .bx-ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; text-align: center; color: var(--bx-ink); pointer-events: none; overflow: hidden; }
 .bx-ph svg.ico { width: 28px; height: 28px; }
