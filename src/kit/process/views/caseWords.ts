@@ -1,5 +1,5 @@
 import { hoursText } from '../engine/cond.ts';
-import type { Case, Cond, Field, Flow, Rule, Value } from '../engine/flow.ts';
+import type { Case, Cond, Field, Flow, Hours, Move, Rule, Value } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
 import { condText, endName, personName, stepName, targetName, valueText } from '../engine/words.ts';
 
@@ -94,31 +94,39 @@ function choiceLines(flow: Flow, kase: Case): string[] {
   return [...byPerson].map(([person, picks]) => `${personName(flow, person)}: ${picks.join(', ')}`);
 }
 
-function outcomeText(flow: Flow, o: Outcome): string {
+export function outcomeText(flow: Flow, o: Outcome): string {
   if (o.loop !== undefined) return `Stopped: ${stepName(flow, o.loop)} was reached too often`;
   return o.end === undefined ? 'No end reached' : endName(flow, o.end);
 }
 
 // the first reminder that went out, as the person it waited on and for how long
-function waitedText(flow: Flow, o: Outcome): string | undefined {
+export function waitOf(flow: Flow, o: Outcome): { person: string; hours: Hours } | undefined {
   const sent = o.events.find(e => e.kind === 'reminder');
   const reminder = sent && flow.reminders.find(r => r.id === sent.reminder);
   const step = reminder && flow.steps.find(s => s.id === reminder.at);
   const began = step && o.events.findLast(e => e.kind === 'start' && e.step === step.id && e.at <= sent.at);
-  if (!(sent && step && began)) return undefined;
-  return `Waited ${hoursText(sent.at - began.at)} with ${personName(flow, step.by)}`;
+  return sent && step && began ? { person: step.by, hours: sent.at - began.at } : undefined;
+}
+
+function waitedText(flow: Flow, o: Outcome): string | undefined {
+  const wait = waitOf(flow, o);
+  return wait && `Waited ${hoursText(wait.hours)} with ${personName(flow, wait.person)}`;
+}
+
+// one move as words, "Manager approves → Pay" and what it asks of a case: "after Approve, when Amount is £1,001 or less"
+export function moveWords(flow: Flow, move: Move): Row['moves'][number] {
+  const how = [
+    move.choice === undefined ? '' : `after ${move.choice}`,
+    move.if ? `when ${condText(move.if, flow)}` : '',
+  ].filter(x => x !== '');
+  const path = `${stepName(flow, move.from)} → ${move.to.map(t => targetName(flow, t)).join(' and ')}`;
+  return { path, how: how.join(', ') };
 }
 
 function movesTaken(flow: Flow, o: Outcome): Row['moves'] {
   return o.events.flatMap(e => {
     const move = e.kind === 'move' ? flow.moves.find(m => m.id === e.move) : undefined;
-    if (!move) return [];
-    const how = [
-      move.choice === undefined ? '' : `after ${move.choice}`,
-      move.if ? `when ${condText(move.if, flow)}` : '',
-    ].filter(x => x !== '');
-    const path = `${stepName(flow, move.from)} → ${move.to.map(t => targetName(flow, t)).join(' and ')}`;
-    return [{ path, how: how.join(', ') }];
+    return move ? [moveWords(flow, move)] : [];
   });
 }
 

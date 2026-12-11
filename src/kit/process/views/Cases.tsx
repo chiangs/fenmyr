@@ -5,6 +5,9 @@ import { CaseEditor } from './CaseEditor.tsx';
 import { newCase } from './caseEdits.ts';
 import { caseRows, type Part, type Row, readFields, summaryParts } from './caseWords.ts';
 import { button, heading, muted, rowHead, table, tableBox, td, th } from './look.ts';
+import { Scorecard } from './TryScore.tsx';
+import type { Trying } from './tryRun.ts';
+import { caseNotes, type Note } from './tryWords.ts';
 
 const TONE: Record<Part['kind'], string> = {
   count: heading,
@@ -17,13 +20,16 @@ const alignOf = (right: boolean): string => (right ? ' text-right' : '');
 
 // Every case of the flow, run once: where it went, how it ended, and whether it kept the board's rules. Choosing one shows
 // what it did that broke a rule, with each move it took and the condition that let it through, and lets the person change
-// it, or remove it; a new one is added from here too. `onCases` takes the flow's cases as the person now has them.
-export function Cases({ flow, runs, onCases }: { flow: Flow; runs: Outcome[]; onCases: (cases: Case[]) => void }) {
+// it, or remove it; a new one is added from here too. `onCases` takes the flow's cases as the person now has them. While the
+// person is trying changes (`trying`) the flow and runs are with them, and each case says what they did to it.
+export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Case[]) => void; trying?: Trying }) {
+  const { flow, runs, onCases, trying } = props;
   const [picked, setPicked] = useState<string | null>(null);
   // the case just added, whose name is ready to be typed over
   const [fresh, setFresh] = useState<string | null>(null);
   const fields = readFields(flow);
   const rows = caseRows(flow, runs);
+  const notes = trying && caseNotes(trying.trial);
   const chosen = rows.find(r => r.id === picked);
   const kase = flow.cases.find(k => k.id === picked);
 
@@ -65,6 +71,7 @@ export function Cases({ flow, runs, onCases }: { flow: Flow; runs: Outcome[]; on
     <Line
       key={row.id}
       row={row}
+      note={notes?.get(row.id)}
       right={fields.map(isNumeric)}
       on={row.id === picked}
       pick={() => {
@@ -95,6 +102,7 @@ export function Cases({ flow, runs, onCases }: { flow: Flow; runs: Outcome[]; on
         {kept}
         {adder}
       </div>
+      {trying && <Scorecard trying={trying} />}
       <div className={tableBox}>
         <table className={table}>
           <thead>
@@ -107,7 +115,7 @@ export function Cases({ flow, runs, onCases }: { flow: Flow; runs: Outcome[]; on
                 What people chose
               </th>
               <th scope="col" className={th}>
-                Path
+                {trying ? 'Path, with the changes' : 'Path'}
               </th>
               <th scope="col" className={th}>
                 Outcome
@@ -129,9 +137,16 @@ export function Cases({ flow, runs, onCases }: { flow: Flow; runs: Outcome[]; on
   );
 }
 
-function Line({ row, right, on, pick }: { row: Row; right: boolean[]; on: boolean; pick: () => void }) {
+function Line(props: { row: Row; note: Note | undefined; right: boolean[]; on: boolean; pick: () => void }) {
+  const { row, note, right, on, pick } = props;
   const broke = row.broke.length > 0;
-  const tone = broke ? (on ? 'bg-red-100' : 'bg-red-50') : on ? 'bg-slate-100' : '';
+  // a row that changed is blue, one that breaks a rule red, and the one chosen a shade darker
+  const [rest, picked] = note?.changed
+    ? ['bg-blue-50', 'bg-blue-100']
+    : broke
+      ? ['bg-red-50', 'bg-red-100']
+      : ['', 'bg-slate-100'];
+  const tone = on ? picked : rest;
   const name = broke ? 'text-red-900' : '';
   const values = row.values.map((v, i) => (
     <td key={`${i}:${v}`} className={td + alignOf(right[i] === true)}>
@@ -157,13 +172,41 @@ function Line({ row, right, on, pick }: { row: Row; right: boolean[]; on: boolea
       </th>
       {values}
       <td className={td}>{row.choices.length > 0 ? chose : <span className={muted}>None</span>}</td>
-      <td className={td}>{row.path}</td>
-      <td className={td}>{row.outcome}</td>
-      <td className={`${td} whitespace-nowrap text-right`}>{row.took}</td>
       <td className={td}>
-        <Check row={row} />
+        {row.path}
+        {note?.path && <span className={muted}> {note.path}</span>}
       </td>
+      <td className={td}>
+        {row.outcome}
+        {note?.outcome && <span className={muted}> (was {note.outcome})</span>}
+      </td>
+      <td className={`${td} whitespace-nowrap text-right`}>
+        {note?.took ? (
+          <>
+            <s className={muted}>{note.took}</s> <b className="text-blue-900">{row.took}</b>
+          </>
+        ) : (
+          row.took
+        )}
+      </td>
+      <td className={td}>{note ? <Said note={note} /> : <Check row={row} />}</td>
     </tr>
+  );
+}
+
+// what the rules say of a case now, against what they said before, and a wait past a reminder when there was one
+function Said({ note }: { note: Note }) {
+  const tone = note.check.tone === 'good' ? 'text-green-700' : 'font-semibold text-red-700';
+  const lines = note.check.lines.map(l => (
+    <span key={l} className={`block ${tone}`}>
+      {l}
+    </span>
+  ));
+  return (
+    <>
+      {lines}
+      {note.waited !== undefined && <span className="block text-orange-800">{note.waited}</span>}
+    </>
   );
 }
 
