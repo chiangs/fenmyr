@@ -1,6 +1,6 @@
 // A process prototype: chosen in the New prototype dialog, which puts the Code row away and says what a process is. It is
 // made with the process kit in its src/, starts on the desktop device and is named a process in the chat's header, and
-// its preview opens on the sample flow's Cases and lists each of its steps under Walk. Myra can make one with
+// its preview opens on the sample flow's Cases and has a card for each person under Walk. Myra can make one with
 // "kind": "process", whatever stack she names, and anything else she says is screens. A missing code folder comes back
 // with the kit in it. A new process board starts with the process welcome notes and its rules and design cards start as
 // headings, where a screens board starts with its own notes and empty cards. Myra is told a process board is one, and a
@@ -22,7 +22,7 @@ fs.mkdirSync(repo);
 execFileSync('git', ['-C', repo, 'init', '-q', '-b', 'main']);
 
 // the flow every new process prototype starts with, as the kit ships it
-const sample: { name: string; steps: { name: string }[] } = JSON.parse(
+const sample: { name: string; steps: { name: string }[]; people: { name: string }[] } = JSON.parse(
   fs.readFileSync('src/kit/process/flow.json', 'utf8'),
 );
 assert.equal(sample.steps.length, 4, 'the sample flow has four steps');
@@ -124,17 +124,18 @@ try {
   );
   assert.strictEqual(await page.locator('#mcStack').textContent(), 'Prototype · Process');
 
-  // the preview runs the kit's page: the flow's name, opening on Cases, and each step under Walk
+  // the preview runs the kit's page: the flow's name, opening on Cases, and each person under Walk
   const frame = page.frameLocator('#pr-preview iframe');
   await frame.locator('h1').waitFor({ timeout: 20000 });
   assert.strictEqual(await frame.locator('h1').textContent(), sample.name);
   assert.strictEqual(await frame.getByRole('tab', { name: 'Cases' }).getAttribute('aria-selected'), 'true');
   // the preview is scaled to fit its pane, which a click Playwright aims inside a frame doesn't allow for
   await frame.getByRole('tab', { name: 'Walk' }).dispatchEvent('click');
-  const steps = await frame.locator('ol > li').allTextContents();
-  assert.strictEqual(steps.length, sample.steps.length, 'one line for each step');
-  for (const [i, s] of sample.steps.entries())
-    assert.ok(steps[i]?.startsWith(s.name), `step ${i + 1} is ${s.name}: ${steps[i]}`);
+  assert.deepStrictEqual(
+    await frame.getByRole('article').evaluateAll(all => all.map(a => a.getAttribute('aria-label'))),
+    sample.people.map(p => p.name),
+    'a card for each person',
+  );
 
   // a code folder that is gone comes back with the kit in it, since the board says it is a process
   fs.rmSync(path.join(repo, 'prototypes/leave-flow'), { recursive: true });

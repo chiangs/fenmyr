@@ -80,7 +80,7 @@ export function App() {
 function View({ tab, flow }: { tab: Tab; flow: Flow }) {
   switch (tab) {
     case 'walk':
-      return <Walk flow={flow} />;
+      return <Walk flow={flow} runs={runs} />;
     case 'cases':
       return <Cases flow={flow} runs={runs} />;
     case 'roles':
