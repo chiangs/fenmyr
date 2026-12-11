@@ -1,9 +1,9 @@
 import { buildLine } from '../../shared/build.ts';
 import { mainKeyOf, mainWords, nameOf, titleOf } from '../../shared/cardTypes.ts';
 import type { ChatMsg } from '../../shared/chat.ts';
-import type { Card, Wire } from '../../shared/model.ts';
+import type { Card } from '../../shared/model.ts';
 import { vibeNow } from '../../shared/vibe.ts';
-import { arrowOf } from '../../shared/wireArrow.ts';
+import { kindOf, type Listed, parentFirst } from '../../shared/wireKind.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { inBranchOrder } from '../../shared/wireOrder.ts';
 import { appState, session } from '../core/state.ts';
@@ -95,24 +95,26 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
         cut: (cut && isLong(c)) || undefined,
       };
 
-// A wire is the two cards it joins; with an arrowhead, which ends have one ("end" at the second card, "both" at each);
-// with words, those; dashed, `dash`, which means an optional path; and angled, `angled`, which is square corners. Without
-// any of them it stays a pair, which costs her less of her window. Where an angled wire turns is how it is drawn, so she
-// is not told.
-const wireOf = (l: Wire) => {
-  const arrow = arrowOf(l),
-    label = cleanLabel(l.label),
+// A wire is the two cards it joins; with an arrowhead, which ends have one ("end" at the second card, "both" at each, and
+// "start" at the first only, which a hierarchy wire shows when drawn from the child up: it is listed from its parent);
+// with words, those; dashed, `dash`, which means an optional path; angled, `angled`, which is square corners; and with a
+// kind, `kind`, flow for a step to the next or hierarchy for part of, never plain. Without any of them it stays a pair,
+// which costs her less of her window. Where an angled wire turns is how it is drawn, so she is not told.
+const wireOf = ({ wire: l, a, b, heads }: Listed) => {
+  const label = cleanLabel(l.label),
     dash = !!l.dash,
-    angled = !!l.angled;
-  return arrow === 'none' && !label && !dash && !angled
-    ? [l.a, l.b]
+    angled = !!l.angled,
+    kind = kindOf(l);
+  return heads === 'none' && !label && !dash && !angled && kind === 'plain'
+    ? [a, b]
     : {
-        a: l.a,
-        b: l.b,
-        ...(arrow === 'none' ? {} : { arrow }),
+        a,
+        b,
+        ...(heads === 'none' ? {} : { arrow: heads }),
         ...(label ? { label } : {}),
         ...(dash ? { dash } : {}),
         ...(angled ? { angled } : {}),
+        ...(kind === 'plain' ? {} : { kind }),
       };
 };
 
@@ -145,7 +147,7 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
     myTemplates: myTpls.map(t => t.name),
     cards: boardSketches(cards, session.board.cards, selected, entry),
     wires: inBranchOrder(
-      session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b)),
+      session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b)).map(l => parentFirst(l, id => places.get(id))),
       id => places.get(id),
     ).map(wireOf),
     unsorted: boardSketches(unsorted, session.board.tray, selected, entry),
