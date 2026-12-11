@@ -8,5 +8,18 @@
     "tsBuildInfoFile": ".tsbuild/dev.tsbuildinfo"
   },
   "include": ["tests", "tools/*.ts", "tools/icons/*.ts", "tools/code-map", ".claude/hooks", "src/web/globals.d.ts"],
-  "references": [{ "path": "src/shared" }, { "path": "src/host" }, { "path": "src/web" }]
+  "references": [
+    {
+      "path": "src/shared"
+    },
+    {
+      "path": "src/host"
+    },
+    {
+      "path": "src/web"
+    },
+    {
+      "path": "src/kit"
+    }
+  ]
 }

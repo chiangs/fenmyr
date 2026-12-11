@@ -1,0 +1,610 @@
+{
+  "v": 1,
+  "name": "Clearance for Halyard",
+  "orgs": [
+    {
+      "id": "defence",
+      "name": "Defence",
+      "internal": true
+    },
+    {
+      "id": "contractor",
+      "name": "Contractor",
+      "internal": false
+    },
+    {
+      "id": "agency",
+      "name": "Vetting agency",
+      "internal": false
+    },
+    {
+      "id": "referees",
+      "name": "Referees",
+      "internal": false
+    }
+  ],
+  "people": [
+    {
+      "id": "alex",
+      "name": "Alex",
+      "role": "Sponsor",
+      "org": "defence",
+      "authority": ["Request clearance"],
+      "sees": ["level", "status"]
+    },
+    {
+      "id": "morgan",
+      "name": "Morgan",
+      "role": "Project security",
+      "org": "defence",
+      "authority": ["Grant interim access", "Brief cleared staff"],
+      "sees": ["name", "level", "status", "eligible"]
+    },
+    {
+      "id": "ravi",
+      "name": "Ravi",
+      "role": "Candidate",
+      "org": "contractor",
+      "authority": [],
+      "sees": ["name", "answers", "status"]
+    },
+    {
+      "id": "dana",
+      "name": "Dana",
+      "role": "Company security officer",
+      "org": "contractor",
+      "authority": ["Check eligibility"],
+      "sees": ["name", "level", "eligible", "answers", "status"]
+    },
+    {
+      "id": "casey",
+      "name": "Casey",
+      "role": "Caseworker",
+      "org": "agency",
+      "authority": ["Open vetting case"],
+      "sees": ["name", "level", "answers", "project"]
+    },
+    {
+      "id": "records",
+      "name": "Records checks",
+      "role": "Police, credit and security services",
+      "org": "agency",
+      "system": true,
+      "authority": [],
+      "sees": ["name", "answers"]
+    },
+    {
+      "id": "kim",
+      "name": "Kim",
+      "role": "Adjudicator",
+      "org": "agency",
+      "authority": ["Decide clearance"],
+      "sees": ["name", "level", "answers", "findings", "project"]
+    },
+    {
+      "id": "ref1",
+      "name": "Referee 1",
+      "role": "Former manager",
+      "org": "referees",
+      "authority": [],
+      "sees": ["name"]
+    },
+    {
+      "id": "ref2",
+      "name": "Referee 2",
+      "role": "Landlord",
+      "org": "referees",
+      "authority": [],
+      "sees": ["name"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "name",
+      "label": "Candidate",
+      "type": "text"
+    },
+    {
+      "id": "project",
+      "label": "Project",
+      "type": "text"
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "type": "choice",
+      "options": ["SC", "DV"]
+    },
+    {
+      "id": "eligible",
+      "label": "Eligible",
+      "type": "yesno"
+    },
+    {
+      "id": "answers",
+      "label": "Questionnaire answers",
+      "type": "text"
+    },
+    {
+      "id": "findings",
+      "label": "Findings",
+      "type": "text"
+    },
+    {
+      "id": "status",
+      "label": "Status",
+      "type": "choice",
+      "options": ["requested", "in progress", "granted", "refused"]
+    },
+    {
+      "id": "access",
+      "label": "Access",
+      "type": "choice",
+      "options": ["none", "interim", "full"]
+    },
+    {
+      "id": "reason",
+      "label": "Reason for refusing",
+      "type": "text"
+    }
+  ],
+  "steps": [
+    {
+      "id": "request",
+      "name": "Sponsor asks for clearance",
+      "by": "alex",
+      "needs": "Request clearance",
+      "takes": 2,
+      "sets": {
+        "status": "requested",
+        "access": "none"
+      }
+    },
+    {
+      "id": "eligibility",
+      "name": "Contractor security officer checks eligibility",
+      "by": "dana",
+      "needs": "Check eligibility",
+      "uses": ["name"],
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "takes": 24
+    },
+    {
+      "id": "questionnaire",
+      "name": "Candidate fills in the questionnaire",
+      "by": "ravi",
+      "takes": 120
+    },
+    {
+      "id": "complete",
+      "name": "Security officer checks it is complete",
+      "by": "dana",
+      "uses": ["answers"],
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "takes": 24
+    },
+    {
+      "id": "interim",
+      "name": "Project security grants interim access",
+      "by": "morgan",
+      "needs": "Grant interim access",
+      "takes": 24,
+      "sets": {
+        "access": "interim"
+      }
+    },
+    {
+      "id": "open",
+      "name": "Agency opens the case",
+      "by": "casey",
+      "needs": "Open vetting case",
+      "takes": 48,
+      "sets": {
+        "status": "in progress"
+      }
+    },
+    {
+      "id": "records-check",
+      "name": "Records checks",
+      "by": "records",
+      "takes": 672
+    },
+    {
+      "id": "reference-1",
+      "name": "Referee 1 replies",
+      "by": "ref1",
+      "takes": 96
+    },
+    {
+      "id": "reference-2",
+      "name": "Referee 2 replies",
+      "by": "ref2",
+      "takes": 120
+    },
+    {
+      "id": "adjudicate",
+      "name": "Adjudicator decides",
+      "by": "kim",
+      "needs": "Decide clearance",
+      "uses": ["answers", "findings"],
+      "takes": 48,
+      "join": "all"
+    },
+    {
+      "id": "brief",
+      "name": "Project security briefs the candidate",
+      "by": "morgan",
+      "needs": "Brief cleared staff",
+      "takes": 24,
+      "sets": {
+        "access": "full",
+        "status": "granted"
+      }
+    }
+  ],
+  "ends": [
+    {
+      "id": "cleared",
+      "name": "Cleared"
+    },
+    {
+      "id": "refused",
+      "name": "Refused"
+    },
+    {
+      "id": "ineligible",
+      "name": "Not eligible"
+    }
+  ],
+  "moves": [
+    {
+      "id": "w-request",
+      "from": "request",
+      "to": "eligibility"
+    },
+    {
+      "id": "w-eligible",
+      "from": "eligibility",
+      "to": "questionnaire",
+      "choice": "Eligible"
+    },
+    {
+      "id": "w-ineligible",
+      "from": "eligibility",
+      "to": "ineligible",
+      "choice": "Not eligible"
+    },
+    {
+      "id": "w-filled",
+      "from": "questionnaire",
+      "to": "complete",
+      "label": "done"
+    },
+    {
+      "id": "w-send-back",
+      "from": "complete",
+      "to": "questionnaire",
+      "choice": "Send back",
+      "label": "incomplete"
+    },
+    {
+      "id": "w-complete",
+      "from": "complete",
+      "to": ["open", "interim"],
+      "choice": "Complete"
+    },
+    {
+      "id": "w-checks",
+      "from": "open",
+      "to": ["records-check", "reference-1", "reference-2"]
+    },
+    {
+      "id": "w-records-back",
+      "from": "records-check",
+      "to": "adjudicate"
+    },
+    {
+      "id": "w-ref1-back",
+      "from": "reference-1",
+      "to": "adjudicate"
+    },
+    {
+      "id": "w-ref2-back",
+      "from": "reference-2",
+      "to": "adjudicate"
+    },
+    {
+      "id": "w-grant",
+      "from": "adjudicate",
+      "to": "brief",
+      "choice": "Grant",
+      "label": "granted"
+    },
+    {
+      "id": "w-refuse",
+      "from": "adjudicate",
+      "to": "refused",
+      "choice": "Refuse"
+    },
+    {
+      "id": "w-more",
+      "from": "adjudicate",
+      "to": "questionnaire",
+      "choice": "Ask for more",
+      "label": "more info"
+    },
+    {
+      "id": "w-briefed",
+      "from": "brief",
+      "to": "cleared"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "chase-questionnaire",
+      "at": "questionnaire",
+      "after": 168,
+      "send": "questionnaire-reminder"
+    },
+    {
+      "id": "chase-ref2",
+      "at": "reference-2",
+      "after": 168,
+      "every": 168,
+      "send": "ref2-reminder"
+    }
+  ],
+  "messages": [
+    {
+      "id": "to-dana",
+      "to": "dana",
+      "via": "email",
+      "on": {
+        "enter": "eligibility"
+      },
+      "subject": "Clearance requested for {name}",
+      "text": "Level {level}. Please check eligibility."
+    },
+    {
+      "id": "questionnaire",
+      "to": "ravi",
+      "via": "portal",
+      "on": {
+        "enter": "questionnaire"
+      },
+      "subject": "Fill in your security questionnaire",
+      "text": "Please complete it within 7 days."
+    },
+    {
+      "id": "questionnaire-reminder",
+      "to": "ravi",
+      "via": "portal",
+      "on": {
+        "reminder": "chase-questionnaire"
+      },
+      "subject": "Your questionnaire is waiting",
+      "text": "It has waited {waited}."
+    },
+    {
+      "id": "under-way",
+      "to": "ravi",
+      "via": "portal",
+      "on": {
+        "enter": "open"
+      },
+      "subject": "Your checks are under way",
+      "text": "We will write when there is a decision."
+    },
+    {
+      "id": "ref1-request",
+      "to": "ref1",
+      "via": "letter",
+      "on": {
+        "enter": "reference-1"
+      },
+      "subject": "Reference request",
+      "text": "We are assessing {name} for security clearance. Please answer the enclosed questions."
+    },
+    {
+      "id": "ref2-request",
+      "to": "ref2",
+      "via": "letter",
+      "on": {
+        "enter": "reference-2"
+      },
+      "subject": "Reference request",
+      "text": "We are assessing {name}, who is joining {project}, for security clearance."
+    },
+    {
+      "id": "ref2-reminder",
+      "to": "ref2",
+      "via": "letter",
+      "on": {
+        "reminder": "chase-ref2"
+      },
+      "subject": "Reminder: reference request",
+      "text": "We are still waiting for your reference for {name}."
+    },
+    {
+      "id": "interim-granted",
+      "to": "alex",
+      "via": "email",
+      "on": {
+        "enter": "interim"
+      },
+      "subject": "Interim access for {name}",
+      "text": "{name} can work on OFFICIAL material while vetting continues."
+    },
+    {
+      "id": "granted",
+      "to": "alex",
+      "via": "email",
+      "on": {
+        "end": "cleared"
+      },
+      "subject": "Clearance granted",
+      "text": "{name} is cleared to {level}."
+    },
+    {
+      "id": "refused-ravi",
+      "to": "ravi",
+      "via": "letter",
+      "on": {
+        "end": "refused"
+      },
+      "subject": "Your clearance was refused",
+      "text": "Reason: {reason}. You can appeal within 28 days."
+    },
+    {
+      "id": "refused-alex",
+      "to": "alex",
+      "via": "email",
+      "on": {
+        "end": "refused"
+      },
+      "subject": "Clearance not granted",
+      "text": "{name} has not been granted clearance."
+    }
+  ],
+  "rules": [
+    {
+      "id": "referees-blind",
+      "text": "Referees are never told which project the candidate is joining.",
+      "when": "always",
+      "must": {
+        "all": [
+          {
+            "not": {
+              "knows": "ref1",
+              "field": "project"
+            }
+          },
+          {
+            "not": {
+              "knows": "ref2",
+              "field": "project"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sponsor-blind",
+      "text": "The sponsor never learns the findings or the reason for a refusal.",
+      "when": "always",
+      "must": {
+        "all": [
+          {
+            "not": {
+              "knows": "alex",
+              "field": "findings"
+            }
+          },
+          {
+            "not": {
+              "knows": "alex",
+              "field": "reason"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "full-after-grant",
+      "text": "Full access only after the adjudicator grants.",
+      "when": "always",
+      "if": {
+        "field": "access",
+        "op": "=",
+        "value": "full"
+      },
+      "must": {
+        "visited": "adjudicate"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "smooth",
+      "name": "Ravi, SC",
+      "values": {
+        "name": "Ravi",
+        "project": "Halyard",
+        "level": "SC",
+        "eligible": true,
+        "answers": "Complete"
+      },
+      "choices": {
+        "eligibility": "Eligible",
+        "complete": "Complete",
+        "adjudicate": "Grant"
+      }
+    },
+    {
+      "id": "slow-referee",
+      "name": "Ravi, SC, one referee slow",
+      "values": {
+        "name": "Ravi",
+        "project": "Halyard",
+        "level": "SC",
+        "eligible": true,
+        "answers": "Complete"
+      },
+      "choices": {
+        "eligibility": "Eligible",
+        "complete": "Complete",
+        "adjudicate": "Grant"
+      },
+      "takes": {
+        "reference-2": 216
+      }
+    },
+    {
+      "id": "sent-back",
+      "name": "Questionnaire sent back once",
+      "values": {
+        "name": "Ravi",
+        "project": "Halyard",
+        "level": "SC",
+        "eligible": true,
+        "answers": "Missing addresses"
+      },
+      "choices": {
+        "eligibility": "Eligible",
+        "complete": ["Send back", "Complete"],
+        "adjudicate": "Grant"
+      }
+    },
+    {
+      "id": "refused",
+      "name": "Refused",
+      "values": {
+        "name": "Ravi",
+        "project": "Halyard",
+        "level": "SC",
+        "eligible": true,
+        "answers": "Complete",
+        "findings": "Undeclared debts",
+        "reason": "Undeclared debts"
+      },
+      "choices": {
+        "eligibility": "Eligible",
+        "complete": "Complete",
+        "adjudicate": "Refuse"
+      }
+    },
+    {
+      "id": "not-eligible",
+      "name": "Not eligible",
+      "values": {
+        "name": "Ravi",
+        "project": "Halyard",
+        "level": "SC",
+        "eligible": false
+      },
+      "choices": {
+        "eligibility": "Not eligible"
+      }
+    }
+  ]
+}
