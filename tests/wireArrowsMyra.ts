@@ -91,16 +91,16 @@ await check(
       sent.wires,
       [
         ['P', 'Q'],
-        { a: 'Q', b: 'R', arrow: 'end' },
-        { a: 'R', b: 'S', arrow: 'both' },
-        ['S', 'P'],
         { a: 'P', b: 'R', label: 'approves' },
+        { a: 'Q', b: 'R', arrow: 'end' },
         { a: 'Q', b: 'S', arrow: 'both', label: 'talks to' },
         { a: 'R', b: 'P', arrow: 'end', label: 'reports to' },
+        { a: 'R', b: 'S', arrow: 'both' },
+        ['S', 'P'],
         ['S', 'Q'],
         ['S', 'R'],
       ],
-      'a wire with no arrow, or false, and no words is a pair; one with an arrow says end, and one with two says both; words are added, trimmed, only when there are some',
+      'a wire with no arrow, or false, and no words is a pair; one with an arrow says end, and one with two says both; words are added, trimmed, only when there are some; each card’s wires are together, left to right',
     );
     assert.match(
       sent.prompt,

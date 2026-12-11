@@ -5,6 +5,7 @@ import type { Card, Wire } from '../../shared/model.ts';
 import { vibeNow } from '../../shared/vibe.ts';
 import { arrowOf } from '../../shared/wireArrow.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
+import { inBranchOrder } from '../../shared/wireOrder.ts';
 import { appState, session } from '../core/state.ts';
 import { hasDue } from '../features/due.ts';
 import { myTpls } from '../features/templates.ts';
@@ -95,13 +96,15 @@ export const brief = (c: Card, selected: ReadonlySet<string>, cut: boolean) =>
       };
 
 // A wire is the two cards it joins; with an arrowhead, which ends have one ("end" at the second card, "both" at each);
-// with words, those; and dashed, `dash`, which means an optional path. Without any of them it stays a pair, which costs
-// her less of her window.
+// with words, those; dashed, `dash`, which means an optional path; and angled, `angled`, which is square corners. Without
+// any of them it stays a pair, which costs her less of her window. Where an angled wire turns is how it is drawn, so she
+// is not told.
 const wireOf = (l: Wire) => {
   const arrow = arrowOf(l),
     label = cleanLabel(l.label),
-    dash = !!l.dash;
-  return arrow === 'none' && !label && !dash
+    dash = !!l.dash,
+    angled = !!l.angled;
+  return arrow === 'none' && !label && !dash && !angled
     ? [l.a, l.b]
     : {
         a: l.a,
@@ -109,6 +112,7 @@ const wireOf = (l: Wire) => {
         ...(arrow === 'none' ? {} : { arrow }),
         ...(label ? { label } : {}),
         ...(dash ? { dash } : {}),
+        ...(angled ? { angled } : {}),
       };
 };
 
@@ -130,7 +134,8 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
   ]);
   const shown = (cards: Card[]) => cards.filter(c => !gone.has(c.id));
   const cards = shown(session.board.cards),
-    unsorted = shown(session.board.tray);
+    unsorted = shown(session.board.tray),
+    places = new Map(session.board.cards.map(c => [c.id, c]));
   const shortened = [...cards, ...unsorted].filter(c => trim.short.has(c.id) && isLong(c)).length,
     entry = (c: Card) => brief(c, selected, trim.short.has(c.id));
   return {
@@ -139,7 +144,10 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
     boardTags: session.board.tags || [],
     myTemplates: myTpls.map(t => t.name),
     cards: boardSketches(cards, session.board.cards, selected, entry),
-    wires: session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b)).map(wireOf),
+    wires: inBranchOrder(
+      session.board.wires.filter(l => !gone.has(l.a) && !gone.has(l.b)),
+      id => places.get(id),
+    ).map(wireOf),
     unsorted: boardSketches(unsorted, session.board.tray, selected, entry),
     cutToFit: trim.short.size || trim.drop.size ? { left: trim.drop.size, shortened } : undefined,
     boardColors: session.board.palette,
