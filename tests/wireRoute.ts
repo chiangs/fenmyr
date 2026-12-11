@@ -1,0 +1,163 @@
+// The route of an angled wire, on boxes with no page: where it leaves and enters, one shared bar for children in a row,
+// the turn, a pinned end, and an L where two pins face different ways. Also where an arrowhead comes from and where the
+// words sit, for a turn that puts a corner on an end.
+import assert from 'node:assert';
+import { readWires } from '../src/shared/readWires.ts';
+import { angledRoute, awayFrom, longestLeg } from '../src/web/canvas/wireRoute.ts';
+import { checks } from './support/checks.ts';
+
+const box = (x: number, y: number, w = 200, h = 100) => ({ x, y, w, h });
+const parent = box(300, 0);
+const left = box(0, 300),
+  below = box(300, 300),
+  right = box(600, 300);
+const kids = [left, below, right];
+// no segment of a route runs on a slant
+const square = (pts: { x: number; y: number }[]) =>
+  pts.every((p, i) => {
+    const q = pts[i + 1];
+    return !q || p.x === q.x || p.y === q.y;
+  });
+
+// a point of a route, which has to be there
+const at = (pts: { x: number; y: number }[], i: number) => {
+  const p = pts[i];
+  assert(p, `the route has a point ${i}`);
+  return p;
+};
+
+const c = checks();
+
+await c.check('a child below leaves the bottom middle and enters the top middle, at 6 px off', () => {
+  const { pts, axis } = angledRoute(parent, below, undefined, undefined, 0.5);
+  assert.strictEqual(axis, 'v');
+  assert.strictEqual(pts.length, 4);
+  assert.deepStrictEqual(at(pts, 0), { x: 400, y: 106 }, 'out of the bottom middle');
+  assert.deepStrictEqual(at(pts, 3), { x: 400, y: 294 }, 'into the top middle');
+  assert(square(pts), 'every segment is horizontal or vertical');
+});
+
+await c.check('a child above enters from the other side', () => {
+  const { pts } = angledRoute(below, parent, undefined, undefined, 0.5);
+  assert.deepStrictEqual(at(pts, 0), { x: 400, y: 294 }, 'out of the top of the lower card');
+  assert.deepStrictEqual(at(pts, 3), { x: 400, y: 106 }, 'into the bottom of the upper one');
+});
+
+await c.check('children in a row under one parent share a start and a bar', () => {
+  const routes = kids.map(k => angledRoute(parent, k, undefined, undefined, 0.5));
+  assert.strictEqual(new Set(routes.map(r => JSON.stringify(at(r.pts, 0)))).size, 1, 'one start');
+  assert.strictEqual(new Set(routes.map(r => at(r.pts, 1).y)).size, 1, 'one bar');
+  assert.strictEqual(at(routes[0]?.pts ?? [], 1).y, 200, 'halfway down the gap');
+  assert(
+    routes.every(r => square(r.pts)),
+    'all square',
+  );
+});
+
+await c.check('a child beside its parent uses the right and left middles', () => {
+  const { pts, axis } = angledRoute(box(0, 0), box(500, 40), undefined, undefined, 0.5);
+  assert.strictEqual(axis, 'h');
+  assert.deepStrictEqual(at(pts, 0), { x: 206, y: 50 }, 'out of the right middle');
+  assert.deepStrictEqual(at(pts, 3), { x: 494, y: 90 }, 'into the left middle');
+  assert(square(pts));
+  const back = angledRoute(box(500, 40), box(0, 0), undefined, undefined, 0.5);
+  assert.deepStrictEqual(at(back.pts, 0), { x: 494, y: 90 }, 'and the other way round');
+});
+
+await c.check('turn moves the bar along the run between the ends', () => {
+  const barAt = (turn: number) => at(angledRoute(parent, below, undefined, undefined, turn).pts, 1).y;
+  assert.strictEqual(barAt(0.25), 106 + 0.25 * (294 - 106), 'a quarter of the way');
+  assert.strictEqual(barAt(0), 106, 'at end a');
+  assert.strictEqual(barAt(1), 294, 'at end b');
+  const level = angledRoute(box(0, 0), box(500, 40), undefined, undefined, 0.25).pts;
+  assert.strictEqual(at(level, 1).x, 206 + 0.25 * (494 - 206), 'along x for ends that run sideways');
+});
+
+await c.check('ends lined up keep four points, with the handle on the line', () => {
+  const r = angledRoute(parent, box(300, 300), undefined, undefined, 0.5);
+  assert.strictEqual(r.pts.length, 4);
+  assert(r.pts.every(p => p.x === 400));
+  assert.deepStrictEqual(r.handle, { x: 400, y: 200 });
+  assert.deepStrictEqual(r.n, { x: 0, y: 1 }, 'a bar across the line, so its normal runs along it');
+});
+
+await c.check('the handle is the middle of the middle segment, and its normal is across it', () => {
+  const r = angledRoute(parent, left, undefined, undefined, 0.5);
+  assert.deepStrictEqual(r.handle, { x: 250, y: 200 });
+  assert.deepStrictEqual(r.n, { x: 0, y: 1 });
+  const side = angledRoute(box(0, 0), box(500, 40), undefined, undefined, 0.5);
+  assert.deepStrictEqual(side.handle, { x: 350, y: 70 });
+  assert.deepStrictEqual(side.n, { x: 1, y: 0 });
+});
+
+await c.check('a pin on a card’s right edge leaves horizontally, and the other end faces it', () => {
+  const { pts, axis } = angledRoute(box(0, 0), box(500, 300), { u: 1, v: 0.25 }, undefined, 0.5);
+  assert.strictEqual(axis, 'h', 'the unpinned end takes the pinned end’s axis');
+  assert.deepStrictEqual(at(pts, 0), { x: 206, y: 25 }, 'out of the pin, 6 px off');
+  assert.deepStrictEqual(at(pts, 1), { x: 350, y: 25 }, 'along to the bar');
+  assert.deepStrictEqual(at(pts, 3), { x: 494, y: 350 }, 'into the left middle');
+  assert(square(pts));
+  const both = angledRoute(box(0, 0), box(500, 300), { u: 1, v: 0.25 }, { u: 0, v: 0.5 }, 0.5);
+  assert.deepStrictEqual(at(both.pts, 3), { x: 494, y: 350 });
+});
+
+await c.check('pins that face different ways make an L of three points', () => {
+  const r = angledRoute(box(0, 0), box(500, 300), { u: 1, v: 0.5 }, { u: 0.5, v: 0 }, 0.9);
+  assert.strictEqual(r.axis, null);
+  assert.strictEqual(r.pts.length, 3);
+  assert.deepStrictEqual(r.pts, [
+    { x: 206, y: 50 },
+    { x: 600, y: 50 },
+    { x: 600, y: 294 },
+  ]);
+  assert.deepStrictEqual(r.handle, { x: 600, y: 50 }, 'at the corner');
+  assert.deepStrictEqual(r.n, { x: 0, y: 1 }, 'across the longer leg, which runs sideways');
+  assert.deepStrictEqual(angledRoute(box(0, 0), box(500, 300), { u: 1, v: 0.5 }, { u: 0.5, v: 0 }, 0.1).pts, r.pts);
+  const down = angledRoute(box(0, 0), box(500, 300), { u: 0.5, v: 1 }, { u: 0, v: 0.5 }, 0.5);
+  assert.deepStrictEqual(at(down.pts, 1), { x: 100, y: 350 }, 'the corner is where a’s line out meets b’s');
+});
+
+await c.check('an arrowhead comes from the nearest point that is not its tip', () => {
+  const end = angledRoute(parent, left, undefined, undefined, 1).pts;
+  assert.deepStrictEqual(
+    awayFrom(at(end, 3), end.toReversed()),
+    { x: 400, y: 294 },
+    'along the bar, past a corner on the tip',
+  );
+  const start = angledRoute(parent, left, undefined, undefined, 0).pts;
+  assert.deepStrictEqual(
+    awayFrom(at(start, 0), start),
+    { x: 100, y: 106 },
+    'along the bar, past a corner on the start',
+  );
+  const lined = angledRoute(parent, below, undefined, undefined, 0).pts;
+  assert.deepStrictEqual(
+    awayFrom(at(lined, 0), lined),
+    { x: 400, y: 294 },
+    'and down a line with its corners all on the start',
+  );
+});
+
+await c.check('the longest segment is where the words sit', () => {
+  const wide = angledRoute(parent, left, undefined, undefined, 0.5);
+  assert.deepStrictEqual(longestLeg(wide.pts), { x: 250, y: 200, len: 300 }, 'the bar, when it is the longest');
+  const low = angledRoute(parent, box(380, 300), undefined, undefined, 0.75);
+  assert.deepStrictEqual(longestLeg(low.pts), { x: 400, y: 176.5, len: 141 }, 'a leg, when the bar is shorter');
+  const lined = angledRoute(parent, box(300, 300), undefined, undefined, 0.5);
+  assert.deepStrictEqual(longestLeg(lined.pts), { x: 400, y: 153, len: 94 }, 'the first of equals');
+});
+
+await c.check('a file’s wire keeps angled only when it is true, and turn only from 0 to 1', () => {
+  const read = (extra: Record<string, unknown>) => readWires([{ id: 'w', a: 'A', b: 'B', ...extra }]);
+  assert.deepStrictEqual(read({ angled: true, turn: 0.3, bend: 40 }), [
+    { id: 'w', a: 'A', b: 'B', bend: 40, angled: true, turn: 0.3 },
+  ]);
+  assert.deepStrictEqual(read({ turn: 0 }), [{ id: 'w', a: 'A', b: 'B', turn: 0 }], '0 is a turn');
+  assert.deepStrictEqual(read({ turn: 1 }), [{ id: 'w', a: 'A', b: 'B', turn: 1 }], 'and so is 1');
+  for (const angled of [false, 1, 'true', null]) assert.deepStrictEqual(read({ angled }), read({}), `angled ${angled}`);
+  for (const turn of [-0.1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, '0.5', null])
+    assert.deepStrictEqual(read({ turn }), read({}), `turn ${String(turn)}`);
+});
+
+c.done();
+console.log('WIRE ROUTE OK');
