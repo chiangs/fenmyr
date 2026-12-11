@@ -112,12 +112,13 @@ async function midFlight() {
     };
   });
 }
-// the held burst at a moment of its flight: where it starts against the card, and each square's centre against that start
+// the held burst at a moment of its flight: where it starts against the card, and each square's centre against that start.
+// The moment is counted from when the flight starts, past any delay the lag run puts before it.
 const flightAt = (ms: number) =>
   page.evaluate(ms => {
     const burst = window.__bursts.last;
     if (!burst) throw new Error('no burst');
-    for (const a of burst.getAnimations({ subtree: true })) a.currentTime = ms;
+    for (const a of burst.getAnimations({ subtree: true })) a.currentTime = ms + (a.effect?.getTiming().delay ?? 0);
     const o = burst.getBoundingClientRect(),
       card = document.querySelector('#cards .card[data-id="short"]')?.getBoundingClientRect();
     if (!card) throw new Error('no card');
