@@ -1,13 +1,13 @@
 // What each grid shape looks like, decided here and nowhere else: the board's grid, the picker in Settings and the cursor
 // preview behind "Your cursor" all read it, so they cannot disagree about which shape is drawn or whether any is.
 import { isPixelled, type Pixelled, pixelDrawing } from './gridPixels.ts';
-import { GRID_PITCH, SHAPE_INSET, snapTile } from './gridTile.ts';
+import { DEFAULT_GRID, shapeInset, snapTile } from './gridTile.ts';
 
 export const GRID_SHAPES = ['none', 'dot', 'cross', 'square', 'cloudberry', 'berry', 'leaf'] as const;
 export type GridShape = (typeof GRID_SHAPES)[number];
 export const isGridShape = (v: unknown): v is GridShape => GRID_SHAPES.some(s => s === v);
 
-// each shape's name, and its SVG drawn on a 26 × 26 square, which sits in the middle of the 28 px tile
+// each shape's name, and its SVG drawn on a 26 × 26 square, which sits in the middle of the grid's spacing
 const DRAWN: Record<GridShape, [name: string, svg: string]> = {
   none: [
     'None',
@@ -52,15 +52,16 @@ const svg = (size: number, body: string, more: string[] = []) => {
   return url(`<svg ${attrs}>${body}</svg>`);
 };
 
-const tile = (shape: GridShape) => {
+const tile = (shape: GridShape, size: number) => {
   const [, drawing] = DRAWN[shape],
-    inset = `translate(${SHAPE_INSET} ${SHAPE_INSET})`;
-  return svg(GRID_PITCH, `<g transform="${inset}">${drawing}</g>`);
+    at = shapeInset(size),
+    inset = `translate(${at} ${at})`;
+  return svg(size, `<g transform="${inset}">${drawing}</g>`);
 };
 
 // the same shape drawn in whole device pixels for a tile `dev` pixels across (gridPixels.ts)
-const pixelTile = (shape: Pixelled, dev: number) => {
-  const drawing = pixelDrawing(shape, dev);
+const pixelTile = (shape: Pixelled, dev: number, size: number) => {
+  const drawing = pixelDrawing(shape, dev, size);
   return svg(dev, drawing, ['shape-rendering="crispEdges"']);
 };
 
@@ -75,25 +76,28 @@ const once = (key: string, make: () => string) => {
   return mask;
 };
 
-const maskOf = (shape: GridShape, tileCss: number, dpr: number) => {
-  if (dpr >= SHARP || !isPixelled(shape)) return once(shape, () => tile(shape));
+const maskOf = (shape: GridShape, tileCss: number, dpr: number, size: number) => {
+  if (dpr >= SHARP || !isPixelled(shape)) return once(`${shape} @${size}`, () => tile(shape, size));
   const { dev } = snapTile(tileCss, dpr);
-  return once(`${shape} ${dev}`, () => pixelTile(shape, dev));
+  return once(`${shape} ${dev} @${size}`, () => pixelTile(shape, dev, size));
 };
 
 // visible: whether the grid is drawn at all. mask: the CSS mask that draws the shape in a tile `tileCss` across on a screen of
-// `dpr` device pixels per CSS pixel, null for the plain dots that a gradient draws. Shapes drawn for a screen under 2 depend
-// on the tile, so a caller that zooms asks again at each tile size.
+// `dpr` device pixels per CSS pixel, for a grid whose spacing at 100% is `size`; null for the plain dots that a gradient
+// draws. Shapes drawn for a screen under 2 depend on the tile, so a caller that zooms asks again at each tile size.
 export const gridLook = (
   shape: GridShape,
   tileCss: number,
   dpr: number,
+  size: number,
 ): { visible: boolean; mask: string | null } => ({
   visible: shape !== 'none',
-  mask: shape === 'none' || shape === 'dot' ? null : maskOf(shape, tileCss, dpr),
+  mask: shape === 'none' || shape === 'dot' ? null : maskOf(shape, tileCss, dpr, size),
 });
 
 // the picker draws every choice at this size, so plain dots and None get a glyph of their own where the board has no mask
-// (the 26-unit design at 60 px, grown to the 28 pitch and made even so it centres on a whole pixel in its 32 px button)
+// (the 26-unit design at 60 px, grown to the default 28 spacing and made even so it centres on a whole pixel in its 32 px
+// button); the picker shows the shapes, so it draws them the same whatever the grid's size
 export const GLYPH_TILE = 64;
-export const gridGlyph = (shape: GridShape, dpr: number) => gridLook(shape, GLYPH_TILE, dpr).mask ?? tile(shape);
+export const gridGlyph = (shape: GridShape, dpr: number) =>
+  gridLook(shape, GLYPH_TILE, dpr, DEFAULT_GRID).mask ?? tile(shape, DEFAULT_GRID);

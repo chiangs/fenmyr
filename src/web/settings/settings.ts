@@ -19,6 +19,7 @@ import { type ModelChoice, readModelChoice } from '../../shared/models.ts';
 import type { Chattiness } from '../../shared/ops.ts';
 import { isUpdateChannel, type UpdateChannel } from '../../shared/updateChannel.ts';
 import { type GridShape, isGridShape } from '../canvas/gridLook.ts';
+import { DEFAULT_GRID, nearestGridSize } from '../canvas/gridTile.ts';
 
 // keeps the default's type as all three values, not just 'normal'
 const chattiness = (c: Chattiness) => c;
@@ -55,6 +56,8 @@ export const DEFAULTS = {
   greet: true,
   // the grid's look, None included: there is no separate switch for it to disagree with
   gridShape: shape('dot'),
+  // how far apart the grid's shapes sit at 100% zoom, in CSS pixels: one of GRID_SIZES (gridTile.ts)
+  gridSize: DEFAULT_GRID,
   tilt: true,
   motion: true,
   keys: true,
@@ -140,6 +143,7 @@ function readSettings(raw: unknown): Settings {
   out.chat = isChat(saved.chat) ? saved.chat : NORMAL;
   // an older version kept the grid's switch apart from its shape and hid the grid whatever the shape was
   out.gridShape = saved.grid === false ? 'none' : isGridShape(saved.gridShape) ? saved.gridShape : DEFAULTS.gridShape;
+  out.gridSize = nearestGridSize(saved.gridSize);
   for (const k of ['name', 'micId', 'camId', 'birthday'] as const) if (typeof saved[k] === 'string') out[k] = saved[k];
   if (typeof saved.camFlip === 'boolean') out.camFlip = saved.camFlip;
   if (isUpdateChannel(saved.updateChannel)) out.updateChannel = saved.updateChannel;

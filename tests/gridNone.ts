@@ -1,11 +1,11 @@
 // Grid shape is the one setting for how the board's grid looks, and None is one of its values, so there is no Dot grid switch to
 // disagree with it. Each of the seven options is picked through the real picker, and the board's grid, the cursor preview and
 // the saved setting must all say the same thing. An old save with the grid switched off opens with None, and the Grid shape
-// row ends "On the board", directly above the cursor preview it now drives.
+// row, with Grid size after it, ends "On the board", directly above the cursor preview they drive.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { GRID_SHAPES, type GridShape, gridGlyph, gridLook } from '../src/web/canvas/gridLook.ts';
-import { GRID_PITCH } from '../src/web/canvas/gridTile.ts';
+import { DEFAULT_GRID } from '../src/web/canvas/gridTile.ts';
 import { launch } from './support/launch.ts';
 
 const IDS: GridShape[] = ['none', 'dot', 'cross', 'square', 'cloudberry', 'berry', 'leaf'];
@@ -90,22 +90,24 @@ try {
   }
   assert.deepStrictEqual(l.errors, [], 'no page errors');
 
-  // the row ends its section and sits right above the cursor preview
+  // the row and Grid size after it end their section and sit right above the cursor preview
   const where = await page.evaluate(() => {
     const sections = [...document.querySelectorAll('#settings .set-body section[data-tab="appearance"]')],
       at = sections.findIndex(s => s.querySelector('h3')?.textContent === 'On the board'),
       rows = [...(sections[at]?.querySelectorAll(':scope > .set-row') ?? [])],
       label = (row?: Element) => row?.querySelector('b')?.textContent ?? null;
     return {
-      last: label(rows.at(-1)),
-      lastHasPicker: !!rows.at(-1)?.querySelector('#gridShapes'),
+      last: label(rows.at(-2)),
+      lastHasPicker: !!rows.at(-2)?.querySelector('#gridShapes'),
+      size: label(rows.at(-1)),
       count: rows.filter(r => r.querySelector('#gridShapes')).length,
       next: sections[at + 1]?.querySelector('h3')?.textContent ?? null,
       preview: sections[at + 1]?.querySelector('h3 + *')?.id ?? null,
     };
   });
-  assert.strictEqual(where.last, 'Grid shape', 'Grid shape is the last row of On the board');
+  assert.strictEqual(where.last, 'Grid shape', 'Grid shape is the last row but one of On the board');
   assert.strictEqual(where.lastHasPicker, true, 'and it holds the picker');
+  assert.strictEqual(where.size, 'Grid size', 'Grid size is the last');
   assert.strictEqual(where.count, 1, 'the picker is in one row only');
   assert.strictEqual(where.next, 'Your cursor', 'the next section is Your cursor');
   assert.strictEqual(where.preview, 'curPrev', 'and the preview is the first thing in it');
@@ -154,11 +156,19 @@ assert.notStrictEqual(odd.boardDisplay, 'none', 'and the grid is drawn');
 
 // one place says what each shape looks like
 assert.deepStrictEqual([...GRID_SHAPES], IDS, 'the shapes, None first');
-assert.deepStrictEqual(gridLook('none', GRID_PITCH, 1), { visible: false, mask: null }, 'none draws nothing');
-assert.deepStrictEqual(gridLook('dot', GRID_PITCH, 1), { visible: true, mask: null }, 'dots are plain, with no mask');
+assert.deepStrictEqual(
+  gridLook('none', DEFAULT_GRID, 1, DEFAULT_GRID),
+  { visible: false, mask: null },
+  'none draws nothing',
+);
+assert.deepStrictEqual(
+  gridLook('dot', DEFAULT_GRID, 1, DEFAULT_GRID),
+  { visible: true, mask: null },
+  'dots are plain, with no mask',
+);
 const masks = new Set<string>();
 for (const id of GRID_SHAPES.slice(2)) {
-  const look = gridLook(id, GRID_PITCH, 1);
+  const look = gridLook(id, DEFAULT_GRID, 1, DEFAULT_GRID);
   assert.strictEqual(look.visible, true, `${id} is drawn`);
   assert.match(look.mask ?? '', /^url\(/, `${id} has a mask`);
   masks.add(look.mask ?? '');
