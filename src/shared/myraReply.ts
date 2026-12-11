@@ -1,6 +1,7 @@
 import { z } from 'zod/mini';
 import { nameLine, type ProtoOffer, readOffer, type WebPage, webPage } from './chat.ts';
 import { type LyricTheme, MAX_THEME, PALETTE_ROLES, type VibeReading } from './vibe.ts';
+import { KINDS } from './wireKind.ts';
 
 // Myra's reply is model output. A field of the wrong kind is dropped, so the rest of her answer still applies.
 const opt = <T extends z.core.$ZodType>(schema: T) => z.catch(z.optional(schema), undefined);
@@ -178,7 +179,8 @@ const reply = z.looseObject({
   remove: list(words),
   // arrow: "end" for an arrowhead at b, "both" for one at each end; any other value leaves the wire without one. label:
   // the words on it. dash: true for a dashed wire, an optional path; anything but a boolean leaves it solid. angled: true
-  // for square corners; anything but a boolean leaves it curved
+  // for square corners; anything but a boolean leaves it curved. kind: "flow", "hierarchy" or "plain", with the look the
+  // bar gives each; any other value leaves the wire plain
   connect: list(
     z.union([
       z.tuple([z.string(), z.string()]),
@@ -189,6 +191,7 @@ const reply = z.looseObject({
         label: txt,
         dash: opt(z.boolean()),
         angled: opt(z.boolean()),
+        kind: opt(z.enum(KINDS)),
       }),
     ]),
   ),

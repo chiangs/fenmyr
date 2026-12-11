@@ -1,14 +1,1 @@
-{
-  "wire-angled-dark-kind": "A new state: the selected wire's Kind dropdown open with Hierarchy chosen. The base has no Kind dropdown.",
-  "wire-angled-dark-selected": "The wire bar has a Kind dropdown before Curved, Straight and Angled, so it is wider and the buttons after it sit further right. It reads Hierarchy, as the chart's wires now are. Nothing else in the state changes.",
-  "wire-angled-kind": "A new state: the selected wire's Kind dropdown open with Hierarchy chosen. The base has no Kind dropdown.",
-  "wire-angled-selected": "The wire bar has a Kind dropdown before Curved, Straight and Angled, so it is wider and the buttons after it sit further right. It reads Hierarchy, as the chart's wires now are. Nothing else in the state changes.",
-  "wire-words-dark-edit": "The wire bar has a Kind dropdown before Curved, Straight and Angled, so it is wider and the buttons after it sit further right. Nothing else in the state changes.",
-  "wire-words-dark-selected": "The wire bar has a Kind dropdown before Curved, Straight and Angled, so it is wider and the buttons after it sit further right. Nothing else in the state changes.",
-  "wire-words-edit": "The wire bar has a Kind dropdown before Curved, Straight and Angled, so it is wider and the buttons after it sit further right. Nothing else in the state changes.",
-  "wire-words-selected": "The wire bar has a Kind dropdown before Curved, Straight and Angled, so it is wider and the buttons after it sit further right. Nothing else in the state changes.",
-  "wires-both": "The wire bar has a Kind dropdown before Curved, Straight and Angled, so it is wider and the buttons after it sit further right. At this window width it no longer fits to the right of the upright wire, so it sits above it and covers the wire's top end. Nothing else in the state changes.",
-  "wires-dark-both": "The wire bar has a Kind dropdown before Curved, Straight and Angled, so it is wider and the buttons after it sit further right. At this window width it no longer fits to the right of the upright wire, so it sits above it and covers the wire's top end. Nothing else in the state changes.",
-  "wires-dark-picker": "The wire bar has a Kind dropdown before Curved, Straight and Angled, so it is wider and the buttons after it sit further right. At this window width it no longer fits to the right of the upright wire, so it sits above it and covers the wire's top end. The Arrowheads dropdown moves with it.",
-  "wires-picker": "The wire bar has a Kind dropdown before Curved, Straight and Angled, so it is wider and the buttons after it sit further right. At this window width it no longer fits to the right of the upright wire, so it sits above it and covers the wire's top end. The Arrowheads dropdown moves with it."
-}
+{}
