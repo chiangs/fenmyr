@@ -15,7 +15,8 @@ export function areaOf(path: string): string {
 export function zoneOf(area: string): Zone {
   if (area === 'host') return 'host';
   if (area === 'shared') return 'shared';
-  if (area === 'static') return 'static';
+  // the process kit is copied into prototypes as files, like the static files the page loads as they are
+  if (area === 'static' || area === 'kit') return 'static';
   if (area.startsWith('tests')) return 'tests';
   if (area === 'tools' || area === 'other') return 'tools';
   return 'renderer';
