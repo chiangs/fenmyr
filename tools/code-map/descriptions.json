@@ -977,6 +977,7 @@
     "tests/processKeep.ts": "Checks that a process build keeps to its flow and controls (what else it touches is put back and named), writes src/board.json, and that a screens build keeps its changes.",
     "tests/processAccess.ts": "Checks, with a stand-in Claude Code, that a process build may edit only its flow and controls (an Edit rule each, no Write rule, no acceptEdits) and a screens build runs as before.",
     "tests/boardBrief.ts": "Tests with no app that the kit reads src/board.json as it was sent and refuses each way a board brief can fail to be one.",
+    "tests/briefSections.ts": "Tests with no app that a build's brief names the smallest section each card sits in, and only a section that is sent too.",
     "tests/putBackWords.ts": "Tests with no app that a build that put files back says so in its block and in Myra's line, that a record and an event keep the files, and that other builds read as before.",
     "tests/processReading.ts": "Checks, in Node, what Myra is told on a process board: how to read its cards, what to sum up before a first build and ask about, and that other boards are told none of it.",
     "tests/processMarkdown.ts": "Tests with no app that the spec reader gives back what specOf wrote, with a name holding a pipe, a tag or a backslash still one cell, and every table row as wide as its head.",
