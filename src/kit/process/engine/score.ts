@@ -60,6 +60,7 @@ function silence(flow: Flow, runs: Outcome[]): Score['silence'] {
   return { person, hours: tick(longest) };
 }
 
+// - stops: the case reached an end before and now stops short of one, which says more than any rule it breaks on the way
 // - holds: no rule is broken, before or after
 // - still-breaks: a rule is broken after, all of them broken before too (`rules` are those)
 // - now-breaks: a rule is broken after that was not before (`rules` are the new ones)
@@ -68,7 +69,7 @@ export type CaseChange = {
   kase: string;
   before: Outcome;
   after: Outcome;
-  check: 'holds' | 'still-breaks' | 'now-breaks' | 'no-longer-breaks';
+  check: 'stops' | 'holds' | 'still-breaks' | 'now-breaks' | 'no-longer-breaks';
   rules: string[];
 };
 
@@ -82,7 +83,16 @@ export function compareRuns(
     const j = before.flow.cases.findIndex(x => x.id === k.id);
     const was = j < 0 ? undefined : before.runs[j];
     const now = after.runs[i];
-    return was && now ? [{ kase: k.id, before: was, after: now, ...checked(was.broken, now.broken) }] : [];
+    if (!(was && now)) return [];
+    const stops = was.end !== undefined && now.end === undefined;
+    return [
+      {
+        kase: k.id,
+        before: was,
+        after: now,
+        ...(stops ? { check: 'stops', rules: [] } : checked(was.broken, now.broken)),
+      },
+    ];
   });
 }
 

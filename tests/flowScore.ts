@@ -98,6 +98,15 @@ await c.check('a reminder after 48 hours reaches Priya sooner, and nothing else 
   assert.deepEqual(newBreaks(changes), []);
 });
 
+await c.check('a change that leaves a case with no way on says it stops, not that it holds', () => {
+  const flow = tried({ kind: 'off', move: 'w-under' });
+  const lunch = checkOf(compared(flow), 'lunch');
+  assert.equal(lunch.before.end, 'paid');
+  assert.equal(lunch.after.end, undefined);
+  assert.equal(lunch.check, 'stops');
+  assert.deepEqual(lunch.rules, []);
+});
+
 await c.check('Finance checking over £5,000 and a reminder at 48 hours: Taxi still breaks, Conference now does', () => {
   const flow = tried(
     { kind: 'number', part: 'moves', id: 'w-small', field: 'value', value: 5000 },
@@ -129,11 +138,13 @@ await c.check('Finance checking over £5,000 and a reminder at 48 hours: Taxi st
   assert.deepEqual(scoreOf(expense, runs(expense)).breaks, 1);
 });
 
-await c.check('a rule that no longer breaks is said so, and a rule a case already broke is not a new break', () => {
+await c.check('a case that stops is said to stop, and a rule a case already broke is not a new break', () => {
   const lower = tried({ kind: 'number', part: 'moves', id: 'w-small', field: 'value', value: 1000 });
   const changes = compared(lower);
-  assert.deepEqual(checkOf(changes, 'taxi').check, 'no-longer-breaks');
-  assert.deepEqual(checkOf(changes, 'taxi').rules, ['finance-first']);
+  // Taxi now goes to Finance, and the case never says what Finance chooses: it stops there, which matters more than the
+  // rule it no longer breaks
+  assert.deepEqual(checkOf(changes, 'taxi').check, 'stops');
+  assert.deepEqual(checkOf(changes, 'taxi').before.broken, ['finance-first']);
   assert.deepEqual(newBreaks(changes), []);
   assert.equal(scoreOf(lower, runs(lower)).breaks, 0);
   // Skipping Finance puts Conference against finance-first, which Taxi already broke: newBreaks still names it, for Conference
