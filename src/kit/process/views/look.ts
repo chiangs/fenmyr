@@ -1,0 +1,12 @@
+// The classes the views share, so a table in Cases, Roles and the spec looks the same.
+
+export const heading = 'text-[17px] font-bold';
+export const muted = 'text-slate-600';
+export const card = 'rounded-[10px] border p-3';
+
+export const tableBox = 'overflow-x-auto rounded-[10px] border border-slate-300';
+export const table =
+  'w-full border-separate border-spacing-0 text-left text-[13px] leading-[18px] [&_tbody>tr:last-child>*]:border-b-0';
+export const th = 'border-b border-slate-200 bg-slate-50 px-2.5 py-2 align-top font-semibold text-slate-700';
+export const td = 'border-b border-slate-200 px-2.5 py-2 align-top';
+export const rowHead = 'border-b border-slate-200 px-2.5 py-2 text-left align-top font-semibold';
