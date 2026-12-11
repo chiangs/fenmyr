@@ -3,6 +3,7 @@ import { isGuide } from '../../shared/guides.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { type Arrow, arrowOf } from '../../shared/wireArrow.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
+import { inBranchOrder } from '../../shared/wireOrder.ts';
 import { idOf, type SendItem, type SketchItem, sendList } from './sketchSend.ts';
 
 const round = Math.round;
@@ -22,23 +23,29 @@ export const screensOf = (cards: readonly Card[]) =>
 
 type WireTo = { to: string; arrow: Arrow; label?: string; optional?: boolean };
 
-/** The wires between `items`, each under the id it starts from, which `brief` lists them on. A wire to a card that is
- *  not among them is left out: the builder has nothing to read at its other end. A wire to a stroke goes to its sketch,
+/** The wires between `items`, each under the id it starts from, which `brief` lists them on, in the order of where their
+ *  cards sit (`inBranchOrder`), so a card's branches are read top to bottom and then left to right. A wire to a card that
+ *  is not among them is left out: the builder has nothing to read at its other end. A wire to a stroke goes to its sketch,
  *  unless the sketch is in a section or on a screen: its id is that container's, which a wire to the container already
  *  uses, so the two could not be told apart. */
 export function wiresOf(items: readonly SendItem[], wires: readonly Wire[]) {
   const sent = new Map<string, string>(),
+    places = new Map<string, Card>(),
     from = new Map<string, WireTo[]>();
   for (const item of items) {
     if (item.type !== 'sketch') sent.set(idOf(item), idOf(item));
     else if (!item.sketch.in) for (const id of item.sketch.strokes) sent.set(id, item.sketch.id);
+    // a wire's place is the card it ends on, so a stroke's is its own and not its sketch's
+    if (item.type === 'sketch') for (const s of item.strokes) places.set(s.id, s);
+    else places.set(idOf(item), item.type === 'sketched' ? item.container : item);
   }
-  for (const l of wires) {
+  for (const l of inBranchOrder(wires, id => places.get(id))) {
     const a = sent.get(l.a),
       b = sent.get(l.b);
     if (a !== undefined && b !== undefined && a !== b) {
       const label = cleanLabel(l.label);
-      // a dashed wire is an optional path: the builder is told that, never how the line is drawn
+      // a dashed wire is an optional path: the builder is told that, never how the line is drawn, so an angled wire, which
+      // is only drawn that way, says nothing
       const wire: WireTo = {
         to: b,
         arrow: arrowOf(l),

@@ -31,8 +31,8 @@ assert.deepStrictEqual(wires.get('gift'), [{ to: 'done', arrow: 'none', optional
 assert.deepStrictEqual(
   wires.get('pay'),
   [
-    { to: 'done', arrow: 'none' },
     { to: 'gift', arrow: 'none' },
+    { to: 'done', arrow: 'none' },
   ],
   'a wire saved with dash false, and a plain one, say nothing of being optional',
 );

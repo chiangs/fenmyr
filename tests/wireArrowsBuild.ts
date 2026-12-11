@@ -36,15 +36,15 @@ assert.deepStrictEqual(
 assert.deepStrictEqual(
   whole.wires.get('pay'),
   [
-    { to: 'done', arrow: 'both', label: 'talks to' },
     { to: 'cart', arrow: 'none' },
+    { to: 'done', arrow: 'both', label: 'talks to' },
   ],
-  'pay’s two: to done pointing both ways, with its words trimmed, and to cart, whose arrow is false, pointing nowhere, with none',
+  'pay’s two, cart above done: to cart, whose arrow is false, pointing nowhere, with none, and to done pointing both ways, with its words trimmed',
 );
 assert.deepStrictEqual(whole.wires.get('done'), [{ to: 'cart', arrow: 'none' }], 'a wire with no arrow says none');
 assert.match(
   whole.words,
-  /"wires" on a card lists the wires drawn from it to another card here, each with that card's id as "to" and "arrow": "end" when it points to that card, "both" when it points both ways, "none" when it points nowhere, and "label", the words on the wire, when it has any/,
+  /"wires" on a card lists the wires drawn from it to another card here, in the order of where those cards sit, top to bottom then left to right, which is the order its branches are checked in, each with that card's id as "to" and "arrow": "end" when it points to that card, "both" when it points both ways, "none" when it points nowhere, and "label", the words on the wire, when it has any/,
   'the prompt says what the list means',
 );
 
