@@ -1,10 +1,11 @@
 // The board's grid snaps to device pixels in the real page, at 1 and at 2 device pixels per CSS pixel, at every zoom: the
 // mask's tile and origin are whole in device pixels, and the mask is the drawing for that density and tile (a 1x one drawn
-// in the tile's own pixels, a 2x one on the 28 px pitch). The window moving to a screen of another density is the page's
-// devicePixelRatio changing, which the grid, the cursor preview and the picker in Settings follow without a reload.
+// in the tile's own pixels, a 2x one on the grid's spacing). The window moving to a screen of another density is the page's
+// devicePixelRatio changing, which the grid, the cursor preview and the picker in Settings follow without a reload. The
+// smallest and largest Grid size are as crisp as the default.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
-import { GRID_PITCH } from '../src/web/canvas/gridTile.ts';
+import { DEFAULT_GRID, GRID_SIZES } from '../src/web/canvas/gridTile.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
@@ -77,7 +78,7 @@ try {
     await page.waitForFunction(f => devicePixelRatio === f, factor);
   };
 
-  const sweep = async (dpr: number) => {
+  const sweep = async (dpr: number, spacing = DEFAULT_GRID) => {
     for (const [z, x] of [
       [0.5, 300],
       [0.83, 301.4],
@@ -92,12 +93,14 @@ try {
       const g = await read(page);
       assert.strictEqual(g.dpr, dpr, 'the density asked for');
       assert.ok(whole(g.size * dpr), `zoom ${z}: the tile, ${g.size} px, is whole in device pixels`);
-      assert.ok(g.size >= 20 && g.size <= 40, `zoom ${z}: and between 20 and 40`);
+      const min = (spacing * 5) / 7,
+        max = (spacing * 10) / 7;
+      assert.ok(g.size >= min - 1e-9 && g.size <= max + 1e-9, `zoom ${z}: and between ${min} and ${max}`);
       for (const p of g.at) assert.ok(whole(p * dpr), `zoom ${z}: the origin, ${p} px, is on a whole device pixel`);
       const svg = drawn(g.mask);
       if (dpr < 2)
         assert.ok(svg.includes(`width="${Math.round(g.size * dpr)}"`), `zoom ${z}: drawn in the tile's own pixels`);
-      else assert.ok(svg.includes(`viewBox="0 0 ${GRID_PITCH} ${GRID_PITCH}"`), `zoom ${z}: drawn on the pitch`);
+      else assert.ok(svg.includes(`viewBox="0 0 ${spacing} ${spacing}"`), `zoom ${z}: drawn on the spacing`);
     }
   };
 
@@ -109,7 +112,7 @@ try {
     await zoomTo(page, 1, 300);
     one = await read(page);
     assert.strictEqual(one.mask, one.preview, 'the preview is the board at zoom 1');
-    assert.strictEqual(one.previewSize, GRID_PITCH, 'at the pitch');
+    assert.strictEqual(one.previewSize, DEFAULT_GRID, 'at the spacing');
     assert.notStrictEqual(one.glyph, one.mask, 'the picker draws it larger, so in its own pixels');
   });
 
@@ -126,7 +129,7 @@ try {
       await zoomTo(page, 1, 300);
       const two = await read(page);
       assert.strictEqual(two.preview, two.mask, 'the preview follows');
-      assert.ok(drawn(two.glyph).includes(`viewBox="0 0 ${GRID_PITCH} ${GRID_PITCH}"`), 'and so does the picker');
+      assert.ok(drawn(two.glyph).includes(`viewBox="0 0 ${DEFAULT_GRID} ${DEFAULT_GRID}"`), 'and so does the picker');
       assert.notStrictEqual(two.glyph, one.glyph, 'which no longer draws what it drew at 1');
     },
   );
@@ -149,6 +152,42 @@ try {
     await quiet(page);
     await sweep(1.5);
   });
+
+  const sizeTo = async (px: number) => {
+    await page.evaluate(
+      at => {
+        const input = document.querySelector<HTMLInputElement>('#gridSize [data-gsize]');
+        if (!input) throw new Error('no Grid size slider');
+        input.value = String(at);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+      GRID_SIZES.findIndex(s => s.px === px),
+    );
+    await page.waitForFunction(px => document.getElementById('grid')?.dataset.size === String(px), px);
+    await quiet(page);
+  };
+  for (const { px } of [GRID_SIZES[0], GRID_SIZES[4]])
+    await c.check(
+      `at the ${px} px Grid size the grid is as crisp at 1, 1.5 and 2, and the preview follows`,
+      async () => {
+        await sizeTo(px);
+        for (const dpr of [1.5, 1, 2]) {
+          await density(dpr);
+          await quiet(page);
+          await sweep(dpr, px);
+          await zoomTo(page, 1, 300);
+          // the preview is drawn again when the page hears of the new density
+          await page.waitForFunction(() => {
+            const mask = (id: string) => document.getElementById(id)?.style.getPropertyValue('--gm');
+            return mask('curPrev') === mask('grid');
+          });
+          const g = await read(page);
+          assert.strictEqual(g.previewSize, px, `at ${dpr}: the preview's tile is the size`);
+          assert.strictEqual(g.preview, g.mask, `at ${dpr}: and draws the board's own mask`);
+        }
+        await density(1.5);
+      },
+    );
   assert.deepStrictEqual(l.errors, [], 'no page errors');
   c.done();
 } finally {

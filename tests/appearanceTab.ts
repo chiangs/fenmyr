@@ -74,6 +74,7 @@ try {
     '#defaultFontBtn',
     '[data-col="accent"]',
     '#gridShapes',
+    '#gridSize',
     '#noteColors',
     '[data-set="tilt"]',
     '[data-set="motion"]',
