@@ -526,6 +526,7 @@
     "G4: | button pop=size \"Text size\" '15' { button fsstep=-1 \"Smaller (Shift for 10)\" '−' ; input fsnum name=\"Text size in pixels\" ; button fsstep=1 \"Bigger (Shift for 10)\" '+' ; button fs=s 'AaSmall12' ; button fs=m 'AaMedium15' [on] ; button fs=l 'AaLarge21' ; button fs=xl 'AaExtra large30' }",
     "G6: button pop=spacing \"Line height and letter spacing\" { input unit=× sp=lh name=\"Line height\" ; input spn=lh name=\"Line height\" ; button spq=lh:1.1 'Tight' ; button spq=lh:normal 'Normal' ; button spq=lh:1.8 'Airy' ; input unit=% sp=ls name=\"Letters\" ; input spn=ls name=\"Letters\" ; button spq=ls:-3 'Tight' ; button spq=ls:normal 'Normal' ; button spq=ls:8 'Wide' ; button tcase \"As typed\" 'AaAs typed' [on] ; button tcase=upper \"UPPERCASE\" 'ABUPPERCASE' ; button tcase=lower \"lowercase\" 'ablowercase' ; button tcase=title \"Title Case\" 'AbTitle Case' }",
     "G9: | button sb=section \"Create section · Ctrl+Alt+G\" 'Create section'",
+    "G9: | button sb=prototype \"Make a prototype of this process, to walk through case by case\" 'Prototype this'",
     "G8: | button sb=group \"Group · Ctrl+G\" 'Group'",
     "| hidden",
     "button pop=more \"More\" [hidden] {  }",
