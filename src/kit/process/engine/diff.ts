@@ -31,7 +31,7 @@ const PARTS: PartName[] = [
 
 const isKeyed = (x: unknown): x is Keyed => typeof x === 'object' && x !== null && !Array.isArray(x);
 
-function same(x: unknown, y: unknown): boolean {
+export function same(x: unknown, y: unknown): boolean {
   if (x === y) return true;
   if (Array.isArray(x)) return Array.isArray(y) && x.length === y.length && x.every((v, i) => same(v, y[i]));
   if (isKeyed(x) && isKeyed(y)) return keys(x, y).every(k => same(x[k], y[k]));

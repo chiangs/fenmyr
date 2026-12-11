@@ -78,6 +78,12 @@ export type ProtoOps = {
   protoExplain: { args: { root: string; dir: string; files: string[]; myraModel?: ModelChoice }; result: string };
   // busy, with nothing put back, while a build runs in the repo
   protoUndo: { args: { root: string; dir: string; snapshot: string }; result: { kind: 'undone' } | { kind: 'busy' } };
+  // a process build's own version of its flow, controls and board, from the commit its note kept, over the files Fenmyr put
+  // them back to; busy, with nothing changed, while a build runs in the repo
+  protoKeepBuild: {
+    args: { root: string; dir: string; commit: string };
+    result: { kind: 'kept' } | { kind: 'busy' };
+  };
   // a file of an installed package, or null when there's none by that name
   protoModule: { args: { root: string; file: string }; result: string | null };
   protoInstall: { args: { root: string; packages: string[] }; result: string[] };

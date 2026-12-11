@@ -3,6 +3,7 @@ import { HostError } from '../../shared/hostError.ts';
 import { startBuild, stopBuild } from '../build.ts';
 import { explainCode } from '../explain.ts';
 import { keepPage } from '../previewPages.ts';
+import { PROCESS_FILES } from '../processFiles.ts';
 import { kitFiles } from '../protoKit.ts';
 import * as prototypes from '../prototypes.ts';
 import { need, text } from '../util.ts';
@@ -68,6 +69,10 @@ export const protoHandlers = {
   protoUndo: async a => {
     await prototypes.undo(root(a), dir(a), need.text(a.snapshot, 'snapshot'));
     return { kind: 'undone' } as const;
+  },
+  protoKeepBuild: async a => {
+    await prototypes.keepBuild(root(a), dir(a), need.text(a.commit, 'commit'), PROCESS_FILES);
+    return { kind: 'kept' } as const;
   },
   protoExplain: a => {
     root(a);

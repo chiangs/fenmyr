@@ -125,6 +125,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   protoAtCommit: after(3 * GIT), // the repo, the file list, and the first file, where a hang ends it
   protoLastChange: after(2 * GIT),
   protoUndo: after(6 * GIT), // the repo, the snapshot's files, two to save the folder, its files, the restore
+  protoKeepBuild: after(3 * GIT), // the repo, the snapshot's files, the restore
   protoModule: after(GIT),
   protoInstall: after(GIT + 300), // npm install
   protoWriteTweaks: after(GIT),

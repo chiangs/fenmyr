@@ -1,6 +1,7 @@
 import { type ContextUse, leftWords, readContextUse } from './contextFit.ts';
 import { isRecord } from './model.ts';
 import { readSources, type Sources } from './repos.ts';
+import { readUnasked, type UnaskedNote, unaskedWords } from './unasked.ts';
 
 /** A file a build changed, counted by git against the snapshot taken before it. path: inside the prototype's folder. */
 export type FileDiff =
@@ -32,6 +33,9 @@ export type BuildEvent =
       outside: string[];
       // files of the prototype's folder that the build changed and Fenmyr put back, which a process build may not change
       putBack: string[];
+      // the parts of a process build's flow that no changed card asked for, and what was done about them; absent when
+      // there were none
+      unasked?: UnaskedNote;
       // which cards each file it wrote came from
       sources: Sources;
       next: string[];
@@ -87,6 +91,7 @@ const READ: { [K in BuildEvent['type']]: (x: Fields, id: string) => Extract<Buil
   done: (x, id) => {
     const snapshot = snapshotOf(x.snapshot);
     if (typeof x.text !== 'string' || !snapshot) return null;
+    const unasked = readUnasked(x.unasked);
     return {
       id,
       build: textOf(x.build),
@@ -97,6 +102,7 @@ const READ: { [K in BuildEvent['type']]: (x: Fields, id: string) => Extract<Buil
       files: filesOf(x.files),
       outside: textsOf(x.outside),
       putBack: pathsOf(x.putBack),
+      ...(unasked ? { unasked } : {}),
       sources: readSources(x.sources),
       next: nextOf(x.next),
     };
@@ -138,6 +144,8 @@ type BuildEnd =
       outside: string[];
       // when a process build put files back: which, as the event named them
       putBack?: string[];
+      // process parts no changed card asked for: put back, and kept again when the person asked
+      unasked?: UnaskedNote;
       from: string[];
       check?: PreviewCheck;
     }
@@ -193,13 +201,15 @@ function readEnd(x: unknown): BuildEnd | null {
   if (x.kind === 'failed') return { kind: 'failed', at: x.at, files };
   if (x.kind !== 'built') return null;
   const check = readCheck(x.check),
-    putBack = pathsOf(x.putBack);
+    putBack = pathsOf(x.putBack),
+    unasked = readUnasked(x.unasked);
   return {
     kind: 'built',
     at: x.at,
     files,
     outside: textsOf(x.outside).slice(0, MAX_FILES),
     ...(putBack.length ? { putBack } : {}),
+    ...(unasked ? { unasked } : {}),
     from: textsOf(x.from).slice(0, MAX_FROM),
     ...(check ? { check } : {}),
   };
@@ -346,7 +356,8 @@ export function buildLine(a: BuildRecord, live: BuildLive | null) {
     files = named(fileLines(s)),
     line = files.length ? `${head}: ${files.join(', ')}` : head,
     kept = s.phase === 'built' && s.end.putBack?.length ? putBackWords(s.end.putBack) : '',
+    unasked = s.phase === 'built' && s.end.unasked ? unaskedWords(s.end.unasked) : '',
     check = s.phase === 'built' && s.end.check ? checkLine(s.end.check) : '',
     left = a.start?.use ? leftWords(a.start.use).join('; ') : '';
-  return [line, kept, check, left].filter(Boolean).join('. ');
+  return [line, kept, unasked, check, left].filter(Boolean).join('. ');
 }
