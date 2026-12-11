@@ -20,8 +20,7 @@ type RecordingFields = {
   count?: number | string;
   starting?: boolean;
   paused?: boolean;
-  // the words the recording was written out as
-  transcript?: string;
+  transcript?: string; // the words the recording was written out as
   // why the words couldn't be written out, shown in place of them
   txNote?: string;
 };
@@ -199,6 +198,7 @@ export type Wire = {
   color?: string;
   dash?: boolean;
   label?: string; // its words (src/shared/wireLabel.ts)
+  kind?: string; // what sort of connection it is: 'flow' or 'hierarchy', none for plain (src/shared/wireKind.ts)
 };
 
 // What a board or project may read from one vault: '' in folders is the whole vault; ai lets Myra send matching notes to Claude.
