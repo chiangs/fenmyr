@@ -9,12 +9,33 @@ import { penMove, penT } from '../tools/pen.ts';
 import { cardEl, oneIn } from '../ui/dom.ts';
 import { groupOf, snapWF } from '../wireframe/tilt.ts';
 import { cloneForDrag } from './clipboard.ts';
+import type { Drag } from './drag.ts';
 import { ROT_FIXED, toWorld } from './handles.ts';
 import { overTray, setFs } from './pointerKit.ts';
 import { titleW } from './render.ts';
 import { selectOnly } from './selection.ts';
 import { applyView } from './view.ts';
-import { renderWires, wireGeom } from './wires.ts';
+import { turnFor } from './wireRoute.ts';
+import { geomOf, renderWires, wireGeom } from './wires.ts';
+
+// The bar of an angled wire goes to the pointer's line along the wire's axis, and the wires that share its end go to the
+// line it settled on, so they keep one bar. A wire whose ends are lined up has no room to turn in and stays put.
+function moveTurn(d: Extract<Drag, { mode: 'turn' }>, w: { x: number; y: number }) {
+  const g = geomOf(d.l);
+  if (!g?.axis) return;
+  const key = g.axis === 'v' ? 'y' : 'x',
+    turn = turnFor(g.axis, g.p0, g.p2, w[key]);
+  if (turn === undefined) return;
+  d.l.turn = turn;
+  const line = g.p0[key] + turn * (g.p2[key] - g.p0[key]);
+  for (const [l] of d.was) {
+    const h = l === d.l ? null : geomOf(l);
+    if (!h?.axis) continue;
+    const t = turnFor(h.axis, h.p0, h.p2, line);
+    if (t !== undefined) l.turn = t;
+  }
+  renderWires();
+}
 
 // the pointer moving with a button held: one step of whatever the press started
 export function onDragMove(e: PointerEvent) {
@@ -258,6 +279,7 @@ export function onDragMove(e: PointerEvent) {
       renderWires();
     }
   } // pull it flat and it snaps straight
+  if (d.mode === 'turn') moveTurn(d, w);
   if (d.mode === 'rewire') {
     const ke = d.end === 'a' ? 'b' : 'a',
       a = byId(d.l.a),

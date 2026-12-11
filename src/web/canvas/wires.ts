@@ -38,10 +38,11 @@ export function pinAt(c: Card, w: Point): Pin {
 // The ends of a wire, its handle and normal, and the points its arrowheads come from, c0 for the one at p0 and c1 for the
 // one at p2: a curve's control point for both, and for an angled wire the nearest point of its route that isn't the end.
 // An angled wire's route is pts, which a curve has none of.
+// axis is what a Z's ends run along, which an L and a curve have none of.
 export function wireGeom(l: Wire, a: Card, b: Card) {
   if (l.angled) {
-    const { pts, p0, p2, handle, n } = angledRoute(boxOf(a), boxOf(b), l.pa, l.pb, l.turn ?? 0.5);
-    return { p0, p2, c0: awayFrom(p0, pts), c1: awayFrom(p2, pts.toReversed()), handle, mid: handle, n, pts };
+    const { pts, axis, p0, p2, handle, n } = angledRoute(boxOf(a), boxOf(b), l.pa, l.pb, l.turn ?? 0.5);
+    return { p0, p2, c0: awayFrom(p0, pts), c1: awayFrom(p2, pts.toReversed()), handle, mid: handle, n, pts, axis };
   }
   const ca = l.pa ? pinPoint(boxOf(a), l.pa) : center(a),
     cb = l.pb ? pinPoint(boxOf(b), l.pb) : center(b),
@@ -55,7 +56,14 @@ export function wireGeom(l: Wire, a: Card, b: Card) {
   const bend = l.bend ?? Math.min(80, len * 0.2); // a gentle curve unless you've set your own
   const c1 = { x: mid.x + n.x * bend, y: mid.y + n.y * bend },
     handle = { x: mid.x + (n.x * bend) / 2, y: mid.y + (n.y * bend) / 2 };
-  return { p0, p2, c0: c1, c1, handle, mid, n, pts: null };
+  return { p0, p2, c0: c1, c1, handle, mid, n, pts: null, axis: null };
+}
+
+// the geometry of a wire between its cards, or null when one of them is gone
+export function geomOf(l: Wire) {
+  const a = byId(l.a),
+    b = byId(l.b);
+  return a && b ? wireGeom(l, a, b) : null;
 }
 
 // connector weight and colour; a colour from a board file is checked before it goes into the page
@@ -124,8 +132,8 @@ function wireMarkup(l: Wire, a: Card, b: Card, on: boolean) {
     // selected: a soft blue glow behind the line, so its real colour stays visible
     lineHalo = on ? `<path class="w-halo" style="stroke-width:${haloW}" d="${d}"/>` : '',
     arrowHalo = on && ad ? `<path class="w-halo" style="stroke-width:${haloW}" d="${ad}"/>` : '',
-    // an angled wire has no bend to drag
-    bendDot = l.angled ? '' : `<circle class="w-bend" data-wire="${l.id}" cx="${hd.x}" cy="${hd.y}" r="7"/>`,
+    // a curve has a dot that bends it and a Z one that moves its turn, which an L has none of
+    bendDot = l.angled && !g.axis ? '' : `<circle class="w-bend" data-wire="${l.id}" cx="${hd.x}" cy="${hd.y}" r="7"/>`,
     ends = on
       ? `<circle class="w-end" data-end="a" data-wire="${l.id}" cx="${p0.x}" cy="${p0.y}" r="6"/><circle class="w-end" data-end="b" data-wire="${l.id}" cx="${p2.x}" cy="${p2.y}" r="6"/>${bendDot}`
       : '';

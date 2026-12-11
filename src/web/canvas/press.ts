@@ -209,7 +209,8 @@ export function onPress(e: PointerEvent) {
     const l = wireById(wireEl.dataset.wire ?? ''),
       end = wireEl.dataset.end;
     if (!l) return;
-    if (wireEl.classList.contains('w-bend')) appState.drag = { mode: 'bend', l };
+    if (wireEl.classList.contains('w-bend'))
+      appState.drag = l.angled ? { mode: 'turn', l, was: [[l, l.turn]] } : { mode: 'bend', l };
     else if (end === 'a' || end === 'b') appState.drag = { mode: 'rewire', l, end };
     else {
       // Drawing the wires again replaces the line under the pointer, and a press on a line that is gone gets no click, so

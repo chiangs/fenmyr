@@ -3,7 +3,7 @@
 type Point = { x: number; y: number };
 type Box = { x: number; y: number; w: number; h: number };
 type Pin = { u: number; v: number };
-type Axis = 'v' | 'h';
+export type Axis = 'v' | 'h';
 type Side = 'l' | 'r' | 't' | 'b';
 
 /** pts: a Z of 4 points when both ends run along one axis (axis says which, 'v' for ends that face up and down), or an L
@@ -84,6 +84,16 @@ export function angledRoute(a: Box, b: Box, pa: Pin | undefined, pb: Pin | undef
     handle: { x: (p1.x + p3.x) / 2, y: (p1.y + p3.y) / 2 },
     n: across(axisA === 'v' ? 'h' : 'v'),
   };
+}
+
+/** The turn that puts a Z's bar on a line: the line's y for ends that run top to bottom, its x for ends that run sideways,
+ *  as the fraction of the way from p0 to p2, kept from 0 to 1 and rounded to three places. Undefined when the ends are
+ *  less than 1 px apart along the axis, where no turn moves the bar. */
+export function turnFor(axis: Axis, p0: Point, p2: Point, line: number): number | undefined {
+  const from = axis === 'v' ? p0.y : p0.x,
+    run = (axis === 'v' ? p2.y : p2.x) - from;
+  if (Math.abs(run) < 1) return undefined;
+  return Math.round(Math.max(0, Math.min(1, (line - from) / run)) * 1000) / 1000;
 }
 
 /** The middle of the longest segment of a route, and how long it is. The first of equals wins. */

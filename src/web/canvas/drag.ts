@@ -57,5 +57,7 @@ export type Drag =
   | { mode: 'wire'; id: string; a: Point; b?: Point }
   | { mode: 'drawbox'; sx: number; sy: number; rect?: HTMLElement; make: Drawn }
   | { mode: 'bend'; l: Wire }
+  // an angled wire's bar being moved with the wires that share it: each wire and its turn as the press found it, for a cancel
+  | { mode: 'turn'; l: Wire; was: [Wire, number | undefined][] }
   | { mode: 'rewire'; l: Wire; end: 'a' | 'b' }
   | { mode: 'marquee'; sx: number; sy: number; base: Set<string>; pick?: Pick };

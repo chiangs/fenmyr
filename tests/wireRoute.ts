@@ -3,7 +3,7 @@
 // words sit, for a turn that puts a corner on an end.
 import assert from 'node:assert';
 import { readWires } from '../src/shared/readWires.ts';
-import { angledRoute, awayFrom, longestLeg } from '../src/web/canvas/wireRoute.ts';
+import { angledRoute, awayFrom, longestLeg, turnFor } from '../src/web/canvas/wireRoute.ts';
 import { checks } from './support/checks.ts';
 
 const box = (x: number, y: number, w = 200, h = 100) => ({ x, y, w, h });
@@ -150,6 +150,26 @@ await c.check('pins that face different ways make an L of three points', () => {
   assert.deepStrictEqual(angledRoute(box(0, 0), box(500, 300), { u: 1, v: 0.5 }, { u: 0.5, v: 0 }, 0.1).pts, r.pts);
   const down = angledRoute(box(0, 0), box(500, 300), { u: 0.5, v: 1 }, { u: 0, v: 0.5 }, 0.5);
   assert.deepStrictEqual(at(down.pts, 1), { x: 100, y: 350 }, 'the corner is where a’s line out meets b’s');
+});
+
+await c.check('the turn that puts the bar on a line is a fraction of the run, kept in 0 to 1 and rounded', () => {
+  const down = angledRoute(parent, below, undefined, undefined, 0.5);
+  assert.strictEqual(turnFor('v', down.p0, down.p2, 150), 0.234, 'y 150 of 106 to 294, to three places');
+  assert.strictEqual(turnFor('v', down.p0, down.p2, 50), 0, 'above the run is its start');
+  assert.strictEqual(turnFor('v', down.p0, down.p2, 900), 1, 'below it is its end');
+  const up = angledRoute(below, parent, undefined, undefined, 0.5);
+  assert.strictEqual(turnFor('v', up.p0, up.p2, 200), 0.5, 'a run that goes up');
+  const side = angledRoute(box(0, 0), box(500, 40), undefined, undefined, 0.5);
+  assert.strictEqual(turnFor('h', side.p0, side.p2, 350), 0.5, 'along x for ends that run sideways');
+  const touching = angledRoute(box(0, 0), box(0, 111.5), undefined, undefined, 0.5);
+  assert.strictEqual(touching.axis, 'v');
+  assert.strictEqual(
+    turnFor('v', touching.p0, touching.p2, 50),
+    undefined,
+    'ends 0.5 px apart (the outsets nearly meet) have no room to turn',
+  );
+  const bar = (t: number | undefined) => down.p0.y + (t ?? 0) * (down.p2.y - down.p0.y);
+  assert(Math.abs(bar(turnFor('v', down.p0, down.p2, 150)) - 150) < 0.2, 'and the bar lands on the line');
 });
 
 await c.check('an arrowhead comes from the nearest point that is not its tip', () => {
