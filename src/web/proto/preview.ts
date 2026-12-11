@@ -13,6 +13,7 @@ import { takeCapture } from './capture.ts';
 import { renderCode, showSource } from './code.ts';
 import { renderGitBar } from './gitbar.ts';
 import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
+import { askForSpec, SPEC_MAX, specReply } from './specAsk.ts';
 
 // The preview pane: the prototype running in a frame that may run scripts and submit forms, and nothing else, at a
 // device's width or any width dragged to, scaled down to fit when the pane is narrower. What happens inside comes back
@@ -21,6 +22,7 @@ type Device = NonNullable<Proto['device']>;
 type Line = { kind: 'error' | 'log' | 'warn'; text: string };
 const WIDTHS: Record<Device, number> = { phone: 390, tablet: 820, desktop: 1280 };
 const DEVICES: Device[] = ['phone', 'tablet', 'desktop'];
+const SPEC_TIP = 'Write this process as a doc card on the board, or update the one it wrote before';
 
 let board: Extract<Board, { kind: 'prototype' }> | null = null;
 let root = '';
@@ -228,12 +230,16 @@ function fromFrame(e: MessageEvent) {
   if (!f || e.source !== f.contentWindow || typeof e.data !== 'object' || e.data === null) return;
   const d: Record<string, unknown> = e.data;
   if (d.fenmyrPreview !== true) return;
-  const text = String(d.text ?? '').slice(0, 2000);
+  // a spec is a whole document, so it has a cap of its own, one longer than it may be so that a longer one shows
+  const text = String(d.text ?? '').slice(0, d.type === 'spec' ? SPEC_MAX + 1 : 2000);
   if (d.type === 'ran') ran();
   if (d.type === 'error') logged({ kind: 'error', text: d.where ? `${text} (${String(d.where)})` : text });
   if (d.type === 'console') logged({ kind: d.level === 'error' ? 'error' : d.level === 'warn' ? 'warn' : 'log', text });
   if (d.type === 'tweak' && !viewing)
     tweakFromFrame(child($('pr-preview'), '.pv-knobs'), String(d.key), String(d.value));
+  // only one that a press of Put spec on board is waiting for is taken; one nobody asked for, or a second, is ignored
+  if (d.type === 'spec' && specReply(text) && text.length > SPEC_MAX)
+    logged({ kind: 'warn', text: 'The spec is over 200 KB, which is too long to put on the board.' });
   if (d.type === 'point') {
     const field = textField('mcInput'),
       said = text ? ` “${text}”` : '';
@@ -320,7 +326,11 @@ export async function renderPreview(b: Board) {
     attrs: 'data-pv-dev',
   });
   const camera = Icon('camera', { size: 15 });
-  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span><button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button><button class="pv-btn" data-pv="point" title="Click something in the preview to point Myra at it">Point</button><button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
+  const spec =
+    b.proto.kind === 'process'
+      ? `<button class="pv-btn" data-pv="spec" title="${SPEC_TIP}">Put spec on board</button>`
+      : '';
+  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span><button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button><button class="pv-btn" data-pv="point" title="Click something in the preview to point Myra at it">Point</button>${spec}<button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
   el.onclick = e => {
     const dev = closestTo(e.target, '[data-pv-dev] [data-v]')?.dataset.v,
       act = closestTo(e.target, '[data-pv]')?.dataset.pv;
@@ -331,6 +341,7 @@ export async function renderPreview(b: Board) {
     }
     if (act === 'point') setPointing(!pointing);
     if (act === 'capture') void takeCapture(b);
+    if (act === 'spec') void askForSpec(b, frame()?.contentWindow);
     // back on the live preview, a newest build left unchecked while a capture showed is checked
     if (act === 'latest') {
       viewing = null;
