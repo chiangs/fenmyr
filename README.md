@@ -113,7 +113,7 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 - Notes with formatting, links, tags and when they're due; big titles, checklists, docs, collections, kanbans, sections, and canvases (a board inside a board).
 - Links with previews, Spotify songs, albums, playlists and podcasts that play on the board, images with crop, voice memos written out on your computer when you ask, videos, colours, shapes, stamps, drawing and the Pen.
 - Lock a card from its right-click menu, the layers widget or **Ctrl+Shift+L**. It can still be selected, but not moved, resized or deleted.
-- Wires, curved or straight: drag from the dot on a card's edge to another card. A wire can point one way or both ways, and dashed means an optional path. Double-click a wire to type a label on it.
+- Wires, curved, straight or angled: drag from the dot on a card's edge to another card. Angled wires have square corners, for org charts and site maps. A wire can point one way or both ways, and dashed means an optional path. Double-click a wire to type a label on it.
 - Wireframes: press **W** and pick a device for a screen, then add parts from the **Pieces** picker beside it.
 - **Ctrl+K** drops an idea into Unsorted without losing your place, **Ctrl+F** finds anything a card shows, and **F** focuses on what you're working on.
 - Templates (**Alt+T**), including Kanban, OKRs and opportunities, Product kickoff and Workshop planning, and your own.

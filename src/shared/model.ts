@@ -185,20 +185,20 @@ export type Card = { [T in CardType]: CardBase & { type: T } & CardFields[T] }[C
 export type CardOf<T extends CardType> = Extract<Card, { type: T }>;
 
 export type View = { x: number; y: number; z: number };
-// pa, pb: an end pinned to a spot on its card's edge (fractions of its width and height); bend: how far it curves;
-// w: its weight (2, 4 or 6) and color its colour; label: its words (src/shared/wireLabel.ts)
 export type Wire = {
   id: string;
   a: string;
   b: string;
   arrow?: boolean | 'both'; // true: an arrowhead at b; 'both': at a and b (src/shared/wireArrow.ts)
-  pa?: { u: number; v: number };
+  pa?: { u: number; v: number }; // pa, pb: an end pinned to a spot on its card's edge (fractions of its width and height)
   pb?: { u: number; v: number };
-  bend?: number;
-  w?: number;
+  bend?: number; // how far it curves
+  angled?: true; // drawn with square corners; its bend is kept, so Curved brings the curve back
+  turn?: number; // where an angled wire's middle segment sits, from 0 at end a to 1 at end b; halfway when unset
+  w?: number; // its weight (2, 4 or 6)
   color?: string;
   dash?: boolean;
-  label?: string;
+  label?: string; // its words (src/shared/wireLabel.ts)
 };
 
 // What a board or project may read from one vault: '' in folders is the whole vault; ai lets Myra send matching notes to Claude.

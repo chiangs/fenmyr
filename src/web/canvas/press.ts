@@ -19,6 +19,7 @@ import { anchorOf, mrot, realBox, rhFor, tiltOf, toWorld } from './handles.ts';
 import { clearStuckDrag, targetHas, targetId } from './pointerKit.ts';
 import { TILTS } from './render.ts';
 import { selectOnly, selectWire } from './selection.ts';
+import { turnMates } from './wires.ts';
 
 // what a press on the selection carries: its unlocked cards, and what rides with them (a section's cards, a collection's
 // kids, a screen's pieces). A locked card in the selection stays where it is.
@@ -209,7 +210,10 @@ export function onPress(e: PointerEvent) {
     const l = wireById(wireEl.dataset.wire ?? ''),
       end = wireEl.dataset.end;
     if (!l) return;
-    if (wireEl.classList.contains('w-bend')) appState.drag = { mode: 'bend', l };
+    if (wireEl.classList.contains('w-bend'))
+      appState.drag = l.angled
+        ? { mode: 'turn', l, was: [l, ...turnMates(l)].map(m => [m, m.turn]) }
+        : { mode: 'bend', l };
     else if (end === 'a' || end === 'b') appState.drag = { mode: 'rewire', l, end };
     else {
       // Drawing the wires again replaces the line under the pointer, and a press on a line that is gone gets no click, so

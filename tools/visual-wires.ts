@@ -109,9 +109,35 @@ const wordStates: [string, Step][] = [
   ['edit', typeWords],
 ];
 
+// An org chart: a note above three, joined by angled wires with a head at each child. One wire is selected, so its bar
+// shows the three shapes. A checkout from before angled wires draws the same wires as curves, and its bar has no Angled.
+const chart = (): Board => ({
+  id: 'chart',
+  name: 'Chart',
+  color: 'sky',
+  cards: [note('Lead', 340, 0), note('A', 0, 260), note('B', 340, 260), note('C', 680, 260)],
+  links: [
+    { id: 'wa', a: 'Lead', b: 'A', angled: true, arrow: true },
+    { id: 'wb', a: 'Lead', b: 'B', angled: true, arrow: true },
+    { id: 'wc', a: 'Lead', b: 'C', angled: true, arrow: true },
+  ],
+  tray: [],
+  view: { x: 300, y: 250, z: 1 },
+});
+const selectChild: Step = async page => {
+  await page.evaluate(() => window.__fenmyr.selectWire('wa'));
+  await page.mouse.move(5, 450);
+};
+const chartStates: [string, Step][] = [
+  ['board', async () => {}],
+  ['selected', selectChild],
+];
+
 export const WIRE_GROUPS: Record<string, Group> = {
   wires: { board: wires, states },
   'wires-dark': { board: wires, settings: { theme: 'dark' }, states },
   'wire-words': { board: spoken, states: wordStates },
   'wire-words-dark': { board: spoken, settings: { theme: 'dark' }, states: wordStates },
+  'wire-angled': { board: chart, states: chartStates },
+  'wire-angled-dark': { board: chart, settings: { theme: 'dark' }, states: chartStates },
 };

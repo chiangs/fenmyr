@@ -6,7 +6,7 @@ import { editWireWords } from '../canvas/wireWords.ts';
 import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { session, wireById } from '../core/state.ts';
-import { keepSettings, settings } from '../settings/settings.ts';
+import { keepSettings, type Settings, settings } from '../settings/settings.ts';
 import { closestTo } from '../ui/dom.ts';
 import { caret, closeSbPops, colourTrig, G, ICON, moreHtml, openBarColor, pop } from './barKit.ts';
 import { group } from './group.ts';
@@ -53,9 +53,9 @@ const aline = (a: Arrow) => {
 
 // what the bar shows depends on all of these; the bar is rebuilt only when this changes
 export const wireKey = (lw: Wire) =>
-  `w${lw.id}${lw.bend}${lw.dash}${arrowOf(lw)}${!!(lw.pa || lw.pb)}${lw.w}${lw.color}${cleanLabel(lw.label)}`;
+  `w${lw.id}${lw.bend}${lw.angled}${lw.turn}${lw.dash}${arrowOf(lw)}${!!(lw.pa || lw.pb)}${lw.w}${lw.color}${cleanLabel(lw.label)}`;
 
-// the bar for a selected connector: colour, weight, curved or straight, dashes, arrowheads, label, ends
+// the bar for a selected connector: colour, weight, curved, straight or angled, dashes, arrowheads, label, ends
 function wireBarHtml(lw: Wire) {
   const cw = wireColor(lw),
     ww = wireW(lw),
@@ -95,8 +95,14 @@ function wireBarHtml(lw: Wire) {
     G(
       1,
       sep +
-        tb('curve', 'Curved', lw.bend !== 0, 'Curved wire (drag the middle dot to bend it)') +
-        tb('straight', 'Straight', lw.bend === 0, 'Straight wire'),
+        tb('curve', 'Curved', !lw.angled && lw.bend !== 0, 'Curved wire (drag the middle dot to bend it)') +
+        tb('straight', 'Straight', !lw.angled && lw.bend === 0, 'Straight wire') +
+        tb(
+          'angled',
+          'Angled',
+          !!lw.angled,
+          'Angled wire: square corners, for charts and trees (drag the middle dot to move the turn)',
+        ),
     ) +
     G(
       2,
@@ -123,15 +129,29 @@ function initWireBar(place: () => void) {
         l = session.selWire ? wireById(session.selWire) : undefined;
       if (!a || !l) return;
       e.stopImmediatePropagation();
-      if (a === 'curve' && l.bend === 0) delete l.bend;
-      if (a === 'straight') l.bend = 0;
-      // the next connector you draw starts like this one
+      // an angled wire keeps its bend, so Curved brings the curve back
+      if (a === 'curve') {
+        delete l.angled;
+        if (l.bend === 0) delete l.bend;
+      }
+      if (a === 'straight') {
+        delete l.angled;
+        l.bend = 0;
+      }
+      if (a === 'angled') l.angled = true;
+      // the next connector you draw starts like this one: its weight and colour, and straight or angled (curved is the default)
       const keepStyle = () => {
-        const style = { ...(l.w ? { w: l.w } : {}), ...(l.color ? { color: l.color } : {}) };
+        const shape: NonNullable<Settings['wireStyle']> = l.angled ? { angled: true } : l.bend === 0 ? { bend: 0 } : {},
+          style = {
+            ...(l.w ? { w: l.w } : {}),
+            ...(l.color ? { color: l.color } : {}),
+            ...shape,
+          };
         if (Object.keys(style).length) settings.wireStyle = style;
         else delete settings.wireStyle;
         keepSettings();
       };
+      if (a === 'curve' || a === 'straight' || a === 'angled') keepStyle();
       if (a.startsWith('col:')) {
         const hex = a.slice(4);
         if (hex) l.color = hex;
@@ -149,7 +169,13 @@ function initWireBar(place: () => void) {
       if (a === 'reset') {
         delete l.w;
         delete l.color;
-        delete settings.wireStyle;
+        // the shape stays, as Reset is for the weight and colour
+        const kept = settings.wireStyle;
+        if (kept) {
+          delete kept.w;
+          delete kept.color;
+          if (!Object.keys(kept).length) delete settings.wireStyle;
+        }
         keepSettings();
       }
       if (a === 'colcustom') {
@@ -190,6 +216,8 @@ function initWireBar(place: () => void) {
         if (pa) l.pb = pa;
         else delete l.pb;
         if (l.bend) l.bend = -l.bend;
+        // the bar stays where it was, now measured from the other end
+        if (l.turn !== undefined) l.turn = Math.round((1 - l.turn) * 1000) / 1000;
       }
       if (a === 'auto') {
         delete l.pa;

@@ -59,6 +59,7 @@ function dragHides(d: Drag): boolean {
     case 'wire':
     case 'drawbox':
     case 'bend':
+    case 'turn':
     case 'rewire':
     case 'marquee':
       return true;

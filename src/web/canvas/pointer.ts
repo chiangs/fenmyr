@@ -47,6 +47,11 @@ function cancelDrag() {
       }
     });
   if (d?.mode === 'drawbox') d.rect?.remove();
+  if (d?.mode === 'turn')
+    for (const [l, turn] of d.was) {
+      if (turn === undefined) delete l.turn;
+      else l.turn = turn;
+    }
   clearStuckDrag();
   renderWires();
   placeSelbar();

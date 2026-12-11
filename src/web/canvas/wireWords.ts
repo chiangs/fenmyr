@@ -4,15 +4,18 @@ import { find } from '../core/base.ts';
 import { wireLabels } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { byId, session, wireById } from '../core/state.ts';
+import { longestLeg } from './wireRoute.ts';
 import { renderWires, wireGeom } from './wires.ts';
 
-/** Where a wire's words sit: the point of its curve halfway along (t = ½), so they follow its bend, and how long the wire
- *  is, which is as wide as they may be before they are cut short. Null when a card it joins is gone. */
+/** Where a wire's words sit: the point of its curve halfway along (t = ½), so they follow its bend, or the middle of the
+ *  longest segment of an angled one, and how long the wire (or that segment) is, which is as wide as they may be before
+ *  they are cut short. Null when a card it joins is gone. */
 export function wordsAt(l: Wire) {
   const a = byId(l.a),
     b = byId(l.b);
   if (!a || !b) return null;
-  const { p0, c1, p2 } = wireGeom(l, a, b);
+  const { p0, c1, p2, pts } = wireGeom(l, a, b);
+  if (pts) return longestLeg(pts);
   return {
     x: 0.25 * p0.x + 0.5 * c1.x + 0.25 * p2.x,
     y: 0.25 * p0.y + 0.5 * c1.y + 0.25 * p2.y,

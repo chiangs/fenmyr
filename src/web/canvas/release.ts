@@ -163,7 +163,7 @@ export function onRelease(e: PointerEvent) {
     selectOnly(d.items.map(it => it.c.id));
     save();
   }
-  if (d.mode === 'bend') save();
+  if (d.mode === 'bend' || d.mode === 'turn') save();
   if (d.mode === 'mrotate' && !d.single) appState.mrotKeep = { key: selKey(d.items.map(it => it.c)), anchor: d.anchor }; // the dot stays on the piece that was on top
   if (d.mode === 'mrotate') {
     $('rotBadge').classList.remove('on');

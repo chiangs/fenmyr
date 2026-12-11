@@ -5,7 +5,7 @@ import { cleanLabel } from './wireLabel.ts';
 // that isn't what it should be is left off, so the rest of the wire still opens. A field this build doesn't know stays.
 export function readWires(x: unknown): Wire[] {
   if (!Array.isArray(x)) return [];
-  return x.filter(isRecord).flatMap(({ arrow, label, ...l }) =>
+  return x.filter(isRecord).flatMap(({ arrow, label, angled, turn, ...l }) =>
     typeof l.id === 'string' && typeof l.a === 'string' && typeof l.b === 'string'
       ? [
           {
@@ -15,6 +15,8 @@ export function readWires(x: unknown): Wire[] {
             b: l.b,
             ...(typeof arrow === 'boolean' || arrow === 'both' ? { arrow } : {}),
             ...(cleanLabel(label) ? { label: cleanLabel(label) } : {}),
+            ...(angled === true ? { angled } : {}),
+            ...(typeof turn === 'number' && turn >= 0 && turn <= 1 ? { turn } : {}),
           },
         ]
       : [],
