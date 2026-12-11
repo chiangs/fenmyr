@@ -33,8 +33,21 @@ function freeDir(root: string, base: string) {
   return `prototypes/${slug}`;
 }
 
-// Makes the prototype's folder, and the files every prototype shares in prototypes/ where the repo lacks them.
-export async function create(root: string, name: string, stack: Proto['stack']): Promise<Proto> {
+// The starter's files, and for a process the kit's over them, by path inside the prototype's folder.
+// The name lands in HTML and JSX text, where these characters mean something.
+const startFiles = (stack: Proto['stack'], name: string, kit: Record<string, string> | null) => ({
+  ...STARTERS[stack](name.replace(/[<>&{}]/g, '')),
+  ...kit,
+});
+
+// Makes the prototype's folder, and the files every prototype shares in prototypes/ where the repo lacks them. `kit` is
+// the process kit's files for a process prototype, and null for screens.
+export async function create(
+  root: string,
+  name: string,
+  stack: Proto['stack'],
+  kit: Record<string, string> | null = null,
+): Promise<Proto> {
   const repo = await repoRoot(root);
   const dir = freeDir(repo, protoSlug(name));
   write(
@@ -47,9 +60,8 @@ export async function create(root: string, name: string, stack: Proto['stack']):
     ),
     false,
   );
-  // the name lands in HTML and JSX text, where these characters mean something
-  write(path.join(repo, dir), STARTERS[stack](name.replace(/[<>&{}]/g, '')), true);
-  return { dir, stack };
+  write(path.join(repo, dir), startFiles(stack, name, kit), true);
+  return { dir, stack, ...(kit ? { kind: 'process' as const } : {}) };
 }
 
 // A copied prototype board's code, put in another project's repo under a free name. Nothing is committed: the
@@ -86,7 +98,9 @@ export async function find(root: string) {
       .match(/<title>([^<]{1,100})<\/title>/)?.[1]
       ?.trim();
     const stack: Proto['stack'] = fs.existsSync(path.join(base, e.name, 'src', 'main.tsx')) ? 'react' : 'html';
-    return [{ dir, stack, name: title || e.name }];
+    // a process is React with a flow.json to run
+    const flows = stack === 'react' && fs.existsSync(path.join(base, e.name, 'src', 'flow.json'));
+    return [{ dir, stack, ...(flows ? { kind: 'process' as const } : {}), name: title || e.name }];
   });
 }
 
@@ -110,11 +124,17 @@ export async function rename(root: string, dir: string, name: string) {
 }
 
 // A missing folder back as it was at the last commit, or fresh starter files when it was never committed.
-export async function restore(root: string, dir: string, name: string, stack: Proto['stack']) {
+export async function restore(
+  root: string,
+  dir: string,
+  name: string,
+  stack: Proto['stack'],
+  kit: Record<string, string> | null = null,
+) {
   const repo = await inRepo(root, dir);
   const r = await runGit(repo, ['checkout', 'HEAD', '--', dir]);
   if (r.code === 0) return 'restored' as const;
-  write(path.join(repo, dir), STARTERS[stack](name.replace(/[<>&{}]/g, '')), true);
+  write(path.join(repo, dir), startFiles(stack, name, kit), true);
   return 'fresh' as const;
 }
 

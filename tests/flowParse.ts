@@ -1,10 +1,14 @@
 // A process prototype's flow.json is read once by parseFlow. The two reference cases, expense approval and security
-// clearance, read with no problem, and the shorthand the builder may write (a move to one step, one choice at a step,
-// join: "all") comes out in one shape. A flow with a mistake is refused, with each mistake named where it is: a person,
-// step, end, field, message slot or choice that doesn't exist, a value of the wrong kind, an id used twice. No app runs.
+// clearance, read with no problem, and so does the sample flow every new process prototype starts with (which also has
+// nothing wrong with it and runs both its cases to an end). The shorthand the builder may write (a move to one step, one
+// choice at a step, join: "all") comes out in one shape. A flow with a mistake is refused, with each mistake named where
+// it is: a person, step, end, field, message slot or choice that doesn't exist, a value of the wrong kind, an id used
+// twice. No app runs.
 import assert from 'node:assert';
 import fs from 'node:fs';
+import { findings } from '../src/kit/process/engine/checks.ts';
 import { type Parsed, parseFlow } from '../src/kit/process/engine/parse.ts';
+import { runCase } from '../src/kit/process/engine/run.ts';
 import { checks } from './support/checks.ts';
 
 const fixture = (name: string) => fs.readFileSync(`tests/fixtures/flow/${name}.flow.json`, 'utf8');
@@ -55,6 +59,26 @@ await c.check('the clearance case reads, with its parallel checks and join', () 
   assert.deepEqual(f.cases.find(k => k.id === 'sent-back')?.choices.complete, ['Send back', 'Complete']);
   assert.equal(f.people.find(p => p.id === 'records')?.system, true);
   assert.deepEqual(f.rules.find(r => r.id === 'referees-blind')?.when, 'always');
+});
+
+await c.check('the sample flow a new process prototype starts with reads', () => {
+  const f = flowOf(parseFlow(JSON.parse(fs.readFileSync('src/kit/process/flow.json', 'utf8'))));
+  const choices = new Set(f.moves.flatMap(m => (m.choice ? [m.from] : [])));
+  assert.deepEqual(
+    [f.people.length, f.steps.length, choices.size, f.ends.length, f.messages.length, f.rules.length, f.cases.length],
+    [3, 4, 1, 2, 1, 1, 2],
+  );
+  assert.equal(f.name, 'Leave request');
+  assert.deepEqual(findings(f), [], 'it has nothing wrong with it');
+  const ended = f.cases.map(k => [k.id, runCase(f, k).end]);
+  assert.deepEqual(
+    ended,
+    [
+      ['short', 'booked'],
+      ['month', 'declined'],
+    ],
+    'and its two cases end in the two ends',
+  );
 });
 
 await c.check('shorthand comes out in one shape, and missing lists are empty', () => {

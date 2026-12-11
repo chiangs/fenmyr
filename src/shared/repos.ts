@@ -58,6 +58,9 @@ export type Sources = Record<string, string[]>;
 export type Proto = {
   dir: string;
   stack: 'react' | 'html';
+  // a process (people, steps and the messages between them, run from its src/flow.json) in place of screens; absent
+  // means screens. A process is always React, since it holds the process kit's views
+  kind?: 'process';
   // what it's for and the screen it's for, as the person told Myra when it was made
   purpose?: string;
   device?: 'phone' | 'tablet' | 'desktop';
@@ -150,7 +153,8 @@ export function readProto(x: unknown): Proto | null {
     build = typeof x.build === 'string' && x.build.length <= 64 ? x.build : '';
   return {
     dir: x.dir,
-    stack: STACKS.find(s => s === x.stack) ?? 'react',
+    stack: x.kind === 'process' ? 'react' : (STACKS.find(s => s === x.stack) ?? 'react'),
+    ...(x.kind === 'process' ? { kind: 'process' as const } : {}),
     ...(purpose ? { purpose } : {}),
     ...(device ? { device } : {}),
     ...(Object.keys(sources).length ? { sources } : {}),

@@ -67,7 +67,7 @@ export async function checkCode(b: StoredBoard) {
   if (b.kind !== 'prototype') return;
   const root = rootOf(b);
   if (!root || (await Fenmyr.protoExists({ root, dir: b.proto.dir }).catch(() => true))) return;
-  const { dir, stack } = b.proto;
+  const { dir, stack, kind } = b.proto;
   askGit(
     `I can't find ${dir} in ${root}. It may have been moved or deleted outside Fenmyr.`,
     'Show me where it is now, or I can bring it back as it was at the last commit (or as a fresh start if it was never committed).',
@@ -76,7 +76,7 @@ export async function checkCode(b: StoredBoard) {
       {
         label: 'Bring it back',
         run: () =>
-          Fenmyr.protoRestore({ root, dir, name: b.name ?? 'Prototype', stack })
+          Fenmyr.protoRestore({ root, dir, name: b.name ?? 'Prototype', stack, ...(kind ? { kind } : {}) })
             .then(how =>
               say(
                 how === 'restored'

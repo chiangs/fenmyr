@@ -2835,6 +2835,7 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .tdlg input:focus { border-color: var(--select); }
 .tdlg-row { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .tdlg-row .seg { justify-self: start; }
+.tdlg-row[hidden] { display: none; }   /* the display above would otherwise show a hidden row */
 .tdlg-btns { display: flex; justify-content: flex-end; gap: 8px; }
 .pn-say { margin: 0; font: 500 14px/1.45 var(--font); }
 .pn .tdlg-btns { flex-wrap: wrap; }

@@ -115,7 +115,10 @@ const reply = z.looseObject({
   keepLook: opt(z.boolean()),
   git: opt(z.looseObject({ action: txt, message: txt })),
   install: opt(z.looseObject({ packages: opt(z.array(z.string())) })),
-  newPrototype: opt(z.looseObject({ name: txt, stack: txt, purpose: txt, device: txt, project: txt, folder: txt })),
+  // kind: "process" makes a process; anything else, or none, is screens
+  newPrototype: opt(
+    z.looseObject({ name: txt, kind: txt, stack: txt, purpose: txt, device: txt, project: txt, folder: txt }),
+  ),
   offerPrototype: opt(
     z.looseObject({
       name: txt,

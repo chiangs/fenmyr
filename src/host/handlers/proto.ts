@@ -3,6 +3,7 @@ import { HostError } from '../../shared/hostError.ts';
 import { startBuild, stopBuild } from '../build.ts';
 import { explainCode } from '../explain.ts';
 import { keepPage } from '../previewPages.ts';
+import { kitFiles } from '../protoKit.ts';
 import * as prototypes from '../prototypes.ts';
 import { need, text } from '../util.ts';
 import { send, theWindow } from '../windowState.ts';
@@ -12,14 +13,32 @@ import type { Handlers } from './types.ts';
 const root = (a: { root?: unknown }) => need.path(a.root, 'root');
 const dir = (a: { dir?: unknown }) => need.rel(a.dir, 'dir');
 
+// The stack and the process kit's files for a call. A process is always React, so plain HTML with it is refused; any kind
+// but 'process' is screens, as any stack but 'html' is React.
+function starter(a: { stack?: unknown; kind?: unknown }) {
+  const stack: 'react' | 'html' = a.stack === 'html' ? 'html' : 'react';
+  if (a.kind !== 'process') return { stack, kit: null };
+  if (stack === 'html') throw new HostError('bad-args', 'A process is always React, so it can’t be plain HTML.');
+  return { stack, kit: kitFiles() };
+}
+
 export const protoHandlers = {
-  protoCreate: a => prototypes.create(root(a), text(a.name), a.stack === 'html' ? 'html' : 'react'),
+  protoCreate: a => {
+    const at = root(a),
+      { stack, kit } = starter(a);
+    return prototypes.create(at, text(a.name), stack, kit);
+  },
   protoCopy: a => prototypes.copy(need.path(a.fromRoot, 'fromRoot'), dir(a), need.path(a.toRoot, 'toRoot')),
   protoExists: a => prototypes.exists(root(a), dir(a)),
   protoFind: a => prototypes.find(root(a)),
   protoAtCommit: a => prototypes.atCommit(root(a), dir(a), need.text(a.commit, 'commit')),
   protoRename: a => prototypes.rename(root(a), dir(a), need.text(a.name, 'name')),
-  protoRestore: a => prototypes.restore(root(a), dir(a), text(a.name), a.stack === 'html' ? 'html' : 'react'),
+  protoRestore: a => {
+    const at = root(a),
+      to = dir(a),
+      { stack, kit } = starter(a);
+    return prototypes.restore(at, to, text(a.name), stack, kit);
+  },
   protoFiles: a => prototypes.files(root(a), dir(a)),
   protoRead: a => prototypes.read(root(a), dir(a), need.rel(a.file, 'file')),
   previewOpen: async a => {

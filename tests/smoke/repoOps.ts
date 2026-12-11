@@ -162,6 +162,47 @@ export async function repoOps(t: Smoke) {
       !!r.kept.head &&
       pushed === r.kept.head,
   });
+
+  // A process prototype is the React starter with the process kit in its src/: made, found as a process, and put back
+  // when its engine folder is gone, while plain HTML is refused for it.
+  const made = await page.evaluate(async repo => {
+    const F = window.Fenmyr,
+      codeOf = (p: Promise<unknown>) =>
+        p.then(
+          () => 'accepted',
+          (e: unknown) => String(Reflect.get(Object(e), 'code')),
+        );
+    const process = await F.protoCreate({ root: repo, name: 'Smoke process', stack: 'react', kind: 'process' });
+    const found = (await F.protoFind({ root: repo })).find(f => f.dir === process.dir);
+    const html = await codeOf(
+      F.protoCreate({ root: repo, name: 'Smoke html process', stack: 'html', kind: 'process' }),
+    );
+    const screens = await F.protoCreate({ root: repo, name: 'Smoke screens', stack: 'react' });
+    return { process, found: found ?? null, html, screens };
+  }, repo);
+  const at = (file: string) => path.join(repo, made.process.dir, file);
+  const kit = ['src/flow.json', 'src/kit.json', 'src/engine/flow.ts', 'src/engine/parse.ts', 'src/App.tsx'];
+  const had = kit.every(f => fs.existsSync(at(f)));
+  const app = fs.readFileSync(at('src/App.tsx'), 'utf8');
+  const noKitFor = (dir: string) => !fs.existsSync(path.join(repo, dir, 'src', 'engine'));
+  fs.rmSync(at('src/engine'), { recursive: true });
+  const back = await page.evaluate(
+    (a: { repo: string; dir: string }) =>
+      window.Fenmyr.protoRestore({ root: a.repo, dir: a.dir, name: 'Smoke process', stack: 'react', kind: 'process' }),
+    { repo, dir: made.process.dir },
+  );
+  t.checkAll('repoOpsProcess', {
+    created: made.process.dir === 'prototypes/smoke-process' && made.process.kind === 'process',
+    reactStack: made.process.stack === 'react',
+    kitOnDisk: had,
+    kitsApp: /parseFlow/.test(app) && !/Select cards on the board/.test(app),
+    foundAsProcess: made.found?.kind === 'process' && made.found.stack === 'react',
+    htmlRefused: made.html === 'bad-args',
+    htmlLeftNothing: !fs.existsSync(path.join(repo, 'prototypes', 'smoke-html-process')),
+    screensHaveNoKit: made.screens.kind === undefined && noKitFor(made.screens.dir),
+    restoredFresh: back === 'fresh',
+    engineBack: kit.every(f => fs.existsSync(at(f))),
+  });
 }
 
 // A built preview handed to the host comes back at an address of its own, which serves that page and nothing else. The

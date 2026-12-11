@@ -3,19 +3,23 @@ import type { ModelChoice } from '../models.ts';
 import type { CardPicture } from './myra.ts';
 
 export type ProtoOps = {
-  // a new prototype's code folder and starter files in a linked repo
+  // a new prototype's code folder and starter files in a linked repo; a process (kind) is always React and also gets
+  // the process kit, so html with it is refused as bad-args
   protoCreate: {
-    args: { root: string; name: string; stack: 'react' | 'html' };
-    result: { dir: string; stack: 'react' | 'html' };
+    args: { root: string; name: string; stack: 'react' | 'html'; kind?: 'process' };
+    result: { dir: string; stack: 'react' | 'html'; kind?: 'process' };
   };
   protoCopy: { args: { fromRoot: string; dir: string; toRoot: string }; result: { dir: string; files: number } };
   protoExists: { args: { root: string; dir: string }; result: boolean };
-  // the prototypes already in a repo's prototypes/ folder, named by their page's title
-  protoFind: { args: { root: string }; result: { dir: string; stack: 'react' | 'html'; name: string }[] };
+  // the prototypes already in a repo's prototypes/ folder, named by their page's title; a process has a src/flow.json
+  protoFind: {
+    args: { root: string };
+    result: { dir: string; stack: 'react' | 'html'; kind?: 'process'; name: string }[];
+  };
   protoRename: { args: { root: string; dir: string; name: string }; result: { dir: string } };
   // restored: from the last commit; fresh: starter files, since it was never committed
   protoRestore: {
-    args: { root: string; dir: string; name: string; stack: 'react' | 'html' };
+    args: { root: string; dir: string; name: string; stack: 'react' | 'html'; kind?: 'process' };
     result: 'restored' | 'fresh';
   };
   protoFiles: { args: { root: string; dir: string }; result: string[] };

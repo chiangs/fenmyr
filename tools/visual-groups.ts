@@ -14,6 +14,7 @@ import { HOME_EMPTY_GROUPS } from './visual-homeempty.ts';
 import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
 import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
 import { ONBOARDING_GROUPS } from './visual-onboarding.ts';
+import { PROCESS_GROUPS } from './visual-process.ts';
 import { PROTO_GROUPS } from './visual-proto.ts';
 import { PROTO_NEEDS_GROUPS } from './visual-protoNeeds.ts';
 import { RECORDING_GROUPS } from './visual-recording.ts';
@@ -184,6 +185,7 @@ export const GROUPS: Record<string, Group> = {
   ...HOME_EMPTY_GROUPS,
   ...GUIDES_GROUPS,
   ...PROTO_NEEDS_GROUPS,
+  ...PROCESS_GROUPS,
   ...RECORDING_GROUPS,
   ...DOC_GROUPS,
   ...WIRE_GROUPS,
