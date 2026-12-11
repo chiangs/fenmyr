@@ -1,24 +1,15 @@
-// A wire can be set to Angled from the bar: only horizontal and vertical segments, an arrowhead along the last one, its
-// words on the longest, and no bend dot. Curved brings the curve back and Flip keeps the bar where it was. The next wire
-// you draw starts with the last shape you chose, Reset leaves that shape, and a reload keeps angled and turn.
+// A wire can be set to Angled from the bar: only horizontal and vertical segments, an arrowhead along the last one, and its
+// words on the longest. Curved brings the curve back and Flip keeps the bar where it was. The next wire you draw starts
+// with the last shape you chose, Reset leaves that shape, and a reload keeps angled and turn. The dot that moves the turn
+// is tests/wireTurn.ts.
 import assert from 'node:assert';
+import { at, centreOf, drawnAngled, note, type Pt, same, samePt, square } from './support/angledKit.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { quiet, rect, still } from './support/settled.ts';
 import { wireKit, wiresIn } from './support/wireKit.ts';
 import { readBoards } from './support/zipUi.ts';
 
-const note = (id: string, x: number, y: number) => ({
-  id,
-  type: 'note',
-  x,
-  y,
-  w: 200,
-  h: 100,
-  r: 0,
-  text: id,
-  color: 'butter',
-});
 // P above two children, one on each side; the other cards are for wires drawn in the test
 const board = {
   id: 'angled',
@@ -47,46 +38,10 @@ const { page } = l;
 const { wireNow, wiresNow, ids, select, onScreen } = wireKit(page);
 const c = checks();
 
-// the 5000 px the drawing is shifted by (src/web/canvas/wires.ts)
-const SHIFT = 5000;
-type Pt = { x: number; y: number };
-// a wire as drawn, in the board's own coordinates: the points its line goes through, and the arrowhead's three
-const drawn = (id: string) =>
-  page.evaluate(
-    ({ id, shift }) => {
-      const hit = document.querySelector(`.wires path.w-hit[data-wire="${id}"]`),
-        head = hit?.previousElementSibling?.classList.contains('w-arrow') ? hit.previousElementSibling : null,
-        line = head ? head.previousElementSibling : (hit?.previousElementSibling ?? null),
-        pairs = (d: string | null | undefined) => {
-          const n = (d ?? '').match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-          return Array.from({ length: Math.floor(n.length / 2) }, (_, i) => ({
-            x: (n[i * 2] ?? 0) - shift,
-            y: (n[i * 2 + 1] ?? 0) - shift,
-          }));
-        };
-      return {
-        d: line?.getAttribute('d') ?? '',
-        pts: pairs(line?.getAttribute('d')),
-        head: pairs(head?.getAttribute('d')),
-      };
-    },
-    { id, shift: SHIFT },
-  );
-const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
-const samePt = (p: Pt, q: Pt) => same(p.x, q.x) && same(p.y, q.y);
-const at = <T>(list: T[], i: number): T => {
-  const item = list.at(i);
-  assert(item !== undefined, `there is an item ${i}`);
-  return item;
-};
-// every segment of a route is horizontal or vertical
-const square = (pts: Pt[]) =>
-  pts.length > 1 &&
-  pts.every((p, i) => {
-    const q = pts[i + 1];
-    return !q || same(p.x, q.x) || same(p.y, q.y);
-  });
+const drawn = (id: string) => drawnAngled(page, id);
 const len = (p: Pt, q: Pt) => Math.hypot(q.x - p.x, q.y - p.y);
+// the dot of the selected wire, which bends a curve and moves an angled wire's turn
+const dots = page.locator('#wireHandles .w-bend');
 const bar = (name: string) => page.locator(`#selbar [data-wb="${name}"]`);
 const on = async (name: string) => (await bar(name).getAttribute('class'))?.split(' ').includes('on') ?? false;
 const press = async (name: string) => {
@@ -98,10 +53,7 @@ const settingsNow = () =>
     const saved: unknown = JSON.parse(localStorage.getItem('fenmyr:settings') ?? '{}');
     return typeof saved === 'object' && saved !== null && 'wireStyle' in saved ? saved.wireStyle : undefined;
   });
-const centre = async (selector: string) => {
-  const r = await rect(page, selector);
-  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-};
+const centre = (selector: string) => centreOf(page, selector);
 // draws a wire from one card's knob to another, and returns the one made
 const drawWire = async (from: string, to: string) => {
   const had = await ids();
@@ -125,7 +77,7 @@ await c.check('a shape kept in the settings is read back, so the first wire draw
   assert(square((await drawn(first.id)).pts), 'and drawn square');
 });
 
-await c.check('Angled on the bar draws square corners, keeps the bend, and has no bend dot', async () => {
+await c.check('Angled on the bar draws square corners, keeps the bend, and the dot is on the bar', async () => {
   await select('wa');
   await still(page);
   assert.deepStrictEqual([await on('curve'), await on('straight'), await on('angled')], [true, false, false]);
@@ -137,7 +89,7 @@ await c.check('Angled on the bar draws square corners, keeps the bend, and has n
   const route = await drawn('wa');
   assert.strictEqual(route.pts.length, 4, 'a Z of four points');
   assert(square(route.pts), `every segment is horizontal or vertical: ${route.d}`);
-  assert.strictEqual(await page.locator('.wires .w-bend, #wireHandles .w-bend').count(), 0, 'there is no bend dot');
+  assert.strictEqual(await dots.count(), 1, 'the one dot is for the turn');
   await press('curve');
   const back = await wireNow('wa');
   assert.deepStrictEqual(
@@ -147,6 +99,7 @@ await c.check('Angled on the bar draws square corners, keeps the bend, and has n
   );
   assert.deepStrictEqual([await on('curve'), await on('angled')], [true, false]);
   assert(!square((await drawn('wa')).pts), 'drawn as a curve again');
+  assert.strictEqual(await dots.count(), 1, 'and the one dot bends it');
   await press('straight');
   assert.deepStrictEqual([(await wireNow('wa'))?.angled, (await wireNow('wa'))?.bend], [undefined, 0], 'Straight');
   await press('angled');
