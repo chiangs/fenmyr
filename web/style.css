@@ -82,7 +82,7 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
   --sb-bg-15: #f7e055; --sb-bg-16: #5fc795; --sb-bg-18: #9b7bff;
   --sb-bg-9: #ffd93d;
 }
-.selbar .sb-txt { height: 34px; padding: 0 11px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
+.selbar .sb-txt { padding: 0 11px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
 .selbar .sb-txt:hover { background: var(--blush); color: var(--ink); }
 .selbar .sb-txt.on { background: var(--action-bg); color: var(--action-ink); }
 .wires path.live { stroke: var(--select); stroke-dasharray: none; }
@@ -483,7 +483,7 @@ html.native .home-in { padding-top: 40px; }
 .board-name { width: 100%; min-width: 0; text-overflow: ellipsis; }
 
 /* the bar above the selection */
-.selbar { position: absolute; left: 0; top: 0; z-index: 14; display: none; align-items: center; gap: 6px; height: 50px; padding: 6px 7px; border-radius: var(--pill-r); corner-shape: squircle; white-space: nowrap; }
+.selbar { position: absolute; left: 0; top: 0; z-index: 14; display: none; align-items: center; gap: 6px; height: 50px; padding: 6px 7px; border-radius: var(--pill-r); corner-shape: squircle; white-space: nowrap; --sb-h: 38px; }
 /* the mode bar, find's, which float.ts holds 12 px above the bottom bar; the mode card shares its class */
 .modebar { position: absolute; left: 0; top: 0; z-index: 14; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .selbar.on { display: flex; }
@@ -581,7 +581,7 @@ body { --bar-b: 18px; }
 .selbar { transition: opacity .2s ease-out; }
 .selbar.paused { opacity: 0; pointer-events: none; transition-duration: .1s; }   /* during a drag, resize, pan or zoom it fades where it is, keeping focus and its content; out quickly, so it clears the gesture, and back in slower */
 .selbar :focus-visible { outline: 2px solid var(--select); outline-offset: 1px; }
-.selbar .sb-ic { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; }
+.selbar .sb-ic { width: 38px; padding: 0; display: grid; place-items: center; }
 .selbar .sb-ic svg { width: 18px; height: 18px; }
 .selbar button.on { background: var(--lit-bg); }
 .selbar .sb-label { font: 600 12px/1 var(--font); color: var(--ink-soft); padding: 0 8px 0 10px; }
@@ -1758,8 +1758,9 @@ body.phone .sheet.on { pointer-events: auto; }
 body.fancy-cursor.cur-edge, body.fancy-cursor.cur-edge * { cursor: auto !important; }   /* the window edge: the system's resize arrows */
 /* phone: the action bar for what's selected matches the hub — big, thumb-sized buttons and icons */
 body.phone .dock .selbar { gap: 4px; padding: 6px 10px; }
+body.phone .selbar { --sb-h: 46px; }
 body.phone .selbar .sb-ic svg { width: 23px; height: 23px; }
-body.phone .selbar .sb-txt { height: 44px; padding: 0 15px; font-size: 14px; border-radius: 20px; corner-shape: squircle; }
+body.phone .selbar .sb-txt { padding: 0 15px; font-size: 14px; border-radius: 20px; corner-shape: squircle; }
 body.phone .selbar .sb-label { font-size: 13px; padding: 0 6px; }
 /* a font card's Font stays in a 390 px strip beside its label, Add a label and Tilt, whatever the font's name */
 body.phone .selbar > .sb-g > .sb-font { max-width: 110px; }
@@ -1770,12 +1771,12 @@ body.phone .selbar .sb-sep { height: 26px; margin: 0 5px; }
 body.phone .dock .drawbar .db-tool { width: 46px; height: 46px; } body.phone .dock .drawbar .db-tool svg { width: 23px; height: 23px; }
 body.phone .dock .drawbar .db-colors button { width: 28px; height: 28px; } body.phone .dock .drawbar .db-done { height: 44px; padding: 0 18px; font-size: 14px; }
 /* the action bar's icons are the toolbar's icons: same size, same soft ink, same hover and "on" states */
-.selbar .sb-ic { width: 40px; height: 38px; border-radius: var(--pill-r); corner-shape: squircle; color: var(--ink-soft); }
+.selbar .sb-ic { width: 40px; border-radius: var(--pill-r); corner-shape: squircle; color: var(--ink-soft); }
 .selbar .sb-ic svg { width: 19px; height: 19px; }
 .selbar .sb-ic:hover { color: var(--ink); background: var(--blush); }
 .selbar .sb-ic.on { color: var(--ink); background: var(--lit-bg); }
 body.dark .selbar .sb-ic:hover, body.dark .selbar .sb-ic.on { color: var(--hilite); }/* phone: hub, action bar and pen bar all use the same 22px icons */
-body.phone .selbar .sb-ic { width: 46px; height: 46px; border-radius: 20px; corner-shape: squircle; }
+body.phone .selbar .sb-ic { width: 46px; border-radius: 20px; corner-shape: squircle; }
 body.phone .selbar .sb-ic svg, body.phone .dock .drawbar .db-tool svg { width: 22px; height: 22px; }
 .sb-style button { color: var(--ink-soft); } .sb-style button:hover { color: var(--ink); } .sb-style button.on { color: var(--snow); }
 /* phone: the action bar scrolls sideways, so its far edge fades to say "there's more" */
@@ -2328,7 +2329,7 @@ body.exporting .card .rot-h { display: none !important; }
 .selbar .sb-g { display: contents; }
 .sb-popw { position: relative; display: inline-flex; align-items: center; }
 .sb-popw[hidden], .selbar .sb-sep[hidden] { display: none !important; }
-.selbar .sb-poptrig { display: inline-flex; align-items: center; gap: 5px; height: 38px; padding: 0 10px; border-radius: var(--pill-r); corner-shape: squircle; }
+.selbar .sb-poptrig { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border-radius: var(--pill-r); corner-shape: squircle; }
 .selbar .sb-poptrig b { font: 700 12.5px/1 var(--font); color: var(--ink); min-width: 1.6ch; text-align: center; }
 .sb-caret { width: 10px; height: 10px; fill: none; stroke: var(--ink-soft); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sb-cur { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(from var(--shade) r g b / .12); }
@@ -2354,6 +2355,10 @@ body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { backgr
 /* the pill is a resting fill: a chosen control and an open dropdown's trigger leave it, and `:where()` keeps those exclusions from adding weight, so the hover rule below (and the lit rules above) outrank it */
 .selbar > .sb-ic:where(:not(.on)), .selbar > .sb-txt:not(.on), .selbar > :where(.sb-popw:not(.open)) > .sb-poptrig, .selbar > .sb-tilt, .selbar > .sb-sizes, .selbar > .sb-font,
 .selbar > .sb-g > .sb-ic:where(:not(.on)), .selbar > .sb-g > .sb-txt:not(.on), .selbar > .sb-g > :where(.sb-popw:not(.open)) > .sb-poptrig, .selbar > .sb-g > .sb-tilt, .selbar > .sb-g > .sb-sizes, .selbar > .sb-g > .sb-font { background: var(--pill); border-radius: var(--pill-r); corner-shape: squircle; }
+/* every control on the bar, folded into ··· or not, is --sb-h tall; scoped like the pill rule, so a dropdown's own buttons keep their sizes, and a grouped set's buttons stay as tall as they were, centred in its pill */
+:is(.selbar, .selbar > .sb-g, .sb-morebody > .sb-g) > :is(.sb-ic, .sb-txt, .sb-tilt, .sb-sizes),
+:is(.selbar, .selbar > .sb-g, .sb-morebody > .sb-g) > .sb-popw > .sb-poptrig { height: var(--sb-h); }
+:is(.selbar, .selbar > .sb-g, .sb-morebody > .sb-g) > .sb-sizes { align-items: center; }
 /* a glass button rests on its own fill, which the hover rule after it outweighs; the mode picks the fill */
 .selbar > .sb-g > .sb-txt.sb-glass { background: var(--m-sb-glass-bg); }
 .selbar > .sb-g > .sb-txt.sb-glass:hover { background: var(--m-sb-glass-hover-bg); }   /* in the dark looks the rest wash is as warm as the blush, so the hover is a deeper wash of it */
@@ -2522,7 +2527,6 @@ body.dark .sb-fsrow { border-color: rgb(from var(--hilite) r g b / .1); }
 .sbz-fontrow b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 13px; color: var(--ink); }
 .sbz-fontrow:hover { background: var(--blush) !important; }
 .sb-chicon { display: inline-flex; align-items: center; gap: 4px; }
-.selbar .sb-chicon { height: 38px; }   /* as tall as the other dropdown triggers (.sb-poptrig) */
 .sb-fsbox { display: grid; width: 230px; } .sb-fsbox .sb-sizelist { min-width: 0; }
 /* voice memos scale with their card: everything inside grows as the card gets wider (1 --u = 1px on a normal 290px card),
    the live waveform fills the free space, and the buttons sit at the bottom */
