@@ -132,8 +132,8 @@ function movesTaken(flow: Flow, o: Outcome): Row['moves'] {
 
 const brokenBy = (flow: Flow, o: Outcome): Rule[] => flow.rules.filter(r => o.broken.includes(r.id));
 
-export function caseRows(flow: Flow, runs: Outcome[]): Row[] {
-  const fields = readFields(flow);
+// `fields` are the columns the rows are drawn under, the flow's own by default
+export function caseRows(flow: Flow, runs: Outcome[], fields: Field[] = readFields(flow)): Row[] {
   return flow.cases.flatMap((kase, i) => {
     const o = runs[i];
     if (!o) return [];

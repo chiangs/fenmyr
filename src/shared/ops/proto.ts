@@ -23,8 +23,12 @@ export type ProtoOps = {
     result: 'restored' | 'fresh';
   };
   protoFiles: { args: { root: string; dir: string }; result: string[] };
-  // a prototype's files as they were at a commit, by path inside its folder, for showing a capture again
-  protoAtCommit: { args: { root: string; dir: string; commit: string }; result: Record<string, string> };
+  // a prototype's files as they were at a commit, by path inside its folder, for showing a capture again; with `only`,
+  // just those of them the commit has, which is how a version is checked for a file without reading all of it
+  protoAtCommit: {
+    args: { root: string; dir: string; commit: string; only?: string[] };
+    result: Record<string, string>;
+  };
   protoRead: { args: { root: string; dir: string; file: string }; result: string };
   // a built preview, saved as a page and opened in the person's browser
   previewOpen: { args: { html: string; name: string }; result: true };

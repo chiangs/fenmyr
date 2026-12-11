@@ -1,11 +1,13 @@
 import { type Ref, useState } from 'react';
+import { Compared } from './Compared.tsx';
 import { button, caption, card, muted } from './look.ts';
 import { KINDS, type Kind, possible, TryForm } from './TryForms.tsx';
 import type { Entry, Trying } from './tryRun.ts';
 
 // The column beside Cases and Roles: the changes being tried, each with Undo, six ways to try another, and the form of the one
 // being added. Nothing here is saved: a reload drops what is tried.
-// With nothing listed it has a Close, which the changes being tried take away, so it can't close on them.
+// With nothing listed it has a Close, which the changes being tried and an earlier version being compared with take away,
+// so it can't close on them.
 export function TryPanel(props: { trying: Trying; close: () => void; ref: Ref<HTMLElement> }) {
   const { trying, close, ref } = props;
   const [open, setOpen] = useState<Kind | null>(null);
@@ -44,9 +46,10 @@ export function TryPanel(props: { trying: Trying; close: () => void; ref: Ref<HT
       className="w-[280px] max-w-full flex-none border-l border-slate-300 bg-slate-50 outline-none"
     >
       <div className="sticky top-0 grid max-h-screen content-start gap-3 overflow-y-auto p-4">
+        <Compared trying={trying} />
         <div className="flex items-center justify-between gap-2">
           <h2 className="m-0 text-sm font-bold">Changes you’re trying</h2>
-          {tries.length === 0 && (
+          {tries.length === 0 && !trial.compared && !trying.problem && (
             <button
               type="button"
               onClick={close}

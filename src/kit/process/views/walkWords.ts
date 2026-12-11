@@ -41,7 +41,7 @@ function waits(s: State): { person: string; hours: Hours }[] {
 // "Day 3 · waiting on Priya for 2 days", "Day 30 · waiting on 2 at once: Records checks and Referee 2"
 export function waitingLine(s: State): string {
   const day = `Day ${dayNumber(s.at)}`;
-  if (s.done) return `${day} · finished`;
+  if (s.done) return `${day} · ${s.ended.length > 0 ? 'finished' : 'stopped'}`;
   const all = waits(s);
   const [one] = all;
   if (one === undefined) return day;
@@ -71,7 +71,10 @@ export function endText(s: State): { outcome: string; took: string } | undefined
   const loop = s.events.find(e => e.kind === 'loop');
   if (loop) return { outcome: `Stopped: ${stepName(s.flow, loop.step)} was reached too often`, took };
   const end = s.ended.at(-1);
-  return { outcome: end === undefined ? 'No end reached' : endName(s.flow, end), took };
+  if (end !== undefined) return { outcome: endName(s.flow, end), took };
+  // a case with nowhere to go stops at the step it last finished, which says more than that no end came
+  const stopped = s.events.findLast(e => e.kind === 'stopped');
+  return { outcome: stopped ? `Stopped at ${stepName(s.flow, stopped.step)}: no way on` : 'No end reached', took };
 }
 
 type Check = { who: string; done: boolean };

@@ -32,7 +32,13 @@ export const protoHandlers = {
   protoCopy: a => prototypes.copy(need.path(a.fromRoot, 'fromRoot'), dir(a), need.path(a.toRoot, 'toRoot')),
   protoExists: a => prototypes.exists(root(a), dir(a)),
   protoFind: a => prototypes.find(root(a)),
-  protoAtCommit: a => prototypes.atCommit(root(a), dir(a), need.text(a.commit, 'commit')),
+  protoAtCommit: a =>
+    prototypes.atCommit(
+      root(a),
+      dir(a),
+      need.text(a.commit, 'commit'),
+      a.only === undefined || a.only === null ? undefined : need.strings(a.only, 'only'),
+    ),
   protoRename: a => prototypes.rename(root(a), dir(a), need.text(a.name, 'name')),
   protoRestore: a => {
     const at = root(a),

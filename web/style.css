@@ -3324,6 +3324,9 @@ body.proto .tools { --tools-w: min(clamp(48px, var(--slot-w) - var(--side) - 62p
 #pr-preview { display: flex; flex-direction: column; overflow: hidden; }
 .pv-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-bottom: 1px solid rgb(from var(--accent-deep) r g b / .1); font: 500 12px/1 var(--font); }
 .pv-w { color: var(--ink-soft); font: 500 11.5px/1 ui-monospace, monospace; margin-right: auto; }
+.pv-cmp { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font: 500 11.5px/1 var(--font); }
+.pv-bar .pv-cmp .dev-sel { height: 26px; max-width: 190px; padding: 0 24px 0 9px; border-radius: 9px; font: 600 11.5px/1 var(--font); background-position: right 8px center; }
+.pv-bar .pv-cmp .dev-sel:disabled { opacity: .45; cursor: default; }
 .pv-btn { padding: 5px 9px; border: 1px solid rgb(from var(--accent-deep) r g b / .2); border-radius: 9px; background: none; cursor: pointer; font: 600 11.5px/1 var(--font); color: var(--ink); }
 .pv-btn.on { background: var(--select); border-color: var(--select); color: var(--on-select); }
 .pv-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 12px; background: rgb(from var(--accent-deep) r g b / .05); }

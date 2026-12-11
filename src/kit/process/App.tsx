@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
+import { useBaseline } from './baseline.ts';
 import { setControl, useControls } from './controls.ts';
 import type { Case, Flow } from './engine/flow.ts';
 import { parseFlow } from './engine/parse.ts';
@@ -9,11 +10,12 @@ import { withTweaks } from './engine/tweaks.ts';
 import raw from './flow.json';
 import { useSpecReply } from './specReply.ts';
 import { Cases } from './views/Cases.tsx';
+import { changeLines } from './views/compareWords.ts';
 import { button } from './views/look.ts';
 import { Roles } from './views/Roles.tsx';
 import { Spec } from './views/Spec.tsx';
 import { TryPanel } from './views/TryPanel.tsx';
-import { runAll, type Tried, type Trying, tryOut } from './views/tryRun.ts';
+import { comparedWith, runAll, type Tried, type Trying, tryOut } from './views/tryRun.ts';
 import { Walk } from './views/Walk.tsx';
 
 // The flow read once. What the views draw is this flow as the prototype's controls set it and the changes the person is
@@ -44,10 +46,22 @@ function Process({ flow: written }: { flow: Flow }) {
   useSpecReply(useMemo(() => specOf(before.flow, before.runs), [before]));
   const [tried, setTried] = useState<Tried[]>([]);
   const keys = useRef(0);
-  const trial = useMemo(() => tryOut(before, tried), [before, tried]);
+  // The version Fenmyr's bar has chosen to compare with, run on its own cases, and what differs in its flow from this one's
+  // with the controls set and with nothing tried: what is tried is listed on its own.
+  const baseline = useBaseline();
+  const was = useMemo(
+    () =>
+      baseline?.kind === 'ok'
+        ? { label: baseline.label, run: runAll(baseline.flow), lines: changeLines(baseline.flow, before.flow) }
+        : null,
+    [baseline, before],
+  );
+  const tried0 = useMemo(() => tryOut(before, tried), [before, tried]);
+  const trial = useMemo(() => (was ? comparedWith(tried0, was.label, was.run, was.lines) : tried0), [tried0, was]);
   const { flow, runs } = trial.after;
   const trying: Trying = {
     trial,
+    ...(baseline?.kind === 'bad' ? { problem: { label: baseline.label, why: baseline.problem } } : {}),
     add: (t: Try) => {
       const key = keys.current++;
       setTried(list => [...list, { key, try: t, withRule: false }]);
@@ -57,10 +71,13 @@ function Process({ flow: written }: { flow: Flow }) {
   };
   const side = tab === 'cases' || tab === 'roles';
   const applied = trial.entries.filter(e => e.why === undefined).length;
+  // the views say what the changes tried and the earlier version being compared with do to the cases
+  const shown = applied > 0 || trial.compared !== undefined;
 
-  // With nothing tried the panel is a button, so Cases and Roles have the whole width. It stays open while a change is listed.
+  // With nothing tried or compared the panel is a button, so Cases and Roles have the whole width. It stays open while a change
+  // is listed and while an earlier version is compared with.
   const [asked, setAsked] = useState(false);
-  const open = asked || trial.entries.length > 0;
+  const open = asked || trial.entries.length > 0 || baseline !== null;
   // the button and the panel's Close each take away the control the keyboard was on, so it goes to the one that comes
   const moved = useRef<'in' | 'out' | null>(null);
   const arrive = (el: HTMLElement | null, to: 'in' | 'out') => {
@@ -124,7 +141,7 @@ function Process({ flow: written }: { flow: Flow }) {
           className="grid min-w-0 flex-1 basis-[560px] content-start gap-3.5 px-5 pb-5 pt-4"
         >
           {!side && applied > 0 && <Applied n={applied} />}
-          <View tab={tab} flow={flow} runs={runs} trying={applied > 0 ? trying : undefined} />
+          <View tab={tab} flow={flow} runs={runs} trying={shown ? trying : undefined} />
         </div>
         {side && open && <TryPanel ref={el => arrive(el, 'in')} trying={trying} close={() => ask(false)} />}
       </div>
@@ -135,8 +152,11 @@ function Process({ flow: written }: { flow: Flow }) {
 
 function View({ tab, flow, runs, trying }: { tab: Tab; flow: Flow; runs: Outcome[]; trying: Trying | undefined }) {
   switch (tab) {
-    case 'walk':
-      return <Walk flow={flow} runs={runs} />;
+    case 'walk': {
+      const compared = trying?.trial.compared;
+      const was = trying?.trial.before;
+      return <Walk flow={flow} runs={runs} against={compared && was ? { label: compared.label, ...was } : undefined} />;
+    }
     case 'cases':
       return <Cases flow={flow} runs={runs} onCases={(cases: Case[]) => setControl('cases', cases)} trying={trying} />;
     case 'roles':
