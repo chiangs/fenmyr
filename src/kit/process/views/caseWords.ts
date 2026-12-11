@@ -44,14 +44,18 @@ function fieldsIn(c: Cond): string[] {
   }
 }
 
-// The fields the flow's conditions read that some case starts with a value for, in the flow's own order: what a case's
-// path turns on. A field only the steps fill in has nothing to show beside a case.
-export function readFields(flow: Flow): Field[] {
+// The fields the flow's conditions read, in the flow's own order: what a case's path can turn on.
+export function conditionFields(flow: Flow): Field[] {
   const read = new Set([
     ...flow.moves.flatMap(m => (m.if ? fieldsIn(m.if) : [])),
     ...flow.rules.flatMap(r => [...(r.if ? fieldsIn(r.if) : []), ...fieldsIn(r.must)]),
   ]);
-  return flow.fields.filter(f => read.has(f.id) && flow.cases.some(k => given(k.values[f.id]) !== undefined));
+  return flow.fields.filter(f => read.has(f.id));
+}
+
+// Those that some case starts with a value for. A field only the steps fill in has nothing to show beside a case.
+export function readFields(flow: Flow): Field[] {
+  return conditionFields(flow).filter(f => flow.cases.some(k => given(k.values[f.id]) !== undefined));
 }
 
 // a value a case gives, or nothing where it gives none

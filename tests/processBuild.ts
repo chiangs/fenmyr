@@ -169,6 +169,7 @@ await c.check('it edits the flow in place', () => {
   assert(prompt.includes('edit it in place'), 'edit in place');
   assert(prompt.includes('Keep every other part, every case and every control exactly as it is, with its id'));
   assert(prompt.includes('never rename or remove a case or a control'), 'cases and controls stay');
+  assert(prompt.includes('The control "cases" holds the cases the person kept'), 'kept cases are where cases go');
   assert(prompt.includes('remove a part only when the request says to'), 'a part goes only when asked');
 });
 

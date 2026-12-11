@@ -44,6 +44,18 @@ type Ids = {
   messages: Set<string>;
 };
 
+// `v` as a value of `field`, or nothing where it is not one: a number for money and numbers, a yes or no, and for a choice
+// one of its options. The checks on a case and on a control read a value through this too.
+export function fitValue(field: Field | undefined, v: unknown): Value | undefined {
+  const fits =
+    field?.type === 'money' || field?.type === 'number'
+      ? typeof v === 'number' && Number.isFinite(v)
+      : field?.type === 'yesno'
+        ? typeof v === 'boolean'
+        : typeof v === 'string' && (field?.type !== 'choice' || field.options.includes(v));
+  return fits && (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') ? v : undefined;
+}
+
 export function parseFlow(x: unknown): Parsed {
   const errors: string[] = [];
   const say = (at: string, what: string) => {
@@ -149,16 +161,9 @@ export function parseFlow(x: unknown): Parsed {
   });
   const fieldById = new Map(fields.map(f => [f.id, f]));
   const value = (at: string, field: string, v: unknown): Value | undefined => {
-    const f = fieldById.get(field);
-    const fits =
-      f?.type === 'money' || f?.type === 'number'
-        ? typeof v === 'number' && Number.isFinite(v)
-        : f?.type === 'yesno'
-          ? typeof v === 'boolean'
-          : typeof v === 'string' && (f?.type !== 'choice' || f.options.includes(v));
-    if (fits && (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean')) return v;
-    say(at, `${field} can't be ${JSON.stringify(v)}`);
-    return undefined;
+    const got = fitValue(fieldById.get(field), v);
+    if (got === undefined) say(at, `${field} can't be ${JSON.stringify(v)}`);
+    return got;
   };
   const values = (o: Raw, key: string, at: string): Record<string, Value> => {
     const m = o[key];
