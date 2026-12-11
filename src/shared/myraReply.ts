@@ -196,6 +196,8 @@ const reply = z.looseObject({
       }),
     ]),
   ),
+  // the words on a wire that is already there, found by the two cards it joins, in either order; none takes them off
+  wires: list(z.looseObject({ a: z.string(), b: z.string(), label: txt })),
   screens: list(z.unknown()),
   images: list(z.looseObject({ url: z.string(), x: num, y: num, caption: txt })),
   vaultNotes: list(z.looseObject({ vault: txt, path: txt })),

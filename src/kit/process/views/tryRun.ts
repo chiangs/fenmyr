@@ -57,20 +57,24 @@ function brought(before: Run, tried: Tried[], rule: string, without: Map<number,
   return tried.length - 1;
 }
 
-// Each try that brought a rule broken in a case that did not break it before, with those rules, the tries the person has
-// said go with a change of the rule left out.
-function conflictsOf(before: Run, tried: Tried[], changes: CaseChange[]): Conflict[] {
+// The rules broken in a case that did not break them before, by the try that brought each (its place in the list)
+export function rulesBrought(before: Run, tried: Tried[], changes: CaseChange[]): Map<number, string[]> {
   const without = new Map<number, string[]>();
   const found = new Map<number, string[]>();
   for (const rule of newBreaks(changes)) {
     const i = brought(before, tried, rule, without);
-    const text = before.flow.rules.find(r => r.id === rule)?.text ?? rule;
-    found.set(i, [...(found.get(i) ?? []), text]);
+    found.set(i, [...(found.get(i) ?? []), rule]);
   }
-  return [...found]
+  return found;
+}
+
+// Each try that brought a rule broken in a case that did not break it before, with those rules' words, the tries the person
+// has said go with a change of the rule left out.
+function conflictsOf(before: Run, tried: Tried[], changes: CaseChange[]): Conflict[] {
+  return [...rulesBrought(before, tried, changes)]
     .toSorted(([a], [b]) => a - b)
     .filter(([i]) => tried[i]?.withRule === false)
-    .map(([entry, rules]) => ({ entry, rules }));
+    .map(([entry, ids]) => ({ entry, rules: ids.map(id => before.flow.rules.find(r => r.id === id)?.text ?? id) }));
 }
 
 // The tries made one after another on the flow with none, the cases run on both, and what changed for each. With no tries

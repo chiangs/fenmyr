@@ -1,6 +1,6 @@
 import { hoursText } from './cond.ts';
 import { diffFlows } from './diff.ts';
-import type { Cond, Flow } from './flow.ts';
+import type { Cond, Flow, Move, Person, Reminder, Step } from './flow.ts';
 import { withTweaks } from './tweaks.ts';
 import { condText, fieldLabel, personName, stepName, targetName } from './words.ts';
 
@@ -206,4 +206,134 @@ function numberText(t: Of<'number'>, flow: Flow): { what: string; was: string } 
     default:
       return odd;
   }
+}
+
+type Raw = Record<string, unknown>;
+const isRecord = (x: unknown): x is Raw => typeof x === 'object' && x !== null && !Array.isArray(x);
+const isText = (x: unknown): x is string => typeof x === 'string' && x !== '';
+
+// the fields of each part a number can be, as tweaks.ts has them
+const NUMBERS: Record<string, readonly string[]> = {
+  moves: ['value'],
+  reminders: ['after', 'every'],
+  steps: ['takes'],
+};
+
+function readNumber(x: Raw): Try | null {
+  const { part, id, field, value } = x;
+  if (!isText(id) || typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (part !== 'moves' && part !== 'reminders' && part !== 'steps') return null;
+  if (field !== 'value' && field !== 'after' && field !== 'every' && field !== 'takes') return null;
+  return NUMBERS[part]?.includes(field) ? { kind: 'number', part, id, field, value } : null;
+}
+
+function readTry(x: unknown): Try | null {
+  if (!isRecord(x)) return null;
+  switch (x.kind) {
+    case 'number':
+      return readNumber(x);
+    case 'skip':
+      if (!isText(x.step) || (x.as !== undefined && !isText(x.as))) return null;
+      return { kind: 'skip', step: x.step, ...(x.as === undefined ? {} : { as: x.as }) };
+    case 'give':
+      return isText(x.step) && isText(x.person) ? { kind: 'give', step: x.step, person: x.person } : null;
+    case 'off':
+      return isText(x.move) ? { kind: 'off', move: x.move } : null;
+    case 'tell':
+      return isText(x.message) && isText(x.person) ? { kind: 'tell', message: x.message, person: x.person } : null;
+    case 'grant':
+      return isText(x.person) && isText(x.authority)
+        ? { kind: 'grant', person: x.person, authority: x.authority }
+        : null;
+    default:
+      return null;
+  }
+}
+
+/** A list of tries from outside the kit, such as the list Fenmyr is sent to check a build against: each as the panel makes
+ *  it, a number only of a part's field a control can set. Null when it is not a list or any entry is not a try. */
+export function readTries(x: unknown): Try[] | null {
+  if (!Array.isArray(x)) return null;
+  const tries = x.map(readTry);
+  return tries.every(t => t !== null) ? tries : null;
+}
+
+// A part of a flow and the cards it came from. A build may replace a part under an id of its own, so one that is not there
+// by its id stands in the part's place when it was made from the same cards.
+type Parted = { id: string; cards: string[] };
+const sameCards = (a: string[], b: string[]) => a.length > 0 && a.length === b.length && a.every(c => b.includes(c));
+function standing<T extends Parted>(list: T[], was: Parted): T[] {
+  const same = list.filter(x => x.id === was.id);
+  return same.length > 0 ? same : list.filter(x => sameCards(x.cards, was.cards));
+}
+
+const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const sameWay = (a: Move, b: Move) =>
+  a.from === b.from && sameJson(a.to, b.to) && a.choice === b.choice && sameJson(a.if, b.if);
+const comparedWith = (m: Move) => (m.if?.kind === 'field' ? m.if.value : undefined);
+
+// whether the part of `after` that stands for `was` has the field as `want` has it
+function sameField<T extends Parted>(was: T | undefined, want: T | undefined, after: T[], read: (x: T) => unknown) {
+  return was !== undefined && want !== undefined && standing(after, was).some(x => read(x) === read(want));
+}
+
+// `t` has been made to `before` as `want` has it, in `after`
+function isMade(before: Flow, t: Try, want: Flow, after: Flow): boolean {
+  const find = <T extends { id: string }>(list: T[], id: string) => list.find(x => x.id === id);
+  switch (t.kind) {
+    case 'number':
+      switch (`${t.part}.${t.field}`) {
+        case 'moves.value':
+          return sameField(find(before.moves, t.id), find(want.moves, t.id), after.moves, comparedWith);
+        case 'reminders.after':
+        case 'reminders.every': {
+          const read = (r: Reminder) => r[t.field === 'every' ? 'every' : 'after'];
+          return sameField(find(before.reminders, t.id), find(want.reminders, t.id), after.reminders, read);
+        }
+        case 'steps.takes':
+          return sameField(find(before.steps, t.id), find(want.steps, t.id), after.steps, (s: Step) => s.takes);
+        default:
+          return false;
+      }
+    case 'skip': {
+      const step = find(before.steps, t.step);
+      const ids = (step ? standing(after.steps, step).map(s => s.id) : []).concat(t.step);
+      return !after.moves.some(m => ids.some(id => m.to.includes(id)));
+    }
+    case 'give':
+      return sameField(find(before.steps, t.step), find(want.steps, t.step), after.steps, (s: Step) => s.by);
+    case 'off': {
+      const move = find(before.moves, t.move);
+      return move !== undefined && !after.moves.some(m => sameWay(m, move));
+    }
+    case 'tell': {
+      const subject = find(before.messages, t.message)?.subject;
+      return after.messages.some(m => m.subject === subject && m.to === t.person);
+    }
+    case 'grant': {
+      const authority = (p: Person) => p.authority.includes(t.authority.trim());
+      const person = find(before.people, t.person);
+      return person !== undefined && standing(after.people, person).some(authority);
+    }
+    default: {
+      const unhandled: never = t;
+      return unhandled;
+    }
+  }
+}
+
+/** Which of the tries a build made, found by comparing the flow before it with the flow after, each as the controls set
+ *  them. A try is made when the flow after does what the tries do to the flow before, to the field they touch: a number is
+ *  the value the tries leave there, a skipped step has no move into it, a given step is done by that person, a path turned
+ *  off has no move from the same step to the same places on the same choice and condition, a message goes to the person it
+ *  is told to, and the person holds the authority. A part is found by its id, or when the build replaced it under another,
+ *  by the same cards. A try that does nothing to the flow before (it names nothing there, or changes nothing) was nothing
+ *  for the build to make and is in neither list. */
+export function triesMade(before: Flow, tries: Try[], after: Flow): { made: Try[]; missed: Try[] } {
+  const done = applyTries(before, tries),
+    left = new Set(done.ignored.map(i => i.try)),
+    made: Try[] = [],
+    missed: Try[] = [];
+  for (const t of tries) if (!left.has(t)) (isMade(before, t, done.flow, after) ? made : missed).push(t);
+  return { made, missed };
 }

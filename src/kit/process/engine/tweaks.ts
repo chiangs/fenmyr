@@ -158,3 +158,12 @@ export function withTweaks(flow: Flow, tweaks: Record<string, unknown>): { flow:
   }
   return { flow: out, ignored };
 }
+
+/** The value of each control in src/tweaks.json, by its key, as the kit hands them to withTweaks: what is saved, and none
+ *  of what the person has moved in the preview since. Nothing but a set of controls gives none. */
+export function controlValues(tweaks: unknown): Record<string, unknown> {
+  if (!isRecord(tweaks)) return {};
+  return Object.fromEntries(
+    Object.entries(tweaks).map(([key, control]) => [key, isRecord(control) ? control.value : undefined]),
+  );
+}

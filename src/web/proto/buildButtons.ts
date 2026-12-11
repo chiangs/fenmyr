@@ -17,6 +17,7 @@ import { renderCode } from './code.ts';
 import { askCommit } from './gitActions.ts';
 import { renderGitBar } from './gitbar.ts';
 import { renderPreview } from './preview.ts';
+import { sendTries } from './triesAsk.ts';
 
 // The buttons a build leaves: Undo this build, Explain the code and Commit under her line, Undo this build on the block
 // of a build Fenmyr closed on, and Fix the errors on the block of one whose preview check failed. Each shows only while
@@ -103,6 +104,16 @@ export function keepBuildButton(a: BuildRecord): Omit<Button, 'after'> | null {
       return say('I’ve kept the build’s version', 5000);
     },
   };
+}
+
+/** Try again on the block of a process build that didn't make some of the changes it was sent to put on the board: it asks
+ *  her once more with just those, as the Put these on the board that began them did. Only for the newest build, which the
+ *  folder still has, while it isn't undone. */
+export function tryAgainButton(a: BuildRecord): Omit<Button, 'after'> | null {
+  const b = openProto(a.board),
+    missed = a.end?.kind === 'built' ? a.end.missed : undefined;
+  if (!b || !rootOf(b) || !missed?.length || a.undone || lastBuild(b) !== a.build) return null;
+  return { label: 'Try again', run: () => sendTries(b, missed) };
 }
 
 type Commit = Extract<ChatAction, { kind: 'commit' }>;

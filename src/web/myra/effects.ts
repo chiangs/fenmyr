@@ -7,6 +7,7 @@ import {
   projectsToMake,
   type Wanted,
 } from '../../shared/myraReply.ts';
+import type { TriedChange } from '../../shared/triedChanges.ts';
 import { type PictureLeft, type VibeReading, vibeNow } from '../../shared/vibe.ts';
 import { offerFill, spotsIn } from '../cards/imageFill.ts';
 import { appState, session, stillOn } from '../core/state.ts';
@@ -39,7 +40,13 @@ export type Effect =
   | { kind: 'editTemplate'; spec: Part<'editTemplate'> }
   | { kind: 'offerFill'; screens: number }
   | { kind: 'newPrototype'; want: Part<'newPrototype'> }
-  | { kind: 'build'; request: string; cards: readonly string[]; vibe: { reading: string } | null }
+  | {
+      kind: 'build';
+      request: string;
+      cards: readonly string[];
+      vibe: { reading: string } | null;
+      tries: readonly TriedChange[] | undefined;
+    }
   | { kind: 'vibe'; board: string; reading: VibeReading; offered: MyraReply['offerPrototype']; left: PictureLeft }
   | { kind: 'keepLook' }
   | { kind: 'git'; action: string; message: string | undefined }
@@ -73,7 +80,7 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
   else if (r.build?.request) {
     // a build after a vibe build stays one, with her last reading, until she is asked to follow the design
     const vibe = r.build.followDesign ? null : vibeNow(session.board.chat ?? [], b => liveOf(b) !== null);
-    out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel, vibe });
+    out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel, vibe, tries: ctx.sees.tries });
   }
   if (r.keepLook === true) out.push({ kind: 'keepLook' });
   if (r.git?.action) out.push({ kind: 'git', action: r.git.action, message: r.git.message });
@@ -152,7 +159,13 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
       out.acts.push(...(await applyNewPrototype(e.want)));
       break;
     case 'build':
-      out.later.push(() => void startBuild(e.request, e.cards, e.vibe ? { vibe: e.vibe } : {}));
+      out.later.push(
+        () =>
+          void startBuild(e.request, e.cards, {
+            ...(e.vibe ? { vibe: e.vibe } : {}),
+            ...(e.tries ? { tries: e.tries } : {}),
+          }),
+      );
       break;
     case 'vibe':
       out.later.push(() => holdReading(e.board, e.reading, e.offered, e.left));

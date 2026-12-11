@@ -1,7 +1,8 @@
 import { type Ref, useState } from 'react';
 import { Compared } from './Compared.tsx';
-import { button, caption, card, muted } from './look.ts';
+import { button, caption, card, muted, primary } from './look.ts';
 import { KINDS, type Kind, possible, TryForm } from './TryForms.tsx';
+import { putOnBoard } from './tryBoard.ts';
 import type { Entry, Trying } from './tryRun.ts';
 
 // The column beside Cases and Roles: the changes being tried, each with Undo, six ways to try another, and the form of the one
@@ -65,6 +66,16 @@ export function TryPanel(props: { trying: Trying; close: () => void; ref: Ref<HT
           <p className={`m-0 text-[12.5px] leading-[18px] ${muted}`}>
             None yet. Pick one below and see what it does, before and after.
           </p>
+        )}
+        {tries.length > 0 && (
+          <button
+            type="button"
+            disabled={trial.entries.every(e => e.why !== undefined)}
+            onClick={() => putOnBoard(trial)}
+            className={primary}
+          >
+            Put these on the board
+          </button>
         )}
         <div className="grid gap-1.5">
           <span className={caption}>Try another</span>

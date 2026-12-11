@@ -1398,6 +1398,18 @@
     "tests/docTable.ts": "Checks, with no window, that a pipe table in a doc’s Markdown becomes the editor’s table, with its escapes undone and a cell never read as markup, and that bare pipes stay a paragraph.",
     "tests/processSpec.ts": "Tests Put spec on board in a process prototype’s preview: one doc card, updated in place, taken back by Undo, made again once deleted, and no change from a spec unasked, repeated, late or over 200 KB.",
     "tests/flowCompare.ts": "Tests with no app that comparing a process with an earlier version reads the message, words what changed, keeps Cases and people in the earlier order, and replays Walk with one layout.",
-    "tests/processCompare.ts": "Tests a process prototype's Compare with dropdown in the preview: its versions, the What changed lines, Cases in the earlier order, Nothing, and Walk A and B keeping each card in place."
+    "tests/processCompare.ts": "Tests a process prototype's Compare with dropdown in the preview: its versions, the What changed lines, Cases in the earlier order, Nothing, and Walk A and B keeping each card in place.",
+    "src/shared/triedChanges.ts": "The changes tried on a process and put on the board: what the preview sends, read all or nothing within a limit, the question that asks Myra for them, and the words for those a build missed.",
+    "src/host/processTries.ts": "Checks a process build against the changes it was sent, read where they enter: lists those the flow, as its controls set it, does not make, from the flow at the snapshot and the flow now.",
+    "src/kit/process/views/tryBoard.ts": "What Put these on the board sends: each change that did something, with the cards of the parts it touches as the flow was, and the rules it goes against when the person said to change them too.",
+    "src/web/proto/triesAsk.ts": "The hook between the preview or a build’s block and the board: the changes to put on the board, handed to whatever asks Myra for them, so neither imports board code.",
+    "src/web/proto/triesPut.ts": "Asks Myra to change the cards a process’s tried changes came from, as one question that shows as the person’s own line, with those cards selected as she sees them, and to build.",
+    "tests/support/expenseCards.ts": "The expense flow of tests/fixtures/flow with the cards its parts would come from, as a builder writes them, for the tests of changes put on the board.",
+    "tests/flowTriesMade.ts": "Tests with no app that the kit reads tried changes it is sent and says which of them a flow after a build makes, whatever ids its parts have, and which it does not.",
+    "tests/triedChanges.ts": "Tests with no app that tried changes are read all or nothing within their limits, that the question to Myra and the words for a missed one read as they should, and what the kit sends.",
+    "tests/processTries.ts": "Checks that a process build sent tried changes lists those its flow does not make, that none sent or a screens build lists nothing, and that unreadable changes refuse the call.",
+    "tests/triedBlock.ts": "Tests with no app that a build’s block and Myra’s line say how many changes it did not make, that a record keeps them, and that Try again shows for the newest build only and asks for just those.",
+    "tests/processPutOnBoard.ts": "Checks in the app that Put these on the board asks Myra once to change the cards the tried changes came from, builds with them, says which the build missed, and that Try again asks for only those.",
+    "tests/replyWires.ts": "Tests with no app that Myra’s wires list is read where it enters, and that planning it finds a wire by its two cards in either order, sets its words, takes them off, and makes no wire."
   }
 }

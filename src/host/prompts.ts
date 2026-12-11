@@ -259,6 +259,7 @@ Reply with ONLY one JSON object, no other words before or after it. Use only the
  "editTemplate": {"name": "an existing template", "newName": "", "description": "write one in the same way if you edit one that has none", "mode": "add or new"},
  "remove": ["card id"], "dropPlan": true, "doPlan": true,
  "place": [{"id": "an unsorted card id", "x": 0, "y": 0}],
+ "wires": [{"a": "card id", "b": "card id", "label": "the new words on the wire that already joins these two cards, in either order; "" takes them off"}],
  "connect": [["card id", "card id"], {"a": "card id", "b": "card id", "arrow": "end (an arrowhead at b) or both (at a and b); leave it out for none", "label": "a few words written on the wire; leave it out for none", "dash": "true for an optional or maybe path, drawn dashed; leave it out for a solid wire", "angled": "true for square corners, as in an org chart, site map or tree; leave it out for a curve"}],
  "animate": "optional: one of hop, wiggle, party, sleepy, shook, sigh, happy, love, dizzy, curious",
  "timer": {"minutes": 25, "seconds": 0, "purpose": "optional, a few words"}, "stopTimer": true,

@@ -188,6 +188,7 @@ export const ended =
         outside: e.outside,
         ...(e.putBack.length ? { putBack: e.putBack } : {}),
         ...(e.unasked ? { unasked: e.unasked } : {}),
+        ...(e.missed ? { missed: e.missed } : {}),
         from: keepSources(b, e.sources),
       };
       // the commit message she suggests: the first line of what she was asked to do

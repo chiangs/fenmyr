@@ -168,6 +168,10 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     removeCards(b, gone, { respectLock: false });
     tidyTies(b);
   }
+  for (const o of r.wires ?? []) {
+    const wire = b.wires.find(w => w.a === o.a && w.b === o.b) ?? b.wires.find(w => w.a === o.b && w.b === o.a);
+    if (wire && o.label !== undefined) setLabel(wire, o.label);
+  }
   for (const p of r.connect ?? []) {
     const [a, z] = Array.isArray(p) ? p : [p.a, p.b];
     if (!byId(a) || !byId(z)) continue;

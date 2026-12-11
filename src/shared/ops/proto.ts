@@ -1,5 +1,6 @@
 import type { BoardGuides } from '../guides.ts';
 import type { ModelChoice } from '../models.ts';
+import type { TriedChange } from '../triedChanges.ts';
 import type { CardPicture } from './myra.ts';
 
 export type ProtoOps = {
@@ -55,6 +56,9 @@ export type ProtoOps = {
       // a vibe build: the design is left out of what the builder is sent and the look is its own call, following the
       // request, which is Myra's reading of the board's mood; the rules are sent as usual
       vibe: boolean;
+      // a process: the changes the person tried that this build puts on the board, so the flow it writes is checked against
+      // them and the ones it didn't make are in its end. Refused as bad-args when the host can't read them
+      tries?: TriedChange[];
       errors: string;
       // what the sketches, screenshots and wireframes look like, as data: URLs, ranked as the cards are; id: the card's
       pictures: CardPicture[];
