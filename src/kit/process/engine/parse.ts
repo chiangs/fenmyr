@@ -53,6 +53,7 @@ export function parseFlow(x: unknown): Parsed {
   if (x.v !== 1) say('v', 'must be 1');
   const r = reader(say);
   const name = r.text(x, 'name', 'flow');
+  const currency = typeof x.currency === 'string' && x.currency.trim() ? x.currency.trim() : '£';
 
   const items = (key: string): Item[] => {
     const list = x[key];
@@ -341,7 +342,7 @@ export function parseFlow(x: unknown): Parsed {
   if (errors.length) return { kind: 'bad', errors };
   return {
     kind: 'ok',
-    flow: { v: 1, name, orgs, people, fields, steps, moves, ends, reminders, messages, rules, cases },
+    flow: { v: 1, name, currency, orgs, people, fields, steps, moves, ends, reminders, messages, rules, cases },
   };
 }
 

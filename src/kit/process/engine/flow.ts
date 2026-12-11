@@ -75,6 +75,8 @@ export type Case = Part & {
 export type Flow = {
   v: 1;
   name: string;
+  // written before a money value in a message or a view; £ when the flow names none
+  currency: string;
   orgs: Org[];
   people: Person[];
   fields: Field[];

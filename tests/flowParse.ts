@@ -74,6 +74,8 @@ await c.check('shorthand comes out in one shape, and missing lists are empty', (
   assert.deepEqual(f.cases[0]?.choices, { s: ['Go'] });
   assert.deepEqual([f.orgs, f.ends, f.reminders, f.messages, f.rules], [[], [], [], [], []]);
   assert.deepEqual(f.steps[0]?.cards, []);
+  assert.equal(f.currency, '£');
+  assert.equal(flowOf(parseFlow(tiny({ currency: '€' }))).currency, '€');
 });
 
 await c.check('a step done by someone who does not exist', () =>
