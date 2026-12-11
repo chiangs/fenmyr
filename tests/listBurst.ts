@@ -1,5 +1,6 @@
-// Ticking off the last item of a checklist with two or more items sends confetti out from the card: 12 squares in the
-// chip colours, each to its own spot, gone with their animations once they land. Unticking, undo and redo, a list that
+// Ticking off the last item of a checklist with two or more items sends confetti up from the top centre of the card like
+// a firework, rising and then dropping a little: 12 squares in the chip colours, each to its own spot, gone with their
+// animations once they land. Unticking, undo and redo, a list that
 // opens finished, a one-item list, calm mode and the system's reduce motion make none, and a second finish makes new ones.
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
@@ -79,13 +80,13 @@ async function none(what: string, step: () => Promise<void>) {
   assert.strictEqual(await count(), before, `${what} makes no burst`);
 }
 
-// The held burst at 40% through: each square's translate, its background, and the colours the theme's chips have
+// The held burst at 40% through (520 ms of 1300): each square's translate, its background, and the colours the theme's chips have
 async function midFlight() {
   return page.evaluate(() => {
     const burst = window.__bursts.last;
     if (!burst) throw new Error('no burst');
     const squares = [...burst.children].filter(e => e instanceof HTMLElement);
-    for (const a of burst.getAnimations({ subtree: true })) a.currentTime = 280;
+    for (const a of burst.getAnimations({ subtree: true })) a.currentTime = 520;
     const chips = [
       '--pink-deep',
       '--card-pink',
@@ -111,6 +112,23 @@ async function midFlight() {
     };
   });
 }
+// the held burst at a moment of its flight: where it starts against the card, and each square's centre against that start
+const flightAt = (ms: number) =>
+  page.evaluate(ms => {
+    const burst = window.__bursts.last;
+    if (!burst) throw new Error('no burst');
+    for (const a of burst.getAnimations({ subtree: true })) a.currentTime = ms;
+    const o = burst.getBoundingClientRect(),
+      card = document.querySelector('#cards .card[data-id="short"]')?.getBoundingClientRect();
+    if (!card) throw new Error('no card');
+    return {
+      fromTopCentre: [o.left - (card.left + card.width / 2), o.top - card.top],
+      squares: [...burst.children].map(e => {
+        const r = e.getBoundingClientRect();
+        return { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top };
+      }),
+    };
+  }, ms);
 const release = () =>
   page.evaluate(() => {
     window.__bursts.hold = false;
@@ -154,7 +172,7 @@ try {
       assert.strictEqual(await page.locator('.list-burst').count(), 1, 'one burst in the page');
       assert.strictEqual(await page.locator('#world > .list-burst > i').count(), 12, '12 squares in #world');
       const mid = await midFlight();
-      assert.strictEqual(mid.animations, 12, 'each square is animated');
+      assert.strictEqual(mid.animations, 24, 'each square runs its rise and its fall');
       assert.strictEqual(new Set(mid.moves).size, 12, `every square is somewhere else: ${mid.moves.join(', ')}`);
       assert.ok(!mid.moves.includes('none') && !mid.moves.includes('0px'), 'every square has moved');
       for (const colour of mid.colours)
@@ -163,6 +181,22 @@ try {
       first = mid.moves;
     },
   );
+
+  await check('it starts at the top centre of the card, rises, then curves over and drops a little', async () => {
+    const start = await flightAt(0),
+      high = await flightAt(700),
+      end = await flightAt(1290);
+    for (const d of start.fromTopCentre)
+      assert.ok(Math.abs(d) < 1.5, `starts at the card's top centre: ${start.fromTopCentre}`);
+    for (const s of start.squares)
+      assert.ok(Math.hypot(s.x, s.y) < 1, `every square starts there: ${JSON.stringify(s)}`);
+    high.squares.forEach((h, i) => {
+      const e = end.squares[i];
+      assert.ok(h.y < -30, `square ${i} has risen above the card by just past halfway: ${h.y}`);
+      assert.ok(e && e.y > h.y + 15, `square ${i} drops after its rise: ${h.y} then ${e?.y}`);
+      assert.ok(e && e.y < 0, `square ${i} ends above the card's top, a little drop and no more: ${e?.y}`);
+    });
+  });
 
   await check('once it lands the burst is gone, with no animation left', async () => {
     await release();
