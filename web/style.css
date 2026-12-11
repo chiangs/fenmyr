@@ -1301,15 +1301,14 @@ body.dark .card.box { background: none !important; }
 .card.wf.just-made::before { border-radius: 6px; }
 .card.screen.just-made::before { border-radius: calc(var(--fr-r, 0px) + 10px); }
 
-/* A finished checklist's confetti (cards/listBurst.ts): 12 squares from the card's centre, each to its own spot a little
-   past the card's edge. The direction is the square's place round the clock (--burst-k), nudged by random(), which draws
-   afresh at each use of --burst-a and --burst-d. Registering them with @property would draw once per square, but cost
-   every card's style on a big board (Find, in tests/perf.ts). A square keeps its random values for life, so each burst
-   makes new squares. sqrt() pushes the corners out to the card's corners. */
+/* A finished checklist's confetti (cards/listBurst.ts): 12 squares from the top centre of the card, flying like a
+   firework. Height is speed times time less a pull that grows with time squared, split over two properties so that no
+   value has to be shared between keyframes: translate carries each square's random rise and drift, slowed a little as
+   if by the air, and transform the same pull for all (cubic-bezier(.333, 0, .667, .333) is t squared) with its spin.
+   So each one rises 75 to 120px, peaks about halfway, then curves over and drops 20 to 30px before it fades. */
 .list-burst { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; }
 .list-burst i { position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 1.5px; background: var(--pink-deep);
-  --burst-a: calc(var(--burst-k, 0) * 30deg + random(-12deg, 12deg)); --burst-d: random(10px, 44px);
-  animation: list-burst 700ms cubic-bezier(.15, .7, .3, 1) both; }
+  animation: list-burst 1300ms cubic-bezier(.3, .55, .55, 1) both, list-burst-fall 1300ms cubic-bezier(.333, 0, .667, .333) both; }
 .list-burst i:nth-child(7n+2) { background: var(--card-pink); }
 .list-burst i:nth-child(7n+3) { background: var(--card-butter); }
 .list-burst i:nth-child(7n+4) { background: var(--card-mint); }
@@ -1317,13 +1316,13 @@ body.dark .card.box { background: none !important; }
 .list-burst i:nth-child(7n+6) { background: var(--card-sky); }
 .list-burst i:nth-child(7n) { background: var(--card-peach); }
 @keyframes list-burst {
-  from { translate: 0 0; rotate: 0deg; opacity: 1; }
-  65% { opacity: 1; }
-  to {
-    translate: calc(sign(cos(var(--burst-a))) * sqrt(abs(cos(var(--burst-a)))) * (var(--burst-w, 0px) / 2 + var(--burst-d)))
-      calc(sign(sin(var(--burst-a))) * sqrt(abs(sin(var(--burst-a)))) * (var(--burst-h, 0px) / 2 + var(--burst-d)));
-    rotate: random(-420deg, 420deg); opacity: 0;
-  }
+  from { translate: 0 0; opacity: 1; }
+  85% { opacity: 1; }
+  to { translate: random(calc(var(--burst-w, 0px) * -.45), calc(var(--burst-w, 0px) * .45)) random(-205px, -150px); opacity: 0; }
+}
+@keyframes list-burst-fall {
+  from { transform: translateY(0) rotate(0deg); }
+  to { transform: translateY(150px) rotate(random(-420deg, 420deg)); }
 }
 
 /* image spots: what picture goes here, until it's filled */
