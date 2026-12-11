@@ -26,7 +26,7 @@ import { answerPlan, dropPlan, planAsk, settle } from './heldPlan.ts';
 import { showConnections } from './helpers.ts';
 import { modelLists } from './modelPicker.ts';
 import { initPasted } from './pasted.ts';
-import { initPerch, wonderIfEmpty } from './perch.ts';
+import { dropWonder, initPerch, wonderIfEmpty } from './perch.ts';
 import { react } from './react.ts';
 import { parseAnswer } from './replyText.ts';
 import type { SayAction } from './say.ts';
@@ -341,6 +341,7 @@ export function initChat() {
     setExpanded(false);
     dropPlan();
     dropVibe();
+    dropWonder();
     archiveChat();
     if (chatKeep() === 'board') {
       session.board.chat = [];

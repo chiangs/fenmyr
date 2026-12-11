@@ -263,6 +263,9 @@ export function hopFrom(from: DOMRect | null) {
 // She tilts 80 ms after a long hop into a prototype's header touches down, as she does after the hop onto the chat, and
 // once a fade has ended. A second open before she tilts replaces the first, so she tilts once.
 let wonderT: ReturnType<typeof setTimeout> | undefined;
+// a tilt still waiting for her to land belongs to the chat it was opened on: New chat empties that chat and brings its
+// own tilt, so the waiting one is dropped rather than played late on the new chat
+export const dropWonder = () => clearTimeout(wonderT);
 export const wonderIfEmpty = () => {
   const tilt = () => {
     if (gooSlot.getAnimations().length || aloft) {
