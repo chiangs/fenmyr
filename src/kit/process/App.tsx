@@ -3,9 +3,11 @@ import { setControl, useControls } from './controls.ts';
 import type { Case, Flow } from './engine/flow.ts';
 import { parseFlow } from './engine/parse.ts';
 import type { Outcome } from './engine/run.ts';
+import { specOf } from './engine/spec.ts';
 import type { Try } from './engine/tries.ts';
 import { withTweaks } from './engine/tweaks.ts';
 import raw from './flow.json';
+import { useSpecReply } from './specReply.ts';
 import { Cases } from './views/Cases.tsx';
 import { button } from './views/look.ts';
 import { Roles } from './views/Roles.tsx';
@@ -37,6 +39,9 @@ function Process({ flow: written }: { flow: Flow }) {
   const controls = useControls();
   const { flow: set, ignored } = useMemo(() => withTweaks(written, controls), [written, controls]);
   const before = useMemo(() => runAll(set), [set]);
+  // Fenmyr's preview can ask for the spec, to put it on the board: the flow as the controls set it, without what is only
+  // being tried, since the board doesn't say that yet
+  useSpecReply(useMemo(() => specOf(before.flow, before.runs), [before]));
   const [tried, setTried] = useState<Tried[]>([]);
   const keys = useRef(0);
   const trial = useMemo(() => tryOut(before, tried), [before, tried]);
@@ -173,6 +178,8 @@ function Ignored({ list }: { list: string[] }) {
 
 // flow.json is not a flow yet: what is wrong with it, and no views
 function Problems({ errors }: { errors: string[] }) {
+  // there is no spec to put on the board, and the preview is told so rather than left waiting
+  useSpecReply('');
   const items = errors.map(e => (
     <li key={e} className="text-sm text-red-700">
       {e}

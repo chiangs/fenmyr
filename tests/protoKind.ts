@@ -25,6 +25,12 @@ assert.deepStrictEqual(
   'another kind is screens',
 );
 assert.deepStrictEqual(readProto({ dir, stack: 'react' }), { dir, stack: 'react' }, 'no kind is screens');
+assert.deepStrictEqual(
+  readProto({ dir, stack: 'react', kind: 'process', spec: 'abc123' }),
+  { dir, stack: 'react', kind: 'process', spec: 'abc123' },
+  'a board keeps the card its spec is on',
+);
+assert.deepStrictEqual(readProto({ dir, stack: 'react', spec: 7 }), { dir, stack: 'react' }, 'and only an id');
 
 const repo = path.join(work, 'acme');
 fs.mkdirSync(repo);

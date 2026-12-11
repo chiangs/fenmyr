@@ -721,7 +721,7 @@
     "tests/saveFails.ts": "A board file the host can't write makes the top bar say Couldn't save, and the write is tried again until it lands with every change.",
     "tests/closeFlush.ts": "A change made in the last 400 ms is in the board file after the window closes or Ctrl+Q quits, a failing write never stops the app closing, and a reload doesn't close the window.",
     "tests/savedIndicator.ts": "The top bar says saved only once the board file has every change: a write that was going when a newer change came leaves saving… up, and keys typed while it says saving… do not write the bar again.",
-    "tests/quietTimers.ts": "Tests that quiet() waits for the app\u2019s short timers and a write under way, not for a cleared timer, one of 1.5 s or more or a poll such as Myra\u2019s redraw, and that its failure names what it waits on.",
+    "tests/quietTimers.ts": "Tests that quiet() waits for the app’s short timers and a write under way, not for a cleared timer, one of 1.5 s or more or a poll such as Myra’s redraw, and that its failure names what it waits on.",
     "tests/sleepSwap.ts": "What tools/sleep-migrate.ts writes: waitForTimeout becomes quiet(page) with its import, settle(page, ms) loses its ms, a marked sleep is left and one above an assertion that nothing happened is held.",
     "tests/stillScript.ts": "Tests that still() waits for script motion as well as CSS: Myra’s hop, the view’s glide and a grip’s spring, and that a window left alone runs none.",
     "tests/stopHost.ts": "Tests that askStop and protoBuildStop kill the real Claude Code of a question and of a build, which ends as a failure saying it was stopped, with its files and Undo.",
@@ -1376,6 +1376,11 @@
     "tests/dueCues.ts": "A plain Node test that an overdue chip has its own icon and says Overdue, as does a chip that turns overdue while the board is open, and one not overdue keeps the clock.",
     "tests/dueKinds.ts": "Myra says what is due by its kind (notes, checklists, or cards for a mix), says what can have a Due when nothing does, and the Workshop starter says Due.",
     "tests/kanbanRename.ts": "Renaming a kanban column keeps every letter typed, whether it starts from a double-click, Rename column in its menu or Add a column after.",
-    "src/web/settings/shortcutList.ts": "The Keyboard shortcuts list in Settings → Board: a block per group with its entries, each a description and its keys in a keycap."
+    "src/web/settings/shortcutList.ts": "The Keyboard shortcuts list in Settings → Board: a block per group with its entries, each a description and its keys in a keycap.",
+    "src/kit/process/specReply.ts": "Answers Fenmyr's preview when it asks for the spec, with the spec as the views show it now, so the person can put it on the board as a doc card.",
+    "src/web/proto/specAsk.ts": "Asks the preview's frame for the process's spec on a press of Put spec on board, waits up to 3 s for its one answer, and hands it on, ignoring one nobody asked for.",
+    "src/web/proto/specCard.ts": "Writes a process's spec to the board's one spec doc card, made the first time and updated in place after, through save(), once the preview has answered a press of Put spec on board.",
+    "tests/docTable.ts": "Checks, with no window, that a pipe table in a doc’s Markdown becomes the editor’s table, with its escapes undone and a cell never read as markup, and that bare pipes stay a paragraph.",
+    "tests/processSpec.ts": "Tests Put spec on board in a process prototype’s preview: one doc card, updated in place, taken back by Undo, made again once deleted, and no change from a spec unasked, repeated, late or over 200 KB."
   }
 }

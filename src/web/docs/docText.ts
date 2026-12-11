@@ -62,8 +62,33 @@ export const fontName = (f: unknown) =>
       .split(',')[0] ?? ''
   ).trim();
 
-// plain text or Myra's light markdown → editor HTML (headings, lists, checklists, quotes, dividers, code blocks, **bold**,
-// *italic*, `code`)
+// a pipe table's separator row, `| --- | :-: |`; one column or more, with the pipes at either end optional
+const TABLE_RULE = /^\s*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$/;
+const TABLE_ROW = /^\s*\|/;
+
+// The cells of one row of a pipe table: the text between the pipes that have no backslash before them, with the backslash
+// taken off a \\, \| or \< in it, as a process's spec writes them.
+const cellsOf = (line: string) =>
+  line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/(?<!\\)\|$/, '')
+    .split(/(?<!\\)\|/)
+    .map(cell => cell.trim().replace(/\\([\\|<])/g, '$1'));
+
+// rows of cells already turned into HTML, the first of them the head
+function tableHTML(rows: string[][]) {
+  let html = '';
+  rows.forEach((row, r) => {
+    const tag = r === 0 ? 'th' : 'td';
+    const cells = row.map(cell => `<${tag}><p>${cell}</p></${tag}>`).join('');
+    html += `<tr>${cells}</tr>`;
+  });
+  return `<table><tbody>${html}</tbody></table>`;
+}
+
+// plain text or Myra's light markdown → editor HTML (headings, lists, checklists, quotes, dividers, code blocks, pipe
+// tables, **bold**, *italic*, `code`)
 export function mdToHTML(src: unknown) {
   const inl = (s: string | undefined) =>
     esc(s)
@@ -76,12 +101,22 @@ export function mdToHTML(src: unknown) {
   let out = '',
     list: string | null = null,
     code: string[] | null = null,
+    table: string[][] | null = null,
     language = '';
   const close = () => {
     if (list) {
       out += `</${list === 'task' ? 'ul' : list}>`;
       list = null;
     }
+    if (table) {
+      out += tableHTML(table);
+      table = null;
+    }
+  };
+  const row = (l: string, width = 0) => {
+    const cells = cellsOf(l).map(inl);
+    while (cells.length < width) cells.push('');
+    return cells;
   };
   const open = (k: string) => {
     if (list !== k) {
@@ -97,8 +132,9 @@ export function mdToHTML(src: unknown) {
     out += `<pre><code${lang}>${text}</code></pre>`;
     code = null;
   };
-  for (const raw of lines) {
-    const l = raw.trimEnd();
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i] ?? '',
+      l = raw.trimEnd();
     let m: RegExpMatchArray | null;
     if (code) {
       if (l.trim() === '```') endCode();
@@ -114,6 +150,17 @@ export function mdToHTML(src: unknown) {
           .trim()
           .split(/\s/)[0]
           ?.match(/^[\w-]+$/)?.[0] ?? '';
+      continue;
+    }
+    // a table goes on while its lines start with a pipe, and starts at a row with a separator row after it
+    if (table && TABLE_ROW.test(l)) {
+      table.push(row(l, table[0]?.length));
+      continue;
+    }
+    if (TABLE_ROW.test(l) && TABLE_RULE.test(lines[i + 1] ?? '')) {
+      close();
+      table = [row(l)];
+      i++;
       continue;
     }
     if (!l.trim()) {
