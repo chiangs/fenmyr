@@ -186,11 +186,11 @@ try {
   ]);
   assert.strictEqual(await frame.locator('article img, article script').count(), 0, 'nothing in it is markup');
 
-  // Walk still lists the steps
+  // Walk has a card for each person (the walk itself is in processWalk.ts)
   await tab('Walk').dispatchEvent('click');
   assert.deepStrictEqual(
-    (await texts(frame.locator('ol > li'))).map(t => t.split(' by ')[0]),
-    ['Submit expense', 'Manager approves', 'Finance checks', 'Pay'],
+    await frame.getByRole('article').evaluateAll(all => all.map(a => a.getAttribute('aria-label'))),
+    ['Sam', 'Priya', 'Jo'],
   );
 
   // the clearance flow: everything is in place, and the referees rule breaks in four cases

@@ -10,7 +10,7 @@ import { fieldLabel, personName, stepName } from '../engine/words.ts';
 
 export type Line = { ok: boolean; title: string; detail: string };
 
-const andList = (items: string[]): string =>
+export const andList = (items: string[]): string =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
 const orList = (items: string[]): string =>
