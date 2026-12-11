@@ -231,6 +231,8 @@ export function startBuild(
     // Claude Code can finish in the moment before the kill lands. The person was told it stopped, so it did.
     stop.signal.throwIfAborted();
     // a process build changes its flow and nothing else, whatever the builder did: the rest goes back as it was
+    // and the board it was sent stays as it was sent, whatever the builder wrote there
+    if (isProcess) writeBoard(path.join(s.root, dir), fit.cards);
     const putBack = isProcess ? await putBackExcept(s.root, dir, snap, PROCESS_FILES) : [];
     const files = await changed(),
       strays = (await outside(s.root, dir)).filter(p => !before.has(p));

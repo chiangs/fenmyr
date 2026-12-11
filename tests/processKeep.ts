@@ -166,6 +166,8 @@ await c.check('src/board.json holds the cards the builder was sent, in the order
     p.repo,
     async ({ cwd, prompt }) => {
       seen.push(prompt, fs.readFileSync(path.join(cwd, 'src/board.json'), 'utf8'));
+      // a builder that writes there anyway
+      fs.writeFileSync(path.join(cwd, 'src/board.json'), '{"v": 1, "cards": []}');
       return 'Done.';
     },
     'process',
@@ -175,7 +177,7 @@ await c.check('src/board.json holds the cards the builder was sent, in the order
   const [prompt = '', board = ''] = seen;
   assert.deepStrictEqual(JSON.parse(board), { v: 1, cards: [...CARDS].reverse() }, 'written before the run');
   assert(prompt.includes('src/board.json is the board as it was sent to you'), 'and the builder is told what it is');
-  assert.strictEqual(p.read('src/board.json'), board, 'and it stays');
+  assert.strictEqual(p.read('src/board.json'), board, 'and it stays as it was sent, even when the builder wrote there');
 });
 
 await c.check(
