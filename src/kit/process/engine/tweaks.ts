@@ -1,0 +1,160 @@
+import type { Flow } from './flow.ts';
+import { fitValue, parseFlow } from './parse.ts';
+
+// The flow as the prototype's controls set it. The controls are the entries of src/tweaks.json, which Fenmyr draws above
+// the preview and the person moves without a build. A control named `flow.<part>.<id>.<field>` sets one number or name
+// of the flow that flow.json describes:
+//   flow.steps.<id>.takes, flow.steps.<id>.by          the hours a step takes, and the person who does it
+//   flow.reminders.<id>.after, ...every                the hours before a reminder, and between its repeats
+//   flow.moves.<id>.value                              what the move's condition on one field compares with
+//   flow.people.<id>.authority                         what a person may do, as a list or as text split at commas
+// and `cases` holds the person's own cases, in the shape flow.json has them, which take the place of the flow's. A control
+// that names no such part, or whose value doesn't fit what it sets, changes nothing and is listed in `ignored` with why;
+// any other control is some other part of the prototype's and is left alone. Pure, and never changes the flow it is given.
+
+type Change = Flow | string;
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+const hours = (v: unknown, above: boolean): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && (above ? v > 0 : v >= 0) ? v : undefined;
+
+// text, or a list of text, as the list of its non-empty parts
+function listOf(v: unknown): string[] | undefined {
+  const parts =
+    typeof v === 'string' ? v.split(',') : Array.isArray(v) ? v.filter(x => typeof x === 'string') : undefined;
+  if (Array.isArray(v) && parts?.length !== v.length) return undefined;
+  return parts?.map(t => t.trim()).filter(t => t !== '');
+}
+
+// `list` with the item `id` as `change` makes it, or why that can't be done
+function edit<T extends { id: string }>(list: T[], id: string, noun: string, change: (item: T) => T | string) {
+  const item = list.find(x => x.id === id);
+  if (!item) return `names no ${noun} ${id}`;
+  const got = change(item);
+  return typeof got === 'string' ? got : list.map(x => (x === item ? got : x));
+}
+
+const apply = <T extends 'steps' | 'moves' | 'reminders' | 'people'>(
+  flow: Flow,
+  part: T,
+  made: Flow[T] | string,
+): Change => (typeof made === 'string' ? made : { ...flow, [part]: made });
+
+function change(flow: Flow, part: string, id: string, field: string, v: unknown): Change {
+  switch (`${part}.${field}`) {
+    case 'steps.takes': {
+      const takes = hours(v, false);
+      if (takes === undefined) return 'needs a number of hours';
+      return apply(
+        flow,
+        'steps',
+        edit(flow.steps, id, 'step', s => ({ ...s, takes })),
+      );
+    }
+    case 'steps.by': {
+      if (typeof v !== 'string' || !flow.people.some(p => p.id === v)) return 'needs the id of a person in this flow';
+      return apply(
+        flow,
+        'steps',
+        edit(flow.steps, id, 'step', s => ({ ...s, by: v })),
+      );
+    }
+    case 'reminders.after':
+    case 'reminders.every': {
+      const gap = hours(v, true);
+      if (gap === undefined) return 'needs a number of hours above 0';
+      const key = field === 'after' ? 'after' : 'every';
+      return apply(
+        flow,
+        'reminders',
+        edit(flow.reminders, id, 'reminder', r => ({ ...r, [key]: gap })),
+      );
+    }
+    case 'moves.value':
+      return apply(
+        flow,
+        'moves',
+        edit(flow.moves, id, 'move', m => {
+          const c = m.if;
+          if (c?.kind !== 'field' || c.op === 'set') return 'has no condition on one field to give a value to';
+          const got = fitValue(
+            flow.fields.find(f => f.id === c.field),
+            v,
+          );
+          return got === undefined ? `needs a value ${c.field} can be` : { ...m, if: { ...c, value: got } };
+        }),
+      );
+    case 'people.authority': {
+      const authority = listOf(v);
+      if (!authority) return 'needs text, or a list of text';
+      return apply(
+        flow,
+        'people',
+        edit(flow.people, id, 'person', p => ({ ...p, authority })),
+      );
+    }
+    default:
+      return `names nothing a control can change (${part}.${field})`;
+  }
+}
+
+// What parseFlow reads of a case needs only the people, fields, steps, ends and the choices the moves offer, so a case is
+// checked by the very code that checks flow.json's own: against a flow made of just those, written as flow.json writes them.
+const shellOf = (flow: Flow) => ({
+  v: 1,
+  name: flow.name,
+  people: flow.people.map(p => ({ id: p.id, name: p.name })),
+  fields: flow.fields.map(f => ({ id: f.id, label: f.label, type: f.type, options: f.options })),
+  steps: flow.steps.map(s => ({ id: s.id, name: s.name, by: s.by, takes: s.takes })),
+  ends: flow.ends.map(e => ({ id: e.id, name: e.name })),
+  moves: flow.moves.map(m => ({
+    id: m.id,
+    from: m.from,
+    to: m.to,
+    ...(m.choice === undefined ? {} : { choice: m.choice }),
+  })),
+});
+
+// the cases `raw` lists that the flow can run, and what is wrong with each that it can't
+function readCases(flow: Flow, raw: unknown): { cases: Flow['cases']; ignored: string[] } {
+  if (!Array.isArray(raw)) return { cases: flow.cases, ignored: ['cases: must be a list of cases'] };
+  const shell = shellOf(flow);
+  const seen = new Set<string>();
+  const ignored: string[] = [];
+  const cases = raw.flatMap((c: unknown, i) => {
+    const id = isRecord(c) && typeof c.id === 'string' ? c.id : undefined;
+    if (id !== undefined && seen.has(id)) {
+      ignored.push(`cases.${id}: has the same id as another`);
+      return [];
+    }
+    const read = parseFlow({ ...shell, cases: [c] });
+    if (read.kind === 'bad') {
+      ignored.push(...read.errors.map(e => e.replace(/^cases\[0\]/, `cases[${i}]`)));
+      return [];
+    }
+    const [kase] = read.flow.cases;
+    if (kase) seen.add(kase.id);
+    return kase ? [kase] : [];
+  });
+  return { cases, ignored };
+}
+
+export function withTweaks(flow: Flow, tweaks: Record<string, unknown>): { flow: Flow; ignored: string[] } {
+  const ignored: string[] = [];
+  let out = flow;
+  for (const [key, v] of Object.entries(tweaks)) {
+    if (!key.startsWith('flow.')) continue;
+    const [, part, id, field, ...more] = key.split('.');
+    const made =
+      part && id && field && more.length === 0 ? change(out, part, id, field, v) : 'is not flow.<part>.<id>.<field>';
+    if (typeof made === 'string') ignored.push(`${key}: ${made}`);
+    else out = made;
+  }
+  // nothing there, or null, is no cases of the person's own
+  if (tweaks.cases !== undefined && tweaks.cases !== null) {
+    const read = readCases(out, tweaks.cases);
+    out = { ...out, cases: read.cases };
+    ignored.push(...read.ignored);
+  }
+  return { flow: out, ignored };
+}

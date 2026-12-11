@@ -1,16 +1,17 @@
-import { type KeyboardEvent, useState } from 'react';
-import type { Flow } from './engine/flow.ts';
+import { type KeyboardEvent, useMemo, useState } from 'react';
+import { setControl, useControls } from './controls.ts';
+import type { Case, Flow } from './engine/flow.ts';
 import { parseFlow } from './engine/parse.ts';
-import { runCase } from './engine/run.ts';
+import { type Outcome, runCase } from './engine/run.ts';
+import { withTweaks } from './engine/tweaks.ts';
 import raw from './flow.json';
 import { Cases } from './views/Cases.tsx';
 import { Roles } from './views/Roles.tsx';
 import { Spec } from './views/Spec.tsx';
 import { Walk } from './views/Walk.tsx';
 
-// The flow read once, and each of its cases run once; every view draws from these.
+// The flow read once. What the views draw is this flow as the prototype's controls set it, with each of its cases run once.
 const parsed = parseFlow(raw);
-const runs = parsed.kind === 'ok' ? parsed.flow.cases.map(k => runCase(parsed.flow, k)) : [];
 
 type Tab = 'walk' | 'cases' | 'roles' | 'spec';
 const TABS: { id: Tab; label: string }[] = [
@@ -23,9 +24,14 @@ const TABS: { id: Tab; label: string }[] = [
 const ARROWS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 
 export function App() {
+  return parsed.kind === 'bad' ? <Problems errors={parsed.errors} /> : <Process flow={parsed.flow} />;
+}
+
+function Process({ flow: written }: { flow: Flow }) {
   const [tab, setTab] = useState<Tab>('cases');
-  if (parsed.kind === 'bad') return <Problems errors={parsed.errors} />;
-  const { flow } = parsed;
+  const controls = useControls();
+  const { flow, ignored } = useMemo(() => withTweaks(written, controls), [written, controls]);
+  const runs = useMemo(() => flow.cases.map(k => runCase(flow, k)), [flow]);
 
   // the arrow keys move between the tabs, and only the open one is in the tab order
   const move = (e: KeyboardEvent<HTMLElement>) => {
@@ -71,18 +77,19 @@ export function App() {
         aria-labelledby={`tab-${tab}`}
         className="grid content-start gap-3.5 px-5 pb-5 pt-4"
       >
-        <View tab={tab} flow={flow} />
+        <View tab={tab} flow={flow} runs={runs} />
       </div>
+      {ignored.length > 0 && <Ignored list={ignored} />}
     </div>
   );
 }
 
-function View({ tab, flow }: { tab: Tab; flow: Flow }) {
+function View({ tab, flow, runs }: { tab: Tab; flow: Flow; runs: Outcome[] }) {
   switch (tab) {
     case 'walk':
       return <Walk flow={flow} runs={runs} />;
     case 'cases':
-      return <Cases flow={flow} runs={runs} />;
+      return <Cases flow={flow} runs={runs} onCases={(cases: Case[]) => setControl('cases', cases)} />;
     case 'roles':
       return <Roles flow={flow} runs={runs} />;
     case 'spec':
@@ -92,6 +99,22 @@ function View({ tab, flow }: { tab: Tab; flow: Flow }) {
       return unhandled;
     }
   }
+}
+
+// The controls that changed nothing in the flow, and why: the builder's to fix, so said quietly under the views
+function Ignored({ list }: { list: string[] }) {
+  const items = list.map(i => <li key={i}>{i}</li>);
+  return (
+    <aside
+      aria-label="Controls that changed nothing"
+      className="border-t border-slate-200 px-5 py-3 text-xs text-slate-600"
+    >
+      <p className="m-0">
+        {list.length} {list.length === 1 ? 'control changes' : 'controls change'} nothing in this flow:
+      </p>
+      <ul className="m-0 mt-1 grid list-disc gap-0.5 pl-5">{items}</ul>
+    </aside>
+  );
 }
 
 // flow.json is not a flow yet: what is wrong with it, and no views

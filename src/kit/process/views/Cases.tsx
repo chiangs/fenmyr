@@ -1,8 +1,10 @@
 import { Fragment, useState } from 'react';
-import type { Field, Flow } from '../engine/flow.ts';
+import type { Case, Field, Flow } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
+import { CaseEditor } from './CaseEditor.tsx';
+import { newCase } from './caseEdits.ts';
 import { caseRows, type Part, type Row, readFields, summaryParts } from './caseWords.ts';
-import { heading, muted, rowHead, table, tableBox, td, th } from './look.ts';
+import { button, heading, muted, rowHead, table, tableBox, td, th } from './look.ts';
 
 const TONE: Record<Part['kind'], string> = {
   count: heading,
@@ -13,14 +15,40 @@ const TONE: Record<Part['kind'], string> = {
 const isNumeric = (f: Field): boolean => f.type === 'money' || f.type === 'number';
 const alignOf = (right: boolean): string => (right ? ' text-right' : '');
 
-// Every case of the flow, run once: where it went, how it ended, and whether it kept the board's rules. Choosing one that
-// broke a rule shows which, and each move it took with the condition that let it through.
-export function Cases({ flow, runs }: { flow: Flow; runs: Outcome[] }) {
+// Every case of the flow, run once: where it went, how it ended, and whether it kept the board's rules. Choosing one shows
+// what it did that broke a rule, with each move it took and the condition that let it through, and lets the person change
+// it, or remove it; a new one is added from here too. `onCases` takes the flow's cases as the person now has them.
+export function Cases({ flow, runs, onCases }: { flow: Flow; runs: Outcome[]; onCases: (cases: Case[]) => void }) {
   const [picked, setPicked] = useState<string | null>(null);
+  // the case just added, whose name is ready to be typed over
+  const [fresh, setFresh] = useState<string | null>(null);
   const fields = readFields(flow);
   const rows = caseRows(flow, runs);
   const chosen = rows.find(r => r.id === picked);
-  if (rows.length === 0) return <p className={muted}>This process has no cases yet.</p>;
+  const kase = flow.cases.find(k => k.id === picked);
+
+  const add = () => {
+    const added = newCase(flow);
+    onCases([...flow.cases, added]);
+    setPicked(added.id);
+    setFresh(added.id);
+  };
+  const adder = (
+    <button type="button" onClick={add} className={button}>
+      Add a case
+    </button>
+  );
+  const kept = (
+    <span className="text-xs text-slate-600">Cases you add or change here are kept with Keep these values.</span>
+  );
+  if (rows.length === 0)
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className={`m-0 mr-auto ${muted}`}>This process has no cases yet.</p>
+        {kept}
+        {adder}
+      </div>
+    );
 
   const summary = summaryParts(rows).map((p, i) => (
     <Fragment key={p.kind}>
@@ -39,13 +67,34 @@ export function Cases({ flow, runs }: { flow: Flow; runs: Outcome[] }) {
       row={row}
       right={fields.map(isNumeric)}
       on={row.id === picked}
-      pick={() => setPicked(row.id === picked ? null : row.id)}
+      pick={() => {
+        setPicked(row.id === picked ? null : row.id);
+        setFresh(null);
+      }}
     />
   ));
   const detail = chosen && chosen.broke.length > 0 ? <Detail row={chosen} /> : null;
+  const editor = kase && (
+    <CaseEditor
+      key={kase.id}
+      flow={flow}
+      kase={kase}
+      fresh={kase.id === fresh}
+      change={next => onCases(flow.cases.map(k => (k.id === kase.id ? next : k)))}
+      remove={() => {
+        onCases(flow.cases.filter(k => k.id !== kase.id));
+        setPicked(null);
+      }}
+      close={() => setPicked(null)}
+    />
+  );
   return (
     <>
-      <p className="m-0 text-[13px]">{summary}</p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="m-0 mr-auto text-[13px]">{summary}</p>
+        {kept}
+        {adder}
+      </div>
       <div className={tableBox}>
         <table className={table}>
           <thead>
@@ -75,6 +124,7 @@ export function Cases({ flow, runs }: { flow: Flow; runs: Outcome[] }) {
         </table>
       </div>
       {detail}
+      {editor}
     </>
   );
 }
