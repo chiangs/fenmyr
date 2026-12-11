@@ -96,16 +96,16 @@ await check('Myra is shown dash: true for a dashed wire, and nothing for a solid
     sent.wires,
     [
       { a: 'P', b: 'Q', dash: true },
+      { a: 'P', b: 'R', arrow: 'both', dash: true },
       { a: 'Q', b: 'R', arrow: 'end', label: 'maybe', dash: true },
       ['R', 'S'],
       ['S', 'P'],
-      { a: 'P', b: 'R', arrow: 'both', dash: true },
     ],
-    'a dashed wire is an object with dash, beside its arrow and words; a wire with dash false and a plain one stay pairs',
+    'a dashed wire is an object with dash, beside its arrow and words; a wire with dash false and a plain one stay pairs; each card’s wires are together, left to right',
   );
   assert.match(
     sent.prompt,
-    /"wires" are the lines between cards: a pair \[a, b\] has no arrowhead and no words, .*; a dashed wire, an optional or maybe path, also has "dash": true\./,
+    /"wires" are the lines between cards: a pair \[a, b\] has no arrowhead and no words, .*; a dashed wire, an optional or maybe path, also has "dash": true, and an angled wire/,
     'she is told what a dashed wire is when she reads one',
   );
   assert.match(
