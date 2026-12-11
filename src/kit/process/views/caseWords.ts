@@ -79,11 +79,15 @@ function against(c: Cond): Cond {
   }
 }
 
+// One line per person, their choices in the order of the steps (the path already names the steps): "Dana: Eligible,
+// Send back then Complete"
 function choiceLines(flow: Flow, kase: Case): string[] {
-  return flow.steps.flatMap(s => {
+  const byPerson = new Map<string, string[]>();
+  for (const s of flow.steps) {
     const picks = kase.choices[s.id];
-    return picks ? [`${personName(flow, s.by)} chose ${picks.join(', then ')} at ${s.name}`] : [];
-  });
+    if (picks) byPerson.set(s.by, [...(byPerson.get(s.by) ?? []), picks.join(' then ')]);
+  }
+  return [...byPerson].map(([person, picks]) => `${personName(flow, person)}: ${picks.join(', ')}`);
 }
 
 function outcomeText(flow: Flow, o: Outcome): string {

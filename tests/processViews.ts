@@ -92,12 +92,12 @@ try {
   );
   assert.deepStrictEqual(
     taxi.slice(3, 6),
-    ['Priya chose Approve at Manager approves', 'Submit expense → Manager approves → Pay', 'Paid'],
+    ['Priya: Approve', 'Submit expense → Manager approves → Pay', 'Paid'],
     'what people chose, its path and its outcome',
   );
   assert.deepStrictEqual(
     await texts(rows.nth(4).locator('td').nth(2).locator('span')),
-    ['Priya chose Approve at Manager approves', 'Jo chose Reject at Finance checks'],
+    ['Priya: Approve', 'Jo: Reject'],
     'each choice on a line of its own',
   );
   assert.strictEqual(await frame.locator('section[aria-label^="What went wrong"]').count(), 0, 'nothing shown yet');
