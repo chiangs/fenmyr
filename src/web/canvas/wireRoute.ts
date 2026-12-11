@@ -7,9 +7,10 @@ type Axis = 'v' | 'h';
 type Side = 'l' | 'r' | 't' | 'b';
 
 /** pts: a Z of 4 points when both ends run along one axis (axis says which, 'v' for ends that face up and down), or an L
- *  of 3 when they run along different ones (axis is null). handle: the middle of a Z's middle segment, or an L's corner,
- *  and n the unit normal of the segment it sits on. Only which line n lies along matters, not which way it points. */
-export type Route = { pts: Point[]; axis: Axis | null; handle: Point; n: Point };
+ *  of 3 when they run along different ones (axis is null). p0 and p2 are its ends, the first and last of pts. handle: the
+ *  middle of a Z's middle segment, or an L's corner, and n the unit normal of the segment it sits on. Only which line n
+ *  lies along matters, not which way it points. */
+export type Route = { pts: Point[]; axis: Axis | null; p0: Point; p2: Point; handle: Point; n: Point };
 
 // how far a line's end stands off its card
 const OUTSET = 6;
@@ -33,7 +34,7 @@ function sideOf(p: Pin): Side {
 
 /** A pinned line end: a spot on the card's edge, kept as a fraction of its width and height, so it follows the card when
  *  it moves or resizes, standing off the card where it is on the edge. */
-function pinPoint(c: Box, p: Pin): Point {
+export function pinPoint(c: Box, p: Pin): Point {
   const x = c.x + p.u * c.w,
     y = c.y + p.v * c.h;
   return { x: x + (p.u <= 0 ? -OUTSET : p.u >= 1 ? OUTSET : 0), y: y + (p.v <= 0 ? -OUTSET : p.v >= 1 ? OUTSET : 0) };
@@ -67,7 +68,7 @@ export function angledRoute(a: Box, b: Box, pa: Pin | undefined, pb: Pin | undef
     // a's line out meets b's line in
     const corner = axisA === 'v' ? { x: p0.x, y: p2.y } : { x: p2.x, y: p0.y },
       first = length(p0, corner) >= length(corner, p2);
-    return { pts: [p0, corner, p2], axis: null, handle: corner, n: across(first ? axisA : axisB) };
+    return { pts: [p0, corner, p2], axis: null, p0, p2, handle: corner, n: across(first ? axisA : axisB) };
   }
   const bar = axisA === 'v' ? p0.y + turn * (p2.y - p0.y) : p0.x + turn * (p2.x - p0.x),
     p1 = axisA === 'v' ? { x: p0.x, y: bar } : { x: bar, y: p0.y },
@@ -76,6 +77,8 @@ export function angledRoute(a: Box, b: Box, pa: Pin | undefined, pb: Pin | undef
   return {
     pts: [p0, p1, p3, p2],
     axis: axisA,
+    p0,
+    p2,
     handle: { x: (p1.x + p3.x) / 2, y: (p1.y + p3.y) / 2 },
     n: across(axisA === 'v' ? 'h' : 'v'),
   };
