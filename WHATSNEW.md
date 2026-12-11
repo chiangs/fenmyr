@@ -19,6 +19,7 @@ Write them for people, not for code: one line each, saying what changed and why 
 - Renaming a kanban column keeps every letter you type, not just the first.
 - Renaming a board in the board list keeps every letter even when the list redraws, and the board's name at the top dims under a card as it should, even on a slow computer.
 - A drag the system interrupts now ends, so a card from Unsorted no longer stays stuck to the pointer, and panning with the Pen out stops when you let go.
+- A wire can be set to **Angled** from the selection bar: square corners, for org charts and site maps. The next wire you draw starts with the shape you last chose.
 
 ## December 2026 · 1.1.0-beta.3
 
