@@ -121,12 +121,12 @@ assert.strictEqual(
   'and asking twice gives the same mask',
 );
 
-// the cross's bars are 2 device pixels at 1 and 100% zoom, a bar that is whole at every tile size, and the shapes keep
-// their 26-unit design size: the cross is 8 pixels long on the 28 pixel tile at 1
+// the cross's bars are 1 device pixel at 1 and 100% zoom, a bar that is whole at every tile size, and the shapes keep
+// their 26-unit design size: the cross is 7 pixels long on the 28 pixel tile at 1, odd to cross on the bar's one pixel
 const bars = /M(\d+) (\d+)h(\d+)v(\d+)h-\d+ZM(\d+) (\d+)h(\d+)v(\d+)/.exec(
   decodeURIComponent(svgOf(gridLook('cross', GRID_PITCH, 1).mask)),
 );
-assert.deepStrictEqual(bars?.slice(3, 5).map(Number), [8, 2], 'the cross is 8 long and 2 thick at 100% and 1');
+assert.deepStrictEqual(bars?.slice(3, 5).map(Number), [7, 1], 'the cross is 7 long and 1 thick at 100% and 1');
 assert.strictEqual(SHAPE_UNITS, 26, 'the shapes are drawn on the 26-unit square they always were');
 
 // the sizes in the stylesheet follow the pitch: the grid before the page first sets it, and what masks default to
