@@ -37,6 +37,8 @@ export type ProtoOps = {
       root: string;
       dir: string;
       stack: 'react' | 'html';
+      // a process: the builder is told to write only its flow, and never a look, so a vibe build is not one
+      kind?: 'process';
       request: string;
       purpose: string;
       device: string;

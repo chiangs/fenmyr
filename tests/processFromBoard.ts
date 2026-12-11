@@ -215,6 +215,7 @@ try {
     assert.strictEqual(await chosenIn(page, '#npWhat'), 'process');
     assert.ok(!(await page.locator('#npCode').isVisible()), 'with no Code row');
     assert.match((await page.locator('#npNote').textContent()) ?? '', /^A process: people, steps/);
+    assert.strictEqual(await page.locator('#npName').getAttribute('placeholder'), 'Expense approval');
     await pillsIn(page, '.tdlg', 'the dialog opened as a process');
   });
 

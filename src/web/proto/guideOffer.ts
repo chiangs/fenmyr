@@ -26,7 +26,8 @@ function offeredBoards(): string[] {
 function addGuides(board: string) {
   // the offer stays in the chat of the board it was made on, which may have been closed since
   if (session.board.id !== board || session.board.cards.some(isGuide)) return;
-  const made = guideCards(0, 0);
+  const b = session.board,
+    made = guideCards(0, 0, b.kind === 'prototype' ? b.proto.kind : undefined);
   for (const c of made) addCard(c);
   placeInView(made);
   save();

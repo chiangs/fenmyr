@@ -14,6 +14,7 @@ import { claudeCode, quitting } from './claudeCode.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
 import { listModels, parseChoice } from './models.ts';
+import { buildProcess } from './processPrompt.ts';
 import { filesSince, installed, snapshot } from './prototypes.ts';
 import { ensureUiFiles } from './protoUi.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
@@ -153,7 +154,9 @@ export function startBuild(
   const run = async () => {
     const s = await status(root);
     if (s.kind !== 'repo') throw new Error("This prototype's repo isn't there any more.");
-    const stack = a.stack === 'html' ? 'html' : 'react';
+    // a process is always React, and writes a flow in place of a look
+    const isProcess = a.kind === 'process',
+      stack = a.stack === 'html' && !isProcess ? 'html' : 'react';
     // before the snapshot, so a prototype older than the slider gains its files without them showing as this build's
     // change, and Undo this build leaves them
     if (stack === 'react') ensureUiFiles(path.join(s.root, dir));
@@ -172,7 +175,7 @@ export function startBuild(
         design: shared(protos, 'design.md'),
         myra: shared(protos, 'myra.md'),
         guides: readBoardGuides(a.guides),
-        vibe: a.vibe === true,
+        vibe: a.vibe === true && !isProcess,
         cards: cardsOf(a.cards),
         pictures: picturesOf(a.pictures),
         unseen: strings(a.unseen),
@@ -194,9 +197,8 @@ export function startBuild(
       fs.writeFileSync(f, Buffer.from(m[2], 'base64'));
       return [`${f} (${p.name.slice(0, 80) || 'a picture'})`];
     });
-    const prompt = buildPrototype({
+    const told = {
       request: fit.request,
-      stack,
       purpose: fit.purpose,
       device: fit.device,
       cards: fit.cards,
@@ -207,10 +209,11 @@ export function startBuild(
       boardDesign: fit.boardDesign,
       boardRules: fit.boardRules,
       ignoreRepo: fit.ignoreRepo,
-      vibe: fit.vibe,
-      packages: installed(s.root).join(', '),
       pictures: pictures.join('\n'),
-    });
+    };
+    const prompt = isProcess
+      ? buildProcess(told)
+      : buildPrototype({ ...told, stack, vibe: fit.vibe, packages: installed(s.root).join(', ') });
     const said = await agent(
       {
         cwd: path.join(s.root, dir),

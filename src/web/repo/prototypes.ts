@@ -16,6 +16,9 @@ import { placeSegs, segHtml, setSeg } from '../ui/seg.ts';
 import { linkRepo } from './link.ts';
 import { readyToBuild } from './needs.ts';
 
+// what the Name field suggests, by kind: a name this kind of prototype might have
+const SCREENS_NAME = 'Checkout flow';
+const PROCESS_NAME = 'Expense approval';
 const SCREENS_NOTE =
   'React suits screens with state and reusable parts. Plain HTML suits a simple page anyone can edit.';
 const PROCESS_NOTE = 'A process: people, steps and the messages between them, which you can walk through case by case.';
@@ -57,7 +60,7 @@ export async function createPrototype(f: Folder, root: string, w: Wish, seed?: S
     kind: 'prototype',
     proto,
     folder: f.id,
-    cards: [...prototypeWelcome(), ...brought],
+    cards: [...prototypeWelcome(w.kind), ...brought],
     wires: seed?.wires ?? [],
   };
   await Fenmyr.save(b);
@@ -128,6 +131,7 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = '', first?: Proto[
   const root = p.repo.path,
     title = esc(`New prototype in “${f.name}”`),
     note = first ? PROCESS_NOTE : SCREENS_NOTE,
+    hint = first ? PROCESS_NAME : SCREENS_NAME,
     hideCode = first ? ' hidden' : '',
     whats = segHtml({
       label: 'What',
@@ -148,7 +152,7 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = '', first?: Proto[
       attrs: 'id="npStack"',
     });
   const d = showDialog(`<div class="tdlg" role="dialog"><h3>${title}</h3>
-    <label>Name<input id="npName" placeholder="Checkout flow"></label>
+    <label>Name<input id="npName" placeholder="${hint}"></label>
     <div class="tdlg-row"><span>What</span>${whats}</div>
     <div class="tdlg-row" id="npCode"${hideCode}><span>Code</span>${stacks}</div>
     <p class="set-note" id="npNote">${note}</p>
@@ -183,6 +187,7 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = '', first?: Proto[
       setSeg(what, t.dataset.v);
       child(d, '#npCode').hidden = !!kind;
       child(d, '#npNote').textContent = kind ? PROCESS_NOTE : SCREENS_NOTE;
+      name.placeholder = kind ? PROCESS_NAME : SCREENS_NAME;
     }
     const group = t?.closest<HTMLElement>('#npStack');
     if (group && (t?.dataset.v === 'react' || t?.dataset.v === 'html')) {

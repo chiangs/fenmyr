@@ -62,7 +62,7 @@ export async function startBuild(
   // the board's own rules and design go as guides, so the builder isn't given them again among the cards
   const sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),
     { items, briefs } = buildBriefs(b, sel, cards !== null && 'brought' in cards);
-  const { dir, stack, purpose = '', device = '' } = b.proto,
+  const { dir, stack, kind, purpose = '', device = '' } = b.proto,
     build = uid();
   const w: Waiting = {
     build,
@@ -75,6 +75,7 @@ export async function startBuild(
       root,
       dir,
       stack,
+      ...(kind ? { kind } : {}),
       request: vibe ? vibeRequest(request, vibe.reading) : request,
       purpose,
       device,
