@@ -195,6 +195,7 @@
     "src/web/cards/imageActions.ts": "An image card's right-click actions: download the picture, copy it for other apps, or replace it from a file or the clipboard.",
     "src/web/cards/imageColors.ts": "Pulls a colour palette out of an image.",
     "src/web/cards/imageFill.ts": "Fills picture spots with Higgsfield photos or a free drawing, after a price check.",
+    "src/web/cards/listBurst.ts": "The confetti that bursts from a checklist card when its last item is ticked: fresh squares in #world each time, gone when they land.",
     "src/web/cards/kanban.ts": "Kanban: a collection whose columns have names and limits, and cards that move between them.",
     "src/web/cards/links.ts": "Link cards: what one draws, and pasting or typing a link into it, which fetches the site’s title and picture.",
     "src/web/cards/shapes.ts": "Draws shape and line cards, including wavy, zigzag and loopy lines.",

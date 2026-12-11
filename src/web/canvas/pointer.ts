@@ -1,4 +1,5 @@
 import { pullColors } from '../cards/imageColors.ts';
+import { burstFrom } from '../cards/listBurst.ts';
 import { clamp } from '../core/base.ts';
 import { boardLayers, cardsEl, stage } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
@@ -172,8 +173,10 @@ export function initPointer() {
         li.classList.toggle('done', item.done);
         save();
         const items = c.items ?? [];
-        if (item.done && items.length >= 2 && items.every(i => i.done))
+        if (item.done && items.length >= 2 && items.every(i => i.done)) {
+          burstFrom(c);
           react(items.length >= BIG_LIST ? 'bigListDone' : 'listDone');
+        }
       } else if (t instanceof HTMLSpanElement && !t.isContentEditable) startEdit(c.id, t);
     }
   });
