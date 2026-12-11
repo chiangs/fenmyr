@@ -941,7 +941,7 @@
     "tests/protoNeeds.ts": "Checks that without Myra's thinking or Claude Code, Templates → Prototype and a prototyping folder ask first in one dialog and make nothing, and putting it right goes on to the repo step.",
     "tests/prototype.ts": "Tests prototyping folders and new prototypes, names and shared files.",
     "tests/protoKind.ts": "Tests with no app that a board keeps a prototype's kind and a process is always React, making one writes the kit over the starter, finding names it, and restoring puts the kit back.",
-    "tests/processPrototype.ts": "Tests a process prototype: its dialog choice and name hint, the kit in its folder, welcome notes and skeletons, a preview opening on Cases with its steps under Walk, a folder that comes back, and what Myra is told.",
+    "tests/processPrototype.ts": "Tests a process prototype: its dialog choice and name hint, the kit in its folder, welcome notes and skeletons, a preview on Cases with steps under Walk, and what Myra is told.",
     "tests/processBuild.ts": "Checks, with no window, the prompt a process build is sent (only the flow and its controls written, cards read as a process, edited in place) and that only a process build gets it.",
     "tests/processReading.ts": "Checks, in Node, what Myra is told on a process board: how to read its cards, what to sum up before a first build and ask about, and that other boards are told none of it.",
     "tests/processMarkdown.ts": "Tests with no app that the spec reader gives back what specOf wrote, with a name holding a pipe, a tag or a backslash still one cell, and every table row as wide as its head.",
