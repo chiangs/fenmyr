@@ -226,6 +226,26 @@ await c.check('a fork where one branch stops quietly still lets the join start, 
   assert.equal(o.hours, 7);
 });
 
+await c.check('a move to several steps holds its joining step whatever the order it names them in', () => {
+  const flow = (to: string[]) =>
+    tiny({
+      steps: [step('a', 1), step('x', 3), step('j', 1, { join: 'all' })],
+      moves: [
+        { id: 'fork', from: 'a', to },
+        { id: 'mx', from: 'x', to: 'j' },
+        { id: 'mj', from: 'j', to: 'done' },
+      ],
+      ends: [{ id: 'done', name: 'Done' }],
+    });
+  for (const to of [
+    ['j', 'x'],
+    ['x', 'j'],
+  ]) {
+    const f = flow(to);
+    assert.deepEqual(starts(runCase(f, caseOf(f, 'k')).events), ['a@0', 'x@1', 'j@4'], to.join());
+  }
+});
+
 await c.check('a joining step waits for its days from the hour it is let go', () => {
   const flow = tiny({
     steps: [step('a', 1), step('x', 2), step('y', 130), step('j', 1, { join: 'all', days: ['mon'] })],
