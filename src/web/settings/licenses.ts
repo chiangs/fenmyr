@@ -2,7 +2,6 @@ import { isRecord } from '../../shared/model.ts';
 import type { CaelestiaScheme } from '../../shared/ops.ts';
 import { assistiveChanged } from '../app/assistive.ts';
 import { autoUpdateAnswered } from '../app/updates.ts';
-import { GRID_PITCH } from '../canvas/gridTile.ts';
 import { COLOR_NAMES, messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
@@ -142,7 +141,7 @@ async function clearSavedChats(keepPrototypes: boolean) {
 export const newNoteColor = () =>
   settings.noteColor === 'random' ? COLOR_NAMES[1 + Math.floor(Math.random() * 6)] : settings.noteColor;
 
-export const snapTo = (v: number) => (settings.snap ? Math.round(v / GRID_PITCH) * GRID_PITCH : v);
+export const snapTo = (v: number) => (settings.snap ? Math.round(v / settings.gridSize) * settings.gridSize : v);
 
 export function initLicences() {
   $('openLicenses').onclick = openLicenses;

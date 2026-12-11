@@ -5,7 +5,7 @@
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { GRID_SHAPES, type GridShape, gridGlyph, gridLook } from '../src/web/canvas/gridLook.ts';
-import { GRID_PITCH } from '../src/web/canvas/gridTile.ts';
+import { DEFAULT_GRID } from '../src/web/canvas/gridTile.ts';
 import { launch } from './support/launch.ts';
 
 const IDS: GridShape[] = ['none', 'dot', 'cross', 'square', 'cloudberry', 'berry', 'leaf'];
@@ -154,11 +154,19 @@ assert.notStrictEqual(odd.boardDisplay, 'none', 'and the grid is drawn');
 
 // one place says what each shape looks like
 assert.deepStrictEqual([...GRID_SHAPES], IDS, 'the shapes, None first');
-assert.deepStrictEqual(gridLook('none', GRID_PITCH, 1), { visible: false, mask: null }, 'none draws nothing');
-assert.deepStrictEqual(gridLook('dot', GRID_PITCH, 1), { visible: true, mask: null }, 'dots are plain, with no mask');
+assert.deepStrictEqual(
+  gridLook('none', DEFAULT_GRID, 1, DEFAULT_GRID),
+  { visible: false, mask: null },
+  'none draws nothing',
+);
+assert.deepStrictEqual(
+  gridLook('dot', DEFAULT_GRID, 1, DEFAULT_GRID),
+  { visible: true, mask: null },
+  'dots are plain, with no mask',
+);
 const masks = new Set<string>();
 for (const id of GRID_SHAPES.slice(2)) {
-  const look = gridLook(id, GRID_PITCH, 1);
+  const look = gridLook(id, DEFAULT_GRID, 1, DEFAULT_GRID);
   assert.strictEqual(look.visible, true, `${id} is drawn`);
   assert.match(look.mask ?? '', /^url\(/, `${id} has a mask`);
   masks.add(look.mask ?? '');

@@ -2,7 +2,7 @@ import { $, grid, stage, world } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { nudge } from '../ui/away.ts';
 import { gridLook, isGridShape } from './gridLook.ts';
-import { gridTile, onDevicePixel } from './gridTile.ts';
+import { gridTile, nearestGridSize, onDevicePixel } from './gridTile.ts';
 import { rhEl } from './handles.ts';
 import { recount } from './offView.ts';
 
@@ -11,11 +11,13 @@ let shown = '';
 let gridMask = '';
 
 // The grid's tile and origin are whole device pixels, so its shapes aren't resampled. A shape drawn for a screen under
-// 2 device pixels per CSS pixel depends on the tile's size, so its mask is asked for again at each size.
+// 2 device pixels per CSS pixel depends on the tile's size, so its mask is asked for again at each size. The grid's
+// spacing and shape are the ones applyGridShape() last painted (gridShape.ts).
 function paintGrid() {
   const dpr = devicePixelRatio || 1,
     { view } = session,
-    tile = gridTile(view.z, dpr),
+    spacing = nearestGridSize(Number(grid.dataset.size)),
+    tile = gridTile(view.z, dpr, spacing),
     size = `${tile.css}px ${tile.css}px`,
     at = `${onDevicePixel(view.x, dpr)}px ${onDevicePixel(view.y, dpr)}px`;
   grid.style.backgroundSize = size;
@@ -24,7 +26,7 @@ function paintGrid() {
   if (!grid.classList.contains('shaped') || !isGridShape(shape)) return;
   grid.style.webkitMaskSize = grid.style.maskSize = size;
   grid.style.webkitMaskPosition = grid.style.maskPosition = at;
-  const { mask } = gridLook(shape, tile.css, dpr);
+  const { mask } = gridLook(shape, tile.css, dpr, spacing);
   if (mask === null || mask === gridMask) return;
   gridMask = mask;
   grid.style.setProperty('--gm', mask);
