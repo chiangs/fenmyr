@@ -30,6 +30,8 @@ export type BuildEvent =
       files: FileDiff[];
       // paths beyond the prototype's folder that the build changed
       outside: string[];
+      // files of the prototype's folder that the build changed and Fenmyr put back, which a process build may not change
+      putBack: string[];
       // which cards each file it wrote came from
       sources: Sources;
       next: string[];
@@ -67,6 +69,7 @@ function readFile(x: unknown): FileDiff | null {
 // a bad entry drops alone, so one odd file doesn't cost the build its others
 const filesOf = (x: unknown) => (Array.isArray(x) ? x : []).flatMap(f => readFile(f) ?? []).slice(0, MAX_FILES);
 const textsOf = (x: unknown) => (Array.isArray(x) ? x : []).filter((s): s is string => typeof s === 'string');
+const pathsOf = (x: unknown) => (Array.isArray(x) ? x : []).filter(isInside).slice(0, MAX_FILES);
 const nextOf = (x: unknown) =>
   textsOf(x)
     .map(s => s.trim())
@@ -93,6 +96,7 @@ const READ: { [K in BuildEvent['type']]: (x: Fields, id: string) => Extract<Buil
       snapshot,
       files: filesOf(x.files),
       outside: textsOf(x.outside),
+      putBack: pathsOf(x.putBack),
       sources: readSources(x.sources),
       next: nextOf(x.next),
     };
@@ -127,7 +131,16 @@ export type PreviewCheck = { kind: 'ran'; count: number; errors: string[] } | { 
 /** How a build ended. from: the cards its code came from that were still on the board when it landed. check: what its
  *  preview did, once checked. */
 type BuildEnd =
-  | { kind: 'built'; at: number; files: FileDiff[]; outside: string[]; from: string[]; check?: PreviewCheck }
+  | {
+      kind: 'built';
+      at: number;
+      files: FileDiff[];
+      outside: string[];
+      // when a process build put files back: which, as the event named them
+      putBack?: string[];
+      from: string[];
+      check?: PreviewCheck;
+    }
   | { kind: 'failed'; at: number; files: FileDiff[] };
 
 /** One build, as its prototype's chat keeps it, on the message that shows its block. It is written when the build is
@@ -179,12 +192,14 @@ function readEnd(x: unknown): BuildEnd | null {
   const files = filesOf(x.files);
   if (x.kind === 'failed') return { kind: 'failed', at: x.at, files };
   if (x.kind !== 'built') return null;
-  const check = readCheck(x.check);
+  const check = readCheck(x.check),
+    putBack = pathsOf(x.putBack);
   return {
     kind: 'built',
     at: x.at,
     files,
     outside: textsOf(x.outside).slice(0, MAX_FILES),
+    ...(putBack.length ? { putBack } : {}),
     from: textsOf(x.from).slice(0, MAX_FROM),
     ...(check ? { check } : {}),
   };
@@ -312,6 +327,15 @@ export function fileLines(s: BuildState): string[] {
 
 // the files a block's line names before it says how many more, since it goes into every prompt the chat is in
 const LINE_FILES = 10;
+const named = (names: readonly string[]) => {
+  const more = names.length - LINE_FILES;
+  return more > 0 ? [...names.slice(0, LINE_FILES), `and ${more} more`] : [...names];
+};
+
+/** What a process build says of the files it put back: "I kept to the flow and put back 2 other files: src/App.tsx,
+ *  src/engine/run.ts", naming ten at most. */
+export const putBackWords = (files: readonly string[]) =>
+  `I kept to the flow and put back ${files.length} other ${files.length === 1 ? 'file' : 'files'}: ${named(files).join(', ')}`;
 
 /** A block in one line, for Myra's snapshot of the chat, whose block has no words of its own: "Built in 48 s:
  *  src/App.tsx +3 −1, src/Form.tsx +24 −0", and after ten files "and 40 more", then how its preview check went, then
@@ -319,11 +343,10 @@ const LINE_FILES = 10;
 export function buildLine(a: BuildRecord, live: BuildLive | null) {
   const s = buildState(a, live),
     head = buildHead(s, !!a.undone),
-    files = fileLines(s),
-    more = files.length - LINE_FILES,
-    named = more > 0 ? [...files.slice(0, LINE_FILES), `and ${more} more`] : files,
-    line = named.length ? `${head}: ${named.join(', ')}` : head,
+    files = named(fileLines(s)),
+    line = files.length ? `${head}: ${files.join(', ')}` : head,
+    kept = s.phase === 'built' && s.end.putBack?.length ? putBackWords(s.end.putBack) : '',
     check = s.phase === 'built' && s.end.check ? checkLine(s.end.check) : '',
     left = a.start?.use ? leftWords(a.start.use).join('; ') : '';
-  return [line, check, left].filter(Boolean).join('. ');
+  return [line, kept, check, left].filter(Boolean).join('. ');
 }

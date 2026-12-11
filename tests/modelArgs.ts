@@ -150,7 +150,7 @@ for (const [op, call] of Object.entries(calls)) assert.deepStrictEqual(await fla
 const folder = path.join(work, 'folder');
 fs.mkdirSync(folder);
 const opus = { provider: 'claude-code', id: 'claude-opus-5-5', effort: 'xhigh' } as const;
-for (const access of ['edit', 'read'] as const) {
+for (const access of ['edit', 'process', 'read'] as const) {
   const job = { cwd: folder, prompt: 'Build it', readable: [], access };
   assert.deepStrictEqual(
     await flags(() => claudeCode({ ...job, model: opus }, () => {})),

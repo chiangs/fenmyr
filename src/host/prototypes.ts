@@ -241,10 +241,12 @@ export async function filesSince(root: string, dir: string, commit: string): Pro
   });
 }
 
+const SNAPSHOT = /^[0-9a-f]{40,64}$/;
+
 // The folder as a snapshot had it: files added since are removed, and the index is left alone. Only the files a
 // snapshot would save now go back, so a file git ignores, such as a .env, is never touched, even one committed anyway.
 export async function undo(root: string, dir: string, commit: string) {
-  if (!/^[0-9a-f]{40,64}$/.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
+  if (!SNAPSHOT.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
   const repo = await inRepo(root, dir);
   const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
   const kept = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
@@ -256,6 +258,44 @@ export async function undo(root: string, dir: string, commit: string) {
     if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t put the snapshot back.');
   }
   return true as const;
+}
+
+// Every file changed since a snapshot, except those in `keep`, put back as the snapshot had it: a file added since is
+// removed, with the folders it leaves empty. Answers their paths inside the folder. One that can't go back fails the
+// call and is named, so a change meant to be kept out never goes unsaid.
+export async function putBackExcept(root: string, dir: string, commit: string, keep: readonly string[]) {
+  if (!SNAPSHOT.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
+  const repo = await inRepo(root, dir),
+    base = path.join(repo, dir),
+    others = (await filesSince(root, dir, commit)).map(f => f.path).filter(p => !keep.includes(p));
+  if (!others.length) return [];
+  const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]),
+    had = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
+  const cannot = (p: string) => new HostError('failed', `${p} couldn’t be put back.`);
+  // the added files first, so one that stands where the snapshot had a folder is gone before what the folder held returns
+  for (const p of others.filter(p => !had.has(`${dir}/${p}`))) {
+    try {
+      fs.rmSync(path.join(base, p), { force: true });
+      for (let up = path.dirname(path.join(base, p)); up !== base && !fs.readdirSync(up).length; up = path.dirname(up))
+        fs.rmdirSync(up);
+    } catch {
+      throw cannot(p);
+    }
+  }
+  const back = others.filter(p => had.has(`${dir}/${p}`));
+  if (back.length) {
+    // literal, so a file named with * or [ is that file
+    const r = await runGit(repo, [
+      '--literal-pathspecs',
+      'restore',
+      `--source=${commit}`,
+      '--worktree',
+      '--',
+      ...back.map(p => `${dir}/${p}`),
+    ]);
+    if (r.code !== 0) throw cannot(back.join(', '));
+  }
+  return others;
 }
 
 // A file of an installed package, for the preview's bundler: only from prototypes/node_modules, and null when it

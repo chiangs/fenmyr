@@ -181,7 +181,14 @@ export const ended =
     // Undo this build and Commit, unless a newer one has started since.
     if (!files.length && b.proto.build === build) b.proto = { ...b.proto, build: r.was };
     if (e.type === 'done') {
-      found.a.end = { kind: 'built', at, files, outside: e.outside, from: keepSources(b, e.sources) };
+      found.a.end = {
+        kind: 'built',
+        at,
+        files,
+        outside: e.outside,
+        ...(e.putBack.length ? { putBack: e.putBack } : {}),
+        from: keepSources(b, e.sources),
+      };
       // the commit message she suggests: the first line of what she was asked to do
       const message = r.request.split(/[\n.]/)[0]?.trim().slice(0, 72) ?? '',
         paths = files.slice(0, MAX_EXPLAINED).map(f => f.path),

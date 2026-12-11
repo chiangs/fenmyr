@@ -114,11 +114,15 @@ await c.check('it writes only src/flow.json and src/tweaks.json', () => {
     'the rule names the two files and no other is allowed',
   );
   assert(prompt.includes('never run any command'), 'and it runs nothing');
+  assert(
+    prompt.includes('src/board.json is the board as it was sent to you, and is never to be changed'),
+    'and the board it was sent is never changed',
+  );
   // every path the prompt names: the two it writes, and what it reads of the kit
   const named = new Set([...prompt.matchAll(/\bsrc\/[\w./-]*[\w-]/g)].map(m => m[0]));
   assert.deepStrictEqual(
     [...named].sort(),
-    ['src/engine', 'src/engine/flow.ts', 'src/engine/parse.ts', 'src/flow.json', 'src/tweaks.json'],
+    ['src/board.json', 'src/engine', 'src/engine/flow.ts', 'src/engine/parse.ts', 'src/flow.json', 'src/tweaks.json'],
     'no other file of the prototype is named',
   );
   for (const screens of ['App.tsx', 'main.tsx', 'Tailwind', 'React', 'useTweaks', 'npm', 'Slider', 'styles.css'])
