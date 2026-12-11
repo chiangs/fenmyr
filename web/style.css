@@ -1306,9 +1306,10 @@ body.dark .card.box { background: none !important; }
    value has to be shared between keyframes: translate carries each square's random rise and drift, slowed a little as
    if by the air, and transform the same pull for all (cubic-bezier(.333, 0, .667, .333) is t squared) with its spin.
    So each one rises 75 to 120px, peaks about halfway, then curves over and drops 20 to 30px before it fades. */
-.list-burst { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; }
+/* the layer is turned to aim the throw, and the fall is turned back by the same angle so it still pulls straight down */
+.list-burst { --burst-aim: -25deg; position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; rotate: var(--burst-aim); }
 .list-burst i { position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 1.5px; background: var(--pink-deep);
-  animation: list-burst 1300ms cubic-bezier(.3, .55, .55, 1) both, list-burst-fall 1300ms cubic-bezier(.333, 0, .667, .333) both; }
+  animation: list-burst 1000ms cubic-bezier(.08, .85, .25, 1) both, list-burst-fall 1000ms cubic-bezier(.333, 0, .667, .333) both; }
 .list-burst i:nth-child(7n+2) { background: var(--card-pink); }
 .list-burst i:nth-child(7n+3) { background: var(--card-butter); }
 .list-burst i:nth-child(7n+4) { background: var(--card-mint); }
@@ -1318,11 +1319,11 @@ body.dark .card.box { background: none !important; }
 @keyframes list-burst {
   from { translate: 0 0; opacity: 1; }
   85% { opacity: 1; }
-  to { translate: random(calc(var(--burst-w, 0px) * -.45), calc(var(--burst-w, 0px) * .45)) random(-205px, -150px); opacity: 0; }
+  to { translate: random(calc(var(--burst-w, 0px) * -.45), calc(var(--burst-w, 0px) * .45)) random(-205px, -100px); opacity: 0; }
 }
 @keyframes list-burst-fall {
-  from { transform: translateY(0) rotate(0deg); }
-  to { transform: translateY(150px) rotate(random(-420deg, 420deg)); }
+  from { transform: translate(0, 0) rotate(0deg); }
+  to { transform: translate(calc(150px * sin(var(--burst-aim))), calc(150px * cos(var(--burst-aim)))) rotate(random(-540deg, 540deg)); }
 }
 
 /* image spots: what picture goes here, until it's filled */

@@ -1,6 +1,6 @@
-// Ticking off the last item of a checklist with two or more items sends confetti up from the top centre of the card like
-// a firework, rising and then dropping a little: 12 squares in the chip colours, each to its own spot, gone with their
-// animations once they land. Unticking, undo and redo, a list that
+// Ticking off the last item of a checklist with two or more items sends confetti up from the top-left corner of the card
+// like a firework, fast at first, leaning left, then curving over and dropping: 12 squares in the chip colours, each to
+// its own spot, gone with their animations once they land. Unticking, undo and redo, a list that
 // opens finished, a one-item list, calm mode and the system's reduce motion make none, and a second finish makes new ones.
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
@@ -39,7 +39,7 @@ const l = await launch({
   // motion is off by default in a test launch, which is the calm mode the burst stays out of
   settings: { motion: true },
   // counts every burst from the first load, and holds one still the moment it is added when asked, so a check reads it
-  // mid-flight without racing its 700 ms
+  // mid-flight without racing its 1000 ms
   prepare: async context => {
     await context.addInitScript(() => {
       window.__bursts = { count: 0, hold: false, last: null };
@@ -80,7 +80,7 @@ async function none(what: string, step: () => Promise<void>) {
   assert.strictEqual(await count(), before, `${what} makes no burst`);
 }
 
-// The held burst at 40% through (520 ms of 1300): each square's translate, its background, and the colours the theme's chips have
+// The held burst about halfway through (520 ms of 1000): each square's translate, its background, and the colours the theme's chips have
 async function midFlight() {
   return page.evaluate(() => {
     const burst = window.__bursts.last;
@@ -122,7 +122,7 @@ const flightAt = (ms: number) =>
       card = document.querySelector('#cards .card[data-id="short"]')?.getBoundingClientRect();
     if (!card) throw new Error('no card');
     return {
-      fromTopCentre: [o.left - (card.left + card.width / 2), o.top - card.top],
+      fromTopLeft: [o.left - card.left, o.top - card.top],
       squares: [...burst.children].map(e => {
         const r = e.getBoundingClientRect();
         return { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top };
@@ -182,20 +182,27 @@ try {
     },
   );
 
-  await check('it starts at the top centre of the card, rises, then curves over and drops a little', async () => {
-    const start = await flightAt(0),
-      high = await flightAt(700),
-      end = await flightAt(1290);
-    for (const d of start.fromTopCentre)
-      assert.ok(Math.abs(d) < 1.5, `starts at the card's top centre: ${start.fromTopCentre}`);
+  await check('it starts inside the top-left corner, leaves fast, leans left, then curves over and drops', async () => {
+    const start = await flightAt(0);
+    for (const d of start.fromTopLeft)
+      assert.ok(Math.abs(d - 16) < 1.5, `starts 16 px in from the card's top-left corner: ${start.fromTopLeft}`);
     for (const s of start.squares)
       assert.ok(Math.hypot(s.x, s.y) < 1, `every square starts there: ${JSON.stringify(s)}`);
-    high.squares.forEach((h, i) => {
-      const e = end.squares[i];
-      assert.ok(h.y < -30, `square ${i} has risen above the card by just past halfway: ${h.y}`);
-      assert.ok(e && e.y > h.y + 15, `square ${i} drops after its rise: ${h.y} then ${e?.y}`);
-      assert.ok(e && e.y < 0, `square ${i} ends above the card's top, a little drop and no more: ${e?.y}`);
+    // each square's highest point, from the flight every 25 ms up to well past where any of them turns over
+    const path: Awaited<ReturnType<typeof flightAt>>[] = [];
+    for (let ms = 25; ms <= 600; ms += 25) path.push(await flightAt(ms));
+    const peaks = start.squares.map((_, i) => Math.min(...path.map(p => p.squares[i]?.y ?? 0)));
+    const early = await flightAt(100),
+      end = await flightAt(990);
+    peaks.forEach((peak, i) => {
+      const y100 = early.squares[i]?.y ?? 0,
+        y990 = end.squares[i]?.y ?? 0;
+      assert.ok(peak < -25, `square ${i} rises: its highest is ${peak}`);
+      assert.ok(y100 < peak / 2, `square ${i} is more than halfway to its highest by 100 ms: ${y100} of ${peak}`);
+      assert.ok(y990 > peak + 50, `square ${i} curves over and drops: ${peak} then ${y990}`);
     });
+    const meanX = end.squares.reduce((sum, s) => sum + s.x, 0) / end.squares.length;
+    assert.ok(meanX < 0, `the burst leans left, away from the card: the squares end ${meanX} px across on average`);
   });
 
   await check('once it lands the burst is gone, with no animation left', async () => {
