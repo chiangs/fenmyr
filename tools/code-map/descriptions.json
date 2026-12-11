@@ -109,7 +109,7 @@
     "src/kit/process/views/CaseEditor.tsx": "The form for one case: its name, a value for each field the conditions read, money as money and a choice as a choice, and what is chosen at each step that has a choice, going up as it is typed.",
     "src/kit/process/views/Roles.tsx": "The Roles view: a card for each check of the process's shape, problems first, and a table of who does what, decides, may do, hands off, spends and is told.",
     "src/kit/process/views/Spec.tsx": "The Spec view: the process written out by specOf, drawn as a document.",
-    "src/kit/process/views/Walk.tsx": "The Walk view, for now the flow's steps in order with who does each.",
+    "src/kit/process/views/Walk.tsx": "The Walk view: one case walked hour by hour, with the clock, what it waits on, buttons to move the clock, choose and go back, the rules as they break, and a card for each person by organisation.",
     "src/kit/process/views/caseWords.ts": "What the Cases view says about each case as plain strings: the fields its conditions read, the choices made, path, outcome, the wait past a reminder, the rules broken and the moves taken.",
     "src/kit/process/views/caseEdits.ts": "What the Cases view does to a case as the person changes it: a new case with a free id and name, a value typed for a field, a choice at a visit to a step, and the choices a step's moves offer.",
     "src/kit/process/views/WalkPerson.tsx": "One person in the Walk view: what they are doing, know and were last told, what reached them and what they did in order, and while a step of theirs runs, its choices as buttons.",
