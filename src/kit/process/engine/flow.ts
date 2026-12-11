@@ -11,7 +11,13 @@
 //   are applied and the first of its moves, in order, whose `choice` is the case's choice there (or has none) and whose
 //   `if` holds is taken; the case's choice is the one listed for that visit, or the last one for any visit after. A move
 //   to several steps starts them all at once. A step with no move that applies ends its branch quietly.
-// - A step with `join` starts once it has been reached and no other active step can still reach it.
+// - A step with `join` is held when it is reached: it does not start, nor wait for its days, while any other active step
+//   can still reach it along the moves (any path, whatever the moves' conditions and choices). Reaching it again while it
+//   is held adds nothing: one held step, one visit. Once nothing else can reach it, checked after every event so a branch
+//   that stops quietly lets it go too, it starts as any step does, its days counting from that hour. A step that can
+//   reach itself through a loop does not hold itself, and if the only steps left are held for each other, the first goes.
+// - A step reached for the 51st time in one case stops the case there: a `loop` event, nothing left active, and no rule
+//   `end` checked.
 // - Reaching an end ends that branch and sends the messages sent on it, and the case ends when no step is active. Its
 //   outcome is the last end reached.
 // - A reminder sends its message `after` hours after its step starts, then every `every` hours while the step stays
@@ -20,10 +26,9 @@
 //   `{field}` slot that fills. A slot with no value is left as it is. `{waited}` in a reminder's message is how long the
 //   step has waited. A money value is written with `currency` and thousands separators, to the penny when not whole.
 // - A rule `when: 'end'` is checked as the case ends; `when: 'always'` after every event. Either breaks when its `if`
-//   holds (or it has none) and its `must` does not.
+//   holds (or it has none) and its `must` does not, and says so the first time only in a case.
 // - Every part names the board cards it came from in `cards`, by id, so a change build can tell which parts no card
 //   asked to change. A step or a move made from one card or wire takes that card's or wire's id.
-// - Not run yet: `join` (a joining step starts as any other does) and rules `when: 'always'`.
 
 export type Hours = number;
 export type Value = string | number | boolean;

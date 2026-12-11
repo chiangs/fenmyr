@@ -1,12 +1,28 @@
 import { fill, filled, holds, named } from './cond.ts';
-import { type Case, DAYS, type Flow, type Hours, type Message, type Reminder, type Step, type Value } from './flow.ts';
+import {
+  type Case,
+  DAYS,
+  type Flow,
+  type Hours,
+  type Message,
+  type Reminder,
+  type Rule,
+  type Step,
+  type Value,
+} from './flow.ts';
+import { reaches } from './reach.ts';
 
 // Runs one case of a flow over time, as pure functions: each takes a State and returns a new one, never changing the one
 // it was given, so a view can keep every state it has shown. How a case runs is written at the top of flow.ts.
 //
 // A step is active from the hour it is reached. If its days make it wait, it has not started (`started` is false until
-// `starts`), and nothing about it happens, not its messages nor its reminders, until then. So the next thing to happen
-// in a case is a start, a finish or a reminder, and at one hour a finish comes first, then a start, then a reminder.
+// `starts`), and nothing about it happens, not its messages nor its reminders, until then. A step with `join` is held
+// instead until nothing else can reach it, and then waits for its days like any other. So the next thing to happen in a
+// case is a start, a finish or a reminder, and at one hour a finish comes first, then a start, then a reminder. After each
+// of them the held steps that can go are let go, then the rules `always` are checked, then the case closes if it is done.
+
+// A step reached for the 51st time in one case stops the case: nothing in a real process goes round that often.
+const MAX_VISITS = 50;
 
 export type Event =
   | { kind: 'start'; at: Hours; step: string }
@@ -16,7 +32,8 @@ export type Event =
   | { kind: 'message'; at: Hours; message: string; to: string; subject: string; text: string } // slots filled
   | { kind: 'reminder'; at: Hours; reminder: string }
   | { kind: 'end'; at: Hours; end: string }
-  | { kind: 'broke'; at: Hours; rule: string };
+  | { kind: 'broke'; at: Hours; rule: string } // the first time in a case
+  | { kind: 'loop'; at: Hours; step: string }; // reached too often: the case stops there
 
 type Active = {
   step: string;
@@ -24,6 +41,8 @@ type Active = {
   starts: Hours;
   due: Hours;
   visit: number;
+  // a join step reached and not yet let go; its `starts` and `due` are not known until it is
+  held: boolean;
   started: boolean;
   // how many of its step's reminders have been sent, in the order they fire
   reminded: number;
@@ -46,7 +65,15 @@ export type State = {
   done: boolean;
 };
 
-export type Outcome = { events: Event[]; path: string[]; end?: string; hours: Hours; broken: string[] };
+export type Outcome = {
+  events: Event[];
+  path: string[];
+  end?: string;
+  hours: Hours;
+  broken: string[];
+  // the step that stopped the case by being reached too often
+  loop?: string;
+};
 
 type Due = { at: Hours; a: Active; kind: 'start' | 'finish' } | { at: Hours; a: Active; kind: 'reminder'; r: Reminder };
 const RANK: Record<Due['kind'], number> = { finish: 0, start: 1, reminder: 2 };
@@ -70,7 +97,7 @@ export function start(flow: Flow, kase: Case): State {
   };
   const first = flow.steps[0];
   if (first) reach(w, first);
-  closeIfDone(w);
+  settle(w);
   return w;
 }
 
@@ -91,7 +118,7 @@ export function act(s: State, step: string, choice?: string): State {
   const a = w.active.find(x => x.step === step && x.started);
   if (!a) return s;
   finish(w, a, choice);
-  closeIfDone(w);
+  settle(w);
   return w;
 }
 
@@ -99,13 +126,28 @@ export function runCase(flow: Flow, kase: Case): Outcome {
   const w = start(flow, kase);
   drain(w, Number.POSITIVE_INFINITY);
   const end = w.ended.at(-1);
+  const loop = w.events.find(e => e.kind === 'loop')?.step;
   return {
     events: w.events,
     path: w.events.flatMap(e => (e.kind === 'start' ? [e.step] : [])),
     ...(end === undefined ? {} : { end }),
     hours: w.at,
     broken: w.events.flatMap(e => (e.kind === 'broke' ? [e.rule] : [])),
+    ...(loop === undefined ? {} : { loop }),
   };
+}
+
+type Told = Extract<Event, { kind: 'message' }>;
+
+// For each person in the flow, what they know now, the last message sent to them, and the steps of theirs running
+export function knowsAt(s: State): Record<string, { knows: string[]; told?: Told; doing: string[] }> {
+  return Object.fromEntries(
+    s.flow.people.map(p => {
+      const told = s.events.findLast((e): e is Told => e.kind === 'message' && e.to === p.id);
+      const doing = s.active.flatMap(a => (a.started && stepOf(s, a.step)?.by === p.id ? [a.step] : []));
+      return [p.id, { knows: [...(s.known[p.id] ?? [])], ...(told ? { told } : {}), doing: [...new Set(doing)] }];
+    }),
+  );
 }
 
 // The rest changes a State it owns, one made by copy() or start(), so nothing the caller holds changes.
@@ -128,6 +170,7 @@ function drain(w: State, until: Hours) {
 
 function upcoming(s: State): Due | undefined {
   const due = s.active.flatMap((a): Due[] => {
+    if (a.held) return [];
     if (!a.started) return [{ at: a.starts, a, kind: 'start' }];
     const finish: Due = { at: a.due, a, kind: 'finish' };
     const next = nextReminder(s.flow, a);
@@ -157,7 +200,7 @@ function occur(w: State, d: Due) {
   switch (d.kind) {
     case 'start':
       // every step waiting for this hour starts together, however many there are
-      for (const a of w.active.filter(x => !x.started && x.starts === d.at)) begin(w, a);
+      for (const a of w.active.filter(x => !x.started && !x.held && x.starts === d.at)) begin(w, a);
       break;
     case 'finish':
       finish(w, d.a);
@@ -170,7 +213,7 @@ function occur(w: State, d: Due) {
       return unhandled;
     }
   }
-  closeIfDone(w);
+  settle(w);
 }
 
 const stepOf = (w: State, id: string): Step | undefined => w.flow.steps.find(s => s.id === id);
@@ -185,27 +228,55 @@ function startsAt(step: Step, at: Hours): Hours {
 }
 
 function go(w: State, id: string) {
+  if (w.done) return; // the case stopped partway through a move to several steps
   const step = stepOf(w, id);
   if (step) reach(w, step);
   else reachEnd(w, id);
 }
 
 function reach(w: State, step: Step) {
+  if (step.join && w.active.some(x => x.step === step.id && x.held)) return; // one held step, one visit
   const visit = (w.visits[step.id] ?? 0) + 1;
   w.visits[step.id] = visit;
-  const starts = startsAt(step, w.at);
-  const takes = w.kase.takes[step.id] ?? step.takes;
+  if (visit > MAX_VISITS) {
+    w.events.push({ kind: 'loop', at: w.at, step: step.id });
+    w.active = [];
+    w.done = true;
+    return;
+  }
   const a: Active = {
     step: step.id,
     reached: w.at,
-    starts,
-    due: tick(starts + takes),
+    starts: w.at,
+    due: w.at,
     visit,
+    held: step.join,
     started: false,
     reminded: 0,
   };
   w.active.push(a);
-  if (starts === w.at) begin(w, a);
+  if (!a.held) schedule(w, a, step);
+}
+
+// a step that is not held starts at once or when its days allow, and finishes its time after that
+function schedule(w: State, a: Active, step: Step) {
+  a.starts = startsAt(step, w.at);
+  a.due = tick(a.starts + (w.kase.takes[step.id] ?? step.takes));
+  if (a.starts === w.at) begin(w, a);
+}
+
+// A held step goes once no other step that is active can reach it. Steps held for each other, which no real flow has,
+// would wait for ever, so then the first goes.
+function release(w: State) {
+  const blocked = (a: Active) => w.active.some(x => x.step !== a.step && reaches(w.flow, x.step, a.step));
+  for (;;) {
+    const stuck = w.active.length > 0 && w.active.every(a => a.held);
+    const a = w.active.find(x => x.held && !blocked(x)) ?? (stuck ? w.active[0] : undefined);
+    const step = a && stepOf(w, a.step);
+    if (!a || !step) return;
+    a.held = false;
+    schedule(w, a, step);
+  }
 }
 
 function begin(w: State, a: Active) {
@@ -256,11 +327,24 @@ function learn(w: State, person: string, fields: string[]) {
   w.known[person] = [...new Set([...(w.known[person] ?? []), ...fields])];
 }
 
-// the case is done when nothing is active, and then its rules are checked
-function closeIfDone(w: State) {
+// What follows every event, in this order: held steps that can go, the rules `always`, and the case closing, with its
+// rules `end`, once nothing is active (a case stopped for looping has none to check).
+function settle(w: State) {
+  release(w);
+  check(w, 'always');
   if (w.done || w.active.length > 0) return;
   w.done = true;
+  check(w, 'end');
+}
+
+// a rule that is broken says so the first time only
+function check(w: State, when: Rule['when']) {
   for (const r of w.flow.rules)
-    if (r.when === 'end' && (r.if === undefined || holds(r.if, w)) && !holds(r.must, w))
+    if (
+      r.when === when &&
+      (r.if === undefined || holds(r.if, w)) &&
+      !holds(r.must, w) &&
+      !w.events.some(e => e.kind === 'broke' && e.rule === r.id)
+    )
       w.events.push({ kind: 'broke', at: w.at, rule: r.id });
 }
