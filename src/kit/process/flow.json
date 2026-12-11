@@ -1,0 +1,83 @@
+{
+  "v": 1,
+  "name": "Leave request",
+  "people": [
+    {
+      "id": "sam",
+      "name": "Sam",
+      "role": "Employee",
+      "sees": ["days", "reason"]
+    },
+    {
+      "id": "priya",
+      "name": "Priya",
+      "role": "Manager",
+      "authority": ["Decide on leave"],
+      "sees": ["days", "reason"]
+    },
+    {
+      "id": "jo",
+      "name": "Jo",
+      "role": "HR",
+      "authority": ["Record leave"],
+      "sees": ["days"]
+    }
+  ],
+  "fields": [
+    { "id": "days", "label": "Days off", "type": "number" },
+    { "id": "reason", "label": "Reason", "type": "text" }
+  ],
+  "steps": [
+    { "id": "ask", "name": "Ask for leave", "by": "sam", "takes": 0.1 },
+    {
+      "id": "decide",
+      "name": "Manager decides",
+      "by": "priya",
+      "needs": "Decide on leave",
+      "uses": ["days", "reason"],
+      "takes": 24
+    },
+    { "id": "record", "name": "HR records it", "by": "jo", "needs": "Record leave", "uses": ["days"], "takes": 8 },
+    { "id": "calendar", "name": "Add it to the team calendar", "by": "jo", "needs": "Record leave", "takes": 1 }
+  ],
+  "ends": [{ "id": "booked", "name": "Leave booked" }, { "id": "declined", "name": "Leave declined" }],
+  "moves": [
+    { "id": "m-ask", "from": "ask", "to": "decide" },
+    { "id": "m-yes", "from": "decide", "to": "record", "choice": "Approve" },
+    { "id": "m-no", "from": "decide", "to": "declined", "choice": "Decline" },
+    { "id": "m-record", "from": "record", "to": "calendar" },
+    { "id": "m-booked", "from": "calendar", "to": "booked" }
+  ],
+  "messages": [
+    {
+      "id": "declined-note",
+      "to": "sam",
+      "via": "email",
+      "on": { "end": "declined" },
+      "subject": "Your leave was declined",
+      "text": "Your request for {days} days off was declined."
+    }
+  ],
+  "rules": [
+    {
+      "id": "decided-first",
+      "text": "Leave is booked only after the manager has decided.",
+      "if": { "ended": "booked" },
+      "must": { "visited": "decide" }
+    }
+  ],
+  "cases": [
+    {
+      "id": "short",
+      "name": "Two days off",
+      "values": { "days": 2, "reason": "Dentist" },
+      "choices": { "decide": "Approve" }
+    },
+    {
+      "id": "month",
+      "name": "A month off",
+      "values": { "days": 20, "reason": "A long trip" },
+      "choices": { "decide": "Decline" }
+    }
+  ]
+}

@@ -32,7 +32,7 @@ const ENTRIES: readonly Entry[] = [
     groups: [
       group('electron', 'electron', 'electron-builder', 'playwright'),
       group('esbuild', 'esbuild', 'esbuild-wasm'),
-      group('react', 'react', 'react-dom'),
+      group('react', 'react', 'react-dom', '@types/react'),
       group('prism', 'prismjs', '@types/prismjs'),
       group('tooling', '@biomejs/biome', 'knip', 'typescript', '@types/node'),
       group('tailwind', '@tailwindcss/browser'),

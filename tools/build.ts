@@ -31,6 +31,11 @@ await Promise.all([
 ]);
 fs.writeFileSync('dist/build.json', `${JSON.stringify(built, null, 2)}\n`);
 
+// The process kit goes into each process prototype as files, so it is copied as it is, not bundled; the host reads it
+// from dist/kit/process. A folder left from an older build is cleared first, so a file the kit dropped is gone.
+fs.rmSync('dist/kit', { recursive: true, force: true });
+fs.cpSync('src/kit/process', 'dist/kit/process', { recursive: true });
+
 // Prototype previews bundle in the page with esbuild-wasm, and every React prototype runs on this one copy of React,
 // so a prototype needs no npm install to show.
 fs.copyFileSync('node_modules/esbuild-wasm/esbuild.wasm', 'web/dist/esbuild.wasm');

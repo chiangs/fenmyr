@@ -16,6 +16,10 @@ import { placeSegs, segHtml, setSeg } from '../ui/seg.ts';
 import { linkRepo } from './link.ts';
 import { readyToBuild } from './needs.ts';
 
+const SCREENS_NOTE =
+  'React suits screens with state and reusable parts. Plain HTML suits a simple page anyone can edit.';
+const PROCESS_NOTE = 'A process: people, steps and the messages between them, which you can walk through case by case.';
+
 const projectOf = (f: Folder) => appState.projects.find(p => p.id === f.project);
 
 // Prototypes live in prototyping folders, and their code in the project's repo, so a project needs a repo first.
@@ -31,7 +35,7 @@ export async function newPrototypingFolder(p: Project) {
   return f;
 }
 
-type Wish = { name: string; stack: Proto['stack']; purpose?: string; device?: Proto['device'] };
+type Wish = { name: string; stack: Proto['stack']; kind?: Proto['kind']; purpose?: string; device?: Proto['device'] };
 // cards brought from another board, such as wireframe screens picked with Prototype this
 export type Seed = { cards: Card[]; wires: Wire[] };
 
@@ -39,11 +43,13 @@ export type Seed = { cards: Card[]; wires: Wire[] };
 // so asking her to build uses them. `saved` runs once the board is saved, while the board it was started from is still
 // open.
 export async function createPrototype(f: Folder, root: string, w: Wish, seed?: Seed, saved?: () => void) {
-  const made = await Fenmyr.protoCreate({ root, name: w.name, stack: w.stack });
+  const made = await Fenmyr.protoCreate({ root, name: w.name, stack: w.stack, ...(w.kind ? { kind: w.kind } : {}) });
+  // a process is a flow read on a wide page, so it starts on the desktop device, where screens start on the phone
+  const device = w.device ?? (w.kind ? 'desktop' : undefined);
   const proto: Proto = {
     ...made,
     ...(w.purpose ? { purpose: w.purpose } : {}),
-    ...(w.device ? { device: w.device } : {}),
+    ...(device ? { device } : {}),
   };
   const brought = seed ? besideWelcome(seed.cards) : [];
   const b: Board = {
@@ -80,7 +86,12 @@ export async function adoptPrototypes(p: Project) {
   const found = (await Fenmyr.protoFind({ root }).catch(() => [])).filter(x => !used.has(x.dir));
   if (!found.length) return;
   for (const x of found)
-    await Fenmyr.save({ ...newBoard(x.name), kind: 'prototype', proto: { dir: x.dir, stack: x.stack }, folder: f.id });
+    await Fenmyr.save({
+      ...newBoard(x.name),
+      kind: 'prototype',
+      proto: { dir: x.dir, stack: x.stack, ...(x.kind ? { kind: x.kind } : {}) },
+      folder: f.id,
+    });
   await refreshBoards();
   const what = found.length === 1 ? 'a prototype' : `${found.length} prototypes`;
   chirp(`I found ${what} already in prototypes/ and gave each a board in “${f.name}” ✦`, 6000);
@@ -103,8 +114,9 @@ export async function addBoardTo(f: Folder, name = ''): Promise<Added> {
   return { kind: 'board', board, into: f };
 }
 
-// Name and stack, then createPrototype. `want` is a name to start from. Says whether it asked: false when Myra can't
-// build yet, or when the project has no repo, which it sends the person to link instead.
+// What it is (screens or a process), its name and its stack, then createPrototype. `want` is a name to start from. Says
+// whether it asked: false when Myra can't build yet, or when the project has no repo, which it sends the person to link
+// instead.
 export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
   if (!readyToBuild(() => newPrototypeIn(f, seed, want))) return false;
   const p = projectOf(f);
@@ -115,6 +127,15 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
   }
   const root = p.repo.path,
     title = esc(`New prototype in “${f.name}”`),
+    whats = segHtml({
+      label: 'What',
+      value: 'screens',
+      options: [
+        { value: 'screens', text: 'Screens' },
+        { value: 'process', text: 'A process' },
+      ],
+      attrs: 'id="npWhat"',
+    }),
     stacks = segHtml({
       label: 'Code',
       value: 'react',
@@ -126,18 +147,20 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
     });
   const d = showDialog(`<div class="tdlg" role="dialog"><h3>${title}</h3>
     <label>Name<input id="npName" placeholder="Checkout flow"></label>
-    <div class="tdlg-row"><span>Code</span>${stacks}</div>
-    <p class="set-note" id="npNote">React suits screens with state and reusable parts. Plain HTML suits a simple page anyone can edit.</p>
+    <div class="tdlg-row"><span>What</span>${whats}</div>
+    <div class="tdlg-row" id="npCode"><span>Code</span>${stacks}</div>
+    <p class="set-note" id="npNote">${SCREENS_NOTE}</p>
     <p class="rl-problem" id="npProblem"></p>
     <div class="tdlg-btns"><button class="set-btn" id="npNo">Cancel</button><button class="set-btn hot" id="npOk">Create</button></div></div>`);
   placeSegs(d);
-  let stack: 'react' | 'html' = 'react';
+  let stack: 'react' | 'html' = 'react',
+    kind: Proto['kind'];
   const name = child(d, '#npName', HTMLInputElement);
   name.value = want.trim();
   name.focus();
   const create = async () => {
     try {
-      await createPrototype(f, root, { name: name.value.trim() || 'Untitled prototype', stack }, seed);
+      await createPrototype(f, root, { name: name.value.trim() || 'Untitled prototype', stack, kind }, seed);
       d.remove();
     } catch (e) {
       child(d, '#npProblem').textContent = e instanceof Error ? e.message : String(e);
@@ -147,6 +170,18 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
     const t = e.target instanceof HTMLElement ? e.target : null;
     if (e.target === d || t?.id === 'npNo') return d.remove();
     if (t?.id === 'npOk') return create();
+    const what = t?.closest<HTMLElement>('#npWhat');
+    if (what && (t?.dataset.v === 'screens' || t?.dataset.v === 'process')) {
+      // a process is always React, so the stack is set back and its row put away
+      kind = t.dataset.v === 'process' ? 'process' : undefined;
+      if (kind) {
+        stack = 'react';
+        setSeg(child(d, '#npStack'), stack);
+      }
+      setSeg(what, t.dataset.v);
+      child(d, '#npCode').hidden = !!kind;
+      child(d, '#npNote').textContent = kind ? PROCESS_NOTE : SCREENS_NOTE;
+    }
     const group = t?.closest<HTMLElement>('#npStack');
     if (group && (t?.dataset.v === 'react' || t?.dataset.v === 'html')) {
       stack = t.dataset.v;
