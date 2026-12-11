@@ -77,6 +77,10 @@ if [ -z "$ELECTRON" ]; then
   elif command -v npm >/dev/null; then
     echo "  Getting Electron $ELECTRON_VERSION (about 100 MB, once)…"
     mkdir -p "$LIB/electron"
+    # a project of its own: in a folder with no package.json, npm installs into the nearest one above that has a
+    # package.json or a node_modules, such as ~/.local/lib when npm's global packages live there, and removes the
+    # packages it finds there as not needed
+    [ -f "$LIB/electron/package.json" ] || printf '{ "private": true }\n' > "$LIB/electron/package.json"
     ( cd "$LIB/electron" && npm install --no-audit --no-fund --loglevel=error "electron@$ELECTRON_VERSION" >/dev/null \
       && { [ -x node_modules/electron/dist/electron ] || node node_modules/electron/install.js; } )   # newer Electrons fetch the binary on first use; get it now
     ELECTRON="$PRIVATE/dist/electron"

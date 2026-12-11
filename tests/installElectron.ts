@@ -1,7 +1,9 @@
 // install.sh runs Fenmyr on the Electron its package.json pins, by major version (#876). The system's Electron is used
 // only when it is that major version, under its versioned name (electron45) or as plain electron; otherwise Fenmyr gets
 // a copy of its own from npm, and a copy of another version is replaced. An update reads the version after it pulls, so
-// a pull that moves Fenmyr to a newer Electron gets that one. The real script runs against a bare repo standing in for
+// a pull that moves Fenmyr to a newer Electron gets that one. The private copy's folder is a project of its own, since npm
+// in a folder with no package.json installs into a folder above it, such as npm's global packages, and removes what it
+// finds there. The real script runs against a bare repo standing in for
 // GitHub, with Electron, npm and pacman replaced by programs that only report what they were asked.
 
 import { spawnSync } from 'node:child_process';
@@ -30,6 +32,8 @@ program(
   'npm',
   `echo "$*" >> "${npmLog}"
 case "$*" in install*electron@*)
+  # npm in a folder with no package.json would install into one above it, as real npm does
+  [ -f package.json ] || { echo "npm: no package.json in $PWD" >&2; exit 1; }
   v="$(printf '%s' "$*" | sed 's/.*electron@//')"
   mkdir -p node_modules/electron/dist
   printf '{ "version": "%s" }\\n' "$v" > node_modules/electron/package.json
