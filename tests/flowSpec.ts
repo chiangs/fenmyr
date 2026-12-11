@@ -138,11 +138,11 @@ await c.check(
   'after Manager approves, each way on reads with its choice and its condition, and £1,001 is £1,001',
   () => {
     const paths = under(specFor(expense), 'Paths');
-    assert.ok(paths.includes('- after Manager approves: Approve and Amount is £1,001 or less → Pay'), paths.join('\n'));
-    assert.ok(paths.includes('- after Manager approves: Approve and Amount is over £1,000 → Finance checks'));
-    assert.ok(paths.includes('- after Manager approves: Reject → Rejected'));
-    assert.ok(paths.includes('- after Submit expense: Amount is under £100 → Pay'));
-    assert.ok(!paths.some(l => l.startsWith('- after Pay')), 'a step with one plain way on has no line');
+    assert.ok(paths.includes('- After Manager approves: Approve and Amount is £1,001 or less → Pay'), paths.join('\n'));
+    assert.ok(paths.includes('- After Manager approves: Approve and Amount is over £1,000 → Finance checks'));
+    assert.ok(paths.includes('- After Manager approves: Reject → Rejected'));
+    assert.ok(paths.includes('- After Submit expense: Amount is under £100 → Pay'));
+    assert.ok(!paths.some(l => l.startsWith('- After Pay')), 'a step with one plain way on has no line');
   },
 );
 
@@ -150,7 +150,7 @@ await c.check('a fork names every step it starts, and a way with nothing on it i
   const paths = under(specFor(clearance), 'Paths');
   assert.ok(
     paths.includes(
-      '- after Security officer checks it is complete: Complete → Agency opens the case and Project security grants interim access',
+      '- After Security officer checks it is complete: Complete → Agency opens the case and Project security grants interim access',
     ),
     paths.join('\n'),
   );
@@ -164,7 +164,7 @@ await c.check('a fork names every step it starts, and a way with nothing on it i
       { id: 'm2', from: 'a', to: 'b' },
     ],
   };
-  assert.deepEqual(under(specFor(read(tiny)), 'Paths'), ['- after A: always → B, C and D', '- after A: otherwise → B']);
+  assert.deepEqual(under(specFor(read(tiny)), 'Paths'), ['- After A: always → B, C and D', '- After A: otherwise → B']);
   assert.deepEqual(under(specFor(read({ ...tiny, moves: [] })), 'Paths'), ['Every step leads straight on.']);
 });
 
@@ -214,14 +214,14 @@ await c.check('a case row has its path, where it ended, how long it took and the
     'Team lunch',
     'Submit expense → Pay',
     'Paid',
-    '2 days 0.1 h',
+    '2 days 6 min',
     'None',
   ]);
   assert.deepEqual(rowOf(spec, 'Cases', 'Taxi and hotel'), [
     'Taxi and hotel',
     'Submit expense → Manager approves → Pay',
     'Paid',
-    '3 days 0.1 h',
+    '3 days 6 min',
     'Over £1,000 is paid only after finance approves.',
   ]);
   assert.equal(rowOf(specFor(clearance), 'Cases', 'Not eligible')[2], 'Not eligible');

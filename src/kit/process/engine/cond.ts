@@ -90,13 +90,16 @@ export function show(v: Value, money: boolean, currency: string): string {
   return `${v < 0 ? '-' : ''}${currency}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${pence ? `.${pence}` : ''}`;
 }
 
-// "5 h" under a day, "3 days" or "1 day" when whole, else "1 day 4 h"; to the hundredth of an hour, so the sum of two
-// lengths that don't add up exactly still reads as a whole one
+// "3 days 4 h 30 min": days, hours and minutes, each left out when none, to the nearest minute, so the sum of lengths
+// that don't add up exactly still reads as a whole one; "0 h" for no time at all
 export function hoursText(h: Hours): string {
-  const total = Math.round(h * 100) / 100;
-  const days = Math.floor(total / 24);
-  const rest = Math.round((total - days * 24) * 100) / 100;
-  if (days === 0) return `${rest} h`;
-  const d = `${days} ${days === 1 ? 'day' : 'days'}`;
-  return rest === 0 ? d : `${d} ${rest} h`;
+  const minutes = Math.round(h * 60);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const parts = [
+    days ? `${days} ${days === 1 ? 'day' : 'days'}` : '',
+    hours ? `${hours} h` : '',
+    minutes % 60 ? `${minutes % 60} min` : '',
+  ].filter(Boolean);
+  return parts.length ? parts.join(' ') : '0 h';
 }

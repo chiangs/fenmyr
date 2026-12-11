@@ -78,7 +78,7 @@ function paths(flow: Flow): string[] {
     return moves.map((m, i) => {
       const given = [m.choice ?? '', m.if ? condText(m.if, flow) : ''].filter(x => x !== '');
       const how = given.length > 0 ? given.join(' and ') : i === 0 ? 'always' : 'otherwise';
-      return `after ${s.name}: ${how} → ${andList(m.to.map(t => targetName(flow, t)))}`;
+      return `After ${s.name}: ${how} → ${andList(m.to.map(t => targetName(flow, t)))}`;
     });
   });
 }
