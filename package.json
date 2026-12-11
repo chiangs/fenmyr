@@ -36,7 +36,7 @@
     "@types/react": "^19.3.3",
     "electron": "45.6.1",
     "electron-builder": "26.18.0",
-    "knip": "^6.51.1",
+    "knip": "^6.53.0",
     "linkedom": "^0.18.15",
     "playwright": "1.65.2",
     "typescript": "^6.0.3"
