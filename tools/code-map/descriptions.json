@@ -96,8 +96,10 @@
     "src/host/windowState.ts": "The one owner of the app window: the reference to it, the way to get it or fail, and sending the page an event.",
     "src/host/vibePrompt.ts": "What Myra is told for a /vibe: read the mood of the selected cards, give a reading and no build, treat a reading waiting behind Build it as data, and off a prototype board also offer a new one.",
     "src/kit/process/App.tsx": "The page a process prototype opens on: the flow's name over four views, Walk, Cases, Roles and Spec, drawn from the flow as the controls set it, or what is wrong with flow.json and no views.",
+    "src/kit/process/baseline.ts": "The earlier version of the process that Fenmyr’s preview bar has chosen to compare with, heard from the parent window only, for the views to read.",
     "src/kit/process/controls.ts": "The values of the prototype's controls in src/tweaks.json as Fenmyr moves them, and a change made in the preview told to Fenmyr so Keep these values saves it.",
     "src/kit/process/engine/checks.ts": "What a flow gets wrong before any case runs (authority nobody holds, an unseen field, an unreachable step, an idle person) and what each role does, decides, spends, is told and hands off.",
+    "src/kit/process/engine/baseline.ts": "Reads the earlier version Fenmyr sends to compare with (the texts of its flow.json and tweaks.json) the way the running one is read, or says why it does not read.",
     "src/kit/process/engine/cond.ts": "Whether a condition holds of a case so far, a message's {slots} written out, and hours as words, for the engine that runs a flow.",
     "src/kit/process/engine/diff.ts": "What differs between two versions of a flow: the parts added, removed or changed, matched by id, with the keys that differ, in the order the flow lists its parts.",
     "src/kit/process/engine/flow.ts": "The shape of a process prototype's flow.json once read, and how a case runs through it: people, steps, moves, waits, messages, rules and named cases.",
@@ -119,6 +121,7 @@
     "src/kit/process/views/caseWords.ts": "What the Cases view says about each case as plain strings: the fields its conditions read, the choices made, path, outcome, the wait past a reminder, the rules broken and the moves taken.",
     "src/kit/process/views/caseEdits.ts": "What the Cases view does to a case as the person changes it: a new case with a free id and name, a value typed for a field, a choice at a visit to a step, and the choices a step's moves offer.",
     "src/kit/process/views/WalkPerson.tsx": "One person in the Walk view: what they are doing, know and were last told, what reached them and what they did in order, and while a step of theirs runs, its choices as buttons.",
+    "src/kit/process/views/walkSides.ts": "What Walk keeps to show one case in two versions of a process: the steps taken, which any version can take again, and one layout of the people for both.",
     "src/kit/process/views/look.ts": "The classes the process views share, so every table and heading in Cases, Roles and Spec looks the same.",
     "src/kit/process/views/markdown.tsx": "Draws the blocks readMarkdown reads as React elements, so the text of a flow can never become markup.",
     "src/kit/process/views/readMarkdown.ts": "Reads the markdown that specOf writes into headings, paragraphs, lists and tables of plain strings, with its backslash escapes undone and nothing read as HTML.",
@@ -130,6 +133,8 @@
     "src/kit/process/views/tryWords.ts": "What the views say while changes are tried: the scorecard before to after, each case's old path, outcome, time and check, each person's changed cells, and a change that goes against a rule.",
     "src/kit/process/views/tryOptions.ts": "What the Try a change forms offer by the flow's own names (numbers, steps, paths, messages, people, authorities), and the days, hours and amounts typed read as numbers.",
     "src/kit/process/views/TryPanel.tsx": "The Try a change panel beside Cases and Roles: the changes being tried each with Undo, six ways to try another, the form of the one being added, and a note that nothing is saved.",
+    "src/kit/process/views/Compared.tsx": "The top of the Try a change panel while an earlier version is compared with: its name and a line for each part of the process that differs, or why that version does not read.",
+    "src/kit/process/views/compareWords.ts": "What differs between an earlier version of a process and the one running, in words, with the steps whose paths out come in another order, and where each case and person stood in the earlier one.",
     "src/kit/process/views/TryForms.tsx": "The six forms of the Try a change panel (a number, skip a step, give a step, turn a path off, tell someone else, grant an authority), each adding one change or nothing when cancelled.",
     "src/kit/process/views/TryScore.tsx": "The scorecard over the Cases table (typical time, handovers, silence, rule breaks, cases that stop) and the box for a change that goes against a rule, with Drop this change and Change the rule too.",
     "src/shared/askFiles.ts": "The pictures and text files a person can add to one message to Myra: kinds, size limits and the words for a refusal.",
@@ -428,6 +433,8 @@
     "src/web/proto/buildWait.ts": "Turns Undo this build, a commit or a pull away in Myra's words while a build runs or waits in the prototype's repo.",
     "src/web/proto/bundle.ts": "Bundles a prototype into one HTML page for the preview frame, with esbuild-wasm and no install.",
     "src/web/proto/capture.ts": "Captures: a picture of the preview put on the board as a card tied to the commit it shows.",
+    "src/web/proto/compare.ts": "Compare with in a process prototype’s preview bar: lists the versions the process can be compared with, reads one from git and posts its flow and controls into the preview’s frame.",
+    "src/web/proto/compareVersions.ts": "The earlier versions a process prototype can be compared with (before the last build, the last commit, each capture) and what each is called.",
     "src/web/proto/chatPictures.ts": "Pictures dropped into Myra’s chat on a prototype board go onto the board as context.",
     "src/web/proto/code.ts": "The code pane: the files a developer needs to rebuild the prototype, with a dot on each the newest build changed.",
     "src/web/proto/dockHead.ts": "Names the prototype and its stack in the docked chat’s header, and counts the files its newest build changed.",
@@ -1389,6 +1396,8 @@
     "src/web/proto/specAsk.ts": "Asks the preview's frame for the process's spec on a press of Put spec on board, waits up to 3 s for its one answer, and hands it on, ignoring one nobody asked for.",
     "src/web/proto/specCard.ts": "Writes a process's spec to the board's one spec doc card, made the first time and updated in place after, through save(), once the preview has answered a press of Put spec on board.",
     "tests/docTable.ts": "Checks, with no window, that a pipe table in a doc’s Markdown becomes the editor’s table, with its escapes undone and a cell never read as markup, and that bare pipes stay a paragraph.",
-    "tests/processSpec.ts": "Tests Put spec on board in a process prototype’s preview: one doc card, updated in place, taken back by Undo, made again once deleted, and no change from a spec unasked, repeated, late or over 200 KB."
+    "tests/processSpec.ts": "Tests Put spec on board in a process prototype’s preview: one doc card, updated in place, taken back by Undo, made again once deleted, and no change from a spec unasked, repeated, late or over 200 KB.",
+    "tests/flowCompare.ts": "Tests with no app that comparing a process with an earlier version reads the message, words what changed, keeps Cases and people in the earlier order, and replays Walk with one layout.",
+    "tests/processCompare.ts": "Tests a process prototype's Compare with dropdown in the preview: its versions, the What changed lines, Cases in the earlier order, Nothing, and Walk A and B keeping each card in place."
   }
 }

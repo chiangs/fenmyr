@@ -4,6 +4,7 @@ import type { Outcome } from '../engine/run.ts';
 import { CaseEditor } from './CaseEditor.tsx';
 import { newCase } from './caseEdits.ts';
 import { caseRows, type Part, type Row, readFields, summaryParts } from './caseWords.ts';
+import { type Place, placeLike } from './compareWords.ts';
 import { button, heading, muted, rowHead, table, tableBox, td, th } from './look.ts';
 import { Scorecard } from './TryScore.tsx';
 import type { Trying } from './tryRun.ts';
@@ -20,6 +21,23 @@ const alignOf = (right: boolean): string => (right ? ' text-right' : '');
 // a line of a path breaks after an arrow, never before one, so each line begins with a step
 const inline = (path: string): string => path.replaceAll(' → ', '\u00a0→ ');
 
+// a case's row, and where it stands against the earlier version being compared with
+type Shown = Row & { mark: Place['mark'] };
+
+// With an earlier version to compare with the rows keep its order, so only what changed moves: the cases it had, then the
+// ones only this one has, and a case this one has dropped stays where it was, from the earlier run.
+function listed(flow: Flow, rows: Row[], was: Trying['trial']['before'] | undefined, fields: Field[]): Shown[] {
+  if (!was) return rows.map(r => ({ ...r, mark: 'kept' }));
+  const gone = caseRows(was.flow, was.runs, fields);
+  return placeLike(
+    was.flow.cases.map(k => k.id),
+    flow.cases.map(k => k.id),
+  ).flatMap(p => {
+    const row = (p.mark === 'gone' ? gone : rows).find(r => r.id === p.id);
+    return row ? [{ ...row, mark: p.mark }] : [];
+  });
+}
+
 // Every case of the flow, run once: where it went, how it ended, and whether it kept the board's rules. Choosing one shows
 // what it did that broke a rule, with each move it took and the condition that let it through, and lets the person change
 // it, or remove it; a new one is added from here too. `onCases` takes the flow's cases as the person now has them. While the
@@ -30,8 +48,9 @@ export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Cas
   // the case just added, whose name is ready to be typed over
   const [fresh, setFresh] = useState<string | null>(null);
   const fields = readFields(flow);
-  const rows = caseRows(flow, runs);
+  const rows = caseRows(flow, runs, fields);
   const notes = trying && caseNotes(trying.trial);
+  const shown = listed(flow, rows, trying?.trial.compared ? trying.trial.before : undefined, fields);
   const chosen = rows.find(r => r.id === picked);
   const kase = flow.cases.find(k => k.id === picked);
 
@@ -69,7 +88,7 @@ export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Cas
       {f.label}
     </th>
   ));
-  const lines = rows.map(row => (
+  const lines = shown.map(row => (
     <Line
       key={row.id}
       row={row}
@@ -139,15 +158,18 @@ export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Cas
   );
 }
 
-function Line(props: { row: Row; note: Note | undefined; right: boolean[]; on: boolean; pick: () => void }) {
+function Line(props: { row: Shown; note: Note | undefined; right: boolean[]; on: boolean; pick: () => void }) {
   const { row, note, right, on, pick } = props;
-  const broke = row.broke.length > 0;
-  // a row that changed is blue, one that breaks a rule red, and the one chosen a shade darker
-  const [rest, picked] = note?.changed
-    ? ['bg-blue-50', 'bg-blue-100']
-    : broke
-      ? ['bg-red-50', 'bg-red-100']
-      : ['', 'bg-slate-100'];
+  const gone = row.mark === 'gone';
+  const broke = row.broke.length > 0 && !gone;
+  // a row that changed or is new is blue, one that breaks a rule red, and the one chosen a shade darker; a case the earlier
+  // version had and this one has dropped is struck through and quiet
+  const [rest, picked] =
+    note?.changed || row.mark === 'new'
+      ? ['bg-blue-50', 'bg-blue-100']
+      : broke
+        ? ['bg-red-50', 'bg-red-100']
+        : [gone ? 'text-slate-500' : '', 'bg-slate-100'];
   const tone = on ? picked : rest;
   const name = broke ? 'text-red-900' : '';
   const values = row.values.map((v, i) => (
@@ -163,14 +185,27 @@ function Line(props: { row: Row; note: Note | undefined; right: boolean[]; on: b
   return (
     <tr className={tone}>
       <th scope="row" className={rowHead}>
-        <button
-          type="button"
-          aria-pressed={on}
-          onClick={pick}
-          className={`cursor-pointer text-left font-semibold hover:underline ${name} ${on ? 'underline' : ''}`}
-        >
-          {row.name}
-        </button>
+        {gone ? (
+          <s className="font-semibold">
+            {row.name}
+            <span className="sr-only"> (not in this version)</span>
+          </s>
+        ) : (
+          <button
+            type="button"
+            aria-pressed={on}
+            onClick={pick}
+            className={`cursor-pointer text-left font-semibold hover:underline ${name} ${on ? 'underline' : ''}`}
+          >
+            {row.name}
+          </button>
+        )}
+        {row.mark === 'new' && (
+          <>
+            {' '}
+            <span className="rounded bg-blue-100 px-1 text-[11px] text-blue-900">new</span>
+          </>
+        )}
       </th>
       {values}
       <td className={td}>{row.choices.length > 0 ? chose : <span className={muted}>None</span>}</td>

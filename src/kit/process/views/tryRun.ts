@@ -19,7 +19,19 @@ export type Entry = { tried: Tried; what: string; was: string; why: string | und
 // a try that makes cases break a rule they did not, and those rules' words
 type Conflict = { entry: number; rules: string[] };
 
-export type Trial = { before: Run; after: Run; entries: Entry[]; changes: CaseChange[]; conflicts: Conflict[] };
+// An earlier version of the process the cases were also run on: its name, its runs and what differs in its flow. While
+// there is one, `before` is it and not the flow the tries are made on, so `changes` and the scorecard say what is different
+// from it, and `entries` and `conflicts` are still about the tries.
+type Compared = { label: string; lines: string[] };
+
+export type Trial = {
+  before: Run;
+  after: Run;
+  entries: Entry[];
+  changes: CaseChange[];
+  conflicts: Conflict[];
+  compared?: Compared;
+};
 
 export const runAll = (flow: Flow): Run => ({ flow, runs: flow.cases.map(k => runCase(flow, k)) });
 
@@ -76,9 +88,17 @@ export function tryOut(before: Run, tried: Tried[]): Trial {
   return { before, after, entries, changes, conflicts: conflictsOf(before, tried, changes) };
 }
 
-// what the views are given while the person is trying changes: the result, and the ways to change what is tried
+// The trial with the cases compared against an earlier version of the process in place of the flow the tries are made on.
+// Where each person and each case stood in it is the views' to read from `before`.
+export function comparedWith(trial: Trial, label: string, was: Run, lines: string[]): Trial {
+  return { ...trial, before: was, changes: compareRuns(was, trial.after), compared: { label, lines } };
+}
+
+// what the views are given while the person is trying changes or comparing with an earlier version: the result, and the
+// ways to change what is tried. `problem`: the earlier version was sent and doesn't read, so nothing is compared.
 export type Trying = {
   trial: Trial;
+  problem?: { label: string; why: string };
   add: (t: Try) => void;
   undo: (key: number) => void;
   withRule: (key: number) => void;

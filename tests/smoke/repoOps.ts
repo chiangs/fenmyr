@@ -57,6 +57,12 @@ export async function repoOps(t: Smoke) {
       const head = committed.kind === 'repo' ? (committed.head ?? '') : '';
       const atCommit = await F.protoAtCommit({ root: repo, dir: proto.dir, commit: head });
       const notCommit = await refused(F.protoAtCommit({ root: repo, dir: proto.dir, commit: 'HEAD~1; rm -rf /' }));
+      const onlyThese = await F.protoAtCommit({
+        root: repo,
+        dir: proto.dir,
+        commit: head,
+        only: ['src/tweaks.json', 'src/nothing.json'],
+      });
       // the controls as a commit had them come back over what stands there now, which only a snapshot may name
       await F.protoWriteTweaks({
         root: repo,
@@ -108,6 +114,7 @@ export async function repoOps(t: Smoke) {
         head: /^[0-9a-f]{40}$/.test(head),
         atCommit: Object.keys(atCommit).sort(),
         notCommit,
+        onlyThese: Object.keys(onlyThese).sort(),
         keptBuild: keptBuild.kind === 'kept' && keptTweaks.size.value === 3,
         notSnapshot,
         last: last.subject,
@@ -154,6 +161,7 @@ export async function repoOps(t: Smoke) {
     committed: r.head,
     atCommit: r.atCommit.includes('src/App.tsx') && r.atCommit.includes('index.html'),
     notACommit: /isn't a commit/.test(r.notCommit),
+    atCommitOnly: r.onlyThese.join() === 'src/tweaks.json',
     buildKept: r.keptBuild,
     keepNeedsASnapshot: /isn't a snapshot/.test(r.notSnapshot),
     lastChange: r.last === 'Smoke flow',

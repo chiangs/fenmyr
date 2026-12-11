@@ -60,9 +60,10 @@ export type Note = {
   waited: string | undefined;
 };
 
-function wasPath(flow: Flow, was: string[], now: string[]): string {
+// A step the changes took out of the flow, as it was named in the flow before them, which is the one that has it
+function wasPath(before: Flow, after: Flow, was: string[], now: string[]): string {
   if (was.join() === now.join()) return '';
-  const names = (ids: string[]) => ids.map(s => stepName(flow, s));
+  const names = (ids: string[]) => ids.map(s => stepName(after.steps.some(x => x.id === s) ? after : before, s));
   const dropped = [...new Set(was.filter(s => !now.includes(s)))];
   return dropped.length > 0 ? `(was via ${andList(names(dropped))})` : `(was ${names(was).join(' → ')})`;
 }
@@ -84,7 +85,11 @@ function waitNote(before: { flow: Flow; o: Outcome }, after: { flow: Flow; o: Ou
 
 function checkLines(trial: Trial, c: Trial['changes'][number]): string[] {
   const flow = trial.after.flow;
-  const quoted = (ids: string[]) => ids.map(id => `“${flow.rules.find(r => r.id === id)?.text ?? id}”`);
+  // a rule the later version has dropped is quoted from the earlier one
+  const quoted = (ids: string[]) =>
+    ids.map(
+      id => `“${(flow.rules.find(r => r.id === id) ?? trial.before.flow.rules.find(r => r.id === id))?.text ?? id}”`,
+    );
   const stop = c.after.events.find(e => e.kind === 'loop' || e.kind === 'stopped');
   switch (c.check) {
     case 'holds':
@@ -114,7 +119,7 @@ export function caseNotes(trial: Trial): Map<string, Note> {
   const { before, after } = trial;
   return new Map(
     trial.changes.map(c => {
-      const path = wasPath(after.flow, c.before.path, c.after.path);
+      const path = wasPath(before.flow, after.flow, c.before.path, c.after.path);
       const was = outcomeText(before.flow, c.before);
       const outcome = was === outcomeText(after.flow, c.after) ? '' : was;
       const hours = hoursText(c.before.hours);

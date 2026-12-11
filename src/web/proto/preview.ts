@@ -3,6 +3,7 @@ import type { Board } from '../../shared/model.ts';
 import type { Capture, Proto } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { setChatText } from '../myra/chatInput.ts';
+import { say } from '../myra/say.ts';
 import { rootOf } from '../repo/codeFolder.ts';
 import { child, closestTo, esc, textField } from '../ui/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
@@ -11,6 +12,7 @@ import { checkNewest } from './buildCheck.ts';
 import { type Built, buildPreview } from './bundle.ts';
 import { takeCapture } from './capture.ts';
 import { renderCode, showSource } from './code.ts';
+import { compareHtml, lockCompare, lookAgain, sendBaseline, wireCompare } from './compare.ts';
 import { renderGitBar } from './gitbar.ts';
 import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
 import { askForSpec, SPEC_MAX, specReply } from './specAsk.ts';
@@ -110,6 +112,7 @@ function showViewing(problem: string) {
     then = el.querySelector<HTMLElement>('.pv-then'),
     point = el.querySelector<HTMLButtonElement>('[data-pv="point"]');
   if (point) point.disabled = !!viewing;
+  lockCompare(!!viewing);
   if (!then) return;
   then.hidden = !viewing;
   const when = viewing ? new Date(viewing.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '',
@@ -186,7 +189,12 @@ async function draw(gen: number): Promise<Drawn | null> {
     if (!f) return;
     // A fresh frame starts with the saved values, so it's given the ones moved but not yet kept. A capture's frame starts
     // with its commit's values, and today's would overwrite them.
-    f.onload = then ? null : () => sendTweaks(f);
+    f.onload = then
+      ? null
+      : () => {
+          sendTweaks(f);
+          sendBaseline(f);
+        };
     f.src = built.url;
   });
   showLog();
@@ -330,7 +338,8 @@ export async function renderPreview(b: Board) {
     b.proto.kind === 'process'
       ? `<button class="pv-btn" data-pv="spec" title="${SPEC_TIP}">Put spec on board</button>`
       : '';
-  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span><button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button><button class="pv-btn" data-pv="point" title="Click something in the preview to point Myra at it">Point</button>${spec}<button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
+  const compare = compareHtml(b);
+  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span>${compare}<button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button><button class="pv-btn" data-pv="point" title="Click something in the preview to point Myra at it">Point</button>${spec}<button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
   el.onclick = e => {
     const dev = closestTo(e.target, '[data-pv-dev] [data-v]')?.dataset.v,
       act = closestTo(e.target, '[data-pv]')?.dataset.pv;
@@ -350,11 +359,13 @@ export async function renderPreview(b: Board) {
     // Refresh reads the files again everywhere, for changes made outside Fenmyr
     if (act === 'refresh') {
       void refreshPreview().then(checkNewest);
+      lookAgain();
       void renderCode(b);
       void renderGitBar(b);
     }
     if (act === 'open' && html) Fenmyr.previewOpen({ html, name: b.name || 'prototype' });
   };
+  wireCompare(el, b, root, frame, say);
   dragWidth(child(el, '.pv-handle'));
   // listened for once there is a frame to hear from; adding the same listener again changes nothing
   addEventListener('message', fromFrame);
