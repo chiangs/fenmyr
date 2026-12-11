@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { type Ref, useState } from 'react';
 import { button, caption, card, muted } from './look.ts';
 import { KINDS, type Kind, possible, TryForm } from './TryForms.tsx';
 import type { Entry, Trying } from './tryRun.ts';
 
 // The column beside Cases and Roles: the changes being tried, each with Undo, six ways to try another, and the form of the one
 // being added. Nothing here is saved: a reload drops what is tried.
-export function TryPanel({ trying }: { trying: Trying }) {
+// With nothing listed it has a Close, which the changes being tried take away, so it can't close on them.
+export function TryPanel(props: { trying: Trying; close: () => void; ref: Ref<HTMLElement> }) {
+  const { trying, close, ref } = props;
   const [open, setOpen] = useState<Kind | null>(null);
   const { trial } = trying;
   const flow = trial.after.flow;
@@ -35,9 +37,25 @@ export function TryPanel({ trying }: { trying: Trying }) {
     />
   );
   return (
-    <aside aria-label="Try a change" className="w-[330px] max-w-full flex-none border-l border-slate-300 bg-slate-50">
+    <aside
+      ref={ref}
+      tabIndex={-1}
+      aria-label="Try a change"
+      className="w-[280px] max-w-full flex-none border-l border-slate-300 bg-slate-50 outline-none"
+    >
       <div className="sticky top-0 grid max-h-screen content-start gap-3 overflow-y-auto p-4">
-        <h2 className="m-0 text-sm font-bold">Changes you’re trying</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="m-0 text-sm font-bold">Changes you’re trying</h2>
+          {tries.length === 0 && (
+            <button
+              type="button"
+              onClick={close}
+              className={`-m-1 cursor-pointer border-0 bg-transparent p-1 text-xs hover:underline ${muted}`}
+            >
+              Close
+            </button>
+          )}
+        </div>
         {tries.length > 0 ? (
           <ol className="m-0 grid list-none gap-2 p-0">{tries}</ol>
         ) : (

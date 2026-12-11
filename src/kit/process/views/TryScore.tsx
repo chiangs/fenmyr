@@ -8,13 +8,25 @@ export function Scorecard({ trying }: { trying: Trying }) {
   const cards = scorecard(trying.trial).map(c => {
     const box = c.worse ? 'border-red-200 bg-red-50' : 'border-slate-300';
     const label = c.worse ? 'text-red-900' : muted;
-    const now = c.worse ? 'text-red-900' : c.changed ? 'text-blue-900' : '';
-    return (
-      <div key={c.label} className={`${card} ${box} grid content-start gap-0.5`}>
-        <span className={`text-xs ${label}`}>{c.label}</span>
-        <span className="text-[18px] font-bold">
-          {c.was} → <span className={now}>{c.now}</span>
+    const now = c.worse ? 'text-red-900' : 'text-blue-900';
+    // a number that did not change is said once, and one that did is before → after, breaking only before the arrow
+    const value = c.changed ? (
+      <span className="text-[18px] font-bold">
+        <span className="whitespace-nowrap">{c.was}</span>{' '}
+        <span className="whitespace-nowrap">
+          → <span className={now}>{c.now}</span>
         </span>
+      </span>
+    ) : (
+      <>
+        <span className="text-[18px] font-bold">{c.now}</span>
+        <span className={`text-xs ${muted}`}>as before</span>
+      </>
+    );
+    return (
+      <div key={c.label} className={`${card} ${box} grid flex-auto content-start gap-0.5`}>
+        <span className={`text-xs ${label}`}>{c.label}</span>
+        {value}
       </div>
     );
   });
@@ -39,7 +51,7 @@ export function Scorecard({ trying }: { trying: Trying }) {
   ));
   return (
     <>
-      <section aria-label="What the changes do" className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2.5">
+      <section aria-label="What the changes do" className="flex flex-wrap gap-2.5">
         {cards}
       </section>
       {boxes}

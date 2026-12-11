@@ -17,7 +17,8 @@ export function Roles({ flow, runs, trying }: { flow: Flow; runs: Outcome[]; try
       if (before === undefined) return now;
       return (
         <>
-          <s className={muted}>{before === '' ? 'None' : before}</s> <b className="text-blue-900">{now}</b>
+          <s className={`inline-block align-top ${muted}`}>{before === '' ? 'None' : before}</s>{' '}
+          <b className="inline-block align-top text-blue-900">{now}</b>
         </>
       );
     };

@@ -17,6 +17,8 @@ const TONE: Record<Part['kind'], string> = {
 
 const isNumeric = (f: Field): boolean => f.type === 'money' || f.type === 'number';
 const alignOf = (right: boolean): string => (right ? ' text-right' : '');
+// a line of a path breaks after an arrow, never before one, so each line begins with a step
+const inline = (path: string): string => path.replaceAll(' → ', '\u00a0→ ');
 
 // Every case of the flow, run once: where it went, how it ended, and whether it kept the board's rules. Choosing one shows
 // what it did that broke a rule, with each move it took and the condition that let it through, and lets the person change
@@ -115,12 +117,12 @@ export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Cas
                 What people chose
               </th>
               <th scope="col" className={th}>
-                {trying ? 'Path, with the changes' : 'Path'}
+                {trying ? 'Path with changes' : 'Path'}
               </th>
               <th scope="col" className={th}>
                 Outcome
               </th>
-              <th scope="col" className={th + alignOf(true)}>
+              <th scope="col" className={`${th}${alignOf(true)} w-[1%] whitespace-nowrap`}>
                 Took
               </th>
               <th scope="col" className={th}>
@@ -173,8 +175,8 @@ function Line(props: { row: Row; note: Note | undefined; right: boolean[]; on: b
       {values}
       <td className={td}>{row.choices.length > 0 ? chose : <span className={muted}>None</span>}</td>
       <td className={td}>
-        {row.path}
-        {note?.path && <span className={muted}> {note.path}</span>}
+        {inline(row.path)}
+        {note?.path && <span className={muted}> {inline(note.path)}</span>}
       </td>
       <td className={td}>
         {row.outcome}
@@ -183,7 +185,8 @@ function Line(props: { row: Row; note: Note | undefined; right: boolean[]; on: b
       <td className={`${td} whitespace-nowrap text-right`}>
         {note?.took ? (
           <>
-            <s className={muted}>{note.took}</s> <b className="text-blue-900">{row.took}</b>
+            <s className={`block ${muted}`}>{note.took}</s>
+            <b className="block text-blue-900">{row.took}</b>
           </>
         ) : (
           row.took
