@@ -265,7 +265,11 @@ export function applySettings() {
     })
     .join('');
   for (const t of document.querySelectorAll('[data-set]'))
-    if (t instanceof HTMLInputElement) t.checked = !!flagOn(t.dataset.set ?? '');
+    if (t instanceof HTMLInputElement) {
+      t.checked = !!flagOn(t.dataset.set ?? '');
+      // the name tag is part of Fenmyr's cursor, so there is none to choose while the system's cursor is used
+      t.disabled = t.dataset.set === 'cursorTag' && !settings.fancyCursor;
+    }
   try {
     localStorage.setItem('fenmyr:settings', JSON.stringify(settings));
     // ignores on purpose: storage can be blocked or full; the settings hold until the app closes

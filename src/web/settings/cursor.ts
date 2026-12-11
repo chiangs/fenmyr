@@ -59,7 +59,7 @@ export function holdTags(held = isAway()) {
 }
 
 export function paintCursor() {
-  const name = (settings.name || 'You').slice(0, 24);
+  const name = settings.cursorTag ? (settings.name || 'You').slice(0, 24) : '';
   child(myCur, '.bub').textContent = name;
   myCur.classList.toggle('named', name !== '');
   requestAnimationFrame(shapeTag);

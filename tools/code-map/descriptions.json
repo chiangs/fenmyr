@@ -531,6 +531,7 @@
     "tests/boardSwitchLands.ts": "Tests that an edit made while another board loads, and a link preview that returns after its board is left, land on their own board and leave the open one and its file alone.",
     "tests/assistiveTech.ts": "Checks that the page knows whether assistive technology is on (asked at start-up, told when it changes), and that while it is on no card is left out and every Layers row is in the page.",
     "tests/asyncBoardFill.ts": "Tests that a pasted link or Spotify card filled in after another board was opened is saved on its own board and draws nothing on the open one.",
+    "tests/cursorTag.ts": "Name tag under Your cursor: off hides the tag here and in the preview and keeps the pointer; on shows the name or You; saved; greyed while Cursor is off.",
     "tests/dragCancel.ts": "Tests that a drag the system cancels ends cleanly: an idea from Unsorted, the colour picker's bar, a box on the board and moved cards leave nothing held or drawn, and a later move changes nothing.",
     "tests/eventually.ts": "eventually(read, expected) reads again until the whole state is the expected one, treats a read that throws as not yet, and fails with the last state set against the expected one.",
     "tests/idleCheck.ts": "Checks what tools/idle-check.ts finds (forever animations, frame loops, fast setInterval, SVG repeats) and that it fails on what nothing answers for, a stale entry and a deleted body.away rule.",
