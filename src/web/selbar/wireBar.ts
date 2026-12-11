@@ -97,7 +97,12 @@ function wireBarHtml(lw: Wire) {
       sep +
         tb('curve', 'Curved', !lw.angled && lw.bend !== 0, 'Curved wire (drag the middle dot to bend it)') +
         tb('straight', 'Straight', !lw.angled && lw.bend === 0, 'Straight wire') +
-        tb('angled', 'Angled', !!lw.angled, 'Angled wire: square corners, for charts and trees'),
+        tb(
+          'angled',
+          'Angled',
+          !!lw.angled,
+          'Angled wire: square corners, for charts and trees (drag the middle dot to move the turn)',
+        ),
     ) +
     G(
       2,

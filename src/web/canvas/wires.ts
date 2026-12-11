@@ -66,6 +66,26 @@ export function geomOf(l: Wire) {
   return a && b ? wireGeom(l, a, b) : null;
 }
 
+// a wire's two ends: the card each is on and where
+type End = { id: string; p: Point };
+const endsOf = (l: Wire, g: { p0: Point; p2: Point }): End[] => [
+  { id: l.a, p: g.p0 },
+  { id: l.b, p: g.p2 },
+];
+const sameEnd = (x: End, y: End) => x.id === y.id && Math.hypot(x.p.x - y.p.x, x.p.y - y.p.y) <= 1;
+
+/** The other angled wires that share l's bar: a Z on the same axis with an end on the same card at the same point as one
+ *  of l's, within 1 px. A parent's children are such wires, and they keep one bar when its turn moves. */
+export function turnMates(l: Wire): Wire[] {
+  const g = geomOf(l);
+  if (!g?.axis) return [];
+  const mine = endsOf(l, g);
+  return session.board.wires.filter(s => {
+    const h = s.id !== l.id && s.angled ? geomOf(s) : null;
+    return h?.axis === g.axis && endsOf(s, h).some(e => mine.some(m => sameEnd(e, m)));
+  });
+}
+
 // connector weight and colour; a colour from a board file is checked before it goes into the page
 export const wireW = (l: Wire) => (l.w === 4 || l.w === 6 ? l.w : 2);
 export const wireColor = (l: Wire) => (/^#[0-9a-f]{3,8}$/i.test(l.color || '') ? l.color : '');
