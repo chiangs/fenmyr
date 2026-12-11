@@ -1,9 +1,10 @@
 import { $, grid } from '../core/dom.ts';
 import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
-import { closestTo, htmlIn } from '../ui/dom.ts';
+import { child, closestTo, htmlIn } from '../ui/dom.ts';
+import { setSlider, sliderHtml } from '../ui/slider.ts';
 import { GLYPH_TILE, GRID_SHAPES, type GridShape, gridGlyph, gridLook, gridName, isGridShape } from './gridLook.ts';
-import { snapTile } from './gridTile.ts';
+import { DEFAULT_GRID, GRID_SIZES, snapTile } from './gridTile.ts';
 import { applyView } from './view.ts';
 
 // The board's grid and the cursor preview in Settings are painted the same way, from the same look and spacing, so they
@@ -39,6 +40,46 @@ function fillPicker(box: HTMLElement, dpr: number) {
   };
 }
 
+// The Grid size slider moves over the presets' places in GRID_SIZES, a tick under each, with the chosen one's name
+// beside it
+const sizeAt = (px: number) => {
+  const at = GRID_SIZES.findIndex(s => s.px === px);
+  return at < 0 ? GRID_SIZES.findIndex(s => s.px === DEFAULT_GRID) : at;
+};
+
+function fillSizes(box: HTMLElement) {
+  const last = GRID_SIZES.length - 1,
+    ticks = GRID_SIZES.map((_, i) => {
+      const at = i / last;
+      return `<i class="gsz-tick" style="--t:${at}"></i>`;
+    }).join(''),
+    slider = sliderHtml({
+      label: 'Grid size',
+      min: 0,
+      max: last,
+      step: 1,
+      value: sizeAt(settings.gridSize),
+      attrs: 'data-gsize',
+      inner: ticks,
+    });
+  box.innerHTML = `${slider}<span class="gsz-name"></span>`;
+  const input = child(box, '[data-gsize]', HTMLInputElement);
+  input.oninput = () => {
+    const size = GRID_SIZES[Number(input.value)];
+    if (!size || size.px === settings.gridSize) return;
+    settings.gridSize = size.px;
+    applySettings();
+  };
+}
+
+function showSize(box: HTMLElement) {
+  if (!box.children.length) fillSizes(box);
+  const at = sizeAt(settings.gridSize),
+    { px, name } = GRID_SIZES[at] ?? GRID_SIZES[0];
+  setSlider(child(box, '[data-gsize]', HTMLInputElement), at, `${name}, ${px} px`);
+  child(box, '.gsz-name').textContent = name;
+}
+
 export function applyGridShape() {
   const shape = settings.gridShape,
     size = settings.gridSize;
@@ -46,6 +87,8 @@ export function applyGridShape() {
   const preview = document.getElementById('curPrev');
   if (preview) paint(preview, shape, size);
   applyView();
+  const sizes = document.getElementById('gridSize');
+  if (sizes) showSize(sizes);
   const box = $('gridShapes');
   if (!box) return;
   const dpr = devicePixelRatio || 1;
