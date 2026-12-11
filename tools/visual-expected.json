@@ -1,16 +1,4 @@
 {
   "new-prototype-process": "A new state: A process is chosen in the New prototype dialog, so its Code row is put away and its note says what a process is. The base has no such choice and draws the dialog as it opens.",
-  "new-prototype-screens": "A new state: the New prototype dialog has a What row (Screens, A process) above Code, so it is one row taller. The base draws the dialog without it, and the dialog is centred, so every edge moves.",
-  "wire-angled-board": "A new state: an org chart of angled wires with arrowheads at the children. The base draws the same wires as curves, and its bar has no Angled.",
-  "wire-angled-dark-board": "A new state: an org chart of angled wires with arrowheads at the children. The base draws the same wires as curves, and its bar has no Angled.",
-  "wire-angled-dark-selected": "A new state: an org chart of angled wires with arrowheads at the children. The base draws the same wires as curves, and its bar has no Angled.",
-  "wire-angled-selected": "A new state: an org chart of angled wires with arrowheads at the children. The base draws the same wires as curves, and its bar has no Angled.",
-  "wire-words-dark-edit": "The wire's selection bar has a third shape button, Angled, so the bar is wider and the buttons after Straight sit further right. Nothing else in the state changes.",
-  "wire-words-dark-selected": "The wire's selection bar has a third shape button, Angled, so the bar is wider and the buttons after Straight sit further right. Nothing else in the state changes.",
-  "wire-words-edit": "The wire's selection bar has a third shape button, Angled, so the bar is wider and the buttons after Straight sit further right. Nothing else in the state changes.",
-  "wire-words-selected": "The wire's selection bar has a third shape button, Angled, so the bar is wider and the buttons after Straight sit further right. Nothing else in the state changes.",
-  "wires-both": "The wire's selection bar has a third shape button, Angled, so the bar is wider and the buttons after Straight sit further right. Nothing else in the state changes.",
-  "wires-dark-both": "The wire's selection bar has a third shape button, Angled, so the bar is wider and the buttons after Straight sit further right. Nothing else in the state changes.",
-  "wires-dark-picker": "The wire's selection bar has a third shape button, Angled, so the bar is wider and the buttons after Straight sit further right. Nothing else in the state changes.",
-  "wires-picker": "The wire's selection bar has a third shape button, Angled, so the bar is wider and the buttons after Straight sit further right. Nothing else in the state changes."
+  "new-prototype-screens": "A new state: the New prototype dialog has a What row (Screens, A process) above Code, so it is one row taller. The base draws the dialog without it, and the dialog is centred, so every edge moves."
 }

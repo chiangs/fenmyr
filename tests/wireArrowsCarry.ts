@@ -1,6 +1,7 @@
 // A wire of both is kept whole, with its style and the words on it, by every path that carries a wire: a save and a reload, undo and redo
 // (a change and a delete), an Alt-drag copy, copy and paste and a paste of the copy read back after a reload, a template
-// of its cards as saved and as used, Duplicate on its board, and a zip out and in. So is an angled wire with its turn.
+// of its cards as saved and as used, Duplicate on its board, and a zip out and in. So is an angled wire with its turn, a
+// wire of kind flow and a wire of a kind this build doesn't know.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,8 +17,14 @@ import { exportRow, importFromHome, readBoards, saidSaved } from './support/zipU
 // an angled wire between the same two cards, with a turn that is not the default
 const ANGLED: Wire = { id: 'wg', a: 'A', b: 'B', angled: true, turn: 0.3 };
 const ANGLED_STYLE = style(ANGLED);
-const withAngled = { ...wiresBoard, links: [...wiresBoard.links, ANGLED] };
-const l = await launch({ boards: [withAngled], open: 'wires' });
+// a wire of kind flow, and one of a kind a later build writes, which this build keeps as it was
+const FLOW: Wire = { id: 'wk', a: 'A', b: 'B', kind: 'flow', arrow: true };
+const FLOW_STYLE = style(FLOW);
+const UNKNOWN: Wire = { id: 'wu', a: 'A', b: 'B', kind: 'sequence' };
+const UNKNOWN_STYLE = style(UNKNOWN);
+const KINDED_STYLES = [BOTH_STYLE, ANGLED_STYLE, FLOW_STYLE, UNKNOWN_STYLE];
+const withKinds = { ...wiresBoard, links: [...wiresBoard.links, ANGLED, FLOW, UNKNOWN] };
+const l = await launch({ boards: [withKinds], open: 'wires' });
 const { page } = l;
 const { board, wiresNow, wireNow, ids, open, select, heads } = wireKit(page);
 
@@ -31,6 +38,21 @@ const bothWires = async (except: ReadonlySet<string> = new Set()) =>
   (await wiresNow()).filter(x => x.arrow === 'both' && !except.has(x.id));
 const angledWires = async (except: ReadonlySet<string> = new Set()) =>
   (await wiresNow()).filter(x => x.angled === true && !except.has(x.id));
+const kindedWires = async (kind: string, except: ReadonlySet<string> = new Set()) =>
+  (await wiresNow()).filter(x => x.kind === kind && !except.has(x.id));
+// the wire of kind flow and the one of a kind this build doesn't know, whole, in a list of wires read from a file
+const kindsWhole = (wires: unknown, where: string) => {
+  assert.deepStrictEqual(
+    wiresIn(wires).find(x => x.id === 'wk'),
+    FLOW,
+    `${where} holds the wire of kind flow whole`,
+  );
+  assert.deepStrictEqual(
+    wiresIn(wires).find(x => x.id === 'wu'),
+    UNKNOWN,
+    `and the kind it does not know, as it was`,
+  );
+};
 const flush = () => page.evaluate(() => window.Fenmyr.save(window.__fenmyr.curBoard()).then(() => {}));
 const reload = async () => {
   await page.reload();
@@ -51,9 +73,21 @@ await check('a wire of both survives a save and a reload', async () => {
     ANGLED,
     'and the angled wire with its turn',
   );
+  assert.deepStrictEqual(
+    wiresIn(disk?.wires).find(x => x.id === 'wk'),
+    FLOW,
+    'and the wire of kind flow',
+  );
+  assert.deepStrictEqual(
+    wiresIn(disk?.wires).find(x => x.id === 'wu'),
+    UNKNOWN,
+    'and the kind it does not know',
+  );
   await reload();
   assert.deepStrictEqual(await wireNow('wb'), BOTH, 'it comes back whole');
   assert.deepStrictEqual(await wireNow('wg'), ANGLED, 'and so does an angled wire with its turn');
+  assert.deepStrictEqual(await wireNow('wk'), FLOW, 'a wire of kind flow');
+  assert.deepStrictEqual(await wireNow('wu'), UNKNOWN, 'and a kind this build does not know');
   assert.deepStrictEqual(await heads('wb'), ['start', 'end'], 'with its two heads');
   assert.deepStrictEqual(
     await wireNow('wf'),
@@ -120,18 +154,67 @@ await check('undo and redo keep an angled wire and its turn, one changed and one
   assert.deepStrictEqual(await wireNow('wg'), ANGLED, 'and a last undo leaves it as it began');
 });
 
-// the wires a path made, whichever cards they join: new ids, the style and both heads kept, and the angled wire and its turn
+await check(
+  'undo and redo keep a wire of kind flow and one of a kind it does not know, changed and deleted',
+  async () => {
+    // the kind each is changed to from the bar: Plain takes the kind off, and Hierarchy puts one in place of the unknown
+    for (const [was, id, to] of [
+      [FLOW, 'wk', 'plain'],
+      [UNKNOWN, 'wu', 'hierarchy'],
+    ] as const) {
+      await select(id);
+      await still(page);
+      await page.click('#selbar [data-pop="wkind"]');
+      await page.click(`#selbar [data-wb="kind:${to}"]`);
+      await still(page);
+      assert.notStrictEqual((await wireNow(id))?.kind, was.kind, `${to} changed the kind of ${id}`);
+      await page.keyboard.press('Control+z');
+      await still(page);
+      assert.deepStrictEqual(await wireNow(id), was, `undo puts ${id} back as it was`);
+      await page.keyboard.press('Control+Shift+z');
+      await still(page);
+      assert.notStrictEqual((await wireNow(id))?.kind, was.kind, `redo changes it again`);
+      await page.keyboard.press('Control+z');
+      await still(page);
+      await select(id);
+      await page.keyboard.press('Delete');
+      await still(page);
+      assert.strictEqual(await wireNow(id), undefined, 'Delete removes the wire');
+      await page.keyboard.press('Control+z');
+      await still(page);
+      assert.deepStrictEqual(await wireNow(id), was, 'undo brings it back whole');
+      await page.keyboard.press('Control+Shift+z');
+      await still(page);
+      assert.strictEqual(await wireNow(id), undefined, 'redo deletes it again');
+      await page.keyboard.press('Control+z');
+      await still(page);
+      assert.deepStrictEqual(await wireNow(id), was, 'and a last undo leaves it as it began');
+    }
+  },
+);
+
+// the wires a path made, whichever cards they join: new ids, the style and both heads kept, the angled wire and its turn,
+// and the kinds
 const madeBy = async (how: string, path: () => Promise<void>) => {
   const had = await ids();
   await path();
   await still(page);
   const made = await bothWires(had),
-    angled = await angledWires(had);
+    angled = await angledWires(had),
+    flow = await kindedWires('flow', had),
+    unknown = await kindedWires('sequence', had);
   assert.strictEqual(made.length, 1, `${how} makes one wire of both, not ${made.length}`);
   assert.strictEqual(angled.length, 1, `${how} makes one angled wire, not ${angled.length}`);
-  return { both: made[0], angled: angled[0] };
+  assert.strictEqual(flow.length, 1, `${how} makes one wire of kind flow, not ${flow.length}`);
+  assert.strictEqual(unknown.length, 1, `${how} makes one wire of the unknown kind, not ${unknown.length}`);
+  return { both: made[0], angled: angled[0], flow: flow[0], unknown: unknown[0] };
 };
-const copied = ({ both, angled }: { both: Wire | undefined; angled: Wire | undefined }) => {
+type Made = Partial<Record<'both' | 'angled' | 'flow' | 'unknown', Wire>>;
+const copied = ({ both, angled, flow, unknown }: Made) => {
+  assert(flow && unknown, 'there is a copy of each kind');
+  assert.deepStrictEqual(style(flow), FLOW_STYLE, 'the wire of kind flow keeps it and its arrowhead');
+  assert.deepStrictEqual(style(unknown), UNKNOWN_STYLE, 'and the kind it does not know is as it was');
+  assert(![flow, unknown].some(x => ['A', 'B'].includes(x.a) || ['A', 'B'].includes(x.b)), 'between the copies');
   assert(both, 'there is a copy');
   assert.deepStrictEqual(style(both), BOTH_STYLE, 'it keeps its style and both ends’ arrowheads');
   assert(!['A', 'B'].includes(both.a) && !['A', 'B'].includes(both.b), 'between the copies, not the originals');
@@ -177,11 +260,11 @@ await check('a wire of both is kept by a template of its cards, as saved and as 
   assert(template, 'the template is saved');
   assert.deepStrictEqual(
     wiresIn(template.wires).map(style),
-    [BOTH_STYLE, ANGLED_STYLE],
+    KINDED_STYLES,
     'it holds the wires, as they were on the board',
   );
   const stored = await page.evaluate(async () => (await window.Fenmyr.templates()).find(t => t.name === 'Both ways'));
-  assert.deepStrictEqual(wiresIn(stored?.wires).map(style), [BOTH_STYLE, ANGLED_STYLE], 'and the host keeps them so');
+  assert.deepStrictEqual(wiresIn(stored?.wires).map(style), KINDED_STYLES, 'and the host keeps them so');
   copied(
     await madeBy('using the template', () =>
       page.evaluate(t => window.__fenmyr.useTemplate(t, 'add').then(() => {}), template),
@@ -190,11 +273,7 @@ await check('a wire of both is kept by a template of its cards, as saved and as 
   await page.evaluate(t => window.__fenmyr.useTemplate(t, 'new').then(() => {}), template);
   await still(page);
   assert.notStrictEqual((await board()).id, 'wires', 'a template that opens as a board makes a new one');
-  assert.deepStrictEqual(
-    (await wiresNow()).map(style),
-    [BOTH_STYLE, ANGLED_STYLE],
-    'with the wires as the template held them',
-  );
+  assert.deepStrictEqual((await wiresNow()).map(style), KINDED_STYLES, 'with the wires as the template held them');
   await open('wires');
 });
 
@@ -221,6 +300,7 @@ await check('a wire of both is kept by Duplicate on its board, and by a zip out 
     ANGLED,
     'and the angled wire with its turn',
   );
+  kindsWhole(copy?.wires, 'and the copy of the board');
 
   const zipPath = path.join(out, 'Wires.fenmyr.zip');
   await dialogsAnswer(l.app, zipPath, null);
@@ -239,6 +319,7 @@ await check('a wire of both is kept by Duplicate on its board, and by a zip out 
     ANGLED,
     'and the angled wire with its turn',
   );
+  kindsWhole(inZip.wires, 'the zip');
   await importFromHome(l.app, page, zipPath, 'Wires 2');
   await still(page);
   const back = readBoards(l.data).find(b => b.name === 'Wires 2');
@@ -252,6 +333,7 @@ await check('a wire of both is kept by Duplicate on its board, and by a zip out 
     ANGLED,
     'and the angled wire with its turn',
   );
+  kindsWhole(back?.wires, 'the board opened from it');
 });
 
 assert.deepStrictEqual(l.errors, [], 'the page raised no errors');

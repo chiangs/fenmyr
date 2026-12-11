@@ -100,8 +100,9 @@ export type Settings = Defaults & {
   // colours chosen for light and dark mode, by name
   colors: { light: Colors; dark: Colors };
   name?: string;
-  // the next wire starts like the last one touched: its weight and colour, and its shape if that is straight or angled
-  wireStyle?: { w?: number; color?: string; bend?: 0; angled?: true };
+  // the next wire starts like the last one touched: its weight and colour, its shape if that is straight or angled, and its
+  // kind if that is flow or hierarchy
+  wireStyle?: { w?: number; color?: string; bend?: 0; angled?: true; kind?: 'flow' | 'hierarchy' };
   /** `chosen` marks an order saved since the old bar order stopped being saved for a person who only switched tools. */
   toolbar?: { order: string[]; hidden: string[]; chosen?: true };
   micId?: string;
@@ -153,12 +154,13 @@ function readSettings(raw: unknown): Settings {
   const myraModel = readModelChoice(saved.myraModel);
   if (myraModel) out.myraModel = myraModel;
   if (isRecord(saved.wireStyle)) {
-    const { w, color, bend, angled } = saved.wireStyle;
+    const { w, color, bend, angled, kind } = saved.wireStyle;
     out.wireStyle = {
       ...(typeof w === 'number' ? { w } : {}),
       ...(typeof color === 'string' ? { color } : {}),
       ...(bend === 0 ? { bend } : {}),
       ...(angled === true ? { angled } : {}),
+      ...(kind === 'flow' || kind === 'hierarchy' ? { kind } : {}),
     };
   }
   if (isRecord(saved.toolbar))

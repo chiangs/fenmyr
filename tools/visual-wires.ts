@@ -109,17 +109,19 @@ const wordStates: [string, Step][] = [
   ['edit', typeWords],
 ];
 
-// An org chart: a note above three, joined by angled wires with a head at each child. One wire is selected, so its bar
-// shows the three shapes. A checkout from before angled wires draws the same wires as curves, and its bar has no Angled.
+// An org chart: a note above three, joined by angled wires of kind hierarchy with a head at each child. One wire is
+// selected, so its bar shows the three shapes, and then its Kind dropdown is opened. A checkout from before angled wires
+// draws the same wires as curves, and its bar has no Angled. One from before wire kinds has no Kind dropdown, so the
+// last state leaves the bar as it was.
 const chart = (): Board => ({
   id: 'chart',
   name: 'Chart',
   color: 'sky',
   cards: [note('Lead', 340, 0), note('A', 0, 260), note('B', 340, 260), note('C', 680, 260)],
   links: [
-    { id: 'wa', a: 'Lead', b: 'A', angled: true, arrow: true },
-    { id: 'wb', a: 'Lead', b: 'B', angled: true, arrow: true },
-    { id: 'wc', a: 'Lead', b: 'C', angled: true, arrow: true },
+    { id: 'wa', a: 'Lead', b: 'A', angled: true, arrow: true, kind: 'hierarchy' },
+    { id: 'wb', a: 'Lead', b: 'B', angled: true, arrow: true, kind: 'hierarchy' },
+    { id: 'wc', a: 'Lead', b: 'C', angled: true, arrow: true, kind: 'hierarchy' },
   ],
   tray: [],
   view: { x: 300, y: 250, z: 1 },
@@ -128,9 +130,15 @@ const selectChild: Step = async page => {
   await page.evaluate(() => window.__fenmyr.selectWire('wa'));
   await page.mouse.move(5, 450);
 };
+const openKind: Step = async page => {
+  await selectChild(page);
+  await page.evaluate(() => document.querySelector<HTMLElement>('#selbar [data-pop="wkind"]')?.click());
+  await page.mouse.move(5, 450);
+};
 const chartStates: [string, Step][] = [
   ['board', async () => {}],
   ['selected', selectChild],
+  ['kind', openKind],
 ];
 
 export const WIRE_GROUPS: Record<string, Group> = {
