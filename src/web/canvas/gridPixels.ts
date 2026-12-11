@@ -66,7 +66,7 @@ const BAR = 1.5;
 // the bars cross on one centre only when both lengths are odd or both even
 function cross(dev: number, size: number) {
   const k = dev / size,
-    bar = Math.max(1, Math.round(BAR * k));
+    bar = Math.max(1, Math.floor(BAR * k));
   let arm = Math.round(6.8 * k);
   if ((arm - bar) % 2 !== 0) arm += 1;
   const a = middle(dev, arm),

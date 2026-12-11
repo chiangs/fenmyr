@@ -123,15 +123,16 @@ for (const size of SIZES)
     }
   }
 
-// the shapes keep their drawn size whatever the spacing: at 100% on a 1x screen the cross is 8 by 2 at every size
+// the shapes keep their drawn size whatever the spacing: at 100% on a 1x screen the cross is 7 by 1 at every size, odd
+// so its bars cross on the bar's one pixel
 for (const size of SIZES) {
   const bars = /M(\d+) (\d+)h(\d+)v(\d+)h-\d+ZM(\d+) (\d+)h(\d+)v(\d+)/.exec(
     svgOf(gridLook('cross', size, 1, size).mask),
   );
   assert.deepStrictEqual(
     bars?.slice(3, 5).map(Number),
-    [8, 2],
-    `${size}: the cross is 8 long and 2 thick at 100% and 1`,
+    [7, 1],
+    `${size}: the cross is 7 long and 1 thick at 100% and 1`,
   );
 }
 
@@ -171,8 +172,10 @@ assert.strictEqual(
 assert.strictEqual(SHAPE_UNITS, 26, 'the shapes are drawn on the 26-unit square they always were');
 
 // At the default size every tile, mask and picker glyph is the one drawn before the size could be chosen: the digest of the
-// sweep below, taken from main at cd9bfc5 (#877) with gridTile(z, dpr) and gridLook(shape, css, dpr) as they were then.
-const before = 'ec55c8a03a0ad82249d3b3ce2f4aebdf7eb154cb58c53490df80df6421c20996';
+// sweep below, taken from main at cd9bfc5 (#877) with gridTile(z, dpr) and gridLook(shape, css, dpr) as they were then,
+// except the 1x cross, whose bar went back to 1 device pixel at 100% (#892). Left out of the sweep, the cross was the only
+// difference: the other shapes give 9a31e79a… on both.
+const before = '920bac6bb88459db290a5bcc28d4d86531c8e4b7bccf80df7d31c8fbafc66cf4';
 const sweep: string[] = [];
 for (const dpr of DENSITIES) {
   for (const z of zooms) {
