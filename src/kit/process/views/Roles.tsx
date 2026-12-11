@@ -2,23 +2,37 @@ import type { Flow } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
 import { card, heading, muted, rowHead, table, tableBox, td, th } from './look.ts';
 import { checkLines, type Line, roleRows } from './roleWords.ts';
+import type { Trying } from './tryRun.ts';
+import { roleWas } from './tryWords.ts';
 
-// What the process gets wrong by its shape, and who carries what over the cases that ran.
-export function Roles({ flow, runs }: { flow: Flow; runs: Outcome[] }) {
+// What the process gets wrong by its shape, and who carries what over the cases that ran. While the person is trying changes
+// (`trying`) the flow and runs are with them, and a cell that they changed has what it said before struck beside it.
+export function Roles({ flow, runs, trying }: { flow: Flow; runs: Outcome[]; trying?: Trying }) {
+  const was = trying && roleWas(trying.trial);
   const lines = checkLines(flow).map((l, i) => <Check key={`${i}:${l.title}`} line={l} />);
   const rows = roleRows(flow, runs).map(r => {
-    const cell = (text: string) => (text === '' ? <span className={muted}>None</span> : text);
+    const old = was?.get(r.id) ?? {};
+    const cell = (text: string, before?: string) => {
+      const now = text === '' ? <span className={muted}>None</span> : text;
+      if (before === undefined) return now;
+      return (
+        <>
+          <s className={`inline-block align-top ${muted}`}>{before === '' ? 'None' : before}</s>{' '}
+          <b className="inline-block align-top text-blue-900">{now}</b>
+        </>
+      );
+    };
     return (
       <tr key={r.id}>
         <th scope="row" className={rowHead}>
           {r.who}
         </th>
-        <td className={td}>{cell(r.steps)}</td>
-        <td className={td}>{cell(r.decides)}</td>
-        <td className={td}>{cell(r.authority)}</td>
-        <td className={td}>{cell(r.handsOff)}</td>
-        <td className={td}>{cell(r.time)}</td>
-        <td className={td}>{r.told}</td>
+        <td className={td}>{cell(r.steps, old.steps)}</td>
+        <td className={td}>{cell(r.decides, old.decides)}</td>
+        <td className={td}>{cell(r.authority, old.authority)}</td>
+        <td className={td}>{cell(r.handsOff, old.handsOff)}</td>
+        <td className={td}>{cell(r.time, old.time)}</td>
+        <td className={td}>{cell(r.told, old.told)}</td>
       </tr>
     );
   });

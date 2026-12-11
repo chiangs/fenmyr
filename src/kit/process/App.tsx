@@ -1,16 +1,21 @@
-import { type KeyboardEvent, useMemo, useState } from 'react';
+import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { setControl, useControls } from './controls.ts';
 import type { Case, Flow } from './engine/flow.ts';
 import { parseFlow } from './engine/parse.ts';
-import { type Outcome, runCase } from './engine/run.ts';
+import type { Outcome } from './engine/run.ts';
+import type { Try } from './engine/tries.ts';
 import { withTweaks } from './engine/tweaks.ts';
 import raw from './flow.json';
 import { Cases } from './views/Cases.tsx';
+import { button } from './views/look.ts';
 import { Roles } from './views/Roles.tsx';
 import { Spec } from './views/Spec.tsx';
+import { TryPanel } from './views/TryPanel.tsx';
+import { runAll, type Tried, type Trying, tryOut } from './views/tryRun.ts';
 import { Walk } from './views/Walk.tsx';
 
-// The flow read once. What the views draw is this flow as the prototype's controls set it, with each of its cases run once.
+// The flow read once. What the views draw is this flow as the prototype's controls set it and the changes the person is
+// trying make it, with each of its cases run once. What is tried is kept here and never saved: a reload drops it.
 const parsed = parseFlow(raw);
 
 type Tab = 'walk' | 'cases' | 'roles' | 'spec';
@@ -30,8 +35,38 @@ export function App() {
 function Process({ flow: written }: { flow: Flow }) {
   const [tab, setTab] = useState<Tab>('cases');
   const controls = useControls();
-  const { flow, ignored } = useMemo(() => withTweaks(written, controls), [written, controls]);
-  const runs = useMemo(() => flow.cases.map(k => runCase(flow, k)), [flow]);
+  const { flow: set, ignored } = useMemo(() => withTweaks(written, controls), [written, controls]);
+  const before = useMemo(() => runAll(set), [set]);
+  const [tried, setTried] = useState<Tried[]>([]);
+  const keys = useRef(0);
+  const trial = useMemo(() => tryOut(before, tried), [before, tried]);
+  const { flow, runs } = trial.after;
+  const trying: Trying = {
+    trial,
+    add: (t: Try) => {
+      const key = keys.current++;
+      setTried(list => [...list, { key, try: t, withRule: false }]);
+    },
+    undo: key => setTried(list => list.filter(t => t.key !== key)),
+    withRule: key => setTried(list => list.map(t => (t.key === key ? { ...t, withRule: true } : t))),
+  };
+  const side = tab === 'cases' || tab === 'roles';
+  const applied = trial.entries.filter(e => e.why === undefined).length;
+
+  // With nothing tried the panel is a button, so Cases and Roles have the whole width. It stays open while a change is listed.
+  const [asked, setAsked] = useState(false);
+  const open = asked || trial.entries.length > 0;
+  // the button and the panel's Close each take away the control the keyboard was on, so it goes to the one that comes
+  const moved = useRef<'in' | 'out' | null>(null);
+  const arrive = (el: HTMLElement | null, to: 'in' | 'out') => {
+    if (!el || moved.current !== to) return;
+    moved.current = null;
+    el.focus();
+  };
+  const ask = (to: boolean) => {
+    moved.current = to ? 'in' : 'out';
+    setAsked(to);
+  };
 
   // the arrow keys move between the tabs, and only the open one is in the tab order
   const move = (e: KeyboardEvent<HTMLElement>) => {
@@ -70,28 +105,37 @@ function Process({ flow: written }: { flow: Flow }) {
         <div role="tablist" aria-label="Views" onKeyDown={move} className="flex gap-1">
           {tabs}
         </div>
+        {side && !open && (
+          <button ref={el => arrive(el, 'out')} type="button" onClick={() => ask(true)} className={`${button} ml-auto`}>
+            Try a change
+          </button>
+        )}
       </header>
-      <div
-        role="tabpanel"
-        id={`panel-${tab}`}
-        aria-labelledby={`tab-${tab}`}
-        className="grid content-start gap-3.5 px-5 pb-5 pt-4"
-      >
-        <View tab={tab} flow={flow} runs={runs} />
+      <div className="flex flex-1 flex-wrap">
+        <div
+          role="tabpanel"
+          id={`panel-${tab}`}
+          aria-labelledby={`tab-${tab}`}
+          className="grid min-w-0 flex-1 basis-[560px] content-start gap-3.5 px-5 pb-5 pt-4"
+        >
+          {!side && applied > 0 && <Applied n={applied} />}
+          <View tab={tab} flow={flow} runs={runs} trying={applied > 0 ? trying : undefined} />
+        </div>
+        {side && open && <TryPanel ref={el => arrive(el, 'in')} trying={trying} close={() => ask(false)} />}
       </div>
       {ignored.length > 0 && <Ignored list={ignored} />}
     </div>
   );
 }
 
-function View({ tab, flow, runs }: { tab: Tab; flow: Flow; runs: Outcome[] }) {
+function View({ tab, flow, runs, trying }: { tab: Tab; flow: Flow; runs: Outcome[]; trying: Trying | undefined }) {
   switch (tab) {
     case 'walk':
       return <Walk flow={flow} runs={runs} />;
     case 'cases':
-      return <Cases flow={flow} runs={runs} onCases={(cases: Case[]) => setControl('cases', cases)} />;
+      return <Cases flow={flow} runs={runs} onCases={(cases: Case[]) => setControl('cases', cases)} trying={trying} />;
     case 'roles':
-      return <Roles flow={flow} runs={runs} />;
+      return <Roles flow={flow} runs={runs} trying={trying} />;
     case 'spec':
       return <Spec flow={flow} runs={runs} />;
     default: {
@@ -99,6 +143,16 @@ function View({ tab, flow, runs }: { tab: Tab; flow: Flow; runs: Outcome[] }) {
       return unhandled;
     }
   }
+}
+
+// Walk and Spec draw the process with the changes being tried, which only Cases and Roles list and undo, so they say so
+function Applied({ n }: { n: number }) {
+  return (
+    <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">
+      Showing the process with {n === 1 ? 'the change' : `the ${n} changes`} you’re trying. Cases and Roles list{' '}
+      {n === 1 ? 'it' : 'them'}.
+    </p>
+  );
 }
 
 // The controls that changed nothing in the flow, and why: the builder's to fix, so said quietly under the views
