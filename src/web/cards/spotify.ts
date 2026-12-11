@@ -1,6 +1,7 @@
 import { titleOf } from '../../shared/cardTypes.ts';
 import { type Card, type CardOf, isRecord } from '../../shared/model.ts';
 import { type SpotifyDetails, spotifyDetails } from '../../shared/spotifyPage.ts';
+import { newWire } from '../canvas/newWire.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
 import { renderTray } from '../canvas/tray.ts';
@@ -15,7 +16,6 @@ import { card } from '../model/boards.ts';
 import { removeSelected } from '../myra/helpers.ts';
 import { say } from '../myra/say.ts';
 import { centerWorld, revealCards } from '../panels/zoomMenu.ts';
-import { settings } from '../settings/settings.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { cardEl } from '../ui/dom.ts';
 
@@ -300,7 +300,7 @@ export async function pictureForNote(c: CardOf<'note'>, files: File[]) {
     if (anchor.group) p.group = anchor.group;
     addCard(p);
     made.push(p);
-    session.board.wires.push({ id: uid(), a: anchor.id, b: p.id, ...(settings.wireStyle || {}) });
+    session.board.wires.push(newWire(anchor.id, p.id));
   }
   renderWires();
   save();

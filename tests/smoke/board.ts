@@ -60,7 +60,7 @@ export async function connectors(t: Smoke) {
     return { order, weights, set, drawn, last, halo, reset };
   });
   t.checkAll('wire', {
-    order: res.order === 'Wire,wcol,wwt,,Curved',
+    order: res.order === 'Wire,wcol,wwt,,wkind',
     weights: res.weights === 'Regular,Medium,Bold',
     set: res.set,
     drawn: res.drawn,

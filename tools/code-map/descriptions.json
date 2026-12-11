@@ -188,6 +188,7 @@
     "src/web/canvas/view.ts": "Applies pan and zoom to the board, and scales section names as you zoom out.",
     "src/web/canvas/selection.ts": "What is selected: selecting cards or a connector, and marking them on the board.",
     "src/web/canvas/tray.ts": "Unsorted: drawing the tray and moving cards between it and the board, keeping joined cards together.",
+    "src/web/canvas/newWire.ts": "A new wire between two cards, starting like the last one touched: its weight, colour, shape and kind, with the look the kind brings.",
     "src/web/canvas/wires.ts": "Connector lines between cards: geometry, colour and drawing.",
     "src/web/canvas/wireWords.ts": "The words on a wire: drawing them at the wire’s middle, cut short with … and shown whole on hover, and typing them in place with Enter, Escape and undo.",
     "src/web/canvas/wireRoute.ts": "The route of an angled wire from two boxes and their pins: a Z or an L of square segments, its handle, the turn that puts its bar on a line, where an arrowhead comes from and where the words sit.",
