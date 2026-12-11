@@ -1,5 +1,6 @@
 import type { Wire } from '../../shared/model.ts';
 import { type Arrow, arrowOf, isArrow, setArrow } from '../../shared/wireArrow.ts';
+import { applyKind, isKind, type Kind, kindOf } from '../../shared/wireKind.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { renderWires, wireColor, wireW } from '../canvas/wires.ts';
 import { editWireWords } from '../canvas/wireWords.ts';
@@ -35,6 +36,12 @@ const ARROW_NAMES: [Arrow, string][] = [
   ['both', 'Arrows at both ends'],
 ];
 
+const KIND_NAMES: [Kind, string, string][] = [
+  ['flow', 'Flow', 'goes next'],
+  ['hierarchy', 'Hierarchy', 'is part of'],
+  ['plain', 'Plain', 'relates to'],
+];
+
 const tb = (a: string, label: string, on: boolean, tip: string, disabled = false) => {
   const cls = on ? 'on' : '',
     off = disabled ? ' disabled' : '';
@@ -53,9 +60,9 @@ const aline = (a: Arrow) => {
 
 // what the bar shows depends on all of these; the bar is rebuilt only when this changes
 export const wireKey = (lw: Wire) =>
-  `w${lw.id}${lw.bend}${lw.angled}${lw.turn}${lw.dash}${arrowOf(lw)}${!!(lw.pa || lw.pb)}${lw.w}${lw.color}${cleanLabel(lw.label)}`;
+  `w${lw.id}${lw.bend}${lw.angled}${lw.turn}${lw.dash}${kindOf(lw)}${arrowOf(lw)}${!!(lw.pa || lw.pb)}${lw.w}${lw.color}${cleanLabel(lw.label)}`;
 
-// the bar for a selected connector: colour, weight, curved, straight or angled, dashes, arrowheads, label, ends
+// the bar for a selected connector: colour, weight, kind, curved, straight or angled, dashes, arrowheads, label, ends
 function wireBarHtml(lw: Wire) {
   const cw = wireColor(lw),
     ww = wireW(lw),
@@ -85,6 +92,13 @@ function wireBarHtml(lw: Wire) {
     }).join(''),
     shown = aline(heads),
     arrowTrig = pop('warr', `${shown}${CARET}`, `<div class="sb-sizelist">${arrows}</div>`, 'Arrowheads');
+  const kind = kindOf(lw),
+    kinds = KIND_NAMES.map(([k, t, hint]) => {
+      const cls = kind === k ? 'on' : '';
+      return `<button data-wb="kind:${k}" class="${cls}"><span>${t}</span><em>${hint}</em></button>`;
+    }).join(''),
+    shownKind = KIND_NAMES.find(([k]) => k === kind)?.[1] ?? '',
+    kindTrig = pop('wkind', `<b>${shownKind}</b>${CARET}`, `<div class="sb-sizelist">${kinds}</div>`, 'Kind of wire');
   // Flip swaps which end has the arrow, so with none or both there is nothing it could change
   const flips = heads === 'end',
     flipTip = flips ? 'Swap which end has the arrow' : 'Flip needs an arrow at one end only';
@@ -95,6 +109,7 @@ function wireBarHtml(lw: Wire) {
     G(
       1,
       sep +
+        kindTrig +
         tb('curve', 'Curved', !lw.angled && lw.bend !== 0, 'Curved wire (drag the middle dot to bend it)') +
         tb('straight', 'Straight', !lw.angled && lw.bend === 0, 'Straight wire') +
         tb(
@@ -139,19 +154,30 @@ function initWireBar(place: () => void) {
         l.bend = 0;
       }
       if (a === 'angled') l.angled = true;
-      // the next connector you draw starts like this one: its weight and colour, and straight or angled (curved is the default)
+      // the next connector you draw starts like this one: its weight and colour, straight or angled (curved is the default),
+      // and its kind unless it is plain
       const keepStyle = () => {
         const shape: NonNullable<Settings['wireStyle']> = l.angled ? { angled: true } : l.bend === 0 ? { bend: 0 } : {},
+          kind = kindOf(l),
           style = {
             ...(l.w ? { w: l.w } : {}),
             ...(l.color ? { color: l.color } : {}),
             ...shape,
+            ...(kind === 'plain' ? {} : { kind }),
           };
         if (Object.keys(style).length) settings.wireStyle = style;
         else delete settings.wireStyle;
         keepSettings();
       };
       if (a === 'curve' || a === 'straight' || a === 'angled') keepStyle();
+      if (a.startsWith('kind:')) {
+        const k = a.slice(5);
+        if (isKind(k)) {
+          applyKind(l, k);
+          keepStyle();
+        }
+        closeSbPops();
+      }
       if (a.startsWith('col:')) {
         const hex = a.slice(4);
         if (hex) l.color = hex;

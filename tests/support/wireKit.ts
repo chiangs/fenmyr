@@ -1,9 +1,10 @@
 // What the wire-arrow tests share: a wire of both with a style a copy that rebuilds a wire field by field would lose,
 // the boards that hold it, and reading a wire as the page draws it. Two rows of two level cards, so the wires of a row run
 // straight across and their heads are easy to find.
+import assert from 'node:assert';
 import type { Page } from 'playwright';
 import type { Wire } from '../../src/shared/model.ts';
-import { still } from './settled.ts';
+import { quiet, rect, still } from './settled.ts';
 import { rec } from './zipKit.ts';
 
 export async function check(name: string, run: () => Promise<void> | void) {
@@ -119,5 +120,28 @@ export function wireKit(page: Page) {
       },
       { x, y },
     );
-  return { board, wiresNow, wireNow, ids, open, select, drawn, heads, onScreen };
+  // A wire drawn from one card's knob onto another, as a person does, and the wire it made. A click on the empty board
+  // comes first, since the bar of a selected wire can sit over a knob.
+  const drawWire = async (from: string, to: string) => {
+    await page.mouse.click(900, 120);
+    await still(page);
+    const had = await ids();
+    const centre = async (selector: string) => {
+      const r = await rect(page, selector);
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    };
+    const a = await centre(`#cards [data-id="${from}"] .knob`),
+      b = await centre(`#cards [data-id="${to}"]`);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 8 });
+    await page.mouse.up();
+    await quiet(page);
+    const made = [...(await ids())].filter(id => !had.has(id));
+    assert.strictEqual(made.length, 1, `dragging from ${from} onto ${to} draws one wire`);
+    const wire = (await wiresNow()).find(w => w.id === made[0]);
+    assert(wire, 'the new wire is on the board');
+    return wire;
+  };
+  return { board, wiresNow, wireNow, ids, open, select, drawn, heads, onScreen, drawWire };
 }

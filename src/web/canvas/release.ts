@@ -1,7 +1,7 @@
 import type { Card } from '../../shared/model.ts';
 import { parentOf } from '../cards/collection.ts';
 import { collectionAt, dropInto } from '../cards/kanban.ts';
-import { tilt, uid } from '../core/base.ts';
+import { tilt } from '../core/base.ts';
 import { $, cardsEl, stage } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
@@ -14,6 +14,7 @@ import { openColor } from '../ui/colorPicker.ts';
 import { cardEl } from '../ui/dom.ts';
 import { fileIntoScreen } from '../wireframe/tilt.ts';
 import { selKey, toWorld } from './handles.ts';
+import { newWire } from './newWire.ts';
 import { overTray } from './pointerKit.ts';
 import { renderCard } from './render.ts';
 import { selectOnly } from './selection.ts';
@@ -219,7 +220,7 @@ export function onRelease(e: PointerEvent) {
         .reverse()
         .find(c => c.id !== d.id && w.x > c.x && w.x < c.x + c.w && w.y > c.y && w.y < c.y + c.h);
     if (t && !session.board.wires.some(l => (l.a === d.id && l.b === t.id) || (l.b === d.id && l.a === t.id))) {
-      session.board.wires.push({ id: uid(), a: d.id, b: t.id, ...(settings.wireStyle || {}) });
+      session.board.wires.push(newWire(d.id, t.id));
       save();
     }
     renderWires();
