@@ -6,8 +6,8 @@ import { newestChanges } from './buildRecord.ts';
 import { markChanged, openChanged } from './code.ts';
 import { crowdedOut, openColumn } from './layout.ts';
 
-// The docked chat's header names the prototype and what its code is written in. Myra's own name stays the chat's
-// accessible name, hidden from view there.
+// The docked chat's header names the prototype and what its code is written in, or that it is a process. Myra's own
+// name stays the chat's accessible name, hidden from view there.
 const STACK: Record<Proto['stack'], string> = { react: 'React', html: 'HTML' };
 
 export function renderDockHead(b: Board) {
@@ -15,7 +15,8 @@ export function renderDockHead(b: Board) {
   const name = $('mcBoardName');
   name.textContent = b.name;
   name.title = b.name;
-  $('mcStack').textContent = `Prototype · ${STACK[b.proto.stack]}`;
+  const what = b.proto.kind === 'process' ? 'Process' : STACK[b.proto.stack];
+  $('mcStack').textContent = `Prototype · ${what}`;
   showChanges(b);
 }
 

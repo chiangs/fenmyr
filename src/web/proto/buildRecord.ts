@@ -181,7 +181,16 @@ export const ended =
     // Undo this build and Commit, unless a newer one has started since.
     if (!files.length && b.proto.build === build) b.proto = { ...b.proto, build: r.was };
     if (e.type === 'done') {
-      found.a.end = { kind: 'built', at, files, outside: e.outside, from: keepSources(b, e.sources) };
+      found.a.end = {
+        kind: 'built',
+        at,
+        files,
+        outside: e.outside,
+        ...(e.putBack.length ? { putBack: e.putBack } : {}),
+        ...(e.unasked ? { unasked: e.unasked } : {}),
+        ...(e.missed ? { missed: e.missed } : {}),
+        from: keepSources(b, e.sources),
+      };
       // the commit message she suggests: the first line of what she was asked to do
       const message = r.request.split(/[\n.]/)[0]?.trim().slice(0, 72) ?? '',
         paths = files.slice(0, MAX_EXPLAINED).map(f => f.path),
@@ -241,6 +250,20 @@ export function newestErrors(b: Board) {
     check = a?.end?.kind === 'built' && !a.undone ? a.end.check : undefined;
   return check ? checkErrors(check) : '';
 }
+
+/** Kept: Keep the build's version brought back the files the build wrote, over the parts Fenmyr put back. The files it
+ *  changed are counted as the build wrote them. */
+export const keptBuild =
+  (build: string): Change =>
+  b => {
+    const end = find(b.chat ?? [], build)?.a.end,
+      note = end?.kind === 'built' ? end.unasked : undefined;
+    if (end?.kind !== 'built' || note?.kind !== 'back' || note.kept) return false;
+    end.unasked = { ...note, kept: true };
+    end.files = note.files;
+    if (b === session.board) redrawBuilds(build);
+    return true;
+  };
 
 /** Undone: Undo this build put the folder back as it was before the build. */
 export const undone =

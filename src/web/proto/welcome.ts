@@ -1,5 +1,6 @@
 import { sizeOf } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
+import type { Proto } from '../../shared/repos.ts';
 import { type Bounds, MIN_ZOOM } from '../canvas/handles.ts';
 import { applyView } from '../canvas/view.ts';
 import { clamp } from '../core/base.ts';
@@ -9,10 +10,10 @@ import { session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { fitPanel } from '../ui/toolbarConfig.ts';
 import { crowdedOut, foldColumn } from './layout.ts';
-import { WELCOME_NOTES } from './welcomeWords.ts';
+import { type WelcomeNote, welcomeFor } from './welcomeWords.ts';
 
-// A new prototype board's first cards: Myra's notes on how to start (welcomeWords.ts), and her, bouncing on the first
-// one. Ordinary cards, so people move, edit or delete them like any other.
+// A new prototype board's first cards: Myra's notes on how to start, for screens or for a process (welcomeWords.ts), and
+// her, bouncing on the first one. Ordinary cards, so people move, edit or delete them like any other.
 // one column, since a prototype board's canvas column is narrow; each note's height fits its words at this width
 const W = 400,
   GAP = 40,
@@ -25,12 +26,14 @@ const W = 400,
   // below this a note's words are too small to read
   READABLE = 0.45;
 
-const topOf = (i: number) => WELCOME_NOTES.slice(0, i).reduce((y, n) => y + n.h + GAP, 0);
+const topOf = (notes: readonly WelcomeNote[], i: number) => notes.slice(0, i).reduce((y, n) => y + n.h + GAP, 0);
 
-// The prototype's own rules and design, as two doc cards with nothing in them yet, one under the other. They start below
-// the welcome notes, and the offer to add them to a board made before they existed puts them wherever there is room.
+// The prototype's own rules and design, as two doc cards, one under the other, with nothing in them yet or, for a process,
+// the headings it starts from. They start below the welcome notes, and the offer to add them to a board made before they
+// existed puts them wherever there is room.
 const DOC_H = sizeOf('doc')[1];
-export const designCard = (x: number, y: number) =>
+// body: what the card starts with, when it starts with anything
+export const designCard = (x: number, y: number, body = '') =>
   card('doc', {
     x,
     y,
@@ -38,23 +41,29 @@ export const designCard = (x: number, y: number) =>
     r: 0.5,
     title: 'This prototype’s design',
     role: 'design',
+    ...(body ? { body } : {}),
   });
-export const guideCards = (x: number, y: number): Card[] => [
-  card('doc', {
-    x,
-    y,
-    w: W,
-    r: -0.5,
-    title: 'This prototype’s rules',
-    role: 'rules',
-  }),
-  designCard(x, y + DOC_H + GAP),
-];
-
-export function prototypeWelcome(): Card[] {
+export const guideCards = (x: number, y: number, kind?: Proto['kind']): Card[] => {
+  const { rules, design } = welcomeFor(kind);
   return [
-    ...WELCOME_NOTES.map(({ title, text, h, color, r, label }, i) =>
-      card('note', { x: LEFT, y: topOf(i), w: W, h, r, title, body: text, color, ...(label ? { label } : {}) }),
+    card('doc', {
+      x,
+      y,
+      w: W,
+      r: -0.5,
+      title: 'This prototype’s rules',
+      role: 'rules',
+      ...(rules ? { body: rules } : {}),
+    }),
+    designCard(x, y + DOC_H + GAP, design),
+  ];
+};
+
+export function prototypeWelcome(kind?: Proto['kind']): Card[] {
+  const { notes } = welcomeFor(kind);
+  return [
+    ...notes.map(({ title, text, h, color, r, label }, i) =>
+      card('note', { x: LEFT, y: topOf(notes, i), w: W, h, r, title, body: text, color, ...(label ? { label } : {}) }),
     ),
     card('stamp', {
       x: LEFT - 34,
@@ -64,7 +73,7 @@ export function prototypeWelcome(): Card[] {
       src: 'stamps/myra-bounce.gif',
       r: -4,
     }),
-    ...guideCards(LEFT, topOf(WELCOME_NOTES.length)),
+    ...guideCards(LEFT, topOf(notes, notes.length), kind),
   ];
 }
 

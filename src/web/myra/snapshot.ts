@@ -168,6 +168,7 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
       session.board.kind === 'prototype'
         ? {
             stack: session.board.proto.stack,
+            kind: session.board.proto.kind,
             purpose: session.board.proto.purpose,
             device: session.board.proto.device,
             building: building() || undefined,

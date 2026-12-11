@@ -1,26 +1,35 @@
 import type { BoardGuides } from '../guides.ts';
 import type { ModelChoice } from '../models.ts';
+import type { TriedChange } from '../triedChanges.ts';
 import type { CardPicture } from './myra.ts';
 
 export type ProtoOps = {
-  // a new prototype's code folder and starter files in a linked repo
+  // a new prototype's code folder and starter files in a linked repo; a process (kind) is always React and also gets
+  // the process kit, so html with it is refused as bad-args
   protoCreate: {
-    args: { root: string; name: string; stack: 'react' | 'html' };
-    result: { dir: string; stack: 'react' | 'html' };
+    args: { root: string; name: string; stack: 'react' | 'html'; kind?: 'process' };
+    result: { dir: string; stack: 'react' | 'html'; kind?: 'process' };
   };
   protoCopy: { args: { fromRoot: string; dir: string; toRoot: string }; result: { dir: string; files: number } };
   protoExists: { args: { root: string; dir: string }; result: boolean };
-  // the prototypes already in a repo's prototypes/ folder, named by their page's title
-  protoFind: { args: { root: string }; result: { dir: string; stack: 'react' | 'html'; name: string }[] };
+  // the prototypes already in a repo's prototypes/ folder, named by their page's title; a process has a src/flow.json
+  protoFind: {
+    args: { root: string };
+    result: { dir: string; stack: 'react' | 'html'; kind?: 'process'; name: string }[];
+  };
   protoRename: { args: { root: string; dir: string; name: string }; result: { dir: string } };
   // restored: from the last commit; fresh: starter files, since it was never committed
   protoRestore: {
-    args: { root: string; dir: string; name: string; stack: 'react' | 'html' };
+    args: { root: string; dir: string; name: string; stack: 'react' | 'html'; kind?: 'process' };
     result: 'restored' | 'fresh';
   };
   protoFiles: { args: { root: string; dir: string }; result: string[] };
-  // a prototype's files as they were at a commit, by path inside its folder, for showing a capture again
-  protoAtCommit: { args: { root: string; dir: string; commit: string }; result: Record<string, string> };
+  // a prototype's files as they were at a commit, by path inside its folder, for showing a capture again; with `only`,
+  // just those of them the commit has, which is how a version is checked for a file without reading all of it
+  protoAtCommit: {
+    args: { root: string; dir: string; commit: string; only?: string[] };
+    result: Record<string, string>;
+  };
   protoRead: { args: { root: string; dir: string; file: string }; result: string };
   // a built preview, saved as a page and opened in the person's browser
   previewOpen: { args: { html: string; name: string }; result: true };
@@ -33,6 +42,8 @@ export type ProtoOps = {
       root: string;
       dir: string;
       stack: 'react' | 'html';
+      // a process: the builder is told to write only its flow, and never a look, so a vibe build is not one
+      kind?: 'process';
       request: string;
       purpose: string;
       device: string;
@@ -45,6 +56,9 @@ export type ProtoOps = {
       // a vibe build: the design is left out of what the builder is sent and the look is its own call, following the
       // request, which is Myra's reading of the board's mood; the rules are sent as usual
       vibe: boolean;
+      // a process: the changes the person tried that this build puts on the board, so the flow it writes is checked against
+      // them and the ones it didn't make are in its end. Refused as bad-args when the host can't read them
+      tries?: TriedChange[];
       errors: string;
       // what the sketches, screenshots and wireframes look like, as data: URLs, ranked as the cards are; id: the card's
       pictures: CardPicture[];
@@ -72,6 +86,12 @@ export type ProtoOps = {
   protoExplain: { args: { root: string; dir: string; files: string[]; myraModel?: ModelChoice }; result: string };
   // busy, with nothing put back, while a build runs in the repo
   protoUndo: { args: { root: string; dir: string; snapshot: string }; result: { kind: 'undone' } | { kind: 'busy' } };
+  // a process build's own version of its flow, controls and board, from the commit its note kept, over the files Fenmyr put
+  // them back to; busy, with nothing changed, while a build runs in the repo
+  protoKeepBuild: {
+    args: { root: string; dir: string; commit: string };
+    result: { kind: 'kept' } | { kind: 'busy' };
+  };
   // a file of an installed package, or null when there's none by that name
   protoModule: { args: { root: string; file: string }; result: string | null };
   protoInstall: { args: { root: string; packages: string[] }; result: string[] };

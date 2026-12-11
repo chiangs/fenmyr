@@ -1,4 +1,4 @@
-// A new prototype opens with every card on its board in view: Myra's stamp, her three notes, the rules and design docs
+// A new prototype, a process too, opens with every card on its board in view: Myra's stamp, her three notes, the rules and design docs
 // and any cards brought from another board, whole inside the board column and clear of the widgets, the tools, the mode
 // card and the board's name, at the largest zoom that holds them. A column too narrow to hold them at a zoom that can
 // be read folds the code column, which a new prototype has nothing in yet, to give the board its room.
@@ -85,10 +85,11 @@ const create = async (name: string) => {
   await page.waitForFunction(n => window.__fenmyr.curBoard()?.name === n, name);
   await still(page);
 };
-const newPrototype = async (name: string) => {
+const newPrototype = async (name: string, kind: 'screens' | 'process' = 'screens') => {
   await page.evaluate(() =>
     document.querySelector<HTMLElement>('#boards .node.folder.proto .node-head [data-a="add"]')?.click(),
   );
+  if (kind === 'process') await page.click('#npWhat [data-v="process"]');
   await create(name);
 };
 // screens picked on the plain board, brought to a new prototype as Prototype this does
@@ -189,6 +190,16 @@ try {
   assert(narrow.codeFolded, 'a column with no room folds the code column');
   assertAllInView(narrow, 'a new prototype at 1440 x 900', NEW);
   assert(narrow.z >= READABLE, `at a zoom that can be read (${narrow.z})`);
+
+  // a process board's notes are taller, and fit the same way: each holds its words, and every card is in view
+  await newPrototype('Narrow process', 'process');
+  assert(
+    (await room()).every(r => r >= 0 && r <= 24),
+    `each of a process board's notes holds its words with at most a line to spare (${await room()})`,
+  );
+  const processBoard = await look();
+  assertAllInView(processBoard, 'a new process at 1440 x 900', NEW);
+  assert(processBoard.z >= READABLE, `at a zoom that can be read (${processBoard.z})`);
 
   // a wide window and a short, narrower one, each with a column that has room
   for (const [width, height, screens] of [

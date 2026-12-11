@@ -3,7 +3,7 @@ import { COLOR_NAMES, COLORS } from '../core/base.ts';
 import { remember } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { removeSelected } from '../myra/helpers.ts';
-import { prototypeThis } from '../repo/start.ts';
+import { prototypeThis, readsAsProcess } from '../repo/start.ts';
 import { allStrokes, makeSection, nameSketch, renameSection } from '../wireframe/sections.ts';
 import { groupSel } from '../wireframe/stack.ts';
 import { openTiltPop, removeSection } from '../wireframe/tilt.ts';
@@ -65,16 +65,21 @@ export const newSketch = group({
     }),
 });
 
+const SCREENS_TITLE = 'Make a clickable prototype from these screens';
+const PROCESS_TITLE = 'Make a prototype of this process, to walk through case by case';
+
+// screens, or notes (and the sections holding them) joined by wires that read as a process
 export const prototype = group({
   on: ctx => {
     const cs = cards(ctx);
-    return cs?.some(c => c.type === 'screen') && session.board.kind !== 'prototype' ? cs : null;
+    if (!cs || session.board.kind === 'prototype') return null;
+    if (cs.some(c => c.type === 'screen')) return { title: SCREENS_TITLE };
+    return cs.some(c => c.type === 'note' || c.type === 'section') && readsAsProcess(cs)
+      ? { title: PROCESS_TITLE }
+      : null;
   },
-  html: () =>
-    G(
-      9,
-      `${SEP}<button class="sb-txt sb-glass" data-sb="prototype" title="Make a clickable prototype from these screens">Prototype this</button>`,
-    ),
+  html: ({ title }) =>
+    G(9, `${SEP}<button class="sb-txt sb-glass" data-sb="prototype" title="${title}">Prototype this</button>`),
   init: () =>
     onBar('sb', (a, cs) => {
       if (a === 'prototype') prototypeThis(cs);

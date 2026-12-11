@@ -9,7 +9,10 @@ import { env, isRecord, spawnTracked, stopGroup, text } from './util.ts';
 // writes inside its working folder, and Fenmyr checks afterwards that nothing outside changed. Each run is offered its
 // file tools alone, with every other tool left out and turned down, and no MCP servers, whose tools could write or
 // reach the network. A run that only reads has the reading tools. Each names its permission mode, so the person's own
-// default, which may skip every permission check, never applies.
+// default, which may skip every permission check, never applies. A process build edits src/flow.json and src/tweaks.json
+// by a rule for each, and a tool no rule allows is refused: there is nobody to ask. Only an Edit(path) rule counts, and
+// it covers every tool that edits that file; a Write(path) rule is ignored. A process runs in the prototype's folder, so
+// the paths are relative to it.
 const READS = ['Read', 'Glob', 'Grep'];
 const FILES = ['Read', 'Write', 'Edit', 'MultiEdit', 'Glob', 'Grep'];
 const EDITS = new Set(['Write', 'Edit', 'MultiEdit']);
@@ -22,6 +25,17 @@ const ACCESS = {
     FILES.join(','),
     '--allowedTools',
     FILES.join(','),
+    '--disallowedTools',
+    NEVER.join(','),
+    '--strict-mcp-config',
+  ],
+  process: [
+    '--permission-mode',
+    'default',
+    '--tools',
+    FILES.join(','),
+    '--allowedTools',
+    [...READS, 'Edit(src/flow.json)', 'Edit(src/tweaks.json)'].join(','),
     '--disallowedTools',
     NEVER.join(','),
     '--strict-mcp-config',

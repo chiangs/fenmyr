@@ -1,6 +1,7 @@
 import { rankCards } from '../../shared/contextFit.ts';
 import { isGuide } from '../../shared/guides.ts';
 import type { Card, Wire } from '../../shared/model.ts';
+import { sitsIn } from '../../shared/processSeed.ts';
 import { type Heads, kindOf, parentFirst } from '../../shared/wireKind.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { inBranchOrder } from '../../shared/wireOrder.ts';
@@ -70,7 +71,24 @@ export function wiresOf(items: readonly SendItem[], wires: readonly Wire[]) {
 // as text it would fill the room the pictures need.
 const carriedByPicture = (v: unknown) => typeof v === 'string' && v.startsWith('data:');
 
-const cardBrief = (c: Card, screens: ReadonlyMap<string, Card>, wires: ReadonlyMap<string, WireTo[]>) => ({
+/** The section each of `cards` sits in, by card id: the smallest that holds it, and only a section that is itself among
+ *  them, so the builder can read the lanes and phases a board draws with sections. */
+function sectionsOf(cards: readonly Card[]) {
+  const sections = cards.filter(c => c.type === 'section' && !c.hidden).toSorted((a, b) => a.w * a.h - b.w * b.h),
+    held = new Map<string, string>();
+  for (const c of cards) {
+    const s = sections.find(s => sitsIn(s, c));
+    if (s) held.set(c.id, s.id);
+  }
+  return held;
+}
+
+const cardBrief = (
+  c: Card,
+  screens: ReadonlyMap<string, Card>,
+  wires: ReadonlyMap<string, WireTo[]>,
+  held: ReadonlyMap<string, string> = new Map(),
+) => ({
   ...Object.fromEntries(
     Object.entries(c).filter(
       ([k, v]) =>
@@ -78,6 +96,7 @@ const cardBrief = (c: Card, screens: ReadonlyMap<string, Card>, wires: ReadonlyM
     ),
   ),
   ...layout(c, screens),
+  ...(held.has(c.id) ? { in: held.get(c.id) } : {}),
   ...(wires.has(c.id) ? { wires: wires.get(c.id) } : {}),
 });
 
@@ -103,10 +122,16 @@ function sketchBrief(
 
 // what the builder reads from the board: the selected cards, or all of them, without positions or styling, but for a
 // wireframe's layout and the wires drawn from the card
-export function brief(item: SendItem, screens: ReadonlyMap<string, Card>, wires: ReadonlyMap<string, WireTo[]>) {
+export function brief(
+  item: SendItem,
+  screens: ReadonlyMap<string, Card>,
+  wires: ReadonlyMap<string, WireTo[]>,
+  held: ReadonlyMap<string, string> = new Map(),
+) {
   if (item.type === 'sketch') return sketchBrief(item, screens, wires);
-  if (item.type === 'sketched') return { ...cardBrief(item.container, screens, wires), sketched: item.strokes.length };
-  return cardBrief(item, screens, wires);
+  if (item.type === 'sketched')
+    return { ...cardBrief(item.container, screens, wires, held), sketched: item.strokes.length };
+  return cardBrief(item, screens, wires, held);
 }
 
 /** What a build is sent of the board: the cards in `sel`, or all of them when none of the board's is in it, and each one's
@@ -122,6 +147,7 @@ export function buildBriefs(
     ranked = rankCards(picked.length || brought ? picked : about, sel, board.wires),
     items = sendList(ranked, board.cards),
     screens = screensOf(board.cards),
-    wires = wiresOf(items, board.wires);
-  return { items, briefs: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires)) })) };
+    wires = wiresOf(items, board.wires),
+    held = sectionsOf(items.flatMap(c => (c.type === 'sketch' ? [] : [c.type === 'sketched' ? c.container : c])));
+  return { items, briefs: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires, held)) })) };
 }

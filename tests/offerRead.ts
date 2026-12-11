@@ -4,7 +4,7 @@
 // while its message and the other buttons stay.
 import assert from 'node:assert';
 import { readMsgs } from '../src/shared/chat.ts';
-import { offerOf, parseReply } from '../src/shared/myraReply.ts';
+import { offerOf, parseReply, vibeOffer } from '../src/shared/myraReply.ts';
 
 const SEL = ['s1', 's2'];
 const offer = (o: unknown) => offerOf(parseReply({ offerPrototype: o }), SEL);
@@ -53,6 +53,31 @@ assert.ok(long.endsWith('…'), 'and says so');
 
 const kept = offer({ name: 'Checkout', device: 'tablet', folder: 'Prototypes', from: ['n1'], build: 'Build it' });
 assert.ok(kept);
+
+// a process is always React and has no device of hers, whatever she names with it; any other kind is screens
+assert.deepStrictEqual(
+  offer({ name: 'Clearance', kind: 'process', stack: 'html', device: 'phone', from: ['n1'], build: 'Build it' }),
+  { name: 'Clearance', stack: 'react', kind: 'process', from: ['n1'], build: 'Build it' },
+  'a process is React, with no device',
+);
+assert.deepStrictEqual(
+  offer({ name: 'Landing', kind: 'flowchart', stack: 'html', device: 'phone', build: 'Build it' }),
+  { name: 'Landing', stack: 'html', device: 'phone', from: SEL, build: 'Build it' },
+  'another kind is screens',
+);
+const process = offer({ name: 'Clearance', kind: 'process', from: ['n1'], build: 'Build it' });
+assert.ok(process);
+assert.deepStrictEqual(
+  readMsgs(
+    JSON.parse(
+      JSON.stringify([
+        { who: 'myra', text: 'A process.', t: 1, acts: [{ kind: 'offer', board: 'one', offer: process }] },
+      ]),
+    ),
+  )[0]?.acts,
+  [{ kind: 'offer', board: 'one', offer: process }],
+  'a stored process offer comes back a process',
+);
 const msgs = [
   {
     who: 'myra',
@@ -78,5 +103,11 @@ assert.deepStrictEqual(
     },
   ],
   'a stored offer comes back as it was, and a bad one drops alone',
+);
+
+assert.strictEqual(
+  vibeOffer({ name: 'Calm', kind: 'process' }, 'a landing page', ['c'], 'Mood: Calm')?.kind,
+  undefined,
+  'a /vibe is a look, so it is never a process, whatever she says',
 );
 console.log('OFFER READ OK');

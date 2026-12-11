@@ -1,1 +1,4 @@
-{}
+{
+  "new-prototype-process": "A new state: A process is chosen in the New prototype dialog, so its Code row is put away and its note says what a process is. The base has no such choice and draws the dialog as it opens.",
+  "new-prototype-screens": "A new state: the New prototype dialog has a What row (Screens, A process) above Code, so it is one row taller. The base draws the dialog without it, and the dialog is centred, so every edge moves."
+}

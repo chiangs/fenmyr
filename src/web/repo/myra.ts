@@ -64,7 +64,9 @@ export async function applyNewPrototype(w: NonNullable<MyraReply['newPrototype']
     purpose = w.purpose?.trim();
   await createPrototype(f, root, {
     name,
-    stack: w.stack === 'html' ? 'html' : 'react',
+    // a process is always React, so a stack she names with it is dropped
+    stack: w.stack === 'html' && w.kind !== 'process' ? 'html' : 'react',
+    ...(w.kind === 'process' ? { kind: 'process' as const } : {}),
     ...(purpose ? { purpose } : {}),
     ...(device ? { device } : {}),
   });

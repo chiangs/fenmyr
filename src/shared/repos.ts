@@ -58,6 +58,9 @@ export type Sources = Record<string, string[]>;
 export type Proto = {
   dir: string;
   stack: 'react' | 'html';
+  // a process (people, steps and the messages between them, run from its src/flow.json) in place of screens; absent
+  // means screens. A process is always React, since it holds the process kit's views
+  kind?: 'process';
   // what it's for and the screen it's for, as the person told Myra when it was made
   purpose?: string;
   device?: 'phone' | 'tablet' | 'desktop';
@@ -66,6 +69,8 @@ export type Proto = {
   copied?: { from: string; files: number };
   // the newest build started on it: only that build's Undo shows, even when it landed while another board was open
   build?: string;
+  // a process's spec on the board as a doc card: the card's id, so the next Put spec on board updates it in place
+  spec?: string;
 };
 
 const MAX_SOURCE_FILES = 200;
@@ -147,15 +152,18 @@ export function readProto(x: unknown): Proto | null {
       isRecord(x.copied) && typeof x.copied.from === 'string'
         ? { from: x.copied.from.slice(0, 200), files: typeof x.copied.files === 'number' ? x.copied.files : 0 }
         : null,
-    build = typeof x.build === 'string' && x.build.length <= 64 ? x.build : '';
+    build = typeof x.build === 'string' && x.build.length <= 64 ? x.build : '',
+    spec = typeof x.spec === 'string' && x.spec.length <= 64 ? x.spec : '';
   return {
     dir: x.dir,
-    stack: STACKS.find(s => s === x.stack) ?? 'react',
+    stack: x.kind === 'process' ? 'react' : (STACKS.find(s => s === x.stack) ?? 'react'),
+    ...(x.kind === 'process' ? { kind: 'process' as const } : {}),
     ...(purpose ? { purpose } : {}),
     ...(device ? { device } : {}),
     ...(Object.keys(sources).length ? { sources } : {}),
     ...(copied ? { copied } : {}),
     ...(build ? { build } : {}),
+    ...(spec ? { spec } : {}),
   };
 }
 

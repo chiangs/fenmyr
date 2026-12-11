@@ -1,0 +1,367 @@
+{
+  "v": 1,
+  "name": "Expense approval",
+  "orgs": [
+    {
+      "id": "company",
+      "name": "Company",
+      "internal": true
+    }
+  ],
+  "people": [
+    {
+      "id": "sam",
+      "name": "Sam",
+      "role": "Employee",
+      "org": "company",
+      "authority": [],
+      "sees": ["amount", "purpose", "receipt"]
+    },
+    {
+      "id": "priya",
+      "name": "Priya",
+      "role": "Manager",
+      "org": "company",
+      "authority": ["Approve expenses"],
+      "sees": ["amount", "purpose", "receipt"]
+    },
+    {
+      "id": "jo",
+      "name": "Jo",
+      "role": "Finance",
+      "org": "company",
+      "authority": ["Approve over £1,000"],
+      "sees": ["amount", "purpose"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "amount",
+      "label": "Amount",
+      "type": "money"
+    },
+    {
+      "id": "purpose",
+      "label": "Purpose",
+      "type": "text"
+    },
+    {
+      "id": "receipt",
+      "label": "Receipt",
+      "type": "yesno"
+    },
+    {
+      "id": "reason",
+      "label": "Reason for rejecting",
+      "type": "text"
+    }
+  ],
+  "steps": [
+    {
+      "id": "submit",
+      "name": "Submit expense",
+      "by": "sam",
+      "takes": 0.1
+    },
+    {
+      "id": "approve",
+      "name": "Manager approves",
+      "by": "priya",
+      "needs": "Approve expenses",
+      "uses": ["amount", "purpose", "receipt"],
+      "takes": 24
+    },
+    {
+      "id": "finance",
+      "name": "Finance checks",
+      "by": "jo",
+      "needs": "Approve over £1,000",
+      "uses": ["amount", "receipt"],
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "takes": 25
+    },
+    {
+      "id": "pay",
+      "name": "Pay",
+      "by": "jo",
+      "needs": "Release payments",
+      "takes": 48
+    }
+  ],
+  "ends": [
+    {
+      "id": "paid",
+      "name": "Paid"
+    },
+    {
+      "id": "rejected",
+      "name": "Rejected"
+    }
+  ],
+  "moves": [
+    {
+      "id": "w-under",
+      "from": "submit",
+      "to": "pay",
+      "if": {
+        "field": "amount",
+        "op": "<",
+        "value": 100
+      },
+      "label": "under £100"
+    },
+    {
+      "id": "w-over-100",
+      "from": "submit",
+      "to": "approve",
+      "if": {
+        "field": "amount",
+        "op": ">=",
+        "value": 100
+      },
+      "label": "£100 or more"
+    },
+    {
+      "id": "w-reject",
+      "from": "approve",
+      "to": "rejected",
+      "choice": "Reject",
+      "label": "rejected"
+    },
+    {
+      "id": "w-small",
+      "from": "approve",
+      "to": "pay",
+      "choice": "Approve",
+      "if": {
+        "field": "amount",
+        "op": "<=",
+        "value": 1001
+      },
+      "label": "£1,000 or less"
+    },
+    {
+      "id": "w-big",
+      "from": "approve",
+      "to": "finance",
+      "choice": "Approve",
+      "if": {
+        "field": "amount",
+        "op": ">",
+        "value": 1000
+      },
+      "label": "over £1,000"
+    },
+    {
+      "id": "w-finance-ok",
+      "from": "finance",
+      "to": "pay",
+      "choice": "Approve",
+      "label": "approved"
+    },
+    {
+      "id": "w-finance-no",
+      "from": "finance",
+      "to": "rejected",
+      "choice": "Reject"
+    },
+    {
+      "id": "w-paid",
+      "from": "pay",
+      "to": "paid"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "chase",
+      "at": "approve",
+      "after": 72,
+      "every": 24,
+      "send": "reminder"
+    }
+  ],
+  "messages": [
+    {
+      "id": "new",
+      "to": "priya",
+      "via": "email",
+      "on": {
+        "enter": "approve"
+      },
+      "subject": "New expense to approve",
+      "text": "Sam claimed {amount} for {purpose}. Receipt attached."
+    },
+    {
+      "id": "with-priya",
+      "to": "sam",
+      "via": "email",
+      "on": {
+        "enter": "approve"
+      },
+      "subject": "Your expense is with Priya",
+      "text": "We’ll tell you as soon as she decides."
+    },
+    {
+      "id": "reminder",
+      "to": "priya",
+      "via": "email",
+      "on": {
+        "reminder": "chase"
+      },
+      "subject": "Sam’s expense is waiting on you",
+      "text": "It has waited {waited}."
+    },
+    {
+      "id": "to-finance",
+      "to": "jo",
+      "via": "email",
+      "on": {
+        "enter": "finance"
+      },
+      "subject": "Expense over £1,000 to check",
+      "text": "{amount} for {purpose}, approved by Priya."
+    },
+    {
+      "id": "rejected",
+      "to": "sam",
+      "via": "email",
+      "on": {
+        "end": "rejected"
+      },
+      "subject": "Your expense was rejected",
+      "text": "Your expense of {amount} was rejected: {reason}"
+    },
+    {
+      "id": "paid",
+      "to": "sam",
+      "via": "email",
+      "on": {
+        "end": "paid"
+      },
+      "subject": "Paid",
+      "text": "{amount} is on its way to your account."
+    }
+  ],
+  "rules": [
+    {
+      "id": "under-100",
+      "text": "Under £100 is paid without approval.",
+      "if": {
+        "field": "amount",
+        "op": "<",
+        "value": 100
+      },
+      "must": {
+        "not": {
+          "visited": "approve"
+        }
+      }
+    },
+    {
+      "id": "finance-first",
+      "text": "Over £1,000 is paid only after finance approves.",
+      "if": {
+        "all": [
+          {
+            "field": "amount",
+            "op": ">",
+            "value": 1000
+          },
+          {
+            "ended": "paid"
+          }
+        ]
+      },
+      "must": {
+        "visited": "finance"
+      }
+    },
+    {
+      "id": "say-why",
+      "text": "Every rejection tells Sam why.",
+      "if": {
+        "ended": "rejected"
+      },
+      "must": {
+        "field": "reason",
+        "op": "set"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "lunch",
+      "name": "Team lunch",
+      "values": {
+        "amount": 99,
+        "purpose": "Team lunch",
+        "receipt": true
+      }
+    },
+    {
+      "id": "train",
+      "name": "Train to York",
+      "values": {
+        "amount": 100,
+        "purpose": "Train to York",
+        "receipt": true
+      },
+      "choices": {
+        "approve": "Approve"
+      }
+    },
+    {
+      "id": "laptop",
+      "name": "Laptop stand",
+      "values": {
+        "amount": 1000,
+        "purpose": "Laptop stand",
+        "receipt": true
+      },
+      "choices": {
+        "approve": "Approve"
+      }
+    },
+    {
+      "id": "taxi",
+      "name": "Taxi and hotel",
+      "values": {
+        "amount": 1001,
+        "purpose": "Taxi and hotel",
+        "receipt": true
+      },
+      "choices": {
+        "approve": "Approve"
+      }
+    },
+    {
+      "id": "conference",
+      "name": "Conference, no receipt",
+      "values": {
+        "amount": 1250,
+        "purpose": "Conference",
+        "receipt": false,
+        "reason": "No receipt"
+      },
+      "choices": {
+        "approve": "Approve",
+        "finance": "Reject"
+      }
+    },
+    {
+      "id": "away",
+      "name": "Hotel, Priya away",
+      "values": {
+        "amount": 400,
+        "purpose": "Hotel",
+        "receipt": true
+      },
+      "choices": {
+        "approve": "Approve"
+      },
+      "takes": {
+        "approve": 96
+      }
+    }
+  ]
+}

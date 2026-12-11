@@ -32,6 +32,7 @@ updates:
         patterns:
           - "react"
           - "react-dom"
+          - "@types/react"
         update-types:
           - minor
           - patch

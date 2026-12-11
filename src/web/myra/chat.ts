@@ -139,21 +139,28 @@ type Asked = {
 // vaults and the web the question was sent with. `sees`: a question asked again keeps what it was first sent with. A
 // plain yes or no they typed to a waiting plan is answered here, with no request to Claude; a button such as an old
 // "Yes" may be about something else, so it goes to her with the plan. `echo`: false for the app's own words, which add no
-// line as the person's (`confirmed` also sends a go-ahead to spend credits). `lyrics`: sent with this question alone.
-export function ask(q: string, confirmed = false, sees?: Sees, typed = false, echo = true, lyrics: SongLyrics[] = []) {
+// line as the person's, or the words to show for it (`confirmed` also sends a go-ahead to spend credits). `lyrics`: sent with this question alone.
+export function ask(
+  q: string,
+  confirmed = false,
+  sees?: Sees,
+  typed = false,
+  echo: boolean | string = true,
+  lyrics: SongLyrics[] = [],
+) {
   const answered = typed && !confirmed ? answerPlan(q) : null;
   if (answered !== null) return answered;
   const asked: Asked = {
     q,
     confirmed,
-    did: confirmed || isReadingAsk(q) ? [] : actOnSentence(q),
+    did: confirmed || isReadingAsk(q) || sees?.tries ? [] : actOnSentence(q),
     sees: sees ?? vibeSees(session.board.id, takeSees()),
     board: session.board.id,
     words: typed && !confirmed ? q : '',
     cleared: clearedCount(),
   };
   if (!chatOpen()) myraOpen(true);
-  const mine = confirmed || !echo ? undefined : addMsg('me', q),
+  const mine = confirmed || !echo ? undefined : addMsg('me', typeof echo === 'string' ? echo : q),
     run = new AskRun(asked.board, mine);
   // stoppable from now until it ends, whichever way, so one waiting behind another can be stopped too
   return Turn.take(turn => answer(turn, asked, run, lyrics).finally(() => run.end()), session.board.id);
@@ -178,8 +185,8 @@ function actOnSentence(q: string) {
 
 async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[]) {
   const { q, confirmed, did, sees } = asked,
-    // the words /vibe sends aren't a request to tidy, set a timer or play an animation
-    heard = isReadingAsk(q) ? '' : q;
+    // the words /vibe sends, and the changes put on the board, aren't a request to tidy, set a timer or play an animation
+    heard = isReadingAsk(q) || sees.tries ? '' : q;
   // every way out before her answer arrives gives the message back, so a long one is never lost
   const unsent = () => giveBack({ board: asked.board, words: asked.words, added: sees.added, cleared: asked.cleared });
   const cannot = (why: string) => {

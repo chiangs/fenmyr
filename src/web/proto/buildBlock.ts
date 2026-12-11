@@ -1,11 +1,13 @@
-import { type BuildRecord, buildHead, buildState, fileLines } from '../../shared/build.ts';
+import { type BuildRecord, buildHead, buildState, fileLines, putBackWords } from '../../shared/build.ts';
 import { type ContextUse, leftWords, partWords, readList, shareWords } from '../../shared/contextFit.ts';
+import { missedWords } from '../../shared/triedChanges.ts';
+import { unaskedWords } from '../../shared/unasked.ts';
 import { VIBE_LINE } from '../../shared/vibe.ts';
 import { session } from '../core/state.ts';
 import type { Button, Mark, Piece } from '../myra/acts.ts';
 import { leftOutButton } from '../myra/leftOut.ts';
 import { noteHeard } from '../myra/status.ts';
-import { fixButton, stoppedUndo } from './buildButtons.ts';
+import { fixButton, keepBuildButton, stoppedUndo, tryAgainButton } from './buildButtons.ts';
 import { checkShown } from './buildCheck.ts';
 import { focusBlock } from './buildRecord.ts';
 import { cancel, liveOf } from './buildSlot.ts';
@@ -84,12 +86,23 @@ function phasePieces(a: BuildRecord): Piece[] {
         ),
       ];
     case 'built': {
-      const outside = s.end.outside.length
+      const kept = [
+          ...(s.end.putBack?.length ? [putBackWords(s.end.putBack)] : []),
+          ...(s.end.unasked ? [unaskedWords(s.end.unasked)] : []),
+        ],
+        missed = s.end.missed?.length ? [missedWords(s.end.missed)] : [],
+        outside = s.end.outside.length
           ? [`Also changed outside this prototype: ${s.end.outside.join(', ')}. Undo this build won’t put that back.`]
           : [],
         check = checkShown(a),
         checks = check ? [check.line] : [],
-        marks = [...files.map((): Mark => 'done'), ...outside.map((): Mark => 'bad'), ...(check ? [check.mark] : [])];
+        marks = [
+          ...files.map((): Mark => 'done'),
+          ...kept.map((): Mark => 'done'),
+          ...missed.map((): Mark => 'bad'),
+          ...outside.map((): Mark => 'bad'),
+          ...(check ? [check.mark] : []),
+        ];
       // a click on a card mustn't take the record with it
       const links = s.end.from.slice(0, MAX_FROM).flatMap((id): Button[] => {
         const b = sourceButton(id);
@@ -97,9 +110,10 @@ function phasePieces(a: BuildRecord): Piece[] {
       });
       const made: Piece[] = links.length ? [{ slot: 'sources', head: 'Made from', links }] : [];
       // the record says when it no longer shows: a click mustn't take the record with it
-      const fix = fixButton(a),
-        fixing: Piece[] = fix ? [{ slot: 'other', button: { ...fix, after: 'stay' } }] : [];
-      return [box([...files, ...outside, ...checks], marks), ...fixing, ...made];
+      const fixing = [keepBuildButton(a), tryAgainButton(a), fixButton(a)].flatMap((b): Piece[] =>
+        b ? [{ slot: 'other', button: { ...b, after: 'stay' } }] : [],
+      );
+      return [box([...files, ...kept, ...missed, ...outside, ...checks], marks), ...fixing, ...made];
     }
     case 'failed':
       return [box(files)];

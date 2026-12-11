@@ -57,6 +57,21 @@ export async function repoOps(t: Smoke) {
       const head = committed.kind === 'repo' ? (committed.head ?? '') : '';
       const atCommit = await F.protoAtCommit({ root: repo, dir: proto.dir, commit: head });
       const notCommit = await refused(F.protoAtCommit({ root: repo, dir: proto.dir, commit: 'HEAD~1; rm -rf /' }));
+      const onlyThese = await F.protoAtCommit({
+        root: repo,
+        dir: proto.dir,
+        commit: head,
+        only: ['src/tweaks.json', 'src/nothing.json'],
+      });
+      // the controls as a commit had them come back over what stands there now, which only a snapshot may name
+      await F.protoWriteTweaks({
+        root: repo,
+        dir: proto.dir,
+        json: '{"size":{"kind":"number","label":"Size","value":9}}',
+      });
+      const keptBuild = await F.protoKeepBuild({ root: repo, dir: proto.dir, commit: head });
+      const keptTweaks = JSON.parse(await F.protoRead({ root: repo, dir: proto.dir, file: 'src/tweaks.json' }));
+      const notSnapshot = await refused(F.protoKeepBuild({ root: repo, dir: proto.dir, commit: 'HEAD~1; rm -rf /' }));
       const last = await F.protoLastChange({ root: repo, dir: proto.dir });
       const fetched = await F.gitFetch({ root: repo, account: '' });
       const noPush = await refused(F.gitPush({ root: repo, account: '' }));
@@ -99,6 +114,9 @@ export async function repoOps(t: Smoke) {
         head: /^[0-9a-f]{40}$/.test(head),
         atCommit: Object.keys(atCommit).sort(),
         notCommit,
+        onlyThese: Object.keys(onlyThese).sort(),
+        keptBuild: keptBuild.kind === 'kept' && keptTweaks.size.value === 3,
+        notSnapshot,
         last: last.subject,
         fetched: fetched.kind,
         noPush,
@@ -143,6 +161,9 @@ export async function repoOps(t: Smoke) {
     committed: r.head,
     atCommit: r.atCommit.includes('src/App.tsx') && r.atCommit.includes('index.html'),
     notACommit: /isn't a commit/.test(r.notCommit),
+    atCommitOnly: r.onlyThese.join() === 'src/tweaks.json',
+    buildKept: r.keptBuild,
+    keepNeedsASnapshot: /isn't a snapshot/.test(r.notSnapshot),
     lastChange: r.last === 'Smoke flow',
     fetchWithoutGitHub: r.fetched === 'repo',
     pushNeedsGitHub: /GitHub/.test(r.noPush),
@@ -161,6 +182,47 @@ export async function repoOps(t: Smoke) {
       r.kept.upstream === 'origin/prototype/smoke-keep' &&
       !!r.kept.head &&
       pushed === r.kept.head,
+  });
+
+  // A process prototype is the React starter with the process kit in its src/: made, found as a process, and put back
+  // when its engine folder is gone, while plain HTML is refused for it.
+  const made = await page.evaluate(async repo => {
+    const F = window.Fenmyr,
+      codeOf = (p: Promise<unknown>) =>
+        p.then(
+          () => 'accepted',
+          (e: unknown) => String(Reflect.get(Object(e), 'code')),
+        );
+    const process = await F.protoCreate({ root: repo, name: 'Smoke process', stack: 'react', kind: 'process' });
+    const found = (await F.protoFind({ root: repo })).find(f => f.dir === process.dir);
+    const html = await codeOf(
+      F.protoCreate({ root: repo, name: 'Smoke html process', stack: 'html', kind: 'process' }),
+    );
+    const screens = await F.protoCreate({ root: repo, name: 'Smoke screens', stack: 'react' });
+    return { process, found: found ?? null, html, screens };
+  }, repo);
+  const at = (file: string) => path.join(repo, made.process.dir, file);
+  const kit = ['src/flow.json', 'src/kit.json', 'src/engine/flow.ts', 'src/engine/parse.ts', 'src/App.tsx'];
+  const had = kit.every(f => fs.existsSync(at(f)));
+  const app = fs.readFileSync(at('src/App.tsx'), 'utf8');
+  const noKitFor = (dir: string) => !fs.existsSync(path.join(repo, dir, 'src', 'engine'));
+  fs.rmSync(at('src/engine'), { recursive: true });
+  const back = await page.evaluate(
+    (a: { repo: string; dir: string }) =>
+      window.Fenmyr.protoRestore({ root: a.repo, dir: a.dir, name: 'Smoke process', stack: 'react', kind: 'process' }),
+    { repo, dir: made.process.dir },
+  );
+  t.checkAll('repoOpsProcess', {
+    created: made.process.dir === 'prototypes/smoke-process' && made.process.kind === 'process',
+    reactStack: made.process.stack === 'react',
+    kitOnDisk: had,
+    kitsApp: /parseFlow/.test(app) && !/Select cards on the board/.test(app),
+    foundAsProcess: made.found?.kind === 'process' && made.found.stack === 'react',
+    htmlRefused: made.html === 'bad-args',
+    htmlLeftNothing: !fs.existsSync(path.join(repo, 'prototypes', 'smoke-html-process')),
+    screensHaveNoKit: made.screens.kind === undefined && noKitFor(made.screens.dir),
+    restoredFresh: back === 'fresh',
+    engineBack: kit.every(f => fs.existsSync(at(f))),
   });
 }
 

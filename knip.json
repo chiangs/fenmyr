@@ -8,8 +8,16 @@
     "tools/code-map/{build,check,query}.ts",
     "tools/code-map/page/main.ts",
     ".claude/hooks/*.ts",
-    "src/web/main.ts"
+    "src/web/main.ts",
+    "src/kit/process/App.tsx"
   ],
-  "project": ["src/**/*.ts", "tests/**/*.ts", "tools/**/*.ts", "!tools/editor/**", ".claude/hooks/*.ts"],
-  "ignoreDependencies": ["@phosphor-icons/core", "@tailwindcss/browser", "react", "react-dom"]
+  "project": [
+    "src/**/*.ts",
+    "src/kit/**/*.tsx",
+    "tests/**/*.ts",
+    "tools/**/*.ts",
+    "!tools/editor/**",
+    ".claude/hooks/*.ts"
+  ],
+  "ignoreDependencies": ["@phosphor-icons/core", "@tailwindcss/browser", "react-dom"]
 }

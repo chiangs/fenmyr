@@ -1,10 +1,12 @@
 import type { Card, Project } from '../../shared/model.ts';
-import { freshCopies } from '../canvas/clipboard.ts';
+import { looksLikeProcess } from '../../shared/processSeed.ts';
+import { freshCopies, gathered } from '../canvas/clipboard.ts';
 import { appState, session } from '../core/state.ts';
 import { createProject, currentPlace } from '../library/create.ts';
 import { chirp } from '../myra/say.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
+import { inSection } from '../wireframe/sections.ts';
 import { linkRepo } from './link.ts';
 import { readyToBuild } from './needs.ts';
 import { newPrototypeIn, newPrototypingFolder, type Seed } from './prototypes.ts';
@@ -16,11 +18,32 @@ async function startPrototype(first: Project, seed?: Seed): Promise<void> {
   if (!p.repo) return linkRepo(p, () => startPrototype(p, seed));
   const f =
     appState.folders.find(x => x.project === p.id && x.kind === 'prototyping') ?? (await newPrototypingFolder(p));
-  if (f) newPrototypeIn(f, seed);
+  if (f) newPrototypeIn(f, seed, '', seed && looksLikeProcess(seed) ? 'process' : undefined);
 }
 
-// Prototype this: copies of these cards (frames bring their pieces) start a new prototype, in this board's project
-export const prototypeThis = (cards: Card[]) => startPrototypeHere(freshCopies(cards));
+// What Prototype this and Myra's offer bring from a board: the cards picked and, for each section, what sits in it, down
+// through sections inside sections. Copy and paste still copy a section alone.
+export function withSections(picked: Card[]): Card[] {
+  const ids = new Set<string>();
+  const take = (c: Card) => {
+    if (ids.has(c.id)) return;
+    ids.add(c.id);
+    if (c.type === 'section') inSection(c).forEach(take);
+  };
+  picked.forEach(take);
+  // as they sit on the board, so a section stays behind what it holds
+  return session.board.cards.filter(c => ids.has(c.id));
+}
+
+// copies of the picked cards with what their sections hold, and the wires between them, with new ids
+export const seedFrom = (picked: Card[]) => freshCopies(withSections(picked));
+
+// whether the picked cards, with what their sections hold, read as a process
+export const readsAsProcess = (picked: Card[]) => looksLikeProcess(gathered(withSections(picked)));
+
+// Prototype this: copies of these cards (frames bring their pieces, sections what sits in them) start a new prototype, in
+// this board's project, a process when they read as one
+export const prototypeThis = (cards: Card[]) => startPrototypeHere(seedFrom(cards));
 
 // the project the person is in, or one they choose, once Myra can build
 export function startPrototypeHere(seed?: Seed) {

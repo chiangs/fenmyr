@@ -1,6 +1,7 @@
 import { type BuildEvent, readBuildEvent, wasStopped } from '../../shared/build.ts';
 import { guidesOf } from '../../shared/guides.ts';
 import type { Board } from '../../shared/model.ts';
+import type { TriedChange } from '../../shared/triedChanges.ts';
 import { vibeRequest } from '../../shared/vibe.ts';
 import { uid } from '../core/base.ts';
 import { appState, session } from '../core/state.ts';
@@ -45,24 +46,25 @@ type End = Extract<BuildEvent, { type: 'done' | 'error' }>;
 // `brought`: the cards a new prototype brought, and none when it brought none. `synced`: the repo was checked against
 // GitHub just now (beforeBuild), so this is the go-ahead. `vibe`: a vibe build, which keeps the board's rules and sets
 // its design aside and is sent Myra's reading with the request, which stays the short one everywhere else. The request
-// waits its turn, so what its build needs from the board is read now.
+// waits its turn, so what its build needs from the board is read now. `tries`: the changes tried on a process that this
+// build puts on the board, which its flow is checked against.
 export async function startBuild(
   request: string,
   cards: readonly string[] | { brought: readonly string[] } | null,
-  opts: { synced?: boolean; vibe?: { reading: string } } = {},
+  opts: { synced?: boolean; vibe?: { reading: string }; tries?: readonly TriedChange[] } = {},
 ): Promise<void> {
   const b = session.board;
   const root = b ? rootOf(b) : null;
   if (b?.kind !== 'prototype' || !root) return;
-  const { vibe } = opts;
+  const { vibe, tries } = opts;
   // pulling under a build that runs or waits would change its files
   if (!opts.synced && !building()) {
-    return beforeBuild(b, { request, vibe }, () => startBuild(request, cards, { synced: true, vibe }));
+    return beforeBuild(b, { request, vibe }, () => startBuild(request, cards, { synced: true, vibe, tries }));
   }
   // the board's own rules and design go as guides, so the builder isn't given them again among the cards
   const sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),
     { items, briefs } = buildBriefs(b, sel, cards !== null && 'brought' in cards);
-  const { dir, stack, purpose = '', device = '' } = b.proto,
+  const { dir, stack, kind, purpose = '', device = '' } = b.proto,
     build = uid();
   const w: Waiting = {
     build,
@@ -75,12 +77,15 @@ export async function startBuild(
       root,
       dir,
       stack,
+      ...(kind ? { kind } : {}),
       request: vibe ? vibeRequest(request, vibe.reading) : request,
       purpose,
       device,
       cards: briefs,
       guides: guidesOf(b.cards),
       vibe: vibe !== undefined,
+      // only a process is checked against what was tried, and only when it was asked to put some on the board
+      ...(kind === 'process' && tries?.length ? { tries: [...tries] } : {}),
       build,
       board: b.id,
     },

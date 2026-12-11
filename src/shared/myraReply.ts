@@ -116,10 +116,14 @@ const reply = z.looseObject({
   keepLook: opt(z.boolean()),
   git: opt(z.looseObject({ action: txt, message: txt })),
   install: opt(z.looseObject({ packages: opt(z.array(z.string())) })),
-  newPrototype: opt(z.looseObject({ name: txt, stack: txt, purpose: txt, device: txt, project: txt, folder: txt })),
+  // kind: "process" makes a process; anything else, or none, is screens
+  newPrototype: opt(
+    z.looseObject({ name: txt, kind: txt, stack: txt, purpose: txt, device: txt, project: txt, folder: txt }),
+  ),
   offerPrototype: opt(
     z.looseObject({
       name: txt,
+      kind: txt,
       stack: txt,
       device: txt,
       purpose: txt,
@@ -195,6 +199,8 @@ const reply = z.looseObject({
       }),
     ]),
   ),
+  // the words on a wire that is already there, found by the two cards it joins, in either order; none takes them off
+  wires: list(z.looseObject({ a: z.string(), b: z.string(), label: txt })),
   screens: list(z.unknown()),
   images: list(z.looseObject({ url: z.string(), x: num, y: num, caption: txt })),
   vaultNotes: list(z.looseObject({ vault: txt, path: txt })),
@@ -227,7 +233,8 @@ export function vibeOffer(
   reading: string,
 ): ProtoOffer | null {
   const name = hers?.name?.trim() || what.replace(/^./u, c => c.toUpperCase());
-  return readOffer({ ...hers, name, from, build: what, vibe: reading });
+  // a vibe is a look, so it is never a process, whatever she says
+  return readOffer({ ...hers, kind: undefined, name, from, build: what, vibe: reading });
 }
 
 const MAX_PAGES = 6;

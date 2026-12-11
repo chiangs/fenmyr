@@ -1,5 +1,5 @@
 import { type BuildRecord, checkFailed } from '../../shared/build.ts';
-import type { ChatAction, ChatMsg } from '../../shared/chat.ts';
+import { type ChatAction, type ChatMsg, startedBuilds } from '../../shared/chat.ts';
 import type { Board } from '../../shared/model.ts';
 import { session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
@@ -10,13 +10,14 @@ import { noEmoji } from '../myra/replyText.ts';
 import { type SayAction, say } from '../myra/say.ts';
 import { noteHeard, noteStatus, startJob } from '../myra/status.ts';
 import { rootOf } from '../repo/codeFolder.ts';
-import { focusBlock, recordIn, recordOf, redrawBlock, undone } from './buildRecord.ts';
+import { focusBlock, keptBuild, recordIn, recordOf, redrawBlock, undone } from './buildRecord.ts';
 import { runningBuild } from './buildSlot.ts';
 import { hostBusy, stillBuilding } from './buildWait.ts';
 import { renderCode } from './code.ts';
 import { askCommit } from './gitActions.ts';
 import { renderGitBar } from './gitbar.ts';
 import { renderPreview } from './preview.ts';
+import { sendTries } from './triesAsk.ts';
 
 // The buttons a build leaves: Undo this build, Explain the code and Commit under her line, Undo this build on the block
 // of a build Fenmyr closed on, and Fix the errors on the block of one whose preview check failed. Each shows only while
@@ -74,6 +75,45 @@ export function buildUndoButton(a: BuildUndo): Omit<Button, 'after'> | null {
     held: () => stillBuilding(b, 'undo'),
     run: () => undo(b, root, a.snapshot, a.build),
   };
+}
+
+// The newest build to have started or be running. A build that changed nothing once its parts were put back isn't the
+// board's `proto.build`, which goes back to the one before, and it is this one's version that Keep the build's version brings.
+const lastBuild = (b: Prototype) => {
+  const r = runningBuild();
+  return r?.board === b.id ? r.build : startedBuilds(b.chat ?? []).at(-1)?.build;
+};
+
+/** Keep the build's version on the block of a process build that put parts of its flow back because no changed card asked
+ *  for them: the flow, controls and board as the build wrote them come back. Only for the newest build while it isn't
+ *  undone, since the build's files are the folder's, and it goes once kept, which the record says. */
+export function keepBuildButton(a: BuildRecord): Omit<Button, 'after'> | null {
+  const b = openProto(a.board),
+    root = b && rootOf(b),
+    note = a.end?.kind === 'built' ? a.end.unasked : undefined;
+  if (!b || !root || note?.kind !== 'back' || note.kept || a.undone || lastBuild(b) !== a.build) return null;
+  return {
+    label: 'Keep the build’s version',
+    quiet: true,
+    held: () => stillBuilding(b, 'keep the build’s version'),
+    run: async () => {
+      const done = await Fenmyr.protoKeepBuild({ root, dir: b.proto.dir, commit: note.commit });
+      if (done.kind === 'busy') return hostBusy('keep the build’s version');
+      await changeBoard(b.id, keptBuild(a.build));
+      await refreshPanes();
+      return say('I’ve kept the build’s version', 5000);
+    },
+  };
+}
+
+/** Try again on the block of a process build that didn't make some of the changes it was sent to put on the board: it asks
+ *  her once more with just those, as the Put these on the board that began them did. Only for the newest build, which the
+ *  folder still has, while it isn't undone. */
+export function tryAgainButton(a: BuildRecord): Omit<Button, 'after'> | null {
+  const b = openProto(a.board),
+    missed = a.end?.kind === 'built' ? a.end.missed : undefined;
+  if (!b || !rootOf(b) || !missed?.length || a.undone || lastBuild(b) !== a.build) return null;
+  return { label: 'Try again', run: () => sendTries(b, missed) };
 }
 
 type Commit = Extract<ChatAction, { kind: 'commit' }>;

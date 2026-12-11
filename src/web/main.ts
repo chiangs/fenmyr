@@ -59,6 +59,8 @@ import { initZoomMenu } from './panels/zoomMenu.ts';
 import { initOsWords } from './platform/osWords.ts';
 import { initPhone } from './platform/phone.ts';
 import { initWindowButtons } from './platform/windowButtons.ts';
+import { initSpecCard } from './proto/specCard.ts';
+import { initTriesPut } from './proto/triesPut.ts';
 import { initSelbar } from './selbar/selbar.ts';
 import { initAbout } from './settings/about.ts';
 import { initColours } from './settings/colors.ts';
@@ -164,6 +166,8 @@ const STEPS: Step[] = [
   ['doc editor', initDocEditor],
   ['Word export', initWordExport],
   ['doc menus', initDocMenus],
+  ['spec card', initSpecCard],
+  ['tries on the board', initTriesPut],
   ['selection bar', initSelbar],
   ['colour picker', initColourPicker],
   ['boxes', initBoxes],

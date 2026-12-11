@@ -33,8 +33,21 @@ function freeDir(root: string, base: string) {
   return `prototypes/${slug}`;
 }
 
-// Makes the prototype's folder, and the files every prototype shares in prototypes/ where the repo lacks them.
-export async function create(root: string, name: string, stack: Proto['stack']): Promise<Proto> {
+// The starter's files, and for a process the kit's over them, by path inside the prototype's folder.
+// The name lands in HTML and JSX text, where these characters mean something.
+const startFiles = (stack: Proto['stack'], name: string, kit: Record<string, string> | null) => ({
+  ...STARTERS[stack](name.replace(/[<>&{}]/g, '')),
+  ...kit,
+});
+
+// Makes the prototype's folder, and the files every prototype shares in prototypes/ where the repo lacks them. `kit` is
+// the process kit's files for a process prototype, and null for screens.
+export async function create(
+  root: string,
+  name: string,
+  stack: Proto['stack'],
+  kit: Record<string, string> | null = null,
+): Promise<Proto> {
   const repo = await repoRoot(root);
   const dir = freeDir(repo, protoSlug(name));
   write(
@@ -47,9 +60,8 @@ export async function create(root: string, name: string, stack: Proto['stack']):
     ),
     false,
   );
-  // the name lands in HTML and JSX text, where these characters mean something
-  write(path.join(repo, dir), STARTERS[stack](name.replace(/[<>&{}]/g, '')), true);
-  return { dir, stack };
+  write(path.join(repo, dir), startFiles(stack, name, kit), true);
+  return { dir, stack, ...(kit ? { kind: 'process' as const } : {}) };
 }
 
 // A copied prototype board's code, put in another project's repo under a free name. Nothing is committed: the
@@ -86,7 +98,9 @@ export async function find(root: string) {
       .match(/<title>([^<]{1,100})<\/title>/)?.[1]
       ?.trim();
     const stack: Proto['stack'] = fs.existsSync(path.join(base, e.name, 'src', 'main.tsx')) ? 'react' : 'html';
-    return [{ dir, stack, name: title || e.name }];
+    // a process is React with a flow.json to run
+    const flows = stack === 'react' && fs.existsSync(path.join(base, e.name, 'src', 'flow.json'));
+    return [{ dir, stack, ...(flows ? { kind: 'process' as const } : {}), name: title || e.name }];
   });
 }
 
@@ -110,11 +124,17 @@ export async function rename(root: string, dir: string, name: string) {
 }
 
 // A missing folder back as it was at the last commit, or fresh starter files when it was never committed.
-export async function restore(root: string, dir: string, name: string, stack: Proto['stack']) {
+export async function restore(
+  root: string,
+  dir: string,
+  name: string,
+  stack: Proto['stack'],
+  kit: Record<string, string> | null = null,
+) {
   const repo = await inRepo(root, dir);
   const r = await runGit(repo, ['checkout', 'HEAD', '--', dir]);
   if (r.code === 0) return 'restored' as const;
-  write(path.join(repo, dir), STARTERS[stack](name.replace(/[<>&{}]/g, '')), true);
+  write(path.join(repo, dir), startFiles(stack, name, kit), true);
   return 'fresh' as const;
 }
 
@@ -122,8 +142,9 @@ const SKIP = new Set(['node_modules', '.git', 'dist']);
 
 const MAX_AT_COMMIT = 8_000_000;
 
-// A prototype's files at a commit, read from git: the folder on disk is never touched.
-export async function atCommit(root: string, dir: string, commit: string) {
+// A prototype's files at a commit, read from git: the folder on disk is never touched. `only` reads just those, by path
+// inside the folder.
+export async function atCommit(root: string, dir: string, commit: string, only?: readonly string[]) {
   const repo = await inRepo(root, dir);
   if (!COMMIT.test(commit)) throw new HostError('bad-args', "That isn't a commit.");
   const ls = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
@@ -131,7 +152,7 @@ export async function atCommit(root: string, dir: string, commit: string) {
   const out: Record<string, string> = {};
   let total = 0;
   for (const p of ls.out.toString('utf8').split('\0').filter(Boolean)) {
-    if (p.split('/').some(part => SKIP.has(part))) continue;
+    if (p.split('/').some(part => SKIP.has(part)) || (only && !only.includes(p.slice(dir.length + 1)))) continue;
     const r = await runGit(repo, ['show', `${commit}:${p}`]);
     total += r.out.length;
     if (r.code !== 0 || total > MAX_AT_COMMIT) break;
@@ -221,10 +242,12 @@ export async function filesSince(root: string, dir: string, commit: string): Pro
   });
 }
 
+const SNAPSHOT = /^[0-9a-f]{40,64}$/;
+
 // The folder as a snapshot had it: files added since are removed, and the index is left alone. Only the files a
 // snapshot would save now go back, so a file git ignores, such as a .env, is never touched, even one committed anyway.
 export async function undo(root: string, dir: string, commit: string) {
-  if (!/^[0-9a-f]{40,64}$/.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
+  if (!SNAPSHOT.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
   const repo = await inRepo(root, dir);
   const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
   const kept = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
@@ -235,6 +258,58 @@ export async function undo(root: string, dir: string, commit: string) {
     const r = await runGit(repo, ['restore', `--source=${commit}`, '--worktree', '--overlay', '--', dir]);
     if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t put the snapshot back.');
   }
+  return true as const;
+}
+
+// Every file changed since a snapshot, except those in `keep`, put back as the snapshot had it: a file added since is
+// removed, with the folders it leaves empty. Answers their paths inside the folder. One that can't go back fails the
+// call and is named, so a change meant to be kept out never goes unsaid.
+export async function putBackExcept(root: string, dir: string, commit: string, keep: readonly string[]) {
+  if (!SNAPSHOT.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
+  const repo = await inRepo(root, dir),
+    base = path.join(repo, dir),
+    others = (await filesSince(root, dir, commit)).map(f => f.path).filter(p => !keep.includes(p));
+  if (!others.length) return [];
+  const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]),
+    had = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
+  const cannot = (p: string) => new HostError('failed', `${p} couldn’t be put back.`);
+  // the added files first, so one that stands where the snapshot had a folder is gone before what the folder held returns
+  for (const p of others.filter(p => !had.has(`${dir}/${p}`))) {
+    try {
+      fs.rmSync(path.join(base, p), { force: true });
+      for (let up = path.dirname(path.join(base, p)); up !== base && !fs.readdirSync(up).length; up = path.dirname(up))
+        fs.rmdirSync(up);
+    } catch {
+      throw cannot(p);
+    }
+  }
+  const back = others.filter(p => had.has(`${dir}/${p}`));
+  if (back.length) {
+    // literal, so a file named with * or [ is that file
+    const r = await runGit(repo, [
+      '--literal-pathspecs',
+      'restore',
+      `--source=${commit}`,
+      '--worktree',
+      '--',
+      ...back.map(p => `${dir}/${p}`),
+    ]);
+    if (r.code !== 0) throw cannot(back.join(', '));
+  }
+  return others;
+}
+
+// The files in `names` that a snapshot holds, as it had them, over what stands in their place now: a build's own version
+// of its files, brought back after Fenmyr put parts of them back.
+export async function keepBuild(root: string, dir: string, commit: string, names: readonly string[]) {
+  if (!SNAPSHOT.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
+  const repo = await inRepo(root, dir);
+  const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
+  const had = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
+  const back = names.map(n => `${dir}/${n}`).filter(p => had.has(p));
+  if (!back.length) throw new Error('That version isn’t in this repo any more.');
+  const r = await runGit(repo, ['--literal-pathspecs', 'restore', `--source=${commit}`, '--worktree', '--', ...back]);
+  if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t put the build back.');
   return true as const;
 }
 

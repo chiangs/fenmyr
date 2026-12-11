@@ -14,7 +14,11 @@ import { claudeCode, quitting } from './claudeCode.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
 import { listModels, parseChoice } from './models.ts';
-import { filesSince, installed, snapshot } from './prototypes.ts';
+import { PROCESS_FILES, writeBoard } from './processFiles.ts';
+import { buildProcess } from './processPrompt.ts';
+import { missedTries, readAsked } from './processTries.ts';
+import { putBackUnasked } from './processUnasked.ts';
+import { filesSince, installed, putBackExcept, snapshot } from './prototypes.ts';
 import { ensureUiFiles } from './protoUi.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
 
@@ -105,6 +109,7 @@ const BUILD_LOCKS = {
   protoRename: { root: 'root', answersBusy: false },
   protoRestore: { root: 'root', answersBusy: false },
   protoUndo: { root: 'root', answersBusy: true },
+  protoKeepBuild: { root: 'root', answersBusy: true },
   protoInstall: { root: 'root', answersBusy: false },
   protoWriteTweaks: { root: 'root', answersBusy: false },
 } satisfies { [K in keyof Ops]?: Lock<K> };
@@ -133,6 +138,8 @@ export function startBuild(
     named = { build: text(a.build), board: text(a.board) };
   if (!PROTO_DIR.test(dir) || !path.isAbsolute(root))
     throw new HostError('bad-args', "That isn't a prototype's folder.");
+  // the changes a process build puts on the board, refused before anything starts when they can't be read
+  const asked = a.kind === 'process' ? readAsked(a.tries) : null;
   const key = keyOf(root);
   if (busy.has(key)) return { kind: 'busy' } as const;
   busy.add(key);
@@ -153,7 +160,9 @@ export function startBuild(
   const run = async () => {
     const s = await status(root);
     if (s.kind !== 'repo') throw new Error("This prototype's repo isn't there any more.");
-    const stack = a.stack === 'html' ? 'html' : 'react';
+    // a process is always React, and writes a flow in place of a look
+    const isProcess = a.kind === 'process',
+      stack = a.stack === 'html' && !isProcess ? 'html' : 'react';
     // before the snapshot, so a prototype older than the slider gains its files without them showing as this build's
     // change, and Undo this build leaves them
     if (stack === 'react') ensureUiFiles(path.join(s.root, dir));
@@ -172,7 +181,7 @@ export function startBuild(
         design: shared(protos, 'design.md'),
         myra: shared(protos, 'myra.md'),
         guides: readBoardGuides(a.guides),
-        vibe: a.vibe === true,
+        vibe: a.vibe === true && !isProcess,
         cards: cardsOf(a.cards),
         pictures: picturesOf(a.pictures),
         unseen: strings(a.unseen),
@@ -194,9 +203,8 @@ export function startBuild(
       fs.writeFileSync(f, Buffer.from(m[2], 'base64'));
       return [`${f} (${p.name.slice(0, 80) || 'a picture'})`];
     });
-    const prompt = buildPrototype({
+    const told = {
       request: fit.request,
-      stack,
       purpose: fit.purpose,
       device: fit.device,
       cards: fit.cards,
@@ -207,16 +215,19 @@ export function startBuild(
       boardDesign: fit.boardDesign,
       boardRules: fit.boardRules,
       ignoreRepo: fit.ignoreRepo,
-      vibe: fit.vibe,
-      packages: installed(s.root).join(', '),
       pictures: pictures.join('\n'),
-    });
+    };
+    // a process build is sent the board as a file it never changes, after the snapshot so Undo this build puts it back
+    if (isProcess) writeBoard(path.join(s.root, dir), fit.cards);
+    const prompt = isProcess
+      ? buildProcess(told)
+      : buildPrototype({ ...told, stack, vibe: fit.vibe, packages: installed(s.root).join(', ') });
     const said = await agent(
       {
         cwd: path.join(s.root, dir),
         prompt,
         readable: pictures.length ? [shots] : [],
-        access: 'edit',
+        access: isProcess ? 'process' : 'edit',
         model,
         signal: stop.signal,
       },
@@ -224,10 +235,31 @@ export function startBuild(
     ).finally(() => fs.rmSync(shots, { recursive: true, force: true }));
     // Claude Code can finish in the moment before the kill lands. The person was told it stopped, so it did.
     stop.signal.throwIfAborted();
+    // a process build changes its flow and nothing else, whatever the builder did: the rest goes back as it was
+    // and the board it was sent stays as it was sent, whatever the builder wrote there
+    if (isProcess) writeBoard(path.join(s.root, dir), fit.cards);
+    const putBack = isProcess ? await putBackExcept(s.root, dir, snap, PROCESS_FILES) : [];
+    // and what it changed in its flow that no changed card asked for goes back too, the build's own version kept aside
+    const unasked = isProcess ? await putBackUnasked(s.root, dir, snap, fit.request) : null;
+    // and the flow it is left with is checked against the changes it was sent to put on the board
+    const missed = asked ? await missedTries(s.root, dir, snap, asked) : [];
     const files = await changed(),
       strays = (await outside(s.root, dir)).filter(p => !before.has(p));
     const { text: reply, sources, next } = splitBuildReply(said);
-    end({ id, ...named, type: 'done', text: reply, snapshot: snap, files, outside: strays, sources, next });
+    end({
+      id,
+      ...named,
+      type: 'done',
+      text: reply,
+      snapshot: snap,
+      files,
+      outside: strays,
+      putBack,
+      ...(unasked ? { unasked } : {}),
+      ...(missed.length ? { missed } : {}),
+      sources,
+      next,
+    });
   };
   run().catch(async e => {
     const snapshot = saved?.snapshot ?? null;

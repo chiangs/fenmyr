@@ -3,7 +3,7 @@ import { PERSONA } from './prompts.ts';
 
 // said after the cards when some were left out to fit the model's window, so the builder knows the board has more than
 // it was shown
-const cardsLeftOut = (n: number) =>
+export const cardsLeftOut = (n: number) =>
   n > 0 ? `\n(${n} more ${n === 1 ? 'card was' : 'cards were'} left out to fit the model's context.)` : '';
 
 // what a repo document says when the board ignores its text, and its own takes the place
@@ -18,7 +18,7 @@ const repoDocument = (text: string, ignored: boolean, own: keyof typeof NOT_USED
 // What a build is told, all of it data from the board. left: how many cards didn't fit. design and myra: the repo's
 // files, empty when the board ignores them; boardDesign and boardRules: the board's own words for each, which win where
 // they differ. vibe: a vibe build, where the design is left out and the builder makes the look its own.
-type Build = {
+export type Build = {
   request: string;
   stack: 'react' | 'html';
   purpose: string;
@@ -36,7 +36,7 @@ type Build = {
   pictures: string;
 };
 
-const FOLLOW_GUIDES =
+export const FOLLOW_GUIDES =
   "Follow DESIGN and HOW TO WORK HERE below wherever they say something, and this prototype's own design and rules after each: where they differ, this prototype's own win.";
 const FOLLOW_RULES =
   "Follow HOW TO WORK HERE below wherever it says something, and this prototype's own rules after it: where they differ, this prototype's own win.";
@@ -56,13 +56,21 @@ const vibeRules = (stack: Build['stack']) => `
 
 const DESIGN_SET_ASIDE = 'DESIGN: set aside for this vibe build.';
 
-const designSections = (
+export const designSections = (
   a: Pick<Build, 'design' | 'boardDesign' | 'ignoreRepo'>,
 ) => `DESIGN (prototypes/design.md, shared by every prototype in the repo):
 ${repoDocument(a.design, a.ignoreRepo.design, 'design', 'none yet')}
 
 THIS PROTOTYPE'S OWN DESIGN (from its board; where it differs from DESIGN, this wins):
 ${a.boardDesign || 'none'}`;
+
+export const rulesSections = (
+  a: Pick<Build, 'myra' | 'boardRules' | 'ignoreRepo'>,
+) => `HOW TO WORK HERE (prototypes/myra.md):
+${repoDocument(a.myra, a.ignoreRepo.rules, 'rules', 'nothing yet')}
+
+THIS PROTOTYPE'S OWN RULES (from its board; where they differ from HOW TO WORK HERE, these win):
+${a.boardRules || 'none'}`;
 
 // What Claude Code is told when Myra builds or changes a prototype. Everything about the person's board arrives as data.
 export const buildPrototype = (a: Build) => {
@@ -102,9 +110,5 @@ ${a.errors || 'none'}
 
 ${designs}
 
-HOW TO WORK HERE (prototypes/myra.md):
-${repoDocument(a.myra, a.ignoreRepo.rules, 'rules', 'nothing yet')}
-
-THIS PROTOTYPE'S OWN RULES (from its board; where they differ from HOW TO WORK HERE, these win):
-${a.boardRules || 'none'}`;
+${rulesSections(a)}`;
 };

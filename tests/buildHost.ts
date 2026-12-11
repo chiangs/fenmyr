@@ -96,6 +96,7 @@ assert.deepStrictEqual(
 assert.deepStrictEqual(done.next, ['Add a total', 'Show a receipt'], 'the builder’s next steps');
 assert.equal(done.text, 'I added the total from your Checkout note.', 'neither closing line stays in her words');
 assert.deepStrictEqual(done.sources, { 'src/App.tsx': ['n1'] });
+assert.deepStrictEqual(done.putBack, [], 'a screens build puts nothing back');
 assert.deepStrictEqual(
   readBuildEvent(JSON.parse(JSON.stringify(done))),
   done,
@@ -241,6 +242,7 @@ assert.deepStrictEqual(
       'src/D.tsx',
     ],
     outside: ['README.md', 3],
+    putBack: ['src/Extra.ts', '../elsewhere.ts', 4],
     sources: { 'src/App.tsx': ['n1'], '/etc/passwd': ['n2'] },
     next: ['One', ' ', 'x'.repeat(81), 'Two', 'Three', 'Four'],
   }),
@@ -256,6 +258,7 @@ assert.deepStrictEqual(
       { kind: 'binary', path: 'logo.png' },
     ],
     outside: ['README.md'],
+    putBack: ['src/Extra.ts'],
     sources: { 'src/App.tsx': ['n1'] },
     next: ['One', 'Two', 'Three'],
   },

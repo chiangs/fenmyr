@@ -148,7 +148,8 @@ function draw(el: HTMLElement) {
   const shown = Object.entries(knobs).flatMap(([key, k]) => (k.kind === 'custom' ? [] : [field(key, k, current)])),
     fields = shown.join('');
   el.classList.remove('then');
-  el.hidden = !Object.keys(knobs).length;
+  // a prototype whose only controls are its own, inside the frame, has nothing to draw until one is moved and can be kept
+  el.hidden = fields === '' && !knobsChanged();
   el.innerHTML = `${fields}<div class="kb-acts"></div>`;
   placeSegs(el);
   drawActs(el);
