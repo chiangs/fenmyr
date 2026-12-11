@@ -14,6 +14,9 @@ type Row = { t: number; b: number };
 // the turn dot stands this far above a selection on screen, at any zoom
 const TURN_DOT = 42;
 
+// a wire's end dot is this big on the board, so it grows with the zoom, and so does the room the bar leaves it
+const END_DOT = 6;
+
 const onPhone = () => document.body.classList.contains('phone');
 
 const snap = (v: number) => {
@@ -59,8 +62,17 @@ function anchorFor(ctx: BarContext): Anchor {
     }
     case 'wire': {
       const g = wireGeom(ctx.wire, ...ctx.ends),
-        p = toStage(g.handle);
-      return { box: { l: p.x, t: p.y, r: p.x, b: p.y }, prefer: Math.abs(g.n.y) >= Math.abs(g.n.x) ? 'above' : 'left' };
+        p = toStage(g.handle),
+        route = [g.p0, g.p2, g.handle, ...(g.pts ?? [])].map(toStage),
+        xs = route.map(q => q.x),
+        ys = route.map(q => q.y),
+        r = END_DOT * session.view.z,
+        whole = { l: Math.min(...xs) - r, t: Math.min(...ys) - r, r: Math.max(...xs) + r, b: Math.max(...ys) + r };
+      return {
+        box: { l: p.x, t: p.y, r: p.x, b: p.y },
+        prefer: Math.abs(g.n.y) >= Math.abs(g.n.x) ? 'above' : 'left',
+        whole,
+      };
     }
     case 'find': {
       const d = $('dock').getBoundingClientRect(),

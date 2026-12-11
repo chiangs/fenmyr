@@ -4,8 +4,12 @@
 export type Box = { l: number; t: number; r: number; b: number };
 export type Size = { w: number; h: number };
 export type Side = 'above' | 'below' | 'left' | 'right';
-/** What the bar sits beside, and the side it would rather be on. A connector's box is a point: the curve's midpoint. */
-export type Anchor = { box: Box; prefer: Side };
+/**
+ * What the bar sits beside, and the side it would rather be on. A connector's box is a point: the curve's midpoint.
+ * whole: the box an above or below fallback must clear when it is bigger than box, a wire's whole route, so a bar that
+ * can't sit beside its middle never covers its ends.
+ */
+export type Anchor = { box: Box; prefer: Side; whole?: Box };
 /** The bar's top-left, the side it ended on, and the edge of the free view holding it when neither side had room. */
 export type Placement = { x: number; y: number; side: Side; stuck: 'top' | 'bottom' | null };
 
@@ -40,20 +44,24 @@ const fits = (side: Side, p: { x: number; y: number }, frame: Box, { w, h }: Siz
   upright(side) ? p.y >= frame.t && p.y + h <= frame.b : p.x >= frame.l && p.x + w <= frame.r;
 
 /**
- * Tries the preferred side, then the opposite one; a bar that prefers the left or right then tries above and below.
- * The first that fits the free view along its own axis wins, slid along the other axis to stay inside. When none
- * fits, the bar is held at the top of the view (a tall selection, or one above the view) or at its bottom (one below).
+ * Tries the preferred side, then the opposite one; a bar that prefers the left or right then tries above and below,
+ * clearing the anchor's whole box when it has one. The first that fits the free view along its own axis wins, slid
+ * along the other axis to stay inside. When none fits, the bar is held at the top of the view (a tall selection, or
+ * one above the view) or at its bottom (one below).
  */
-export function place({ box, prefer }: Anchor, frame: Box, size: Size): Placement {
-  const tries: Side[] = upright(prefer) ? [prefer, OPPOSITE[prefer]] : [prefer, OPPOSITE[prefer], 'above', 'below'];
+export function place({ box, prefer, whole }: Anchor, frame: Box, size: Size): Placement {
+  const sideways = !upright(prefer),
+    tries: Side[] = sideways ? [prefer, OPPOSITE[prefer], 'above', 'below'] : [prefer, OPPOSITE[prefer]],
+    around = (side: Side) => (sideways && upright(side) ? (whole ?? box) : box);
   for (const side of tries) {
-    const p = spot(side, box, frame, size);
+    const p = spot(side, around(side), frame, size);
     if (fits(side, p, frame, size)) return { ...p, side, stuck: null };
   }
-  const side = upright(prefer) ? prefer : 'above',
-    under = box.t - GAP > frame.b;
+  const side = sideways ? 'above' : prefer,
+    near = around(side),
+    under = near.t - GAP > frame.b;
   return {
-    x: spot(side, box, frame, size).x,
+    x: spot(side, near, frame, size).x,
     y: under ? Math.max(frame.t, frame.b - size.h) : frame.t,
     side,
     stuck: under ? 'bottom' : 'top',
