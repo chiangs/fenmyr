@@ -121,6 +121,30 @@ await c.check(
   },
 );
 
+await c.check('a part the request names is kept though no card of it changed, by either version’s name', () => {
+  const reword = (f: Flow) => {
+    const m = f.messages[0];
+    if (m) m.subject = 'Please look at this expense';
+  };
+  assert.deepStrictEqual(unasked(before, built(reword), 'Make the new expense to approve email friendlier').parts, []);
+  assert.deepStrictEqual(unasked(before, built(reword), 'Use “Please look at this expense” as the subject').parts, []);
+  assert.deepStrictEqual(words(unasked(before, built(reword), 'Add a reminder')), [
+    'the message New expense to approve',
+  ]);
+  const swap = (f: Flow) => {
+    f.moves = [f.moves[0], f.moves[2], f.moves[1]].flatMap(m => (m ? [m] : []));
+  };
+  assert.deepStrictEqual(unasked(before, built(swap), 'Try the paths out of approve the other way round').parts, []);
+  const drop = (f: Flow) => {
+    f.cases = f.cases.slice(1);
+  };
+  assert.strictEqual(
+    unasked(before, built(drop), `Remove ${String(FLOW.cases?.[0]?.name)}`).parts.length,
+    1,
+    'a case still comes back',
+  );
+});
+
 await c.check('a message whose card changed stays as it was reworded', () => {
   const r = unasked(
     before,

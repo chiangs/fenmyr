@@ -5,7 +5,8 @@ import { parseFlow } from './parse.ts';
 
 // What a change build changed that no changed card asked for. Each part of a flow names the board cards it came from in
 // `cards`, so a build is checked against the board it was sent: a part that changed or went, whose cards are all as they
-// were, was not asked for, and goes back as it was. A part with no cards came from the request or the rules, and an added
+// were, and that the request doesn't name, was not asked for, and goes back as it was. A part with no cards came from the
+// request or the rules, and an added
 // part is the build's own, so neither is ever unasked. A case or a control that went is put back whatever asked, since a
 // build is told never to remove one. The order of the moves out of one step decides which a case takes, and the order of a
 // list isn't something a diff reports, so a step's moves that were reordered with no card of theirs changed go back too.
@@ -65,6 +66,35 @@ function changedCards(was: BoardBrief, now: BoardBrief): Set<string> {
   ]);
 }
 
+// The names a part goes by in either version, as a request would say them: a move by the steps it joins.
+const NAMES: { [P in Part]: (f: Flow, id: string) => (string | undefined)[] } = {
+  orgs: (f, id) => [find(f.orgs, id)?.name],
+  people: (f, id) => [find(f.people, id)?.name, find(f.people, id)?.role],
+  fields: (f, id) => [find(f.fields, id)?.label],
+  steps: (f, id) => [find(f.steps, id)?.name],
+  moves: (f, id) => {
+    const m = find(f.moves, id);
+    return m ? [called(f, m.from), ...m.to.map(t => called(f, t))] : [];
+  },
+  ends: (f, id) => [find(f.ends, id)?.name],
+  reminders: (f, id) => {
+    const r = find(f.reminders, id);
+    return r ? [called(f, r.at)] : [];
+  },
+  messages: (f, id) => [find(f.messages, id)?.subject],
+  rules: (f, id) => [find(f.rules, id)?.text],
+  cases: (f, id) => [find(f.cases, id)?.name],
+};
+
+// The request names the part, in either version, so the person asked for it even though no card changed. Generous on
+// purpose: a part kept that wasn't asked for costs less than an ask undone, and Keep the build's version is the way back.
+const namedIn = (request: string, part: Part, id: string, ...flows: Flow[]) => {
+  const said = request.toLowerCase();
+  return flows.some(f =>
+    NAMES[part](f, id).some(n => n !== undefined && n.trim().length > 2 && said.includes(n.toLowerCase())),
+  );
+};
+
 // no card asked for it: it came from some, and each is as it was
 const askedByNone = (cards: readonly string[], moved: ReadonlySet<string>) =>
   cards.length > 0 && cards.every(c => !moved.has(c));
@@ -98,7 +128,7 @@ function putBack<T>(
 const movesFrom = (list: readonly unknown[], step: string) =>
   list.flatMap(x => (isRecord(x) && x.from === step && typeof x.id === 'string' ? [x.id] : []));
 
-function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: ReadonlySet<string>) {
+function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: ReadonlySet<string>, request: string) {
   const parts: Unasked[] = [];
   const back = new Map<Part, Set<string>>();
   for (const c of diffFlows(was, now)) {
@@ -106,7 +136,8 @@ function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: Reado
     const cards = (f: Flow) => find<{ id: string; cards: string[] }>(f[c.part], c.id)?.cards ?? [];
     // a build is told never to remove a case, so a case that went comes back whether a card asked or not
     const gone = c.part === 'cases' && c.kind === 'removed';
-    if (!gone && !askedByNone([...cards(was), ...cards(now)], moved)) continue;
+    if (!gone && (!askedByNone([...cards(was), ...cards(now)], moved) || namedIn(request, c.part, c.id, was, now)))
+      continue;
     parts.push({ part: c.part, id: c.id, kind: c.kind, words: WORDS[c.part](was, c.id) });
     back.set(c.part, (back.get(c.part) ?? new Set()).add(c.id));
   }
@@ -127,7 +158,7 @@ function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: Reado
     const cards = [...was.moves, ...now.moves]
       .filter(m => ids.includes(m.id) || had.includes(m.id))
       .flatMap(m => m.cards);
-    if (same(both, order) || !askedByNone(cards, moved)) continue;
+    if (same(both, order) || !askedByNone(cards, moved) || namedIn(request, 'steps', step, was, now)) continue;
     const byId = new Map(moves.map(m => [idOf(m), m]));
     const slots = moves.flatMap((m, i) => (both.includes(idOf(m) ?? '') ? [i] : []));
     const reordered = [...moves];
@@ -170,13 +201,13 @@ function inTweaks(rawWas: unknown, rawNow: unknown) {
   return { parts, tweaks: Object.fromEntries(entries) };
 }
 
-export function unasked(before: Side, after: Side): Checked {
+export function unasked(before: Side, after: Side, request = ''): Checked {
   const was = parseFlow(before.flow),
     now = parseFlow(after.flow);
   const moved = changedCards(before.board, after.board);
   const flows: { parts: Unasked[]; flow: unknown } =
     was.kind === 'ok' && now.kind === 'ok' && isRecord(after.flow)
-      ? inFlow(was.flow, now.flow, before.flow, after.flow, moved)
+      ? inFlow(was.flow, now.flow, before.flow, after.flow, moved, request)
       : { parts: [], flow: undefined };
   const controls = inTweaks(before.tweaks, after.tweaks);
   const parts = [...flows.parts, ...controls.parts];

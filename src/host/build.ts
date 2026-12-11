@@ -237,7 +237,7 @@ export function startBuild(
     if (isProcess) writeBoard(path.join(s.root, dir), fit.cards);
     const putBack = isProcess ? await putBackExcept(s.root, dir, snap, PROCESS_FILES) : [];
     // and what it changed in its flow that no changed card asked for goes back too, the build's own version kept aside
-    const unasked = isProcess ? await putBackUnasked(s.root, dir, snap) : null;
+    const unasked = isProcess ? await putBackUnasked(s.root, dir, snap, fit.request) : null;
     const files = await changed(),
       strays = (await outside(s.root, dir)).filter(p => !before.has(p));
     const { text: reply, sources, next } = splitBuildReply(said);

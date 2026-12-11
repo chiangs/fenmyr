@@ -31,11 +31,16 @@ const dump = (text: string | undefined, value: unknown) => {
 };
 
 /** Checks a process build that has just been put to its three files (src/flow.json, src/tweaks.json and the board it was
- *  sent) against the build before it, and puts back what no changed card asked for: the parts of its flow that changed
+ *  sent) against the build before it, and puts back what no changed card and nothing in the request asked for: the parts of its flow that changed
  *  with their cards as they were, the order of a step's moves, and any case or control it dropped. Before it does, the
  *  build's own files are saved with a snapshot, which the note keeps so Keep the build's version can bring them back.
  *  Null when there is nothing to say: no build before it to compare with, files that can't be read, or nothing unasked. */
-export async function putBackUnasked(root: string, dir: string, snap: string): Promise<UnaskedNote | null> {
+export async function putBackUnasked(
+  root: string,
+  dir: string,
+  snap: string,
+  request: string,
+): Promise<UnaskedNote | null> {
   const folder = path.join(root, dir),
     was = await atCommit(root, dir, snap, PROCESS_FILES);
   const before = readBoardBrief(json(was[BOARD_FILE])),
@@ -45,6 +50,7 @@ export async function putBackUnasked(root: string, dir: string, snap: string): P
   const found = unasked(
     { board: before, flow: json(was[FLOW_FILE]), tweaks: json(was[TWEAKS_FILE]) },
     { board: after, flow: json(texts.flow), tweaks: json(texts.tweaks) },
+    request,
   );
   const parts = found.parts.map(({ part, id, words }) => ({ part, id, words }));
   if (!parts.length) return null;
