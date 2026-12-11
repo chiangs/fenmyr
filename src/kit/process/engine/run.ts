@@ -4,9 +4,9 @@ import { type Case, DAYS, type Flow, type Hours, type Message, type Reminder, ty
 // Runs one case of a flow over time, as pure functions: each takes a State and returns a new one, never changing the one
 // it was given, so a view can keep every state it has shown. How a case runs is written at the top of flow.ts.
 //
-// A step is active from the hour it is reached. If its days make it wait it has not started yet (its `starts` is after
-// `at`); nothing about it happens, not its messages nor its reminders, until then. So the next thing to happen in a case
-// is a start, a finish or a reminder, and at one hour a finish comes first, then a start, then a reminder.
+// A step is active from the hour it is reached. If its days make it wait, it has not started (`started` is false until
+// `starts`), and nothing about it happens, not its messages nor its reminders, until then. So the next thing to happen
+// in a case is a start, a finish or a reminder, and at one hour a finish comes first, then a start, then a reminder.
 
 export type Event =
   | { kind: 'start'; at: Hours; step: string }
@@ -24,6 +24,7 @@ type Active = {
   starts: Hours;
   due: Hours;
   visit: number;
+  started: boolean;
   // how many of its step's reminders have been sent, in the order they fire
   reminded: number;
 };
@@ -87,7 +88,7 @@ export function advance(s: State, until: Hours): State {
 // that step finishes now, with `choice` in place of the case's own; nothing happens if the step is not running
 export function act(s: State, step: string, choice?: string): State {
   const w = copy(s);
-  const a = w.active.find(x => x.step === step && x.starts <= w.at);
+  const a = w.active.find(x => x.step === step && x.started);
   if (!a) return s;
   finish(w, a, choice);
   closeIfDone(w);
@@ -127,7 +128,7 @@ function drain(w: State, until: Hours) {
 
 function upcoming(s: State): Due | undefined {
   const due = s.active.flatMap((a): Due[] => {
-    if (a.starts > s.at) return [{ at: a.starts, a, kind: 'start' }];
+    if (!a.started) return [{ at: a.starts, a, kind: 'start' }];
     const finish: Due = { at: a.due, a, kind: 'finish' };
     const next = nextReminder(s.flow, a);
     return next && next.at < a.due ? [finish, { at: next.at, a, kind: 'reminder', r: next.r }] : [finish];
@@ -152,12 +153,11 @@ function nextReminder(flow: Flow, a: Active): { at: Hours; r: Reminder } | undef
 }
 
 function occur(w: State, d: Due) {
-  const was = w.at;
   w.at = d.at;
   switch (d.kind) {
     case 'start':
       // every step waiting for this hour starts together, however many there are
-      for (const a of w.active.filter(x => x.starts === d.at && x.starts > was)) begin(w, a);
+      for (const a of w.active.filter(x => !x.started && x.starts === d.at)) begin(w, a);
       break;
     case 'finish':
       finish(w, d.a);
@@ -195,12 +195,21 @@ function reach(w: State, step: Step) {
   w.visits[step.id] = visit;
   const starts = startsAt(step, w.at);
   const takes = w.kase.takes[step.id] ?? step.takes;
-  const a: Active = { step: step.id, reached: w.at, starts, due: tick(starts + takes), visit, reminded: 0 };
+  const a: Active = {
+    step: step.id,
+    reached: w.at,
+    starts,
+    due: tick(starts + takes),
+    visit,
+    started: false,
+    reminded: 0,
+  };
   w.active.push(a);
   if (starts === w.at) begin(w, a);
 }
 
 function begin(w: State, a: Active) {
+  a.started = true;
   w.events.push({ kind: 'start', at: w.at, step: a.step });
   for (const m of w.flow.messages) if (m.on.kind === 'enter' && m.on.step === a.step) send(w, m);
   const by = stepOf(w, a.step)?.by ?? '';

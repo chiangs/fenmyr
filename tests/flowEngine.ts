@@ -195,6 +195,32 @@ await c.check('a move to several steps starts them all, and the case ends with t
   assert.deepEqual([s.ended, s.at, s.done], [['done', 'done'], 6, true]);
 });
 
+await c.check('a waiting step starts at its hour even when another step finishes at that hour', () => {
+  const flow = tiny({
+    steps: [
+      { id: 'a', name: 'A', by: 'p', takes: 0 },
+      { id: 'x', name: 'X', by: 'p', takes: 24 },
+      { id: 'y', name: 'Y', by: 'p', takes: 1, days: ['tue'] },
+    ],
+    moves: [
+      { id: 'fork', from: 'a', to: ['x', 'y'] },
+      { id: 'mx', from: 'x', to: 'done' },
+      { id: 'my', from: 'y', to: 'done' },
+    ],
+    ends: [{ id: 'done', name: 'Done' }],
+    messages: [{ id: 'hi', to: 'p', via: 'email', on: { enter: 'y' }, subject: 'Hi', text: 'Hi' }],
+  });
+  for (const s of [finished(flow, 'k'), start(flow, caseOf(flow, 'k'))]) {
+    const done = s.done ? s : advance(s, 100);
+    assert.deepEqual(starts(done.events), ['a@0', 'x@0', 'y@24'], 'Y waits for Tuesday, when X finishes');
+    assert.deepEqual(
+      messages(done.events).map(m => m.at),
+      [24],
+      'Y’s enter message goes out as it starts',
+    );
+  }
+});
+
 await c.check('a step with no move that applies stops its branch, quietly', () => {
   const flow = tiny({
     steps: [{ id: 'a', name: 'A', by: 'p', takes: 1 }],
