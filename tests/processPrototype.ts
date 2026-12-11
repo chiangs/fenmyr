@@ -1,7 +1,8 @@
 // A process prototype: chosen in the New prototype dialog, which puts the Code row away and says what a process is. It is
 // made with the process kit in its src/, starts on the desktop device and is named a process in the chat's header, and
-// its preview shows the sample flow's name and each of its steps. Myra can make one with "kind": "process", whatever
-// stack she names, and anything else she says is screens. A missing code folder comes back with the kit in it.
+// its preview opens on the sample flow's Cases and lists each of its steps under Walk. Myra can make one with
+// "kind": "process", whatever stack she names, and anything else she says is screens. A missing code folder comes back
+// with the kit in it.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -92,10 +93,13 @@ try {
   );
   assert.strictEqual(await page.locator('#mcStack').textContent(), 'Prototype · Process');
 
-  // the preview runs the kit's page: the flow's name and each step
+  // the preview runs the kit's page: the flow's name, opening on Cases, and each step under Walk
   const frame = page.frameLocator('#pr-preview iframe');
   await frame.locator('h1').waitFor({ timeout: 20000 });
   assert.strictEqual(await frame.locator('h1').textContent(), sample.name);
+  assert.strictEqual(await frame.getByRole('tab', { name: 'Cases' }).getAttribute('aria-selected'), 'true');
+  // the preview is scaled to fit its pane, which a click Playwright aims inside a frame doesn't allow for
+  await frame.getByRole('tab', { name: 'Walk' }).dispatchEvent('click');
   const steps = await frame.locator('ol > li').allTextContents();
   assert.strictEqual(steps.length, sample.steps.length, 'one line for each step');
   for (const [i, s] of sample.steps.entries())
