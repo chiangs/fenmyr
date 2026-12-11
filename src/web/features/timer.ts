@@ -2,6 +2,7 @@ import { isRecord } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
 import { appState } from '../core/state.ts';
 import type { Pose } from '../goo.ts';
+import { mightThink } from '../myra/canThink.ts';
 import { relayout } from '../myra/chatWindow.ts';
 import { goo, hopMyra } from '../myra/goos.ts';
 import { gooSlot } from '../myra/perch.ts';
@@ -9,7 +10,6 @@ import { noEmoji, parse } from '../myra/replyText.ts';
 import type { SayAction } from '../myra/say.ts';
 import { reply } from '../myra/say.ts';
 import { snapshot } from '../myra/snapshot.ts';
-import { settings } from '../settings/settings.ts';
 import { durText, parseTimer } from './duration.ts';
 
 type Kind = 'break' | 'focus';
@@ -186,7 +186,7 @@ export function slashTimer(arg?: string) {
 // with thinking on, one short model call gives the warning and the finish a line that fits what you're doing (the plain line shows first and is replaced if it arrives in time)
 async function timerLine(kind: 'warn' | 'done', t: Timer): Promise<TimerLine> {
   if (window.__timerLineStub) return window.__timerLineStub(kind, t); // (tests)
-  if (Fenmyr.web || !settings.ai || appState.haveClaude === false || !navigator.onLine) return null;
+  if (!mightThink()) return null;
   const what = `timer of ${durText(t.secs)}${t.purpose ? ` for "${t.purpose}"` : ''}`;
   const prompt = `(This is a timer notice, not a request. The person's ${what} ${kind === 'warn' ? 'has two minutes left' : 'has just run out'}. Say one short line in your own voice that fits what they are doing${kind === 'warn' ? '' : ', and if it fits suggest what comes next, like a break after focus time or getting back to it after a break'}. Do not change the board. Also add a "kind" field: "break" if the timer is for rest or a pause, "focus" if it is for work or concentration.)`;
   try {
@@ -298,8 +298,7 @@ async function timerDone() {
         Math.max(0, (window.myraMuted ? 600 : 3600) - (Date.now() - doneAt)),
       );
   };
-  const aiOn =
-    !!window.__timerLineStub || (!Fenmyr.web && settings.ai && appState.haveClaude !== false && navigator.onLine);
+  const aiOn = !!window.__timerLineStub || mightThink();
   if (t.kind || timerKind(t) === 'break' || !t.purpose || !aiOn) decide(timerKind(t));
   else setTimeout(() => decide(timerKind(t)), 2500);
   const r = await timerLine('done', t);

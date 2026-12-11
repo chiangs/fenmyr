@@ -8,6 +8,7 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { elementById } from '../ui/dom.ts';
+import { mightThink } from './canThink.ts';
 import { chatOpen, myraOpen } from './chatWindow.ts';
 import { goo } from './goos.ts';
 import { idleOK } from './idle.ts';
@@ -222,7 +223,7 @@ function pickCard(belated: boolean) {
 async function birthdayLine(due: BirthdayDue): Promise<BirthdayLine> {
   // with thinking on, a greeting and a card written for the moment; otherwise (or if it is slow) null and the written ones are used
   if (window.__birthdayLineStub) return window.__birthdayLineStub(due);
-  if (Fenmyr.web || !settings.ai || appState.haveClaude === false || !navigator.onLine) return null;
+  if (!mightThink()) return null;
   const last = bdState().card,
     prompt = `(This is a birthday notice, not a request. ${due.kind === 'belated' ? `The person's birthday was ${due.days} day${due.days === 1 ? '' : 's'} ago and you missed it, so wish them a happy belated birthday` : "It is the person's birthday today, so wish them a happy birthday"}. Reply with "say": one short, warm line in your own voice for the chat, and "card": the words for a birthday card you will leave on their board: one or two short sentences, warm with a little dry humour like a good birthday card, addressed to them, never telling them what to do with the card. ${last ? `The card you left last time said: "${String(last).slice(0, 200)}", so write something different. ` : ''}Do not change the board.)`;
   try {
