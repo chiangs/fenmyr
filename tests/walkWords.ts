@@ -175,6 +175,19 @@ await c.check('a case that has ended says how and how long', () => {
   assert.equal(endText(finished(begin(clearance, 'not-eligible')))?.outcome, 'Not eligible');
 });
 
+await c.check('a case with nowhere to go says where it stopped, not that it finished', () => {
+  // Finance checking only over £5,000 leaves Conference, at £1,250, with no way on after Priya approves
+  const raised: Flow = {
+    ...expense,
+    moves: expense.moves.map(m =>
+      m.id === 'w-big' && m.if?.kind === 'field' ? { ...m, if: { ...m.if, value: 5000 } } : m,
+    ),
+  };
+  const stuck = finished(begin(raised, 'conference'));
+  assert.equal(endText(stuck)?.outcome, 'Stopped at Manager approves: no way on');
+  assert.match(waitingLine(stuck), / · stopped$/);
+});
+
 await c.check('people are grouped under their organisation, and not at all when the flow has none', () => {
   assert.deepEqual(
     groupsOf(expense).map(g => [g.heading, g.people.map(p => p.name)]),

@@ -333,7 +333,7 @@ try {
     'but two days in the earlier version waits on Jo, and this one has stopped',
   );
   assert.match(later.clockA, /waiting on Jo/);
-  assert.match(later.clockB, /finished/);
+  assert.match(later.clockB, /stopped/);
   await shot('walk-a');
   await press('B');
   await shot('walk-b');
