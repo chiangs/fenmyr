@@ -58,7 +58,7 @@ async function heardAfter(mark: number, part: string) {
   return saidSince(page, mark);
 }
 
-const GROUPS = ['Think', 'Capture', 'Plan', 'Look back', 'Build'];
+const GROUPS = ['Think', 'Capture', 'Plan', 'Map', 'Look back', 'Build'];
 const NAME = 'Weekly review';
 const NEW_NAME = 'Client kickoff';
 
@@ -256,6 +256,8 @@ try {
     for (const [text, name] of [
       [`/template ${NEW_NAME}`, NEW_NAME],
       ['/template moodboard', 'Moodboard'],
+      ['/template org chart', 'Org chart'],
+      ['/template flow chart', 'Flow chart'],
     ]) {
       const mark = await saidMark(page);
       await typed(text ?? '');

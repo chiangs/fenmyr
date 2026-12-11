@@ -147,4 +147,6 @@ export const STARTERS: Record<string, [line: string, icon: string]> = {
   'App plan': ["Who it's for, the problem, the screens", 'screen'],
   'Workshop planning': ['Define, design, prepare, run and follow up a workshop', 'users'],
   'Beta testing': ["Try Fenmyr's features and send back what you notice", 'bug'],
+  'Org chart': ['A team as a hierarchy, with wire moves to try', 'tree'],
+  'Flow chart': ['Steps, a decision and a loop, with wire moves to try', 'git-branch'],
 };
