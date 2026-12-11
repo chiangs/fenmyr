@@ -226,6 +226,28 @@ try {
     assert.ok((await only()).body.includes('£1,001 or less'), 'and with Reset, as the flow has it');
   });
 
+  await c.check('a change only being tried stays out of the spec, since the board doesn’t say it yet', async () => {
+    const panel = frame.locator('aside[aria-label="Try a change"]');
+    await frame.getByRole('tab', { name: 'Cases', exact: true }).dispatchEvent('click');
+    await frame.getByRole('button', { name: 'Try a change', exact: true }).dispatchEvent('click');
+    await panel.getByRole('button', { name: 'Change a number' }).dispatchEvent('click');
+    const form = frame.getByRole('form', { name: 'Change a number' });
+    await form
+      .getByLabel('What to change')
+      .selectOption({ label: 'Manager approves → Pay, after Approve, when Amount is £1,001 or less' });
+    await form.getByLabel('Amount').fill('5000');
+    await form.getByRole('button', { name: 'Try this' }).dispatchEvent('click');
+    await panel.locator('ol > li').first().waitFor();
+    await press();
+    const { body } = await only();
+    assert.ok(
+      body.includes('£1,001 or less') && !body.includes('£5,000 or less'),
+      'the spec is the flow without the try',
+    );
+    await panel.getByRole('button', { name: 'Undo' }).first().dispatchEvent('click');
+    await panel.locator('ol > li').waitFor({ state: 'detached' });
+  });
+
   await c.check('with the card deleted, a press makes a new one', async () => {
     await page.evaluate(id => {
       const b = window.__fenmyr.curBoard();
