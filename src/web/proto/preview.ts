@@ -1,6 +1,7 @@
 import { type PreviewCheck, ranCheck, unbuiltCheck } from '../../shared/build.ts';
 import type { Board } from '../../shared/model.ts';
 import type { Capture, Proto } from '../../shared/repos.ts';
+import { readTriedChanges } from '../../shared/triedChanges.ts';
 import { $ } from '../core/dom.ts';
 import { setChatText } from '../myra/chatInput.ts';
 import { say } from '../myra/say.ts';
@@ -16,6 +17,7 @@ import { compareHtml, lockCompare, lookAgain, sendBaseline, wireCompare } from '
 import { renderGitBar } from './gitbar.ts';
 import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
 import { askForSpec, SPEC_MAX, specReply } from './specAsk.ts';
+import { sendTries } from './triesAsk.ts';
 
 // The preview pane: the prototype running in a frame that may run scripts and submit forms, and nothing else, at a
 // device's width or any width dragged to, scaled down to fit when the pane is narrower. What happens inside comes back
@@ -248,6 +250,13 @@ function fromFrame(e: MessageEvent) {
   // only one that a press of Put spec on board is waiting for is taken; one nobody asked for, or a second, is ignored
   if (d.type === 'spec' && specReply(text) && text.length > SPEC_MAX)
     logged({ kind: 'warn', text: 'The spec is over 200 KB, which is too long to put on the board.' });
+  // The changes tried on a process, to put on the board: only a process's frame, and not one showing a capture, whose
+  // changes aren't to this board
+  if (d.type === 'tries' && board?.proto.kind === 'process' && !viewing) {
+    const got = readTriedChanges(d.tries);
+    if (got.kind === 'refused') logged({ kind: 'warn', text: got.why });
+    else sendTries(board, got.tries);
+  }
   if (d.type === 'point') {
     const field = textField('mcInput'),
       said = text ? ` “${text}”` : '';

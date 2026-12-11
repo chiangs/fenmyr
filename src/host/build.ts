@@ -16,6 +16,7 @@ import { status } from './git.ts';
 import { listModels, parseChoice } from './models.ts';
 import { PROCESS_FILES, writeBoard } from './processFiles.ts';
 import { buildProcess } from './processPrompt.ts';
+import { missedTries, readAsked } from './processTries.ts';
 import { putBackUnasked } from './processUnasked.ts';
 import { filesSince, installed, putBackExcept, snapshot } from './prototypes.ts';
 import { ensureUiFiles } from './protoUi.ts';
@@ -137,6 +138,8 @@ export function startBuild(
     named = { build: text(a.build), board: text(a.board) };
   if (!PROTO_DIR.test(dir) || !path.isAbsolute(root))
     throw new HostError('bad-args', "That isn't a prototype's folder.");
+  // the changes a process build puts on the board, refused before anything starts when they can't be read
+  const asked = a.kind === 'process' ? readAsked(a.tries) : null;
   const key = keyOf(root);
   if (busy.has(key)) return { kind: 'busy' } as const;
   busy.add(key);
@@ -238,6 +241,8 @@ export function startBuild(
     const putBack = isProcess ? await putBackExcept(s.root, dir, snap, PROCESS_FILES) : [];
     // and what it changed in its flow that no changed card asked for goes back too, the build's own version kept aside
     const unasked = isProcess ? await putBackUnasked(s.root, dir, snap, fit.request) : null;
+    // and the flow it is left with is checked against the changes it was sent to put on the board
+    const missed = asked ? await missedTries(s.root, dir, snap, asked) : [];
     const files = await changed(),
       strays = (await outside(s.root, dir)).filter(p => !before.has(p));
     const { text: reply, sources, next } = splitBuildReply(said);
@@ -251,6 +256,7 @@ export function startBuild(
       outside: strays,
       putBack,
       ...(unasked ? { unasked } : {}),
+      ...(missed.length ? { missed } : {}),
       sources,
       next,
     });

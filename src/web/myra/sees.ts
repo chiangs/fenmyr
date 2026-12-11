@@ -1,6 +1,7 @@
 import { type AskFile, textFile } from '../../shared/askFiles.ts';
 import { GUIDE_ROLES, type GuideRole } from '../../shared/cardTypes.ts';
 import type { BoardGuides } from '../../shared/guides.ts';
+import type { TriedChange } from '../../shared/triedChanges.ts';
 
 // What goes with the person's next message to Myra, as chips, and what a message was sent with. No DOM, so Node tests it.
 
@@ -47,13 +48,16 @@ export type Chip =
   | { kind: 'web'; key: string; on: boolean }
   | { kind: 'added'; item: Added };
 
-/** What a message was sent with, captured when it was sent. `pictures`: the selected cards' pictures go with it. */
+/** What a message was sent with, captured when it was sent. `pictures`: the selected cards' pictures go with it. `tries`:
+ *  the changes tried on a process prototype that the message asks to put on the board, which a build in her answer is
+ *  sent to be checked against. */
 export type Sees = {
   sel: readonly string[];
   pictures: boolean;
   vaults: readonly string[];
   web: boolean;
   added: readonly Added[];
+  tries?: readonly TriedChange[];
 };
 
 /** Keys of the chips the person turned away from their default for the next message. */

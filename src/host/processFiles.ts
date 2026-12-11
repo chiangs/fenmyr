@@ -10,6 +10,24 @@ export const TWEAKS_FILE = 'src/tweaks.json';
 export const BOARD_FILE = 'src/board.json';
 export const PROCESS_FILES = [FLOW_FILE, TWEAKS_FILE, BOARD_FILE];
 
+/** Parsed JSON, or undefined where there is none or it doesn't parse: a check then has nothing to compare. */
+export const parsedJson = (text: string | undefined): unknown => {
+  try {
+    return text === undefined ? undefined : JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+/** A file of the prototype's folder as it is now, or undefined where it isn't there. */
+export const fileNow = (folder: string, file: string) => {
+  try {
+    return fs.readFileSync(path.join(folder, file), 'utf8');
+  } catch {
+    return undefined;
+  }
+};
+
 /** Writes src/board.json in the prototype's folder: the cards a process build is sent, as the builder reads them, in the
  *  order they were sent. `cards` is the JSON list the builder is given, or '' when it is given none. */
 export function writeBoard(folder: string, cards: string) {

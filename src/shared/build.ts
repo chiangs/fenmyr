@@ -1,6 +1,7 @@
 import { type ContextUse, leftWords, readContextUse } from './contextFit.ts';
 import { isRecord } from './model.ts';
 import { readSources, type Sources } from './repos.ts';
+import { missedWords, readMissed, type TriedChange } from './triedChanges.ts';
 import { readUnasked, type UnaskedNote, unaskedWords } from './unasked.ts';
 
 /** A file a build changed, counted by git against the snapshot taken before it. path: inside the prototype's folder. */
@@ -36,6 +37,8 @@ export type BuildEvent =
       // the parts of a process build's flow that no changed card asked for, and what was done about them; absent when
       // there were none
       unasked?: UnaskedNote;
+      // the changes the person tried that the flow it wrote doesn't make, when it was sent some to put on the board
+      missed?: TriedChange[];
       // which cards each file it wrote came from
       sources: Sources;
       next: string[];
@@ -91,7 +94,8 @@ const READ: { [K in BuildEvent['type']]: (x: Fields, id: string) => Extract<Buil
   done: (x, id) => {
     const snapshot = snapshotOf(x.snapshot);
     if (typeof x.text !== 'string' || !snapshot) return null;
-    const unasked = readUnasked(x.unasked);
+    const unasked = readUnasked(x.unasked),
+      missed = readMissed(x.missed);
     return {
       id,
       build: textOf(x.build),
@@ -103,6 +107,7 @@ const READ: { [K in BuildEvent['type']]: (x: Fields, id: string) => Extract<Buil
       outside: textsOf(x.outside),
       putBack: pathsOf(x.putBack),
       ...(unasked ? { unasked } : {}),
+      ...(missed.length ? { missed } : {}),
       sources: readSources(x.sources),
       next: nextOf(x.next),
     };
@@ -146,6 +151,8 @@ type BuildEnd =
       putBack?: string[];
       // process parts no changed card asked for: put back, and kept again when the person asked
       unasked?: UnaskedNote;
+      // the changes the person tried that it didn't make, which Try again asks for once more
+      missed?: TriedChange[];
       from: string[];
       check?: PreviewCheck;
     }
@@ -202,7 +209,8 @@ function readEnd(x: unknown): BuildEnd | null {
   if (x.kind !== 'built') return null;
   const check = readCheck(x.check),
     putBack = pathsOf(x.putBack),
-    unasked = readUnasked(x.unasked);
+    unasked = readUnasked(x.unasked),
+    missed = readMissed(x.missed);
   return {
     kind: 'built',
     at: x.at,
@@ -210,6 +218,7 @@ function readEnd(x: unknown): BuildEnd | null {
     outside: textsOf(x.outside).slice(0, MAX_FILES),
     ...(putBack.length ? { putBack } : {}),
     ...(unasked ? { unasked } : {}),
+    ...(missed.length ? { missed } : {}),
     from: textsOf(x.from).slice(0, MAX_FROM),
     ...(check ? { check } : {}),
   };
@@ -357,7 +366,8 @@ export function buildLine(a: BuildRecord, live: BuildLive | null) {
     line = files.length ? `${head}: ${files.join(', ')}` : head,
     kept = s.phase === 'built' && s.end.putBack?.length ? putBackWords(s.end.putBack) : '',
     unasked = s.phase === 'built' && s.end.unasked ? unaskedWords(s.end.unasked) : '',
+    missed = s.phase === 'built' && s.end.missed ? missedWords(s.end.missed) : '',
     check = s.phase === 'built' && s.end.check ? checkLine(s.end.check) : '',
     left = a.start?.use ? leftWords(a.start.use).join('; ') : '';
-  return [line, kept, unasked, check, left].filter(Boolean).join('. ');
+  return [line, kept, unasked, missed, check, left].filter(Boolean).join('. ');
 }
