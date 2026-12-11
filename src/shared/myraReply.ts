@@ -122,6 +122,7 @@ const reply = z.looseObject({
   offerPrototype: opt(
     z.looseObject({
       name: txt,
+      kind: txt,
       stack: txt,
       device: txt,
       purpose: txt,
@@ -227,7 +228,8 @@ export function vibeOffer(
   reading: string,
 ): ProtoOffer | null {
   const name = hers?.name?.trim() || what.replace(/^./u, c => c.toUpperCase());
-  return readOffer({ ...hers, name, from, build: what, vibe: reading });
+  // a vibe is a look, so it is never a process, whatever she says
+  return readOffer({ ...hers, kind: undefined, name, from, build: what, vibe: reading });
 }
 
 const MAX_PAGES = 6;

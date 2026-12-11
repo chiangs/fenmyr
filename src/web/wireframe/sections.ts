@@ -1,4 +1,5 @@
 import type { Card, CardOf } from '../../shared/model.ts';
+import { sitsIn } from '../../shared/processSeed.ts';
 import { sketchesOf } from '../../shared/sketches.ts';
 import { renderCard } from '../canvas/render.ts';
 import { parentOf } from '../cards/collection.ts';
@@ -16,18 +17,8 @@ import { cardEl, oneIn } from '../ui/dom.ts';
 export const SKETCH_PAD = 14;
 const PADS = { glass: { side: 36, top: 58 }, sketch: { side: SKETCH_PAD, top: SKETCH_PAD } };
 
-export const inSection = (s: Card) =>
-  session.board.cards.filter(
-    c =>
-      c.id !== s.id &&
-      !c.hidden &&
-      !parentOf(c.id) &&
-      !(c.type === 'section' && c.w * c.h >= s.w * s.h) &&
-      c.x + c.w / 2 > s.x &&
-      c.x + c.w / 2 < s.x + s.w &&
-      c.y + c.h / 2 > s.y &&
-      c.y + c.h / 2 < s.y + s.h,
-  );
+// the cheap test first, since parentOf looks through every card and the selection bar asks for each section it holds
+export const inSection = (s: Card) => session.board.cards.filter(c => sitsIn(s, c) && !parentOf(c.id));
 
 export function makeSection(cs: Card[], look?: CardOf<'section'>['look']) {
   cs = cs.filter(c => !parentOf(c.id));

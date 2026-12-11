@@ -45,10 +45,12 @@ const ENDS: readonly PlanEnd[] = ['done', 'left', 'cancelled', 'replaced', 'supe
 
 /** What she offers to make. project and folder: by name, else the open board's project and its first prototyping
  *  folder. from: ids of the cards on her offer's board it is made from, maybe none. build: the first build request.
- *  vibe: her reading of the cards' mood, when the offer comes from a /vibe, so Start and build makes a vibe build. */
+ *  vibe: her reading of the cards' mood, when the offer comes from a /vibe, so Start and build makes a vibe build. kind:
+ *  a process, which is always React and has no device of her choosing. */
 export type ProtoOffer = {
   name: string;
   stack: Proto['stack'];
+  kind?: Proto['kind'];
   device?: NonNullable<Proto['device']>;
   purpose?: string;
   project?: string;
@@ -220,14 +222,16 @@ export function readOffer(x: unknown): ProtoOffer | null {
   const name = oneLine(x.name, 60),
     build = typeof x.build === 'string' ? clip(x.build.trim(), MAX_BUILD) : '';
   if (!name || !build) return null;
-  const device = DEVICES.find(d => d === x.device),
+  const process = x.kind === 'process',
+    device = process ? undefined : DEVICES.find(d => d === x.device),
     purpose = oneLine(x.purpose, 300),
     project = oneLine(x.project, 200),
     folder = oneLine(x.folder, 200),
     vibe = typeof x.vibe === 'string' ? clip(x.vibe.trim(), MAX_VIBE) : '';
   return {
     name,
-    stack: x.stack === 'html' ? 'html' : 'react',
+    stack: x.stack === 'html' && !process ? 'html' : 'react',
+    ...(process ? { kind: 'process' as const } : {}),
     ...(device ? { device } : {}),
     ...(purpose ? { purpose } : {}),
     ...(project ? { project } : {}),

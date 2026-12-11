@@ -95,14 +95,22 @@ export function copyCards() {
   return lastClip;
 }
 
+// These cards and all they hold, as they are on the board, with the wires between them
+export function gathered(from: Card[]) {
+  const ids = gather(from);
+  return {
+    cards: session.board.cards.filter(c => ids.has(c.id)),
+    wires: session.board.wires.filter(l => ids.has(l.a) && ids.has(l.b)),
+  };
+}
+
 // Copies of these cards and all they hold, with new ids and the wires between them, for another board
 export function freshCopies(from: Card[]) {
-  const ids = gather(from),
-    src = session.board.cards.filter(c => ids.has(c.id)),
-    r = renewal(src, uid);
+  const src = gathered(from),
+    r = renewal(src.cards, uid);
   return {
-    cards: src.map(c => renewCard(c, r, uid)),
-    wires: session.board.wires.filter(l => ids.has(l.a) && ids.has(l.b)).map(l => renewWire(l, r, uid)),
+    cards: src.cards.map(c => renewCard(c, r, uid)),
+    wires: src.wires.map(l => renewWire(l, r, uid)),
   };
 }
 
