@@ -6,7 +6,7 @@ import { busyIn } from './buildSlot.ts';
 
 // Undo this build, a commit and a pull change files a build may be writing, so they wait while a build runs or waits
 // in the prototype's repo, which the project's other prototypes share. The host refuses them the same way.
-type Verb = 'undo' | 'commit' | 'pull';
+type Verb = 'undo' | 'commit' | 'pull' | 'keep the build’s version';
 
 // her words when one of them waits for a build
 const waitsForBuild = (verb: Verb) => say(`I’m still building. You can ${verb} once it’s done.`, 6000);

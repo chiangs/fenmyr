@@ -142,8 +142,9 @@ const SKIP = new Set(['node_modules', '.git', 'dist']);
 
 const MAX_AT_COMMIT = 8_000_000;
 
-// A prototype's files at a commit, read from git: the folder on disk is never touched.
-export async function atCommit(root: string, dir: string, commit: string) {
+// A prototype's files at a commit, read from git: the folder on disk is never touched. `only` reads just those, by path
+// inside the folder.
+export async function atCommit(root: string, dir: string, commit: string, only?: readonly string[]) {
   const repo = await inRepo(root, dir);
   if (!COMMIT.test(commit)) throw new HostError('bad-args', "That isn't a commit.");
   const ls = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
@@ -151,7 +152,7 @@ export async function atCommit(root: string, dir: string, commit: string) {
   const out: Record<string, string> = {};
   let total = 0;
   for (const p of ls.out.toString('utf8').split('\0').filter(Boolean)) {
-    if (p.split('/').some(part => SKIP.has(part))) continue;
+    if (p.split('/').some(part => SKIP.has(part)) || (only && !only.includes(p.slice(dir.length + 1)))) continue;
     const r = await runGit(repo, ['show', `${commit}:${p}`]);
     total += r.out.length;
     if (r.code !== 0 || total > MAX_AT_COMMIT) break;
@@ -296,6 +297,20 @@ export async function putBackExcept(root: string, dir: string, commit: string, k
     if (r.code !== 0) throw cannot(back.join(', '));
   }
   return others;
+}
+
+// The files in `names` that a snapshot holds, as it had them, over what stands in their place now: a build's own version
+// of its files, brought back after Fenmyr put parts of them back.
+export async function keepBuild(root: string, dir: string, commit: string, names: readonly string[]) {
+  if (!SNAPSHOT.test(commit)) throw new HostError('bad-args', "That isn't a snapshot.");
+  const repo = await inRepo(root, dir);
+  const listed = await runGit(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', dir]);
+  const had = new Set(listed.out.toString('utf8').split('\0').filter(Boolean));
+  const back = names.map(n => `${dir}/${n}`).filter(p => had.has(p));
+  if (!back.length) throw new Error('That version isn’t in this repo any more.');
+  const r = await runGit(repo, ['--literal-pathspecs', 'restore', `--source=${commit}`, '--worktree', '--', ...back]);
+  if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t put the build back.');
+  return true as const;
 }
 
 // A file of an installed package, for the preview's bundler: only from prototypes/node_modules, and null when it

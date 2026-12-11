@@ -187,6 +187,7 @@ export const ended =
         files,
         outside: e.outside,
         ...(e.putBack.length ? { putBack: e.putBack } : {}),
+        ...(e.unasked ? { unasked: e.unasked } : {}),
         from: keepSources(b, e.sources),
       };
       // the commit message she suggests: the first line of what she was asked to do
@@ -248,6 +249,20 @@ export function newestErrors(b: Board) {
     check = a?.end?.kind === 'built' && !a.undone ? a.end.check : undefined;
   return check ? checkErrors(check) : '';
 }
+
+/** Kept: Keep the build's version brought back the files the build wrote, over the parts Fenmyr put back. The files it
+ *  changed are counted as the build wrote them. */
+export const keptBuild =
+  (build: string): Change =>
+  b => {
+    const end = find(b.chat ?? [], build)?.a.end,
+      note = end?.kind === 'built' ? end.unasked : undefined;
+    if (end?.kind !== 'built' || note?.kind !== 'back' || note.kept) return false;
+    end.unasked = { ...note, kept: true };
+    end.files = note.files;
+    if (b === session.board) redrawBuilds(build);
+    return true;
+  };
 
 /** Undone: Undo this build put the folder back as it was before the build. */
 export const undone =

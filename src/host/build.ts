@@ -16,6 +16,7 @@ import { status } from './git.ts';
 import { listModels, parseChoice } from './models.ts';
 import { PROCESS_FILES, writeBoard } from './processFiles.ts';
 import { buildProcess } from './processPrompt.ts';
+import { putBackUnasked } from './processUnasked.ts';
 import { filesSince, installed, putBackExcept, snapshot } from './prototypes.ts';
 import { ensureUiFiles } from './protoUi.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
@@ -107,6 +108,7 @@ const BUILD_LOCKS = {
   protoRename: { root: 'root', answersBusy: false },
   protoRestore: { root: 'root', answersBusy: false },
   protoUndo: { root: 'root', answersBusy: true },
+  protoKeepBuild: { root: 'root', answersBusy: true },
   protoInstall: { root: 'root', answersBusy: false },
   protoWriteTweaks: { root: 'root', answersBusy: false },
 } satisfies { [K in keyof Ops]?: Lock<K> };
@@ -234,10 +236,24 @@ export function startBuild(
     // and the board it was sent stays as it was sent, whatever the builder wrote there
     if (isProcess) writeBoard(path.join(s.root, dir), fit.cards);
     const putBack = isProcess ? await putBackExcept(s.root, dir, snap, PROCESS_FILES) : [];
+    // and what it changed in its flow that no changed card asked for goes back too, the build's own version kept aside
+    const unasked = isProcess ? await putBackUnasked(s.root, dir, snap) : null;
     const files = await changed(),
       strays = (await outside(s.root, dir)).filter(p => !before.has(p));
     const { text: reply, sources, next } = splitBuildReply(said);
-    end({ id, ...named, type: 'done', text: reply, snapshot: snap, files, outside: strays, putBack, sources, next });
+    end({
+      id,
+      ...named,
+      type: 'done',
+      text: reply,
+      snapshot: snap,
+      files,
+      outside: strays,
+      putBack,
+      ...(unasked ? { unasked } : {}),
+      sources,
+      next,
+    });
   };
   run().catch(async e => {
     const snapshot = saved?.snapshot ?? null;

@@ -5,7 +5,10 @@ import { HostError } from '../shared/hostError.ts';
 
 /** The files a process build may change, by path inside the prototype's folder: its flow, its controls and the board it
  *  was sent. The rest of the prototype is the kit and the look every build of it keeps. */
-export const PROCESS_FILES = ['src/flow.json', 'src/tweaks.json', 'src/board.json'];
+export const FLOW_FILE = 'src/flow.json';
+export const TWEAKS_FILE = 'src/tweaks.json';
+export const BOARD_FILE = 'src/board.json';
+export const PROCESS_FILES = [FLOW_FILE, TWEAKS_FILE, BOARD_FILE];
 
 /** Writes src/board.json in the prototype's folder: the cards a process build is sent, as the builder reads them, in the
  *  order they were sent. `cards` is the JSON list the builder is given, or '' when it is given none. */

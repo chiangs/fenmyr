@@ -57,6 +57,15 @@ export async function repoOps(t: Smoke) {
       const head = committed.kind === 'repo' ? (committed.head ?? '') : '';
       const atCommit = await F.protoAtCommit({ root: repo, dir: proto.dir, commit: head });
       const notCommit = await refused(F.protoAtCommit({ root: repo, dir: proto.dir, commit: 'HEAD~1; rm -rf /' }));
+      // the controls as a commit had them come back over what stands there now, which only a snapshot may name
+      await F.protoWriteTweaks({
+        root: repo,
+        dir: proto.dir,
+        json: '{"size":{"kind":"number","label":"Size","value":9}}',
+      });
+      const keptBuild = await F.protoKeepBuild({ root: repo, dir: proto.dir, commit: head });
+      const keptTweaks = JSON.parse(await F.protoRead({ root: repo, dir: proto.dir, file: 'src/tweaks.json' }));
+      const notSnapshot = await refused(F.protoKeepBuild({ root: repo, dir: proto.dir, commit: 'HEAD~1; rm -rf /' }));
       const last = await F.protoLastChange({ root: repo, dir: proto.dir });
       const fetched = await F.gitFetch({ root: repo, account: '' });
       const noPush = await refused(F.gitPush({ root: repo, account: '' }));
@@ -99,6 +108,8 @@ export async function repoOps(t: Smoke) {
         head: /^[0-9a-f]{40}$/.test(head),
         atCommit: Object.keys(atCommit).sort(),
         notCommit,
+        keptBuild: keptBuild.kind === 'kept' && keptTweaks.size.value === 3,
+        notSnapshot,
         last: last.subject,
         fetched: fetched.kind,
         noPush,
@@ -143,6 +154,8 @@ export async function repoOps(t: Smoke) {
     committed: r.head,
     atCommit: r.atCommit.includes('src/App.tsx') && r.atCommit.includes('index.html'),
     notACommit: /isn't a commit/.test(r.notCommit),
+    buildKept: r.keptBuild,
+    keepNeedsASnapshot: /isn't a snapshot/.test(r.notSnapshot),
     lastChange: r.last === 'Smoke flow',
     fetchWithoutGitHub: r.fetched === 'repo',
     pushNeedsGitHub: /GitHub/.test(r.noPush),
