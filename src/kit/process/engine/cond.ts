@@ -81,7 +81,7 @@ export function named(text: string, look: Look): string[] {
   return filled([...new Set(names)], look);
 }
 
-function show(v: Value, money: boolean, currency: string): string {
+export function show(v: Value, money: boolean, currency: string): string {
   if (typeof v === 'boolean') return v ? 'yes' : 'no';
   if (typeof v !== 'number' || !money) return String(v);
   const [whole = '', pence] = Math.abs(v)
