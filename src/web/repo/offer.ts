@@ -3,7 +3,6 @@ import type { ChatAction, ProtoOffer } from '../../shared/chat.ts';
 import type { Project } from '../../shared/model.ts';
 import { protoSlug } from '../../shared/repos.ts';
 import { VIBE_LINE } from '../../shared/vibe.ts';
-import { freshCopies } from '../canvas/clipboard.ts';
 import { appState, session } from '../core/state.ts';
 import type { Button, Piece } from '../myra/acts.ts';
 import { chatLog, redrawMsgs, renderChat } from '../myra/chatLog.ts';
@@ -16,7 +15,10 @@ import { building } from '../proto/buildSlot.ts';
 import { linkRepo } from './link.ts';
 import { projectFor, prototypingFolder } from './myra.ts';
 import { createPrototype, type Seed } from './prototypes.ts';
-import { pickProject } from './start.ts';
+import { pickProject, seedFrom, withSections } from './start.ts';
+
+// what a process offer says it is, in place of the stack and device a screens offer names
+const PROCESS_LINE = 'A process, run by Fenmyr';
 
 const FOR: Record<NonNullable<ProtoOffer['device']>, string> = {
   phone: 'phones',
@@ -62,11 +64,15 @@ export function offerPieces(a: Offer): Piece[] {
     live = () => !!holder(a),
     open = live(),
     p = projectFor(o.project),
-    from = open ? session.board.cards.filter(c => o.from.includes(c.id)) : [],
+    from = open ? withSections(session.board.cards.filter(c => o.from.includes(c.id))) : [],
     count = from.length === 1 ? '1 card' : `${from.length} cards`,
     made = from.length ? `Made from ${count}: ${namedList(from)}` : 'Made from your request',
     stack = o.stack === 'html' ? 'Plain HTML' : 'React',
-    lines = [made, ...(o.vibe ? [VIBE_LINE] : []), codeLine(o, p), o.device ? `${stack}, for ${FOR[o.device]}` : stack],
+    how = o.device ? `${stack}, for ${FOR[o.device]}` : stack,
+    lines =
+      o.kind === 'process'
+        ? [made, PROCESS_LINE, codeLine(o, p)]
+        : [made, ...(o.vibe ? [VIBE_LINE] : []), codeLine(o, p), how],
     card: Piece = { slot: 'summary', head: `New prototype board: ${o.name}`, lines, cls: 'offer' };
   if (!open) return [card];
   const go: Button =
@@ -86,7 +92,7 @@ function startAndBuild(a: Offer) {
   if (making) return;
   if (building()) return say('I’m still writing the last change. Press Start and build once it’s done.', 6000);
   const o = a.offer,
-    seed = freshCopies(session.board.cards.filter(c => o.from.includes(c.id))),
+    seed = seedFrom(session.board.cards.filter(c => o.from.includes(c.id))),
     p = projectFor(o.project);
   if (p) void buildIn(p, a, seed);
   else pickProject(chosen => buildIn(chosen, a, seed));

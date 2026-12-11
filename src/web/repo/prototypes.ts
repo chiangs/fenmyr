@@ -114,11 +114,11 @@ export async function addBoardTo(f: Folder, name = ''): Promise<Added> {
   return { kind: 'board', board, into: f };
 }
 
-// What it is (screens or a process), its name and its stack, then createPrototype. `want` is a name to start from. Says
-// whether it asked: false when Myra can't build yet, or when the project has no repo, which it sends the person to link
-// instead.
-export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
-  if (!readyToBuild(() => newPrototypeIn(f, seed, want))) return false;
+// What it is (screens or a process), its name and its stack, then createPrototype. `want` is a name to start from, and
+// `first` what it starts as when not screens. Says whether it asked: false when Myra can't build yet, or when the project
+// has no repo, which it sends the person to link instead.
+export function newPrototypeIn(f: Folder, seed?: Seed, want = '', first?: Proto['kind']): boolean {
+  if (!readyToBuild(() => newPrototypeIn(f, seed, want, first))) return false;
   const p = projectOf(f);
   if (!p?.repo) {
     if (p) linkRepo(p);
@@ -127,9 +127,11 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
   }
   const root = p.repo.path,
     title = esc(`New prototype in “${f.name}”`),
+    note = first ? PROCESS_NOTE : SCREENS_NOTE,
+    hideCode = first ? ' hidden' : '',
     whats = segHtml({
       label: 'What',
-      value: 'screens',
+      value: first ?? 'screens',
       options: [
         { value: 'screens', text: 'Screens' },
         { value: 'process', text: 'A process' },
@@ -148,13 +150,13 @@ export function newPrototypeIn(f: Folder, seed?: Seed, want = ''): boolean {
   const d = showDialog(`<div class="tdlg" role="dialog"><h3>${title}</h3>
     <label>Name<input id="npName" placeholder="Checkout flow"></label>
     <div class="tdlg-row"><span>What</span>${whats}</div>
-    <div class="tdlg-row" id="npCode"><span>Code</span>${stacks}</div>
-    <p class="set-note" id="npNote">${SCREENS_NOTE}</p>
+    <div class="tdlg-row" id="npCode"${hideCode}><span>Code</span>${stacks}</div>
+    <p class="set-note" id="npNote">${note}</p>
     <p class="rl-problem" id="npProblem"></p>
     <div class="tdlg-btns"><button class="set-btn" id="npNo">Cancel</button><button class="set-btn hot" id="npOk">Create</button></div></div>`);
   placeSegs(d);
   let stack: 'react' | 'html' = 'react',
-    kind: Proto['kind'];
+    kind = first;
   const name = child(d, '#npName', HTMLInputElement);
   name.value = want.trim();
   name.focus();
