@@ -255,7 +255,7 @@ try {
   assert.deepStrictEqual(await texts(facts.locator('thead th')), [
     'Step',
     'Who',
-    'Time',
+    'Visit',
     'Starts after',
     'Finishes after',
     'Took',
