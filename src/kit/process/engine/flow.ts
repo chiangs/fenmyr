@@ -42,6 +42,17 @@
 //   time here, so 5 working days is 7 days, since the clock runs through weekends. The engine never uses either to run
 //   a case: they are what the views set a case's time against. A time said of one step is that step's `takes`, and is
 //   neither.
+// - `volume` and the numbers on parts, `mix`, `share`, `handles` and `meets`, are what a simulation makes many cases from.
+//   Each is left out when nobody said it, names the board cards it came from in `cards`, and is never used to run a case
+//   (the cases made from them are, by madeCases.ts). A number with no `cards` is a guess: nobody said it. `volume` is how
+//   many cases start in a week (`perWeek`, above 0 and may be a fraction) for `weeks` (whole, 1 to 104, 26 when left out),
+//   and what `one` and `many` are called ("case" and "cases" when left out), at most 2000 cases in all. A field's `mix` is
+//   how its value varies: `shares` of the values of a choice or a yes or no (`true` and `false`) that add up to 1, or
+//   `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
+//   belongs to the choice, so the moves of a step that have one choice carry the one number, whichever of them says it.
+//   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
+//   wait for a meeting every `everyWeeks` weeks and the role takes `upTo` of them at it; a person has one or the other,
+//   and with neither has no limit.
 
 export type Hours = number;
 export type Value = string | number | boolean;
@@ -74,8 +85,10 @@ export type Person = Part & {
   system: boolean;
   authority: string[];
   sees: string[];
+  handles?: Handles;
+  meets?: Meets;
 };
-export type Field = Part & { label: string; type: FieldType; options: string[] };
+export type Field = Part & { label: string; type: FieldType; options: string[]; mix?: Mix };
 export type Step = Part & {
   name: string;
   by: string;
@@ -86,7 +99,15 @@ export type Step = Part & {
   join: boolean;
   sets: Record<string, Value>;
 };
-export type Move = Part & { from: string; to: string[]; choice?: string; if?: Cond; label?: string; optional?: true };
+export type Move = Part & {
+  from: string;
+  to: string[];
+  choice?: string;
+  if?: Cond;
+  label?: string;
+  optional?: true;
+  share?: Share;
+};
 export type End = Part & { name: string };
 export type Reminder = Part & { at: string; after: Hours; every?: Hours; send: string };
 export type Message = Part & { to: string; via: Via; on: Trigger; subject: string; text: string };
@@ -101,6 +122,13 @@ export type Case = Part & {
 
 export type Target = { hours: Hours; cards: string[] };
 export type Actual = { from: Hours; to: Hours; cards: string[] };
+
+export type Volume = { perWeek: number; weeks: number; one: string; many: string; cards: string[] };
+// the values of a choice or a yes or no ("true", "false") with how often each comes, or the range of money or a number
+export type Mix = { shares: Record<string, number>; cards: string[] } | { from: number; to: number; cards: string[] };
+export type Share = { of: number; cards: string[] };
+export type Handles = { cases: number; per: 'day' | 'week'; cards: string[] };
+export type Meets = { everyWeeks: number; upTo: number; cards: string[] };
 
 export type Flow = {
   v: 1;
@@ -119,6 +147,7 @@ export type Flow = {
   cases: Case[];
   target?: Target;
   actual?: Actual;
+  volume?: Volume;
 };
 
 export const DAYS: readonly Day[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];

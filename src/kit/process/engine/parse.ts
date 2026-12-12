@@ -21,12 +21,14 @@ import {
 } from './flow.ts';
 import { readHowLong } from './howLong.ts';
 import { optionalProblems } from './optionalMoves.ts';
+import { shareProblems } from './shares.ts';
+import { readCapacity, readMix, readShare, readVolume } from './volume.ts';
 
 // flow.json comes from the builder, so it is read once here and every reference checked: a person, field, step, end,
 // reminder or message named anywhere must exist. Each problem is reported with where it is, in words the builder and
 // the person can act on, and a flow with any problem is not run. A flow with a name and no parts, which is how every new
-// process prototype starts, is blank: it has no problem, and nothing in it to run yet. A target or an actual with no parts
-// is still blank, since there is no process to hold them against, though a target or an actual that is wrong is refused.
+// process prototype starts, is blank: it has no problem, and nothing in it to run yet. A target, an actual or a volume with
+// no parts is still blank, since there is no process to hold them against, though one that is wrong is refused.
 
 export type Parsed = { kind: 'ok'; flow: Flow } | { kind: 'empty' } | { kind: 'bad'; errors: string[] };
 
@@ -154,6 +156,7 @@ export function parseFlow(x: unknown): Parsed {
       system: raw.system === true,
       authority: r.list(raw, 'authority', at),
       sees: refs(raw, at, 'sees', ids.fields, 'a field'),
+      ...readCapacity(raw, at, say, r.list),
       cards: r.list(raw, 'cards', at),
     };
   });
@@ -162,7 +165,9 @@ export function parseFlow(x: unknown): Parsed {
     if (!type) say(at, `type must be one of ${FIELD_TYPES.join(', ')}`);
     const options = r.list(raw, 'options', at);
     if (type === 'choice' && !options.length) say(at, 'a choice field needs options');
-    return { id, label: r.text(raw, 'label', at), type: type ?? 'text', options, cards: r.list(raw, 'cards', at) };
+    const cards = r.list(raw, 'cards', at);
+    const field: Field = { id, label: r.text(raw, 'label', at), type: type ?? 'text', options, cards };
+    return { ...field, ...readMix(field, raw, at, say, r.list) };
   });
   const fieldById = new Map(fields.map(f => [f.id, f]));
   const value = (at: string, field: string, v: unknown): Value | undefined => {
@@ -273,10 +278,11 @@ export function parseFlow(x: unknown): Parsed {
       ...(when ? { if: when } : {}),
       ...(label ? { label } : {}),
       ...(raw.optional === true ? { optional: true } : {}),
+      ...readShare(raw, choice, at, say, r.list),
       cards: r.list(raw, 'cards', at),
     };
   });
-  for (const p of optionalProblems(moves)) say(p.at, p.what);
+  for (const p of [...optionalProblems(moves), ...shareProblems(moves)]) say(p.at, p.what);
   const ends = all.ends.map(
     ({ raw, id, at }): End => ({ id, name: r.text(raw, 'name', at), cards: r.list(raw, 'cards', at) }),
   );
@@ -357,7 +363,7 @@ export function parseFlow(x: unknown): Parsed {
     };
   });
 
-  const howLong = readHowLong(x, say, (o, key, at) => r.list(o, key, at));
+  const howLong = { ...readHowLong(x, say, r.list), ...readVolume(x, say, r.list) };
   const lists = { orgs, people, fields, steps, moves, ends, reminders, messages, rules, cases };
   if (errors.length) return { kind: 'bad', errors };
   if (blank) return { kind: 'empty' };

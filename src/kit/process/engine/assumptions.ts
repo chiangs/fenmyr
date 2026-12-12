@@ -1,0 +1,97 @@
+import type { Cond, Flow, Handles, Meets, Mix, Step, Volume } from './flow.ts';
+import { type ShareFrom, sharesAt } from './shares.ts';
+
+// Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
+// were guessed. Data only: a view words it. Pure.
+
+/** What an assumption is of, by `kind` and `id`: the flow's volume, a field's mix (null when it has none, so its value comes
+ *  from the flow's own cases), a choice at the step `id` and how often it is made, and for the person `id` what they handle,
+ *  when they meet or that they have no limit. `cards` are the board cards that said it, and `guess` is that nobody did: a
+ *  number with no cards, or an even share of what is left. A person with no limit is no guess. */
+export type Assumption = { cards: string[]; guess: boolean } & (
+  | { kind: 'volume'; value: Volume }
+  | { kind: 'field'; id: string; value: Mix | null }
+  | { kind: 'choice'; id: string; choice: string; value: number; from: ShareFrom }
+  | { kind: 'handles'; id: string; value: Handles }
+  | { kind: 'meets'; id: string; value: Meets }
+  | { kind: 'nolimit'; id: string; value: null }
+);
+
+// the steps in the order a case meets them: the first, then those it can go to from each in the order of the moves
+function metInOrder(flow: Flow): Step[] {
+  const first = flow.steps[0];
+  const met: Step[] = first ? [first] : [];
+  for (let i = 0; i < met.length; i++)
+    for (const m of flow.moves.filter(x => x.from === met[i]?.id))
+      for (const to of m.to) {
+        const step = flow.steps.find(s => s.id === to);
+        if (step && !met.includes(step)) met.push(step);
+      }
+  return met;
+}
+
+const fieldsRead = (c: Cond): string[] => {
+  switch (c.kind) {
+    case 'all':
+    case 'any':
+      return c.of.flatMap(fieldsRead);
+    case 'not':
+      return fieldsRead(c.of);
+    case 'field':
+      return [c.field];
+    case 'visited':
+    case 'ended':
+    case 'knows':
+      return [];
+    default: {
+      const unhandled: never = c;
+      return unhandled;
+    }
+  }
+};
+
+/** The numbers a simulation of `flow` uses, each once: its volume, then step by step as a case meets them the mix of each
+ *  field the conditions of the step's moves read, how often each of its choices is made, and what its person handles or when
+ *  they meet. A flow with no volume has no simulation, so none. */
+export function assumptions(flow: Flow): Assumption[] {
+  const { volume } = flow;
+  if (volume === undefined) return [];
+  const out: Assumption[] = [{ kind: 'volume', value: volume, cards: volume.cards, guess: volume.cards.length === 0 }];
+  const fields = new Set<string>();
+  const people = new Set<string>();
+  for (const step of metInOrder(flow)) {
+    for (const m of flow.moves.filter(x => x.from === step.id && x.if !== undefined))
+      for (const id of m.if ? fieldsRead(m.if) : []) {
+        const mix = flow.fields.find(f => f.id === id)?.mix;
+        if (fields.has(id)) continue;
+        fields.add(id);
+        out.push({ kind: 'field', id, value: mix ?? null, cards: mix?.cards ?? [], guess: !mix?.cards.length });
+      }
+    for (const s of sharesAt(flow, step.id))
+      out.push({
+        kind: 'choice',
+        id: step.id,
+        choice: s.choice,
+        value: s.share,
+        from: s.from,
+        cards: s.cards,
+        guess: s.from === 'guess' || s.from === 'even',
+      });
+    const person = flow.people.find(p => p.id === step.by);
+    if (!person || people.has(person.id)) continue;
+    people.add(person.id);
+    const { handles, meets } = person;
+    if (handles)
+      out.push({
+        kind: 'handles',
+        id: person.id,
+        value: handles,
+        cards: handles.cards,
+        guess: handles.cards.length === 0,
+      });
+    else if (meets)
+      out.push({ kind: 'meets', id: person.id, value: meets, cards: meets.cards, guess: meets.cards.length === 0 });
+    else out.push({ kind: 'nolimit', id: person.id, value: null, cards: [], guess: false });
+  }
+  return out;
+}

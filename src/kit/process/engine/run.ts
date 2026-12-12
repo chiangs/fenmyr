@@ -23,7 +23,7 @@ import { reaches } from './reach.ts';
 // of them the held steps that can go are let go, then the rules `always` are checked, then the case closes if it is done.
 
 // A step reached for the 51st time in one case stops the case: nothing in a real process goes round that often.
-const MAX_VISITS = 50;
+export const MAX_VISITS = 50;
 
 export type Event =
   | { kind: 'start'; at: Hours; step: string }
