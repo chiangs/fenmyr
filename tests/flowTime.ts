@@ -1,0 +1,313 @@
+// Where a case's time goes, with no app: spansOf puts a run's steps on a timeline and marks the ones that ran only because the
+// case was going round again, and holdups says what held a case up (a choice that sent it back, a step that could have
+// started right after an earlier one, a step the case gave more hours than usual) by running the case again without it.
+// On the client onboarding, clearance and expense flows, the first of which has the hours and the order of its hold-ups.
+import assert from 'node:assert';
+import fs from 'node:fs';
+import type { Case, Flow } from '../src/kit/process/engine/flow.ts';
+import { runCase } from '../src/kit/process/engine/run.ts';
+import { holdups, longest, type Span, spansOf } from '../src/kit/process/engine/time.ts';
+import { applyTries, type Try } from '../src/kit/process/engine/tries.ts';
+import { checks } from './support/checks.ts';
+import { readFlow as read } from './support/readFlow.ts';
+import { first, move, step, tiny } from './support/tinyFlow.ts';
+
+const load = (name: string) => read(JSON.parse(fs.readFileSync(`tests/fixtures/flow/${name}.flow.json`, 'utf8')));
+const onboarding = load('onboarding');
+const clearance = load('clearance');
+const expense = load('expense');
+
+const caseOf = (flow: Flow, name: string): Case => {
+  const k = flow.cases.find(x => x.name === name);
+  if (!k) assert.fail(`no case ${name}`);
+  return k;
+};
+const days = (hours: number) => Math.round((hours / 24) * 10) / 10;
+const run = (flow: Flow, k: Case) => runCase(flow, k);
+const spans = (flow: Flow, k: Case) => spansOf(flow, run(flow, k));
+const names = (list: Span[]) => list.map(s => `${s.step}${s.visit}`);
+const again = (flow: Flow, k: Case) => names(spans(flow, k).filter(s => s.again));
+const where = (list: Span[]) => list.map(s => [s.step, s.visit, s.start, s.end]);
+
+const documented = caseOf(onboarding, 'As documented');
+const stale = caseOf(onboarding, 'With stale docs');
+const sentBack = caseOf(clearance, 'Questionnaire sent back once');
+
+const c = checks();
+
+await c.check('a case takes 7.3 days as documented and 14.3 days with stale docs', () => {
+  assert.equal(days(run(onboarding, documented).hours), 7.3);
+  assert.equal(days(run(onboarding, stale).hours), 14.3);
+});
+
+await c.check('the spans of a case are its steps in the order they started, with the hours each ran', () => {
+  assert.deepEqual(where(spans(onboarding, documented)), [
+    ['request', 1, 0, 4],
+    ['account', 1, 4, 28],
+    ['list', 1, 28, 36],
+    ['portal-a', 1, 36, 44],
+    ['account-b', 1, 44, 68],
+    ['portal-b', 1, 68, 76],
+    ['hardware', 1, 76, 148],
+    // the order was done at the weekend, so access waits for Monday
+    ['access', 1, 168, 176],
+  ]);
+  assert.deepEqual(where(spans(onboarding, stale)), [
+    ['request', 1, 0, 4],
+    ['account', 1, 4, 28],
+    ['details', 1, 28, 52],
+    ['account', 2, 52, 76],
+    ['list', 1, 76, 84],
+    ['portal-a', 1, 84, 92],
+    ['link', 1, 92, 116],
+    ['portal-a', 2, 168, 176],
+    ['account-b', 1, 176, 200],
+    ['portal-b', 1, 200, 208],
+    ['hardware', 1, 208, 280],
+    ['access', 1, 336, 344],
+  ]);
+});
+
+await c.check('a step that is active twice at once is paired with its own finish, the earlier start first', () => {
+  // X is reached by B at hour 2 and by C at hour 4, and takes 5 hours each time
+  const flow = tiny({
+    steps: [step('a', 1), step('b', 1), step('c', 3), step('x', 5)],
+    moves: [move('a', ['b', 'c']), move('b', 'x'), move('c', 'x')],
+  });
+  assert.deepEqual(where(spans(flow, first(flow))), [
+    ['a', 1, 0, 1],
+    ['b', 1, 1, 2],
+    ['c', 1, 1, 4],
+    ['x', 1, 2, 7],
+    ['x', 2, 4, 9],
+  ]);
+  assert.deepEqual(again(flow, first(flow)), [], 'two branches reaching a step is not going round');
+});
+
+await c.check('what ran because the case went round again is marked, and the check that sent it back is not', () => {
+  assert.deepEqual(again(onboarding, documented), []);
+  // the host's answer, the second go at the account, finding the link and the second go at portal A: not the account or
+  // portal A the first time, which were going to happen anyway
+  assert.deepEqual(again(onboarding, stale), ['details1', 'account2', 'link1', 'portal-a2']);
+  assert.deepEqual(again(clearance, sentBack), ['questionnaire2', 'complete2']);
+  assert.deepEqual(again(clearance, caseOf(clearance, 'Ravi, SC')), []);
+});
+
+await c.check('going round through a fork marks every branch the second time, whichever finished last', () => {
+  // the adjudicator asks for more, so the questionnaire, the check, the agency's case and both referees and the records
+  // check all run a second time, and the adjudicator again; the first adjudication sent it back and is not marked
+  const more: Case = {
+    ...caseOf(clearance, 'Ravi, SC'),
+    choices: { ...caseOf(clearance, 'Ravi, SC').choices, adjudicate: ['Ask for more', 'Grant'] },
+  };
+  assert.deepEqual(again(clearance, more), [
+    'questionnaire2',
+    'complete2',
+    'open2',
+    'interim2',
+    'records-check2',
+    'reference-12',
+    'reference-22',
+    'adjudicate2',
+  ]);
+});
+
+await c.check('a step reached on two branches with nothing to decide between them is not going round', () => {
+  const flow = tiny({
+    steps: [step('a', 1), step('b', 2), step('c', 2), step('d', 1)],
+    moves: [move('a', ['b', 'c']), move('b', 'd'), move('c', 'd')],
+  });
+  assert.deepEqual(names(spans(flow, first(flow))), ['a1', 'b1', 'c1', 'd1', 'd2']);
+  assert.deepEqual(again(flow, first(flow)), []);
+});
+
+await c.check(
+  'a case stopped for going round too often ends its open spans where it stops, and has no hold-ups',
+  () => {
+    const flow = tiny({
+      steps: [step('a', 1), step('b', 1000)],
+      moves: [move('a', ['a', 'b'])],
+    });
+    const o = run(flow, first(flow));
+    assert.equal(o.loop, 'a');
+    const open = spansOf(flow, o).filter(s => s.step === 'b');
+    assert.ok(open.length > 0);
+    assert.ok(open.every(s => s.end === o.hours));
+    assert.deepEqual(holdups(flow, first(flow)), []);
+  },
+);
+
+await c.check(
+  'a case with stale docs is held up most by Details missing, then the hardware, then the stale link',
+  () => {
+    const found = holdups(onboarding, stale);
+    assert.deepEqual(found.slice(0, 3), [
+      { kind: 'back', move: 'account-details', saves: 156 },
+      { kind: 'sooner', step: 'hardware', after: 'request', saves: 128 },
+      { kind: 'back', move: 'portal-a-link', saves: 88 },
+    ]);
+    assert.deepEqual(
+      found.slice(0, 3).map(h => days(h.saves)),
+      [6.5, 5.3, 3.7],
+    );
+    assert.ok(found.slice(3).every(h => h.kind === 'sooner'));
+    assert.deepEqual(
+      found.map(h => h.saves),
+      found.map(h => h.saves).toSorted((x, y) => y - x),
+      'most saved first',
+    );
+    const sooner = found.flatMap(h => (h.kind === 'sooner' ? [h.step] : []));
+    assert.ok(!sooner.includes('access'), 'a step that waits for the others could not start sooner');
+    assert.ok(!sooner.includes('account') && !sooner.includes('portal-a'), 'nor one that goes round');
+  },
+);
+
+await c.check('the case as documented is held up only by the hardware, which could start with the request', () => {
+  assert.deepEqual(holdups(onboarding, documented), [
+    { kind: 'sooner', step: 'hardware', after: 'request', saves: 92 },
+  ]);
+  assert.equal(days(92), 3.8);
+});
+
+await c.check('the hold-ups are the hours of the case run again without them', () => {
+  const sooner: Try = { kind: 'sooner', step: 'hardware', after: 'request' };
+  const missing: Try = { kind: 'off', move: 'account-details' };
+  const hours = (...tries: Try[]) => {
+    const { flow, ignored } = applyTries(onboarding, tries);
+    assert.deepEqual(ignored, []);
+    return days(run(flow, caseOf(flow, 'With stale docs')).hours);
+  };
+  assert.equal(hours(sooner), 9.0);
+  assert.equal(hours(missing), 7.8);
+  assert.equal(hours(sooner, missing), 4.8);
+});
+
+await c.check('a step is started sooner after the earliest step that saves the most', () => {
+  // with nothing between, starting after the account saves the same as after the request, so the earlier one is offered
+  const found = holdups(onboarding, stale).filter(h => h.kind === 'sooner' && h.step === 'hardware');
+  assert.deepEqual(found, [{ kind: 'sooner', step: 'hardware', after: 'request', saves: 128 }]);
+  // a step between that sets what the hardware needs would be skipped over, so it starts after that step instead
+  const needs: Flow = {
+    ...onboarding,
+    steps: onboarding.steps.map(s =>
+      s.id === 'account' ? { ...s, sets: { sponsor: 'Dana' } } : s.id === 'hardware' ? { ...s, uses: ['sponsor'] } : s,
+    ),
+  };
+  assert.deepEqual(
+    holdups(needs, stale).filter(h => h.kind === 'sooner' && h.step === 'hardware'),
+    [{ kind: 'sooner', step: 'hardware', after: 'account', saves: 128 }],
+  );
+});
+
+await c.check('a step that is not certain once the earlier one is done is not offered sooner', () => {
+  // Pay is not reached by every case that has been submitted, so paying right after submitting is not offered
+  for (const k of expense.cases) {
+    const found = holdups(expense, k);
+    assert.ok(
+      found.every(h => h.kind === 'slow'),
+      `${k.name}: ${JSON.stringify(found)}`,
+    );
+  }
+});
+
+await c.check('a case the adjudicator sent back once is held up by the questionnaire going back, and only that', () => {
+  assert.deepEqual(holdups(clearance, sentBack), [{ kind: 'back', move: 'w-send-back', saves: 168 }]);
+  assert.equal(days(168), 7.0);
+  for (const name of ['Ravi, SC', 'Refused', 'Not eligible'])
+    assert.deepEqual(holdups(clearance, caseOf(clearance, name)), []);
+});
+
+await c.check('a step the case gave more hours than usual is a hold-up when its usual hours would save some', () => {
+  assert.deepEqual(holdups(expense, caseOf(expense, 'Hotel, Priya away')), [
+    { kind: 'slow', step: 'approve', usual: 24, took: 96, saves: 72 },
+  ]);
+  // a referee who takes longer is not what holds the case up when the records checks take longer still
+  assert.deepEqual(holdups(clearance, caseOf(clearance, 'Ravi, SC, one referee slow')), []);
+  assert.deepEqual(holdups(expense, caseOf(expense, 'Train to York')), []);
+  // a step the case gives fewer hours than usual does not hold it up
+  const quick: Case = { ...caseOf(expense, 'Train to York'), takes: { approve: 1 } };
+  assert.deepEqual(holdups(expense, quick), []);
+});
+
+await c.check('a hold-up is left out when the case reaches another end without it', () => {
+  // Retry sends the case back, and B sets the amount that makes the second pass fail: without the retry it passes
+  const flow = tiny({
+    steps: [step('a', 24), step('b', 24, { sets: { amount: 500 } })],
+    ends: [
+      { id: 'ok', name: 'Ok' },
+      { id: 'failed', name: 'Failed' },
+    ],
+    moves: [
+      move('a', 'b', { choice: 'Retry' }),
+      move('b', 'a'),
+      move('a', 'failed', { choice: 'Pass', if: { field: 'amount', op: '>', value: 100 } }),
+      move('a', 'ok', { choice: 'Pass' }),
+    ],
+    cases: [{ id: 'k', name: 'K', values: { amount: 50 }, choices: { a: ['Retry', 'Pass'] } }],
+  });
+  assert.equal(run(flow, first(flow)).end, 'failed');
+  const without = applyTries(flow, [{ kind: 'off', move: 'a-bRetry' }]);
+  assert.deepEqual(without.ignored, []);
+  assert.equal(run(without.flow, first(without.flow)).end, 'ok', 'it saves a day, but at another end');
+  assert.deepEqual(holdups(flow, first(flow)), []);
+});
+
+await c.check('a hold-up is left out when the case breaks a rule without it that it did not break before', () => {
+  const flow: Flow = {
+    ...onboarding,
+    rules: [
+      {
+        id: 'training-first',
+        text: 'Hardware is ordered only after the training on portal B.',
+        when: 'always',
+        if: { kind: 'visited', step: 'hardware' },
+        must: { kind: 'visited', step: 'portal-b' },
+        cards: [],
+      },
+    ],
+  };
+  assert.deepEqual(run(flow, caseOf(flow, 'With stale docs')).broken, []);
+  const found = holdups(flow, caseOf(flow, 'With stale docs'));
+  // only starting the order once the account for portal B is done, which is as the training on portal B is reached, keeps it
+  assert.deepEqual(
+    found.filter(h => h.kind === 'sooner' && h.step === 'hardware'),
+    [{ kind: 'sooner', step: 'hardware', after: 'account-b', saves: 64 }],
+  );
+  assert.deepEqual(found.slice(0, 2), [
+    { kind: 'back', move: 'account-details', saves: 156 },
+    { kind: 'back', move: 'portal-a-link', saves: 88 },
+  ]);
+});
+
+await c.check('a case that reaches no end has no hold-ups', () => {
+  const { flow } = applyTries(expense, [{ kind: 'off', move: 'w-under' }]);
+  const lunch = caseOf(flow, 'Team lunch');
+  assert.equal(run(flow, lunch).end, undefined);
+  assert.deepEqual(holdups(flow, lunch), []);
+});
+
+await c.check(
+  'the longest span is the longest a step ran, the earliest on a tie, and none when there are no spans',
+  () => {
+    const hardware = longest(spans(onboarding, documented));
+    assert.deepEqual([hardware?.step, hardware?.end], ['hardware', 148]);
+    const tied: Span[] = [
+      { step: 'a', visit: 1, start: 0, end: 5, again: false },
+      { step: 'b', visit: 1, start: 5, end: 10, again: false },
+      { step: 'c', visit: 1, start: 10, end: 12, again: false },
+    ];
+    assert.equal(longest(tied)?.step, 'a');
+    assert.equal(longest([]), undefined);
+  },
+);
+
+await c.check('the flows it is given are as they were', () => {
+  const [flow, k] = [structuredClone(onboarding), structuredClone(stale)];
+  holdups(flow, k);
+  spansOf(flow, run(flow, k));
+  assert.deepEqual(flow, onboarding);
+  assert.deepEqual(k, stale);
+});
+
+c.done();
+console.log('FLOW TIME OK');

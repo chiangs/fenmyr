@@ -1,10 +1,11 @@
 // Which of the tries a build made, with no app: readTries reads the list a window sends the host, each kind as the panel makes
 // it and nothing else, and triesMade compares the flow before a build with the flow after it, each as the controls set them.
 // On the expense flow with its parts given the cards they would come from: a number is made when the part has the value the
-// try leaves, a skipped step has no move into it, a step is done by the person it was given to, a path turned off is no longer
-// there, a message goes to the person it is told to, and the person holds the authority. A part the build replaced under
-// another id is found by its cards. A try that does nothing to the flow before is in neither list, tries on one field agree
-// on the last, and the flows given are never changed.
+// try leaves, a skipped step has no move into it, a step started sooner has each way on from the step it starts after also
+// going to it, a step is done by the person it was given to, a path turned off is no longer there, a message goes to the
+// person it is told to, and the person holds the authority. A part the build replaced under another id is found by its
+// cards. A try that does nothing to the flow before is in neither list, tries on one field agree on the last, and the flows
+// given are never changed.
 import assert from 'node:assert';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { applyTries, readTries, type Try, triesMade } from '../src/kit/process/engine/tries.ts';
@@ -26,6 +27,7 @@ const number = (
 ): Try => ({ kind: 'number', part, id, field, value });
 const BIG = number('moves', 'w-big', 'value', 5000);
 const SKIP: Try = { kind: 'skip', step: 'approve', as: 'Approve' };
+const SOONER: Try = { kind: 'sooner', step: 'pay', after: 'submit' };
 const GIVE: Try = { kind: 'give', step: 'pay', person: 'priya' };
 const OFF: Try = { kind: 'off', move: 'w-reject' };
 const TELL: Try = { kind: 'tell', message: 'paid', person: 'priya' };
@@ -56,6 +58,7 @@ await c.check('readTries reads each kind as the panel makes it, and the list it 
     number('steps', 'pay', 'takes', 4),
     SKIP,
     { kind: 'skip', step: 'approve' },
+    SOONER,
     GIVE,
     OFF,
     TELL,
@@ -78,6 +81,8 @@ await c.check('readTries reads nothing that is not a list of tries, and no numbe
     [{ kind: 'skip' }],
     [{ kind: 'skip', step: '' }],
     [{ kind: 'skip', step: 'approve', as: 5 }],
+    [{ kind: 'sooner', step: 'pay' }],
+    [{ kind: 'sooner', step: 'pay', after: '' }],
     [{ kind: 'give', step: 'pay' }],
     [{ kind: 'off', move: 7 }],
     [{ kind: 'tell', message: 'paid' }],
@@ -155,6 +160,27 @@ await c.check('a skipped step is made when no move leads into it', () => {
   assert.deepEqual(verdict([SKIP], again), { made: [], missed: [SKIP] }, 'found by its cards, and still reached');
 });
 
+await c.check('a step started sooner is made when each way on from the step before it also goes to it', () => {
+  assert.deepEqual(verdict([SOONER], made(SOONER)), { made: [SOONER], missed: [] });
+  // Submit already goes to Pay for under £100, and that alone does not start it for the rest
+  assert.deepEqual(verdict([SOONER], expense), { made: [], missed: [SOONER] });
+  const some: Flow = {
+    ...expense,
+    moves: expense.moves.map(m => (m.id === 'w-over-100' ? { ...m, to: [...m.to, 'pay'] } : m)),
+  };
+  assert.deepEqual(verdict([SOONER], some), { made: [SOONER], missed: [] }, 'whatever else the build changed');
+  const one: Flow = {
+    ...expense,
+    moves: made(SOONER).moves.map(m => (m.id === 'w-under' ? { ...m, to: ['approve'] } : m)),
+  };
+  assert.deepEqual(verdict([SOONER], one), { made: [], missed: [SOONER] }, 'a way on that does not start it');
+  const again = renamed(made(SOONER), 'steps', 'pay', 'pay-out');
+  assert.deepEqual(verdict([SOONER], again), { made: [SOONER], missed: [] }, 'found by its cards');
+  assert.deepEqual(verdict([SOONER], { ...expense, steps: expense.steps.filter(s => s.id !== 'pay') }).missed, [
+    SOONER,
+  ]);
+});
+
 await c.check('a step given to someone is made when they do it, wherever the build put the step', () => {
   assert.deepEqual(verdict([GIVE], made(GIVE)), { made: [GIVE], missed: [] });
   assert.deepEqual(verdict([GIVE], expense), { made: [], missed: [GIVE] });
@@ -221,7 +247,7 @@ await c.check('tries made in order are checked against the flow they leave, and 
 });
 
 await c.check('the flows it is given are as they were', () => {
-  triesMade(expense, [BIG, SKIP, GIVE, OFF, TELL, GRANT], made(BIG));
+  triesMade(expense, [BIG, SKIP, SOONER, GIVE, OFF, TELL, GRANT], made(BIG));
   assert.deepEqual(expense, given);
 });
 

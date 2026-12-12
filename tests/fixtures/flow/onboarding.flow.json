@@ -1,0 +1,115 @@
+{
+  "v": 1,
+  "name": "Client onboarding",
+  "people": [
+    { "id": "host", "name": "Host manager", "role": "Host manager", "sees": ["project", "sponsor"] },
+    { "id": "client", "name": "Client", "role": "Client", "sees": ["project", "sponsor"] },
+    { "id": "it", "name": "IT service desk", "role": "IT service desk" },
+    { "id": "hardware-team", "name": "Hardware team", "role": "Hardware team" }
+  ],
+  "fields": [
+    { "id": "project", "label": "Project", "type": "text" },
+    { "id": "sponsor", "label": "Sponsor", "type": "text" }
+  ],
+  "steps": [
+    {
+      "id": "request",
+      "name": "Request onboarding",
+      "by": "host",
+      "takes": 4,
+      "days": ["mon", "tue", "wed", "thu", "fri"]
+    },
+    {
+      "id": "account",
+      "name": "Create account",
+      "by": "it",
+      "uses": ["sponsor"],
+      "takes": 24,
+      "days": ["mon", "tue", "wed", "thu", "fri"]
+    },
+    {
+      "id": "details",
+      "name": "Answer missing details",
+      "by": "host",
+      "takes": 24,
+      "days": ["mon", "tue", "wed", "thu", "fri"]
+    },
+    {
+      "id": "list",
+      "name": "Send training list",
+      "by": "host",
+      "takes": 8,
+      "days": ["mon", "tue", "wed", "thu", "fri"]
+    },
+    {
+      "id": "portal-a",
+      "name": "Training on portal A",
+      "by": "client",
+      "takes": 8,
+      "days": ["mon", "tue", "wed", "thu", "fri"]
+    },
+    {
+      "id": "link",
+      "name": "Find the right training link",
+      "by": "host",
+      "takes": 24,
+      "days": ["mon", "tue", "wed", "thu", "fri"]
+    },
+    {
+      "id": "account-b",
+      "name": "Create account for portal B",
+      "by": "it",
+      "takes": 24,
+      "days": ["mon", "tue", "wed", "thu", "fri"]
+    },
+    {
+      "id": "portal-b",
+      "name": "Training on portal B",
+      "by": "client",
+      "takes": 8,
+      "days": ["mon", "tue", "wed", "thu", "fri"]
+    },
+    {
+      "id": "hardware",
+      "name": "Order hardware",
+      "by": "hardware-team",
+      "takes": 72,
+      "days": ["mon", "tue", "wed", "thu", "fri"]
+    },
+    {
+      "id": "access",
+      "name": "Switch on access",
+      "by": "it",
+      "takes": 8,
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "join": "all"
+    }
+  ],
+  "ends": [{ "id": "ready", "name": "Ready to work" }],
+  "moves": [
+    { "id": "request-account", "from": "request", "to": "account" },
+    { "id": "account-details", "from": "account", "to": "details", "choice": "Details missing" },
+    { "id": "details-account", "from": "details", "to": "account" },
+    { "id": "account-list", "from": "account", "to": "list", "choice": "Created" },
+    { "id": "list-portal-a", "from": "list", "to": "portal-a" },
+    { "id": "portal-a-link", "from": "portal-a", "to": "link", "choice": "Link is stale" },
+    { "id": "link-portal-a", "from": "link", "to": "portal-a" },
+    { "id": "portal-a-account-b", "from": "portal-a", "to": "account-b", "choice": "Passed" },
+    { "id": "account-b-portal-b", "from": "account-b", "to": "portal-b" },
+    { "id": "portal-b-hardware", "from": "portal-b", "to": "hardware" },
+    { "id": "hardware-access", "from": "hardware", "to": "access" },
+    { "id": "access-ready", "from": "access", "to": "ready" }
+  ],
+  "cases": [
+    {
+      "id": "documented",
+      "name": "As documented",
+      "choices": { "account": ["Created"], "portal-a": ["Passed"] }
+    },
+    {
+      "id": "stale",
+      "name": "With stale docs",
+      "choices": { "account": ["Details missing", "Created"], "portal-a": ["Link is stale", "Passed"] }
+    }
+  ]
+}
