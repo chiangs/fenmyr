@@ -41,20 +41,20 @@ export function soonerFlow(flow: Flow, step: string, after: string): Flow | stri
   return { ...flow, moves, steps: flow.steps.map(s => (way.to.includes(s.id) ? { ...s, join: true } : s)) };
 }
 
-// Whether a case that has done `after` goes on to `step` whatever it chooses: from `after`, no end and no step with no way
-// on can be reached, by any move whatever its condition or choice, without passing `step`.
+// Whether a case that has done `after` goes on to `step` whatever it chooses: each move out of `after`, whatever its
+// condition or choice, leads to `step` or to a step that goes on to it. One of the steps a move starts together is enough,
+// since the case runs every branch to its end, and going round a loop is taken to end. So every step is taken to go on to
+// `step` until one of its moves leads to none that does, or it has none.
 export function certain(flow: Flow, after: string, step: string): boolean {
-  const seen = new Set([step]);
-  const todo = [after];
-  for (let id = todo.pop(); id !== undefined; id = todo.pop()) {
-    if (seen.has(id)) continue;
-    seen.add(id);
-    const ways = flow.moves.filter(m => m.from === id);
-    if (ways.length === 0) return false;
-    for (const to of ways.flatMap(m => m.to)) {
-      if (!flow.steps.some(s => s.id === to)) return false;
-      todo.push(to);
+  const goesOn = new Set(flow.steps.map(s => s.id));
+  for (let found = true; found; ) {
+    found = false;
+    for (const id of goesOn) {
+      const ways = flow.moves.filter(m => m.from === id);
+      if (id === step || (ways.length > 0 && ways.every(m => m.to.some(to => goesOn.has(to))))) continue;
+      goesOn.delete(id);
+      found = true;
     }
   }
-  return true;
+  return goesOn.has(after);
 }

@@ -57,6 +57,22 @@ await c.check(
   },
 );
 
+await c.check('the steps that would change more than when they start come last', () => {
+  // Answer missing details and Find the right training link are done only when something is wrong, and Switch on access waits
+  assert.deepEqual(ids(soonerSteps(onboarding)), [
+    'list',
+    'account-b',
+    'portal-b',
+    'hardware',
+    'details',
+    'link',
+    'access',
+  ]);
+  // with the hardware running beside the account, every case still does the steps after the account
+  const moved = applyTries(onboarding, [{ kind: 'sooner', step: 'hardware', after: 'request' }]).flow;
+  assert.deepEqual(ids(soonerSteps(moved)), ['list', 'account-b', 'portal-b', 'details', 'link', 'access']);
+});
+
 await c.check('a step that decides where the case goes, or is the first, is not offered', () => {
   const offered = ids(soonerSteps(onboarding));
   for (const never of ['request', 'account', 'portal-a'])
@@ -122,14 +138,24 @@ await c.check('under the form it says what runs alongside what, and what then wa
   );
   assert.equal(
     soonerWords(clearance, 'open', 'request'),
-    'It runs alongside Contractor security officer checks eligibility. Records checks, Referee 1 replies and Referee 2 replies wait for both.',
+    'It runs alongside Contractor security officer checks eligibility. Records checks, Referee 1 replies and Referee 2 replies wait for both. Only some cases get to Agency opens the case now. With this, every case that gets to Sponsor asks for clearance does it.',
   );
   assert.equal(
     soonerWords(onboarding, 'access', 'request'),
-    'It runs alongside Create account.',
-    'nothing waits for a last step',
+    'It runs alongside Create account. Switch on access no longer waits for the steps before it.',
+    'nothing waits for a last step, and it gives up waiting itself',
   );
-  assert.equal(soonerWords(expense, 'pay', 'submit'), 'It runs alongside Manager approves.');
+  assert.equal(
+    soonerWords(expense, 'pay', 'submit'),
+    'It runs alongside Manager approves. Only some cases get to Pay now. With this, every case that gets to Submit expense does it.',
+    'a rejected expense would be paid too',
+  );
+  const moved = applyTries(onboarding, [{ kind: 'sooner', step: 'hardware', after: 'request' }]).flow;
+  assert.equal(
+    soonerWords(moved, 'list', 'request'),
+    'It runs alongside Create account and Order hardware. Training on portal A waits for both.',
+    'every case does the list, whatever runs beside the account',
+  );
   assert.equal(soonerWords(onboarding, 'request', 'hardware'), '', 'a pair the engine refuses says nothing');
   assert.equal(soonerWords(line, 'b', 'a'), '', 'and so does one that changes nothing');
 });

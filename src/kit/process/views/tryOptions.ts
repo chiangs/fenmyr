@@ -1,6 +1,6 @@
 import { hoursText } from '../engine/cond.ts';
-import type { Field, Flow } from '../engine/flow.ts';
-import { soonerFlow, startedBy } from '../engine/sooner.ts';
+import type { Field, Flow, Step } from '../engine/flow.ts';
+import { certain, soonerFlow, startedBy } from '../engine/sooner.ts';
 import type { Try } from '../engine/tries.ts';
 import { personName, stepName, targetName } from '../engine/words.ts';
 import { moveWords } from './caseWords.ts';
@@ -158,17 +158,23 @@ export function soonerAfter(flow: Flow, step: string): Pick[] {
     .map(s => ({ value: s.id, label: `${stepName(flow, s.id)} · ${personName(flow, s.by)}` }));
 }
 
-/** The steps that can start sooner, after at least one other, in the flow's order. */
+/** The steps that can start sooner, after at least one other, in the flow's order, but with those that would change more
+ *  than when they start last: a step that waits for others, and one that only some cases do after any step it may follow. */
 export function soonerSteps(flow: Flow): Pick[] {
   const hops = hopsFromStart(flow);
   const live = flow.steps.filter(s => hops.has(s.id));
-  return live
-    .filter(s => live.some(a => a.id !== s.id && canFollow(flow, s.id, a.id)))
-    .map(s => ({ value: s.id, label: `${stepName(flow, s.id)} · ${personName(flow, s.by)}` }));
+  const follows = (step: string) => live.filter(a => a.id !== step && canFollow(flow, step, a.id));
+  const plain = (s: Step) => !s.join && follows(s.id).some(a => certain(flow, a.id, s.id));
+  const can = live.filter(s => follows(s.id).length > 0);
+  return [...can.filter(plain), ...can.filter(s => !plain(s))].map(s => ({
+    value: s.id,
+    label: `${stepName(flow, s.id)} · ${personName(flow, s.by)}`,
+  }));
 }
 
-/** What starting `step` right after `after` does, in words: what it runs beside and what then waits for both. Nothing when
- *  the engine can't do it. */
+/** What starting `step` right after `after` does, in words: what it runs beside, what then waits for both, and what else it
+ *  changes, that a step waiting for others no longer does and that one only some cases do is done in every case that gets to
+ *  `after`. Nothing when the engine can't do it. */
 export function soonerWords(flow: Flow, step: string, after: string): string {
   if (!canFollow(flow, step, after)) return '';
   const beside = [...new Set(startedBy(flow, step, after).flatMap(m => m.to))].filter(to => to !== step);
@@ -181,5 +187,10 @@ export function soonerWords(flow: Flow, step: string, after: string): string {
     waits.length > 0
       ? ` ${andList(waits.map(to => stepName(flow, to)))} ${waits.length === 1 ? 'waits' : 'wait'} for both.`
       : '';
-  return `${runs}${then}`;
+  const name = stepName(flow, step);
+  const alone = flow.steps.find(s => s.id === step)?.join ? ` ${name} no longer waits for the steps before it.` : '';
+  const always = certain(flow, after, step)
+    ? ''
+    : ` Only some cases get to ${name} now. With this, every case that gets to ${stepName(flow, after)} does it.`;
+  return `${runs}${then}${alone}${always}`;
 }

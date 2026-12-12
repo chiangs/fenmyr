@@ -52,8 +52,8 @@ const rows = frame.locator('tbody tr');
 const panel = frame.locator('aside[aria-label="Try a change"]');
 const tries = panel.locator('ol > li');
 const picker = frame.getByLabel('Case', { exact: true });
-const HARDWARE = 'Start Order hardware sooner';
-const DETAILS = 'Turn off the path from Create account to Answer missing details';
+const HARDWARE = 'Start it sooner: Order hardware';
+const DETAILS = 'Turn this path off: Create account to Answer missing details';
 const buttonFor = (name: string) => frame.getByRole('button', { name, exact: true });
 const focusedIsHeadline = () => headline.evaluate(h => h === document.activeElement);
 // the buttons a person can see: a row has one beside its days and one under its words, and only one of them shows at a width
@@ -128,9 +128,9 @@ try {
     assert.deepStrictEqual(await names(), [
       DETAILS,
       HARDWARE,
-      'Turn off the path from Training on portal A to Find the right training link',
-      'Start Create account for portal B sooner',
-      'Start Send training list sooner',
+      'Turn this path off: Training on portal A to Find the right training link',
+      'Start it sooner: Create account for portal B',
+      'Start it sooner: Send training list',
     ]);
     assert.deepStrictEqual(await texts(rows.locator('button:visible')), [
       'Turn this path off',
@@ -201,12 +201,12 @@ try {
       await page.keyboard.press('Tab');
     assert.ok(await step.evaluate(s => s === document.activeElement), 'Tab reaches the step');
     assert.deepStrictEqual(await texts(step.locator('option')), [
-      'Answer missing details · Host manager',
       'Send training list · Host manager',
-      'Find the right training link · Host manager',
       'Create account for portal B · IT service desk',
       'Training on portal B · Client',
       'Order hardware · Hardware team',
+      'Answer missing details · Host manager',
+      'Find the right training link · Host manager',
       'Switch on access · IT service desk',
     ]);
     await page.keyboard.type('Order');

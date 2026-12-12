@@ -210,6 +210,21 @@ await c.check('a step that is not certain once the earlier one is done is not of
   }
 });
 
+await c.check('a step every case does is still offered sooner when another runs beside the steps before it', () => {
+  // the hardware runs on its own branch to the last step, which doesn't make the steps on the other branch any less certain
+  const { flow } = applyTries(onboarding, [{ kind: 'sooner', step: 'hardware', after: 'request' }]);
+  const found = holdups(flow, caseOf(flow, 'With stale docs'));
+  const sooner = found.flatMap(h => (h.kind === 'sooner' ? [h] : []));
+  assert.ok(
+    sooner.some(h => h.step === 'portal-b' || h.step === 'account-b'),
+    JSON.stringify(found),
+  );
+  assert.ok(
+    sooner.some(h => h.after === 'request'),
+    `one of them right after the request: ${JSON.stringify(sooner)}`,
+  );
+});
+
 await c.check('a case the adjudicator sent back once is held up by the questionnaire going back, and only that', () => {
   assert.deepEqual(holdups(clearance, sentBack), [{ kind: 'back', move: 'w-send-back', saves: 168 }]);
   assert.equal(days(168), 7.0);

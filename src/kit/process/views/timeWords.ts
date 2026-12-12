@@ -14,7 +14,8 @@ export type Lane = { step: string; name: string; who: string; bars: Bar[] };
 // one visit to a step, as a row of the table that has the chart's facts
 type Fact = { name: string; who: string; time: string; starts: string; finishes: string; took: string };
 // `fix` is the very change the saving was worked out with, so trying it takes off what the row says (a slow step has none),
-// with the words on its button and the name a screen reader gives it, which say which step or path
+// with the words on its button and the name a screen reader gives it, which starts with those words, so voice control finds
+// the button by them, and says which step or path
 export type Saving = { what: string; happened: string; saves: string; fix?: { try: Try; label: string; name: string } };
 
 export type CaseTime = {
@@ -98,7 +99,7 @@ function savingOf(flow: Flow, h: Holdup, spans: Span[], unit: Unit): Saving[] {
           fix: {
             try: { kind: 'off', move: h.move },
             label: 'Turn this path off',
-            name: `Turn off the path from ${stepName(flow, move.from)} to ${to}`,
+            name: `Turn this path off: ${stepName(flow, move.from)} to ${to}`,
           },
         },
       ];
@@ -114,7 +115,7 @@ function savingOf(flow: Flow, h: Holdup, spans: Span[], unit: Unit): Saving[] {
           fix: {
             try: { kind: 'sooner', step: h.step, after: h.after },
             label: 'Start it sooner',
-            name: `Start ${name} sooner`,
+            name: `Start it sooner: ${name}`,
           },
         },
       ];

@@ -44,9 +44,9 @@ await c.check('each saving carries the try it was worked out with, and a slow st
   assert.deepEqual(
     savings.slice(0, 3).map(s => [s.fix?.label, s.fix?.name]),
     [
-      ['Turn this path off', 'Turn off the path from Create account to Answer missing details'],
-      ['Start it sooner', 'Start Order hardware sooner'],
-      ['Turn this path off', 'Turn off the path from Training on portal A to Find the right training link'],
+      ['Turn this path off', 'Turn this path off: Create account to Answer missing details'],
+      ['Start it sooner', 'Start it sooner: Order hardware'],
+      ['Turn this path off', 'Turn this path off: Training on portal A to Find the right training link'],
     ],
     'its button says which path or step',
   );
