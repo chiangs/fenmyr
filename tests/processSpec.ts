@@ -1,7 +1,9 @@
 // Put spec on board, in a process prototype's preview bar: the process, written as a spec, goes on the board as one doc card.
-// A second press updates that card in place, Undo takes a press back, a card deleted since is made again, and a frame
-// that sends a spec nobody asked for (or a second one, or one past 200 KB) changes nothing. Run on the expense flow in
-// tests/fixtures/flow, put in as the prototype's src/flow.json and picked up by Refresh.
+// The card is a printout and says so in a note under its heading: when it was made, that editing it changes nothing, and
+// that changes are asked of Myra in the chat. A second press updates that card in place, with one note of the new time,
+// Undo takes a press back, a card deleted since is made again, and a frame that sends a spec nobody asked for (or a second
+// one, or one past 200 KB) changes nothing. Run on the expense flow in tests/fixtures/flow, put in as the prototype's
+// src/flow.json and picked up by Refresh.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -77,6 +79,21 @@ const answerWith = async (texts: string[]) => {
   }, texts);
 };
 const LIMIT = 'flow.moves.w-small.value';
+// The card is a printout and says so right under its heading: a blockquote with when it was made, that editing it changes
+// nothing, and where changes are asked for. It is the only one, and made just now.
+const NOTE =
+  /^> A snapshot of the process as the preview showed it on (\d{1,2} [A-Z][a-z]+ \d{4}) at (\d\d:\d\d)\. Editing it here changes nothing: ask Myra in the chat for changes, and press Put spec on board again for a fresh one\.$/;
+const snapshotLine = (body: string, heading: string) => {
+  const lines = body.split('\n');
+  assert.strictEqual(lines[0], `# ${heading}`, 'the heading is first');
+  assert.strictEqual(lines[1], '', 'a blank line after it');
+  const [, day, time] = NOTE.exec(lines[2] ?? '') ?? [];
+  assert.ok(day && time, `the note is under the heading: ${lines[2]}`);
+  assert.strictEqual(lines[3], '', 'and a blank line after the note');
+  assert.strictEqual(body.split('A snapshot of the process').length, 2, 'there is one note');
+  const made = new Date(`${day} ${time}`).getTime();
+  assert.ok(Math.abs(Date.now() - made) < 5 * 60_000, `made just now, not ${day} ${time}`);
+};
 const rebuild = async (name: string) => {
   const dir = await page.evaluate(() => {
     const b = window.__fenmyr.curBoard();
@@ -143,7 +160,7 @@ try {
     assert.strictEqual(await button.textContent(), 'Put spec on board');
     assert.match(
       (await button.getAttribute('title')) ?? '',
-      /doc card on the board, or update the one it wrote before/,
+      /^Put a snapshot of this process on the board as a doc card, or refresh the one put there before$/,
     );
   });
 
@@ -164,6 +181,7 @@ try {
     assert.ok(doc.body.includes('Taxi and hotel'), 'and holds the cases');
     assert.strictEqual(await remembered(), doc.id, 'the prototype remembers its card');
     first = doc.id;
+    snapshotLine(doc.body, 'Expense approval');
     assert.strictEqual(await page.locator(`.card[data-id="${doc.id}"]`).count(), 1, 'it is on the board');
     assert.deepStrictEqual(await said(), [], 'Myra says nothing: the card is the answer');
   });
@@ -183,6 +201,7 @@ try {
     assert.strictEqual(doc.id, first, 'the same card');
     assert.strictEqual(doc.title, 'Expense approval, second go spec');
     assert.ok(doc.body.startsWith('# Expense approval, second go\n'));
+    snapshotLine(doc.body, 'Expense approval, second go');
     assert.strictEqual(await remembered(), first);
   });
 
@@ -195,6 +214,13 @@ try {
     assert.strictEqual(await body.locator('h1').first().textContent(), 'Expense approval, second go');
     assert.ok((await body.locator('table').count()) >= 3, 'its tables are tables');
     assert.ok((await body.locator('td', { hasText: 'Taxi and hotel' }).count()) > 0, 'and hold its cases');
+    const quote = body.locator('blockquote');
+    assert.strictEqual(await quote.count(), 1, 'with its note drawn as a quote');
+    assert.match(
+      (await quote.textContent()) ?? '',
+      /^A snapshot of the process as the preview showed it on .* at \d\d:\d\d\./,
+    );
+    assert.ok((await body.locator('h1 + blockquote').count()) === 1, 'right under the heading');
     await page.click('#dvClose');
     await page.waitForFunction(() => !document.getElementById('docview')?.classList.contains('on'));
     await quiet(page, { motion: false });

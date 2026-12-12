@@ -326,6 +326,7 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
     canVault: Boolean(a.canVault),
     prototype: isRecord(board.prototype),
     process: isRecord(board.prototype) && board.prototype.kind === 'process',
+    spec: isRecord(board.prototype) && typeof board.prototype.spec === 'string' ? board.prototype.spec : '',
     files: out.slice(0, added.length),
     sketches: out.slice(added.length, added.length + sketches.length),
     cards: {

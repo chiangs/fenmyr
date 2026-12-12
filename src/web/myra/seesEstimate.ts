@@ -14,10 +14,10 @@ import {
   usedTokens,
   windowOf,
 } from '../../shared/contextFit.ts';
-import { guidesOf, isGuide } from '../../shared/guides.ts';
+import { guidesOf } from '../../shared/guides.ts';
 import { pictureCost } from '../../shared/pictureSize.ts';
 import { session } from '../core/state.ts';
-import { brief, screensOf, wiresOf } from '../proto/brief.ts';
+import { aboutOf, brief, screensOf, wiresOf } from '../proto/brief.ts';
 import { hasPicture, pictureEstimate } from '../proto/pictures.ts';
 import { sendList } from '../proto/sketchSend.ts';
 import { settings } from '../settings/settings.ts';
@@ -70,10 +70,11 @@ const PARTS: Record<GuideRole, { repo: PartKind; board: PartKind }> = {
 // What a build from these cards would read, as a build sends it: each card's brief, the pictures a build takes, each at
 // the size it would be sent at, the board's own rules and design as they are now, and design.md and myra.md as the
 // board's newest build was sent them, unless the board ignores one. The board's rules and design cards are not among
-// the cards, since a build is given their words as those parts. The request and the preview's errors aren't known yet.
+// the cards, since a build is given their words as those parts, and nor is a process's spec card (`aboutOf`). The request
+// and the preview's errors aren't known yet.
 export function buildUse(sel: ReadonlySet<string>, window: number): ContextUse {
   const b = session.board,
-    about = b.cards.filter(c => !isGuide(c)),
+    about = aboutOf(b),
     picked = about.filter(c => sel.has(c.id)),
     items = sendList(picked.length ? picked : about, b.cards),
     screens = screensOf(b.cards),

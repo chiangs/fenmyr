@@ -26,7 +26,7 @@ type Device = NonNullable<Proto['device']>;
 type Line = { kind: 'error' | 'log' | 'warn'; text: string };
 const WIDTHS: Record<Device, number> = { phone: 390, tablet: 820, desktop: 1280 };
 const DEVICES: Device[] = ['phone', 'tablet', 'desktop'];
-const SPEC_TIP = 'Write this process as a doc card on the board, or update the one it wrote before';
+const SPEC_TIP = 'Put a snapshot of this process on the board as a doc card, or refresh the one put there before';
 
 let board: Extract<Board, { kind: 'prototype' }> | null = null;
 let root = '';
