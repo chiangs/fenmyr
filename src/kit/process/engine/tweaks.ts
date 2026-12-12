@@ -147,7 +147,8 @@ export function withTweaks(flow: Flow, tweaks: Record<string, unknown>): { flow:
   const ignored: string[] = [];
   let out = flow;
   for (const [key, v] of Object.entries(tweaks)) {
-    if (!key.startsWith('flow.')) continue;
+    // a control with no value, which Reset leaves one the preview made, sets nothing
+    if (!key.startsWith('flow.') || v === undefined) continue;
     const [, part, id, field, ...more] = key.split('.');
     const made =
       part && id && field && more.length === 0

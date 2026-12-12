@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { button, heading, muted, rowHead, table, tableBox, td, th } from './look.ts';
-import { percent, scaleOf, type Tick } from './timeScale.ts';
+import { drawable, percent, scaleOf } from './timeScale.ts';
 import type { CaseTime, Lane } from './timeWords.ts';
 
 // Blue and orange are the pair that was checked for readers who can't tell red from green, so they are written out and
@@ -10,10 +10,18 @@ const AGAIN = 'bg-[#c2410c]';
 
 const swatch = 'inline-block h-2.5 w-3 flex-none rounded-[3px]';
 
+// The target, as a dashed line down the chart at `hours`, the words that label it, and the line the table has in its place
+export type Aim = { hours: number; label: string; table: string };
+
+// a dashed line is the target and not a weekend or a tick, whose lines are solid; the axis labels are painted over it
+export const AIM_LINE = 'absolute inset-y-0 w-0 border-l border-dashed border-slate-900';
+
 // Where a case's time went, a row for each step in the order it was first reached with a bar for each visit, on a clock
 // that shades the weekends. The bars carry their words for a screen reader and a tooltip, and a button shows the same
-// facts as a table. The names go beside the bars, or above them where there is no room for both.
-export function Timeline({ time }: { time: CaseTime }) {
+// facts as a table. The names go beside the bars, or above them where there is no room for both. With a target (`aim`) a
+// dashed line runs down the chart at it and the axis runs on to it, and the table has a line above that says it; `why` is
+// what the Roles checks say about why the case goes round, under the chart.
+export function Timeline({ time, aim, why }: { time: CaseTime; aim?: Aim; why?: string }) {
   const [asTable, setAsTable] = useState(false);
   return (
     <section className="grid gap-2">
@@ -37,20 +45,28 @@ export function Timeline({ time }: { time: CaseTime }) {
           {asTable ? 'Show as a chart' : 'Show as a table'}
         </button>
       </div>
-      {asTable ? <Facts time={time} /> : <Chart time={time} />}
+      {asTable ? <Facts time={time} aim={aim} /> : <Chart time={time} aim={aim} />}
+      {why !== undefined && (
+        <div className="grid gap-0.5">
+          <h4 className="m-0 text-[13px] font-semibold">Why it keeps coming back</h4>
+          <p className="m-0 text-[13px] leading-[19px]">{why}</p>
+        </div>
+      )}
     </section>
   );
 }
 
-function Chart({ time }: { time: CaseTime }) {
-  const scale = scaleOf(time.hours);
+function Chart({ time, aim }: { time: CaseTime; aim?: Aim }) {
+  const scale = scaleOf(time.hours, aim?.hours);
+  const drawn = aim && drawable(aim.hours) ? aim : undefined;
   const left = (h: number) => `${percent(h, scale.total)}%`;
   const labels = scale.ticks
     .filter(t => t.labelled)
-    .map(t => <Label key={t.at} tick={t} at={percent(t.at, scale.total)} />);
+    .map(t => <Label key={t.at} text={t.label} at={percent(t.at, scale.total)} />);
   const marks = scale.ticks.map(t => (
     <span key={t.at} className="absolute bottom-0 h-1.5 w-px bg-slate-400" style={{ left: left(t.at) }} />
   ));
+  const line = drawn && <span key="aim" aria-hidden className={AIM_LINE} style={{ left: left(drawn.hours) }} />;
   // each row's track has the weekends and the labelled ticks behind its bars, so the shading runs down the chart
   const behind = [
     ...scale.weekends.map(w => (
@@ -65,6 +81,7 @@ function Chart({ time }: { time: CaseTime }) {
       .map(t => (
         <span key={`t${t.at}`} className="absolute inset-y-0 w-px bg-slate-200" style={{ left: left(t.at) }} />
       )),
+    ...(line ? [line] : []),
   ];
   const lanes = time.lanes.map(l => <Row key={l.step} lane={l} behind={behind} at={left} total={scale.total} />);
   return (
@@ -72,22 +89,34 @@ function Chart({ time }: { time: CaseTime }) {
       aria-label="Timeline of each step"
       className="grid gap-y-1 sm:grid-cols-[minmax(9rem,15rem)_minmax(0,1fr)] sm:gap-x-3 sm:gap-y-0"
     >
+      {drawn && (
+        <>
+          <div aria-hidden className="hidden sm:block" />
+          <div aria-hidden className="relative h-5 text-[11px] font-semibold">
+            {line}
+            <Label at={percent(drawn.hours, scale.total)} text={drawn.label} />
+          </div>
+        </>
+      )}
       <div aria-hidden className="hidden sm:block" />
       <div aria-hidden className={`relative h-6 text-[11px] ${muted}`}>
+        {line}
         {labels}
         {marks}
       </div>
       {lanes}
+      {drawn && <figcaption className="sr-only">{drawn.label}</figcaption>}
     </figure>
   );
 }
 
-// a tick's label starts at its tick, and ends at it near the right edge so it stays inside
-function Label({ tick, at }: { tick: Tick; at: number }) {
+// a label starts at its tick, and ends at it near the right edge so it stays inside; a white ground keeps the target's
+// line from running through the words
+function Label({ text, at }: { text: string; at: number }) {
   const edge = at > 88 ? { right: `${100 - at}%`, paddingRight: 3 } : { left: `${at}%`, paddingLeft: 3 };
   return (
-    <span className="absolute top-0 whitespace-nowrap" style={edge}>
-      {tick.label}
+    <span className="absolute top-0 whitespace-nowrap bg-white" style={edge}>
+      {text}
     </span>
   );
 }
@@ -119,7 +148,7 @@ function Row(props: { lane: Lane; behind: ReactNode; at: (h: number) => string; 
   );
 }
 
-function Facts({ time }: { time: CaseTime }) {
+function Facts({ time, aim }: { time: CaseTime; aim?: Aim }) {
   const rows = time.facts.map((f, i) => (
     <tr key={`${i}:${f.name}`}>
       <th scope="row" className={rowHead}>
@@ -134,33 +163,36 @@ function Facts({ time }: { time: CaseTime }) {
   ));
   const right = `${th} text-right`;
   return (
-    <div className={tableBox}>
-      <table className={table}>
-        <caption className="sr-only">Each visit to a step, when it started and finished and how long it took</caption>
-        <thead>
-          <tr>
-            <th scope="col" className={th}>
-              Step
-            </th>
-            <th scope="col" className={th}>
-              Who
-            </th>
-            <th scope="col" className={th}>
-              Visit
-            </th>
-            <th scope="col" className={right}>
-              Starts after
-            </th>
-            <th scope="col" className={right}>
-              Finishes after
-            </th>
-            <th scope="col" className={right}>
-              Took
-            </th>
-          </tr>
-        </thead>
-        <tbody>{rows}</tbody>
-      </table>
-    </div>
+    <>
+      {aim && <p className="m-0 text-[13px]">{aim.table}</p>}
+      <div className={tableBox}>
+        <table className={table}>
+          <caption className="sr-only">Each visit to a step, when it started and finished and how long it took</caption>
+          <thead>
+            <tr>
+              <th scope="col" className={th}>
+                Step
+              </th>
+              <th scope="col" className={th}>
+                Who
+              </th>
+              <th scope="col" className={th}>
+                Visit
+              </th>
+              <th scope="col" className={right}>
+                Starts after
+              </th>
+              <th scope="col" className={right}>
+                Finishes after
+              </th>
+              <th scope="col" className={right}>
+                Took
+              </th>
+            </tr>
+          </thead>
+          <tbody>{rows}</tbody>
+        </table>
+      </div>
+    </>
   );
 }

@@ -99,9 +99,12 @@ export function comparedWith(trial: Trial, label: string, was: Run, lines: strin
 }
 
 // what the views are given while the person is trying changes or comparing with an earlier version: the result, and the
-// ways to change what is tried. `problem`: the earlier version was sent and doesn't read, so nothing is compared.
+// ways to change what is tried. `built` is the flow as the controls set it with nothing tried, run on its cases, which
+// `trial.before` is not while an earlier version is compared with. `problem`: the earlier version was sent and doesn't
+// read, so nothing is compared.
 export type Trying = {
   trial: Trial;
+  built: Run;
   problem?: { label: string; why: string };
   add: (t: Try) => void;
   undo: (key: number) => void;
