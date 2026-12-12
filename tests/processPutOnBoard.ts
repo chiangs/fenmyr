@@ -15,6 +15,7 @@ import type { Locator } from 'playwright';
 import type { Card, Wire } from '../src/shared/model.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { checks } from './support/checks.ts';
+import { eventually } from './support/eventually.ts';
 import { expenseCards } from './support/expenseCards.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
@@ -175,7 +176,12 @@ try {
     edit: [{ id: 'rules', body: 'Over £5,000 is paid only after finance approves.' }],
     build: { request: REQUEST },
   });
-  standIn.next({ files: { 'src/flow.json': flowOf(expensive, ['w-big', 5000]) }, reply: 'Built the Finance change.' });
+  // the build takes a second to end once it has written its file, as a real one does, so its block is seen part way
+  standIn.next({
+    files: { 'src/flow.json': flowOf(expensive, ['w-big', 5000]) },
+    ms: 1000,
+    reply: 'Built the Finance change.',
+  });
   await click(put);
 
   await c.check(
@@ -200,26 +206,32 @@ try {
   await c.check('her answer changes both wires and the Rules note, and the build is sent both changes', async () => {
     await until(async () => (await board()).rules.startsWith('Over £5,000'), 'her answer lands');
     assert.deepStrictEqual((await board()).labels, { 'w-big': 'over £5,000', 'w-small': '£5,000 or less' });
-    await until(async () => (await builds()).length === 1, 'the build ends');
+    // a build being written lists what it read too, so its end is her line about it
+    await until(async () => (await lines()).some(m => m.text === 'Built the Finance change.'), 'the build ends');
     assert.strictEqual((await sentTries()).length, 1);
     const [sent] = await sentTries();
     assert.ok(Array.isArray(sent) && sent.length === 2, `both changes went with the build: ${JSON.stringify(sent)}`);
   });
 
   await c.check('the one the build did not make is listed, in its block, in the record and in her line', async () => {
-    const [shown] = await builds();
-    assert.ok(shown?.lines.includes(`${MISSED}Pay £5,000 or less`), JSON.stringify(shown?.lines));
-    assert.deepStrictEqual(shown?.buttons, ['Try again']);
-    const stored = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', 'pb.json'), 'utf8'));
-    const built = (stored.chat ?? [])
-      .flatMap((m: { acts?: { kind: string }[] }) => m.acts ?? [])
-      .filter((a: { kind: string }) => a.kind === 'build')
-      .at(-1);
-    assert.deepStrictEqual(
-      built?.end?.missed?.map((m: { what: string }) => m.what),
-      ['Pay £5,000 or less'],
-      'the record keeps it',
+    const shown = async () => {
+      const [b] = await builds();
+      return { missed: b?.lines.filter(x => x.startsWith(MISSED)), buttons: b?.buttons };
+    };
+    await eventually(
+      shown,
+      { missed: [`${MISSED}Pay £5,000 or less`], buttons: ['Try again'] },
+      { label: 'the block of the build that missed a change' },
     );
+    const recorded = () => {
+      const stored = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', 'pb.json'), 'utf8'));
+      return (stored.chat ?? [])
+        .flatMap((m: { acts?: { kind: string }[] }) => m.acts ?? [])
+        .filter((a: { kind: string }) => a.kind === 'build')
+        .at(-1)
+        ?.end?.missed?.map((m: { what: string }) => m.what);
+    };
+    await eventually(recorded, ['Pay £5,000 or less'], { label: 'what the stored record says the build missed' });
   });
 
   await c.check('one Undo takes the wires and the Rules note back together', async () => {

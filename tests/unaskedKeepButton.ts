@@ -10,6 +10,7 @@ import type { ChatMsg } from '../src/shared/chat.ts';
 import type { Card } from '../src/shared/model.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { checks } from './support/checks.ts';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
@@ -131,7 +132,8 @@ try {
 
   await c.check('Keep the build’s version brings the flow back as written, says so and goes', async () => {
     await page.locator('#mcList .mc-msg.bare .m-acts button', { hasText: KEEP }).last().click();
-    await until(async () => file() === SECOND, 'the flow is the builder’s');
+    // git takes the file away before it writes the other version, so a read between the two finds none and reads again
+    await eventually(file, SECOND, { timeout: 30000, label: 'the flow, as the builder wrote it' });
     await until(
       async () => (await last()).lines.some(x => x.startsWith('I kept the build’s version of 1 part')),
       'kept',
