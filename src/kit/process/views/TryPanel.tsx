@@ -5,7 +5,7 @@ import { KINDS, type Kind, possible, TryForm } from './TryForms.tsx';
 import { putOnBoard } from './tryBoard.ts';
 import type { Entry, Trying } from './tryRun.ts';
 
-// The column beside Cases and Roles: the changes being tried, each with Undo, six ways to try another, and the form of the one
+// The column beside Cases, Time and Roles: the changes being tried, each with Undo, six ways to try another, and the form of the one
 // being added. Nothing here is saved: a reload drops what is tried.
 // With nothing listed it has a Close, which the changes being tried and an earlier version being compared with take away,
 // so it can't close on them.
