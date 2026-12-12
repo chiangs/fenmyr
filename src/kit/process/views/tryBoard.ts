@@ -1,4 +1,5 @@
 import type { Flow } from '../engine/flow.ts';
+import { startedBy } from '../engine/sooner.ts';
 import type { Try } from '../engine/tries.ts';
 import { rulesBrought, type Trial } from './tryRun.ts';
 
@@ -17,13 +18,20 @@ export type BoardTry = {
 
 type Parted = { cards: string[] };
 
-// the parts of the flow a change touches: the one it changes, and for a skipped step the moves into it, whose way on changes
+// the parts of the flow a change touches: the one it changes, and for a skipped step the moves into it, whose way on changes.
+// A step started sooner has the step it starts after, the moves into it, which go on, and the moves it is started by.
 function touched(flow: Flow, t: Try): Parted[] {
   switch (t.kind) {
     case 'number':
       return flow[t.part].filter(x => x.id === t.id);
     case 'skip':
       return [...flow.steps.filter(s => s.id === t.step), ...flow.moves.filter(m => m.to.includes(t.step))];
+    case 'sooner':
+      return [
+        ...flow.steps.filter(s => s.id === t.step || s.id === t.after),
+        ...flow.moves.filter(m => m.to.includes(t.step)),
+        ...startedBy(flow, t.step, t.after),
+      ];
     case 'give':
       return flow.steps.filter(s => s.id === t.step);
     case 'off':
