@@ -24,11 +24,12 @@ type Props = {
   index: number;
   know: Know;
   choose: (step: string, choice: string) => void;
+  carryOn: (step: string) => void;
 };
 
 // One person in the case: what they are doing, what they know and were last told, what reached them and what they did in
-// the order it happened, and, while a step of theirs runs, its choices.
-export function WalkPerson({ s, person, index, know, choose }: Props) {
+// the order it happened, and, while a step of theirs runs, its choices and, for a step with an optional path, Carry on.
+export function WalkPerson({ s, person, index, know, choose, carryOn }: Props) {
   const doing = doingOf(s, person.id);
   const feed = feedOf(s, person.id);
   const labels = knownLabels(s, know.knows);
@@ -61,6 +62,8 @@ export function WalkPerson({ s, person, index, know, choose }: Props) {
     </div>
   );
   const items = feed.map((f, i) => <Item key={`${i}:${f.when}`} item={f} />);
+  const pick = (own: boolean) =>
+    `cursor-pointer rounded-lg px-3 py-1.5 text-[13px] ${own ? 'border-0 bg-white font-semibold text-slate-900' : 'border border-slate-500 bg-transparent text-white'}`;
   const boxes = runningOf(s, person.id).map(r => (
     <div key={r.step} className="grid gap-2 rounded-[10px] bg-slate-900 p-2.5 text-white">
       <span className="text-xs font-semibold">
@@ -68,16 +71,28 @@ export function WalkPerson({ s, person, index, know, choose }: Props) {
       </span>
       <div className="flex flex-wrap gap-1.5">
         {r.options.map(o => (
-          <button
-            key={o.choice}
-            type="button"
-            onClick={() => choose(r.step, o.choice)}
-            className={`cursor-pointer rounded-lg px-3 py-1.5 text-[13px] ${o.own ? 'border-0 bg-white font-semibold text-slate-900' : 'border border-slate-500 bg-transparent text-white'}`}
-          >
+          <button key={o.choice} type="button" onClick={() => choose(r.step, o.choice)} className={pick(o.own)}>
             {o.choice}
+            {o.optional && (
+              <span className={`text-[11px] font-normal ${o.own ? 'text-slate-600' : 'text-slate-300'}`}>
+                {' '}
+                · optional
+              </span>
+            )}
             {o.own && <span className="text-[11px] font-normal text-slate-600"> · this case</span>}
           </button>
         ))}
+        {r.carryOn && (
+          <button
+            type="button"
+            title="Finish this step without taking an optional path"
+            onClick={() => carryOn(r.step)}
+            className={pick(r.carryOn.own)}
+          >
+            Carry on
+            {r.carryOn.own && <span className="text-[11px] font-normal text-slate-600"> · this case</span>}
+          </button>
+        )}
       </div>
     </div>
   ));

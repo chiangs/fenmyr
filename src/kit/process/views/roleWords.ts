@@ -123,7 +123,9 @@ export function roleRows(flow: Flow, runs: Outcome[]): RoleRow[] {
   return roleStats(flow, runs).flatMap(s => {
     const p = flow.people.find(x => x.id === s.person);
     if (!p) return [];
-    const offered = flow.moves.flatMap(m => (s.decides.includes(m.from) && m.choice !== undefined ? [m.choice] : []));
+    const offered = flow.moves.flatMap(m =>
+      s.decides.includes(m.from) && m.choice !== undefined ? [m.optional ? `${m.choice} (optional)` : m.choice] : [],
+    );
     return [
       {
         id: p.id,

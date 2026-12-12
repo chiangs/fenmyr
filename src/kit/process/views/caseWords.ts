@@ -1,7 +1,7 @@
 import { hoursText } from '../engine/cond.ts';
 import type { Case, Cond, Field, Flow, Hours, Move, Rule, Value } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
-import { condText, endName, personName, stepName, targetName, valueText } from '../engine/words.ts';
+import { choiceWords, condText, endName, personName, stepName, targetName, valueText } from '../engine/words.ts';
 
 // What the Cases view says about each case, worked out from a flow and the runs of its cases, as pure functions so Node
 // can read it without drawing anything. `runs[i]` is the run of `flow.cases[i]`.
@@ -113,14 +113,16 @@ function waitedText(flow: Flow, o: Outcome): string | undefined {
   return wait && `Waited ${hoursText(wait.hours)} with ${personName(flow, wait.person)}`;
 }
 
-// one move as words, "Manager approves → Pay" and what it asks of a case: "after Approve, when Amount is £1,001 or less"
+// one move as words, "Manager approves → Pay" and what it asks of a case: "after Approve, when Amount is £1,001 or less",
+// and for an optional path that it is one, and the wire's words when they say more than where it leads: "optional, chosen
+// as If unsure"
 export function moveWords(flow: Flow, move: Move): Row['moves'][number] {
-  const how = [
-    move.choice === undefined ? '' : `after ${move.choice}`,
-    move.if ? `when ${condText(move.if, flow)}` : '',
-  ].filter(x => x !== '');
+  const said = move.optional ? choiceWords(flow, move) : undefined;
+  const how = move.optional
+    ? ['optional', said === undefined ? '' : `chosen as ${said}`]
+    : [move.choice === undefined ? '' : `after ${move.choice}`, move.if ? `when ${condText(move.if, flow)}` : ''];
   const path = `${stepName(flow, move.from)} → ${move.to.map(t => targetName(flow, t)).join(' and ')}`;
-  return { path, how: how.join(', ') };
+  return { path, how: how.filter(x => x !== '').join(', ') };
 }
 
 function movesTaken(flow: Flow, o: Outcome): Row['moves'] {

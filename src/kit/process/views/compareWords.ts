@@ -76,6 +76,7 @@ const SAYS: Record<PartName, (key: string) => Sayer | undefined> = {
   moves: sayer(f => f.moves, {
     if: (f, m) => (m.if === undefined ? 'taken whatever the case' : `taken when ${condText(m.if, f)}`),
     choice: (_, m) => (m.choice === undefined ? 'taken after any choice' : `taken after ${m.choice}`),
+    optional: (_, m) => (m.optional ? 'an optional path' : 'not optional'),
     from: (f, m) => `leaves ${stepName(f, m.from)}`,
     to: (f, m) => `leads to ${andList(m.to.map(t => targetName(f, t)))}`,
   }),

@@ -1,7 +1,7 @@
 import { type ChangeEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { Case, Field, Flow } from '../engine/flow.ts';
 import { personName } from '../engine/words.ts';
-import { offered, withChoice, withValue } from './caseEdits.ts';
+import { choiceLabel, offered, withChoice, withValue } from './caseEdits.ts';
 import { conditionFields } from './caseWords.ts';
 import { button, caption, input, muted } from './look.ts';
 
@@ -159,7 +159,7 @@ function StepChoices({ flow, step, kase, change }: { flow: Flow; step: string; k
   const s = flow.steps.find(x => x.id === step);
   const options = offered(flow, step).map(o => (
     <option key={o} value={o}>
-      {o}
+      {choiceLabel(flow, step, o)}
     </option>
   ));
   const visits = [...(kase.choices[step] ?? []), ''];
