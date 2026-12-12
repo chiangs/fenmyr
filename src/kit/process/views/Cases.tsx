@@ -7,6 +7,7 @@ import { caseRows, type Part, type Row, readFields, summaryParts } from './caseW
 import { type Place, placeLike } from './compareWords.ts';
 import { button, heading, muted, rowHead, table, tableBox, td, th } from './look.ts';
 import { Scorecard } from './TryScore.tsx';
+import { caseStandings, type Standing, standingPhrase, standingText, targetLabel } from './targetWords.ts';
 import type { Trying } from './tryRun.ts';
 import { caseNotes, type Note } from './tryWords.ts';
 
@@ -50,6 +51,11 @@ export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Cas
   const fields = readFields(flow);
   const rows = caseRows(flow, runs, fields);
   const notes = trying && caseNotes(trying.trial);
+  const standings = caseStandings(
+    flow.target?.hours,
+    flow.cases.flatMap((k, i) => (runs[i] ? [{ id: k.id, run: runs[i] }] : [])),
+    trying?.trial,
+  );
   const shown = listed(flow, rows, trying?.trial.compared ? trying.trial.before : undefined, fields);
   const chosen = rows.find(r => r.id === picked);
   const kase = flow.cases.find(k => k.id === picked);
@@ -93,6 +99,8 @@ export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Cas
       key={row.id}
       row={row}
       note={notes?.get(row.id)}
+      standing={standings.get(row.id)}
+      column={flow.target !== undefined}
       right={fields.map(isNumeric)}
       on={row.id === picked}
       pick={() => {
@@ -144,6 +152,11 @@ export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Cas
               <th scope="col" className={`${th}${alignOf(true)} w-[1%] whitespace-nowrap`}>
                 Took
               </th>
+              {flow.target && (
+                <th scope="col" className={`${th} whitespace-nowrap`}>
+                  {targetLabel(flow.target)}
+                </th>
+              )}
               <th scope="col" className={th}>
                 Check
               </th>
@@ -158,8 +171,17 @@ export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Cas
   );
 }
 
-function Line(props: { row: Shown; note: Note | undefined; right: boolean[]; on: boolean; pick: () => void }) {
-  const { row, note, right, on, pick } = props;
+function Line(props: {
+  row: Shown;
+  note: Note | undefined;
+  // where the case stands against the target, when it has one, and whether there is a column for it
+  standing: { now: Standing; was?: Standing } | undefined;
+  column: boolean;
+  right: boolean[];
+  on: boolean;
+  pick: () => void;
+}) {
+  const { row, note, standing, column, right, on, pick } = props;
   const gone = row.mark === 'gone';
   const broke = row.broke.length > 0 && !gone;
   // a row that changed or is new is blue, one that breaks a rule red, and the one chosen a shade darker; a case the earlier
@@ -227,6 +249,7 @@ function Line(props: { row: Shown; note: Note | undefined; right: boolean[]; on:
           row.took
         )}
       </td>
+      {column && <td className={td}>{standing && <Against stand={standing} />}</td>}
       <td className={td}>{note ? <Said note={note} /> : <Check row={row} />}</td>
     </tr>
   );
@@ -244,6 +267,18 @@ function Said({ note }: { note: Note }) {
     <>
       {lines}
       {note.waited !== undefined && <span className="block text-orange-800">{note.waited}</span>}
+    </>
+  );
+}
+
+// where a case stands against the target in words, and where it stood before the changes tried when that is not the same
+function Against({ stand }: { stand: { now: Standing; was?: Standing } }) {
+  const tone = stand.now.kind === 'met' ? 'text-green-700' : 'font-semibold text-red-700';
+  const was = stand.was && standingPhrase(stand.was) !== standingPhrase(stand.now) ? stand.was : undefined;
+  return (
+    <>
+      <span className={`block ${tone}`}>{standingText(stand.now)}</span>
+      {was && <span className={`block ${muted}`}>was {standingPhrase(was)}</span>}
     </>
   );
 }
