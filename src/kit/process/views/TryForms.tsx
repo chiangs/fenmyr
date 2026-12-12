@@ -21,7 +21,8 @@ import {
 } from './tryOptions.ts';
 
 // The six ways to try a change, and what each asks. A form adds one try when it is sent and nothing when it is cancelled.
-export type Kind = Try['kind'];
+// Starting a step sooner has no form here yet.
+export type Kind = Exclude<Try['kind'], 'sooner'>;
 export const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'number', label: 'Change a number' },
   { kind: 'skip', label: 'Skip a step' },
