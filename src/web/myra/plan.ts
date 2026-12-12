@@ -133,6 +133,8 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
       hex: o.hex,
       items,
       label: o.label ?? undefined,
+      // what she adds when asked what to ask about a process's time is questions, never steps
+      ...(held.ctx.sees.questions ? { asks: true as const } : {}),
     });
     if (hasName(c) && o.name != null) c.name = o.name;
     const words = mainKeyOf(type);

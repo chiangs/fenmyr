@@ -331,7 +331,7 @@ export async function ask(a: Untrusted<Ops['ask']['args']>): Promise<string> {
       isRecord(board.prototype) && Array.isArray(board.prototype.questions)
         ? board.prototype.questions
             .filter((id: unknown): id is string => typeof id === 'string' && id.length <= 64)
-            .slice(0, 20)
+            .slice(0, 200)
         : [],
     files: out.slice(0, added.length),
     sketches: out.slice(added.length, added.length + sketches.length),

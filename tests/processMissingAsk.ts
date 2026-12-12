@@ -51,7 +51,7 @@ const current = () =>
     return {
       ids: b.cards.map(x => x.id),
       wires: b.wires.map(x => x.id),
-      questions: b.kind === 'prototype' ? (b.proto.questions ?? []) : [],
+      questions: b.cards.filter(x => x.asks).map(x => x.id),
       made: b.cards.flatMap(x => (x.type === 'checklist' ? [x] : [])),
     };
   });
@@ -198,7 +198,7 @@ try {
   });
 
   await c.check(
-    'her checklist lands outside the section, with no wire, and the board remembers it as questions',
+    'her checklist lands outside the section, with no wire, and the card is marked as questions',
     async () => {
       await until(async () => (await current()).made.length === 1, 'the checklist lands');
       const now = await current();
@@ -232,29 +232,18 @@ try {
         `it is as tall as its questions need, to show them all: ${made?.h} of ${natural}`,
       );
       assert.ok(made && made.h <= natural + 60, `and not much taller: ${made?.h} of ${natural}`);
-      assert.deepStrictEqual(now.questions, [made?.id], 'the prototype remembers it');
+      assert.deepStrictEqual(now.questions, [made?.id], 'it is marked, and no other card is');
       await until(async () => (await chat()).some(m => m.text.startsWith('Here are the questions')), 'her line is in');
       assert.strictEqual(standIn.builds().length, buildsBefore, 'she asked to build, and it was not done');
     },
   );
 
-  // for looking at: the board with her card in a window as wide as a laptop's, and her line in one as wide as a phone's, which
-  // has no room for the board beside the chat
+  // for looking at: the board with her card, in a window wide enough to read it beside the preview
   if (shots) {
-    const size = (x: number, y: number) =>
-      l.app.evaluate(({ BrowserWindow }, to) => BrowserWindow.getAllWindows()[0]?.setSize(to.x, to.y), { x, y });
-    const look = async (name: string) => {
-      const [made] = (await current()).made;
-      await lookAt((made?.x ?? 0) + 120, (made?.y ?? 0) + 150);
-      await page.screenshot({ path: path.join(shots, `${name}.png`) });
-    };
-    await size(1200, 900);
-    await look('gap-board-1200');
-    // the board column is narrow beside the preview at 1200, so one in a window wide enough to read her card on the board too
-    await size(2200, 1000);
-    await look('gap-board-2200');
-    await size(375, 800);
-    await look('gap-board-375');
+    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(2200, 1000));
+    const [made] = (await current()).made;
+    await lookAt((made?.x ?? 0) + 120, (made?.y ?? 0) + 150);
+    await page.screenshot({ path: path.join(shots, 'gap-board-2200.png') });
   }
   await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1500, 2600));
   await quiet(page, { motion: false });
@@ -281,6 +270,15 @@ try {
       return standIn.builds()[n] ?? '';
     };
     const all = (await current()).ids.filter(x => x !== id && x !== 'lane').toSorted();
+    // a copy to hand to someone is questions as well
+    const only = (x: string) =>
+      page.evaluate(y => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        window.__fenmyr.selectOnly([y]);
+      }, x);
+    await only(id);
+    await page.keyboard.press('Control+d');
+    await until(async () => (await current()).questions.length === 2, 'Ctrl+D copies the checklist with its mark');
     for (const selected of [[], [id]]) {
       const prompt = await build(selected);
       assert.deepStrictEqual(
@@ -291,6 +289,9 @@ try {
       for (const item of QUESTIONS) assert.ok(!prompt.includes(item), `none of its items are sent: ${item}`);
       assert.ok(!prompt.includes(GAP_TITLE), 'nor its title');
     }
+    await only((await current()).questions.find(x => x !== id) ?? '');
+    await page.keyboard.press('Delete');
+    await until(async () => (await current()).made.length === 1, 'the copy is deleted');
     const file = JSON.parse(fs.readFileSync(path.join(srcDir, 'board.json'), 'utf8'));
     assert.ok(!file.cards.some((x: { id: string }) => x.id === id), 'src/board.json, as it was sent, has none either');
   });

@@ -121,11 +121,10 @@ const wireOf = ({ wire: l, a, b, heads }: Listed) => {
 // the doc card a process's spec was put on, while it is still on the board
 const specIn = (cards: readonly Card[], id: string | undefined) => (cards.some(c => c.id === id) ? id : undefined);
 
-// the cards of questions about a process's time that are still on the board, none when there are none
-const questionsIn = (cards: readonly Card[], ids: readonly string[] | undefined) => {
-  const on = new Set(cards.map(c => c.id)),
-    left = (ids ?? []).filter(id => on.has(id));
-  return left.length ? left : undefined;
+// the cards of questions about a process's time, none when there are none
+const questionsIn = (cards: readonly Card[]) => {
+  const ids = cards.filter(c => c.asks).map(c => c.id);
+  return ids.length ? ids : undefined;
 };
 
 /** short: the cards whose words go cut short. drop: the cards left out, and the wires that touch them. */
@@ -186,7 +185,7 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
             building: building() || undefined,
             vibe: vibeNow(session.board.chat ?? [], b => liveOf(b) !== null) ? true : undefined,
             spec: specIn(session.board.cards, session.board.proto.spec),
-            questions: questionsIn(session.board.cards, session.board.proto.questions),
+            questions: questionsIn(session.board.cards),
           }
         : undefined,
     // which Fenmyr this is, for "what version am I on?" and for writing up a bug

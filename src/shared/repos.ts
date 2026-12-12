@@ -71,12 +71,7 @@ export type Proto = {
   build?: string;
   // a process's spec on the board as a doc card: the card's id, so the next Put spec on board updates it in place
   spec?: string;
-  // the cards Myra wrote the questions to ask about a process's time on, by id: a printout like the spec, so a build and
-  // her own reading of the board leave them out of the process, and the newest MAX_QUESTION_CARDS are kept
-  questions?: string[];
 };
-
-export const MAX_QUESTION_CARDS = 20;
 
 const MAX_SOURCE_FILES = 200;
 const MAX_CARDS_PER_FILE = 12;
@@ -158,12 +153,7 @@ export function readProto(x: unknown): Proto | null {
         ? { from: x.copied.from.slice(0, 200), files: typeof x.copied.files === 'number' ? x.copied.files : 0 }
         : null,
     build = typeof x.build === 'string' && x.build.length <= 64 ? x.build : '',
-    spec = typeof x.spec === 'string' && x.spec.length <= 64 ? x.spec : '',
-    questions = Array.isArray(x.questions)
-      ? x.questions
-          .filter((id: unknown): id is string => typeof id === 'string' && id.length <= 64)
-          .slice(-MAX_QUESTION_CARDS)
-      : [];
+    spec = typeof x.spec === 'string' && x.spec.length <= 64 ? x.spec : '';
   return {
     dir: x.dir,
     stack: x.kind === 'process' ? 'react' : (STACKS.find(s => s === x.stack) ?? 'react'),
@@ -174,7 +164,6 @@ export function readProto(x: unknown): Proto | null {
     ...(copied ? { copied } : {}),
     ...(build ? { build } : {}),
     ...(spec ? { spec } : {}),
-    ...(questions.length ? { questions } : {}),
   };
 }
 

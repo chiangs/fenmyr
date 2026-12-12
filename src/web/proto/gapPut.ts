@@ -5,8 +5,8 @@ import { type Prototype, whenGapSent } from './gapAsk.ts';
 
 // The person asking Myra what might be missing from a process, put to her as the person would: her line is "What might be
 // missing from this process?", and the facts the frame sent go with it where the chat doesn't show them. Her answer is one
-// checklist of questions for the people who do each step, which the board keeps out of the process (`questions` on the
-// prototype, set by the reply that adds it: myra/effects.ts).
+// checklist of questions for the people who do each step, marked as questions (`asks`, set as it is added: myra/plan.ts), so
+// a build and she herself keep it out of the process.
 
 // one ask at a time, so a frame that sends again while she works, or a double press, makes one
 let asking = false;

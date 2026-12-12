@@ -138,17 +138,13 @@ export function brief(
  *  apart, and neither is a process's spec card: a snapshot of what an earlier build made, which says nothing the cards
  *  don't, and a second source that might disagree with them. Nor are the cards of questions Myra wrote about its time, which
  *  are to be asked of the people who do the steps and whose items are no steps. */
-export const aboutOf = (board: { cards: readonly Card[]; proto?: { spec?: string; questions?: readonly string[] } }) =>
-  board.cards.filter(c => !isGuide(c) && c.id !== board.proto?.spec && !board.proto?.questions?.includes(c.id));
+export const aboutOf = (board: { cards: readonly Card[]; proto?: { spec?: string } }) =>
+  board.cards.filter(c => !isGuide(c) && c.id !== board.proto?.spec && !c.asks);
 
 /** What a build is sent of the board: the cards in `sel`, or all of them when none of the board's is in it, and each one's
  *  brief as the page sends it. A prototype just made from some cards (`brought`) sends only those, even when it has none. */
 export function buildBriefs(
-  board: {
-    cards: readonly Card[];
-    wires: readonly Wire[];
-    proto?: { spec?: string; questions?: readonly string[] };
-  },
+  board: { cards: readonly Card[]; wires: readonly Wire[]; proto?: { spec?: string } },
   sel: ReadonlySet<string>,
   brought: boolean,
 ) {

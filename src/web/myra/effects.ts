@@ -21,7 +21,6 @@ import { liveOf } from '../proto/buildSlot.ts';
 import { gitAction } from '../proto/gitActions.ts';
 import { askInstall } from '../proto/install.ts';
 import { offerLook } from '../proto/keepLook.ts';
-import { keepAsQuestions } from '../proto/questionCards.ts';
 import { applyNewPrototype } from '../repo/myra.ts';
 import { animIntent, animName, playAnim } from './anim.ts';
 import type { HeldReply } from './applyTypes.ts';
@@ -40,7 +39,6 @@ export type Effect =
   | { kind: 'saveTemplate'; spec: Part<'saveTemplate'> }
   | { kind: 'editTemplate'; spec: Part<'editTemplate'> }
   | { kind: 'offerFill'; screens: number }
-  | { kind: 'questions'; board: string }
   | { kind: 'newPrototype'; want: Part<'newPrototype'> }
   | {
       kind: 'build';
@@ -75,8 +73,6 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
   if (r.editTemplate) out.push({ kind: 'editTemplate', spec: r.editTemplate });
   if (r.screens?.length) out.push({ kind: 'offerFill', screens: r.screens.length });
   if (r.newPrototype) out.push({ kind: 'newPrototype', want: r.newPrototype });
-  // what she adds to the question of what to ask about a process's time is questions, never steps
-  if (ctx.sees.questions) out.push({ kind: 'questions', board: session.board.id });
   // the pictures the ask left out are in its context use: images past the most a message takes, and ones too big to send
   const left = { over: ctx.use?.pictures ?? [], tooBig: ctx.use?.tooBig ?? [] };
   // a reading waits behind Build it, or under her offer of a prototype board, so a build in the same reply is not started
@@ -104,20 +100,20 @@ type Out = { acts: SayAction[]; told: string[]; later: (() => void)[] };
 // Runs them in order, each on its own, so one that fails costs only itself. Returns what they hand back, with a
 // sentence for each that failed, naming what she tried in plain words rather than the system's error. `later`: a build,
 // whose block follows the line that says she's writing it or that it waits its turn. `touched`: the cards the reply
-// made, moved or edited, in the order it did so; `added`: the ids of the ones it made.
-export async function runEffects(effects: readonly Effect[], touched: readonly Card[], added: readonly string[] = []) {
+// made, moved or edited, in the order it did so.
+export async function runEffects(effects: readonly Effect[], touched: readonly Card[]) {
   const out: Out = { acts: [], told: [], later: [] },
     failed: string[] = [];
   for (const e of effects)
     try {
-      await runEffect(e, touched, added, out);
+      await runEffect(e, touched, out);
     } catch {
       failed.push(`I couldn’t ${tried(e)}.`);
     }
   return { ...out, failed };
 }
 
-async function runEffect(e: Effect, touched: readonly Card[], added: readonly string[], out: Out) {
+async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
   switch (e.kind) {
     case 'stopTimer':
       if (timer && !askedLately(timerAskedAt)) stopTimer(false);
@@ -161,9 +157,6 @@ async function runEffect(e: Effect, touched: readonly Card[], added: readonly st
     }
     case 'newPrototype':
       out.acts.push(...(await applyNewPrototype(e.want)));
-      break;
-    case 'questions':
-      keepAsQuestions(e.board, added);
       break;
     case 'build':
       out.later.push(
@@ -221,8 +214,6 @@ function tried(e: Effect): string {
       return 'offer to fill the screens';
     case 'newPrototype':
       return `make the prototype${named(e.want.name)}`;
-    case 'questions':
-      return 'keep my questions out of the process';
     case 'build':
       return 'start the build';
     case 'vibe':

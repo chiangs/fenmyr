@@ -214,7 +214,7 @@ const specNote = (spec: string) =>
 // is otherwise a step, so she is told which cards they are
 const questionsNote = (ids: string[]) =>
   ids.length
-    ? ` The cards with ${ids.length === 1 ? 'this id' : 'these ids'} ${ids.map(id => JSON.stringify(id)).join(', ')} hold questions the person is taking to the people who do the steps: they are not steps and not part of the process, wherever they sit. Never read an item as a step, a decision, a person or a message, never draw a wire to or from one, never ask the person about one while you sum up, and never change one unless they ask you to. Changes to the process go on the other cards.`
+    ? ` The cards with ${ids.length === 1 ? 'this id' : 'these ids'} ${ids.map(id => JSON.stringify(id)).join(', ')} hold questions the person is taking to the people who do the steps: they are not steps and not part of the process, wherever they sit. Never read an item as a step, a decision, a person or a message, never draw a wire to or from one, never ask the person about one while you sum up, and never change one unless they ask you to. Keep their questions on them: on a new note or checklist they would be read as steps, so never offer to split or copy them out, and if they ask, say why and offer to change the items instead. Changes to the process go on the other cards.`
     : '';
 // What she reads on a process board, where the builder writes only the process's flow and the app runs it as views
 const processSection = (process: boolean, spec: string, questions: string[]) =>
