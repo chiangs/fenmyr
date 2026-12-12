@@ -28,7 +28,7 @@ I’m best at people, steps, decisions and messages, like an expense claim or a 
 
 const PROCESS_ON_THE_BOARD = `A note for each step, like “Manager approves”, and a section for each person or role, with their steps inside it.
 
-An arrowed wire from each step to the next. Put words on it where something decides the way on: a number, like “over £1,000”, or a decision, like Approve or Reject. A dashed wire is a path taken only by choice.
+A Flow wire from each step to the next. Put words on it where something decides the way on: a number, like “over £1,000”, or a decision, like Approve or Reject. A dashed wire is an optional path, taken only by choice. A Hierarchy wire hangs a part off a step, like a check inside it.
 
 Rules in a note called Rules, or this prototype’s rules card below. Messages in a doc called Messages, with details in curly brackets, like {amount}.`;
 
@@ -57,7 +57,7 @@ export const PROCESS_NOTES: readonly WelcomeNote[] = [
     r: -1,
     label: 'Welcome!',
   },
-  { title: 'What to put on the board', text: PROCESS_ON_THE_BOARD, h: 346, color: 'sky', r: 0.5 },
+  { title: 'What to put on the board', text: PROCESS_ON_THE_BOARD, h: 372, color: 'sky', r: 0.5 },
   { title: 'Start small, then run it', text: PROCESS_HOW_WE_WORK, h: 368, color: 'mint', r: 1 },
 ];
 

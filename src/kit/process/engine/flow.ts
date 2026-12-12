@@ -27,6 +27,12 @@
 //   step has waited. A money value is written with `currency` and thousands separators, to the penny when not whole.
 // - A rule `when: 'end'` is checked as the case ends; `when: 'always'` after every event. Either breaks when its `if`
 //   holds (or it has none) and its `must` does not, and says so the first time only in a case.
+// - An optional move, `optional: true`, is what a dashed wire on the board becomes: a path taken only by choice. It has a
+//   `choice` and no `if`, so by the rule above only a case that picks it takes it, and the step has a move that is not
+//   optional, which every other case takes. It runs no differently from a move with a choice; the mark is how the views
+//   say it is optional and how a check after a build sees that the dash was read. As the first move that applies is the
+//   one taken, it is listed before the step's other moves. Walk through's Carry on finishes a step with the case's own
+//   choice there, or with none when that is an optional move's, so it takes none of them.
 // - Every part names the board cards it came from in `cards`, by id, so a change build can tell which parts no card
 //   asked to change. A step or a move made from one card or wire takes that card's or wire's id.
 
@@ -73,7 +79,7 @@ export type Step = Part & {
   join: boolean;
   sets: Record<string, Value>;
 };
-export type Move = Part & { from: string; to: string[]; choice?: string; if?: Cond; label?: string };
+export type Move = Part & { from: string; to: string[]; choice?: string; if?: Cond; label?: string; optional?: true };
 export type End = Part & { name: string };
 export type Reminder = Part & { at: string; after: Hours; every?: Hours; send: string };
 export type Message = Part & { to: string; via: Via; on: Trigger; subject: string; text: string };

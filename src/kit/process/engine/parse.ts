@@ -19,6 +19,7 @@ import {
   type Value,
   VIAS,
 } from './flow.ts';
+import { optionalProblems } from './optionalMoves.ts';
 
 // flow.json comes from the builder, so it is read once here and every reference checked: a person, field, step, end,
 // reminder or message named anywhere must exist. Each problem is reported with where it is, in words the builder and
@@ -256,6 +257,7 @@ export function parseFlow(x: unknown): Parsed {
     if (choice && from) choicesAt.set(from, (choicesAt.get(from) ?? new Set()).add(choice));
     const when = raw.if === undefined ? undefined : cond(raw.if, `${at}.if`);
     const label = typeof raw.label === 'string' && raw.label ? raw.label : undefined;
+    if (raw.optional !== undefined && raw.optional !== true) say(at, 'optional must be true, or left out');
     return {
       id,
       from,
@@ -263,9 +265,11 @@ export function parseFlow(x: unknown): Parsed {
       ...(choice ? { choice } : {}),
       ...(when ? { if: when } : {}),
       ...(label ? { label } : {}),
+      ...(raw.optional === true ? { optional: true } : {}),
       cards: r.list(raw, 'cards', at),
     };
   });
+  for (const p of optionalProblems(moves)) say(p.at, p.what);
   const ends = all.ends.map(
     ({ raw, id, at }): End => ({ id, name: r.text(raw, 'name', at), cards: r.list(raw, 'cards', at) }),
   );

@@ -18,6 +18,7 @@ import { flowIsBlank, PROCESS_FILES, writeBoard } from './processFiles.ts';
 import { buildProcess } from './processPrompt.ts';
 import { missedTries, readAsked } from './processTries.ts';
 import { putBackUnasked } from './processUnasked.ts';
+import { misreadIn } from './processWires.ts';
 import { filesSince, installed, putBackExcept, snapshot } from './prototypes.ts';
 import { ensureUiFiles } from './protoUi.ts';
 import { isRecord, strings, text, type Untrusted } from './util.ts';
@@ -248,6 +249,8 @@ export function startBuild(
     const unasked = isProcess ? await putBackUnasked(s.root, dir, snap, fit.request) : null;
     // and the flow it is left with is checked against the changes it was sent to put on the board
     const missed = asked ? await missedTries(s.root, dir, snap, asked) : [];
+    // and the board's wires, by their kind and dash, against how it built them
+    const misread = isProcess ? misreadIn(s.root, dir) : [];
     const files = await changed(),
       strays = (await outside(s.root, dir)).filter(p => !before.has(p));
     const { text: reply, sources, next } = splitBuildReply(said);
@@ -262,6 +265,7 @@ export function startBuild(
       putBack,
       ...(unasked ? { unasked } : {}),
       ...(missed.length ? { missed } : {}),
+      ...(misread.length ? { misread } : {}),
       sources,
       next,
     });

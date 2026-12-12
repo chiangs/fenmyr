@@ -1,5 +1,5 @@
 import { show } from './cond.ts';
-import type { Cond, Flow, Value } from './flow.ts';
+import type { Cond, Flow, Move, Value } from './flow.ts';
 
 // A flow's conditions, and what they and its steps name, in the words a person would use to check the process: field
 // labels, step and end names, people's names and money with its currency, never an id. Pure, so the written spec and the
@@ -18,6 +18,14 @@ export const orgName = (flow: Flow, id: string): string => nameOf(flow.orgs, id)
 // where a move goes: a step or an end
 export const targetName = (flow: Flow, id: string): string =>
   flow.steps.some(s => s.id === id) ? stepName(flow, id) : endName(flow, id);
+
+// The words on an optional move's wire when they say more than where it leads, since a wire with none is named for where
+// it leads: "If unsure" for a path to Legal review, and nothing for one that is only "Legal review".
+export function choiceWords(flow: Flow, m: Move): string | undefined {
+  const named = (t: string) => targetName(flow, t).trim().toLowerCase();
+  const said = m.choice?.trim();
+  return said === undefined || said === '' || m.to.some(t => named(t) === said.toLowerCase()) ? undefined : said;
+}
 
 // a value as the flow's own messages write it: money with the currency, a yes or no as words
 export const valueText = (flow: Flow, field: string, v: Value): string =>

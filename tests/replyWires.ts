@@ -1,4 +1,4 @@
-// Myra can give a wire that is already on the board new words. Her reply's wires list is read where it enters (a field of
+// Myra can give a wire that is already on the board new words, and a wire she connects keeps its kind and dash. Her reply's wires list is read where it enters (a field of
 // the wrong kind is dropped alone), and planning it finds each wire by the two cards it joins, in either order, sets its
 // words trimmed, takes them off when they are empty, and leaves a wire with no words given, a pair that joins nothing and
 // a reply with no list as they were, making no wire. In Node: the plan works on a copy of the board's lists.
@@ -68,6 +68,26 @@ await c.check('empty words take them off, no words leave them, and a pair that j
   });
   assert.strictEqual(none.length, 3, 'no wire was made for a card that is not there');
   assert.deepStrictEqual(none[2], ['bc', 'back'], 'and the one that is there is found');
+});
+
+await c.check('a wire she connects keeps its kind and its dash, and takes the look a kind gives it', () => {
+  const b = lists();
+  const reply = parseReply({
+    connect: [
+      { a: 'a', b: 'b', kind: 'flow', dash: true },
+      { a: 'b', b: 'c', kind: 'hierarchy', arrow: 'end', dash: true },
+      { a: 'a', b: 'c', dash: true },
+    ],
+  });
+  planBoard(b, { reply, q: '', ctx: { asked: false, used: [], sees }, pictures: [], template: null, notes: [] }, view);
+  const [flow, part, solid] = b.wires.slice(3);
+  assert.deepStrictEqual(
+    [flow?.kind, flow?.dash, flow?.arrow],
+    ['flow', true, true],
+    'a dashed flow wire is optional, and has the arrowhead a flow wire gets',
+  );
+  assert.deepStrictEqual([part?.kind, part?.dash, part?.angled], ['hierarchy', true, true], 'a dashed hierarchy wire');
+  assert.deepStrictEqual([solid?.kind, solid?.dash], [undefined, true], 'a dashed wire of no kind stays plain');
 });
 
 c.done();
