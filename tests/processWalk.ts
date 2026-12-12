@@ -52,7 +52,7 @@ const open = async (name: string, flow: string, title: string) => {
   fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), flow);
   await page.click('[data-pv="refresh"]');
   await frame.getByRole('heading', { level: 1, name: title }).waitFor({ timeout: 20000 });
-  await frame.getByRole('tab', { name: 'Walk' }).dispatchEvent('click');
+  await frame.getByRole('tab', { name: 'Walk through' }).dispatchEvent('click');
 };
 const pick = (name: string) => frame.getByRole('combobox', { name: 'Case' }).selectOption({ label: name });
 

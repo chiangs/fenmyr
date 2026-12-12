@@ -63,7 +63,7 @@ try {
 
   await open('Expense', fixture('expense'));
   await frame.getByRole('heading', { level: 1, name: 'Expense approval' }).waitFor({ timeout: 20000 });
-  assert.deepStrictEqual(await texts(frame.getByRole('tab')), ['Walk', 'Cases', 'Roles', 'Spec'], 'four views');
+  assert.deepStrictEqual(await texts(frame.getByRole('tab')), ['Walk through', 'Cases', 'Roles', 'Spec'], 'four views');
   assert.strictEqual(await tab('Cases').getAttribute('aria-selected'), 'true', 'it opens on Cases');
 
   // Cases: a row for each case, the one that breaks a rule marked, and the reminder it waited past
@@ -187,7 +187,7 @@ try {
   assert.strictEqual(await frame.locator('article img, article script').count(), 0, 'nothing in it is markup');
 
   // Walk has a card for each person (the walk itself is in processWalk.ts)
-  await tab('Walk').dispatchEvent('click');
+  await tab('Walk through').dispatchEvent('click');
   assert.deepStrictEqual(
     await frame.getByRole('article').evaluateAll(all => all.map(a => a.getAttribute('aria-label'))),
     ['Sam', 'Priya', 'Jo'],

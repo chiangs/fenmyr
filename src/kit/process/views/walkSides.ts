@@ -3,7 +3,7 @@ import { act, advance, type State, start } from '../engine/run.ts';
 import { placeLike } from './compareWords.ts';
 import { groupsOf } from './walkWords.ts';
 
-// What Walk keeps to show one case in two versions of the process at the same moment: what the person did, as steps that
+// What Walk through keeps to show one case in two versions of the process at the same moment: what the person did, as steps that
 // any version can take again, and where the people stand so that both versions draw each in the same place. Pure, so Node
 // can read it without drawing anything.
 

@@ -295,7 +295,7 @@ try {
   await until(async () => (await text(compared.locator('h2'))).includes('Capture,'), 'the frame is told again');
 
   // Walk: A is the capture, B the process as it is, and every person is where they were whichever is shown
-  await tab('Walk').dispatchEvent('click');
+  await tab('Walk through').dispatchEvent('click');
   const version = frame.getByRole('group', { name: 'Version' });
   await version.waitFor();
   assert.deepStrictEqual(await texts(version.getByRole('button')), ['A', 'B']);

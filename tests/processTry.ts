@@ -281,7 +281,7 @@ try {
   assert.match(await text(scorecard), /Rule breaks 1 → 2/, 'the rule still counts as broken on the board as it is');
 
   // Walk and Spec have no panel, and say they are drawn with the changes
-  await tab('Walk').dispatchEvent('click');
+  await tab('Walk through').dispatchEvent('click');
   await frame.getByText('Showing the process with the 2 changes you’re trying.').waitFor();
   assert.strictEqual(await panel.count(), 0);
   assert.strictEqual(await opener.count(), 0, 'and no button for one');
