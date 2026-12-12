@@ -152,6 +152,13 @@ assert.deepStrictEqual(
   ['+ 1 note, “Ship it”', '+ 1 wire', '✎ 1 note changed'],
   'one new card is named, a wire is counted, and a new colour is a change, not a rewording',
 );
+const longer = listsOf(before4);
+longer.cards.push({ ...note('lg', 0, 0), type: 'checklist', title: 'Questions about the time that isn’t on the map' });
+assert.deepStrictEqual(
+  summaryLines(recordOf(before4, longer), changeSet(recordOf(before4, longer), { named: new Set(), skipped: [] })),
+  ['+ 1 checklist, “Questions about the time that isn’t on…”'],
+  'a name too long for the line is cut with a mark, not with none',
+);
 assert.deepStrictEqual(
   countLines({ added: ['x', 'y'], moved: ['m'], removed: ['r'] }),
   ['+ 2 cards', '→ 1 card moved', '− 1 card removed'],

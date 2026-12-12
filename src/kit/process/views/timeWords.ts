@@ -53,13 +53,15 @@ export function longestCase(flow: Flow, runs: Outcome[]): string | undefined {
   return best?.id;
 }
 
-// A case sent back goes to a step it had been at: the move's end it came to twice, the one it was sent to first.
-function sentBackTo(flow: Flow, move: string, spans: Span[]): string {
+/** The step a case sent back goes to, by id: it had been at it, so it is the move's end it came to twice, the one it was sent
+ *  to first. */
+export function sentBackStep(flow: Flow, move: string, spans: Span[]): string {
   const m = flow.moves.find(x => x.id === move);
   const visits = (id: string) => spans.filter(s => s.step === id).length;
   const ends = m ? [...m.to, m.from] : [];
-  return stepName(flow, ends.find(id => visits(id) > 1) ?? ends[0] ?? move);
+  return ends.find(id => visits(id) > 1) ?? ends[0] ?? move;
 }
+const sentBackTo = (flow: Flow, move: string, spans: Span[]): string => stepName(flow, sentBackStep(flow, move, spans));
 
 // where a case that reached no end stopped
 function stoppedText(flow: Flow, o: Outcome): string {

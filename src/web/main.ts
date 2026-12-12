@@ -59,6 +59,7 @@ import { initZoomMenu } from './panels/zoomMenu.ts';
 import { initOsWords } from './platform/osWords.ts';
 import { initPhone } from './platform/phone.ts';
 import { initWindowButtons } from './platform/windowButtons.ts';
+import { initGapPut } from './proto/gapPut.ts';
 import { initSpecCard } from './proto/specCard.ts';
 import { initTriesPut } from './proto/triesPut.ts';
 import { initSelbar } from './selbar/selbar.ts';
@@ -168,6 +169,7 @@ const STEPS: Step[] = [
   ['doc menus', initDocMenus],
   ['spec card', initSpecCard],
   ['tries on the board', initTriesPut],
+  ['questions about the time', initGapPut],
   ['selection bar', initSelbar],
   ['colour picker', initColourPicker],
   ['boxes', initBoxes],

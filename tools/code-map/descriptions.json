@@ -1459,6 +1459,17 @@
     "tests/processPutOnBoard.ts": "Checks in the app that Put these on the board asks Myra once to change the cards the tried changes came from, builds with them, says which the build missed, and that Try again asks for only those.",
     "tests/replyWires.ts": "Tests with no app that Myra’s wires list is read where it enters, and that planning it finds a wire by its two cards in either order, sets its words, takes them off, and makes no wire.",
     "tests/replyDisconnect.ts": "Myra's disconnect list takes the wire between two cards off in either order and leaves both cards (plain Node test).",
-    "tests/processHowLong.ts": "Tests with no app that a build’s changed target or actual goes back when no card or request asked for it, and that the builder and Myra are told what each is and how to ask."
+    "tests/processHowLong.ts": "Tests with no app that a build’s changed target or actual goes back when no card or request asked for it, and that the builder and Myra are told what each is and how to ask.",
+    "src/shared/timeGap.ts": "The facts about a process's missing time that the preview sends, read all or nothing within a limit, and the question that asks Myra for questions to ask the people who do each step.",
+    "src/shared/checklistFit.ts": "How tall a to-do list card must be to show all its words, worked out from its width without a screen, for the card of questions Myra writes.",
+    "src/kit/process/views/gapFacts.ts": "What Ask Myra what might be missing sends from the Time view: the slowest case's steps, who does them, their hours, their cards and the fields a person can't see, only when time is missing.",
+    "src/web/proto/gapAsk.ts": "Reads the facts about a process's missing time that the preview sends, and hands them on, or says in the preview's log why nothing was asked.",
+    "src/web/proto/gapPut.ts": "Asks Myra what might be missing from a process, one ask at a time, with the person's own line in the chat and the facts only in what she is sent.",
+    "tests/timeGap.ts": "Tests with no app that the missing-time facts come out of the onboarding process, that the reader refuses what is malformed or too many, and that the question holds the facts in markers.",
+    "tests/processQuestionsKept.ts": "Tests with no app that a build's prompt lists the steps and not the checklist of Myra's questions, selected or not, that copies keep the mark, and that Myra is told they are no steps.",
+    "tests/processMissingAsk.ts": "Checks in the app that Ask Myra what might be missing shows only when time is missing, asks once for a double press, lands her checklist clear of the process in one Undo, and that a build skips it.",
+    "tests/checklistFit.ts": "Tests with no app that the height worked out for a to-do list card is no shorter than one drawn in the app, not far taller, and moves with the width and the words.",
+    "src/web/myra/questionRoom.ts": "Where the card of Myra's questions about a process's missing time goes and how big it is: as tall as its questions need, in the empty space nearest, clear of every card and section.",
+    "tests/questionRoom.ts": "Tests with no app that the card of questions about a process's missing time is as tall as its questions need and lands clear of every step and lane, whether or not Myra said where."
   }
 }
