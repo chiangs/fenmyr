@@ -173,6 +173,12 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     const wire = b.wires.find(w => w.a === o.a && w.b === o.b) ?? b.wires.find(w => w.a === o.b && w.b === o.a);
     if (wire && o.label !== undefined) setLabel(wire, o.label);
   }
+  // One wire each, the one from a to z or else the one the other way, as a wire's words are found, since two cards may be
+  // joined each way. Before the wires she draws, so one reply can take a wire off and draw its replacement.
+  for (const [a, z] of r.disconnect ?? []) {
+    const gone = b.wires.find(w => w.a === a && w.b === z) ?? b.wires.find(w => w.a === z && w.b === a);
+    b.wires = b.wires.filter(w => w !== gone);
+  }
   for (const p of r.connect ?? []) {
     const [a, z] = Array.isArray(p) ? p : [p.a, p.b];
     if (!byId(a) || !byId(z)) continue;

@@ -124,6 +124,20 @@ try {
   await click(tries.nth(0).getByRole('button', { name: /^Undo/ }));
   await until(async () => (await text(aimLine)) === 'The target is 7 days: missed by 7.3 days', 'and the other');
 
+  // the buttons on the list take the case inside the target, and a screen reader hears where each leaves it
+  const heard = frame.locator('[role="tabpanel"] p[role="status"]');
+  await click(frame.getByRole('button', { name: 'Start it sooner: Order hardware' }));
+  await until(
+    async () => (await text(heard)) === 'Took 9 days, was 14.3 days. Target still missed by 2 days',
+    'the hardware sooner is not enough',
+  );
+  await click(frame.getByRole('button', { name: 'Turn this path off: Create account to Answer missing details' }));
+  await until(
+    async () => (await text(heard)) === 'Took 4.8 days, was 14.3 days. Target met, with 2.2 days to spare',
+    'the path off as well is',
+  );
+  await shot('time-buttons-1200');
+
   // a target and nothing else: its chart without a bar for what people say, and what to fill in
   await open(flowOf({ target: TARGET }));
   await widthTo(WIDE);

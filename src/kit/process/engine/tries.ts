@@ -343,7 +343,7 @@ function isMade(before: Flow, t: Try, want: Flow, after: Flow): boolean {
       };
       const [starts, started] = [ids(t.after), ids(t.step)];
       // each way a case went on from `after` towards the step, by its choice and condition, now goes to the step as well
-      return startedBy(before, t.step, t.after).every(way =>
+      const goes = startedBy(before, t.step, t.after).every(way =>
         after.moves.some(
           m =>
             starts.includes(m.from) &&
@@ -352,6 +352,10 @@ function isMade(before: Flow, t: Try, want: Flow, after: Flow): boolean {
             m.to.some(to => started.includes(to)),
         ),
       );
+      // and what the step leads to holds for it, or it would start for each that reaches it and not once for all
+      const leads = before.moves.filter(m => m.from === t.step).flatMap(m => m.to);
+      const waits = before.steps.filter(s => leads.includes(s.id));
+      return goes && waits.every(s => standing(after.steps, s).some(x => x.join));
     }
     case 'give':
       return sameField(find(before.steps, t.step), find(want.steps, t.step), after.steps, (s: Step) => s.by);
@@ -378,11 +382,11 @@ function isMade(before: Flow, t: Try, want: Flow, after: Flow): boolean {
 /** Which of the tries a build made, found by comparing the flow before it with the flow after, each as the controls set
  *  them. A try is made when the flow after does what the tries do to the flow before, to the field they touch: a number is
  *  the value the tries leave there, a skipped step has no move into it, a step started sooner has each way on from the step
- *  it starts after, by choice and condition, going to it as well, a given step is done by that person, a path turned off
- *  has no move from the same step to the same places on the same choice and condition, a message goes to the person it is
- *  told to, and the person holds the authority. A part is found by its id, or when the build replaced it under another, by
- *  the same cards. A try that does nothing to the flow before (it names nothing there, or changes nothing) was nothing for
- *  the build to make and is in neither list. */
+ *  it starts after, by choice and condition, going to it as well and each step it leads to holding for it (`join`), a given
+ *  step is done by that person, a path turned off has no move from the same step to the same places on the same choice and
+ *  condition, a message goes to the person it is told to, and the person holds the authority. A part is found by its id, or
+ *  when the build replaced it under another, by the same cards. A try that does nothing to the flow before (it names
+ *  nothing there, or changes nothing) was nothing for the build to make and is in neither list. */
 export function triesMade(before: Flow, tries: Try[], after: Flow): { made: Try[]; missed: Try[] } {
   const done = applyTries(before, tries),
     left = new Set(done.ignored.map(i => i.try)),

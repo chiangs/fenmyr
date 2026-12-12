@@ -73,12 +73,19 @@ function fates(record: BoardPatch, now: BoardLists, keep: ReadonlySet<string>, f
         tie(holder, d.id);
       }
   const spotAfter = (id: string) => (cards.get(id) === 'undo' ? byId.get(id)?.was?.at : cur.get(id)?.at),
-    // A connector's change fits when it joins its cards where they end up. Going forward, one the plan removes goes only
-    // with a card it joins, so it stays while both its cards do.
+    // `record` going forward is reversed, so a card the plan removes has no `was`.
+    removes = (id: string) => byId.get(id)?.was === null,
+    // A connector's change fits when it joins its cards where they end up. Going forward, one the plan removes with a card it
+    // joins goes only with that card, so it stays while the card does, kept by the person's change since. One that neither
+    // card of is removed was taken off on its own (a disconnect), so it goes, and Undo puts it back.
     fits = ({ was, now }: BoardPatch['wires'][number]) =>
       was
         ? spotAfter(was.item.a) === was.at && spotAfter(was.item.b) === was.at
-        : !forward || !now || !spotAfter(now.item.a) || !spotAfter(now.item.b),
+        : !forward ||
+          !now ||
+          !spotAfter(now.item.a) ||
+          !spotAfter(now.item.b) ||
+          !(removes(now.item.a) || removes(now.item.b)),
     wireFates = record.wires.map(d => ({ d, fate: fateOf(d, curWires.get(d.id), forward) }));
   let wiresBack: typeof record.wires = [];
   for (let spread = true; spread; ) {

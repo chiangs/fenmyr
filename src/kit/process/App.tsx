@@ -155,7 +155,7 @@ function Process({ flow: written }: { flow: Flow }) {
           className="grid min-w-0 flex-1 basis-[560px] content-start gap-3.5 px-5 pb-5 pt-4"
         >
           {!side && applied > 0 && <Applied n={applied} />}
-          <View tab={tab} flow={flow} runs={runs} trying={shown ? trying : undefined} />
+          <View tab={tab} flow={flow} runs={runs} trying={shown ? trying : undefined} onTry={trying.add} />
         </div>
         {side && open && <TryPanel ref={el => arrive(el, 'in')} trying={trying} close={() => ask(false)} />}
       </div>
@@ -164,7 +164,8 @@ function Process({ flow: written }: { flow: Flow }) {
   );
 }
 
-function View({ tab, flow, runs, trying }: { tab: Tab; flow: Flow; runs: Outcome[]; trying: Trying | undefined }) {
+function View(props: { tab: Tab; flow: Flow; runs: Outcome[]; trying: Trying | undefined; onTry: (t: Try) => void }) {
+  const { tab, flow, runs, trying, onTry } = props;
   switch (tab) {
     case 'walk': {
       const compared = trying?.trial.compared;
@@ -174,7 +175,7 @@ function View({ tab, flow, runs, trying }: { tab: Tab; flow: Flow; runs: Outcome
     case 'cases':
       return <Cases flow={flow} runs={runs} onCases={(cases: Case[]) => setControl('cases', cases)} trying={trying} />;
     case 'time':
-      return <Time flow={flow} runs={runs} trying={trying} />;
+      return <Time flow={flow} runs={runs} trying={trying} onTry={onTry} />;
     case 'roles':
       return <Roles flow={flow} runs={runs} trying={trying} />;
     case 'spec':

@@ -9,8 +9,8 @@ const PLAN_OVER = 10;
 type Weight = { cards: number; removed: number };
 
 // A screen's pieces go with their frame, so a screen is one card, and cards a collection only re-laid go with it. A
-// card made from what she read, such as a vault note, never counts, so reading alone never waits as a plan. Connectors
-// don't count: a reply removes one only with a card.
+// card made from what she read, such as a vault note, never counts, so reading alone never waits as a plan. Wires
+// don't count: a reply takes one off with `disconnect` or with a card, and a wire is quick to draw again.
 export function weigh(record: BoardPatch, set: ChangeSet): Weight {
   const item = new Map(record.cards.map(d => [d.id, d.now?.item])),
     touched = new Set([...set.added, ...set.moved, ...set.edited]),
