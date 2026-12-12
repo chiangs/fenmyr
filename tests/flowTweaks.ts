@@ -6,18 +6,13 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Case, Flow } from '../src/kit/process/engine/flow.ts';
-import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { runCase } from '../src/kit/process/engine/run.ts';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { newCase, offered, withChoice, withValue } from '../src/kit/process/views/caseEdits.ts';
 import { caseRows } from '../src/kit/process/views/caseWords.ts';
 import { checks } from './support/checks.ts';
+import { readFlow as read } from './support/readFlow.ts';
 
-const read = (raw: unknown): Flow => {
-  const p = parseFlow(raw);
-  if (p.kind === 'bad') assert.fail(`the flow doesn't read:\n  ${p.errors.join('\n  ')}`);
-  return p.flow;
-};
 const expense = read(JSON.parse(fs.readFileSync('tests/fixtures/flow/expense.flow.json', 'utf8')));
 const part = <T extends { id: string }>(list: T[], id: string): T => {
   const x = list.find(y => y.id === id);

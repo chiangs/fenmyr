@@ -1,6 +1,7 @@
-// A process prototype's flow.json is read once by parseFlow. The two reference cases, expense approval and security
-// clearance, read with no problem, and so does the sample flow every new process prototype starts with (which also has
-// nothing wrong with it and runs both its cases to an end). The shorthand the builder may write (a move to one step, one
+// A process prototype's flow.json is read once by parseFlow. The three reference cases, expense approval, security
+// clearance and a leave request, read with no problem (the leave request has nothing wrong with it and runs both its cases
+// to an end). The flow every new process prototype starts with, a name and no parts, reads as blank: no problem and no
+// process, which is not a flow with problems. The shorthand the builder may write (a move to one step, one
 // choice at a step, join: "all") comes out in one shape. A flow with a mistake is refused, with each mistake named where
 // it is: a person, step, end, field, message slot or choice that doesn't exist, a value of the wrong kind, an id used
 // twice. No app runs.
@@ -13,10 +14,12 @@ import { checks } from './support/checks.ts';
 
 const fixture = (name: string) => fs.readFileSync(`tests/fixtures/flow/${name}.flow.json`, 'utf8');
 const expense = fixture('expense'),
-  clearance = fixture('clearance');
+  clearance = fixture('clearance'),
+  leave = fixture('leave');
 
 const flowOf = (p: Parsed) => {
   if (p.kind === 'bad') assert.fail(`expected it to read, got:\n  ${p.errors.join('\n  ')}`);
+  if (p.kind === 'empty') assert.fail('expected it to read, got a blank flow');
   return p.flow;
 };
 const errorsOf = (p: Parsed) => {
@@ -61,8 +64,8 @@ await c.check('the clearance case reads, with its parallel checks and join', () 
   assert.deepEqual(f.rules.find(r => r.id === 'referees-blind')?.when, 'always');
 });
 
-await c.check('the sample flow a new process prototype starts with reads', () => {
-  const f = flowOf(parseFlow(JSON.parse(fs.readFileSync('src/kit/process/flow.json', 'utf8'))));
+await c.check('the leave request case reads', () => {
+  const f = flowOf(parseFlow(JSON.parse(leave)));
   const choices = new Set(f.moves.flatMap(m => (m.choice ? [m.from] : [])));
   assert.deepEqual(
     [f.people.length, f.steps.length, choices.size, f.ends.length, f.messages.length, f.rules.length, f.cases.length],
@@ -79,6 +82,18 @@ await c.check('the sample flow a new process prototype starts with reads', () =>
     ],
     'and its two cases end in the two ends',
   );
+});
+
+await c.check('the flow a new process prototype starts with is blank, which is not a problem', () => {
+  const started = JSON.parse(fs.readFileSync('src/kit/process/flow.json', 'utf8'));
+  assert.deepEqual(parseFlow(started), { kind: 'empty' });
+  assert.deepEqual(parseFlow({ v: 1, name: 'Nothing yet' }), { kind: 'empty' }, 'whatever lists it spells out');
+  // blank is a flow with nothing to run, not one that is wrong: any part makes it a flow, which must then be whole
+  refuses(tiny({ steps: [] }), 'steps: needs at least one step');
+  refuses({ ...started, people: [{ id: 'p', name: 'P' }] }, 'steps: needs at least one step');
+  refuses({ ...started, cases: [{ id: 'k', name: 'K' }] }, 'steps: needs at least one step');
+  refuses({ ...started, name: undefined }, 'flow: name must be text');
+  refuses({ ...started, steps: 'none' }, 'steps: must be a list');
 });
 
 await c.check('shorthand comes out in one shape, and missing lists are empty', () => {

@@ -23,7 +23,11 @@ const { PROCESS_FILES } = await import('../src/host/processFiles.ts');
 const { putBackExcept, undo } = await import('../src/host/prototypes.ts');
 
 const dir = 'prototypes/leave';
-const FLOW = '{"v":1,"name":"Leave"}\n';
+// the flow a prototype has once a build has written it, and the same with another name: a build that leaves a flow as it is
+// is checked against it, and one that changes it keeps the change. The kit's own flow is blank, which a build must not leave.
+const FLOW = fs.readFileSync('tests/fixtures/flow/leave.flow.json', 'utf8');
+const RENAMED = FLOW.replace('"name": "Leave request"', '"name": "Time off"');
+assert.notStrictEqual(RENAMED, FLOW, 'the fixture is named Leave request');
 const APP = 'export const App = () => null;\n';
 
 // A repo with a prototype as one is when it is made: its files committed, and the kit's engine not committed yet. Each
@@ -100,7 +104,7 @@ await c.check('what a process build changes outside its flow goes back, and the 
       fs.mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
       fs.writeFileSync(path.join(cwd, file), body);
     };
-    put('src/flow.json', '{"v":1,"name":"Leave request"}\n');
+    put('src/flow.json', RENAMED);
     put('src/tweaks.json', '{"a":1}\n');
     put('src/App.tsx', 'changed\n');
     put('src/extra.ts', 'added\n');
@@ -115,7 +119,7 @@ await c.check('what a process build changes outside its flow goes back, and the 
   };
   const { end } = await build(p.repo, agent, 'process');
   assert(end?.type === 'done', 'the build ended well');
-  assert.strictEqual(p.read('src/flow.json'), '{"v":1,"name":"Leave request"}\n', 'the flow’s change stays');
+  assert.strictEqual(p.read('src/flow.json'), RENAMED, 'the flow’s change stays');
   assert.strictEqual(p.read('src/tweaks.json'), '{"a":1}\n', 'and the controls’');
   assert.strictEqual(p.read('src/App.tsx'), APP, 'a file it edited is as it was');
   assert.strictEqual(p.read('src/old.ts'), 'x\ny\n', 'a file it deleted is back');
@@ -150,7 +154,7 @@ await c.check('a build that changes only its flow puts nothing back', async () =
   const { end } = await build(
     p.repo,
     async ({ cwd }) => {
-      fs.writeFileSync(path.join(cwd, 'src/flow.json'), '{"v":1,"name":"Changed"}\n');
+      fs.writeFileSync(path.join(cwd, 'src/flow.json'), RENAMED);
       return 'Done.';
     },
     'process',

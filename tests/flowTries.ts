@@ -7,17 +7,12 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { findings } from '../src/kit/process/engine/checks.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { runCase } from '../src/kit/process/engine/run.ts';
 import { compareRuns, newBreaks } from '../src/kit/process/engine/score.ts';
 import { applyTries, type Try, tryText } from '../src/kit/process/engine/tries.ts';
 import { checks } from './support/checks.ts';
+import { readFlow as read } from './support/readFlow.ts';
 
-const read = (raw: unknown): Flow => {
-  const p = parseFlow(raw);
-  if (p.kind === 'bad') assert.fail(`the flow doesn't read:\n  ${p.errors.join('\n  ')}`);
-  return p.flow;
-};
 const expense = read(JSON.parse(fs.readFileSync('tests/fixtures/flow/expense.flow.json', 'utf8')));
 const asGiven = structuredClone(expense);
 

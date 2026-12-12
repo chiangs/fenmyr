@@ -6,15 +6,10 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { type Finding, findings, type RoleStat, roleStats } from '../src/kit/process/engine/checks.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { type Outcome, runCase } from '../src/kit/process/engine/run.ts';
 import { checks } from './support/checks.ts';
+import { readFlow as read } from './support/readFlow.ts';
 
-const read = (raw: unknown): Flow => {
-  const p = parseFlow(raw);
-  if (p.kind === 'bad') assert.fail(`the flow doesn't read:\n  ${p.errors.join('\n  ')}`);
-  return p.flow;
-};
 const fixture = (name: string) => read(JSON.parse(fs.readFileSync(`tests/fixtures/flow/${name}.flow.json`, 'utf8')));
 const expense = fixture('expense');
 const clearance = fixture('clearance');

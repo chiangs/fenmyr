@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Locator } from 'playwright';
 import { launch } from './support/launch.ts';
+import { buildFlow, waitForBlank } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-tweaks-')));
@@ -69,7 +70,7 @@ try {
     { repo, name: 'Expense' },
   );
   await page.evaluate(id => window.__fenmyr.openBoard(id), 'Expense');
-  await frame.getByRole('heading', { level: 1, name: 'Leave request' }).waitFor({ timeout: 20000 });
+  await waitForBlank(page);
 
   // the kit starts a prototype with a control for the person's cases, which is set inside the frame and never drawn
   const tweaksFile = path.join(repo, dir, 'src/tweaks.json');
@@ -78,7 +79,6 @@ try {
   assert.ok(await page.locator('.pv-knobs').isHidden(), 'and nothing is drawn above the preview for it');
 
   // the builder's work: the expense flow, and controls naming its numbers, one of which names nothing
-  fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), fs.readFileSync('tests/fixtures/flow/expense.flow.json'));
   fs.writeFileSync(
     tweaksFile,
     JSON.stringify({
@@ -103,8 +103,7 @@ try {
       },
     }),
   );
-  await page.click('[data-pv="refresh"]');
-  await frame.getByRole('heading', { level: 1, name: 'Expense approval' }).waitFor({ timeout: 20000 });
+  await buildFlow(page, repo, dir, fs.readFileSync('tests/fixtures/flow/expense.flow.json'), 'Expense approval');
   assert.strictEqual(
     await summary.textContent(),
     '6 cases · 1 breaks a rule · 1 waited past a reminder',

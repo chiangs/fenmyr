@@ -249,7 +249,7 @@ function fromFrame(e: MessageEvent) {
   if (d.type === 'tweak' && !viewing)
     tweakFromFrame(child($('pr-preview'), '.pv-knobs'), String(d.key), String(d.value));
   // only one that a press of Put spec on board is waiting for is taken; one nobody asked for, or a second, is ignored
-  if (d.type === 'spec' && specReply(text) && text.length > SPEC_MAX)
+  if (d.type === 'spec' && specReply(text, d.blank === true) && text.length > SPEC_MAX)
     logged({ kind: 'warn', text: 'The spec is over 200 KB, which is too long to put on the board.' });
   // The changes tried on a process, to put on the board: only a process's frame, and not one showing a capture, whose
   // changes aren't to this board

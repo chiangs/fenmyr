@@ -9,16 +9,20 @@ export type Prototype = Extract<Board, { kind: 'prototype' }>;
 const WAIT_MS = 3000;
 export const SPEC_MAX = 200_000;
 
+/** What the frame sent: the spec, or no words when there is none. `blank` says it has none because flow.json has no
+ *  process in it yet, and not because it has problems. */
+export type Spec = { text: string; blank: boolean };
+
 // the question in flight, if any: what settles it. A reply that comes with none, late or twice, finds nothing here.
-let waiting: ((text: string | null) => void) | null = null;
+let waiting: ((spec: Spec | null) => void) | null = null;
 
 function ask(to: Window | null | undefined) {
-  return new Promise<string | null>(done => {
+  return new Promise<Spec | null>(done => {
     if (!to) return done(null);
-    const settle = (text: string | null) => {
+    const settle = (spec: Spec | null) => {
       clearTimeout(timer);
       waiting = null;
-      done(text);
+      done(spec);
     };
     const timer = setTimeout(() => settle(null), WAIT_MS);
     waiting = settle;
@@ -27,13 +31,13 @@ function ask(to: Window | null | undefined) {
 }
 
 /** What the frame sent as its spec. True when a press was waiting for it, false for a reply nobody asked for. */
-export function specReply(text: string) {
+export function specReply(text: string, blank: boolean) {
   const settle = waiting;
-  settle?.(text);
+  settle?.({ text, blank });
   return !!settle;
 }
 
-let give: (b: Prototype, spec: string | null) => void = () => {};
+let give: (b: Prototype, spec: Spec | null) => void = () => {};
 
 /** Sets what happens with the answer to a press: the spec as the frame sent it, or null when it sent none in time. */
 export function whenSpecAsked(fn: typeof give) {

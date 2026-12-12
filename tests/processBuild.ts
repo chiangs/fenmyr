@@ -2,7 +2,8 @@
 // src/engine/flow.ts and parse.ts first, reads the cards as people, steps, moves, rules and messages, edits the flow in
 // place, and names a control by the part it changes. The cards and wires it is sent come through as the page briefs them.
 // Through the host with a fake code agent, a process build is given this prompt whatever stack and vibe the window
-// names, and any other build is given the screens prompt as before.
+// names, and any other build is given the screens prompt as before. A process build that leaves src/flow.json blank, as the
+// kit starts it, has built nothing and fails, with its changes kept so Undo this build works.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -169,7 +170,16 @@ await c.check('it names parts after the cards and cases after their paths', () =
 });
 
 await c.check('it edits the flow in place', () => {
-  assert(prompt.includes('starts as a sample, "Leave request"'), 'the sample is told apart from the board’s flow');
+  assert(
+    prompt.includes('src/flow.json starts blank, from the kit: a name and every list empty'),
+    'the kit’s flow is told apart from the board’s flow: it starts blank',
+  );
+  assert(
+    prompt.includes('write the process of the cards into it in place of what is there'),
+    'the first build fills it',
+  );
+  assert(prompt.includes('A build that leaves it blank has built nothing, and fails'), 'and a blank flow is a failure');
+  assert(!prompt.includes('Leave request') && !prompt.includes('a sample'), 'there is no sample to replace');
   assert(prompt.includes('edit it in place'), 'edit in place');
   assert(prompt.includes('Keep every other part, every case and every control exactly as it is, with its id'));
   assert(prompt.includes('never rename or remove a case or a control'), 'cases and controls stay');
@@ -296,6 +306,78 @@ await c.check('any other build is given the screens prompt as before', async () 
     assert(told.includes('You are writing the code for a prototype'), `${String(kind)}: the screens prompt`);
     assert(!told.includes('You are writing a process.'), `${String(kind)}: not the process prompt`);
   }
+});
+
+// a process prototype's folder as the kit makes it, with `flow` as its src/flow.json, committed
+let made = 0;
+function processFolder(flow: string) {
+  const at = `prototypes/p${++made}`;
+  fs.mkdirSync(path.join(repo, at, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(repo, at, 'src/flow.json'), flow);
+  git('add', '-A');
+  git('commit', '-qm', `Process ${made}`);
+  return at;
+}
+const BLANK_FLOW = fs.readFileSync('src/kit/process/flow.json', 'utf8');
+const LEAVE_FLOW = fs.readFileSync('tests/fixtures/flow/leave.flow.json', 'utf8');
+const BROKEN_FLOW = JSON.stringify({ v: 1, name: 'Broken', steps: [{ id: 'a', name: 'A', by: 'nobody' }] });
+
+// a process build in `at`, by an agent that writes `flow` as src/flow.json, or nothing when it has none, and the events it sent
+async function processBuilt(at: string, flow?: string) {
+  const events: BuildEvent[] = [],
+    ended = Promise.withResolvers<BuildEvent>();
+  const agent: CodeAgent = async ({ cwd }) => {
+    if (flow !== undefined) fs.writeFileSync(path.join(cwd, 'src/flow.json'), flow);
+    return 'Built.';
+  };
+  const started = startBuild(
+    { root: repo, dir: at, request: 'Build the expense claim.', kind: 'process', guides: guidesOf(board.cards) },
+    e => {
+      events.push(e);
+      if (e.type === 'done' || e.type === 'error') ended.resolve(e);
+    },
+    agent,
+  );
+  assert.equal(started.kind, 'started');
+  return { end: await ended.promise, events };
+}
+
+await c.check(
+  'a process build that leaves the flow blank fails, and Undo this build still has its changes',
+  async () => {
+    for (const flow of [undefined, BLANK_FLOW]) {
+      const { end, events } = await processBuilt(processFolder(BLANK_FLOW), flow);
+      assert(end.type === 'error', `a build that wrote ${flow === undefined ? 'nothing' : 'a blank flow'} fails`);
+      assert.strictEqual(
+        end.text,
+        'The build wrote no process: src/flow.json is still blank. Try again, or select the cards to build from.',
+      );
+      const [start] = events;
+      assert(start?.type === 'start' && end.snapshot === start.snapshot, 'with the snapshot Undo this build uses');
+      assert(
+        end.files.some(f => f.path === 'src/board.json'),
+        'and the files it changed listed',
+      );
+    }
+  },
+);
+
+await c.check('a process build that writes a process is done, whatever it leaves wrong in it', async () => {
+  assert.strictEqual((await processBuilt(processFolder(BLANK_FLOW), LEAVE_FLOW)).end.type, 'done', 'the flow it wrote');
+  // a flow with problems is not blank: the preview says what is wrong with it, and the next build is told
+  assert.strictEqual(
+    (await processBuilt(processFolder(BLANK_FLOW), BROKEN_FLOW)).end.type,
+    'done',
+    'a flow with problems',
+  );
+  // a build that changes nothing in a flow that has a process in it is a build, as it was
+  assert.strictEqual((await processBuilt(processFolder(LEAVE_FLOW))).end.type, 'done', 'a flow it left as it was');
+});
+
+await c.check('a process build that blanks a flow that had a process fails too', async () => {
+  const { end } = await processBuilt(processFolder(LEAVE_FLOW), BLANK_FLOW);
+  assert(end.type === 'error', 'it fails');
+  assert(end.text.startsWith('The build wrote no process'), end.text);
 });
 
 fs.rmSync(work, { recursive: true, force: true });

@@ -331,7 +331,8 @@ try {
   });
 
   await c.check('Start and build makes a process prototype from the same cards and starts its build', async () => {
-    standIn.next({ files: { 'src/App.tsx': 'export function App() { return <h1>Clearance</h1>; }\n' } });
+    // the builder writes a process into the blank flow the kit starts with: a build that leaves it blank fails
+    standIn.next({ files: { 'src/flow.json': fs.readFileSync('tests/fixtures/flow/leave.flow.json', 'utf8') } });
     await page.locator('#mcList .m-acts button', { hasText: 'Start and build' }).last().click();
     await page.waitForFunction(() => window.__fenmyr.curBoard().kind === 'prototype');
     await quiet(page, { motion: false });

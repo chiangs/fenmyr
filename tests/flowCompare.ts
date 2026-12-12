@@ -6,8 +6,6 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { readBaseline } from '../src/kit/process/engine/baseline.ts';
-import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { advance, start } from '../src/kit/process/engine/run.ts';
 import { changeLines, placeLike, reordered } from '../src/kit/process/views/compareWords.ts';
 import { comparedWith, runAll, tryOut } from '../src/kit/process/views/tryRun.ts';
@@ -15,13 +13,9 @@ import { caseNotes, scorecard } from '../src/kit/process/views/tryWords.ts';
 import { choicesOf, layoutOf, replay } from '../src/kit/process/views/walkSides.ts';
 import { BUILD_ID, captureName, HEAD_ID, NOTHING, versionsOf } from '../src/web/proto/compareVersions.ts';
 import { checks } from './support/checks.ts';
+import { readFlow as read } from './support/readFlow.ts';
 
 const text = fs.readFileSync('tests/fixtures/flow/expense.flow.json', 'utf8');
-const read = (raw: unknown): Flow => {
-  const p = parseFlow(raw);
-  if (p.kind === 'bad') assert.fail(`the flow doesn't read:\n  ${p.errors.join('\n  ')}`);
-  return p.flow;
-};
 const expense = read(JSON.parse(text));
 const part = <T extends { id: string }>(list: T[], id: string): T => {
   const x = list.find(y => y.id === id);
@@ -63,6 +57,13 @@ await c.check('one that does not read says what is wrong, and a message about no
   const bad = readBaseline({ fenmyrBaseline: true, label: 'Capture', flow: JSON.stringify({ v: 1 }), tweaks: '' });
   assert.equal(bad?.kind, 'bad');
   assert.match(bad?.kind === 'bad' ? bad.problem : '', /name/, 'it names the first thing wrong');
+  // a version from before the first build is the kit's blank flow: there is no process in it to compare with
+  const blank = fs.readFileSync('src/kit/process/flow.json', 'utf8');
+  assert.deepEqual(
+    readBaseline({ fenmyrBaseline: true, label: 'Before the build', flow: blank, tweaks: '' }),
+    { kind: 'bad', label: 'Before the build', problem: 'it has no process in it yet' },
+    'it is kept with why, so the panel can say so and compare with nothing',
+  );
   assert.equal(readBaseline({ fenmyrBaseline: true, label: '', flow: null, tweaks: '' }), null, 'no flow is nothing');
   assert.equal(readBaseline({ fenmyrTweaks: {} }), undefined);
   assert.equal(readBaseline({ fenmyrBaseline: true, flow: 5 }), undefined);

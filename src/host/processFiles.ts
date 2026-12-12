@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readBoardBrief } from '../kit/process/engine/board.ts';
+import { parseFlow } from '../kit/process/engine/parse.ts';
 import { HostError } from '../shared/hostError.ts';
 
 /** The files a process build may change, by path inside the prototype's folder: its flow, its controls and the board it
@@ -27,6 +28,10 @@ export const fileNow = (folder: string, file: string) => {
     return undefined;
   }
 };
+
+/** True when the prototype's flow is blank, a name and no parts, as the kit starts it. A process build that leaves it so
+ *  wrote no process. A flow that is missing or doesn't read is not blank: it has its own problem for the preview to say. */
+export const flowIsBlank = (folder: string) => parseFlow(parsedJson(fileNow(folder, FLOW_FILE))).kind === 'empty';
 
 /** Writes src/board.json in the prototype's folder: the cards a process build is sent, as the builder reads them, in the
  *  order they were sent. `cards` is the JSON list the builder is given, or '' when it is given none. */

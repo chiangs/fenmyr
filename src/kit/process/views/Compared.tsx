@@ -2,8 +2,8 @@ import { muted } from './look.ts';
 import type { Trying } from './tryRun.ts';
 
 // The top of the panel while an earlier version of the process is compared with: which one, and what differs in the process
-// from it, a line for each part added, removed or changed. When the version Fenmyr sent doesn't read, that, and nothing is
-// compared.
+// from it, a line for each part added, removed or changed. When the version Fenmyr sent doesn't read, or has no process in it
+// yet, that, and nothing is compared.
 export function Compared({ trying }: { trying: Trying }) {
   const { problem, trial } = trying;
   const compared = trial.compared;
@@ -11,7 +11,7 @@ export function Compared({ trying }: { trying: Trying }) {
     return (
       <section aria-label="Compared with an earlier version" className="grid gap-1.5">
         <h2 className="m-0 text-sm font-bold">Compared with “{problem.label}”</h2>
-        <p className="m-0 text-[12.5px] leading-[18px] text-red-800">That version’s flow doesn’t read: {problem.why}</p>
+        <p className="m-0 text-[12.5px] leading-[18px] text-red-800">That version can’t be compared: {problem.why}.</p>
         <p className={`m-0 text-xs leading-[17px] ${muted}`}>Nothing is compared until you choose another version.</p>
       </section>
     );

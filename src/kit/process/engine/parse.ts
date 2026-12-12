@@ -22,9 +22,10 @@ import {
 
 // flow.json comes from the builder, so it is read once here and every reference checked: a person, field, step, end,
 // reminder or message named anywhere must exist. Each problem is reported with where it is, in words the builder and
-// the person can act on, and a flow with any problem is not run.
+// the person can act on, and a flow with any problem is not run. A flow with a name and no parts, which is how every new
+// process prototype starts, is blank: it has no problem, and nothing in it to run yet.
 
-export type Parsed = { kind: 'ok'; flow: Flow } | { kind: 'bad'; errors: string[] };
+export type Parsed = { kind: 'ok'; flow: Flow } | { kind: 'empty' } | { kind: 'bad'; errors: string[] };
 
 type Raw = Record<string, unknown>;
 const isRecord = (x: unknown): x is Raw => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -117,7 +118,8 @@ export function parseFlow(x: unknown): Parsed {
     messages: set(all.messages),
   };
   for (const id of ids.ends) if (ids.steps.has(id)) say(`ends.${id}`, 'has the same id as a step');
-  if (!all.steps.length) say('steps', 'needs at least one step');
+  const blank = Object.values(all).every(list => list.length === 0);
+  if (!all.steps.length && !blank) say('steps', 'needs at least one step');
 
   const ref = (at: string, key: string, id: unknown, within: { has(id: string): boolean }, what: string) => {
     if (typeof id === 'string' && within.has(id)) return id;
@@ -345,6 +347,7 @@ export function parseFlow(x: unknown): Parsed {
   });
 
   if (errors.length) return { kind: 'bad', errors };
+  if (blank) return { kind: 'empty' };
   return {
     kind: 'ok',
     flow: { v: 1, name, currency, orgs, people, fields, steps, moves, ends, reminders, messages, rules, cases },
