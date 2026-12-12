@@ -1,15 +1,16 @@
 import type { BoardBrief } from './board.ts';
 import { diffFlows, same } from './diff.ts';
 import type { Flow } from './flow.ts';
+import { actualText, targetText } from './howLong.ts';
 import { parseFlow } from './parse.ts';
 
 // What a change build changed that no changed card asked for. Each part of a flow names the board cards it came from in
 // `cards`, so a build is checked against the board it was sent: a part that changed or went, whose cards are all as they
 // were, and that the request doesn't name, was not asked for, and goes back as it was. A part with no cards came from the
-// request or the rules, and an added
-// part is the build's own, so neither is ever unasked. A case or a control that went is put back whatever asked, since a
-// build is told never to remove one. The order of the moves out of one step decides which a case takes, and the order of a
-// list isn't something a diff reports, so a step's moves that were reordered with no card of theirs changed go back too.
+// request or the rules, and an added part is the build's own, so neither is ever unasked, and the flow's target and actual
+// are kept the same way. A case or a control that went is put back whatever asked, since a build is told never to remove
+// one. The order of the moves out of one step decides which a case takes, and the order of a list isn't something a diff
+// reports, so a step's moves that were reordered with no card of theirs changed go back too.
 //
 // Pure: it works on the files' parsed JSON and answers the same, so what it puts back keeps the builder's own shape, and
 // the caller writes it. Nothing here is put back when the file with the parts put back wouldn't read.
@@ -95,6 +96,21 @@ const namedIn = (request: string, part: Part, id: string, ...flows: Flow[]) => {
   );
 };
 
+// The flow's own target and actual are kept like a part is: one that changed or went, whose cards are all as they were, goes
+// back unless the request speaks of it. `named` is how a request does, in plain words, and `words` what is put back.
+const TIMES = [
+  {
+    key: 'target',
+    named: /\b(target|goal|sla|deadline|within|aim)\b/i,
+    words: (f: Flow) => f.target && `the target of ${targetText(f.target)}`,
+  },
+  {
+    key: 'actual',
+    named: /\b(today|currently|actual|actually|average|usually|how long)\b/i,
+    words: (f: Flow) => f.actual && `the time it takes today, ${actualText(f.actual)}`,
+  },
+] as const;
+
 // no card asked for it: it came from some, and each is as it was
 const askedByNone = (cards: readonly string[], moved: ReadonlySet<string>) =>
   cards.length > 0 && cards.every(c => !moved.has(c));
@@ -144,6 +160,13 @@ function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: Reado
   let flow: Raw = rawNow;
   for (const [part, ids] of back)
     flow = { ...flow, [part]: putBack(listIn(rawWas, part), listIn(flow, part), ids, idOf) };
+  for (const { key, named, words } of TIMES) {
+    const said = words(was),
+      cards = [...(was[key]?.cards ?? []), ...(now[key]?.cards ?? [])];
+    if (said === undefined || same(was[key], now[key]) || named.test(request) || !askedByNone(cards, moved)) continue;
+    parts.push({ part: 'flow', id: key, kind: now[key] ? 'changed' : 'removed', words: said });
+    flow = { ...flow, [key]: isRecord(rawWas) ? rawWas[key] : undefined };
+  }
 
   // the moves out of a step, in the order the flow lists them, as they were
   const wasMoves = listIn(rawWas, 'moves');

@@ -2,11 +2,11 @@ import type { Flow } from './flow.ts';
 
 // What differs between two versions of a flow. Parts are matched by id, whatever place they sit in, and a part that is in
 // both is compared key by key, deeply, so `fields` lists the keys whose values differ (`cards` too). An added or a removed
-// part has no `fields`, and a flow's own keys (its name, its currency) are one change with `part: 'flow'`. Which place a
-// part holds in its list is not compared: it does not say what a person changed, though the first step and the order of
-// the moves from one step do decide what a case does.
+// part has no `fields`, and a flow's own keys (its name, its currency, its target and its actual) are one change with
+// `part: 'flow'`, whose `fields` name the keys. Which place a part holds in its list is not compared: it does not say
+// what a person changed, though the first step and the order of the moves from one step do decide what a case does.
 
-type PartName = Exclude<keyof Flow, 'v' | 'name' | 'currency'>;
+type PartName = Exclude<keyof Flow, 'v' | 'name' | 'currency' | 'target' | 'actual'>;
 
 export type Change =
   | { part: PartName; id: string; kind: 'added' | 'removed' | 'changed'; fields: string[] }

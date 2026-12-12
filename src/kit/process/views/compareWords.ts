@@ -1,6 +1,7 @@
 import { hoursText } from '../engine/cond.ts';
 import { type Change, diffFlows } from '../engine/diff.ts';
 import type { Flow } from '../engine/flow.ts';
+import { actualText, targetText } from '../engine/howLong.ts';
 import { condText, endName, fieldLabel, orgName, personName, stepName, targetName } from '../engine/words.ts';
 import { moveWords } from './caseWords.ts';
 import { andList } from './roleWords.ts';
@@ -130,10 +131,34 @@ function changed(was: Flow, now: Flow, part: PartName, id: string, fields: strin
   return `Changed ${phrase(now, part, id)}: ${bits.join('; ')}.`;
 }
 
+// The target or the actual said again as the person would: that there is one now, that it went, or what it is now and was.
+// Which cards said it is not a change a person needs told, so a line only where the time itself differs.
+function timeLine(
+  was: string | undefined,
+  now: string | undefined,
+  lines: { added: (t: string) => string; gone: (t: string) => string; changed: (t: string, was: string) => string },
+): string[] {
+  if (was === now) return [];
+  if (was === undefined) return now === undefined ? [] : [lines.added(now)];
+  return [now === undefined ? lines.gone(was) : lines.changed(now, was)];
+}
+
 function ownLine(was: Flow, now: Flow, fields: string[]): string[] {
   return fields.flatMap(k => {
     if (k === 'name') return [`The process is now called “${now.name}” (was “${was.name}”).`];
     if (k === 'currency') return [`Money is now written with ${now.currency} (was ${was.currency}).`];
+    if (k === 'target')
+      return timeLine(was.target && targetText(was.target), now.target && targetText(now.target), {
+        added: t => `There is now a target of ${t}.`,
+        gone: t => `The target of ${t} is gone.`,
+        changed: (t, before) => `The target is now ${t} (was ${before}).`,
+      });
+    if (k === 'actual')
+      return timeLine(was.actual && actualText(was.actual), now.actual && actualText(now.actual), {
+        added: t => `It takes ${t} today.`,
+        gone: t => `The time it takes today, ${t}, is gone.`,
+        changed: (t, before) => `It takes ${t} today (was ${before}).`,
+      });
     return [];
   });
 }

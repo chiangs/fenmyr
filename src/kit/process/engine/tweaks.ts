@@ -1,4 +1,5 @@
 import type { Flow } from './flow.ts';
+import { withHowLong } from './howLong.ts';
 import { fitValue, parseFlow } from './parse.ts';
 
 // The flow as the prototype's controls set it. The controls are the entries of src/tweaks.json, which Fenmyr draws above
@@ -8,6 +9,8 @@ import { fitValue, parseFlow } from './parse.ts';
 //   flow.reminders.<id>.after, ...every                the hours before a reminder, and between its repeats
 //   flow.moves.<id>.value                              what the move's condition on one field compares with
 //   flow.people.<id>.authority                         what a person may do, as a list or as text split at commas
+//   flow.target.hours, flow.actual.from, flow.actual.to  how long the whole process should take and, people say, takes
+//                                                        today (howLong.ts): these have no id, and null or 0 takes one away
 // and `cases` holds the person's own cases, in the shape flow.json has them, which take the place of the flow's. A control
 // that names no such part, or whose value doesn't fit what it sets, changes nothing and is listed in `ignored` with why;
 // any other control is some other part of the prototype's and is left alone. Pure, and never changes the flow it is given.
@@ -147,7 +150,11 @@ export function withTweaks(flow: Flow, tweaks: Record<string, unknown>): { flow:
     if (!key.startsWith('flow.')) continue;
     const [, part, id, field, ...more] = key.split('.');
     const made =
-      part && id && field && more.length === 0 ? change(out, part, id, field, v) : 'is not flow.<part>.<id>.<field>';
+      part && id && field && more.length === 0
+        ? change(out, part, id, field, v)
+        : (part === 'target' || part === 'actual') && id && field === undefined
+          ? withHowLong(out, flow, `${part}.${id}`, v)
+          : 'is not flow.<part>.<id>.<field>, flow.target.hours, flow.actual.from or flow.actual.to';
     if (typeof made === 'string') ignored.push(`${key}: ${made}`);
     else out = made;
   }
