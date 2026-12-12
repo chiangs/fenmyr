@@ -48,6 +48,9 @@ export function optionalProblems(moves: readonly Move[]): Problem[] {
 export const isOptionalChoice = (flow: Flow, step: string, choice: string | undefined): boolean =>
   choice !== undefined && flow.moves.some(m => m.from === step && m.optional === true && m.choice === choice);
 
-/** Whether `step` has an optional move. */
-export const hasOptional = (flow: Flow, step: string): boolean =>
-  flow.moves.some(m => m.from === step && m.optional === true);
+/** Whether a case at `step` can pass its optional moves by and still go on with no choice made. A step that only asks for a
+ *  choice besides (Approve or Reject, with an optional Escalate) has a decision to make, so there is nothing to carry on to. */
+export const canCarryOn = (flow: Flow, step: string): boolean => {
+  const ways = flow.moves.filter(m => m.from === step);
+  return ways.some(m => m.optional) && ways.some(m => !m.optional && m.choice === undefined);
+};

@@ -249,7 +249,7 @@ export function startBuild(
     const unasked = isProcess ? await putBackUnasked(s.root, dir, snap, fit.request) : null;
     // and the flow it is left with is checked against the changes it was sent to put on the board
     const missed = asked ? await missedTries(s.root, dir, snap, asked) : [];
-    // and its dashed wires, which the board draws as optional paths, against how it built them
+    // and the board's wires, by their kind and dash, against how it built them
     const misread = isProcess ? misreadIn(s.root, dir) : [];
     const files = await changed(),
       strays = (await outside(s.root, dir)).filter(p => !before.has(p));

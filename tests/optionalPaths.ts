@@ -156,6 +156,26 @@ await c.check(
   },
 );
 
+await c.check('a step whose other ways on are all choices offers no Carry on, which would stop the case there', () => {
+  const decides = flowOf(
+    [
+      { ...dashed, choice: 'Ask legal' },
+      { id: 'w2', from: 'draft', to: 'publish', choice: 'Approve', cards: ['draft', 'publish'] },
+      { id: 'w5', from: 'draft', to: 'done', choice: 'Reject', cards: ['draft'] },
+      ...rest,
+    ],
+    { cases: [{ id: 'asks', name: 'Asks legal', choices: { draft: 'Ask legal' } }] },
+  );
+  const [asks] = decides.cases;
+  assert.ok(asks);
+  const [running] = runningOf(start(decides, asks), 'p');
+  assert.deepEqual(
+    running?.options.map(o => o.choice),
+    ['Ask legal', 'Approve', 'Reject'],
+  );
+  assert.equal(running?.carryOn, undefined);
+});
+
 await c.check('Walk through offers each choice and Carry on, and replays Carry on on either side', () => {
   const kase = optionalFlow.cases.find(k => k.id === 'straight') ?? assert.fail();
   const [running] = runningOf(start(optionalFlow, kase), 'p');

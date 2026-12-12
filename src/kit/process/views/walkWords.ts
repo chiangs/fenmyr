@@ -1,6 +1,6 @@
 import { hoursText } from '../engine/cond.ts';
 import type { Flow, Hours, Org, Person, Step } from '../engine/flow.ts';
-import { hasOptional, isOptionalChoice } from '../engine/optionalMoves.ts';
+import { canCarryOn, isOptionalChoice } from '../engine/optionalMoves.ts';
 import { reaches } from '../engine/reach.ts';
 import type { State } from '../engine/run.ts';
 import { endName, fieldLabel, personName, stepName, valueText } from '../engine/words.ts';
@@ -117,11 +117,11 @@ export const isWaitedOn = (s: State, person: string): boolean =>
 
 // optional: the choice is an optional path, which a case takes only by choosing it
 type Option = { choice: string; own: boolean; optional: boolean };
-// carryOn: the step has an optional path, so it can also be finished without taking one, and `own` says the case does that
+// carryOn: the step can be finished without its optional path and with no choice made, and `own` says the case does that
 export type Running = { step: string; name: string; options: Option[]; carryOn?: { own: boolean } };
 
 // The steps of theirs that are running with a choice to make, and the choices, with the one this case makes marked. A step
-// with an optional path can also carry on, which finishes it without taking one.
+// whose other way on needs no choice can also carry on, which finishes it without taking an optional path.
 export function runningOf(s: State, person: string): Running[] {
   return s.active.flatMap(a => {
     const step = stepOf(s.flow, a.step);
@@ -140,7 +140,7 @@ export function runningOf(s: State, person: string): Running[] {
         step: a.step,
         name: step.name,
         options,
-        ...(hasOptional(s.flow, a.step) ? { carryOn: { own: own === undefined } } : {}),
+        ...(canCarryOn(s.flow, a.step) ? { carryOn: { own: own === undefined } } : {}),
       },
     ];
   });

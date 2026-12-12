@@ -40,7 +40,7 @@ export type BuildEvent =
       unasked?: UnaskedNote;
       // the changes the person tried that the flow it wrote doesn't make, when it was sent some to put on the board
       missed?: TriedChange[];
-      // the dashed wires of the board it built as a path every case takes, when it wasn't sent them as that
+      // the board's wires it read wrongly, by their kind or their dash (misreadWires.ts)
       misread?: Misread[];
       // which cards each file it wrote came from
       sources: Sources;
@@ -158,7 +158,7 @@ type BuildEnd =
       unasked?: UnaskedNote;
       // the changes the person tried that it didn't make, which Try again asks for once more
       missed?: TriedChange[];
-      // the dashed wires it built as a path every case takes
+      // the board's wires it read wrongly
       misread?: Misread[];
       from: string[];
       check?: PreviewCheck;
