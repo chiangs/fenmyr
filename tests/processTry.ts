@@ -178,6 +178,7 @@ try {
   assert.deepStrictEqual(await texts(panel.getByRole('button')), [
     'Close',
     'Change a number',
+    'Start a step sooner',
     'Skip a step',
     'Give a step to someone else',
     'Turn a path off',

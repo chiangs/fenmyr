@@ -1,6 +1,6 @@
 import type { BoardBrief } from './board.ts';
 import { diffFlows, same } from './diff.ts';
-import type { Flow } from './flow.ts';
+import type { Case, Flow } from './flow.ts';
 import { actualText, targetText } from './howLong.ts';
 import { parseFlow } from './parse.ts';
 
@@ -111,6 +111,27 @@ const TIMES = [
   },
 ] as const;
 
+// A path the build took off takes the choice it offered out of the cases that made it, and a case that lists no card of the
+// path's steps changed with no card of its own. What it lost is only such choices, so it is the path's and not unasked:
+// put back, it would hold a choice no move offers, which doesn't read. A path that is itself put back (`goingBack`, the ids
+// of its moves) offers its choice again, so the case goes back with it.
+function lostWithItsPath(
+  was: Case | undefined,
+  now: Case | undefined,
+  fields: string[],
+  flow: { was: Flow; now: Flow },
+  goingBack: ReadonlySet<string>,
+): boolean {
+  if (!was || !now || fields.some(f => f !== 'choices')) return false;
+  return [...new Set([...Object.keys(was.choices), ...Object.keys(now.choices)])].every(step => {
+    const [had, has] = [was.choices[step] ?? [], now.choices[step] ?? []];
+    const offered = (choice: string) =>
+      flow.now.moves.some(m => m.from === step && m.choice === choice) ||
+      flow.was.moves.some(m => goingBack.has(m.id) && m.from === step && m.choice === choice);
+    return has.every(choice => had.includes(choice)) && had.every(choice => has.includes(choice) || !offered(choice));
+  });
+}
+
 // no card asked for it: it came from some, and each is as it was
 const askedByNone = (cards: readonly string[], moved: ReadonlySet<string>) =>
   cards.length > 0 && cards.every(c => !moved.has(c));
@@ -147,9 +168,14 @@ const movesFrom = (list: readonly unknown[], step: string) =>
 function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: ReadonlySet<string>, request: string) {
   const parts: Unasked[] = [];
   const back = new Map<Part, Set<string>>();
-  for (const c of diffFlows(was, now)) {
+  // the cases last, since a case that lost a choice is the build's to answer for only when the path that offered it goes back
+  const changes = diffFlows(was, now);
+  for (const c of [...changes.filter(x => x.part !== 'cases'), ...changes.filter(x => x.part === 'cases')]) {
     if (c.part === 'flow' || c.kind === 'added') continue;
     const cards = (f: Flow) => find<{ id: string; cards: string[] }>(f[c.part], c.id)?.cards ?? [];
+    const wasCase = c.part === 'cases' ? find(was.cases, c.id) : undefined;
+    if (lostWithItsPath(wasCase, find(now.cases, c.id), c.fields, { was, now }, back.get('moves') ?? new Set()))
+      continue;
     // a build is told never to remove a case, so a case that went comes back whether a card asked or not
     const gone = c.part === 'cases' && c.kind === 'removed';
     if (!gone && (!askedByNone([...cards(was), ...cards(now)], moved) || namedIn(request, c.part, c.id, was, now)))

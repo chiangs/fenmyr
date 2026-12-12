@@ -199,6 +199,8 @@ const reply = z.looseObject({
       }),
     ]),
   ),
+  // a wire taken off, found by the two cards it joins, the one from the first to the second before one the other way; both cards stay
+  disconnect: list(z.tuple([z.string(), z.string()])),
   // the words on a wire that is already there, found by the two cards it joins, in either order; none takes them off
   wires: list(z.looseObject({ a: z.string(), b: z.string(), label: txt })),
   screens: list(z.unknown()),

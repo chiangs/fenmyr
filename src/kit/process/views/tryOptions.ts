@@ -1,8 +1,10 @@
 import { hoursText } from '../engine/cond.ts';
 import type { Field, Flow } from '../engine/flow.ts';
+import { soonerFlow, startedBy } from '../engine/sooner.ts';
 import type { Try } from '../engine/tries.ts';
-import { personName, stepName } from '../engine/words.ts';
+import { personName, stepName, targetName } from '../engine/words.ts';
 import { moveWords } from './caseWords.ts';
+import { andList } from './roleWords.ts';
 
 // What the person can pick to try, in the names the flow gives its parts and never an id, and what they typed read as the
 // number it is. Pure, so Node can read it without drawing anything.
@@ -118,3 +120,66 @@ export const authorities = (flow: Flow): string[] => [
 // the value of a picker that is one of its options, or the first when it is not (nothing picked yet, or the options moved on)
 export const chosen = (value: string, options: Pick[]): string =>
   options.some(o => o.value === value) ? value : (options[0]?.value ?? '');
+
+// Whether `step` can start right after `after` and that does something, which is what the engine says (soonerFlow): it
+// gives back the flow itself when the step already does
+const canFollow = (flow: Flow, step: string, after: string): boolean => {
+  const made = soonerFlow(flow, step, after);
+  return typeof made !== 'string' && made !== flow;
+};
+
+// how many moves each step is from the first, which is where every case starts; a step nothing reaches has no place
+function hopsFromStart(flow: Flow): Map<string, number> {
+  const hops = new Map<string, number>();
+  const first = flow.steps[0]?.id;
+  if (first === undefined) return hops;
+  hops.set(first, 0);
+  const todo = [first];
+  for (let id = todo.shift(); id !== undefined; id = todo.shift()) {
+    const next = (hops.get(id) ?? 0) + 1;
+    for (const to of flow.moves.filter(m => m.from === id).flatMap(m => m.to)) {
+      if (hops.has(to) || !flow.steps.some(s => s.id === to)) continue;
+      hops.set(to, next);
+      todo.push(to);
+    }
+  }
+  return hops;
+}
+
+/** The steps `step` may start right after, earliest first (fewest moves from the first step, then the flow's own order).
+ *  Each is one the engine accepts, so nothing here is left out when it is tried, and one no case can reach, such as a step
+ *  whose only path was turned off, is not offered. */
+export function soonerAfter(flow: Flow, step: string): Pick[] {
+  const hops = hopsFromStart(flow);
+  if (!hops.has(step)) return [];
+  return flow.steps
+    .filter(s => hops.has(s.id) && s.id !== step && canFollow(flow, step, s.id))
+    .toSorted((a, b) => (hops.get(a.id) ?? 0) - (hops.get(b.id) ?? 0))
+    .map(s => ({ value: s.id, label: `${stepName(flow, s.id)} · ${personName(flow, s.by)}` }));
+}
+
+/** The steps that can start sooner, after at least one other, in the flow's order. */
+export function soonerSteps(flow: Flow): Pick[] {
+  const hops = hopsFromStart(flow);
+  const live = flow.steps.filter(s => hops.has(s.id));
+  return live
+    .filter(s => live.some(a => a.id !== s.id && canFollow(flow, s.id, a.id)))
+    .map(s => ({ value: s.id, label: `${stepName(flow, s.id)} · ${personName(flow, s.by)}` }));
+}
+
+/** What starting `step` right after `after` does, in words: what it runs beside and what then waits for both. Nothing when
+ *  the engine can't do it. */
+export function soonerWords(flow: Flow, step: string, after: string): string {
+  if (!canFollow(flow, step, after)) return '';
+  const beside = [...new Set(startedBy(flow, step, after).flatMap(m => m.to))].filter(to => to !== step);
+  const waits = (flow.moves.find(m => m.from === step)?.to ?? []).filter(to => flow.steps.some(s => s.id === to));
+  const runs =
+    beside.length > 0
+      ? `It runs alongside ${andList(beside.map(to => targetName(flow, to)))}.`
+      : `It starts right after ${stepName(flow, after)}.`;
+  const then =
+    waits.length > 0
+      ? ` ${andList(waits.map(to => stepName(flow, to)))} ${waits.length === 1 ? 'waits' : 'wait'} for both.`
+      : '';
+  return `${runs}${then}`;
+}

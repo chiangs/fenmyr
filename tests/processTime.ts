@@ -201,9 +201,15 @@ try {
     'a bar has its facts as a tooltip',
   );
   assert.strictEqual(await bars.first().getAttribute('aria-label'), await bars.first().getAttribute('title'));
-  assert.deepStrictEqual(await texts(frame.locator('thead th')), ['What held it up', 'What happened', 'Without it']);
+  assert.deepStrictEqual(await texts(frame.locator('thead th')), [
+    'What held it up',
+    'What happened',
+    'Without it',
+    'Try it',
+  ]);
   assert.strictEqual(await rows.count(), 5, 'at most five hold-ups');
-  assert.deepStrictEqual(await Promise.all([0, 1, 2].map(n => text(rows.nth(n).locator('th, td').last()))), [
+  // the cells of a row are what, what happened, the days saved and the button that tries it
+  assert.deepStrictEqual(await Promise.all([0, 1, 2].map(n => text(rows.nth(n).locator('th, td').nth(2)))), [
     '−6.5 days',
     '−5.3 days',
     '−3.7 days',
@@ -243,7 +249,7 @@ try {
   assert.strictEqual(await rows.count(), 1);
   assert.strictEqual(
     await text(rows.first()),
-    'Order hardware waits for steps it may not need Order hardware starts after 3.2 days. If it doesn’t need what comes before it, it could start right after Request onboarding. −3.8 days',
+    'Order hardware waits for steps it may not need Order hardware starts after 3.2 days. If it doesn’t need what comes before it, it could start right after Request onboarding. −3.8 days Start it sooner',
   );
   await picker.selectOption({ label: 'With stale docs' });
   await until(async () => (await bars.count()) === 12, 'and back');

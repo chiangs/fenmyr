@@ -13,8 +13,8 @@ export type Tried = { key: number; try: Try; withRule: boolean };
 
 export type Run = { flow: Flow; runs: Outcome[] };
 
-// a try in words, as the flow the ones before it made has it, and why it did nothing when it did nothing
-export type Entry = { tried: Tried; what: string; was: string; why: string | undefined };
+// a try in words, as the flow the ones before it made has it, and why it did nothing when it did nothing. `on` is that flow
+export type Entry = { tried: Tried; what: string; was: string; why: string | undefined; on: Flow };
 
 // a try that makes cases break a rule they did not, and those rules' words
 type Conflict = { entry: number; rules: string[] };
@@ -84,7 +84,7 @@ export function tryOut(before: Run, tried: Tried[]): Trial {
   let flow = before.flow;
   for (const t of tried) {
     const made = applyTries(flow, [t.try]);
-    entries.push({ tried: t, ...tryText(t.try, flow), why: made.ignored[0]?.why });
+    entries.push({ tried: t, ...tryText(t.try, flow), why: made.ignored[0]?.why, on: flow });
     flow = made.flow;
   }
   const after = flow === before.flow ? before : runAll(flow);

@@ -8,7 +8,7 @@ import type { Case, Flow } from '../src/kit/process/engine/flow.ts';
 import { runCase } from '../src/kit/process/engine/run.ts';
 import { applyTries } from '../src/kit/process/engine/tries.ts';
 import { percent, scaleOf } from '../src/kit/process/views/timeScale.ts';
-import { type CaseTime, caseTime, longestCase } from '../src/kit/process/views/timeWords.ts';
+import { type CaseTime, caseTime, longestCase, type Saving } from '../src/kit/process/views/timeWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow as read } from './support/readFlow.ts';
 import { first, move, step, tiny } from './support/tinyFlow.ts';
@@ -29,6 +29,8 @@ const timeOf = (flow: Flow, name: string, was?: { flow: Flow; name: string }): C
 };
 const runs = (flow: Flow) => flow.cases.map(k => runCase(flow, k));
 const stale = timeOf(onboarding, 'With stale docs');
+// a row's words, which the button beside them (fix) doesn't change
+const words = ({ what, happened, saves }: Saving) => ({ what, happened, saves });
 
 const c = checks();
 
@@ -60,7 +62,7 @@ await c.check('a case nothing held up says which step was longest', () => {
 });
 
 await c.check('the hold-ups are a table of at most five: what, what happened and the days saved', () => {
-  assert.deepEqual(stale.savings.slice(0, 3), [
+  assert.deepEqual(stale.savings.slice(0, 3).map(words), [
     {
       what: 'Being sent back to Create account',
       happened: 'At Create account, “Details missing” sent the case to Answer missing details.',
@@ -79,7 +81,7 @@ await c.check('the hold-ups are a table of at most five: what, what happened and
     },
   ]);
   assert.equal(stale.savings.length, 5, 'the sixth is left out');
-  assert.deepEqual(timeOf(expense, 'Hotel, Priya away').savings, [
+  assert.deepEqual(timeOf(expense, 'Hotel, Priya away').savings.map(words), [
     {
       what: 'Manager approves took longer than usual',
       happened: 'Priya took 4 days, not the usual 1 day.',

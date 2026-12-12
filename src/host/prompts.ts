@@ -270,6 +270,7 @@ Reply with ONLY one JSON object, no other words before or after it. Use only the
  "place": [{"id": "an unsorted card id", "x": 0, "y": 0}],
  "wires": [{"a": "card id", "b": "card id", "label": "the new words on the wire that already joins these two cards, in either order; "" takes them off"}],
  "connect": [["card id", "card id"], {"a": "card id", "b": "card id", "arrow": "end (an arrowhead at b) or both (at a and b); leave it out for none", "label": "a few words written on the wire; leave it out for none", "dash": "true for an optional or maybe path, drawn dashed; leave it out for a solid wire", "angled": "true for square corners, as in an org chart, site map or tree; leave it out for a curve", "kind": "flow for a step to the next, hierarchy for part of; a hierarchy wire is drawn angled and a flow wire gets an arrowhead unless you give one; leave it out for a plain wire"}],
+ "disconnect": [["card id the wire starts at", "card id it ends at: takes off that wire, or the one the other way when there is only that one, and leaves both cards"]],
  "animate": "optional: one of hop, wiggle, party, sleepy, shook, sigh, happy, love, dizzy, curious",
  "timer": {"minutes": 25, "seconds": 0, "purpose": "optional, a few words"}, "stopTimer": true,
  "projects": {"create": ["project name"], "rename": [{"from": "old name", "to": "new name"}]},

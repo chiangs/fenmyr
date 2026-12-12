@@ -2,6 +2,7 @@ import { hoursText } from '../engine/cond.ts';
 import type { Case, Flow, Hours } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
 import { type Holdup, holdups, longest, type Span, spansOf } from '../engine/time.ts';
+import type { Try } from '../engine/tries.ts';
 import { personName, stepName, targetName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
 
@@ -12,7 +13,9 @@ type Bar = Span & { words: string };
 export type Lane = { step: string; name: string; who: string; bars: Bar[] };
 // one visit to a step, as a row of the table that has the chart's facts
 type Fact = { name: string; who: string; time: string; starts: string; finishes: string; took: string };
-export type Saving = { what: string; happened: string; saves: string };
+// `fix` is the very change the saving was worked out with, so trying it takes off what the row says (a slow step has none),
+// with the words on its button and the name a screen reader gives it, which say which step or path
+export type Saving = { what: string; happened: string; saves: string; fix?: { try: Try; label: string; name: string } };
 
 export type CaseTime = {
   headline: string;
@@ -92,6 +95,11 @@ function savingOf(flow: Flow, h: Holdup, spans: Span[], unit: Unit): Saving[] {
           what: `Being sent back to ${sentBackTo(flow, h.move, spans)}`,
           happened: `At ${stepName(flow, move.from)}, ${choice}sent the case to ${to}.`,
           saves,
+          fix: {
+            try: { kind: 'off', move: h.move },
+            label: 'Turn this path off',
+            name: `Turn off the path from ${stepName(flow, move.from)} to ${to}`,
+          },
         },
       ];
     }
@@ -103,6 +111,11 @@ function savingOf(flow: Flow, h: Holdup, spans: Span[], unit: Unit): Saving[] {
           what: `${name} waits for steps it may not need`,
           happened: `${name} starts after ${quantity(figure(start, unit), unit)}. If it doesn’t need what comes before it, it could start right after ${stepName(flow, h.after)}.`,
           saves,
+          fix: {
+            try: { kind: 'sooner', step: h.step, after: h.after },
+            label: 'Start it sooner',
+            name: `Start ${name} sooner`,
+          },
         },
       ];
     }
