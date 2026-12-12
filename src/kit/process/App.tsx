@@ -74,6 +74,7 @@ function Process({ flow: written }: { flow: Flow }) {
   const { flow, runs } = trial.after;
   const trying: Trying = {
     trial,
+    built: before,
     ...(baseline?.kind === 'bad' ? { problem: { label: baseline.label, why: baseline.problem } } : {}),
     add: (t: Try) => {
       const key = keys.current++;

@@ -15,13 +15,20 @@ const spacing = (total: Hours): Hours => (total < 2 * DAY ? 1 : total < 2 * WEEK
 const LABELLED = 6;
 const EVERY = [1, 2, 3, 4, 6, 8, 12, 24, 52, 104, 260, 520];
 
-export type Tick = { at: Hours; label: string; labelled: boolean };
+type Tick = { at: Hours; label: string; labelled: boolean };
 export type Scale = { total: Hours; ticks: Tick[]; weekends: { from: Hours; to: Hours }[] };
 
 const labelOf = (at: Hours, apart: Hours): string => (apart === 1 ? `${at} h` : `Day ${at / DAY}`);
 
-export function scaleOf(hours: Hours): Scale {
-  const total = Math.max(hours, 1);
+/** The longest time a target is drawn at, in days: ten years, which no case is as long as. */
+export const LONGEST_DAYS = 3650;
+
+/** Whether a target of `hours` can be drawn on the axis. */
+export const drawable = (hours: Hours): boolean => hours <= LONGEST_DAYS * DAY;
+
+/** The axis for a case of `hours`, which runs on to `reach` (the target) when that is later and can be drawn. */
+export function scaleOf(hours: Hours, reach = 0): Scale {
+  const total = Math.max(hours, drawable(reach) ? reach : 0, 1);
   const apart = spacing(total);
   const count = Math.floor(total / apart) + 1;
   const every = EVERY.find(n => n >= Math.ceil(count / LABELLED)) ?? count;
