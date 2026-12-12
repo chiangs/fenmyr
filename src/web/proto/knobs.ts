@@ -16,6 +16,15 @@ export type Knob =
   | { kind: 'custom'; label: string; value: unknown };
 
 let knobs: Record<string, Knob> = {};
+// The times a process prototype's Time view sets for the process (src/kit/process/views/Planned.tsx), which no tweaks.json need
+// list: one moved in the frame becomes a control of its own, kept with the rest, so a prototype made before the view has them
+// too. These are the keys made so since tweaks.json was read, which Reset takes away again.
+const OWN: Record<string, string> = {
+  'flow.target.hours': 'Target, in hours',
+  'flow.actual.from': 'What people say it takes, from, in hours',
+  'flow.actual.to': 'What people say it takes, to, in hours',
+};
+const made = new Set<string>();
 let current: Record<string, unknown> = {};
 let saved = '';
 let where: { root: string; dir: string } | null = null;
@@ -169,8 +178,10 @@ export function showCaptured(el: HTMLElement, raw: string) {
   placeSegs(el);
 }
 
-export function sendTweaks(frame: HTMLIFrameElement | null) {
-  frame?.contentWindow?.postMessage({ fenmyrTweaks: current }, '*');
+// `gone` are controls with no value now, which the frame is told of since it adds what it is sent to what it has
+export function sendTweaks(frame: HTMLIFrameElement | null, gone: string[] = []) {
+  const none = Object.fromEntries(gone.map(key => [key, undefined]));
+  frame?.contentWindow?.postMessage({ fenmyrTweaks: { ...none, ...current } }, '*');
 }
 
 // after each build: the controls in tweaks.json, keeping what was moved but not yet kept
@@ -182,6 +193,7 @@ export async function loadKnobs(
 ) {
   const { root, dir, files } = at;
   where = { root, dir };
+  made.clear();
   const raw = files.includes('src/tweaks.json')
     ? await Fenmyr.protoRead({ root, dir, file: 'src/tweaks.json' }).catch(() => '{}')
     : '{}';
@@ -246,8 +258,11 @@ export async function loadKnobs(
       drawActs(el);
     }
     if (t?.classList.contains('kb-reset')) {
+      const gone = [...made];
+      for (const key of gone) delete knobs[key];
+      made.clear();
       current = { ...JSON.parse(saved) };
-      sendTweaks(frame());
+      sendTweaks(frame(), gone);
       draw(el);
     }
     if (t?.classList.contains('kb-keep') && where) {
@@ -257,6 +272,7 @@ export async function loadKnobs(
         Object.entries(knobs).map(([key, k]) => [key, readKnob({ ...k, value: current[key] }) ?? k]),
       );
       saved = JSON.stringify(current);
+      made.clear();
       draw(el);
       kept();
     }
@@ -265,6 +281,11 @@ export async function loadKnobs(
 
 // a custom control inside the frame moved: its value is kept with the rest
 export function tweakFromFrame(el: HTMLElement, key: string, value: string) {
+  const label = OWN[key];
+  if (!(key in knobs) && label !== undefined) {
+    knobs[key] = { kind: 'custom', label, value: undefined };
+    made.add(key);
+  }
   if (!(key in knobs)) return;
   try {
     current[key] = JSON.parse(value);

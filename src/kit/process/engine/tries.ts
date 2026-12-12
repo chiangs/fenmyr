@@ -1,6 +1,7 @@
 import { hoursText } from './cond.ts';
 import { diffFlows } from './diff.ts';
 import type { Cond, Flow, Move, Person, Reminder, Step } from './flow.ts';
+import { soonerFlow, startedBy } from './sooner.ts';
 import { withTweaks } from './tweaks.ts';
 import { condText, fieldLabel, personName, stepName, targetName } from './words.ts';
 
@@ -14,8 +15,15 @@ import { condText, fieldLabel, personName, stepName, targetName } from './words.
 //             by a control (tweaks.ts), with the same rules
 // - skip      the step is not done. Every move into it goes where the step's first move that the choice `as` allows goes,
 //             that move's own condition dropped. The step stays in the flow, with nothing reaching it
+// - sooner    the step starts as soon as `after` is done, alongside what already follows it. Every move into the step goes
+//             where the step's one way out goes, each move out of `after` that can lead to the step (and is not a way back)
+//             also goes to it, and every step it leads to waits for it (`join`). It can't be the first step, `after`
+//             itself, a step that does not come after `after`, or one that decides where the case goes next (more than one
+//             move out, or one with a choice or a condition)
 // - give      someone else does the step
-// - off       a path no case takes: the move is gone
+// - off       a path no case takes: the move is gone. A case that chose it goes on with its next choice there, as the
+//             engine does with no choice made: when no other move from the step has the choice, it is taken out of every
+//             case's `choices`, and a case left with none stops short unless a move with no choice applies
 // - tell      the message also goes to someone else, as a copy with its own id, `<message>-to-<person>`. A message a
 //             reminder sends is copied with that reminder, which the engine needs to send it
 // - grant     the person may do something more
@@ -28,6 +36,7 @@ export type Try =
       value: number;
     }
   | { kind: 'skip'; step: string; as?: string }
+  | { kind: 'sooner'; step: string; after: string }
   | { kind: 'give'; step: string; person: string }
   | { kind: 'off'; move: string }
   | { kind: 'tell'; message: string; person: string }
@@ -56,12 +65,12 @@ function make(flow: Flow, t: Try): Made {
       return tweak(flow, t.part, t.id, t.field, t.value);
     case 'skip':
       return skip(flow, t);
+    case 'sooner':
+      return soonerFlow(flow, t.step, t.after);
     case 'give':
       return tweak(flow, 'steps', t.step, 'by', t.person);
     case 'off':
-      return flow.moves.some(m => m.id === t.move)
-        ? { ...flow, moves: flow.moves.filter(m => m.id !== t.move) }
-        : `names no move ${t.move}`;
+      return off(flow, t.move);
     case 'tell':
       return tell(flow, t);
     case 'grant': {
@@ -84,6 +93,24 @@ function tweak(flow: Flow, part: string, id: string, field: string, value: unkno
   const got = withTweaks(flow, { [key]: value });
   const [why] = got.ignored;
   return why === undefined ? got.flow : why.slice(key.length + 2);
+}
+
+// The path is gone. A case that chose it goes on with its next choice at the step, as long as no other path from the step
+// is for that choice, and a case left with none has no choice there at all.
+function off(flow: Flow, id: string): Made {
+  const gone = flow.moves.find(m => m.id === id);
+  if (!gone) return `names no move ${id}`;
+  const moves = flow.moves.filter(m => m !== gone);
+  const { from, choice } = gone;
+  if (choice === undefined || moves.some(m => m.from === from && m.choice === choice)) return { ...flow, moves };
+  const cases = flow.cases.map(k => {
+    const { [from]: chosen, ...rest } = k.choices;
+    const left = chosen?.filter(c => c !== choice) ?? [];
+    return chosen === undefined || left.length === chosen.length
+      ? k
+      : { ...k, choices: left.length > 0 ? { ...rest, [from]: left } : rest };
+  });
+  return { ...flow, moves, cases };
 }
 
 // A case goes on as it would if the step were done and `as` chosen: along the step's first move that allows the choice, as
@@ -142,6 +169,13 @@ export function tryText(t: Try, flow: Flow): { what: string; was: string } {
         what: `Skip ${stepName(flow, t.step)}${t.as === undefined ? '' : ` as ${t.as}`}`,
         was: doneBy(flow, t.step),
       };
+    case 'sooner': {
+      const led = [...new Set(flow.moves.filter(m => m.to.includes(t.step)).map(m => stepName(flow, m.from)))];
+      return {
+        what: `Start ${stepName(flow, t.step)} right after ${stepName(flow, t.after)}`,
+        was: led.length === 0 ? '' : `Started after ${led.join(' and ')}`,
+      };
+    }
     case 'give':
       return { what: `${stepName(flow, t.step)} done by ${personName(flow, t.person)}`, was: doneBy(flow, t.step) };
     case 'off': {
@@ -235,6 +269,8 @@ function readTry(x: unknown): Try | null {
     case 'skip':
       if (!isText(x.step) || (x.as !== undefined && !isText(x.as))) return null;
       return { kind: 'skip', step: x.step, ...(x.as === undefined ? {} : { as: x.as }) };
+    case 'sooner':
+      return isText(x.step) && isText(x.after) ? { kind: 'sooner', step: x.step, after: x.after } : null;
     case 'give':
       return isText(x.step) && isText(x.person) ? { kind: 'give', step: x.step, person: x.person } : null;
     case 'off':
@@ -300,6 +336,27 @@ function isMade(before: Flow, t: Try, want: Flow, after: Flow): boolean {
       const ids = (step ? standing(after.steps, step).map(s => s.id) : []).concat(t.step);
       return !after.moves.some(m => ids.some(id => m.to.includes(id)));
     }
+    case 'sooner': {
+      const ids = (id: string) => {
+        const was = find(before.steps, id);
+        return (was ? standing(after.steps, was).map(s => s.id) : []).concat(id);
+      };
+      const [starts, started] = [ids(t.after), ids(t.step)];
+      // each way a case went on from `after` towards the step, by its choice and condition, now goes to the step as well
+      const goes = startedBy(before, t.step, t.after).every(way =>
+        after.moves.some(
+          m =>
+            starts.includes(m.from) &&
+            m.choice === way.choice &&
+            sameJson(m.if, way.if) &&
+            m.to.some(to => started.includes(to)),
+        ),
+      );
+      // and what the step leads to holds for it, or it would start for each that reaches it and not once for all
+      const leads = before.moves.filter(m => m.from === t.step).flatMap(m => m.to);
+      const waits = before.steps.filter(s => leads.includes(s.id));
+      return goes && waits.every(s => standing(after.steps, s).some(x => x.join));
+    }
     case 'give':
       return sameField(find(before.steps, t.step), find(want.steps, t.step), after.steps, (s: Step) => s.by);
     case 'off': {
@@ -324,11 +381,12 @@ function isMade(before: Flow, t: Try, want: Flow, after: Flow): boolean {
 
 /** Which of the tries a build made, found by comparing the flow before it with the flow after, each as the controls set
  *  them. A try is made when the flow after does what the tries do to the flow before, to the field they touch: a number is
- *  the value the tries leave there, a skipped step has no move into it, a given step is done by that person, a path turned
- *  off has no move from the same step to the same places on the same choice and condition, a message goes to the person it
- *  is told to, and the person holds the authority. A part is found by its id, or when the build replaced it under another,
- *  by the same cards. A try that does nothing to the flow before (it names nothing there, or changes nothing) was nothing
- *  for the build to make and is in neither list. */
+ *  the value the tries leave there, a skipped step has no move into it, a step started sooner has each way on from the step
+ *  it starts after, by choice and condition, going to it as well and each step it leads to holding for it (`join`), a given
+ *  step is done by that person, a path turned off has no move from the same step to the same places on the same choice and
+ *  condition, a message goes to the person it is told to, and the person holds the authority. A part is found by its id, or
+ *  when the build replaced it under another, by the same cards. A try that does nothing to the flow before (it names
+ *  nothing there, or changes nothing) was nothing for the build to make and is in neither list. */
 export function triesMade(before: Flow, tries: Try[], after: Flow): { made: Try[]; missed: Try[] } {
   const done = applyTries(before, tries),
     left = new Set(done.ignored.map(i => i.try)),

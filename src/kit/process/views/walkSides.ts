@@ -1,5 +1,5 @@
 import type { Case, Flow, Hours } from '../engine/flow.ts';
-import { act, advance, type State, start } from '../engine/run.ts';
+import { act, advance, CARRY_ON, type State, start } from '../engine/run.ts';
 import { placeLike } from './compareWords.ts';
 import { groupsOf } from './walkWords.ts';
 
@@ -7,13 +7,31 @@ import { groupsOf } from './walkWords.ts';
 // any version can take again, and where the people stand so that both versions draw each in the same place. Pure, so Node
 // can read it without drawing anything.
 
-/** A step the person took in a walk: let time pass until an hour, or made the choice that finishes a step. */
-export type Op = { kind: 'to'; at: Hours } | { kind: 'act'; step: string; choice: string };
+/** A step the person took in a walk: let time pass until an hour, made the choice that finishes a step, or carried on, which
+ *  finishes it without taking an optional path. */
+export type Op =
+  | { kind: 'to'; at: Hours }
+  | { kind: 'act'; step: string; choice: string }
+  | { kind: 'carry'; step: string };
 
-/** The case after those steps, in this version. A choice for a step this version isn't running at that moment changes
- *  nothing, as it is when the person asks for a step that isn't there. */
-export const replay = (flow: Flow, kase: Case, ops: Op[]): State =>
-  ops.reduce((s, op) => (op.kind === 'to' ? advance(s, op.at) : act(s, op.step, op.choice)), start(flow, kase));
+const apply = (s: State, op: Op): State => {
+  switch (op.kind) {
+    case 'to':
+      return advance(s, op.at);
+    case 'act':
+      return act(s, op.step, op.choice);
+    case 'carry':
+      return act(s, op.step, CARRY_ON);
+    default: {
+      const unhandled: never = op;
+      return unhandled;
+    }
+  }
+};
+
+/** The case after those steps, in this version. A choice, or carrying on, for a step this version isn't running at that
+ *  moment changes nothing, as it is when the person asks for a step that isn't there. */
+export const replay = (flow: Flow, kase: Case, ops: Op[]): State => ops.reduce(apply, start(flow, kase));
 
 /** A group of people under one heading, or none, by id. */
 export type Slot = { heading?: string; ids: string[] };

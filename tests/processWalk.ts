@@ -18,6 +18,29 @@ fs.mkdirSync(repo);
 execFileSync('git', ['-C', repo, 'init', '-q', '-b', 'main']);
 const fixture = (name: string) => fs.readFileSync(`tests/fixtures/flow/${name}.flow.json`, 'utf8');
 
+// Draft, then Legal review only when picked, then Publish, which ends the case: Priya does all three
+const doc = {
+  v: 1,
+  name: 'Document',
+  people: [{ id: 'p', name: 'Priya', role: 'Editor' }],
+  steps: [
+    { id: 'draft', name: 'Draft', by: 'p', takes: 1 },
+    { id: 'legal', name: 'Legal review', by: 'p', takes: 1 },
+    { id: 'publish', name: 'Publish', by: 'p', takes: 1 },
+  ],
+  ends: [{ id: 'done', name: 'Published' }],
+  moves: [
+    { id: 'w1', from: 'draft', to: 'legal', choice: 'Legal review', optional: true },
+    { id: 'w2', from: 'draft', to: 'publish' },
+    { id: 'w3', from: 'legal', to: 'publish' },
+    { id: 'w4', from: 'publish', to: 'done' },
+  ],
+  cases: [
+    { id: 'straight', name: 'Straight' },
+    { id: 'checked', name: 'Checked', choices: { draft: 'Legal review' } },
+  ],
+};
+
 const l = await launch();
 const { page } = l;
 const frame = page.frameLocator('#pr-preview iframe');
@@ -191,6 +214,38 @@ try {
   assert.match(await text(frame.getByRole('status')), /waiting on 2 at once: Records checks and Referee 2$/);
   assert.match(await text(person('Referee 1')), /Knows Candidate.*Last told .* “Reference request”/);
   assert.strictEqual(await banners.count(), 1, 'the rule is told once');
+  // a flow with an optional path: Draft goes to Legal review only by choice, and a step with one can also Carry on
+  await open('Document', JSON.stringify(doc), 'Document');
+  await pick('Straight');
+  const editor = person('Priya');
+  const buttons = () => editor.getByRole('button').allInnerTexts();
+  assert.deepStrictEqual(
+    await buttons(),
+    ['Legal review · optional', 'Carry on · this case'],
+    'an optional path says so, and Carry on is what a case that picks none does',
+  );
+  await press('Carry on');
+  assert.match(await text(editor), /Finished Draft(?! and chose).*Started Publish/, 'Carry on takes the way on');
+  assert.strictEqual(await editor.getByRole('button').count(), 0, 'Publish has no choice to make');
+  await press('Back');
+  assert.deepStrictEqual(await buttons(), ['Legal review · optional', 'Carry on · this case'], 'and it is taken back');
+  // the case that picks the path: Carry on still takes the way on, and the path is its own choice
+  await pick('Checked');
+  assert.deepStrictEqual(
+    await buttons(),
+    ['Legal review · optional · this case', 'Carry on'],
+    'a case’s own optional path is marked, and Carry on is not',
+  );
+  await press('Carry on');
+  assert.match(await text(editor), /Started Publish/);
+  assert.doesNotMatch(await text(editor), /Legal review|chose/, 'it never took the path it picks');
+  await press('Back');
+  await press('Legal review');
+  assert.match(
+    await text(editor),
+    /Finished Draft and chose Legal review.*Started Legal review/,
+    'the choice takes it',
+  );
   await quiet(page, { motion: false });
   assert.deepStrictEqual(l.errors, []);
 } finally {

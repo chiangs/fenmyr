@@ -77,7 +77,7 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
   const left = { over: ctx.use?.pictures ?? [], tooBig: ctx.use?.tooBig ?? [] };
   // a reading waits behind Build it, or under her offer of a prototype board, so a build in the same reply is not started
   if (r.vibe) out.push({ kind: 'vibe', board: session.board.id, reading: r.vibe, offered: r.offerPrototype, left });
-  else if (r.build?.request) {
+  else if (r.build?.request && !ctx.sees.questions) {
     // a build after a vibe build stays one, with her last reading, until she is asked to follow the design
     const vibe = r.build.followDesign ? null : vibeNow(session.board.chat ?? [], b => liveOf(b) !== null);
     out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel, vibe, tries: ctx.sees.tries });

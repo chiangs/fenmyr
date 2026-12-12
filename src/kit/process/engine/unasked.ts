@@ -1,15 +1,16 @@
 import type { BoardBrief } from './board.ts';
 import { diffFlows, same } from './diff.ts';
-import type { Flow } from './flow.ts';
+import type { Case, Flow } from './flow.ts';
+import { actualText, targetText } from './howLong.ts';
 import { parseFlow } from './parse.ts';
 
 // What a change build changed that no changed card asked for. Each part of a flow names the board cards it came from in
 // `cards`, so a build is checked against the board it was sent: a part that changed or went, whose cards are all as they
 // were, and that the request doesn't name, was not asked for, and goes back as it was. A part with no cards came from the
-// request or the rules, and an added
-// part is the build's own, so neither is ever unasked. A case or a control that went is put back whatever asked, since a
-// build is told never to remove one. The order of the moves out of one step decides which a case takes, and the order of a
-// list isn't something a diff reports, so a step's moves that were reordered with no card of theirs changed go back too.
+// request or the rules, and an added part is the build's own, so neither is ever unasked, and the flow's target and actual
+// are kept the same way. A case or a control that went is put back whatever asked, since a build is told never to remove
+// one. The order of the moves out of one step decides which a case takes, and the order of a list isn't something a diff
+// reports, so a step's moves that were reordered with no card of theirs changed go back too.
 //
 // Pure: it works on the files' parsed JSON and answers the same, so what it puts back keeps the builder's own shape, and
 // the caller writes it. Nothing here is put back when the file with the parts put back wouldn't read.
@@ -95,6 +96,42 @@ const namedIn = (request: string, part: Part, id: string, ...flows: Flow[]) => {
   );
 };
 
+// The flow's own target and actual are kept like a part is: one that changed or went, whose cards are all as they were, goes
+// back unless the request speaks of it. `named` is how a request does, in plain words, and `words` what is put back.
+const TIMES = [
+  {
+    key: 'target',
+    named: /\b(target|goal|sla|deadline|within|aim)\b/i,
+    words: (f: Flow) => f.target && `the target of ${targetText(f.target)}`,
+  },
+  {
+    key: 'actual',
+    named: /\b(today|currently|actual|actually|average|usually|how long)\b/i,
+    words: (f: Flow) => f.actual && `the time it takes today, ${actualText(f.actual)}`,
+  },
+] as const;
+
+// A path the build took off takes the choice it offered out of the cases that made it, and a case that lists no card of the
+// path's steps changed with no card of its own. What it lost is only such choices, so it is the path's and not unasked:
+// put back, it would hold a choice no move offers, which doesn't read. A path that is itself put back (`goingBack`, the ids
+// of its moves) offers its choice again, so the case goes back with it.
+function lostWithItsPath(
+  was: Case | undefined,
+  now: Case | undefined,
+  fields: string[],
+  flow: { was: Flow; now: Flow },
+  goingBack: ReadonlySet<string>,
+): boolean {
+  if (!was || !now || fields.some(f => f !== 'choices')) return false;
+  return [...new Set([...Object.keys(was.choices), ...Object.keys(now.choices)])].every(step => {
+    const [had, has] = [was.choices[step] ?? [], now.choices[step] ?? []];
+    const offered = (choice: string) =>
+      flow.now.moves.some(m => m.from === step && m.choice === choice) ||
+      flow.was.moves.some(m => goingBack.has(m.id) && m.from === step && m.choice === choice);
+    return has.every(choice => had.includes(choice)) && had.every(choice => has.includes(choice) || !offered(choice));
+  });
+}
+
 // no card asked for it: it came from some, and each is as it was
 const askedByNone = (cards: readonly string[], moved: ReadonlySet<string>) =>
   cards.length > 0 && cards.every(c => !moved.has(c));
@@ -131,9 +168,14 @@ const movesFrom = (list: readonly unknown[], step: string) =>
 function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: ReadonlySet<string>, request: string) {
   const parts: Unasked[] = [];
   const back = new Map<Part, Set<string>>();
-  for (const c of diffFlows(was, now)) {
+  // the cases last, since a case that lost a choice is the build's to answer for only when the path that offered it goes back
+  const changes = diffFlows(was, now);
+  for (const c of [...changes.filter(x => x.part !== 'cases'), ...changes.filter(x => x.part === 'cases')]) {
     if (c.part === 'flow' || c.kind === 'added') continue;
     const cards = (f: Flow) => find<{ id: string; cards: string[] }>(f[c.part], c.id)?.cards ?? [];
+    const wasCase = c.part === 'cases' ? find(was.cases, c.id) : undefined;
+    if (lostWithItsPath(wasCase, find(now.cases, c.id), c.fields, { was, now }, back.get('moves') ?? new Set()))
+      continue;
     // a build is told never to remove a case, so a case that went comes back whether a card asked or not
     const gone = c.part === 'cases' && c.kind === 'removed';
     if (!gone && (!askedByNone([...cards(was), ...cards(now)], moved) || namedIn(request, c.part, c.id, was, now)))
@@ -144,6 +186,13 @@ function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: Reado
   let flow: Raw = rawNow;
   for (const [part, ids] of back)
     flow = { ...flow, [part]: putBack(listIn(rawWas, part), listIn(flow, part), ids, idOf) };
+  for (const { key, named, words } of TIMES) {
+    const said = words(was),
+      cards = [...(was[key]?.cards ?? []), ...(now[key]?.cards ?? [])];
+    if (said === undefined || same(was[key], now[key]) || named.test(request) || !askedByNone(cards, moved)) continue;
+    parts.push({ part: 'flow', id: key, kind: now[key] ? 'changed' : 'removed', words: said });
+    flow = { ...flow, [key]: isRecord(rawWas) ? rawWas[key] : undefined };
+  }
 
   // the moves out of a step, in the order the flow lists them, as they were
   const wasMoves = listIn(rawWas, 'moves');

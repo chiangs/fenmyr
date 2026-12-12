@@ -5,7 +5,8 @@
 
 /** One change as the preview lists it. try: the kit's own description of it, which only the host reads (the kit's
  *  readTries); what, was: in the words the panel shows; cards: the ids of the cards and wires the parts it touches came
- *  from; withRule, rules: the person said to change the rule it goes against too, with the text and cards of each. */
+ *  from; withRule, rules: the person said to change the rule it goes against too, with the text and cards of each; draw: for
+ *  a change that is a wire more or less, such as a step started sooner, the wires to draw and take off, with their cards. */
 export type TriedChange = {
   try: unknown;
   what: string;
@@ -13,6 +14,7 @@ export type TriedChange = {
   cards: string[];
   withRule: boolean;
   rules?: { text: string; cards: string[] }[];
+  draw?: string;
 };
 
 /** The most changes that go on the board at once, and the most their JSON may be, which the preview can't exceed. */
@@ -44,6 +46,7 @@ function readTriedChange(x: unknown): TriedChange | null {
     cards,
     withRule: x.withRule,
     ...(read.length ? { rules: read } : {}),
+    ...(typeof x.draw === 'string' && x.draw !== '' ? { draw: x.draw } : {}),
   };
 }
 
@@ -91,6 +94,9 @@ const FROM =
   'Change the cards and wires each one came from, in their own words, so the board says what was tried, and nothing else.';
 const HOW =
   'A wire’s words are set with "wires": [{"a": "card id", "b": "card id", "label": "the new words"}], naming the two cards the wire joins, and a card’s words with "edit". Then set "build" with a request that names each change in the process’s own words, so the flow is built to match the board.';
+// said only when a change is a wire more or less: how a wire goes on and comes off, and that a card's going waits for a yes
+const WIRES =
+  'A wire is drawn with "connect": [{"a": "card id", "b": "card id", "kind": "flow"}] and taken off with "disconnect": [["card id it starts at", "card id it ends at"]], which leaves both cards. The changes are in the order they were tried, each on the process the ones before it made, so draw what is left of all of them, and leave alone a wire already as it should be. Name in the build request what each one does, and which step waits for which.';
 
 /** The question that puts the changes on the board. shown: the person's own line in the chat; sent: that with what Myra
  *  needs to do it, which the chat doesn't show. */
@@ -98,11 +104,12 @@ export function triedQuestion(tries: readonly TriedChange[]): { shown: string; s
   const shown = `Put these on the board: ${tries.map(t => t.what).join('; ')}`;
   const each = tries.map(
     (t, i) =>
-      `${i + 1}. ${t.what}${t.was ? ` (${t.was})` : ''}. From the cards: ${t.cards.join(', ') || 'none'}.${ruleWords(t)}`,
+      `${i + 1}. ${t.what}${t.was ? ` (${t.was})` : ''}. From the cards: ${t.cards.join(', ') || 'none'}.${ruleWords(t)}${t.draw ? ` ${t.draw}` : ''}`,
   );
+  const wires = tries.some(t => t.draw) ? `\n${WIRES}` : '';
   return {
     shown,
-    sent: `${shown}\n\nThey tried these on the process in its preview and they work. ${FROM}\n${each.join('\n')}\n${HOW}`,
+    sent: `${shown}\n\nThey tried these on the process in its preview and they work. ${FROM}\n${each.join('\n')}\n${HOW}${wires}`,
   };
 }
 

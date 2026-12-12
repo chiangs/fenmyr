@@ -1,9 +1,9 @@
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId, useMemo, useState } from 'react';
 import type { Flow } from '../engine/flow.ts';
 import type { Try } from '../engine/tries.ts';
 import { personName } from '../engine/words.ts';
 import { offered } from './caseEdits.ts';
-import { button, caption, input, primary } from './look.ts';
+import { button, caption, input, muted, primary } from './look.ts';
 import {
   amountFrom,
   authorities,
@@ -15,15 +15,19 @@ import {
   pathsOf,
   peopleOf,
   skippable,
+  soonerAfter,
+  soonerSteps,
+  soonerWords,
   stepsOf,
   type Target,
   targets,
 } from './tryOptions.ts';
 
-// The six ways to try a change, and what each asks. A form adds one try when it is sent and nothing when it is cancelled.
+// The seven ways to try a change, and what each asks. A form adds one try when it is sent and nothing when it is cancelled.
 export type Kind = Try['kind'];
 export const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'number', label: 'Change a number' },
+  { kind: 'sooner', label: 'Start a step sooner' },
   { kind: 'skip', label: 'Skip a step' },
   { kind: 'give', label: 'Give a step to someone else' },
   { kind: 'off', label: 'Turn a path off' },
@@ -36,6 +40,8 @@ export function possible(flow: Flow, kind: Kind): boolean {
   switch (kind) {
     case 'number':
       return targets(flow).length > 0;
+    case 'sooner':
+      return soonerSteps(flow).length > 0;
     case 'skip':
       return flow.steps.length > 1;
     case 'give':
@@ -59,6 +65,8 @@ export function TryForm({ kind, ...props }: Props & { kind: Kind }) {
   switch (kind) {
     case 'number':
       return <NumberForm {...props} />;
+    case 'sooner':
+      return <SoonerForm {...props} />;
     case 'skip':
       return <SkipForm {...props} />;
     case 'give':
@@ -185,6 +193,36 @@ function NumberForm({ flow, add, cancel }: Props) {
     <Shell title="Change a number" ready={value !== undefined} send={send} cancel={cancel}>
       <Choose label="What to change" value={key} options={options} set={pick} />
       {boxFor}
+    </Shell>
+  );
+}
+
+// The step, from those that can start sooner, and the step it starts right after, from those it may follow, earliest first,
+// with what will happen said under them
+function SoonerForm({ flow, add, cancel }: Props) {
+  const steps = useMemo(() => soonerSteps(flow), [flow]);
+  const [pickedStep, setPickedStep] = useState('');
+  const [pickedAfter, setPickedAfter] = useState('');
+  const step = chosen(pickedStep, steps);
+  const follows = useMemo(() => soonerAfter(flow, step), [flow, step]);
+  const after = chosen(pickedAfter, follows);
+  const words = soonerWords(flow, step, after);
+  const pick = (id: string) => {
+    setPickedStep(id);
+    setPickedAfter('');
+  };
+  return (
+    <Shell
+      title="Start a step sooner"
+      ready={step !== '' && after !== ''}
+      send={() => add({ kind: 'sooner', step, after })}
+      cancel={cancel}
+    >
+      <Choose label="Step to start sooner" value={step} options={steps} set={pick} />
+      <Choose label="Right after" value={after} options={follows} set={setPickedAfter} />
+      <p aria-live="polite" className={`m-0 text-[12.5px] leading-[18px] ${muted}`}>
+        {words}
+      </p>
     </Shell>
   );
 }

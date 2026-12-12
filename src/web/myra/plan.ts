@@ -19,6 +19,7 @@ import { FS } from '../selbar/textSize.ts';
 import { snapTo } from '../settings/licenses.ts';
 import { buildScreen } from '../wireframe/screen.ts';
 import { type HeldReply, MYRA_ADDS } from './applyTypes.ts';
+import { roomForQuestions } from './questionRoom.ts';
 
 type Point = { x: number; y: number };
 type Collection = CardOf<'collection'>;
@@ -117,18 +118,23 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     placeInColumn(s, c.id, column);
   };
   for (const o of r.add ?? []) {
-    const type = MYRA_ADDS.find(t => t === o.type) ?? 'note';
+    const type = MYRA_ADDS.find(t => t === o.type) ?? 'note',
+      items = o.items?.map(t => (typeof t === 'string' ? { t, done: false } : { t: t.t, done: t.done === true })),
+      room =
+        held.ctx.sees.questions && type === 'checklist'
+          ? roomForQuestions(o, items?.map(i => i.t) ?? [], view.open, b.cards)
+          : place(o);
     const c = card(type, {
       font: o.type === 'font' ? o.font || o.text : o.font ? String(o.font) : undefined,
       body: o.type === 'doc' ? o.body || '' : undefined,
-      ...place(o),
+      ...room,
       ...(hasPart(type, 'title') ? { title: o.title } : {}),
       color: o.color && COLOR_NAMES.includes(o.color) ? o.color : 'white',
       hex: o.hex,
-      items: o.items
-        ? o.items.map(t => (typeof t === 'string' ? { t, done: false } : { t: t.t, done: t.done === true }))
-        : undefined,
+      items,
       label: o.label ?? undefined,
+      // what she adds when asked what to ask about a process's time is questions, never steps
+      ...(held.ctx.sees.questions ? { asks: true as const } : {}),
     });
     if (hasName(c) && o.name != null) c.name = o.name;
     const words = mainKeyOf(type);
@@ -172,6 +178,12 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
   for (const o of r.wires ?? []) {
     const wire = b.wires.find(w => w.a === o.a && w.b === o.b) ?? b.wires.find(w => w.a === o.b && w.b === o.a);
     if (wire && o.label !== undefined) setLabel(wire, o.label);
+  }
+  // One wire each, the one from a to z or else the one the other way, as a wire's words are found, since two cards may be
+  // joined each way. Before the wires she draws, so one reply can take a wire off and draw its replacement.
+  for (const [a, z] of r.disconnect ?? []) {
+    const gone = b.wires.find(w => w.a === a && w.b === z) ?? b.wires.find(w => w.a === z && w.b === a);
+    b.wires = b.wires.filter(w => w !== gone);
   }
   for (const p of r.connect ?? []) {
     const [a, z] = Array.isArray(p) ? p : [p.a, p.b];

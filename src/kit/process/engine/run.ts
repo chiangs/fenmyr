@@ -10,6 +10,7 @@ import {
   type Step,
   type Value,
 } from './flow.ts';
+import { isOptionalChoice } from './optionalMoves.ts';
 import { reaches } from './reach.ts';
 
 // Runs one case of a flow over time, as pure functions: each takes a State and returns a new one, never changing the one
@@ -112,8 +113,12 @@ export function advance(s: State, until: Hours): State {
   return w;
 }
 
+/** What `act` is given to finish a step without taking an optional path: the case's own choice there, or none when that is
+ *  an optional move's. It is no text, so it can't be a choice a flow offers. */
+export const CARRY_ON = Symbol('carry on');
+
 // that step finishes now, with `choice` in place of the case's own; nothing happens if the step is not running
-export function act(s: State, step: string, choice?: string): State {
+export function act(s: State, step: string, choice?: string | typeof CARRY_ON): State {
   const w = copy(s);
   const a = w.active.find(x => x.step === step && x.started);
   if (!a) return s;
@@ -287,11 +292,12 @@ function begin(w: State, a: Active) {
   learn(w, by, filled(w.flow.people.find(p => p.id === by)?.sees ?? [], w));
 }
 
-function finish(w: State, a: Active, chosen?: string) {
+function finish(w: State, a: Active, chosen?: string | typeof CARRY_ON) {
   w.active = w.active.filter(x => x !== a);
   Object.assign(w.values, stepOf(w, a.step)?.sets);
   const picks = w.kase.choices[a.step];
-  const choice = chosen ?? picks?.[Math.min(a.visit, picks.length) - 1];
+  const own = picks?.[Math.min(a.visit, picks.length) - 1];
+  const choice = chosen === CARRY_ON ? (isOptionalChoice(w.flow, a.step, own) ? undefined : own) : (chosen ?? own);
   w.events.push({ kind: 'finish', at: w.at, step: a.step, ...(choice === undefined ? {} : { choice }) });
   const move = w.flow.moves.find(
     m => m.from === a.step && (m.choice === undefined || m.choice === choice) && (m.if === undefined || holds(m.if, w)),

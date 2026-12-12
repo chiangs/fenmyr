@@ -121,6 +121,12 @@ const wireOf = ({ wire: l, a, b, heads }: Listed) => {
 // the doc card a process's spec was put on, while it is still on the board
 const specIn = (cards: readonly Card[], id: string | undefined) => (cards.some(c => c.id === id) ? id : undefined);
 
+// the cards of questions about a process's time, none when there are none
+const questionsIn = (cards: readonly Card[]) => {
+  const ids = cards.filter(c => c.asks).map(c => c.id);
+  return ids.length ? ids : undefined;
+};
+
 /** short: the cards whose words go cut short. drop: the cards left out, and the wires that touch them. */
 type Trim = { short: ReadonlySet<string>; drop: ReadonlySet<string> };
 export const UNTRIMMED: Trim = { short: new Set(), drop: new Set() };
@@ -167,7 +173,8 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
     commands: SLASH.filter(c => !c.dev).map(c => ({ cmd: c.cmd, arg: c.arg, desc: c.desc, ex: c.ex, opts: c.opts })),
     // building: a build runs or waits, so one she asks for now waits its turn. vibe: the last build was a vibe build, so
     // the next stays one unless she is asked to follow the design. spec: the doc card a process's spec was put on, which
-    // she is told is a snapshot and not the process
+    // she is told is a snapshot and not the process. questions: the cards of questions she wrote about its time, which she
+    // is told are no steps
     prototype:
       session.board.kind === 'prototype'
         ? {
@@ -178,6 +185,7 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
             building: building() || undefined,
             vibe: vibeNow(session.board.chat ?? [], b => liveOf(b) !== null) ? true : undefined,
             spec: specIn(session.board.cards, session.board.proto.spec),
+            questions: questionsIn(session.board.cards),
           }
         : undefined,
     // which Fenmyr this is, for "what version am I on?" and for writing up a bug

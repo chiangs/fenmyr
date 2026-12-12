@@ -1,4 +1,4 @@
-// The classes the views share, so a table in Cases, Roles and the spec looks the same.
+// The classes the views share, so a table in Cases, Time, Roles and the spec looks the same.
 
 export const heading = 'text-[17px] font-bold';
 export const muted = 'text-slate-600';

@@ -199,6 +199,19 @@ await c.check(
 );
 
 await c.check(
+  'a step started sooner sends the cards of both steps, the moves into it and the ones that start it',
+  () => {
+    const sent = boardTries(tryOut(before, list([{ kind: 'sooner', step: 'pay', after: 'submit' }])));
+    assert.deepEqual(
+      sent.map(s => [s.what, s.cards]),
+      [['Start Pay right after Submit expense', ['submit', 'pay', 'approve', 'finance']]],
+    );
+    assert.deepEqual(readTries(JSON.parse(JSON.stringify(sent.map(s => s.try)))), [sent[0]?.try]);
+    assert.strictEqual(readTriedChanges(JSON.parse(JSON.stringify(sent))).kind, 'ok', 'as the page reads them');
+  },
+);
+
+await c.check(
   'a change left out is not sent, and one that goes against a rule takes the rule when the person said so',
   () => {
     const left = { kind: 'skip', step: 'nowhere' } satisfies Try;

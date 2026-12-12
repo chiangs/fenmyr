@@ -1,7 +1,18 @@
 import { hoursText } from './cond.ts';
 import { DAYS, type Day, type Flow, type Message } from './flow.ts';
+import { actualText, targetText } from './howLong.ts';
 import type { Outcome } from './run.ts';
-import { condText, endName, fieldLabel, orgName, personName, stepName, targetName, valueText } from './words.ts';
+import {
+  choiceWords,
+  condText,
+  endName,
+  fieldLabel,
+  orgName,
+  personName,
+  stepName,
+  targetName,
+  valueText,
+} from './words.ts';
 
 // A flow as a written spec, in markdown a person can check against what they know of the process and a doc card can hold.
 // People, steps, the ways on from each step, messages, rules and then each case as it ran. Nothing in it is HTML.
@@ -70,15 +81,21 @@ const subjectText = (flow: Flow, subject: string): string =>
   );
 
 // The moves of each step that has more than one, or a choice or a condition on one: the first that applies is taken, so
-// the order they are listed in is the order they are tried in.
+// the order they are listed in is the order they are tried in. An optional move says so, and gives its wire's words after
+// where it leads when they say more.
 function paths(flow: Flow): string[] {
   return flow.steps.flatMap(s => {
     const moves = flow.moves.filter(m => m.from === s.id);
     if (moves.length < 2 && moves.every(m => m.choice === undefined && m.if === undefined)) return [];
     return moves.map((m, i) => {
+      const to = andList(m.to.map(t => targetName(flow, t)));
+      if (m.optional) {
+        const said = choiceWords(flow, m);
+        return `After ${s.name}: optionally → ${to}${said === undefined ? '' : ` (${said})`}`;
+      }
       const given = [m.choice ?? '', m.if ? condText(m.if, flow) : ''].filter(x => x !== '');
       const how = given.length > 0 ? given.join(' and ') : i === 0 ? 'always' : 'otherwise';
-      return `After ${s.name}: ${how} → ${andList(m.to.map(t => targetName(flow, t)))}`;
+      return `After ${s.name}: ${how} → ${to}`;
     });
   });
 }
@@ -92,6 +109,12 @@ function summary(flow: Flow): string {
   ];
   return `It has ${people}${orgs}, ${steps} and ${cases}.`;
 }
+
+// what was said of how long the whole process takes, one line each and none where nobody said
+const times = (flow: Flow): string[] => [
+  ...(flow.target ? [`Target: within ${targetText(flow.target)}.`] : []),
+  ...(flow.actual ? [`Today it takes ${actualText(flow.actual)}.`] : []),
+];
 
 // `runs[i]` is the run of `flow.cases[i]`; a case with no run is left out of the rules and the cases.
 export function specOf(flow: Flow, runs: Outcome[]): string {
@@ -145,6 +168,7 @@ export function specOf(flow: Flow, runs: Outcome[]): string {
   return `${[
     `# ${md(flow.name)}`,
     summary(flow),
+    ...times(flow),
     section('People', people),
     section('Steps', steps),
     section('Paths', ways.length > 0 ? bullets(ways) : 'Every step leads straight on.'),

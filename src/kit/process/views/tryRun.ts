@@ -13,8 +13,8 @@ export type Tried = { key: number; try: Try; withRule: boolean };
 
 export type Run = { flow: Flow; runs: Outcome[] };
 
-// a try in words, as the flow the ones before it made has it, and why it did nothing when it did nothing
-export type Entry = { tried: Tried; what: string; was: string; why: string | undefined };
+// a try in words, as the flow the ones before it made has it, and why it did nothing when it did nothing. `on` is that flow
+export type Entry = { tried: Tried; what: string; was: string; why: string | undefined; on: Flow };
 
 // a try that makes cases break a rule they did not, and those rules' words
 type Conflict = { entry: number; rules: string[] };
@@ -84,7 +84,7 @@ export function tryOut(before: Run, tried: Tried[]): Trial {
   let flow = before.flow;
   for (const t of tried) {
     const made = applyTries(flow, [t.try]);
-    entries.push({ tried: t, ...tryText(t.try, flow), why: made.ignored[0]?.why });
+    entries.push({ tried: t, ...tryText(t.try, flow), why: made.ignored[0]?.why, on: flow });
     flow = made.flow;
   }
   const after = flow === before.flow ? before : runAll(flow);
@@ -99,9 +99,12 @@ export function comparedWith(trial: Trial, label: string, was: Run, lines: strin
 }
 
 // what the views are given while the person is trying changes or comparing with an earlier version: the result, and the
-// ways to change what is tried. `problem`: the earlier version was sent and doesn't read, so nothing is compared.
+// ways to change what is tried. `built` is the flow as the controls set it with nothing tried, run on its cases, which
+// `trial.before` is not while an earlier version is compared with. `problem`: the earlier version was sent and doesn't
+// read, so nothing is compared.
 export type Trying = {
   trial: Trial;
+  built: Run;
   problem?: { label: string; why: string };
   add: (t: Try) => void;
   undo: (key: number) => void;

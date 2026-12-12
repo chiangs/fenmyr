@@ -1,11 +1,11 @@
-import { type Ref, useState } from 'react';
+import { type Ref, useMemo, useState } from 'react';
 import { Compared } from './Compared.tsx';
 import { button, caption, card, muted, primary } from './look.ts';
 import { KINDS, type Kind, possible, TryForm } from './TryForms.tsx';
 import { putOnBoard } from './tryBoard.ts';
 import type { Entry, Trying } from './tryRun.ts';
 
-// The column beside Cases and Roles: the changes being tried, each with Undo, six ways to try another, and the form of the one
+// The column beside Cases, Time and Roles: the changes being tried, each with Undo, seven ways to try another, and the form of the one
 // being added. Nothing here is saved: a reload drops what is tried.
 // With nothing listed it has a Close, which the changes being tried and an earlier version being compared with take away,
 // so it can't close on them.
@@ -15,12 +15,14 @@ export function TryPanel(props: { trying: Trying; close: () => void; ref: Ref<HT
   const { trial } = trying;
   const flow = trial.after.flow;
   const tries = trial.entries.map(e => <Tried key={e.tried.key} entry={e} undo={() => trying.undo(e.tried.key)} />);
+  // what the flow has to pick from only changes when a change is tried, not as the person types
+  const can = useMemo(() => new Set(KINDS.filter(k => possible(flow, k.kind)).map(k => k.kind)), [flow]);
   const kinds = KINDS.map(k => (
     <button
       key={k.kind}
       type="button"
       aria-expanded={open === k.kind}
-      disabled={!possible(flow, k.kind)}
+      disabled={!can.has(k.kind)}
       onClick={() => setOpen(open === k.kind ? null : k.kind)}
       className={`${button} !px-2.5 !py-1 text-[12.5px] disabled:cursor-default disabled:opacity-40`}
     >

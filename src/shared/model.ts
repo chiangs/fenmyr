@@ -156,6 +156,7 @@ type CardBase = {
   under?: boolean;
   strike?: boolean;
   hidden?: boolean;
+  asks?: true; // questions to ask the people who do a process's steps, so no step itself, and nor is a copy
   fixedW?: boolean;
   tilted?: boolean;
   align?: string;
@@ -176,8 +177,7 @@ type CardBase = {
   // a name given in the Layers panel, and a group's name (kept on each card in the group)
   ln?: string;
   gn?: string;
-  // in Unsorted: cards that went in joined by connectors share this, so they come back out together
-  tie?: string;
+  tie?: string; // shared by cards that went into Unsorted joined by wires, so they come back out together
 };
 
 export type Card = { [T in CardType]: CardBase & { type: T } & CardFields[T] }[CardType];

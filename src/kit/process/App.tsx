@@ -14,6 +14,7 @@ import { changeLines } from './views/compareWords.ts';
 import { button, muted } from './views/look.ts';
 import { Roles } from './views/Roles.tsx';
 import { Spec } from './views/Spec.tsx';
+import { Time } from './views/Time.tsx';
 import { TryPanel } from './views/TryPanel.tsx';
 import { comparedWith, runAll, type Tried, type Trying, tryOut } from './views/tryRun.ts';
 import { Walk } from './views/Walk.tsx';
@@ -22,10 +23,11 @@ import { Walk } from './views/Walk.tsx';
 // trying make it, with each of its cases run once. What is tried is kept here and never saved: a reload drops it.
 const parsed = parseFlow(raw);
 
-type Tab = 'walk' | 'cases' | 'roles' | 'spec';
+type Tab = 'walk' | 'cases' | 'time' | 'roles' | 'spec';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'walk', label: 'Walk through' },
   { id: 'cases', label: 'Cases' },
+  { id: 'time', label: 'Time' },
   { id: 'roles', label: 'Roles' },
   { id: 'spec', label: 'Spec' },
 ];
@@ -72,6 +74,7 @@ function Process({ flow: written }: { flow: Flow }) {
   const { flow, runs } = trial.after;
   const trying: Trying = {
     trial,
+    built: before,
     ...(baseline?.kind === 'bad' ? { problem: { label: baseline.label, why: baseline.problem } } : {}),
     add: (t: Try) => {
       const key = keys.current++;
@@ -80,12 +83,12 @@ function Process({ flow: written }: { flow: Flow }) {
     undo: key => setTried(list => list.filter(t => t.key !== key)),
     withRule: key => setTried(list => list.map(t => (t.key === key ? { ...t, withRule: true } : t))),
   };
-  const side = tab === 'cases' || tab === 'roles';
+  const side = tab === 'cases' || tab === 'time' || tab === 'roles';
   const applied = trial.entries.filter(e => e.why === undefined).length;
   // the views say what the changes tried and the earlier version being compared with do to the cases
   const shown = applied > 0 || trial.compared !== undefined;
 
-  // With nothing tried or compared the panel is a button, so Cases and Roles have the whole width. It stays open while a change
+  // With nothing tried or compared the panel is a button, so Cases, Time and Roles have the whole width. It stays open while a change
   // is listed and while an earlier version is compared with.
   const [asked, setAsked] = useState(false);
   const open = asked || trial.entries.length > 0 || baseline !== null;
@@ -125,7 +128,7 @@ function Process({ flow: written }: { flow: Flow }) {
         aria-controls={`panel-${t.id}`}
         tabIndex={on ? 0 : -1}
         onClick={() => setTab(t.id)}
-        className={`cursor-pointer rounded-lg border-0 px-3 py-1.5 text-[13px] ${look}`}
+        className={`cursor-pointer rounded-lg border-0 px-2.5 py-1.5 text-[13px] sm:px-3 ${look}`}
       >
         {t.label}
       </button>
@@ -135,7 +138,7 @@ function Process({ flow: written }: { flow: Flow }) {
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
       <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-300 px-5 py-3">
         <h1 className="m-0 text-[15px] font-bold">{flow.name}</h1>
-        <div role="tablist" aria-label="Views" onKeyDown={move} className="flex gap-1">
+        <div role="tablist" aria-label="Views" onKeyDown={move} className="flex flex-wrap gap-1">
           {tabs}
         </div>
         {side && !open && (
@@ -152,7 +155,7 @@ function Process({ flow: written }: { flow: Flow }) {
           className="grid min-w-0 flex-1 basis-[560px] content-start gap-3.5 px-5 pb-5 pt-4"
         >
           {!side && applied > 0 && <Applied n={applied} />}
-          <View tab={tab} flow={flow} runs={runs} trying={shown ? trying : undefined} />
+          <View tab={tab} flow={flow} runs={runs} trying={shown ? trying : undefined} onTry={trying.add} />
         </div>
         {side && open && <TryPanel ref={el => arrive(el, 'in')} trying={trying} close={() => ask(false)} />}
       </div>
@@ -161,7 +164,8 @@ function Process({ flow: written }: { flow: Flow }) {
   );
 }
 
-function View({ tab, flow, runs, trying }: { tab: Tab; flow: Flow; runs: Outcome[]; trying: Trying | undefined }) {
+function View(props: { tab: Tab; flow: Flow; runs: Outcome[]; trying: Trying | undefined; onTry: (t: Try) => void }) {
+  const { tab, flow, runs, trying, onTry } = props;
   switch (tab) {
     case 'walk': {
       const compared = trying?.trial.compared;
@@ -170,6 +174,8 @@ function View({ tab, flow, runs, trying }: { tab: Tab; flow: Flow; runs: Outcome
     }
     case 'cases':
       return <Cases flow={flow} runs={runs} onCases={(cases: Case[]) => setControl('cases', cases)} trying={trying} />;
+    case 'time':
+      return <Time flow={flow} runs={runs} trying={trying} onTry={onTry} />;
     case 'roles':
       return <Roles flow={flow} runs={runs} trying={trying} />;
     case 'spec':
@@ -181,11 +187,11 @@ function View({ tab, flow, runs, trying }: { tab: Tab; flow: Flow; runs: Outcome
   }
 }
 
-// Walk through and Spec draw the process with the changes being tried, which only Cases and Roles list and undo, so they say so
+// Walk through and Spec draw the process with the changes being tried, which only Cases, Time and Roles list and undo, so they say so
 function Applied({ n }: { n: number }) {
   return (
     <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">
-      Showing the process with {n === 1 ? 'the change' : `the ${n} changes`} you’re trying. Cases and Roles list{' '}
+      Showing the process with {n === 1 ? 'the change' : `the ${n} changes`} you’re trying. Cases, Time and Roles list{' '}
       {n === 1 ? 'it' : 'them'}.
     </p>
   );

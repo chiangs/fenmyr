@@ -14,6 +14,7 @@ import { type Built, buildPreview } from './bundle.ts';
 import { takeCapture } from './capture.ts';
 import { renderCode, showSource } from './code.ts';
 import { compareHtml, lockCompare, lookAgain, sendBaseline, wireCompare } from './compare.ts';
+import { gapFromFrame } from './gapAsk.ts';
 import { renderGitBar } from './gitbar.ts';
 import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
 import { askForSpec, SPEC_MAX, specReply } from './specAsk.ts';
@@ -257,6 +258,12 @@ function fromFrame(e: MessageEvent) {
     const got = readTriedChanges(d.tries);
     if (got.kind === 'refused') logged({ kind: 'warn', text: got.why });
     else sendTries(board, got.tries);
+  }
+  // The facts about the time no card explains, to have Myra write questions from: only a process's frame, and not one
+  // showing a capture
+  if (d.type === 'gap' && board?.proto.kind === 'process' && !viewing) {
+    const why = gapFromFrame(board, d.gap);
+    if (why) logged({ kind: 'warn', text: why });
   }
   // only while pointing, which only a Point button turns on, so a process's frame, which has none, can't fill the input
   if (d.type === 'point' && pointing) {

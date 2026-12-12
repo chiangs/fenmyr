@@ -67,7 +67,10 @@ export function summarySteps(record: BoardPatch, set: ChangeSet): Step[] {
     outOf = moved.every(d => d.was?.in && !d.now?.in) ? ' out' : '',
     nowOf = (ds: typeof moved) => ds.flatMap(d => d.now?.item ?? []),
     ids = (ds: readonly { id: string }[]) => ds.map(d => d.id),
-    wires = set.wires.added.length;
+    wires = set.wires.added.length,
+    gone = new Set(set.removed),
+    // a wire that went with a card is that card's removal; one taken off on its own says so
+    takenOff = record.wires.filter(d => d.was && !d.now && !gone.has(d.was.item.a) && !gone.has(d.was.item.b)).length;
   return [
     ...addedSteps(
       added,
@@ -75,6 +78,7 @@ export function summarySteps(record: BoardPatch, set: ChangeSet): Step[] {
       movedIn.flatMap(d => d.now ?? []),
     ),
     ...(wires ? [{ line: `+ ${plural(wires, 'wire')}`, cards: [] }] : []),
+    ...(takenOff ? [{ line: `− ${plural(takenOff, 'wire')} taken off`, cards: [] }] : []),
     ...(moved.length ? [{ line: `→ ${counted(nowOf(moved))} moved${into || outOf}`, cards: ids(moved) }] : []),
     ...(edited.length
       ? [

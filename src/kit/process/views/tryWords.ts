@@ -5,6 +5,7 @@ import { type Score, scoreOf } from '../engine/score.ts';
 import { personName, stepName } from '../engine/words.ts';
 import { outcomeText, waitOf } from './caseWords.ts';
 import { andList, roleRows } from './roleWords.ts';
+import { within } from './targetWords.ts';
 import type { Entry, Trial } from './tryRun.ts';
 
 // What the views say when the person is trying changes: the scorecard over the cases, what each case did before and now, what
@@ -22,15 +23,19 @@ function card(label: string, was: string, now: string, worse = false): Card {
   return { label, was, now, changed: was !== now, worse };
 }
 
-// typical time, handovers, how long the first person hears nothing, rule breaks, and the cases that stop short of an end,
-// the last only when some case does
+// typical time, the cases within the target when there is one, handovers, how long the first person hears nothing, rule
+// breaks, and the cases that stop short of an end, the last only when some case does
 export function scorecard({ before, after }: Trial): Card[] {
   const was: Score = scoreOf(before.flow, before.runs);
   const now: Score = scoreOf(after.flow, after.runs);
   const [stopsWas, stopsNow] = [stopped(before.runs), stopped(after.runs)];
   const by = was.silence.person === now.silence.person ? '' : ` (${personName(before.flow, was.silence.person)})`;
+  // the cases within the target, when the process has one, set against the same target before and after
+  const target = after.flow.target?.hours;
+  const [inWas, inNow] = target === undefined ? [0, 0] : [within(target, before.runs), within(target, after.runs)];
   const cards = [
     card('Typical case takes', hoursText(was.typical), hoursText(now.typical)),
+    ...(target === undefined ? [] : [card('Cases within the target', String(inWas), String(inNow), inNow < inWas)]),
     card('Handovers per case', perCase(was.handovers), perCase(now.handovers)),
     card(
       `Longest ${personName(after.flow, now.silence.person)} hears nothing`,

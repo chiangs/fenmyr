@@ -1,4 +1,5 @@
 import { type ContextUse, leftWords, readContextUse } from './contextFit.ts';
+import { type Misread, misreadWords, readMisread } from './misreadWires.ts';
 import { isRecord } from './model.ts';
 import { readSources, type Sources } from './repos.ts';
 import { missedWords, readMissed, type TriedChange } from './triedChanges.ts';
@@ -39,6 +40,8 @@ export type BuildEvent =
       unasked?: UnaskedNote;
       // the changes the person tried that the flow it wrote doesn't make, when it was sent some to put on the board
       missed?: TriedChange[];
+      // the board's wires it read wrongly, by their kind or their dash (misreadWires.ts)
+      misread?: Misread[];
       // which cards each file it wrote came from
       sources: Sources;
       next: string[];
@@ -95,7 +98,8 @@ const READ: { [K in BuildEvent['type']]: (x: Fields, id: string) => Extract<Buil
     const snapshot = snapshotOf(x.snapshot);
     if (typeof x.text !== 'string' || !snapshot) return null;
     const unasked = readUnasked(x.unasked),
-      missed = readMissed(x.missed);
+      missed = readMissed(x.missed),
+      misread = readMisread(x.misread);
     return {
       id,
       build: textOf(x.build),
@@ -108,6 +112,7 @@ const READ: { [K in BuildEvent['type']]: (x: Fields, id: string) => Extract<Buil
       putBack: pathsOf(x.putBack),
       ...(unasked ? { unasked } : {}),
       ...(missed.length ? { missed } : {}),
+      ...(misread.length ? { misread } : {}),
       sources: readSources(x.sources),
       next: nextOf(x.next),
     };
@@ -153,6 +158,8 @@ type BuildEnd =
       unasked?: UnaskedNote;
       // the changes the person tried that it didn't make, which Try again asks for once more
       missed?: TriedChange[];
+      // the board's wires it read wrongly
+      misread?: Misread[];
       from: string[];
       check?: PreviewCheck;
     }
@@ -210,7 +217,8 @@ function readEnd(x: unknown): BuildEnd | null {
   const check = readCheck(x.check),
     putBack = pathsOf(x.putBack),
     unasked = readUnasked(x.unasked),
-    missed = readMissed(x.missed);
+    missed = readMissed(x.missed),
+    misread = readMisread(x.misread);
   return {
     kind: 'built',
     at: x.at,
@@ -219,6 +227,7 @@ function readEnd(x: unknown): BuildEnd | null {
     ...(putBack.length ? { putBack } : {}),
     ...(unasked ? { unasked } : {}),
     ...(missed.length ? { missed } : {}),
+    ...(misread.length ? { misread } : {}),
     from: textsOf(x.from).slice(0, MAX_FROM),
     ...(check ? { check } : {}),
   };
@@ -367,7 +376,9 @@ export function buildLine(a: BuildRecord, live: BuildLive | null) {
     kept = s.phase === 'built' && s.end.putBack?.length ? putBackWords(s.end.putBack) : '',
     unasked = s.phase === 'built' && s.end.unasked ? unaskedWords(s.end.unasked) : '',
     missed = s.phase === 'built' && s.end.missed ? missedWords(s.end.missed) : '',
+    // each is a sentence ending in its own full stop, which the join below supplies
+    misread = s.phase === 'built' && s.end.misread ? s.end.misread.map(misreadWords).join(' ').replace(/\.$/, '') : '',
     check = s.phase === 'built' && s.end.check ? checkLine(s.end.check) : '',
     left = a.start?.use ? leftWords(a.start.use).join('; ') : '';
-  return [line, kept, unasked, missed, check, left].filter(Boolean).join('. ');
+  return [line, kept, unasked, missed, misread, check, left].filter(Boolean).join('. ');
 }

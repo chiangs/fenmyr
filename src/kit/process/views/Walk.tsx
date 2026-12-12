@@ -42,6 +42,7 @@ type Walking = {
   tint: (id: string) => number;
   nameOf: (id: string) => string;
   choose: (step: string, choice: string) => void;
+  carryOn: (step: string) => void;
 };
 
 // The parts of the walk that depend on the version: the clock, the rules broken and how the case ended, and a card for each
@@ -93,7 +94,18 @@ function partsOf(side: Side | null, w: Walking, missing: string): Parts {
         </p>,
       ];
     const know = knows[id] ?? { knows: [], doing: [] };
-    return [id, <WalkPerson key={id} s={now} person={person} index={w.tint(id)} know={know} choose={w.choose} />];
+    return [
+      id,
+      <WalkPerson
+        key={id}
+        s={now}
+        person={person}
+        index={w.tint(id)}
+        know={know}
+        choose={w.choose}
+        carryOn={w.carryOn}
+      />,
+    ];
   });
   return {
     status: (
@@ -190,6 +202,7 @@ function Walker(props: {
     },
     nameOf: id => flow.people.find(p => p.id === id)?.name ?? against?.flow.people.find(p => p.id === id)?.name ?? id,
     choose: (step, choice) => go({ kind: 'act', step, choice }),
+    carryOn: step => go({ kind: 'carry', step }),
   };
   const kaseName = choices.find(c => c.id === trail.kase)?.name ?? trail.kase;
   const missing = (version: Which) =>

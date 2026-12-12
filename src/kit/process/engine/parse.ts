@@ -19,11 +19,14 @@ import {
   type Value,
   VIAS,
 } from './flow.ts';
+import { readHowLong } from './howLong.ts';
+import { optionalProblems } from './optionalMoves.ts';
 
 // flow.json comes from the builder, so it is read once here and every reference checked: a person, field, step, end,
 // reminder or message named anywhere must exist. Each problem is reported with where it is, in words the builder and
 // the person can act on, and a flow with any problem is not run. A flow with a name and no parts, which is how every new
-// process prototype starts, is blank: it has no problem, and nothing in it to run yet.
+// process prototype starts, is blank: it has no problem, and nothing in it to run yet. A target or an actual with no parts
+// is still blank, since there is no process to hold them against, though a target or an actual that is wrong is refused.
 
 export type Parsed = { kind: 'ok'; flow: Flow } | { kind: 'empty' } | { kind: 'bad'; errors: string[] };
 
@@ -233,6 +236,11 @@ export function parseFlow(x: unknown): Parsed {
       return [];
     });
     const needs = typeof raw.needs === 'string' && raw.needs ? raw.needs : undefined;
+    if (raw.join !== undefined && raw.join !== 'all')
+      say(
+        at,
+        `join must be "all" or left out, not ${JSON.stringify(raw.join)}: write "join": "all", or take "join" off`,
+      );
     return {
       id,
       name: r.text(raw, 'name', at),
@@ -256,6 +264,7 @@ export function parseFlow(x: unknown): Parsed {
     if (choice && from) choicesAt.set(from, (choicesAt.get(from) ?? new Set()).add(choice));
     const when = raw.if === undefined ? undefined : cond(raw.if, `${at}.if`);
     const label = typeof raw.label === 'string' && raw.label ? raw.label : undefined;
+    if (raw.optional !== undefined && raw.optional !== true) say(at, 'optional must be true, or left out');
     return {
       id,
       from,
@@ -263,9 +272,11 @@ export function parseFlow(x: unknown): Parsed {
       ...(choice ? { choice } : {}),
       ...(when ? { if: when } : {}),
       ...(label ? { label } : {}),
+      ...(raw.optional === true ? { optional: true } : {}),
       cards: r.list(raw, 'cards', at),
     };
   });
+  for (const p of optionalProblems(moves)) say(p.at, p.what);
   const ends = all.ends.map(
     ({ raw, id, at }): End => ({ id, name: r.text(raw, 'name', at), cards: r.list(raw, 'cards', at) }),
   );
@@ -346,11 +357,13 @@ export function parseFlow(x: unknown): Parsed {
     };
   });
 
+  const howLong = readHowLong(x, say, (o, key, at) => r.list(o, key, at));
+  const lists = { orgs, people, fields, steps, moves, ends, reminders, messages, rules, cases };
   if (errors.length) return { kind: 'bad', errors };
   if (blank) return { kind: 'empty' };
   return {
     kind: 'ok',
-    flow: { v: 1, name, currency, orgs, people, fields, steps, moves, ends, reminders, messages, rules, cases },
+    flow: { v: 1, name, currency, ...lists, ...howLong },
   };
 }
 

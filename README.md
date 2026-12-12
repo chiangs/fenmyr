@@ -49,6 +49,7 @@ Start a prototype from **Templates → Prototype**, from **Prototype this** on s
 - **See it run.** The preview sits beside the board at any device width. Controls above it change the prototype's values live.
 - **Read the code.** The code pane lists every file and marks what the last build changed. **Point** at anything in the preview to open the line that draws it, and code links back to the cards it came from.
 - **Keep what works.** Every build can be undone. A capture puts a picture of the preview on the board, tied to the commit it shows.
+- **A process, not only an app.** Draw the steps as notes joined by wires, and build the board as a process. You can walk a case through it, see where its time goes and what would save the most, try a change before you make it, and have Myra write the questions to ask when people say it takes longer than the board does.
 - **Git, explained.** The code lives in your project's own repo, under `prototypes/`. The git bar commits, pushes and pulls, and a project can link to a GitHub repo or make one. Myra explains each git step in plain words, and waits for your yes before she installs a package, commits, pushes or pulls.
 
 ### <img src="assets/readme/myra.svg" width="22" height="22" alt=""> Myra shows her work

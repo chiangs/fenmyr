@@ -1,5 +1,6 @@
 import { type BuildRecord, buildHead, buildState, fileLines, putBackWords } from '../../shared/build.ts';
 import { type ContextUse, leftWords, partWords, readList, shareWords } from '../../shared/contextFit.ts';
+import { misreadWords } from '../../shared/misreadWires.ts';
 import { missedWords } from '../../shared/triedChanges.ts';
 import { unaskedWords } from '../../shared/unasked.ts';
 import { VIBE_LINE } from '../../shared/vibe.ts';
@@ -91,6 +92,7 @@ function phasePieces(a: BuildRecord): Piece[] {
           ...(s.end.unasked ? [unaskedWords(s.end.unasked)] : []),
         ],
         missed = s.end.missed?.length ? [missedWords(s.end.missed)] : [],
+        misread = (s.end.misread ?? []).map(misreadWords),
         outside = s.end.outside.length
           ? [`Also changed outside this prototype: ${s.end.outside.join(', ')}. Undo this build won’t put that back.`]
           : [],
@@ -100,6 +102,7 @@ function phasePieces(a: BuildRecord): Piece[] {
           ...files.map((): Mark => 'done'),
           ...kept.map((): Mark => 'done'),
           ...missed.map((): Mark => 'bad'),
+          ...misread.map((): Mark => 'bad'),
           ...outside.map((): Mark => 'bad'),
           ...(check ? [check.mark] : []),
         ];
@@ -113,7 +116,7 @@ function phasePieces(a: BuildRecord): Piece[] {
       const fixing = [keepBuildButton(a), tryAgainButton(a), fixButton(a)].flatMap((b): Piece[] =>
         b ? [{ slot: 'other', button: { ...b, after: 'stay' } }] : [],
       );
-      return [box([...files, ...kept, ...missed, ...outside, ...checks], marks), ...fixing, ...made];
+      return [box([...files, ...kept, ...missed, ...misread, ...outside, ...checks], marks), ...fixing, ...made];
     }
     case 'failed':
       return [box(files)];

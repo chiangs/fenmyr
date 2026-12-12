@@ -1,4 +1,5 @@
 import type { Case, Field, Flow, Value } from '../engine/flow.ts';
+import { isOptionalChoice } from '../engine/optionalMoves.ts';
 import { fitValue } from '../engine/parse.ts';
 
 // What the Cases view does to a case when the person changes it, as pure functions that give the changed case and leave the
@@ -63,3 +64,7 @@ export function withChoice(kase: Case, step: string, visit: number, choice: stri
 export const offered = (flow: Flow, step: string): string[] => [
   ...new Set(flow.moves.flatMap(m => (m.from === step && m.choice !== undefined ? [m.choice] : []))),
 ];
+
+// a choice as the case editor lists it: one an optional path takes says so, since a case that leaves it out takes the way on
+export const choiceLabel = (flow: Flow, step: string, choice: string): string =>
+  isOptionalChoice(flow, step, choice) ? `${choice} (optional)` : choice;
