@@ -101,6 +101,8 @@ export async function look(t: Smoke) {
     for (const [name, key, least] of [
       ['OKRs and opportunities', 'tree', 12],
       ['Product kickoff', 'kickoff', 18],
+      ['Org chart', 'org', 11],
+      ['Flow chart', 'flow', 9],
     ] as const) {
       T.click('#tools [data-add="tpl"]');
       await T.until(() => T.el('#tplPick').classList.contains('on'));
@@ -113,6 +115,8 @@ export async function look(t: Smoke) {
   t.checkAll('starters', {
     tree: starters.tree?.name && (starters.tree.cards ?? 0) >= 12,
     kickoff: starters.kickoff?.name && (starters.kickoff.cards ?? 0) >= 18,
+    org: starters.org?.name && (starters.org.cards ?? 0) >= 11,
+    flow: starters.flow?.name && (starters.flow.cards ?? 0) >= 9,
   });
   // Kanban adds columns with names and counts to the board; right-clicking a name offers the column menu
   const kanban = await page.evaluate(async () => {

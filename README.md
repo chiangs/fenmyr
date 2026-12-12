@@ -116,7 +116,7 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 - Wires, curved, straight or angled: drag from the dot on a card's edge to another card. Angled wires have square corners, for org charts and site maps. A wire can point one way or both ways, and dashed means an optional path. Double-click a wire to type a label on it.
 - Wireframes: press **W** and pick a device for a screen, then add parts from the **Pieces** picker beside it.
 - **Ctrl+K** drops an idea into Unsorted without losing your place, **Ctrl+F** finds anything a card shows, and **F** focuses on what you're working on.
-- Templates (**Alt+T**), including Kanban, OKRs and opportunities, Product kickoff and Workshop planning, and your own.
+- Templates (**Alt+T**), including Kanban, OKRs and opportunities, Product kickoff, Workshop planning, Org chart and Flow chart, and your own.
 - Projects, folders and boards, with a home page for each. **+ Project** asks whether its first board starts blank, as the example board or from a template.
 - Export any card or board as an image or PDF, and docs as PDF or Word.
 

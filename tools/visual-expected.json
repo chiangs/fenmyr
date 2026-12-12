@@ -1,4 +1,8 @@
 {
+  "new-project-dark-dialog": "The first-board list in New project has two more rows and a Map heading (Org chart and Flow chart, between Plan and Look back), so it is longer and its scrollbar thumb is shorter. The 80 changed pixels are that thumb; the part of the list in view is the same.",
+  "new-project-dialog": "The first-board list in New project has two more rows and a Map heading (Org chart and Flow chart, between Plan and Look back), so it is longer and its scrollbar thumb is shorter. The 80 changed pixels are that thumb; the part of the list in view is the same.",
+  "new-project-phone-dialog": "The first-board list in New project has two more rows and a Map heading (Org chart and Flow chart, between Plan and Look back), so it is longer and its scrollbar thumb is shorter. The 80 changed pixels are that thumb; the part of the list in view is the same.",
   "new-prototype-process": "A new state: A process is chosen in the New prototype dialog, so its Code row is put away and its note says what a process is. The base has no such choice and draws the dialog as it opens.",
-  "new-prototype-screens": "A new state: the New prototype dialog has a What row (Screens, A process) above Code, so it is one row taller. The base draws the dialog without it, and the dialog is centred, so every edge moves."
+  "new-prototype-screens": "A new state: the New prototype dialog has a What row (Screens, A process) above Code, so it is one row taller. The base draws the dialog without it, and the dialog is centred, so every edge moves.",
+  "template-menu": "The /template menu lists the new Map group, Org chart and Flow chart, between Plan and Look back. It is taller by a heading and two rows, so it starts higher and the rows above Map sit higher by the same amount."
 }

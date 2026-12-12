@@ -6,6 +6,7 @@ import { workshopPlanning } from '../content/workshop.ts';
 import { COLOR_NAMES, tilt, uid } from '../core/base.ts';
 import { OS } from '../platform/osWords.ts';
 import { currentBuild, currentChannel } from '../settings/about.ts';
+import { flowChart, orgChart } from './wireStarters.ts';
 
 // the find bar next to Myra
 
@@ -14,6 +15,8 @@ type Starter = { cards: Card[]; wires?: Wire[]; tray: Card[] };
 export const TEMPLATES: Record<string, () => Starter> = {
   'Workshop planning': () => workshopPlanning(card),
   'Beta testing': () => betaBoard(currentBuild(), currentChannel(), uid),
+  'Org chart': () => orgChart(card, uid),
+  'Flow chart': () => flowChart(card, uid),
   Moodboard: () => ({
     cards: [
       card('bigTitle', { x: 0, y: -40, text: 'Moodboard' }),
