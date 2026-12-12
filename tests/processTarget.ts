@@ -148,7 +148,8 @@ try {
   await targetBox.press('Enter');
   await until(async () => (await text(aimLine)) === 'The target is 10 days: missed by 4.3 days', 'Enter sets it');
   assert.strictEqual(await text(frame.locator('text=Target, 10 days').first()), 'Target, 10 days', 'the charts say it');
-  assert.ok(Math.abs(((await lineAt()) ?? 0) - 240 / 504) < 0.003, 'and the line moved with it');
+  // a change of position is delayed in the lag run as any change is, so it is waited for
+  await until(async () => Math.abs(((await lineAt()) ?? 0) - 240 / 504) < 0.003, 'and the line moved with it');
   await setBox(targetBox, '21', 'Tab');
   await until(
     async () => (await text(aimLine)) === 'The target is 21 days: met, with 6.7 days to spare',
