@@ -16,7 +16,8 @@ export type Saving = { what: string; happened: string; saves: string };
 
 export type CaseTime = {
   headline: string;
-  // "14.3 days", and with changes tried or an earlier version compared with "4.8 days, was 14.3 days"
+  // "Took 14.3 days", and with changes tried or an earlier version compared with "Took 4.8 days, was 14.3 days". A case
+  // that stops short says when it stopped, since a short time there is no time saved
   took: string;
   // the hours the timeline runs to
   hours: Hours;
@@ -154,24 +155,27 @@ const factOf = (flow: Flow, s: Span): Fact => ({
   took: hoursText(s.end - s.start),
 });
 
+function tookText(run: Outcome, was: Outcome | undefined, unit: Unit): string {
+  const time = (o: Outcome) => quantity(figure(o.hours, unit), unit);
+  const now = run.end === undefined ? `Stopped after ${hoursText(run.hours)}` : `Took ${time(run)}`;
+  if (was === undefined) return now;
+  const ended = (run.end === undefined) === (was.end === undefined);
+  if (ended && Math.abs(was.hours - run.hours) < SAME) return `${now}, as before`;
+  if (was.end === undefined) return run.end === undefined ? now : `${now}, stopped short before`;
+  return run.end === undefined ? `${now}, reached an end in ${time(was)} before` : `${now}, was ${time(was)}`;
+}
+
 /** What the Time view says of `kase`, run as `run`. `was` is its run before the changes tried or the version compared with. */
 export function caseTime(flow: Flow, kase: Case, run: Outcome, was?: Outcome): CaseTime {
   const spans = spansOf(flow, run);
   const hours = Math.max(run.hours, ...spans.map(s => s.end));
   const unit = unitOf(Math.max(hours, was?.hours ?? 0));
   const total = quantity(figure(hours, unit), unit);
-  const before = was && quantity(figure(was.hours, unit), unit);
-  const took =
-    was === undefined
-      ? total
-      : Math.abs(was.hours - run.hours) < SAME
-        ? `${total}, as before`
-        : `${total}, was ${before}`;
   const found = holdups(flow, kase);
   const lanes = lanesOf(flow, spans);
   return {
     headline: headlineOf(flow, run, spans, found, unit, total),
-    took,
+    took: tookText(run, was, unit),
     hours,
     lanes,
     facts: spans.map(s => factOf(flow, s)),

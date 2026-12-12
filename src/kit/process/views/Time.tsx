@@ -39,7 +39,7 @@ export function Time({ flow, runs, trying }: { flow: Flow; runs: Outcome[]; tryi
           </select>
         </div>
         <h2 className="m-0 text-xl font-bold leading-7">{time.headline}</h2>
-        <p className={`m-0 text-[13px] ${muted}`}>Took {time.took}</p>
+        <p className={`m-0 text-[13px] ${muted}`}>{time.took}</p>
       </div>
       <Timeline time={time} />
       {rows.length > 0 && (

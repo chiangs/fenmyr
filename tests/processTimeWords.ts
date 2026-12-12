@@ -34,7 +34,7 @@ const c = checks();
 
 await c.check('a case sent back is headed by what being sent back cost of the whole', () => {
   assert.equal(stale.headline, 'Being sent back to Create account cost 6.5 of the 14.3 days');
-  assert.equal(stale.took, '14.3 days');
+  assert.equal(stale.took, 'Took 14.3 days');
   // it is sent back to the step the move's far end leads to, which is the move's own end for the questionnaire
   assert.equal(
     timeOf(clearance, 'Questionnaire sent back once').headline,
@@ -154,7 +154,7 @@ await c.check('a case that stops short of an end says where, and has a timeline 
 
 await c.check('a case under two days is told in hours', () => {
   const t = timeOf(clearance, 'Not eligible');
-  assert.equal(t.took, '26 hours');
+  assert.equal(t.took, 'Took 26 hours');
   assert.equal(
     t.headline,
     'Nothing held this case up. Its longest step is Contractor security officer checks eligibility, 1 day',
@@ -168,16 +168,28 @@ await c.check('with changes tried the total says what it was, and what did not c
   ]);
   assert.equal(
     timeOf(flow, 'With stale docs', { flow: onboarding, name: 'With stale docs' }).took,
-    '4.8 days, was 14.3 days',
+    'Took 4.8 days, was 14.3 days',
   );
   assert.equal(
     timeOf(flow, 'As documented', { flow: onboarding, name: 'As documented' }).took,
-    '3.5 days, was 7.3 days',
+    'Took 3.5 days, was 7.3 days',
   );
   assert.equal(
     timeOf(onboarding, 'As documented', { flow: onboarding, name: 'As documented' }).took,
-    '7.3 days, as before',
+    'Took 7.3 days, as before',
   );
+});
+
+await c.check('a case a change leaves short of an end says when it stopped, not that it took less', () => {
+  const { flow: cut } = applyTries(onboarding, [{ kind: 'off', move: 'request-account' }]);
+  const name = 'With stale docs';
+  assert.equal(timeOf(cut, name).took, 'Stopped after 4 h');
+  assert.equal(
+    timeOf(cut, name, { flow: onboarding, name }).took,
+    'Stopped after 4 h, reached an end in 14.3 days before',
+  );
+  assert.equal(timeOf(onboarding, name, { flow: cut, name }).took, 'Took 14.3 days, stopped short before');
+  assert.equal(timeOf(cut, name, { flow: cut, name }).took, 'Stopped after 4 h, as before');
 });
 
 await c.check('the case that takes longest comes first, the earliest on a tie', () => {
