@@ -1,7 +1,8 @@
 // A process prototype shows its process, run, in views inside the preview: Cases (each named case's path, outcome, time and
-// the rules it breaks), Roles (what the shape gets wrong, and who carries what) and Spec (the whole process written out),
-// under tabs that open on Cases. A flow that doesn't read shows its problems and no tabs. Run on the expense and the
-// clearance flows in tests/fixtures/flow, put in as the prototype's src/flow.json and picked up by Refresh.
+// the rules it breaks), Time (see tests/processTime.ts), Roles (what the shape gets wrong, and who carries what) and Spec
+// (the whole process written out), under tabs that open on Cases. A flow that doesn't read shows its problems and no tabs.
+// Run on the expense and the clearance flows in tests/fixtures/flow, put in as the prototype's src/flow.json and picked up
+// by Refresh.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -132,7 +133,9 @@ try {
   // the arrow keys move between the tabs
   await tab('Cases').focus();
   await page.keyboard.press('ArrowRight');
-  assert.strictEqual(await tab('Roles').getAttribute('aria-selected'), 'true', 'ArrowRight opens the next view');
+  assert.strictEqual(await tab('Time').getAttribute('aria-selected'), 'true', 'ArrowRight opens the next view');
+  await page.keyboard.press('ArrowRight');
+  assert.strictEqual(await tab('Roles').getAttribute('aria-selected'), 'true', 'and the one after it');
 
   // Roles
   const checks = await texts(frame.locator('ul > li'));
