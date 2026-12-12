@@ -107,6 +107,7 @@
     "src/kit/process/engine/flow.ts": "The shape of a process prototype's flow.json once read, and how a case runs through it: people, steps, moves, waits, messages, rules and named cases.",
     "src/kit/process/engine/parse.ts": "Reads the flow.json the builder wrote, checks every name it refers to, and lists each mistake with where it is.",
     "src/kit/process/engine/optionalMoves.ts": "What parseFlow refuses of the optional moves a dashed wire makes, and the questions the engine and views ask of one: whether a step has one, whether a choice is one.",
+    "src/kit/process/engine/howLong.ts": "What a person said of the whole process's time, the flow's target and actual: what parseFlow refuses of them, how a control sets them, and the words that say them.",
     "src/kit/process/engine/board.ts": "Reads src/board.json, the board as a process build was sent it: the cards in the order sent with their words, sections and wires, refusing what is not one.",
     "src/kit/process/engine/reach.ts": "Which steps of a flow can lead to which by its moves alone, worked out once per flow, so a joining step knows what it is still waiting for.",
     "src/kit/process/engine/run.ts": "Runs one case of a flow over time as pure functions: steps start, finish, fork and join, reminders and messages go out, rules are checked, a loop is stopped, and what each person knows is read.",
@@ -601,6 +602,7 @@
     "tests/flowCond.ts": "Tests with no app that a flow's conditions hold as written, message slots are written out (money with its currency), and hours read as hours and days.",
     "tests/flowParallel.ts": "Tests with no app that the clearance cases hold a joining step for every branch that can reach it, report rules that always hold once, stop a loop, and say what each person knows.",
     "tests/flowParse.ts": "Tests with no app that both reference cases' flow.json read, shorthand comes out in one shape, and each kind of mistake is refused and named.",
+    "tests/flowHowLong.ts": "Tests with no app that a target and an actual read, wrong ones are refused and named, join is \"all\" or left out, controls set them, the comparison and the spec say them, and a case runs the same.",
     "tests/flowDiff.ts": "Tests with no app that two versions of a flow differ by the parts added, removed and changed, with the keys that differ, in the flow's order, and that every list a flow has is compared.",
     "tests/flowSpec.ts": "Tests with no app that a flow reads as a markdown spec with its six parts, what each row says, which cases break each rule, names that cannot break a table, and conditions in words.",
     "tests/flowTries.ts": "Tests with no app that each kind of try changes the expense flow as it should, in order, leaving the flow given as it was, that a try that fits nothing is listed with why, and reads in words.",
@@ -1423,6 +1425,7 @@
     "src/web/proto/triesAsk.ts": "The hook between the preview or a build’s block and the board: the changes to put on the board, handed to whatever asks Myra for them, so neither imports board code.",
     "src/web/proto/triesPut.ts": "Asks Myra to change the cards a process’s tried changes came from, as one question that shows as the person’s own line, with those cards selected as she sees them, and to build.",
     "tests/support/readFlow.ts": "Reads a raw flow.json for a test, failing it with what is wrong when the flow doesn't read or is blank.",
+    "tests/support/howLong.ts": "A small onboarding flow as the builder writes it, with a target and an actual, for the tests of a process's time.",
     "tests/support/tinyFlow.ts": "Builds a one-person flow, steps and moves for a test of the process engine, and gets its first case.",
     "tests/support/expenseCards.ts": "The expense flow of tests/fixtures/flow with the cards its parts would come from, as a builder writes them, for the tests of changes put on the board.",
     "tests/flowTriesMade.ts": "Tests with no app that the kit reads tried changes it is sent and says which of them a flow after a build makes, whatever ids its parts have, and which it does not.",
@@ -1430,6 +1433,7 @@
     "tests/processTries.ts": "Checks that a process build sent tried changes lists those its flow does not make, that none sent or a screens build lists nothing, and that unreadable changes refuse the call.",
     "tests/triedBlock.ts": "Tests with no app that a build’s block and Myra’s line say how many changes it did not make, that a record keeps them, and that Try again shows for the newest build only and asks for just those.",
     "tests/processPutOnBoard.ts": "Checks in the app that Put these on the board asks Myra once to change the cards the tried changes came from, builds with them, says which the build missed, and that Try again asks for only those.",
-    "tests/replyWires.ts": "Tests with no app that Myra’s wires list is read where it enters, and that planning it finds a wire by its two cards in either order, sets its words, takes them off, and makes no wire."
+    "tests/replyWires.ts": "Tests with no app that Myra’s wires list is read where it enters, and that planning it finds a wire by its two cards in either order, sets its words, takes them off, and makes no wire.",
+    "tests/processHowLong.ts": "Tests with no app that a build’s changed target or actual goes back when no card or request asked for it, and that the builder and Myra are told what each is and how to ask."
   }
 }

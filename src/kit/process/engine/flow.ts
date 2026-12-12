@@ -35,6 +35,13 @@
 //   choice there, or with none when that is an optional move's, so it takes none of them.
 // - Every part names the board cards it came from in `cards`, by id, so a change build can tell which parts no card
 //   asked to change. A step or a move made from one card or wire takes that card's or wire's id.
+// - `target` and `actual` are what a person said of the whole process's time, and are left out when nobody did. The target
+//   is how long a case should take from its start to its end at most ("onboarding should take 7 days", 168 hours). The
+//   actual is how long people say it takes today, from `from` to `to` hours, the same number for both when they gave one
+//   (flow.json may write just `from` or just `to`; "two to three weeks" is 336 to 504). Both are clock hours like every
+//   time here, so 5 working days is 7 days, since the clock runs through weekends. The engine never uses either to run
+//   a case: they are what the views set a case's time against. A time said of one step is that step's `takes`, and is
+//   neither.
 
 export type Hours = number;
 export type Value = string | number | boolean;
@@ -92,6 +99,9 @@ export type Case = Part & {
   takes: Record<string, Hours>;
 };
 
+export type Target = { hours: Hours; cards: string[] };
+export type Actual = { from: Hours; to: Hours; cards: string[] };
+
 export type Flow = {
   v: 1;
   name: string;
@@ -107,6 +117,8 @@ export type Flow = {
   messages: Message[];
   rules: Rule[];
   cases: Case[];
+  target?: Target;
+  actual?: Actual;
 };
 
 export const DAYS: readonly Day[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];

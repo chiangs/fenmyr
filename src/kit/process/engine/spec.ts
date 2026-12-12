@@ -1,5 +1,6 @@
 import { hoursText } from './cond.ts';
 import { DAYS, type Day, type Flow, type Message } from './flow.ts';
+import { actualText, targetText } from './howLong.ts';
 import type { Outcome } from './run.ts';
 import {
   choiceWords,
@@ -109,6 +110,12 @@ function summary(flow: Flow): string {
   return `It has ${people}${orgs}, ${steps} and ${cases}.`;
 }
 
+// what was said of how long the whole process takes, one line each and none where nobody said
+const times = (flow: Flow): string[] => [
+  ...(flow.target ? [`Target: within ${targetText(flow.target)}.`] : []),
+  ...(flow.actual ? [`Today it takes ${actualText(flow.actual)}.`] : []),
+];
+
 // `runs[i]` is the run of `flow.cases[i]`; a case with no run is left out of the rules and the cases.
 export function specOf(flow: Flow, runs: Outcome[]): string {
   const ran = flow.cases.flatMap((k, i) => {
@@ -161,6 +168,7 @@ export function specOf(flow: Flow, runs: Outcome[]): string {
   return `${[
     `# ${md(flow.name)}`,
     summary(flow),
+    ...times(flow),
     section('People', people),
     section('Steps', steps),
     section('Paths', ways.length > 0 ? bullets(ways) : 'Every step leads straight on.'),
