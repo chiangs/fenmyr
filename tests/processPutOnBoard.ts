@@ -18,7 +18,7 @@ import { checks } from './support/checks.ts';
 import { eventually } from './support/eventually.ts';
 import { expenseCards } from './support/expenseCards.ts';
 import { launch } from './support/launch.ts';
-import { freshRepo } from './support/prototype.ts';
+import { buildFlow, freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-put-on-board-');
@@ -142,10 +142,7 @@ try {
     },
     { repo, cards, wires },
   );
-  await frame.getByRole('heading', { level: 1, name: 'Leave request' }).waitFor({ timeout: 20000 });
-  fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), flowOf(expensive));
-  await page.click('[data-pv="refresh"]');
-  await frame.getByRole('heading', { level: 1, name: 'Expense approval' }).waitFor({ timeout: 20000 });
+  await buildFlow(page, repo, dir, flowOf(expensive), 'Expense approval');
   await spy();
 
   // two changes, and the person says the second goes with its rule

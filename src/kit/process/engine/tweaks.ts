@@ -128,8 +128,9 @@ function readCases(flow: Flow, raw: unknown): { cases: Flow['cases']; ignored: s
       return [];
     }
     const read = parseFlow({ ...shell, cases: [c] });
-    if (read.kind === 'bad') {
-      ignored.push(...read.errors.map(e => e.replace(/^cases\[0\]/, `cases[${i}]`)));
+    // the shell has the flow's own steps, so it is never blank
+    if (read.kind !== 'ok') {
+      if (read.kind === 'bad') ignored.push(...read.errors.map(e => e.replace(/^cases\[0\]/, `cases[${i}]`)));
       return [];
     }
     const [kase] = read.flow.cases;

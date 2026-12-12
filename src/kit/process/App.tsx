@@ -11,7 +11,7 @@ import raw from './flow.json';
 import { useSpecReply } from './specReply.ts';
 import { Cases } from './views/Cases.tsx';
 import { changeLines } from './views/compareWords.ts';
-import { button } from './views/look.ts';
+import { button, muted } from './views/look.ts';
 import { Roles } from './views/Roles.tsx';
 import { Spec } from './views/Spec.tsx';
 import { TryPanel } from './views/TryPanel.tsx';
@@ -24,7 +24,7 @@ const parsed = parseFlow(raw);
 
 type Tab = 'walk' | 'cases' | 'roles' | 'spec';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'walk', label: 'Walk' },
+  { id: 'walk', label: 'Walk through' },
   { id: 'cases', label: 'Cases' },
   { id: 'roles', label: 'Roles' },
   { id: 'spec', label: 'Spec' },
@@ -33,7 +33,18 @@ const TABS: { id: Tab; label: string }[] = [
 const ARROWS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 
 export function App() {
-  return parsed.kind === 'bad' ? <Problems errors={parsed.errors} /> : <Process flow={parsed.flow} />;
+  switch (parsed.kind) {
+    case 'ok':
+      return <Process flow={parsed.flow} />;
+    case 'empty':
+      return <Blank />;
+    case 'bad':
+      return <Problems errors={parsed.errors} />;
+    default: {
+      const unhandled: never = parsed;
+      return unhandled;
+    }
+  }
 }
 
 function Process({ flow: written }: { flow: Flow }) {
@@ -170,7 +181,7 @@ function View({ tab, flow, runs, trying }: { tab: Tab; flow: Flow; runs: Outcome
   }
 }
 
-// Walk and Spec draw the process with the changes being tried, which only Cases and Roles list and undo, so they say so
+// Walk through and Spec draw the process with the changes being tried, which only Cases and Roles list and undo, so they say so
 function Applied({ n }: { n: number }) {
   return (
     <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">
@@ -193,6 +204,20 @@ function Ignored({ list }: { list: string[] }) {
       </p>
       <ul className="m-0 mt-1 grid list-disc gap-0.5 pl-5">{items}</ul>
     </aside>
+  );
+}
+
+// A new process prototype's flow.json is a name and nothing else: there is no process to run until a build writes it from the
+// cards, so the preview says what to do in place of the views. The spec is none, and the board is told it is for that.
+function Blank() {
+  useSpecReply('', true);
+  return (
+    <main className="mx-auto grid min-h-screen max-w-md content-center justify-items-center gap-2 p-6 text-center">
+      <h1 className="m-0 text-[17px] font-bold">Nothing to run yet</h1>
+      <p className={`m-0 text-sm leading-5 ${muted}`}>
+        Put the process on the board as notes, sections and wires, then ask Myra to build it.
+      </p>
+    </main>
   );
 }
 

@@ -7,17 +7,15 @@
 // on the last, and the flows given are never changed.
 import assert from 'node:assert';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { applyTries, readTries, type Try, triesMade } from '../src/kit/process/engine/tries.ts';
 import { controlValues, withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { checks } from './support/checks.ts';
 import { expenseCards } from './support/expenseCards.ts';
+import { readFlow } from './support/readFlow.ts';
 
 // each part has the ids of the cards it comes from: a step or a person its own, a move the two its wire joins
 const carded = expenseCards();
-const parsed = parseFlow(carded);
-if (parsed.kind === 'bad') assert.fail(`the flow doesn't read:\n  ${parsed.errors.join('\n  ')}`);
-const expense: Flow = parsed.flow;
+const expense: Flow = readFlow(carded);
 const given = structuredClone(expense);
 
 const number = (

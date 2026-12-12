@@ -54,7 +54,7 @@ const flow = (subjects: { ask: string; paid: string }, extra: Record<string, unk
 });
 const pretty = (x: unknown) => `${JSON.stringify(x, null, 2)}\n`;
 
-// a repo with the prototype as a new process has it: the sample flow and no controls, committed
+// a repo with the prototype as a new process has it: a blank flow and no controls, committed
 let made = 0;
 function repoWith() {
   const repo = path.join(work, `acme${++made}`),

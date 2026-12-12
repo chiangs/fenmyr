@@ -283,8 +283,7 @@ try {
   await shownCapture;
   await frame.getByRole('heading', { level: 1, name: 'Expense approval' }).waitFor();
   assert.strictEqual(await panel.count(), 0, 'the capture is shown on its own, with nothing compared');
-  assert.strictEqual(await select.isDisabled(), true, 'off while a capture is in the preview, as Point is');
-  assert.strictEqual(await page.locator('[data-pv="point"]').isDisabled(), true);
+  assert.strictEqual(await select.isDisabled(), true, 'off while a capture is in the preview');
   assert.strictEqual(await select.inputValue(), '', 'and it compares with nothing');
   const backToLatest = navigated();
   await page.click('[data-pv="latest"]');
@@ -295,7 +294,7 @@ try {
   await until(async () => (await text(compared.locator('h2'))).includes('Capture,'), 'the frame is told again');
 
   // Walk: A is the capture, B the process as it is, and every person is where they were whichever is shown
-  await tab('Walk').dispatchEvent('click');
+  await tab('Walk through').dispatchEvent('click');
   const version = frame.getByRole('group', { name: 'Version' });
   await version.waitFor();
   assert.deepStrictEqual(await texts(version.getByRole('button')), ['A', 'B']);

@@ -27,6 +27,7 @@ type Line = { kind: 'error' | 'log' | 'warn'; text: string };
 const WIDTHS: Record<Device, number> = { phone: 390, tablet: 820, desktop: 1280 };
 const DEVICES: Device[] = ['phone', 'tablet', 'desktop'];
 const SPEC_TIP = 'Put a snapshot of this process on the board as a doc card, or refresh the one put there before';
+const POINT_TIP = 'Click something in the preview to point Myra at it';
 
 let board: Extract<Board, { kind: 'prototype' }> | null = null;
 let root = '';
@@ -248,7 +249,7 @@ function fromFrame(e: MessageEvent) {
   if (d.type === 'tweak' && !viewing)
     tweakFromFrame(child($('pr-preview'), '.pv-knobs'), String(d.key), String(d.value));
   // only one that a press of Put spec on board is waiting for is taken; one nobody asked for, or a second, is ignored
-  if (d.type === 'spec' && specReply(text) && text.length > SPEC_MAX)
+  if (d.type === 'spec' && specReply(text, d.blank === true) && text.length > SPEC_MAX)
     logged({ kind: 'warn', text: 'The spec is over 200 KB, which is too long to put on the board.' });
   // The changes tried on a process, to put on the board: only a process's frame, and not one showing a capture, whose
   // changes aren't to this board
@@ -257,7 +258,8 @@ function fromFrame(e: MessageEvent) {
     if (got.kind === 'refused') logged({ kind: 'warn', text: got.why });
     else sendTries(board, got.tries);
   }
-  if (d.type === 'point') {
+  // only while pointing, which only a Point button turns on, so a process's frame, which has none, can't fill the input
+  if (d.type === 'point' && pointing) {
     const field = textField('mcInput'),
       said = text ? ` “${text}”` : '';
     const where = d.at ? ` at ${String(d.at)}` : '';
@@ -347,8 +349,11 @@ export async function renderPreview(b: Board) {
     b.proto.kind === 'process'
       ? `<button class="pv-btn" data-pv="spec" title="${SPEC_TIP}">Put spec on board</button>`
       : '';
+  // Pointing names an element of the page's own code, which a process's builder doesn't change: its view is the kit's
+  const point =
+    b.proto.kind === 'process' ? '' : `<button class="pv-btn" data-pv="point" title="${POINT_TIP}">Point</button>`;
   const compare = compareHtml(b);
-  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span>${compare}<button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button><button class="pv-btn" data-pv="point" title="Click something in the preview to point Myra at it">Point</button>${spec}<button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
+  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span>${compare}<button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button>${point}${spec}<button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
   el.onclick = e => {
     const dev = closestTo(e.target, '[data-pv-dev] [data-v]')?.dataset.v,
       act = closestTo(e.target, '[data-pv]')?.dataset.pv;

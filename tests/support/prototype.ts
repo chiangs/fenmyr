@@ -47,3 +47,21 @@ export async function ignoreNewBoards(page: Page) {
   await page.addInitScript(quiet);
   await page.evaluate(quiet);
 }
+
+// the words a new process prototype's preview shows until a build has written its flow
+export const BLANK = 'Nothing to run yet';
+
+const previewOf = (page: Page) => page.frameLocator('#pr-preview iframe');
+
+/** Waits for the open process prototype's preview to be up and blank, as a new one is. */
+export const waitForBlank = (page: Page) =>
+  previewOf(page).getByRole('heading', { level: 1, name: BLANK }).waitFor({ timeout: 20000 });
+
+/** What a build does for a new process prototype: puts `flow` in its src/flow.json, has the preview built again, and
+ *  waits for it to show the process by its `name`. It starts from the blank preview, so the page is up to be refreshed. */
+export async function buildFlow(page: Page, repo: string, dir: string, flow: string | Buffer, name: string) {
+  await waitForBlank(page);
+  fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), flow);
+  await page.click('[data-pv="refresh"]');
+  await previewOf(page).getByRole('heading', { level: 1, name }).waitFor({ timeout: 20000 });
+}
