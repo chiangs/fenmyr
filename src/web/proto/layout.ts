@@ -10,7 +10,18 @@ import { watchCaptures } from './capture.ts';
 import { initChatPictures } from './chatPictures.ts';
 import { renderCode } from './code.ts';
 import { renderDockHead } from './dockHead.ts';
-import { DEFAULT_LAYOUT, DIVIDER, FOLD_ORDER, type Foldable, fit, type Layout, MIN, type Pane, STRIP } from './fit.ts';
+import {
+  DEFAULT_LAYOUT,
+  DIVIDER,
+  defaultLayout,
+  FOLD_ORDER,
+  type Foldable,
+  fit,
+  type Layout,
+  MIN,
+  type Pane,
+  STRIP,
+} from './fit.ts';
 import { renderGitBar } from './gitbar.ts';
 import { dragOverFrame, renderPreview } from './preview.ts';
 import { startSync } from './sync.ts';
@@ -23,6 +34,7 @@ const LABEL: Record<Pane, string> = { preview: 'Preview', code: 'Code', canvas: 
 
 let layouts: Record<string, Layout> = {};
 let boardId = '';
+let isProcess = false;
 let root: HTMLElement | null = null;
 // the board Fenmyr opens as it starts has no board before it for Myra to hop from
 let shown = false;
@@ -53,7 +65,7 @@ const readLayouts = (): Record<string, Layout> => {
     return {};
   }
 };
-const layout = () => (layouts[boardId] ??= { ...DEFAULT_LAYOUT, closed: [] });
+const layout = () => (layouts[boardId] ??= defaultLayout(isProcess));
 const remember = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(layouts));
@@ -294,6 +306,7 @@ export function showProto(b: Board) {
   root ??= build();
   if (!Object.keys(layouts).length) layouts = readLayouts();
   boardId = b.id;
+  isProcess = b.kind === 'prototype' && b.proto.kind === 'process';
   document.body.classList.toggle('proto', on);
   applyLayout();
   applyBoxes();

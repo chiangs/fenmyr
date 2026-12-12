@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { WELCOME_NOTES, welcomeFor } from '../src/web/proto/welcomeWords.ts';
 import { askStandIn } from './support/askStandIn.ts';
+import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { chosenIn, pillsIn } from './support/segPills.ts';
 import { quiet } from './support/settled.ts';
@@ -29,6 +30,7 @@ assert.equal(sample.steps.length, 4, 'the sample flow has four steps');
 
 const l = await launch({ claude: true });
 const { page } = l;
+const c = checks();
 const { sentFor, send } = askStandIn(l);
 const code = (dir: string, file: string) => path.join(repo, dir, file);
 const kitFiles = ['src/flow.json', 'src/kit.json', 'src/engine/flow.ts', 'src/engine/parse.ts', 'src/App.tsx'];
@@ -137,6 +139,25 @@ try {
     'a card for each person',
   );
 
+  // the preview's Point names an element of the page's code, which a process's builder doesn't change
+  await c.check('a process board’s preview has no Point button, with its other buttons there', async () => {
+    assert.strictEqual(await page.locator('#pr-preview [data-pv="point"]').count(), 0);
+    for (const b of ['capture', 'spec', 'refresh', 'open'])
+      assert.strictEqual(await page.locator(`#pr-preview [data-pv="${b}"]`).count(), 1, `${b} is there`);
+  });
+  await c.check('and a frame that says it was pointed at something is not taken for it', async () => {
+    await frame
+      .locator('h1')
+      .evaluate(h1 =>
+        h1.ownerDocument.defaultView?.parent.postMessage(
+          { fenmyrPreview: true, type: 'point', selector: 'h1', text: 'x', at: '' },
+          '*',
+        ),
+      );
+    await quiet(page, { motion: false });
+    assert.strictEqual(await page.inputValue('#mcInput'), '');
+  });
+
   // a code folder that is gone comes back with the kit in it, since the board says it is a process
   fs.rmSync(path.join(repo, 'prototypes/leave-flow'), { recursive: true });
   await page.evaluate(id => window.__fenmyr.openBoard(id), board.id);
@@ -191,12 +212,17 @@ try {
     },
     'screens start with their own notes and empty rules and design cards',
   );
+  await c.check('a screens board’s preview still has its Point button', async () => {
+    await page.locator('#pr-preview [data-pv="refresh"]').waitFor();
+    assert.strictEqual(await page.locator('#pr-preview [data-pv="point"]').count(), 1);
+  });
   const q2 = 'and what do you read here?';
   await send(q2);
   const onScreens = (await sentFor(q2)).prompt;
   assert.ok(!onScreens.includes('PROCESS BOARD:'), 'she is not told to read screens as a process');
   assert.doesNotMatch(onScreens, /"kind":"process"/, 'and the board she is shown does not say so');
   assert.deepStrictEqual(l.errors, []);
+  c.done();
 } finally {
   await l.close();
   fs.rmSync(work, { recursive: true, force: true });
