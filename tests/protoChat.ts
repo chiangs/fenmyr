@@ -1,5 +1,5 @@
 // Myra's chat on a prototype board: docked open on the right, her replies inside it, the input's height grip, pictures
-// pasted into it going on the board, and no way to close it.
+// pasted into it going on the board, no way to close it, and a process board's own greeting and starters.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { launch } from './support/launch.ts';
@@ -133,6 +133,28 @@ try {
   assert.ok(
     await page.evaluate(() => document.getElementById('myra')?.classList.contains('chat')),
     'neither Esc nor the close button closes it',
+  );
+
+  // a process's empty chat is about mapping a process, never screens or wireframes
+  await openPrototype(page, repo, { id: 'pp', name: 'Expense approval', kind: 'process' });
+  await page.waitForFunction(() => window.__fenmyr?.curBoard()?.id === 'pp');
+  await page.waitForFunction(() =>
+    document.getElementById('mcList')?.textContent?.includes('What process are we mapping?'),
+  );
+  const empty = await page.evaluate(() => ({
+    text: document.getElementById('mcList')?.textContent ?? '',
+    ideas: [...document.querySelectorAll('#mcList .mc-ideas button')].map(b => b.textContent),
+  }));
+  assert.match(
+    empty.text,
+    /What process are we mapping\?[\s\S]*The preview runs it case by case/,
+    'her process greeting',
+  );
+  assert.doesNotMatch(empty.text, /wireframe|screen|Mobbin/i, 'no screens on a process board');
+  assert.deepStrictEqual(
+    empty.ideas,
+    ['Help me map a process', 'Which steps should I start with?'],
+    'process starters',
   );
 
   assert.deepStrictEqual(l.errors, []);

@@ -19,27 +19,26 @@ export async function fromGitMenu(page: Page, label: string | RegExp) {
   await page.locator('#rowMenu button', { hasText: label }).click();
 }
 
-export async function openPrototype(page: Page, repo: string) {
-  await page.evaluate(async repo => {
-    await window.Fenmyr.saveFolders({
-      projects: [{ id: 'p1', name: 'Acme', open: true, repo: { path: repo } }],
-      folders: [{ id: 'pf', name: 'Prototypes', project: 'p1', kind: 'prototyping', open: true }],
-      order: {},
-    });
-    const proto = await window.Fenmyr.protoCreate({ root: repo, name: 'Checkout flow', stack: 'react' });
-    await window.Fenmyr.save({
-      id: 'pb',
-      name: 'Checkout flow',
-      folder: 'pf',
-      kind: 'prototype',
-      proto,
-      cards: [],
-      wires: [],
-      tray: [],
-    });
-    await window.__fenmyr.refreshBoards();
-    await window.__fenmyr.openBoard('pb');
-  }, repo);
+// A prototype board made as the dialog makes one, with an empty chat: a screens prototype, or a process with `kind`.
+export async function openPrototype(
+  page: Page,
+  repo: string,
+  { id = 'pb', name = 'Checkout flow', kind }: { id?: string; name?: string; kind?: 'process' } = {},
+) {
+  await page.evaluate(
+    async ({ repo, id, name, kind }) => {
+      await window.Fenmyr.saveFolders({
+        projects: [{ id: 'p1', name: 'Acme', open: true, repo: { path: repo } }],
+        folders: [{ id: 'pf', name: 'Prototypes', project: 'p1', kind: 'prototyping', open: true }],
+        order: {},
+      });
+      const proto = await window.Fenmyr.protoCreate({ root: repo, name, stack: 'react', ...(kind ? { kind } : {}) });
+      await window.Fenmyr.save({ id, name, folder: 'pf', kind: 'prototype', proto, cards: [], wires: [], tray: [] });
+      await window.__fenmyr.refreshBoards();
+      await window.__fenmyr.openBoard(id);
+    },
+    { repo, id, name, kind },
+  );
 }
 
 // the host's notice of a board found on disk lands in the open prototype's chat, which then isn't empty for her tilt
