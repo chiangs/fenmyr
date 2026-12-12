@@ -1,0 +1,180 @@
+import { hoursText } from '../engine/cond.ts';
+import type { Case, Flow, Hours } from '../engine/flow.ts';
+import type { Outcome } from '../engine/run.ts';
+import { type Holdup, holdups, longest, type Span, spansOf } from '../engine/time.ts';
+import { personName, stepName, targetName } from '../engine/words.ts';
+import { andList } from './roleWords.ts';
+
+// What the Time view says of one case: its headline, its steps as rows of bars with the words each bar carries, and the
+// hold-ups it would save the most by leaving out. Pure, so Node can read it without drawing anything.
+
+type Bar = Span & { words: string };
+export type Lane = { step: string; name: string; who: string; bars: Bar[] };
+// one visit to a step, as a row of the table that has the chart's facts
+type Fact = { name: string; who: string; time: string; starts: string; finishes: string; took: string };
+export type Saving = { what: string; happened: string; saves: string };
+
+export type CaseTime = {
+  headline: string;
+  // "14.3 days", and with changes tried or an earlier version compared with "4.8 days, was 14.3 days"
+  took: string;
+  // the hours the timeline runs to
+  hours: Hours;
+  lanes: Lane[];
+  facts: Fact[];
+  // at most five, most saved first; none when the case has none or stops short of an end
+  savings: Saving[];
+};
+
+const MOST = 5;
+
+// A case is told in days, or in hours when it is under two days long, to a tenth, so it reads the same at any length.
+type Unit = 'hours' | 'days';
+const unitOf = (hours: Hours): Unit => (hours < 48 ? 'hours' : 'days');
+const figure = (h: Hours, unit: Unit): number => Math.round((unit === 'days' ? h / 24 : h) * 10) / 10;
+const quantity = (n: number, unit: Unit): string => `${n} ${n === 1 ? unit.slice(0, -1) : unit}`;
+// a saving shows at least a tenth, not a nought
+const saved = (h: Hours, unit: Unit): number => Math.max(0.1, figure(h, unit));
+
+const SAME = 1e-6;
+
+/** The case that takes longest, the first on a tie; undefined with no cases. */
+export function longestCase(flow: Flow, runs: Outcome[]): string | undefined {
+  let best: { id: string; hours: Hours } | undefined;
+  for (const [i, k] of flow.cases.entries()) {
+    const hours = runs[i]?.hours;
+    if (hours !== undefined && (best === undefined || hours > best.hours)) best = { id: k.id, hours };
+  }
+  return best?.id;
+}
+
+// A case sent back goes to a step it had been at: the move's end it came to twice, the one it was sent to first.
+function sentBackTo(flow: Flow, move: string, spans: Span[]): string {
+  const m = flow.moves.find(x => x.id === move);
+  const visits = (id: string) => spans.filter(s => s.step === id).length;
+  const ends = m ? [...m.to, m.from] : [];
+  return stepName(flow, ends.find(id => visits(id) > 1) ?? ends[0] ?? move);
+}
+
+// where a case that reached no end stopped
+function stoppedText(flow: Flow, o: Outcome): string {
+  if (o.loop !== undefined) return `Stops short of an end: ${stepName(flow, o.loop)} was reached too often`;
+  const at = [...new Set(o.events.flatMap(e => (e.kind === 'stopped' ? [stepName(flow, e.step)] : [])))];
+  return at.length > 0 ? `Stops short of an end: nothing leads on from ${andList(at)}` : 'Stops short of an end';
+}
+
+function headlineOf(flow: Flow, o: Outcome, spans: Span[], found: Holdup[], unit: Unit, total: string): string {
+  if (o.end === undefined) return stoppedText(flow, o);
+  const first = found[0];
+  if (first?.kind === 'back')
+    return `Being sent back to ${sentBackTo(flow, first.move, spans)} cost ${saved(first.saves, unit)} of the ${total}`;
+  if (first?.kind === 'sooner') return `${stepName(flow, first.step)} waits for steps it may not need`;
+  if (first?.kind === 'slow')
+    return `${stepName(flow, first.step)} took ${hoursText(first.took)}, not its usual ${hoursText(first.usual)}`;
+  const long = longest(spans);
+  return long
+    ? `Nothing held this case up. Its longest step is ${stepName(flow, long.step)}, ${hoursText(long.end - long.start)}`
+    : 'Nothing held this case up';
+}
+
+// one hold-up as a row: what held the case up, what happened, and the time it takes off
+function savingOf(flow: Flow, h: Holdup, spans: Span[], unit: Unit): Saving[] {
+  const saves = `−${quantity(saved(h.saves, unit), unit)}`;
+  switch (h.kind) {
+    case 'back': {
+      const move = flow.moves.find(m => m.id === h.move);
+      if (!move) return [];
+      const to = andList(move.to.map(t => targetName(flow, t)));
+      const choice = move.choice === undefined ? '' : `“${move.choice}” `;
+      return [
+        {
+          what: `Being sent back to ${sentBackTo(flow, h.move, spans)}`,
+          happened: `At ${stepName(flow, move.from)}, ${choice}sent the case to ${to}.`,
+          saves,
+        },
+      ];
+    }
+    case 'sooner': {
+      const start = spans.find(s => s.step === h.step)?.start ?? 0;
+      const name = stepName(flow, h.step);
+      return [
+        {
+          what: `${name} waits for steps it may not need`,
+          happened: `${name} starts after ${quantity(figure(start, unit), unit)}. If it doesn’t need what comes before it, it could start right after ${stepName(flow, h.after)}.`,
+          saves,
+        },
+      ];
+    }
+    case 'slow': {
+      const who = whoDoes(flow, h.step) || 'It';
+      return [
+        {
+          what: `${stepName(flow, h.step)} took longer than usual`,
+          happened: `${who} took ${hoursText(h.took)}, not the usual ${hoursText(h.usual)}.`,
+          saves,
+        },
+      ];
+    }
+    default: {
+      const unhandled: never = h;
+      return unhandled;
+    }
+  }
+}
+
+const timeOf = (s: Span): string => (s.again ? 'Going round again' : 'First time');
+const into = (h: Hours): string => (h === 0 ? 'at the start' : `${hoursText(h)} in`);
+
+// who does a step, or nobody when the step is not in the flow
+const whoDoes = (flow: Flow, step: string): string => {
+  const by = flow.steps.find(s => s.id === step)?.by;
+  return by === undefined ? '' : personName(flow, by);
+};
+
+// the lanes of the timeline: a row for each step in the order it was first reached, with a bar for each visit
+function lanesOf(flow: Flow, spans: Span[]): Lane[] {
+  const lanes = new Map<string, Lane>();
+  for (const s of spans) {
+    const name = stepName(flow, s.step);
+    const who = whoDoes(flow, s.step);
+    const lane = lanes.get(s.step) ?? { step: s.step, name, who, bars: [] };
+    const words = `${name}, ${who}, ${timeOf(s).toLowerCase()}: starts ${into(s.start)}, finishes ${into(s.end)}, takes ${hoursText(s.end - s.start)}`;
+    lane.bars.push({ ...s, words });
+    lanes.set(s.step, lane);
+  }
+  return [...lanes.values()];
+}
+
+const factOf = (flow: Flow, s: Span): Fact => ({
+  name: stepName(flow, s.step),
+  who: whoDoes(flow, s.step),
+  time: timeOf(s),
+  starts: hoursText(s.start),
+  finishes: hoursText(s.end),
+  took: hoursText(s.end - s.start),
+});
+
+/** What the Time view says of `kase`, run as `run`. `was` is its run before the changes tried or the version compared with. */
+export function caseTime(flow: Flow, kase: Case, run: Outcome, was?: Outcome): CaseTime {
+  const spans = spansOf(flow, run);
+  const hours = Math.max(run.hours, ...spans.map(s => s.end));
+  const unit = unitOf(Math.max(hours, was?.hours ?? 0));
+  const total = quantity(figure(hours, unit), unit);
+  const before = was && quantity(figure(was.hours, unit), unit);
+  const took =
+    was === undefined
+      ? total
+      : Math.abs(was.hours - run.hours) < SAME
+        ? `${total}, as before`
+        : `${total}, was ${before}`;
+  const found = holdups(flow, kase);
+  const lanes = lanesOf(flow, spans);
+  return {
+    headline: headlineOf(flow, run, spans, found, unit, total),
+    took,
+    hours,
+    lanes,
+    facts: spans.map(s => factOf(flow, s)),
+    savings: found.slice(0, MOST).flatMap(h => savingOf(flow, h, spans, unit)),
+  };
+}

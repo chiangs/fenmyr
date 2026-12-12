@@ -60,7 +60,11 @@ try {
   }, repo);
 
   await open('Expense', fixture('expense'), 'Expense approval');
-  assert.deepStrictEqual(await texts(frame.getByRole('tab')), ['Walk through', 'Cases', 'Roles', 'Spec'], 'four views');
+  assert.deepStrictEqual(
+    await texts(frame.getByRole('tab')),
+    ['Walk through', 'Cases', 'Time', 'Roles', 'Spec'],
+    'five views',
+  );
   assert.strictEqual(await tab('Cases').getAttribute('aria-selected'), 'true', 'it opens on Cases');
 
   // Cases: a row for each case, the one that breaks a rule marked, and the reminder it waited past
