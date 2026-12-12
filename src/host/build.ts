@@ -14,7 +14,7 @@ import { claudeCode, quitting } from './claudeCode.ts';
 import type { CodeAgent } from './codeAgent.ts';
 import { status } from './git.ts';
 import { listModels, parseChoice } from './models.ts';
-import { PROCESS_FILES, writeBoard } from './processFiles.ts';
+import { flowIsBlank, PROCESS_FILES, writeBoard } from './processFiles.ts';
 import { buildProcess } from './processPrompt.ts';
 import { missedTries, readAsked } from './processTries.ts';
 import { putBackUnasked } from './processUnasked.ts';
@@ -239,6 +239,11 @@ export function startBuild(
     // and the board it was sent stays as it was sent, whatever the builder wrote there
     if (isProcess) writeBoard(path.join(s.root, dir), fit.cards);
     const putBack = isProcess ? await putBackExcept(s.root, dir, snap, PROCESS_FILES) : [];
+    // a process build that leaves its flow blank wrote no process: it fails, with its changes kept so Undo this build works
+    if (isProcess && flowIsBlank(path.join(s.root, dir)))
+      throw new Error(
+        'The build wrote no process: src/flow.json is still blank. Try again, or select the cards to build from.',
+      );
     // and what it changed in its flow that no changed card asked for goes back too, the build's own version kept aside
     const unasked = isProcess ? await putBackUnasked(s.root, dir, snap, fit.request) : null;
     // and the flow it is left with is checked against the changes it was sent to put on the board

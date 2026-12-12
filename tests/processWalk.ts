@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Locator } from 'playwright';
 import { launch } from './support/launch.ts';
+import { buildFlow } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-walk-')));
@@ -48,10 +49,7 @@ const open = async (name: string, flow: string, title: string) => {
     { repo, name },
   );
   await page.evaluate(id => window.__fenmyr.openBoard(id), name);
-  await frame.getByRole('heading', { level: 1, name: 'Leave request' }).waitFor({ timeout: 20000 });
-  fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), flow);
-  await page.click('[data-pv="refresh"]');
-  await frame.getByRole('heading', { level: 1, name: title }).waitFor({ timeout: 20000 });
+  await buildFlow(page, repo, dir, flow, title);
   await frame.getByRole('tab', { name: 'Walk' }).dispatchEvent('click');
 };
 const pick = (name: string) => frame.getByRole('combobox', { name: 'Case' }).selectOption({ label: name });

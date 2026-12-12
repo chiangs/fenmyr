@@ -4,7 +4,6 @@
 // the ones it didn't make. The kit's side sends each change that did something, with the cards of the parts it touches as the
 // flow was before any change, and the rules it goes against once the person said to change them too.
 import assert from 'node:assert';
-import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { readTries, type Try } from '../src/kit/process/engine/tries.ts';
 import { boardTries } from '../src/kit/process/views/tryBoard.ts';
 import { runAll, type Tried, tryOut } from '../src/kit/process/views/tryRun.ts';
@@ -20,6 +19,7 @@ import {
 } from '../src/shared/triedChanges.ts';
 import { checks } from './support/checks.ts';
 import { expenseCards } from './support/expenseCards.ts';
+import { readFlow } from './support/readFlow.ts';
 
 const change = (what: string, extra: Partial<TriedChange> = {}): TriedChange => ({
   try: { kind: 'off', move: 'w-reject' },
@@ -159,9 +159,7 @@ await c.check('a build says how many it didn’t make, and the first ten', () =>
 });
 
 // the expense flow with the cards its parts would come from, and a rules card for its rules
-const read = parseFlow(expenseCards());
-if (read.kind === 'bad') assert.fail(`the flow doesn't read:\n  ${read.errors.join('\n  ')}`);
-const before = runAll(read.flow);
+const before = runAll(readFlow(expenseCards()));
 const list = (...tries: [Try, boolean?][]): Tried[] =>
   tries.map(([t, withRule = false], key) => ({ key, try: t, withRule }));
 const number = (id: string, value: number): Try => ({ kind: 'number', part: 'moves', id, field: 'value', value });

@@ -2,8 +2,9 @@
 // The card is a printout and says so in a note under its heading: when it was made, that editing it changes nothing, and
 // that changes are asked of Myra in the chat. A second press updates that card in place, with one note of the new time,
 // Undo takes a press back, a card deleted since is made again, and a frame that sends a spec nobody asked for (or a second
-// one, or one past 200 KB) changes nothing. Run on the expense flow in tests/fixtures/flow, put in as the prototype's
-// src/flow.json and picked up by Refresh.
+// one, or one past 200 KB) changes nothing. A flow that has problems, and one that has no process in it yet, have no spec
+// to put on the board and each says so in its own words. Run on the expense flow in tests/fixtures/flow, put in as the
+// prototype's src/flow.json and picked up by Refresh.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,6 +13,7 @@ import path from 'node:path';
 import type { Frame } from 'playwright';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
+import { buildFlow, waitForBlank } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-spec-')));
@@ -133,7 +135,6 @@ try {
     { repo },
   );
   await page.evaluate(id => window.__fenmyr.openBoard(id), 'Expense');
-  await frame.getByRole('heading', { level: 1, name: 'Leave request' }).waitFor({ timeout: 20000 });
   // the builder's work: the expense flow, and a control naming the largest amount a manager approves alone
   const tweaksFile = path.join(repo, dir, 'src/tweaks.json');
   const control = {
@@ -149,9 +150,7 @@ try {
     tweaksFile,
     JSON.stringify({ ...JSON.parse(fs.readFileSync(tweaksFile, 'utf8')), [LIMIT]: control }),
   );
-  fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), expense);
-  await page.click('[data-pv="refresh"]');
-  await frame.getByRole('heading', { level: 1, name: 'Expense approval' }).waitFor({ timeout: 20000 });
+  await buildFlow(page, repo, dir, expense, 'Expense approval');
 
   const c = checks();
   let first = '';
@@ -319,14 +318,33 @@ try {
     assert.strictEqual((await only()).body, before, 'the card is as it was');
   });
 
+  await c.check('a blank flow has no spec to put on the board, and says it has no process yet', async () => {
+    const before = (await only()).body;
+    const told = (await said()).length;
+    fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), fs.readFileSync('src/kit/process/flow.json'));
+    await page.click('[data-pv="refresh"]');
+    await waitForBlank(page);
+    await press();
+    assert.strictEqual((await only()).body, before, 'the card is as it was');
+    assert.deepStrictEqual(
+      (await said()).slice(told),
+      ['There’s no process to put on the board yet. Ask me to build it first.'],
+      'in words of its own, not the ones for a flow with problems',
+    );
+  });
+
   await c.check('a flow with problems has no spec to put on the board', async () => {
     const before = (await only()).body;
-    fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), JSON.stringify({ v: 1, name: 'Broken', steps: [] }));
+    const told = (await said()).length;
+    const broken = { v: 1, name: 'Broken', steps: [{ id: 'a', name: 'A', by: 'nobody' }] };
+    fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), JSON.stringify(broken));
     await page.click('[data-pv="refresh"]');
     await frame.getByRole('heading', { level: 1, name: 'flow.json has problems' }).waitFor({ timeout: 20000 });
     await press();
     assert.strictEqual((await only()).body, before, 'the card is as it was');
-    assert.ok((await said()).some(t => t.includes('while flow.json has problems')));
+    assert.deepStrictEqual((await said()).slice(told), [
+      'There’s no spec to put on the board while flow.json has problems.',
+    ]);
   });
 
   await quiet(page, { motion: false });

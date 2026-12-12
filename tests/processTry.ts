@@ -14,6 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Locator } from 'playwright';
 import { launch } from './support/launch.ts';
+import { buildFlow } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-try-')));
@@ -137,10 +138,7 @@ try {
     { repo, name: 'Expense' },
   );
   await page.evaluate(id => window.__fenmyr.openBoard(id), 'Expense');
-  await frame.getByRole('heading', { level: 1, name: 'Leave request' }).waitFor({ timeout: 20000 });
-  fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), fs.readFileSync('tests/fixtures/flow/expense.flow.json'));
-  await page.click('[data-pv="refresh"]');
-  await frame.getByRole('heading', { level: 1, name: 'Expense approval' }).waitFor({ timeout: 20000 });
+  await buildFlow(page, repo, dir, fs.readFileSync('tests/fixtures/flow/expense.flow.json'), 'Expense approval');
   await widthTo(WIDE);
   // a window shorter than the page has a scrollbar, which takes 15 px of the width the table has, as on a laptop
   await frame.locator('body').evaluate(b => {

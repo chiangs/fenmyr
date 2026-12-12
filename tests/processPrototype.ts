@@ -1,6 +1,7 @@
 // A process prototype: chosen in the New prototype dialog, which puts the Code row away and says what a process is. It is
 // made with the process kit in its src/, starts on the desktop device and is named a process in the chat's header, and
-// its preview opens on the sample flow's Cases and has a card for each person under Walk. Myra can make one with
+// its preview says there is nothing to run yet, with no tabs, until a build has written its flow, and then opens on Cases
+// and has a card for each person under Walk. Myra can make one with
 // "kind": "process", whatever stack she names, and anything else she says is screens. A missing code folder comes back
 // with the kit in it. A new process board starts with the process welcome notes and its rules and design cards start as
 // headings, where a screens board starts with its own notes and empty cards. Myra is told a process board is one, and a
@@ -13,6 +14,7 @@ import path from 'node:path';
 import { WELCOME_NOTES, welcomeFor } from '../src/web/proto/welcomeWords.ts';
 import { askStandIn } from './support/askStandIn.ts';
 import { launch } from './support/launch.ts';
+import { BLANK, buildFlow, waitForBlank } from './support/prototype.ts';
 import { chosenIn, pillsIn } from './support/segPills.ts';
 import { quiet } from './support/settled.ts';
 
@@ -21,11 +23,10 @@ const repo = path.join(work, 'acme');
 fs.mkdirSync(repo);
 execFileSync('git', ['-C', repo, 'init', '-q', '-b', 'main']);
 
-// the flow every new process prototype starts with, as the kit ships it
-const sample: { name: string; steps: { name: string }[]; people: { name: string }[] } = JSON.parse(
-  fs.readFileSync('src/kit/process/flow.json', 'utf8'),
+// a flow a build would write, for the preview to show once there is one
+const leave: { name: string; people: { name: string }[] } = JSON.parse(
+  fs.readFileSync('tests/fixtures/flow/leave.flow.json', 'utf8'),
 );
-assert.equal(sample.steps.length, 4, 'the sample flow has four steps');
 
 const l = await launch({ claude: true });
 const { page } = l;
@@ -120,20 +121,33 @@ try {
   assert.strictEqual(
     fs.readFileSync(code('prototypes/leave-flow', 'src/flow.json'), 'utf8'),
     fs.readFileSync('src/kit/process/flow.json', 'utf8'),
-    'it starts with the kit’s sample flow',
+    'it starts with the kit’s flow, which has no process in it',
   );
   assert.strictEqual(await page.locator('#mcStack').textContent(), 'Prototype · Process');
 
-  // the preview runs the kit's page: the flow's name, opening on Cases, and each person under Walk
+  // the preview runs the kit's page, which says there is nothing to run yet and what to do, and has no views to open
   const frame = page.frameLocator('#pr-preview iframe');
-  await frame.locator('h1').waitFor({ timeout: 20000 });
-  assert.strictEqual(await frame.locator('h1').textContent(), sample.name);
+  await waitForBlank(page);
+  assert.strictEqual(await frame.locator('h1').textContent(), BLANK);
+  assert.strictEqual(
+    await frame.locator('main p').textContent(),
+    'Put the process on the board as notes, sections and wires, then ask Myra to build it.',
+    'it says what to do',
+  );
+  assert.strictEqual(await frame.getByRole('tab').count(), 0, 'with no tabs');
+  assert.strictEqual(await frame.getByRole('button').count(), 0, 'and nothing to press');
+  assert.strictEqual(await frame.locator('table').count(), 0, 'and no case to read');
+
+  // once a build has written its flow the page is the kit's views: the flow's name, opening on Cases, and each person
+  // under Walk
+  await buildFlow(page, repo, board.proto.dir, fs.readFileSync('tests/fixtures/flow/leave.flow.json'), leave.name);
+  assert.strictEqual(await frame.locator('h1').textContent(), leave.name);
   assert.strictEqual(await frame.getByRole('tab', { name: 'Cases' }).getAttribute('aria-selected'), 'true');
   // the preview is scaled to fit its pane, which a click Playwright aims inside a frame doesn't allow for
   await frame.getByRole('tab', { name: 'Walk' }).dispatchEvent('click');
   assert.deepStrictEqual(
     await frame.getByRole('article').evaluateAll(all => all.map(a => a.getAttribute('aria-label'))),
-    sample.people.map(p => p.name),
+    leave.people.map(p => p.name),
     'a card for each person',
   );
 

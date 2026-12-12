@@ -6,7 +6,7 @@ import { session, stillOn } from '../core/state.ts';
 import { openDoc, docCard as openedDoc } from '../docs/editor.ts';
 import { card } from '../model/boards.ts';
 import { say } from '../myra/say.ts';
-import { type Prototype, SPEC_MAX, whenSpecAsked } from './specAsk.ts';
+import { type Prototype, SPEC_MAX, type Spec, whenSpecAsked } from './specAsk.ts';
 
 // A process prototype's spec on the board as one doc card, kept up to date. The preview frame writes the spec as its views
 // show it (the kit's specReply.ts); this makes the card from what it sends, through save(), so Undo takes a press back and
@@ -61,13 +61,14 @@ function put(spec: string) {
   selectOnly([made.id]);
 }
 
-function answered(b: Prototype, spec: string | null) {
+function answered(b: Prototype, spec: Spec | null) {
   // a spec of another board's process doesn't belong on this one
   if (!stillOn(b.id)) return;
   if (spec === null) return say('The preview didn’t send a spec in time, so the board is as it was.', 5000);
-  if (spec.length > SPEC_MAX) return say('That spec is too long to put on the board.', 5000);
-  if (!spec.trim()) return say('There’s no spec to put on the board while flow.json has problems.', 5000);
-  put(spec);
+  if (spec.blank) return say('There’s no process to put on the board yet. Ask me to build it first.', 5000);
+  if (spec.text.length > SPEC_MAX) return say('That spec is too long to put on the board.', 5000);
+  if (!spec.text.trim()) return say('There’s no spec to put on the board while flow.json has problems.', 5000);
+  put(spec.text);
 }
 
 export function initSpecCard() {

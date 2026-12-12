@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Locator } from 'playwright';
 import { launch } from './support/launch.ts';
+import { buildFlow } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-views-')));
@@ -25,8 +26,8 @@ const texts = (where: Locator) => where.allInnerTexts().then(all => all.map(t =>
 // is sent to the element itself.
 const tab = (name: string) => frame.getByRole('tab', { name, exact: true });
 
-// a board for a process prototype with the sample flow, opened with its preview built
-const open = async (name: string, flow: string) => {
+// a board for a process prototype, opened and given the flow as a build would write it, with the preview showing `heading`
+const open = async (name: string, flow: string, heading: string) => {
   const dir = await page.evaluate(
     async ({ repo, name }) => {
       const proto = await window.Fenmyr.protoCreate({ root: repo, name, stack: 'react', kind: 'process' });
@@ -46,10 +47,7 @@ const open = async (name: string, flow: string) => {
     { repo, name },
   );
   await page.evaluate(id => window.__fenmyr.openBoard(id), name);
-  await frame.getByRole('heading', { level: 1, name: 'Leave request' }).waitFor({ timeout: 20000 });
-  // the flow goes in as the builder would write it, and Refresh builds the preview again
-  fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), flow);
-  await page.click('[data-pv="refresh"]');
+  await buildFlow(page, repo, dir, flow, heading);
 };
 
 try {
@@ -61,8 +59,7 @@ try {
     });
   }, repo);
 
-  await open('Expense', fixture('expense'));
-  await frame.getByRole('heading', { level: 1, name: 'Expense approval' }).waitFor({ timeout: 20000 });
+  await open('Expense', fixture('expense'), 'Expense approval');
   assert.deepStrictEqual(await texts(frame.getByRole('tab')), ['Walk', 'Cases', 'Roles', 'Spec'], 'four views');
   assert.strictEqual(await tab('Cases').getAttribute('aria-selected'), 'true', 'it opens on Cases');
 
@@ -194,8 +191,7 @@ try {
   );
 
   // the clearance flow: everything is in place, and the referees rule breaks in four cases
-  await open('Clearance', fixture('clearance'));
-  await frame.getByRole('heading', { level: 1, name: 'Clearance for Halyard' }).waitFor({ timeout: 20000 });
+  await open('Clearance', fixture('clearance'), 'Clearance for Halyard');
   assert.strictEqual(await tab('Cases').getAttribute('aria-selected'), 'true', 'a new build opens on Cases too');
   assert.strictEqual(
     await frame.locator('p', { hasText: '5 cases' }).first().textContent(),
@@ -216,8 +212,11 @@ try {
   assert.ok((await texts(frame.locator('ul > li'))).some(c => c.startsWith('Everyone has a step')));
 
   // a flow that doesn't read shows what is wrong with it, and no views
-  await open('Broken', JSON.stringify({ v: 1, name: 'Broken', steps: [{ id: 'a', name: 'A', by: 'nobody' }] }));
-  await frame.getByRole('heading', { level: 1, name: 'flow.json has problems' }).waitFor({ timeout: 20000 });
+  await open(
+    'Broken',
+    JSON.stringify({ v: 1, name: 'Broken', steps: [{ id: 'a', name: 'A', by: 'nobody' }] }),
+    'flow.json has problems',
+  );
   assert.strictEqual(await frame.getByRole('tab').count(), 0, 'no tabs');
   assert.ok((await frame.locator('li').count()) > 0, 'a line for each problem');
   await quiet(page, { motion: false });

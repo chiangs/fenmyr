@@ -4,8 +4,8 @@ import { withTweaks } from './tweaks.ts';
 
 // An earlier version of the process to compare the one running with, as Fenmyr sends it: a name for it and the texts of its
 // src/flow.json and src/tweaks.json, which Fenmyr read from git. It is read the way the running version is: the flow, then
-// the values of its controls over it. One that doesn't read is kept with what is wrong, so the panel can say so and compare
-// with nothing. Pure, so Node can test it.
+// the values of its controls over it. One that doesn't read, or that has no process in it yet, is kept with what is wrong, so
+// the panel can say so and compare with nothing. Pure, so Node can test it.
 export type Baseline = { kind: 'ok'; label: string; flow: Flow } | { kind: 'bad'; label: string; problem: string };
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -33,6 +33,8 @@ function baselineOf(label: string, flowText: string, tweaksText: string): Baseli
   if (read.kind === 'bad') return { kind: 'bad', label, problem: 'flow.json is not valid JSON' };
   const parsed = parseFlow(read.value);
   if (parsed.kind === 'bad') return { kind: 'bad', label, problem: parsed.errors.slice(0, MOST_SAID).join('; ') };
+  // a version from before the first build has no process to compare with
+  if (parsed.kind === 'empty') return { kind: 'bad', label, problem: 'it has no process in it yet' };
   return { kind: 'ok', label, flow: withTweaks(parsed.flow, controlsOf(tweaksText)).flow };
 }
 

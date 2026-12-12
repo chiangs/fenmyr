@@ -5,7 +5,6 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import type { Try } from '../src/kit/process/engine/tries.ts';
 import {
   amountFrom,
@@ -21,10 +20,9 @@ import {
 import { runAll, type Tried, tryOut } from '../src/kit/process/views/tryRun.ts';
 import { caseNotes, conflictText, roleWas, scorecard } from '../src/kit/process/views/tryWords.ts';
 import { checks } from './support/checks.ts';
+import { readFlow } from './support/readFlow.ts';
 
-const parsed = parseFlow(JSON.parse(fs.readFileSync('tests/fixtures/flow/expense.flow.json', 'utf8')));
-if (parsed.kind === 'bad') assert.fail(`the flow doesn't read:\n  ${parsed.errors.join('\n  ')}`);
-const expense: Flow = parsed.flow;
+const expense: Flow = readFlow(JSON.parse(fs.readFileSync('tests/fixtures/flow/expense.flow.json', 'utf8')));
 const before = runAll(expense);
 
 const number = (id: string, value: number): Try => ({ kind: 'number', part: 'moves', id, field: 'value', value });
@@ -137,7 +135,7 @@ await c.check('a rule that stops being broken is said, and is good', () => {
 });
 
 await c.check('a case sent round and round says which step it was reached too often at', () => {
-  const read = parseFlow({
+  const read = readFlow({
     v: 1,
     name: 'Loop',
     people: [{ id: 'p', name: 'Pat', role: 'Clerk' }],
@@ -154,8 +152,7 @@ await c.check('a case sent round and round says which step it was reached too of
     ],
     cases: [{ id: 'k', name: 'K', values: { n: 3 } }],
   });
-  if (read.kind === 'bad') assert.fail(read.errors.join());
-  const trial = tryOut(runAll(read.flow), list(number('bd', 5)));
+  const trial = tryOut(runAll(read), list(number('bd', 5)));
   assert.deepEqual(noteOf(trial, 'k').check, { lines: ['Stops at A: reached too often'], tone: 'bad' });
   assert.equal(noteOf(trial, 'k').outcome, 'Done');
 });

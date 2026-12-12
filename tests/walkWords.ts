@@ -6,7 +6,6 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { hoursText } from '../src/kit/process/engine/cond.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { advance, knowsAt, nextAt, type State, start } from '../src/kit/process/engine/run.ts';
 import { brokenRules } from '../src/kit/process/views/walkBroke.ts';
 import { feedOf } from '../src/kit/process/views/walkFeed.ts';
@@ -21,12 +20,8 @@ import {
   waitingLine,
 } from '../src/kit/process/views/walkWords.ts';
 import { checks } from './support/checks.ts';
+import { readFlow as read } from './support/readFlow.ts';
 
-const read = (raw: unknown): Flow => {
-  const p = parseFlow(raw);
-  if (p.kind === 'bad') assert.fail(`the flow doesn't read:\n  ${p.errors.join('\n  ')}`);
-  return p.flow;
-};
 const fixture = (name: string) => read(JSON.parse(fs.readFileSync(`tests/fixtures/flow/${name}.flow.json`, 'utf8')));
 const expense = fixture('expense');
 const clearance = fixture('clearance');
@@ -197,9 +192,8 @@ await c.check('people are grouped under their organisation, and not at all when 
     groupsOf(clearance).map(g => g.heading),
     ['Defence · internal', 'Contractor · external', 'Vetting agency · external', 'Referees · external'],
   );
-  const sample = read(JSON.parse(fs.readFileSync('src/kit/process/flow.json', 'utf8')));
   assert.deepEqual(
-    groupsOf(sample).map(g => [g.heading, g.people.length]),
+    groupsOf(fixture('leave')).map(g => [g.heading, g.people.length]),
     [[undefined, 3]],
     'one group and no heading',
   );
