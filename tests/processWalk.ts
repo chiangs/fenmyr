@@ -50,7 +50,7 @@ const open = async (name: string, flow: string, title: string) => {
   );
   await page.evaluate(id => window.__fenmyr.openBoard(id), name);
   await buildFlow(page, repo, dir, flow, title);
-  await frame.getByRole('tab', { name: 'Walk' }).dispatchEvent('click');
+  await frame.getByRole('tab', { name: 'Walk through' }).dispatchEvent('click');
 };
 const pick = (name: string) => frame.getByRole('combobox', { name: 'Case' }).selectOption({ label: name });
 

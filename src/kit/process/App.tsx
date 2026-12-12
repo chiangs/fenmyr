@@ -24,7 +24,7 @@ const parsed = parseFlow(raw);
 
 type Tab = 'walk' | 'cases' | 'roles' | 'spec';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'walk', label: 'Walk' },
+  { id: 'walk', label: 'Walk through' },
   { id: 'cases', label: 'Cases' },
   { id: 'roles', label: 'Roles' },
   { id: 'spec', label: 'Spec' },
@@ -181,7 +181,7 @@ function View({ tab, flow, runs, trying }: { tab: Tab; flow: Flow; runs: Outcome
   }
 }
 
-// Walk and Spec draw the process with the changes being tried, which only Cases and Roles list and undo, so they say so
+// Walk through and Spec draw the process with the changes being tried, which only Cases and Roles list and undo, so they say so
 function Applied({ n }: { n: number }) {
   return (
     <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">

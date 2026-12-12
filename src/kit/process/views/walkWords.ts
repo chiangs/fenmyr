@@ -5,7 +5,7 @@ import type { State } from '../engine/run.ts';
 import { endName, fieldLabel, personName, stepName, valueText } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
 
-// What the Walk view says about a case partway through, worked out from the engine's State as pure functions so Node can
+// What the Walk through view says about a case partway through, worked out from the engine's State as pure functions so Node can
 // read it without drawing anything: the clock, who the case is waiting on, and for each person what they are doing, know
 // and were last told.
 

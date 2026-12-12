@@ -144,7 +144,7 @@ try {
   assert.strictEqual(await frame.locator('h1').textContent(), leave.name);
   assert.strictEqual(await frame.getByRole('tab', { name: 'Cases' }).getAttribute('aria-selected'), 'true');
   // the preview is scaled to fit its pane, which a click Playwright aims inside a frame doesn't allow for
-  await frame.getByRole('tab', { name: 'Walk' }).dispatchEvent('click');
+  await frame.getByRole('tab', { name: 'Walk through' }).dispatchEvent('click');
   assert.deepStrictEqual(
     await frame.getByRole('article').evaluateAll(all => all.map(a => a.getAttribute('aria-label'))),
     leave.people.map(p => p.name),
