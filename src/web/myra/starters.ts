@@ -10,6 +10,8 @@ export type StarterInput = {
   /** the mood pieces the board holds (`moodCount`) */
   moods: number;
   prototype: boolean;
+  /** the prototype is a process: people, steps and decisions, not screens */
+  process: boolean;
   mobbin: boolean;
   /** YYYY-MM-DD; a due date compares by its first 10 characters */
   today: string;
@@ -117,9 +119,22 @@ const PROTOTYPE: readonly Starter[] = [
   { when: f => f.mobbin, text: say('Find onboarding screens on Mobbin') },
 ];
 
+// A process board starts from steps, people and the wires between them, so it offers to read and build those, never
+// screens.
+const PROCESS: readonly Starter[] = [
+  { when: f => f.selected === 1, text: say('Sum up what this card says') },
+  { when: f => f.selected >= 2, text: say('Read these cards as a process') },
+  { when: f => f.cards >= 1 && f.selected === 0, text: say('Read my board as a process') },
+  { when: f => f.cards === 0, text: say('Help me map a process') },
+  { when: f => f.cards === 0, text: say('Which steps should I start with?') },
+  { when: f => f.cards >= 1, text: say('What’s missing from this process?') },
+  { when: f => f.cards >= 1, text: say('Build the process from my board') },
+];
+
 /** Up to four things to ask, the first that apply to this board, never the same line twice. */
 export function starters(input: StarterInput): string[] {
   const f = factsOf(input),
-    lines = (input.prototype ? PROTOTYPE : BOARD).filter(s => s.when(f)).map(s => s.text(f));
+    table = input.process ? PROCESS : input.prototype ? PROTOTYPE : BOARD,
+    lines = table.filter(s => s.when(f)).map(s => s.text(f));
   return [...new Set(lines)].slice(0, 4);
 }

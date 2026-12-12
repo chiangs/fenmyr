@@ -9,6 +9,8 @@ import { tryVibe } from './vibeNudge.ts';
 
 const PROTOTYPE_LEAD =
   'What are we building? Tell me what it’s for and who uses it. Put wireframes, sketches, screenshots and notes on the board, or drop pictures right here, and select the ones that matter. Then ask me to build it. The board on the left holds what you bring, the preview runs what I build, and the code pane shows its files. This chat is kept with the prototype.';
+const PROCESS_LEAD =
+  'What process are we mapping? Put each step on a note and each person or role in a section, draw arrowed wires from step to step, and write the condition on a wire where the way splits. Then ask me to build it. The preview runs it case by case, and this chat is kept with the prototype.';
 const BOARD_LEAD = 'Ask me to sort, write, plan or find things for this board.';
 const HELLO = 'Hi! I’m {name} ✦';
 
@@ -16,6 +18,8 @@ const HELLO = 'Hi! I’m {name} ✦';
 export function renderGreeting(list: HTMLElement) {
   const board = session.board,
     prototype = board?.kind === 'prototype',
+    process = board?.kind === 'prototype' && board.proto.kind === 'process',
+    lead = process ? PROCESS_LEAD : prototype ? PROTOTYPE_LEAD : BOARD_LEAD,
     box = document.createElement('div'),
     hello = document.createElement('b'),
     ideas = document.createElement('div'),
@@ -31,6 +35,7 @@ export function renderGreeting(list: HTMLElement) {
     selected: seenSelection(),
     moods: moodCount(board?.cards ?? []),
     prototype,
+    process,
     mobbin: settings.mobbin,
     today: dayKey(new Date()),
     dueBy: dayKey(new Date(Date.now() + 7 * 864e5)),
@@ -44,6 +49,6 @@ export function renderGreeting(list: HTMLElement) {
     };
     ideas.append(b);
   }
-  box.append(hello, prototype ? PROTOTYPE_LEAD : BOARD_LEAD, ideas);
+  box.append(hello, lead, ideas);
   list.append(box);
 }

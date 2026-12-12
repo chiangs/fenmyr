@@ -1,6 +1,6 @@
 // The starters an empty chat offers: up to four that fit the board, with its counts, prototype starters on a
-// prototype board and sensible ones on an empty board, and the /vibe nudge first on a board with three mood pieces and
-// nowhere else, in Node.
+// prototype board, process starters on a process board and sensible ones on an empty board, and the /vibe nudge first on
+// a board with three mood pieces and nowhere else, in Node.
 import assert from 'node:assert';
 import type { Card } from '../src/shared/model.ts';
 import { moodCount } from '../src/shared/vibe.ts';
@@ -17,6 +17,7 @@ const of = (cards: Card[], more: Partial<StarterInput> = {}) =>
     selected: 0,
     moods: 0,
     prototype: false,
+    process: false,
     mobbin: false,
     today: '2026-11-08',
     dueBy: '2026-11-15',
@@ -175,6 +176,29 @@ assert.deepStrictEqual(
 );
 assert.ok(!of([], { moods: 2 }).includes(NUDGE), 'two mood pieces: no nudge');
 assert.ok(!of([], { moods: 3, prototype: true }).includes(NUDGE), 'a prototype board never gets it');
+
+// A process board offers to map, read and build a process, and never a screen or Mobbin.
+const process = { prototype: true, process: true, mobbin: true };
+assert.deepStrictEqual(
+  of([], process),
+  ['Help me map a process', 'Which steps should I start with?'],
+  'an empty process board',
+);
+assert.deepStrictEqual(
+  of(many(4, note), process),
+  ['Read my board as a process', 'What’s missing from this process?', 'Build the process from my board'],
+  'a process board with steps on it',
+);
+assert.deepStrictEqual(
+  of(many(4, note), { ...process, selected: 2 }),
+  ['Read these cards as a process', 'What’s missing from this process?', 'Build the process from my board'],
+  'two cards selected on a process board',
+);
+for (const cards of [[], many(4, note), [note({ type: 'screen' })]])
+  assert.ok(
+    !of(cards, process).some(line => /screen|Mobbin|wireframe/i.test(line)),
+    'no screens, wireframes or Mobbin on a process board',
+  );
 assert.strictEqual(moody(many(3, colour))[0], NUDGE, 'three colour cards make three pieces');
 assert.ok(!moody(many(2, colour)).includes(NUDGE), 'two colour cards do not');
 assert.strictEqual(
