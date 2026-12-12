@@ -50,7 +50,8 @@ export type Chip =
 
 /** What a message was sent with, captured when it was sent. `pictures`: the selected cards' pictures go with it. `tries`:
  *  the changes tried on a process prototype that the message asks to put on the board, which a build in her answer is
- *  sent to be checked against. */
+ *  sent to be checked against. `questions`: the message asks what to ask the people who do a process's steps, and the cards
+ *  her answer adds are questions, not steps. */
 export type Sees = {
   sel: readonly string[];
   pictures: boolean;
@@ -58,7 +59,11 @@ export type Sees = {
   web: boolean;
   added: readonly Added[];
   tries?: readonly TriedChange[];
+  questions?: true;
 };
+
+/** Whether the app wrote the message from facts it has, which is no request to tidy, set a timer or play an animation. */
+export const fromApp = (sees: Sees | undefined): boolean => sees?.tries !== undefined || sees?.questions === true;
 
 /** Keys of the chips the person turned away from their default for the next message. */
 export type Flips = ReadonlySet<string>;

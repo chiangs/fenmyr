@@ -31,7 +31,7 @@ import { react } from './react.ts';
 import { parseAnswer } from './replyText.ts';
 import type { SayAction } from './say.ts';
 import { reply } from './say.ts';
-import { askFilesOf, type Sees } from './sees.ts';
+import { askFilesOf, fromApp, type Sees } from './sees.ts';
 import { initSeesAdd } from './seesAdd.ts';
 import { takeSees } from './seesStrip.ts';
 import { askToName } from './sketchAsk.ts';
@@ -153,7 +153,7 @@ export function ask(
   const asked: Asked = {
     q,
     confirmed,
-    did: confirmed || isReadingAsk(q) || sees?.tries ? [] : actOnSentence(q),
+    did: confirmed || isReadingAsk(q) || fromApp(sees) ? [] : actOnSentence(q),
     sees: sees ?? vibeSees(session.board.id, takeSees()),
     board: session.board.id,
     words: typed && !confirmed ? q : '',
@@ -185,8 +185,8 @@ function actOnSentence(q: string) {
 
 async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[]) {
   const { q, confirmed, did, sees } = asked,
-    // the words /vibe sends, and the changes put on the board, aren't a request to tidy, set a timer or play an animation
-    heard = isReadingAsk(q) || sees.tries ? '' : q;
+    // the words the app sends from facts of its own aren't a request to tidy, set a timer or play an animation
+    heard = isReadingAsk(q) || fromApp(sees) ? '' : q;
   // every way out before her answer arrives gives the message back, so a long one is never lost
   const unsent = () => giveBack({ board: asked.board, words: asked.words, added: sees.added, cleared: asked.cleared });
   const cannot = (why: string) => {

@@ -193,7 +193,7 @@ export async function applyHeld(turn: Turn, held: HeldReply, planned?: Planned):
     if (touched.length) setTimeout(() => showWhatMyraMade(touched), 250);
     // a plan that landed nothing: her words about what it changes are not true, and her buttons follow them
     const leftAll = !!planned && !changed && left.length > 0,
-      ran = await runEffects(effectsOf(held), touched),
+      ran = await runEffects(effectsOf(held), touched, changes.added),
       line = replyLine(held, touched, ran.acts),
       said = [leftAll ? '' : line.text, ...ran.told, ...ran.failed, leftLine(left)].filter(Boolean).join(' ');
     later = ran.later;

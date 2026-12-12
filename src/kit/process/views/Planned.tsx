@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { setControl } from '../controls.ts';
 import type { Flow } from '../engine/flow.ts';
-import { caption, card, heading, input, muted } from './look.ts';
+import { askMyra, gapFacts, inFenmyr } from './gapFacts.ts';
+import { caption, card, heading, input, muted, primary } from './look.ts';
 import { actualNext, BAD_DAYS, daysText, gapOf, type Reading, readDays } from './plannedWords.ts';
 import type { Run } from './tryRun.ts';
 
@@ -20,7 +21,9 @@ const GAP: Record<'stops' | 'covered' | 'missing', string> = {
 // How long the process should take at most and how long people say it takes today, in days to a tenth, set against the
 // process the cases show: how much of that time no card explains. `plain` is the process as the controls set it without
 // what is being tried, since what is tried is not what people were asked about. The times are the flow's own controls, set
-// when a box is left or Enter is pressed and kept with Keep these values.
+// when a box is left or Enter is pressed and kept with Keep these values. When some of the time is on no card, a button
+// asks Myra, through Fenmyr, to write questions for the people who do each step, from the facts about the slowest case
+// (gapFacts.ts); it is only there in Fenmyr's preview, where there is someone to ask.
 export function Planned({ flow, plain }: { flow: Flow; plain: Run }) {
   const { target, actual } = flow;
   const gap = gapOf(actual, plain.runs);
@@ -36,6 +39,14 @@ export function Planned({ flow, plain }: { flow: Flow; plain: Run }) {
     setControl(TO, next === null ? 0 : next.to);
   };
   const [targetId, fromId] = [useId(), useId()];
+  // what the question was asked for, so it says it was asked only while the gap is the same one
+  const [askedFor, setAskedFor] = useState<string | null>(null);
+  const ask = () => {
+    const facts = gapFacts(plain, flow);
+    if (!facts) return;
+    askMyra(facts);
+    setAskedFor(gap.title);
+  };
   const found =
     gap.kind === 'ask' ? (
       <p className={`m-0 text-[13px] leading-[19px] ${muted}`}>{gap.detail}</p>
@@ -76,7 +87,17 @@ export function Planned({ flow, plain }: { flow: Flow; plain: Run }) {
       <div aria-live="polite" className="grid">
         {found}
       </div>
-      {/* A later part puts a button under the gap */}
+      {gap.kind === 'missing' && inFenmyr() && (
+        <div className="grid justify-items-start gap-1.5">
+          <button type="button" onClick={ask} className={primary}>
+            Ask Myra what might be missing
+          </button>
+          <p role="status" className={`m-0 text-xs leading-[17px] ${muted}`}>
+            {askedFor === gap.title && <b className="font-semibold text-slate-700">Asked. </b>}
+            Myra writes questions for the people who do each step, as a checklist on the board.
+          </p>
+        </div>
+      )}
     </section>
   );
 }

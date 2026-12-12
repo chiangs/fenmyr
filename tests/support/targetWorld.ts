@@ -4,14 +4,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Locator } from 'playwright';
+import type { Card, Wire } from '../../src/shared/model.ts';
 import { launch } from './launch.ts';
 import { buildFlow } from './prototype.ts';
 import { quiet } from './settled.ts';
 
 // What tests/processTarget.ts and tests/processTargetCases.ts share: Electron with a process prototype's preview, a copy of the
 // client onboarding flow with a target and what people say it takes, the words and numbers read off the Time and Cases views,
-// the preview's width, and screenshots (named in the folder TARGET_SHOTS says) for looking at.
-export async function targetWorld() {
+// the preview's width, and screenshots (named in the folder TARGET_SHOTS says) for looking at. `claude`: a stand-in Claude Code
+// to ask Myra, as launch() has it.
+export async function targetWorld({ claude = false }: { claude?: boolean } = {}) {
   const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-target-')));
   const repo = path.join(work, 'acme');
   fs.mkdirSync(repo);
@@ -19,7 +21,7 @@ export async function targetWorld() {
   const shots = process.env.TARGET_SHOTS;
   if (shots) fs.mkdirSync(shots, { recursive: true });
 
-  const l = await launch();
+  const l = await launch({ claude });
   const { page } = l;
   const frame = page.frameLocator('#pr-preview iframe');
   const texts = (where: Locator) => where.allInnerTexts().then(all => all.map(t => t.replace(/\s+/g, ' ').trim()));
@@ -117,11 +119,12 @@ export async function targetWorld() {
   const flowOf = (more: Record<string, unknown>) => `${JSON.stringify({ ...onboarding, ...more }, null, 2)}\n`;
 
   let made = 0;
-  // a board for a process prototype, opened and given the flow as a build would write it; the folder of its prototype
-  const open = async (flow: string) => {
+  // a board for a process prototype, with the cards and wires it is given, opened and given the flow as a build would write it;
+  // the folder of its prototype
+  const open = async (flow: string, board: { cards: Card[]; wires: Wire[] } = { cards: [], wires: [] }) => {
     const name = `Onboarding ${++made}`;
     const dir = await page.evaluate(
-      async ({ repo, name }) => {
+      async ({ repo, name, board }) => {
         const proto = await window.Fenmyr.protoCreate({ root: repo, name, stack: 'react', kind: 'process' });
         await window.Fenmyr.save({
           id: name,
@@ -129,14 +132,14 @@ export async function targetWorld() {
           folder: 'pf',
           kind: 'prototype',
           proto: { ...proto, device: 'desktop' },
-          cards: [],
-          wires: [],
+          cards: board.cards,
+          wires: board.wires,
           tray: [],
         });
         await window.__fenmyr.refreshBoards();
         return proto.dir;
       },
-      { repo, name },
+      { repo, name, board },
     );
     await page.evaluate(id => window.__fenmyr.openBoard(id), name);
     await buildFlow(page, repo, dir, flow, 'Client onboarding');
@@ -225,6 +228,7 @@ export async function targetWorld() {
   };
   return {
     l,
+    repo,
     page,
     frame,
     texts,
