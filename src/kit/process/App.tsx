@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { useBaseline } from './baseline.ts';
+import { useCardNames } from './cardNames.ts';
 import { setControl, useControls } from './controls.ts';
 import type { Case, Flow } from './engine/flow.ts';
 import { parseFlow } from './engine/parse.ts';
@@ -16,6 +17,7 @@ import { Roles } from './views/Roles.tsx';
 import { SimAssumes } from './views/SimAssumes.tsx';
 import { Simulate } from './views/Simulate.tsx';
 import { Spec } from './views/Spec.tsx';
+import type { Edits } from './views/simEdits.ts';
 import { Time } from './views/Time.tsx';
 import { TryPanel } from './views/TryPanel.tsx';
 import { comparedWith, runAll, type Tried, type Trying, tryOut } from './views/tryRun.ts';
@@ -57,6 +59,9 @@ function Process({ flow: written }: { flow: Flow }) {
   const controls = useControls();
   const { flow: set, ignored } = useMemo(() => withTweaks(written, controls), [written, controls]);
   const before = useMemo(() => runAll(set), [set]);
+  // what Simulate's panel changes a number with: the flow as written, as the controls set it, and the controls themselves
+  const edits: Edits = { written, base: set, controls, ignored };
+  const names = useCardNames();
   // Fenmyr's preview can ask for the spec, to put it on the board: the flow as the controls set it, without what is only
   // being tried, since the board doesn't say that yet
   useSpecReply(useMemo(() => specOf(before.flow, before.runs), [before]));
@@ -158,9 +163,16 @@ function Process({ flow: written }: { flow: Flow }) {
           className="grid min-w-0 flex-1 basis-[560px] content-start gap-3.5 px-5 pb-5 pt-4"
         >
           {!side && applied > 0 && <Applied n={applied} />}
-          <View tab={tab} flow={flow} runs={runs} trying={shown ? trying : undefined} onTry={trying.add} />
+          <View
+            tab={tab}
+            flow={flow}
+            runs={runs}
+            trying={shown ? trying : undefined}
+            onTry={trying.add}
+            edits={edits}
+          />
         </div>
-        {tab === 'simulate' && <SimAssumes flow={flow} />}
+        {tab === 'simulate' && <SimAssumes flow={flow} edits={edits} names={names} />}
         {side && open && <TryPanel ref={el => arrive(el, 'in')} trying={trying} close={() => ask(false)} />}
       </div>
       {ignored.length > 0 && <Ignored list={ignored} />}
@@ -168,8 +180,15 @@ function Process({ flow: written }: { flow: Flow }) {
   );
 }
 
-function View(props: { tab: Tab; flow: Flow; runs: Outcome[]; trying: Trying | undefined; onTry: (t: Try) => void }) {
-  const { tab, flow, runs, trying, onTry } = props;
+function View(props: {
+  tab: Tab;
+  flow: Flow;
+  runs: Outcome[];
+  trying: Trying | undefined;
+  onTry: (t: Try) => void;
+  edits: Edits;
+}) {
+  const { tab, flow, runs, trying, onTry, edits } = props;
   switch (tab) {
     case 'walk': {
       const compared = trying?.trial.compared;
@@ -181,7 +200,7 @@ function View(props: { tab: Tab; flow: Flow; runs: Outcome[]; trying: Trying | u
     case 'time':
       return <Time flow={flow} runs={runs} trying={trying} onTry={onTry} />;
     case 'simulate':
-      return <Simulate flow={flow} />;
+      return <Simulate flow={flow} edits={edits} />;
     case 'roles':
       return <Roles flow={flow} runs={runs} trying={trying} />;
     case 'spec':

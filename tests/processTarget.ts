@@ -257,7 +257,8 @@ try {
   assert.strictEqual(kept['flow.actual.from'].value, 288);
   assert.strictEqual(kept['flow.actual.to'].value, 432);
   assert.deepStrictEqual(kept.cases, { kind: 'custom', label: 'Cases', value: null }, 'and keeps the control it had');
-  assert.strictEqual(await page.locator('.kb-keep').count(), 0, 'with nothing left to keep');
+  // the bar is drawn again once the host has said the file is written, which is after the file is there
+  await until(async () => (await page.locator('.kb-keep').count()) === 0, 'with nothing left to keep');
   await rebuild();
   await goTo('Time', headline);
   assert.deepStrictEqual(

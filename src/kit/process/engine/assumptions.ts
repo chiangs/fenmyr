@@ -88,7 +88,7 @@ export function assumptions(flow: Flow): Assumption[] {
         value: s.share,
         from: s.from,
         cards: s.cards,
-        ...(s.from === 'control' || s.from === 'request' ? { source: s.from } : {}),
+        ...(s.from === 'control' || s.from === 'request' || s.from === 'moved' ? { source: s.from } : {}),
         guess: s.from === 'guess' || s.from === 'even',
       });
     const person = flow.people.find(p => p.id === step.by);

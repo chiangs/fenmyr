@@ -8,11 +8,11 @@ import { notOne, overOne } from './volume.ts';
 
 type Problem = { at: string; what: string };
 
-/** Where a choice's share is from: `control` one the person set with a control, `cards` a number the cards said, `request`
- *  one the person gave in a request that no card says, `guess` one with none of them behind it, `rest` the only choice with
- *  none given getting what the others leave, and `even` several with none given sharing that evenly. A guess and `even` are
- *  guesses. */
-export type ShareFrom = 'control' | 'cards' | 'request' | 'guess' | 'rest' | 'even';
+/** Where a choice's share is from: `control` one the person set with a control, `moved` one that moved with it so that the
+ *  step still adds up to 1, `cards` a number the cards said, `request` one the person gave in a request that no card says,
+ *  `guess` one with none of them behind it, `rest` the only choice with none given getting what the others leave, and `even`
+ *  several with none given sharing that evenly. A guess and `even` are guesses. */
+export type ShareFrom = 'control' | 'moved' | 'cards' | 'request' | 'guess' | 'rest' | 'even';
 export type ChoiceShare = { choice: string; share: number; from: ShareFrom; cards: string[] };
 
 type Group = { choice: string; optional: boolean; says: { move: string; share: Share }[] };
@@ -21,8 +21,6 @@ const round = (v: number): number => Math.round(v * 1e9) / 1e9;
 const total = (groups: Group[]): number => round(groups.reduce((sum, g) => sum + (g.says[0]?.share.of ?? 0), 0));
 const unique = (list: string[]): string[] => [...new Set(list)];
 
-/** What the shares said for the choices of the moves out of `step` add up to, the number each choice said once. */
-export const saidAt = (moves: readonly Move[], step: string): number => total(choicesOf(moves, step));
 /** The share said for the choice of `move`, which its moves carry as one number: the first of them that says one. */
 export const saidFor = (moves: readonly Move[], move: Move): Share | undefined =>
   choicesOf(moves, move.from).find(g => g.choice === move.choice)?.says[0]?.share;
@@ -82,11 +80,13 @@ export function sharesAt(flow: Flow, step: string): ChoiceShare[] {
       const sources = g.says.map(s => s.share.source);
       const from = sources.includes('control')
         ? 'control'
-        : cards.length > 0
-          ? 'cards'
-          : sources.includes('request')
-            ? 'request'
-            : 'guess';
+        : sources.includes('moved')
+          ? 'moved'
+          : cards.length > 0
+            ? 'cards'
+            : sources.includes('request')
+              ? 'request'
+              : 'guess';
       return { choice: g.choice, share: said.share.of, from, cards };
     }
     if (g.optional) return { choice: g.choice, share: 0, from: 'guess', cards: [] };

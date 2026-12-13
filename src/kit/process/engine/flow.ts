@@ -56,6 +56,8 @@
 // - A number no card says can still be one the person said: `source` is `request` for one the person gave in the words of
 //   a build's request (flow.json writes it with empty `cards`), and `control` for one a control they moved set, which only
 //   the flow the controls give has (tweaks.ts). A number with `cards` or a `source` was said; one with neither is a guess.
+//   `moved` is a share that moved with one the person set so that the choices of its step still add up to 1 (shareMoves.ts),
+//   which also only that flow has, and which keeps the cards that said what it was.
 // - A person with a limit has a queue when many cases share one clock (simulate.ts; a case run alone has none). A step of
 //   theirs waits in it from the hour it is reached, or a join lets it go, and has not started: no messages, reminders or
 //   `takes` until it does. The first in the queue goes first, by the hour the step was reached and at one hour the case that
@@ -138,7 +140,7 @@ export type Case = Part & {
 export type Target = { hours: Hours; cards: string[] };
 export type Actual = { from: Hours; to: Hours; cards: string[] };
 
-export type Source = 'request' | 'control';
+export type Source = 'request' | 'control' | 'moved';
 type Said = { cards: string[]; source?: Source };
 
 export type Volume = Said & { perWeek: number; weeks: number; one: string; many: string };

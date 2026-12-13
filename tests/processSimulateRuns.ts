@@ -48,10 +48,9 @@ try {
       );
       assert.strictEqual(seen.status.length, 2, 'the new result is said once, as the first was');
       assert.strictEqual(seen.status[1], `${sayOf(wanted).headline}. ${sayOf(wanted).count}`);
-      assert.strictEqual(
-        await text(assumes.locator('li').first()),
-        'How many come in 24 ideas a week for 26 weeks You set this',
-      );
+      const first = assumes.locator('ul[aria-label="Numbers"] > li').first();
+      assert.strictEqual(await first.getByLabel('How many ideas a week').inputValue(), '24');
+      assert.match(await text(first), /^How many come in .* You set this/);
       longest = seen.gap;
       work = seen.work;
     },

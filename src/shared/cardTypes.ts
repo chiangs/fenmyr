@@ -342,13 +342,14 @@ export const missedOf = (type: string): readonly Missed[] => traits(type).missed
 
 type Named = { type: string };
 
-// what a line with room for one name calls a card: the first line of what calls it, else its kind, with a mark where a long
-// one is cut
+// what a line with room for one name calls a card: the first line of what calls it, else (cardName) its kind, with a mark where
+// a long one is cut; calledName is none when nothing calls it
 const NAME_ROOM = 40;
-export function cardName(c: Named) {
-  const name = calledBy(c).split('\n')[0] || labelOf(c.type);
+export function calledName(c: Named) {
+  const name = calledBy(c).split('\n')[0] ?? '';
   return name.length > NAME_ROOM ? `${name.slice(0, NAME_ROOM - 1).trimEnd()}…` : name;
 }
+export const cardName = (c: Named) => calledName(c) || labelOf(c.type);
 
 // "note" or "notes"; a kanban is a collection by type, but people call it a kanban
 export function nounOf(c: Named, n: number) {

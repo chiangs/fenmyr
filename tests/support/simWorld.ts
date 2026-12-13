@@ -13,6 +13,7 @@ import { doneAll } from '../../src/kit/process/views/simDone.ts';
 import { defaultEnd, figuresOf } from '../../src/kit/process/views/simFigures.ts';
 import { linesOf } from '../../src/kit/process/views/simLines.ts';
 import { sayOf } from '../../src/kit/process/views/simWords.ts';
+import type { Card } from '../../src/shared/model.ts';
 import { launch } from './launch.ts';
 import { buildFlow } from './prototype.ts';
 import { readFlow } from './readFlow.ts';
@@ -134,10 +135,10 @@ export async function simWorld() {
 
   // a board for a process prototype, opened and given the flow as a build would write it
   let made = 0;
-  const open = async (flow: unknown, heading: string) => {
+  const open = async (flow: unknown, heading: string, cards: Card[] = []) => {
     const name = `Pilots ${++made}`;
     const dir = await page.evaluate(
-      async ({ repo, name }) => {
+      async ({ repo, name, cards }) => {
         const proto = await window.Fenmyr.protoCreate({ root: repo, name, stack: 'react', kind: 'process' });
         await window.Fenmyr.save({
           id: name,
@@ -145,17 +146,44 @@ export async function simWorld() {
           folder: 'pf',
           kind: 'prototype',
           proto: { ...proto, device: 'desktop' },
-          cards: [],
+          cards,
           wires: [],
           tray: [],
         });
         await window.__fenmyr.refreshBoards();
         return proto.dir;
       },
-      { repo, name },
+      { repo, name, cards },
     );
     await page.evaluate(id => window.__fenmyr.openBoard(id), name);
     await buildFlow(page, repo, dir, `${JSON.stringify(flow, null, 2)}\n`, heading);
+    return {
+      board: name,
+      flowFile: path.join(repo, dir, 'src', 'flow.json'),
+      tweaks: path.join(repo, dir, 'src', 'tweaks.json'),
+    };
+  };
+  // the preview built again, as the refresh button does, and shown once the new page is up: the old one still has the words
+  const rebuild = async (heading: string) => {
+    const loaded = page.waitForEvent('framenavigated', f => f.url().startsWith('fenmyrpreview:'));
+    await page.click('[data-pv="refresh"]');
+    await loaded;
+    await frame.getByRole('heading', { level: 1, name: heading }).waitFor({ timeout: 20000 });
+  };
+  // a board opened before, shown once its preview is up
+  const reopen = async (id: string, heading: string) => {
+    const loaded = page.waitForEvent('framenavigated', f => f.url().startsWith('fenmyrpreview:'));
+    await page.evaluate(to => window.__fenmyr.openBoard(to), id);
+    await loaded;
+    await frame.getByRole('heading', { level: 1, name: heading }).waitFor({ timeout: 20000 });
+  };
+  const tweaksOf = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
+  // a box typed in and left, by Enter or by Tab
+  const setBox = async (box: Locator, value: string, key: 'Enter' | 'Tab' = 'Enter') => {
+    await box.focus();
+    await box.fill(value);
+    await box.press(key);
+    await quiet(page, { motion: false });
   };
   // the project and folder a prototype board goes in, and a window tall enough that a screenshot has all of the preview
   const start = async () => {
@@ -310,6 +338,10 @@ export async function simWorld() {
     widthTo,
     shot,
     open,
+    rebuild,
+    reopen,
+    tweaksOf,
+    setBox,
     start,
     pilots,
     given,

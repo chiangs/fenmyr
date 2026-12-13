@@ -1,5 +1,5 @@
 import { show } from './cond.ts';
-import type { Field, Flow, Handles, Meets, Mix, Move, Volume } from './flow.ts';
+import type { Field, Flow, Handles, Meets, Mix, Move, Source, Volume } from './flow.ts';
 import { isSaid } from './volume.ts';
 import { stepName } from './words.ts';
 
@@ -46,7 +46,7 @@ export function mixValues(flow: Flow, field: Field, mix: Mix): string {
 const mixText = (flow: Flow, field: Field, mix: Mix): string => `${field.label} is ${mixValues(flow, field, mix)}`;
 
 /** `text` as it is said: left as it is when somebody said it, and marked when nobody did. */
-const said = (n: { cards: string[]; source?: 'request' | 'control' }, text: string): string =>
+const said = (n: { cards: string[]; source?: Source }, text: string): string =>
   isSaid(n) ? text : `${text} (a guess)`;
 
 // the move that carries the share of each choice at each step, the first that has one, in the order the flow lists them
