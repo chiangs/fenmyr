@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { parseFlow } from '../kit/process/engine/parse.ts';
-import { readTries, type Try, triesMade } from '../kit/process/engine/tries.ts';
+import { readTries } from '../kit/process/engine/readTries.ts';
+import type { Try } from '../kit/process/engine/tries.ts';
+import { triesMade } from '../kit/process/engine/triesMade.ts';
 import { controlValues, withTweaks } from '../kit/process/engine/tweaks.ts';
 import { HostError } from '../shared/hostError.ts';
 import { readTriedChanges, type TriedChange } from '../shared/triedChanges.ts';

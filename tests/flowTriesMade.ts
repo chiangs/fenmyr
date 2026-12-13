@@ -8,7 +8,9 @@
 // given are never changed.
 import assert from 'node:assert';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { applyTries, readTries, type Try, triesMade } from '../src/kit/process/engine/tries.ts';
+import { readTries } from '../src/kit/process/engine/readTries.ts';
+import { applyTries, type Try } from '../src/kit/process/engine/tries.ts';
+import { triesMade } from '../src/kit/process/engine/triesMade.ts';
 import { controlValues, withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { checks } from './support/checks.ts';
 import { expenseCards } from './support/expenseCards.ts';

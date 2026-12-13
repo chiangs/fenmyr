@@ -1,4 +1,6 @@
 import type { Flow } from '../engine/flow.ts';
+import { routeTaken } from '../engine/routeTry.ts';
+import { shareChanges } from '../engine/shareTry.ts';
 import { startedBy } from '../engine/sooner.ts';
 import type { Try } from '../engine/tries.ts';
 import { drawn } from './tryDraw.ts';
@@ -23,7 +25,9 @@ type Parted = { cards: string[] };
 
 // the parts of the flow a change touches: the one it changes, and for a skipped step the moves into it, whose way on changes.
 // A step started sooner has the step it starts after, the moves into it, which go on, the moves it is started by and the
-// steps it leads to, which now wait for it.
+// steps it leads to, which now wait for it. A limit has the person and the cards that said what they could take on. A share has
+// the step, the wires of each choice whose share changes and the cards that said it, and a shorter way the step, the wires it
+// takes cases from with the cards that said how often they are taken, and the step or end it goes to.
 function touched(flow: Flow, t: Try): Parted[] {
   switch (t.kind) {
     case 'number':
@@ -47,6 +51,24 @@ function touched(flow: Flow, t: Try): Parted[] {
       return flow.messages.filter(m => m.id === t.message);
     case 'grant':
       return flow.people.filter(p => p.id === t.person);
+    case 'limit':
+      return flow.people
+        .filter(p => p.id === t.person)
+        .flatMap(p => [p, ...(p.handles ? [p.handles] : []), ...(p.meets ? [p.meets] : [])]);
+    case 'share': {
+      const changed = new Set(shareChanges(flow, t).map(c => c.choice));
+      const moves = flow.moves.filter(m => m.from === t.step && m.choice !== undefined && changed.has(m.choice));
+      return [...flow.steps.filter(s => s.id === t.step), ...moves, ...moves.flatMap(m => m.share ?? [])];
+    }
+    case 'route': {
+      const taken = routeTaken(flow, t);
+      return [
+        ...flow.steps.filter(s => s.id === t.step),
+        ...taken,
+        ...taken.flatMap(m => m.share ?? []),
+        ...[...flow.steps, ...flow.ends].filter(x => x.id === t.to),
+      ];
+    }
     default: {
       const unhandled: never = t;
       return unhandled;

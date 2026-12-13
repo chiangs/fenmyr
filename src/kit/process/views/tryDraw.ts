@@ -1,11 +1,16 @@
 import type { Flow, Move } from '../engine/flow.ts';
+import { percent } from '../engine/numberWords.ts';
+import { routeFlow } from '../engine/routeTry.ts';
+import { sharesAt } from '../engine/shares.ts';
+import { shareChanges } from '../engine/shareTry.ts';
 import { soonerFlow, startedBy } from '../engine/sooner.ts';
 import type { Try } from '../engine/tries.ts';
 import { stepName, targetName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
 
-// What Myra is told to draw when the changes tried are put on the board, for the two that are a wire more or less and not
-// words on a card or a wire: a step started sooner and a path turned off. Each part is named as the process names it with
+// What Myra is told to draw when the changes tried are put on the board, for the ones that are a wire more or less and not
+// words on a card: a step started sooner, a path turned off and a shorter way. How often a choice is made is said on its wire
+// as the build reads it back, "Sent back, 15%", for each choice whose number the change sets. Each part is named as the process names it with
 // the id of its card, so she can find it, and the wires are what the board has before the change. Pure, so Node can read it.
 
 const cardOf = (flow: Flow, id: string): string | undefined =>
@@ -61,7 +66,43 @@ function off(flow: Flow, id: string): string[] {
   return [...gone, `nothing else reaches ${cards}, so take ${which} off too (removing a card waits for their yes)`];
 }
 
-/** What to draw on the board for `t`, made to `flow` as the board has it: empty for a change that is not a wire more or less. */
+// the words a wire has for a choice that is made so often: "Sent back, 15%", which a build reads back as the choice and its share
+const shareWords = (choice: string, of: number): string => `“${choice}, ${percent(of)}”`;
+
+// The choices whose share the change sets, each as its wire says it, on the wires from the step or in the card that says how
+// often. A choice that takes what is left has no number to say.
+function share(flow: Flow, t: Extract<Try, { kind: 'share' }>): string {
+  const words = shareChanges(flow, t)
+    .filter(c => c.said)
+    .map(c => shareWords(c.choice, c.now));
+  if (words.length === 0) return '';
+  return `Say how often on the wires from ${named(flow, t.step)}: ${andList(words)}, or in the card that says how often.`;
+}
+
+// A wire from the step to where the shorter way goes, with its choice and how often it is taken, and the wire it takes cases
+// from says how often it is taken now. A way on that had no words is one of two now and takes the name of where it goes.
+function route(flow: Flow, t: Extract<Try, { kind: 'route' }>): string[] {
+  const made = routeFlow(flow, t);
+  if (typeof made === 'string') return [];
+  const shares = sharesAt(made, t.step);
+  const going = shares.find(s => s.choice === t.words.trim());
+  const left = t.choice === undefined ? undefined : shares.find(s => s.choice === t.choice);
+  const parts = [
+    `a Flow wire from ${named(flow, t.step)} to ${named(flow, t.to)} with the words ${shareWords(t.words.trim(), going?.share ?? t.of)}`,
+  ];
+  if (left) parts.push(`the wire for “${t.choice}” now says ${shareWords(left.choice, left.share)}`);
+  const way = t.choice === undefined ? flow.moves.find(m => m.from === t.step) : undefined;
+  if (way) {
+    const [to] = way.to;
+    const words = way.to.map(x => targetName(flow, x)).join(' and ');
+    const wired = to === undefined ? named(flow, t.step) : `${named(flow, t.step)} to ${named(flow, to)}`;
+    parts.push(`the wire from ${wired} gets the words “${words}”, since ${stepName(flow, t.step)} has two ways on now`);
+  }
+  return parts;
+}
+
+/** What to draw on the board for `t`, made to `flow` as the board has it: empty for a change that is not a wire more or less,
+ *  and for a share what to say on the wires. */
 export function drawn(flow: Flow, t: Try): string {
   switch (t.kind) {
     case 'sooner':
@@ -69,11 +110,18 @@ export function drawn(flow: Flow, t: Try): string {
       const parts = t.kind === 'sooner' ? sooner(flow, t.step, t.after) : off(flow, t.move);
       return parts.length > 0 ? `Draw it: ${parts.join('; ')}.` : '';
     }
+    case 'share':
+      return share(flow, t);
+    case 'route': {
+      const parts = route(flow, t);
+      return parts.length > 0 ? `Draw it: ${parts.join('; ')}.` : '';
+    }
     case 'number':
     case 'skip':
     case 'give':
     case 'tell':
     case 'grant':
+    case 'limit':
       return '';
     default: {
       const unhandled: never = t;

@@ -184,6 +184,9 @@ try {
     'Turn a path off',
     'Tell someone else',
     'Grant an authority',
+    'Change what someone takes on',
+    'Change how often a choice is made',
+    'Send some cases a shorter way',
   ]);
   assert.match(
     await text(panel),
