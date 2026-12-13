@@ -2,7 +2,6 @@ import { type Assumption, assumptions } from '../engine/assumptions.ts';
 import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
 import { handlesWords, meetsWords, mixValues, percent, volumeText } from '../engine/numberWords.ts';
-import { isFull } from '../engine/shareMoves.ts';
 import { sharesAt } from '../engine/shares.ts';
 import { personName, stepName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
@@ -23,8 +22,8 @@ export type Edit =
   | { kind: 'meets'; person: string; name: string; everyWeeks: number; upTo: number };
 
 /** One number: `key` is the same for the same number in another flow of the process, `edit` what changes it (none when a change
- *  being tried sets it, or it is no number to change), `was` what the cards or the request said where the person set another,
- *  and `note` what the person should know of the row. */
+ *  being tried sets it, or it is no number to change), and `was` what the cards or the request said where the person set
+ *  another. */
 export type Row = {
   key: string;
   label: string;
@@ -33,7 +32,6 @@ export type Row = {
   guess: boolean;
   edit?: Edit;
   was?: string;
-  note?: string;
 };
 /** Someone with no limit, and what they had before the person took it away, when they had one. */
 type Free = { id: string; name: string; was?: string };
@@ -193,12 +191,8 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
       const { edit: _tried, ...rest } = row;
       return [{ ...rest, where: 'Set by a change you are trying' }];
     }
-    const note =
-      a.kind === 'choice' && a.source === 'control' && written && isFull(written.moves, a.id)
-        ? `The others after ${stepName(flow, a.id)} moved with it, in proportion, so they still add up to 100%`
-        : undefined;
     const told = written && a.source === 'control' ? wasLine(written, before, names) : undefined;
-    return [{ ...row, ...(told ? { was: told } : {}), ...(note ? { note } : {}) }];
+    return [{ ...row, ...(told ? { was: told } : {}) }];
   });
   const guesses = rows.filter(r => r.guess).length;
   const free = list.flatMap(a => {

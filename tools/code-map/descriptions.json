@@ -1547,6 +1547,7 @@
     "tests/processSimulate.ts": "Tests a process prototype's Simulate tab in the preview: opened by arrow key, what it says against the engine, the chart by keyboard and as a table, the end chosen, a phone, rules, and no volume.",
     "tests/processSimulateRuns.ts": "Tests how a process preview's Simulate tab works its runs out: a control changed mid-run, changed again, the tab left, the longest the page is held up, and a change being tried.",
     "tests/processSimulateEdit.ts": "Tests that a process preview's Simulate tab changes each number it assumes where it is shown, by keyboard and pointer: set, refused, put back, a limit taken away or given, and a phone.",
+    "tests/processSimulateHeld.ts": "Tests what a process preview does with a number the person set when it is built again or another prototype opens: put back follows its card, unkept stays, and none reaches another prototype.",
     "tests/processSimulateKept.ts": "Tests that a process preview's Simulate tab keeps what a person set with Keep these values, a later build, shares that move together, and a flow with no volume that takes its first number in a box.",
     "tests/processSimulateFrom.ts": "Tests that a process preview's Simulate tab names the card each number came from as the board calls it, follows a rename or a removed card, and sends the preview only the cards the flow names.",
     "tests/support/simPilots.ts": "The AI pilot ideas flow and a busy expense flow for the tests of Simulate, with the changes a test makes to them, read and run 100 times as Simulate does.",

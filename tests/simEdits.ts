@@ -210,7 +210,7 @@ await c.check('what the flow would not take is said before it is set, with the e
 });
 
 await c.check(
-  'a row the person changed says what it was and the others that moved with it, and none is a guess',
+  'a row the person changed says what it was, the others say they moved with it, and none is a guess',
   () => {
     const moved = edits(full, { [DECLINE]: 0.3 });
     const { rows } = assumedOf(moved.base, { written: full, base: moved.base });
@@ -219,10 +219,6 @@ await c.check(
     );
     assert.deepEqual([decline?.value, decline?.where, decline?.guess], ['30%', 'You set this', false]);
     assert.equal(decline?.was, 'Was 20%. No card says how often');
-    assert.equal(
-      decline?.note,
-      'The others after Triage the idea moved with it, in proportion, so they still add up to 100%',
-    );
     assert.deepEqual(
       [detail?.value, detail?.where, detail?.guess],
       ['30.6%', 'Moves with Decline so these add up to 100%', false],
@@ -232,7 +228,7 @@ await c.check(
     assert.equal(detail?.edit?.kind, 'share', 'and the others can still be set');
     const none = assumedOf(edits(open).base, { written: open });
     assert.ok(
-      none.rows.every(r => r.was === undefined && r.note === undefined),
+      none.rows.every(r => r.was === undefined),
       'a flow nothing set has neither',
     );
   },

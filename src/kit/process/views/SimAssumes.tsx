@@ -113,12 +113,23 @@ function RowItem({ row, edits }: { row: Row; edits: Edits }) {
         )}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">{control}</div>
-      <span className={`text-xs ${muted}`}>{row.where}</span>
-      {row.note && <span className={`text-xs ${muted}`}>{row.note}</span>}
-      {(row.was || away) && (
+      <span className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs ${muted}`}>
+        {row.where}
+        {away && (
+          <button
+            type="button"
+            aria-label={`Take away ${away.name}’s limit`}
+            onClick={() => applyTo(edits, awayUpdate(away.person, away.kind))}
+            className={link}
+          >
+            Take away
+          </button>
+        )}
+      </span>
+      {row.was && (
         <span className={`flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs ${muted}`}>
           {row.was}
-          {row.was && edit && (
+          {edit && (
             <button
               type="button"
               aria-label={`Put back ${row.label}`}
@@ -126,16 +137,6 @@ function RowItem({ row, edits }: { row: Row; edits: Edits }) {
               className={link}
             >
               Put back
-            </button>
-          )}
-          {away && (
-            <button
-              type="button"
-              aria-label={`Take away ${away.name}’s limit`}
-              onClick={() => applyTo(edits, awayUpdate(away.person, away.kind))}
-              className={link}
-            >
-              Take away the limit
             </button>
           )}
         </span>

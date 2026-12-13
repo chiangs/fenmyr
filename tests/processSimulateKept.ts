@@ -125,10 +125,6 @@ try {
       await youSet('Decline, after Triage the idea');
       await w.expectPage(run(flow, { 'flow.moves.triage-decline.share': 0.3 }), 'decline 30');
       assert.deepStrictEqual(await values(), ['30.6', '30', '39.4']);
-      assert.match(
-        await rowText('Decline, after Triage the idea'),
-        /The others after Triage the idea moved with it, in proportion/,
-      );
       assert.match(await rowText(SENT), /Moves with Decline so these add up to 100%/);
       assert.match(await rowText('Pass on, after Triage the idea'), /Moves with Decline so these add up to 100%/);
       assert.ok(!(await rowText(SENT)).includes('You set this'), 'the ones that moved are not the person’s');

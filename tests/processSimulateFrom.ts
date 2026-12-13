@@ -15,7 +15,7 @@ const c = checks();
 const rows = assumes.locator('ul[aria-label="Numbers"] > li');
 const where = (label: string) => rows.filter({ hasText: new RegExp(`^${label}`) });
 const said = async (label: string) => (await text(where(label))).replace(label, '').trim();
-const fromOf = async (label: string) => (await said(label)).match(/From .*?(?= Take away the limit| Put back|$)/)?.[0];
+const fromOf = async (label: string) => (await said(label)).match(/From .*?(?= Take away| Put back|$)/)?.[0];
 const wait = (label: string, words: string) =>
   until(async () => (await fromOf(label)) === words, `${label} does not say ${words}`);
 

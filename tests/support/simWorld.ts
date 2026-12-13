@@ -170,6 +170,13 @@ export async function simWorld() {
     await loaded;
     await frame.getByRole('heading', { level: 1, name: heading }).waitFor({ timeout: 20000 });
   };
+  // a board opened before, shown once its preview is up
+  const reopen = async (id: string, heading: string) => {
+    const loaded = page.waitForEvent('framenavigated', f => f.url().startsWith('fenmyrpreview:'));
+    await page.evaluate(to => window.__fenmyr.openBoard(to), id);
+    await loaded;
+    await frame.getByRole('heading', { level: 1, name: heading }).waitFor({ timeout: 20000 });
+  };
   const tweaksOf = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
   // a box typed in and left, by Enter or by Tab
   const setBox = async (box: Locator, value: string, key: 'Enter' | 'Tab' = 'Enter') => {
@@ -332,6 +339,7 @@ export async function simWorld() {
     shot,
     open,
     rebuild,
+    reopen,
     tweaksOf,
     setBox,
     start,

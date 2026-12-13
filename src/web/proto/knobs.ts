@@ -20,6 +20,9 @@ let knobs: Record<string, Knob> = {};
 // The times and numbers a process prototype's views set for the process (src/kit/process/views/Planned.tsx), which no
 // tweaks.json need list (knobNames.ts): these are the keys made so since tweaks.json was read, which Reset takes away again.
 const made = new Set<string>();
+// The kept ones that were put back to what the flow itself says: Keep leaves them out of tweaks.json, so that a later build's
+// number is the one that runs, and Reset brings them back.
+let dropped: Record<string, Knob> = {};
 let current: Record<string, unknown> = {};
 let saved = '';
 let where: { root: string; dir: string } | null = null;
@@ -136,8 +139,12 @@ const field = (
   }
 };
 
+// the values as one text, whatever order they were set in
+const textOf = (values: Record<string, unknown>) =>
+  JSON.stringify(Object.fromEntries(Object.entries(values).sort(([a], [b]) => (a < b ? -1 : 1))));
+
 // moved but not kept: a capture waits for these, since they are not in any commit
-export const knobsChanged = () => JSON.stringify(current) !== saved;
+export const knobsChanged = () => textOf(current) !== saved;
 
 // Reset and Keep, shown once something was moved; drawn on their own so a slider being dragged is never replaced
 function drawActs(el: HTMLElement) {
@@ -173,13 +180,15 @@ export function showCaptured(el: HTMLElement, raw: string) {
   placeSegs(el);
 }
 
-// `gone` are controls with no value now, which the frame is told of since it adds what it is sent to what it has
+// `gone` are controls with no value now, which the frame is told of since it adds what it is sent to what it has, as it is of
+// the ones put back, which a frame just loaded still has from tweaks.json
 export function sendTweaks(frame: HTMLIFrameElement | null, gone: string[] = []) {
-  const none = Object.fromEntries(gone.map(key => [key, undefined]));
+  const none = Object.fromEntries([...gone, ...Object.keys(dropped)].map(key => [key, undefined]));
   frame?.contentWindow?.postMessage({ fenmyrTweaks: { ...none, ...current } }, '*');
 }
 
-// after each build: the controls in tweaks.json, keeping what was moved but not yet kept
+// after each build: the controls in tweaks.json, keeping what was moved but not yet kept in this prototype. Another one's is
+// let go, since two can have controls of the same names.
 export async function loadKnobs(
   el: HTMLElement,
   at: { root: string; dir: string; files: string[] },
@@ -187,15 +196,25 @@ export async function loadKnobs(
   kept: () => void,
 ) {
   const { root, dir, files } = at;
+  const same = where?.root === root && where.dir === dir,
+    before = same ? current : {},
+    unkept = same ? Object.entries(knobs).filter(([key]) => made.has(key)) : [],
+    back = same ? Object.keys(dropped) : [];
   where = { root, dir };
   made.clear();
+  dropped = {};
   const raw = files.includes('src/tweaks.json')
     ? await Fenmyr.protoRead({ root, dir, file: 'src/tweaks.json' }).catch(() => '{}')
     : '{}';
   knobs = readKnobs(raw);
-  const before = current;
+  saved = textOf(Object.fromEntries(Object.entries(knobs).map(([key, k]) => [key, k.value])));
+  for (const key of back) drop(key);
+  for (const [key, k] of unkept)
+    if (!(key in knobs)) {
+      knobs[key] = k;
+      made.add(key);
+    }
   current = Object.fromEntries(Object.entries(knobs).map(([key, k]) => [key, key in before ? before[key] : k.value]));
-  saved = JSON.stringify(Object.fromEntries(Object.entries(knobs).map(([key, k]) => [key, k.value])));
   draw(el);
   el.oninput = e => {
     const input = e.target instanceof HTMLInputElement ? e.target : null,
@@ -256,6 +275,8 @@ export async function loadKnobs(
       const gone = [...made];
       for (const key of gone) delete knobs[key];
       made.clear();
+      knobs = { ...knobs, ...dropped };
+      dropped = {};
       current = { ...JSON.parse(saved) };
       sendTweaks(frame(), gone);
       draw(el);
@@ -266,27 +287,38 @@ export async function loadKnobs(
       knobs = Object.fromEntries(
         Object.entries(knobs).map(([key, k]) => [key, readKnob({ ...k, value: current[key] }) ?? k]),
       );
-      saved = JSON.stringify(current);
+      saved = textOf(current);
       made.clear();
+      dropped = {};
       draw(el);
       kept();
     }
   };
 }
 
-// a custom control inside the frame moved: its value is kept with the rest. `own`: it was put back to the flow's own value, so a
-// control that was made by the frame and never kept is nothing to keep and goes
+// a control the frame made is put back: one that was kept is held in `dropped` until Keep or Reset
+function drop(key: string) {
+  const k = knobs[key];
+  if (k && !made.delete(key)) dropped[key] = k;
+  delete knobs[key];
+  delete current[key];
+}
+
+// a custom control inside the frame moved: its value is kept with the rest. `own`: it was put back to the flow's own value, so
+// there is nothing to keep of it
 export function tweakFromFrame(el: HTMLElement, key: string, value: string, own = false) {
-  if (own && made.has(key)) {
-    made.delete(key);
-    delete knobs[key];
-    delete current[key];
+  const label = ownKnobLabel(key);
+  if (own && !(key in knobs)) return;
+  if (own && label !== undefined && knobs[key]?.kind === 'custom') {
+    drop(key);
     draw(el);
     return;
   }
-  if (own && !(key in knobs)) return;
-  const label = ownKnobLabel(key);
-  if (!(key in knobs) && label !== undefined) {
+  const was = dropped[key];
+  if (was) {
+    knobs[key] = was;
+    delete dropped[key];
+  } else if (!(key in knobs) && label !== undefined) {
     knobs[key] = { kind: 'custom', label, value: undefined };
     made.add(key);
   }

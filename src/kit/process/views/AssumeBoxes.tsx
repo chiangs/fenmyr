@@ -13,8 +13,11 @@ import { type Edits, limitUpdate, readNumber, refusal, type Update, volumeUpdate
 export function applyTo(edits: Edits, update: Update): string | undefined {
   const why = refusal(edits, update);
   if (why !== undefined) return `Not taken: ${why}.`;
-  // what the flow already says is nothing to keep: a control that was never kept goes when it is set to it
-  const own = JSON.stringify(withTweaks(edits.written, update).flow) === JSON.stringify(edits.written);
+  // what the flow says without these controls is nothing to keep. A share set to what it was is, while another set at its step
+  // would move it
+  const rest = Object.fromEntries(Object.entries(edits.controls).filter(([key]) => !(key in update)));
+  const flowText = (controls: Update) => JSON.stringify(withTweaks(edits.written, controls).flow);
+  const own = flowText({ ...rest, ...update }) === flowText(rest);
   for (const [key, value] of Object.entries(update)) setControl(key, value, own);
   return undefined;
 }

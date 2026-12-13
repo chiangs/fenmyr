@@ -153,7 +153,7 @@ try {
     assert.strictEqual(shown.length, held.rows.length);
     held.rows.forEach((r, i) => {
       const guess = r.guess ? 'Guess' : '';
-      const away = r.edit?.kind === 'handles' || r.edit?.kind === 'meets' ? 'Take away the limit' : '';
+      const away = r.edit?.kind === 'handles' || r.edit?.kind === 'meets' ? 'Take away' : '';
       assert.ok(shown[i]?.words.startsWith(`${r.label}${guess}`), `row ${i} starts with ${r.label}`);
       assert.ok(shown[i]?.words.endsWith(`${r.where}${away}`), `row ${i} ends with ${r.where}`);
     });
