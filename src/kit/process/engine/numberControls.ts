@@ -1,6 +1,7 @@
 import type { Flow, Handles, Meets, Move, Person, Volume } from './flow.ts';
-import { saidAt, saidFor } from './shares.ts';
-import { DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_WEEKS, overOne, startedBy } from './volume.ts';
+import { isFull, settle } from './shareMoves.ts';
+import { saidFor } from './shares.ts';
+import { DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_WEEKS, startedBy } from './volume.ts';
 
 // The controls of the numbers a simulation is made from (flow.ts), which tweaks.ts hands each key that is not one of its
 // own. A key written after `flow.` as
@@ -63,28 +64,30 @@ function share(flow: Flow, was: Flow, id: string, v: unknown): Made {
   const move = flow.moves.find(m => m.id === id);
   if (!move) return `names no move ${id}`;
   const mates = group(flow.moves, move);
-  if (v === null) {
-    const moves = flow.moves.map(m => {
-      if (!mates.includes(m) || m.share === undefined) return m;
-      const { share: _gone, ...rest } = m;
-      return rest;
-    });
-    return { ...flow, moves };
-  }
+  const step = flow.steps.find(s => s.id === move.from)?.name ?? move.from;
+  const made = (moves: Move[]): Made => {
+    const settled = settle(moves, was.moves, move.from, step);
+    return typeof settled === 'string' ? settled : { ...flow, moves: settled };
+  };
+  if (v === null)
+    return made(
+      flow.moves.map(m => {
+        if (!mates.includes(m) || m.share === undefined) return m;
+        const { share: _gone, ...rest } = m;
+        return rest;
+      }),
+    );
   if (!isNumber(v) || v < 0 || v > 1) return 'needs a number from 0 to 1 (0.35 for 35%), or null to take it away';
   if (move.choice === undefined) return 'has no choice to give a share to: only a move with a choice has one';
   const before = was.moves.find(m => m.id === id);
-  if (before && saidFor(was.moves, before)?.of === v) return flow;
+  if (before && saidFor(was.moves, before)?.of === v && !isFull(was.moves, move.from)) return flow;
   const carriers = mates.filter(m => m.share !== undefined);
   const onto = carriers.length > 0 ? carriers : [move];
-  const moves = flow.moves.map(m =>
-    onto.includes(m) ? { ...m, share: { cards: [], ...m.share, of: v, source: 'control' as const } } : m,
+  return made(
+    flow.moves.map(m =>
+      onto.includes(m) ? { ...m, share: { cards: [], ...m.share, of: v, source: 'control' as const } } : m,
+    ),
   );
-  const sum = saidAt(moves, move.from);
-  const step = flow.steps.find(s => s.id === move.from)?.name ?? move.from;
-  return overOne(sum)
-    ? `would make the shares of the choices at ${step} add up to ${sum}, more than 1: lower another choice first`
-    : { ...flow, moves };
 }
 
 const edit = (flow: Flow, id: string, change: (p: Person) => Person): Flow => ({

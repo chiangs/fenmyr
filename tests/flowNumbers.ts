@@ -177,7 +177,7 @@ await c.check(
     // Pass 0.5 and Send back 0.2 are 0.7: Refuse to 0.4 makes 1.1, and to 0.3 makes exactly 1
     refused(
       { 'flow.moves.review-refused.share': 0.4 },
-      'would make the shares of the choices at Review add up to 1.1, more than 1: lower another choice first',
+      'would make the shares of the choices at Review add up to 110%, more than 100%: lower another choice first',
     );
     assert.equal(
       ok({ 'flow.moves.review-refused.share': 0.3 }).moves.find(m => m.id === 'review-refused')?.share?.of,

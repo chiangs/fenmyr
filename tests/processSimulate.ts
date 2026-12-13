@@ -140,13 +140,41 @@ try {
     await guessed.focus();
     await guessed.press('Enter');
     assert.strictEqual(await frame.locator('body').evaluate(() => document.activeElement?.id), 'assumes');
-    const held = assumedOf(pilots);
+    // no card of the flow is on this board, so each number says its card is no longer on it
+    const held = assumedOf(pilots, { names: {} });
     assert.strictEqual(await text(assumes.locator('p').first()), held.top);
-    const rows = await assumes.locator('li').evaluateAll(all => all.map(li => li.textContent ?? ''));
-    assert.deepStrictEqual(
-      rows,
-      held.rows.map(r => `${r.label}${r.guess ? 'Guess' : ''}${r.value}${r.where}`),
+    const rows = assumes.locator('ul[aria-label="Numbers"] > li');
+    const shown = await rows.evaluateAll(all =>
+      all.map(li => ({
+        words: li.textContent ?? '',
+        boxes: [...li.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')].map(b => b.value),
+      })),
     );
+    assert.strictEqual(shown.length, held.rows.length);
+    held.rows.forEach((r, i) => {
+      const guess = r.guess ? 'Guess' : '';
+      const away = r.edit?.kind === 'handles' || r.edit?.kind === 'meets' ? 'Take away the limit' : '';
+      assert.ok(shown[i]?.words.startsWith(`${r.label}${guess}`), `row ${i} starts with ${r.label}`);
+      assert.ok(shown[i]?.words.endsWith(`${r.where}${away}`), `row ${i} ends with ${r.where}`);
+    });
+    assert.deepStrictEqual(
+      shown.map(r => r.boxes),
+      [
+        ['6', '26'],
+        ['35'],
+        ['20'],
+        ['45'],
+        ['3', 'day'],
+        ['15'],
+        ['85'],
+        ['8', 'week'],
+        ['6', 'week'],
+        ['3', 'week'],
+        ['4', '10'],
+      ],
+      'each number is in a box, as the flow has it',
+    );
+    assert.strictEqual(held.rows[0]?.where, 'From a card no longer on the board');
     assert.strictEqual(await text(assumes.locator('p').last()), held.nolimit);
     assert.strictEqual(
       await assumes.getByText('Guess', { exact: true }).count(),

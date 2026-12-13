@@ -1,11 +1,13 @@
 import { useId, useState } from 'react';
 import type { Flow } from '../engine/flow.ts';
+import { VolumeStart } from './AssumeBoxes.tsx';
 import { caption, input, muted } from './look.ts';
 import { SimHow } from './SimHow.tsx';
 import { SimRules } from './SimRules.tsx';
 import { SimWaiting } from './SimWaiting.tsx';
 import { guessLine } from './simAssume.ts';
 import { type Done, namesOf } from './simDone.ts';
+import type { Edits } from './simEdits.ts';
 import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFigures.ts';
 import { emptyOf, sayOf } from './simWords.ts';
 import { useSimulation } from './useSimulation.ts';
@@ -15,7 +17,7 @@ import { useSimulation } from './useSimulation.ts';
 // again, until the new one is ready. The figures are for the cases that reach one end, the one that takes longest unless the
 // person picks another. What it assumes is the panel beside it (SimAssumes), and the line beside the headline that says how
 // much rests on guesses takes the keyboard there.
-export function Simulate({ flow }: { flow: Flow }) {
+export function Simulate({ flow, edits }: { flow: Flow; edits: Edits }) {
   const { done, working } = useSimulation(flow);
   const empty = emptyOf(flow);
   if (empty)
@@ -23,6 +25,7 @@ export function Simulate({ flow }: { flow: Flow }) {
       <div className="grid max-w-xl gap-1.5">
         <h2 className="m-0 text-xl font-bold leading-7">{empty.headline}</h2>
         <p className={`m-0 text-[13px] ${muted}`}>{empty.line}</p>
+        {flow.volume === undefined && <VolumeStart edits={edits} many={namesOf(flow).many} />}
       </div>
     );
   if (!done)

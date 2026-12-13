@@ -2,6 +2,7 @@ import type { Flow } from './flow.ts';
 import { withHowLong } from './howLong.ts';
 import { withNumber } from './numberControls.ts';
 import { fitValue, parseFlow } from './parse.ts';
+import { tidy } from './shareMoves.ts';
 
 // The flow as the prototype's controls set it. The controls are the entries of src/tweaks.json, which Fenmyr draws above
 // the preview and the person moves without a build. A control named `flow.<part>.<id>.<field>` sets one number or name
@@ -180,6 +181,8 @@ export function withTweaks(flow: Flow, tweaks: Record<string, unknown>): { flow:
       return typeof made === 'string';
     });
   }
+  const moves = tidy(out.moves, flow.moves);
+  if (moves !== out.moves) out = { ...out, moves };
   // nothing there, or null, is no cases of the person's own
   if (tweaks.cases !== undefined && tweaks.cases !== null) {
     const read = readCases(out, tweaks.cases);

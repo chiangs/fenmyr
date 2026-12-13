@@ -274,8 +274,17 @@ export async function loadKnobs(
   };
 }
 
-// a custom control inside the frame moved: its value is kept with the rest
-export function tweakFromFrame(el: HTMLElement, key: string, value: string) {
+// a custom control inside the frame moved: its value is kept with the rest. `own`: it was put back to the flow's own value, so a
+// control that was made by the frame and never kept is nothing to keep and goes
+export function tweakFromFrame(el: HTMLElement, key: string, value: string, own = false) {
+  if (own && made.has(key)) {
+    made.delete(key);
+    delete knobs[key];
+    delete current[key];
+    draw(el);
+    return;
+  }
+  if (own && !(key in knobs)) return;
   const label = ownKnobLabel(key);
   if (!(key in knobs) && label !== undefined) {
     knobs[key] = { kind: 'custom', label, value: undefined };
