@@ -15,6 +15,12 @@ const DASHES = ['', '8 4', '2 3'];
 
 export type Line = { person: string; name: string; values: number[]; colour: string; dash: string };
 
+/** The colour and dash pattern of the line drawn in place `i`. */
+export const lookOf = (i: number): { colour: string; dash: string } => ({
+  colour: COLOURS[i] ?? '#334155',
+  dash: DASHES[i] ?? '',
+});
+
 /** The people with a limit in the order a case meets them: by where their first step comes in the flow's order of steps. */
 export function metOrder(flow: Flow): string[] {
   return assumptions(flow).flatMap(a =>
@@ -69,9 +75,7 @@ export function linesOf({ flow, results, over }: Done): Line[] {
   const run = results[over.middleRun ?? 0];
   return drawn(flow, over).flatMap((person, i) => {
     const values = run?.queues.find(q => q.person === person)?.waiting;
-    return values
-      ? [{ person, name: personName(flow, person), values, colour: COLOURS[i] ?? '#334155', dash: DASHES[i] ?? '' }]
-      : [];
+    return values ? [{ person, name: personName(flow, person), values, ...lookOf(i) }] : [];
   });
 }
 

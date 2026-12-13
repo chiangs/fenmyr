@@ -2,18 +2,19 @@
 // while they go leaves the last result up as being worked out again and ends on the new flow's result, said once; a control
 // changed again before that ends on the last alone; leaving the tab stops the runs and coming back to a finished flow is at
 // once; the runs are made a few at a time, so the page is never held up for more than a small part of them (the longest is
-// printed); and a change being tried on Time is in the runs, with a note on this tab. (tests/processSimulate.ts has what the
-// tab says and how it is laid out.)
+// printed); and a change being tried on Time is in the runs as a column of its own. (tests/processSimulate.ts has what the tab
+// says and how it is laid out, and tests/processSimulateChanges.ts the columns.)
 import assert from 'node:assert';
-import { applyTries } from '../src/kit/process/engine/tries.ts';
+import { applyTries, type Try } from '../src/kit/process/engine/tries.ts';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
+import { columns } from './support/simChanges.ts';
 import { need, raw, simWorld, WIDE } from './support/simWorld.ts';
 
 const w = await simWorld();
-const { frame, text, tab, click, until, pilots, said, panel, headline, assumes, busy, again, loading } = w;
+const { frame, text, tab, click, until, pilots, said, headline, prose, assumes, busy, again, loading } = w;
 const c = checks();
 const withPerWeek = (perWeek: number) => withTweaks(pilots, { 'flow.volume.perWeek': perWeek }).flow;
 let longest = 0;
@@ -97,34 +98,47 @@ try {
     assert.ok(longest < work / 10, `the page was held up for ${held}`);
   });
 
-  await c.check('a change being tried is in the runs, with a note on this tab that it is', async () => {
-    await click(tab('Time'));
-    await click(frame.getByRole('button', { name: 'Try a change', exact: true }));
-    const side = frame.locator('aside[aria-label="Try a change"]');
-    await side.waitFor();
-    await click(side.getByRole('button', { name: 'Skip a step' }));
-    const form = frame.getByRole('form', { name: 'Skip a step' });
-    const step = form.getByLabel('Step to skip');
-    await step.selectOption({ label: 'Review its security · Security' });
-    const chosen = await step.inputValue();
-    assert.strictEqual(await form.getByLabel('Skip it as').count(), 0, 'there is no choice to skip it as');
-    await click(form.getByRole('button', { name: 'Try this' }));
-    await form.waitFor({ state: 'detached' });
-    await click(tab('Simulate'));
-    const tried = applyTries(withPerWeek(18), [{ kind: 'skip', step: chosen }]);
-    assert.deepStrictEqual(tried.ignored, []);
-    await w.expectPage(need(doneAll(tried.flow)), 'a step skipped');
-    assert.strictEqual(
-      await text(panel.locator('p', { hasText: 'Showing the process with the change' })),
-      'Showing the process with the change you’re trying. Cases, Time and Roles list it.',
-    );
-    await click(tab('Time'));
-    const listed = side.locator('ol > li');
-    await click(listed.getByRole('button', { name: 'Undo' }));
-    await until(async () => (await listed.count()) === 0, 'the change is undone');
-    await click(tab('Simulate'));
-    await w.expectPage(need(doneAll(withPerWeek(18))), 'and put back');
-  });
+  await c.check(
+    'a change being tried is in the runs, as a column of its own beside the process as it is now',
+    async () => {
+      await click(tab('Time'));
+      await click(frame.getByRole('button', { name: 'Try a change', exact: true }));
+      const side = frame.locator('aside[aria-label="Try a change"]');
+      await side.waitFor();
+      await click(side.getByRole('button', { name: 'Skip a step' }));
+      const form = frame.getByRole('form', { name: 'Skip a step' });
+      const step = form.getByLabel('Step to skip');
+      await step.selectOption({ label: 'Review its security · Security' });
+      const chosen = await step.inputValue();
+      assert.strictEqual(await form.getByLabel('Skip it as').count(), 0, 'there is no choice to skip it as');
+      await click(form.getByRole('button', { name: 'Try this' }));
+      await form.waitFor({ state: 'detached' });
+      await click(tab('Simulate'));
+      const skip: Try = { kind: 'skip', step: chosen };
+      assert.deepStrictEqual(applyTries(withPerWeek(18), [skip]).ignored, []);
+      const wanted = columns([skip], withPerWeek(18));
+      const names = frame.locator('ul[aria-label="Changes side by side"] > li h3');
+      await names.nth(1).waitFor();
+      await busy.waitFor({ state: 'detached', timeout: 30000 });
+      assert.deepStrictEqual(
+        await w.texts(names),
+        wanted.variants.map(v => v.name),
+        'a column for the process as it is now and one for the change',
+      );
+      assert.strictEqual(await text(headline.first()), wanted.headline.text, 'and the headline says what it does');
+      assert.strictEqual(
+        await prose.filter({ hasText: 'Showing the process with' }).count(),
+        0,
+        'with no note that it is shown',
+      );
+      await click(tab('Time'));
+      const listed = side.locator('ol > li');
+      await click(listed.getByRole('button', { name: 'Undo' }));
+      await until(async () => (await listed.count()) === 0, 'the change is undone');
+      await click(tab('Simulate'));
+      await w.expectPage(need(doneAll(withPerWeek(18))), 'and put back');
+    },
+  );
 
   assert.deepStrictEqual(w.l.errors, []);
 } finally {

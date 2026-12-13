@@ -9,7 +9,7 @@ import { mostSentBack, sentBackBy } from '../src/kit/process/views/simBack.ts';
 import { barsOf } from '../src/kit/process/views/simBars.ts';
 import { type Done, doneOf } from '../src/kit/process/views/simDone.ts';
 import { defaultEnd, endOptions, figuresOf, reachLine, timesFor } from '../src/kit/process/views/simFigures.ts';
-import { inUnit, percentText, rangeText, timeText, unitFor } from '../src/kit/process/views/simTime.ts';
+import { inUnit, percentRange, percentText, rangeText, timeText, unitFor } from '../src/kit/process/views/simTime.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { sim } from './support/simFlow.ts';
@@ -125,6 +125,32 @@ await c.check('the cards are a middle run and the range 8 in 10 runs fall in, in
     ['10 hours', '100 hours'],
     'the same unit for each figure',
   );
+});
+
+await c.check('a range whose two ends read the same says it once, not 100% to 100%', () => {
+  const f = flow({ target: { hours: 168, cards: ['t'] } });
+  // every case of every run is within the target, so the share that meet it is 100% in the 10th run and in the 90th
+  const every = figuresOf(
+    made(
+      f,
+      many(() => [kase(1, 'done', 100), kase(2, 'done', 120)]),
+    ),
+    'done',
+  )?.cards;
+  assert.equal(every?.[2]?.value, '100%');
+  assert.equal(every?.[2]?.range, '8 in 10 runs: 100%');
+  assert.equal(percentRange(0.3, 0.45), '30% to 45%', 'two that differ are a range');
+  assert.equal(percentRange(0.304, 0.296), '30%', 'and two that round alike are one');
+  // the same when the choice that sends cases back sends as many in every run
+  const path = ['review', 'check', 'review'];
+  const back = figuresOf(
+    made(
+      flow(),
+      many(() => [kase(1, 'done', 100, path), kase(2, 'done', 100, path)]),
+    ),
+    'done',
+  )?.cards.find(x => x.id === 'back');
+  assert.equal(back?.range, '8 in 10 runs: 2 cases', 'a count that is the same in every run is said once');
 });
 
 await c.check(

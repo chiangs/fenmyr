@@ -33,5 +33,11 @@ export function rangeText(low: Hours, high: Hours, unit: Unit): string {
 /** A share as a whole percentage: "38%". */
 export const percentText = (share: number): string => `${Math.round(share * 100)}%`;
 
+/** The range between two shares: "30% to 45%", and as one when both read the same, "100%". */
+export function percentRange(low: number, high: number): string {
+  const [a, b] = [percentText(low), percentText(high)];
+  return a === b ? a : `${a} to ${b}`;
+}
+
 /** How many hours make one of a unit, for the axis of a chart in that unit. */
 export const hoursIn = (unit: Unit): Hours => HOURS_IN[unit];
