@@ -18,7 +18,7 @@ import { changesPage } from './support/simChangesPage.ts';
 import { need, PHONE, raw, simWorld, WIDE } from './support/simWorld.ts';
 
 const w = await simWorld();
-const { page, frame, text, texts, tab, click, until, pilots, headline, assumes } = w;
+const { page, frame, text, texts, tab, click, until, pilots, headline, assumes, said } = w;
 const c = checks();
 const {
   panel,
@@ -80,7 +80,7 @@ try {
     await expectColumns(one, [], 'Legal at 6 a week');
     assert.strictEqual(
       await text(headline.first()),
-      '“Legal handles 6 a week” moves the queue to Governance board. No change you’re trying makes a clear difference to how long ideas take.',
+      '“Legal handles 6 a week” moves the queue to Governance board. It makes no clear difference to how long ideas take.',
     );
     assert.strictEqual(
       await text(column('Legal handles 6 a week').locator('p', { hasText: 'No clear' })),
@@ -230,7 +230,7 @@ try {
       assert.deepStrictEqual(await texts(cols.locator('h3')), ['As it is now', label]);
       assert.strictEqual(
         await text(headline.first()),
-        `There is no clear difference between as it is now and “${label}”.`,
+        `No clear difference between now and “${label}” in how long ideas take.`,
       );
       await compareWith(label, null);
       await w.expectPage(need(doneAll(pilots)), 'compared with nothing');
@@ -238,16 +238,35 @@ try {
     },
   );
 
+  await c.check('an earlier version that says no volume, or another one, has a column that says so', async () => {
+    const label = 'Before the build';
+    const { volume, ...without } = raw('pilots');
+    await compareWith(label, JSON.stringify(without));
+    await until(async () => (await column(label).count()) === 1, 'the earlier version has a column');
+    const busy = frame.locator('[aria-busy="true"]');
+    await until(async () => (await busy.count()) === 0, 'nothing is left to work out');
+    assert.strictEqual(await text(headline.first()), said.headline, 'the headline is the process as it is now');
+    const column1 = await text(column(label));
+    assert.match(column1, /It doesn’t say how many come in, so there is nothing to run\./);
+    assert.doesNotMatch(column1, /Working it out/);
+    await compareWith(label, JSON.stringify({ ...without, volume: { ...volume, perWeek: 3 } }));
+    await until(
+      async () => (await text(headline.first().locator('..'))).includes('78 in “Before the build”'),
+      'the two are not the same ideas',
+    );
+    await settled();
+    assert.match(await text(headline.first()), /^Slower now than in “Before the build”\. A typical idea takes /);
+    await compareWith(label, null);
+    await w.expectPage(need(doneAll(pilots)), 'compared with nothing');
+  });
+
   await c.check('a change with no clear difference goes in a line under the columns, which can show it', async () => {
     await trySooner();
     await settled();
     const only = columns([SOONER]);
     const name = 'Start Review it for legal right after Assess the pilot';
     await expectColumns(only, [name], 'no clear difference');
-    assert.strictEqual(
-      await text(headline.first()),
-      'No change you’re trying makes a clear difference to how long ideas take.',
-    );
+    assert.strictEqual(await text(headline.first()), `“${name}” makes no clear difference to how long ideas take.`);
     const line = frame.getByText('Also tried, with no clear difference:');
     assert.strictEqual(await text(line.locator('..')), `Also tried, with no clear difference: ${name} (7.4 weeks).`);
     await layout('no clear difference', true);

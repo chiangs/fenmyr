@@ -10,8 +10,10 @@ import { type Done, doneOf, RUNS } from './simDone.ts';
 // so coming back is at once and adding a flow to those being run does not run the others again, and the last result of a
 // column is given until its new one is ready.
 const SLICE_MS = 12;
-// the results of this many flows are kept, the oldest let go first, but never one the page is showing. A result is some 10 MB.
-const KEPT = 12;
+// The results of flows are kept while they come to no more than this many made cases, the oldest let go first, but never one the
+// page is showing. A result of 150 cases is some 10 MB and one of 1,500 some 60, so it is the cases that are counted.
+const KEPT_CASES = 2500;
+const casesIn = (done: Done): number => done.results[0]?.cases.length ?? 0;
 const cache = new Map<string, Done>();
 // the runs of the flow that was being worked on when the flows changed, so that it carries on where it was
 let unfinished: { key: string; results: SimResult[] } | undefined;
@@ -28,9 +30,12 @@ function keyOf(flow: Flow): string {
 function remember(key: string, done: Done, showing: ReadonlySet<string>) {
   cache.delete(key);
   cache.set(key, done);
-  for (const old of cache.keys()) {
-    if (cache.size <= KEPT) break;
-    if (!showing.has(old)) cache.delete(old);
+  let held = [...cache.values()].reduce((sum, d) => sum + casesIn(d), 0);
+  for (const [old, its] of [...cache]) {
+    if (held <= KEPT_CASES) break;
+    if (showing.has(old)) continue;
+    cache.delete(old);
+    held -= casesIn(its);
   }
 }
 
@@ -89,6 +94,8 @@ export function useSimulations(wanted: Wanted[]): Sim[] {
     return { done: current ?? last.current.get(w.id), working: current === undefined && w.flow.volume !== undefined };
   });
   useEffect(() => {
+    const ids = new Set(wanted.map(w => w.id));
+    for (const id of last.current.keys()) if (!ids.has(id)) last.current.delete(id);
     for (const w of wanted) {
       const done = cache.get(keyOf(w.flow));
       if (done) last.current.set(w.id, done);

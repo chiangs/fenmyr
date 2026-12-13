@@ -6,7 +6,7 @@ import { SimColumn } from './SimColumn.tsx';
 import { SimGuess } from './SimGuess.tsx';
 import { columnFigures } from './simColumnFigures.ts';
 import { type Judged, judge, variantsOf } from './simColumns.ts';
-import { capital, namesOf } from './simDone.ts';
+import { capital, type Done, namesOf } from './simDone.ts';
 import { defaultEnd, endOptions, timesFor } from './simFigures.ts';
 import { headlineOf } from './simHeadline.ts';
 import { plotOf } from './simPlot.ts';
@@ -51,12 +51,20 @@ export function SimChanges({ trying }: { trying: Trying }) {
   const judged = judge(variants, dones, which);
   const quiet = new Set(judged.filter(j => j.sure.kind === 'same' && j.effect.kind === 'none').map(j => j.variant.id));
   const shown = variants.filter(v => showAll || !quiet.has(v.id));
-  const ready = sims.every(s => s.done !== undefined);
+  // a version with no volume has no runs and never will have, so it is not waited for
+  const ready = sims.every(s => s.done !== undefined || !s.working);
   const working = sims.some(s => s.working);
   const { one, many } = namesOf(now.flow);
   const nowTypical = timesFor(now, which).typical?.middle;
-  const headline = headlineOf(now.flow, nowTypical, judged);
-  const made = now.results[0]?.cases.length ?? 0;
+  const headline =
+    judged.length > 0 ? headlineOf(now.flow, nowTypical, judged) : { text: sayOf(now).headline, best: undefined };
+  const madeIn = (d: Done | undefined) => d?.results[0]?.cases.length ?? 0;
+  const made = madeIn(now);
+  // an earlier version can have another number of cases, and then the two don't meet the same ones
+  const others = variants.flatMap((v, i) => {
+    const n = madeIn(dones[i]);
+    return n > 0 && n !== made ? [`${n} in “${v.name}”`] : [];
+  });
   const weeks = quantity(now.flow.volume?.weeks ?? 0, 'weeks');
   const told = working ? '' : headline.text;
   if (ready) stood.current = headline.text;
@@ -76,12 +84,16 @@ export function SimChanges({ trying }: { trying: Trying }) {
         name={v.name}
         said={v.said}
         was={v.was}
-        queue={
-          done ? (j ? queueWords(j.effect, done.flow) : `${sayOf(done).headline}.`) : (emptyOf(v.flow)?.headline ?? '')
-        }
+        queue={done ? (j ? queueWords(j.effect, done.flow) : `${sayOf(done).headline}.`) : ''}
         apart={v.apart}
         figures={done ? columnFigures(done, which, i === 0 ? undefined : now) : undefined}
-        nothing={`No ${one} reaches ${which === null ? 'an end' : endName(now.flow, which)} in these runs, so there is no time to give.`}
+        nothing={
+          done
+            ? `No ${one} reaches ${which === null ? 'an end' : endName(now.flow, which)} in these runs, so there is no time to give.`
+            : sim?.working
+              ? 'Working it out…'
+              : 'It doesn’t say how many come in, so there is nothing to run.'
+        }
         sure={j?.sure}
         lines={plot.columns[at] ?? []}
         top={plot.top}
@@ -119,8 +131,9 @@ export function SimChanges({ trying }: { trying: Trying }) {
           {ready ? headline.text : stood.current || 'Working out the changes…'}
         </h2>
         <p className={`m-0 text-[13px] ${muted}`}>
-          Every column meets the same {made} made-up {made === 1 ? one : many} over {weeks}, run {now.results.length}{' '}
-          times with the same luck, so the difference is the change.
+          {others.length === 0
+            ? `Every column meets the same ${made} made-up ${made === 1 ? one : many} over ${weeks}, run ${now.results.length} times with the same luck, so the difference is the change.`
+            : `${made} made-up ${made === 1 ? one : many} over ${weeks}, and ${andList(others)}, each run ${now.results.length} times. Some of the difference is how many come in.`}
         </p>
         <SimGuess flow={now.flow} />
         {again && <p className={`m-0 text-[13px] font-semibold ${muted}`}>Working it out again…</p>}

@@ -81,7 +81,10 @@ await c.check(
     assert.equal(sooner.j.sure.words, 'No clear difference');
     assert.deepEqual(sooner.j.effect, { kind: 'none' });
     assert.equal(sooner.figures.times?.typical, '7.4 weeks');
-    assert.equal(alone.headline.text, 'No change you’re trying makes a clear difference to how long ideas take.');
+    assert.equal(
+      alone.headline.text,
+      '“Start Review it for legal right after Assess the pilot” makes no clear difference to how long ideas take.',
+    );
   },
 );
 
@@ -103,7 +106,7 @@ await c.check('with only Legal handling 6 a week the headline says the queue mov
   const legal = columns([LEGAL]);
   assert.equal(
     legal.headline.text,
-    '“Legal handles 6 a week” moves the queue to Governance board. No change you’re trying makes a clear difference to how long ideas take.',
+    '“Legal handles 6 a week” moves the queue to Governance board. It makes no clear difference to how long ideas take.',
   );
   assert.equal(legal.headline.best, undefined, 'and none is the best');
 });

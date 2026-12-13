@@ -14,6 +14,9 @@ import { timeText } from './simTime.ts';
 
 const quoted = (name: string): string => `“${name}”`;
 
+const times = (one: string, is: number | undefined, was: number | undefined): string =>
+  is === undefined || was === undefined ? '' : ` A typical ${one} takes ${timeText(is)}, not ${timeText(was)}.`;
+
 export type Headline = { text: string; best?: string };
 
 /** The headline for the changes `judged` against the process as it is now, `nowTypical` being how long a typical case takes
@@ -27,10 +30,13 @@ export function headlineOf(flow: Flow, nowTypical: number | undefined, judged: J
   const [earlier] = judged;
   if (pool.length === 0 && earlier) {
     const name = quoted(earlier.variant.name);
-    const how = { faster: 'is faster than', slower: 'is slower than', same: '', unknown: '' }[earlier.sure.kind];
+    // it is the process now that is said to be faster or slower, so the other way round from the column
+    const how = { faster: 'Slower', slower: 'Faster', same: '', unknown: '' }[earlier.sure.kind];
     return {
       text:
-        how === '' ? `There is no clear difference between as it is now and ${name}.` : `${name} ${how} as it is now.`,
+        how === ''
+          ? `No clear difference between now and ${name} in how long ${many} take.`
+          : `${how} now than in ${name}.${times(one, nowTypical, earlier.typical)}`,
     };
   }
 
@@ -43,18 +49,17 @@ export function headlineOf(flow: Flow, nowTypical: number | undefined, judged: J
   const moves = (j: Judged): string =>
     j.effect.kind === 'moved' ? `${quoted(j.variant.name)} moves the queue to ${where(j.effect.to)}.` : '';
   const before = pool.filter(j => j !== shown && j.effect.kind === 'moved').map(moves);
-  if (!shown)
-    return {
-      text: [...before, `No change you’re trying makes a clear difference to how long ${many} take.`].join(' '),
-    };
+  if (!shown) {
+    const [only, ...more] = pool;
+    const who = more.length > 0 || !only ? 'None of these changes makes a' : `${quoted(only.variant.name)} makes no`;
+    const none = `${before.length > 0 && more.length === 0 ? 'It makes no' : who} clear difference to how long ${many} take.`;
+    return { text: [...before, none].join(' ') };
+  }
 
   const name = quoted(shown.variant.name);
   const faster = shown === best;
   const { effect } = shown;
-  const time =
-    shown.typical === undefined || nowTypical === undefined
-      ? ''
-      : ` A typical ${one} takes ${timeText(shown.typical)}, not ${timeText(nowTypical)}.`;
+  const time = times(one, shown.typical, nowTypical);
   let last = `${name} makes ${many} ${faster ? 'faster' : 'slower'}.${time}`;
   if (effect.kind === 'moved')
     last = faster ? moves(shown) : `${name} makes ${many} slower, and moves the queue to ${where(effect.to)}.`;

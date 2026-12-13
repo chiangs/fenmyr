@@ -69,7 +69,7 @@ await c.check('a change that moves a queue is named, with where to, before the b
   );
   assert.equal(
     say(moved).text,
-    '“Legal” moves the queue to Boss. No change you’re trying makes a clear difference to how long cases take.',
+    '“Legal” moves the queue to Boss. It makes no clear difference to how long cases take.',
     'a change no faster or slower still says where it moved the queue',
   );
   const best = judged('Fast', 'own', 'faster', { kind: 'moved', from: ['lead'], to: ['boss'] }, 30);
@@ -87,9 +87,11 @@ await c.check('the best is the clearly faster change with the shortest time, and
   assert.equal(say(a, unclear).text, '“A” removes the queue.', 'a time that is not clearly better is not the best');
   assert.equal(
     say(unclear).text,
-    'No change you’re trying makes a clear difference to how long cases take.',
+    '“C” makes no clear difference to how long cases take.',
     'and it says so when none is',
   );
+  const other = judged('E', 'own', 'same', { kind: 'none' }, 90);
+  assert.equal(say(unclear, other).text, 'None of these changes makes a clear difference to how long cases take.');
   const worst = judged('D', 'own', 'slower', { kind: 'worse', to: ['boss'] }, 200);
   assert.equal(say(a, worst).text, '“A” removes the queue.', 'a slower one does not stand in the way of a faster one');
 });
@@ -101,12 +103,12 @@ await c.check('all of them together stands in only when no change was made on it
   assert.equal(say(all).text, '“All of them together” removes the queue.');
   assert.equal(
     say(judged('Before', 'was', 'slower', { kind: 'none' }, 200)).text,
-    '“Before” is slower than as it is now.',
+    'Faster now than in “Before”. A typical case takes 4.2 days, not 8.3 days.',
     'an earlier version compared with is not a change worth making',
   );
   assert.equal(
     say(judged('Before', 'was', 'same', { kind: 'none' }, 100)).text,
-    'There is no clear difference between as it is now and “Before”.',
+    'No clear difference between now and “Before” in how long cases take.',
   );
 });
 

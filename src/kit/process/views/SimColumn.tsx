@@ -18,7 +18,7 @@ export type ColumnProps = {
   apart: { what: string; why: string }[];
   // none while its first runs are being made
   figures: ColumnFigures | undefined;
-  // what to say when no case reaches the end
+  // what to say when there are no times: no case reaches the end, the runs are being made, or there is nothing to run
   nothing: string;
   sure: Sure | undefined;
   lines: Line[];
@@ -65,7 +65,7 @@ export function SimColumn(c: ColumnProps) {
             <span className={`text-[13px] ${muted}`}>typically</span>
           </p>
         ) : (
-          <p className={`m-0 text-[13px] ${muted}`}>{figures ? c.nothing : 'Working it out…'}</p>
+          <p className={`m-0 text-[13px] ${muted}`}>{c.nothing}</p>
         )}
         {sure && <p className={`m-0 text-[13px] ${sureLook[sure.kind]}`}>{sure.words}</p>}
       </div>
