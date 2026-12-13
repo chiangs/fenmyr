@@ -21,6 +21,8 @@ import { reaches } from './reach.ts';
 // instead until nothing else can reach it, and then waits for its days like any other. So the next thing to happen in a
 // case is a start, a finish or a reminder, and at one hour a finish comes first, then a start, then a reminder. After each
 // of them the held steps that can go are let go, then the rules `always` are checked, then the case closes if it is done.
+// A step of a person with a limit, which a simulation of many cases sets, queues when it is reached or a join lets it go, and
+// does nothing until the simulation lets it go at an hour (letGo). With no limit set a case runs as it always did.
 
 // A step reached for the 51st time in one case stops the case: nothing in a real process goes round that often.
 export const MAX_VISITS = 50;
@@ -44,6 +46,8 @@ type Active = {
   visit: number;
   // a join step reached and not yet let go; its `starts` and `due` are not known until it is
   held: boolean;
+  // the hour a step of a limited person began to wait for it, and null for any other step
+  queued: Hours | null;
   started: boolean;
   // how many of its step's reminders have been sent, in the order they fire
   reminded: number;
@@ -64,6 +68,8 @@ export type State = {
   known: Record<string, string[]>;
   events: Event[];
   done: boolean;
+  // the people whose steps queue, which a simulation sets and a case on its own has none of
+  limited?: ReadonlySet<string>;
 };
 
 export type Outcome = {
@@ -82,12 +88,12 @@ const RANK: Record<Due['kind'], number> = { finish: 0, start: 1, reminder: 2 };
 // Hours are kept to the millionth, so lengths that don't add up exactly (0.1 + 24 + 25) still meet where they should.
 const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
 
-// reaches the first step at hour 0
-export function start(flow: Flow, kase: Case): State {
+// reaches the first step at hour `at` of the clock (0 when a case runs alone)
+export function start(flow: Flow, kase: Case, own: { at?: Hours; limited?: ReadonlySet<string> } = {}): State {
   const w: State = {
     flow,
     kase,
-    at: 0,
+    at: own.at ?? 0,
     values: { ...kase.values },
     active: [],
     visits: {},
@@ -95,6 +101,7 @@ export function start(flow: Flow, kase: Case): State {
     known: Object.fromEntries(flow.people.map(p => [p.id, []])),
     events: [],
     done: false,
+    ...(own.limited === undefined ? {} : { limited: own.limited }),
   };
   const first = flow.steps[0];
   if (first) reach(w, first);
@@ -155,6 +162,31 @@ export function knowsAt(s: State): Record<string, { knows: string[]; told?: Told
   );
 }
 
+/** A step of a limited person waiting to be let go: the visit of the step it is, and the hour it began to wait. */
+export type Queued = { step: string; visit: number; since: Hours };
+
+export const waitingFor = (s: State): Queued[] =>
+  s.active.flatMap(a => (a.queued === null ? [] : [{ step: a.step, visit: a.visit, since: a.queued }]));
+
+// These two change the State they are given, for a simulation that owns its cases' states and can't copy one per event.
+
+/** Does the next thing due in a case, the one `nextAt` says the hour of. */
+export function occurNext(w: State) {
+  const d = upcoming(w);
+  if (d) occur(w, d);
+}
+
+/** Lets the queued visit of a step begin at `at`, which is no earlier than the hour the case last did anything. */
+export function letGo(w: State, step: string, visit: number, at: Hours) {
+  const a = w.active.find(x => x.step === step && x.visit === visit && x.queued !== null);
+  const s = a && stepOf(w, step);
+  if (!a || !s) return;
+  a.queued = null;
+  w.at = at;
+  launch(w, a, s);
+  settle(w);
+}
+
 // The rest changes a State it owns, one made by copy() or start(), so nothing the caller holds changes.
 
 function copy(s: State): State {
@@ -175,7 +207,7 @@ function drain(w: State, until: Hours) {
 
 function upcoming(s: State): Due | undefined {
   const due = s.active.flatMap((a): Due[] => {
-    if (a.held) return [];
+    if (a.held || a.queued !== null) return [];
     if (!a.started) return [{ at: a.starts, a, kind: 'start' }];
     const finish: Due = { at: a.due, a, kind: 'finish' };
     const next = nextReminder(s.flow, a);
@@ -205,7 +237,8 @@ function occur(w: State, d: Due) {
   switch (d.kind) {
     case 'start':
       // every step waiting for this hour starts together, however many there are
-      for (const a of w.active.filter(x => !x.started && !x.held && x.starts === d.at)) begin(w, a);
+      for (const a of w.active.filter(x => !x.started && !x.held && x.queued === null && x.starts === d.at))
+        begin(w, a);
       break;
     case 'finish':
       finish(w, d.a);
@@ -223,12 +256,15 @@ function occur(w: State, d: Due) {
 
 const stepOf = (w: State, id: string): Step | undefined => w.flow.steps.find(s => s.id === id);
 
+/** Whether `step` may start on day number `day` of the clock (Monday 0 of the first week). */
+export const mayStartOn = (step: Step, day: number): boolean =>
+  step.days.length === 0 || step.days.some(d => d === DAYS[day % 7]);
+
 // the hour a step reached at `at` starts: at once, or at 09:00 of the next day it is allowed on
 function startsAt(step: Step, at: Hours): Hours {
-  const allowed = (day: number) => step.days.length === 0 || step.days.some(d => d === DAYS[day % 7]);
   const today = Math.floor((at + 9) / 24);
-  if (allowed(today)) return at;
-  for (let day = today + 1; day <= today + 7; day++) if (allowed(day)) return day * 24;
+  if (mayStartOn(step, today)) return at;
+  for (let day = today + 1; day <= today + 7; day++) if (mayStartOn(step, day)) return day * 24;
   return at;
 }
 
@@ -256,6 +292,7 @@ function reach(w: State, step: Step) {
     due: w.at,
     visit,
     held: step.join,
+    queued: null,
     started: false,
     reminded: 0,
   };
@@ -263,8 +300,14 @@ function reach(w: State, step: Step) {
   if (!a.held) schedule(w, a, step);
 }
 
-// a step that is not held starts at once or when its days allow, and finishes its time after that
+// a step that is not held queues when its person has a limit, and otherwise starts at once or when its days allow
 function schedule(w: State, a: Active, step: Step) {
+  if (w.limited?.has(step.by)) a.queued = w.at;
+  else launch(w, a, step);
+}
+
+// starts the step as its days allow, and finishes it its time after that
+function launch(w: State, a: Active, step: Step) {
   a.starts = startsAt(step, w.at);
   a.due = tick(a.starts + (w.kase.takes[step.id] ?? step.takes));
   if (a.starts === w.at) begin(w, a);
