@@ -211,14 +211,11 @@ await c.check('the bars’ shares add up to 1, are as wide as a round number, an
   );
   assert.deepEqual(chart.aim, { at: 6, label: 'Target, 6 weeks' });
   assert.ok(
-    chart.bars.every(b => (b.to <= 6 ? b.later === 0 : b.from <= 6 || b.within === 0)),
-    'a bar that ends within the target holds no later case, and one that starts after it no case within it',
+    chart.bars.every(b => (b.to <= 6 ? b.later === 0 : b.from < 6 || b.within === 0)),
+    'a bar that ends within the target holds no later case, and one that starts at it no case within it, one that meets it exactly included',
   );
   assert.equal(chart.ticks[0]?.label, '0 weeks');
-  assert.equal(
-    chart.said,
-    'Across all 100 runs, 39% of ideas that end at Pilot approved are done within the target of 6 weeks, and 61% take longer.',
-  );
+  assert.equal(chart.said, 'The ideas that end at Pilot approved, in all 100 runs together.');
   assert.match(chart.bars[0]?.words ?? '', /^0 to 1 weeks: .+% of ideas$/);
 });
 
@@ -242,7 +239,6 @@ await c.check(
     );
     const off = barsOf(far, 'done', 'weeks');
     assert.equal(off?.aim, undefined);
-    assert.match(off?.said ?? '', /are done within the target of 52.1 weeks, and 0% take longer\.$/);
     const bare = barsOf(
       made(
         flow(),
@@ -252,7 +248,7 @@ await c.check(
       'days',
     );
     assert.equal(bare?.aim, undefined);
-    assert.equal(bare?.said, 'Across all 10 runs, 10 cases that end at Done.');
+    assert.equal(bare?.said, 'The cases that end at Done, in all 10 runs together.');
     assert.equal(
       barsOf(
         made(

@@ -57,7 +57,8 @@ export function barsOf(done: Done, end: string | null, unit: Unit): Bars | undef
   const within = new Array<number>(count).fill(0);
   const later = new Array<number>(count).fill(0);
   for (const h of times) {
-    const at = Math.min(count - 1, Math.floor(h / per / width + 1e-9));
+    // a time on the edge of two bars is in the earlier one, so a case that meets the target exactly is on its side of the line
+    const at = Math.min(count - 1, Math.max(0, Math.ceil(h / per / width - 1e-9) - 1));
     if (target !== undefined && h <= target) within[at] = (within[at] ?? 0) + 1;
     else later[at] = (later[at] ?? 0) + 1;
   }
@@ -73,12 +74,8 @@ export function barsOf(done: Done, end: string | null, unit: Unit): Bars | undef
     const at = Math.round(i * every * width * 10) / 10;
     return { at, label: i === 0 ? `0 ${unit}` : `${at}` };
   });
-  const inside = target === undefined ? 0 : times.filter(h => h <= target).length / times.length;
-  const which = end === null ? '' : ` that end at ${endName(flow, end)}`;
-  const said =
-    target === undefined
-      ? `Across all ${results.length} runs, ${times.length} ${many}${which}.`
-      : `Across all ${results.length} runs, ${percentText(inside)} of ${many}${which} are done within the target of ${timeText(target)}, and ${percentText(1 - inside)} take longer.`;
+  // no share of the target here: over all the runs together it is a little off the middle run's, which the figures give
+  const said = `The ${many} that ${end === null ? 'reach an end' : `end at ${endName(flow, end)}`}, in all ${results.length} runs together.`;
   return {
     unit,
     bars,

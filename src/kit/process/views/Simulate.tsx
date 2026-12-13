@@ -44,6 +44,7 @@ function Result({ done, working }: { done: Done; working: boolean }) {
   const guess = guessLine(done.flow);
   const figures = figuresOf(done, which);
   const told = working ? '' : `${say.headline}. ${say.count}`;
+  const every = `Every ${namesOf(done.flow).one} that reaches an end`;
   const choices = options.map(o => (
     <option key={o.id} value={o.id}>
       {o.name}
@@ -86,7 +87,7 @@ function Result({ done, working }: { done: Done; working: boolean }) {
                 className={input}
               >
                 {choices}
-                <option value="">Every case that reaches an end</option>
+                <option value="">{every}</option>
               </select>
             </>
           )}

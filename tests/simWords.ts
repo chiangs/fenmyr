@@ -19,7 +19,7 @@ await c.check('two lines that keep growing are named in the order a case meets t
   assert.equal(say.headline, 'Ideas pile up in front of Legal, then Governance board');
   assert.equal(
     say.line,
-    `About 3.7 ideas a week reach Legal, and it handles 3. About 2.9 ideas a week reach Governance board, and it handles 2.5. ${AGAIN}`,
+    `Legal gets about 3.7 ideas a week and handles 3. Governance board gets about 2.9 ideas a week and handles 2.5. ${AGAIN}`,
   );
   assert.equal(say.count, COUNT);
 });
@@ -33,7 +33,7 @@ await c.check('one line that keeps growing is the headline alone', () => {
     }),
   );
   assert.equal(say.headline, 'Ideas pile up in front of Legal');
-  assert.equal(say.line, `About 3.4 ideas a week reach Legal, and it handles 3. ${AGAIN}`);
+  assert.equal(say.line, `Legal gets about 3.4 ideas a week and handles 3. ${AGAIN}`);
 });
 
 await c.check('with no line growing, the person waited for a tenth of the time or more is named with how long', () => {

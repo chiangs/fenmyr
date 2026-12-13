@@ -34,7 +34,7 @@ const guessed = frame.getByRole('button', { name: 'See what it assumes' });
 // SVG text has no innerText
 const svgTexts = (where: Locator) => where.evaluateAll(all => all.map(el => el.textContent?.trim() ?? ''));
 const ends = endOptions(given).map(o => o.name);
-const EVERY = 'Every case that reaches an end';
+const EVERY = 'Every idea that reaches an end';
 
 try {
   await w.start();

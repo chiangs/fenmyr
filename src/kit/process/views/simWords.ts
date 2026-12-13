@@ -33,7 +33,7 @@ export function sayOf(done: Done): Say {
       const q = run?.queues.find(x => x.person === person);
       return q
         ? [
-            `About ${figure(q.reachedPerWeek)} ${many} a week reach ${personName(flow, person)}, and it handles ${figure(q.canTakePerWeek)}.`,
+            `${personName(flow, person)} gets about ${figure(q.reachedPerWeek)} ${many} a week and handles ${figure(q.canTakePerWeek)}.`,
           ]
         : [];
     });
