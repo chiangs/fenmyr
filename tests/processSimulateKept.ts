@@ -50,7 +50,7 @@ try {
           'flow.moves.assess-decline.share': 0.25,
         },
       );
-      assert.strictEqual(await keep.count(), 0, 'with nothing left to keep');
+      await until(async () => (await keep.count()) === 0, 'with nothing left to keep');
       await w.rebuild('AI pilot ideas');
       await click(tab('Simulate'));
       const wanted = run(pilotsRaw(), {
@@ -143,7 +143,7 @@ try {
       await w.expectPage(run(flow, {}), 'put back');
       await notSet('Decline, after Triage the idea');
       await notSet('Pass on, after Triage the idea');
-      assert.strictEqual(await keep.count(), 0, 'nothing is set');
+      await until(async () => (await keep.count()) === 0, 'nothing is set, so nothing to keep');
     },
   );
 
