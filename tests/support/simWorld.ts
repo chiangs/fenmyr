@@ -28,9 +28,17 @@ export const need = <T>(x: T | undefined): T => {
 export const raw = (name: string) => JSON.parse(fs.readFileSync(`tests/fixtures/flow/${name}.flow.json`, 'utf8'));
 
 // what the page keeps of how it was worked out: the longest the page was held up (the longest gap between two timers set for no
-// time at all, which a page that is free keeps to a few ms), the tasks the browser calls long, what the status line said, what
-// was on the page while the runs were going, and each count line written
-type Seen = { gap: number; long: number; status: string[]; again: string[]; loading: number; counts: string[] };
+// time at all, which a page that is free keeps to a few ms), the longest it took to work a changed flow out, the tasks the
+// browser calls long, what the status line said, what was on the page while the runs were going, and each count line written
+type Seen = {
+  gap: number;
+  work: number;
+  long: number;
+  status: string[];
+  again: string[];
+  loading: number;
+  counts: string[];
+};
 declare global {
   interface Window {
     __sim?: Seen;
@@ -218,7 +226,7 @@ export async function simWorld() {
 
   const watch = () =>
     frame.locator('body').evaluate(() => {
-      const seen: Seen = { gap: 0, long: 0, status: [], again: [], loading: 0, counts: [] };
+      const seen: Seen = { gap: 0, work: 0, long: 0, status: [], again: [], loading: 0, counts: [] };
       window.__sim = seen;
       new PerformanceObserver(list => {
         seen.long += list.getEntries().length;
@@ -232,13 +240,20 @@ export async function simWorld() {
       };
       tick();
       let last = '';
+      let since: number | undefined;
       new MutationObserver(() => {
         const now = document.querySelector('[role="tabpanel"] p[role="status"]')?.textContent ?? '';
         if (now !== last && now !== '') seen.status.push(now);
         last = now;
         const h = document.querySelector('[role="tabpanel"] h2')?.textContent ?? '';
         const all = document.querySelector('[role="tabpanel"]')?.textContent ?? '';
-        if (all.includes('Working it out again…')) seen.again.push(h);
+        if (all.includes('Working it out again…')) {
+          seen.again.push(h);
+          since ??= performance.now();
+        } else if (since !== undefined) {
+          seen.work = Math.max(seen.work, performance.now() - since);
+          since = undefined;
+        }
         if (all.includes('Working out the runs…')) seen.loading++;
         for (const p of document.querySelectorAll('[role="tabpanel"] p:not([role="status"])')) {
           const t = p.textContent ?? '';
@@ -253,7 +268,7 @@ export async function simWorld() {
   };
   const resetGap = () =>
     frame.locator('body').evaluate(() => {
-      if (window.__sim) window.__sim.gap = 0;
+      if (window.__sim) Object.assign(window.__sim, { gap: 0, work: 0 });
     });
   // a control moved in Fenmyr's bar above the preview, as the page is told of it
   const control = (values: Record<string, unknown>) =>
