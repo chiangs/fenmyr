@@ -2,9 +2,11 @@ import type { ReactNode, Ref } from 'react';
 import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
 import { applyTo, GiveLimit, link, NumberBox, PerSelect } from './AssumeBoxes.tsx';
+import { GuessBoard, GuessList, Mark } from './Guesses.tsx';
 import { muted } from './look.ts';
 import { assumedOf, type Edit, type Row } from './simAssume.ts';
 import { awayUpdate, type Edits, limitUpdate, putBackUpdate, shareUpdate, volumeUpdate } from './simEdits.ts';
+import { useGuessed } from './useGuesses.ts';
 
 // What Simulate assumes: each number the runs are made from with its value, where it came from, a number nobody said marked as
 // a guess with why, and who has no limit in one line at the end. It is the column beside Simulate, which the line about guesses
@@ -94,7 +96,7 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
   }
 }
 
-function RowItem({ row, edits }: { row: Row; edits: Edits }) {
+function RowItem({ row, edits, could }: { row: Row; edits: Edits; could: boolean }) {
   const { edit } = row;
   const away = edit && (edit.kind === 'handles' || edit.kind === 'meets') ? edit : undefined;
   const control: ReactNode = edit ? (
@@ -108,9 +110,14 @@ function RowItem({ row, edits }: { row: Row; edits: Edits }) {
     <li className="grid gap-1 border-t border-slate-200 py-2 first:border-t-0">
       <div className="flex items-start justify-between gap-2">
         <span className="min-w-0 flex-1 text-[13px] leading-[18px]">{row.label}</span>
-        {row.guess && (
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">Guess</span>
-        )}
+        <span className="flex flex-none flex-wrap justify-end gap-1">
+          {row.guess && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+              Guess
+            </span>
+          )}
+          {could && <Mark />}
+        </span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">{control}</div>
       <span className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs ${muted}`}>
@@ -148,7 +155,13 @@ function RowItem({ row, edits }: { row: Row; edits: Edits }) {
 export function SimAssumes(props: { flow: Flow; edits: Edits; names: CardNames | null; ref?: Ref<HTMLElement> }) {
   const { flow, edits, names, ref } = props;
   const { top, rows, nolimit, free } = assumedOf(flow, { names, written: edits.written, base: edits.base });
-  const items = rows.map(r => <RowItem key={r.key} row={r} edits={edits} />);
+  // the guesses are those of the process as it is, since that is what the board says: not of a change only being tried
+  const { base } = edits;
+  const { guessed, working } = useGuessed(base);
+  const asItIs = assumedOf(base, { names, written: edits.written, base }).rows;
+  const trying = JSON.stringify(flow) !== JSON.stringify(base);
+  const could = new Set(guessed?.effects.flatMap(e => (e.matters ? [e.key] : [])));
+  const items = rows.map(r => <RowItem key={r.key} row={r} edits={edits} could={r.guess && could.has(r.key)} />);
   const nobody = free.map(f => (
     <li key={f.id} className="grid justify-items-start gap-0.5">
       {f.was && (
@@ -185,6 +198,7 @@ export function SimAssumes(props: { flow: Flow; edits: Edits; names: CardNames |
             Change a number to see what follows. What you set is kept with Keep these values.
           </p>
         )}
+        <GuessList flow={base} rows={asItIs} guessed={guessed} working={working} trying={trying} />
         <ul aria-label="Numbers" className="m-0 grid list-none p-0">
           {items}
         </ul>
@@ -196,6 +210,7 @@ export function SimAssumes(props: { flow: Flow; edits: Edits; names: CardNames |
             </ul>
           </div>
         )}
+        <GuessBoard flow={base} guessed={guessed} any={asItIs.some(r => r.guess)} />
       </div>
     </aside>
   );

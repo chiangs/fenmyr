@@ -1,12 +1,13 @@
 import { useId, useState } from 'react';
 import type { Flow } from '../engine/flow.ts';
 import { VolumeStart } from './AssumeBoxes.tsx';
+import { GuessLine } from './Guesses.tsx';
 import { caption, input, muted } from './look.ts';
 import { SimChanges } from './SimChanges.tsx';
+import { SimGuess } from './SimGuess.tsx';
 import { SimHow } from './SimHow.tsx';
 import { SimRules } from './SimRules.tsx';
 import { SimWaiting } from './SimWaiting.tsx';
-import { guessLine } from './simAssume.ts';
 import { type Done, namesOf } from './simDone.ts';
 import type { Edits } from './simEdits.ts';
 import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFigures.ts';
@@ -51,7 +52,6 @@ function Result({ done, working }: { done: Done; working: boolean }) {
   const end = picked === null || options.some(o => o.id === picked) ? picked : undefined;
   const which = end === undefined ? defaultEnd(done) : end;
   const say = sayOf(done);
-  const guess = guessLine(done.flow);
   const figures = figuresOf(done, which);
   const told = working ? '' : `${say.headline}. ${say.count}`;
   const every = `Every ${namesOf(done.flow).one} that reaches an end`;
@@ -66,18 +66,8 @@ function Result({ done, working }: { done: Done; working: boolean }) {
         <h2 className="m-0 text-xl font-bold leading-7">{say.headline}</h2>
         <p className={`m-0 text-[13px] ${muted}`}>{say.line}</p>
         <p className={`m-0 text-[13px] ${muted}`}>{say.count}</p>
-        {guess && (
-          <p className="m-0 text-[13px] text-amber-900">
-            {guess}{' '}
-            <button
-              type="button"
-              onClick={() => document.getElementById('assumes')?.focus()}
-              className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-amber-900 underline"
-            >
-              See what it assumes
-            </button>
-          </p>
-        )}
+        <SimGuess flow={done.flow} />
+        <GuessLine done={done} working={working} />
         {working && <p className={`m-0 text-[13px] font-semibold ${muted}`}>Working it out again…</p>}
         <p role="status" className="sr-only">
           {told}

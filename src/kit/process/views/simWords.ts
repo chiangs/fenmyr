@@ -1,8 +1,9 @@
 import type { Flow } from '../engine/flow.ts';
 import { startedBy } from '../engine/volume.ts';
 import { personName } from '../engine/words.ts';
+import { waitsFor } from './headQueue.ts';
 import { capital, type Done, namesOf } from './simDone.ts';
-import { growing, longestWait } from './simLines.ts';
+import { growing } from './simLines.ts';
 import { quantity, timeText } from './simTime.ts';
 
 // What Simulate says first: the headline and the line under it, in the flow's own words for a case and its people's names,
@@ -43,13 +44,11 @@ export function sayOf(done: Done): Say {
       count,
     };
   }
-  const longest = longestWait(flow, over);
-  const wait = over.people.find(p => p.person === longest)?.wait?.middle;
-  const typical = over.finished.typical?.middle;
-  if (longest !== undefined && wait !== undefined && typical !== undefined && wait * 10 >= typical)
+  const waits = waitsFor(flow, over);
+  if (waits)
     return {
-      headline: `${capital(many)} wait longest for ${personName(flow, longest)}`,
-      line: `${capital(withArticle(one))} that reaches ${personName(flow, longest)} waits ${timeText(wait)} on average before it starts, a tenth or more of what a typical ${one} takes.`,
+      headline: `${capital(many)} wait longest for ${personName(flow, waits.person)}`,
+      line: `${capital(withArticle(one))} that reaches ${personName(flow, waits.person)} waits ${timeText(waits.wait)} on average before it starts, a tenth or more of what a typical ${one} takes.`,
       count,
     };
   const who = flow.people.find(p => !p.system && flow.steps.some(s => s.by === p.id))?.name ?? 'Legal';

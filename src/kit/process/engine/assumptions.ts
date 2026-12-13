@@ -117,3 +117,23 @@ export function assumptions(flow: Flow): Assumption[] {
   }
   return out;
 }
+
+/** The same for the same number in another flow of the process, and for a row that shows it. */
+export const keyOf = (a: Assumption): string => {
+  switch (a.kind) {
+    case 'volume':
+      return 'volume';
+    case 'field':
+      return `field:${a.id}`;
+    case 'choice':
+      return `choice:${a.id}:${a.choice}`;
+    case 'handles':
+    case 'meets':
+    case 'nolimit':
+      return `limit:${a.id}`;
+    default: {
+      const unhandled: never = a;
+      return unhandled;
+    }
+  }
+};

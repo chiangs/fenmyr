@@ -15,6 +15,7 @@ import { quantity, timeText } from './simTime.ts';
 import { emptyOf, sayOf } from './simWords.ts';
 import { putOnBoard } from './tryBoard.ts';
 import { type Trying, tryOut } from './tryRun.ts';
+import { useGuessRuns } from './useGuesses.ts';
 import { useSimulations } from './useSimulation.ts';
 
 // What Simulate shows while changes are tried or an earlier version is compared with: a column for the process as it is now,
@@ -35,6 +36,11 @@ export function SimChanges({ trying }: { trying: Trying }) {
   const stood = useRef('');
   const dones = sims.map(s => s.done);
   const now = dones[0];
+  // the panel beside the columns reads what the guesses do to the process as it is now, tried once every column is ready
+  useGuessRuns(
+    now,
+    sims.some(s => s.working),
+  );
   if (!now) {
     const empty = emptyOf(trying.built.flow);
     return empty ? null : (
