@@ -244,6 +244,14 @@ try {
     await w.widthTo(PHONE);
     await click(tab('Simulate'));
     await perWeek.waitFor();
+    // the chart is drawn at the width it is given a frame after the page is narrowed
+    await until(
+      () =>
+        w.waiting
+          .locator('svg[role="img"]')
+          .evaluate(svg => svg.getBoundingClientRect().width <= (svg.parentElement?.clientWidth ?? 0) + 0.5),
+      'the chart is drawn at the width of the page',
+    );
     assert.strictEqual(await w.sideways(), false);
     assert.deepStrictEqual(await w.outside(), []);
     await w.shot('edit-volume-375');
