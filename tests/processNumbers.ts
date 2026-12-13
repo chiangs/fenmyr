@@ -61,7 +61,7 @@ await c.check(
       'the app works out what is missing and marks it a guess, so never write one to fill a gap',
       '"cards": [] and "source": "request", so it is not called a guess, and only when the request says that figure',
       'never write "source" for one a card says, and never invent a number for either',
-      "a number with no card whose figure the request doesn't say is taken off the file",
+      'a number that no card and nothing in the request gave is taken off the file',
     ])
       assert.ok(prompt.includes(says), `the builder is told: ${says}`);
   },

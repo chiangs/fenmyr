@@ -282,6 +282,20 @@ await c.check(
   },
 );
 
+await c.check('controls that make room for each other all count, whichever is listed first', () => {
+  const bothWays = (tweaks: Record<string, unknown>) => {
+    const there = ok(tweaks);
+    assert.deepEqual(ok(Object.fromEntries(Object.entries(tweaks).toReversed())), there);
+    return there;
+  };
+  bothWays({ 'flow.moves.review-done.share': 0.75, 'flow.moves.review-check.share': 0.1 });
+  const volume = { 'flow.volume.weeks': 10, 'flow.volume.perWeek': 4 };
+  assert.deepEqual(ok(volume, plain).volume?.weeks, 10, 'weeks come before the volume they are of');
+  const boss = bothWays({ 'flow.people.boss.handles.cases': 2, 'flow.people.boss.meets.everyWeeks': null });
+  assert.equal(boss.people.find(p => p.id === 'boss')?.handles?.cases, 2);
+  assert.equal(boss.people.find(p => p.id === 'boss')?.meets, undefined);
+});
+
 await c.check('a control still at the flow’s own value changes nothing, and never undoes one the person moved', () => {
   const same = {
     'flow.volume.perWeek': 6,

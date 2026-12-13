@@ -149,23 +149,36 @@ function readCases(flow: Flow, raw: unknown): { cases: Flow['cases']; ignored: s
   return { cases, ignored };
 }
 
+// `flow` with one control set, or why it can't be; `was` is the flow before any control
+function changed(flow: Flow, was: Flow, key: string, v: unknown): Change {
+  const path = key.split('.').slice(1);
+  const [part, id, field, ...more] = path;
+  return (
+    withNumber(flow, was, path, v) ??
+    (part && id && field && more.length === 0
+      ? change(flow, part, id, field, v)
+      : (part === 'target' || part === 'actual') && id && field === undefined
+        ? withHowLong(flow, was, `${part}.${id}`, v)
+        : 'is not flow.<part>.<id>.<field>, flow.target.hours, flow.actual.from or flow.actual.to')
+  );
+}
+
 export function withTweaks(flow: Flow, tweaks: Record<string, unknown>): { flow: Flow; ignored: string[] } {
-  const ignored: string[] = [];
   let out = flow;
-  for (const [key, v] of Object.entries(tweaks)) {
-    // a control with no value, which Reset leaves one the preview made, sets nothing
-    if (!key.startsWith('flow.') || v === undefined) continue;
-    const path = key.split('.').slice(1);
-    const [part, id, field, ...more] = path;
-    const made =
-      withNumber(out, flow, path, v) ??
-      (part && id && field && more.length === 0
-        ? change(out, part, id, field, v)
-        : (part === 'target' || part === 'actual') && id && field === undefined
-          ? withHowLong(out, flow, `${part}.${id}`, v)
-          : 'is not flow.<part>.<id>.<field>, flow.target.hours, flow.actual.from or flow.actual.to');
-    if (typeof made === 'string') ignored.push(`${key}: ${made}`);
-    else out = made;
+  // a control with no value, which Reset leaves one the preview made, sets nothing
+  let left = Object.entries(tweaks).filter(([key, v]) => key.startsWith('flow.') && v !== undefined);
+  let ignored: string[] = [];
+  // One control can make room for another, such as a share lowered for one raised, or a limit taken away for a meeting. So
+  // those that didn't fit are tried again once others have, and the order they are listed in decides nothing.
+  for (let before = left.length + 1; left.length > 0 && left.length < before; ) {
+    before = left.length;
+    ignored = [];
+    left = left.filter(([key, v]) => {
+      const made = changed(out, flow, key, v);
+      if (typeof made !== 'string') out = made;
+      else ignored.push(`${key}: ${made}`);
+      return typeof made === 'string';
+    });
   }
   // nothing there, or null, is no cases of the person's own
   if (tweaks.cases !== undefined && tweaks.cases !== null) {

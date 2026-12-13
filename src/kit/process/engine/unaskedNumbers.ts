@@ -1,7 +1,7 @@
 import { same } from './diff.ts';
 import type { Flow, Source } from './flow.ts';
 import { handlesWords, meetsWords, mixValues, percent, volumeText } from './numberWords.ts';
-import { hasFigure, hasShare, numbersIn } from './requestNumbers.ts';
+import { hasFigure, hasRate, hasShare, numbersIn } from './requestNumbers.ts';
 import { personName, stepName } from './words.ts';
 
 // What a change build did to the numbers of a flow (flow.ts: the volume, a field's mix, a move's share, a person's handles
@@ -29,8 +29,8 @@ export const NUMBER_KEYS: Record<string, string[]> = {
 
 type Key = 'volume' | 'mix' | 'share' | 'handles' | 'meets';
 type Slot = { key: Key; id: string };
-// the number of a slot as one version has it: who said it, the figures it holds and how it reads
-type Read = { said: Said; plain: number[]; shares: number[]; words: string };
+// the number of a slot as one version has it: who said it, the figures it holds (`rate` is so many a day or a week) and how it reads
+type Read = { said: Said; plain: number[]; rate?: number; shares: number[]; words: string };
 
 const isRecord = (x: unknown): x is Raw => typeof x === 'object' && x !== null && !Array.isArray(x);
 const idOf = (x: unknown) => (isRecord(x) && typeof x.id === 'string' ? x.id : undefined);
@@ -87,7 +87,8 @@ function read(f: Flow, { key, id }: Slot): Read | undefined {
       return (
         f.volume && {
           said: f.volume,
-          plain: [f.volume.perWeek],
+          plain: [],
+          rate: f.volume.perWeek,
           shares: [],
           words: `how many ${f.volume.many} come in, ${volumeText(f.volume)}`,
         }
@@ -113,7 +114,8 @@ function read(f: Flow, { key, id }: Slot): Read | undefined {
       return (
         p?.handles && {
           said: p.handles,
-          plain: [p.handles.cases],
+          plain: [],
+          rate: p.handles.cases,
           shares: [],
           words: `what ${personName(f, id)} ${handlesWords(p.handles)}`,
         }
@@ -178,7 +180,10 @@ export type Context = {
 };
 
 const asksFor = (r: Read | undefined, nums: number[]): boolean =>
-  r !== undefined && r.plain.every(n => hasFigure(nums, n)) && r.shares.every(n => hasShare(nums, n));
+  r !== undefined &&
+  r.plain.every(n => hasFigure(nums, n)) &&
+  (r.rate === undefined || hasRate(nums, r.rate)) &&
+  r.shares.every(n => hasShare(nums, n));
 
 /** What of the numbers in `now` the build left that nothing asked for, with `raw` (the file as it was written, parsed) as it
  *  is with each put back. `was` is the flow of the version before, none for a first build, and `rawWas` its file. */

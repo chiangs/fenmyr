@@ -36,9 +36,14 @@ const WORDS: Record<string, number> = {
   weekly: 1,
   once: 1,
   twice: 2,
+  fortnight: 2,
+  fortnights: 2,
   fortnightly: 2,
   biweekly: 2,
+  month: 4,
+  months: 4,
   monthly: 4,
+  quarterly: 13,
 };
 
 // how often, said as a part of the whole: the longer ones first, so "two thirds" is not "a third"
@@ -77,6 +82,15 @@ const SLACK = 0.006;
 /** Whether the numbers say `figure`, a count, an amount or a number of weeks. */
 export const hasFigure = (nums: readonly number[], figure: number): boolean =>
   nums.some(n => Math.abs(n - figure) < 1e-9);
+
+// the weeks in a day, a fortnight, a month, a quarter and a year, and the 5 working days of a week both ways
+const SPANS = [1 / 5, 1 / 7, 2, 52 / 12, 13, 52, 5, 7].map(weeks => 1 / weeks);
+
+/** Whether the numbers say `figure` as so many a day or a week, which a person may say of another length of time ("25 a
+ *  month" is 5.8 a week), rounded to a tenth or to a whole number. */
+export const hasRate = (nums: readonly number[], figure: number): boolean =>
+  hasFigure(nums, figure) ||
+  nums.some(n => SPANS.some(by => Math.abs(n * by - figure) <= 0.05 + 1e-9 || Math.round(n * by) === figure));
 
 /** Whether the numbers say the share `of`, from 0 to 1, as 0.35, as a percentage or as a part of the whole ("a third"). */
 export const hasShare = (nums: readonly number[], of: number): boolean => nums.some(n => Math.abs(n - of) <= SLACK);

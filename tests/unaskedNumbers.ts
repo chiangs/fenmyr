@@ -189,6 +189,21 @@ await c.check(
   },
 );
 
+await c.check('a number the request says of a month or a quarter is the one the flow has of a week, rounded', () => {
+  const volume = { perWeek: 5.8, weeks: 26, one: 'idea', many: 'ideas', cards: [], source: 'request' };
+  assert.deepEqual(back({ ...clone(), volume }, BOARD, 'We get 25 a month').parts, []);
+  assert.equal(back({ ...clone(), volume }, BOARD, 'We get 40 a month').parts.length, 1, 'not any figure of a month');
+  const owner = change(clone(), 'people', 'owner', {
+    handles: { cases: 3, per: 'week', cards: [], source: 'request' },
+  });
+  assert.deepEqual(back(owner, BOARD, 'The idea owner handles 12 a month').parts, []);
+  assert.equal(back(owner, BOARD, 'The idea owner handles 30 a month').parts.length, 1);
+  const board = change(clone(), 'people', 'board', {
+    meets: { everyWeeks: 4, upTo: 8, cards: [], source: 'request' },
+  });
+  assert.deepEqual(back(board, BOARD, 'The board meets every month and takes 8').parts, []);
+});
+
 await c.check('a first build is checked too, with no flow and no board before it', () => {
   const first = { v: 1, name: 'Process', people: [], steps: [], ends: [], moves: [] };
   const empty = { v: 1 as const, cards: [] };
