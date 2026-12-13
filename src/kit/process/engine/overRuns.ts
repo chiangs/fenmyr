@@ -31,8 +31,8 @@ export type Over = {
 
 type Entry = { value: number; run: number };
 
-// The nearest rank: the least value that `pct` in 100 of them are no more than, which is always one of them
-const nearest = <T>(sorted: readonly T[], pct: number): T | undefined =>
+/** The nearest rank: the least value that `pct` in 100 of `sorted` are no more than, which is always one of them. */
+export const nearest = <T>(sorted: readonly T[], pct: number): T | undefined =>
   sorted[Math.max(1, Math.ceil((pct * sorted.length) / 100)) - 1];
 
 const byValue = (entries: readonly Entry[]): Entry[] => entries.toSorted((a, b) => a.value - b.value || a.run - b.run);

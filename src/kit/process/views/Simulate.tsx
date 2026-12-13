@@ -3,22 +3,29 @@ import type { Flow } from '../engine/flow.ts';
 import { VolumeStart } from './AssumeBoxes.tsx';
 import { GuessLine } from './Guesses.tsx';
 import { caption, input, muted } from './look.ts';
+import { SimChanges } from './SimChanges.tsx';
+import { SimGuess } from './SimGuess.tsx';
 import { SimHow } from './SimHow.tsx';
 import { SimRules } from './SimRules.tsx';
 import { SimWaiting } from './SimWaiting.tsx';
-import { guessLine } from './simAssume.ts';
 import { type Done, namesOf } from './simDone.ts';
 import type { Edits } from './simEdits.ts';
 import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFigures.ts';
 import { emptyOf, sayOf } from './simWords.ts';
+import type { Trying } from './tryRun.ts';
 import { useSimulation } from './useSimulation.ts';
 
 // Where cases will pile up, how long they will take and how sure that is, from many runs of the flow with different luck. It
 // makes the runs a few at a time while the tab is open and keeps the last result on the page, marked as being worked out
 // again, until the new one is ready. The figures are for the cases that reach one end, the one that takes longest unless the
 // person picks another. What it assumes is the panel beside it (SimAssumes), and the line beside the headline that says how
-// much rests on guesses takes the keyboard there.
-export function Simulate({ flow, edits }: { flow: Flow; edits: Edits }) {
+// much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared with, it is those
+// side by side instead (SimChanges).
+export function Simulate({ flow, edits, trying }: { flow: Flow; edits: Edits; trying: Trying | undefined }) {
+  return trying && !emptyOf(trying.built.flow) ? <SimChanges trying={trying} /> : <Single flow={flow} edits={edits} />;
+}
+
+function Single({ flow, edits }: { flow: Flow; edits: Edits }) {
   const { done, working } = useSimulation(flow);
   const empty = emptyOf(flow);
   if (empty)
@@ -45,7 +52,6 @@ function Result({ done, working }: { done: Done; working: boolean }) {
   const end = picked === null || options.some(o => o.id === picked) ? picked : undefined;
   const which = end === undefined ? defaultEnd(done) : end;
   const say = sayOf(done);
-  const guess = guessLine(done.flow);
   const figures = figuresOf(done, which);
   const told = working ? '' : `${say.headline}. ${say.count}`;
   const every = `Every ${namesOf(done.flow).one} that reaches an end`;
@@ -60,18 +66,7 @@ function Result({ done, working }: { done: Done; working: boolean }) {
         <h2 className="m-0 text-xl font-bold leading-7">{say.headline}</h2>
         <p className={`m-0 text-[13px] ${muted}`}>{say.line}</p>
         <p className={`m-0 text-[13px] ${muted}`}>{say.count}</p>
-        {guess && (
-          <p className="m-0 text-[13px] text-amber-900">
-            {guess}{' '}
-            <button
-              type="button"
-              onClick={() => document.getElementById('assumes')?.focus()}
-              className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-amber-900 underline"
-            >
-              See what it assumes
-            </button>
-          </p>
-        )}
+        <SimGuess flow={done.flow} />
         <GuessLine done={done} working={working} />
         {working && <p className={`m-0 text-[13px] font-semibold ${muted}`}>Working it out again…</p>}
         <p role="status" className="sr-only">

@@ -1,0 +1,101 @@
+import { button, caption, muted } from './look.ts';
+import { SimColumnChart } from './SimColumnChart.tsx';
+import type { ColumnFigures } from './simColumnFigures.ts';
+import type { Line } from './simLines.ts';
+import type { Sure } from './simPaired.ts';
+
+// One column of the side by side: what it is and what it does to the queue, how long a typical case takes and how sure that is
+// against the process as it is now, the share that meet the target, the slowest tenth, how many reach the end, the waiting
+// lines on the scale every column shares, and, for a change on its own, a button that puts that one on the board. Every column
+// has the same seven parts in the same rows of its list, so the figures line up across a row of columns however many words each
+// has.
+export type ColumnProps = {
+  name: string;
+  said: string;
+  was: string;
+  // what the change does to the queue, and the changes that could not be made on their own, each with why
+  queue: string;
+  apart: { what: string; why: string }[];
+  // none while its first runs are being made
+  figures: ColumnFigures | undefined;
+  // what to say when there are no times: no case reaches the end, the runs are being made, or there is nothing to run
+  nothing: string;
+  sure: Sure | undefined;
+  lines: Line[];
+  top: number;
+  ticks: number[];
+  waiting: string;
+  // the change is the best one, its runs are being made, and what puts it on the board
+  best: boolean;
+  working: boolean;
+  put: (() => void) | undefined;
+};
+
+const sureLook: Record<Sure['kind'], string> = {
+  faster: 'font-semibold text-green-800',
+  slower: 'font-semibold text-red-800',
+  same: muted,
+  unknown: muted,
+};
+
+export function SimColumn(c: ColumnProps) {
+  const { figures, sure } = c;
+  const apart = c.apart.map(a => (
+    <p key={a.what} className={`m-0 text-xs leading-[17px] ${muted}`}>
+      “{a.what}” can’t be made on its own, since it {a.why}, so it is only here.
+    </p>
+  ));
+  const edge = c.best ? 'border-blue-600' : 'border-slate-300';
+  return (
+    <li
+      aria-busy={c.working}
+      className={`row-span-7 grid min-w-0 grid-rows-subgrid rounded-xl border p-3 ${edge} ${c.working && figures ? 'opacity-60' : ''}`}
+    >
+      <div className="grid content-start gap-1">
+        <h3 className="m-0 text-[15px] font-bold leading-5">{c.name}</h3>
+        {c.said && <p className="m-0 text-[12.5px] leading-[18px]">{c.said}</p>}
+        {c.was && <p className={`m-0 text-xs ${muted}`}>{c.was}</p>}
+        {c.queue && <p className="m-0 text-[12.5px] leading-[18px]">{c.queue}</p>}
+        {apart}
+      </div>
+      <div className="grid content-start gap-0.5">
+        {figures?.times ? (
+          <p className="m-0 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-[26px] font-bold leading-8">{figures.times.typical}</span>
+            <span className={`text-[13px] ${muted}`}>typically</span>
+          </p>
+        ) : (
+          <p className={`m-0 text-[13px] ${muted}`}>{c.nothing}</p>
+        )}
+        {sure && <p className={`m-0 text-[13px] ${sureLook[sure.kind]}`}>{sure.words}</p>}
+      </div>
+      <Row label={figures?.target?.label} value={figures?.target?.value} />
+      <Row label={figures?.times && 'Slowest tenth take over'} value={figures?.times?.slow} />
+      <p className={`m-0 text-xs ${muted}`}>{figures?.reach}</p>
+      <div className="grid content-start gap-1">
+        {c.lines.length > 0 && figures && (
+          <>
+            <span className={caption}>{c.waiting}</span>
+            <SimColumnChart lines={c.lines} top={c.top} ticks={c.ticks} title={`${c.waiting} in “${c.name}”`} />
+          </>
+        )}
+      </div>
+      <div className="flex items-end">
+        {c.put && (
+          <button type="button" onClick={c.put} className={button}>
+            Put this one on the board
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function Row({ label, value }: { label: string | undefined; value: string | undefined }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2 text-[12.5px] leading-[18px]">
+      <span className={muted}>{label}</span>
+      <b>{value}</b>
+    </div>
+  );
+}

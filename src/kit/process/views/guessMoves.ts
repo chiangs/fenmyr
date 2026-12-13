@@ -1,8 +1,8 @@
 import type { Assumption } from '../engine/assumptions.ts';
 import type { Tryable } from '../engine/guesses.ts';
 import type { Over } from '../engine/overRuns.ts';
+import { type Queue, queueOf, sameQueue } from './headQueue.ts';
 import type { Done } from './simDone.ts';
-import { type Queue, queueOf, sameQueue } from './simQueue.ts';
 
 // What a guess does to the result: the runs of the flow with it lower and with it higher, on the same luck as the runs of the
 // flow as it is, set against those. A guess could change the result when either way moves the queue the headline is about, or

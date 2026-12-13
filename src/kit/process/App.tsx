@@ -15,6 +15,7 @@ import { changeLines } from './views/compareWords.ts';
 import { button, muted } from './views/look.ts';
 import { Roles } from './views/Roles.tsx';
 import { SimAssumes } from './views/SimAssumes.tsx';
+import { SimSide } from './views/SimSide.tsx';
 import { Simulate } from './views/Simulate.tsx';
 import { Spec } from './views/Spec.tsx';
 import type { Edits } from './views/simEdits.ts';
@@ -91,7 +92,7 @@ function Process({ flow: written }: { flow: Flow }) {
     undo: key => setTried(list => list.filter(t => t.key !== key)),
     withRule: key => setTried(list => list.map(t => (t.key === key ? { ...t, withRule: true } : t))),
   };
-  const side = tab === 'cases' || tab === 'time' || tab === 'roles';
+  const side = tab === 'cases' || tab === 'time' || tab === 'roles' || tab === 'simulate';
   const applied = trial.entries.filter(e => e.why === undefined).length;
   // the views say what the changes tried and the earlier version being compared with do to the cases
   const shown = applied > 0 || trial.compared !== undefined;
@@ -111,6 +112,11 @@ function Process({ flow: written }: { flow: Flow }) {
     moved.current = to ? 'in' : 'out';
     setAsked(to);
   };
+
+  // beside the tab's views, or in the column Simulate keeps for it and What this assumes
+  const panel = side && open && (
+    <TryPanel ref={el => arrive(el, 'in')} trying={trying} close={() => ask(false)} onSimulate={tab === 'simulate'} />
+  );
 
   // the arrow keys move between the tabs, and only the open one is in the tab order
   const move = (e: KeyboardEvent<HTMLElement>) => {
@@ -172,8 +178,14 @@ function Process({ flow: written }: { flow: Flow }) {
             edits={edits}
           />
         </div>
-        {tab === 'simulate' && <SimAssumes flow={flow} edits={edits} names={names} />}
-        {side && open && <TryPanel ref={el => arrive(el, 'in')} trying={trying} close={() => ask(false)} />}
+        {tab === 'simulate' ? (
+          <SimSide>
+            {panel}
+            <SimAssumes flow={flow} edits={edits} names={names} />
+          </SimSide>
+        ) : (
+          panel
+        )}
       </div>
       {ignored.length > 0 && <Ignored list={ignored} />}
     </div>
@@ -200,7 +212,7 @@ function View(props: {
     case 'time':
       return <Time flow={flow} runs={runs} trying={trying} onTry={onTry} />;
     case 'simulate':
-      return <Simulate flow={flow} edits={edits} />;
+      return <Simulate flow={flow} edits={edits} trying={trying} />;
     case 'roles':
       return <Roles flow={flow} runs={runs} trying={trying} />;
     case 'spec':
@@ -212,13 +224,13 @@ function View(props: {
   }
 }
 
-// Walk through, Simulate and Spec draw the process with the changes being tried, which only Cases, Time and Roles list and undo,
-// so they say so
+// Walk through and Spec draw the process with the changes being tried, which Cases, Time, Roles and Simulate list and undo, so
+// they say so
 function Applied({ n }: { n: number }) {
   return (
     <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">
-      Showing the process with {n === 1 ? 'the change' : `the ${n} changes`} you’re trying. Cases, Time and Roles list{' '}
-      {n === 1 ? 'it' : 'them'}.
+      Showing the process with {n === 1 ? 'the change' : `the ${n} changes`} you’re trying. Cases, Time, Roles and
+      Simulate list {n === 1 ? 'it' : 'them'}.
     </p>
   );
 }

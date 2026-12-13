@@ -87,10 +87,11 @@ function run(key: string, done: Done): () => void {
 
 /** Starts trying the guesses of the result shown, once it is not being worked out again, and stops when it goes. A flow whose
  *  guesses were tried already is left as it is. */
-export function useGuessRuns(done: Done, working: boolean) {
-  const key = useMemo(() => keyOfFlow(done.flow), [done.flow]);
+export function useGuessRuns(done: Done | undefined, working: boolean) {
+  const flow = done?.flow;
+  const key = useMemo(() => (flow ? keyOfFlow(flow) : ''), [flow]);
   useEffect(() => {
-    if (working || states.get(key)?.guessed) return;
+    if (!done || working || states.get(key)?.guessed) return;
     return run(key, done);
   }, [key, done, working]);
 }

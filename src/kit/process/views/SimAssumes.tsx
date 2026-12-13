@@ -155,9 +155,13 @@ function RowItem({ row, edits, could }: { row: Row; edits: Edits; could: boolean
 export function SimAssumes(props: { flow: Flow; edits: Edits; names: CardNames | null; ref?: Ref<HTMLElement> }) {
   const { flow, edits, names, ref } = props;
   const { top, rows, nolimit, free } = assumedOf(flow, { names, written: edits.written, base: edits.base });
-  const { guessed, working } = useGuessed(flow);
+  // the guesses are those of the process as it is, since that is what the board says: not of a change only being tried
+  const { base } = edits;
+  const { guessed, working } = useGuessed(base);
+  const asItIs = assumedOf(base, { names, written: edits.written, base }).rows;
+  const trying = JSON.stringify(flow) !== JSON.stringify(base);
   const could = new Set(guessed?.effects.flatMap(e => (e.matters ? [e.key] : [])));
-  const items = rows.map(r => <RowItem key={r.key} row={r} edits={edits} could={could.has(r.key)} />);
+  const items = rows.map(r => <RowItem key={r.key} row={r} edits={edits} could={r.guess && could.has(r.key)} />);
   const nobody = free.map(f => (
     <li key={f.id} className="grid justify-items-start gap-0.5">
       {f.was && (
@@ -194,7 +198,7 @@ export function SimAssumes(props: { flow: Flow; edits: Edits; names: CardNames |
             Change a number to see what follows. What you set is kept with Keep these values.
           </p>
         )}
-        <GuessList flow={flow} rows={rows} guessed={guessed} working={working} />
+        <GuessList flow={base} rows={asItIs} guessed={guessed} working={working} trying={trying} />
         <ul aria-label="Numbers" className="m-0 grid list-none p-0">
           {items}
         </ul>
@@ -206,7 +210,7 @@ export function SimAssumes(props: { flow: Flow; edits: Edits; names: CardNames |
             </ul>
           </div>
         )}
-        <GuessBoard flow={flow} guessed={guessed} any={rows.some(r => r.guess)} />
+        <GuessBoard flow={base} guessed={guessed} any={asItIs.some(r => r.guess)} />
       </div>
     </aside>
   );

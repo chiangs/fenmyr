@@ -3,8 +3,8 @@ import type { Flow } from '../engine/flow.ts';
 import { percent } from '../engine/numberWords.ts';
 import { personName, stepName } from '../engine/words.ts';
 import { type Effect, type Guessed, type Look, mostMoved, type Tried } from './guessMoves.ts';
+import type { Queue } from './headQueue.ts';
 import { namesOf } from './simDone.ts';
-import type { Queue } from './simQueue.ts';
 import { timeText } from './simTime.ts';
 
 // What trying the guesses of a flow says, in words: the mark on one that could change the result, the line beside the headline

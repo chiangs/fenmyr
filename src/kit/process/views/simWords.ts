@@ -1,9 +1,9 @@
 import type { Flow } from '../engine/flow.ts';
 import { startedBy } from '../engine/volume.ts';
 import { personName } from '../engine/words.ts';
+import { waitsFor } from './headQueue.ts';
 import { capital, type Done, namesOf } from './simDone.ts';
 import { growing } from './simLines.ts';
-import { waitsFor } from './simQueue.ts';
 import { quantity, timeText } from './simTime.ts';
 
 // What Simulate says first: the headline and the line under it, in the flow's own words for a case and its people's names,

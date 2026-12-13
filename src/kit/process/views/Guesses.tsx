@@ -27,9 +27,16 @@ export const Mark = () => (
 );
 
 /** The guesses that could change the result, the biggest first, each with what its biggest change does; or that the runs are
- *  being made, or that none could. Nothing before they are. */
-export function GuessList(props: { flow: Flow; rows: Row[]; guessed: Guessed | undefined; working: boolean }) {
-  const { flow, rows, guessed, working } = props;
+ *  being made, or that none could. Nothing before they are. They are of the process as it is now, which the list says while
+ *  changes are being tried. */
+export function GuessList(props: {
+  flow: Flow;
+  rows: Row[];
+  guessed: Guessed | undefined;
+  working: boolean;
+  trying: boolean;
+}) {
+  const { flow, rows, guessed, working, trying } = props;
   if (working) return <div className={`text-xs ${muted}`}>Trying each guess lower and higher…</div>;
   if (!guessed?.effects.some(e => e.tried.length > 0)) return null;
   const could = guessed.effects.filter(e => e.matters);
@@ -40,15 +47,16 @@ export function GuessList(props: { flow: Flow; rows: Row[]; guessed: Guessed | u
   const items = could.map(e => {
     const row = rows.find(r => r.key === e.key);
     return (
-      <li key={e.key} className="grid gap-0.5">
-        <span className="font-semibold">{row ? `${row.label}: ${row.value}` : e.key}</span>
-        <span className={muted}>{effectLine(flow, guessed.base, e)}</span>
+      <li key={e.key}>
+        <span className="block font-semibold">{row ? `${row.label}: ${row.value}` : e.key}</span>
+        <span className={`block ${muted}`}>{effectLine(flow, guessed.base, e)}</span>
       </li>
     );
   });
   return (
     <div className="grid gap-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[12px] leading-[17px]">
       <h3 className="m-0 text-[13px] font-bold text-amber-950">{MARK}, biggest first</h3>
+      {trying && <div className={muted}>For the process as it is now, without the changes.</div>}
       <ol aria-label="Guesses that could change the result" className="m-0 grid list-decimal gap-1.5 pl-5">
         {items}
       </ol>
