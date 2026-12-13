@@ -1,8 +1,9 @@
-import type { Field, Handles, Meets, Mix, Share, Volume } from './flow.ts';
+import type { Field, Handles, Meets, Mix, Share, Source, Volume } from './flow.ts';
 
 // The numbers a simulation of many cases is made from, as flow.ts says them: what parseFlow refuses of `volume`, a field's
-// `mix`, a move's `share` and a person's `handles` and `meets`, each said so that the builder can act on it. A flow with none
-// of them reads exactly as it did before, with none of their keys. Pure.
+// `mix`, a move's `share` and a person's `handles` and `meets`, each said so that the builder can act on it. Each names the
+// cards that said it, or has `"source": "request"` and none when the person gave it in the request, and one with neither is
+// a guess. A flow with none of them reads exactly as it did before, with none of their keys. Pure.
 
 type Raw = Record<string, unknown>;
 type Say = (at: string, what: string) => void;
@@ -16,15 +17,28 @@ const wholeFrom = (v: unknown, least: number, most = Number.POSITIVE_INFINITY): 
 const round = (v: number): number => Math.round(v * 1e6) / 1e6;
 const text = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 
-const MOST_CASES = 2000;
-const MOST_WEEKS = 104;
-const MOST_EVERY = 52;
-const DEFAULT_WEEKS = 26;
+export const MOST_CASES = 2000;
+export const MOST_WEEKS = 104;
+export const MOST_EVERY = 52;
+export const DEFAULT_WEEKS = 26;
 // Shares that say how often are allowed to be a hundredth out from adding up to 1 (and a little more for the sums that
 // don't come out exactly), and none of them past it.
 const SLACK = 0.01 + 1e-9;
 export const notOne = (sum: number): boolean => Math.abs(sum - 1) > SLACK;
 export const overOne = (sum: number): boolean => sum > 1 + SLACK;
+
+/** Whether somebody said a number: a card did, the person did in the words of a request, or by a control they moved. One
+ *  with none of them is a guess. */
+export const isSaid = (n: { cards: string[]; source?: Source }): boolean =>
+  n.cards.length > 0 || n.source !== undefined;
+
+// the `source` of a flow.json number: only `request` is written there, since a control's is the flow the controls give
+function readSource(o: Raw, at: string, say: Say): { source?: 'request' } {
+  if (o.source === undefined) return {};
+  if (o.source === 'request') return { source: 'request' };
+  say(at, 'source must be "request", for a number the person gave in the request and no card says, or left out');
+  return {};
+}
 
 /** How many cases have started by the end of the `weeks`th week at `perWeek` a week. A fraction carries over from week to
  *  week, so 2.5 a week is 2 cases in the first and 3 in the second. */
@@ -75,6 +89,7 @@ export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } 
       one: text(one) ? one.trim() : 'case',
       many: text(many) ? many.trim() : 'cases',
       cards: cards(v, 'cards', 'volume'),
+      ...readSource(v, 'volume', say),
     },
   };
 }
@@ -99,7 +114,8 @@ export function readMix(field: Field, raw: Raw, at: string, say: Say, cards: Car
     if (!isNumber(m.from) || !isNumber(m.to))
       say(at, 'mix needs "from" and "to", the least and the most it can be, such as {"from": 20, "to": 900}');
     else if (m.from > m.to) say(at, 'mix.from is above mix.to: write the least as from and the most as to');
-    else if (m.shares === undefined) return { mix: { from: m.from, to: m.to, cards: cards(m, 'cards', about) } };
+    else if (m.shares === undefined)
+      return { mix: { from: m.from, to: m.to, cards: cards(m, 'cards', about), ...readSource(m, about, say) } };
     return {};
   }
   const values = type === 'yesno' ? ['true', 'false'] : options;
@@ -127,7 +143,7 @@ export function readMix(field: Field, raw: Raw, at: string, say: Say, cards: Car
   if (Object.keys(out).length === Object.keys(shares).length && notOne(total))
     say(at, `mix.shares add up to ${total}, and they must add up to 1: change one so that they do`);
   return m.from === undefined && m.to === undefined && Object.keys(out).length > 0
-    ? { mix: { shares: out, cards: cards(m, 'cards', about) } }
+    ? { mix: { shares: out, cards: cards(m, 'cards', about), ...readSource(m, about, say) } }
     : {};
 }
 
@@ -144,7 +160,7 @@ export function readShare(raw: Raw, choice: string | undefined, at: string, say:
     say(at, 'share belongs to a choice: give the move a "choice", or take the "share" off');
     return {};
   }
-  return { share: { of: s.of, cards: cards(s, 'cards', `${at}.share`) } };
+  return { share: { of: s.of, cards: cards(s, 'cards', `${at}.share`), ...readSource(s, `${at}.share`, say) } };
 }
 
 /** What a person can take on, `handles` or `meets`, of a flow.json object, each left out when it has none, and what is wrong
@@ -156,7 +172,13 @@ export function readCapacity(raw: Raw, at: string, say: Say, cards: Cards): { ha
     if (!wholeFrom(h.cases, 1))
       say(at, 'handles.cases must be a whole number above 0: how many cases the role begins at most');
     else if (h.per !== 'day' && h.per !== 'week') say(at, 'handles.per must be "day" or "week"');
-    else out.handles = { cases: h.cases, per: h.per, cards: cards(h, 'cards', `${at}.handles`) };
+    else
+      out.handles = {
+        cases: h.cases,
+        per: h.per,
+        cards: cards(h, 'cards', `${at}.handles`),
+        ...readSource(h, `${at}.handles`, say),
+      };
   } else if (h !== undefined)
     say(at, 'handles must be an object, such as {"cases": 3, "per": "day"}, or left out when nobody said');
   if (isRecord(m)) {
@@ -164,7 +186,13 @@ export function readCapacity(raw: Raw, at: string, say: Say, cards: Cards): { ha
       say(at, `meets.everyWeeks must be a whole number of weeks from 1 to ${MOST_EVERY}: how often they meet`);
     else if (!wholeFrom(m.upTo, 1))
       say(at, 'meets.upTo must be a whole number above 0: how many cases they take at a meeting');
-    else out.meets = { everyWeeks: m.everyWeeks, upTo: m.upTo, cards: cards(m, 'cards', `${at}.meets`) };
+    else
+      out.meets = {
+        everyWeeks: m.everyWeeks,
+        upTo: m.upTo,
+        cards: cards(m, 'cards', `${at}.meets`),
+        ...readSource(m, `${at}.meets`, say),
+      };
   } else if (m !== undefined)
     say(at, 'meets must be an object, such as {"everyWeeks": 4, "upTo": 10}, or left out when nobody said');
   if (h !== undefined && m !== undefined)

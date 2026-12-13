@@ -13,10 +13,11 @@ const dump = (text: string | undefined, value: unknown) => {
 };
 
 /** Checks a process build that has just been put to its three files (src/flow.json, src/tweaks.json and the board it was
- *  sent) against the build before it, and puts back what no changed card and nothing in the request asked for: the parts of its flow that changed
- *  with their cards as they were, the order of a step's moves, and any case or control it dropped. Before it does, the
- *  build's own files are saved with a snapshot, which the note keeps so Keep the build's version can bring them back.
- *  Null when there is nothing to say: no build before it to compare with, files that can't be read, or nothing unasked. */
+ *  sent) against the build before it, and puts back what no changed card and nothing in the request asked for: the parts
+ *  of its flow that changed with their cards as they were, the order of a step's moves, any case or control it dropped,
+ *  and, from any build, a number no card or request gave. Before it does, the build's own files are saved with a
+ *  snapshot, which the note keeps so Keep the build's version can bring them back. Null when there is nothing to say:
+ *  files that can't be read, or nothing unasked. */
 export async function putBackUnasked(
   root: string,
   dir: string,
@@ -25,9 +26,10 @@ export async function putBackUnasked(
 ): Promise<UnaskedNote | null> {
   const folder = path.join(root, dir),
     was = await atCommit(root, dir, snap, PROCESS_FILES);
-  const before = readBoardBrief(parsedJson(was[BOARD_FILE])),
+  // a first build has no board before it: every card is then new, so only a number nobody gave is put back
+  const before = readBoardBrief(parsedJson(was[BOARD_FILE])) ?? { v: 1 as const, cards: [] },
     after = readBoardBrief(parsedJson(fileNow(folder, BOARD_FILE)));
-  if (!before || !after) return null;
+  if (!after) return null;
   const texts = { flow: fileNow(folder, FLOW_FILE), tweaks: fileNow(folder, TWEAKS_FILE) };
   const found = unasked(
     { board: before, flow: parsedJson(was[FLOW_FILE]), tweaks: parsedJson(was[TWEAKS_FILE]) },

@@ -1,0 +1,162 @@
+// What the builder and Myra are told of the numbers a simulation is made from: where each is found and how it is written, that
+// "takes" is a wait and "handles" a limit, that nothing is made up, and that a number the request gave is no guess; Myra knows
+// them in two sentences. The numbers a request says and the plain names of the controls are worked out here too. What a build
+// does to them is in unaskedNumbers.ts. In Node, with no app.
+import assert from 'node:assert';
+import { MYRA_NUMBERS } from '../src/host/processNumbers.ts';
+import { buildProcess } from '../src/host/processPrompt.ts';
+import { ask } from '../src/host/prompts.ts';
+import { hasFigure, hasShare, numbersIn } from '../src/kit/process/engine/requestNumbers.ts';
+import { ownKnobLabel } from '../src/web/proto/knobNames.ts';
+import { checks } from './support/checks.ts';
+
+const c = checks();
+
+const prompt = buildProcess({
+  request: 'Build it.',
+  purpose: '',
+  cards: '[]',
+  errors: '',
+  design: '',
+  myra: '',
+  boardDesign: '',
+  boardRules: '',
+  ignoreRepo: { rules: false, design: false },
+  pictures: '',
+});
+
+await c.check('the builder is told where each number is found and how it is written', () => {
+  for (const says of [
+    '"6 ideas a week" is "volume": {"perWeek": 6, "one": "idea", "many": "ideas", "cards": [the card\'s id]}',
+    "with the board's own word for one and for several",
+    '("Sent back, 35%": the move\'s "choice" is "Sent back", its "share" is {"of": 0.35, "cards": [the id of the card the wire is listed on]}',
+    'its "label" keeps the wire\'s words "Sent back, 35%"',
+    '("about a third are sent back": a "share" {"of": 0.33, "cards": [that card\'s id]}',
+    'what the choices of a step say never adds up to more than 1',
+    '("handles 3 a week", "can do 3 a day", "has time for 8 a week"): the person\'s "handles": {"cases": 3, "per": "week", "cards": [the card\'s id]}',
+    '"meets": {"everyWeeks": 4, "upTo": 10, "cards": [the card\'s id]}',
+    'A person has one of the two, never both',
+    '("claims are £20 to £900", "a third are urgent"): the field\'s "mix"',
+    '{"from": 20, "to": 900, "cards": [the card\'s id]}',
+    'A card that only says one of these is no step and no end',
+  ])
+    assert.ok(prompt.includes(says), `the builder is told: ${says}`);
+});
+
+await c.check('the builder is told "takes" is a wait and "handles" a limit, with an example of each', () => {
+  for (const says of [
+    '"Takes a day" and "waits two days" are how long a step waits, which is its "takes" in hours (24, 48), and never a limit',
+    '"Handles", "can do" and "has time for" so many a day or a week is a limit, which is the person\'s "handles"',
+    '"Triage takes 2 hours" is "takes": 2 on the step',
+    '"Triage handles 3 a day" is "handles": {"cases": 3, "per": "day", "cards": [...]} on the person, and no "takes"',
+  ])
+    assert.ok(prompt.includes(says), `the builder is told: ${says}`);
+});
+
+await c.check(
+  'the builder is told never to make a number up, and how a number only the request gave is written',
+  () => {
+    for (const says of [
+      'Write a number only when a card or the request says it, and leave its key out when none does',
+      'the app works out what is missing and marks it a guess, so never write one to fill a gap',
+      '"cards": [] and "source": "request", so it is not called a guess, and only when the request says that figure',
+      'never write "source" for one a card says, and never invent a number for either',
+      'a number that no card and nothing in the request gave is taken off the file',
+    ])
+      assert.ok(prompt.includes(says), `the builder is told: ${says}`);
+  },
+);
+
+await c.check('a change build keeps the numbers in place, and the controls that set them are named', () => {
+  assert.ok(prompt.includes('The numbers are parts here too ("volume", every "mix", "share", "handles" and "meets")'));
+  for (const key of [
+    'flow.volume.perWeek',
+    'flow.moves.<id>.share',
+    'flow.people.<id>.handles.cases',
+    'flow.people.<id>.meets.upTo',
+  ])
+    assert.ok(prompt.includes(key), key);
+  assert.ok(prompt.includes('add one only when the request names it'));
+});
+
+const base = {
+  request: 'what do you read here?',
+  boardJSON: '{"prototype":{"stack":"react","kind":"process"}}',
+  style: { name: 'Myra', chat: 'normal' as const, emoji: true },
+  commands: undefined,
+  confirmed: false,
+  mobbin: false,
+  higgs: false,
+  web: false,
+  vaultNotes: [],
+  vaultTasks: undefined,
+  canVault: false,
+  files: [],
+  plan: undefined,
+  prototype: true,
+  process: true,
+};
+
+await c.check(
+  'Myra knows the numbers for what they are in two sentences, may ask for them once, and builds without them',
+  () => {
+    assert.equal(MYRA_NUMBERS.trim().split(/\.\s+(?=[A-Z])/).length, 2, 'two sentences');
+    const on = ask(base);
+    const reading = on.slice(
+      on.indexOf('PROCESS BOARD:'),
+      on.indexOf('\nGIT ON PROTOTYPES:', on.indexOf('PROCESS BOARD:')),
+    );
+    for (const says of [
+      'how many come in and what they are called ("6 ideas a week")',
+      'how often a choice is made (on a wire, "Sent back, 35%", or in a card about the step)',
+      '("Legal handles 3 a week", "can do 3 a day")',
+      '("every 4 weeks, up to 10 ideas")',
+      '"takes a day" is how long a step waits and never a limit',
+      'before a first build, when people share cases and no card says how many come in or what they can take on, ask for them once, in one question and never as a list of demands',
+      'put what they answer in the build request as theirs, and build without them when they let it go',
+    ])
+      assert.ok(reading.includes(says), `Myra is told: ${says}`);
+    assert.ok(
+      !ask({ ...base, process: false }).includes('how many come in and what they are called'),
+      'a screens board is not',
+    );
+  },
+);
+
+await c.check('the numbers of a request are read in digits, words, percentages and parts of a whole', () => {
+  const said = numbersIn('Assume 6 ideas a week, £1,200 claims, 2.5 a day, 35% sent back and about a third declined');
+  for (const n of [6, 1200, 2.5, 0.35])
+    assert.ok(
+      said.some(x => Math.abs(x - n) < 1e-9),
+      `${n}`,
+    );
+  assert.ok(hasShare(said, 0.35) && hasShare(said, 0.33) && !hasShare(said, 0.5));
+  assert.ok(hasFigure(numbersIn('six a week, a dozen a day'), 6) && hasFigure(numbersIn('a dozen'), 12));
+  assert.ok(hasFigure(numbersIn('they meet monthly'), 4) && hasFigure(numbersIn('every other week'), 2));
+  assert.ok(hasShare(numbersIn('half are sent back'), 0.5) && hasShare(numbersIn('two thirds'), 0.667));
+  assert.ok(hasShare(numbersIn('35 per cent'), 0.35) && !hasFigure(numbersIn('constructor'), 0));
+  assert.ok(!hasFigure(numbersIn('Build it'), 6));
+});
+
+await c.check('the controls that set the numbers are named plainly, and a key that is not one has no name', () => {
+  assert.equal(ownKnobLabel('flow.target.hours'), 'Target, in hours');
+  assert.equal(ownKnobLabel('flow.volume.perWeek'), 'How many come in a week');
+  assert.equal(ownKnobLabel('flow.volume.weeks'), 'How many weeks they come in');
+  assert.equal(ownKnobLabel('flow.moves.triage-detail.share'), 'How often triage detail is chosen');
+  assert.equal(ownKnobLabel('flow.people.legal.handles.cases'), 'Legal: cases handled');
+  assert.equal(ownKnobLabel('flow.people.legal.handles.per'), 'Legal: handled a day or a week');
+  assert.equal(ownKnobLabel('flow.people.lane-hr.meets.everyWeeks'), 'Hr: weeks between meetings');
+  assert.equal(ownKnobLabel('flow.people.board.meets.upTo'), 'Board: cases taken at a meeting');
+  for (const key of [
+    'flow.volume',
+    'flow.steps.a.takes',
+    'flow.people.a.handles',
+    'flow.moves..share',
+    'cases',
+    'flow.constructor',
+    'flow.people.a b.handles.cases',
+  ])
+    assert.equal(ownKnobLabel(key), undefined, key);
+});
+
+c.done();

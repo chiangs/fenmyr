@@ -1,5 +1,6 @@
 import type { Flow } from './flow.ts';
 import { withHowLong } from './howLong.ts';
+import { withNumber } from './numberControls.ts';
 import { fitValue, parseFlow } from './parse.ts';
 
 // The flow as the prototype's controls set it. The controls are the entries of src/tweaks.json, which Fenmyr draws above
@@ -11,9 +12,14 @@ import { fitValue, parseFlow } from './parse.ts';
 //   flow.people.<id>.authority                         what a person may do, as a list or as text split at commas
 //   flow.target.hours, flow.actual.from, flow.actual.to  how long the whole process should take and, people say, takes
 //                                                        today (howLong.ts): these have no id, and null or 0 takes one away
-// and `cases` holds the person's own cases, in the shape flow.json has them, which take the place of the flow's. A control
-// that names no such part, or whose value doesn't fit what it sets, changes nothing and is listed in `ignored` with why;
-// any other control is some other part of the prototype's and is left alone. Pure, and never changes the flow it is given.
+//   flow.volume.perWeek, flow.volume.weeks               how many cases start in a week, for how many weeks (numberControls.ts)
+//   flow.moves.<id>.share                                how often the move's choice is made, 0 to 1
+//   flow.people.<id>.handles.cases, ...handles.per       what a role begins at most, in a "day" or a "week"
+//   flow.people.<id>.meets.everyWeeks, ...meets.upTo     how often a role meets and how many cases it takes then
+// (a number a control sets has `source: 'control'`, so it reads as the person's and no guess), and `cases` holds the
+// person's own cases, in the shape flow.json has them, which take the place of the flow's. A control that names no such
+// part, or whose value doesn't fit what it sets, changes nothing and is listed in `ignored` with why; any other control is
+// some other part of the prototype's and is left alone. Pure, and never changes the flow it is given.
 
 type Change = Flow | string;
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -143,21 +149,36 @@ function readCases(flow: Flow, raw: unknown): { cases: Flow['cases']; ignored: s
   return { cases, ignored };
 }
 
+// `flow` with one control set, or why it can't be; `was` is the flow before any control
+function changed(flow: Flow, was: Flow, key: string, v: unknown): Change {
+  const path = key.split('.').slice(1);
+  const [part, id, field, ...more] = path;
+  return (
+    withNumber(flow, was, path, v) ??
+    (part && id && field && more.length === 0
+      ? change(flow, part, id, field, v)
+      : (part === 'target' || part === 'actual') && id && field === undefined
+        ? withHowLong(flow, was, `${part}.${id}`, v)
+        : 'is not flow.<part>.<id>.<field>, flow.target.hours, flow.actual.from or flow.actual.to')
+  );
+}
+
 export function withTweaks(flow: Flow, tweaks: Record<string, unknown>): { flow: Flow; ignored: string[] } {
-  const ignored: string[] = [];
   let out = flow;
-  for (const [key, v] of Object.entries(tweaks)) {
-    // a control with no value, which Reset leaves one the preview made, sets nothing
-    if (!key.startsWith('flow.') || v === undefined) continue;
-    const [, part, id, field, ...more] = key.split('.');
-    const made =
-      part && id && field && more.length === 0
-        ? change(out, part, id, field, v)
-        : (part === 'target' || part === 'actual') && id && field === undefined
-          ? withHowLong(out, flow, `${part}.${id}`, v)
-          : 'is not flow.<part>.<id>.<field>, flow.target.hours, flow.actual.from or flow.actual.to';
-    if (typeof made === 'string') ignored.push(`${key}: ${made}`);
-    else out = made;
+  // a control with no value, which Reset leaves one the preview made, sets nothing
+  let left = Object.entries(tweaks).filter(([key, v]) => key.startsWith('flow.') && v !== undefined);
+  let ignored: string[] = [];
+  // One control can make room for another, such as a share lowered for one raised, or a limit taken away for a meeting. So
+  // those that didn't fit are tried again once others have, and the order they are listed in decides nothing.
+  for (let before = left.length + 1; left.length > 0 && left.length < before; ) {
+    before = left.length;
+    ignored = [];
+    left = left.filter(([key, v]) => {
+      const made = changed(out, flow, key, v);
+      if (typeof made !== 'string') out = made;
+      else ignored.push(`${key}: ${made}`);
+      return typeof made === 'string';
+    });
   }
   // nothing there, or null, is no cases of the person's own
   if (tweaks.cases !== undefined && tweaks.cases !== null) {
