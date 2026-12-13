@@ -7,7 +7,7 @@ import type { CaseResult, SimResult } from './simulate.ts';
 // one the figure is none, never 0 or NaN. Pure.
 
 /** A figure over runs: that of the middle run, and the range 8 in 10 runs fall in (the 10th to the 90th of them). */
-type Spread = { middle: number; low: number; high: number };
+export type Spread = { middle: number; low: number; high: number };
 
 /** The cases of one kind that finished: how many, the middle case's time, the time the slowest tenth take over, and the share
  *  within the target, each from the runs that had any. */
@@ -47,11 +47,15 @@ function spread(entries: readonly Entry[]): Spread | undefined {
 const over = (runs: readonly (number | undefined)[]): Spread | undefined =>
   spread(runs.flatMap((value, run) => (value === undefined ? [] : [{ value, run }])));
 
+/** The spread of a figure one number from each run gives, for a view that works one out of its own. */
+export const spreadOf = (runs: readonly number[]): Spread | undefined => over(runs);
+
 // a figure every run has, such as a count, which is only asked for when there are runs
 const always = (runs: readonly number[]): Spread => over(runs) ?? { middle: 0, low: 0, high: 0 };
 
 function timesOf(runs: readonly Hours[][], target: Hours | undefined): Times {
-  const sorted = runs.map(hours => hours.toSorted((a, b) => a - b));
+  // a typed array sorts numbers without a comparator, which is several times quicker over the thousands of cases of a run
+  const sorted = runs.map(hours => Array.from(Float64Array.from(hours).sort()));
   const each = (figure: (hours: Hours[]) => number | undefined) =>
     over(sorted.map(hours => (hours.length === 0 ? undefined : figure(hours))));
   const typical = each(h => nearest(h, 50));
@@ -67,8 +71,18 @@ function timesOf(runs: readonly Hours[][], target: Hours | undefined): Times {
 
 const unique = (lists: readonly (readonly string[])[]): string[] => [...new Set(lists.flat())];
 const closed = (c: CaseResult): boolean => c.hours !== undefined;
-const mean = (xs: readonly number[]): number | undefined =>
-  xs.length === 0 ? undefined : xs.reduce((a, b) => a + b, 0) / xs.length;
+// the mean of the hours the cases of a run waited for `person`, added up in the order the cases come, with no list made of them
+function meanWait(r: SimResult, person: string): number | undefined {
+  let sum = 0;
+  let n = 0;
+  for (const c of r.cases) {
+    const waited = c.waited[person];
+    if (waited === undefined) continue;
+    sum += waited;
+    n++;
+  }
+  return n === 0 ? undefined : sum / n;
+}
 
 /** What `results`, the results of many runs, say together, with the time a case should take at most when there is one; none
  *  when there are no runs. */
@@ -111,7 +125,7 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
     ...(middle ? { middleRun: middle.run } : {}),
     people: unique(results.map(r => r.queues.map(q => q.person))).map(person => {
       const queues = results.map(r => r.queues.find(q => q.person === person));
-      const wait = over(results.map(r => mean(r.cases.flatMap(c => c.waited[person] ?? []))));
+      const wait = over(results.map(r => meanWait(r, person)));
       const growing = queues.filter(q => q !== undefined && q.reachedPerWeek > q.canTakePerWeek).length;
       return {
         person,

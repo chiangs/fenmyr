@@ -2,7 +2,7 @@ import type { Flow, Hours } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases } from './madeCases.ts';
 import { type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
-import { letGo, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
+import { type Event, letGo, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 
 // A simulation: all the cases a run of the flow is made of, on one clock, with each person who has a limit taking them from a
 // line as flow.ts says. Every case runs by run.ts, the same rules as a case alone, so what a limit changes is only when a
@@ -42,8 +42,16 @@ export type Queue = {
   begunAt: Hours[];
 };
 
-/** A run's result: the ends and rules the flow has, each case, and the line of each person with a limit. */
-export type SimResult = { weeks: number; ends: string[]; rules: string[]; cases: CaseResult[]; queues: Queue[] };
+/** A run's result: the ends and rules the flow has, each case, and the line of each person with a limit. `events` are what
+ *  happened to the one case asked to be kept, when one was. */
+export type SimResult = {
+  weeks: number;
+  ends: string[];
+  rules: string[];
+  cases: CaseResult[];
+  queues: Queue[];
+  events?: Event[];
+};
 
 type Run = { i: number; made: Made; w: State; stamp: number; seen: Set<string>; items: Item[] };
 type Wake = { at: Hours; run: Run; stamp: number };
@@ -51,8 +59,14 @@ type Wake = { at: Hours; run: Run; stamp: number };
 /** The result of run number `run` of `flow`: the cases `madeCases` makes, until every one is done or 10 years have gone by. */
 export const simulate = (flow: Flow, run: number): SimResult => simulateCases(flow, madeCases(flow, run));
 
-/** The result of these `made` cases, in the order they start, run together; each queue's `waiting` runs to week `weeks`. */
-export function simulateCases(flow: Flow, made: readonly Made[], weeks = flow.volume?.weeks ?? 0): SimResult {
+/** The result of these `made` cases, in the order they start, run together; each queue's `waiting` runs to week `weeks`. The
+ *  events of the case at place `keep` in that order are kept in the result, which no figure needs: only a view that shows one. */
+export function simulateCases(
+  flow: Flow,
+  made: readonly Made[],
+  weeks = flow.volume?.weeks ?? 0,
+  keep?: number,
+): SimResult {
   const roles = rolesOf(flow);
   const limited = new Set(roles.map(r => r.person));
   const runs = made.map(
@@ -115,6 +129,7 @@ export function simulateCases(flow: Flow, made: readonly Made[], weeks = flow.vo
     rules: flow.rules.map(r => r.id),
     cases: runs.map(caseOf),
     queues: roles.map(r => queueOf(r, made, weeks)),
+    ...(keep === undefined ? {} : { events: runs[keep]?.w.events ?? [] }),
   };
 }
 
