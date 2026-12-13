@@ -1,8 +1,8 @@
 // A process prototype shows its process, run, in views inside the preview: Cases (each named case's path, outcome, time and
-// the rules it breaks), Time (see tests/processTime.ts), Roles (what the shape gets wrong, and who carries what) and Spec
-// (the whole process written out), under tabs that open on Cases. A flow that doesn't read shows its problems and no tabs.
-// Run on the expense and the clearance flows in tests/fixtures/flow, put in as the prototype's src/flow.json and picked up
-// by Refresh.
+// the rules it breaks), Time (see tests/processTime.ts), Simulate (see tests/processSimulate.ts), Roles (what the shape gets
+// wrong, and who carries what) and Spec (the whole process written out), under tabs that open on Cases. A flow that doesn't
+// read shows its problems and no tabs. Run on the expense and the clearance flows in tests/fixtures/flow, put in as the
+// prototype's src/flow.json and picked up by Refresh.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -63,8 +63,8 @@ try {
   await open('Expense', fixture('expense'), 'Expense approval');
   assert.deepStrictEqual(
     await texts(frame.getByRole('tab')),
-    ['Walk through', 'Cases', 'Time', 'Roles', 'Spec'],
-    'five views',
+    ['Walk through', 'Cases', 'Time', 'Simulate', 'Roles', 'Spec'],
+    'six views',
   );
   assert.strictEqual(await tab('Cases').getAttribute('aria-selected'), 'true', 'it opens on Cases');
 
@@ -135,7 +135,9 @@ try {
   await page.keyboard.press('ArrowRight');
   assert.strictEqual(await tab('Time').getAttribute('aria-selected'), 'true', 'ArrowRight opens the next view');
   await page.keyboard.press('ArrowRight');
-  assert.strictEqual(await tab('Roles').getAttribute('aria-selected'), 'true', 'and the one after it');
+  assert.strictEqual(await tab('Simulate').getAttribute('aria-selected'), 'true', 'and the one after it');
+  await page.keyboard.press('ArrowRight');
+  assert.strictEqual(await tab('Roles').getAttribute('aria-selected'), 'true', 'and the one after that');
 
   // Roles
   const checks = await texts(frame.locator('ul > li'));

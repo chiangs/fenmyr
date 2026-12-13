@@ -18,6 +18,8 @@ const SERIAL: Record<string, string> = {
     'measures the update bar a moment after start-up, before the update check has put it in place (failed once in CI beside another file)',
   'tests/planGlide.ts':
     'spaces the events of a wheel pan in real time, and a stall between two reads as the pan ending (failed once in CI beside another file; #677 moves it to the fake clock)',
+  'tests/processSimulateRuns.ts':
+    'measures how long the preview is held up while it works, with the clock read in tests/support/simWorld.ts',
   'tests/updateNow.ts':
     'the update check at start-up can end after the click and write over the installer step (failed 1 run in 4 beside another file)',
 };

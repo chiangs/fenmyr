@@ -12,9 +12,10 @@ import { segHtml, setSeg } from '../ui/seg.ts';
 import { checkNewest } from './buildCheck.ts';
 import { type Built, buildPreview } from './bundle.ts';
 import { takeCapture } from './capture.ts';
+import { sendCardNames } from './cardNames.ts';
 import { renderCode, showSource } from './code.ts';
 import { compareHtml, lockCompare, lookAgain, sendBaseline, wireCompare } from './compare.ts';
-import { gapFromFrame } from './gapAsk.ts';
+import { questionsFromFrame } from './frameQuestions.ts';
 import { renderGitBar } from './gitbar.ts';
 import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
 import { askForSpec, SPEC_MAX, specReply } from './specAsk.ts';
@@ -198,6 +199,7 @@ async function draw(gen: number): Promise<Drawn | null> {
       : () => {
           sendTweaks(f);
           sendBaseline(f);
+          if (board) void sendCardNames(board, root, f);
         };
     f.src = built.url;
   });
@@ -248,7 +250,7 @@ function fromFrame(e: MessageEvent) {
   if (d.type === 'error') logged({ kind: 'error', text: d.where ? `${text} (${String(d.where)})` : text });
   if (d.type === 'console') logged({ kind: d.level === 'error' ? 'error' : d.level === 'warn' ? 'warn' : 'log', text });
   if (d.type === 'tweak' && !viewing)
-    tweakFromFrame(child($('pr-preview'), '.pv-knobs'), String(d.key), String(d.value));
+    tweakFromFrame(child($('pr-preview'), '.pv-knobs'), String(d.key), String(d.value), d.own === true);
   // only one that a press of Put spec on board is waiting for is taken; one nobody asked for, or a second, is ignored
   if (d.type === 'spec' && specReply(text, d.blank === true) && text.length > SPEC_MAX)
     logged({ kind: 'warn', text: 'The spec is over 200 KB, which is too long to put on the board.' });
@@ -259,12 +261,10 @@ function fromFrame(e: MessageEvent) {
     if (got.kind === 'refused') logged({ kind: 'warn', text: got.why });
     else sendTries(board, got.tries);
   }
-  // The facts about the time no card explains, to have Myra write questions from: only a process's frame, and not one
-  // showing a capture
-  if (d.type === 'gap' && board?.proto.kind === 'process' && !viewing) {
-    const why = gapFromFrame(board, d.gap);
-    if (why) logged({ kind: 'warn', text: why });
-  }
+  // Facts to put questions on the board, about the time no card explains or the guesses Simulate makes: only a process's frame,
+  // and not one showing a capture
+  const refused = board?.proto.kind === 'process' && !viewing ? questionsFromFrame(board, d) : undefined;
+  if (refused) logged({ kind: 'warn', text: refused });
   // only while pointing, which only a Point button turns on, so a process's frame, which has none, can't fill the input
   if (d.type === 'point' && pointing) {
     const field = textField('mcInput'),

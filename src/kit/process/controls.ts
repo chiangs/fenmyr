@@ -27,8 +27,12 @@ addEventListener('message', e => {
 
 export const useControls = (): Values => useSyncExternalStore(subscribe, () => values);
 
-// A control the person changed in the preview: it takes effect here at once, and Fenmyr is told so it can keep it.
-export function setControl(key: string, value: unknown) {
+// A control the person changed in the preview: it takes effect here at once, and Fenmyr is told so it can keep it. `own` says
+// the value is what the flow itself has, so there is nothing to keep of a control that was never kept.
+export function setControl(key: string, value: unknown, own = false) {
   set({ [key]: value });
-  parent.postMessage({ fenmyrPreview: true, type: 'tweak', key, value: JSON.stringify(value) }, '*');
+  parent.postMessage(
+    { fenmyrPreview: true, type: 'tweak', key, value: JSON.stringify(value), ...(own ? { own } : {}) },
+    '*',
+  );
 }

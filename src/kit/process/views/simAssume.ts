@@ -1,0 +1,226 @@
+import { type Assumption, assumptions, keyOf } from '../engine/assumptions.ts';
+import type { CardNames } from '../engine/cardNames.ts';
+import type { Flow } from '../engine/flow.ts';
+import { handlesWords, meetsWords, mixValues, percent, volumeText } from '../engine/numberWords.ts';
+import { sharesAt } from '../engine/shares.ts';
+import { personName, stepName } from '../engine/words.ts';
+import { andList } from './roleWords.ts';
+import { namesOf } from './simDone.ts';
+import { fromWords } from './simFrom.ts';
+
+// What Simulate assumes, in words: each number the runs are made from, its value, where it came from (the card by the name the
+// board gives it when Fenmyr has said, or else that a card said it, never a made-up name) and, for a number nobody said, why
+// it is a guess. A number the person set says so and what it was, and the boxes that change it are named here for the panel to
+// draw. The line beside the headline that says how much rests on guesses is made here too. Pure.
+
+/** What a row can be changed with, by the boxes the panel draws for it. A share is changed through the control of one of
+ *  the moves that make its choice (`key`), and the others at its step follow (engine/shareMoves.ts). */
+export type Edit =
+  | { kind: 'volume'; one: string; many: string; perWeek: number; weeks: number }
+  | { kind: 'share'; key: string; step: string; choice: string; of: number }
+  | { kind: 'handles'; person: string; name: string; cases: number; per: 'day' | 'week' }
+  | { kind: 'meets'; person: string; name: string; everyWeeks: number; upTo: number };
+
+/** One number: `key` is the same for the same number in another flow of the process, `edit` what changes it (none when a change
+ *  being tried sets it, or it is no number to change), and `was` what the cards or the request said where the person set
+ *  another. */
+export type Row = {
+  key: string;
+  label: string;
+  value: string;
+  where: string;
+  guess: boolean;
+  edit?: Edit;
+  was?: string;
+};
+/** Someone with no limit, and what they had before the person took it away, when they had one. */
+type Free = { id: string; name: string; was?: string };
+export type Assumed = { top: string; rows: Row[]; nolimit: string | null; free: Free[] };
+/** What else the words come from: what the board calls its cards, the flow as it was written (before any control), and the
+ *  flow as the controls set it with nothing being tried, to tell a number a change being tried sets. */
+export type Context = { names?: CardNames | null; written?: Flow; base?: Flow };
+
+// what a number nobody said is called, and why it is a guess
+function guessWhy(a: Assumption): string {
+  switch (a.kind) {
+    case 'volume':
+      return 'No card says how many come in';
+    case 'field':
+      return 'No card says how it varies, so the example cases are used';
+    case 'choice':
+      return a.from === 'even' ? 'No card says how often, so the choices share evenly' : 'No card says how often';
+    case 'handles':
+      return 'No card says what they can take on';
+    case 'meets':
+      return 'No card says when they meet';
+    case 'nolimit':
+      return '';
+    default: {
+      const unhandled: never = a;
+      return unhandled;
+    }
+  }
+}
+
+// where a number came from: a control the person moved, one that moved with it, the cards that said it, or the request they
+// gave it in
+function whereFrom(flow: Flow, a: Assumption, names: CardNames | null): string {
+  if (a.guess) return guessWhy(a);
+  if (a.source === 'control') return 'You set this';
+  if (a.kind === 'choice' && a.source === 'moved') {
+    const set = sharesAt(flow, a.id).flatMap(s => (s.from === 'control' ? [s.choice] : []));
+    return `Moves with ${andList(set)} so these add up to 100%`;
+  }
+  if (a.kind === 'choice' && a.from === 'rest') return 'What the other choices leave';
+  if (a.cards.length > 0) return fromWords(flow, a.cards, names);
+  return a.source === 'request' ? 'You gave this in a request' : fromWords(flow, a.cards, names);
+}
+
+// a number as it follows "Was"
+function wasWords(a: Assumption | undefined): string {
+  if (!a || a.kind === 'nolimit') return 'no limit';
+  switch (a.kind) {
+    case 'volume':
+      return volumeText(a.value);
+    case 'field':
+      return 'the example cases';
+    case 'choice':
+      return percent(a.value);
+    case 'handles':
+      return `${a.value.cases} a ${a.value.per}`;
+    case 'meets':
+      return `every ${a.value.everyWeeks} weeks, up to ${a.value.upTo}`;
+    default: {
+      const unhandled: never = a;
+      return unhandled;
+    }
+  }
+}
+
+// what a number was before the person set another, with where it came from: none when it was none
+function wasLine(written: Flow, before: Assumption | undefined, names: CardNames | null): string | undefined {
+  if (before === undefined) return undefined;
+  if (before.kind === 'nolimit') return 'Was no limit';
+  return `Was ${wasWords(before)}. ${whereFrom(written, before, names)}`;
+}
+
+function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefined {
+  const row = (label: string, value: string, edit?: Edit): Row => ({
+    key: keyOf(a),
+    label,
+    value,
+    where: whereFrom(flow, a, names),
+    guess: a.guess,
+    ...(edit ? { edit } : {}),
+  });
+  switch (a.kind) {
+    case 'volume': {
+      const { one, many, perWeek, weeks } = a.value;
+      return row('How many come in', volumeText(a.value), { kind: 'volume', one, many, perWeek, weeks });
+    }
+    case 'field': {
+      const field = flow.fields.find(f => f.id === a.id);
+      return row(field?.label ?? a.id, field && a.value ? mixValues(flow, field, a.value) : 'The example cases');
+    }
+    case 'choice': {
+      const move = flow.moves.find(m => m.from === a.id && m.choice === a.choice);
+      const label = `${a.choice}, after ${stepName(flow, a.id)}`;
+      const edit: Edit | undefined = move
+        ? { kind: 'share', key: `flow.moves.${move.id}.share`, step: a.id, choice: a.choice, of: a.value }
+        : undefined;
+      return row(label, percent(a.value), edit);
+    }
+    case 'handles':
+      return row(personName(flow, a.id), handlesWords(a.value), {
+        kind: 'handles',
+        person: a.id,
+        name: personName(flow, a.id),
+        cases: a.value.cases,
+        per: a.value.per,
+      });
+    case 'meets':
+      return row(personName(flow, a.id), meetsWords(a.value), {
+        kind: 'meets',
+        person: a.id,
+        name: personName(flow, a.id),
+        everyWeeks: a.value.everyWeeks,
+        upTo: a.value.upTo,
+      });
+    case 'nolimit':
+      return undefined;
+    default: {
+      const unhandled: never = a;
+      return unhandled;
+    }
+  }
+}
+
+/** Every number the runs are made from as a row, what has no limit at the end, and the line at the top that says how many
+ *  are guesses. A flow with no volume has none. A number the person set, which the flow as it was written (`written`) has
+ *  another of, says what it was and the cards that said it. */
+export function assumedOf(flow: Flow, context: Context = {}): Assumed {
+  const { names = null, written, base } = context;
+  const list = assumptions(flow);
+  const was = new Map((written ? assumptions(written) : []).map(a => [keyOf(a), a]));
+  const basis = base ? new Map(assumedOf(base, { names }).rows.map(r => [r.key, r.value])) : undefined;
+  const rows = list.flatMap(a => {
+    const row = rowOf(flow, a, names);
+    if (!row) return [];
+    const before = was.get(keyOf(a));
+    // a number a change being tried sets is that change's to undo, and no box here changes it
+    if (basis && basis.get(row.key) !== row.value) {
+      const { edit: _tried, ...rest } = row;
+      return [{ ...rest, where: 'Set by a change you are trying' }];
+    }
+    const told = written && a.source === 'control' ? wasLine(written, before, names) : undefined;
+    return [{ ...row, ...(told ? { was: told } : {}) }];
+  });
+  const guesses = rows.filter(r => r.guess).length;
+  const free = list.flatMap(a => {
+    if (a.kind !== 'nolimit') return [];
+    const before = was.get(keyOf(a));
+    const name = personName(flow, a.id);
+    const had =
+      written && before && before.kind !== 'nolimit'
+        ? `${name} had a limit: ${wasWords(before)}. ${whereFrom(written, before, names)}`
+        : undefined;
+    return [{ id: a.id, name, ...(had ? { was: had } : {}) }];
+  });
+  const top =
+    guesses === 0
+      ? `None of these ${rows.length} is a guess.`
+      : `${guesses} of these ${rows.length} ${guesses === 1 ? 'is a guess' : 'are guesses'}. The results are only as good as ${guesses === 1 ? 'it is' : 'they are'}.`;
+  return { top, rows, nolimit: free.length === 0 ? null : `No limit: ${free.map(f => f.name).join(', ')}`, free };
+}
+
+// what the first guess is of, as a part of a sentence
+function guessOf(flow: Flow, a: Assumption): string {
+  const { many } = namesOf(flow);
+  switch (a.kind) {
+    case 'volume':
+      return `how many ${many} come in (${a.value.perWeek} a week)`;
+    case 'field':
+      return `how ${flow.fields.find(f => f.id === a.id)?.label ?? a.id} varies`;
+    case 'choice':
+      return `how often ${stepName(flow, a.id)} leads to ${a.choice} (${percent(a.value)})`;
+    case 'handles':
+      return `what ${personName(flow, a.id)} can handle (${a.value.cases} a ${a.value.per})`;
+    case 'meets':
+      return `when ${personName(flow, a.id)} meets (every ${a.value.everyWeeks} weeks, up to ${a.value.upTo})`;
+    case 'nolimit':
+      return '';
+    default: {
+      const unhandled: never = a;
+      return unhandled;
+    }
+  }
+}
+
+/** The line beside the headline when any number is a guess: how many, and the first one a case meets. None when none is. */
+export function guessLine(flow: Flow): string | undefined {
+  const guessed = assumptions(flow).filter(a => a.guess);
+  const first = guessed[0];
+  if (!first) return undefined;
+  const rests = guessed.length === 1 ? 'a guess:' : `${guessed.length} guesses, such as`;
+  return `This rests on ${rests} ${guessOf(flow, first)}. A different number could change it.`;
+}

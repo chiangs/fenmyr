@@ -370,6 +370,8 @@ try {
       execFileSync('git', ['-C', w.repo, '-c', 'user.name=T', '-c', 'user.email=t@e.st', ...a]);
     git('add', '-A');
     git('commit', '-qm', 'Onboarding');
+    // the times typed above were never kept, and a capture waits for those, builds or no builds
+    await page.click('.kb-reset');
     await page.click('[data-pv="capture"]');
     await page.waitForFunction(() => window.__fenmyr.curBoard().cards.some(x => x.type === 'image'));
     await page

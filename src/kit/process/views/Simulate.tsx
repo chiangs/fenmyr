@@ -1,0 +1,128 @@
+import { useId, useState } from 'react';
+import type { Flow } from '../engine/flow.ts';
+import { VolumeStart } from './AssumeBoxes.tsx';
+import { GuessLine } from './Guesses.tsx';
+import { caption, input, muted } from './look.ts';
+import { SimChanges } from './SimChanges.tsx';
+import { SimGuess } from './SimGuess.tsx';
+import { SimHow } from './SimHow.tsx';
+import { SimRules } from './SimRules.tsx';
+import { SimWaiting } from './SimWaiting.tsx';
+import { type Done, namesOf } from './simDone.ts';
+import type { Edits } from './simEdits.ts';
+import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFigures.ts';
+import { emptyOf, sayOf } from './simWords.ts';
+import type { Trying } from './tryRun.ts';
+import { useSimulation } from './useSimulation.ts';
+
+// Where cases will pile up, how long they will take and how sure that is, from many runs of the flow with different luck. It
+// makes the runs a few at a time while the tab is open and keeps the last result on the page, marked as being worked out
+// again, until the new one is ready. The figures are for the cases that reach one end, the one that takes longest unless the
+// person picks another. What it assumes is the panel beside it (SimAssumes), and the line beside the headline that says how
+// much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared with, it is those
+// side by side instead (SimChanges).
+export function Simulate({ flow, edits, trying }: { flow: Flow; edits: Edits; trying: Trying | undefined }) {
+  return trying && !emptyOf(trying.built.flow) ? <SimChanges trying={trying} /> : <Single flow={flow} edits={edits} />;
+}
+
+function Single({ flow, edits }: { flow: Flow; edits: Edits }) {
+  const { done, working } = useSimulation(flow);
+  const empty = emptyOf(flow);
+  if (empty)
+    return (
+      <div className="grid max-w-xl gap-1.5">
+        <h2 className="m-0 text-xl font-bold leading-7">{empty.headline}</h2>
+        <p className={`m-0 text-[13px] ${muted}`}>{empty.line}</p>
+        {flow.volume === undefined && <VolumeStart edits={edits} many={namesOf(flow).many} />}
+      </div>
+    );
+  if (!done)
+    return (
+      <p aria-busy className={`m-0 text-[13px] ${muted}`}>
+        Working out the runs…
+      </p>
+    );
+  return <Result done={done} working={working} />;
+}
+
+function Result({ done, working }: { done: Done; working: boolean }) {
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const picker = useId();
+  const options = endOptions(done);
+  const end = picked === null || options.some(o => o.id === picked) ? picked : undefined;
+  const which = end === undefined ? defaultEnd(done) : end;
+  const say = sayOf(done);
+  const figures = figuresOf(done, which);
+  const told = working ? '' : `${say.headline}. ${say.count}`;
+  const every = `Every ${namesOf(done.flow).one} that reaches an end`;
+  const choices = options.map(o => (
+    <option key={o.id} value={o.id}>
+      {o.name}
+    </option>
+  ));
+  return (
+    <div aria-busy={working} className="grid gap-4">
+      <div className="grid gap-1.5">
+        <h2 className="m-0 text-xl font-bold leading-7">{say.headline}</h2>
+        <p className={`m-0 text-[13px] ${muted}`}>{say.line}</p>
+        <p className={`m-0 text-[13px] ${muted}`}>{say.count}</p>
+        <SimGuess flow={done.flow} />
+        <GuessLine done={done} working={working} />
+        {working && <p className={`m-0 text-[13px] font-semibold ${muted}`}>Working it out again…</p>}
+        <p role="status" className="sr-only">
+          {told}
+        </p>
+      </div>
+      <div className={`grid gap-4 ${working ? 'opacity-60' : ''}`}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {options.length > 1 && (
+            <>
+              <label htmlFor={picker} className={caption}>
+                Figures for
+              </label>
+              <select
+                id={picker}
+                value={which ?? ''}
+                onChange={e => setPicked(e.target.value === '' ? null : e.target.value)}
+                className={input}
+              >
+                {choices}
+                <option value="">{every}</option>
+              </select>
+            </>
+          )}
+          <span className={`text-xs ${muted}`}>{reachLine(done, which)}</span>
+        </div>
+        {figures ? (
+          <Cards cards={figures.cards} />
+        ) : (
+          <p className={`m-0 text-[13px] ${muted}`}>
+            No {namesOf(done.flow).one} reaches an end in these runs, so there is no time to give.
+          </p>
+        )}
+        <SimWaiting done={done} />
+        {figures && <SimHow done={done} end={which} unit={figures.unit} />}
+        <SimRules done={done} />
+      </div>
+    </div>
+  );
+}
+
+function Cards({ cards }: { cards: Card[] }) {
+  const items = cards.map(c => (
+    <li
+      key={c.id}
+      className={`grid content-start gap-0.5 rounded-[10px] border p-3 ${c.red ? 'border-red-200 bg-red-50' : 'border-slate-300'}`}
+    >
+      <span className={`text-xs ${c.red ? 'text-red-900' : muted}`}>{c.label}</span>
+      <span className="text-[22px] font-bold leading-7">{c.value}</span>
+      {c.note && <span className={`text-xs ${c.red ? 'font-semibold text-red-900' : muted}`}>{c.note}</span>}
+      <span className={`text-xs ${muted}`}>{c.range}</span>
+    </li>
+  ));
+  return (
+    <ul aria-label="Figures" className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-2 p-0">
+      {items}
+    </ul>
+  );
+}

@@ -1,0 +1,159 @@
+{
+  "v": 1,
+  "name": "AI pilot ideas",
+  "target": { "hours": 1008, "cards": ["goal"] },
+  "volume": { "perWeek": 6, "weeks": 26, "one": "idea", "many": "ideas", "cards": ["intake"] },
+  "people": [
+    {
+      "id": "owner",
+      "name": "Idea owner",
+      "role": "Whoever had the idea"
+    },
+    {
+      "id": "triage",
+      "name": "Triage team",
+      "role": "Triage",
+      "handles": { "cases": 3, "per": "day", "cards": ["triage-load"] },
+      "cards": ["triage-team"]
+    },
+    {
+      "id": "assessors",
+      "name": "Assessment team",
+      "role": "Assessment",
+      "handles": { "cases": 8, "per": "week", "cards": ["assessment-load"] },
+      "cards": ["assessment-team"]
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "role": "Security review",
+      "handles": { "cases": 6, "per": "week", "cards": ["security-load"] },
+      "cards": ["security-team"]
+    },
+    {
+      "id": "legal",
+      "name": "Legal",
+      "role": "Legal review",
+      "handles": { "cases": 3, "per": "week", "cards": ["legal-load"] },
+      "cards": ["legal-team"]
+    },
+    {
+      "id": "board",
+      "name": "Governance board",
+      "role": "Governance board",
+      "meets": { "everyWeeks": 4, "upTo": 10, "cards": ["board-meets"] },
+      "cards": ["governance-board"]
+    }
+  ],
+  "steps": [
+    {
+      "id": "triage",
+      "name": "Triage the idea",
+      "by": "triage",
+      "takes": 2,
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "cards": ["triage-step"]
+    },
+    {
+      "id": "detail",
+      "name": "Add the missing detail",
+      "by": "owner",
+      "takes": 48,
+      "cards": ["detail-step"]
+    },
+    {
+      "id": "assessment",
+      "name": "Assess the pilot",
+      "by": "assessors",
+      "takes": 8,
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "cards": ["assessment-step"]
+    },
+    {
+      "id": "security",
+      "name": "Review its security",
+      "by": "security",
+      "takes": 16,
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "cards": ["security-step"]
+    },
+    {
+      "id": "legal",
+      "name": "Review it for legal",
+      "by": "legal",
+      "takes": 24,
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "cards": ["legal-step"]
+    },
+    {
+      "id": "decide",
+      "name": "Decide at the board",
+      "by": "board",
+      "takes": 2,
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "cards": ["board-step"]
+    }
+  ],
+  "ends": [
+    { "id": "approved", "name": "Pilot approved", "cards": ["approved-end"] },
+    { "id": "declined", "name": "Idea declined", "cards": ["declined-end"] }
+  ],
+  "moves": [
+    {
+      "id": "triage-detail",
+      "from": "triage",
+      "to": "detail",
+      "choice": "Send back for detail",
+      "share": { "of": 0.35, "cards": ["triage-sent-back"] },
+      "cards": ["triage-step", "detail-step"]
+    },
+    {
+      "id": "triage-decline",
+      "from": "triage",
+      "to": "declined",
+      "choice": "Decline",
+      "share": { "of": 0.2, "cards": [] },
+      "cards": ["triage-step", "declined-end"]
+    },
+    {
+      "id": "triage-assess",
+      "from": "triage",
+      "to": "assessment",
+      "choice": "Pass on",
+      "cards": ["triage-step", "assessment-step"]
+    },
+    { "id": "detail-triage", "from": "detail", "to": "triage", "cards": ["detail-step", "triage-step"] },
+    {
+      "id": "assess-decline",
+      "from": "assessment",
+      "to": "declined",
+      "choice": "Decline",
+      "share": { "of": 0.15, "cards": [] },
+      "cards": ["assessment-step", "declined-end"]
+    },
+    {
+      "id": "assess-security",
+      "from": "assessment",
+      "to": "security",
+      "choice": "Pass on",
+      "cards": ["assessment-step", "security-step"]
+    },
+    { "id": "security-legal", "from": "security", "to": "legal", "cards": ["security-step", "legal-step"] },
+    { "id": "legal-decide", "from": "legal", "to": "decide", "cards": ["legal-step", "board-step"] },
+    { "id": "decide-approved", "from": "decide", "to": "approved", "cards": ["board-step", "approved-end"] }
+  ],
+  "cases": [
+    {
+      "id": "usual",
+      "name": "An idea that goes through",
+      "choices": { "triage": ["Pass on"], "assessment": ["Pass on"] },
+      "cards": []
+    },
+    {
+      "id": "sent-back",
+      "name": "An idea sent back once",
+      "choices": { "triage": ["Send back for detail", "Pass on"], "assessment": ["Pass on"] },
+      "cards": []
+    }
+  ]
+}
