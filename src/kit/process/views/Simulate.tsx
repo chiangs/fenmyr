@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { Flow } from '../engine/flow.ts';
 import { VolumeStart } from './AssumeBoxes.tsx';
 import { caption, input, muted } from './look.ts';
+import { SimChanges } from './SimChanges.tsx';
 import { SimHow } from './SimHow.tsx';
 import { SimRules } from './SimRules.tsx';
 import { SimWaiting } from './SimWaiting.tsx';
@@ -10,14 +11,20 @@ import { type Done, namesOf } from './simDone.ts';
 import type { Edits } from './simEdits.ts';
 import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFigures.ts';
 import { emptyOf, sayOf } from './simWords.ts';
+import type { Trying } from './tryRun.ts';
 import { useSimulation } from './useSimulation.ts';
 
 // Where cases will pile up, how long they will take and how sure that is, from many runs of the flow with different luck. It
 // makes the runs a few at a time while the tab is open and keeps the last result on the page, marked as being worked out
 // again, until the new one is ready. The figures are for the cases that reach one end, the one that takes longest unless the
 // person picks another. What it assumes is the panel beside it (SimAssumes), and the line beside the headline that says how
-// much rests on guesses takes the keyboard there.
-export function Simulate({ flow, edits }: { flow: Flow; edits: Edits }) {
+// much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared with, it is those
+// side by side instead (SimChanges).
+export function Simulate({ flow, edits, trying }: { flow: Flow; edits: Edits; trying: Trying | undefined }) {
+  return trying && !emptyOf(trying.built.flow) ? <SimChanges trying={trying} /> : <Single flow={flow} edits={edits} />;
+}
+
+function Single({ flow, edits }: { flow: Flow; edits: Edits }) {
   const { done, working } = useSimulation(flow);
   const empty = emptyOf(flow);
   if (empty)

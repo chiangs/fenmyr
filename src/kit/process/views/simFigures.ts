@@ -2,7 +2,7 @@ import type { Over } from '../engine/overRuns.ts';
 import { endName } from '../engine/words.ts';
 import { mostSentBack } from './simBack.ts';
 import { type Done, namesOf } from './simDone.ts';
-import { percentText, rangeText, timeText, type Unit, unitFor } from './simTime.ts';
+import { percentRange, percentText, rangeText, timeText, type Unit, unitFor } from './simTime.ts';
 
 // The figures at the top of Simulate: which end of the process they are for, and the four cards (half are done within, the
 // slowest tenth take over, meet the target, and what sends cases back most), each a middle run with the range 8 in 10 runs
@@ -88,7 +88,7 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
       value: percentText(within.middle),
       note: few ? `Fewer than half meet the target of ${aim}` : `Target of ${aim}`,
       red: few,
-      range: eightInTen(`${percentText(within.low)} to ${percentText(within.high)}`),
+      range: eightInTen(percentRange(within.low, within.high)),
     });
   }
   const back = mostSentBack(flow, results);
@@ -101,7 +101,11 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
       value: `${back.cases.middle} ${back.cases.middle === 1 ? one : many}`,
       note: `Of ${made}, at least once`,
       red: false,
-      range: eightInTen(`${back.cases.low} to ${back.cases.high} ${many}`),
+      range: eightInTen(
+        back.cases.low === back.cases.high
+          ? `${back.cases.low} ${back.cases.low === 1 ? one : many}`
+          : `${back.cases.low} to ${back.cases.high} ${many}`,
+      ),
     });
   return { unit, cards };
 }

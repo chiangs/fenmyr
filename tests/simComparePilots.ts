@@ -1,0 +1,134 @@
+// Simulate's changes side by side on the AI pilot ideas flow with the real engine: Legal handling 6 a week moves the queue to
+// the Governance board and is no clear difference in time; sending fewer ideas back makes the wait longer, since 10 more ideas
+// get through; half of the passed-on ideas going straight to Pilot approved removes the queue and is faster in every run;
+// starting Legal right after the assessment is no clear difference and leaves the queues alone, so it goes in the line under the
+// columns (and the headline then says no change makes a clear difference). Every column meets the same ideas at the same hours, which is what makes the difference the change.
+import assert from 'node:assert';
+import { columnFigures } from '../src/kit/process/views/simColumnFigures.ts';
+import { queueWords } from '../src/kit/process/views/simQueue.ts';
+import { checks } from './support/checks.ts';
+import { type Columns, columns, LEGAL, LOW, SENT_BACK, SOONER } from './support/simChanges.ts';
+
+const c = checks();
+const all = columns([LEGAL, SENT_BACK, LOW]);
+const column = (name: string, from: Columns = all) => {
+  const i = from.variants.findIndex(v => v.name === name);
+  const j = from.judged.find(x => x.variant.name === name);
+  const done = from.dones[i];
+  if (!j || !done) assert.fail(`no column ${name}`);
+  return { j, done, figures: columnFigures(done, from.end, from.now), queue: queueWords(j.effect, done.flow) };
+};
+
+await c.check('the page starts on the end that takes longest, and the process as it is now is 7.5 weeks', () => {
+  assert.equal(all.end, 'approved');
+  assert.equal(columnFigures(all.now, all.end).times?.typical, '7.5 weeks');
+  assert.deepEqual(
+    all.variants.map(v => v.name),
+    [
+      'As it is now',
+      'Legal handles 6 a week',
+      'Send back for detail 15% of the time',
+      'Low risk route',
+      'All of them together',
+    ],
+  );
+});
+
+await c.check('Legal handling 6 a week moves the queue to the Governance board, and the time is no clearer', () => {
+  const legal = column('Legal handles 6 a week');
+  assert.deepEqual(legal.j.effect, { kind: 'moved', from: ['legal'], to: ['board'] });
+  assert.equal(legal.queue, 'The queue moves from Legal to Governance board.');
+  assert.equal(legal.j.sure.words, 'No clear difference');
+  assert.equal(legal.figures.times?.typical, '7.4 weeks');
+  assert.equal(legal.figures.reach, '90 of 156 ideas end at Pilot approved, the same number as now');
+});
+
+await c.check('sending fewer back makes it worse: slower, with 10 more ideas getting through', () => {
+  const back = column('Send back for detail 15% of the time');
+  assert.equal(back.j.sure.words, 'Slower in 90 of 100 runs');
+  assert.equal(back.figures.times?.typical, '9.4 weeks');
+  assert.equal(back.figures.reach, '100 of 156 ideas end at Pilot approved, 10 more than now');
+  assert.deepEqual(back.j.effect, { kind: 'worse', to: ['legal'] });
+  assert.equal(back.queue, 'The queue in front of Legal is longer.');
+});
+
+await c.check(
+  'half of the passed-on ideas going straight to Pilot approved removes the queue and shortens it most',
+  () => {
+    const low = column('Low risk route');
+    assert.equal(low.j.sure.words, 'Faster in 100 of 100 runs');
+    assert.deepEqual(low.j.effect, { kind: 'gone', from: ['legal', 'board'] });
+    assert.equal(low.queue, 'Ideas no longer pile up in front of Legal and Governance board.');
+    assert.equal(low.figures.times?.typical, '6.6 days');
+    assert.equal(low.figures.target?.value, '100%');
+    assert.equal(
+      low.figures.reach,
+      '90 of 156 ideas end at Pilot approved, the same number as now',
+      'the ideas that go straight there are counted at that end, and no fewer reach it',
+    );
+    const own = all.judged.filter(j => j.variant.kind === 'own' && j.typical !== undefined);
+    const quickest = own.toSorted((a, b) => (a.typical ?? 0) - (b.typical ?? 0))[0];
+    assert.equal(quickest?.variant.name, 'Low risk route');
+    assert.equal(all.headline.best, 'try-2');
+  },
+);
+
+await c.check(
+  'starting Legal right after the assessment is no clear difference and leaves the queues as they were',
+  () => {
+    const alone = columns([SOONER]);
+    const sooner = column('Start Review it for legal right after Assess the pilot', alone);
+    assert.equal(sooner.j.sure.words, 'No clear difference');
+    assert.deepEqual(sooner.j.effect, { kind: 'none' });
+    assert.equal(sooner.figures.times?.typical, '7.4 weeks');
+    assert.equal(
+      alone.headline.text,
+      '“Start Review it for legal right after Assess the pilot” makes no clear difference to how long ideas take.',
+    );
+  },
+);
+
+await c.check(
+  'all of them together is the quickest, and the headline names the change that moves a queue first',
+  () => {
+    const together = column('All of them together');
+    assert.equal(together.j.sure.words, 'Faster in 100 of 100 runs');
+    assert.equal(together.figures.times?.typical, '4.8 days');
+    assert.equal(together.figures.reach, '100 of 156 ideas end at Pilot approved, 10 more than now');
+    assert.equal(
+      all.headline.text,
+      '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it.',
+    );
+  },
+);
+
+await c.check('with only Legal handling 6 a week the headline says the queue moved and that time is no clearer', () => {
+  const legal = columns([LEGAL]);
+  assert.equal(
+    legal.headline.text,
+    '“Legal handles 6 a week” moves the queue to Governance board. It makes no clear difference to how long ideas take.',
+  );
+  assert.equal(legal.headline.best, undefined, 'and none is the best');
+});
+
+await c.check('every column meets the same ideas at the same hours, so only the change differs', () => {
+  for (const run of [0, 1, 50, 99]) {
+    const starts = (i: number) => all.dones[i]?.results[run]?.cases.map(k => `${k.name} ${k.start}`);
+    for (let i = 1; i < all.dones.length; i++) assert.deepEqual(starts(i), starts(0), `run ${run}, column ${i}`);
+  }
+  // and in the column that sends some ideas another way, an idea that never reached Security did what it did, and some went round it
+  const lowAt = all.variants.findIndex(v => v.name === 'Low risk route');
+  let round = 0;
+  for (const run of [0, 1, 2]) {
+    const was = all.now.results[run]?.cases ?? [];
+    const low = all.dones[lowAt]?.results[run]?.cases ?? [];
+    for (const [n, k] of was.entries()) {
+      if (!k.path.includes('security')) assert.deepEqual(low[n]?.path, k.path, `run ${run}, ${k.name}`);
+      else if (!low[n]?.path.includes('security')) round++;
+    }
+  }
+  assert.ok(round > 0, 'some of the ideas that went through Security go straight to the end');
+});
+
+c.done();
+console.log('SIM COMPARE PILOTS OK');
