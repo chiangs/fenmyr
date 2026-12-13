@@ -1,14 +1,16 @@
-import type { Cond, Flow, Handles, Meets, Mix, Step, Volume } from './flow.ts';
+import type { Cond, Flow, Handles, Meets, Mix, Source, Step, Volume } from './flow.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
+import { isSaid } from './volume.ts';
 
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
 
 /** What an assumption is of, by `kind` and `id`: the flow's volume, a field's mix (null when it has none, so its value comes
  *  from the flow's own cases), a choice at the step `id` and how often it is made, and for the person `id` what they handle,
- *  when they meet or that they have no limit. `cards` are the board cards that said it, and `guess` is that nobody did: a
- *  number with no cards, or an even share of what is left. A person with no limit is no guess. */
-export type Assumption = { cards: string[]; guess: boolean } & (
+ *  when they meet or that they have no limit. `cards` are the board cards that said it, `source` is who said it when no card
+ *  did (the person in a request, or with a control they moved), and `guess` is that nobody did: a number with no cards and
+ *  no source, or an even share of what is left. A person with no limit is no guess. */
+export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
   | { kind: 'field'; id: string; value: Mix | null }
   | { kind: 'choice'; id: string; choice: string; value: number; from: ShareFrom }
@@ -16,6 +18,8 @@ export type Assumption = { cards: string[]; guess: boolean } & (
   | { kind: 'meets'; id: string; value: Meets }
   | { kind: 'nolimit'; id: string; value: null }
 );
+
+const sourceOf = (n: { source?: Source }): { source?: Source } => (n.source === undefined ? {} : { source: n.source });
 
 // the steps in the order a case meets them: the first, then those it can go to from each in the order of the moves
 function metInOrder(flow: Flow): Step[] {
@@ -56,7 +60,9 @@ const fieldsRead = (c: Cond): string[] => {
 export function assumptions(flow: Flow): Assumption[] {
   const { volume } = flow;
   if (volume === undefined) return [];
-  const out: Assumption[] = [{ kind: 'volume', value: volume, cards: volume.cards, guess: volume.cards.length === 0 }];
+  const out: Assumption[] = [
+    { kind: 'volume', value: volume, cards: volume.cards, ...sourceOf(volume), guess: !isSaid(volume) },
+  ];
   const fields = new Set<string>();
   const people = new Set<string>();
   for (const step of metInOrder(flow)) {
@@ -65,7 +71,14 @@ export function assumptions(flow: Flow): Assumption[] {
         const mix = flow.fields.find(f => f.id === id)?.mix;
         if (fields.has(id)) continue;
         fields.add(id);
-        out.push({ kind: 'field', id, value: mix ?? null, cards: mix?.cards ?? [], guess: !mix?.cards.length });
+        out.push({
+          kind: 'field',
+          id,
+          value: mix ?? null,
+          cards: mix?.cards ?? [],
+          ...(mix ? sourceOf(mix) : {}),
+          guess: !mix || !isSaid(mix),
+        });
       }
     for (const s of sharesAt(flow, step.id))
       out.push({
@@ -75,6 +88,7 @@ export function assumptions(flow: Flow): Assumption[] {
         value: s.share,
         from: s.from,
         cards: s.cards,
+        ...(s.from === 'control' || s.from === 'request' ? { source: s.from } : {}),
         guess: s.from === 'guess' || s.from === 'even',
       });
     const person = flow.people.find(p => p.id === step.by);
@@ -87,10 +101,18 @@ export function assumptions(flow: Flow): Assumption[] {
         id: person.id,
         value: handles,
         cards: handles.cards,
-        guess: handles.cards.length === 0,
+        ...sourceOf(handles),
+        guess: !isSaid(handles),
       });
     else if (meets)
-      out.push({ kind: 'meets', id: person.id, value: meets, cards: meets.cards, guess: meets.cards.length === 0 });
+      out.push({
+        kind: 'meets',
+        id: person.id,
+        value: meets,
+        cards: meets.cards,
+        ...sourceOf(meets),
+        guess: !isSaid(meets),
+      });
     else out.push({ kind: 'nolimit', id: person.id, value: null, cards: [], guess: false });
   }
   return out;

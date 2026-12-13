@@ -2,6 +2,7 @@ import { hoursText } from '../engine/cond.ts';
 import { type Change, diffFlows } from '../engine/diff.ts';
 import type { Flow } from '../engine/flow.ts';
 import { actualText, targetText } from '../engine/howLong.ts';
+import { handlesWords, meetsWords, mixValues, percent, volumeText } from '../engine/numberWords.ts';
 import { condText, endName, fieldLabel, orgName, personName, stepName, targetName } from '../engine/words.ts';
 import { moveWords } from './caseWords.ts';
 import { andList } from './roleWords.ts';
@@ -80,6 +81,10 @@ const SAYS: Record<PartName, (key: string) => Sayer | undefined> = {
     optional: (_, m) => (m.optional ? 'an optional path' : 'not optional'),
     from: (f, m) => `leaves ${stepName(f, m.from)}`,
     to: (f, m) => `leads to ${andList(m.to.map(t => targetName(f, t)))}`,
+    share: (_, m) =>
+      m.share === undefined
+        ? 'chosen as often as the other choices leave'
+        : `chosen ${percent(m.share.of)} of the time`,
   }),
   steps: sayer(f => f.steps, {
     name: (_, s) => `called ${s.name}`,
@@ -105,11 +110,16 @@ const SAYS: Record<PartName, (key: string) => Sayer | undefined> = {
     role: (_, p) => `has the role ${p.role}`,
     authority: (_, p) => (p.authority.length === 0 ? 'has no authority' : `may ${andList(p.authority)}`),
     org: (f, p) => (p.org === undefined ? 'is in no organisation' : `is in ${orgName(f, p.org)}`),
+    handles: (_, p) => (p.handles === undefined ? 'handles no set number' : handlesWords(p.handles)),
+    meets: (_, p) => (p.meets === undefined ? 'has no meeting' : meetsWords(p.meets)),
   }),
   cases: sayer(f => f.cases, { name: (_, k) => `called ${k.name}` }),
   orgs: sayer(f => f.orgs, { name: (_, o) => `called ${o.name}` }),
   ends: sayer(f => f.ends, { name: (_, e) => `called ${e.name}` }),
-  fields: sayer(f => f.fields, { label: (_, x) => `called ${x.label}` }),
+  fields: sayer(f => f.fields, {
+    label: (_, x) => `called ${x.label}`,
+    mix: (f, x) => (x.mix === undefined ? 'has no spread of its own' : `varies as ${mixValues(f, x, x.mix)}`),
+  }),
   messages: sayer(f => f.messages, {
     subject: (_, m) => `has the subject “${m.subject}”`,
     to: (f, m) => `goes to ${personName(f, m.to)}`,
@@ -118,14 +128,17 @@ const SAYS: Record<PartName, (key: string) => Sayer | undefined> = {
 
 // the keys a person never wrote about: which board cards a part came from
 const HIDDEN = new Set(['cards']);
+// a number a part holds: the same words say the same number, whichever cards or person said it
+const NUMBERS = new Set(['share', 'mix', 'handles', 'meets']);
 
 function changed(was: Flow, now: Flow, part: PartName, id: string, fields: string[]): string | undefined {
   const bits = fields
     .filter(k => !HIDDEN.has(k))
-    .map(k => {
+    .flatMap(k => {
       const say = SAYS[part](k);
       const [to, from] = [say?.(now, id), say?.(was, id)];
-      return to === undefined || from === undefined || to === from ? `its ${k} changed` : `${to} (was ${from})`;
+      if (to === from && NUMBERS.has(k)) return [];
+      return [to === undefined || from === undefined || to === from ? `its ${k} changed` : `${to} (was ${from})`];
     });
   if (bits.length === 0) return undefined;
   return `Changed ${phrase(now, part, id)}: ${bits.join('; ')}.`;
@@ -152,6 +165,12 @@ function ownLine(was: Flow, now: Flow, fields: string[]): string[] {
         added: t => `There is now a target of ${t}.`,
         gone: t => `The target of ${t} is gone.`,
         changed: (t, before) => `The target is now ${t} (was ${before}).`,
+      });
+    if (k === 'volume')
+      return timeLine(was.volume && volumeText(was.volume), now.volume && volumeText(now.volume), {
+        added: t => `There is now a volume of ${t}.`,
+        gone: t => `The volume of ${t} is gone.`,
+        changed: (t, before) => `The volume is now ${t} (was ${before}).`,
       });
     if (k === 'actual')
       return timeLine(was.actual && actualText(was.actual), now.actual && actualText(now.actual), {

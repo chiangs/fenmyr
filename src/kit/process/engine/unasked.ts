@@ -3,6 +3,7 @@ import { diffFlows, same } from './diff.ts';
 import type { Case, Flow } from './flow.ts';
 import { actualText, targetText } from './howLong.ts';
 import { parseFlow } from './parse.ts';
+import { keepNumbers, NUMBER_KEYS, numbersUnasked } from './unaskedNumbers.ts';
 
 // What a change build changed that no changed card asked for. Each part of a flow names the board cards it came from in
 // `cards`, so a build is checked against the board it was sent: a part that changed or went, whose cards are all as they
@@ -10,7 +11,9 @@ import { parseFlow } from './parse.ts';
 // request or the rules, and an added part is the build's own, so neither is ever unasked, and the flow's target and actual
 // are kept the same way. A case or a control that went is put back whatever asked, since a build is told never to remove
 // one. The order of the moves out of one step decides which a case takes, and the order of a list isn't something a diff
-// reports, so a step's moves that were reordered with no card of theirs changed go back too.
+// reports, so a step's moves that were reordered with no card of theirs changed go back too. The numbers a simulation is
+// made from are kept the same way, each by the cards that said it and not the part's own, and a number no card or request
+// gave, which a first build can have too, is taken off (unaskedNumbers.ts).
 //
 // Pure: it works on the files' parsed JSON and answers the same, so what it puts back keeps the builder's own shape, and
 // the caller writes it. Nothing here is put back when the file with the parts put back wouldn't read.
@@ -27,7 +30,7 @@ export type Side = { board: BoardBrief; flow: unknown; tweaks?: unknown };
 
 /** One thing put back. part: a part of the flow, `moves` for an order, `controls` for a control. id: its id, the step's for
  *  an order, the key for a control. words: what it is, as the person would say it ("the message New expense to approve"). */
-type Unasked = { part: string; id: string; kind: 'changed' | 'removed' | 'order'; words: string };
+type Unasked = { part: string; id: string; kind: 'changed' | 'removed' | 'order' | 'made up'; words: string };
 
 /** What was found, and each file it changes as it is with the parts put back, left out where nothing in it is. unread: it
  *  would have left a flow that doesn't read, so nothing is put back and no file is given. */
@@ -172,6 +175,8 @@ function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: Reado
   const changes = diffFlows(was, now);
   for (const c of [...changes.filter(x => x.part !== 'cases'), ...changes.filter(x => x.part === 'cases')]) {
     if (c.part === 'flow' || c.kind === 'added') continue;
+    // a part that changed only in the numbers it holds is judged by the cards that said them (numbersUnasked)
+    if (c.kind === 'changed' && c.fields.every(k => NUMBER_KEYS[c.part]?.includes(k))) continue;
     const cards = (f: Flow) => find<{ id: string; cards: string[] }>(f[c.part], c.id)?.cards ?? [];
     const wasCase = c.part === 'cases' ? find(was.cases, c.id) : undefined;
     if (lostWithItsPath(wasCase, find(now.cases, c.id), c.fields, { was, now }, back.get('moves') ?? new Set()))
@@ -184,8 +189,10 @@ function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: Reado
     back.set(c.part, (back.get(c.part) ?? new Set()).add(c.id));
   }
   let flow: Raw = rawNow;
-  for (const [part, ids] of back)
-    flow = { ...flow, [part]: putBack(listIn(rawWas, part), listIn(flow, part), ids, idOf) };
+  for (const [part, ids] of back) {
+    const put = putBack(listIn(rawWas, part), listIn(flow, part), ids, idOf);
+    flow = { ...flow, [part]: keepNumbers(part, put, listIn(rawNow, part), ids) };
+  }
   for (const { key, named, words } of TIMES) {
     const said = words(was),
       cards = [...(was[key]?.cards ?? []), ...(now[key]?.cards ?? [])];
@@ -257,15 +264,28 @@ export function unasked(before: Side, after: Side, request = ''): Checked {
   const flows: { parts: Unasked[]; flow: unknown } =
     was.kind === 'ok' && now.kind === 'ok' && isRecord(after.flow)
       ? inFlow(was.flow, now.flow, before.flow, after.flow, moved, request)
-      : { parts: [], flow: undefined };
+      : { parts: [], flow: after.flow };
+  // the numbers are judged on the flow the other parts are left as, and in a first build too, which has no flow before it
+  const left = flows.parts.length ? parseFlow(flows.flow) : now;
+  const earlier = was.kind === 'ok' ? was.flow : undefined;
+  const numbers =
+    left.kind === 'ok' && isRecord(flows.flow)
+      ? numbersUnasked(earlier, left.flow, before.flow, flows.flow, {
+          request,
+          moved,
+          named: (part, id) => namedIn(request, part, id, ...(earlier ? [earlier] : []), left.flow),
+        })
+      : { parts: [], flow: flows.flow };
   const controls = inTweaks(before.tweaks, after.tweaks);
-  const parts = [...flows.parts, ...controls.parts];
+  const parts = [...flows.parts, ...numbers.parts, ...controls.parts];
+  const flow = numbers.parts.length ? numbers.flow : flows.flow;
+  const written = flows.parts.length + numbers.parts.length > 0;
   // a flow with its parts put back must still read, or nothing is put back
-  if (flows.parts.length && parseFlow(flows.flow).kind === 'bad') return { parts, unread: true };
+  if (written && parseFlow(flow).kind === 'bad') return { parts, unread: true };
   return {
     parts,
     unread: false,
-    ...(flows.parts.length ? { flow: flows.flow } : {}),
+    ...(written ? { flow } : {}),
     ...(controls.parts.length ? { tweaks: controls.tweaks } : {}),
   };
 }

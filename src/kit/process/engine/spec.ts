@@ -1,6 +1,7 @@
 import { hoursText } from './cond.ts';
 import { DAYS, type Day, type Flow, type Message } from './flow.ts';
 import { actualText, targetText } from './howLong.ts';
+import { numberLines } from './numberWords.ts';
 import type { Outcome } from './run.ts';
 import {
   choiceWords,
@@ -116,6 +117,12 @@ const times = (flow: Flow): string[] => [
   ...(flow.actual ? [`Today it takes ${actualText(flow.actual)}.`] : []),
 ];
 
+// what was said of how many cases come in, how often each choice is made and what each person can take on, one line each
+const numbers = (flow: Flow): string[] => {
+  const lines = numberLines(flow);
+  return lines.length > 0 ? [section('Numbers', bullets(lines))] : [];
+};
+
 // `runs[i]` is the run of `flow.cases[i]`; a case with no run is left out of the rules and the cases.
 export function specOf(flow: Flow, runs: Outcome[]): string {
   const ran = flow.cases.flatMap((k, i) => {
@@ -172,6 +179,7 @@ export function specOf(flow: Flow, runs: Outcome[]): string {
     section('People', people),
     section('Steps', steps),
     section('Paths', ways.length > 0 ? bullets(ways) : 'Every step leads straight on.'),
+    ...numbers(flow),
     section('Messages', messages),
     section('Rules', rules.length > 0 ? rules.join('\n') : NONE),
     section('Cases', cases),

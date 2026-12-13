@@ -52,7 +52,10 @@
 //   belongs to the choice, so the moves of a step that have one choice carry the one number, whichever of them says it.
 //   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
 //   wait for a meeting every `everyWeeks` weeks and the role takes `upTo` of them at it; a person has one or the other,
-//   and with neither has no limit.
+//   and with neither has no limit. "Takes a day" is a step's `takes`, how long it waits, and never one of these limits.
+// - A number no card says can still be one the person said: `source` is `request` for one the person gave in the words of
+//   a build's request (flow.json writes it with empty `cards`), and `control` for one a control they moved set, which only
+//   the flow the controls give has (tweaks.ts). A number with `cards` or a `source` was said; one with neither is a guess.
 
 export type Hours = number;
 export type Value = string | number | boolean;
@@ -123,12 +126,15 @@ export type Case = Part & {
 export type Target = { hours: Hours; cards: string[] };
 export type Actual = { from: Hours; to: Hours; cards: string[] };
 
-export type Volume = { perWeek: number; weeks: number; one: string; many: string; cards: string[] };
+export type Source = 'request' | 'control';
+type Said = { cards: string[]; source?: Source };
+
+export type Volume = Said & { perWeek: number; weeks: number; one: string; many: string };
 // the values of a choice or a yes or no ("true", "false") with how often each comes, or the range of money or a number
-export type Mix = { shares: Record<string, number>; cards: string[] } | { from: number; to: number; cards: string[] };
-export type Share = { of: number; cards: string[] };
-export type Handles = { cases: number; per: 'day' | 'week'; cards: string[] };
-export type Meets = { everyWeeks: number; upTo: number; cards: string[] };
+export type Mix = Said & ({ shares: Record<string, number> } | { from: number; to: number });
+export type Share = Said & { of: number };
+export type Handles = Said & { cases: number; per: 'day' | 'week' };
+export type Meets = Said & { everyWeeks: number; upTo: number };
 
 export type Flow = {
   v: 1;

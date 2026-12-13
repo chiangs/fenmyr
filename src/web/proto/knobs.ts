@@ -3,6 +3,7 @@ import { type ColourFormat, readColour, writeColour } from '../ui/colourFormat.t
 import { closestTo, esc } from '../ui/dom.ts';
 import { placeSegs, segHtml, setSeg } from '../ui/seg.ts';
 import { setSlider, sliderHtml } from '../ui/slider.ts';
+import { ownKnobLabel } from './knobNames.ts';
 
 // The prototype's controls from its src/tweaks.json, drawn above the preview the same way in every prototype. Moving
 // one changes the preview at once; nothing is saved until Keep these values. A custom control is the prototype's own
@@ -16,14 +17,8 @@ export type Knob =
   | { kind: 'custom'; label: string; value: unknown };
 
 let knobs: Record<string, Knob> = {};
-// The times a process prototype's Time view sets for the process (src/kit/process/views/Planned.tsx), which no tweaks.json need
-// list: one moved in the frame becomes a control of its own, kept with the rest, so a prototype made before the view has them
-// too. These are the keys made so since tweaks.json was read, which Reset takes away again.
-const OWN: Record<string, string> = {
-  'flow.target.hours': 'Target, in hours',
-  'flow.actual.from': 'What people say it takes, from, in hours',
-  'flow.actual.to': 'What people say it takes, to, in hours',
-};
+// The times and numbers a process prototype's views set for the process (src/kit/process/views/Planned.tsx), which no
+// tweaks.json need list (knobNames.ts): these are the keys made so since tweaks.json was read, which Reset takes away again.
 const made = new Set<string>();
 let current: Record<string, unknown> = {};
 let saved = '';
@@ -281,7 +276,7 @@ export async function loadKnobs(
 
 // a custom control inside the frame moved: its value is kept with the rest
 export function tweakFromFrame(el: HTMLElement, key: string, value: string) {
-  const label = OWN[key];
+  const label = ownKnobLabel(key);
   if (!(key in knobs) && label !== undefined) {
     knobs[key] = { kind: 'custom', label, value: undefined };
     made.add(key);
