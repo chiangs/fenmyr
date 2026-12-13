@@ -13,6 +13,8 @@ import { Cases } from './views/Cases.tsx';
 import { changeLines } from './views/compareWords.ts';
 import { button, muted } from './views/look.ts';
 import { Roles } from './views/Roles.tsx';
+import { SimAssumes } from './views/SimAssumes.tsx';
+import { Simulate } from './views/Simulate.tsx';
 import { Spec } from './views/Spec.tsx';
 import { Time } from './views/Time.tsx';
 import { TryPanel } from './views/TryPanel.tsx';
@@ -23,11 +25,12 @@ import { Walk } from './views/Walk.tsx';
 // trying make it, with each of its cases run once. What is tried is kept here and never saved: a reload drops it.
 const parsed = parseFlow(raw);
 
-type Tab = 'walk' | 'cases' | 'time' | 'roles' | 'spec';
+type Tab = 'walk' | 'cases' | 'time' | 'simulate' | 'roles' | 'spec';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'walk', label: 'Walk through' },
   { id: 'cases', label: 'Cases' },
   { id: 'time', label: 'Time' },
+  { id: 'simulate', label: 'Simulate' },
   { id: 'roles', label: 'Roles' },
   { id: 'spec', label: 'Spec' },
 ];
@@ -157,6 +160,7 @@ function Process({ flow: written }: { flow: Flow }) {
           {!side && applied > 0 && <Applied n={applied} />}
           <View tab={tab} flow={flow} runs={runs} trying={shown ? trying : undefined} onTry={trying.add} />
         </div>
+        {tab === 'simulate' && <SimAssumes flow={flow} />}
         {side && open && <TryPanel ref={el => arrive(el, 'in')} trying={trying} close={() => ask(false)} />}
       </div>
       {ignored.length > 0 && <Ignored list={ignored} />}
@@ -176,6 +180,8 @@ function View(props: { tab: Tab; flow: Flow; runs: Outcome[]; trying: Trying | u
       return <Cases flow={flow} runs={runs} onCases={(cases: Case[]) => setControl('cases', cases)} trying={trying} />;
     case 'time':
       return <Time flow={flow} runs={runs} trying={trying} onTry={onTry} />;
+    case 'simulate':
+      return <Simulate flow={flow} />;
     case 'roles':
       return <Roles flow={flow} runs={runs} trying={trying} />;
     case 'spec':
@@ -187,7 +193,8 @@ function View(props: { tab: Tab; flow: Flow; runs: Outcome[]; trying: Trying | u
   }
 }
 
-// Walk through and Spec draw the process with the changes being tried, which only Cases, Time and Roles list and undo, so they say so
+// Walk through, Simulate and Spec draw the process with the changes being tried, which only Cases, Time and Roles list and undo,
+// so they say so
 function Applied({ n }: { n: number }) {
   return (
     <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">

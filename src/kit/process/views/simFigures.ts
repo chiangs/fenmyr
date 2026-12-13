@@ -1,0 +1,117 @@
+import type { Over } from '../engine/overRuns.ts';
+import { endName } from '../engine/words.ts';
+import { mostSentBack } from './simBack.ts';
+import { type Done, namesOf } from './simDone.ts';
+import { percentText, rangeText, timeText, type Unit, unitFor } from './simTime.ts';
+
+// The figures at the top of Simulate: which end of the process they are for, and the four cards (half are done within, the
+// slowest tenth take over, meet the target, and what sends cases back most), each a middle run with the range 8 in 10 runs
+// fall in. Pure, so Node can read them.
+
+type Times = Over['finished'];
+
+/** An end the cases reach in some run, with how many reach it in the middle run. */
+export type EndOption = { id: string; name: string; count: number };
+
+/** The ends cases reach, in the flow's order. */
+export const endOptions = ({ flow, over }: Done): EndOption[] =>
+  over.ends.flatMap(e =>
+    e.times.count.high > 0 ? [{ id: e.end, name: endName(flow, e.end), count: e.times.count.middle }] : [],
+  );
+
+/** The end the figures are for until the person picks another: the one with the longest typical time among those at least a
+ *  tenth of the cases that finished reach, so a quick way out doesn't hide the long one. None, meaning every case, when no case
+ *  finished. */
+export function defaultEnd({ over }: Done): string | null {
+  const total = over.finished.count.middle;
+  let best: { id: string; typical: number } | undefined;
+  for (const e of over.ends) {
+    const typical = e.times.typical?.middle;
+    if (typical === undefined || e.times.count.middle * 10 < total) continue;
+    if (best === undefined || typical > best.typical) best = { id: e.end, typical };
+  }
+  return best?.id ?? null;
+}
+
+/** The times of the cases that reach `end`, or of every case that finished when it is none. */
+export const timesFor = ({ over }: Done, end: string | null): Times =>
+  (end === null ? undefined : over.ends.find(e => e.end === end)?.times) ?? over.finished;
+
+/** What a card says: its label, the figure, a line under it (which is the one place a figure over the target says so in words)
+ *  and the range 8 in 10 runs fall in. `red` is a figure over the target. */
+export type Card = {
+  id: 'typical' | 'slow' | 'target' | 'back';
+  label: string;
+  value: string;
+  note: string;
+  red: boolean;
+  range: string;
+};
+export type Figures = { unit: Unit; cards: Card[] };
+
+const eightInTen = (range: string): string => `8 in 10 runs: ${range}`;
+
+/** The cards for the cases that reach `end` (every case when none), the time in one unit, the one the middle figure reads best
+ *  in. None when no case reaches an end in any run, which leaves no time to give. */
+export function figuresOf(done: Done, end: string | null): Figures | undefined {
+  const { flow, results } = done;
+  const times = timesFor(done, end);
+  const { typical, slowTenth, within } = times;
+  if (!typical || !slowTenth) return undefined;
+  const unit = unitFor(typical.middle);
+  const target = flow.target?.hours;
+  const aim = target === undefined ? '' : timeText(target);
+  const late = target !== undefined && typical.middle > target;
+  const cards: Card[] = [
+    {
+      id: 'typical',
+      label: 'Half are done within',
+      value: timeText(typical.middle, unit),
+      note: target === undefined ? '' : `${late ? 'Over' : 'Within'} the target of ${aim}`,
+      red: late,
+      range: eightInTen(rangeText(typical.low, typical.high, unit)),
+    },
+    {
+      id: 'slow',
+      label: 'The slowest tenth take over',
+      value: timeText(slowTenth.middle, unit),
+      note: '',
+      red: false,
+      range: eightInTen(rangeText(slowTenth.low, slowTenth.high, unit)),
+    },
+  ];
+  if (target !== undefined && within) {
+    const few = within.middle < 0.5;
+    cards.push({
+      id: 'target',
+      label: 'Meet the target',
+      value: percentText(within.middle),
+      note: few ? `Fewer than half meet the target of ${aim}` : `Target of ${aim}`,
+      red: few,
+      range: eightInTen(`${percentText(within.low)} to ${percentText(within.high)}`),
+    });
+  }
+  const back = mostSentBack(flow, results);
+  const made = results[0]?.cases.length ?? 0;
+  const { one, many } = namesOf(flow);
+  if (back)
+    cards.push({
+      id: 'back',
+      label: `Sent back by “${back.choice}”`,
+      value: `${back.cases.middle} ${back.cases.middle === 1 ? one : many}`,
+      note: `Of ${made}, at least once`,
+      red: false,
+      range: eightInTen(`${back.cases.low} to ${back.cases.high} ${many}`),
+    });
+  return { unit, cards };
+}
+
+/** The line that says which cases the figures are for: "90 of 156 ideas end at Pilot approved", or "130 of 156 ideas reach an
+ *  end" for every case that does. */
+export function reachLine(done: Done, end: string | null): string {
+  const { flow, results } = done;
+  const { many } = namesOf(flow);
+  const made = results[0]?.cases.length ?? 0;
+  const n = timesFor(done, end).count.middle;
+  return `${n} of ${made} ${many} ${end === null ? 'reach an end' : `end at ${endName(flow, end)}`}`;
+}

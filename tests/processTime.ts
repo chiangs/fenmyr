@@ -137,7 +137,14 @@ try {
   }, repo);
   await open('Onboarding', fixture('onboarding'), 'Client onboarding');
   await widthTo(WIDE);
-  assert.deepStrictEqual(await texts(frame.getByRole('tab')), ['Walk through', 'Cases', 'Time', 'Roles', 'Spec']);
+  assert.deepStrictEqual(await texts(frame.getByRole('tab')), [
+    'Walk through',
+    'Cases',
+    'Time',
+    'Simulate',
+    'Roles',
+    'Spec',
+  ]);
   assert.strictEqual(await selected(), 'Cases', 'it still opens on Cases');
 
   // the arrow keys reach Time from Cases, and the mouse from anywhere
@@ -150,9 +157,13 @@ try {
     'and holds focus',
   );
   await tab('Time').press('ArrowRight');
-  assert.strictEqual(await selected(), 'Roles', 'the next one is Roles');
+  assert.strictEqual(await selected(), 'Simulate', 'the next one is Simulate');
+  await tab('Simulate').press('ArrowRight');
+  assert.strictEqual(await selected(), 'Roles', 'and then Roles');
   await tab('Roles').press('ArrowLeft');
-  assert.strictEqual(await selected(), 'Time', 'and the left arrow comes back');
+  assert.strictEqual(await selected(), 'Simulate', 'and the left arrow comes back');
+  await tab('Simulate').press('ArrowLeft');
+  assert.strictEqual(await selected(), 'Time', 'to Time');
   await click(tab('Cases'));
   await frame.locator('tbody tr').first().waitFor();
   await click(tab('Time'));
@@ -317,7 +328,7 @@ try {
   // at 375 px every tab is in view and the names go above their bars, which keep the width
   await widthTo(375);
   await headline.waitFor();
-  assert.deepStrictEqual(await tabsInView(), [true, true, true, true, true], 'all five tabs are in view');
+  assert.deepStrictEqual(await tabsInView(), [true, true, true, true, true, true], 'all six tabs are in view');
   const narrow = await layout();
   assert.ok(narrow.nameBottom <= narrow.trackTop + 1, 'the names are above their bars');
   assert.ok(narrow.trackWidth >= 280, `the bars have ${narrow.trackWidth} px, not squeezed by the names`);
