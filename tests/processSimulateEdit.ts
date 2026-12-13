@@ -114,7 +114,10 @@ try {
         run(pilotsRaw(), { 'flow.people.legal.handles.cases': 5, 'flow.people.legal.handles.per': 'day' }),
         'five a day',
       );
-      assert.match(await rowText('Legal'), /^Legal .* You set this Was 3 a week\. From “legal load” Put back/);
+      assert.match(
+        await rowText('Legal'),
+        /^Legal .* You set this Take away Was 3 a week\. From “legal load” Put back/,
+      );
       await click(frame.getByRole('button', { name: 'Put back Legal' }));
       await w.expectPage(start, 'put back');
       assert.deepStrictEqual([await legal.inputValue(), await per.inputValue()], ['3', 'week']);
@@ -174,7 +177,7 @@ try {
       await frame.getByLabel('Idea owner handles, a day or a week').selectOption('day');
       await cases.press('Enter');
       await until(async () => (await row('Idea owner').count()) === 1, 'Idea owner has a limit');
-      assert.match(await rowText('Idea owner'), /^Idea owner .* You set this Was no limit Put back/);
+      assert.match(await rowText('Idea owner'), /^Idea owner .* You set this Take away Was no limit Put back/);
       assert.strictEqual(await noLimit.count(), 0, 'and nobody is left without one');
       await w.expectPage(
         run(pilotsRaw(), { 'flow.people.owner.handles.cases': 2, 'flow.people.owner.handles.per': 'day' }),
