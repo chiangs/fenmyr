@@ -178,13 +178,7 @@ const doneBy = (flow: Flow, step: string): string => {
 
 // What the last three say of themselves: the flow's own cases keep their choices and run alone, so Cases and Time show no
 // difference, and Simulate, which makes many cases, does
-const NOTE = {
-  limit: 'A limit holds only when many cases share one clock, so Cases and Time don’t change. Simulate does.',
-  share:
-    'The example cases keep their choices, so Cases and Time don’t change. Simulate, which makes many cases, does.',
-  route:
-    'The example cases keep their choices, so Cases and Time show no difference until a case picks the new way. Simulate does.',
-};
+const NOTE = 'Shows in Simulate. The example cases in Cases and Time stay the same.';
 
 // What a try does in words, and what it was before when it changes something that was there, as the flow it is applied to
 // has it. A try that names nothing in that flow is said by the ids it names.
@@ -233,11 +227,11 @@ export function tryText(t: Try, flow: Flow): { what: string; was: string; note?:
       };
     }
     case 'limit':
-      return { ...limitText(t, flow), note: NOTE.limit };
+      return { ...limitText(t, flow), note: NOTE };
     case 'share':
-      return { ...shareText(t, flow), note: NOTE.share };
+      return { ...shareText(t, flow), note: NOTE };
     case 'route':
-      return { ...routeText(t, flow), note: NOTE.route };
+      return { ...routeText(t, flow), note: NOTE };
     default: {
       const unhandled: never = t;
       return unhandled;

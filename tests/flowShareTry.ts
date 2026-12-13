@@ -174,8 +174,7 @@ await c.check(
 );
 
 await c.check('a share is said as the wire says it, with the step when another has the choice, and what it was', () => {
-  const note =
-    'The example cases keep their choices, so Cases and Time don’t change. Simulate, which makes many cases, does.';
+  const note = 'Shows in Simulate. The example cases in Cases and Time stay the same.';
   assert.deepEqual(tryText(share('triage', 'Send back for detail', 0.15), flow), {
     what: 'Send back for detail 15% of the time',
     was: 'Was 35%',

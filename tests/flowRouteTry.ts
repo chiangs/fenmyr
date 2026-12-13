@@ -297,8 +297,7 @@ await c.check(
 );
 
 await c.check('a route is said in words with where the cases went, and what it leaves alone', () => {
-  const note =
-    'The example cases keep their choices, so Cases and Time show no difference until a case picks the new way. Simulate does.';
+  const note = 'Shows in Simulate. The example cases in Cases and Time stay the same.';
   assert.deepEqual(tryText(LOW, flow), {
     what: 'Half of the ideas that take “Pass on” at Assess the pilot go straight to Pilot approved, as “Low risk”',
     was: 'Went on to Review its security',

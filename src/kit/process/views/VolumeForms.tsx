@@ -145,7 +145,7 @@ export function RouteForm({ flow, add, cancel }: Props) {
       <Typed label="How many (per cent)" value={percent} set={setPercent} />
       <div className="grid gap-1">
         <label htmlFor={wordsId} className={caption}>
-          Their words
+          Name for this way
         </label>
         <input
           id={wordsId}

@@ -100,7 +100,7 @@ await c.check('a limit is said as the card says it, with what the person was', (
   assert.deepEqual(words(handles('legal', 6)), {
     what: 'Legal handles 6 a week',
     was: 'Was 3 a week',
-    note: 'A limit holds only when many cases share one clock, so Cases and Time don’t change. Simulate does.',
+    note: 'Shows in Simulate. The example cases in Cases and Time stay the same.',
   });
   assert.equal(words(handles('triage', 5, 'day')).what, 'Triage team handles 5 a day');
   assert.equal(words(meets('board', 2, 10)).what, 'Governance board meets every 2 weeks and takes up to 10');

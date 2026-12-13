@@ -168,7 +168,7 @@ try {
     await page.keyboard.press('Enter');
     await form.waitFor({ state: 'detached' });
     assert.deepStrictEqual(await said(), [
-      'Legal handles 6 a week Was 3 a week A limit holds only when many cases share one clock, so Cases and Time don’t change. Simulate does.',
+      'Legal handles 6 a week Was 3 a week Shows in Simulate. The example cases in Cases and Time stay the same.',
     ]);
   });
 
@@ -187,7 +187,7 @@ try {
     await page.keyboard.press('Enter');
     await form.waitFor({ state: 'detached' });
     const [, second = ''] = await said();
-    assert.match(second, /^Send back for detail 15% of the time Was 35% The example cases keep their choices/);
+    assert.match(second, /^Send back for detail 15% of the time Was 35% Shows in Simulate\./);
   });
 
   await c.check('half of the ideas passed on at assessment go to Pilot approved, as Low risk', async () => {
@@ -204,21 +204,21 @@ try {
     await page.keyboard.type('Pilot approved');
     assert.strictEqual(await to.inputValue(), 'approved');
     await typeNumber(form.getByLabel('How many (per cent)'), '50');
-    await reach(form.getByLabel('Their words'));
+    await reach(form.getByLabel('Name for this way'));
     await page.keyboard.type('Low risk');
     await page.keyboard.press('Enter');
     await form.waitFor({ state: 'detached' });
     const [, , third = ''] = await said();
     assert.match(
       third,
-      /^Half of the ideas that take “Pass on” at Assess the pilot go straight to Pilot approved, as “Low risk” Went on to Review its security The example cases keep their choices, so Cases and Time show no difference until a case picks the new way\. Simulate does\.$/,
+      /^Half of the ideas that take “Pass on” at Assess the pilot go straight to Pilot approved, as “Low risk” Went on to Review its security Shows in Simulate\. The example cases in Cases and Time stay the same\.$/,
     );
   });
 
   await c.check('a way the engine can’t make says why in its form and can’t be sent', async () => {
     const form = await openForm('Send some cases a shorter way');
     await form.getByLabel('Step', { exact: true }).selectOption({ label: 'Assess the pilot · Assessment team' });
-    await form.getByLabel('Their words').fill('Pass on');
+    await form.getByLabel('Name for this way').fill('Pass on');
     await form.getByLabel('How many (per cent)').fill('50');
     assert.match(
       await form.getByRole('paragraph').filter({ hasText: 'already has a choice' }).innerText(),
