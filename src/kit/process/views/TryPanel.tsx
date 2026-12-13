@@ -5,7 +5,7 @@ import { KINDS, type Kind, possible, TryForm } from './TryForms.tsx';
 import { putOnBoard } from './tryBoard.ts';
 import type { Entry, Trying } from './tryRun.ts';
 
-// The column beside Cases, Time and Roles: the changes being tried, each with Undo, seven ways to try another, and the form of the one
+// The column beside Cases, Time and Roles: the changes being tried, each with Undo, ten ways to try another, and the form of the one
 // being added. Nothing here is saved: a reload drops what is tried.
 // With nothing listed it has a Close, which the changes being tried and an earlier version being compared with take away,
 // so it can't close on them.
@@ -93,7 +93,7 @@ export function TryPanel(props: { trying: Trying; close: () => void; ref: Ref<HT
 }
 
 function Tried({ entry, undo }: { entry: Entry; undo: () => void }) {
-  const { tried, what, was, why } = entry;
+  const { tried, what, was, note, why } = entry;
   const left = why !== undefined;
   const look = left ? 'border-slate-300 bg-slate-100' : 'border-blue-200 bg-white';
   return (
@@ -110,6 +110,7 @@ function Tried({ entry, undo }: { entry: Entry; undo: () => void }) {
         </button>
       </span>
       {!left && was !== '' && <span className={muted}>{was}</span>}
+      {!left && note !== undefined && <span className={`text-xs leading-[17px] ${muted}`}>{note}</span>}
       {left && <span className="text-orange-800">Left out: it {why}</span>}
       {tried.withRule && <span className="font-semibold text-blue-900">and change the rule</span>}
     </li>

@@ -6,7 +6,8 @@
 // flow with the cards its parts would come from, and small flows for wires with words and a dashed one.
 import assert from 'node:assert';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { applyTries, type Try, triesMade } from '../src/kit/process/engine/tries.ts';
+import { applyTries, type Try } from '../src/kit/process/engine/tries.ts';
+import { triesMade } from '../src/kit/process/engine/triesMade.ts';
 import { boardTries } from '../src/kit/process/views/tryBoard.ts';
 import { drawn } from '../src/kit/process/views/tryDraw.ts';
 import { runAll, type Tried, tryOut } from '../src/kit/process/views/tryRun.ts';

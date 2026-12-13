@@ -4,7 +4,8 @@
 // the ones it didn't make. The kit's side sends each change that did something, with the cards of the parts it touches as the
 // flow was before any change, and the rules it goes against once the person said to change them too.
 import assert from 'node:assert';
-import { readTries, type Try } from '../src/kit/process/engine/tries.ts';
+import { readTries } from '../src/kit/process/engine/readTries.ts';
+import type { Try } from '../src/kit/process/engine/tries.ts';
 import { boardTries } from '../src/kit/process/views/tryBoard.ts';
 import { runAll, type Tried, tryOut } from '../src/kit/process/views/tryRun.ts';
 import {

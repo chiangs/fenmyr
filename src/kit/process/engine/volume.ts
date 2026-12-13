@@ -27,6 +27,10 @@ const SLACK = 0.01 + 1e-9;
 export const notOne = (sum: number): boolean => Math.abs(sum - 1) > SLACK;
 export const overOne = (sum: number): boolean => sum > 1 + SLACK;
 
+/** Who says a number a try sets: the person's own, as a control they moved is, and none of the cards that said the number it
+ *  replaces, which say another. */
+export const byTry = (): { cards: string[]; source: 'control' } => ({ cards: [], source: 'control' });
+
 /** Whether somebody said a number: a card did, the person did in the words of a request, or by a control they moved. One
  *  with none of them is a guess. */
 export const isSaid = (n: { cards: string[]; source?: Source }): boolean =>
