@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { Flow } from '../engine/flow.ts';
 import { VolumeStart } from './AssumeBoxes.tsx';
+import { GuessLine } from './Guesses.tsx';
 import { caption, input, muted } from './look.ts';
 import { SimHow } from './SimHow.tsx';
 import { SimRules } from './SimRules.tsx';
@@ -71,6 +72,7 @@ function Result({ done, working }: { done: Done; working: boolean }) {
             </button>
           </p>
         )}
+        <GuessLine done={done} working={working} />
         {working && <p className={`m-0 text-[13px] font-semibold ${muted}`}>Working it out again…</p>}
         <p role="status" className="sr-only">
           {told}

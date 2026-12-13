@@ -1,4 +1,4 @@
-import { type Assumption, assumptions } from '../engine/assumptions.ts';
+import { type Assumption, assumptions, keyOf } from '../engine/assumptions.ts';
 import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
 import { handlesWords, meetsWords, mixValues, percent, volumeText } from '../engine/numberWords.ts';
@@ -39,25 +39,6 @@ export type Assumed = { top: string; rows: Row[]; nolimit: string | null; free: 
 /** What else the words come from: what the board calls its cards, the flow as it was written (before any control), and the
  *  flow as the controls set it with nothing being tried, to tell a number a change being tried sets. */
 export type Context = { names?: CardNames | null; written?: Flow; base?: Flow };
-
-const keyOf = (a: Assumption): string => {
-  switch (a.kind) {
-    case 'volume':
-      return 'volume';
-    case 'field':
-      return `field:${a.id}`;
-    case 'choice':
-      return `choice:${a.id}:${a.choice}`;
-    case 'handles':
-    case 'meets':
-    case 'nolimit':
-      return `limit:${a.id}`;
-    default: {
-      const unhandled: never = a;
-      return unhandled;
-    }
-  }
-};
 
 // what a number nobody said is called, and why it is a guess
 function guessWhy(a: Assumption): string {

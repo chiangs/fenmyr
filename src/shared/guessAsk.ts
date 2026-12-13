@@ -1,0 +1,165 @@
+import type { Card } from './model.ts';
+
+// The numbers a process prototype's Simulate tab can only guess, as the frame sends them when the person asks to take them to the
+// people who know (the kit's views/guessFacts.ts), and the checklist of questions they become on the board. The frame sends
+// facts and no words, so the words are Fenmyr's, and no model is asked. The frame runs code the builder wrote, so what it sends
+// is read where it enters: all of it or none, every field checked, the counts and the length capped, and its words clipped to a
+// line. The guesses come in the order the preview put them in, those that could change the result first.
+
+/** One guess. `who` is the person to ask where a step or a person names one. */
+export type Guess =
+  | { kind: 'volume'; perWeek: number; weeks: number }
+  | { kind: 'share'; step: string; who?: string; choice: string; share: number }
+  | { kind: 'handles'; who: string; cases: number; per: 'day' | 'week' }
+  | { kind: 'meets'; who: string; everyWeeks: number; upTo: number }
+  | { kind: 'field'; label: string };
+
+/** The guesses of one process, at most `MAX_GUESSES`, and how many more there were than that. `one` and `many` are what the
+ *  board calls a case and several of them. */
+export type GuessSet = { process: string; one: string; many: string; guesses: Guess[]; more: number };
+
+/** The most guesses that go on the board at once and the most their JSON may be. The preview holds to the same. */
+export const MAX_GUESSES = 12;
+export const MAX_GUESS_JSON = 8000;
+const NAME = 120;
+const MOST_MORE = 100_000;
+const MOST_NUMBER = 1_000_000;
+
+// not model.ts's, which sits in the cycle build.ts is in; this module is read by the page's preview
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+// A name is one line of plain words: its whitespace is a space, so a line break can't start a line of its own.
+const clean = (s: string): string => s.replace(/\s+/g, ' ').trim().slice(0, NAME);
+const word = (x: unknown): string | null => (typeof x === 'string' && clean(x) !== '' ? clean(x) : null);
+const count = (x: unknown, least: number, most: number): x is number =>
+  typeof x === 'number' && Number.isInteger(x) && x >= least && x <= most;
+const amount = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0 && x <= MOST_NUMBER;
+
+function readGuess(x: unknown): Guess | null {
+  if (!isRecord(x)) return null;
+  switch (x.kind) {
+    case 'volume':
+      return amount(x.perWeek) && count(x.weeks, 1, 104)
+        ? { kind: 'volume', perWeek: x.perWeek, weeks: x.weeks }
+        : null;
+    case 'share': {
+      const [step, choice] = [word(x.step), word(x.choice)];
+      const who = x.who === undefined ? undefined : word(x.who);
+      const share = x.share;
+      return step && choice && who !== null && typeof share === 'number' && share >= 0 && share <= 1
+        ? { kind: 'share', step, ...(who ? { who } : {}), choice, share }
+        : null;
+    }
+    case 'handles': {
+      const who = word(x.who);
+      return who && amount(x.cases) && (x.per === 'day' || x.per === 'week')
+        ? { kind: 'handles', who, cases: x.cases, per: x.per }
+        : null;
+    }
+    case 'meets': {
+      const who = word(x.who);
+      return who && count(x.everyWeeks, 1, 52) && count(x.upTo, 1, MOST_NUMBER)
+        ? { kind: 'meets', who, everyWeeks: x.everyWeeks, upTo: x.upTo }
+        : null;
+    }
+    case 'field': {
+      const label = word(x.label);
+      return label ? { kind: 'field', label } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+export type GuessRead = { kind: 'ok'; set: GuessSet } | { kind: 'refused'; why: string };
+
+const UNREADABLE = 'The preview sent guesses that Fenmyr couldn’t read, so none were put on the board.';
+
+/** What a frame sent, read where it enters. Refused as a whole, with why in words for the preview's log, when it isn't guesses
+ *  about a process, has none or more than `MAX_GUESSES`, or is longer than `MAX_GUESS_JSON`: half of them on the board would
+ *  read as all. */
+export function readGuesses(x: unknown): GuessRead {
+  if (!isRecord(x)) return { kind: 'refused', why: UNREADABLE };
+  if (Array.isArray(x.guesses) && x.guesses.length > MAX_GUESSES)
+    return {
+      kind: 'refused',
+      why: `More than ${MAX_GUESSES} guesses can’t be put on the board at once, so none were.`,
+    };
+  if (JSON.stringify(x).length > MAX_GUESS_JSON)
+    return { kind: 'refused', why: 'Those guesses are too long to put on the board, so none were.' };
+  const [process, one, many] = [word(x.process), word(x.one), word(x.many)];
+  const read = Array.isArray(x.guesses) ? x.guesses.map(readGuess) : [];
+  const guesses = read.flatMap(g => (g ? [g] : []));
+  if (
+    !process ||
+    !one ||
+    !many ||
+    guesses.length === 0 ||
+    guesses.length !== read.length ||
+    !count(x.more, 0, MOST_MORE)
+  )
+    return { kind: 'refused', why: UNREADABLE };
+  return { kind: 'ok', set: { process, one, many, guesses, more: x.more } };
+}
+
+/** The title of the checklist the guesses become. */
+export const GUESS_TITLE = 'Questions about the numbers';
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+const percent = (of: number): string => `${Math.round(of * 1000) / 10}%`;
+const ask = (who: string | undefined, question: string): string => (who ? `${who}: ${question}` : capital(question));
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The question for one guess: who to ask where that is known, what to ask and what Simulate guesses. */
+export function guessItem(set: GuessSet, g: Guess): string {
+  switch (g.kind) {
+    case 'volume':
+      return ask(
+        undefined,
+        `how many ${set.many} come in each week, and for how many weeks? Simulate guesses ${g.perWeek} ${g.perWeek === 1 ? set.one : set.many} a week for ${plural(g.weeks, 'week', 'weeks')}.`,
+      );
+    case 'share':
+      return ask(g.who, `how often does “${g.step}” lead to “${g.choice}”? Simulate guesses ${percent(g.share)}.`);
+    case 'handles':
+      return ask(g.who, `how many ${set.many} can be taken on in a ${g.per}? Simulate guesses ${g.cases}.`);
+    case 'meets':
+      return ask(
+        g.who,
+        `how often are meetings held, and how many ${set.many} can be taken at one? Simulate guesses ${g.everyWeeks === 1 ? 'every week' : `every ${g.everyWeeks} weeks`}, up to ${g.upTo}.`,
+      );
+    case 'field':
+      return ask(
+        undefined,
+        `how does “${g.label}” vary from one ${set.one} to the next? Simulate uses the example cases.`,
+      );
+    default: {
+      const unhandled: never = g;
+      return unhandled;
+    }
+  }
+}
+
+/** The checklist for a set of guesses: its title, an item for each in the order they came, and what Myra says once it is on the
+ *  board, which says when there were more than went on it. */
+export function guessCard(set: GuessSet): { title: string; items: string[]; say: string } {
+  const n = set.guesses.length;
+  const first = `I’ve put ${plural(n, 'question', 'questions')} about the numbers on the board, the guesses that could change the result first.`;
+  const rest =
+    set.more > 0
+      ? ` ${plural(set.more, 'more guess', 'more guesses')} ${set.more === 1 ? 'isn’t' : 'aren’t'} on it, as they move the result least.`
+      : '';
+  return { title: GUESS_TITLE, items: set.guesses.map(g => guessItem(set, g)), say: first + rest };
+}
+
+/** The checklist already on the board for these questions, or none: a checklist of questions with this title in which each
+ *  question is the start of an item, since the person adds what they hear to an item and may add more. The first on the board
+ *  when there are several. */
+export function askedFor(cards: readonly Card[], items: readonly string[]): string | undefined {
+  return cards.find(
+    c =>
+      c.type === 'checklist' &&
+      c.asks === true &&
+      c.title === GUESS_TITLE &&
+      items.every(q => (c.items ?? []).some(i => i.t.startsWith(q))),
+  )?.id;
+}
