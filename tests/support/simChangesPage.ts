@@ -20,7 +20,7 @@ declare global {
 }
 
 export function changesPage(w: Awaited<ReturnType<typeof simWorld>>) {
-  const { page, frame, text, texts, click, until, headline, assumes } = w;
+  const { page, frame, text, texts, click, until, headline } = w;
   const panel = frame.locator('aside[aria-label="Try a change"]');
   const list = frame.locator('ul[aria-label="Changes side by side"]');
   const cols = list.locator('> li');
@@ -174,11 +174,20 @@ export function changesPage(w: Awaited<ReturnType<typeof simWorld>>) {
     }
   };
 
-  const boxOf = async (where: Locator) => {
-    const got = await where.boundingBox();
-    assert.ok(got, 'it is on the page');
-    return got;
-  };
+  // the results, the changes and What this assumes, read in one turn inside the page: read one by one from outside, the pane can
+  // still be fitting the preview to its new width between two of them
+  const placesNow = () =>
+    frame.locator('body').evaluate(body => {
+      const at = (selector: string) => {
+        const r = body.querySelector(selector)?.getBoundingClientRect();
+        return r && { x: r.x, y: r.y, width: r.width, height: r.height };
+      };
+      return {
+        results: at('[role="tabpanel"]'),
+        rail: at('aside[aria-label="Try a change"]'),
+        under: at('aside[aria-label="What this assumes"]'),
+      };
+    });
 
   // nothing sticks out or lies over another, and the results have the room they need beside the column of panels
   const layout = async (why: string, wide: boolean) => {
@@ -201,12 +210,11 @@ export function changesPage(w: Awaited<ReturnType<typeof simWorld>>) {
       [],
       `${why}: no column lies over another`,
     );
-    const results = await boxOf(frame.locator('[role="tabpanel"]'));
-    const rail = await boxOf(panel);
+    const { results, rail, under } = await placesNow();
+    assert.ok(results && rail && under, `${why}: the results and both panels are on the page`);
     if (wide) {
       assert.ok(results.width >= 560, `${why}: the results have ${results.width} px`);
       assert.ok(rail.x >= results.x + results.width - 1, `${why}: the panels are beside the results`);
-      const under = await boxOf(assumes);
       assert.ok(under.y >= rail.y + rail.height - 1, `${why}: What this assumes is under the changes`);
       assert.ok(Math.abs(under.x - rail.x) <= 1 && Math.abs(under.width - rail.width) <= 1, `${why}: one column`);
     } else {
