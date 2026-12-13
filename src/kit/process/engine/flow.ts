@@ -56,6 +56,18 @@
 // - A number no card says can still be one the person said: `source` is `request` for one the person gave in the words of
 //   a build's request (flow.json writes it with empty `cards`), and `control` for one a control they moved set, which only
 //   the flow the controls give has (tweaks.ts). A number with `cards` or a `source` was said; one with neither is a guess.
+// - A person with a limit has a queue when many cases share one clock (simulate.ts; a case run alone has none). A step of
+//   theirs waits in it from the hour it is reached, or a join lets it go, and has not started: no messages, reminders or
+//   `takes` until it does. The first in the queue goes first, by the hour the step was reached and at one hour the case that
+//   started first, and a step that may not begin that day doesn't hold up the person's others. A role works the days its
+//   steps name when every one of them names days, and otherwise Monday to Friday and any day a step names.
+//   - `handles`: the role begins at most that many cases a day or a week, all its steps together, and a case that comes
+//     back counts again. Begins are spread over the days the role works and never come in a burst: 3 a week is one every
+//     1 and 2/3 working days, and a role that has been idle that long begins at once. A step's own `takes` runs after it
+//     begins.
+//   - `meets`: the role takes cases only at its meetings, at 09:00 on the first day of the week its steps allow (Monday
+//     when they name none), every `everyWeeks` weeks, the first `everyWeeks` weeks in. A meeting takes the first `upTo`
+//     waiting that its day allows, and the rest wait for the next.
 
 export type Hours = number;
 export type Value = string | number | boolean;
