@@ -12,6 +12,7 @@ export type Thing = {
   project?: string | null;
 };
 
+import { messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { forgetFailedSave, save, whenWritten } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
@@ -19,7 +20,15 @@ import { dueForget } from '../features/due.ts';
 import { chirp, say } from '../myra/say.ts';
 import { dropWaiting } from '../proto/buildSlot.ts';
 import { renderDockHead } from '../proto/dockHead.ts';
-import { offerRename } from '../repo/codeFolder.ts';
+import {
+  type Code,
+  codeHeld,
+  codeWords,
+  offerRemoval,
+  offerRename,
+  onlineCopy,
+  removeCode,
+} from '../repo/codeFolder.ts';
 import { linkRepo } from '../repo/link.ts';
 import { newPrototypingFolder } from '../repo/prototypes.ts';
 import { child, esc } from '../ui/dom.ts';
@@ -34,10 +43,10 @@ import { dropZone, inlineRename, loadLib } from './nesting.ts';
 import { leaveForDelete } from './nextBoard.ts';
 import { boardRow, folderNode, initRowIcons, projectNode } from './sidebarRows.ts';
 import {
-  boardsIn,
   boardsUnder,
   folderChain,
   foldersIn,
+  goesWith,
   looseBoards,
   looseFolders,
   moveBoard,
@@ -58,16 +67,32 @@ async function dropBoard(id: string) {
 }
 
 async function destroy(kind: Kind, obj: Thing) {
-  const all = (f: Folder): Folder[] => [f, ...subFolders(f.id).flatMap(all)]; // a folder and every folder inside it
-  const gone = kind === 'folder' ? all(obj) : kind === 'project' ? foldersIn(obj.id).flatMap(all) : [];
-  const ids = kind === 'board' ? [obj.id] : gone.flatMap(f => boardsIn(f.id).map(b => b.id));
+  const { boards: ids, folders } = goesWith(kind, obj.id);
+  if (codeHeld(ids)) return;
   const current = session.board?.id;
   if (current && ids.includes(current)) await leaveForDelete(new Set(ids), current);
-  for (const id of ids) await dropBoard(id);
-  appState.folders = appState.folders.filter(f => !gone.includes(f));
-  if (kind === 'project') appState.projects = appState.projects.filter(p => p !== obj);
+  const left = new Set<string>(),
+    removed: Code[] = [];
+  try {
+    for (const id of ids) {
+      // the code before its board: stopped in between, the board is still here to ask about it
+      const code = await removeCode(id, left);
+      if (code) removed.push(code);
+      await dropBoard(id);
+      left.add(id);
+    }
+  } catch (e) {
+    say(messageOf(e), 8000);
+    await refreshBoards();
+    return offerRemoval(removed);
+  }
+  // by id, since opening the next board read the library again and `obj` is from before
+  appState.folders = appState.folders.filter(f => !folders.includes(f.id));
+  if (kind === 'project') appState.projects = appState.projects.filter(p => p.id !== obj.id);
   await saveLib();
   await refreshBoards();
+  // a deleted project leaves its repo as it is
+  if (kind !== 'project') await offerRemoval(removed);
 }
 
 // Move to…: a little map of projects and folders; pick where it goes
@@ -238,8 +263,14 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
       return chirp(`“${obj.name}” is its own board now ✦`, 3000);
     }
     if (a === 'del') {
+      const code = codeWords(goesWith(kind, obj.id).boards, project);
       m.classList.add('confirm');
-      m.innerHTML = confirmDelete(kind, obj, n);
+      m.innerHTML = confirmDelete(kind, obj, n, code);
+      keepOnScreen(m);
+      // git is asked while the question shows, and the reminder joins it
+      const online = project ? await onlineCopy(project) : '';
+      if (!online || !m.isConnected) return;
+      child(m, '.rm-sub').append(` ${online}`);
       keepOnScreen(m);
       return;
     }

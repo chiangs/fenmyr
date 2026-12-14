@@ -116,6 +116,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   // a prototype's folder in its repo: each starts with the git call that finds the repo
   protoCreate: after(GIT),
   protoCopy: after(GIT),
+  protoRemove: after(GIT), // no git, but a big folder can take the trash a while
   protoExists: after(GIT),
   protoFind: after(GIT),
   protoRename: after(2 * GIT),

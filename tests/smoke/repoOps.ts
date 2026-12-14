@@ -78,6 +78,8 @@ export async function repoOps(t: Smoke) {
       const noPull = await refused(F.gitPull({ root: repo, account: '' }));
       const copied = await F.protoCopy({ fromRoot: repo, dir: proto.dir, toRoot: other });
       const renamed = await F.protoRename({ root: repo, dir: proto.dir, name: 'Smoke renamed' });
+      // no such folder, so nothing reaches this computer's own trash
+      const removed = await F.protoRemove({ root: repo, dir: 'prototypes/gone' });
       const restored = await F.protoRestore({ root: repo, dir: 'prototypes/gone', name: 'Gone', stack: 'html' });
       const picture = await F.captureArea({ x: 0, y: 0, w: 40, h: 30 });
       const badPackage = await refused(
@@ -123,6 +125,7 @@ export async function repoOps(t: Smoke) {
         noPull,
         copied,
         renamed: renamed.dir,
+        removed: removed.kind,
         restored,
         picture: picture.startsWith('data:image/png;base64,'),
         badPackage,
@@ -170,6 +173,7 @@ export async function repoOps(t: Smoke) {
     pullNeedsGitHub: /GitHub/.test(r.noPull),
     copied: r.copied.dir === 'prototypes/smoke-flow' && r.copied.files > 0,
     renamed: r.renamed === 'prototypes/smoke-renamed',
+    removedNothing: r.removed === 'gone',
     restoredFresh: r.restored === 'fresh',
     capture: r.picture,
     packageNameRefused: /“--ignore-scripts=false” isn't a package name npm accepts/.test(r.badPackage),

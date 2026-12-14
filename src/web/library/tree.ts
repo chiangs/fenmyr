@@ -91,6 +91,15 @@ export const holdsBoard = (f: Folder): boolean =>
 export const boardsUnder = (f: Folder): number =>
   boardsIn(f.id).length + subFolders(f.id).reduce((n, x) => n + boardsUnder(x), 0);
 
+// what deleting a row takes: the boards in the folders that go, and every folder inside those
+export function goesWith(kind: 'board' | 'folder' | 'project', id: string) {
+  const all = (f: Folder): Folder[] => [f, ...subFolders(f.id).flatMap(all)],
+    top = kind === 'folder' ? appState.folders.filter(f => f.id === id) : kind === 'project' ? foldersIn(id) : [],
+    folders = top.flatMap(all).map(f => f.id),
+    boards = kind === 'board' ? [id] : folders.flatMap(f => boardsIn(f).map(b => b.id));
+  return { boards, folders };
+}
+
 const setProject = (f: Folder, pid: string | null) => {
   f.project = pid;
   subFolders(f.id).forEach(x => {
