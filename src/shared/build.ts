@@ -1,6 +1,7 @@
 import { type ContextUse, leftWords, readContextUse } from './contextFit.ts';
 import { type Misread, misreadWords, readMisread } from './misreadWires.ts';
 import { isRecord } from './model.ts';
+import { NO_END_WORDS } from './noEnd.ts';
 import { readSources, type Sources } from './repos.ts';
 import { missedWords, readMissed, type TriedChange } from './triedChanges.ts';
 import { readUnasked, type UnaskedNote, unaskedWords } from './unasked.ts';
@@ -42,6 +43,8 @@ export type BuildEvent =
       missed?: TriedChange[];
       // the board's wires it read wrongly, by their kind or their dash (misreadWires.ts)
       misread?: Misread[];
+      // true when no path of its flow leads from the first step to an end, so no case can finish
+      noEnd?: true;
       // which cards each file it wrote came from
       sources: Sources;
       next: string[];
@@ -113,6 +116,7 @@ const READ: { [K in BuildEvent['type']]: (x: Fields, id: string) => Extract<Buil
       ...(unasked ? { unasked } : {}),
       ...(missed.length ? { missed } : {}),
       ...(misread.length ? { misread } : {}),
+      ...(x.noEnd === true ? { noEnd: true as const } : {}),
       sources: readSources(x.sources),
       next: nextOf(x.next),
     };
@@ -160,6 +164,8 @@ type BuildEnd =
       missed?: TriedChange[];
       // the board's wires it read wrongly
       misread?: Misread[];
+      // true when its flow can't finish
+      noEnd?: true;
       from: string[];
       check?: PreviewCheck;
     }
@@ -228,6 +234,7 @@ function readEnd(x: unknown): BuildEnd | null {
     ...(unasked ? { unasked } : {}),
     ...(missed.length ? { missed } : {}),
     ...(misread.length ? { misread } : {}),
+    ...(x.noEnd === true ? { noEnd: true as const } : {}),
     from: textsOf(x.from).slice(0, MAX_FROM),
     ...(check ? { check } : {}),
   };
@@ -378,7 +385,8 @@ export function buildLine(a: BuildRecord, live: BuildLive | null) {
     missed = s.phase === 'built' && s.end.missed ? missedWords(s.end.missed) : '',
     // each is a sentence ending in its own full stop, which the join below supplies
     misread = s.phase === 'built' && s.end.misread ? s.end.misread.map(misreadWords).join(' ').replace(/\.$/, '') : '',
+    noEnd = s.phase === 'built' && s.end.noEnd ? NO_END_WORDS.replace(/\.$/, '') : '',
     check = s.phase === 'built' && s.end.check ? checkLine(s.end.check) : '',
     left = a.start?.use ? leftWords(a.start.use).join('; ') : '';
-  return [line, kept, unasked, missed, misread, check, left].filter(Boolean).join('. ');
+  return [line, kept, unasked, missed, misread, noEnd, check, left].filter(Boolean).join('. ');
 }

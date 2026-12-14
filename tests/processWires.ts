@@ -2,7 +2,8 @@
 // every case takes, each flow wire it made no path for and each hierarchy wire it made a path of is on the end event,
 // naming both cards, and one built as it should be, a dashed one whose cards made no move and a flow that doesn't read
 // leave the event as it was. The event is read by the page's own reader, which keeps the wires and
-// drops what isn't one. Through the host with a fake code agent, in a temp repo; no app.
+// drops what isn't one. The same end says noEnd when no path of the flow it wrote leads from its first step to an end, and leaves
+// the key out otherwise, and a fix build that gives an End note its end keeps it. Through the host with a fake code agent, in a temp repo; no app.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -77,8 +78,9 @@ function processFolder() {
   return at;
 }
 
+const ASKED = 'Build the document process.';
 // a process build of the board by an agent that writes `flow`, and the event that ended it
-async function built(flow: string, sent = briefs, among = board.cards) {
+async function built(flow: string, sent = briefs, among = board.cards, dir = processFolder(), request = ASKED) {
   const ended = Promise.withResolvers<BuildEvent>();
   const agent: CodeAgent = async ({ cwd }) => {
     fs.writeFileSync(path.join(cwd, 'src/flow.json'), flow);
@@ -87,8 +89,8 @@ async function built(flow: string, sent = briefs, among = board.cards) {
   const started = startBuild(
     {
       root: repo,
-      dir: processFolder(),
-      request: 'Build the document process.',
+      dir,
+      request,
       kind: 'process',
       cards: sent,
       guides: guidesOf(among),
@@ -170,6 +172,85 @@ await c.check('a flow wire that made no path and a hierarchy wire built as one a
   const right = await built(kindFlow('right'), sentKinds, kinded.cards);
   assert.strictEqual(right.misread, undefined, 'a flow move made, and the part kept in its step');
 });
+
+// the same flow with an end that its last step leads to
+const finished = (flow: string) => {
+  const f = JSON.parse(flow);
+  return JSON.stringify({
+    ...f,
+    ends: [{ id: 'done', name: 'Done', cards: [] }],
+    moves: [...f.moves, { id: 'w4', from: 'publish', to: 'done', cards: ['publish'] }],
+  });
+};
+
+await c.check('a flow no case can finish is marked on the end, and a flow that can is not', async () => {
+  assert.strictEqual((await built(flowFor('optional'))).noEnd, true, 'steps and no end');
+  const noPath = JSON.parse(finished(flowFor('optional')));
+  noPath.moves = noPath.moves.filter((m: { to: string }) => m.to !== 'done');
+  assert.strictEqual((await built(JSON.stringify(noPath))).noEnd, true, 'an end nothing leads to');
+  const good = await built(finished(flowFor('optional')));
+  assert.strictEqual('noEnd' in good, false, 'a flow that finishes leaves the key out');
+  const broken = JSON.stringify({ v: 1, name: 'Broken', steps: [{ id: 'a', name: 'A', by: 'nobody' }] });
+  assert.strictEqual('noEnd' in (await built(broken)), false, 'a flow that doesn’t read has its own message');
+});
+
+await c.check('the page reads noEnd off the event as true only, and keeps it off the stored end', async () => {
+  const end = await built(flowFor('optional'));
+  const sent = JSON.parse(JSON.stringify(end));
+  const read = readBuildEvent(sent);
+  assert(read?.type === 'done');
+  assert.strictEqual(read.noEnd, true);
+  for (const odd of [false, 'true', 1, null, {}])
+    assert.strictEqual(
+      'noEnd' in (readBuildEvent({ ...sent, noEnd: odd }) ?? { noEnd: 1 }),
+      false,
+      JSON.stringify(odd),
+    );
+  const good = await built(finished(flowFor('optional')));
+  assert.strictEqual('noEnd' in (readBuildEvent(JSON.parse(JSON.stringify(good))) ?? { noEnd: 1 }), false);
+});
+
+// a note titled End with a person in its label, which a first build read as one more step
+const endBoard = (title: string) => ({
+  cards: [note('submit', 0, 'Submit'), { ...note('end', 300, title), label: 'Priya' } satisfies Card],
+  wires: [{ id: 'w1', a: 'submit', b: 'end', arrow: true }] satisfies Wire[],
+});
+const endFlow = (end: 'step' | 'end', title: string) =>
+  JSON.stringify({
+    v: 1,
+    name: 'Document',
+    people: [{ id: 'p', name: 'Priya' }],
+    steps: [
+      { id: 'submit', name: 'Submit', by: 'p', takes: 1, cards: ['submit'] },
+      ...(end === 'step' ? [{ id: 'end', name: title, by: 'p', takes: 1, cards: ['end'] }] : []),
+    ],
+    moves: [{ id: 'w1', from: 'submit', to: 'end', cards: ['submit', 'end'] }],
+    ends: end === 'end' ? [{ id: 'end', name: title, cards: ['end'] }] : [],
+  });
+
+for (const title of ['End', 'Finish', 'Finished', 'Done'])
+  await c.check(
+    `asked to fix the flow, with no card changed, a build keeps the end ${title} that it makes`,
+    async () => {
+      const ended = endBoard(title);
+      const sent = buildBriefs(ended, new Set(), false).briefs;
+      const dir = processFolder();
+      const first = await built(endFlow('step', title), sent, ended.cards, dir);
+      assert.strictEqual(first.noEnd, true, `${title} was built as a step, and nothing could finish`);
+      const fix = 'No case can finish. Fix the flow so its paths lead to an end';
+      const second = await built(endFlow('end', title), sent, ended.cards, dir, fix);
+      assert.strictEqual('noEnd' in second, false, 'the build gave the flow its end');
+      // the end has the id of its card, as a step would, so putting the step back would leave a flow that doesn't read
+      assert.notStrictEqual(second.unasked?.kind, 'back', 'and nothing of it was put back');
+      const left = JSON.parse(fs.readFileSync(path.join(repo, dir, 'src/flow.json'), 'utf8'));
+      assert.deepStrictEqual(left.ends, [{ id: 'end', name: title, cards: ['end'] }], 'the end is still there');
+      assert.deepStrictEqual(
+        left.steps.map((x: { id: string }) => x.id),
+        ['submit'],
+        `and ${title} is no step`,
+      );
+    },
+  );
 
 fs.rmSync(work, { recursive: true, force: true });
 c.done();
