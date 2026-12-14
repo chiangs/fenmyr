@@ -135,6 +135,9 @@ export function brief(
   return cardBrief(item, screens, wires, held);
 }
 
+// the cards a build is never sent, whatever their tags, so the tag is not what leaves them out
+const isApart = (board: { proto?: { spec?: string } }, c: Card) => isGuide(c) || c.id === board.proto?.spec || !!c.asks;
+
 /** The cards a build is about. The board's own rules and design are not among them, since a build is given their words
  *  apart, and neither is a process's spec card: a snapshot of what an earlier build made, which says nothing the cards
  *  don't, and a second source that might disagree with them. Nor are the cards of questions Myra wrote about its time, which
@@ -142,10 +145,12 @@ export function brief(
  *  when it is selected, so a build, its pictures and the estimate under the chat all agree on what it is sent. A wire to or
  *  from one needs nothing more: its other end is not sent, so `wiresOf` drops it. */
 export const aboutOf = (board: { cards: readonly Card[]; proto?: { spec?: string } }) =>
-  board.cards.filter(c => !isGuide(c) && c.id !== board.proto?.spec && !c.asks && !isIgnored(c));
+  board.cards.filter(c => !isApart(board, c) && !isIgnored(c));
 
 /** What a build is sent of the board: the cards in `sel`, or all of them when none of the board's is in it, and each one's
- *  brief as the page sends it. A prototype just made from some cards (`brought`) sends only those, even when it has none. */
+ *  brief as the page sends it. A prototype just made from some cards (`brought`) sends only those, even when it has none.
+ *  `skipped` is how many notes tagged #ignore it left out: those among the selected cards, or among the brought ones, and
+ *  otherwise every one on the board, which is what a selection of only tagged notes is built from. */
 export function buildBriefs(
   board: { cards: readonly Card[]; wires: readonly Wire[]; proto?: { spec?: string } },
   sel: ReadonlySet<string>,
@@ -157,6 +162,12 @@ export function buildBriefs(
     items = sendList(ranked, board.cards),
     screens = screensOf(board.cards),
     wires = wiresOf(items, board.wires),
-    held = sectionsOf(items.flatMap(c => (c.type === 'sketch' ? [] : [c.type === 'sketched' ? c.container : c])));
-  return { items, briefs: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires, held)) })) };
+    held = sectionsOf(items.flatMap(c => (c.type === 'sketch' ? [] : [c.type === 'sketched' ? c.container : c]))),
+    tagged = board.cards.filter(c => isIgnored(c) && !isApart(board, c)),
+    skipped = (picked.length || brought ? tagged.filter(c => sel.has(c.id)) : tagged).length;
+  return {
+    skipped,
+    items,
+    briefs: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires, held)) })),
+  };
 }
