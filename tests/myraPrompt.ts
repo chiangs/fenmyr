@@ -112,4 +112,12 @@ assert.ok(
   prompt.includes('("timer", "stopTimer", "animate", "boards", "folders", "projects"), just do it'),
   'she makes them herself rather than pointing at the slash commands that do the same',
 );
+const git = prompt.slice(prompt.indexOf('\nGIT:'), prompt.indexOf('\nCONTROLS ON PROTOTYPES:'));
+for (const says of [
+  'when "git" is missing say you can\'t see that repo\'s state yet, never guess',
+  'with "project" when it is not this board\'s project',
+  'never say it saves the board',
+  "never say it's done",
+])
+  assert.ok(git.includes(says), `on a board that is no prototype she is told of git: ${says}`);
 console.log('myraPrompt: ok');
