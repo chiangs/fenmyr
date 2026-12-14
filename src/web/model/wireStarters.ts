@@ -260,7 +260,7 @@ export function flowChart(card: Make, mint: Mint) {
       col.d,
       row.middle - 55,
       380,
-      'Follow the arrowheads from Start to End. Signal? has two ways out, and Try again loops back so nobody gets stuck.\n\nA step is filled in the same way each time: Title is what happens, Label who does it, Body the details. I skip notes tagged #ignore when I build.\n\nAsk me to add steps, or to turn your own notes into a flow, and I’ll draw the wires as Flow.',
+      'Follow the arrowheads from Start to End. Signal? has two ways out, and Try again loops back so nobody gets stuck.\n\nA step is filled in the same way each time: Label is who does it, Title what happens, Body the details. I skip notes tagged #ignore when I build.\n\nAsk me to add steps, or to turn your own notes into a flow, and I’ll draw the wires as Flow.',
       [IGNORE_TAG],
     ),
   ];

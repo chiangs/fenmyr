@@ -28,10 +28,10 @@ const PROCESS_WHAT_WE_BUILD = `This is where a process becomes something you can
 
 I’m best at people, steps, decisions and messages, like an expense claim or a leave request. I write the flow into a folder of your project’s repo, so nothing is locked inside Fenmyr.`;
 
-const PROCESS_ON_THE_BOARD = `One note is one step, filled in like the one beside me:
+const PROCESS_ON_THE_BOARD = `One note is one step, filled in like the ones beside me:
 
-Title: what happens.
 Label: who does it, or use a section with their name.
+Title: what happens.
 Body: the details, and how long it takes.
 
 Call the first note Start and the last one End.
@@ -90,6 +90,18 @@ export const PROCESS_NOTES: readonly WelcomeNote[] = [
   { title: 'What to put on the board', text: PROCESS_ON_THE_BOARD, h: 498, color: 'sky', r: 0.5, tags: TAGS },
   { title: 'Start small, then run it', text: PROCESS_HOW_WE_WORK, h: 392, color: 'mint', r: 1, tags: TAGS },
 ];
+
+/** What each part of a step is for, written in the parts themselves, above the example that fills them in. */
+export const PROCESS_KEY = {
+  w: 220,
+  h: 156,
+  r: 0.5,
+  label: 'Who does it: person or section',
+  title: 'What happens',
+  body: 'The details, and how long it takes. Try to keep it to a single step',
+  color: 'butter',
+  tags: TAGS,
+};
 
 /** The step a new process board shows how to fill in, beside the note that says what to put on the board. It is an ordinary
  *  note, tagged so a build leaves it out until its person takes the tag off. The note names the fields it fills in. */

@@ -1609,6 +1609,6 @@
     "tests/support/simRuns.ts": "Runs made by hand for the tests of Simulate's changes side by side: a case that took so many hours with the waiting lines given, and a hundred of them as Simulate makes.",
     "tests/support/simWorld.ts": "Starts Electron with the AI pilot ideas process prototype for the tests of Simulate, and gives the engine's figures, the page's parts, the preview's width, a watch on the runs and screenshots.",
     "tests/skippedNotes.ts": "Tests with no app that a build counts the notes tagged #ignore it left out, that its record, block and Myra's line for it say how many, and that she is told what the tag means on a prototype.",
-    "tests/skippedNotesBuild.ts": "Checks that a build on a new process board says it skipped Myra's notes and the example step, on the line after what was read, and still says so after a restart."
+    "tests/skippedNotesBuild.ts": "Checks that a build on a new process board says it skipped Myra's notes and the two steps beside them, on the line after what was read, and still says so after a restart."
   }
 }

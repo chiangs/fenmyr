@@ -7,7 +7,7 @@ import assert from 'node:assert';
 import { IGNORE_TAG, isIgnored } from '../src/shared/ignoreTag.ts';
 import type { Card, Wire } from '../src/shared/model.ts';
 import { aboutOf, buildBriefs } from '../src/web/proto/brief.ts';
-import { PROCESS_EXAMPLE, PROCESS_NOTES, WELCOME_NOTES } from '../src/web/proto/welcomeWords.ts';
+import { PROCESS_EXAMPLE, PROCESS_KEY, PROCESS_NOTES, WELCOME_NOTES } from '../src/web/proto/welcomeWords.ts';
 import { checks } from './support/checks.ts';
 
 const c = checks();
@@ -88,7 +88,15 @@ await c.check('the note is left out of what a build is about, and the same note 
 const asCards = (notes: readonly { tags: readonly string[] }[], example: boolean): Card[] => [
   ...notes.map((n, i) => ({ id: `m${i}`, type: 'note' as const, x: 0, y: i * 300, w: 400, h: 200, tags: [...n.tags] })),
   ...(example
-    ? [{ id: 'ex', type: 'note' as const, x: 500, y: 300, w: 220, h: 133, tags: [...PROCESS_EXAMPLE.tags] }]
+    ? [PROCESS_KEY, PROCESS_EXAMPLE].map(({ tags }, i) => ({
+        id: `ex${i}`,
+        type: 'note' as const,
+        x: 500,
+        y: 300 + i * 200,
+        w: 220,
+        h: 133,
+        tags: [...tags],
+      }))
     : []),
 ];
 for (const [what, notes, example] of [
@@ -104,8 +112,8 @@ for (const [what, notes, example] of [
 
 await c.check('the example step fills in each field the note beside it names', () => {
   const words = PROCESS_NOTES.find(n => n.title === 'What to put on the board')?.text ?? '';
-  for (const field of ['Title', 'Label', 'Body'])
-    assert.match(words, new RegExp(`^${field}: `, 'm'), `the note says what goes in the ${field}`);
+  const named = [...words.matchAll(/^(Label|Title|Body): /gm)].map(m => m[1]);
+  assert.deepStrictEqual(named, ['Label', 'Title', 'Body'], 'in the order a note shows them, top to bottom');
   assert.deepStrictEqual(
     [PROCESS_EXAMPLE.label, PROCESS_EXAMPLE.title, PROCESS_EXAMPLE.body, [...PROCESS_EXAMPLE.tags]],
     ['HR', 'Check details', 'Compares the details with our records, takes 3 days', ['ignore']],
