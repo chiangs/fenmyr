@@ -35,7 +35,7 @@ const listed = runTests('--list', '--changed', 'HEAD');
 assert.strictEqual(listed.status, 0, `--list --changed HEAD works: ${listed.stderr}`);
 assert.strictEqual(listed.stdout, '', '--list --changed HEAD prints nothing');
 
-const empty = runTests('--changed', 'HEAD', '--repeat', '5', '--lag', '50');
+const empty = runTests('--changed', 'HEAD', '--repeat', '5', '--lag', '50', '--host-lag', '150');
 assert.strictEqual(empty.status, 0, `--changed HEAD exits 0: ${empty.stderr}`);
 assert.strictEqual(
   empty.stdout.trim(),

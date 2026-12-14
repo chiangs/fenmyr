@@ -30,7 +30,9 @@ comment, and keep the wait ending as soon as the state arrives.
    element intercepts", then "detached", then "not visible" means the thing moved, was covered and was drawn again under
    the press.
 4. Reproduce before fixing. Try, in this order: `node tools/run-tests.ts <name> --repeat 20 --lag 50`; the same with
-   `--jobs 8`, which runs copies side by side to load the machine (not for a file that runs alone, below); `FENMYR_CPU_SLOW=4 node tests/<name>.ts` (after
+   `--host-lag 150`, which makes the host answer every call 150 ms late (a test that reads the page before the host's
+   answer has reached it fails every time, as on a busy runner); the same with `--jobs 8`, which runs copies side by
+   side to load the machine (not for a file that runs alone, below); `FENMYR_CPU_SLOW=4 node tests/<name>.ts` (after
    `npm run build`), which slows the page's CPU through the DevTools protocol.
 5. If it won't reproduce and the log doesn't say enough, add what the next failure needs to the assertion's message (the
    state read, the events a button saw) and say in the commit that it is instrumentation, not a fix.
@@ -44,6 +46,7 @@ comment, and keep the wait ending as soon as the state arrives.
 | Script motion `still()` missed | link (click on Myra mid-hop) | register the motion with `scriptMotion(name)` or `frameLoop(tick, name)` in `src/web/ui/motion.ts`, so `still()` sees it through `window.__fenmyr.scriptMoving()` |
 | A press that lands mid-scroll or mid-animation | pieceBarFit, colourGlyphs (Playwright's fourth try scrolled the stage), sync (a new chat line scrolled the button away between down and up) | fix the app when a person could hit it too (`#stage` is `overflow: clip` now); press after `still()`; `locator.dispatchEvent('click')` when what is checked is the press's effect, not the aim (`tests/sync.ts`) |
 | Answers that arrive out of order | the git bar (an older `gitStatus` drew last and closed More) | fix the app: count reads and draw only the newest (`renderGitBar` in `src/web/proto/gitbar.ts`); `tests/gitBarOrder.ts` forces the order |
+| A read before the host's answer | github, imageActions, richLinks, setup (a click, then `quiet()` or a read, with the call still on its way) | `--host-lag 150` shows it every time. Wait on what the answer will show (`eventually()`), or on `window.__fenmyr.pendingCalls()` reaching 0 |
 | A late timer from an earlier step | smokeCards tags (the first note's 120 ms close shut the second's pop), partNames (a 20 ms focus took the keyboard back) | fix the app so the timer checks it still owns what it acts on; the test waits out the timer so the old code fails every time (`tests/tagPopStale.ts`) |
 | A window a busy runner closes | buildQueueStatus (the line names the build only between a note ending and the build ending) | widen the window the test sets up (the stand-in build takes 20 s) with a comment saying why, and keep the wait ending as soon as the line changes |
 | Wall-clock timing | planGlide (60 ms between wheel notches) | the fake clock in `tests/support/clock.ts`: `installClock`, `freeze`, `tick`, `skip` |
@@ -79,9 +82,9 @@ comment, and keep the wait ending as soon as the state arrives.
 
 - **A single test runs the built bundle.** `node tests/x.ts` does not build; run `npm run build` after a change under
   `src/web/`.
-- **`--lag` skips some files.** `docs`, `smoke`, `theme` and `zoom` start Electron themselves and are not delayed. A
-  change with no transition is delayed too, so a test that measures one at once lists it in a `CHANGES_AT_ONCE` style
-  (`tests/bottomBar.ts`).
+- **`--lag` and `--host-lag` skip some files.** `docs`, `smoke`, `theme` and `zoom` start Electron themselves and are
+  not delayed. A change with no transition is delayed too, so a test that measures one at once lists it in a
+  `CHANGES_AT_ONCE` style (`tests/bottomBar.ts`).
 - **A file the host writes is read once.** A read straight after the click that saves it fails on a busy runner with
   `ENOENT`; read it with `eventually()`.
 - **A covered card.** `#stage` can't be scrolled, so a press on a card under Myra's pill, the chat or the tray hits

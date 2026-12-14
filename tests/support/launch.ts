@@ -17,12 +17,15 @@ export const HEADLESS = ['--ozone-platform=headless', `--ozone-override-screen-s
 export const MOUSE =
   '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2';
 
-function parseMotionDelay(text: string | undefined): number {
+function parseDelay(name: string, text: string | undefined): number {
   if (text === undefined) return 0;
-  if (!/^\d+$/.test(text)) throw new Error(`FENMYR_MOTION_DELAY takes whole milliseconds such as 250, not "${text}"`);
+  if (!/^\d+$/.test(text)) throw new Error(`${name} takes whole milliseconds such as 250, not "${text}"`);
   return Number(text);
 }
-const MOTION_DELAY_MS = parseMotionDelay(process.env.FENMYR_MOTION_DELAY);
+const MOTION_DELAY_MS = parseDelay('FENMYR_MOTION_DELAY', process.env.FENMYR_MOTION_DELAY);
+// how late the host answers every call from the page (node tools/run-tests.ts --host-lag 150), so a test that reads the
+// page before the host's answer has reached it fails on this machine and not only on a busy runner
+const HOST_DELAY_MS = parseDelay('FENMYR_HOST_DELAY', process.env.FENMYR_HOST_DELAY);
 
 function parseCpuSlow(text: string | undefined): number {
   if (text === undefined) return 1;
@@ -137,6 +140,17 @@ export async function launch({
     env: { FENMYR_BUILD_STAMP: BUILD_STAMP, ...process.env, TMPDIR: tmp, ...env, XDG_DATA_HOME: data, HOME: data },
   });
   const page = await app.firstWindow();
+  // The host's listeners are put back behind a timer in the app's main process, so the app itself ships no delay. The
+  // page's first load has asked a few things already; the reload below asks them again, late.
+  if (HOST_DELAY_MS > 0)
+    await app.evaluate(({ ipcMain }, ms) => {
+      const heard = ipcMain.listeners('fenmyr');
+      ipcMain.removeAllListeners('fenmyr');
+      for (const listener of heard)
+        ipcMain.on('fenmyr', (...args) => {
+          setTimeout(() => Reflect.apply(listener, ipcMain, args), ms);
+        });
+    }, HOST_DELAY_MS);
   if (CPU_SLOW > 1)
     await (await app.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOW });
   const errors: string[] = [];
