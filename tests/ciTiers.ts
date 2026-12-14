@@ -73,14 +73,6 @@ function read(expression: string, context: Context): unknown {
     next();
     if (token === 'startsWith') return String(args[0]).toLowerCase().startsWith(String(args[1]).toLowerCase());
     if (token === 'cancelled') return false;
-    if (token === 'failure') {
-      const needs = lookup(context, 'needs');
-      return (
-        typeof needs === 'object' &&
-        needs !== null &&
-        Object.values(needs).some(n => lookup({ n }, 'n.result') === 'failure')
-      );
-    }
     if (token === 'always') return true;
     if (token === 'fromJSON') return JSON.parse(String(args[0]));
     throw new Error(`${expression}: no function ${token}`);
@@ -145,7 +137,7 @@ function jobsRun(
   for (const [id, { needs, condition, matrix }] of jobs) {
     const plan = { result: ran.has('plan') ? 'success' : 'skipped', outputs: ran.has('plan') ? outputs : {} };
     const context: Context = { github, needs: { plan } };
-    const seesStatus = condition !== null && /\b(always|cancelled|failure)\(/.test(condition);
+    const seesStatus = condition !== null && /\b(always|cancelled)\(/.test(condition);
     const blocked = !seesStatus && !needs.every(n => ran.has(n));
     if (!blocked && (condition === null || evaluate(condition, context))) ran.set(id, partsOf(matrix, context));
   }
@@ -254,6 +246,7 @@ assert.deepStrictEqual(tell?.needs, ['stress'], 'tell waits for the parts');
 const tells = (event_name: string, result: string) =>
   evaluate(tell?.condition ?? 'false', { github: { event_name }, needs: { stress: { result } } });
 assert.ok(tells('schedule', 'failure'), 'a nightly run with a red part opens the issue');
+assert.ok(tells('schedule', 'cancelled'), 'and so does one whose part ran out of time');
 assert.ok(!tells('schedule', 'success'), 'a green nightly run does not');
 assert.ok(!tells('workflow_dispatch', 'failure'), 'a manual run is watched by whoever started it');
 const written =

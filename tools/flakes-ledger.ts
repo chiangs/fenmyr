@@ -29,8 +29,6 @@ export type Input = {
 };
 
 export const isRerun = (run: Run) => run.attempts > 1;
-// a run that failed once and was never rerun has only the one attempt to read
-export const firstTryToRead = (run: Run) => run.attempts > 1 || run.conclusion === 'failure';
 
 const NONE_FOUND = 'no failure found';
 
@@ -77,6 +75,9 @@ const isPullNeverRerun = (run: Run) =>
 // A tag, a release and a run that was cancelled or is still going are not a push to main that passed or failed.
 const isFinishedPush = (run: Run) =>
   run.event === 'push' && run.branch === 'main' && (run.conclusion === 'success' || run.conclusion === 'failure');
+
+/** The runs whose first attempt the ledger names: the rest are only counted, so their logs are not fetched. */
+export const firstTryToRead = (run: Run) => isRerun(run) || (isFinishedPush(run) && run.conclusion === 'failure');
 
 // Red on the first try: the only attempt failed, or attempt 1 of a rerun run had a failure in its log.
 function mainOf({ runs, firstAttemptFailures }: Input): Ledger['main'] {

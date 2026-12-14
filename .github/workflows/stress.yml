@@ -74,7 +74,8 @@ jobs:
   tell:
     name: Tell
     needs: stress
-    if: failure() && github.event_name == 'schedule'   # a manual run is watched by whoever started it
+    # not failure(), which a part stopped by its time limit may not count as; a manual run is watched by whoever started it
+    if: ${{ !cancelled() && needs.stress.result != 'success' && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

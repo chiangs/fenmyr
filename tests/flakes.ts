@@ -113,6 +113,11 @@ assert.strictEqual(
 );
 assert.strictEqual(said(err('A'), ...filler('A', 60), failedLine('A')), '', 'and no further than that');
 assert.strictEqual(said(err('B'), failedLine('A')), '', 'and only in the failing test’s own job');
+assert.strictEqual(
+  said(madeUp('A', 'failed checks: timerUx.breakEndsNormal'), madeUp('A', 'SMOKE FAILED'), failedLine('A')),
+  'failed checks: timerUx.breakEndsNormal | SMOKE FAILED',
+  'a smoke test names its failed checks on a line of their own',
+);
 // a test that runs its checks one by one prints a FAILED line for each that failed, inside its own group
 const groupOf = (job: string, file: string) => madeUp(job, `##[group]${file}: a test`);
 const failedCheck = (job: string, text: string) => madeUp(job, `FAILED ${text}`);
@@ -181,6 +186,18 @@ assert.deepStrictEqual(
   runs.filter(firstTryToRead).map(r => r.id),
   [44844589049, 44842706165, 44833210561, 44574277480, 44533956512, 43974954420, 43888404670, 43709534045, 42672774908],
   'a run is read when it was rerun or failed, so a failed push nobody reran is read too, and a cancelled run is not',
+);
+assert.ok(
+  !firstTryToRead({
+    id: 1,
+    sha: 'a',
+    branch: 'b',
+    event: 'pull_request',
+    created: '2026-11-21T00:00:00Z',
+    attempts: 1,
+    conclusion: 'failure',
+  }),
+  'a failed pull request run nobody reran is only counted, so its log is not fetched',
 );
 
 const firstAttemptFailures = new Map<number, Failure[]>(runs.filter(isRerun).map(r => [r.id, log(r.id)]));
