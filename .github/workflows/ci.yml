@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container: &container
-      image: archlinux:latest
+      image: ghcr.io/archlinux/archlinux:latest   # Arch's own image on GitHub's registry; Docker Hub timed out now and then
       options: --shm-size=1g   # Chromium shares big messages through /dev/shm; Docker's default 64 MB is far below any desktop's
     steps:
       # The libraries the Electron in node_modules needs, not Arch's electron package: only install.sh runs that, so
@@ -33,7 +33,10 @@ jobs:
       - &packages
         name: Install packages
         run: |
-          pacman -Syu --noconfirm --needed git nodejs npm fontconfig ttf-dejavu nss alsa-lib gtk3 libxss libxtst at-spi2-core libdrm mesa
+          # tried 3 times, before the checkout that brings tools/retry.sh
+          until pacman -Syu --noconfirm --needed git nodejs npm fontconfig ttf-dejavu nss alsa-lib gtk3 libxss libxtst at-spi2-core libdrm mesa; do
+            n=$((n + 1)); [ $n -lt 3 ] || exit 1; sleep $((n * 10))
+          done
       - &checkout
         uses: actions/checkout@v7
         with:
@@ -45,12 +48,12 @@ jobs:
         run: bash -n install.sh && bash -n uninstall.sh && bash -n make-release.sh && bash -n packaging/install-mac.sh
       - &dependencies
         name: Dependencies
-        run: npm ci --no-audit --no-fund && node node_modules/electron/install.js
+        run: sh tools/retry.sh npm ci --no-audit --no-fund && sh tools/retry.sh node node_modules/electron/install.js
       - name: Types, lint, unused code and the budget
         run: npm run check:fast
       # npm ls exits non-zero for a missing or invalid peer dependency, which is what a Dependabot bump can break
       - name: Dependencies fit their peers
-        run: npm ls --all && npm ci --prefix tools/editor --no-audit --no-fund && npm ls --all --prefix tools/editor
+        run: npm ls --all && sh tools/retry.sh npm ci --prefix tools/editor --no-audit --no-fund && npm ls --all --prefix tools/editor
 
   # Every file in tests/ runs in one of these parts, two at a time except the ones that measure time, which run alone
   # at the end (runsAlone in tools/test-parts.ts). The split weighs each file by its seconds in tools/test-times.json,
@@ -95,11 +98,11 @@ jobs:
       visual: ${{ steps.plan.outputs.visual }}
     steps:
       - name: Install packages (the code map needs only git and Node)
-        run: pacman -Syu --noconfirm --needed git nodejs npm
+        run: until pacman -Syu --noconfirm --needed git nodejs npm; do n=$((n + 1)); [ $n -lt 3 ] || exit 1; sleep $((n * 10)); done
       - *checkout
       - *trust
       - name: Dependencies (TypeScript, which reads the imports; Electron's binary is not needed)
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: sh tools/retry.sh npm ci --ignore-scripts --no-audit --no-fund
       - name: Pick the tests and decide on visual
         id: plan
         env:
@@ -173,7 +176,7 @@ jobs:
     steps:
       - *packages
       - name: Arch's Electron, which install.sh runs the app with
-        run: pacman -S --noconfirm --needed electron
+        run: until pacman -S --noconfirm --needed electron; do n=$((n + 1)); [ $n -lt 3 ] || exit 1; sleep $((n * 10)); done
       - *checkout
       - *trust
       - name: Install from a fresh clone, run the installed copy, uninstall
@@ -183,7 +186,7 @@ jobs:
           useradd -m tester && git clone -q . /home/tester/fenmyr && chown -R tester /home/tester/fenmyr
           su tester -c 'cd ~/fenmyr && ./install.sh --yes --no-open' > install.log 2>&1 || report install install.log
           cat /home/tester/.local/lib/fenmyr/app/install.json; echo "::notice title=Arch electron::$(pacman -Q $(pacman -Qq | grep -E "^electron[0-9]+$") 2>&1 | tr "\n" " ")"
-          su tester -c "cd ~/fenmyr && npm ci --ignore-scripts --no-audit --no-fund && FENMYR_APP=\$HOME/.local/lib/fenmyr/app node tests/smoke.ts" > smoke.log 2>&1 || report installed-smoke smoke.log
+          su tester -c "cd ~/fenmyr && sh tools/retry.sh npm ci --ignore-scripts --no-audit --no-fund && FENMYR_APP=\$HOME/.local/lib/fenmyr/app node tests/smoke.ts" > smoke.log 2>&1 || report installed-smoke smoke.log
           su tester -c 'cd ~/fenmyr && ./uninstall.sh --purge' > uninstall.log 2>&1 || report uninstall uninstall.log
           test ! -e /home/tester/.local/bin/fenmyr
 
