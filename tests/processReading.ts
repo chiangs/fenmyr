@@ -2,7 +2,9 @@
 // messages, summed up before the first build with a question about anything missing, and asked for as a request that
 // names them and asks for no screen. A process with its spec put on the board as a doc card is told which card, that it is
 // a snapshot of an earlier build and not the process, and that the other cards win when they disagree; one with no spec
-// card is told nothing of it. A screens board and a board that is no prototype are told none of it.
+// card is told nothing of it. A note titled Start or End is read by its title, whatever its label says, for her and for
+// the builder, which adds an end called Done when the cards give none. A screens board and a board that is no prototype
+// are told none of it.
 import assert from 'node:assert';
 import { buildProcess } from '../src/host/processPrompt.ts';
 import { ask } from '../src/host/prompts.ts';
@@ -162,6 +164,23 @@ for (const says of [
   'For each dashed wire add a case that picks its choice at that step, and for each step with dashed wires one that picks none of them',
 ])
   assert.ok(told.includes(says), `the builder is told: ${says}`);
+// a note titled Start or End by its title, and an end added when the cards give none
+for (const says of [
+  'a note\'s "title", "body" and "label" (who does the step, when the note sits in no section)',
+  'A note titled End, Finish, Finished or Done is an end, whatever its "label" or its section says: nobody does it, and it is never a step',
+  'When its body describes work someone does, say in your reply that the work needs a note of its own before it',
+  'A note that nobody does, outside every section and with no way on (such as Paid or Rejected), is an end too',
+  'When a note has no section, its "label" says who does it, or else a name in its "title"',
+  'A note titled Start is the flow\'s first step, whatever its "label" says',
+  'The engine starts every case at the first of "steps", so write it first there',
+  'when a step that nothing leads to has a move to Start: that step is first, and you say so in your reply',
+  'the person of the step it leads to does it, and it "takes" 0, rather than a person called Someone',
+  'When the cards give no end at all, add one called Done, and a move to it with no "choice" from each step that has no way on',
+  'Each move lists the cards of that step in its "cards"',
+  'that you added it, and that a note titled End would name it',
+  'Add only what the cards say, apart from the end called Done above',
+])
+  assert.ok(told.includes(says), `the builder is told: ${says}`);
 assert.ok(!told.includes('or Skip when it has none'), 'and not that a wire with no words is Skip');
 assert.ok(
   reading.includes(
@@ -175,6 +194,15 @@ assert.ok(
   reading.includes("a dashed wire that is a step's only way on"),
   "she asks before the first build when a dashed wire is a step's only way on",
 );
+
+// where a case starts and ends, and who does a step
+for (const says of [
+  'A note\'s "label" is who does the step when it sits in no section',
+  'A note titled Start is where a case begins, and one titled End, Finish or Done is a finish, whatever its label says',
+  'put the name in the step\'s "label", and never give an end one',
+  'Say in the sum-up where the process starts and where it ends, and when no card finishes it, ask what does',
+])
+  assert.ok(reading.includes(says), `she is told: ${says}`);
 
 // no other prototype, and no other board, is told any of it
 const screens = ask({ ...base, boardJSON: '{"prototype":{"stack":"react"}}', prototype: true });
