@@ -17,6 +17,7 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { checks } from './support/checks.ts';
 import { eventually } from './support/eventually.ts';
 import { flowCards } from './support/flowCards.ts';
+import { openCapture, previewLoads } from './support/openCapture.ts';
 import { quiet } from './support/settled.ts';
 import { targetWorld } from './support/targetWorld.ts';
 
@@ -254,13 +255,18 @@ try {
     const build = async (selected: string[]) => {
       const n = standIn.builds().length;
       standIn.next({ files: { 'src/flow.json': flowText }, reply: `Built ${selected.length}.` });
-      await page.evaluate(
-        ({ ids }) => {
-          window.__fenmyr.selectOnly(ids);
-          return window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: 'Build it.' } }, 'Build it.');
-        },
-        { ids: selected },
-      );
+      // The preview loads the build's page a second or so after her line about it. Left to come, it takes the frame away
+      // from a later check that is talking to it.
+      await Promise.all([
+        previewLoads(page),
+        page.evaluate(
+          ({ ids }) => {
+            window.__fenmyr.selectOnly(ids);
+            return window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: 'Build it.' } }, 'Build it.');
+          },
+          { ids: selected },
+        ),
+      ]);
       await eventually(() => standIn.builds().length, n + 1, { label: 'the build is sent to the builder' });
       await page.waitForFunction(
         t => [...document.querySelectorAll('#mcList .mc-msg')].some(m => m.firstChild?.textContent === t),
@@ -374,16 +380,7 @@ try {
     await page.click('.kb-reset');
     await page.click('[data-pv="capture"]');
     await page.waitForFunction(() => window.__fenmyr.curBoard().cards.some(x => x.type === 'image'));
-    await page
-      .locator('.card.image')
-      .first()
-      .evaluate(el => {
-        const r = el.getBoundingClientRect(),
-          at = { bubbles: true, clientX: r.x + 20, clientY: r.y + 20, pointerId: 1 };
-        el.dispatchEvent(new PointerEvent('pointerdown', at));
-        el.dispatchEvent(new PointerEvent('pointerup', at));
-      });
-    await page.waitForFunction(() => !document.querySelector('.pv-then')?.hasAttribute('hidden'));
+    await openCapture(page);
     const [asks, lines] = [standIn.asks().length, (await mine()).length];
     await frameSays({ type: 'gap', gap: facts(3) }, { type: 'console', level: 'log', text: 'after the facts' });
     await logs('after the facts');

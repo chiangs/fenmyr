@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Locator } from 'playwright';
 import { launch } from './support/launch.ts';
+import { openCapture, previewLoads } from './support/openCapture.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
@@ -268,24 +269,12 @@ try {
   assert.deepStrictEqual(await texts(compared.locator('li')), lines);
 
   // a capture shown in the preview turns the dropdown off, and the comparison is there again after it
-  const navigated = () => page.waitForEvent('framenavigated', f => f.url().startsWith('fenmyrpreview://'));
-  const shownCapture = navigated();
-  await page
-    .locator('.card.image')
-    .first()
-    .evaluate(el => {
-      const r = el.getBoundingClientRect();
-      const at = { bubbles: true, clientX: r.x + 20, clientY: r.y + 20, pointerId: 1 };
-      el.dispatchEvent(new PointerEvent('pointerdown', at));
-      el.dispatchEvent(new PointerEvent('pointerup', at));
-    });
-  await page.waitForFunction(() => !document.querySelector('.pv-then')?.hasAttribute('hidden'));
-  await shownCapture;
+  await openCapture(page);
   await frame.getByRole('heading', { level: 1, name: 'Expense approval' }).waitFor();
   assert.strictEqual(await panel.count(), 0, 'the capture is shown on its own, with nothing compared');
   assert.strictEqual(await select.isDisabled(), true, 'off while a capture is in the preview');
   assert.strictEqual(await select.inputValue(), '', 'and it compares with nothing');
-  const backToLatest = navigated();
+  const backToLatest = previewLoads(page);
   await page.click('[data-pv="latest"]');
   await page.waitForFunction(() => document.querySelector('.pv-then')?.hasAttribute('hidden'));
   await backToLatest;
