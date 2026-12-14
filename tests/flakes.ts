@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseRuns } from '../tools/flakes-gh.ts';
-import { buildLedger, isRerun, type Run, renderLedger } from '../tools/flakes-ledger.ts';
+import { buildLedger, firstTryToRead, isRerun, type Run, renderLedger } from '../tools/flakes-ledger.ts';
 import { type Failure, parseLog } from '../tools/flakes-log.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -113,6 +113,11 @@ assert.strictEqual(
 );
 assert.strictEqual(said(err('A'), ...filler('A', 60), failedLine('A')), '', 'and no further than that');
 assert.strictEqual(said(err('B'), failedLine('A')), '', 'and only in the failing test’s own job');
+assert.strictEqual(
+  said(madeUp('A', 'failed checks: timerUx.breakEndsNormal'), madeUp('A', 'SMOKE FAILED'), failedLine('A')),
+  'failed checks: timerUx.breakEndsNormal | SMOKE FAILED',
+  'a smoke test names its failed checks on a line of their own',
+);
 // a test that runs its checks one by one prints a FAILED line for each that failed, inside its own group
 const groupOf = (job: string, file: string) => madeUp(job, `##[group]${file}: a test`);
 const failedCheck = (job: string, text: string) => madeUp(job, `FAILED ${text}`);
@@ -177,7 +182,29 @@ assert.strictEqual(
   'a job with nothing that says why ends on the runner’s own last error line, not on stderr wrapped as one',
 );
 
+assert.deepStrictEqual(
+  runs.filter(firstTryToRead).map(r => r.id),
+  [44844589049, 44842706165, 44833210561, 44574277480, 44533956512, 43974954420, 43888404670, 43709534045, 42672774908],
+  'a run is read when it was rerun or failed, so a failed push nobody reran is read too, and a cancelled run is not',
+);
+assert.ok(
+  !firstTryToRead({
+    id: 1,
+    sha: 'a',
+    branch: 'b',
+    event: 'pull_request',
+    created: '2026-11-21T00:00:00Z',
+    attempts: 1,
+    conclusion: 'failure',
+  }),
+  'a failed pull request run nobody reran is only counted, so its log is not fetched',
+);
+
 const firstAttemptFailures = new Map<number, Failure[]>(runs.filter(isRerun).map(r => [r.id, log(r.id)]));
+// the saved logs hold only reruns, so what the failed push to main nobody reran said is made up here
+firstAttemptFailures.set(44833210561, [
+  { kind: 'test', job: 'Tests 1/4', file: 'tests/link.ts', message: 'timed out' },
+]);
 const ledger = buildLedger({ runs, firstAttemptFailures });
 assert.strictEqual(ledger.runs, 12, 'the ledger counts every run it is given');
 assert.strictEqual(ledger.reruns.length, 8, 'eight runs needed a rerun');
@@ -227,6 +254,104 @@ assert.match(
   renderLedger(buildLedger({ runs: [lone], firstAttemptFailures: new Map() })),
   /no failure found in attempt 1's log/,
 );
+
+assert.deepStrictEqual(
+  ledger.main.red.map(r => r.run.id),
+  [44833210561],
+  'a push to main that failed and was never rerun is red on its first try; the green one is not',
+);
+assert.strictEqual(ledger.main.pushes, 2, 'the saved list holds two finished pushes to main');
+assert.strictEqual(ledger.pullsNeverRerun, 0, 'every failed pull request run in the saved list was rerun or cancelled');
+
+// each way a run can end, made up here so the saved logs stay as they were
+const made = (id: number, over: Partial<Run>): Run => ({
+  id,
+  sha: `${id}abcdef0123456789`,
+  branch: 'main',
+  event: 'push',
+  created: `2026-12-${String(id - 100).padStart(2, '0')}T10:00:00Z`,
+  attempts: 1,
+  conclusion: 'success',
+  ...over,
+});
+const testFailure = (file: string, message: string): Failure => ({ kind: 'test', job: 'Tests 1/4', file, message });
+const kinds = [
+  made(101, { conclusion: 'failure' }),
+  made(102, { attempts: 2 }),
+  made(103, {}),
+  made(104, { conclusion: 'cancelled' }),
+  made(105, { branch: 'v1.1.0-beta.4', conclusion: 'failure' }),
+  made(106, { event: 'release', branch: 'v1.1.0', conclusion: 'failure' }),
+  made(107, { event: 'workflow_dispatch', conclusion: 'failure' }),
+  made(108, { attempts: 2, conclusion: 'failure' }),
+  made(109, { event: 'pull_request', branch: 'fix/x', conclusion: 'failure' }),
+  made(110, { event: 'pull_request', branch: 'fix/y', attempts: 2, conclusion: 'failure' }),
+  made(111, { event: 'pull_request', branch: 'fix/z' }),
+];
+const kindsLedger = buildLedger({
+  runs: kinds,
+  firstAttemptFailures: new Map<number, Failure[]>([
+    [101, [testFailure('tests/zoom.ts', 'the first try'), { kind: 'job', job: 'visual', message: 'VISUAL CHANGED' }]],
+    [102, [testFailure('tests/zoom.ts', 'passed on the rerun')]],
+    [108, []],
+    [110, [testFailure('tests/link.ts', 'a pull request')]],
+  ]),
+});
+assert.deepStrictEqual(
+  kindsLedger.main.red.map(r => r.run.id),
+  [102, 101],
+  'a failed push is red, and so is one whose attempt 1 failed and passed on its rerun, newest first',
+);
+assert.strictEqual(
+  kindsLedger.main.pushes,
+  4,
+  'a green push, a failed one, a rerun that passed and a rerun that failed with nothing found in attempt 1 are pushes; a cancelled push, a tag, a release, a manual run and pull requests are not',
+);
+assert.deepStrictEqual(
+  kindsLedger.main.byTest,
+  [
+    { label: 'zoom', count: 2 },
+    { label: 'visual job', count: 1 },
+  ],
+  'the red pushes are counted by what failed',
+);
+assert.strictEqual(kindsLedger.pullsNeverRerun, 1, 'only a pull request run that failed once and was not rerun counts');
+assert.strictEqual(
+  renderLedger(kindsLedger).split('\nReruns:')[0],
+  [
+    '102  2026-12-02  102abcd',
+    '  zoom: passed on the rerun',
+    '101  2026-12-01  101abcd',
+    '  zoom: the first try',
+    '  visual job: VISUAL CHANGED',
+    'Red on the first try: 2 of 4 pushes to main (50%).',
+    'By what failed on the first try:',
+    '  zoom        2',
+    '  visual job  1',
+    '',
+    'run  created     event         branch  attempts  last attempt  same commit passed',
+    '110  2026-12-10  pull_request  fix/y   2         failure       no',
+    '  link: a pull request',
+    '108  2026-12-08  push          main    2         failure       no',
+    "  no failure found in attempt 1's log",
+    '102  2026-12-02  push          main    2         success       yes, on the rerun',
+    '  zoom: passed on the rerun',
+    '',
+  ].join('\n'),
+  'the red pushes come above the reruns, each with its failures, then the share that was red and the counts',
+);
+const quiet = renderLedger(buildLedger({ runs: [made(1, {})], firstAttemptFailures: new Map() }));
+assert.match(
+  quiet,
+  /^Red on the first try: 0 of 1 pushes to main \(0%\)\.\n\nReruns: 0 of 1 runs\./,
+  'no red push gives 0%',
+);
+assert.match(
+  renderLedger(buildLedger({ runs: [made(1, { branch: 'fix/x' })], firstAttemptFailures: new Map() })),
+  /^No pushes to main\.\n\nReruns:/,
+  'with no pushes to main, it says so',
+);
+assert.match(renderLedger(kindsLedger), /^Pull request runs that failed on the first try and were never rerun: 1\.$/m);
 
 const table = renderLedger(ledger);
 const expected = read('table.txt');

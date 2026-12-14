@@ -1,5 +1,5 @@
 import { listRuns, readFirstAttempts } from './flakes-gh.ts';
-import { buildLedger, isRerun, renderLedger } from './flakes-ledger.ts';
+import { buildLedger, firstTryToRead, renderLedger } from './flakes-ledger.ts';
 
 const DEFAULT_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,7 +20,7 @@ try {
   const days = parseDays(process.argv.slice(2));
   const since = new Date(Date.now() - days * DAY_MS);
   const runs = await listRuns(since);
-  const firstAttemptFailures = await readFirstAttempts(runs.filter(isRerun).map(r => r.id));
+  const firstAttemptFailures = await readFirstAttempts(runs.filter(firstTryToRead).map(r => r.id));
   console.log(`CI runs created since ${since.toISOString().slice(0, 16)}Z (${days} days)\n`);
   console.log(renderLedger(buildLedger({ runs, firstAttemptFailures })));
 } catch (error) {

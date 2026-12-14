@@ -1,6 +1,7 @@
 // Quick capture in the real app: Enter saves to Unsorted, Shift+Enter puts the idea on the board to write out first,
 // and it goes to Unsorted when the writing is done, unless it's empty, a link, connected, or kept on the board.
 import assert from 'node:assert';
+import { cardsAtOnce } from './support/cardsAtOnce.ts';
 import { launch } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
 
@@ -8,6 +9,8 @@ import { quiet } from './support/settled.ts';
 const far = { id: 'far', type: 'bigTitle', x: 4000, y: 4000, w: 200, h: 60, r: 0, text: 'Far away' };
 const l = await launch({ boards: [{ id: 'b1', name: 'Capture', cards: [far], links: [], tray: [] }], open: 'b1' });
 const { page } = l;
+// the note added from far away is drawn to be typed in at once, which the lag run would hold hidden and out of focus
+await cardsAtOnce(page);
 
 const where = () =>
   page.evaluate(() => {
