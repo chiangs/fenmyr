@@ -1,17 +1,18 @@
 import type { GitStatus } from '../../shared/ops.ts';
-import { githubOf, inCommit } from '../../shared/repos.ts';
+import { githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
+import { homeAt } from '../library/home.ts';
 import { closestTo, esc } from '../ui/dom.ts';
-import { placeOf } from './codeFolder.ts';
+import { openPlace, scopeOf } from './codeFolder.ts';
 import { gitAction } from './gitActions.ts';
+import { plural, readOthers, readRepo } from './states.ts';
 
 // The git bar sits in Myra's chat, above her input. Line one is the branch; line two is what this computer hasn't
 // committed yet, then whether GitHub has every commit. The two are separate questions, so each says plainly which one it
 // answers. Commit stays on the bar; the repo's name, Push, Pull and GitHub wait in its More menu.
 type Repo = Extract<GitStatus, { kind: 'repo' }>;
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // where the commits stand against GitHub
 function syncOf(s: Repo) {
@@ -32,6 +33,12 @@ function syncOf(s: Repo) {
         icon: 'cloud-check',
         tip: 'Changes you haven’t committed stay on this computer.',
       };
+}
+
+// off a prototype, the count is every prototype's, and says so: the board in view is not in the repo
+function changesOf(n: number, isPrototype: boolean) {
+  if (isPrototype) return n ? `${plural(n, 'file')} not committed` : 'Everything committed';
+  return n ? `Prototypes: ${plural(n, 'file')} not committed` : 'Prototypes: everything committed';
 }
 
 // the repo on GitHub: the project's own link, else where origin points; null when it isn't on GitHub
@@ -69,39 +76,59 @@ function draw(el: HTMLElement, html: string) {
   if (focused) el.querySelector<HTMLElement>(`[data-git="${focused}"]`)?.focus();
 }
 
-// Puts the bar in Myra's chat, between the thread and the input's height grip; off a prototype board it's hidden.
+// Puts the bar in Myra's chat, between the thread and the input's height grip. It shows on every board of a
+// linked project and on the project's Home.
 export function initGitBar() {
   const el = document.createElement('div');
   el.className = 'pr-git';
   el.id = 'prGit';
   $('mcList').after(el);
   // files change outside Fenmyr too (an editor, a terminal commit), so coming back to the window reads the repo again
-  addEventListener('focus', () => void renderGitBar());
+  addEventListener('focus', () => {
+    void renderGitBar();
+    readOthers(openPlace()?.root);
+  });
 }
 
 // several reads overlap (the board opening, the preview starting, a fetch landing) and git can answer them out of order,
 // so only the newest draws: an older answer would put back counts from before a fetch and close a More menu just opened
 let reads = 0;
 
-/** Draws the bar for the open board, from what git says of its project's repo now. */
+// The bar takes its room from the thread, so a thread read to its end stays there. Called once the bar is drawn, when
+// its height is known.
+function show(el: HTMLElement, on: boolean) {
+  if (el.classList.contains('on') === on) return;
+  const list = $('mcList'),
+    atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 4;
+  el.classList.toggle('on', on);
+  if (atEnd) list.scrollTop = list.scrollHeight;
+}
+
+/** Draws the bar for the project in view, from what git says of its repo now. */
 export async function renderGitBar() {
-  const b = session.board;
-  if (b?.kind !== 'prototype') return;
   const read = ++reads,
     el = $('prGit'),
-    root = placeOf(b)?.root;
-  if (!root) {
-    draw(el, '<span class="pg-warn">This prototype’s project isn’t linked to a repo.</span>');
+    here = openPlace();
+  if (!here) {
+    // a prototype can't be built without a repo, so it says what's missing; any other board needs none
+    const unlinked = !homeAt && session.board?.kind === 'prototype';
+    if (unlinked) draw(el, '<span class="pg-warn">This prototype’s project isn’t linked to a repo.</span>');
+    show(el, unlinked);
     return;
   }
-  const s = await Fenmyr.gitStatus(root).catch(() => null);
+  const { root } = here;
+  // another project's branch never shows while this one's is read
+  if (el.dataset.root !== root) show(el, false);
+  const s = await readRepo(root);
   if (read !== reads) return;
+  el.dataset.root = root;
   if (s?.kind !== 'repo') {
     const where = esc(root);
     draw(el, `<span class="pg-warn">Git can’t read the repo at ${where}.</span>`);
+    show(el, true);
     return;
   }
-  const own = s.changed.filter(c => inCommit({ kind: 'prototype', dir: b.proto.dir }, c.path)).length,
+  const own = s.changed.filter(c => inCommit(scopeOf(here), c.path)).length,
     elsewhere = s.changed.length - own,
     sync = syncOf(s);
   const name = s.root.split('/').pop() ?? s.root,
@@ -110,11 +137,17 @@ export async function renderGitBar() {
     repoTip = esc(`${name} · ${s.root}`),
     branch = esc(s.branch ?? 'no branch'),
     branchIcon = Icon('git-branch', { size: 14 }),
-    changes = own ? `${plural(own, 'file')} not committed` : 'Everything committed',
+    changes = changesOf(own, here.proto !== null),
     changesTip = esc(
-      elsewhere
-        ? `Files in this prototype that changed since its last commit. ${plural(elsewhere, 'other file')} changed elsewhere in the repo.`
-        : 'Files in this prototype that changed since its last commit.',
+      [
+        here.proto
+          ? 'Files in this prototype that changed since its last commit.'
+          : `Files in ${name}/${PROTOTYPES} that changed since the last commit.`,
+        elsewhere ? `${plural(elsewhere, 'other file')} changed elsewhere in the repo.` : '',
+        here.proto ? '' : `${homeAt ? 'Boards are' : 'This board is'} kept on this computer, not in the repo.`,
+      ]
+        .filter(Boolean)
+        .join(' '),
     ),
     syncText = esc(sync.text),
     syncTip = esc(sync.tip),
@@ -131,6 +164,7 @@ export async function renderGitBar() {
     el,
     `<span class="pg-ic">${branchIcon}</span><b class="pg-branch" title="${repoTip}">${branch}</b><span class="pg-state"><span title="${changesTip}">${changes}</span> · <span title="${syncTip}">${syncIcon}${syncText}</span></span><button class="pv-btn pg-commit" data-git="commit">${commitIcon}Commit</button><button class="pv-btn pg-more" data-git="more" title="More git actions" aria-label="More git actions" aria-haspopup="menu" aria-expanded="false">${moreIcon}</button>`,
   );
+  show(el, true);
   // with no remote, line two already says it isn't on GitHub, so there's nowhere to push
   const actions: MenuItem[] = [
     ...when(s.remotes.length > 0, [{ label: push, run: () => gitAction('push') }]),
@@ -145,3 +179,6 @@ export async function renderGitBar() {
     else if (a) void gitAction(a);
   };
 }
+
+/** A repo's files or commits changed: the bar is drawn again when that project is in view, and its mark either way. */
+export const repoChanged = (root: string) => (openPlace()?.root === root ? renderGitBar() : readRepo(root));

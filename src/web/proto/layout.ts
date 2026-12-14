@@ -2,8 +2,6 @@ import type { Board } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
 import { myraOpen } from '../myra/chatWindow.ts';
 import { dockReset, gooFrom, hopFrom, wonderIfEmpty } from '../myra/perch.ts';
-import { renderGitBar } from '../repo/gitbar.ts';
-import { startSync } from '../repo/sync.ts';
 import { heightGrip } from '../settings/panelHeights.ts';
 import { applyLayout } from '../settings/widgets.ts';
 import { applyBoxes } from '../ui/boxes.ts';
@@ -310,12 +308,10 @@ export function showProto(b: Board) {
   if (on) {
     place();
     renderDockHead(b);
-    void renderGitBar();
     void renderCode(b);
     // a build that landed while another board was open is checked now
     void renderPreview(b).then(() => checkNewest());
   }
-  startSync(b);
   // last, so the panes' first render doesn't eat her wind-up
   hopFrom(from);
   // an empty chat: once she has landed she tilts her head, wondering what you'll build

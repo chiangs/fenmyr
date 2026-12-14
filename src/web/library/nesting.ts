@@ -4,6 +4,7 @@ import { renderAll } from '../canvas/render.ts';
 import { appState, session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { chirp, say } from '../myra/say.ts';
+import { placeSettled } from '../repo/sync.ts';
 import { changeBoard } from './boardWrites.ts';
 import { renderCrumbs } from './crumbs.ts';
 import { refreshBoards } from './rowMenu.ts';
@@ -78,6 +79,7 @@ export async function nestBoard(id: string, intoId: string, at?: { x: number; y:
 
 export const renderCrumbsSoon = () => setTimeout(() => renderCrumbs(), 50);
 
+/** Reads the library from disk, and the git bar follows when that changed which project is in view. */
 export async function loadLib() {
   const [list, lib] = await Promise.all([Fenmyr.list(), Fenmyr.folders().catch(() => null)]);
   appState.boardList = list;
@@ -98,6 +100,7 @@ export async function loadLib() {
       else delete appState.boardOrder[k];
     });
   }
+  placeSettled();
 }
 
 // drag and drop between rows and tiles: boards go into folders, folders go into projects

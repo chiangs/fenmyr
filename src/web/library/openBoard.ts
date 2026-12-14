@@ -12,6 +12,7 @@ import { nudgeBoardOpened } from '../myra/vibeNudge.ts';
 import { showProto } from '../proto/layout.ts';
 import { checkCode } from '../repo/codeFolder.ts';
 import { askAboutCopy } from '../repo/copy.ts';
+import { boardEntered } from '../repo/sync.ts';
 import { renderPalette } from '../ui/palette.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { refreshVaultNotes } from '../vault/notes.ts';
@@ -56,6 +57,7 @@ async function swapIn(id: string) {
   restoreDraft();
   void checkCode(session.board);
   showProto(session.board);
+  boardEntered(session.board);
   void askAboutCopy(session.board);
   if (chatOpen()) setTimeout(renderChat, 0);
   session.board.palette = session.board.palette || [];

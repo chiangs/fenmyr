@@ -1,24 +1,23 @@
 import type { Board } from '../../shared/model.ts';
 import { protoSlug } from '../../shared/repos.ts';
 import { appState, session } from '../core/state.ts';
+import { homeAt } from '../library/home.ts';
 import { say } from '../myra/say.ts';
 import { startBuild } from '../proto/build.ts';
 import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
 import { renderCode } from '../proto/code.ts';
 import { renderPreview } from '../proto/preview.ts';
 import { askGit } from './askGit.ts';
-import { placeOf, type RepoPlace } from './codeFolder.ts';
-import { renderGitBar } from './gitbar.ts';
+import { openPlace, type RepoPlace } from './codeFolder.ts';
+import { renderGitBar, repoChanged } from './gitbar.ts';
 
-// Keeping a project's repo in step with GitHub: a fetch when a prototype opens, then every hour, and before Myra
-// builds. Fetching only reads; pulling is asked for, and a clash never leaves files half-merged.
+// Keeping a project's repo in step with GitHub: a fetch when the person comes into the project, then every hour, and
+// before Myra builds. Fetching only reads; pulling is asked for, and a clash never leaves files half-merged.
 const HOUR = 60 * 60 * 1000;
-let hourly: ReturnType<typeof setInterval> | undefined;
 
 // read when it's used: the project may have been put on GitHub since the question was asked
 const account = ({ project }: RepoPlace) =>
   appState.projects.find(p => p.id === project.id)?.repo?.github?.account ?? '';
-const openPlace = () => (session.board ? placeOf(session.board) : null);
 const failed = (e: unknown) => say(e instanceof Error ? e.message : String(e), 8000);
 
 // the repo's files changed, so an open prototype of it is drawn again
@@ -31,17 +30,43 @@ async function catchUp({ root }: RepoPlace) {
 async function fetchNow(place: RepoPlace | null) {
   if (!place) return null;
   const s = await Fenmyr.gitFetch({ root: place.root, account: account(place) }).catch(() => null);
-  void renderGitBar();
+  void repoChanged(place.root);
   return s?.kind === 'repo' ? s : null;
 }
 
-export function startSync(b: Board) {
-  clearInterval(hourly);
-  if (b.kind !== 'prototype') return;
-  void fetchNow(placeOf(b));
-  hourly = setInterval(() => {
-    if (session.board?.kind === 'prototype') void fetchNow(openPlace());
-  }, HOUR);
+// the repo of the project the person was last in, and what the bar was last drawn for
+let last: string | undefined,
+  seen = '';
+
+// the bar follows, and GitHub is asked when they come into another project, or `always`
+function entered(place: RepoPlace | null, always: boolean) {
+  seen = keyOf(place);
+  void renderGitBar();
+  if (place && (always || place.root !== last)) void fetchNow(place);
+  last = place?.root;
+}
+const keyOf = (place: RepoPlace | null) =>
+  JSON.stringify([place?.root, place?.proto?.id, homeAt !== null, session.board?.id]);
+
+/** A board opened. A prototype is always checked against GitHub, since Myra may build on it next. */
+export const boardEntered = (b: Board) => entered(openPlace(), b.kind === 'prototype');
+
+/** The library was read: Home may show another level, a project may have been linked or unlinked, or the open board
+ *  moved. Nothing happens while the same project is in view the same way. */
+export function placeSettled() {
+  const place = openPlace();
+  if (keyOf(place) !== seen) entered(place, false);
+}
+
+// one at a time; a repo that can't be reached is tried again next time
+async function fetchAll() {
+  for (const project of [...appState.projects])
+    if (project.repo) await fetchNow({ project, root: project.repo.path, proto: null });
+}
+
+/** Every hour, GitHub is asked about every linked project, whichever board is open. */
+export function initSync() {
+  setInterval(() => void fetchAll(), HOUR);
 }
 
 // the request a pull put off, to make again once the person has taken GitHub's version
@@ -53,7 +78,9 @@ function clash(place: RepoPlace, files: string[], redo: Redo | null) {
     branch = `${work}-${new Date().toISOString().slice(0, 10)}`;
   askGit(
     `${files.join(', ')} changed both here and on GitHub, so git can't combine them. I've left everything as it was.`,
-    'Keep your version on a new branch so nothing is lost, or take GitHub’s version and I’ll make my last change again on top of it.',
+    redo
+      ? 'Keep your version on a new branch so nothing is lost, or take GitHub’s version and I’ll make my last change again on top of it.'
+      : 'Keep your version on a new branch so nothing is lost, or take GitHub’s version in its place.',
     [
       {
         label: 'Keep mine on a new branch',

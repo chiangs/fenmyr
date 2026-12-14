@@ -2,6 +2,7 @@ import type { Folder, Project } from '../../shared/model.ts';
 import type { BoardSummary } from '../../shared/ops.ts';
 import { appState, session } from '../core/state.ts';
 import { addBoardTo } from '../repo/prototypes.ts';
+import { repoMark } from '../repo/states.ts';
 import { child } from '../ui/dom.ts';
 import { createFolder } from './create.ts';
 import { closeHome } from './home.ts';
@@ -170,6 +171,14 @@ export function projectNode(p: Project): HTMLElement {
     wrap.classList.toggle('open', p.open);
     saveLib();
   };
+  if (p.repo) {
+    // the room after the name, which holds the mark, so it never reads as part of the count at the row's end
+    const room = document.createElement('span');
+    room.className = 'repo-room';
+    room.append(repoMark(p.repo.path));
+    wrap.classList.add('linked');
+    name.after(room);
+  }
   child(wrap, '.node-head').oncontextmenu = e => rowMenu(e, 'project', p, name);
   dropZone(child(wrap, '.node-head'), 'folder', id => {
     putFolder(id, null, p.id);

@@ -15,6 +15,7 @@ import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
 import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
 import { ONBOARDING_GROUPS } from './visual-onboarding.ts';
 import { PROCESS_GROUPS } from './visual-process.ts';
+import { PROJECT_GROUPS } from './visual-project.ts';
 import { PROTO_GROUPS } from './visual-proto.ts';
 import { PROTO_NEEDS_GROUPS } from './visual-protoNeeds.ts';
 import { RECORDING_GROUPS } from './visual-recording.ts';
@@ -118,6 +119,7 @@ fs.copyFileSync(
 export const GROUPS: Record<string, Group> = {
   light: { states: board },
   ...PROTO_GROUPS,
+  ...PROJECT_GROUPS,
   dark: { settings: { theme: 'dark' }, states: board.slice(0, 3) },
   midsummer: themeGroup('midsummer', 'light'),
   clear: themeGroup('clear', 'light'),

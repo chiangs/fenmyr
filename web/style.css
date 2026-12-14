@@ -213,7 +213,7 @@ body:not(.phone) .vitre.vitre-fade::before, body:not(.phone) .vitre.vitre-fade::
 body:not(.phone) .vitre { --vitre-ink: var(--ink); }
 body.tint-panels.panel-dark:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble),
 body.following-caelestia.panel-dark:not(.phone) .top.vitre { --vitre-ink: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); --vitre-dim: .42; }   /* and a dark panel darkens the board behind it as the dark themes' glass does (themes.ts), or light ink sits on a grey wash */
-body:not(.phone) .vitre :is(.ic, .label, .mini, .tray-hint, .ly-ic, .ly-b, .ly-count, .ly-tw, .ly-empty, .pal small, .palette-empty, .folder-empty, .node-head .chev, .node-head small, .f-btn) { color: var(--vitre-ink); }
+body:not(.phone) .vitre :is(.ic, .label, .mini, .tray-hint, .ly-ic, .ly-b, .ly-count, .ly-tw, .ly-empty, .pal small, .palette-empty, .folder-empty, .node-head .chev, .node-head small, .repo-mark, .f-btn) { color: var(--vitre-ink); }
 body:not(.phone) .vitre .board-row.proto > span::after { color: var(--vitre-ink); }
 body:not(.phone) .vitre .zoom { color: var(--ink); }   /* the zoom percentage sits on its own pale pill, which a dark panel colour does not darken */
 /* the flyouts' own soft and faint ink is read off the same board; a control that is hovered or lit sits on its own pill and keeps its ink */
@@ -228,7 +228,7 @@ body:not(.phone) .selbar.vitre { --sb-ink: var(--vitre-ink); }
 body:not(.phone) .selbar.vitre .sb-pop { --sb-ink: var(--ink-soft); }
 body:not(.phone) .m-pill.vitre .m-ask { color: var(--vitre-ink); }   /* "Ask Myra…" was the box's ink at 70% */
 /* the words and icons of her chat that sit on the glass itself, soft or full: the bubbles, the suggestions and the input keep their own fills and inks, and a hovered or focused control keeps the colour that goes with its own highlight */
-body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs-lead, .mcs-chip:not(.trimmed), .mcs-add, .mcs-open, .mc-empty, .mc-empty b, .mc-ideas button, .mh-top, .mh-open, .mh-open small, .mh-del):not(:hover, :focus-visible) { color: var(--vitre-ink); }
+body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs-lead, .mcs-chip:not(.trimmed), .mcs-add, .mcs-open, .mc-empty, .mc-empty b, .mc-ideas button, .mh-top, .mh-open, .mh-open small, .mh-del, .pg-ic, .pg-branch, .pg-state, .pr-git .pv-btn):not(:hover, :focus-visible) { color: var(--vitre-ink); }
 /* the doc viewer's words and icons that sit on its glass: the path in its bar, the word count, and the buttons of the formatting bar and the bubble. A button that is hovered, lit or open sits on its own pill and keeps its ink; the paper and the menus are solid and keep theirs */
 body:not(.phone) .docview.vitre :is(.dv-where, .dv-foot),
 body:not(.phone) :is(.dv-tools, .dv-bubble) .dt-b:not(:hover, .on, .open) { color: var(--vitre-ink); }
@@ -405,6 +405,10 @@ html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width:
 .node-head .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; outline: none; }
 [contenteditable="true"].fname, .tile b[contenteditable="true"] { background: var(--snow); box-shadow: 0 0 0 1.5px var(--select); border-radius: 4px; padding: 0 3px; cursor: text; user-select: text; -webkit-user-select: text; outline: none; }
 .node-head small { font: 500 11px/1 var(--font); color: var(--ink-faint); }
+.node.linked > .node-head > .fname:not([contenteditable="true"]) { flex: 0 1 auto; }
+.repo-room { flex: 1 0 auto; display: flex; align-items: center; }
+.repo-mark { display: grid; color: var(--ink-soft); }
+.repo-mark[hidden] { display: none; }   /* something to commit, push or pull in the project's repo */
 .f-btn { display: none; border: 0; background: none; color: var(--ink-soft); cursor: pointer; padding: 0 2px; font-size: 13px; }
 .node-head:hover > .f-btn { display: block; }
 .node-head:hover > small { display: none; }
@@ -3222,12 +3226,12 @@ input:is(:not([type]), [type=text], [type=search]):not(.dv-title, .board-name, [
 body.proto .pr-root { display: flex; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
 .pr-chat { flex: 0 0 var(--chat-w); display: flex; min-width: 0; pointer-events: auto; background: var(--panel, var(--surface, var(--snow))); border-left: 1px solid rgb(from var(--accent-deep) r g b / .14); }
 .pr-chat .m-chat { position: static; width: 100%; height: 100%; border-radius: 0; opacity: 1; visibility: visible; pointer-events: auto; transform: none; box-shadow: none; }
-/* the git bar, in the docked chat between the thread and the input's height grip: the branch, then what isn't
-   committed and where GitHub stands under it, with Commit and More. The chat's own colour shows through. Hidden off
-   prototype boards and while the input is expanded. */
+/* the git bar, in her chat between the thread and the input's height grip: the branch, then what isn't committed and
+   where GitHub stands under it, with Commit and More. The chat's own colour shows through. Hidden off a linked project
+   and while the input is expanded. */
 .pr-git { display: none; }
-body.proto .pr-git { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "ic branch commit more" ". state state state"; align-items: center; gap: 3px 6px; padding: 8px 10px 4px 14px; border-top: 1px solid rgb(from var(--ink) r g b / .07); font: 500 11.5px/1.3 var(--font); color: var(--ink-soft); }
-body.proto .m-chat.writing .pr-git { display: none; }
+.pr-git.on { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "ic branch commit more" ". state state state"; align-items: center; gap: 3px 6px; padding: 8px 10px 4px 14px; border-top: 1px solid rgb(from var(--ink) r g b / .07); font: 500 11.5px/1.3 var(--font); color: var(--ink-soft); }
+.m-chat.writing .pr-git { display: none; }
 .pg-ic { grid-area: ic; display: grid; color: var(--ink); }
 .pg-branch, .pg-state { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-branch { grid-area: branch; font: 700 12.5px/1.2 var(--font); color: var(--ink); }
