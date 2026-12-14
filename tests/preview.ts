@@ -180,6 +180,21 @@ try {
     /^1280 px · \d+%$/,
     'a desktop width scales to fit',
   );
+  // An edge between two pixels shows each layer under it a little, so the row below the preview changed from run to run.
+  const edges = () =>
+    page.evaluate(() => {
+      const box = document.querySelector<HTMLElement>('.pv-frame'),
+        stage = box?.parentElement?.getBoundingClientRect();
+      if (!box || !stage) return null;
+      return { gap: stage.bottom - box.getBoundingClientRect().bottom, tall: box.style.height };
+    });
+  for (const device of ['phone', 'tablet', 'desktop']) {
+    await page.click(`[data-pv-dev] [data-v="${device}"]`);
+    await quiet(page);
+    const at = await edges();
+    assert.strictEqual(at?.gap.toFixed(3), '12.000', `the ${device} preview ends on a whole pixel`);
+    assert.match(at?.tall ?? '', /^\d+px$/, `and the ${device} page is a whole number of pixels tall`);
+  }
 
   const git = (...a: string[]) =>
     execFileSync('git', ['-C', repo, ...a])
