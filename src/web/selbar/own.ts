@@ -4,7 +4,7 @@ import { openCanvas } from '../cards/canvas.ts';
 import { endCrop, startCrop } from '../cards/crop.ts';
 import { offerFill, spotsIn } from '../cards/imageFill.ts';
 import { $ } from '../core/dom.ts';
-import { byId } from '../core/state.ts';
+import { byId, session } from '../core/state.ts';
 import { openDoc } from '../docs/editor.ts';
 import { editLabel } from '../edit/text.ts';
 import { hasDue, setDue } from '../features/due.ts';
@@ -56,10 +56,13 @@ export const imageSpot = group({
   init: () => onBar('fill', (_, cs) => offerFill(spotsIn(cs))),
 });
 
-// what the label's button says, on a picture as on every other card
+// what the label's button says, on a picture as on every other card. A note on a process prototype's board says what its
+// label is for, since a build reads it as who does the step.
 const labelTip = (one: Card) => {
   const label = partWord(one.type, 'label');
-  return one.label ? `Remove the ${label}` : `Add a ${label}`;
+  if (one.label) return `Remove the ${label}`;
+  const process = session.board.kind === 'prototype' && session.board.proto.kind === 'process';
+  return process && one.type === 'note' ? `Add a ${label}: who does this step` : `Add a ${label}`;
 };
 
 // a picture's label has a button of its own, which the label's handler below answers

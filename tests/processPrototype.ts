@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { WELCOME_NOTES, welcomeFor } from '../src/web/proto/welcomeWords.ts';
+import { PROCESS_EXAMPLE, WELCOME_NOTES, welcomeFor } from '../src/web/proto/welcomeWords.ts';
 import { askStandIn } from './support/askStandIn.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
@@ -108,14 +108,15 @@ try {
   assert.deepStrictEqual(
     welcomed(board),
     {
-      notes: starts.notes.map(n => n.title),
+      // Myra's three, and the example step beside the second
+      notes: [...starts.notes.map(n => n.title), PROCESS_EXAMPLE.title],
       docs: [
         ['rules', starts.rules],
         ['design', starts.design],
       ],
       stamps: 1,
     },
-    'a process board starts with the process notes, and rules and design cards that start as headings',
+    'a process board starts with the process notes and the example step, and rules and design cards that start as headings',
   );
   const saved = JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${board.id}.json`), 'utf8'));
   assert.strictEqual(saved.proto.kind, 'process', 'the kind is saved with the board');
