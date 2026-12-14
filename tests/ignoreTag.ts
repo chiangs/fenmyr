@@ -1,8 +1,8 @@
 // A note tagged #ignore, in any case, is left out of what a build is sent, for a screens prototype and a process alike:
 // when nothing is selected, when it is, and when it and others are, with no wire to it on the cards that are sent. Only
 // notes have tags, so no other card is left out. Myra's welcome notes and a process board's example step start with the
-// tag, so a board with only those cards sends none of them. The example's words are the ones the note beside it quotes,
-// and the notes keep to the words each is meant to say. No app.
+// tag, so a board with only those cards sends none of them. The note beside the example names each field the example
+// fills in, and the notes keep to the words each is meant to say. No app.
 import assert from 'node:assert';
 import { IGNORE_TAG, isIgnored } from '../src/shared/ignoreTag.ts';
 import type { Card, Wire } from '../src/shared/model.ts';
@@ -102,10 +102,10 @@ for (const [what, notes, example] of [
     assert.deepStrictEqual(buildBriefs(board, new Set(idsOf(board.cards)), false).items, []);
   });
 
-await c.check('the example step is the one the note beside it shows, in the words it quotes', () => {
+await c.check('the example step fills in each field the note beside it names', () => {
   const words = PROCESS_NOTES.find(n => n.title === 'What to put on the board')?.text ?? '';
-  assert.ok(words.includes(`“${PROCESS_EXAMPLE.title}”`), 'the note says its title');
-  assert.ok(words.includes(`“${PROCESS_EXAMPLE.label}”`), 'and its Label');
+  for (const field of ['Title', 'Label', 'Body'])
+    assert.match(words, new RegExp(`^${field}: `, 'm'), `the note says what goes in the ${field}`);
   assert.deepStrictEqual(
     [PROCESS_EXAMPLE.label, PROCESS_EXAMPLE.title, PROCESS_EXAMPLE.body, [...PROCESS_EXAMPLE.tags]],
     ['HR', 'Check details', 'Compares the details with our records, takes 3 days', ['ignore']],

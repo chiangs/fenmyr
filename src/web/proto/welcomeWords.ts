@@ -28,17 +28,17 @@ const PROCESS_WHAT_WE_BUILD = `This is where a process becomes something you can
 
 I’m best at people, steps, decisions and messages, like an expense claim or a leave request. I write the flow into a folder of your project’s repo, so nothing is locked inside Fenmyr.`;
 
-const PROCESS_ON_THE_BOARD = `One note is one step. The one beside me shows how to fill it in:
+const PROCESS_ON_THE_BOARD = `One note is one step, filled in like the one beside me:
 
-Title: what happens, like “Check details”.
-Label: who does it, like “HR”. Or put the note in a section with their name.
+Title: what happens.
+Label: who does it, or use a section with their name.
 Body: the details, and how long it takes.
 
 Call the first note Start and the last one End.
 
-A Flow wire goes from each step to the next. It needs words only where the way splits, like “Details match” and “Details don’t match”, or “over £1,000”. A dashed wire is an optional path, and a Hierarchy wire hangs a part off a step.
+A Flow wire goes to the next step. It needs words only where the way splits, like “over £1,000”. Dashed means optional. A Hierarchy wire hangs a part off a step.
 
-Rules go in this prototype’s rules card, and messages in a doc called Messages, with details in curly brackets, like {amount}. Say how long it should all take, and how long it takes today, in any note.
+Rules go in the rules card, and messages in a doc called Messages, with details like {amount}. Say the target time, and how long it takes today, in any note.
 
 I skip notes tagged #ignore when I build. Remove the tag to use one.`;
 
@@ -81,18 +81,18 @@ export const PROCESS_NOTES: readonly WelcomeNote[] = [
   {
     title: 'A new process? Let’s map it',
     text: PROCESS_WHAT_WE_BUILD,
-    h: 241,
+    h: 262,
     color: 'butter',
     r: -1,
     label: 'Welcome!',
     tags: TAGS,
   },
-  { title: 'What to put on the board', text: PROCESS_ON_THE_BOARD, h: 563, color: 'sky', r: 0.5, tags: TAGS },
-  { title: 'Start small, then run it', text: PROCESS_HOW_WE_WORK, h: 372, color: 'mint', r: 1, tags: TAGS },
+  { title: 'What to put on the board', text: PROCESS_ON_THE_BOARD, h: 498, color: 'sky', r: 0.5, tags: TAGS },
+  { title: 'Start small, then run it', text: PROCESS_HOW_WE_WORK, h: 392, color: 'mint', r: 1, tags: TAGS },
 ];
 
 /** The step a new process board shows how to fill in, beside the note that says what to put on the board. It is an ordinary
- *  note, tagged so a build leaves it out until its person takes the tag off. Its words are the ones that note quotes. */
+ *  note, tagged so a build leaves it out until its person takes the tag off. The note names the fields it fills in. */
 export const PROCESS_EXAMPLE = {
   w: 220,
   h: 133,
