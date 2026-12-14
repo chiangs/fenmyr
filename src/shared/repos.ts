@@ -40,8 +40,20 @@ export function readRepoLink(x: unknown): RepoLink | null {
   return owner && name && account ? { path: x.path, github: { owner, name, account } } : { path: x.path };
 }
 
-// a prototype's folder name under prototypes/, from its board's name
-export const protoSlug = (name: string) =>
+// Where Fenmyr keeps things in a linked repo. The repo can hold the person's own code too, so nothing of Fenmyr's goes
+// anywhere else in it, and every path is built from these.
+export const PROTOTYPES = 'prototypes';
+/** Files the person names and sorts for their prototypes to use: fonts, logos, brand files. */
+export const ASSETS = `${PROTOTYPES}/assets`;
+/** The repo's own rules and design for the builder, and the packages its prototypes may import. */
+export const SHARED = {
+  rules: `${PROTOTYPES}/myra.md`,
+  design: `${PROTOTYPES}/design.md`,
+  packages: `${PROTOTYPES}/package.json`,
+} as const;
+export const protoDir = (slug: string) => `${PROTOTYPES}/${slug}`;
+
+const slugOf = (name: string) =>
   name
     .toLowerCase()
     .normalize('NFKD')
@@ -49,6 +61,13 @@ export const protoSlug = (name: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/, '') || 'prototype';
+
+// A prototype's folder name under prototypes/, from its board's name. The assets folder's name is taken; a prototype made
+// there before it was still opens from the folder its board names.
+export const protoSlug = (name: string) => {
+  const slug = slugOf(name);
+  return protoDir(slug) === ASSETS ? `${slug}-prototype` : slug;
+};
 
 // A prototype board's code lives in one folder of its project's repo. The board finds it by dir, never by its name,
 // so renaming or refiling the board can't lose it.
@@ -140,8 +159,23 @@ export const PROTO_DIR = /^prototypes\/[a-z0-9]+(-[a-z0-9]+)*$/;
 const STACKS: readonly Proto['stack'][] = ['react', 'html'];
 export const DEVICES: readonly NonNullable<Proto['device']>[] = ['phone', 'tablet', 'desktop'];
 
-// What a prototype's commit takes: its own folder, and the files every prototype shares at the top of prototypes/
-export const inCommit = (dir: string, file: string) => file.startsWith(`${dir}/`) || /^prototypes\/[^/]+$/.test(file);
+// What a commit takes: one prototype with what every prototype shares (the files at the top of prototypes/, and its
+// assets), or all of prototypes/. It never takes the person's other files.
+export type CommitScope = { kind: 'prototype'; dir: string } | { kind: 'project' };
+
+export function inCommit(scope: CommitScope, file: string) {
+  if (!file.startsWith(`${PROTOTYPES}/`)) return false;
+  switch (scope.kind) {
+    case 'prototype':
+      return file.startsWith(`${scope.dir}/`) || file.startsWith(`${ASSETS}/`) || file.split('/').length === 2;
+    case 'project':
+      return true;
+    default: {
+      const unhandled: never = scope;
+      return unhandled;
+    }
+  }
+}
 
 export function readProto(x: unknown): Proto | null {
   if (!isRecord(x) || typeof x.dir !== 'string' || !PROTO_DIR.test(x.dir)) return null;

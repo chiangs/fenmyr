@@ -7,11 +7,11 @@ import { say } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
 import { askGit } from '../repo/askGit.ts';
 import { rootOf } from '../repo/codeFolder.ts';
+import { renderGitBar } from '../repo/gitbar.ts';
 import { addCard } from '../tools/penEdit.ts';
 import { esc } from '../ui/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
 import { hostBusy } from './buildWait.ts';
-import { renderGitBar } from './gitbar.ts';
 import { knobsChanged } from './knobs.ts';
 import { previewShot, showCommit } from './preview.ts';
 
@@ -44,9 +44,9 @@ async function take(board: string, commit: string) {
 
 async function commitThenTake(b: Prototype, root: string, message: string) {
   try {
-    const s = await Fenmyr.gitCommit({ root, dir: b.proto.dir, message });
+    const s = await Fenmyr.gitCommit({ root, scope: { kind: 'prototype', dir: b.proto.dir }, message });
     if (s.kind === 'busy') return hostBusy('commit');
-    void renderGitBar(b);
+    void renderGitBar();
     if (s.kind === 'repo' && s.head) await take(b.id, s.head);
   } catch (e) {
     failed(e);
@@ -61,7 +61,7 @@ export async function takeCapture(b: Prototype) {
     return say('Keep or reset the controls you moved first, so the capture matches a saved version.', 6000);
   const s = await Fenmyr.gitStatus(root).catch(() => null);
   if (s?.kind !== 'repo') return say('Git can’t read this prototype’s repo.', 5000);
-  const pending = s.changed.filter(c => inCommit(b.proto.dir, c.path)).length;
+  const pending = s.changed.filter(c => inCommit({ kind: 'prototype', dir: b.proto.dir }, c.path)).length;
   if (!pending && s.head) return take(b.id, s.head);
   const repo = s.root.split('/').pop() ?? s.root,
     branch = s.branch ?? 'this branch',

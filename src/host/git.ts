@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
-import { PROTO_DIR } from '../shared/repos.ts';
+import { ASSETS, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
 import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
@@ -213,30 +213,47 @@ const plain = (err: string) =>
 const sharedFiles = (root: string) => {
   try {
     return fs
-      .readdirSync(path.join(root, 'prototypes'), { withFileTypes: true })
+      .readdirSync(path.join(root, PROTOTYPES), { withFileTypes: true })
       .filter(e => e.isFile())
-      .map(e => `prototypes/${e.name}`);
+      .map(e => `${PROTOTYPES}/${e.name}`);
   } catch {
     return [];
   }
 };
 
-// Commits the prototype's folder and the shared files only: anything else the person has staged stays staged and out
-// of this commit.
-export async function commitFolder(root: string, dir: string, message: string) {
-  if (!PROTO_DIR.test(dir)) throw new HostError('bad-args', "That isn't a prototype's folder.");
+// The paths a commit names to git. A prototype whose folder is gone is its removal and takes nothing else. Assets and the
+// whole of prototypes/ are named only when something in them changed, since git fails on a path it has nothing for.
+function pathsOf(scope: CommitScope, s: Extract<GitStatus, { kind: 'repo' }>) {
+  const changedIn = (folder: string) => (s.changed.some(c => c.path.startsWith(`${folder}/`)) ? [folder] : []);
+  switch (scope.kind) {
+    case 'prototype':
+      return fs.existsSync(path.join(s.root, scope.dir))
+        ? [scope.dir, ...sharedFiles(s.root), ...changedIn(ASSETS)]
+        : [scope.dir];
+    case 'project':
+      return changedIn(PROTOTYPES);
+    default: {
+      const unhandled: never = scope;
+      return unhandled;
+    }
+  }
+}
+
+const NOTHING_NEW = 'There’s nothing new to commit.';
+
+// Commits what the scope takes and nothing else: anything else the person has staged stays staged and out of this commit.
+export async function commit(root: string, scope: CommitScope, message: string) {
   const s = await status(root);
-  if (s.kind !== 'repo') throw new Error("This prototype's repo isn't there any more.");
+  if (s.kind !== 'repo') throw new Error("This project's repo isn't there any more.");
   const m = message.trim();
   if (!m) throw new Error('Write a few words about what changed.');
-  const paths = [dir, ...sharedFiles(s.root)];
+  const paths = pathsOf(scope, s);
+  if (!paths.length) throw new Error(NOTHING_NEW);
   const add = await git(s.root, ['add', '-A', '--', ...paths]);
   if (add.code !== 0) throw new Error(plain(add.err));
   const r = await git(s.root, ['commit', '-q', '-m', m, '--only', '--', ...paths]);
   if (r.code !== 0)
-    throw new Error(
-      /nothing to commit|no changes added/i.test(r.err + r.out) ? 'There’s nothing new to commit.' : plain(r.err),
-    );
+    throw new Error(/nothing to commit|no changes added/i.test(r.err + r.out) ? NOTHING_NEW : plain(r.err));
   return status(s.root);
 }
 
@@ -309,7 +326,7 @@ export async function pull(
 
 // After a conflict: this computer's version goes to a new branch on GitHub, so nothing is lost.
 export async function keepMine(root: string, branch: string, credential: Credential) {
-  if (!/^prototype\/[a-z0-9-]+$/.test(branch))
+  if (!/^(prototype|project)\/[a-z0-9-]+$/.test(branch))
     throw new HostError('bad-args', "That isn't a branch name Fenmyr makes.");
   const s = await status(root);
   if (s.kind !== 'repo') throw new Error("This repo isn't there any more.");
@@ -321,12 +338,18 @@ export async function keepMine(root: string, branch: string, credential: Credent
 }
 
 // After a conflict: GitHub's version. This computer's commit is kept on a hidden ref first, so it can be found again.
+// --keep, not --hard: work that isn't committed stays, and git refuses, changing nothing, when it would be overwritten.
 export async function takeTheirs(root: string) {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy.');
   const kept = await git(s.root, ['update-ref', `refs/fenmyr/before-pull/${Date.now()}`, 'HEAD']);
   if (kept.code !== 0) throw new Error(plain(kept.err));
-  const r = await git(s.root, ['reset', '--hard', '@{u}']);
-  if (r.code !== 0) throw new Error(plain(r.err));
+  const r = await git(s.root, ['reset', '--keep', '@{u}']);
+  if (r.code !== 0)
+    throw new Error(
+      /not uptodate|would be overwritten/i.test(r.err)
+        ? 'GitHub’s version would replace changes you haven’t committed. Commit them first, then pull again.'
+        : plain(r.err),
+    );
   return status(s.root);
 }

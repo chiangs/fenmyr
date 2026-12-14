@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { FileDiff } from '../shared/build.ts';
 import { HostError } from '../shared/hostError.ts';
-import { COMMIT, PROTO_DIR, type Proto, protoSlug } from '../shared/repos.ts';
+import { COMMIT, PROTO_DIR, PROTOTYPES, type Proto, protoDir, protoSlug, SHARED } from '../shared/repos.ts';
 import { runGit, topLevel } from './git.ts';
 import { SHARED_FILES, STARTERS } from './protoStarter.ts';
 import { pathDirs, run, which } from './util.ts';
@@ -29,8 +29,8 @@ async function repoRoot(root: string) {
 // prototypes/<slug>, numbered when the name is taken
 function freeDir(root: string, base: string) {
   let slug = base;
-  for (let n = 2; fs.existsSync(path.join(root, 'prototypes', slug)); n++) slug = `${base}-${n}`;
-  return `prototypes/${slug}`;
+  for (let n = 2; fs.existsSync(path.join(root, protoDir(slug))); n++) slug = `${base}-${n}`;
+  return protoDir(slug);
 }
 
 // The starter's files, and for a process the kit's over them, by path inside the prototype's folder.
@@ -51,7 +51,7 @@ export async function create(
   const repo = await repoRoot(root);
   const dir = freeDir(repo, protoSlug(name));
   write(
-    path.join(repo, 'prototypes'),
+    path.join(repo, PROTOTYPES),
     SHARED_FILES(
       path
         .basename(repo)
@@ -87,10 +87,10 @@ export async function copy(fromRoot: string, dir: string, toRoot: string) {
 // The prototypes a repo already holds, for a project newly linked to it: each folder under prototypes/ with a page,
 // named by that page's title.
 export async function find(root: string) {
-  const base = path.join(await repoRoot(root), 'prototypes');
+  const base = path.join(await repoRoot(root), PROTOTYPES);
   if (!fs.existsSync(base)) return [];
   return fs.readdirSync(base, { withFileTypes: true }).flatMap(e => {
-    const dir = `prototypes/${e.name}`,
+    const dir = protoDir(e.name),
       page = path.join(base, e.name, 'index.html');
     if (!e.isDirectory() || !PROTO_DIR.test(dir) || !fs.existsSync(page)) return [];
     const title = fs
@@ -123,7 +123,15 @@ export async function rename(root: string, dir: string, name: string) {
   return { dir: to };
 }
 
-// A missing folder back as it was at the last commit, or fresh starter files when it was never committed.
+// The newest commit that holds the folder: the last one, or the one before the folder was taken out. null when git
+// never had it.
+async function lastWith(repo: string, dir: string) {
+  if ((await runGit(repo, ['rev-parse', '--verify', '-q', `HEAD:${dir}`])).code === 0) return 'HEAD';
+  const removed = (await runGit(repo, ['log', '-1', '--format=%H', '--', dir])).out.toString('utf8').trim();
+  return removed ? `${removed}^` : null;
+}
+
+// A missing folder back as it was at the last commit that had it, or fresh starter files when it was never committed.
 export async function restore(
   root: string,
   dir: string,
@@ -132,8 +140,12 @@ export async function restore(
   kit: Record<string, string> | null = null,
 ) {
   const repo = await inRepo(root, dir);
-  const r = await runGit(repo, ['checkout', 'HEAD', '--', dir]);
-  if (r.code === 0) return 'restored' as const;
+  const commit = await lastWith(repo, dir);
+  if (commit) {
+    const r = await runGit(repo, ['checkout', commit, '--', dir]);
+    if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t bring the folder back.');
+    return 'restored' as const;
+  }
   write(path.join(repo, dir), startFiles(stack, name, kit), true);
   return 'fresh' as const;
 }
@@ -316,7 +328,7 @@ export async function keepBuild(root: string, dir: string, commit: string, names
 // A file of an installed package, for the preview's bundler: only from prototypes/node_modules, and null when it
 // isn't there, since the bundler tries several names.
 export async function moduleFile(root: string, file: string) {
-  const base = path.join(await repoRoot(root), 'prototypes', 'node_modules'),
+  const base = path.join(await repoRoot(root), PROTOTYPES, 'node_modules'),
     f = path.resolve(base, file);
   if (!f.startsWith(`${base}/`)) throw new HostError('bad-args', "That isn't part of an installed package.");
   try {
@@ -329,7 +341,7 @@ export async function moduleFile(root: string, file: string) {
 // the packages prototypes/package.json lists, for the builder to know what it may import
 export function installed(repo: string) {
   try {
-    const j: unknown = JSON.parse(fs.readFileSync(path.join(repo, 'prototypes', 'package.json'), 'utf8'));
+    const j: unknown = JSON.parse(fs.readFileSync(path.join(repo, SHARED.packages), 'utf8'));
     const deps = typeof j === 'object' && j !== null && 'dependencies' in j ? j.dependencies : null;
     return typeof deps === 'object' && deps !== null ? Object.keys(deps) : [];
   } catch {
@@ -346,7 +358,7 @@ export async function install(root: string, packages: string[]) {
   if (!packages.length || bad) throw new Error(`“${bad ?? ''}” isn't a package name npm accepts.`);
   const npm = which('npm', pathDirs());
   if (!npm) throw new Error('npm isn’t installed on this computer. Install Node.js from nodejs.org, then try again.');
-  const prefix = path.join(repo, 'prototypes');
+  const prefix = path.join(repo, PROTOTYPES);
   const r = await run(
     npm,
     ['install', '--prefix', prefix, '--ignore-scripts', '--no-audit', '--no-fund', '--save', ...packages],

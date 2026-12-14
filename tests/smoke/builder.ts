@@ -53,7 +53,7 @@ export async function builder(t: Smoke) {
       // while the build writes, nothing else may change or take the repo's files
       refused = (
         await Promise.all([
-          F.gitCommit({ root: repo, dir, message: 'Under the build' }),
+          F.gitCommit({ root: repo, scope: { kind: 'prototype', dir }, message: 'Under the build' }),
           F.gitPull({ root: repo, account: '' }),
           F.gitTakeTheirs({ root: repo }),
           F.protoUndo({ root: repo, dir, snapshot: 'HEAD' }),

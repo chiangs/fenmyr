@@ -29,14 +29,14 @@ const base = {
 const section = (prompt: string) => {
   const from = prompt.indexOf('PROCESS BOARD:');
   assert.notStrictEqual(from, -1, 'the prompt has a process section');
-  return prompt.slice(from, prompt.indexOf('\nGIT ON PROTOTYPES:', from));
+  return prompt.slice(from, prompt.indexOf('\nGIT:', from));
 };
 
 const on = ask({ ...base, prototype: true, process: true });
 const reading = section(on);
 assert.ok(
   on.indexOf('BUILDING: on a prototype board') < on.indexOf('PROCESS BOARD:') &&
-    on.indexOf('PROCESS BOARD:') < on.indexOf('GIT ON PROTOTYPES:'),
+    on.indexOf('PROCESS BOARD:') < on.indexOf('GIT:'),
   'it follows what she is told about building, before git',
 );
 

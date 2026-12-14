@@ -194,7 +194,7 @@ try {
   await page.click('#mPill');
   await page.waitForFunction(() => document.getElementById('mChat')?.checkVisibility({ visibilityProperty: true }));
   b = await bar();
-  assert.ok(b.inChat && !b.shown, 'an ordinary board’s chat has no git bar');
+  assert.ok(b.inChat && !b.shown, 'a board in no project has no git bar');
 
   assert.deepStrictEqual(l.errors, []);
   console.log('DOCK GIT OK');

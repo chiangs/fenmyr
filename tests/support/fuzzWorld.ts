@@ -109,7 +109,7 @@ export async function startWorld(opNames: string[]) {
   // The dialogs turn away or answer with a file of their own, and nothing is opened, shown or revealed. Each counts how
   // often it was asked, so the summary shows the stand-ins were reached.
   await app.evaluate(({ dialog, shell }, out) => {
-    const asked = { revealed: 0, opened: 0, links: 0, openers: 0, savers: 0 };
+    const asked = { revealed: 0, opened: 0, trashed: 0, links: 0, openers: 0, savers: 0 };
     Reflect.set(globalThis, '__asked', asked);
     shell.showItemInFolder = () => {
       asked.revealed++;
@@ -117,6 +117,9 @@ export async function startWorld(opNames: string[]) {
     shell.openPath = async () => {
       asked.opened++;
       return '';
+    };
+    shell.trashItem = async () => {
+      asked.trashed++;
     };
     shell.openExternal = async () => {
       asked.links++;
@@ -151,7 +154,7 @@ export async function startWorld(opNames: string[]) {
     execFileSync('git', ['-C', d, 'config', 'user.email', 'fuzz@example.com']);
   }
   await made('protoCreate', { root: repo, name: 'Fuzz flow', stack: 'react' });
-  await made('gitCommit', { root: repo, dir, message: 'Fuzz flow' });
+  await made('gitCommit', { root: repo, scope: { kind: 'prototype', dir }, message: 'Fuzz flow' });
   fs.cpSync(path.join(ROOT, 'tests', 'sample-vault'), vaultDir, { recursive: true });
   const added = await made('vaultAdd', { path: vaultDir });
   const vault = typeof added === 'object' && added !== null ? String(Reflect.get(added, 'id')) : '';
@@ -164,6 +167,7 @@ export async function startWorld(opNames: string[]) {
     toRoot: other,
     'ghRepoCreate.path': other,
     dir,
+    scope: { kind: 'prototype', dir },
     file: 'src/App.tsx',
     rel: 'Reading/Cloudberries.md',
     url: `${base}/page`,

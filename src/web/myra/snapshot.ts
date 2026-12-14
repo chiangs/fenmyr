@@ -11,6 +11,8 @@ import { hasDue } from '../features/due.ts';
 import { myTpls } from '../features/templates.ts';
 import { foldersIn, looseFolders } from '../library/tree.ts';
 import { building, liveOf } from '../proto/buildSlot.ts';
+import { homeProject } from '../repo/codeFolder.ts';
+import { repoFacts } from '../repo/states.ts';
 import { canonical } from '../richtext/dialect.ts';
 import { currentBuild, currentChannel } from '../settings/about.ts';
 import { settings } from '../settings/settings.ts';
@@ -194,13 +196,15 @@ export function snapshot(selected: ReadonlySet<string> = session.sel, trim: Trim
       : undefined,
     person: birthdayFacts(), // the slash commands, so she knows every one (the host puts them in her instructions)
     library: {
+      // the project whose Home is in view, when that is what they are looking at and not the board
+      onHomeOf: homeProject()?.name,
       projects: appState.projects.map(p => ({
         name: p.name,
         folders: foldersIn(p.id).map(f => f.name),
         prototypingFolders: foldersIn(p.id)
           .filter(f => f.kind === 'prototyping')
           .map(f => f.name),
-        repo: p.repo ? { folder: p.repo.path, github: p.repo.github ?? null } : null,
+        repo: p.repo ? { folder: p.repo.path, github: p.repo.github ?? null, git: repoFacts(p.repo.path) } : null,
       })),
       foldersNotInAProject: looseFolders().map(f => f.name),
       boards: appState.boardList.map(b => ({

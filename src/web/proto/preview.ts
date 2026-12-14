@@ -6,6 +6,7 @@ import { $ } from '../core/dom.ts';
 import { setChatText } from '../myra/chatInput.ts';
 import { say } from '../myra/say.ts';
 import { rootOf } from '../repo/codeFolder.ts';
+import { renderGitBar } from '../repo/gitbar.ts';
 import { child, closestTo, esc, textField } from '../ui/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
 import { segHtml, setSeg } from '../ui/seg.ts';
@@ -16,7 +17,6 @@ import { sendCardNames } from './cardNames.ts';
 import { renderCode, showSource } from './code.ts';
 import { compareHtml, lockCompare, lookAgain, sendBaseline, wireCompare } from './compare.ts';
 import { questionsFromFrame } from './frameQuestions.ts';
-import { renderGitBar } from './gitbar.ts';
 import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
 import { askForSpec, SPEC_MAX, specReply } from './specAsk.ts';
 import { sendTries } from './triesAsk.ts';
@@ -184,7 +184,7 @@ async function draw(gen: number): Promise<Drawn | null> {
   if (then) showCaptured(knobs, then['src/tweaks.json'] ?? '{}');
   else
     await loadKnobs(knobs, { root, dir, files }, frame, () => {
-      if (board) void renderGitBar(board);
+      if (board) void renderGitBar();
     });
   if (gen !== renders) return null;
   // With no frame, a check waits out its cap. The frame says it ran once its own scripts have, so an image or a font
@@ -382,7 +382,7 @@ export async function renderPreview(b: Board) {
       void refreshPreview().then(checkNewest);
       lookAgain();
       void renderCode(b);
-      void renderGitBar(b);
+      void renderGitBar();
     }
     if (act === 'open' && html) Fenmyr.previewOpen({ html, name: b.name || 'prototype' });
   };

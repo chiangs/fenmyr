@@ -11,6 +11,11 @@ export type ProtoOps = {
     result: { dir: string; stack: 'react' | 'html'; kind?: 'process' };
   };
   protoCopy: { args: { fromRoot: string; dir: string; toRoot: string }; result: { dir: string; files: number } };
+  // its folder moved to the computer's trash; gone: there was no folder to move. Nothing is committed
+  protoRemove: {
+    args: { root: string; dir: string };
+    result: { kind: 'removed' } | { kind: 'gone' } | { kind: 'busy' };
+  };
   protoExists: { args: { root: string; dir: string }; result: boolean };
   // the prototypes already in a repo's prototypes/ folder, named by their page's title; a process has a src/flow.json
   protoFind: {

@@ -50,7 +50,20 @@ const tapCommit = () =>
   question()
     .locator('.m-acts button', { hasText: /^Commit$/ })
     .click();
-const commits = () => git('rev-list', '--all', '--count').trim();
+const commits = () => git('rev-list', 'HEAD', '--count').trim();
+// the repo on GitHub, played by a bare repo, with one commit this computer doesn't have
+const teammatePushes = () => {
+  const github = path.join(work, 'github.git'),
+    other = path.join(work, 'teammate');
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', github]);
+  git('remote', 'add', 'origin', github);
+  git('push', '-q', '-u', 'origin', 'main');
+  execFileSync('git', ['clone', '-q', github, other]);
+  fs.writeFileSync(path.join(other, 'later.txt'), 'from the teammate\n');
+  execFileSync('git', ['-C', other, 'add', '-A']);
+  execFileSync('git', ['-C', other, '-c', 'user.name=T', '-c', 'user.email=t@e.st', 'commit', '-qm', 'Later']);
+  execFileSync('git', ['-C', other, 'push', '-q']);
+};
 const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
   await settle(page, { motion: false });
@@ -110,11 +123,18 @@ try {
     ['Commit', 'Not now'],
     'and the question’s Commit stays',
   );
+  teammatePushes();
   await page.evaluate(() => window.__fenmyr.applyMyra({ say: 'Pulling now.', git: { action: 'pull' } }, 'pull'));
+  const pull = page.locator('#mcList .mc-msg.myra', { hasText: 'Pull 1 commit from GitHub' }).last();
+  await until(async () => (await pull.count()) === 1, 'Myra’s pull asks, as the window knows of no build');
+  await pull.locator('.m-acts button', { hasText: /^Pull$/ }).click();
   await until(
     async () => (await texts()).includes('I’m still building. You can pull once it’s done.'),
     'Pull is turned away the same way',
   );
+  assert(!fs.existsSync(path.join(repo, 'later.txt')), 'nothing is pulled under the build');
+  // with nothing left to pull, the build asked for next starts without the question about pulling first
+  git('remote', 'remove', 'origin');
 
   await build('After the reload.');
   await until(async () => (await blocks()).length === 2, 'a build asked for after the reload adds its block');

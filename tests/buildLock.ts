@@ -41,8 +41,12 @@ const asks = (root: string, dir: string) => ({
         ),
       { root, dir },
     ),
+  remove: () => page.evaluate(({ root, dir }) => window.Fenmyr.protoRemove({ root, dir }), { root, dir }),
   commit: () =>
-    page.evaluate(({ root, dir }) => window.Fenmyr.gitCommit({ root, dir, message: 'Save' }), { root, dir }),
+    page.evaluate(
+      ({ root, dir }) => window.Fenmyr.gitCommit({ root, scope: { kind: 'prototype', dir }, message: 'Save' }),
+      { root, dir },
+    ),
   build: () =>
     page.evaluate(
       ({ root, dir }) =>
@@ -84,6 +88,8 @@ try {
   assert.equal(await there.create(), REFUSED, 'a new prototype is refused while the build writes');
   assert.equal(await there.rename(), REFUSED, 'a rename is refused while the build writes');
   assert(fs.existsSync(path.join(repo, dir)), 'and the folder is where it was');
+  assert.deepStrictEqual(await there.remove(), { kind: 'busy' }, 'deleting its code is refused too');
+  assert(fs.existsSync(path.join(repo, dir)), 'and the folder is still there');
   assert.deepStrictEqual(await there.commit(), { kind: 'busy' }, 'a commit still answers busy');
   assert.deepStrictEqual(await asks(link, dir).commit(), { kind: 'busy' }, 'the symlink is the same repo for a commit');
   assert.equal(await through.rename(), REFUSED, 'and for a rename');

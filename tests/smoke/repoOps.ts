@@ -53,7 +53,11 @@ export async function repoOps(t: Smoke) {
       const found = await F.protoFind({ root: repo });
       const exists = await F.protoExists({ root: repo, dir: proto.dir });
       const noModule = await F.protoModule({ root: repo, file: 'left-pad/index.js' });
-      const committed = await F.gitCommit({ root: repo, dir: proto.dir, message: 'Smoke flow' });
+      const committed = await F.gitCommit({
+        root: repo,
+        scope: { kind: 'prototype', dir: proto.dir },
+        message: 'Smoke flow',
+      });
       const head = committed.kind === 'repo' ? (committed.head ?? '') : '';
       const atCommit = await F.protoAtCommit({ root: repo, dir: proto.dir, commit: head });
       const notCommit = await refused(F.protoAtCommit({ root: repo, dir: proto.dir, commit: 'HEAD~1; rm -rf /' }));
@@ -78,6 +82,8 @@ export async function repoOps(t: Smoke) {
       const noPull = await refused(F.gitPull({ root: repo, account: '' }));
       const copied = await F.protoCopy({ fromRoot: repo, dir: proto.dir, toRoot: other });
       const renamed = await F.protoRename({ root: repo, dir: proto.dir, name: 'Smoke renamed' });
+      // no such folder, so nothing reaches this computer's own trash
+      const removed = await F.protoRemove({ root: repo, dir: 'prototypes/gone' });
       const restored = await F.protoRestore({ root: repo, dir: 'prototypes/gone', name: 'Gone', stack: 'html' });
       const picture = await F.captureArea({ x: 0, y: 0, w: 40, h: 30 });
       const badPackage = await refused(
@@ -92,7 +98,7 @@ export async function repoOps(t: Smoke) {
       );
       await F.gitSetIdentity({ path: keep, name: 'Smoke', email: 'smoke@example.com', everywhere: false });
       const mine = await F.protoCreate({ root: keep, name: 'Smoke keep', stack: 'html' });
-      await F.gitCommit({ root: keep, dir: mine.dir, message: 'Smoke keep' });
+      await F.gitCommit({ root: keep, scope: { kind: 'prototype', dir: mine.dir }, message: 'Smoke keep' });
       const notOurs = await refused(F.gitKeepMine({ root: keep, account: '', branch: 'main' }));
       const kept = await F.gitKeepMine({ root: keep, account: '', branch: 'prototype/smoke-keep' });
       return {
@@ -123,6 +129,7 @@ export async function repoOps(t: Smoke) {
         noPull,
         copied,
         renamed: renamed.dir,
+        removed: removed.kind,
         restored,
         picture: picture.startsWith('data:image/png;base64,'),
         badPackage,
@@ -170,6 +177,7 @@ export async function repoOps(t: Smoke) {
     pullNeedsGitHub: /GitHub/.test(r.noPull),
     copied: r.copied.dir === 'prototypes/smoke-flow' && r.copied.files > 0,
     renamed: r.renamed === 'prototypes/smoke-renamed',
+    removedNothing: r.removed === 'gone',
     restoredFresh: r.restored === 'fresh',
     capture: r.picture,
     packageNameRefused: /“--ignore-scripts=false” isn't a package name npm accepts/.test(r.badPackage),

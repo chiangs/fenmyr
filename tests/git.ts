@@ -100,7 +100,7 @@ try {
     'a push before any commit says what to do',
   );
   sh(repo, 'remote', 'remove', 'origin');
-  await git.commitFolder(repo, 'prototypes/card', 'Card');
+  await git.commit(repo, { kind: 'prototype', dir: 'prototypes/card' }, 'Card');
   assert.deepStrictEqual(
     sh(repo, 'show', '--name-only', '--format=', 'HEAD').toString().trim().split('\n'),
     ['prototypes/a.txt', 'prototypes/card/src/App.tsx', 'prototypes/package.json'],

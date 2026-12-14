@@ -53,6 +53,7 @@ const NAMED: Record<string, Refuses> = {
   fromRoot: 'any',
   toRoot: 'any',
   dir: 'any',
+  scope: 'any',
   commit: 'any',
   snapshot: 'any',
   branch: 'any',

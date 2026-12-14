@@ -5,6 +5,8 @@ import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { type SayAction, say } from '../myra/say.ts';
 import { setTab } from '../settings/colors.ts';
+import { homeProject, placeOf, type RepoPlace, wholeRepo } from './codeFolder.ts';
+import { askCommit, askPull, askPush } from './gitActions.ts';
 import { linkRepo } from './link.ts';
 import { createPrototype, newPrototypingFolder } from './prototypes.ts';
 
@@ -38,6 +40,36 @@ const same = (a: string | undefined, b: string | undefined) =>
 export function projectFor(name: string | undefined) {
   const here = appState.folders.find(f => f.id === session.board?.folder);
   return appState.projects.find(x => same(x.name, name)) ?? appState.projects.find(x => x.id === here?.project);
+}
+
+// Where she means git to act. With no project named, the one Home shows, else the open board's. A project that is named
+// and not found is never taken for another, since a commit would land in the wrong repo.
+function gitPlace(name: string | undefined): RepoPlace | Project | null {
+  const shown = homeProject(),
+    here = shown ? wholeRepo(shown) : placeOf(session.board);
+  if (!name?.trim()) return here ?? shown ?? projectFor(undefined) ?? null;
+  // the place in view keeps its open prototype, whose own changes are what a commit there takes
+  if (here && same(here.project.name, name)) return here;
+  const project = appState.projects.find(p => same(p.name, name)) ?? null;
+  return wholeRepo(project) ?? project;
+}
+
+/** Myra's "git": `ask` puts the question once her line is in. A project with no repo gets the button that links one. */
+export function gitWanted(w: NonNullable<MyraReply['git']>): { acts: SayAction[]; ask?: () => void } {
+  const at = gitPlace(w.project);
+  if (!at) {
+    const name = w.project?.trim(),
+      line = name ? `I can’t find a project called “${name}”.` : 'Which project is it for?';
+    return { acts: [], ask: () => say(line, 6000) };
+  }
+  if (!('root' in at))
+    return { acts: [{ label: `Link “${at.name}” to a repo ✦`, cls: 'next', run: () => linkRepo(at) }] };
+  const asks: Record<string, () => unknown> = {
+    commit: () => askCommit(at, w.message ?? ''),
+    push: () => askPush(at),
+    pull: () => askPull(at),
+  };
+  return { acts: [], ask: asks[w.action ?? ''] };
 }
 
 // the prototyping folder she names, else the project's first, else a new one

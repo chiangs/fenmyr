@@ -102,10 +102,7 @@ await c.check(
   () => {
     assert.equal(MYRA_NUMBERS.trim().split(/\.\s+(?=[A-Z])/).length, 2, 'two sentences');
     const on = ask(base);
-    const reading = on.slice(
-      on.indexOf('PROCESS BOARD:'),
-      on.indexOf('\nGIT ON PROTOTYPES:', on.indexOf('PROCESS BOARD:')),
-    );
+    const reading = on.slice(on.indexOf('PROCESS BOARD:'), on.indexOf('\nGIT:', on.indexOf('PROCESS BOARD:')));
     for (const says of [
       'how many come in and what they are called ("6 ideas a week")',
       'how often a choice is made (on a wire, "Sent back, 35%", or in a card about the step)',

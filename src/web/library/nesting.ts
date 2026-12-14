@@ -78,6 +78,12 @@ export async function nestBoard(id: string, intoId: string, at?: { x: number; y:
 
 export const renderCrumbsSoon = () => setTimeout(() => renderCrumbs(), 50);
 
+const onRead: (() => void)[] = [];
+/** Calls `fn` each time the library has been read from disk. For an area's init function. */
+export function whenLibraryRead(fn: () => void) {
+  onRead.push(fn);
+}
+
 export async function loadLib() {
   const [list, lib] = await Promise.all([Fenmyr.list(), Fenmyr.folders().catch(() => null)]);
   appState.boardList = list;
@@ -98,6 +104,9 @@ export async function loadLib() {
       else delete appState.boardOrder[k];
     });
   }
+  onRead.forEach(fn => {
+    fn();
+  });
 }
 
 // drag and drop between rows and tiles: boards go into folders, folders go into projects

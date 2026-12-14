@@ -1,0 +1,125 @@
+import { inCommit, PROTOTYPES } from '../../shared/repos.ts';
+import { say } from '../myra/say.ts';
+import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
+import { askGit } from './askGit.ts';
+import { openPlace, type RepoPlace, scopeOf } from './codeFolder.ts';
+import { repoChanged } from './gitbar.ts';
+import { plural } from './states.ts';
+import { fetchNow, pullNow } from './sync.ts';
+
+// What Myra and the git bar may do with git. Nothing runs without the person's say-so: a commit takes one tap, a push a
+// button that names where it goes.
+const failed = (e: unknown) => say(e instanceof Error ? e.message : String(e), 8000);
+const repoName = (place: RepoPlace) => place.root.split('/').pop() ?? place.root;
+
+async function commit(place: RepoPlace, message: string) {
+  const done = await Fenmyr.gitCommit({ root: place.root, scope: scopeOf(place), message });
+  if (done.kind === 'busy') return hostBusy('commit');
+  say('Committed. This version is in the history now ✦', 4000);
+  return repoChanged(place.root);
+}
+
+// message: the one she suggests, or a plain one when it's empty
+export async function askCommit(place: RepoPlace | null, message: string) {
+  if (!place || stillBuildingIn(place.root, 'commit')) return;
+  const { root, project, proto } = place,
+    s = await Fenmyr.gitStatus(root).catch(() => null),
+    scope = scopeOf(place),
+    changed = s?.kind === 'repo' ? s.changed.filter(c => inCommit(scope, c.path)) : [];
+  if (!changed.length)
+    return say(`There’s nothing new in ${proto ? 'this prototype' : 'this project’s prototypes'} to commit.`, 5000);
+  const folder = scope.kind === 'prototype' ? scope.dir : PROTOTYPES,
+    own = changed.filter(c => c.path.startsWith(`${folder}/`)).length,
+    shared = changed.length - own,
+    repo = repoName(place),
+    count = (n: number) => (n === 1 ? '1 changed file' : `${n} changed files`),
+    files = [
+      own ? `${count(own)} in ${repo}/${folder}` : '',
+      shared ? `${count(shared)} every prototype shares in ${repo}/${PROTOTYPES}` : '',
+    ]
+      .filter(Boolean)
+      .join(' and '),
+    branch = s?.kind === 'repo' ? (s.branch ?? 'this branch') : 'this branch',
+    said = message.trim() || `Update ${proto ? proto.name : project.name}`;
+  askGit(
+    `Commit ${files} to ${branch}? Message: “${said}”`,
+    'Committing saves this version in the project’s history, so you can always come back to it. It stays on this computer until you push, which sends it to GitHub.',
+    [
+      {
+        label: 'Commit',
+        cls: 'next',
+        // asked before a build began
+        held: () => stillBuildingIn(root, 'commit'),
+        run: () => commit(place, said).catch(failed),
+      },
+      { label: 'Not now', quiet: true, run: () => {} },
+    ],
+  );
+}
+
+export async function askPush(place: RepoPlace) {
+  const { root, project, proto } = place,
+    s = await Fenmyr.gitStatus(root).catch(() => null);
+  if (s?.kind !== 'repo' || !s.branch) return say('There’s no branch to push.', 5000);
+  if (!s.head)
+    return say(
+      `There’s nothing to push yet. Commit ${proto ? 'this prototype' : 'your prototypes'} first, then push.`,
+      6000,
+    );
+  const origin = s.remotes.find(r => r.name === 'origin')?.url;
+  if (!origin) return say('This project isn’t on GitHub yet. Its Repo… menu can put it there.', 6000);
+  const account = project.repo?.github?.account ?? '',
+    branch = s.branch;
+  askGit(
+    `Push ${branch} of ${repoName(place)} to ${origin}?`,
+    'Pushing sends your commits to GitHub, where the project’s online copy lives. Everyone who can see that repo will see them.',
+    [
+      {
+        label: `Push ${branch} to ${origin.replace(/^https:\/\/|^git@|\.git$/g, '')}`,
+        cls: 'danger',
+        run: () =>
+          Fenmyr.gitPush({ root, account })
+            .then(() => {
+              say('Pushed. GitHub has this version now ✦', 4000);
+              void repoChanged(root);
+            })
+            .catch(failed),
+      },
+      { label: 'Not now', quiet: true, run: () => {} },
+    ],
+  );
+}
+
+// Pull from the bar is the person's own press, so it runs. When it is Myra's idea, she asks.
+export async function askPull(place: RepoPlace) {
+  const { root } = place,
+    repo = repoName(place);
+  if (stillBuildingIn(root, 'pull')) return;
+  const s = await fetchNow(place);
+  if (!s) return say(`I couldn’t check ${repo} against GitHub just now.`, 6000);
+  if (!s.remotes.length) return say('This project isn’t on GitHub yet. Its Repo… menu can put it there.', 6000);
+  if (!s.behind) return say(`GitHub has nothing new for ${repo}.`, 5000);
+  askGit(
+    `Pull ${plural(s.behind, 'commit')} from GitHub into ${s.branch ?? 'this branch'} of ${repo}?`,
+    'Pulling brings in what was pushed from somewhere else. If the same file changed here too, nothing is changed until you choose which to keep.',
+    [
+      {
+        label: 'Pull',
+        cls: 'next',
+        // asked before a build began
+        held: () => stillBuildingIn(root, 'pull'),
+        run: () => pullNow(place),
+      },
+      { label: 'Not now', quiet: true, run: () => {} },
+    ],
+  );
+}
+
+// From the git bar: the question for that action, about the project in view.
+export function gitAction(action: string) {
+  const place = openPlace();
+  if (!place) return;
+  if (action === 'commit') return askCommit(place, '');
+  if (action === 'pull') return stillBuildingIn(place.root, 'pull') ? undefined : pullNow(place);
+  return action === 'push' ? askPush(place) : undefined;
+}

@@ -64,6 +64,8 @@ import { initGapPut } from './proto/gapPut.ts';
 import { initGuessPut } from './proto/guessPut.ts';
 import { initSpecCard } from './proto/specCard.ts';
 import { initTriesPut } from './proto/triesPut.ts';
+import { initGitBar } from './repo/gitbar.ts';
+import { initSync } from './repo/sync.ts';
 import { initSelbar } from './selbar/selbar.ts';
 import { initAbout } from './settings/about.ts';
 import { initColours } from './settings/colors.ts';
@@ -142,6 +144,8 @@ const STEPS: Step[] = [
   ['licences', initLicences],
   ['chat window', initChatWindow],
   ['chat', initChat],
+  ['git bar', initGitBar],
+  ['project repos', initSync],
   ['vibe offer', initVibeNudge],
   ['due reminders', initDueReminders],
   ['greeting', initGreeting],

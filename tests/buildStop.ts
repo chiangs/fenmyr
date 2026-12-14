@@ -11,6 +11,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { alive, buildStandIn } from './support/buildStandIn.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { heardLine, saidMark } from './support/said.ts';
 import { still } from './support/settled.ts';
 import { LINE } from './support/stopKit.ts';
 
@@ -294,8 +295,8 @@ try {
   );
   assert(!all.some(h => h.startsWith('Waiting')), 'and none waits again');
 
-  // 7. A waiting build leaves the list when its board is deleted, when every chat is cleared, and when its board's file
-  //    goes, which the build behind it learns as its turn comes.
+  // 7. Deleting a prototype waits while a build runs in its repo. A waiting build leaves the list when it is cancelled,
+  //    when every chat is cleared, and when its board's file goes, which the build behind it learns as its turn comes.
   const listed = (id: string) => page.evaluate(id => window.__fenmyr.stoppable(id), id);
   const waitsOn = async (...ids: string[]) => {
     holds();
@@ -317,6 +318,7 @@ try {
 
   await waitsOn('pe');
   await open('one');
+  const mark = await saidMark(page);
   await page.evaluate(() => {
     const row = [...document.querySelectorAll('.board-row')].find(
       r => r.querySelector('span')?.textContent === 'Invoice',
@@ -325,9 +327,13 @@ try {
     document.querySelector<HTMLElement>('#rowMenu [data-m="del"]')?.click();
     document.querySelector<HTMLElement>('#rowMenu [data-m="yes"]')?.click();
   });
-  await until('Invoice is deleted in the library', () => !fs.existsSync(boardFile('pe')));
-  assert.equal(await listed('pe'), false, 'a deleted board’s build is off the list');
-  assert.equal(await listed('pd'), true, 'and the build that runs is not');
+  // its code is in the repo the build writes in, so the delete waits, and the request it would have dropped still does
+  await heardLine(page, mark, 'I’m still building. You can delete it once it’s done.');
+  assert(fs.existsSync(boardFile('pe')), 'Invoice is still there');
+  assert.equal(await listed('pe'), true, 'and its build still waits');
+  await open('pe');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await until('Cancel takes it off the list', async () => !(await listed('pe')));
   finish();
   await until('Receipt’s build ends', async () => !(await listed('pd')));
 

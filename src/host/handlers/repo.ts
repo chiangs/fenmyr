@@ -1,4 +1,6 @@
 import { dialog } from 'electron';
+import { HostError } from '../../shared/hostError.ts';
+import { type CommitScope, PROTO_DIR } from '../../shared/repos.ts';
 import * as gh from '../gh.ts';
 import * as git from '../git.ts';
 import { packageManager } from '../install.ts';
@@ -11,6 +13,16 @@ const signedInAs = (account: unknown) => {
   const who = need.text(account, 'account');
   return who ? gh.asAccount(who) : null;
 };
+
+// what a commit takes, refused unless it is one of the two: a wrong one must never commit more than was asked
+function scopeOf(x: unknown): CommitScope {
+  if (typeof x === 'object' && x !== null && 'kind' in x) {
+    if (x.kind === 'project') return { kind: 'project' };
+    if (x.kind === 'prototype' && 'dir' in x && typeof x.dir === 'string' && PROTO_DIR.test(x.dir))
+      return { kind: 'prototype', dir: x.dir };
+  }
+  throw new HostError('bad-args', "That isn't something a commit can take.");
+}
 
 export const repoHandlers = {
   gitStatus: a => git.status(need.path(a.path, 'path')),
@@ -41,7 +53,7 @@ export const repoHandlers = {
   gitKeepMine: async a =>
     git.keepMine(need.path(a.root, 'root'), need.text(a.branch, 'branch'), await signedInAs(a.account)),
   gitTakeTheirs: a => git.takeTheirs(need.path(a.root, 'root')),
-  gitCommit: a => git.commitFolder(need.path(a.root, 'root'), need.rel(a.dir, 'dir'), need.text(a.message, 'message')),
+  gitCommit: a => git.commit(need.path(a.root, 'root'), scopeOf(a.scope), need.text(a.message, 'message')),
   gitPush: async a => git.push(need.path(a.root, 'root'), await signedInAs(a.account)),
   ghRepoCreate: a =>
     gh.createRepo(

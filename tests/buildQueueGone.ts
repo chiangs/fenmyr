@@ -117,6 +117,10 @@ try {
     document.querySelector<HTMLElement>('#rowMenu [data-m="yes"]')?.click();
   });
   await until(() => !fs.existsSync(boardFile('pd')), 'Receipt is deleted in the library');
+  assert(
+    !(await page.evaluate(() => window.__fenmyr.stoppable('pd'))),
+    'and its build is off the list of what Stop ends',
+  );
   await open('pb');
   await page.click('#prGit [data-git="commit"]');
   await until(
