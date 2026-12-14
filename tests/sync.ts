@@ -183,8 +183,14 @@ try {
   await until(async () => /1 to pull/.test(await bar()), 'main is still behind');
   await fromGitMenu(page, 'Pull 1 from GitHub');
   await until(async () => (await myra()).split('changed both here and on GitHub').length === 3, 'the clash again');
+  fs.writeFileSync(path.join(repo, 'NOTES.md'), 'not committed yet\n');
   await tap('Take GitHub’s version');
   await until(async () => /theirs/.test(textIfThere(path.join(repo, app)) ?? ''), 'theirs is taken');
+  assert.strictEqual(
+    fs.readFileSync(path.join(repo, 'NOTES.md'), 'utf8'),
+    'not committed yet\n',
+    'and what isn’t committed elsewhere in the repo stays',
+  );
   assert.match(
     git(repo, 'for-each-ref', 'refs/fenmyr/before-pull'),
     /refs\/fenmyr\/before-pull\//,
