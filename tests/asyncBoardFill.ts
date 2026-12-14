@@ -6,8 +6,9 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
-import { still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 import { board, card } from './support/zipKit.ts';
 
 declare global {
@@ -62,24 +63,19 @@ try {
     for (const release of window.__previews ?? []) release();
   });
 
-  // the board's file is the only place the result can show up once the board is closed
-  await page.evaluate(async () => {
-    for (let i = 0; i < 600; i++) {
-      const a = await window.Fenmyr.load('a');
-      if (a?.cards?.some(c => c.type === 'spotify' && c.title === 'Zqsong')) return;
-      await new Promise(r => requestAnimationFrame(r));
-    }
-  });
-  await still(page);
-  assert.deepStrictEqual(await drawn(), ['nb'], 'the board now open draws no card that belongs to the other one');
-  assert.deepStrictEqual(
-    titlesIn('a'),
+  // the board's file is the only place the result can show up once the board is closed. Both pages are released at
+  // once but each lands in its own queued write, so the file is read again until it holds both, not until the first
+  await eventually(
+    () => titlesIn('a'),
     [
       ['link', 'Zqlink'],
       ['spotify', 'Zqsong'],
     ],
-    'what the pages said is saved on the cards of the board they were pasted on',
+    { label: 'what the pages said, saved on the cards of the board they were pasted on' },
   );
+  // the writes' answers reach the page after the file is there, and a card drawn on the wrong board would come with them
+  await quiet(page);
+  assert.deepStrictEqual(await drawn(), ['nb'], 'the board now open draws no card that belongs to the other one');
   assert.deepStrictEqual(titlesIn('b'), [], 'and the other board gained none');
   assert.deepStrictEqual(l.errors, [], 'the page raised no error');
   console.log('ASYNC BOARD FILL OK');

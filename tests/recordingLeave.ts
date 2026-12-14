@@ -7,6 +7,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import {
   FAKE_DEVICES,
@@ -202,7 +203,10 @@ async function deleteDiscards() {
   assert.strictEqual(await dialogs(), 0, 'deleting the open board asks nothing');
   await noRecording(`deleting a board that records`);
   assert.strictEqual(await recordingCards(), 0, 'the board that opened has no memo card');
-  assert.ok(!fs.existsSync(path.join(l.data, 'fenmyr', 'boards', 'ba.json')), 'and the deleted board is gone');
+  // the other board opens first and the file is deleted after it, by a call the host answers when it gets to it
+  await eventually(() => fs.existsSync(path.join(l.data, 'fenmyr', 'boards', 'ba.json')), false, {
+    label: 'the file of the deleted board',
+  });
 }
 
 try {

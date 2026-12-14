@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { savesQuiet } from './support/saves.ts';
-import { still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 import { tagsOf } from './support/spotifyTags.ts';
 import { templateChat } from './support/templateChat.ts';
 import { board, card } from './support/zipKit.ts';
@@ -194,7 +194,9 @@ try {
   );
 
   // what Myra reads on a /vibe: the board sent holds the four on the song's card
-  // with a card selected she reads only that one
+  // with a card selected she reads only that one, and a card filled in from a link is selected once its fill is saved,
+  // which is after it shows, so this waits for that before it clears the selection
+  await quiet(page);
   await page.evaluate(() => window.__fenmyr.selectOnly([]));
   await openChat();
   await heard(await typed('/vibe landing page'), 'Mood: Calm');
