@@ -252,6 +252,9 @@ async function sortLibrary({ projects: pr, folders: fo, make }: Extract<Effect, 
     if (f && o.to) f.name = String(o.to).trim();
   }
   fileFolders(fo?.file ?? [], told);
+  // written before the boards move, so a read of the library asked earlier and answered meanwhile is not drawn
+  // over the names she just changed
+  await saveLib();
   await moveBoards(fo?.move ?? [], told);
   for (const x of [...appState.projects, ...appState.folders]) x.open = true;
   await saveLib();
