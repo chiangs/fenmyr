@@ -1369,7 +1369,7 @@
     "tests/zipWaysIn.ts": "Tests the ways to open a Fenmyr zip: Home’s button, the folder and project menus, a prototyping folder refusing, and a zip dropped on a board, on Home and in the sidebar.",
     "tests/zipFormat.ts": "Tests the Fenmyr zip format with no app: the strip table, reading and refusing a set of files, and the videos on the way in.",
     "tests/zipProject.ts": "Tests a project exported and opened again with new ids and all else as it was; no repo, vaults or prototyping kind in the zip or let in; opened twice it is two.",
-    "tests/zipFolders.ts": "Tests a folder exported and placed again: into a project, a folder or the current project, numbered when taken, a prototyping folder refusing, and a board zip from the first version still opening; and that Duplicate still copies a whole project.",
+    "tests/zipFolders.ts": "Tests a folder exported and placed again: into a project, a folder or the current project, numbered when taken, a prototyping folder refusing, a first-version board zip, and Duplicate on a project.",
     "tests/zipCap.ts": "Tests with no app that a Fenmyr zip whose listed videos say they unpack to more than 4 GB between them is refused before any is copied, however small the zip is.",
     "tests/zipStructure.ts": "Tests how a project and a folder are carried in a Fenmyr zip with no app: repo, vault grants and prototyping kind cut out and in, covers read only as pictures, an id read once.",
     "tools/asyncWaits.ts": "Finds the waitForFunction calls in a test file whose predicate is async, which Playwright does not await, for the budget.",
