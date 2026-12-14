@@ -1,6 +1,7 @@
 import { type BuildRecord, checkFailed } from '../../shared/build.ts';
 import { type ChatAction, type ChatMsg, startedBuilds } from '../../shared/chat.ts';
 import type { Board } from '../../shared/model.ts';
+import { NO_END_ASK } from '../../shared/noEnd.ts';
 import { session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
 import type { Button } from '../myra/acts.ts';
@@ -156,28 +157,40 @@ export function stoppedUndo(a: BuildRecord): Omit<Button, 'after'> | null {
   };
 }
 
-// a build whose Fix the errors was pressed and her answer to it hasn't landed yet
-let fixing: string | null = null;
+// the buttons of a build that ask her to fix something, pressed, whose answer hasn't landed yet: a build and a button each
+const fixing = new Set<string>();
 
-/** Fix the errors on the block of a build whose preview check found errors, while it is the newest and not undone. It
- *  asks her as the person would, so a build it leads to waits its turn like any other. Its errors reach that build as
- *  the preview's errors when it starts. It goes while she answers, so one press is one request. */
-export function fixButton(a: BuildRecord): Omit<Button, 'after'> | null {
+/** A button on a build's block that asks her `words` as the person would, so a build it leads to waits its turn like any
+ *  other. It shows only while the build is its prototype's newest and not undone, and goes while she answers, so one press
+ *  is one request. */
+function asksToFix(a: BuildRecord, label: string, words: string): Omit<Button, 'after'> | null {
   const b = openProto(a.board),
-    check = a.end?.kind === 'built' ? a.end.check : undefined;
-  if (!b || !check || !checkFailed(check) || a.undone || newestBuild(b) !== a.build || fixing === a.build) return null;
+    key = `${a.build}\n${label}`;
+  if (!b || a.undone || newestBuild(b) !== a.build || fixing.has(key)) return null;
   return {
-    label: 'Fix the errors',
+    label,
     run: () => {
-      fixing = a.build;
+      fixing.add(key);
       // the button goes from under focus, so focus stays on its block
       focusBlock(a.build);
-      return ask('Fix the errors in the preview').finally(() => {
-        fixing = null;
+      return ask(words).finally(() => {
+        fixing.delete(key);
         redrawBlock(a.build);
       });
     },
   };
+}
+
+/** Fix the errors on the block of a build whose preview check found errors. Its errors reach the build it asks for as the
+ *  preview's errors when it starts. */
+export function fixButton(a: BuildRecord): Omit<Button, 'after'> | null {
+  const check = a.end?.kind === 'built' ? a.end.check : undefined;
+  return check && checkFailed(check) ? asksToFix(a, 'Fix the errors', 'Fix the errors in the preview') : null;
+}
+
+/** Fix the flow on the block of a process build whose flow no case can finish. */
+export function fixFlowButton(a: BuildRecord): Omit<Button, 'after'> | null {
+  return a.end?.kind === 'built' && a.end.noEnd ? asksToFix(a, 'Fix the flow', NO_END_ASK) : null;
 }
 
 type Explain = Extract<ChatAction, { kind: 'explain' }>;

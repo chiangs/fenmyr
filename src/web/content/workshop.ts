@@ -139,9 +139,9 @@ export function workshopPlanning(card: Make) {
     card('bigTitle', { x: 0, y: -60, text: 'Workshop planning' }),
     card('note', {
       x: 0,
-      y: 30,
+      y: 14,
       w: 300,
-      h: 340,
+      h: 356,
       r: 1.5,
       title: 'Myra’s how-to',
       body: HOW_TO,
@@ -150,7 +150,7 @@ export function workshopPlanning(card: Make) {
     }),
     card('note', {
       x: 340,
-      y: 30,
+      y: 14,
       w: 360,
       h: 330,
       title: SNAPSHOT.title,

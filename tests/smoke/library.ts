@@ -318,11 +318,12 @@ async function vaultTasks(t: Smoke) {
   const nothing = /found none that match your words/.test(
     await askTasks('list my unfinished tasks about the moon landing', 'found none that match your words'),
   );
-  // saved too: Settings reads who uses a vault from the saved boards, where an earlier save can have left the access on
+  // written at once, since Settings reads who uses a vault from the saved boards, and draws it once
   await page.evaluate(async () => {
-    window.__fenmyr.board.vaultAccess = [];
-    window.__fenmyr.applyToolbar();
-    await Fenmyr.save(window.__fenmyr.board);
+    const M = window.__fenmyr;
+    M.board.vaultAccess = [];
+    M.applyToolbar();
+    await Fenmyr.save(M.board);
   });
   t.checkAll('vaultTasks', {
     said,
@@ -358,7 +359,10 @@ async function vaultTasks(t: Smoke) {
     M.board.vaultAccess = [{ vault: v.id, folders: ['Projects'], ai: true, write: false, writeTo: 'Myra' }];
     await Fenmyr.save(M.board);
     document.dispatchEvent(new Event('fenmyr:vault-use'));
-    await T.until(() => text('.vrow .vr-chip').includes(M.board.name));
+    await T.until(() => {
+      const chip = text('.vrow .vr-chip');
+      return chip.includes(M.board.name) && chip.includes('AI reading on');
+    });
     const chip = text('.vrow .vr-chip'),
       reads = chip.includes(M.board.name),
       aiShown = chip.includes('AI reading on'),

@@ -1,6 +1,8 @@
 import { type BuildRecord, buildHead, buildState, fileLines, putBackWords } from '../../shared/build.ts';
 import { type ContextUse, leftWords, partWords, readList, shareWords } from '../../shared/contextFit.ts';
+import { skippedWords } from '../../shared/ignoreTag.ts';
 import { misreadWords } from '../../shared/misreadWires.ts';
+import { NO_END_WORDS } from '../../shared/noEnd.ts';
 import { missedWords } from '../../shared/triedChanges.ts';
 import { unaskedWords } from '../../shared/unasked.ts';
 import { VIBE_LINE } from '../../shared/vibe.ts';
@@ -8,7 +10,7 @@ import { session } from '../core/state.ts';
 import type { Button, Mark, Piece } from '../myra/acts.ts';
 import { leftOutButton } from '../myra/leftOut.ts';
 import { noteHeard } from '../myra/status.ts';
-import { fixButton, keepBuildButton, stoppedUndo, tryAgainButton } from './buildButtons.ts';
+import { fixButton, fixFlowButton, keepBuildButton, stoppedUndo, tryAgainButton } from './buildButtons.ts';
 import { checkShown } from './buildCheck.ts';
 import { focusBlock } from './buildRecord.ts';
 import { cancel, liveOf } from './buildSlot.ts';
@@ -43,18 +45,27 @@ function phasePieces(a: BuildRecord): Piece[] {
     files = fileLines(s),
     use = a.start?.use,
     left = use ? leftWords(use) : [];
-  // The first line is always there, so a block with no files yet still draws (a box with no lines draws nothing). A vibe
-  // build's line follows it, then the lines of what was left out, each marked, and a phase that marks nothing marks
-  // them and the first line.
-  const vibe = a.vibe ? [VIBE_LINE] : [],
+  // The first line is always there, so a block with no files yet still draws (a box with no lines draws nothing). The
+  // line of the notes it skipped follows it, then a vibe build's line, then the lines of what was left out, each marked,
+  // and a phase that marks nothing marks them and the first line.
+  const skipped = a.skipped ? [skippedWords(a.skipped)] : [],
+    vibe = a.vibe ? [VIBE_LINE] : [],
     bad = left.map((): Mark => 'bad');
   const box = (lines: readonly string[], marks?: readonly Mark[], busy?: true): Piece => ({
     slot: 'summary',
     cls: 'build',
     head: buildHead(s, !!a.undone),
-    lines: [use ? readWords(use) : cardsRead(a.cards), ...vibe, ...left, ...lines],
-    ...(marks || left.length || vibe.length
-      ? { marks: ['done', ...vibe.map((): Mark => 'done'), ...bad, ...(marks ?? [])] }
+    lines: [use ? readWords(use) : cardsRead(a.cards), ...skipped, ...vibe, ...left, ...lines],
+    ...(marks || left.length || vibe.length || skipped.length
+      ? {
+          marks: [
+            'done',
+            ...skipped.map((): Mark => 'done'),
+            ...vibe.map((): Mark => 'done'),
+            ...bad,
+            ...(marks ?? []),
+          ],
+        }
       : {}),
     ...(use ? { tips: [partsTip(use)] } : {}),
     ...(busy ? { busy } : {}),
@@ -93,6 +104,7 @@ function phasePieces(a: BuildRecord): Piece[] {
         ],
         missed = s.end.missed?.length ? [missedWords(s.end.missed)] : [],
         misread = (s.end.misread ?? []).map(misreadWords),
+        noEnd = s.end.noEnd ? [NO_END_WORDS] : [],
         outside = s.end.outside.length
           ? [`Also changed outside this prototype: ${s.end.outside.join(', ')}. Undo this build won’t put that back.`]
           : [],
@@ -103,6 +115,7 @@ function phasePieces(a: BuildRecord): Piece[] {
           ...kept.map((): Mark => 'done'),
           ...missed.map((): Mark => 'bad'),
           ...misread.map((): Mark => 'bad'),
+          ...noEnd.map((): Mark => 'bad'),
           ...outside.map((): Mark => 'bad'),
           ...(check ? [check.mark] : []),
         ];
@@ -113,10 +126,14 @@ function phasePieces(a: BuildRecord): Piece[] {
       });
       const made: Piece[] = links.length ? [{ slot: 'sources', head: 'Made from', links }] : [];
       // the record says when it no longer shows: a click mustn't take the record with it
-      const fixing = [keepBuildButton(a), tryAgainButton(a), fixButton(a)].flatMap((b): Piece[] =>
+      const fixing = [keepBuildButton(a), tryAgainButton(a), fixButton(a), fixFlowButton(a)].flatMap((b): Piece[] =>
         b ? [{ slot: 'other', button: { ...b, after: 'stay' } }] : [],
       );
-      return [box([...files, ...kept, ...missed, ...misread, ...outside, ...checks], marks), ...fixing, ...made];
+      return [
+        box([...files, ...kept, ...missed, ...misread, ...noEnd, ...outside, ...checks], marks),
+        ...fixing,
+        ...made,
+      ];
     }
     case 'failed':
       return [box(files)];

@@ -3,6 +3,7 @@ import { diffFlows, same } from './diff.ts';
 import type { Case, Flow } from './flow.ts';
 import { actualText, targetText } from './howLong.ts';
 import { parseFlow } from './parse.ts';
+import { canFinish } from './reach.ts';
 import { keepNumbers, NUMBER_KEYS, numbersUnasked } from './unaskedNumbers.ts';
 
 // What a change build changed that no changed card asked for. Each part of a flow names the board cards it came from in
@@ -168,13 +169,28 @@ function putBack<T>(
 const movesFrom = (list: readonly unknown[], step: string) =>
   list.flatMap(x => (isRecord(x) && x.from === step && typeof x.id === 'string' ? [x.id] : []));
 
+// The parts by which a build gave a flow that no case could finish its way to finish: a step that became an end of the same
+// card, and the moves that led to that step or lead to an end. The flow was broken without them, so they are never unasked:
+// put back, the step would take the end's place and no case could finish again. Everything else it changed is judged as ever.
+function waysToFinish(was: Flow, now: Flow): (part: Part, id: string) => boolean {
+  if (canFinish(was) || !canFinish(now)) return () => false;
+  const ended = new Set(now.ends.flatMap(e => e.cards)),
+    steps = new Set(was.steps.filter(s => !find(now.steps, s.id) && s.cards.some(c => ended.has(c))).map(s => s.id));
+  return (part, id) => {
+    if (part === 'steps') return steps.has(id);
+    if (part !== 'moves') return false;
+    return !!find(was.moves, id)?.to.some(t => steps.has(t)) || !!find(now.moves, id)?.to.some(t => find(now.ends, t));
+  };
+}
+
 function inFlow(was: Flow, now: Flow, rawWas: unknown, rawNow: Raw, moved: ReadonlySet<string>, request: string) {
   const parts: Unasked[] = [];
   const back = new Map<Part, Set<string>>();
   // the cases last, since a case that lost a choice is the build's to answer for only when the path that offered it goes back
   const changes = diffFlows(was, now);
+  const finishes = waysToFinish(was, now);
   for (const c of [...changes.filter(x => x.part !== 'cases'), ...changes.filter(x => x.part === 'cases')]) {
-    if (c.part === 'flow' || c.kind === 'added') continue;
+    if (c.part === 'flow' || c.kind === 'added' || finishes(c.part, c.id)) continue;
     // a part that changed only in the numbers it holds is judged by the cards that said them (numbersUnasked)
     if (c.kind === 'changed' && c.fields.every(k => NUMBER_KEYS[c.part]?.includes(k))) continue;
     const cards = (f: Flow) => find<{ id: string; cards: string[] }>(f[c.part], c.id)?.cards ?? [];

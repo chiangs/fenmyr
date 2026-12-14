@@ -146,7 +146,10 @@ function where({ id, always }: { id: string; always: boolean }): Where | null {
   const above = Math.round(card.top - bar.bottom),
     below = Math.round(bar.top - card.bottom),
     overlap = bar.left < card.right && card.left < bar.right,
-    paused = !!document.getElementById('selbar')?.classList.contains('paused'),
+    // a view that is still moving pauses the bar from the next frame on, so it counts as paused already
+    paused =
+      !!document.getElementById('selbar')?.classList.contains('paused') ||
+      !!document.getElementById('stage')?.classList.contains('moving'),
     corner = `${rh.style.left} ${rh.style.top}`,
     expected = `${c.x + c.w}px ${c.y + c.h}px`,
     at = `bar ${Math.round(bar.left)},${Math.round(bar.top)} to ${Math.round(bar.right)},${Math.round(bar.bottom)}, card ${Math.round(card.left)},${Math.round(card.top)} to ${Math.round(card.right)},${Math.round(card.bottom)}`;
@@ -162,9 +165,27 @@ function where({ id, always }: { id: string; always: boolean }): Where | null {
 // With no input at all, waits for the bar and the corner to reach the card. It is polled on a timer, as a poll made in
 // every frame is a frame that the loop under test would not have asked for.
 async function follows(id: string, what: string) {
-  await page.waitForFunction(where, { id, always: false }, { polling: 100, timeout: 10000 }).catch(() => undefined);
-  const w = await page.evaluate(where, { id, always: true });
-  assert.ok(w?.ok, `${what}: the bar and the corner did not reach ${id}: ${JSON.stringify(w)}`);
+  const reached = await page
+    .waitForFunction(where, { id, always: false }, { polling: 100, timeout: 10000 })
+    .then(() => true)
+    .catch((e: unknown) => {
+      if (e instanceof Error && e.name === 'TimeoutError') return false;
+      throw e;
+    });
+  // read again only to say what was wrong: a second look at a board that has moved since would fail a wait that passed
+  const w = reached ? null : await page.evaluate(where, { id, always: true });
+  assert.ok(reached, `${what}: the bar and the corner did not reach ${id}: ${JSON.stringify(w)}`);
+}
+
+// One notch of the wheel, waited on until the board is drawn where it took it: until then the bar still stands by its
+// card from before, which is what a wait for the bar asks for.
+async function notch(dy: number) {
+  const from = await page.evaluate(() => document.getElementById('world')?.style.transform ?? '');
+  await page.mouse.wheel(0, dy);
+  await page.waitForFunction(from => document.getElementById('world')?.style.transform !== from, from, {
+    polling: 100,
+    timeout: 10000,
+  });
 }
 
 // a pointer move, as the page sees one: input, which is what puts the bar up after a selection made by code
@@ -254,12 +275,12 @@ try {
   const after = await page.locator('#cards [data-id="n2"]').boundingBox();
   assert.ok(after, 'n2 still has a box');
   await page.mouse.move(after.x + after.width / 2, after.y + after.height / 2);
-  await page.mouse.wheel(0, -90);
+  await notch(-90);
   await follows('n2', 'after the wheel pans');
   await page.keyboard.down('Control');
-  for (let i = 0; i < 2; i++) await page.mouse.wheel(0, -120);
+  for (let i = 0; i < 2; i++) await notch(-120);
   await follows('n2', 'after zooming in with the wheel');
-  for (let i = 0; i < 3; i++) await page.mouse.wheel(0, 120);
+  for (let i = 0; i < 3; i++) await notch(120);
   await page.keyboard.up('Control');
   await follows('n2', 'after zooming out with the wheel');
 

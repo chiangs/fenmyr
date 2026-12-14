@@ -1,3 +1,5 @@
+import { IGNORE_TAG } from '../../shared/ignoreTag.ts';
+
 // Myra's notes on a new prototype board, top to bottom: what we build, what she sees of the board, and how to work with
 // her. No DOM, so tests/myraSees.ts reads them in Node. Each note's height fits its words at the column's width in
 // welcome.ts, and the column is as tall as a 1440 x 900 window can open at a zoom that can be read.
@@ -26,11 +28,19 @@ const PROCESS_WHAT_WE_BUILD = `This is where a process becomes something you can
 
 I’m best at people, steps, decisions and messages, like an expense claim or a leave request. I write the flow into a folder of your project’s repo, so nothing is locked inside Fenmyr.`;
 
-const PROCESS_ON_THE_BOARD = `A note for each step, like “Manager approves”, and a section for each person or role, with their steps inside it.
+const PROCESS_ON_THE_BOARD = `One note is one step, filled in like the one beside me:
 
-A Flow wire from each step to the next. Put words on it where something decides the way on: a number, like “over £1,000”, or a decision, like Approve or Reject. A dashed wire is an optional path, taken only by choice. A Hierarchy wire hangs a part off a step, like a check inside it.
+Title: what happens.
+Label: who does it, or use a section with their name.
+Body: the details, and how long it takes.
 
-Rules in a note called Rules, or this prototype’s rules card below. Messages in a doc called Messages, with details in curly brackets, like {amount}. Say how long it should take, and how long it takes today, in any note.`;
+Call the first note Start and the last one End.
+
+A Flow wire goes to the next step. It needs words only where the way splits, like “over £1,000”. Dashed means optional. A Hierarchy wire hangs a part off a step.
+
+Rules go in the rules card, and messages in a doc called Messages, with details like {amount}. Say the target time, and how long it takes today, in any note.
+
+I skip notes tagged #ignore when I build. Remove the tag to use one.`;
 
 const PROCESS_HOW_WE_WORK = `Start with the main path and one decision, then ask me to build it. Select what matters first: I build from what’s selected, or everything when nothing is.
 
@@ -40,26 +50,58 @@ Then run it and tell me what’s wrong: I’ll change the flow and nothing else.
 
 Nothing is committed or pushed until you press the button ✦`;
 
-export type WelcomeNote = { title: string; text: string; h: number; color: string; r: number; label?: string };
+export type WelcomeNote = {
+  title: string;
+  text: string;
+  h: number;
+  color: string;
+  r: number;
+  label?: string;
+  tags: readonly string[];
+};
+
+// Myra's notes are how-to words and no part of what is built, so each starts tagged and a build leaves it out
+const TAGS = [IGNORE_TAG] as const;
 
 export const WELCOME_NOTES: readonly WelcomeNote[] = [
-  { title: 'A new prototype? Exciting!', text: WHAT_WE_BUILD, h: 220, color: 'butter', r: -1, label: 'Welcome!' },
-  { title: 'What I see, and what I don’t', text: WHAT_I_SEE, h: 368, color: 'sky', r: 0.5 },
-  { title: 'Start small, then steer', text: HOW_WE_WORK, h: 345, color: 'mint', r: 1 },
+  {
+    title: 'A new prototype? Exciting!',
+    text: WHAT_WE_BUILD,
+    h: 236,
+    color: 'butter',
+    r: -1,
+    label: 'Welcome!',
+    tags: TAGS,
+  },
+  { title: 'What I see, and what I don’t', text: WHAT_I_SEE, h: 389, color: 'sky', r: 0.5, tags: TAGS },
+  { title: 'Start small, then steer', text: HOW_WE_WORK, h: 367, color: 'mint', r: 1, tags: TAGS },
 ];
 
 export const PROCESS_NOTES: readonly WelcomeNote[] = [
   {
     title: 'A new process? Let’s map it',
     text: PROCESS_WHAT_WE_BUILD,
-    h: 250,
+    h: 262,
     color: 'butter',
     r: -1,
     label: 'Welcome!',
+    tags: TAGS,
   },
-  { title: 'What to put on the board', text: PROCESS_ON_THE_BOARD, h: 382, color: 'sky', r: 0.5 },
-  { title: 'Start small, then run it', text: PROCESS_HOW_WE_WORK, h: 368, color: 'mint', r: 1 },
+  { title: 'What to put on the board', text: PROCESS_ON_THE_BOARD, h: 498, color: 'sky', r: 0.5, tags: TAGS },
+  { title: 'Start small, then run it', text: PROCESS_HOW_WE_WORK, h: 392, color: 'mint', r: 1, tags: TAGS },
 ];
+
+/** The step a new process board shows how to fill in, beside the note that says what to put on the board. It is an ordinary
+ *  note, tagged so a build leaves it out until its person takes the tag off. The note names the fields it fills in. */
+export const PROCESS_EXAMPLE = {
+  w: 220,
+  h: 133,
+  r: -0.5,
+  label: 'HR',
+  title: 'Check details',
+  body: 'Compares the details with our records, takes 3 days',
+  tags: TAGS,
+};
 
 // A process board's rules and design cards start as headings, each for what goes under it. A heading with nothing under
 // it says nothing, which the builder is told.

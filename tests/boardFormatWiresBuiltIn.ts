@@ -52,7 +52,7 @@ try {
   );
   assert.ok((made['OKRs and opportunities']?.wires ?? 0) >= 10, 'the OKRs board has its ten wires');
   assert.strictEqual(made['Org chart']?.wires, 7, 'the Org chart has its seven wires');
-  assert.strictEqual(made['Flow chart']?.wires, 7, 'the Flow chart has its seven wires');
+  assert.strictEqual(made['Flow chart']?.wires, 8, 'the Flow chart has its eight wires');
 
   // the board file of one of them says wires and no links
   const okrsId = made['OKRs and opportunities']?.id ?? '';

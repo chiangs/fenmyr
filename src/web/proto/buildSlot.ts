@@ -38,6 +38,8 @@ type Args = Ops['protoBuild']['args'];
  *  it may start on another. args: what the host is sent, but for the preview's errors, which are read when it starts, and
  *  the pictures with the cards whose picture wasn't sent, which the pictures promise settles with. */
 export type Waiting = Pick<Running, 'build' | 'board' | 'root' | 'request' | 'cards' | 'off'> & {
+  // how many notes tagged #ignore it left out, which its block says
+  skipped: number;
   args: Omit<Args, 'errors' | 'pictures' | 'unseen' | 'tooBig' | 'over'>;
   // a vibe build, with the reading its record keeps
   vibe?: { reading: string };
