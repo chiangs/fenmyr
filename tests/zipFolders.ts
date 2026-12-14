@@ -55,7 +55,11 @@ assert.deepStrictEqual([...(Array.isArray(manifest.boards) ? manifest.boards : [
 await quiet(page);
 await row('project', 'Acme').click({ button: 'right' });
 await page.locator('#rowMenu [data-m="dup"]').click();
-assert.strictEqual(await heard(page, /^Made /), 'Made “Acme copy” ✦', 'Myra says what she made');
+assert.strictEqual(
+  await heard(page, /^Made /),
+  'Made “Acme copy”. Its prototypes came without their code, which stays in “Acme”’s repo.',
+  'Myra says what she made, and that the code stayed',
+);
 await still(page);
 const dup = await stored(page);
 const acmeCopy = dup.projects.find(p => p.name === 'Acme copy');
