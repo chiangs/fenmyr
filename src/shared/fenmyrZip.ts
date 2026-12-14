@@ -239,17 +239,24 @@ export function readImport(reply: unknown): ImportResult | null {
   return { manifest: m.value, boards, skipped: count(reply.skipped), missing: count(reply.missing) };
 }
 
-// Points each picture, recording and video at the copy made on this computer. One with no copy keeps its card, marked as
-// not included.
+// what a card holds, with each address in it at its copy; one with no copy stays as it is
+function atCopies(v: unknown, copies: ReadonlyMap<string, string>): unknown {
+  if (Array.isArray(v)) return v.map(x => atCopies(x, copies));
+  if (!isRecord(v)) return v;
+  return Object.fromEntries(
+    Object.entries(v).map(([k, x]) => {
+      const copy = k === 'src' || k === 'poster' ? copies.get(mediaNameIn(x) ?? '') : undefined;
+      return [k, copy ?? atCopies(x, copies)];
+    }),
+  );
+}
+
+// Points each picture, recording and video at the copy made on this computer, the pictures in a doc too. A card whose own
+// file has no copy is kept, marked as not included.
 export function relinkMedia(boards: StoredBoard[], copies: ReadonlyMap<string, string>) {
   let missing = 0;
   const card = (c: unknown) => {
-    if (!isRecord(c) || !heldMedia(c)) return c;
-    const url = copies.get(mediaNameIn(c.src) ?? '');
-    if (url) {
-      const held = mediaNameIn(c.poster);
-      return { ...c, src: url, ...(held ? { poster: copies.get(held) } : {}) };
-    }
+    if (!isRecord(c) || !heldMedia(c) || copies.has(mediaNameIn(c.src) ?? '')) return atCopies(c, copies);
     missing++;
     return { ...without(c, ['src', 'poster']), notIncluded: true };
   };
