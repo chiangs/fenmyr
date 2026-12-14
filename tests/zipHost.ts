@@ -4,7 +4,7 @@
 // from a newer Fenmyr, is refused with nothing created. Cards that can't be kept and videos that are not there are
 // counted. The dialogs are stand-ins that answer for the person; tests/zipRoundTrip.ts tries the real ones.
 import assert from 'node:assert';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -268,6 +268,41 @@ fs.truncateSync(huge, 4 * 2 ** 30 + 1);
 assert.strictEqual(refused(await op('zipImport', { path: huge })), REFUSALS.tooBig, 'a file over 4 GB');
 fs.rmSync(huge);
 nothing('too big');
+
+// a picture named by its content keeps its name and is one file however often it comes; one that isn't what its name says
+// gets a name of its own, so it can't stand in for a picture that is here
+const pic = randomBytes(5_000),
+  hash = createHash('sha256').update(pic).digest('hex'),
+  withPicture = (bytes: Uint8Array) =>
+    zipOf(
+      { ...manifestFor(['b1']), media: [`${hash}.png`] },
+      {
+        b1: {
+          ...board('b1'),
+          cards: [
+            card('i', 'image', { src: `fenmyrmedia://media/${hash}.png` }),
+            card('v', 'video', { src: `fenmyrmedia://media/${hash}.png`, poster: `fenmyrmedia://media/${hash}.png` }),
+          ],
+        },
+      },
+      { [`${hash}.png`]: bytes },
+    );
+const addresses = (got: ReturnType<typeof imported>) =>
+  (got.boards[0]?.cards ?? []).flatMap(c => [rec(c).src, rec(c).poster]).filter(Boolean);
+const had = inMedia();
+for (const round of ['first', 'second']) {
+  const got = imported(await op('zipImport', { path: zipFile('picture.zip', withPicture(pic)) }));
+  assert.deepStrictEqual(
+    addresses(got),
+    Array(3).fill(`fenmyrmedia://media/${hash}.png`),
+    `${round}: it keeps its name`,
+  );
+  assert.deepStrictEqual(inMedia(), [...had, `${hash}.png`].sort(), `${round}: and is one file`);
+}
+const posing = imported(await op('zipImport', { path: zipFile('posing.zip', withPicture(randomBytes(5_000))) }));
+assert.ok(!addresses(posing).includes(`fenmyrmedia://media/${hash}.png`), 'a picture under a false name is renamed');
+assert.ok(fs.readFileSync(path.join(mediaDir, `${hash}.png`)).equals(pic), 'and the one that is here is as it was');
+for (const f of inMedia()) if (!had.includes(f)) fs.rmSync(path.join(mediaDir, f));
 
 // the parts that are not whole
 const odd = zipOf(manifestFor(['b1', 'b2']), {

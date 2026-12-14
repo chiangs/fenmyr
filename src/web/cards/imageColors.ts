@@ -50,5 +50,7 @@ export function pullColors(c: Card & { src?: string }) {
     });
     say(`I pulled ${picks.length} colours out of that image ✦`);
   };
+  // a picture kept as a file comes from another address, and a canvas it is drawn on can't be read without this
+  im.crossOrigin = 'anonymous';
   im.src = c.src ?? '';
 }

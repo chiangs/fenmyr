@@ -25,6 +25,7 @@ import { mdToHTML } from '../docs/docText.ts';
 import { docCard, ed, syncDoc } from '../docs/editor.ts';
 import { instantiate } from '../features/templateCards.ts';
 import { myTpls, useTemplate } from '../features/templates.ts';
+import { keptSrc } from '../media/keep.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
 import { stopPlacing } from '../tools/place.ts';
 import { cardEl } from '../ui/dom.ts';
@@ -121,7 +122,7 @@ async function fetchPicture(url: string): Promise<[string, number, number]> {
       t.src = src;
     }),
     w = 240;
-  return [src, w, Math.min(520, Math.round((w * h0) / w0)) + 16];
+  return [await keptSrc(src), w, Math.min(520, Math.round((w * h0) / w0)) + 16];
 }
 
 const viewAt = (): ViewAt => ({

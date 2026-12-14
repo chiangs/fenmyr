@@ -7,6 +7,7 @@ import { changeBoard } from '../library/boardWrites.ts';
 import { chirp, inChat, type SayAction, say } from '../myra/say.ts';
 import { settings } from '../settings/settings.ts';
 import { voiceMemoAct } from './devices.ts';
+import { dataOf } from './keep.ts';
 import { videoAct } from './video.ts';
 import { videoAudio } from './wav.ts';
 
@@ -78,7 +79,7 @@ export async function transcribe(c: Recording) {
   renderCard(c);
   let result: { transcript?: string; txNote: string };
   try {
-    const text = await Fenmyr.transcribe(c.type === 'video' ? await videoAudio(c) : src),
+    const text = await Fenmyr.transcribe(c.type === 'video' ? await videoAudio(c) : await dataOf(src)),
       transcript = (text || '').trim();
     result = { transcript, txNote: transcript ? '' : "I couldn't make out any words in that one." };
   } catch (e) {

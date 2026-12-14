@@ -11,6 +11,7 @@ import { save } from '../core/history.ts';
 import { session, stillOn } from '../core/state.ts';
 import { endEdit } from '../edit/editing.ts';
 import { cardIn, changeBoard, toTrayOf } from '../library/boardWrites.ts';
+import { keptSrc } from '../media/keep.ts';
 import { addVideo } from '../media/videoFile.ts';
 import { card } from '../model/boards.ts';
 import { removeSelected } from '../myra/helpers.ts';
@@ -180,13 +181,13 @@ export async function linkCard(url: string, at?: Point | null, toTray?: boolean)
   return c;
 }
 
-// images come in as data URLs, scaled down so boards stay light
+// images come in scaled down, so they stay light, and go to a file of their own
 // GIFs (and animated WebPs) keep their own file so they still move; PNGs stay PNGs so see-through parts stay see-through
 const MOVING = ['image/gif', 'image/webp', 'image/apng'];
 const MOVING_MAX = 12e6;
 
-export function imageFromFile(file: File) {
-  return new Promise<{ src: string; w: number; h: number }>(res => {
+const readImage = (file: File) =>
+  new Promise<{ src: string; w: number; h: number }>(res => {
     const fr = new FileReader();
     fr.onload = () => {
       const im = new Image();
@@ -207,6 +208,10 @@ export function imageFromFile(file: File) {
     };
     fr.readAsDataURL(file);
   });
+
+export async function imageFromFile(file: File) {
+  const im = await readImage(file);
+  return { ...im, src: await keptSrc(im.src) };
 }
 
 const imageCardFrom = async (f: File) => {

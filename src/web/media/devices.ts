@@ -14,6 +14,7 @@ import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { cardEl, esc } from '../ui/dom.ts';
 import { fmtT, live, PAUSE, PLAY, players, warmMic, warmT } from './audio.ts';
+import { keptSrc } from './keep.ts';
 import { addRecording, dropRecording } from './recordings.ts';
 import { offerToWrite, transcribe } from './transcribe.ts';
 import { privacy } from './video.ts';
@@ -198,11 +199,12 @@ async function record(c: VoiceMemoCard) {
       } catch (_e) {
         wave = Array(44).fill(0.3);
       }
-      const when = new Date();
+      const when = new Date(),
+        src = await keptSrc(url);
       Object.assign(c, {
         rec: false,
         paused: false,
-        src: url,
+        src,
         dur,
         wave,
         txNote: '',

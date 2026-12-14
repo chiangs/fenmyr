@@ -38,17 +38,37 @@ const holds = (file: string, bytes: Buffer) => {
   }
 };
 
+const touch = (file: string) => {
+  // it may be an old file nothing uses any more, which the next sweep would take before a board that names it is saved
+  const now = new Date();
+  fs.utimesSync(file, now, now);
+};
+
+/** A file just written to the media folder as `name`, which was called `old` where it came from and holds `hash`. When
+ *  `old` is the name its content gives it here, it goes by that one, and is dropped for the file of that name if there is
+ *  one. isNew: a file was made under the name it answers with, beside the one written. */
+export function adoptMedia(name: string, old: string, hash: string): { name: string; isNew: boolean } {
+  const ext = path.extname(old).slice(1);
+  if (old !== `${hash}.${ext}` || !Object.values(EXT_OF).includes(ext)) return { name, isNew: false };
+  const from = path.join(P.mediaDir, name),
+    to = path.join(P.mediaDir, old);
+  if (holds(to, fs.readFileSync(from))) {
+    touch(to);
+    fs.rmSync(from);
+    return { name: old, isNew: false };
+  }
+  fs.renameSync(from, to);
+  return { name: old, isNew: true };
+}
+
 /** Writes the file and answers with its address. A board drops its own copy for that address, so the file is on the disk
  *  and reads back the same before it has its name. */
 export function keepMedia(data: string): string {
   const { ext, bytes } = bytesIn(data),
     name = `${crypto.createHash('sha256').update(bytes).digest('hex')}.${ext}`,
     file = path.join(P.mediaDir, name);
-  if (holds(file, bytes)) {
-    // it may be an old file nothing uses any more, which the next sweep would take before a board that names it is saved
-    const now = new Date();
-    fs.utimesSync(file, now, now);
-  } else {
+  if (holds(file, bytes)) touch(file);
+  else {
     const tmp = `${file}.tmp`;
     fs.mkdirSync(P.mediaDir, { recursive: true });
     fs.writeFileSync(tmp, bytes, { flush: true });

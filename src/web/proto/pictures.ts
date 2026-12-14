@@ -5,6 +5,7 @@ import type { Ops } from '../../shared/ops.ts';
 import { pictureCost } from '../../shared/pictureSize.ts';
 import { type Box, union } from '../../shared/sketches.ts';
 import { session } from '../core/state.ts';
+import { dataOf } from '../media/keep.ts';
 import { cardEl } from '../ui/dom.ts';
 import { idOf, type SendItem } from './sketchSend.ts';
 import { sketchPictureSize, sketchSvg } from './sketchSvg.ts';
@@ -15,19 +16,6 @@ import { sketchPictureSize, sketchSvg } from './sketchSvg.ts';
 // had its pictures already. A picture that can't be read is left out without a word.
 type Sent = Pick<Ops['protoBuild']['args'], 'pictures' | 'unseen' | 'tooBig' | 'over'>;
 const MAX_BYTES = 3_000_000;
-
-const asData = (blob: Blob) =>
-  new Promise<string>((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => res(String(r.result));
-    r.onerror = () => rej(r.error);
-    r.readAsDataURL(blob);
-  });
-
-async function imageOf(src: string) {
-  if (src.startsWith('data:image/')) return src;
-  return asData(await (await fetch(src)).blob());
-}
 
 // Strokes as the canvas draws them. The board's colour is the paper because the pen's ink is chosen to read on it: light
 // ink on a dark board. The highlighter's blend is the mode's, so it multiplies on a light board and doesn't on a dark one.
@@ -104,7 +92,7 @@ const named = (c: Card) => calledBy(c) || c.id;
 
 // an item's picture, 'unseen' for a screen that isn't in view, or null when there is nothing to send
 async function pictureOf(c: SendItem): Promise<Shot | 'unseen' | null> {
-  if (c.type === 'image') return c.src ? shot(`image ${named(c)}`, await imageOf(c.src)) : null;
+  if (c.type === 'image') return c.src ? shot(`image ${named(c)}`, await dataOf(c.src)) : null;
   if (c.type === 'sketch') return shot(`sketch ${c.name || c.sketch.id}`, await strokesPicture(c.strokes));
   if (c.type === 'sketched' && c.container.type === 'section')
     return shot(`sketch ${named(c.container)}`, await strokesPicture(c.strokes));

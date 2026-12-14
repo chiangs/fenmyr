@@ -5,6 +5,7 @@ import { messageOf } from '../core/base.ts';
 import { save } from '../core/history.ts';
 import { byId, session, stillOn } from '../core/state.ts';
 import { cardIn, changeBoard } from '../library/boardWrites.ts';
+import { keptSrc } from '../media/keep.ts';
 import { DL } from '../myra/chat.ts';
 import { addMsg } from '../myra/chatLog.ts';
 import { chatOpen, myraOpen } from '../myra/chatWindow.ts';
@@ -19,11 +20,20 @@ import { onScreen } from '../wireframe/tilt.ts';
 type Spot = CardOf<'box'>;
 type Made = { id: string; url: string; svg: string };
 const textOf = (v: unknown) => (typeof v === 'string' ? v : '');
-// what Higgsfield or the drawing step sent back, one picture per spot
-const readMade = (list: unknown): Made[] =>
-  (Array.isArray(list) ? list : [])
+// What Higgsfield or the drawing step sent back, one picture per spot. It is not read as one of Myra's replies, whose
+// pictures each have a web address: a drawn one has none, and the whole list would be dropped.
+function readMade(raw: string): Made[] {
+  let list: unknown;
+  try {
+    const reply: unknown = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+    list = isRecord(reply) ? reply.images : [];
+  } catch {
+    return [];
+  }
+  return (Array.isArray(list) ? list : [])
     .filter(isRecord)
     .map(it => ({ id: textOf(it.id), url: textOf(it.url), svg: textOf(it.svg) }));
+}
 
 // ---------- filling image spots: Higgsfield photos (price check, then your yes) or free drawn illustrations ----------
 export const spotsIn = (cs: Card[]) => {
@@ -126,16 +136,16 @@ async function quoteFill(spots: Spot[]) {
 
 // The board can be left while the pictures come, so each lands on its card by board and id, open or not. A picture that
 // can't be fetched leaves its spot empty.
-async function placeImages(boardId: string, spots: Spot[], list: unknown, key: 'svg' | 'url') {
+async function placeImages(boardId: string, spots: Spot[], made: string, key: 'svg' | 'url') {
   const fetched: { id: string; src: string }[] = [];
-  for (const it of readMade(list)) {
+  for (const it of readMade(made)) {
     if (!spots.some(s => s.id === it.id)) continue;
     try {
       const src =
         key === 'svg'
           ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(it.svg)}`
           : await Fenmyr.fetchImage(it.url);
-      fetched.push({ id: it.id, src });
+      fetched.push({ id: it.id, src: await keptSrc(src) });
       // ignores on purpose: a picture that can't be fetched leaves its spot empty, and the host logs the failed call
     } catch (_e) {}
   }
@@ -164,14 +174,12 @@ async function makeFill(spots: Spot[]) {
   const boardId = session.board.id;
   const job = startJob({ kind: 'pictures', n: spots.length });
   try {
-    const r = parse(
-      await Fenmyr.higgsMake({
-        model: 'nano_banana_2',
-        style: styleHint(spots),
-        images: spots.map(c => ({ id: c.id, label: c.img ?? '', aspect: aspect(c) })),
-      }),
-    );
-    const placed = await placeImages(boardId, spots, r.images, 'url'),
+    const made = await Fenmyr.higgsMake({
+      model: 'nano_banana_2',
+      style: styleHint(spots),
+      images: spots.map(c => ({ id: c.id, label: c.img ?? '', aspect: aspect(c) })),
+    });
+    const placed = await placeImages(boardId, spots, made, 'url'),
       n = placed.length;
     job.end();
     say(
@@ -192,13 +200,11 @@ async function drawFill(spots: Spot[]) {
   const boardId = session.board.id;
   const job = startJob({ kind: 'pictures', n: spots.length });
   try {
-    const r = parse(
-      await Fenmyr.drawFill({
-        style: 'soft pastel, rounded, friendly, minimal',
-        images: spots.map(c => ({ id: c.id, label: c.img ?? '', w: Math.round(c.w), h: Math.round(c.h) })),
-      }),
-    );
-    const placed = await placeImages(boardId, spots, r.images, 'svg'),
+    const made = await Fenmyr.drawFill({
+      style: 'soft pastel, rounded, friendly, minimal',
+      images: spots.map(c => ({ id: c.id, label: c.img ?? '', w: Math.round(c.w), h: Math.round(c.h) })),
+    });
+    const placed = await placeImages(boardId, spots, made, 'svg'),
       n = placed.length;
     job.end();
     say(n ? `Drew ${n} ✦ (want real photos later? that's Higgsfield)` : "I couldn't draw those this time.");

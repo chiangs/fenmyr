@@ -22,7 +22,7 @@ type StripRule = {
   why: string;
 };
 
-// a video in the media folder here, or in this browser: neither means anything on another computer
+// a file in the media folder here, or a video in this browser: neither means anything on another computer
 const MEDIA_URL = /^fenmyrmedia:\/\/media\/([^/?#]+)$/;
 export const heldMedia = (card: Record<string, unknown>) =>
   typeof card.src === 'string' && (MEDIA_URL.test(card.src) || card.src.startsWith('idbmedia:'));
@@ -146,8 +146,10 @@ export function mediaUsed(boards: readonly Record<string, unknown>[]): string[] 
   for (const b of boards)
     for (const k of ['cards', 'tray'])
       for (const c of list(b[k])) {
-        const name = isRecord(c) ? mediaNameIn(c.src) : null;
-        if (name) names.add(name);
+        for (const src of isRecord(c) ? [c.src, c.poster] : []) {
+          const name = mediaNameIn(src);
+          if (name) names.add(name);
+        }
       }
   return [...names];
 }

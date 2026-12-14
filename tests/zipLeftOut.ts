@@ -22,6 +22,9 @@ const mk = (id: string, name: string, more: Record<string, unknown>) => ({
   tray: [],
   ...more,
 });
+// the picture and the video's still are files as well, and half a megabyte, so the size in the tick would show them
+const picture = `${'a'.repeat(64)}.png`,
+  still1 = `${'b'.repeat(64)}.jpg`;
 const secret = mk('t1', 'Private', {
   cards: [
     card('n', 'note', { text: 'Just a note' }),
@@ -32,8 +35,14 @@ const secret = mk('t1', 'Private', {
       excerpt: 'SECRET-EXCERPT',
       props: [['status', 'SECRET-PROP']],
     }),
-    card('i', 'image', { src: 'data:image/png;base64,AAAA', capture: { commit: 'abc123', dir: 'prototypes/x' } }),
-    card('vd', 'video', { src: `fenmyrmedia://media/${video}`, title: 'Clip', text: 'WORDS-SAID', dur: 2 }),
+    card('i', 'image', { src: `fenmyrmedia://media/${picture}`, capture: { commit: 'abc123', dir: 'prototypes/x' } }),
+    card('vd', 'video', {
+      src: `fenmyrmedia://media/${video}`,
+      poster: `fenmyrmedia://media/${still1}`,
+      title: 'Clip',
+      text: 'WORDS-SAID',
+      dur: 2,
+    }),
     card('bu', 'video', { src: 'beta/welcome.mp4', title: 'Welcome' }),
     card('c', 'canvas', { title: 'Inner', board: 't2' }),
   ],
@@ -59,6 +68,8 @@ const { page, app } = l;
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-left-'));
 const mediaDir = path.join(l.data, 'fenmyr', 'media');
 fs.writeFileSync(path.join(mediaDir, video), randomBytes(2_500_000));
+fs.writeFileSync(path.join(mediaDir, picture), randomBytes(700_000));
+fs.writeFileSync(path.join(mediaDir, still1), randomBytes(1_000));
 const originals = new Set(['t1', 't2', 'o']);
 const read = (file: string) => {
   const zip = openZip(new Uint8Array(fs.readFileSync(file)), true);
@@ -138,7 +149,11 @@ assert.strictEqual(cardOf(by.boards.t1, 'v').notIncluded, true, 'and says its te
 assert.strictEqual(cardOf(by.boards.t1, 'vd').src, `fenmyrmedia://media/${video}`, 'a video stays with videos ticked');
 assert.ok(by.zip.media[video]?.length === 2_500_000, 'and is in media/');
 assert.strictEqual(cardOf(by.boards.t1, 'bu').src, 'beta/welcome.mp4', 'a video bundled with the app is a reference');
-assert.deepStrictEqual(Object.keys(by.zip.media), [video], 'and adds nothing to media/');
+assert.deepStrictEqual(
+  Object.keys(by.zip.media).sort(),
+  [video, picture, still1].sort(),
+  'and adds nothing to media/, which has the picture and the still as well',
+);
 assert.deepStrictEqual(
   by.manifest.left,
   { videos: 0, chats: true, vaultText: 1, missingCanvases: 0 },
@@ -176,8 +191,12 @@ for (const word of ['DRAFT-SECRET', 'abc123', 'Plans/a.md', 'prototypes/inner'])
   assert.ok(!on.all.includes(word), `${word} still never goes`);
 for (const key of ['chatDraft', 'vaultAccess', 'kind', 'proto', 'capture', 'vault', 'path'])
   assert.ok(!on.all.includes(`"${key}":`), `"${key}" is never in the zip, ticked or not`);
-assert.deepStrictEqual(Object.keys(on.zip.media), [], 'with videos unticked media/ is empty');
-assert.deepStrictEqual(on.manifest.media, []);
+assert.deepStrictEqual(
+  Object.keys(on.zip.media),
+  [picture],
+  'with videos unticked media/ has the picture, and no still',
+);
+assert.deepStrictEqual(on.manifest.media, [picture]);
 const gone = cardOf(on.boards.t1, 'vd');
 assert.deepStrictEqual(
   [gone.src, gone.poster, gone.notIncluded],
@@ -215,7 +234,7 @@ assert.match(
   /1 video wasn't in the zip\./,
 );
 assert.strictEqual(
-  fs.readdirSync(mediaDir).length,
+  fs.readdirSync(mediaDir).filter(f => f.endsWith('.mp4')).length,
   2,
   'only the first zip had a video to copy in: the original and its copy',
 );

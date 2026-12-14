@@ -131,6 +131,18 @@ assert.strictEqual(byId(plain, 'bundled').src, 'beta/welcome.mp4', 'a video bund
 assert.strictEqual(videoCut.videos, 1, 'one video was left out, not the bundled one');
 assert.deepStrictEqual(mediaUsed([fullBoard, fullBoard]), ['a.mp4'], 'a video is listed once');
 assert.deepStrictEqual(mediaUsed([plain]), [], 'and none when they are left out');
+assert.deepStrictEqual(
+  mediaUsed([
+    board('b2', {
+      cards: [
+        card('p', 'image', { src: 'fenmyrmedia://media/p.png' }),
+        card('w', 'video', { src: 'fenmyrmedia://media/w.mp4', poster: 'fenmyrmedia://media/w.jpg' }),
+      ],
+    }),
+  ]).sort(),
+  ['p.png', 'w.jpg', 'w.mp4'],
+  'a picture and a video’s still are files too',
+);
 assert.strictEqual(mediaNameIn('fenmyrmedia://media/x.mp4'), 'x.mp4');
 assert.strictEqual(mediaNameIn('https://example.com/media/x.mp4'), null);
 
