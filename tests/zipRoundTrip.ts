@@ -340,7 +340,7 @@ const decoy = path.join(mediaDir, 'nobody-uses-this.webm');
 fs.writeFileSync(decoy, 'x');
 const old = new Date(Date.now() - 3 * 86400 * 1000);
 for (const f of fs.readdirSync(mediaDir)) fs.utimesSync(path.join(mediaDir, f), old, old);
-sweepMedia();
+sweepMedia([]);
 assert.ok(!fs.existsSync(decoy), 'a video no board uses is swept once it is old');
 assert.ok(fs.existsSync(path.join(mediaDir, copyOfVideo)), 'an imported video is still there after sweepMedia() runs');
 assert.ok(fs.existsSync(path.join(mediaDir, video)), 'and so is the first');
