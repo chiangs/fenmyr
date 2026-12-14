@@ -456,7 +456,9 @@ html.native .home-in { padding-top: 40px; }
 .tile-meta { display: flex; align-items: center; gap: 6px; padding: 12px 6px 4px; flex-wrap: wrap; }
 .tile-meta b { font: 700 15px/1.2 var(--font); letter-spacing: -.01em; flex: 1 1 100%; min-width: 0; }
 .tile-meta small { font-size: 12px; color: var(--ink-soft); flex: 1; }
-.tile:hover .f-btn { display: block; }
+.tile-name { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tile-name b { flex: 0 1 auto; }
+.tile-repo { display: grid; flex: none; color: var(--ink-soft); }
 .tile .f-btn { font-size: 14px; }
 /* a project tile: its color, with its folders listed like tabs */
 .tile.project .tile-art { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px; padding: 16px; }
@@ -700,8 +702,9 @@ body:has(.stage.doc-open) .shapepick { --vitre-shown: 0; box-shadow: none; point
 /* and presses where the bar was reach the doc; her bubble and chat set their own, and her timer still takes them */
 body:has(.stage.doc-open) :is(.dock, .dock #myra) { pointer-events: none; }
 body:has(.stage.doc-open) .dock .timer-chip { pointer-events: auto; }
-/* on the All projects pages the board tools hide; Myra stays to help organize */
-body:has(.stage.at-home) .tools, body:has(.stage.at-home) .box[data-box="zoom"], .stage.at-home .selbar, body:has(.stage.at-home) .shapepick { display: none; }
+/* Home is about the projects, so what belongs to the open board hides: its tools and every widget but the Boards panel.
+   Myra stays to help organize. The phone has no widgets, only sheets that a person opens. */
+body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home) .shapepick, body:not(.phone):has(.stage.at-home) :is(#tray, .box[data-box]:not([data-box="boards"])) { display: none; }
 .sub-boards { margin-left: 16px; padding-left: 8px; border-left: 1.5px dashed var(--sub-line); display: flex; flex-direction: column; gap: 1px; }
 .sub-boards .board-row { font-size: 13px; }
 /* full-page docs: keep the bar clear of the floating boxes on the left */
@@ -1190,7 +1193,10 @@ body.calm #goo.hopping { animation: none; }
 .f-btn { width: 26px; height: 26px; padding: 0; border-radius: var(--pill-r); corner-shape: squircle; place-items: center; flex: none; color: var(--ink-soft); font-size: 0; }
 .f-btn svg.ico.ico { width: 16px; height: 16px; }   /* these buttons have font-size 0, which would shrink an icon sized in em to nothing */
 .f-btn:hover { background: var(--blush); color: var(--ink); }
-.node-head:hover > .f-btn, .tile:hover .f-btn { display: grid; }
+.node-head:hover > .f-btn { display: grid; }
+/* a tile keeps its button's room all the time, and no taller than the line it is on, so nothing moves when it shows */
+.tile .f-btn { display: grid; visibility: hidden; margin: -8px 0; }
+.tile:hover .f-btn { visibility: visible; }
 .f-btn[data-a="del"]:hover { color: var(--danger); }
 .tile .f-btn { width: 30px; height: 30px; } .tile .f-btn svg.ico.ico { width: 17px; height: 17px; }
 /* a row stays the same height with or without its buttons, so hovering never moves what's below */

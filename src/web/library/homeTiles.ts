@@ -79,6 +79,21 @@ export function tile(
   return t;
 }
 
+/** The sign after a project's name that it has a repo. It says nothing about what waits there, as the sidebar's does. */
+export function markLinked(t: HTMLElement, root: string) {
+  const name = child(t, '.tile-meta b'),
+    row = document.createElement('span'),
+    sign = document.createElement('span');
+  row.className = 'tile-name';
+  sign.className = 'tile-repo';
+  sign.title = `Linked to the repo ${root.split('/').pop() ?? root}`;
+  sign.setAttribute('role', 'img');
+  sign.setAttribute('aria-label', sign.title);
+  sign.innerHTML = Icon('git-branch', { size: 13 });
+  name.replaceWith(row);
+  row.append(name, sign);
+}
+
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 // The line under the title of a level with nothing in it, which says how to fill it: the tile below, and the command that
