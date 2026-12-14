@@ -2,6 +2,8 @@ import type { Board } from '../../shared/model.ts';
 import { $ } from '../core/dom.ts';
 import { myraOpen } from '../myra/chatWindow.ts';
 import { dockReset, gooFrom, hopFrom, wonderIfEmpty } from '../myra/perch.ts';
+import { renderGitBar } from '../repo/gitbar.ts';
+import { startSync } from '../repo/sync.ts';
 import { heightGrip } from '../settings/panelHeights.ts';
 import { applyLayout } from '../settings/widgets.ts';
 import { applyBoxes } from '../ui/boxes.ts';
@@ -22,9 +24,7 @@ import {
   type Pane,
   STRIP,
 } from './fit.ts';
-import { renderGitBar } from './gitbar.ts';
 import { dragOverFrame, renderPreview } from './preview.ts';
-import { startSync } from './sync.ts';
 
 // A prototype board's screen: Myra's chat docked on the left and always open, then the preview, the code and the
 // canvas. The canvas is the ordinary board, moved into its column, so everything on it works as on any other board.
@@ -101,11 +101,6 @@ function build() {
   el.id = 'proto';
   el.innerHTML = `<div class="pr-row">${panes}</div><div class="pr-div" data-d="chat"></div><div class="pr-chat" id="prChat"></div>`;
   document.body.appendChild(el);
-  // the git bar lives in Myra's chat, between the thread and the input's height grip; off a prototype board it's hidden
-  const git = document.createElement('div');
-  git.className = 'pr-git';
-  git.id = 'prGit';
-  $('mcList').after(git);
   el.addEventListener('click', e => {
     const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-fold], [data-open]') : null;
     const p = FOLD_ORDER.find(x => x === (t?.dataset.fold ?? t?.dataset.open));
@@ -315,7 +310,7 @@ export function showProto(b: Board) {
   if (on) {
     place();
     renderDockHead(b);
-    void renderGitBar(b);
+    void renderGitBar();
     void renderCode(b);
     // a build that landed while another board was open is checked now
     void renderPreview(b).then(() => checkNewest());

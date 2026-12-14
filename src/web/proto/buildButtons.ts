@@ -9,13 +9,13 @@ import { addMsg, chatLog, focusMsg, pushMsg, redrawMsgs, showAdded } from '../my
 import { noEmoji } from '../myra/replyText.ts';
 import { type SayAction, say } from '../myra/say.ts';
 import { noteHeard, noteStatus, startJob } from '../myra/status.ts';
-import { rootOf } from '../repo/codeFolder.ts';
+import { placeOf, rootOf } from '../repo/codeFolder.ts';
+import { askCommit } from '../repo/gitActions.ts';
+import { renderGitBar } from '../repo/gitbar.ts';
 import { focusBlock, keptBuild, recordIn, recordOf, redrawBlock, undone } from './buildRecord.ts';
 import { runningBuild } from './buildSlot.ts';
 import { hostBusy, stillBuilding } from './buildWait.ts';
 import { renderCode } from './code.ts';
-import { askCommit } from './gitActions.ts';
-import { renderGitBar } from './gitbar.ts';
 import { renderPreview } from './preview.ts';
 import { sendTries } from './triesAsk.ts';
 
@@ -36,7 +36,7 @@ const newestBuild = (b: Prototype) => {
 /** The code, the git bar and the preview catch up with the folder, when a prototype is open. */
 export async function refreshPanes() {
   if (session.board?.kind !== 'prototype') return;
-  await Promise.all([renderCode(session.board), renderGitBar(session.board), renderPreview(session.board)]);
+  await Promise.all([renderCode(session.board), renderGitBar(), renderPreview(session.board)]);
 }
 
 async function undo(b: Prototype, root: string, snapshot: string, build: string | undefined) {
@@ -137,7 +137,7 @@ export function commitButton(a: Commit): SayAction | null {
     label: 'Commit',
     cls: 'next',
     held: () => stillBuilding(b, 'commit'),
-    run: () => askCommit(b, a.message),
+    run: () => askCommit(placeOf(b), a.message),
   };
 }
 

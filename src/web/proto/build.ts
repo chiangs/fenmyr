@@ -10,7 +10,8 @@ import { react } from '../myra/react.ts';
 import { askToName } from '../myra/sketchAsk.ts';
 import { noteHeard, noteStatus, startJob } from '../myra/status.ts';
 import { addStoppable } from '../myra/stop.ts';
-import { rootOf } from '../repo/codeFolder.ts';
+import { placeOf, rootOf } from '../repo/codeFolder.ts';
+import { beforeBuild } from '../repo/sync.ts';
 import { buildBriefs } from './brief.ts';
 import { refreshPanes } from './buildButtons.ts';
 import { checkComing, checkNewest } from './buildCheck.ts';
@@ -35,7 +36,6 @@ import { offerLook } from './keepLook.ts';
 import { picturesOf } from './pictures.ts';
 import { previewErrors } from './preview.ts';
 import { sketchesSent } from './sketchSend.ts';
-import { beforeBuild } from './sync.ts';
 
 // Myra's "build": a request waits its turn behind any build running or waiting, then the host writes the code with
 // Claude Code while the build's block in its prototype's chat grows a line per file, then the block says how it went,
@@ -59,7 +59,7 @@ export async function startBuild(
   const { vibe, tries } = opts;
   // pulling under a build that runs or waits would change its files
   if (!opts.synced && !building()) {
-    return beforeBuild(b, { request, vibe }, () => startBuild(request, cards, { synced: true, vibe, tries }));
+    return beforeBuild(placeOf(b), { request, vibe }, () => startBuild(request, cards, { synced: true, vibe, tries }));
   }
   // the board's own rules and design go as guides, so the builder isn't given them again among the cards
   const sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),

@@ -6,10 +6,10 @@ import { refreshBoards } from '../library/rowMenu.ts';
 import { boardsIn, saveLib } from '../library/tree.ts';
 import { say } from '../myra/say.ts';
 import { hostBusy } from '../proto/buildWait.ts';
-import { renderGitBar } from '../proto/gitbar.ts';
 import { openColumn } from '../proto/layout.ts';
 import { askGit } from './askGit.ts';
 import { rootOf } from './codeFolder.ts';
+import { renderGitBar } from './gitbar.ts';
 
 // A prototype board and its code, copied into a prototyping folder of another project. The original stays.
 async function copyBoard(id: string, into: Folder, to: Project) {
@@ -57,10 +57,10 @@ type Prototype = Extract<Board, { kind: 'prototype' }>;
 
 async function commitCopy(b: Prototype, root: string, message: string) {
   try {
-    const done = await Fenmyr.gitCommit({ root, dir: b.proto.dir, message });
+    const done = await Fenmyr.gitCommit({ root, scope: { kind: 'prototype', dir: b.proto.dir }, message });
     if (done.kind === 'busy') return hostBusy('commit');
     say('Committed. This version is in the history now ✦', 4000);
-    void renderGitBar(b);
+    void renderGitBar();
   } catch (e) {
     failed(e);
   }

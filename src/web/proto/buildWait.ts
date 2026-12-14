@@ -19,8 +19,10 @@ export function hostBusy(verb: Verb) {
 }
 
 /** True, once she has said so, while a build runs or waits in this prototype's repo. Nothing is changed. */
-export function stillBuilding(b: Board, verb: Verb) {
-  const root = rootOf(b);
+export const stillBuilding = (b: Board, verb: Verb) => stillBuildingIn(rootOf(b), verb);
+
+/** The same for a repo, wherever in its project it was asked. */
+export function stillBuildingIn(root: string | null, verb: Verb) {
   if (!root || !busyIn(root)) return false;
   waitsForBuild(verb);
   return true;

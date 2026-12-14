@@ -43,7 +43,10 @@ const asks = (root: string, dir: string) => ({
     ),
   remove: () => page.evaluate(({ root, dir }) => window.Fenmyr.protoRemove({ root, dir }), { root, dir }),
   commit: () =>
-    page.evaluate(({ root, dir }) => window.Fenmyr.gitCommit({ root, dir, message: 'Save' }), { root, dir }),
+    page.evaluate(
+      ({ root, dir }) => window.Fenmyr.gitCommit({ root, scope: { kind: 'prototype', dir }, message: 'Save' }),
+      { root, dir },
+    ),
   build: () =>
     page.evaluate(
       ({ root, dir }) =>
