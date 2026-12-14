@@ -73,6 +73,14 @@ function read(expression: string, context: Context): unknown {
     next();
     if (token === 'startsWith') return String(args[0]).toLowerCase().startsWith(String(args[1]).toLowerCase());
     if (token === 'cancelled') return false;
+    if (token === 'failure') {
+      const needs = lookup(context, 'needs');
+      return (
+        typeof needs === 'object' &&
+        needs !== null &&
+        Object.values(needs).some(n => lookup({ n }, 'n.result') === 'failure')
+      );
+    }
     if (token === 'always') return true;
     if (token === 'fromJSON') return JSON.parse(String(args[0]));
     throw new Error(`${expression}: no function ${token}`);
@@ -137,7 +145,7 @@ function jobsRun(
   for (const [id, { needs, condition, matrix }] of jobs) {
     const plan = { result: ran.has('plan') ? 'success' : 'skipped', outputs: ran.has('plan') ? outputs : {} };
     const context: Context = { github, needs: { plan } };
-    const seesStatus = condition !== null && /\b(always|cancelled)\(/.test(condition);
+    const seesStatus = condition !== null && /\b(always|cancelled|failure)\(/.test(condition);
     const blocked = !seesStatus && !needs.every(n => ran.has(n));
     if (!blocked && (condition === null || evaluate(condition, context))) ran.set(id, partsOf(matrix, context));
   }
@@ -236,9 +244,36 @@ const electron = fs
   .flatMap(f => installsElectron(fs.readFileSync(path.join(WORKFLOWS, f), 'utf8')).map(id => `${f} ${id}`));
 assert.deepStrictEqual(electron, ['ci.yml install'], "only the install job installs Arch's electron package");
 
+// The nightly Stress run is red when a part is, and nobody reads a scheduled run, so its `tell` job is what makes someone
+// know. A red scheduled run must reach it, a green or a manual one must not, and it must ask for the artifacts the parts
+// write and be able to reach the repository, since it has no checkout.
+const stress = readJobs(fs.readFileSync(path.join(WORKFLOWS, 'stress.yml'), 'utf8'));
+assert.deepStrictEqual([...stress.keys()], ['stress', 'tell'], 'the jobs of the Stress workflow');
+const tell = stress.get('tell');
+assert.deepStrictEqual(tell?.needs, ['stress'], 'tell waits for the parts');
+const tells = (event_name: string, result: string) =>
+  evaluate(tell?.condition ?? 'false', { github: { event_name }, needs: { stress: { result } } });
+assert.ok(tells('schedule', 'failure'), 'a nightly run with a red part opens the issue');
+assert.ok(!tells('schedule', 'success'), 'a green nightly run does not');
+assert.ok(!tells('workflow_dispatch', 'failure'), 'a manual run is watched by whoever started it');
+const written =
+  /uses: actions\/upload-artifact@\S+\s+if: failure\(\)\s+with:\s+name: (stress-failed-)\$\{\{ matrix\.part \}\}/;
+assert.ok(
+  written.test(stress.get('stress')?.lines.join('\n') ?? ''),
+  'each part uploads stress-failed-<part> when it fails',
+);
+const tellText = tell?.lines.join('\n') ?? '';
+assert.match(tellText, /pattern: stress-failed-\*/, 'tell downloads what the parts upload');
+assert.match(
+  tellText,
+  /\bGH_REPO: \$\{\{ github\.repository \}\}/,
+  'gh is told the repository, as there is no checkout to read it from',
+);
+assert.match(tellText, /issues: write/, 'tell may write the issue');
+
 // A matrix job's parts run side by side, so a cache key or an artifact name that doesn't name the part is written by
 // every part at once: the artifact upload fails, and one part restores another's screenshots.
-for (const [id, { matrix, lines }] of jobs) {
+for (const [id, { matrix, lines }] of [...jobs, ...stress]) {
   if (matrix === null) continue;
   const keys = lines.filter(l => /^\s+key:/.test(l));
   const artifacts = lines.flatMap((l, i) =>
