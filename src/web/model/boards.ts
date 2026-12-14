@@ -329,7 +329,7 @@ export const TEMPLATES: Record<string, () => Starter> = {
         color: 'butter',
         myra: true,
         w: 260,
-        h: 170,
+        h: 210,
       }),
     ],
     tray: [

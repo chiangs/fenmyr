@@ -141,7 +141,7 @@ export function workshopPlanning(card: Make) {
       x: 0,
       y: 30,
       w: 300,
-      h: 340,
+      h: 360,
       r: 1.5,
       title: 'Myra’s how-to',
       body: HOW_TO,

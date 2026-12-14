@@ -165,7 +165,7 @@ export function flowChart(card: Make, mint: Mint) {
   const { note, wire } = kit(card, mint);
   const col = { a: 0, b: 340, c: 680, d: 1020 },
     // each row is a line the middles of its notes sit on, so the wires along it run level whatever the notes' heights
-    row = { top: 175, middle: 535, bottom: 805 },
+    row = { top: 175, middle: 550, bottom: 805 },
     at = (x: number, mid: number, h: number) => ({ x, y: mid - h / 2, h });
   // who does a step: the person, or the app
   const you = 'You',
@@ -225,40 +225,40 @@ export function flowChart(card: Make, mint: Mint) {
     }),
     tip(
       col.a,
-      265,
+      262,
       240,
-      150,
+      172,
       'Flow wires',
       'Every wire here is Flow, so each ends in an arrowhead. To make your own, select a wire, then Kind, then Flow.',
     ),
     tip(
       col.b + 5,
-      265,
+      262,
       190,
-      150,
+      172,
       'Which way it goes',
       'Select the Try again wire and press Flip: the arrowhead moves to the other end.',
     ),
     tip(
       870,
-      -85,
+      -100,
       240,
-      140,
+      155,
       'Optional steps',
       'A dashed wire leads to a step you can skip. Select a wire and press Dashed.',
     ),
     tip(
       col.b,
-      675,
+      680,
       240,
-      150,
+      172,
       'Words on a wire',
       'Yes and No are words on the wires. Select a wire and press Label, or double-click it, to type your own.',
     ),
     myra(
       card,
       col.d,
-      row.middle - 40,
+      row.middle - 55,
       380,
       'Follow the arrowheads from Start to End. Signal? has two ways out, and Try again loops back so nobody gets stuck.\n\nA step is filled in the same way each time: Title is what happens, Label who does it, Body the details. I skip notes tagged #ignore when I build.\n\nAsk me to add steps, or to turn your own notes into a flow, and I’ll draw the wires as Flow.',
       [IGNORE_TAG],
