@@ -1,5 +1,5 @@
-// A build on a new process board with one step of the person's own says it skipped Myra's notes and the example step,
-// which all start tagged #ignore, on the line after the one that says what was read, marked done. After a restart the block
+// A build on a new process board with one step of the person's own says it skipped Myra's notes and the two steps
+// beside them, which all start tagged #ignore, on the line after the one that says what was read, marked done. After a restart the block
 // still says so, and the board file keeps the count. With a stand-in builder in a temp repo.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
@@ -17,8 +17,9 @@ const { work, repo } = freshRepo('fenmyr-skipped-');
 const git = (...args: string[]) =>
   execFileSync('git', ['-C', repo, '-c', 'user.name=T', '-c', 'user.email=t@e.st', ...args]).toString();
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-skipped-data-'));
-// Myra's notes, and the example step beside the one that says what to put on the board
-const SAID = `Skipped ${PROCESS_NOTES.length + 1} notes tagged #ignore`;
+// Myra's notes, and the two steps beside the one that says what to put on the board: what each part is for, and the example
+const SKIPPED = PROCESS_NOTES.length + 2;
+const SAID = `Skipped ${SKIPPED} notes tagged #ignore`;
 
 const flow = `${JSON.stringify({
   v: 1,
@@ -111,7 +112,7 @@ try {
   type Saved = { chat?: { acts?: { kind: string; skipped?: number }[] }[] };
   const saved: Saved = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', `${id}.json`), 'utf8'));
   const kept = (saved.chat ?? []).flatMap(m => m.acts ?? []).find(a => a.kind === 'build');
-  assert.strictEqual(kept?.skipped, PROCESS_NOTES.length + 1, 'and the board file keeps the count');
+  assert.strictEqual(kept?.skipped, SKIPPED, 'and the board file keeps the count');
   assert.deepStrictEqual(l.errors, [], 'no errors');
   console.log('SKIPPED NOTES BUILD OK');
 } finally {
