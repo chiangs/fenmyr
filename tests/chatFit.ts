@@ -8,6 +8,7 @@
 import assert from 'node:assert';
 import { askStandIn } from './support/askStandIn.ts';
 import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
 
 type Note = {
   id: string;
@@ -88,10 +89,14 @@ const ask = (q: string) =>
   page.evaluate(async q => {
     await window.__fenmyr.ask(q);
   }, q);
-const open = (id: string) =>
-  page.evaluate(async id => {
+// the chat is drawn for the new board on a timer of its own, just after the board has opened, so its lines are still the
+// last board's until that has run
+const open = async (id: string) => {
+  await page.evaluate(async id => {
     await window.__fenmyr.openBoard(id);
   }, id);
+  await quiet(page, { motion: false });
+};
 
 type Shown = { head: string; lines: string[]; marks: string[] };
 const boxes = (): Promise<Shown[]> =>

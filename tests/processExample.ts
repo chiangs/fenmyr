@@ -1,12 +1,12 @@
-// A new process board shows how to fill in a step, on a real note beside the one that says what to put on the board: its
-// Label, Title and Body filled in, tagged #ignore, so a build leaves it out until its tag is taken off. Myra's own notes
-// start with the tag too, on a screens board as on a process board. A screens board has no example. Taking the tag off
+// A new process board shows how to fill in a step, on two real notes beside the one that says what to put on the board: what
+// each part is for, and under it an example with its Label, Title and Body filled in. Both are tagged #ignore, so a build
+// leaves each out until its tag is taken off. Myra's own notes start with the tag too, on a screens board as on a process board. A screens board has no example. Taking the tag off
 // in the app puts the note among the cards a build is sent, and putting it back takes it out again. The selection bar's
 // Label button says what the Label is for on a note of a process prototype, and nothing more on a screens prototype
 // or an ordinary board.
 import assert from 'node:assert';
 import fs from 'node:fs';
-import { PROCESS_EXAMPLE, PROCESS_NOTES, WELCOME_NOTES } from '../src/web/proto/welcomeWords.ts';
+import { PROCESS_EXAMPLE, PROCESS_KEY, PROCESS_NOTES, WELCOME_NOTES } from '../src/web/proto/welcomeWords.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
@@ -108,14 +108,21 @@ try {
       ['HR', 'Compares the details with our records, takes 3 days', ['ignore'], 220],
     );
   });
-  await c.check(
-    'it stands right of the note on what to put on the board, at its top and a column’s gap from it',
-    async () => {
-      const [example, beside] = [await byTitle(PROCESS_EXAMPLE.title), await byTitle('What to put on the board')];
-      assert.strictEqual(example.y, beside.y);
-      assert.strictEqual(example.x, beside.x + beside.w + 40);
-    },
-  );
+  await c.check('above it a card says what each part is for, in the part itself, and is tagged too', async () => {
+    const key = await byTitle('What happens');
+    assert.match(key.label ?? '', /^Who does it/);
+    assert.match(key.body ?? '', /^The details, and how long it takes\./);
+    assert.deepStrictEqual(key.tags, ['ignore']);
+  });
+  await c.check('they stand right of the note on what to put on the board, from its top down', async () => {
+    const [key, example, beside] = [
+      await byTitle(PROCESS_KEY.title),
+      await byTitle(PROCESS_EXAMPLE.title),
+      await byTitle('What to put on the board'),
+    ];
+    assert.deepStrictEqual([key.x, key.y], [beside.x + beside.w + 40, beside.y]);
+    assert.deepStrictEqual([example.x, example.y], [key.x, key.y + PROCESS_KEY.h + 40]);
+  });
   await c.check('it shows its Label and its tag’s chip, and no note is cut off', async () => {
     const example = await byTitle(PROCESS_EXAMPLE.title);
     const drawn = await page.evaluate(id => {

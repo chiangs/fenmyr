@@ -225,9 +225,9 @@ try {
     { repo },
   );
 
-  // the stamp, three notes and two docs, and on a process board the example step too
+  // the stamp, three notes and two docs, and on a process board the two steps beside them too
   const NEW = 6,
-    NEW_PROCESS = NEW + 1;
+    NEW_PROCESS = NEW + 2;
 
   // At the window every test opens in, the board's column is 342 px and the widgets cover nearly all of it, so the code
   // column folds and the cards fit the room that leaves, at a zoom that can be read.
@@ -294,13 +294,13 @@ try {
     );
   }
 
-  // a process made from a rough one: its sections and steps come beside Myra's notes and clear of the example step, and
+  // a process made from a rough one: its sections and steps come beside Myra's notes and clear of the steps beside them, and
   // everything is in view
   await resize(2200, 900);
   await prototypeFrom('From a process', ['Sponsor', 'Contractor'], 'rough');
   const BROUGHT = ['Sponsor', 'Contractor', 'Ask', 'Check', 'Fill in', 'Decide'];
   assertAllInView(await look(), 'a process made from a rough one', NEW_PROCESS + BROUGHT.length);
-  await c.check('what a process board brings overlaps neither Myra’s notes nor the example step', async () => {
+  await c.check('what a process board brings overlaps neither Myra’s notes nor the steps beside them', async () => {
     const cards = await page.evaluate(() => window.__fenmyr.curBoard().cards.map(x => ({ ...x })));
     const said = (x: (typeof cards)[number]) => (x.type === 'section' ? x.name : x.type === 'note' ? x.body : '') ?? '';
     const [came, mine] = [cards.filter(x => BROUGHT.includes(said(x))), cards.filter(x => !BROUGHT.includes(said(x)))];

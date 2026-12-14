@@ -309,7 +309,7 @@ await c.check('only the side notes and Myra’s how-to name a control, and each 
   const myra = FLOW.cards.find(isMyra);
   assert.ok(myra && isIgnored(myra), 'Myra’s how-to is tagged #ignore');
   const how = myra ? textOf(myra) : '';
-  assert.ok(/Title is what happens, Label who does it, Body the details/.test(how), 'it says how a step is filled in');
+  assert.ok(/Label is who does it, Title what happens, Body the details/.test(how), 'it says how a step is filled in');
   assert.ok(how.includes('#ignore'), 'and that she skips notes tagged #ignore');
 });
 

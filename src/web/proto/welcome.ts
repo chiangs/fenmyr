@@ -10,7 +10,7 @@ import { session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { fitPanel } from '../ui/toolbarConfig.ts';
 import { crowdedOut, foldColumn } from './layout.ts';
-import { PROCESS_EXAMPLE, type WelcomeNote, welcomeFor } from './welcomeWords.ts';
+import { PROCESS_EXAMPLE, PROCESS_KEY, type WelcomeNote, welcomeFor } from './welcomeWords.ts';
 
 // A new prototype board's first cards: Myra's notes on how to start, for screens or for a process (welcomeWords.ts), and
 // her, bouncing on the first one. Ordinary cards, so people move, edit or delete them like any other.
@@ -59,26 +59,19 @@ export const guideCards = (x: number, y: number, kind?: Proto['kind'], w = W): C
   ];
 };
 
-// The example step of a new process board stands right of the note on what to put on the board, level with its top, at the
-// column's gap from it
+// A new process board shows a step twice, right of the note on what to put on the board and at the column's gap from it:
+// what each part is for, level with the note's top, and an example filled in under it
 const EXAMPLE_NOTE = 1;
 const EXAMPLE_X = LEFT + W + GAP;
-const exampleY = (notes: readonly WelcomeNote[]) => topOf(notes, EXAMPLE_NOTE);
+const keyY = (notes: readonly WelcomeNote[]) => topOf(notes, EXAMPLE_NOTE);
+const exampleY = (notes: readonly WelcomeNote[]) => keyY(notes) + PROCESS_KEY.h + GAP;
 // a process board's notes are too tall for its rules and design cards to stand under them and still fit a 1440 x 900 window
 // at a zoom that can be read, so they stand under its example step, as wide as it is
 const belowExample = (notes: readonly WelcomeNote[]) => [EXAMPLE_X, exampleY(notes) + PROCESS_EXAMPLE.h + GAP] as const;
-const exampleCard = (notes: readonly WelcomeNote[]) =>
-  card('note', {
-    x: EXAMPLE_X,
-    y: exampleY(notes),
-    w: PROCESS_EXAMPLE.w,
-    h: PROCESS_EXAMPLE.h,
-    r: PROCESS_EXAMPLE.r,
-    label: PROCESS_EXAMPLE.label,
-    title: PROCESS_EXAMPLE.title,
-    body: PROCESS_EXAMPLE.body,
-    tags: [...PROCESS_EXAMPLE.tags],
-  });
+const exampleCards = (notes: readonly WelcomeNote[]) => [
+  card('note', { ...PROCESS_KEY, x: EXAMPLE_X, y: keyY(notes), tags: [...PROCESS_KEY.tags] }),
+  card('note', { ...PROCESS_EXAMPLE, x: EXAMPLE_X, y: exampleY(notes), tags: [...PROCESS_EXAMPLE.tags] }),
+];
 
 export function prototypeWelcome(kind?: Proto['kind']): Card[] {
   const { notes } = welcomeFor(kind);
@@ -97,7 +90,7 @@ export function prototypeWelcome(kind?: Proto['kind']): Card[] {
         ...(label ? { label } : {}),
       }),
     ),
-    ...(kind === 'process' ? [exampleCard(notes)] : []),
+    ...(kind === 'process' ? exampleCards(notes) : []),
     card('stamp', {
       x: LEFT - 34,
       y: STAMP_TOP,
