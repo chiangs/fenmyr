@@ -10,6 +10,7 @@ import path from 'node:path';
 import type { ChatMsg } from '../src/shared/chat.ts';
 import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
+import { eventually, eventuallyFind } from './support/eventually.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 
@@ -141,7 +142,8 @@ try {
   assert.deepStrictEqual((await last())?.buttons, [], 'a clean build offers no fix');
   assert.strictEqual(await lastLine(), 'Preview runs · no errors', 'a clean build passes');
   assert.strictEqual((await last())?.marks.at(-1), 'done', 'and its line is marked done');
-  assert.deepStrictEqual(checkOf(records().at(-1)), { kind: 'ran', count: 0, errors: [] }, 'and its file keeps it');
+  // the block shows the check as soon as the board holds it, and the file has it once the host has written it
+  await eventually(() => checkOf(records().at(-1)), { kind: 'ran', count: 0, errors: [] }, { label: 'its file' });
   assert.strictEqual(await page().evaluate(() => Reflect.get(window, 'saves')), 1, 'the check is one write');
   assert(
     await page().evaluate(() =>
@@ -151,7 +153,7 @@ try {
     ),
     'and it draws only the block again',
   );
-  assert.strictEqual(await heard(), 'Checkout’s preview runs with no errors', 'a screen reader hears it');
+  await eventually(heard, 'Checkout’s preview runs with no errors', { label: 'what a screen reader hears' });
 
   await open('one');
   await open('pb');
@@ -166,12 +168,12 @@ try {
   assert.strictEqual(await lastLine(), 'Preview runs · 2 errors: boom-one', 'errors are counted, the first shown');
   assert.strictEqual((await last())?.marks.at(-1), 'bad', 'and marked as gone wrong');
   assert.deepStrictEqual((await last())?.buttons, ['Fix the errors'], 'errors offer a fix');
-  assert.deepStrictEqual(
-    checkOf(records().at(-1)),
+  await eventually(
+    () => checkOf(records().at(-1)),
     { kind: 'ran', count: 2, errors: ['boom-one', 'boom-two'] },
-    'and its file keeps them',
+    { label: 'its file' },
   );
-  assert.strictEqual(await heard(), 'Checkout’s preview runs with 2 errors', 'a screen reader hears them');
+  await eventually(heard, 'Checkout’s preview runs with 2 errors', { label: 'what a screen reader hears' });
 
   standIn.answer({ say: 'I’ll look at them.' }, 1500);
   await page().locator('#mcList .mc-msg.bare button', { hasText: 'Fix the errors' }).last().click();
@@ -204,13 +206,13 @@ try {
   await checked('a build the bundler refuses is checked');
   assert.match(await lastLine(), /^The preview couldn’t be built: \S/, 'a build the bundler refuses says so');
   assert.deepStrictEqual((await last())?.buttons, ['Fix the errors'], 'and offers a fix');
-  assert.strictEqual(checkOf(records().at(-1))?.kind, 'unbuilt', 'and its file keeps it');
-  assert.strictEqual(await heard(), 'Checkout’s preview couldn’t be built', 'a screen reader hears it');
+  await eventually(() => checkOf(records().at(-1))?.kind, 'unbuilt', { label: 'its file' });
+  await eventually(heard, 'Checkout’s preview couldn’t be built', { label: 'what a screen reader hears' });
 
   await l.close();
   ({ l, standIn } = await start());
   await open('pb');
-  const after = await blocks();
+  const after = await eventuallyFind(blocks, bs => (bs.length === 4 ? bs : undefined), { label: 'the four blocks' });
   assert.match(
     after.at(-1)?.lines.at(-1) ?? '',
     /^The preview couldn’t be built: /,

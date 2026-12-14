@@ -12,6 +12,7 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { textIfThere } from './support/fileText.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { savesQuiet } from './support/saves.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-reload-');
 const git = (...args: string[]) =>
@@ -140,6 +141,8 @@ try {
   );
   await until(async () => (await block()).head.endsWith('· undone'), 'and the block says so');
 
+  // the restart reads the board file, which has the mark once the write after the Undo has finished
+  await savesQuiet(page());
   await l.close();
   l = await start();
   await open('pb');

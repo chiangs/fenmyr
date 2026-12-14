@@ -12,8 +12,10 @@ import path from 'node:path';
 import type { ChatMsg } from '../src/shared/chat.ts';
 import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
+import { eventually } from './support/eventually.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { savesQuiet } from './support/saves.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-explain-');
 const git = (...args: string[]) =>
@@ -51,6 +53,9 @@ const buttonsUnder = (text: string) =>
         .map(m => [...m.querySelectorAll('.m-acts button')].map(b => b.textContent ?? '')),
     text,
   );
+// what a line's buttons come to: the chat is drawn a moment after a board opens and its buttons follow what has landed
+const buttonsAre = (text: string, expected: string[][], label: string) =>
+  eventually(() => buttonsUnder(text), expected, { label: `the buttons under “${text}” (${label})` });
 const status = () =>
   page().evaluate(() => ({
     say: document.querySelector('#mcStatusSay')?.firstChild?.textContent ?? '',
@@ -75,6 +80,8 @@ const open = async (id: string) => {
   await settle(page(), 400);
 };
 const restart = async () => {
+  // the restart reads the board file, which has the build once the write after it has finished
+  await savesQuiet(page());
   await l.close();
   ({ l, standIn } = await start());
   await open('pb');
@@ -123,8 +130,8 @@ try {
   await settle(page(), 600);
 
   await build('First.', { 'src/App.tsx': 'export function App() { return <h1>One</h1>; }\n' });
-  assert.deepStrictEqual(
-    await buttonsUnder('Done: First.'),
+  await buttonsAre(
+    'Done: First.',
     [['Undo this build', EXPLAIN, 'Commit']],
     'Explain the code sits between Undo this build and Commit under her explanation',
   );
@@ -144,12 +151,12 @@ try {
     'src/App.tsx': 'import { Form } from "./Form";\nexport function App() { return <Form />; }\n',
     'src/Form.tsx': 'export function Form() { return <form />; }\n',
   });
-  assert.deepStrictEqual(await buttonsUnder('Done: First.'), [[]], 'after a newer build, the one before has none');
-  assert.deepStrictEqual(await buttonsUnder('Done: Second.'), [['Undo this build', EXPLAIN, 'Commit']]);
+  await buttonsAre('Done: First.', [[]], 'after a newer build, the one before has none');
+  await buttonsAre('Done: Second.', [['Undo this build', EXPLAIN, 'Commit']], 'the newest build has its buttons');
 
   await restart();
-  assert.deepStrictEqual(
-    await buttonsUnder('Done: Second.'),
+  await buttonsAre(
+    'Done: Second.',
     [['Undo this build', EXPLAIN, 'Commit']],
     'it comes back after a restart until it is pressed',
   );
@@ -161,8 +168,8 @@ try {
   await until(asked(1), 'the person’s line is saved');
   await slowQuit();
   await restart();
-  assert.deepStrictEqual(
-    await buttonsUnder('Done: Second.'),
+  await buttonsAre(
+    'Done: Second.',
     [['Undo this build', EXPLAIN, 'Commit']],
     'a press cut off by a quit is offered again',
   );
@@ -171,11 +178,7 @@ try {
   await page().reload();
   await page().waitForFunction(() => !!window.__fenmyr?.curBoard());
   await open('pb');
-  assert.deepStrictEqual(
-    await buttonsUnder('Done: Second.'),
-    [['Undo this build', EXPLAIN, 'Commit']],
-    'and one cut off by a reload',
-  );
+  await buttonsAre('Done: Second.', [['Undo this build', EXPLAIN, 'Commit']], 'and one cut off by a reload');
 
   await tapUnder('Done: Second.', EXPLAIN);
   assert.strictEqual(
@@ -189,8 +192,8 @@ try {
   await until(async () => (await texts()).at(-1) === EXPLAIN, 'pressing it adds the person’s line');
   await until(async () => (await status()).say === 'Reading the code', 'the status line says she reads the code');
   assert.strictEqual((await status()).dots, false, 'with no typing dots, since the answer may land elsewhere');
-  assert.deepStrictEqual(
-    await buttonsUnder('Done: Second.'),
+  await buttonsAre(
+    'Done: Second.',
     [['Undo this build', 'Commit']],
     'it goes while she reads, so one press is one run',
   );
@@ -233,14 +236,14 @@ try {
     'her answer lands in the prototype’s chat while another board is open',
   );
   assert.strictEqual(stored().at(-2)?.text, EXPLAIN, 'after the person’s line');
-  assert(spent(), 'and once it lands, its board file no longer offers Explain the code');
+  await eventually(async () => spent(), true, { label: 'its board file, no longer offering Explain the code' });
   await until(async () => (await status()).say === 'Checkout’s code is explained', 'the other board hears it landed');
 
   await open('pb');
-  assert.strictEqual(
-    (await texts()).at(-1),
+  await eventually(
+    async () => (await texts()).at(-1),
     'I split it in two: src/App.tsx shows src/Form.tsx and src/Terminal.tsx.\nNext: change the words in src/Form.tsx.',
-    'her answer shows when the prototype opens again',
+    { label: 'the chat’s last line when the prototype opens again' },
   );
   assert.deepStrictEqual(
     await page().evaluate(() =>
@@ -265,8 +268,8 @@ try {
   );
 
   await restart();
-  assert.deepStrictEqual(
-    await buttonsUnder('Done: Second.'),
+  await buttonsAre(
+    'Done: Second.',
     [['Undo this build', 'Commit']],
     'and once pressed it doesn’t come back after a restart',
   );
@@ -305,13 +308,13 @@ try {
   );
   await until(async () => (await status()).heard === 'Couldn’t explain Checkout’s code', 'a screen reader hears it');
   const failed = 'I couldn’t read the code just now. Claude Code isn’t signed in.';
-  assert.deepStrictEqual(await buttonsUnder(failed), [[EXPLAIN]], 'and it can be tried again from her line');
+  await buttonsAre(failed, [[EXPLAIN]], 'it can be tried again from her line');
   await page()
     .locator('#mcList .mc-msg.myra', { hasText: 'Done: Third.' })
     .locator('.m-acts button', { hasText: /^Commit$/ })
     .click();
-  assert.deepStrictEqual(
-    await buttonsUnder('Done: Third.'),
+  await buttonsAre(
+    'Done: Third.',
     [['Undo this build']],
     'where it was pressed, it doesn’t come back when another of the line’s buttons is pressed',
   );
@@ -321,7 +324,7 @@ try {
     async () => (await texts()).includes('It’s back to how it was before that build ✦'),
     'the build is undone',
   );
-  assert.deepStrictEqual(await buttonsUnder(failed), [[]], 'and once the build is undone, there is nothing to explain');
+  await buttonsAre(failed, [[]], 'once the build is undone, there is nothing to explain');
   console.log('BUILD EXPLAIN OK');
 } finally {
   await l.close();

@@ -11,6 +11,7 @@ import path from 'node:path';
 import type { ChatMsg } from '../src/shared/chat.ts';
 import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
+import { eventually } from './support/eventually.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
@@ -157,7 +158,12 @@ try {
   });
   assert.deepStrictEqual(first, { line: 'Preview not checked yet', mark: 'wait' }, 'it reads not checked yet');
   await until(async () => (await lastLine()) === 'Preview runs · no errors', 'opening its board checks it');
-  assert.deepStrictEqual(checkOf(recordOf('pb', 'Elsewhere.')), { kind: 'ran', count: 0, errors: [] }, 'and keeps it');
+  // the block shows the check as soon as the board holds it, and the file has it once the host has written it
+  await eventually(
+    () => checkOf(recordOf('pb', 'Elsewhere.')),
+    { kind: 'ran', count: 0, errors: [] },
+    { label: 'its file' },
+  );
 
   standIn.next({ files: { 'src/App.tsx': app('Older') }, hold: true, reply: 'Older.' });
   await ask('Older.');
@@ -215,10 +221,10 @@ try {
   );
   await open('pb');
   await until(async () => /^Preview runs · 2 errors/.test(await lastLine()), 'it is checked again on its own board');
-  assert.deepStrictEqual(
-    checkOf(recordOf('pb', 'Switched.')),
+  await eventually(
+    () => checkOf(recordOf('pb', 'Switched.')),
     { kind: 'ran', count: 2, errors: ['boom-one', 'boom-two'] },
-    'and keeps its own errors',
+    { label: 'its file, with its own errors' },
   );
 
   standIn.next({ files: { 'src/App.tsx': LATE }, hold: true, reply: 'Late.' });
@@ -253,10 +259,10 @@ try {
   );
   assert.strictEqual(await heard(), 'Checkout’s build waits its turn', 'and a screen reader hears it wait');
   await until(async () => /^Preview runs · 1 error/.test(await lastLine()), 'it runs after the check, and is checked');
-  assert.deepStrictEqual(
-    checkOf(recordOf('pb', 'Behind.')),
+  await eventually(
+    () => checkOf(recordOf('pb', 'Behind.')),
     { kind: 'ran', count: 1, errors: ['late-boom'] },
-    'once the check it waited for was kept',
+    { label: 'its file, with the check it waited for' },
   );
 
   await open('pc');
