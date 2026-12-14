@@ -257,6 +257,7 @@ assert.ok(
 );
 const tellText = tell?.lines.join('\n') ?? '';
 assert.match(tellText, /pattern: stress-failed-\*/, 'tell downloads what the parts upload');
+assert.match(tellText, /merge-multiple: true/, 'into one folder, whether one part failed or several');
 assert.match(
   tellText,
   /\bGH_REPO: \$\{\{ github\.repository \}\}/,

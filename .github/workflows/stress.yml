@@ -54,20 +54,22 @@ jobs:
       - name: Keep the failing files for the issue
         if: failure()
         shell: bash
+        env:
+          LIST: stress-failed/part-${{ matrix.part }}.txt   # named by part, as the lists land in one folder
         run: |
           mkdir stress-failed
           if [ -f stress.log ] && grep -qE '^Passed [0-9]+, failed [0-9]+' stress.log; then
             # only the list run-tests ends with, not an indented path that a test's own output happens to print
-            { sed -n '/^Failed:$/,$p' stress.log | grep -E '^  tests/' | sed -E 's/^  (.*)$/- `\1`/' || true; } > stress-failed/failed.txt
-            [ -s stress-failed/failed.txt ] || echo '- the part failed, but its log names no test file' > stress-failed/failed.txt
+            { sed -n '/^Failed:$/,$p' stress.log | grep -E '^  tests/' | sed -E 's/^  (.*)$/- `\1`/' || true; } > "$LIST"
+            [ -s "$LIST" ] || echo '- the part failed, but its log names no test file' > "$LIST"
           else
-            echo '- the tests did not finish, so this part has no list of failing files' > stress-failed/failed.txt
+            echo '- the tests did not finish, so this part has no list of failing files' > "$LIST"
           fi
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: stress-failed-${{ matrix.part }}
-          path: stress-failed/failed.txt
+          path: stress-failed
 
   # Nobody reads a scheduled run, and this one was red four nights in a row. Needs no checkout, so gh is told the
   # repository. The issue's milestone is left out because a milestone's name changes and gh then fails.
@@ -92,6 +94,7 @@ jobs:
         with:
           pattern: stress-failed-*
           path: failed
+          merge-multiple: true   # without it one list alone lands elsewhere than several do
       - name: Open the issue, or update the one that is open
         run: |
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -103,12 +106,12 @@ jobs:
             echo
             echo "Failing files, by part:"
             found=false
-            for list in failed/stress-failed-*/failed.txt; do
+            for list in failed/part-*.txt; do
               [ -f "$list" ] || continue
               found=true
-              part=${list#failed/stress-failed-}
+              part=${list#failed/part-}
               echo
-              echo "Part ${part%%/*}"
+              echo "Part ${part%.txt}"
               cat "$list"
             done
             $found || { echo; echo "- no part kept a list, so read the run's summary"; }
