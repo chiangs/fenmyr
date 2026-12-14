@@ -1,6 +1,7 @@
 import type { Folder, Project } from '../../shared/model.ts';
 import type { BoardSummary } from '../../shared/ops.ts';
 import { appState, session } from '../core/state.ts';
+import { openGitBar } from '../repo/gitbar.ts';
 import { addBoardTo } from '../repo/prototypes.ts';
 import { repoMark } from '../repo/states.ts';
 import { child } from '../ui/dom.ts';
@@ -175,7 +176,7 @@ export function projectNode(p: Project): HTMLElement {
     // the room after the name, which holds the mark, so it never reads as part of the count at the row's end
     const room = document.createElement('span');
     room.className = 'repo-room';
-    room.append(repoMark(p.repo.path));
+    room.append(repoMark(p.repo.path, () => openGitBar(p)));
     wrap.classList.add('linked');
     name.after(room);
   }

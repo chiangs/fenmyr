@@ -1,9 +1,12 @@
+import type { Project } from '../../shared/model.ts';
 import type { GitStatus } from '../../shared/ops.ts';
 import { githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
-import { homeAt } from '../library/home.ts';
+import { homeAt, openHome } from '../library/home.ts';
+import { setExpanded } from '../myra/chatExpand.ts';
+import { myraOpen } from '../myra/chatWindow.ts';
 import { closestTo, esc } from '../ui/dom.ts';
 import { openPlace, scopeOf } from './codeFolder.ts';
 import { gitAction } from './gitActions.ts';
@@ -178,6 +181,33 @@ export async function renderGitBar() {
     if (at && a === 'more') openMore(at, heading, more);
     else if (a) void gitAction(a);
   };
+  if (finding) found(el);
+}
+
+// how long the bar stays tinted after a press on a project's mark
+const FOUND_MS = 1400;
+// a press on a mark is waiting for the bar to be drawn
+let finding = false,
+  foundT: ReturnType<typeof setTimeout> | undefined;
+
+// The bar may have been in view all along, as it is on a prototype board, so a tint says where it is, and the cursor
+// goes to its Commit.
+function found(el: HTMLElement) {
+  finding = false;
+  el.querySelector<HTMLElement>('[data-git="commit"]')?.focus();
+  el.classList.add('found');
+  clearTimeout(foundT);
+  foundT = setTimeout(() => el.classList.remove('found'), FOUND_MS);
+}
+
+/** Opens Myra's chat at a project's git bar. The bar is about the project in view, so another project is opened in Home. */
+export function openGitBar(p: Project) {
+  if (openPlace()?.project.id !== p.id) openHome(`project:${p.id}`);
+  myraOpen(true);
+  // the bar steps aside while the input is expanded
+  setExpanded(false);
+  finding = true;
+  void renderGitBar();
 }
 
 /** A repo's files or commits changed: the bar is drawn again when that project is in view, and its mark either way. */
