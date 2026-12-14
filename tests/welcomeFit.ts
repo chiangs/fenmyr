@@ -185,7 +185,7 @@ try {
         x,
         y: 0,
         w: 420,
-        h: 260,
+        h: 600,
         r: 0,
         color: 'white',
         name: id,
