@@ -123,7 +123,15 @@ export async function rename(root: string, dir: string, name: string) {
   return { dir: to };
 }
 
-// A missing folder back as it was at the last commit, or fresh starter files when it was never committed.
+// The newest commit that holds the folder: the last one, or the one before the folder was taken out. null when git
+// never had it.
+async function lastWith(repo: string, dir: string) {
+  if ((await runGit(repo, ['rev-parse', '--verify', '-q', `HEAD:${dir}`])).code === 0) return 'HEAD';
+  const removed = (await runGit(repo, ['log', '-1', '--format=%H', '--', dir])).out.toString('utf8').trim();
+  return removed ? `${removed}^` : null;
+}
+
+// A missing folder back as it was at the last commit that had it, or fresh starter files when it was never committed.
 export async function restore(
   root: string,
   dir: string,
@@ -132,8 +140,12 @@ export async function restore(
   kit: Record<string, string> | null = null,
 ) {
   const repo = await inRepo(root, dir);
-  const r = await runGit(repo, ['checkout', 'HEAD', '--', dir]);
-  if (r.code === 0) return 'restored' as const;
+  const commit = await lastWith(repo, dir);
+  if (commit) {
+    const r = await runGit(repo, ['checkout', commit, '--', dir]);
+    if (r.code !== 0) throw new Error(r.err.toString('utf8').trim() || 'Git couldn’t bring the folder back.');
+    return 'restored' as const;
+  }
   write(path.join(repo, dir), startFiles(stack, name, kit), true);
   return 'fresh' as const;
 }
