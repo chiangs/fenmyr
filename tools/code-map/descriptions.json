@@ -1545,6 +1545,7 @@
     "tests/flowNumbers.ts": "Tests with no app that a number the request gave or a control set is no guess, each control key sets, removes or is refused with why, and the spec and the comparison say the numbers.",
     "tests/flowNumberWords.ts": "Tests with no app that the spec has a Numbers section saying each number a simulation uses in plain words, a guess as one, and the comparison says each that changed and not which card said it.",
     "tests/unaskedNumbers.ts": "Tests with no app that a build's changed number goes back when no card or request asked, a made-up number comes off even in a first build, and one the request gave stays.",
+    "tests/support/openCapture.ts": "Opens a capture in the prototype preview by its picture on the board, and waits until the capture’s page has replaced the one in the frame.",
     "tests/support/numbered.ts": "The requests flow with every kind of number a simulation uses, and the ways to set a control on it and see what is refused, for the tests of those numbers.",
     "tests/processNumbers.ts": "Tests with no app that the builder and Myra are told where each number a simulation uses is found and how it is written, that takes is a wait, and that none is made up.",
     "src/shared/timeGap.ts": "The facts about a process's missing time that the preview sends, read all or nothing within a limit, and the question that asks Myra for questions to ask the people who do each step.",

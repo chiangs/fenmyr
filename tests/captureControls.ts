@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { openCapture } from './support/openCapture.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 
 const { repo } = freshRepo('fenmyr-capture-controls-');
@@ -90,16 +91,7 @@ try {
   await radiusIs(12);
   assert.strictEqual(await page.locator('.kb-keep').count(), 1, 'a value is moved and not kept');
 
-  await page
-    .locator('.card.image')
-    .first()
-    .evaluate(el => {
-      const r = el.getBoundingClientRect(),
-        at = { bubbles: true, clientX: r.x + 20, clientY: r.y + 20, pointerId: 1 };
-      el.dispatchEvent(new PointerEvent('pointerdown', at));
-      el.dispatchEvent(new PointerEvent('pointerup', at));
-    });
-  await page.waitForFunction(() => !document.querySelector('.pv-then')?.hasAttribute('hidden'));
+  await openCapture(page);
   await radiusIs(10);
   // Today's values would arrive once the frame has loaded, so the capture's must still be there after a few frames.
   const shown = await frameOf();
