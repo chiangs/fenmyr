@@ -201,7 +201,6 @@ app.whenReady().then(() => {
   fs.mkdirSync(P.boardsDir, { recursive: true });
   fs.mkdirSync(P.templatesDir, { recursive: true });
   fs.mkdirSync(P.mediaDir, { recursive: true });
-  setTimeout(() => storage.sweepMedia(), 3000);
   Menu.setApplicationMenu(process.platform === 'darwin' ? macMenu() : null);
   protocol.handle('fenmyrmedia', req => storage.serveMedia(req));
   protocol.handle('fenmyrpreview', req => servePage(req));

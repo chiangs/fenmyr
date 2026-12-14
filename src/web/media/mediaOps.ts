@@ -65,9 +65,14 @@ async function mediaURL(src: string) {
 export const mediaOps = {
   saveMedia: (blob: Blob, onProgress?: Progress) => saveMediaNative(blob, onProgress),
   mediaURL: async (src: string) => src,
+  mediaKeep: (data: string) => call('mediaKeep', { data }),
+  mediaSweep: (keep: string[]) => call('mediaSweep', { keep }),
 };
 
 export const mediaFallbacks: typeof mediaOps = {
   saveMedia: (blob: Blob, _onProgress?: Progress) => saveMediaBrowser(blob),
   mediaURL,
+  // a browser has no folder for it, so the picture stays where it is
+  mediaKeep: async (data: string) => data,
+  mediaSweep: async () => true,
 };

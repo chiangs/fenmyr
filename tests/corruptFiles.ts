@@ -79,7 +79,7 @@ const checks: [string, () => void][] = [
       writeSettled(path.join(P.boardsDir, 'b2.json'), '{"src":"fenmyrmedia://media/pic.png"');
       list();
       assert.ok(!fs.existsSync(path.join(P.boardsDir, 'b2.json')));
-      sweepMedia();
+      sweepMedia([]);
       assert.ok(fs.existsSync(m));
     },
   ],

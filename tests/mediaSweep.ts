@@ -33,7 +33,7 @@ const checks: [string, () => void][] = [
     () => {
       media('tpl.png', 5);
       put(P.templatesDir, 't.json', url('tpl.png'));
-      sweepMedia();
+      sweepMedia([]);
       assert.ok(holds('tpl.png'));
     },
   ],
@@ -42,7 +42,7 @@ const checks: [string, () => void][] = [
     () => {
       media('brd.png', 5);
       put(P.boardsDir, 'b.json', url('brd.png'));
-      sweepMedia();
+      sweepMedia([]);
       assert.ok(holds('brd.png'));
     },
   ],
@@ -51,7 +51,7 @@ const checks: [string, () => void][] = [
     () => {
       media('keep.png', 5);
       fs.mkdirSync(path.join(P.boardsDir, 'bad.json'));
-      sweepMedia();
+      sweepMedia([]);
       assert.ok(holds('keep.png'));
     },
   ],
@@ -60,7 +60,7 @@ const checks: [string, () => void][] = [
     () => {
       media('keep.png', 5);
       fs.mkdirSync(path.join(P.templatesDir, 'bad.json'));
-      sweepMedia();
+      sweepMedia([]);
       assert.ok(holds('keep.png'));
     },
   ],
@@ -69,7 +69,7 @@ const checks: [string, () => void][] = [
     () => {
       media('keep.png', 5);
       fs.rmSync(P.boardsDir, { recursive: true });
-      sweepMedia();
+      sweepMedia([]);
       assert.ok(holds('keep.png'));
     },
   ],
@@ -78,8 +78,18 @@ const checks: [string, () => void][] = [
     () => {
       media('keep.png', 5);
       fs.rmSync(P.templatesDir, { recursive: true });
-      sweepMedia();
+      sweepMedia([]);
       assert.ok(holds('keep.png'));
+    },
+  ],
+  [
+    'a file only the page knows of survives, as a copied card does',
+    () => {
+      media('copied.png', 5);
+      media('old.png', 5);
+      sweepMedia([url('copied.png')]);
+      assert.ok(holds('copied.png'));
+      assert.ok(!holds('old.png'));
     },
   ],
   [
@@ -88,7 +98,7 @@ const checks: [string, () => void][] = [
       media('old.png', 5);
       media('new.png', 0);
       put(P.boardsDir, 'b.json', url('other.png'));
-      sweepMedia();
+      sweepMedia([]);
       assert.ok(!holds('old.png'));
       assert.ok(holds('new.png'));
     },

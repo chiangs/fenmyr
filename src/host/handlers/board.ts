@@ -1,4 +1,5 @@
 import { zipExport, zipImport } from '../fenmyrZip.ts';
+import { keepMedia } from '../mediaKeep.ts';
 import * as output from '../output.ts';
 import * as storage from '../storage.ts';
 import { isRecord, keptAside, need, text } from '../util.ts';
@@ -34,6 +35,11 @@ export const boardHandlers = {
   mediaBegin: a => storage.mediaBegin(text(a.ext)),
   mediaChunk: a => storage.mediaChunk(need.id(a.name, 'media name'), need.text(a.data, 'data')),
   mediaEnd: a => storage.mediaEnd(need.id(a.name, 'media name')),
+  mediaKeep: a => keepMedia(need.text(a.data, 'data')),
+  mediaSweep: a => {
+    storage.sweepMedia(need.strings(a.keep, 'keep'));
+    return true;
+  },
   zipExport: a => zipExport(name => output.pickSavePath(theWindow(), name, 'zip'), a),
   // no path means the open dialog, which is how a zip that wasn't dropped is chosen
   zipImport: a => {

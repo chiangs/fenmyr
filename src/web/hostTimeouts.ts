@@ -51,6 +51,8 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   mediaBegin: LOCAL,
   mediaChunk: LOCAL, // one 3 MB piece of a video, so a long video is many calls
   mediaEnd: LOCAL,
+  mediaKeep: LOCAL,
+  mediaSweep: BOARD, // reads every board and template
 
   // a save dialog the person fills in, and a zip they pick or save: the host answers when they have
   export: 'none',
