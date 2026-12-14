@@ -16,6 +16,13 @@ const { work, repo } = freshRepo('fenmyr-example-');
 const l = await launch({ claude: true });
 const { page } = l;
 const c = checks();
+// The lag knob also delays style changes that have no transition. A new prototype fits its cards to the board the moment
+// it opens, with its code column folded at once, so a delay on the columns or the panels would fit them to the board as
+// it was, under the widgets (as tests/welcomeFit.ts has it).
+if (process.env.FENMYR_MOTION_DELAY)
+  await page.addStyleTag({
+    content: '.pr-pane, .stage, .stage header.top, .side, .tools, .mode-card { transition-delay: 0s !important; }',
+  });
 
 type Seen = {
   id: string;
