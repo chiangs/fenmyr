@@ -321,12 +321,18 @@ export async function keepMine(root: string, branch: string, credential: Credent
 }
 
 // After a conflict: GitHub's version. This computer's commit is kept on a hidden ref first, so it can be found again.
+// --keep, not --hard: work that isn't committed stays, and git refuses, changing nothing, when it would be overwritten.
 export async function takeTheirs(root: string) {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy.');
   const kept = await git(s.root, ['update-ref', `refs/fenmyr/before-pull/${Date.now()}`, 'HEAD']);
   if (kept.code !== 0) throw new Error(plain(kept.err));
-  const r = await git(s.root, ['reset', '--hard', '@{u}']);
-  if (r.code !== 0) throw new Error(plain(r.err));
+  const r = await git(s.root, ['reset', '--keep', '@{u}']);
+  if (r.code !== 0)
+    throw new Error(
+      /not uptodate|would be overwritten/i.test(r.err)
+        ? 'GitHub’s version would replace changes you haven’t committed. Commit them first, then pull again.'
+        : plain(r.err),
+    );
   return status(s.root);
 }
