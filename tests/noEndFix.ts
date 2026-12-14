@@ -1,7 +1,6 @@
 // A process build whose flow no case can finish offers Fix the flow on its block, for the newest build while it isn't
 // undone. The block says so after a restart. Pressing it asks Myra once, as the person would, and it goes while she
-// answers. Neither the line nor the button is there once the build is undone, and the button is gone once a newer build
-// has run. With a stand-in builder in a temp repo.
+// answers. The button is gone once the build is undone, and once a newer build has run. With a stand-in builder in a temp repo.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

@@ -240,8 +240,7 @@ for (const title of ['End', 'Finish', 'Finished', 'Done'])
       const fix = 'No case can finish. Fix the flow so its paths lead to an end';
       const second = await built(endFlow('end', title), sent, ended.cards, dir, fix);
       assert.strictEqual('noEnd' in second, false, 'the build gave the flow its end');
-      // the end has the id of its card, as a step would, so putting the step back would leave a flow that doesn't read
-      assert.notStrictEqual(second.unasked?.kind, 'back', 'and nothing of it was put back');
+      assert.strictEqual(second.unasked, undefined, 'and nothing of it was put back or said to be unasked');
       const left = JSON.parse(fs.readFileSync(path.join(repo, dir, 'src/flow.json'), 'utf8'));
       assert.deepStrictEqual(left.ends, [{ id: 'end', name: title, cards: ['end'] }], 'the end is still there');
       assert.deepStrictEqual(
