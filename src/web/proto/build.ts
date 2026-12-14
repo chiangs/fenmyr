@@ -11,6 +11,7 @@ import { askToName } from '../myra/sketchAsk.ts';
 import { noteHeard, noteStatus, startJob } from '../myra/status.ts';
 import { addStoppable } from '../myra/stop.ts';
 import { placeOf, rootOf } from '../repo/codeFolder.ts';
+import { repoChanged } from '../repo/gitbar.ts';
 import { beforeBuild } from '../repo/sync.ts';
 import { buildBriefs } from './brief.ts';
 import { refreshPanes } from './buildButtons.ts';
@@ -213,6 +214,8 @@ function land(r: Running, e: End, said?: string) {
   r.off();
   // wrote: its end reached its board, so she can react to how it went, unless the person stopped it
   const done = (wrote: boolean) => {
+    // it wrote files whichever board is in view, so that project's bar and mark follow
+    void repoChanged(r.root);
     freeSlot(r);
     r.job.end();
     if (wrote && !wasStopped(e)) react(e.type === 'done' ? 'buildDone' : 'buildFailed');

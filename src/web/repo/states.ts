@@ -1,0 +1,78 @@
+import type { GitStatus } from '../../shared/ops.ts';
+import { inCommit } from '../../shared/repos.ts';
+import { appState } from '../core/state.ts';
+
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+// What git last said of each linked project's repo. The git bar and the mark on a project's row both read it, and every
+// read goes through here, so they never disagree.
+const known = new Map<string, GitStatus | null>();
+const asked = new Map<string, number>();
+
+/** Asks git about a repo and redraws the projects' marks. Null when git can't be asked. */
+export async function readRepo(root: string) {
+  const turn = (asked.get(root) ?? 0) + 1;
+  asked.set(root, turn);
+  const s = await Fenmyr.gitStatus(root).catch(() => null);
+  // reads overlap and can be answered out of order, so only the newest is kept
+  if (asked.get(root) === turn) {
+    known.set(root, s);
+    paintMarks();
+  }
+  return s;
+}
+
+// two projects can be linked to one repo, which is read once
+const linkedRoots = () => new Set(appState.projects.flatMap(p => (p.repo ? [p.repo.path] : [])));
+
+// one repo at a time, so a person with many projects doesn't start a git for each at once
+let line: Promise<unknown> = Promise.resolve();
+const readNext = (root: string) => {
+  line = line.then(() => readRepo(root));
+};
+
+/** Reads every linked project's repo again but `but`, which the bar is reading. */
+export function readOthers(but: string | undefined) {
+  for (const root of linkedRoots()) if (root !== but) readNext(root);
+}
+
+// what waits in a repo, in the words of the mark's tooltip; empty when nothing does
+function waiting(root: string) {
+  const s = known.get(root);
+  if (s?.kind !== 'repo') return '';
+  const files = s.changed.filter(c => inCommit({ kind: 'project' }, c.path)).length;
+  return [
+    files ? `${plural(files, 'file')} to commit` : '',
+    s.ahead ? `${plural(s.ahead, 'commit')} to push` : '',
+    s.behind ? `${plural(s.behind, 'commit')} to pull` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function paint(el: HTMLElement) {
+  const words = waiting(el.dataset.root ?? '');
+  el.hidden = !words;
+  el.title = words;
+  el.setAttribute('aria-label', words);
+}
+
+function paintMarks() {
+  for (const el of document.querySelectorAll<HTMLElement>('.repo-mark')) paint(el);
+}
+
+/** The mark after a linked project's name: shown while its repo has something to commit, push or pull. */
+export function repoMark(root: string) {
+  const el = document.createElement('span');
+  el.className = 'repo-mark';
+  el.dataset.root = root;
+  el.setAttribute('role', 'img');
+  el.innerHTML = Icon('git-branch', { size: 13 });
+  paint(el);
+  // a project seen for the first time, at start-up or just linked
+  if (!asked.has(root)) {
+    asked.set(root, 0);
+    readNext(root);
+  }
+  return el;
+}

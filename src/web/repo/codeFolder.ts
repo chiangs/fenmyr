@@ -1,13 +1,14 @@
 import type { Board, Project, StoredBoard } from '../../shared/model.ts';
-import { githubOf, PROTO_DIR, protoSlug } from '../../shared/repos.ts';
+import { type CommitScope, githubOf, PROTO_DIR, protoSlug } from '../../shared/repos.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
+import { homeAt } from '../library/home.ts';
 import { say } from '../myra/say.ts';
 import { runningBuild } from '../proto/buildSlot.ts';
 import { hostBusy } from '../proto/buildWait.ts';
 import { askGit } from './askGit.ts';
-import { renderGitBar } from './gitbar.ts';
+import { repoChanged } from './gitbar.ts';
 
 type Prototype = Extract<StoredBoard, { kind: 'prototype' }>;
 
@@ -25,6 +26,20 @@ export function placeOf(b: Board): RepoPlace | null {
     project = appState.projects.find(p => p.repo?.path === root);
   return root && project ? { project, root, proto: b.kind === 'prototype' ? b : null } : null;
 }
+
+/** The place the person is looking at: the project or folder open in Home, else the open board's. Null when its project
+ *  has no repo, or Home shows every project. */
+export function openPlace(): RepoPlace | null {
+  if (!homeAt) return session.board ? placeOf(session.board) : null;
+  const { level, id } = homeAt,
+    within = level === 'folder' ? appState.folders.find(f => f.id === id)?.project : id,
+    project = appState.projects.find(p => p.id === within);
+  return project?.repo ? { project, root: project.repo.path, proto: null } : null;
+}
+
+/** What a commit made from a place takes: the open prototype's own changes, or every prototype's. */
+export const scopeOf = ({ proto }: RepoPlace): CommitScope =>
+  proto ? { kind: 'prototype', dir: proto.proto.dir } : { kind: 'project' };
 
 const failed = (e: unknown) => say(e instanceof Error ? e.message : String(e), 6000);
 
@@ -174,13 +189,14 @@ async function commitRemoval(codes: readonly Code[]) {
     }
   }
   say('Committed. The removal is in the history now ✦', 4000);
-  void renderGitBar();
+  if (codes[0]) void repoChanged(codes[0].root);
 }
 
 /** After a delete: offers to commit the removal. Code git never had leaves nothing to commit, so she doesn't ask. */
 export async function offerRemoval(removed: readonly Code[]) {
   const root = removed[0]?.root;
   if (!root) return;
+  void repoChanged(root);
   const s = await Fenmyr.gitStatus(root).catch(() => null);
   if (s?.kind !== 'repo') return;
   const codes = removed.filter(c => s.changed.some(x => x.change === 'deleted' && x.path.startsWith(`${c.dir}/`))),
