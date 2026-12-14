@@ -29,3 +29,11 @@ function build(flow: Flow): Map<string, Set<string>> {
     }),
   );
 }
+
+// Whether a case can finish at all: the first step, where every case starts, has a path of moves to some end, whatever
+// the moves' conditions and choices. A step with no way on is fine when another branch reaches an end. A flow with no
+// steps has nothing to finish.
+export function canFinish(flow: Flow): boolean {
+  const first = flow.steps[0];
+  return !first || flow.ends.some(e => reaches(flow, first.id, e.id));
+}
