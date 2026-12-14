@@ -145,7 +145,8 @@ try {
     async () => (await heard()).includes('Checkout Two’s build has started'),
     'and hears the waiting build start by itself',
   );
-  await until(async () => !(await heads()).includes('Building…'), 'it lands');
+  // its block says "Starting…" before "Building…", so what it must say is that it is built
+  await until(async () => /^Built in /.test((await heads())[2] ?? ''), 'it lands');
   await settle(page, { motion: false });
 
   standIn.next({ files: { 'src/App.tsx': 'export const App = () => <h1>Again</h1>;\n' }, hold: true });

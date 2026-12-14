@@ -89,8 +89,6 @@ const ask = (q: string) =>
   page.evaluate(async q => {
     await window.__fenmyr.ask(q);
   }, q);
-// the chat is drawn for the new board on a timer of its own, just after the board has opened, so its lines are still the
-// last board's until that has run
 const open = async (id: string) => {
   await page.evaluate(async id => {
     await window.__fenmyr.openBoard(id);
