@@ -54,7 +54,7 @@ export async function createPrototype(f: Folder, root: string, w: Wish, seed?: S
     ...(w.purpose ? { purpose: w.purpose } : {}),
     ...(device ? { device } : {}),
   };
-  const brought = seed ? besideWelcome(seed.cards) : [];
+  const brought = seed ? besideWelcome(seed.cards, w.kind) : [];
   const b: Board = {
     ...newBoard(w.name),
     kind: 'prototype',

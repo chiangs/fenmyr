@@ -1,5 +1,5 @@
-// A new prototype, a process too, opens with every card on its board in view: Myra's stamp, her three notes, the rules and design docs
-// and any cards brought from another board, whole inside the board column and clear of the widgets, the tools, the mode
+// A new prototype, a process too, opens with every card on its board in view: Myra's stamp, her three notes, the rules and design docs,
+// a process's example step, and any cards brought from another board, whole inside the board column and clear of the widgets, the tools, the mode
 // card and the board's name, at the largest zoom that holds them. A column too narrow to hold them at a zoom that can
 // be read folds the code column, which a new prototype has nothing in yet, to give the board its room.
 import assert from 'node:assert';
@@ -58,15 +58,20 @@ const look = (): Promise<Look> =>
     };
   });
 
-// the room each note has under its words, so a note neither cuts its words off nor leaves a gap
+// the room each note has under its words and its tag's chip, so a note neither cuts its words off nor leaves a gap
 const room = (): Promise<number[]> =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('#cards .card.note')].map(n => {
       const body = n.querySelector<HTMLElement>('.card-content'),
         text = n.querySelector<HTMLElement>('.note-body');
       if (!body || !text) return NaN;
+      // the chip sits at the bottom edge of the content, with a gap above it that its height here includes
+      const chip = n.querySelector<HTMLElement>('.card-content > .ntags')?.offsetHeight ?? 0;
       return (
-        body.clientHeight - (text.offsetTop + text.offsetHeight) - parseFloat(getComputedStyle(body).paddingBottom)
+        body.clientHeight -
+        (text.offsetTop + text.offsetHeight) -
+        parseFloat(getComputedStyle(body).paddingBottom) -
+        chip
       );
     }),
   );
@@ -94,11 +99,11 @@ const newPrototype = async (name: string, kind: 'screens' | 'process' = 'screens
   if (kind === 'process') await page.click('#npWhat [data-v="process"]');
   await create(name);
 };
-// screens picked on the plain board, brought to a new prototype as Prototype this does
-const prototypeFrom = async (name: string, screens: string[]) => {
-  await page.evaluate(() => window.__fenmyr.openBoard('plain'));
-  await page.waitForFunction(() => window.__fenmyr.curBoard()?.id === 'plain');
-  await page.evaluate(ids => window.__fenmyr.selectOnly(ids), screens);
+// cards picked on a plain board, brought to a new prototype as Prototype this does
+const prototypeFrom = async (name: string, ids: string[], from = 'plain') => {
+  await page.evaluate(id => window.__fenmyr.openBoard(id), from);
+  await page.waitForFunction(id => window.__fenmyr.curBoard()?.id === id, from);
+  await page.evaluate(ids => window.__fenmyr.selectOnly(ids), ids);
   // the bar stands aside while the wireframe pieces are out, so its button is pressed from the page
   await page.waitForSelector('[data-sb="prototype"]', { state: 'attached' });
   await page.evaluate(() => document.querySelector<HTMLElement>('[data-sb="prototype"]')?.click());
@@ -173,13 +178,56 @@ try {
         wires: [],
         tray: [],
       });
+      // two lanes of two steps joined by arrowed wires, which Prototype this brings to a process
+      const lane = (id: string, x: number) => ({
+        id,
+        type: 'section' as const,
+        x,
+        y: 0,
+        w: 420,
+        h: 260,
+        r: 0,
+        color: 'white',
+        name: id,
+      });
+      const step = (id: string, x: number, body: string) => ({
+        id,
+        type: 'note' as const,
+        x,
+        y: 90,
+        w: 180,
+        h: 76,
+        r: 0,
+        color: 'white',
+        body,
+      });
+      await window.Fenmyr.save({
+        id: 'rough',
+        name: 'Rough process',
+        folder: 'fa',
+        cards: [
+          lane('Sponsor', 0),
+          lane('Contractor', 520),
+          step('n1', 20, 'Ask'),
+          step('n2', 220, 'Check'),
+          step('n3', 540, 'Fill in'),
+          step('n4', 740, 'Decide'),
+        ],
+        wires: [
+          { id: 'w1', a: 'n1', b: 'n2', arrow: true },
+          { id: 'w2', a: 'n2', b: 'n3', arrow: true },
+          { id: 'w3', a: 'n3', b: 'n4', arrow: true },
+        ],
+        tray: [],
+      });
       await window.__fenmyr.refreshBoards();
     },
     { repo },
   );
 
-  // the stamp, three notes and two docs
-  const NEW = 6;
+  // the stamp, three notes and two docs, and on a process board the example step too
+  const NEW = 6,
+    NEW_PROCESS = NEW + 1;
 
   // At the window every test opens in, the board's column is 342 px and the widgets cover nearly all of it, so the code
   // column folds and the cards fit the room that leaves, at a zoom that can be read.
@@ -200,7 +248,7 @@ try {
     `each of a process board's notes holds its words with at most a line to spare (${await room()})`,
   );
   const processBoard = await look();
-  assertAllInView(processBoard, 'a new process at 1440 x 900', NEW);
+  assertAllInView(processBoard, 'a new process at 1440 x 900', NEW_PROCESS);
   assert(processBoard.z >= READABLE, `at a zoom that can be read (${processBoard.z})`);
 
   // a window with room for every column: a screens board keeps its code column open, and a process board's starts
@@ -245,6 +293,26 @@ try {
       `${size}: the screens are on the board`,
     );
   }
+
+  // a process made from a rough one: its sections and steps come beside Myra's notes and clear of the example step, and
+  // everything is in view
+  await resize(2200, 900);
+  await prototypeFrom('From a process', ['Sponsor', 'Contractor'], 'rough');
+  const BROUGHT = ['Sponsor', 'Contractor', 'Ask', 'Check', 'Fill in', 'Decide'];
+  assertAllInView(await look(), 'a process made from a rough one', NEW_PROCESS + BROUGHT.length);
+  await c.check('what a process board brings overlaps neither Myra’s notes nor the example step', async () => {
+    const cards = await page.evaluate(() => window.__fenmyr.curBoard().cards.map(x => ({ ...x })));
+    const said = (x: (typeof cards)[number]) => (x.type === 'section' ? x.name : x.type === 'note' ? x.body : '') ?? '';
+    const [came, mine] = [cards.filter(x => BROUGHT.includes(said(x))), cards.filter(x => !BROUGHT.includes(said(x)))];
+    assert.strictEqual(came.length, BROUGHT.length, 'all the brought cards are on the board');
+    assert.strictEqual(mine.length, NEW_PROCESS, 'beside Myra’s own cards');
+    for (const a of came)
+      for (const b of mine)
+        assert(
+          a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h,
+          `“${said(a)}” overlaps a ${b.type} of Myra’s at ${b.x},${b.y}`,
+        );
+  });
   assert.deepStrictEqual(l.errors, []);
   c.done();
   console.log('WELCOME FIT OK');

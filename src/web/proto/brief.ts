@@ -1,5 +1,6 @@
 import { rankCards } from '../../shared/contextFit.ts';
 import { isGuide } from '../../shared/guides.ts';
+import { isIgnored } from '../../shared/ignoreTag.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { sitsIn } from '../../shared/processSeed.ts';
 import { type Heads, kindOf, parentFirst } from '../../shared/wireKind.ts';
@@ -137,9 +138,11 @@ export function brief(
 /** The cards a build is about. The board's own rules and design are not among them, since a build is given their words
  *  apart, and neither is a process's spec card: a snapshot of what an earlier build made, which says nothing the cards
  *  don't, and a second source that might disagree with them. Nor are the cards of questions Myra wrote about its time, which
- *  are to be asked of the people who do the steps and whose items are no steps. */
+ *  are to be asked of the people who do the steps and whose items are no steps. A note tagged #ignore is left out too, even
+ *  when it is selected, so a build, its pictures and the estimate under the chat all agree on what it is sent. A wire to or
+ *  from one needs nothing more: its other end is not sent, so `wiresOf` drops it. */
 export const aboutOf = (board: { cards: readonly Card[]; proto?: { spec?: string } }) =>
-  board.cards.filter(c => !isGuide(c) && c.id !== board.proto?.spec && !c.asks);
+  board.cards.filter(c => !isGuide(c) && c.id !== board.proto?.spec && !c.asks && !isIgnored(c));
 
 /** What a build is sent of the board: the cards in `sel`, or all of them when none of the board's is in it, and each one's
  *  brief as the page sends it. A prototype just made from some cards (`brought`) sends only those, even when it has none. */

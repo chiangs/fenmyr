@@ -10,12 +10,14 @@ import { session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { fitPanel } from '../ui/toolbarConfig.ts';
 import { crowdedOut, foldColumn } from './layout.ts';
-import { type WelcomeNote, welcomeFor } from './welcomeWords.ts';
+import { PROCESS_EXAMPLE, type WelcomeNote, welcomeFor } from './welcomeWords.ts';
 
 // A new prototype board's first cards: Myra's notes on how to start, for screens or for a process (welcomeWords.ts), and
 // her, bouncing on the first one. Ordinary cards, so people move, edit or delete them like any other.
-// one column, since a prototype board's canvas column is narrow; each note's height fits its words at this width
+// one column, since a prototype board's canvas column is narrow; each note's height fits its words at its kind's width
 const W = 400,
+  // a process board's column is wider: its notes say more, and a taller column would fall below READABLE in a 1440 x 900 window
+  PROCESS_W = 450,
   GAP = 40,
   // where the notes' column starts on the board
   LEFT = 300,
@@ -26,6 +28,8 @@ const W = 400,
   // below this a note's words are too small to read
   READABLE = 0.45;
 
+const columnW = (kind?: Proto['kind']) => (kind === 'process' ? PROCESS_W : W);
+
 const topOf = (notes: readonly WelcomeNote[], i: number) => notes.slice(0, i).reduce((y, n) => y + n.h + GAP, 0);
 
 // The prototype's own rules and design, as two doc cards, one under the other, with nothing in them yet or, for a process,
@@ -33,38 +37,72 @@ const topOf = (notes: readonly WelcomeNote[], i: number) => notes.slice(0, i).re
 // existed puts them wherever there is room.
 const DOC_H = sizeOf('doc')[1];
 // body: what the card starts with, when it starts with anything
-export const designCard = (x: number, y: number, body = '') =>
+export const designCard = (x: number, y: number, body = '', w = W) =>
   card('doc', {
     x,
     y,
-    w: W,
+    w,
     r: 0.5,
     title: 'This prototype’s design',
     role: 'design',
     ...(body ? { body } : {}),
   });
-export const guideCards = (x: number, y: number, kind?: Proto['kind']): Card[] => {
+export const guideCards = (x: number, y: number, kind?: Proto['kind'], w = W): Card[] => {
   const { rules, design } = welcomeFor(kind);
   return [
     card('doc', {
       x,
       y,
-      w: W,
+      w,
       r: -0.5,
       title: 'This prototype’s rules',
       role: 'rules',
       ...(rules ? { body: rules } : {}),
     }),
-    designCard(x, y + DOC_H + GAP, design),
+    designCard(x, y + DOC_H + GAP, design, w),
   ];
 };
 
+// The example step of a new process board stands right of the note on what to put on the board, level with its top, at the
+// column's gap from it
+const EXAMPLE_NOTE = 1;
+const EXAMPLE_X = LEFT + PROCESS_W + GAP;
+const exampleY = (notes: readonly WelcomeNote[]) => topOf(notes, EXAMPLE_NOTE);
+// a process board's notes are too tall for its rules and design cards to stand under them and still fit a 1440 x 900 window
+// at a zoom that can be read, so they stand under its example step, as wide as it is
+const belowExample = (notes: readonly WelcomeNote[]) => [EXAMPLE_X, exampleY(notes) + PROCESS_EXAMPLE.h + GAP] as const;
+const exampleCard = (notes: readonly WelcomeNote[]) =>
+  card('note', {
+    x: EXAMPLE_X,
+    y: exampleY(notes),
+    w: PROCESS_EXAMPLE.w,
+    h: PROCESS_EXAMPLE.h,
+    r: PROCESS_EXAMPLE.r,
+    label: PROCESS_EXAMPLE.label,
+    title: PROCESS_EXAMPLE.title,
+    body: PROCESS_EXAMPLE.body,
+    tags: [...PROCESS_EXAMPLE.tags],
+  });
+
 export function prototypeWelcome(kind?: Proto['kind']): Card[] {
-  const { notes } = welcomeFor(kind);
+  const { notes } = welcomeFor(kind),
+    w = columnW(kind);
   return [
-    ...notes.map(({ title, text, h, color, r, label }, i) =>
-      card('note', { x: LEFT, y: topOf(notes, i), w: W, h, r, title, body: text, color, ...(label ? { label } : {}) }),
+    ...notes.map(({ title, text, h, color, r, label, tags }, i) =>
+      card('note', {
+        x: LEFT,
+        y: topOf(notes, i),
+        w,
+        h,
+        r,
+        title,
+        body: text,
+        color,
+        tags: [...tags],
+        ...(label ? { label } : {}),
+      }),
     ),
+    ...(kind === 'process' ? [exampleCard(notes)] : []),
     card('stamp', {
       x: LEFT - 34,
       y: STAMP_TOP,
@@ -73,14 +111,17 @@ export function prototypeWelcome(kind?: Proto['kind']): Card[] {
       src: 'stamps/myra-bounce.gif',
       r: -4,
     }),
-    ...guideCards(LEFT, topOf(notes, notes.length), kind),
+    ...(kind === 'process'
+      ? guideCards(...belowExample(notes), kind, PROCESS_EXAMPLE.w)
+      : guideCards(LEFT, topOf(notes, notes.length), kind)),
   ];
 }
 
-// cards brought to a new prototype, moved as one beside Myra's notes
-export function besideWelcome(cards: Card[]) {
+// cards brought to a new prototype, moved as one beside Myra's notes, and on a process board clear of its example step too
+export function besideWelcome(cards: Card[], kind?: Proto['kind']) {
   if (!cards.length) return [];
-  const dx = LEFT + W + GAP * 2 - Math.min(...cards.map(c => c.x)),
+  const clear = kind === 'process' ? PROCESS_EXAMPLE.w + GAP : 0,
+    dx = LEFT + columnW(kind) + GAP * 2 + clear - Math.min(...cards.map(c => c.x)),
     dy = -Math.min(...cards.map(c => c.y));
   return cards.map(c => ({ ...c, x: c.x + dx, y: c.y + dy }));
 }
