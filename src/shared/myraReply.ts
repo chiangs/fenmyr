@@ -114,7 +114,8 @@ const reply = z.looseObject({
   vibe: opt(vibe),
   // true: they are happy with a vibe build's look, so the app offers to keep it; anything but a boolean leaves it out
   keepLook: opt(z.boolean()),
-  git: opt(z.looseObject({ action: txt, message: txt })),
+  // project: whose repo, when it is not the one of the board she was asked on
+  git: opt(z.looseObject({ action: txt, message: txt, project: txt })),
   install: opt(z.looseObject({ packages: opt(z.array(z.string())) })),
   // kind: "process" makes a process; anything else, or none, is screens
   newPrototype: opt(

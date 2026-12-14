@@ -160,7 +160,7 @@ await c.check(
   () => {
     const on = ask(base);
     const from = on.indexOf('PROCESS BOARD:');
-    const reading = on.slice(from, on.indexOf('\nGIT ON PROTOTYPES:', from));
+    const reading = on.slice(from, on.indexOf('\nGIT:', from));
     for (const says of [
       'A time said of the whole process in any card is neither a step nor an end',
       'how long it should take is the target and how long it takes today is the actual',

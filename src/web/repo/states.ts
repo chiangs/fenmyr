@@ -31,20 +31,43 @@ const readNext = (root: string) => {
   line = line.then(() => readRepo(root));
 };
 
+/** Reads the repo of each project seen for the first time, at start-up or just linked, whether or not its row is drawn. */
+export function readNew() {
+  for (const root of linkedRoots())
+    if (!asked.has(root)) {
+      asked.set(root, 0);
+      readNext(root);
+    }
+}
+
 /** Reads every linked project's repo again but `but`, which the bar is reading. */
 export function readOthers(but: string | undefined) {
   for (const root of linkedRoots()) if (root !== but) readNext(root);
 }
 
+/** What waits in a repo, as Myra is told it: files of its prototypes, and commits. Undefined until git has been asked. */
+export function repoFacts(root: string) {
+  const s = known.get(root);
+  if (s?.kind !== 'repo') return undefined;
+  return {
+    branch: s.branch,
+    toCommit: s.changed.filter(c => inCommit({ kind: 'project' }, c.path)).length,
+    toPush: s.ahead,
+    toPull: s.behind,
+    online: s.remotes.length > 0,
+    // the counts are against GitHub's copy of the branch, so with none they are 0 and say nothing
+    neverPushed: !s.upstream || undefined,
+  };
+}
+
 // what waits in a repo, in the words of the mark's tooltip; empty when nothing does
 function waiting(root: string) {
-  const s = known.get(root);
-  if (s?.kind !== 'repo') return '';
-  const files = s.changed.filter(c => inCommit({ kind: 'project' }, c.path)).length;
+  const s = repoFacts(root);
+  if (!s) return '';
   return [
-    files ? `${plural(files, 'file')} to commit` : '',
-    s.ahead ? `${plural(s.ahead, 'commit')} to push` : '',
-    s.behind ? `${plural(s.behind, 'commit')} to pull` : '',
+    s.toCommit ? `${plural(s.toCommit, 'file')} to commit` : '',
+    s.toPush ? `${plural(s.toPush, 'commit')} to push` : '',
+    s.toPull ? `${plural(s.toPull, 'commit')} to pull` : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -69,10 +92,5 @@ export function repoMark(root: string) {
   el.setAttribute('role', 'img');
   el.innerHTML = Icon('git-branch', { size: 13 });
   paint(el);
-  // a project seen for the first time, at start-up or just linked
-  if (!asked.has(root)) {
-    asked.set(root, 0);
-    readNext(root);
-  }
   return el;
 }

@@ -27,14 +27,23 @@ export function placeOf(b: Board): RepoPlace | null {
   return root && project ? { project, root, proto: b.kind === 'prototype' ? b : null } : null;
 }
 
+/** The project Home is showing, itself or one of its folders. Null on All projects, and while Home is closed. */
+export function homeProject(): Project | null {
+  if (!homeAt) return null;
+  const { level, id } = homeAt,
+    within = level === 'folder' ? appState.folders.find(f => f.id === id)?.project : id;
+  return appState.projects.find(p => p.id === within) ?? null;
+}
+
+/** A project's repo as a whole, or null when it has none. */
+export const wholeRepo = (project: Project | null): RepoPlace | null =>
+  project?.repo ? { project, root: project.repo.path, proto: null } : null;
+
 /** The place the person is looking at: the project or folder open in Home, else the open board's. Null when its project
  *  has no repo, or Home shows every project. */
 export function openPlace(): RepoPlace | null {
-  if (!homeAt) return session.board ? placeOf(session.board) : null;
-  const { level, id } = homeAt,
-    within = level === 'folder' ? appState.folders.find(f => f.id === id)?.project : id,
-    project = appState.projects.find(p => p.id === within);
-  return project?.repo ? { project, root: project.repo.path, proto: null } : null;
+  if (homeAt) return wholeRepo(homeProject());
+  return session.board ? placeOf(session.board) : null;
 }
 
 /** What a commit made from a place takes: the open prototype's own changes, or every prototype's. */

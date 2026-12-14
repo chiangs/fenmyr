@@ -20,8 +20,7 @@ import { startBuild } from '../proto/build.ts';
 import { liveOf } from '../proto/buildSlot.ts';
 import { askInstall } from '../proto/install.ts';
 import { offerLook } from '../proto/keepLook.ts';
-import { gitAction } from '../repo/gitActions.ts';
-import { applyNewPrototype } from '../repo/myra.ts';
+import { applyNewPrototype, gitWanted } from '../repo/myra.ts';
 import { animIntent, animName, playAnim } from './anim.ts';
 import type { HeldReply } from './applyTypes.ts';
 import { animAskedAt, timerAskedAt } from './chat.ts';
@@ -49,7 +48,7 @@ export type Effect =
     }
   | { kind: 'vibe'; board: string; reading: VibeReading; offered: MyraReply['offerPrototype']; left: PictureLeft }
   | { kind: 'keepLook' }
-  | { kind: 'git'; action: string; message: string | undefined }
+  | { kind: 'git'; want: Part<'git'> }
   | { kind: 'install'; packages: string[] }
   | { kind: 'boards'; wish: Wanted<string> }
   | { kind: 'newProject'; wish: Wanted<string> };
@@ -83,7 +82,7 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
     out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel, vibe, tries: ctx.sees.tries });
   }
   if (r.keepLook === true) out.push({ kind: 'keepLook' });
-  if (r.git?.action) out.push({ kind: 'git', action: r.git.action, message: r.git.message });
+  if (r.git?.action) out.push({ kind: 'git', want: r.git });
   if (r.install?.packages?.length) out.push({ kind: 'install', packages: r.install.packages });
   // last, since each new board opens and the effects before it work on the board she was asked on
   const boards = boardsToMake(r),
@@ -174,9 +173,13 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
       // after her line, which says what she heard, so the offer comes under it
       out.later.push(() => offerLook(true));
       break;
-    case 'git':
-      void gitAction(e.action, e.message);
+    case 'git': {
+      const { acts, ask } = gitWanted(e.want);
+      out.acts.push(...acts);
+      // after her line, which the question follows from
+      if (ask) out.later.push(ask);
       break;
+    }
     case 'install':
       askInstall(e.packages);
       break;
@@ -221,7 +224,7 @@ function tried(e: Effect): string {
     case 'keepLook':
       return 'offer to keep the look';
     case 'git':
-      return 'ask about saving to the repo';
+      return 'ask about the repo';
     case 'install':
       return 'ask about installing packages';
     case 'boards': {

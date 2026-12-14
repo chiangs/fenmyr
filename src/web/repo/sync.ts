@@ -9,8 +9,9 @@ import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
 import { renderCode } from '../proto/code.ts';
 import { renderPreview } from '../proto/preview.ts';
 import { askGit } from './askGit.ts';
-import { openPlace, type RepoPlace } from './codeFolder.ts';
+import { openPlace, type RepoPlace, wholeRepo } from './codeFolder.ts';
 import { renderGitBar, repoChanged } from './gitbar.ts';
+import { readNew } from './states.ts';
 
 // Keeping a project's repo in step with GitHub: a fetch when the person comes into the project, then every hour, and
 // before Myra builds. Fetching only reads; pulling is asked for, and a clash never leaves files half-merged.
@@ -28,7 +29,7 @@ async function catchUp({ root }: RepoPlace) {
   await Promise.all([renderGitBar(), here.proto && renderCode(here.proto), here.proto && renderPreview(here.proto)]);
 }
 
-async function fetchNow(place: RepoPlace | null) {
+export async function fetchNow(place: RepoPlace | null) {
   if (!place) return null;
   const s = await Fenmyr.gitFetch({ root: place.root, account: account(place) }).catch(() => null);
   void repoChanged(place.root);
@@ -61,13 +62,15 @@ function placeSettled() {
 
 // one at a time; a repo that can't be reached is tried again next time
 async function fetchAll() {
-  for (const project of [...appState.projects])
-    if (project.repo) await fetchNow({ project, root: project.repo.path, proto: null });
+  for (const project of [...appState.projects]) await fetchNow(wholeRepo(project));
 }
 
 /** The bar follows the project in view, and every hour GitHub is asked about every linked one. */
 export function initSync() {
-  whenLibraryRead(placeSettled);
+  whenLibraryRead(() => {
+    placeSettled();
+    readNew();
+  });
   setInterval(() => void fetchAll(), HOUR);
 }
 
