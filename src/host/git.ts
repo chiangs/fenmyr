@@ -222,14 +222,14 @@ const sharedFiles = (root: string) => {
 };
 
 // Commits the prototype's folder and the shared files only: anything else the person has staged stays staged and out
-// of this commit.
+// of this commit. When the folder is gone, the commit is its removal and takes nothing else.
 export async function commitFolder(root: string, dir: string, message: string) {
   if (!PROTO_DIR.test(dir)) throw new HostError('bad-args', "That isn't a prototype's folder.");
   const s = await status(root);
   if (s.kind !== 'repo') throw new Error("This prototype's repo isn't there any more.");
   const m = message.trim();
   if (!m) throw new Error('Write a few words about what changed.');
-  const paths = [dir, ...sharedFiles(s.root)];
+  const paths = fs.existsSync(path.join(s.root, dir)) ? [dir, ...sharedFiles(s.root)] : [dir];
   const add = await git(s.root, ['add', '-A', '--', ...paths]);
   if (add.code !== 0) throw new Error(plain(add.err));
   const r = await git(s.root, ['commit', '-q', '-m', m, '--only', '--', ...paths]);

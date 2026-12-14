@@ -107,6 +107,7 @@ const BUILD_LOCKS = {
   protoCreate: { root: 'root', answersBusy: false },
   // only the repo it writes in: the one it copies from is read
   protoCopy: { root: 'toRoot', answersBusy: false },
+  protoRemove: { root: 'root', answersBusy: true },
   protoRename: { root: 'root', answersBusy: false },
   protoRestore: { root: 'root', answersBusy: false },
   protoUndo: { root: 'root', answersBusy: true },

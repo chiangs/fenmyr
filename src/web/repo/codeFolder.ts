@@ -1,9 +1,12 @@
-import type { StoredBoard } from '../../shared/model.ts';
-import { PROTO_DIR, protoSlug } from '../../shared/repos.ts';
+import type { Project, StoredBoard } from '../../shared/model.ts';
+import { githubOf, PROTO_DIR, protoSlug } from '../../shared/repos.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
 import { say } from '../myra/say.ts';
+import { runningBuild } from '../proto/buildSlot.ts';
+import { hostBusy } from '../proto/buildWait.ts';
+import { renderGitBar } from '../proto/gitbar.ts';
 import { askGit } from './askGit.ts';
 
 type Prototype = Extract<StoredBoard, { kind: 'prototype' }>;
@@ -87,6 +90,106 @@ export async function checkCode(b: StoredBoard) {
             )
             .catch(failed),
       },
+    ],
+  );
+}
+
+// ---------- a deleted prototype's code ----------
+export type Code = { root: string; dir: string; name: string };
+
+function codeOfBoard(id: string): Code | null {
+  const b = appState.boardList.find(x => x.id === id),
+    root = b ? rootOf(b) : null;
+  return b?.kind === 'prototype' && root ? { root, dir: b.dir, name: b.name } : null;
+}
+
+// boards copied before a copy had its own code can share a folder, which stays until the last of them goes
+const sharedAfter = (code: Code, leaving: ReadonlySet<string>) =>
+  appState.boardList.some(
+    b => !leaving.has(b.id) && b.kind === 'prototype' && b.dir === code.dir && rootOf(b) === code.root,
+  );
+const repoName = (root: string) => root.split('/').pop() ?? root;
+
+/** What the question before a delete says of the code in it, and of a project's repo. Empty when there is neither. */
+export function codeWords(ids: readonly string[], project: Project | undefined) {
+  const leaving = new Set(ids),
+    codes = ids.flatMap(id => codeOfBoard(id) ?? []),
+    going = new Map(codes.filter(c => !sharedAfter(c, leaving)).map(c => [c.dir, c])),
+    [one] = going.values(),
+    root = project?.repo?.path,
+    said: string[] = [];
+  if (going.size === 1 && one)
+    said.push(`This can’t be undone, but the code in ${repoName(one.root)}/${one.dir} moves to the trash.`);
+  else if (going.size)
+    said.push(`This can’t be undone, but the code of its ${going.size} prototypes moves to the trash.`);
+  else if (codes.length || root) said.push('This can’t be undone.');
+  if (codes.some(c => sharedAfter(c, leaving))) said.push('Code that another board uses stays.');
+  if (root) said.push(`Everything else in ${root} stays.`);
+  return said.join(' ');
+}
+
+/** The reminder that a deleted project's repo may have a copy online, from where git says it goes. Empty when it has none. */
+export async function onlineCopy(project: Project) {
+  if (!project.repo) return '';
+  const s = await Fenmyr.gitStatus(project.repo.path).catch(() => null),
+    url = s?.kind === 'repo' ? (s.remotes.find(r => r.name === 'origin') ?? s.remotes[0])?.url : undefined,
+    gh = url ? githubOf(url) : project.repo.github,
+    where = gh ? `on GitHub at ${gh.owner}/${gh.name}` : url ? `at ${url}` : '';
+  return where && `A copy may still be ${where}. Delete it there if you don’t want it.`;
+}
+
+/** True, once she has said so, while a build runs in a repo these boards' code would leave. */
+export function codeHeld(ids: readonly string[]) {
+  const root = runningBuild()?.root;
+  if (!root || !ids.some(id => codeOfBoard(id)?.root === root)) return false;
+  hostBusy('delete it');
+  return true;
+}
+
+/** Moves a board's code to the trash, before the board goes. `left` holds the boards this delete already took. Answers
+ *  what it moved, or null when the board has no code of its own or it was gone already. */
+export async function removeCode(id: string, left: ReadonlySet<string>): Promise<Code | null> {
+  const code = codeOfBoard(id);
+  if (!code || sharedAfter(code, new Set([...left, id]))) return null;
+  const r = await Fenmyr.protoRemove({ root: code.root, dir: code.dir });
+  if (r.kind === 'busy') throw new Error('I’m still building. You can delete it once it’s done.');
+  return r.kind === 'removed' ? code : null;
+}
+
+async function commitRemoval(codes: readonly Code[]) {
+  for (const { root, dir, name } of codes) {
+    const done = await Fenmyr.gitCommit({ root, dir, message: `Remove ${name}` });
+    if (done.kind === 'busy') {
+      hostBusy('commit');
+      return;
+    }
+  }
+  say('Committed. The removal is in the history now ✦', 4000);
+  if (session.board?.kind === 'prototype') void renderGitBar(session.board);
+}
+
+/** After a delete: offers to commit the removal. Code git never had leaves nothing to commit, so she doesn't ask. */
+export async function offerRemoval(removed: readonly Code[]) {
+  const root = removed[0]?.root;
+  if (!root) return;
+  const s = await Fenmyr.gitStatus(root).catch(() => null);
+  if (s?.kind !== 'repo') return;
+  const codes = removed.filter(c => s.changed.some(x => x.change === 'deleted' && x.path.startsWith(`${c.dir}/`))),
+    [one] = codes;
+  if (!one) return;
+  const repo = repoName(root),
+    branch = s.branch ?? 'this branch',
+    asks =
+      codes.length === 1
+        ? `Commit the removal of ${repo}/${one.dir} to ${branch}? Message: “Remove ${one.name}”`
+        : `Commit the removal of ${codes.length} prototypes from ${repo} to ${branch}, one commit each?`,
+    online = s.remotes.length ? ' The online copy keeps it until you push.' : '';
+  askGit(
+    asks,
+    `The code is in the trash. Committing records in the project’s history that it’s gone, and its older versions stay there.${online}`,
+    [
+      { label: 'Commit', cls: 'next', run: () => commitRemoval(codes).catch(failed) },
+      { label: 'Not now', quiet: true, run: () => {} },
     ],
   );
 }
