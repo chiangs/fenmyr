@@ -1,3 +1,9 @@
+44833210561  2026-11-20  c7e033b
+  link: timed out
+Red on the first try: 1 of 2 pushes to main (50%).
+By what failed on the first try:
+  link  1
+
 run          created     event              branch                     attempts  last attempt  same commit passed
 44844589049  2026-11-21  pull_request       settings-frame-settle      2         success       yes, on the rerun
   install job: page.evaluate: Error: no input #vpQ
@@ -25,3 +31,5 @@ Proven, by what failed on attempt 1:
   install job   2
   link          1
   protoHopPath  1
+Pull request runs that failed on the first try and were never rerun: 0.
+The change may have been at fault, so they are not counted as flakes.

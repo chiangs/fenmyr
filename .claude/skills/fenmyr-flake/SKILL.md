@@ -11,9 +11,12 @@ comment, and keep the wait ending as soon as the state arrives.
 
 ## Read the failure
 
-1. `node tools/flakes.ts --days 14` lists every CI run that needed a rerun, the test or job that failed on the first
-   attempt with its first failing line, and whether the same commit then passed. The usual run list hides a failed first
-   attempt, so this is the count to trust.
+1. `node tools/flakes.ts --days 14` first lists every push to `main` that was red on its first try, with what failed
+   and the share of pushes that was; a push nobody reran is there too. Then it lists every CI run that needed a rerun,
+   the test or job that failed on the first attempt with its first failing line, and whether the same commit then
+   passed. Its last lines count the pull request runs that failed once and were never rerun. Those are not flakes until
+   you read one: the change may have been at fault. The usual run list hides a failed first attempt, so this is the
+   count to trust.
 2. Find the failed job of that attempt and read its whole log:
 
    ```sh
