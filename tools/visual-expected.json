@@ -1,9 +1,17 @@
 {
   "export-dialog": "The dialog is open over Home, which shows only the Boards panel and Myra now, so Layers and Unsorted are gone from behind it. The dialog is the same.",
+  "guides-board": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
+  "guides-board-ignored": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
+  "guides-dark-board": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
+  "guides-dark-board-ignored": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
   "home": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it. Nothing else in the state moves.",
   "home-empty-dark-all": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it. Nothing else in the state moves.",
   "home-empty-folder": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it. Nothing else in the state moves.",
   "home-empty-project": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it. Nothing else in the state moves.",
+  "new-prototype-process": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
+  "new-prototype-screens": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
   "project-git-all": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it, and the linked project's card has the branch sign after its name.",
-  "project-git-home": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it. Nothing else in the state moves."
+  "project-git-home": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it. Nothing else in the state moves.",
+  "proto-tour-first": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
+  "proto-wide-screen": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel."
 }

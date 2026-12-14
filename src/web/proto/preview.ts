@@ -16,6 +16,7 @@ import { takeCapture } from './capture.ts';
 import { sendCardNames } from './cardNames.ts';
 import { renderCode, showSource } from './code.ts';
 import { compareHtml, lockCompare, lookAgain, sendBaseline, wireCompare } from './compare.ts';
+import { fitPage } from './fit.ts';
 import { questionsFromFrame } from './frameQuestions.ts';
 import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
 import { askForSpec, SPEC_MAX, specReply } from './specAsk.ts';
@@ -83,11 +84,11 @@ function scale() {
   const stage = $('pr-preview').querySelector<HTMLElement>('.pv-stage'),
     box = $('pr-preview').querySelector<HTMLElement>('.pv-frame');
   if (!stage || !box) return;
-  const s = Math.min(1, (stage.clientWidth - 24) / width),
-    pct = Math.round(s * 100);
+  const { across, down, tall } = fitPage(width, stage.clientWidth - 24, stage.clientHeight - 24),
+    pct = Math.round(across * 100);
   box.style.width = `${width}px`;
-  box.style.height = `${(stage.clientHeight - 24) / s}px`;
-  box.style.transform = `scale(${s})`;
+  box.style.height = `${tall}px`;
+  box.style.transform = `scale(${across}, ${down})`;
   const shown = pct < 100 ? `${width} px · ${pct}%` : `${width} px`;
   const readout = $('pr-preview').querySelector('.pv-w');
   if (readout) readout.textContent = shown;
