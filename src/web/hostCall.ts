@@ -57,7 +57,7 @@ export const checkBeforeClaude = (check: typeof beforeClaude) => {
 
 // Run once each of those ops has settled, however it ended: a call that failed can still have taught the host something.
 // Set by modelPicker.ts too.
-let afterClaude: () => void = () => undefined;
+let afterClaude: () => Promise<void> | void = () => undefined;
 export const refreshAfterClaude = (refresh: typeof afterClaude) => {
   afterClaude = refresh;
 };
@@ -91,8 +91,11 @@ export const call = <K extends keyof Ops>(op: K, args?: Ops[K]['args']) => {
     if (held) void held.then(post, post);
     else post();
   });
-  // what `finally` gives back settles as `done` did, so a rejection still reaches the caller
-  return runsClaude(op) ? done.finally(afterClaude) : done;
+  if (!runsClaude(op)) return done;
+  // what `finally` gives back settles as `done` did, so a rejection still reaches the caller, but not before the refresh
+  // has ended, since `finally` waits for the promise it is given. A build is answered with its id and its events follow
+  // at once, which the page takes for another build's until it has the id, so its answer isn't held for the refresh.
+  return op === 'protoBuild' ? done.finally(() => void afterClaude()) : done.finally(afterClaude);
 };
 
 // The host takes a picture of the window: an export, or a build's picture of a wireframe screen. Every such op comes
