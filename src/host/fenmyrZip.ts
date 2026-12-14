@@ -3,6 +3,7 @@
 // anything is read from it or written, and the zip's own index (not a scan for headers) says where each file is, so a
 // video that happens to hold the bytes of a header can't be taken for the end of itself. The dialogs are the caller's,
 // so nothing here needs a window.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -23,6 +24,7 @@ import {
 } from '../shared/fenmyrZip.ts';
 import { HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
+import { adoptMedia } from './mediaKeep.ts';
 import P from './paths.ts';
 import * as storage from './storage.ts';
 import { isRecord, jsonSafe, text, type Untrusted } from './util.ts';
@@ -225,8 +227,9 @@ async function readJson(fh: Handle, entries: Entry[], size: number) {
   return json;
 }
 
-// Each listed video, under a new name, as a video made here would be named: so that coming in twice makes two, and a
-// video of the same name already here is never replaced. Whatever was made is taken back if any of it fails.
+// Each listed file, under a new name, as a video made here would be named: so that coming in twice makes two, and a
+// video of the same name already here is never replaced. A picture named by its content keeps that name when it is what
+// the name says, and the one already here serves both. Whatever was made is taken back if any of it fails.
 async function copyMedia(fh: Handle, entries: Entry[], listed: string[], size: number) {
   const have = new Map(
       entries.flatMap(e => {
@@ -242,13 +245,19 @@ async function copyMedia(fh: Handle, entries: Entry[], listed: string[], size: n
       if (!e) continue;
       const name = storage.mediaBegin(path.extname(old).slice(1));
       made.push(name);
+      const hash = crypto.createHash('sha256');
       const out = await fs.promises.open(path.join(P.mediaDir, name), 'w');
       try {
-        for await (const chunk of contents(fh, e, size)) await out.write(chunk);
+        for await (const chunk of contents(fh, e, size)) {
+          hash.update(chunk);
+          await out.write(chunk);
+        }
       } finally {
         await out.close();
       }
-      copies.set(old, storage.mediaEnd(name));
+      const kept = adoptMedia(name, old, hash.digest('hex'));
+      if (kept.isNew) made.push(kept.name);
+      copies.set(old, storage.mediaEnd(kept.name));
     }
   } catch (err) {
     for (const name of made) fs.rmSync(path.join(P.mediaDir, name), { force: true });

@@ -101,6 +101,10 @@ try {
     });
   await page.waitForFunction(() => !document.querySelector('.pv-then')?.hasAttribute('hidden'));
   await radiusIs(10);
+  const picture = await page.evaluate(() =>
+    window.__fenmyr.curBoard().cards.flatMap(x => (x.type === 'image' && x.capture ? [x.src] : [])),
+  );
+  assert.match(String(picture), /^fenmyrmedia:\/\/media\/[0-9a-f]{64}\.png$/, 'the capture’s picture is a file');
   // Today's values would arrive once the frame has loaded, so the capture's must still be there after a few frames.
   const shown = await frameOf();
   await shown.waitForLoadState('load');

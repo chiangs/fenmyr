@@ -1,4 +1,4 @@
-import { type ExportOptions, heldMedia, mediaUsed, noCut, stripBoard } from '../../shared/fenmyrStrip.ts';
+import { type ExportOptions, heldMedia, KEEP_ALL, mediaUsed, noCut, stripBoard } from '../../shared/fenmyrStrip.ts';
 import { makeManifest } from '../../shared/fenmyrZip.ts';
 import type { StoredBoard } from '../../shared/model.ts';
 import type { Board } from '../../shared/ops.ts';
@@ -13,7 +13,7 @@ import { type Gathered, gather } from './zipGather.ts';
 const cardsOf = (b: StoredBoard) => [...(b.cards ?? []), ...(b.tray ?? [])];
 const hasChat = (b: StoredBoard) => !!(b.chat?.length || b.chats?.length);
 
-// the size of a video in the media folder, from the header of the page's own request for it
+// the size of a file in the media folder, from the header of the page's own request for it
 async function mediaSize(name: string) {
   try {
     const r = await fetch(`fenmyrmedia://media/${name}`);
@@ -53,20 +53,23 @@ export async function exportZip(kind: Kind, id: string) {
   const tree = await gather(kind, id);
   if (!tree) return say(`I couldn't read that ${kind}.`, 4000);
   const { name } = tree,
-    names = mediaUsed(tree.boards),
-    sizes = Fenmyr.native ? await Promise.all(names.map(mediaSize)) : [],
-    videoBytes = sizes.reduce((n, s) => n + s, 0),
+    // pictures and recordings always go, so only what is left once the videos are cut counts as theirs
+    always = new Set(mediaUsed(cut(tree.boards, { ...KEEP_ALL, videos: false }).boards)),
+    bytesOf = async (names: string[]) =>
+      Fenmyr.native ? (await Promise.all(names.map(mediaSize))).reduce((n, s) => n + s, 0) : 0,
+    videoBytes = await bytesOf(mediaUsed(tree.boards).filter(n => !always.has(n))),
+    otherBytes = await bytesOf([...always]),
     found = survey(tree, videoBytes),
     json = (o: ExportOptions) => cut(tree.boards, o).boards.reduce((n, b) => n + JSON.stringify(b).length, 0),
     opts = await askExport({
       name,
       found,
       native: Fenmyr.native,
-      sizeFor: o => json(o) + (o.videos ? videoBytes : 0),
+      sizeFor: o => json(o) + otherBytes + (o.videos ? videoBytes : 0),
     });
   if (!opts) return;
   const { boards, left } = cut(tree.boards, opts),
-    media = opts.videos ? mediaUsed(boards) : [],
+    media = mediaUsed(boards),
     manifest = makeManifest(
       tree.root,
       {

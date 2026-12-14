@@ -445,7 +445,7 @@
      "w": 240,
      "h": 196,
      "color": "white",
-     "src": "data",
+     "src": "a file",
      "label": "First"
     },
     {
@@ -456,7 +456,7 @@
      "w": 240,
      "h": 496,
      "color": "white",
-     "src": "data",
+     "src": "a file",
      "label": ""
     }
    ],

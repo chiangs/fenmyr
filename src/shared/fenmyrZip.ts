@@ -239,13 +239,17 @@ export function readImport(reply: unknown): ImportResult | null {
   return { manifest: m.value, boards, skipped: count(reply.skipped), missing: count(reply.missing) };
 }
 
-// Points each video at the copy made on this computer. A video with no copy keeps its card, marked as not included.
+// Points each picture, recording and video at the copy made on this computer. One with no copy keeps its card, marked as
+// not included.
 export function relinkMedia(boards: StoredBoard[], copies: ReadonlyMap<string, string>) {
   let missing = 0;
   const card = (c: unknown) => {
     if (!isRecord(c) || !heldMedia(c)) return c;
     const url = copies.get(mediaNameIn(c.src) ?? '');
-    if (url) return { ...c, src: url };
+    if (url) {
+      const held = mediaNameIn(c.poster);
+      return { ...c, src: url, ...(held ? { poster: copies.get(held) } : {}) };
+    }
     missing++;
     return { ...without(c, ['src', 'poster']), notIncluded: true };
   };
