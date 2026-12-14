@@ -318,9 +318,11 @@ async function vaultTasks(t: Smoke) {
   const nothing = /found none that match your words/.test(
     await askTasks('list my unfinished tasks about the moon landing', 'found none that match your words'),
   );
-  await page.evaluate(() => {
+  // saved too: Settings reads who uses a vault from the saved boards, where an earlier save can have left the access on
+  await page.evaluate(async () => {
     window.__fenmyr.board.vaultAccess = [];
     window.__fenmyr.applyToolbar();
+    await Fenmyr.save(window.__fenmyr.board);
   });
   t.checkAll('vaultTasks', {
     said,
