@@ -2,6 +2,7 @@ import type { Board } from '../../shared/model.ts';
 import { protoSlug } from '../../shared/repos.ts';
 import { appState, session } from '../core/state.ts';
 import { homeAt } from '../library/home.ts';
+import { whenLibraryRead } from '../library/nesting.ts';
 import { say } from '../myra/say.ts';
 import { startBuild } from '../proto/build.ts';
 import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
@@ -51,9 +52,9 @@ const keyOf = (place: RepoPlace | null) =>
 /** A board opened. A prototype is always checked against GitHub, since Myra may build on it next. */
 export const boardEntered = (b: Board) => entered(openPlace(), b.kind === 'prototype');
 
-/** The library was read: Home may show another level, a project may have been linked or unlinked, or the open board
- *  moved. Nothing happens while the same project is in view the same way. */
-export function placeSettled() {
+// The library was read: Home may show another level, a project may have been linked or unlinked, or the open board moved.
+// Nothing happens while the same project is in view the same way.
+function placeSettled() {
   const place = openPlace();
   if (keyOf(place) !== seen) entered(place, false);
 }
@@ -64,8 +65,9 @@ async function fetchAll() {
     if (project.repo) await fetchNow({ project, root: project.repo.path, proto: null });
 }
 
-/** Every hour, GitHub is asked about every linked project, whichever board is open. */
+/** The bar follows the project in view, and every hour GitHub is asked about every linked one. */
 export function initSync() {
+  whenLibraryRead(placeSettled);
   setInterval(() => void fetchAll(), HOUR);
 }
 
