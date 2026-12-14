@@ -35,7 +35,7 @@ every pull request into `main`.
 
 1. Work and prove it as `fenmyr-pr-proof` says, against `origin/feat/<name>`, not `origin/main`:
    `npm run check:fast`, `node tools/run-tests.ts --affected origin/feat/<name> --with-node`, and
-   `node tools/run-tests.ts --changed origin/feat/<name> --repeat 5 --lag 50`. Run `npm run visual -- origin/feat/<name>`
+   `node tools/run-tests.ts --changed origin/feat/<name> --repeat 5 --lag 50 --host-lag 150`. Run `npm run visual -- origin/feat/<name>`
    for a renderer change.
 2. Push and open the pull request into the feature branch: `gh pr create --base feat/<name>`. Its title and body become a
    bullet of the final commit on `main`, so write them as carefully as a pull request into `main`.

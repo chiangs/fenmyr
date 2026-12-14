@@ -163,10 +163,10 @@ jobs:
       - *trust
       - *dependencies
       - *build
-      - name: Run each added or changed test 5 times with the motion lag
+      - name: Run each added or changed test 5 times, with motion and the host's answers late
         env:
           BASE: ${{ github.base_ref }}
-        run: node tools/run-tests.ts --changed "origin/$BASE" --repeat 5 --lag 50 --shard ${{ matrix.part }}/${{ strategy.job-total }}
+        run: node tools/run-tests.ts --changed "origin/$BASE" --repeat 5 --lag 50 --host-lag 150 --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
   install:
     if: github.event_name != 'pull_request' || !startsWith(github.base_ref, 'feat/')
