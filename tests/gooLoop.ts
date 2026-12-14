@@ -345,6 +345,48 @@ try {
     assert.deepStrictEqual(out.poseStuck, [], 'and each pose does move, so counting it as moving costs nothing');
     assert.ok(out.still > 0, `some states are still (${out.still})`);
   });
+
+  await check('she comes to rest while nobody is looking, however far apart her frames are', async () => {
+    const took = await page.evaluate(() => {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 56;
+      const g = c.getContext('2d');
+      if (!g) throw new Error('no 2D canvas');
+      const H = window.__fenmyr;
+      const restsAfter = (pose: 'sleepy' | null, pace: number) => {
+        H.bdActive(0);
+        H.awayCheck();
+        const goo = window.Goo(c, { manual: true });
+        goo.pose(pose);
+        // her breath passes zero every half turn, and these frames, about as far apart as a busy machine's, all fall
+        // halfway between two tenths of it, so none is ever at the moment itself
+        const half = (Math.PI / pace) * 1000,
+          at = (n: number) => half * 20 + (half / 10) * (n + 0.5);
+        const shot = (n: number) => {
+          goo.draw(at(n));
+          return g.getImageData(0, 0, c.width, c.height).data.join();
+        };
+        shot(0);
+        H.bdActive(10 * 60_000);
+        H.awayCheck();
+        if (!H.isAway()) throw new Error('the window is not away');
+        const seen: string[] = [];
+        for (let n = 1; n <= 60; n++) {
+          seen.push(shot(n));
+          const [x, y, z] = seen.slice(-3);
+          if (z !== undefined && x === y && y === z) return Math.round(at(n) - at(0));
+        }
+        return null;
+      };
+      const took = { awake: restsAfter(null, 2.4), sleepy: restsAfter('sleepy', 1.3) };
+      H.bdActive(0);
+      H.awayCheck();
+      return took;
+    });
+    assert.ok(took.awake !== null && took.awake < 5000, `awake, she rests within 5 s: ${took.awake} ms`);
+    assert.ok(took.sleepy !== null && took.sleepy < 9000, `and dozing, within 9 s: ${took.sleepy} ms`);
+  });
 } finally {
   await page.emulateMedia({ reducedMotion: 'no-preference' }).catch(() => {});
   await l.close();
