@@ -76,20 +76,25 @@ function waiting(root: string) {
 function paint(el: HTMLElement) {
   const words = waiting(el.dataset.root ?? '');
   el.hidden = !words;
-  el.title = words;
-  el.setAttribute('aria-label', words);
+  el.title = `${words}. Open the git bar`;
+  el.setAttribute('aria-label', el.title);
 }
 
 function paintMarks() {
   for (const el of document.querySelectorAll<HTMLElement>('.repo-mark')) paint(el);
 }
 
-/** The mark after a linked project's name: shown while its repo has something to commit, push or pull. */
-export function repoMark(root: string) {
-  const el = document.createElement('span');
+/** The mark after a linked project's name: shown while its repo has something to commit, push or pull. A press runs
+ *  `open`, and leaves the row it sits on as it is. */
+export function repoMark(root: string, open: () => void) {
+  const el = document.createElement('button');
+  el.type = 'button';
   el.className = 'repo-mark';
   el.dataset.root = root;
-  el.setAttribute('role', 'img');
+  el.onclick = e => {
+    e.stopPropagation();
+    open();
+  };
   el.innerHTML = Icon('git-branch', { size: 13 });
   paint(el);
   return el;

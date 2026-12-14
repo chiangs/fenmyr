@@ -57,6 +57,11 @@ const l = await launch({
   },
 });
 const { page } = l;
+// The lag knob also delays style changes that have no transition, and a press on the mark focuses the bar's Commit as the
+// chat opens, so the chat is shown at once: focus() on a button still held hidden does nothing.
+const CHANGES_AT_ONCE = '#myra.chat #mChat, #myra.chat #mChat *';
+if (process.env.FENMYR_MOTION_DELAY)
+  await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
 const said = () => page.evaluate(() => document.getElementById('mcList')?.textContent ?? '');
 const state = (text: string | RegExp) => page.locator('#prGit.on .pg-state', { hasText: text }).waitFor();
 const tip = () => page.locator('#prGit .pg-state span').first().getAttribute('title');
@@ -64,11 +69,16 @@ const marks = () =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('#boards .node.project')].map(p => [
       p.querySelector('.fname')?.textContent,
-      [...p.querySelectorAll<HTMLElement>('.repo-mark')].map(m => (m.checkVisibility() ? m.title : '')).join(),
+      [...p.querySelectorAll<HTMLElement>('.repo-mark')]
+        .map(m => (m.checkVisibility() ? m.title.replace('. Open the git bar', '') : ''))
+        .join(),
     ]),
   );
 const marked = (project: string, words: string) =>
-  page.locator('#boards .node.project', { hasText: project }).locator(`.repo-mark[title="${words}"]`).waitFor();
+  page
+    .locator('#boards .node.project', { hasText: project })
+    .locator(`.repo-mark[title="${words}. Open the git bar"]`)
+    .waitFor();
 const shown = () => page.evaluate(() => document.getElementById('prGit')?.checkVisibility() ?? false);
 const open = async (id: string) => {
   await page.evaluate(async id => {
@@ -239,7 +249,43 @@ try {
     },
   );
 
+  // the bar a press on a mark leads to: in view, tinted for a moment, with the cursor on its Commit
+  const press = async (project: string) => {
+    await page.locator('#boards .node.project', { hasText: project }).locator('.repo-mark').click();
+    await page.locator('#prGit.on.found').waitFor();
+    return page.evaluate(() => ({
+      chat: document.getElementById('myra')?.classList.contains('chat'),
+      commit: document.activeElement?.matches('#prGit [data-git="commit"]'),
+      home: window.__fenmyr.lib().onHomeOf,
+      branch: document.querySelector('#prGit .pg-branch')?.textContent,
+      open: document.querySelector('#boards .node.project')?.classList.contains('open'),
+    }));
+  };
+
+  await c.check('a press on the mark opens the closed chat at the bar, and leaves the row as it was', async () => {
+    write(repo, 'prototypes/design.md', 'Rounder.\n');
+    await open('plan');
+    await comeBack();
+    await page.locator('#boards .repo-mark[title^="1 file to commit"]').waitFor();
+    await page.click('#mcClose');
+    await still(page);
+    assert.equal(await shown(), true, 'the closed chat keeps its bar');
+    assert.deepEqual(await press('Acme'), { chat: true, commit: true, home: undefined, branch: 'main', open: true });
+    await page.waitForFunction(() => !document.querySelector('#prGit.found'));
+  });
+
+  await c.check('a press on another project’s mark opens that project first', async () => {
+    git(garden, 'switch', '-q', 'spring');
+    write(garden, 'prototypes/design.md', 'Greener.\n');
+    await comeBack();
+    await home('all');
+    await marked('Garden', '1 file to commit');
+    const { branch, home: at, commit } = await press('Garden');
+    assert.deepEqual({ branch, at, commit }, { branch: 'spring', at: 'Garden', commit: true });
+  });
+
   await c.check('unlinking the project takes the bar and the mark away at once', async () => {
+    await open('plan');
     await page.evaluate(async () => {
       await window.Fenmyr.saveFolders({
         projects: [{ id: 'p1', name: 'Acme', open: true }],
