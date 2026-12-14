@@ -1,7 +1,7 @@
 import { calledBy, mainWords } from '../../shared/cardTypes.ts';
 import type { BoardLists } from '../../shared/changes.ts';
 import type { Card } from '../../shared/model.ts';
-import { $ } from '../core/dom.ts';
+import { $, stage } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { chirp } from '../myra/say.ts';
@@ -13,7 +13,8 @@ import { renderWires } from './wires.ts';
 
 type Point = { x: number; y: number };
 
-let trayN: number | null = null;
+// how many cards Unsorted held when it was last drawn, and for which board
+let drawn: { board: string; n: number } | null = null;
 
 // the words a card shows in Unsorted: its own words, else what it is called by, else a link's address
 function trayWords(c: Card) {
@@ -22,18 +23,21 @@ function trayWords(c: Card) {
 
 export function renderTray() {
   if (window.__phone?.on) setTimeout(window.__phone.count);
-  // Unsorted turned off in Settings: still say when something lands there, with a way to see it
-  if (settings.wTray === false && trayN !== null && session.board.tray.length > trayN)
-    chirp('Saved to Unsorted ✦', 4000, [
-      {
-        label: 'Show Unsorted',
-        run: () => {
-          settings.wTray = true;
-          applySettings();
-        },
-      },
-    ]);
-  trayN = session.board.tray.length;
+  const { id, tray } = session.board,
+    landed = drawn?.board === id && tray.length > drawn.n,
+    off = settings.wTray === false,
+    atHome = stage.classList.contains('at-home');
+  // Unsorted is out of sight on Home, or turned off in Settings: still say when something lands there, with a way to see
+  // it where a press can show it
+  const show = {
+    label: 'Show Unsorted',
+    run: () => {
+      settings.wTray = true;
+      applySettings();
+    },
+  };
+  if (landed && (off || atHome)) chirp('Saved to Unsorted ✦', 4000, atHome ? [] : [show]);
+  drawn = { board: id, n: tray.length };
   const list = $('trayList');
   list.innerHTML = '';
   $('trayCount').textContent = String(session.board.tray.length);

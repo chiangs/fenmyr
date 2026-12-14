@@ -12,7 +12,7 @@ import { stopPlacing } from '../tools/place.ts';
 import { child, esc } from '../ui/dom.ts';
 import { removeOnOutsidePress } from '../ui/popover.ts';
 import { createFolder, currentPlace } from './create.ts';
-import { ago, EMPTY_LINE, mini, miniCache, plural, tile } from './homeTiles.ts';
+import { ago, EMPTY_LINE, markLinked, mini, miniCache, plural, tile } from './homeTiles.ts';
 import { draggable, dropZone, inlineRename, nestBoard } from './nesting.ts';
 import { openNewProject } from './newProject.ts';
 import { openBoard } from './openBoard.ts';
@@ -122,6 +122,7 @@ export function renderHome(): void {
       () => openHome(`project:${pp.id}`),
       [['ren', 'Rename', '✎']],
     );
+    if (pp.repo) markLinked(t, pp.repo.path);
     const art = child(t, '.tile-art'),
       folderChips = fs
         .slice(0, 3)
