@@ -25,7 +25,7 @@ type Found = { m: ChatMsg; a: BuildRecord };
 // what landing a build needs to know of it
 type Landing = Pick<Running, 'board' | 'build' | 'request' | 'cards' | 'asked' | 'start' | 'was' | 'files'>;
 // what its block needs from the moment it is asked for
-type Asked = Pick<Running, 'board' | 'build' | 'request' | 'cards'> & { vibe?: { reading: string } };
+type Asked = Pick<Running, 'board' | 'build' | 'request' | 'cards'> & { skipped?: number; vibe?: { reading: string } };
 
 function find(msgs: readonly ChatMsg[], build: string): Found | null {
   for (let i = msgs.length - 1; i >= 0; i--) {
@@ -43,6 +43,7 @@ function newBlock(r: Asked, start: Landing['start'] = null): Found {
     build: r.build,
     request: r.request.slice(0, 200),
     cards: r.cards,
+    ...(r.skipped ? { skipped: r.skipped } : {}),
     ...(start ? { start } : {}),
     ...(r.vibe ? { vibe: r.vibe } : {}),
   };
@@ -190,6 +191,7 @@ export const ended =
         ...(e.unasked ? { unasked: e.unasked } : {}),
         ...(e.missed ? { missed: e.missed } : {}),
         ...(e.misread ? { misread: e.misread } : {}),
+        ...(e.noEnd ? { noEnd: e.noEnd } : {}),
         from: keepSources(b, e.sources),
       };
       // the commit message she suggests: the first line of what she was asked to do
