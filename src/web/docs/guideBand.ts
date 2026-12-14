@@ -1,5 +1,6 @@
 import type { GuideRole } from '../../shared/cardTypes.ts';
 import type { CardOf } from '../../shared/model.ts';
+import { SHARED } from '../../shared/repos.ts';
 import { renderCard } from '../canvas/render.ts';
 import { save } from '../core/history.ts';
 import { session } from '../core/state.ts';
@@ -12,8 +13,8 @@ type DocCard = CardOf<'doc'>;
 // The band between a prototype's rules or design doc and its words: what the doc is for, the switch that leaves the
 // repo's own file out, and a way to reach that file. A doc with no role has no band.
 const FILES: Record<GuideRole, { noun: string; file: string }> = {
-  rules: { noun: 'rules', file: 'prototypes/myra.md' },
-  design: { noun: 'design', file: 'prototypes/design.md' },
+  rules: { noun: 'rules', file: SHARED.rules },
+  design: { noun: 'design', file: SHARED.design },
 };
 
 // what the hint says: this adds to the repo's file, this is all the builder gets because the switch leaves the repo's

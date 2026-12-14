@@ -1,50 +1,56 @@
 import type { Board } from '../../shared/model.ts';
+import { protoSlug } from '../../shared/repos.ts';
 import { appState, session } from '../core/state.ts';
 import { say } from '../myra/say.ts';
-import { askGit } from '../repo/askGit.ts';
-import { rootOf } from '../repo/codeFolder.ts';
-import { startBuild } from './build.ts';
-import { hostBusy, stillBuilding } from './buildWait.ts';
-import { renderCode } from './code.ts';
+import { startBuild } from '../proto/build.ts';
+import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
+import { renderCode } from '../proto/code.ts';
+import { renderPreview } from '../proto/preview.ts';
+import { askGit } from './askGit.ts';
+import { placeOf, type RepoPlace } from './codeFolder.ts';
 import { renderGitBar } from './gitbar.ts';
-import { renderPreview } from './preview.ts';
 
-// Keeping a prototype's repo in step with GitHub: a fetch when its board opens, then every hour, and before Myra
+// Keeping a project's repo in step with GitHub: a fetch when a prototype opens, then every hour, and before Myra
 // builds. Fetching only reads; pulling is asked for, and a clash never leaves files half-merged.
-type Prototype = Extract<Board, { kind: 'prototype' }>;
 const HOUR = 60 * 60 * 1000;
 let hourly: ReturnType<typeof setInterval> | undefined;
 
-const account = (root: string) => appState.projects.find(p => p.repo?.path === root)?.repo?.github?.account ?? '';
+// read when it's used: the project may have been put on GitHub since the question was asked
+const account = ({ project }: RepoPlace) =>
+  appState.projects.find(p => p.id === project.id)?.repo?.github?.account ?? '';
+const openPlace = () => (session.board ? placeOf(session.board) : null);
 const failed = (e: unknown) => say(e instanceof Error ? e.message : String(e), 8000);
 
-async function catchUp(b: Prototype) {
-  if (session.board?.id !== b.id || session.board.kind !== 'prototype') return;
-  await Promise.all([renderGitBar(session.board), renderCode(session.board), renderPreview(session.board)]);
+// the repo's files changed, so an open prototype of it is drawn again
+async function catchUp({ root }: RepoPlace) {
+  const here = openPlace();
+  if (here?.root !== root) return;
+  await Promise.all([renderGitBar(), here.proto && renderCode(here.proto), here.proto && renderPreview(here.proto)]);
 }
 
-async function fetchNow(b: Prototype) {
-  const root = rootOf(b);
-  if (!root) return null;
-  const s = await Fenmyr.gitFetch({ root, account: account(root) }).catch(() => null);
-  if (session.board?.id === b.id) void renderGitBar(b);
+async function fetchNow(place: RepoPlace | null) {
+  if (!place) return null;
+  const s = await Fenmyr.gitFetch({ root: place.root, account: account(place) }).catch(() => null);
+  void renderGitBar();
   return s?.kind === 'repo' ? s : null;
 }
 
 export function startSync(b: Board) {
   clearInterval(hourly);
   if (b.kind !== 'prototype') return;
-  void fetchNow(b);
+  void fetchNow(placeOf(b));
   hourly = setInterval(() => {
-    if (session.board?.kind === 'prototype') void fetchNow(session.board);
+    if (session.board?.kind === 'prototype') void fetchNow(openPlace());
   }, HOUR);
 }
 
 // the request a pull put off, to make again once the person has taken GitHub's version
 type Redo = { request: string; vibe?: { reading: string } };
 
-function clash(b: Prototype, root: string, files: string[], redo: Redo | null) {
-  const branch = `prototype/${b.proto.dir.split('/').pop() ?? 'work'}-${new Date().toISOString().slice(0, 10)}`;
+function clash(place: RepoPlace, files: string[], redo: Redo | null) {
+  const { root, project, proto } = place,
+    work = proto ? `prototype/${proto.proto.dir.split('/').pop() ?? 'work'}` : `project/${protoSlug(project.name)}`,
+    branch = `${work}-${new Date().toISOString().slice(0, 10)}`;
   askGit(
     `${files.join(', ')} changed both here and on GitHub, so git can't combine them. I've left everything as it was.`,
     'Keep your version on a new branch so nothing is lost, or take GitHub’s version and I’ll make my last change again on top of it.',
@@ -54,21 +60,21 @@ function clash(b: Prototype, root: string, files: string[], redo: Redo | null) {
         cls: 'next',
         // a new branch where this one is, then a push, changes no file a build is writing, so it doesn't wait
         run: () =>
-          Fenmyr.gitKeepMine({ root, branch, account: account(root) })
+          Fenmyr.gitKeepMine({ root, branch, account: account(place) })
             .then(() => say(`Your version is on ${branch}, on GitHub too ✦`, 6000))
-            .then(() => catchUp(b))
+            .then(() => catchUp(place))
             .catch(failed),
       },
       {
         label: 'Take GitHub’s version',
         cls: 'danger',
-        held: () => stillBuilding(b, 'pull'),
+        held: () => stillBuildingIn(root, 'pull'),
         run: () =>
           Fenmyr.gitTakeTheirs({ root })
             .then((r): unknown =>
               r.kind === 'busy'
                 ? hostBusy('pull')
-                : catchUp(b).then(() =>
+                : catchUp(place).then(() =>
                     redo
                       ? startBuild(redo.request, null, { synced: true, vibe: redo.vibe })
                       : say('This is GitHub’s version now ✦', 5000),
@@ -81,18 +87,16 @@ function clash(b: Prototype, root: string, files: string[], redo: Redo | null) {
 }
 
 // Pulls, and says how it went; true when the files are up to date, HELD when the host is still building there.
-export async function pullNow(b: Prototype, redo: Redo | null = null) {
-  const root = rootOf(b);
-  if (!root) return false;
+export async function pullNow(place: RepoPlace, redo: Redo | null = null) {
   try {
-    const r = await Fenmyr.gitPull({ root, account: account(root) });
+    const r = await Fenmyr.gitPull({ root: place.root, account: account(place) });
     if (r.kind === 'busy') return hostBusy('pull');
     if (r.kind === 'conflict') {
-      clash(b, root, r.files, redo);
+      clash(place, r.files, redo);
       return false;
     }
     say('Pulled. This is the latest from GitHub ✦', 4000);
-    await catchUp(b);
+    await catchUp(place);
     return true;
   } catch (e) {
     failed(e);
@@ -101,9 +105,9 @@ export async function pullNow(b: Prototype, redo: Redo | null = null) {
 }
 
 // Before Myra builds: when GitHub has commits this computer doesn't, she asks to pull them first.
-export async function beforeBuild(b: Prototype, redo: Redo, go: () => Promise<void> | void): Promise<void> {
-  const s = await fetchNow(b);
-  if (!s?.behind) return go();
+export async function beforeBuild(place: RepoPlace | null, redo: Redo, go: () => Promise<void> | void): Promise<void> {
+  const s = await fetchNow(place);
+  if (!place || !s?.behind) return go();
   const n = s.behind === 1 ? '1 commit' : `${s.behind} commits`;
   askGit(
     `GitHub has ${n} this computer doesn't have. Pull them before I start?`,
@@ -113,8 +117,8 @@ export async function beforeBuild(b: Prototype, redo: Redo, go: () => Promise<vo
         label: 'Pull first',
         cls: 'next',
         // asked before a build began
-        held: () => stillBuilding(b, 'pull'),
-        run: () => pullNow(b, redo).then(r => (r === true ? go() : r)),
+        held: () => stillBuildingIn(place.root, 'pull'),
+        run: () => pullNow(place, redo).then(r => (r === true ? go() : r)),
       },
       { label: 'Build anyway', quiet: true, run: go },
     ],

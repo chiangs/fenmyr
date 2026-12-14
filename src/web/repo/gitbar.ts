@@ -1,11 +1,10 @@
-import type { Board } from '../../shared/model.ts';
 import type { GitStatus } from '../../shared/ops.ts';
 import { githubOf, inCommit } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
-import { rootOf } from '../repo/codeFolder.ts';
 import { closestTo, esc } from '../ui/dom.ts';
+import { placeOf } from './codeFolder.ts';
 import { gitAction } from './gitActions.ts';
 
 // The git bar sits in Myra's chat, above her input. Line one is the branch; line two is what this computer hasn't
@@ -70,22 +69,27 @@ function draw(el: HTMLElement, html: string) {
   if (focused) el.querySelector<HTMLElement>(`[data-git="${focused}"]`)?.focus();
 }
 
-// files change outside Fenmyr too (an editor, a terminal commit), so coming back to the window reads the repo again
-let watching = false;
+// Puts the bar in Myra's chat, between the thread and the input's height grip; off a prototype board it's hidden.
+export function initGitBar() {
+  const el = document.createElement('div');
+  el.className = 'pr-git';
+  el.id = 'prGit';
+  $('mcList').after(el);
+  // files change outside Fenmyr too (an editor, a terminal commit), so coming back to the window reads the repo again
+  addEventListener('focus', () => void renderGitBar());
+}
+
 // several reads overlap (the board opening, the preview starting, a fetch landing) and git can answer them out of order,
 // so only the newest draws: an older answer would put back counts from before a fetch and close a More menu just opened
 let reads = 0;
 
-export async function renderGitBar(b: Board) {
-  const read = ++reads;
-  if (!watching) {
-    watching = true;
-    addEventListener('focus', () => {
-      if (session.board?.kind === 'prototype') void renderGitBar(session.board);
-    });
-  }
-  const el = $('prGit'),
-    root = rootOf(b);
+/** Draws the bar for the open board, from what git says of its project's repo now. */
+export async function renderGitBar() {
+  const b = session.board;
+  if (b?.kind !== 'prototype') return;
+  const read = ++reads,
+    el = $('prGit'),
+    root = placeOf(b)?.root;
   if (!root) {
     draw(el, '<span class="pg-warn">This prototype’s project isn’t linked to a repo.</span>');
     return;
@@ -97,7 +101,7 @@ export async function renderGitBar(b: Board) {
     draw(el, `<span class="pg-warn">Git can’t read the repo at ${where}.</span>`);
     return;
   }
-  const own = b.kind === 'prototype' ? s.changed.filter(c => inCommit(b.proto.dir, c.path)).length : 0,
+  const own = s.changed.filter(c => inCommit({ kind: 'prototype', dir: b.proto.dir }, c.path)).length,
     elsewhere = s.changed.length - own,
     sync = syncOf(s);
   const name = s.root.split('/').pop() ?? s.root,

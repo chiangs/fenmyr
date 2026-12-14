@@ -7,7 +7,7 @@ import { windowOf } from '../shared/contextFit.ts';
 import { readBoardGuides } from '../shared/guides.ts';
 import { HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
-import { PROTO_DIR, splitBuildReply } from '../shared/repos.ts';
+import { PROTO_DIR, PROTOTYPES, splitBuildReply } from '../shared/repos.ts';
 import { fitBuild } from './buildFit.ts';
 import { buildPrototype } from './buildPrompt.ts';
 import { claudeCode, quitting } from './claudeCode.ts';
@@ -173,7 +173,7 @@ export function startBuild(
     saved = { repo: s.root, snapshot: snap };
     // the window decides how much of the board the builder is sent, and the start says what that was
     const model = await parseChoice(a.myraModel);
-    const protos = path.join(s.root, 'prototypes');
+    const protos = path.join(s.root, PROTOTYPES);
     const fit = fitBuild(
       {
         request: text(a.request),

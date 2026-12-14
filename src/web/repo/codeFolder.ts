@@ -1,4 +1,4 @@
-import type { Project, StoredBoard } from '../../shared/model.ts';
+import type { Board, Project, StoredBoard } from '../../shared/model.ts';
 import { githubOf, PROTO_DIR, protoSlug } from '../../shared/repos.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
@@ -6,8 +6,8 @@ import { changeBoard } from '../library/boardWrites.ts';
 import { say } from '../myra/say.ts';
 import { runningBuild } from '../proto/buildSlot.ts';
 import { hostBusy } from '../proto/buildWait.ts';
-import { renderGitBar } from '../proto/gitbar.ts';
 import { askGit } from './askGit.ts';
+import { renderGitBar } from './gitbar.ts';
 
 type Prototype = Extract<StoredBoard, { kind: 'prototype' }>;
 
@@ -16,6 +16,15 @@ export const rootOf = (b: { folder?: string | null }) => {
   const f = appState.folders.find(x => x.id === b.folder);
   return appState.projects.find(p => p.id === f?.project)?.repo?.path ?? null;
 };
+
+/** Where git acts: a project's repo, and the prototype it was asked about when there is one. */
+export type RepoPlace = { project: Project; root: string; proto: Extract<Board, { kind: 'prototype' }> | null };
+
+export function placeOf(b: Board): RepoPlace | null {
+  const root = rootOf(b),
+    project = appState.projects.find(p => p.repo?.path === root);
+  return root && project ? { project, root, proto: b.kind === 'prototype' ? b : null } : null;
+}
 
 const failed = (e: unknown) => say(e instanceof Error ? e.message : String(e), 6000);
 
@@ -158,14 +167,14 @@ export async function removeCode(id: string, left: ReadonlySet<string>): Promise
 
 async function commitRemoval(codes: readonly Code[]) {
   for (const { root, dir, name } of codes) {
-    const done = await Fenmyr.gitCommit({ root, dir, message: `Remove ${name}` });
+    const done = await Fenmyr.gitCommit({ root, scope: { kind: 'prototype', dir }, message: `Remove ${name}` });
     if (done.kind === 'busy') {
       hostBusy('commit');
       return;
     }
   }
   say('Committed. The removal is in the history now ✦', 4000);
-  if (session.board?.kind === 'prototype') void renderGitBar(session.board);
+  void renderGitBar();
 }
 
 /** After a delete: offers to commit the removal. Code git never had leaves nothing to commit, so she doesn't ask. */

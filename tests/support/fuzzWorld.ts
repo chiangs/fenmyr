@@ -154,7 +154,7 @@ export async function startWorld(opNames: string[]) {
     execFileSync('git', ['-C', d, 'config', 'user.email', 'fuzz@example.com']);
   }
   await made('protoCreate', { root: repo, name: 'Fuzz flow', stack: 'react' });
-  await made('gitCommit', { root: repo, dir, message: 'Fuzz flow' });
+  await made('gitCommit', { root: repo, scope: { kind: 'prototype', dir }, message: 'Fuzz flow' });
   fs.cpSync(path.join(ROOT, 'tests', 'sample-vault'), vaultDir, { recursive: true });
   const added = await made('vaultAdd', { path: vaultDir });
   const vault = typeof added === 'object' && added !== null ? String(Reflect.get(added, 'id')) : '';
@@ -167,6 +167,7 @@ export async function startWorld(opNames: string[]) {
     toRoot: other,
     'ghRepoCreate.path': other,
     dir,
+    scope: { kind: 'prototype', dir },
     file: 'src/App.tsx',
     rel: 'Reading/Cloudberries.md',
     url: `${base}/page`,

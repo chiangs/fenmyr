@@ -53,7 +53,11 @@ export async function repoOps(t: Smoke) {
       const found = await F.protoFind({ root: repo });
       const exists = await F.protoExists({ root: repo, dir: proto.dir });
       const noModule = await F.protoModule({ root: repo, file: 'left-pad/index.js' });
-      const committed = await F.gitCommit({ root: repo, dir: proto.dir, message: 'Smoke flow' });
+      const committed = await F.gitCommit({
+        root: repo,
+        scope: { kind: 'prototype', dir: proto.dir },
+        message: 'Smoke flow',
+      });
       const head = committed.kind === 'repo' ? (committed.head ?? '') : '';
       const atCommit = await F.protoAtCommit({ root: repo, dir: proto.dir, commit: head });
       const notCommit = await refused(F.protoAtCommit({ root: repo, dir: proto.dir, commit: 'HEAD~1; rm -rf /' }));
@@ -94,7 +98,7 @@ export async function repoOps(t: Smoke) {
       );
       await F.gitSetIdentity({ path: keep, name: 'Smoke', email: 'smoke@example.com', everywhere: false });
       const mine = await F.protoCreate({ root: keep, name: 'Smoke keep', stack: 'html' });
-      await F.gitCommit({ root: keep, dir: mine.dir, message: 'Smoke keep' });
+      await F.gitCommit({ root: keep, scope: { kind: 'prototype', dir: mine.dir }, message: 'Smoke keep' });
       const notOurs = await refused(F.gitKeepMine({ root: keep, account: '', branch: 'main' }));
       const kept = await F.gitKeepMine({ root: keep, account: '', branch: 'prototype/smoke-keep' });
       return {

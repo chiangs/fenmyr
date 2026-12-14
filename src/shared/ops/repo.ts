@@ -1,3 +1,4 @@
+import type { CommitScope } from '../repos.ts';
 import type { None } from './common.ts';
 
 // what a folder is to git, so the page can say what linking it would mean
@@ -54,7 +55,11 @@ export type RepoOps = {
   };
   gitKeepMine: { args: { root: string; account: string; branch: string }; result: GitStatus };
   gitTakeTheirs: { args: { root: string }; result: GitStatus | { kind: 'busy' } };
-  gitCommit: { args: { root: string; dir: string; message: string }; result: GitStatus | { kind: 'busy' } };
+  // scope: one prototype with what they all share, or every prototype in the project
+  gitCommit: {
+    args: { root: string; scope: CommitScope; message: string };
+    result: GitStatus | { kind: 'busy' };
+  };
   // account: the gh login that reaches this project's GitHub copy, if it has one
   gitPush: { args: { root: string; account: string }; result: GitStatus };
   // a new GitHub repo for a linked folder, made by that account and set as its origin
