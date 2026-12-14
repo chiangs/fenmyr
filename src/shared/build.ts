@@ -1,4 +1,5 @@
 import { type ContextUse, leftWords, readContextUse } from './contextFit.ts';
+import { skippedWords } from './ignoreTag.ts';
 import { type Misread, misreadWords, readMisread } from './misreadWires.ts';
 import { isRecord } from './model.ts';
 import { NO_END_WORDS } from './noEnd.ts';
@@ -183,6 +184,8 @@ export type BuildRecord = {
   request: string;
   // how many cards the builder read
   cards: number;
+  // how many notes tagged #ignore it left out, which a build that lands in a window that didn't ask for it doesn't know
+  skipped?: number;
   start?: { at: number; snapshot: string; use?: ContextUse };
   end?: BuildEnd;
   undone?: true;
@@ -253,6 +256,7 @@ export function readBuildRecord(x: Fields): BuildRecord | null {
     build: x.build,
     request: typeof x.request === 'string' ? x.request.slice(0, MAX_REQUEST) : '',
     cards: isCount(x.cards) ? x.cards : 0,
+    ...(isCount(x.skipped) && x.skipped > 0 ? { skipped: x.skipped } : {}),
     ...(snapshot && isTime(start.at) ? { start: { at: start.at, snapshot, ...(use ? { use } : {}) } } : {}),
     ...(end ? { end } : {}),
     ...(x.undone === true ? { undone: true } : {}),
@@ -380,6 +384,7 @@ export function buildLine(a: BuildRecord, live: BuildLive | null) {
     head = buildHead(s, !!a.undone),
     files = named(fileLines(s)),
     line = files.length ? `${head}: ${files.join(', ')}` : head,
+    skipped = a.skipped ? skippedWords(a.skipped) : '',
     kept = s.phase === 'built' && s.end.putBack?.length ? putBackWords(s.end.putBack) : '',
     unasked = s.phase === 'built' && s.end.unasked ? unaskedWords(s.end.unasked) : '',
     missed = s.phase === 'built' && s.end.missed ? missedWords(s.end.missed) : '',
@@ -388,5 +393,5 @@ export function buildLine(a: BuildRecord, live: BuildLive | null) {
     noEnd = s.phase === 'built' && s.end.noEnd ? NO_END_WORDS.replace(/\.$/, '') : '',
     check = s.phase === 'built' && s.end.check ? checkLine(s.end.check) : '',
     left = a.start?.use ? leftWords(a.start.use).join('; ') : '';
-  return [line, kept, unasked, missed, misread, noEnd, check, left].filter(Boolean).join('. ');
+  return [line, skipped, kept, unasked, missed, misread, noEnd, check, left].filter(Boolean).join('. ');
 }

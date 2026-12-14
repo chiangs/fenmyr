@@ -1597,6 +1597,8 @@
     "tests/support/simChanges.ts": "The changes the tests of Simulate with changes tried make to the AI pilot ideas flow, and the columns, their figures and headline the engine gives for them as the page works them out.",
     "tests/support/simChangesPage.ts": "What the test of Simulate with changes tried does on the page: the keyboard through the panel's forms, a watch on the columns and the hold-up, what Fenmyr is told to put, and a look at the columns.",
     "tests/support/simRuns.ts": "Runs made by hand for the tests of Simulate's changes side by side: a case that took so many hours with the waiting lines given, and a hundred of them as Simulate makes.",
-    "tests/support/simWorld.ts": "Starts Electron with the AI pilot ideas process prototype for the tests of Simulate, and gives the engine's figures, the page's parts, the preview's width, a watch on the runs and screenshots."
+    "tests/support/simWorld.ts": "Starts Electron with the AI pilot ideas process prototype for the tests of Simulate, and gives the engine's figures, the page's parts, the preview's width, a watch on the runs and screenshots.",
+    "tests/skippedNotes.ts": "Tests with no app that a build counts the notes tagged #ignore it left out, that its record, block and Myra's line for it say how many, and that she is told what the tag means on a prototype.",
+    "tests/skippedNotesBuild.ts": "Checks that a build on a new process board says it skipped Myra's notes and the example step, on the line after what was read, and still says so after a restart."
   }
 }
