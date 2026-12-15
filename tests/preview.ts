@@ -49,6 +49,11 @@ const until = async (check: () => Promise<boolean>, what: string) => {
 };
 
 try {
+  assert.strictEqual(
+    await page.evaluate(() => 'Prism' in window),
+    false,
+    'the syntax highlighter is not loaded until the code pane colours a file',
+  );
   const dir = await page.evaluate(async repo => {
     await window.Fenmyr.saveFolders({
       projects: [{ id: 'p1', name: 'Acme', open: true, repo: { path: repo } }],

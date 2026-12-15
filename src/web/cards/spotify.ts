@@ -10,7 +10,8 @@ import { uid } from '../core/base.ts';
 import { save } from '../core/history.ts';
 import { session, stillOn } from '../core/state.ts';
 import { endEdit } from '../edit/editing.ts';
-import { cardIn, changeBoard, toTrayOf } from '../library/boardWrites.ts';
+import { cardIn, changeBoard } from '../library/boardWrites.ts';
+import { keepForLater } from '../library/lateCards.ts';
 import { keptSrc } from '../media/keep.ts';
 import { addVideo } from '../media/videoFile.ts';
 import { card } from '../model/boards.ts';
@@ -227,13 +228,14 @@ export async function addImages(files: File[], at?: { x: number; y: number } | n
   files = files.filter(f => !f.type.startsWith('video/'));
   const made: Card[] = vfs.map((f, n) => addVideo(f, at ? { x: at.x + n * 30, y: at.y + n * 30 } : null));
   const boardId = session.board.id;
+  // pictures read after the person opened another board wait in the Unsorted tray of the board they were dropped on
+  const late: Card[] = [];
   let i = 0;
   for (const f of files) {
     if (!f.type.startsWith('image/')) continue;
     const c = await imageCardFrom(f);
-    // a picture read after the person opened another board waits in the Unsorted tray of the board it was dropped on
     if (!stillOn(boardId)) {
-      await toTrayOf(boardId, [c]);
+      late.push(c);
       continue;
     }
     if (toTray) {
@@ -248,6 +250,7 @@ export async function addImages(files: File[], at?: { x: number; y: number } | n
     i++;
     made.push(addCard(c));
   }
+  await keepForLater(boardId, late);
   return made;
 }
 
@@ -266,7 +269,7 @@ export async function pictureForNote(c: CardOf<'note'>, files: File[]) {
   const pics: Card[] = [];
   for (const f of files) if (f.type.startsWith('image/')) pics.push(await imageCardFrom(f));
   if (!pics.length) return;
-  if (!stillOn(boardId)) return void (await toTrayOf(boardId, pics));
+  if (!stillOn(boardId)) return void (await keepForLater(boardId, pics));
   let anchor: Card = c;
   const made: Card[] = [];
   const first = pics.shift();
