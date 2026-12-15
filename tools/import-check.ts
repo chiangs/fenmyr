@@ -22,11 +22,6 @@ const LIMIT_MS = 20_000;
 // Work at import that has to happen then, and why. An entry that matches nothing fails too, so the list stays true.
 const ALLOWED: { where: string; what: string; why: string }[] = [
   {
-    where: 'src/web/proto/prismManual.ts:',
-    what: "sets the global 'Prism'",
-    why: 'Prism reads it as it loads, to leave the page alone, so it is set before Prism runs, by an import',
-  },
-  {
     where: 'node_modules/zod/',
     what: "sets the global '__zod_global",
     why: 'zod keeps its config and its schema registry on globalThis, and starts nothing',
