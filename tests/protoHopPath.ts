@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import type { Edges } from './support/bar.ts';
 import { checks } from './support/checks.ts';
 import { FRAME, skip, thawed, tick } from './support/clock.ts';
+import { eventually } from './support/eventually.ts';
 import * as hop from './support/flight.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo, ignoreNewBoards, openPrototype } from './support/prototype.ts';
@@ -242,7 +243,14 @@ try {
       await skip(page, 900);
       const seen = (await hop.edges(page, ['gooSlot'])).gooSlot;
       assert.ok(seen, 'she shows at Home');
-      const f = await hop.exactFlight(page, () => page.locator('.tile.board', { hasText: 'Checkout flow' }).click()),
+      // the frozen clock runs the flight's frames in an instant, so the board is waited for in real time: the host
+      // answers a click on a tile late, and the flight would be over before it opened
+      const f = await hop.exactFlight(page, async () => {
+          await page.locator('.tile.board', { hasText: 'Checkout flow' }).click();
+          await eventually(() => page.evaluate(() => window.__fenmyr.curBoard()?.id), 'pb', {
+            label: 'the open board',
+          });
+        }),
         first = f.frames.find(fr => fr.home === 'mcPerch'),
         // on the ground, from frame to frame; in the air her speed is checked above
         jumps = f.frames.flatMap((b, i) => {

@@ -80,6 +80,8 @@ try {
   standIn.next({ files: files(2, 'one'), reply: 'Done.' });
   await ask('Two parts.');
   await until(async () => (await counter()) === '2 changes', 'the first build is counted');
+  // the end of the build is written after the counter shows, and the restart reads the file
+  await until(() => ended('pb', 'Two parts.'), 'the build’s end is written to its board');
 
   await l.close();
   ({ l, standIn } = await start());

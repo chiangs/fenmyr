@@ -11,7 +11,7 @@ import { contrast, hexOf, type Rgb } from '../src/web/ui/color.ts';
 import { everyOfflineCard } from './fixtures/boards.ts';
 import { launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
-import { still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 
 type Look = { name: string; settings: Record<string, unknown>; target: number; caelestia?: boolean };
 const LOOKS: Look[] = [
@@ -106,7 +106,8 @@ try {
 
       await page.click('#gearBtn');
       await page.click('#setTabs [data-tab="connections"]');
-      await still(page);
+      // the tab adds its rows as the host answers, which moves the button out from under the pointer
+      await quiet(page);
       await hovered('Connect a vault', '#vaultAdd');
       if (await page.isVisible('#usLimits')) await hovered('See my plan limits', '#usLimits');
 

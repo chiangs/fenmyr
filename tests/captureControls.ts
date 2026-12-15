@@ -5,6 +5,7 @@ import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { openCapture } from './support/openCapture.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
@@ -83,6 +84,8 @@ try {
 
   // B: kept since, a control gone and one added; then 12 moved and not kept
   await write(knobs({ fresh: { kind: 'text', label: 'Added later', value: 'x' } }, 10));
+  // Keep writes the controls on show, so a control moved before Refresh has read the file would keep the old ones
+  await eventually(labels, ['Border radius10px', 'Layout', 'Added later'], { label: 'the controls after Refresh' });
   await move('radius', '30');
   await radiusIs(30);
   await page.click('.kb-keep');

@@ -789,6 +789,7 @@
     "tests/buildLock.ts": "Checks that the host refuses ops that change files in a repo while a build writes there, also through a symlink, and allows them after.",
     "tests/buildLine.ts": "Tests that Myra's one line for a build's block names at most ten files, then how many more.",
     "tests/buildLongThread.ts": "Checks that a build on a 125-build thread restyles about as much as on a short one, and that the thread stays at the bottom, or where the person scrolled to, as a block grows.",
+    "tests/buildModelsHeld.ts": "Checks that a build’s start, each file and its end are drawn, and its start kept, while the model lists that every call to Claude Code asks for again have not come back.",
     "tests/buildQueue.ts": "Checks that a build asked for during another waits as a block with Cancel and starts by itself on any open board, and that Undo, Commit and Pull wait while a build runs or waits there.",
     "tests/buildQueueErrors.ts": "Checks that a build that waited its turn is sent the preview's errors once it shows the build before it, not the errors that build took away.",
     "tests/releaseUrl.ts": "Tests that a released version links to its tag page, a prerelease keeps its prerelease part, and a checkout or a build with changes links to the releases list.",

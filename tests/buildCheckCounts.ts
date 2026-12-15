@@ -9,6 +9,7 @@ import path from 'node:path';
 import type { ChatMsg } from '../src/shared/chat.ts';
 import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
+import { eventuallyFind } from './support/eventually.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
@@ -48,7 +49,13 @@ const checked = async (request: string, app: string) => {
   await page.evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, r), request);
   await until(async () => (await texts()).includes(`Done: ${request}`), `the build “${request}” lands`);
   await until(async () => /^Preview runs/.test(await lastLine()), `the build “${request}” is checked`);
-  return { line: await lastLine(), check: checkOf(request) };
+  // the block shows the check once the board holds it, and the file has it when the host has written it
+  const check = await eventuallyFind(
+    () => checkOf(request),
+    c => c,
+    { label: `the file's check of “${request}”` },
+  );
+  return { line: await lastLine(), check };
 };
 const app = (top: string) => `${top}\nexport function App() { return <h1>App</h1>; }\n`;
 

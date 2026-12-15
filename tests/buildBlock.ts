@@ -16,6 +16,7 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { textIfThere } from './support/fileText.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { savesQuiet } from './support/saves.ts';
 
 // the first line of a block that read two cards: the host sends design.md and myra.md with them, and the 2 cards and
 // the 2 files take under 1% of the window
@@ -77,6 +78,8 @@ const open = async (id: string) => {
   await settle(page(), 400);
 };
 const relaunch = async () => {
+  // the restart reads the board file, which has what the block shows once its write has finished
+  await savesQuiet(page());
   await l.close();
   ({ l, standIn } = await start());
   await open('pb');

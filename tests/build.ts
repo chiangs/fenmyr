@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { eventually } from './support/eventually.ts';
 import { textIfThere } from './support/fileText.ts';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
@@ -292,7 +293,7 @@ try {
     'screen readers hear Building, not each file it writes',
   );
   await until(async () => (await lastMyra()).split('I built the heading').length === 4, 'the slow build ends');
-  assert.strictEqual(await status(), 'Ready', 'and then the header is Ready');
+  await eventually(status, 'Ready', { label: 'the header once the slow build has ended' });
 
   await page.evaluate(() => {
     window.__fenmyr.selectOnly(['n1']);
