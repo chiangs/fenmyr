@@ -17,7 +17,11 @@ export function initMenuKeys() {
 
 export function menuKeys(m: HTMLElement) {
   const active = document.activeElement,
-    opener = active instanceof HTMLButtonElement ? active : null,
+    // a button, or a card the menu key opened its menu from (canvas/cardFocus.ts)
+    opener =
+      active instanceof HTMLButtonElement || (active instanceof HTMLElement && active.parentElement?.id === 'cards')
+        ? active
+        : null,
     byKeys = keyed && !!opener,
     popup = opener?.hasAttribute('aria-haspopup') ? opener : null,
     items = [...m.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)')];
