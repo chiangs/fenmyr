@@ -320,7 +320,11 @@ export function initBirthday() {
       day = select(c);
     fillBd(month, day);
     month.onchange = day.onchange = () => setBirthday(month.value, day.value);
-    for (const el of [month, day]) el.addEventListener('keydown', e => e.stopPropagation());
+    // the menus keep their own keys (letters and arrows pick a value), but Esc still skips setup or closes Settings
+    for (const el of [month, day])
+      el.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') e.stopPropagation();
+      });
   }
 
   $('setBdClear').onclick = () => {

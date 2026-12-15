@@ -9,7 +9,7 @@ import path from 'node:path';
 import type { ElectronApplication, Page } from 'playwright';
 import { DEFAULTS } from '../src/web/settings/settings.ts';
 import { type Launched, launch } from './support/launch.ts';
-import { still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 
 const STEPS = 5;
 const W = 900,
@@ -254,6 +254,17 @@ await using(fresh, async page => {
   const name = await page.evaluate(() => JSON.parse(localStorage.getItem('fenmyr:settings') ?? '{}').name);
   assert.strictEqual(name, 'Sam', 'Esc keeps the name');
   assert.ok(await page.evaluate(() => document.activeElement === document.body), 'and gives focus back to the board');
+
+  // and from the birthday menus, which keep their other keys to themselves (#685)
+  await page.evaluate(() => window.__fenmyr.openSetup());
+  await expectStep(page, 0);
+  await quiet(page); // setup puts the focus in the name field on a short timer
+  await page.locator('#obBdMonth').focus();
+  await page.keyboard.press('ArrowRight');
+  await expectStep(page, 0);
+  assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'obBdMonth', 'the birthday menu has focus');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('onboard')?.classList.contains('on'));
 
   // from the keyboard alone: Enter on through every step, Tab round each one, and the tour takes the focus at the end
   await page.evaluate(() => window.__fenmyr.openSetup());
