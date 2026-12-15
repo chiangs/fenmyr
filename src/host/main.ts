@@ -19,6 +19,7 @@ import { vaultHandlers } from './handlers/vault.ts';
 import P from './paths.ts';
 import { limitPermissions } from './permissions.ts';
 import { PREVIEW_SCHEME, servePage } from './previewPages.ts';
+import { libraryChanged } from './repoCopies.ts';
 import { fromAppPage } from './senderCheck.ts';
 import * as storage from './storage.ts';
 import * as theme from './theme.ts';
@@ -207,7 +208,12 @@ app.whenReady().then(() => {
   limitPermissions(session.defaultSession);
   createWindow();
   theme.watch(s => send('caelestia', s));
-  storage.watchBoards(() => send('boardsChanged', null));
+  storage.watchBoards(() => {
+    send('boardsChanged', null);
+    libraryChanged();
+  });
+  // the copies in a repo may be behind boards saved just before the last quit
+  libraryChanged();
 });
 app.on('accessibility-support-changed', (_e, on) => send('assistiveTech', on));
 app.on('second-instance', () => {
