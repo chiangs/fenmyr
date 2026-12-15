@@ -4,7 +4,8 @@ import assert from 'node:assert';
 import { fitBuild } from '../../src/host/buildFit.ts';
 import { buildPrototype } from '../../src/host/buildPrompt.ts';
 import { guidesOf } from '../../src/shared/guides.ts';
-import { type Card, isRecord, parseBoard, storedBoard, type Wire } from '../../src/shared/model.ts';
+import { type Card, isRecord, parseBoard, type Wire } from '../../src/shared/model.ts';
+import { storedBoard } from '../../src/shared/stored.ts';
 import { buildBriefs } from '../../src/web/proto/brief.ts';
 
 const WINDOW = 1_000_000;

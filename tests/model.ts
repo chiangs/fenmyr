@@ -2,8 +2,9 @@
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { DRAFT_MAX } from '../src/shared/chat.ts';
-import { parseBoard, parseLibrary, storedBoard } from '../src/shared/model.ts';
+import { parseBoard, parseLibrary } from '../src/shared/model.ts';
 import { githubOf, readRepoLink, repoClash, repoNameFor, splitBuildReply } from '../src/shared/repos.ts';
+import { storedBoard } from '../src/shared/stored.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
 

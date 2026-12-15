@@ -1,6 +1,7 @@
 import type { Board, StoredBoard } from '../../shared/model.ts';
-import { parseBoard, storedBoard } from '../../shared/model.ts';
+import { parseBoard } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';
+import { storedBoard } from '../../shared/stored.ts';
 import { call } from '../hostCall.ts';
 
 type IndexRow = { id: string };

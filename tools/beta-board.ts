@@ -19,7 +19,8 @@ import { appBuildOf } from '../src/shared/buildStamp.ts';
 import { cardName, labelOf } from '../src/shared/cardTypes.ts';
 import { without } from '../src/shared/fenmyrStrip.ts';
 import { buildZip, makeManifest, REFUSALS, readZip } from '../src/shared/fenmyrZip.ts';
-import { isRecord, parseBoard, type StoredBoard, storedBoard } from '../src/shared/model.ts';
+import { isRecord, parseBoard, type StoredBoard } from '../src/shared/model.ts';
+import { storedBoard } from '../src/shared/stored.ts';
 
 // the file's own id: a board made from it gets new ones, so this only keeps the file the same from one take to the next
 const BOARD_ID = 'beta-testing';
