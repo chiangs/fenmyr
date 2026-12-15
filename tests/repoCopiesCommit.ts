@@ -40,7 +40,6 @@ await page.evaluate(async repo => {
 
 if (!(await page.evaluate(() => document.getElementById('myra')?.classList.contains('chat'))))
   await page.click('#mPill');
-const said = () => page.evaluate(() => document.getElementById('mcList')?.textContent ?? '');
 const state = (text: RegExp) => page.locator('#prGit.on .pg-state', { hasText: text }).waitFor();
 // the bar reads git again when the window comes back, as after any change it didn't make itself
 const home = async () => {
@@ -48,13 +47,13 @@ const home = async () => {
   await page.evaluate(() => dispatchEvent(new Event('focus')));
   await still(page);
 };
+// the newest question: an earlier one stays in the chat, so the wait is for one more than there was
+const questions = page.locator('#mcList .mc-msg.myra').filter({ hasText: /^Commit .+ to main\?/ });
 const ask = async () => {
+  const had = await questions.count();
   await page.click('#prGit [data-git="commit"]');
-  await page
-    .locator('#mcList', { hasText: /Commit .+ to main\?/ })
-    .last()
-    .waitFor();
-  return said();
+  await questions.nth(had).waitFor();
+  return (await questions.nth(had).textContent()) ?? '';
 };
 const tap = (label: RegExp) => page.locator('#mcList .m-acts button', { hasText: label }).last().click();
 const lastCommit = () => git('show', '--name-status', '--format=%s').split('\n').slice(2);
