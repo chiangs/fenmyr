@@ -828,6 +828,8 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 }
 .settings { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: var(--m-settings-bg); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .settings.on { opacity: 1; pointer-events: auto; }
+/* a closed overlay takes no focus, so Tab never lands on something that isn't shown */
+:is(.home, .docview, .wheel-stamps, .stamp-pick, .tplpick, .shapepick, .capture, .onboard, .settings):not(.on) { interactivity: inert; }
 .set-panel { width: min(580px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 30px 80px rgba(var(--sh), calc(.3 * var(--sh-k))); transform: translateY(10px) scale(.98); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
 .settings.on .set-panel { transform: none; }
 .set-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px 6px 32px; }
@@ -1657,7 +1659,7 @@ body.exporting #rh { display: none !important; }
 .ly-b { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border: 0; padding: 0; background: none; color: var(--ink-soft); border-radius: 6px; cursor: pointer; opacity: 0; }
 .ly-b svg { width: 14px; height: 14px; }
 .ly-b:hover { background: rgb(from var(--accent-deep) r g b / .08); color: var(--ink); }
-.ly:hover .ly-b, .ly.off .ly-eye, .ly.lk .ly-lock { opacity: 1; }
+.ly:hover .ly-b, .ly-b:focus-visible, .ly.off .ly-eye, .ly.lk .ly-lock { opacity: 1; }
 .ly.off .ly-ic, .ly.off .ly-n { opacity: .4; }
 .ly.dragging { opacity: .45; }
 .ly.drop-a::before, .ly.drop-b::after { content: ""; position: absolute; left: calc(8px + var(--d) * 16px); right: 6px; height: 2px; border-radius: 2px; background: var(--select); pointer-events: none; }
