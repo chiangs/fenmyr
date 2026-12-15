@@ -81,6 +81,16 @@ await c.check('a move changes only the key of what moved', () => {
   assert(inOrder(b.cards.map(x => x.ord)) && inOrder(k.kids.map(id => k.kidOrd?.[id])));
 });
 
+await c.check('a card taken out of a collection leaves no key behind in it', () => {
+  const b = board();
+  keepOrder(b);
+  const k = kanban(b);
+  assert(k);
+  k.kids.pop();
+  keepOrder(b);
+  assert.deepStrictEqual(Object.keys(k.kidOrd ?? {}), k.kids);
+});
+
 await c.check('an older build’s move, which left the keys behind, is mended', () => {
   const b = board();
   keepOrder(b);

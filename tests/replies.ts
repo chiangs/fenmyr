@@ -36,6 +36,9 @@
 // - Board format (#550): a colour, a voice memo, a drawing, a vault note and a pen shape have the ids `colour`, `voiceMemo`,
 //   `drawing`, `vaultNote` and `penShape`, and she adds a colour by it, so those cards say them where they said swatch,
 //   audio, ink, vnote and path, and the recorded boards say v 10.
+// - Board format 12 (#518): each card has its order key `ord`, a collection its cards' keys in `kidOrd`, a kanban its
+//   columns' ids and keys in `colIds` and `colOrd`, and a checklist item its `id` and `ord`, so the recorded boards hold
+//   them, the numbers their random ids take move the numbers after them, and the templates she saves say v 12.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -62,13 +65,13 @@ const DROP = new Set(['r', 'made', 'view']);
 function normalize(x: unknown) {
   const names = new Map<string, string>();
   const collect = (v: unknown, keys: Set<string>, key = '') => {
-    if (Array.isArray(v)) for (const item of v) collect(item, keys);
+    if (Array.isArray(v)) for (const item of v) collect(item, keys, key);
     else if (typeof v === 'object' && v !== null) for (const [k, val] of Object.entries(v)) collect(val, keys, k);
     else if (typeof v === 'string' && keys.has(key) && !known.has(v) && !names.has(v))
       names.set(v, `@${names.size + 1}`);
   };
   collect(x, new Set(['id']));
-  collect(x, new Set(['group', 'tie']));
+  collect(x, new Set(['group', 'tie', 'colIds']));
   // a picture she added goes to a file named by its content
   const rename = (s: string) => names.get(s) ?? (/^fenmyrmedia:\/\/media\/[0-9a-f]{64}\.png$/.test(s) ? 'a file' : s);
   const walk = (v: unknown): unknown => {

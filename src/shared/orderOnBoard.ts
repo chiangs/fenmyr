@@ -9,11 +9,24 @@
 
 import { mintId } from './mintId.ts';
 import type { Card, CardOf } from './model.ts';
-import { rekey } from './orderKeys.ts';
+import { isKey, rekey } from './orderKeys.ts';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+// Most saves move nothing, and one comes with each key typed, so a list whose keys are all there and in order is left
+// before anything is made.
+function inOrder<T>(items: readonly T[], key: (item: T) => unknown) {
+  let last = '';
+  for (const item of items) {
+    const k = key(item);
+    if (!isKey(k) || k <= last) return false;
+    last = k;
+  }
+  return true;
+}
+
 function inStep(items: { ord?: string }[]) {
+  if (inOrder(items, i => i.ord)) return;
   const keys = rekey(items.map(i => i.ord));
   items.forEach((item, i) => {
     const key = keys[i];
@@ -39,11 +52,18 @@ function columnIds(names: readonly string[], had: readonly unknown[] | undefined
 }
 
 function collection(c: CardOf<'collection'>) {
-  if (c.kids.length || c.kidOrd) {
+  const kidKeys = c.kidOrd ?? {};
+  const kidsKeyed = inOrder(c.kids, id => kidKeys[id]) && Object.keys(kidKeys).length === c.kids.length;
+  if (!kidsKeyed && (c.kids.length || c.kidOrd)) {
     const kidOrd = keysOf(c.kids, c.kidOrd);
     if (!same(kidOrd, c.kidOrd)) c.kidOrd = kidOrd;
   }
   if (!c.colNames) return;
+  const ids = c.colIds ?? [],
+    idKeys = c.colOrd ?? {};
+  const colsKeyed =
+    ids.length === c.colNames.length && inOrder(ids, id => idKeys[id]) && Object.keys(idKeys).length === ids.length;
+  if (colsKeyed) return;
   const colIds = columnIds(c.colNames, c.colIds);
   if (!same(colIds, c.colIds)) c.colIds = colIds;
   const colOrd = keysOf(colIds, c.colOrd);
