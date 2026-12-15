@@ -42,8 +42,17 @@ export function readRepoLink(x: unknown): RepoLink | null {
 }
 
 // Where Fenmyr keeps things in a linked repo. The repo can hold the person's own code too, so nothing of Fenmyr's goes
-// anywhere else in it, and every path is built from these.
+// anywhere but prototypes/ and fenmyr/, folders a repo of the person's won't already have, and every path is built from
+// these.
 export const PROTOTYPES = 'prototypes';
+/** The copies of the boards in the folders kept in the repo, the pictures they hold, and how they sit (boardCopy.ts). */
+export const BOARD_COPIES = {
+  boards: 'fenmyr/boards',
+  media: 'fenmyr/media',
+  project: 'fenmyr/project.json',
+} as const;
+export const boardFile = (id: string) => `${BOARD_COPIES.boards}/${id}.json`;
+export const mediaFile = (name: string) => `${BOARD_COPIES.media}/${name}`;
 /** Files the person names and sorts for their prototypes to use: fonts, logos, brand files. */
 export const ASSETS = `${PROTOTYPES}/assets`;
 /** The repo's own rules and design for the builder, and the packages its prototypes may import. */

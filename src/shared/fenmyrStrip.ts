@@ -7,7 +7,7 @@ export type ExportOptions = { videos: boolean; chats: boolean; vaultText: boolea
 export const DEFAULTS: ExportOptions = { videos: true, chats: false, vaultText: false };
 export const KEEP_ALL: ExportOptions = { videos: true, chats: true, vaultText: true };
 
-type StripRule = {
+export type StripRule = {
   from: 'board' | 'card' | 'project' | 'folder';
   // the kind of card, for the card rows
   type?: 'image' | 'vaultNote' | 'video';
@@ -107,18 +107,28 @@ const goes = (r: StripRule, o: ExportOptions) => r.keep === 'never' || !o[r.keep
 export type Cut = { videos: number; chats: boolean; vaultText: number };
 export const noCut = (): Cut => ({ videos: 0, chats: false, vaultText: 0 });
 
-function stripCard(card: unknown, opts: ExportOptions, cut: Cut): unknown {
+function stripCard(card: unknown, rules: readonly StripRule[], cut: Cut): unknown {
   if (!isRecord(card)) return card;
   let out = card;
-  for (const r of STRIP) {
-    if (r.from !== 'card' || r.type !== card.type || !goes(r, opts) || (r.only && !r.only(card))) continue;
+  for (const r of rules) {
+    if (r.from !== 'card' || r.type !== card.type || (r.only && !r.only(card))) continue;
     const had = has(out, r.fields);
     out = { ...without(out, r.fields), ...(r.mark && had ? { [r.mark]: true } : {}) };
     if (had && r.keep === 'videos') cut.videos++;
     if (had && r.keep === 'vaultText') cut.vaultText++;
   }
   // a card this build couldn't read is kept as it was, so what it held is cut the same way
-  return isRecord(out.original) ? { ...out, original: stripCard(out.original, opts, cut) } : out;
+  return isRecord(out.original) ? { ...out, original: stripCard(out.original, rules, cut) } : out;
+}
+
+/** The board's cards and Unsorted, each without what these card rows take out, marked where a row says so. */
+export function stripCards(board: Record<string, unknown>, rules: readonly StripRule[], cut = noCut()) {
+  let out = board;
+  for (const k of ['cards', 'tray']) {
+    const list = out[k];
+    if (Array.isArray(list)) out = { ...out, [k]: list.map(c => stripCard(c, rules, cut)) };
+  }
+  return out;
 }
 
 // a copy of the board without what the options leave out, and what that cost
@@ -129,11 +139,11 @@ export function stripBoard(board: Record<string, unknown>, opts: ExportOptions, 
     if (r.keep === 'chats' && has(out, r.fields)) cut.chats = true;
     out = without(out, r.fields);
   }
-  for (const k of ['cards', 'tray']) {
-    const list = out[k];
-    if (Array.isArray(list)) out = { ...out, [k]: list.map(c => stripCard(c, opts, cut)) };
-  }
-  return out;
+  return stripCards(
+    out,
+    STRIP.filter(r => goes(r, opts)),
+    cut,
+  );
 }
 
 export const mediaNameIn = (src: unknown) => (typeof src === 'string' ? (MEDIA_URL.exec(src)?.[1] ?? null) : null);
