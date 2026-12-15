@@ -1,5 +1,5 @@
 // With motion off, in Settings or in the system, the view jumps where a glide would take it: fitting the board from
-// the zoom menu, and picking a layer whose card is off screen (#649).
+// the zoom menu, and picking a layer whose card is off screen (#649). With motion on, a glide gives way to a pinch.
 
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
@@ -73,6 +73,31 @@ try {
   await c.check('with motion on, fitting still glides', async () => {
     const { next, end } = await jumpOf(fit);
     if (same(next, end)) throw new Error('the view was already at its goal a frame in');
+  });
+  await c.check('with motion on, a pinch during a glide is kept', async () => {
+    await home();
+    await still(page);
+    await fit();
+    await frame();
+    const pinched = await page.evaluate(() => {
+      document.getElementById('stage')?.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY: -4,
+          ctrlKey: true,
+          clientX: 700,
+          clientY: 400,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      return { ...window.__fenmyr.view };
+    });
+    await still(page);
+    const end = await view();
+    if (!same(pinched, end))
+      throw new Error(
+        `the pinch left the view at ${JSON.stringify(pinched)}, and the glide took it to ${JSON.stringify(end)}`,
+      );
   });
   c.done();
 } finally {
