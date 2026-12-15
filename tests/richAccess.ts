@@ -292,6 +292,10 @@ await page.evaluate(() => {
 });
 await calm(page);
 assert.ok(!(await onScreen(FAR)), 'the far note starts out of sight');
+// Tab stops on the card itself before its link (#429)
+await keys('Tab');
+await calm(page);
+assert.ok(await onScreen('#cards [data-id="far"]'), 'Tab to a card out of sight brings it into view');
 await keys('Tab');
 await calm(page);
 assert.ok(

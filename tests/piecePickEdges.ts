@@ -122,7 +122,8 @@ try {
   assert.deepStrictEqual(
     await page.evaluate(() => [
       !document.getElementById('piecePick')?.hidden,
-      document.activeElement === document.body,
+      // the click put the focus on the card, which is on the board
+      document.activeElement === document.body || !!document.activeElement?.closest('#cards'),
       document.querySelector('#selbar [data-pieces]')?.getAttribute('aria-expanded'),
     ]),
     [false, true, 'false'],
