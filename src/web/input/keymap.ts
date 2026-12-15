@@ -48,6 +48,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'zoomFit', keys: '⇧1', does: 'Zoom to fit', group: 'around' },
   { id: 'fitAll', keys: '0', does: 'Fit all the cards in view', group: 'around' },
 
+  { id: 'cardNext', keys: 'Tab', does: 'Go to the next card and select it', group: 'cards' },
+  { id: 'cardPrevious', keys: '⇧Tab', does: 'Go to the card before and select it', group: 'cards' },
+  { id: 'cardOpen', keys: 'Enter', does: 'Type in the card the keys are on, or open it', group: 'cards' },
+  { id: 'cardMenu', keys: '⇧F10', does: 'Open the menu of the card the keys are on', group: 'cards' },
+  { id: 'nudge', keys: 'Arrow keys', does: 'Move the selected cards one grid step', group: 'cards' },
+  { id: 'nudgeFar', keys: '⇧Arrow keys', does: 'Move the selected cards ten grid steps', group: 'cards' },
   { id: 'selectAll', keys: '⌘A', does: 'Select all the cards', group: 'cards' },
   { id: 'copy', keys: '⌘C', does: 'Copy the selected words, or else the selected cards', group: 'cards' },
   { id: 'cut', keys: '⌘X', does: 'Cut the selected cards', group: 'cards' },

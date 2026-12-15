@@ -12,7 +12,9 @@ const PARTS =
 // the default for checkVisibility leaves visibility out of it.
 const stop = (el: Element) =>
   el instanceof HTMLElement && el.tabIndex >= 0 && !el.matches(':disabled') && el.checkVisibility();
-const hasStop = (card: Element) => [...card.querySelectorAll(PARTS)].some(stop);
+// a card is a stop itself (canvas/cardFocus.ts), and its parts come after it
+const stopsIn = (card: Element) => [card, ...card.querySelectorAll(PARTS)].filter(stop);
+const hasStop = (card: Element) => stopsIn(card).length > 0;
 
 /** The first card with a stop after place `from` going forward, or before it with `back`. `from` is the place of the card
  *  that holds the focus in `cards`, -1 for a focus ahead of all of them and `cards.length` for one past them. */
@@ -35,9 +37,7 @@ function reached(back: boolean): Element | null {
   if (card) {
     // the browser stays in this card while it has a stop further on
     const side = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
-    const more = [...card.querySelectorAll(PARTS)].some(
-      el => stop(el) && el !== active && active.compareDocumentPosition(el) & side,
-    );
+    const more = stopsIn(card).some(el => el !== active && active.compareDocumentPosition(el) & side);
     return more ? null : cardAfter(cards, at, back);
   }
   if (cardsEl.contains(active)) return null;

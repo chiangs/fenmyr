@@ -197,9 +197,10 @@ await c.check('editing a far card draws it, gives it the focus and keeps both wh
   await rest();
   assert.strictEqual(await focused(), FAR, 'the focus stays after the view moves');
   assert.strictEqual(await offOf(FAR), false, 'and so does the card');
+  // Escape from typing goes back to the card, which keeps it drawn while it has the focus, and a second one lets it go
   await page.keyboard.press('Escape');
   await still(page);
-  await page.evaluate(() => window.__fenmyr.selectOnly([]));
+  await page.keyboard.press('Escape');
   await view(40, 40);
   await rest();
   assert.strictEqual(await offOf(FAR), true, 'once it is left it is hidden like the rest');

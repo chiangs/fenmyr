@@ -7,7 +7,8 @@ import { cardsAtOnce } from './support/cardsAtOnce.ts';
 import { checks } from './support/checks.ts';
 import { type Board, launch, settle } from './support/launch.ts';
 
-// Cards in the order they are in the page. a is near the view; b and d have nothing to stop on; c, e and f are far, and d
+// Cards in the order they are in the page. Each card is a stop itself (#429), then its links. a is near the view; b and d
+// have nothing in them to stop on; c, e and f are far, and d
 // is far from the others too, so a walk through the rest never comes near it. Near the top left at zoom 1 in a 1440 by
 // 900 window, everything more than a window away is not drawn.
 const note = (id: string, x: number, y: number, text: string) => ({
@@ -103,33 +104,37 @@ const press = async (key: string) => {
 };
 const link = (id: string) => `#cards [data-id="${id}"] a`;
 
-await c.check('Tab and Shift+Tab reach a link on a card that is not drawn, draw it, and go back', async () => {
-  assert.strictEqual(await offOf('c'), true, 'a card with two links starts hidden');
-  assert.strictEqual(await offOf('d'), true, 'so does one with nothing to stop on');
-  await page.locator(link('a')).focus();
-  await press('Tab');
-  assert.deepStrictEqual(
-    [await focusCard(), await word()],
-    ['c', 'links'],
-    'Tab went past the plain card to the next link',
-  );
-  assert.strictEqual(await offOf('c'), false, 'that card is drawn');
-  assert.ok(await onScreen(link('c')), 'and the board moved to its link');
-  await press('Tab');
-  assert.deepStrictEqual([await focusCard(), await word()], ['c', 'one'], "Tab went on to the card's second link");
-  await press('Tab');
-  assert.strictEqual(await focusCard(), 'e', 'then past the plain card to the next link, on a card that was not drawn');
-  assert.strictEqual(await offOf('e'), false, 'that card is drawn');
-  assert.strictEqual(await offOf('d'), true, 'the card with nothing to stop on, passed on the way, is still not drawn');
-  assert.ok(await onScreen(link('e')), 'and the board moved to its link');
-  await press('Shift+Tab');
-  await press('Shift+Tab');
-  await press('Shift+Tab');
-  assert.deepStrictEqual([await focusCard(), await word()], ['a', 'a link'], 'Shift+Tab went back to the first card');
-  assert.strictEqual(await offOf('a'), false, 'which is drawn again');
-  assert.ok(await onScreen(link('a')), 'and in view');
-  assert.strictEqual(await offOf('d'), true, 'the card with nothing to stop on was never drawn');
-});
+await c.check(
+  'Tab and Shift+Tab reach a card that is not drawn and the links on it, draw it, and go back',
+  async () => {
+    assert.strictEqual(await offOf('c'), true, 'a card with two links starts hidden');
+    assert.strictEqual(await offOf('d'), true, 'so does one with nothing in it to stop on');
+    const onCard = () => page.evaluate(() => document.activeElement?.parentElement?.id === 'cards');
+    await page.locator(link('a')).focus();
+    await press('Tab');
+    assert.deepStrictEqual([await focusCard(), await onCard()], ['b', true], 'Tab went on to the next card itself');
+    await press('Tab');
+    assert.deepStrictEqual([await focusCard(), await onCard()], ['c', true], 'then to the card after it');
+    assert.strictEqual(await offOf('c'), false, 'that card is drawn');
+    await press('Tab');
+    assert.deepStrictEqual([await focusCard(), await word()], ['c', 'links'], 'then into its first link');
+    assert.ok(await onScreen(link('c')), 'and the board moved to its link');
+    await press('Tab');
+    assert.deepStrictEqual([await focusCard(), await word()], ['c', 'one'], "Tab went on to the card's second link");
+    await press('Tab');
+    assert.deepStrictEqual([await focusCard(), await onCard()], ['d', true], 'then to the card with nothing in it');
+    assert.strictEqual(await offOf('d'), false, 'which is drawn');
+    await press('Tab');
+    await press('Tab');
+    assert.deepStrictEqual([await focusCard(), await word()], ['e', 'away'], 'then through a far card to its link');
+    assert.strictEqual(await offOf('e'), false, 'that card is drawn');
+    assert.ok(await onScreen(link('e')), 'and the board moved to its link');
+    for (let i = 0; i < 7; i++) await press('Shift+Tab');
+    assert.deepStrictEqual([await focusCard(), await word()], ['a', 'a link'], 'Shift+Tab went back to the first card');
+    assert.strictEqual(await offOf('a'), false, 'which is drawn again');
+    assert.ok(await onScreen(link('a')), 'and in view');
+  },
+);
 
 await c.check('the keys go through the cards in the same order with hiding on as with every card drawn', async () => {
   const walk = async (key: string, n: number) => {
@@ -154,7 +159,7 @@ await c.check('the keys go through the cards in the same order with hiding on as
       `the walk stops in card ${id}: ${drawn.join(' ')}`,
     );
   assert.deepStrictEqual(hiding, drawn, 'the same stops in the same order');
-  assert.strictEqual(await offOf('d'), true, 'and the card that is never reached is still not drawn');
+  assert.strictEqual(await offOf('d'), true, 'and the card the walk passed is not drawn once the view has left it');
 });
 
 await c.check('Tab from before the cards and Shift+Tab from after them reach a card that is not drawn', async () => {

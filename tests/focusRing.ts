@@ -26,7 +26,7 @@ const hex = (rgb: string) => {
 // The lag knob also delays style changes that have no transition. rings() reads each control's outline the moment it
 // focuses it, so a delay on the focused control would show it the outline it had before: the initial 3 px width, which
 // reads as the thick ring.
-const CHANGES_AT_ONCE = ':focus-visible';
+const CHANGES_AT_ONCE = ':focus-visible, #cards > .card:focus-visible::after';
 const focusAtOnce = async (page: Page) => {
   if (process.env.FENMYR_MOTION_DELAY)
     await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
@@ -51,14 +51,16 @@ const rings = (page: Page): Promise<Seen[]> =>
       if (box.width < 4 || box.height < 4) continue;
       el.focus({ focusVisible: true });
       if (document.activeElement !== el || !el.matches(':focus-visible')) continue;
-      const s = getComputedStyle(el);
+      // a card the keyboard reaches is selected, and its frame is its ring (canvas/cardFocus.ts)
+      const card = el.parentElement?.id === 'cards',
+        s = card ? getComputedStyle(el, '::after') : getComputedStyle(el);
       const control = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/).join('.')}` : ''}`;
       out.push({
         control,
-        style: s.outlineStyle,
-        width: s.outlineWidth,
-        color: s.outlineColor,
-        offset: s.outlineOffset,
+        style: card ? s.borderTopStyle : s.outlineStyle,
+        width: card ? s.borderTopWidth : s.outlineWidth,
+        color: card ? s.borderTopColor : s.outlineColor,
+        offset: card ? '' : s.outlineOffset,
       });
       el.blur();
     }

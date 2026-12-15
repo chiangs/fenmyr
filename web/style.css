@@ -109,6 +109,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 #cards .card[data-offview] { visibility: hidden; }   /* more than a window from the view: still in the page with its box, but nothing draws or hit-tests it (canvas/offView.ts) */
 .card.sel::after { content: ""; position: absolute; inset: -9px; border: 2.5px solid var(--select); border-radius: 32px; corner-shape: squircle; pointer-events: none;
   box-shadow: var(--m-card-sel-ring); }   /* a sturdy frame that clears the cards' hand-cut edges */
+#cards > .card:focus-visible { outline: none !important; }   /* a card the keyboard reaches is selected (canvas/cardFocus.ts), and its frame is the focus ring, at the theme's weight; the !important wins over a theme's ring on every control */
 .card .handle { position: absolute; right: -15px; bottom: -15px; width: 14px; height: 14px; border-radius: 4px; background: var(--snow); border: 2.5px solid var(--select); box-shadow: 0 1px 4px rgb(from var(--select) r g b / .3); cursor: nwse-resize; opacity: 0; }
 .card.sel .handle { opacity: 1; }
 .card .knob { position: absolute; right: -9px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--snow); border: 2px solid var(--ink-faint); cursor: crosshair; opacity: 0; transition: opacity .15s; }
