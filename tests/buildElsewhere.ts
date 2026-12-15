@@ -203,9 +203,10 @@ try {
   assert.deepStrictEqual(await question(), [['Commit', 'Not now']], 'the question keeps its buttons');
   assert.deepStrictEqual(await buttonsUnder('First.'), [[]], 'and the first build’s buttons stay gone');
   await tapCommit();
-  // read without git's index lock, which the app's commit may be taking at the same moment
+  // read without git's index lock, which the app's commit may be taking at the same moment; the board copies in fenmyr/
+  // wait for the project's commit, since a prototype's takes only its code
   await until(
-    async () => git('--no-optional-locks', 'status', '--porcelain').trim() === '',
+    async () => git('--no-optional-locks', 'status', '--porcelain', '--', 'prototypes').trim() === '',
     'and its Commit still commits',
   );
 

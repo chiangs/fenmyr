@@ -11,7 +11,9 @@
   "new-prototype-process": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
   "new-prototype-screens": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
   "project-git-all": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it, and the linked project's card has the branch sign after its name.",
-  "project-git-home": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it. Nothing else in the state moves.",
+  "project-git-board": "The git bar's second line counts the project's boards apart from its files, under \"Project:\" where it said \"Prototypes:\", since a project's commit now takes the copies of the prototype boards in fenmyr/ too.",
+  "project-git-dark-board": "The git bar's second line counts the project's boards apart from its files, under \"Project:\" where it said \"Prototypes:\", since a project's commit now takes the copies of the prototype boards in fenmyr/ too.",
+  "project-git-home": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it. The git bar's second line counts the project's boards apart from its files, under \"Project:\" where it said \"Prototypes:\", since a project's commit now takes the copies of the prototype boards in fenmyr/ too.",
   "proto-tour-first": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
   "proto-wide-screen": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel."
 }

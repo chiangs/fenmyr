@@ -1,3 +1,4 @@
+import { boardCount } from '../../shared/boardCopy.ts';
 import type { GitStatus } from '../../shared/ops.ts';
 import { inCommit } from '../../shared/repos.ts';
 import { appState } from '../core/state.ts';
@@ -49,9 +50,12 @@ export function readOthers(but: string | undefined) {
 export function repoFacts(root: string) {
   const s = known.get(root);
   if (s?.kind !== 'repo') return undefined;
+  const mine = s.changed.filter(c => inCommit({ kind: 'project' }, c.path)),
+    boards = boardCount(mine);
   return {
     branch: s.branch,
-    toCommit: s.changed.filter(c => inCommit({ kind: 'project' }, c.path)).length,
+    toCommit: mine.length - boards,
+    boardsToCommit: boards || undefined,
     toPush: s.ahead,
     toPull: s.behind,
     online: s.remotes.length > 0,
@@ -66,6 +70,7 @@ function waiting(root: string) {
   if (!s) return '';
   return [
     s.toCommit ? `${plural(s.toCommit, 'file')} to commit` : '',
+    s.boardsToCommit ? `${plural(s.boardsToCommit, 'board')} to commit` : '',
     s.toPush ? `${plural(s.toPush, 'commit')} to push` : '',
     s.toPull ? `${plural(s.toPull, 'commit')} to pull` : '',
   ]
