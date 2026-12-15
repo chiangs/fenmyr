@@ -61,7 +61,7 @@ await c.check('everything of Fenmyr’s in a repo is in prototypes/ or fenmyr/',
     boardFile('b'),
     mediaFile('m.png'),
   ];
-  const outside = all.filter(p => !p.startsWith(`${PROTOTYPES}/`) && !p.startsWith('fenmyr/'));
+  const outside = all.filter(p => ![PROTOTYPES, 'fenmyr'].includes(p.split('/')[0] ?? ''));
   assert.deepEqual(outside, []);
 });
 await c.check('no prototype is given the assets folder, whatever its board is called', () => {

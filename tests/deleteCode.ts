@@ -83,7 +83,8 @@ try {
         .split('\n')
         .every(f => f.startsWith('prototypes/receipt/')),
     );
-    assert.equal(git('status', '--porcelain'), 'M prototypes/design.md');
+    // the board copies in fenmyr/ wait for the project's commit
+    assert.equal(git('status', '--porcelain', '--', 'prototypes'), 'M prototypes/design.md');
     const found = await page.evaluate(root => window.Fenmyr.protoFind({ root }), repo);
     assert.deepEqual(found.map(f => f.dir).sort(), ['prototypes/basket', 'prototypes/checkout-flow']);
   });

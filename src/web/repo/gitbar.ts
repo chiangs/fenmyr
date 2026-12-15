@@ -1,6 +1,7 @@
+import { boardCount, boardKeptIn } from '../../shared/boardCopy.ts';
 import type { Project } from '../../shared/model.ts';
-import type { GitStatus } from '../../shared/ops.ts';
-import { githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
+import type { GitChange, GitStatus } from '../../shared/ops.ts';
+import { BOARD_COPIES, githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
@@ -39,9 +40,23 @@ function syncOf(s: Repo) {
 }
 
 // off a prototype, the count is every prototype's, and says so: the board in view is not in the repo
-function changesOf(n: number, isPrototype: boolean) {
-  if (isPrototype) return n ? `${plural(n, 'file')} not committed` : 'Everything committed';
-  return n ? `Prototypes: ${plural(n, 'file')} not committed` : 'Prototypes: everything committed';
+// a project's count says its boards apart from its files, so a board waiting to go in is plain to see
+function changesOf(changed: GitChange[], isPrototype: boolean) {
+  const boards = isPrototype ? 0 : boardCount(changed),
+    files = changed.length - boards,
+    parts = [files ? plural(files, 'file') : '', boards ? plural(boards, 'board') : ''].filter(Boolean);
+  if (isPrototype) return parts.length ? `${parts.join(' and ')} not committed` : 'Everything committed';
+  return parts.length ? `Project: ${parts.join(' and ')} not committed` : 'Project: everything committed';
+}
+
+// whether the boards in view go in the repo, for the count's tip
+function boardsKept() {
+  if (homeAt) return 'Boards go in the repo when their folder is kept there.';
+  const lib = { projects: appState.projects, folders: appState.folders },
+    id = session.board?.id ?? '';
+  return boardKeptIn(lib, appState.boardList, id)
+    ? 'This board is kept in the repo.'
+    : 'This board is kept on this computer, not in the repo.';
 }
 
 // the repo on GitHub: the project's own link, else where origin points; null when it isn't on GitHub
@@ -131,8 +146,8 @@ export async function renderGitBar() {
     show(el, true);
     return;
   }
-  const own = s.changed.filter(c => inCommit(scopeOf(here), c.path)).length,
-    elsewhere = s.changed.length - own,
+  const mine = s.changed.filter(c => inCommit(scopeOf(here), c.path)),
+    elsewhere = s.changed.length - mine.length,
     sync = syncOf(s);
   const name = s.root.split('/').pop() ?? s.root,
     repo = esc(name),
@@ -140,14 +155,14 @@ export async function renderGitBar() {
     repoTip = esc(`${name} · ${s.root}`),
     branch = esc(s.branch ?? 'no branch'),
     branchIcon = Icon('git-branch', { size: 14 }),
-    changes = changesOf(own, here.proto !== null),
+    changes = changesOf(mine, here.proto !== null),
     changesTip = esc(
       [
         here.proto
           ? 'Files in this prototype that changed since its last commit.'
-          : `Files in ${name}/${PROTOTYPES} that changed since the last commit.`,
+          : `Files in ${name}/${PROTOTYPES} and boards in ${name}/${BOARD_COPIES.top} that changed since the last commit.`,
         elsewhere ? `${plural(elsewhere, 'other file')} changed elsewhere in the repo.` : '',
-        here.proto ? '' : `${homeAt ? 'Boards are' : 'This board is'} kept on this computer, not in the repo.`,
+        here.proto ? '' : boardsKept(),
       ]
         .filter(Boolean)
         .join(' '),

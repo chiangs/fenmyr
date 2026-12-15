@@ -4,6 +4,8 @@
 // folders whenever it's needed, never stored on a board, so a move is all it takes and nothing can disagree.
 import { STRIP, stripCards } from './fenmyrStrip.ts';
 import type { BoardOrder, Folder, Project } from './model.ts';
+import type { GitChange } from './ops/repo.ts';
+import { BOARD_COPIES } from './repos.ts';
 import { sharedBoard, sharedFolder } from './thisComputer.ts';
 
 type Library = { projects: readonly Project[]; folders: readonly Folder[]; order?: BoardOrder };
@@ -89,4 +91,26 @@ export function projectFile(lib: Library, project: Project, gone: Readonly<Recor
     ),
     gone: Object.fromEntries(Object.entries(gone).sort(([a], [b]) => (a < b ? -1 : 1))),
   };
+}
+
+/** The boards a commit would add to the repo, change there, and take out of it, by id, from what git says changed. */
+export function boardsIn(changed: readonly GitChange[]) {
+  const joining: string[] = [],
+    changing: string[] = [],
+    leaving: string[] = [],
+    at = `${BOARD_COPIES.boards}/`;
+  for (const c of changed) {
+    const id = c.path.startsWith(at) && c.path.endsWith('.json') ? c.path.slice(at.length, -'.json'.length) : '';
+    if (!id || id.includes('/')) continue;
+    if (c.change === 'added' || c.change === 'untracked') joining.push(id);
+    else if (c.change === 'deleted') leaving.push(id);
+    else changing.push(id);
+  }
+  return { joining, changing, leaving };
+}
+
+/** How many boards a commit would add, change or take out. */
+export function boardCount(changed: readonly GitChange[]) {
+  const { joining, changing, leaving } = boardsIn(changed);
+  return joining.length + changing.length + leaving.length;
 }

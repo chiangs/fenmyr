@@ -1,5 +1,5 @@
-// What a commit takes (#385): one prototype with the files and assets they all share, or everything in prototypes/. The
-// person's other files stay as they were, staged or not. Real git, no window.
+// What a commit takes (#385): one prototype with the files and assets they all share, or everything in prototypes/ and
+// the boards kept in fenmyr/ (#518). The person's other files stay as they were, staged or not. Real git, no window.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -42,23 +42,30 @@ function changeAll(r: ReturnType<typeof repoWith>) {
   r.write('README.md', 'mine, changed');
   r.git('add', 'README.md');
   r.write('assets/own.png', 'theirs');
+  r.write('fenmyr/boards/plan.json', '{}');
+  r.write('fenmyr/project.json', '{}');
 }
 
 const c = checks();
 try {
-  await c.check('a project commit takes every prototype, the removed one too, and leaves the rest', async () => {
-    const r = repoWith('all');
-    changeAll(r);
-    await commit(r.repo, ALL, 'All');
-    assert.deepEqual(r.took(), [
-      'prototypes/assets/logos/mark.svg',
-      'prototypes/design.md',
-      'prototypes/gone/index.html',
-      'prototypes/one/index.html',
-      'prototypes/two/index.html',
-    ]);
-    assert.equal(r.git('status', '--porcelain'), 'M  README.md\n?? assets/');
-  });
+  await c.check(
+    'a project commit takes every prototype and the boards, the removed one too, and leaves the rest',
+    async () => {
+      const r = repoWith('all');
+      changeAll(r);
+      await commit(r.repo, ALL, 'All');
+      assert.deepEqual(r.took(), [
+        'fenmyr/boards/plan.json',
+        'fenmyr/project.json',
+        'prototypes/assets/logos/mark.svg',
+        'prototypes/design.md',
+        'prototypes/gone/index.html',
+        'prototypes/one/index.html',
+        'prototypes/two/index.html',
+      ]);
+      assert.equal(r.git('status', '--porcelain'), 'M  README.md\n?? assets/');
+    },
+  );
 
   await c.check('a prototype’s commit takes its folder, the shared files and the assets', async () => {
     const r = repoWith('one');
@@ -70,6 +77,7 @@ try {
       'prototypes/one/index.html',
     ]);
     assert.match(r.git('status', '--porcelain'), /^M {2}README\.md$/m);
+    assert.match(r.git('status', '--porcelain'), /^\?\? fenmyr\/$/m, 'the boards wait for the project’s commit');
   });
 
   await c.check('what the bar counts is what a commit takes', async () => {
@@ -93,6 +101,14 @@ try {
     r.write('prototypes/one/index.html', 'again');
     await commit(r.repo, ONE, 'With an empty folder');
     assert.deepEqual(r.took(), ['prototypes/one/index.html']);
+  });
+
+  await c.check('boards alone are a project’s commit, never a prototype’s', async () => {
+    const r = repoWith('boards');
+    r.write('fenmyr/boards/plan.json', '{}');
+    await assert.rejects(commit(r.repo, ONE, 'None'), /nothing new to commit/);
+    await commit(r.repo, ALL, 'Boards');
+    assert.deepEqual(r.took(), ['fenmyr/boards/plan.json']);
   });
 
   await c.check('with nothing in prototypes/ to commit, it says so and commits nothing', async () => {

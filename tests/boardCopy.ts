@@ -1,7 +1,15 @@
 // What a project keeps in its repo (#518): which boards, by the folders a person ticks; what the repo holds of each;
 // the file it is written as; and how the kept boards sit. Plain Node.
 import assert from 'node:assert';
-import { boardCopy, boardKeptIn, copyText, keptIn, projectFile } from '../src/shared/boardCopy.ts';
+import {
+  boardCopy,
+  boardCount,
+  boardKeptIn,
+  boardsIn,
+  copyText,
+  keptIn,
+  projectFile,
+} from '../src/shared/boardCopy.ts';
 import type { Folder, Project } from '../src/shared/model.ts';
 import { parseBoard, parseLibrary } from '../src/shared/model.ts';
 import { checks } from './support/checks.ts';
@@ -159,5 +167,19 @@ await c.check('the tick is read as a yes or a no, and a newer build’s value is
       [undefined, { repo: { was: 'later' } }],
     ],
   );
+});
+await c.check('git’s changes say which boards join, change and leave the repo', () => {
+  const changed = [
+    { path: 'fenmyr/boards/a.json', change: 'untracked' },
+    { path: 'fenmyr/boards/b.json', change: 'added' },
+    { path: 'fenmyr/boards/c.json', change: 'modified' },
+    { path: 'fenmyr/boards/d.json', change: 'deleted' },
+    { path: 'fenmyr/media/e.png', change: 'untracked' },
+    { path: 'fenmyr/project.json', change: 'modified' },
+    { path: 'prototypes/one/index.html', change: 'modified' },
+    { path: 'fenmyr/boards/deeper/f.json', change: 'added' },
+  ] as const;
+  assert.deepStrictEqual(boardsIn(changed), { joining: ['a', 'b'], changing: ['c'], leaving: ['d'] });
+  assert.strictEqual(boardCount(changed), 4);
 });
 c.done();

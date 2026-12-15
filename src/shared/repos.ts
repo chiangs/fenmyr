@@ -47,6 +47,7 @@ export function readRepoLink(x: unknown): RepoLink | null {
 export const PROTOTYPES = 'prototypes';
 /** The copies of the boards in the folders kept in the repo, the pictures they hold, and how they sit (boardCopy.ts). */
 export const BOARD_COPIES = {
+  top: 'fenmyr',
   boards: 'fenmyr/boards',
   media: 'fenmyr/media',
   project: 'fenmyr/project.json',
@@ -170,16 +171,19 @@ const STACKS: readonly Proto['stack'][] = ['react', 'html'];
 export const DEVICES: readonly NonNullable<Proto['device']>[] = ['phone', 'tablet', 'desktop'];
 
 // What a commit takes: one prototype with what every prototype shares (the files at the top of prototypes/, and its
-// assets), or all of prototypes/. It never takes the person's other files.
+// assets), or the whole project: all of prototypes/ and the boards kept in fenmyr/. It never takes the person's other
+// files, and a prototype's commit never takes a board.
 export type CommitScope = { kind: 'prototype'; dir: string } | { kind: 'project' };
 
 export function inCommit(scope: CommitScope, file: string) {
-  if (!file.startsWith(`${PROTOTYPES}/`)) return false;
+  const code = file.startsWith(`${PROTOTYPES}/`);
   switch (scope.kind) {
     case 'prototype':
-      return file.startsWith(`${scope.dir}/`) || file.startsWith(`${ASSETS}/`) || file.split('/').length === 2;
+      return (
+        code && (file.startsWith(`${scope.dir}/`) || file.startsWith(`${ASSETS}/`) || file.split('/').length === 2)
+      );
     case 'project':
-      return true;
+      return code || file.startsWith(`${BOARD_COPIES.top}/`);
     default: {
       const unhandled: never = scope;
       return unhandled;
