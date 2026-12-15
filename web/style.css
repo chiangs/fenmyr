@@ -1367,6 +1367,7 @@ body.dark .card.box { background: none !important; }
 .ob-field input { padding: 13px 16px; border-radius: 19px; corner-shape: squircle; border: 1.5px solid var(--ob-line-2); background: var(--m-ob-field-input-bg); font: 600 15px/1 var(--font); color: var(--ink); outline: none; }
 .ob-field input:focus { border-color: var(--accent-soft); background: var(--snow); box-shadow: 0 0 0 4px rgb(from color-mix(in oklch, var(--accent-text) 12%, var(--accent-wash)) r g b / .2); }
 .ob-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+#newsOk { margin-left: auto; }   /* on the right when the news card has no button beside it */
 .onboard.last .ob-foot #obNext { visibility: hidden; }
 .ob-dots { display: flex; gap: 6px; }
 .ob-dots i { width: 7px; height: 7px; border-radius: 134px; corner-shape: squircle; background: color-mix(in oklab, var(--ink-faint) 32%, var(--surface)); transition: width .25s, background .25s; }

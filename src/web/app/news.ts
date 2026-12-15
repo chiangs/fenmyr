@@ -6,11 +6,14 @@ import { NEWS, type NewsItem } from './newsItems.ts';
 import { startTourHere } from './tour.ts';
 
 // ---------- what's new: a little card, once, the first time a new version opens ----------
-// the button on each version's card: try the headline thing
-const NEWS_TRY: Record<string, [label: string, run: () => void]> = {
+// the button on each version's card, to try the headline thing; a version takes the newest entry up to it, and null
+// is a card with no button
+const NEWS_TRY: Record<string, [label: string, run: () => void] | null> = {
   '1.0.0': ['Take the tour', startTourHere],
   // someone who upgraded to the beta was onboarded long ago, so this is their way to the board
   '1.1.0-beta.1': ['Open the Beta testing board', () => void openBetaBoard()],
+  // the Beta testing board is for beta builds only
+  '1.1.0': null,
 };
 
 export const newsKey = 'fenmyr:newsSeen';
@@ -47,13 +50,15 @@ export async function maybeNews() {
   const tryK = Object.keys(NEWS_TRY)
       .filter(k => !after(k, v))
       .pop(),
-    tr = tryK ? NEWS_TRY[tryK] : undefined;
-  if (!tr) return;
-  $('newsTry').textContent = tr[0];
-  $('newsTry').onclick = () => {
-    closeNews();
-    tr[1]();
-  };
+    tr = tryK ? NEWS_TRY[tryK] : null;
+  $('newsTry').hidden = !tr;
+  if (tr) {
+    $('newsTry').textContent = tr[0];
+    $('newsTry').onclick = () => {
+      closeNews();
+      tr[1]();
+    };
+  }
   $('news').classList.add('on');
 }
 
