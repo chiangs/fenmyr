@@ -159,6 +159,15 @@ try {
     assert.strictEqual(viaSearch.board.name, names[2], 'from the search box, too');
   });
 
+  // the template menu is closed, so it takes no typing: its search is set as typing would set it
+  const menuSearch = (q: string) =>
+    page.evaluate(q => {
+      const input = document.getElementById('tpSearch');
+      if (!(input instanceof HTMLInputElement)) throw new Error('no template search');
+      input.value = q;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, q);
+
   await check('the search narrows the rows as the menu’s search does, and Enter makes the first', async () => {
     await onBoard('a');
     await open();
@@ -172,7 +181,7 @@ try {
 
     for (const q of ['map', 'plan', 'notes', 'a board', 'EMPATHY', 'zzz']) {
       await page.fill('#npSearch', q);
-      await page.fill('#tpSearch', q);
+      await menuSearch(q);
       const inMenu = await page.evaluate(() =>
         [...document.querySelectorAll('#tplPick .tp-list button:not([hidden]) b')].map(b => b.textContent ?? ''),
       );
@@ -183,7 +192,7 @@ try {
         `“${q}” finds what the menu’s search finds`,
       );
     }
-    await page.fill('#tpSearch', '');
+    await menuSearch('');
     await page.fill('#npSearch', 'zzz');
     assert.deepStrictEqual(await visibleNames(), [], 'nothing');
     assert.ok(await page.evaluate(() => !document.querySelector<HTMLElement>('#npDlg .np-none')?.hidden), 'it says so');
