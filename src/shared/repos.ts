@@ -42,8 +42,18 @@ export function readRepoLink(x: unknown): RepoLink | null {
 }
 
 // Where Fenmyr keeps things in a linked repo. The repo can hold the person's own code too, so nothing of Fenmyr's goes
-// anywhere else in it, and every path is built from these.
+// anywhere but prototypes/ and fenmyr/, folders a repo of the person's won't already have, and every path is built from
+// these.
 export const PROTOTYPES = 'prototypes';
+/** The copies of the boards in the folders kept in the repo, the pictures they hold, and how they sit (boardCopy.ts). */
+export const BOARD_COPIES = {
+  top: 'fenmyr',
+  boards: 'fenmyr/boards',
+  media: 'fenmyr/media',
+  project: 'fenmyr/project.json',
+} as const;
+export const boardFile = (id: string) => `${BOARD_COPIES.boards}/${id}.json`;
+export const mediaFile = (name: string) => `${BOARD_COPIES.media}/${name}`;
 /** Files the person names and sorts for their prototypes to use: fonts, logos, brand files. */
 export const ASSETS = `${PROTOTYPES}/assets`;
 /** The repo's own rules and design for the builder, and the packages its prototypes may import. */
@@ -161,16 +171,19 @@ const STACKS: readonly Proto['stack'][] = ['react', 'html'];
 export const DEVICES: readonly NonNullable<Proto['device']>[] = ['phone', 'tablet', 'desktop'];
 
 // What a commit takes: one prototype with what every prototype shares (the files at the top of prototypes/, and its
-// assets), or all of prototypes/. It never takes the person's other files.
+// assets), or the whole project: all of prototypes/ and the boards kept in fenmyr/. It never takes the person's other
+// files, and a prototype's commit never takes a board.
 export type CommitScope = { kind: 'prototype'; dir: string } | { kind: 'project' };
 
 export function inCommit(scope: CommitScope, file: string) {
-  if (!file.startsWith(`${PROTOTYPES}/`)) return false;
+  const code = file.startsWith(`${PROTOTYPES}/`);
   switch (scope.kind) {
     case 'prototype':
-      return file.startsWith(`${scope.dir}/`) || file.startsWith(`${ASSETS}/`) || file.split('/').length === 2;
+      return (
+        code && (file.startsWith(`${scope.dir}/`) || file.startsWith(`${ASSETS}/`) || file.split('/').length === 2)
+      );
     case 'project':
-      return true;
+      return code || file.startsWith(`${BOARD_COPIES.top}/`);
     default: {
       const unhandled: never = scope;
       return unhandled;

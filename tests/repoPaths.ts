@@ -4,12 +4,29 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ASSETS, PROTO_DIR, protoDir, protoSlug, readProto } from '../src/shared/repos.ts';
+import {
+  ASSETS,
+  BOARD_COPIES,
+  boardFile,
+  mediaFile,
+  PROTO_DIR,
+  PROTOTYPES,
+  protoDir,
+  protoSlug,
+  readProto,
+  SHARED,
+} from '../src/shared/repos.ts';
 import { checks } from './support/checks.ts';
 
 const SRC = path.resolve(import.meta.dirname, '../src'),
   TABLE = path.join(SRC, 'shared/repos.ts');
-const PATHS = [/(['"`])prototypes\/[^\s'"`]*\1/, /\bjoin\([^;\n]*(['"`])prototypes\1/];
+// fenmyr/ alone is also how the library names what is dragged (fenmyr/board), so only the repo's places in it count
+const PATHS = [
+  /(['"`])prototypes\/[^\s'"`]*\1/,
+  /\bjoin\([^;\n]*(['"`])prototypes\1/,
+  /(['"`])fenmyr\/(boards|media|project\.json)\b/,
+  /\bjoin\([^;\n]*(['"`])fenmyr\1\s*,\s*(['"`])(boards|media|project\.json)\2/,
+];
 
 const byHand = (text: string) =>
   text.split('\n').flatMap((line, i) => (!/^\s*\/\//.test(line) && PATHS.some(p => p.test(line)) ? [i + 1] : []));
@@ -20,6 +37,12 @@ await c.check('the finder sees a path and passes over words', () => {
     byHand(["path.join(root, 'prototypes', x)", '`prototypes/$' + '{slug}`', "// 'prototypes/one'"].join('\n')),
     [1, 2],
   );
+  assert.deepEqual(
+    byHand(
+      ['`fenmyr/boards/$' + '{id}.json`', "path.join(root, 'fenmyr', 'media')", "getData('fenmyr/board')"].join('\n'),
+    ),
+    [1, 2],
+  );
   assert.deepEqual(byHand("'The rules in prototypes/myra.md win'\nconst noun = 'prototypes';"), []);
 });
 await c.check('no file but the table writes a repo path by hand', () => {
@@ -27,11 +50,19 @@ await c.check('no file but the table writes a repo path by hand', () => {
     .readdirSync(SRC, { recursive: true, encoding: 'utf8' })
     .filter(f => /\.tsx?$/.test(f) && path.join(SRC, f) !== TABLE)
     .flatMap(f => byHand(fs.readFileSync(path.join(SRC, f), 'utf8')).map(n => `src/${f}:${n}`));
-  assert.equal(
-    found.length,
-    0,
-    `${found.join(', ')}: build these from PROTOTYPES, ASSETS, SHARED or protoDir() in src/shared/repos.ts`,
-  );
+  assert.equal(found.length, 0, `${found.join(', ')}: build these from the paths in src/shared/repos.ts`);
+});
+await c.check('everything of Fenmyr’s in a repo is in prototypes/ or fenmyr/', () => {
+  const all = [
+    ASSETS,
+    ...Object.values(SHARED),
+    protoDir('x'),
+    ...Object.values(BOARD_COPIES),
+    boardFile('b'),
+    mediaFile('m.png'),
+  ];
+  const outside = all.filter(p => ![PROTOTYPES, 'fenmyr'].includes(p.split('/')[0] ?? ''));
+  assert.deepEqual(outside, []);
 });
 await c.check('no prototype is given the assets folder, whatever its board is called', () => {
   for (const name of ['Assets', 'assets', ' ASSETS! ']) {

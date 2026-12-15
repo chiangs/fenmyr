@@ -9,6 +9,7 @@ import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { type Card, isRecord } from '../src/shared/model.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { twoColours } from './support/png.ts';
 import { freshRepo } from './support/prototype.ts';
@@ -193,6 +194,8 @@ try {
       (li.textContent ?? '').includes('Vibe build · design set aside'),
     ),
   );
+  // the summary is drawn before the build is asked for, which waits on the preview's errors first (proto/build.ts pump)
+  await eventually(async () => (await built()).length, 1, { label: 'the builds asked for' });
   const [build] = await built();
   assert.strictEqual(build?.vibe, true, 'a vibe build');
   assert(build?.request.startsWith('landing page'), 'for what the person asked');

@@ -132,6 +132,20 @@ async function createByRest(gh: string, as: Record<string, string>, account: str
   return made;
 }
 
+/** Whether a repo on GitHub is private, as the account that reaches it sees it. */
+export async function visibility(owner: string, name: string, account: string) {
+  let as: Awaited<ReturnType<typeof asAccount>>;
+  try {
+    as = await asAccount(account);
+  } catch {
+    return { kind: 'unknown' } as const;
+  }
+  const r = await run(as.gh, ['api', `repos/${owner}/${name}`, '--jq', '.private'], 30, as.env),
+    said = r.out.toString('utf8').trim();
+  if (r.code !== 0 || (said !== 'true' && said !== 'false')) return { kind: 'unknown' } as const;
+  return { kind: said === 'true' ? 'private' : 'public' } as const;
+}
+
 export async function createRepo(dir: string, account: string, name: string, isPrivate: boolean) {
   if (!path.isAbsolute(dir)) throw new Error('Choose the folder by its full path.');
   if (!REPO_NAME.test(name)) throw new Error('A repo name can use letters, numbers, dots, dashes and underscores.');

@@ -7,7 +7,7 @@ import { windowOf } from '../shared/contextFit.ts';
 import { readBoardGuides } from '../shared/guides.ts';
 import { HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
-import { PROTO_DIR, PROTOTYPES, splitBuildReply } from '../shared/repos.ts';
+import { BOARD_COPIES, PROTO_DIR, PROTOTYPES, splitBuildReply } from '../shared/repos.ts';
 import { fitBuild } from './buildFit.ts';
 import { buildPrototype } from './buildPrompt.ts';
 import { claudeCode, quitting } from './claudeCode.ts';
@@ -60,9 +60,11 @@ const picturesOf = (x: unknown) =>
   );
 
 // changed paths outside the prototype's folder, so a change Myra made there can't go unnoticed
+// fenmyr/ is left out: it holds Fenmyr's own copies of the boards, rewritten as they save, never the builder's work
 const outside = async (repo: string, dir: string) => {
-  const s = await status(repo);
-  return s.kind === 'repo' ? s.changed.map(c => c.path).filter(p => !p.startsWith(`${dir}/`)) : [];
+  const s = await status(repo),
+    ours = (p: string) => p.startsWith(`${dir}/`) || p.startsWith(`${BOARD_COPIES.top}/`);
+  return s.kind === 'repo' ? s.changed.map(c => c.path).filter(p => !ours(p)) : [];
 };
 
 // the repos with a build running, by their real folder: two builds in one folder would write over each other, and a

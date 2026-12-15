@@ -67,4 +67,10 @@ export type RepoOps = {
     args: { path: string; account: string; name: string; private: boolean };
     result: { owner: string; name: string };
   };
+  // whether a project's GitHub copy is private, asked as the account that reaches it. unknown: gh isn't installed, the
+  // account isn't signed in, or GitHub didn't say; the page then takes it to be public
+  ghRepoVisibility: {
+    args: { owner: string; name: string; account: string };
+    result: { kind: 'private' | 'public' | 'unknown' };
+  };
 };

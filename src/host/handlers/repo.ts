@@ -4,6 +4,7 @@ import { type CommitScope, PROTO_DIR } from '../../shared/repos.ts';
 import * as gh from '../gh.ts';
 import * as git from '../git.ts';
 import { packageManager } from '../install.ts';
+import { flushCopies } from '../repoCopies.ts';
 import { need } from '../util.ts';
 import { send, theWindow } from '../windowState.ts';
 import type { Handlers } from './types.ts';
@@ -25,7 +26,12 @@ function scopeOf(x: unknown): CommitScope {
 }
 
 export const repoHandlers = {
-  gitStatus: a => git.status(need.path(a.path, 'path')),
+  // git is asked only once the copies of the boards kept in a repo are written, so it never sees an older board
+  gitStatus: a => {
+    const at = need.path(a.path, 'path');
+    flushCopies();
+    return git.status(at);
+  },
   gitInit: a => git.init(need.path(a.path, 'path')),
   gitSetIdentity: a =>
     git.setIdentity(
@@ -53,8 +59,16 @@ export const repoHandlers = {
   gitKeepMine: async a =>
     git.keepMine(need.path(a.root, 'root'), need.text(a.branch, 'branch'), await signedInAs(a.account)),
   gitTakeTheirs: a => git.takeTheirs(need.path(a.root, 'root')),
-  gitCommit: a => git.commit(need.path(a.root, 'root'), scopeOf(a.scope), need.text(a.message, 'message')),
+  gitCommit: a => {
+    const root = need.path(a.root, 'root'),
+      scope = scopeOf(a.scope),
+      message = need.text(a.message, 'message');
+    flushCopies();
+    return git.commit(root, scope, message);
+  },
   gitPush: async a => git.push(need.path(a.root, 'root'), await signedInAs(a.account)),
+  ghRepoVisibility: a =>
+    gh.visibility(need.id(a.owner, 'owner'), need.id(a.name, 'name'), need.id(a.account, 'account')),
   ghRepoCreate: a =>
     gh.createRepo(
       need.path(a.path, 'path'),

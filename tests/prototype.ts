@@ -117,7 +117,12 @@ try {
     '# Our own design notes\n',
     'the repo’s own design.md is kept',
   );
-  assert.deepStrictEqual(fs.readdirSync(repo).sort(), ['.git', 'prototypes'], 'nothing lands at the repo root');
+  // fenmyr/ holds the copies of the prototype boards, kept in the repo with their code
+  assert.deepStrictEqual(
+    fs.readdirSync(repo).sort(),
+    ['.git', 'fenmyr', 'prototypes'],
+    'nothing else lands at the repo root',
+  );
   assert.match(
     fs.readFileSync(path.join(repo, 'prototypes', 'myra.md'), 'utf8'),
     /The JSX return holds no logic/,

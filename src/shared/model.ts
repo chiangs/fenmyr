@@ -261,6 +261,8 @@ export type Folder = Newer & {
   cover?: string;
   // a prototyping folder holds only prototype boards
   kind?: 'prototyping';
+  // whether its boards are kept in the project's repo (boardCopy.ts); left out, it is as the folder it sits in
+  repo?: boolean;
 };
 export type BoardOrder = Record<string, string[]>;
 type Library = { projects: Project[]; folders: Folder[]; order: BoardOrder };
@@ -366,7 +368,13 @@ function readProject(x: unknown): Project[] {
 
 function readFolder(x: unknown): Folder[] {
   return isNamed<Folder>(x)
-    ? [{ ...setAside(x, { kind: { ok: k => k === 'prototyping' } }), id: x.id, name: x.name }]
+    ? [
+        {
+          ...setAside(x, { kind: { ok: k => k === 'prototyping' }, repo: { ok: r => typeof r === 'boolean' } }),
+          id: x.id,
+          name: x.name,
+        },
+      ]
     : [];
 }
 

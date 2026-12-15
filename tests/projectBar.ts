@@ -139,14 +139,14 @@ try {
 
   await c.check('an ordinary board shows its project’s repo, and says the board is not in it', async () => {
     await open('plan');
-    await state(/^Prototypes: everything committed · GitHub has every commit$/);
+    await state(/^Project: everything committed · GitHub has every commit$/);
     write(repo, app, component('One'));
     write(repo, 'notes.txt', 'not a prototype\n');
     await comeBack();
-    await state(/^Prototypes: 1 file not committed · GitHub has every commit$/);
+    await state(/^Project: 1 file not committed · GitHub has every commit$/);
     assert.equal(
       await tip(),
-      'Files in acme/prototypes that changed since the last commit. 1 other file changed elsewhere in the repo. This board is kept on this computer, not in the repo.',
+      'Files in acme/prototypes and boards in acme/fenmyr that changed since the last commit. 1 other file changed elsewhere in the repo. This board is kept on this computer, not in the repo.',
     );
   });
 
@@ -155,7 +155,7 @@ try {
     await page.locator('#mcList', { hasText: 'Commit 1 changed file in acme/prototypes to main?' }).waitFor();
     assert.match(await said(), /Message: “Update Acme”/);
     await tap(/^Commit$/);
-    await state(/^Prototypes: everything committed · 1 commit to push$/);
+    await state(/^Project: everything committed · 1 commit to push$/);
     assert.equal(git(repo, 'show', '--name-only', '--format=%s'), `Update Acme\n\n${app}`);
     assert.equal(git(repo, 'status', '--porcelain'), '?? notes.txt');
   });
@@ -172,15 +172,15 @@ try {
   await c.check('a project’s Home shows the bar, and all projects together show none', async () => {
     write(repo, app, component('Two'));
     await home('project:p1');
-    await state(/^Prototypes: 1 file not committed/);
-    assert.match((await tip()) ?? '', /Boards are kept on this computer, not in the repo\.$/);
+    await state(/^Project: 1 file not committed/);
+    assert.match((await tip()) ?? '', /Boards go in the repo when their folder is kept there\.$/);
     await home('all');
     await page.waitForFunction(() => !document.getElementById('prGit')?.checkVisibility());
     await home('folder:f1');
-    await state(/^Prototypes: 1 file not committed/);
+    await state(/^Project: 1 file not committed/);
     await page.click('#prGit [data-git="commit"]');
     await tap(/^Commit$/);
-    await state(/^Prototypes: everything committed · 1 commit to push$/);
+    await state(/^Project: everything committed · 1 commit to push$/);
   });
 
   await c.check('a project with no repo has no bar and no mark', async () => {
@@ -193,7 +193,7 @@ try {
   await c.check('another project’s branch never shows while this one’s is read', async () => {
     git(garden, 'switch', '-qc', 'spring');
     await open('plan');
-    await state(/Prototypes/);
+    await state(/Project/);
     await page.evaluate(() => {
       const seen: string[] = [];
       Reflect.set(window, '__branches', seen);
@@ -239,7 +239,7 @@ try {
       await state(/not committed/);
       await page.click('#prGit [data-git="commit"]');
       await tap(/^Commit$/);
-      await state(/^Prototypes: everything committed/);
+      await state(/^Project: everything committed/);
       assert.equal(git(repo, 'ls-files', 'prototypes/checkout-flow'), '');
       await anHourPasses();
       await state(/1 to pull/);

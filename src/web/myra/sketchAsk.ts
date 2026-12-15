@@ -48,6 +48,13 @@ function showNext() {
   else showOffer(next);
 }
 
+/** Show me, while the board has a sketch with no name; none, once every one is named or gone. */
+export function showMeButton() {
+  const board = session.board;
+  if (!board?.cards || !sketchesOf(board.cards).some(s => isUnnamed(s, board.cards))) return null;
+  return { label: 'Show me', run: showNext };
+}
+
 /** Says, once, that `sketches` have no names, when any of them is unnamed and not mentioned before. They are looked up
  *  again on the board as it is now, since her answer may have landed after the person left it or named one. */
 export function askToName(sketches: readonly Sketch[], when: When) {
@@ -57,5 +64,6 @@ export function askToName(sketches: readonly Sketch[], when: When) {
     fresh = sketchesOf(board.cards).filter(s => wanted.has(s.id) && isUnnamed(s, board.cards) && !mentioned.has(s.id));
   if (!fresh.length) return;
   mentioned.add(...fresh.map(s => s.id));
-  addMsg('myra', lineFor(fresh.length, when), [{ label: 'Show me', stays: true, run: showNext }]);
+  // a stored button, so it comes back when the chat is drawn again
+  addMsg('myra', lineFor(fresh.length, when), [{ kind: 'sketches' }]);
 }
