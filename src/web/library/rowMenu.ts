@@ -41,6 +41,7 @@ import { duplicate } from './duplicate.ts';
 import { homeAt, renderHome } from './home.ts';
 import { dropZone, inlineRename, loadLib } from './nesting.ts';
 import { leaveForDelete } from './nextBoard.ts';
+import { repoTickAction, repoTickMenu } from './repoTick.ts';
 import { boardRow, folderNode, initRowIcons, projectNode } from './sidebarRows.ts';
 import {
   boardsUnder,
@@ -226,7 +227,8 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
     (kind === 'board' && obj.parent ? '<button data-m="out">Make it its own board</button>' : '') +
     (kind !== 'folder' && Fenmyr.native ? '<button data-m="vault">Vault access…</button>' : '') +
     (kind === 'project' && Fenmyr.native ? repoItem : '') +
-    zipMenu(kind);
+    zipMenu(kind) +
+    repoTickMenu(kind, obj);
   m.innerHTML = `${items}<button data-m="dup">Duplicate</button><span class="rm-sep"></span><button data-m="del" class="danger">Delete</button>`;
   document.body.appendChild(m);
   keepOnScreen(m);
@@ -241,6 +243,8 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
       m.remove();
       return duplicate(kind, obj);
     }
+    const ticked = repoTickAction(a, kind, obj, m, { save: saveLib, say: chirp });
+    if (ticked !== null) return ticked;
     const zipped = zipAction(a, kind, obj);
     if (zipped !== null) {
       m.remove();

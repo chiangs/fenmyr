@@ -113,6 +113,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   ghLoginCancel: LOCAL,
   ghSetupGit: after(GH),
   ghRepoCreate: after(GH + 60 + GH + 60 + 2 * GIT),
+  ghRepoVisibility: after(GH + GH),
   packageManager: LOCAL,
 
   // a prototype's folder in its repo: each starts with the git call that finds the repo

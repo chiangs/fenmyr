@@ -96,6 +96,9 @@ export async function repoOps(t: Smoke) {
       const badRepoName = await refused(
         F.ghRepoCreate({ path: repo, account: 'nobody', name: 'bad name!', private: true }),
       );
+      // no account by this name is signed in, so GitHub can't be asked
+      const visibility = await F.ghRepoVisibility({ owner: 'someone', name: 'some-repo', account: 'nobody-here' });
+      const badOwner = await refused(F.ghRepoVisibility({ owner: '../x', name: 'some-repo', account: 'nobody-here' }));
       await F.gitSetIdentity({ path: keep, name: 'Smoke', email: 'smoke@example.com', everywhere: false });
       const mine = await F.protoCreate({ root: keep, name: 'Smoke keep', stack: 'html' });
       await F.gitCommit({ root: keep, scope: { kind: 'prototype', dir: mine.dir }, message: 'Smoke keep' });
@@ -136,6 +139,8 @@ export async function repoOps(t: Smoke) {
         noPackage,
         relativeFolder,
         badRepoName,
+        visibility: visibility.kind,
+        badOwner,
         notOurs,
         kept: kept.kind === 'repo' ? { branch: kept.branch, upstream: kept.upstream, head: kept.head } : null,
       };
@@ -184,6 +189,8 @@ export async function repoOps(t: Smoke) {
     noPackagesRefused: /isn't a package name npm accepts/.test(r.noPackage),
     repoNeedsFullPath: /full path/.test(r.relativeFolder),
     repoNameRefused: /letters, numbers, dots, dashes and underscores/.test(r.badRepoName),
+    visibilityUnknownSignedOut: r.visibility === 'unknown',
+    visibilityOwnerRefused: /owner/.test(r.badOwner),
     keepNeedsOurBranch: /isn't a branch name Fenmyr makes/.test(r.notOurs),
     keptMine:
       r.kept?.branch === 'prototype/smoke-keep' &&

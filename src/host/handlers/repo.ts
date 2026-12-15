@@ -67,6 +67,8 @@ export const repoHandlers = {
     return git.commit(root, scope, message);
   },
   gitPush: async a => git.push(need.path(a.root, 'root'), await signedInAs(a.account)),
+  ghRepoVisibility: a =>
+    gh.visibility(need.id(a.owner, 'owner'), need.id(a.name, 'name'), need.id(a.account, 'account')),
   ghRepoCreate: a =>
     gh.createRepo(
       need.path(a.path, 'path'),

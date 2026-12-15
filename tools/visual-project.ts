@@ -26,10 +26,66 @@ const home =
     await still(page);
   };
 
+// "Keep in the repo" on a folder's menu (#518): an ordinary folder joins the project, then its menu, the prototyping
+// folder's locked line, the question when the project's GitHub copy may be public, and the one unticking asks. A base
+// without the line shows the menu without it.
+const folderMenu = async (page: Page, name: string) => {
+  await page.keyboard.press('Escape');
+  await page
+    .locator('#boards .node.folder .fname', { hasText: new RegExp(`^${name}$`) })
+    .first()
+    .click({ button: 'right' });
+  await page.locator('#rowMenu').waitFor();
+};
+const tickMenu: Step = async page => {
+  await page.evaluate(async () => {
+    const lib = await window.Fenmyr.folders();
+    if (typeof lib !== 'object' || lib === null || !('folders' in lib) || !Array.isArray(lib.folders)) return;
+    lib.folders.push({ id: 'vn', name: 'Notes', project: 'vp', open: true });
+    await window.Fenmyr.saveFolders(lib);
+    await window.__fenmyr.refreshBoards();
+  });
+  await still(page);
+  await folderMenu(page, 'Notes');
+};
+const tickLocked: Step = page => folderMenu(page, 'Prototypes');
+const tickAsk: Step = async page => {
+  await page.keyboard.press('Escape');
+  await page.evaluate(async () => {
+    const lib = await window.Fenmyr.folders();
+    if (typeof lib !== 'object' || lib === null || !('projects' in lib) || !Array.isArray(lib.projects)) return;
+    for (const p of lib.projects)
+      if (p.id === 'vp') p.repo = { ...p.repo, github: { owner: 'acme', name: 'site', account: 'nobody-here' } };
+    await window.Fenmyr.saveFolders(lib);
+    await window.__fenmyr.refreshBoards();
+  });
+  await still(page);
+  await folderMenu(page, 'Notes');
+  const keep = page.locator('#rowMenu [data-m="repoKeep"]');
+  if (await keep.count()) {
+    await keep.click();
+    await page.locator('#rowMenu .rm-q').waitFor();
+  }
+};
+// from the question above: keep it, then the question that unticking asks
+const tickOff: Step = async page => {
+  const yes = page.locator('#rowMenu [data-m="repoKeepYes"]');
+  if (!(await yes.count())) return;
+  await yes.click();
+  await page.locator('#rowMenu').waitFor({ state: 'detached' });
+  await folderMenu(page, 'Notes');
+  await page.locator('#rowMenu [data-m="repoKeep"]').click();
+  await page.locator('#rowMenu .rm-q').waitFor();
+};
+
 const states: [string, Step][] = [
   ['board', board],
   ['home', home('project:vp')],
   ['all', home('all')],
+  ['tick-menu', tickMenu],
+  ['tick-locked', tickLocked],
+  ['tick-ask', tickAsk],
+  ['tick-off', tickOff],
 ];
 export const PROJECT_GROUPS: Record<string, Group> = {
   'project-git': { proto: true, width: 1440, states },
