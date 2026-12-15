@@ -17,7 +17,7 @@ import { check, modelKit } from './support/modelKit.ts';
 import { pasteIntoChat } from './support/paste.ts';
 import { png } from './support/png.ts';
 import { freshRepo } from './support/prototype.ts';
-import { still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 import { tipKit } from './support/tipSeen.ts';
 
 // `words` long, whatever the note number
@@ -339,6 +339,9 @@ await check('a prototype adds what a build from its cards would take', async () 
   );
   assert(dir, 'the prototype was made');
   await page.waitForFunction(() => window.__fenmyr?.curBoard()?.id === 'pb');
+  // its pictures are files, which have a size once they have loaded, and the estimate is worked out again then
+  await page.waitForFunction(() => [...document.images].every(i => i.complete));
+  await quiet(page);
   const all = await estimated(huge0.tip);
   // 20 of the 22 pictures, which is all a build takes, are 2,494 tokens each, 24.9% of the window, and design.md and
   // myra.md 5.0% more, which is more than the quarter a build may fill

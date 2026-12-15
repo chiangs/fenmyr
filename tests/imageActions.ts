@@ -36,6 +36,9 @@ const menu = async () => {
   await page.locator('#cards [data-id="pic"]').click({ button: 'right' });
   return page.locator('#rowMenu button').allTextContents();
 };
+// the board holds its picture itself, so it is a file by the time the board is open
+const was = (await card())?.src;
+assert.match(was ?? '', /^fenmyrmedia:/);
 const choose = async (label: string) => {
   await menu();
   await page.locator('#rowMenu button', { hasText: label }).click();
@@ -84,7 +87,7 @@ await app.evaluate(async ({ clipboard, ClipboardItem }, src) => {
 }, tall);
 await choose('Replace with the copied image');
 const fromClip = await card();
-assert.notStrictEqual(fromClip?.src, wide, 'the copied image replaces the old one');
+assert.notStrictEqual(fromClip?.src, was, 'the copied image replaces the old one');
 assert.deepStrictEqual(
   { w: fromClip?.w, h: fromClip?.h, crop: fromClip?.crop },
   { w: 260, h: 536, crop: false },
@@ -93,11 +96,11 @@ assert.deepStrictEqual(
 
 await page.keyboard.press('Control+z');
 await page.waitForTimeout(300);
-assert.strictEqual((await card())?.src, wide, 'one undo brings the old picture back');
+assert.strictEqual((await card())?.src, was, 'one undo brings the old picture back');
 
 await app.evaluate(({ clipboard }) => clipboard.writeText('just words'));
 await choose('Replace with the copied image');
-assert.strictEqual((await card())?.src, wide, 'with no image on the clipboard, nothing changes');
+assert.strictEqual((await card())?.src, was, 'with no image on the clipboard, nothing changes');
 
 const file = path.join(out, 'tall.png');
 fs.writeFileSync(file, Buffer.from(tall.split(',')[1] ?? '', 'base64'));

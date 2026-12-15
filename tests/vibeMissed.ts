@@ -159,6 +159,8 @@ try {
       (li.textContent ?? '').includes('Vibe build · design set aside'),
     ),
   );
+  // the build reads its pictures from their files before it is sent
+  await page.waitForFunction(() => Reflect.get(window, 'built').length > 0);
   const [build] = await built();
   assert.strictEqual(build?.vibe, true, 'a vibe build');
   assert(build?.request.endsWith(`What I couldn't use: ${APP} ${HERS}`), 'the builder is sent the line');
@@ -185,6 +187,7 @@ try {
         (li.textContent ?? '').includes('Vibe build · design set aside'),
       ),
   );
+  await page.waitForFunction(() => Reflect.get(window, 'built').length > 1);
   const [, other] = await built();
   assert(other?.request.endsWith(`What I couldn't use: ${APP}`), 'the line goes to the builder from there');
   assert.deepStrictEqual(
