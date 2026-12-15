@@ -56,6 +56,8 @@ const FOLDER = {
   open: 'here',
   cover: 'shared',
   kind: 'shared',
+  // ticked on one computer, a folder's boards are in the repo for every computer
+  repo: 'shared',
   // what a newer build wrote that this one can't read (newer.ts) is that build's, wherever it runs
   newer: 'shared',
 } as const satisfies { readonly [K in keyof Required<Folder>]: Where };

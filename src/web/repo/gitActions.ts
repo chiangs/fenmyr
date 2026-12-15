@@ -1,4 +1,7 @@
-import { inCommit, PROTOTYPES } from '../../shared/repos.ts';
+import { boardsIn } from '../../shared/boardCopy.ts';
+import type { GitChange } from '../../shared/ops.ts';
+import { BOARD_COPIES, inCommit, PROTOTYPES } from '../../shared/repos.ts';
+import { appState } from '../core/state.ts';
 import { say } from '../myra/say.ts';
 import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
 import { askGit } from './askGit.ts';
@@ -19,6 +22,24 @@ async function commit(place: RepoPlace, message: string) {
   return repoChanged(place.root);
 }
 
+// The boards a project's commit adds to the repo, changes and takes out, by name, so a board moved into a kept folder
+// is never published unnoticed. A board deleted here has no name left to give.
+function boardWords(changed: GitChange[]) {
+  const named = (ids: string[]) => {
+      const names = ids.flatMap(id => appState.boardList.find(b => b.id === id)?.name ?? []),
+        gone = ids.length - names.length;
+      return [...names.map(n => `“${n}”`), ...(gone ? [plural(gone, 'deleted board')] : [])].join(', ');
+    },
+    { joining, changing, leaving } = boardsIn(changed);
+  return [
+    joining.length ? `Joining the repo: ${named(joining)}.` : '',
+    changing.length ? `Changed: ${named(changing)}.` : '',
+    leaving.length ? `Leaving the repo: ${named(leaving)}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 // message: the one she suggests, or a plain one when it's empty
 export async function askCommit(place: RepoPlace | null, message: string) {
   if (!place || stillBuildingIn(place.root, 'commit')) return;
@@ -27,15 +48,17 @@ export async function askCommit(place: RepoPlace | null, message: string) {
     scope = scopeOf(place),
     changed = s?.kind === 'repo' ? s.changed.filter(c => inCommit(scope, c.path)) : [];
   if (!changed.length)
-    return say(`There’s nothing new in ${proto ? 'this prototype' : 'this project’s prototypes'} to commit.`, 5000);
+    return say(`There’s nothing new in ${proto ? 'this prototype' : 'this project'} to commit.`, 5000);
   const folder = scope.kind === 'prototype' ? scope.dir : PROTOTYPES,
     own = changed.filter(c => c.path.startsWith(`${folder}/`)).length,
-    shared = changed.length - own,
+    copies = changed.filter(c => c.path.startsWith(`${BOARD_COPIES.top}/`)).length,
+    shared = changed.length - own - copies,
     repo = repoName(place),
     count = (n: number) => (n === 1 ? '1 changed file' : `${n} changed files`),
     files = [
       own ? `${count(own)} in ${repo}/${folder}` : '',
       shared ? `${count(shared)} every prototype shares in ${repo}/${PROTOTYPES}` : '',
+      copies ? `${count(copies)} in ${repo}/${BOARD_COPIES.top}` : '',
     ]
       .filter(Boolean)
       .join(' and '),
@@ -43,7 +66,12 @@ export async function askCommit(place: RepoPlace | null, message: string) {
     said = message.trim() || `Update ${proto ? proto.name : project.name}`;
   askGit(
     `Commit ${files} to ${branch}? Message: “${said}”`,
-    'Committing saves this version in the project’s history, so you can always come back to it. It stays on this computer until you push, which sends it to GitHub.',
+    [
+      boardWords(changed),
+      'Committing saves this version in the project’s history, so you can always come back to it. It stays on this computer until you push, which sends it to GitHub.',
+    ]
+      .filter(Boolean)
+      .join(' '),
     [
       {
         label: 'Commit',

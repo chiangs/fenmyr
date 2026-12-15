@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
-import { ASSETS, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
+import { ASSETS, BOARD_COPIES, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
 import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
@@ -221,8 +221,8 @@ const sharedFiles = (root: string) => {
   }
 };
 
-// The paths a commit names to git. A prototype whose folder is gone is its removal and takes nothing else. Assets and the
-// whole of prototypes/ are named only when something in them changed, since git fails on a path it has nothing for.
+// The paths a commit names to git. A prototype whose folder is gone is its removal and takes nothing else. Assets,
+// prototypes/ and fenmyr/ are named only when something in them changed, since git fails on a path it has nothing for.
 function pathsOf(scope: CommitScope, s: Extract<GitStatus, { kind: 'repo' }>) {
   const changedIn = (folder: string) => (s.changed.some(c => c.path.startsWith(`${folder}/`)) ? [folder] : []);
   switch (scope.kind) {
@@ -231,7 +231,7 @@ function pathsOf(scope: CommitScope, s: Extract<GitStatus, { kind: 'repo' }>) {
         ? [scope.dir, ...sharedFiles(s.root), ...changedIn(ASSETS)]
         : [scope.dir];
     case 'project':
-      return changedIn(PROTOTYPES);
+      return [...changedIn(PROTOTYPES), ...changedIn(BOARD_COPIES.top)];
     default: {
       const unhandled: never = scope;
       return unhandled;
@@ -253,7 +253,10 @@ export async function commit(root: string, scope: CommitScope, message: string) 
   if (add.code !== 0) throw new Error(plain(add.err));
   const r = await git(s.root, ['commit', '-q', '-m', m, '--only', '--', ...paths]);
   if (r.code !== 0)
-    throw new Error(/nothing to commit|no changes added/i.test(r.err + r.out) ? NOTHING_NEW : plain(r.err));
+    // with untracked files elsewhere, such as boards waiting in fenmyr/, git says nothing was added rather than nothing to commit
+    throw new Error(
+      /nothing (to commit|added to commit)|no changes added/i.test(r.err + r.out) ? NOTHING_NEW : plain(r.err),
+    );
   return status(s.root);
 }
 
