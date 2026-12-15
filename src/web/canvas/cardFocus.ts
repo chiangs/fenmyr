@@ -5,11 +5,19 @@
 
 import { cardsEl } from '../core/dom.ts';
 import { byId, session } from '../core/state.ts';
-import { startEdit } from '../edit/editing.ts';
+import { onEditEnd, startEdit } from '../edit/editing.ts';
 import { revealCards } from '../panels/zoomMenu.ts';
+import { cardEl } from '../ui/dom.ts';
+import { nameCard } from './render.ts';
 import { selectOnly } from './selection.ts';
 
 export function initCardFocus() {
+  // typing in a card can rename it, and only a repaint names it otherwise
+  onEditEnd(id => {
+    const c = byId(id),
+      el = cardEl(id);
+    if (c && el) nameCard(el, c);
+  });
   cardsEl.addEventListener('focusin', e => {
     const el = e.target;
     if (!(el instanceof HTMLElement) || el.parentElement !== cardsEl || !el.matches(':focus-visible')) return;

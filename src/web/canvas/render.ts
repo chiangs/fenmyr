@@ -15,6 +15,7 @@ import { fitVoiceMemo } from '../media/audio.ts';
 import { setupVideo } from '../media/video.ts';
 import { wireLayers } from '../panels/layerEvents.ts';
 import { layersSoon } from '../panels/layers.ts';
+import { calledAs } from '../richtext/render.ts';
 import { fsMul, SIZED } from '../selbar/textSize.ts';
 import { applyColors } from '../settings/colors.ts';
 import { nudge } from '../ui/away.ts';
@@ -84,6 +85,20 @@ export function applyStroke(c: Card, el: HTMLElement) {
     st === 'dash' ? `${c.dl ?? 8} ${c.dg ?? 6}` : st === 'dot' ? `0 ${(c.dg ?? 6) + w}` : 'none',
   );
   rect.setAttribute('stroke-linecap', st === 'dot' ? 'round' : c.cap === 'round' ? 'round' : 'butt');
+}
+
+// the most of what calls a card that its accessible name carries, as a card's name in a download does (cardName)
+const NAME_MAX = 60;
+
+/** The card's accessible name, in every theme: what it is and, when it has a colour, the colour's name, so a person who
+ *  can't see the colour gets the cue the printed label gives, then what calls it (a note's title, else its first line),
+ *  so Tab says which card it reached. Typing in the card renames it, so it is named again when the typing ends. */
+export function nameCard(el: HTMLElement, c: Card) {
+  const named = c.color && COLORS[c.color] ? c.color : '',
+    what = named ? `${labelOf(c.type)}, ${colorLabel(named)}` : labelOf(c.type),
+    called = calledAs(c).split('\n')[0]?.trim() ?? '',
+    short = called.length > NAME_MAX ? `${called.slice(0, NAME_MAX - 1).trimEnd()}…` : called;
+  el.setAttribute('aria-label', short ? `${what}: ${short}` : what);
 }
 
 export const titleW = (c: Card) => (c.type === 'bigTitle' && !c.fixedW ? 'max-content' : `${c.w}px`);
@@ -158,10 +173,8 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   // the colour's name, which a theme that prints it on the card (--colour-label) draws from here
   if (named) el.style.setProperty('--colour-name', JSON.stringify(colorLabel(named)));
   else el.style.removeProperty('--colour-name');
-  // the card's accessible name, in every theme: what it is and, when it has a colour, the colour's name, so a person who can't
-  // see the colour gets the cue the printed label gives
   el.setAttribute('role', 'group');
-  el.setAttribute('aria-label', named ? `${labelOf(c.type)}, ${colorLabel(named)}` : labelOf(c.type));
+  nameCard(el, c);
   if (c.type === 'colour') el.style.setProperty('--hex', c.hex);
   el.style.setProperty('--fs', String(fsMul(c)));
   el.classList.toggle('has-font', !!c.font && SIZED.includes(c.type));
