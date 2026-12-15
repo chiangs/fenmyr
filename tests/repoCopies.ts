@@ -97,6 +97,20 @@ await c.check('unticking takes every copy out', () => {
   assert.deepStrictEqual(fs.readdirSync(inRepo('fenmyr/boards')), []);
   assert.deepStrictEqual(read('fenmyr/project.json').gone, { b1: 'unticked', c1: 'deleted' });
 });
+await c.check('a board not opened since pictures became files has them as files in the repo', () => {
+  library(true);
+  const old = `data:image/png;base64,${Buffer.from('an old picture').toString('base64')}`;
+  fs.writeFileSync(
+    path.join(P.boardsDir, 'old.json'),
+    JSON.stringify({ id: 'old', v: 4, name: 'Old', folder: 'f', cards: [{ ...picture, src: old }], wires: [] }),
+  );
+  boardChanged('old');
+  flushCopies();
+  const text = fs.readFileSync(inRepo('fenmyr/boards/old.json'), 'utf8'),
+    name = /fenmyrmedia:\/\/media\/([^"]+)/.exec(text)?.[1] ?? '';
+  assert(!text.includes('data:image'), 'no picture inside the copy');
+  assert.strictEqual(fs.readFileSync(inRepo(`fenmyr/media/${name}`), 'utf8'), 'an old picture');
+});
 await c.check('a repo folder that is gone is left alone, and nothing throws', () => {
   const gone = path.join(work, 'moved-away');
   assert.doesNotThrow(() => library(true, gone));

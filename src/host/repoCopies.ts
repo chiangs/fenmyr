@@ -116,9 +116,10 @@ function keepInStep(project: Project, root: string, lib: Library, boards: Board[
   for (const id of ids) {
     const file = path.join(root, boardFile(id));
     if (kept.has(id)) {
-      const board = readJSONKeeping(path.join(P.boardsDir, `${id}.json`));
-      if (!isRecord(board)) continue;
-      const copy = boardCopy(board);
+      // loaded as Fenmyr opens a board, so a picture from before #518 is a file before the repo ever holds it
+      const board = storage.load(id);
+      if (!board) continue;
+      const copy = boardCopy({ ...board });
       write(file, copyText(copy));
       for (const name of mediaUsed([copy])) {
         const to = path.join(root, mediaFile(name));
