@@ -1,6 +1,7 @@
 import type { Board, StoredBoard } from '../../shared/model.ts';
 import { parseBoard } from '../../shared/model.ts';
 import type { Ops } from '../../shared/ops.ts';
+import { keepOrder } from '../../shared/orderOnBoard.ts';
 import { storedBoard } from '../../shared/stored.ts';
 import { call } from '../hostCall.ts';
 
@@ -9,8 +10,16 @@ const LS = 'fenmyr:';
 
 export const boardOps = {
   list: () => call('list'),
-  load: async (id: string) => parseBoard(await call('load', { id })),
-  save: (board: Board | StoredBoard) => call('save', { board: storedBoard(board) }),
+  load: async (id: string) => {
+    const board = parseBoard(await call('load', { id }));
+    // a board from before keys opens with them, so they are never a change in it
+    if (board) keepOrder(board);
+    return board;
+  },
+  save: (board: Board | StoredBoard) => {
+    keepOrder(board);
+    return call('save', { board: storedBoard(board) });
+  },
   remove: (id: string) => call('remove', { id }),
   templates: () => call('templates'),
   saveTemplate: (template: Ops['saveTemplate']['args']['template']) => call('saveTemplate', { template }),
@@ -26,9 +35,12 @@ export const boardFallbacks: typeof boardOps = {
   },
   async load(id: string): Promise<StoredBoard | null> {
     const s = localStorage.getItem(`${LS}board:${id}`);
-    return s ? parseBoard(JSON.parse(s)) : null;
+    const board = s ? parseBoard(JSON.parse(s)) : null;
+    if (board) keepOrder(board);
+    return board;
   },
   async save(unsaved: StoredBoard) {
+    keepOrder(unsaved);
     const board = storedBoard(unsaved);
     localStorage.setItem(`${LS}board:${board.id}`, JSON.stringify(board));
     const idx = JSON.parse(localStorage.getItem(`${LS}index`) || '[]').filter((b: IndexRow) => b.id !== board.id);

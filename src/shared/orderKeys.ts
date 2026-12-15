@@ -47,6 +47,8 @@ function inOrder(keys: readonly (string | undefined)[]): Set<number> {
       if ((keys[ends[mid] ?? 0] ?? '') < k) lo = mid + 1;
       else hi = mid;
     }
+    // a key already held by an earlier item, as a copy's is, stays with the earlier one, so the copy is what moves
+    if (keys[ends[lo] ?? -1] === k) return;
     if (lo > 0) before.set(i, ends[lo - 1] ?? 0);
     ends[lo] = i;
   });

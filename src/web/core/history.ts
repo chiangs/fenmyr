@@ -2,6 +2,7 @@ import { check } from '../../shared/boardInvariants.ts';
 import { syncBoardTags } from '../../shared/boardTags.ts';
 import { shareStrings } from '../../shared/changes.ts';
 import type { Board } from '../../shared/model.ts';
+import { keepOrder } from '../../shared/orderOnBoard.ts';
 import { messageOf } from './base.ts';
 import { $ } from './dom.ts';
 import { appState, session } from './state.ts';
@@ -156,6 +157,8 @@ export function save() {
     cleanNumbers();
     syncBoardTags(session.board);
   }
+  // a move's new keys are part of the move, so Undo and Myra's changes see them with it, not as a change of their own
+  if (session.board) keepOrder(session.board);
   const board = session.board;
   if (!restoring) {
     clearTimeout(snapT);

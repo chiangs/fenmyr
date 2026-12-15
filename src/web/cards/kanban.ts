@@ -1,4 +1,5 @@
 import { partName, partWord } from '../../shared/cardTypes.ts';
+import { mintId } from '../../shared/mintId.ts';
 import type { CardOf } from '../../shared/model.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { clamp } from '../core/base.ts';
@@ -25,12 +26,13 @@ type Collection = CardOf<'collection'>;
 type Point = { x: number; y: number };
 const COLUMN = partName('collection', 'colNames'),
   column = partWord('collection', 'colNames');
-// a kanban's column facts, made if they're missing (an older board, or a plain collection turned into one)
-const columns = (s: Collection) => ({
-  names: (s.colNames ??= []),
-  limits: (s.colLimit ??= []),
-  colOf: (s.colOf ??= {}),
-});
+// a kanban's column facts, made if they're missing (an older board, or a plain collection turned into one). A column's id
+// sits beside its name and moves with it (orderOnBoard.ts).
+const columns = (s: Collection) => {
+  const names = (s.colNames ??= []);
+  if (s.colIds?.length !== names.length) s.colIds = names.map((_, i) => s.colIds?.[i] ?? mintId());
+  return { names, limits: (s.colLimit ??= []), ids: s.colIds, colOf: (s.colOf ??= {}) };
+};
 
 // ---------- kanban: a collection whose columns have names, counts and (optionally) a limit ----------
 export function drawKanban(s: Collection, el: HTMLElement) {
@@ -94,7 +96,7 @@ export function renameKanbanCol(s: Collection, k: number, undoStep = true) {
 export function kanbanMenu(e: MouseEvent, s: Collection, k: number) {
   const cols = s.cols ?? 1,
     last = cols - 1,
-    { names, limits, colOf } = columns(s),
+    { names, limits, ids, colOf } = columns(s),
     move = (d: number) =>
       kanbanOp(s, () => {
         const j = k + d,
@@ -107,6 +109,7 @@ export function kanbanMenu(e: MouseEvent, s: Collection, k: number) {
           };
         swap(names);
         swap(limits);
+        swap(ids);
         for (const id of Object.keys(colOf)) {
           if (colOf[id] === k) colOf[id] = j;
           else if (colOf[id] === j) colOf[id] = k;
@@ -123,6 +126,7 @@ export function kanbanMenu(e: MouseEvent, s: Collection, k: number) {
           s.cols = cols + 1;
           names.splice(k + 1, 0, `New ${column}`);
           limits.splice(k + 1, 0, 0);
+          ids.splice(k + 1, 0, mintId());
           for (const [id, at] of Object.entries(colOf)) if (at > k) colOf[id] = at + 1;
           setTimeout(() => renameKanbanCol(s, k + 1, false), 0);
         }),
@@ -150,6 +154,7 @@ export function kanbanMenu(e: MouseEvent, s: Collection, k: number) {
             for (const [id, at] of Object.entries(colOf)) if (at > k) colOf[id] = at - 1;
             names.splice(k, 1);
             limits.splice(k, 1);
+            ids.splice(k, 1);
             s.cols = cols - 1;
           }),
       },

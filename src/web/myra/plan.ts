@@ -260,11 +260,20 @@ function edit(c: Card, o: Edit) {
     c.doc = undefined;
   }
   if (o.items && c.type === 'checklist') {
-    const before = c.items;
-    c.items = o.items.map((t, k) => ({
-      t: typeof t === 'string' ? t : t.t,
-      done: (typeof t === 'object' && t.done) || (before?.[k]?.t === t && before[k].done) || false,
-    }));
+    const before = c.items,
+      unused = new Set(before);
+    c.items = o.items.map((t, k) => {
+      const words = typeof t === 'string' ? t : t.t,
+        // an item she kept is still that item, with its id and its place (orderOnBoard.ts)
+        was = [before?.[k], ...unused].find(i => i && unused.has(i) && i.t === words);
+      if (was) unused.delete(was);
+      return {
+        ...(was?.id ? { id: was.id } : {}),
+        ...(was?.ord ? { ord: was.ord } : {}),
+        t: words,
+        done: (typeof t === 'object' && t.done) || (before?.[k]?.t === t && before[k].done) || false,
+      };
+    });
   }
   if (o.color && COLOR_NAMES.includes(o.color)) c.color = o.color;
   if (o.label !== undefined) {

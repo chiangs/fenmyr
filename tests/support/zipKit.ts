@@ -2,6 +2,7 @@
 import type { ElectronApplication, Page } from 'playwright';
 import type { AppBuild } from '../../src/shared/buildStamp.ts';
 import { jsonBytes, type Manifest, makeManifest, packZip } from '../../src/shared/fenmyrZip.ts';
+import { rekey } from '../../src/shared/orderKeys.ts';
 
 export const build: AppBuild = {
   version: '1.1.0-beta.1',
@@ -36,6 +37,24 @@ export const typeAt = (format: number, type: string) => {
   return moved && format >= moved.from ? moved.now : type;
 };
 export const rec = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? { ...v } : {});
+
+// A checklist's items without the id and order key each has (orderOnBoard.ts), for a test of what they say
+export const itemsSay = (items: unknown) =>
+  [items].flat().map(i => {
+    const { id: _id, ord: _ord, ...says } = rec(i);
+    return says;
+  });
+
+// The order keys a save gives a board's cards and Unsorted (orderOnBoard.ts), which the board files these tests write by
+// hand don't have
+export function withKeys(board: Record<string, unknown>): Record<string, unknown> {
+  const keyed = (list: unknown) => {
+    if (!Array.isArray(list)) return list;
+    const keys = rekey(list.map(c => rec(c).ord));
+    return list.map((c, i) => ({ ...rec(c), ord: keys[i] }));
+  };
+  return { ...board, cards: keyed(board.cards), tray: keyed(board.tray) };
+}
 export const card = (id: string, type: string, more: Record<string, unknown> = {}) => ({
   id,
   type,

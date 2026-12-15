@@ -141,6 +141,9 @@ const STEPS: readonly Renames[] = [
   // the picture itself. Nothing is renamed: the host has the files, so it moves the pictures of an older board when it
   // reads one (src/host/oldPictures.ts), and one it can't move stays in the board.
   { cards: [], board: [] },
+  // #518: the lists whose order means something carry order keys, and a kanban column and a checklist item an id
+  // (orderOnBoard.ts). Nothing is renamed: the arrays keep their order, and the first save gives an older board its keys.
+  { cards: [], board: [] },
 ];
 
 export const BOARD_FORMAT = STEPS.length + 1;

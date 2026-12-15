@@ -29,7 +29,8 @@ type RecordingFields = {
 type CardFields = {
   // rich: body is in the note dialect (src/web/richtext/dialect.ts)
   note: { title?: string; body?: string; myra?: boolean; myraMv?: string; myraImg?: string; rich?: true };
-  checklist: { title?: string; items?: { t: string; done?: boolean }[] };
+  // an item's id and order key (orderOnBoard.ts)
+  checklist: { title?: string; items?: { t: string; done?: boolean; id?: string; ord?: string }[] };
   bigTitle: { text?: string };
   image: {
     src?: string;
@@ -53,6 +54,11 @@ type CardFields = {
     colOf?: Record<string, number>;
     colNames?: string[];
     colLimit?: number[];
+    // each card's order key inside, by card id; each column's id, beside its name; and each column's order key, by its id
+    // (orderOnBoard.ts)
+    kidOrd?: Record<string, string>;
+    colIds?: string[];
+    colOrd?: Record<string, string>;
   };
   doc: { title?: string; doc?: unknown; body?: string; role?: GuideRole; ignoreRepo?: true };
   canvas: { title?: string; board?: string };
@@ -179,6 +185,8 @@ type CardBase = Newer & {
   ln?: string;
   gn?: string;
   tie?: string; // shared by cards that went into Unsorted joined by wires, so they come back out together
+  // where it stands among the board's cards, back to front, or among Unsorted's (orderOnBoard.ts)
+  ord?: string;
 };
 
 export type Card = { [T in CardType]: CardBase & { type: T } & CardFields[T] }[CardType];
