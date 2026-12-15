@@ -11,6 +11,7 @@ import path from 'node:path';
 import type { ChatMsg } from '../src/shared/chat.ts';
 import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
+import { eventually } from './support/eventually.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
@@ -83,13 +84,14 @@ async function queuedBehind(request: string, files: Record<string, string>, mean
   if (files['index.html']?.includes('https://127.0.0.1'))
     await until(() => sockets.length > asked, 'the frame asks for what never comes', 10000);
   await meanwhile();
-  let kept = -1,
-    started = -1;
-  while (Date.now() - at < 40000 && (kept < 0 || started < 0)) {
-    if (kept < 0 && checkOf(request)) kept = Date.now() - at;
-    if (started < 0 && standIn.builds().length > ran) started = Date.now() - at;
-    await quiet(page, { motion: false });
-  }
+  // read the file and the stand-in alone, not between waits for the page: a wait for the host's answers can take a second
+  // or more when they are late, and would be counted as the time the check took
+  const since = (read: () => boolean, label: string) =>
+    eventually(read, true, { timeout: 40000, label }).then(() => Date.now() - at);
+  const [kept, started] = await Promise.all([
+    since(() => !!checkOf(request), `the check of “${request}” kept`),
+    since(() => standIn.builds().length > ran, `the build behind “${request}” started`),
+  ]);
   await landed(`Behind ${request}`);
   return { kept, started };
 }

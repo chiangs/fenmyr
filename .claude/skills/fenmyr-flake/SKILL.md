@@ -79,7 +79,7 @@ comment, and keep the wait ending as soon as the state arrives.
    than a rate. Copy the failing line into the commit or PR.
 3. When the fix is in a test's waits, show the old test failing under `--lag 50`, `--jobs 8 --repeat 16` or
    `FENMYR_CPU_SLOW=4`, with the numbers ("9 of 16 runs failed; 0 of 16 with the fix").
-4. Before pushing, `node tools/run-tests.ts --changed origin/main --repeat 5 --lag 50`, which is what CI's Burn-in runs.
+4. Before pushing, `node tools/run-tests.ts --changed origin/main --repeat 5 --lag 50 --host-lag 150`, which is what CI's Burn-in runs.
 
 ## Traps
 

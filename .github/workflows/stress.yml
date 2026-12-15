@@ -1,8 +1,9 @@
 name: Stress
 # Runs the tests with every transition and animation starting LAG ms late, to find the ones that wait a fixed time for
-# motion. A failing file turns the run red, and a red nightly run opens or updates the issue "The nightly Stress run is
-# failing" (the tell job), since nobody watches a scheduled run. It is slow, so it runs nightly instead of on pull
-# requests, where the Burn-in job in ci.yml runs only the tests a change adds or touches.
+# motion, and with the host answering every call HOST_LAG ms late, to find the ones that read the page before it has. A
+# failing file turns the run red, and a red nightly run opens or updates the issue "The nightly Stress run is failing"
+# (the tell job), since nobody watches a scheduled run. It is slow, so it runs nightly instead of on pull requests,
+# where the Burn-in job in ci.yml runs only the tests a change adds or touches.
 on:
   schedule:
     - cron: '17 2 * * *'
@@ -10,6 +11,7 @@ on:
 
 env:
   LAG: '50'
+  HOST_LAG: '150'
 
 jobs:
   stress:
@@ -39,10 +41,10 @@ jobs:
         run: sh tools/retry.sh npm ci --no-audit --no-fund && sh tools/retry.sh node node_modules/electron/install.js
       - name: Build
         run: npm run build
-      - name: Tests with every transition and animation starting late
+      - name: Tests with motion and the host's answers late
         shell: bash   # with pipefail, so a failing run still shows as failed through tee
         run: |
-          node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }} --lag "$LAG" 2>&1 | tee stress.log
+          node tools/run-tests.ts --shard ${{ matrix.part }}/${{ strategy.job-total }} --lag "$LAG" --host-lag "$HOST_LAG" 2>&1 | tee stress.log
       - name: List the failing files in the summary
         if: always()   # most of all when the tests failed
         run: |
@@ -103,7 +105,7 @@ jobs:
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           commit="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
           {
-            echo "The nightly Stress run, with every transition and animation starting $LAG ms late, failed: $run"
+            echo "The nightly Stress run, with every transition and animation starting $LAG ms late and the host answering every call $HOST_LAG ms late, failed: $run"
             echo
             echo "Commit: [\`${GITHUB_SHA:0:7}\`]($commit)"
             echo
@@ -119,7 +121,7 @@ jobs:
             done
             $found || { echo; echo "- no part kept a list, so read the run's summary"; }
             echo
-            echo "To repeat one: \`node tools/run-tests.ts <name> --lag $LAG\`, with the file's name. A later run replaces this text."
+            echo "To repeat one: \`node tools/run-tests.ts <name> --lag $LAG --host-lag $HOST_LAG\`, with the file's name. A later run replaces this text."
           } > "$RUNNER_TEMP/body.md"
           open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
           if [ -n "$open" ]; then

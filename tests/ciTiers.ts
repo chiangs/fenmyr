@@ -318,6 +318,17 @@ assert.match(
 );
 assert.match(tellText, /issues: write/, 'tell may write the issue');
 
+// Burn-in and Stress are the runs that find a test with a timing bug, and each delay finds a kind the other can't: late
+// motion a fixed wait, and late answers from the host a read before the page has them.
+for (const [name, job] of [
+  ['Burn-in', jobs.get('burn-in')],
+  ['Stress', stress.get('stress')],
+] as const) {
+  const run = job?.lines.find(l => l.includes('tools/run-tests.ts')) ?? '';
+  assert.match(run, /--lag \S+/, `${name} runs with motion late`);
+  assert.match(run, /--host-lag \S+/, `and with the host's answers late`);
+}
+
 // A matrix job's parts run side by side, so a cache key or an artifact name that doesn't name the part is written by
 // every part at once: the artifact upload fails, and one part restores another's screenshots.
 for (const [id, { matrix, lines }] of [...jobs, ...stress]) {

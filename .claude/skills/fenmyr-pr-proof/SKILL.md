@@ -41,7 +41,7 @@ say which base you used in the report.
   sets `FENMYR_MOTION_DELAY`), so a test that waits a fixed time for motion instead of for the page to settle fails.
   `docs`, `smoke`, `theme` and `zoom` start Electron themselves and are not delayed. A change with no transition is
   delayed too, so a test that measures one at once cancels the delay for those elements, as `CHANGES_AT_ONCE` in
-  `tests/modeBar.ts` does. The Stress workflow runs it nightly in four parts, lists the failing files in its summary,
+  `tests/modeBar.ts` does. The Stress workflow runs it nightly with `--host-lag 150` in four parts, lists the failing files in its summary,
   and turns red when any file fails.
 - `node tools/run-tests.ts --affected <ref>` runs only the test files a change since `<ref>` can break (the ones that
   changed, import a changed file, name a changed class, id or file, or are named for a changed source file), or the
@@ -51,7 +51,7 @@ say which base you used in the report.
   (read at the next push) or a change under `web/` or a CSS file in `src/web/`; one into `main` runs everything, so it
   catches what the picking missed.
 - `node tools/run-tests.ts --changed <ref> --repeat 5` runs only the test files added or changed since `<ref>`, each 5
-  times in a row, and lists a file once with how many runs failed. CI's Burn-in job runs it with `--lag 50` on every
+  times in a row, and lists a file once with how many runs failed. CI's Burn-in job runs it with `--lag 50 --host-lag 150` on every
   pull request, in two parts (four for one into a `feat/*` branch), so a new test with a timing bug fails there.
   `--list --changed <ref>` prints the files it would run.
 - `node tools/touched-tests.ts [ref]` lists the tests that name a class or id on a line your branch changed in `web/` or
@@ -86,8 +86,8 @@ When what it checks needs no window (a parse, a table, wording worked out from d
 with `node:assert`, as `tests/boardFormat.ts` does. It can't race the app. Start Electron only for what has to be drawn,
 clicked or measured.
 
-Before pushing, run `node tools/run-tests.ts --changed origin/main --repeat 5 --lag 50`. CI's Burn-in job runs the same
-on the pull request, and a test that passes once on this machine can still fail there.
+Before pushing, run `node tools/run-tests.ts --changed origin/main --repeat 5 --lag 50 --host-lag 150`. CI's Burn-in job runs
+the same on the pull request, and a test that passes once on this machine can still fail there.
 
 ## Traps
 

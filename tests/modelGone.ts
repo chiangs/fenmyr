@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import { replyBoard } from './fixtures/boards.ts';
 import { askStandIn, flagsOf } from './support/askStandIn.ts';
 import { launch } from './support/launch.ts';
+import { savesQuiet } from './support/saves.ts';
 import { still } from './support/settled.ts';
 
 type Answer = 'real' | 'fails' | 'empty' | 'bare' | 'short';
@@ -149,6 +150,8 @@ async function check(name: string, run: () => Promise<void>) {
   });
 
   await check('after a reload the choice is still gone and nothing is said again', async () => {
+    // her line is kept in the board, which is written when the host gets to it, and a reload before then loses it
+    await savesQuiet(page);
     const settings = await page.evaluate(() => localStorage.getItem('fenmyr:settings'));
     assert(settings, 'the settings were saved');
     // the launch's own script resets the settings at every load, so a later one puts the saved ones back

@@ -72,8 +72,15 @@ await frames();
 const watchBar = () =>
   page.evaluateHandle(() => {
     const bar = document.getElementById('selbar'),
-      seen: { shown: boolean; top: number; opacity: number }[] = [];
+      seen: { shown: boolean; top: number; opacity: number }[] = [],
+      // each opacity transition that starts, and whether the bar was stepping aside: a fade shorter than a frame on a
+      // busy machine shows no sample between 1 and 0, but its transition still starts
+      fades: ('out' | 'in')[] = [];
     let live = true;
+    bar?.addEventListener('transitionrun', e => {
+      if (live && e.target === bar && e.propertyName === 'opacity')
+        fades.push(bar.classList.contains('paused') ? 'out' : 'in');
+    });
     const frame = () => {
       if (!live || !bar) return;
       seen.push({
@@ -86,6 +93,7 @@ const watchBar = () =>
     requestAnimationFrame(frame);
     return {
       seen,
+      fades,
       stop: () => {
         live = false;
       },
@@ -201,17 +209,9 @@ for (const [name, start, end] of gestures)
     await end();
     await still(page);
     await barUp();
-    const seen = (await stopWatching(watch)).map(s => s.opacity),
-      out = seen.slice(0, seen.indexOf(0)),
-      back = seen.slice(seen.lastIndexOf(0) + 1);
-    assert.ok(
-      out.some(o => o > 0 && o < 1),
-      `it fades out, not snaps: ${seen.join(' ')}`,
-    );
-    assert.ok(
-      back.some(o => o > 0 && o < 1),
-      `and fades in: ${seen.join(' ')}`,
-    );
+    const fades = await watch.evaluate(w => w.fades),
+      seen = (await stopWatching(watch)).map(s => s.opacity).join(' ');
+    assert.deepStrictEqual(fades, ['out', 'in'], `it fades out, not snaps, and fades back in: ${seen}`);
     await above('note');
   });
 
