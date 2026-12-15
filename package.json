@@ -34,7 +34,7 @@
     "@types/node": "^26.6.11",
     "@types/prismjs": "^1.26.6",
     "@types/react": "^19.3.3",
-    "electron": "45.6.1",
+    "electron": "45.7.0",
     "electron-builder": "26.18.0",
     "knip": "^6.51.1",
     "linkedom": "^0.18.15",
