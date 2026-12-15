@@ -704,6 +704,7 @@
     "tests/keepsUnknownPage.ts": "A newer build’s board keeps its unknown fields and values through a change, undo, Myra’s edit, copy and paste, a template and the library.",
     "tests/kitAlone.ts": "Tests with no app that the process kit imports only its own files and React, since it is copied into prototypes as it is.",
     "tests/settingsEsc.ts": "Tests in the app that Esc closes Settings from the name field and the birthday menus, and that typing a name triggers no shortcut.",
+    "tests/sketchAskRedraw.ts": "Tests in the app that Myra's line about unnamed sketches keeps its Show me button when her chat is drawn again, and drops it once no sketch is left unnamed.",
     "tests/tabStops.ts": "Tests in the app that Tab lands only on what is shown: closed dialogs, pickers, Home, the doc viewer and setup take no focus, and an open dialog still does.",
     "tests/tokenCheck.ts": "What tools/token-check.ts finds, with no app: an unread token, a var() of an undefined name, a name built at run time with no allowance, and a stale allowance.",
     "tests/nestTogether.ts": "Tests that two boards dropped into one other board at once both land there, whether it is closed or open.",

@@ -38,7 +38,10 @@ export type ChatAction =
   | { kind: 'offer'; board: string; offer: ProtoOffer }
   // what a reply's board was trimmed of to fit the model's window, kept so its box and its Select these cards come back
   // with the chat. Only a reply whose board was trimmed has one.
-  | { kind: 'context'; use: ContextUse };
+  | { kind: 'context'; use: ContextUse }
+  // Show me under her line about sketches with no names, which steps through the board's unnamed sketches as they are
+  // when it is drawn and pressed, so it needs nothing kept but its place
+  | { kind: 'sketches' };
 
 export type PlanEnd = 'done' | 'left' | 'cancelled' | 'replaced' | 'superseded';
 const ENDS: readonly PlanEnd[] = ['done', 'left', 'cancelled', 'replaced', 'superseded'];
@@ -300,6 +303,7 @@ const READ: { [K in ChatAction['kind']]: (x: Fields) => Extract<ChatAction, { ki
     const use = readContextUse(x.use);
     return use ? { kind: 'context', use } : null;
   },
+  sketches: () => ({ kind: 'sketches' }),
 };
 
 const isKind = (k: unknown): k is ChatAction['kind'] => typeof k === 'string' && Object.hasOwn(READ, k);
