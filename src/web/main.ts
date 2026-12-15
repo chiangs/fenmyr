@@ -11,6 +11,7 @@ import { initTestHooks } from './app/testHooks.ts';
 import { initTour } from './app/tour.ts';
 import { initUpdates } from './app/updates.ts';
 import { initBridge } from './bridge.ts';
+import { initCardFocus } from './canvas/cardFocus.ts';
 import { initClipboard } from './canvas/clipboard.ts';
 import { initDrop } from './canvas/drop.ts';
 import { initGridShape } from './canvas/gridShape.ts';
@@ -121,6 +122,7 @@ const STEPS: Step[] = [
   ['home', initHome],
   ['resize handles', initHandles],
   ['cards far from the view', initOffView],
+  ['cards the keyboard reaches', initCardFocus],
   ['card icons', initCardIcons],
   ['wires', initWires],
   ['path editing', initPenEdit],

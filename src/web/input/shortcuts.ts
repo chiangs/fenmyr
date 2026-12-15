@@ -4,7 +4,7 @@ import { copyCards, lastClip, pasteCards, writeClip } from '../canvas/clipboard.
 import { fit } from '../canvas/handles.ts';
 import { lockSet, toggleLock } from '../canvas/lock.ts';
 import { renderCard } from '../canvas/render.ts';
-import { selectOnly, selectWire } from '../canvas/selection.ts';
+import { backToCard, selectOnly, selectWire } from '../canvas/selection.ts';
 import { renderWires } from '../canvas/wires.ts';
 import { cropping, endCrop } from '../cards/crop.ts';
 import { copyOf, tilt, uid } from '../core/base.ts';
@@ -204,10 +204,13 @@ export function initShortcuts() {
       return;
     }
     if (e.key === 'Escape') {
+      const typed = session.editing;
       closeColor();
       capture(false);
       endEdit();
       setFocus(false);
+      // Escape from typing goes back to the card, so Tab and the keys go on from there, and the next Escape lets it go
+      if (backToCard(typed)) return;
       selectOnly([]);
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       return;
