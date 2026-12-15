@@ -50,6 +50,11 @@ type ChainCommand =
   | 'updateAttributes';
 type DocChain = { [K in ChainCommand]: (...args: unknown[]) => DocChain } & { run(): boolean };
 type Coords = { left: number; right: number; top: number; bottom: number };
+type DocNode = { type: { name: string }; attrs: Record<string, unknown> };
+type Transaction = {
+  setNodeAttribute(pos: number, name: string, value: unknown): Transaction;
+  setMeta(key: string, value: unknown): Transaction;
+};
 type ResolvedPos = { depth: number; after(depth: number): number };
 
 export type DocEditor = {
@@ -76,9 +81,12 @@ export type DocEditor = {
       firstChild: { textContent: string } | null;
       textBetween(from: number, to: number, separator?: string): string;
       resolve(pos: number): ResolvedPos;
+      descendants(visit: (node: DocNode, pos: number) => void): void;
     };
+    tr: Transaction;
   };
   view: {
+    dispatch(tr: Transaction): void;
     coordsAtPos(pos: number): Coords;
     posAtCoords(at: { left: number; top: number }): { pos: number } | null;
   };

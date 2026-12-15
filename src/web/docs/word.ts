@@ -1,6 +1,7 @@
 import { messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { say } from '../myra/say.ts';
+import { withPictures } from './docPictures.ts';
 import { docHTML } from './docText.ts';
 import { docCard, ed, editorBundle, syncDoc } from './editor.ts';
 import { docPrintHTML } from './pdf.ts';
@@ -42,7 +43,8 @@ export async function downloadWord() {
     const docx = window.FenmyrDocx;
     if (!docx) throw new Error("the Word maker didn't load");
     const bundle = editorBundle(),
-      bytes = await docx.toDocx(ed ? ed.getJSON() : doc.doc || bundle.generateJSON(docHTML(doc), bundle.extensions()), {
+      json = ed ? ed.getJSON() : doc.doc || bundle.generateJSON(docHTML(doc), bundle.extensions()),
+      bytes = await docx.toDocx(await withPictures(json), {
         title: (doc.title || '').trim(),
         paper,
       });

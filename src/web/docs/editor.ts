@@ -19,6 +19,7 @@ import { $, stage } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { useFont } from '../wireframe/tilt.ts';
+import { copyPictures, keepPictures, swapInEditor } from './docPictures.ts';
 import { docHTML, fontsIn } from './docText.ts';
 import { initGuideBand, showGuide } from './guideBand.ts';
 import { hidePop, showPop } from './menus.ts';
@@ -55,7 +56,7 @@ function ensureEditor() {
         }
         return false;
       },
-      // images dropped or pasted in become part of the doc (kept inside the doc, so they never go missing)
+      // images dropped or pasted in become part of the doc, and go to files once it is saved (docPictures.ts)
       handleDrop: (v, e) => {
         const fs = [...(e.dataTransfer?.files || [])].filter(f => f.type.startsWith('image/'));
         if (!fs.length) return false;
@@ -94,6 +95,9 @@ function ensureEditor() {
     onFocus: () => placeBubble(),
     onBlur: () => setTimeout(placeBubble, 0),
   });
+  // after the editor's own listener, which puts what was selected on the clipboard
+  $('dvBody').addEventListener('copy', copyPictures);
+  $('dvBody').addEventListener('cut', copyPictures);
   buildTools();
   return ed;
 }
@@ -151,6 +155,13 @@ export function syncDoc() {
   renderCard(docCard);
   save();
   $('dvSaved').textContent = 'saved';
+  const c = docCard;
+  void keepPictures(c, to => {
+    if (!ed || docCard !== c) return false;
+    swapInEditor(ed, to);
+    syncDoc();
+    return true;
+  });
 }
 
 const paintCount = () => {

@@ -282,24 +282,29 @@ const pic = randomBytes(5_000),
           cards: [
             card('i', 'image', { src: `fenmyrmedia://media/${hash}.png` }),
             card('v', 'video', { src: `fenmyrmedia://media/${hash}.png`, poster: `fenmyrmedia://media/${hash}.png` }),
+            card('d', 'doc', {
+              doc: { type: 'doc', content: [{ type: 'image', attrs: { src: `fenmyrmedia://media/${hash}.png` } }] },
+            }),
           ],
         },
       },
       { [`${hash}.png`]: bytes },
     );
+// each address a card holds, a doc's pictures too
 const addresses = (got: ReturnType<typeof imported>) =>
-  (got.boards[0]?.cards ?? []).flatMap(c => [rec(c).src, rec(c).poster]).filter(Boolean);
+  [...JSON.stringify(got.boards[0]?.cards).matchAll(/fenmyrmedia:[^"]+/g)].map(String);
 const had = inMedia();
 for (const round of ['first', 'second']) {
   const got = imported(await op('zipImport', { path: zipFile('picture.zip', withPicture(pic)) }));
   assert.deepStrictEqual(
     addresses(got),
-    Array(3).fill(`fenmyrmedia://media/${hash}.png`),
+    Array(4).fill(`fenmyrmedia://media/${hash}.png`),
     `${round}: it keeps its name`,
   );
   assert.deepStrictEqual(inMedia(), [...had, `${hash}.png`].sort(), `${round}: and is one file`);
 }
 const posing = imported(await op('zipImport', { path: zipFile('posing.zip', withPicture(randomBytes(5_000))) }));
+assert.strictEqual(addresses(posing).length, 4, 'every card still has its picture');
 assert.ok(!addresses(posing).includes(`fenmyrmedia://media/${hash}.png`), 'a picture under a false name is renamed');
 assert.ok(fs.readFileSync(path.join(mediaDir, `${hash}.png`)).equals(pic), 'and the one that is here is as it was');
 for (const f of inMedia()) if (!had.includes(f)) fs.rmSync(path.join(mediaDir, f));
