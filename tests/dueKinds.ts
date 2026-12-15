@@ -7,7 +7,7 @@ import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { type Group, HOW_TO } from '../src/web/content/workshopData.ts';
 import { LATE_PHASES } from '../src/web/content/workshopMore.ts';
 import { launch } from './support/launch.ts';
-import { still } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 import { board, card } from './support/zipKit.ts';
 
 assert.ok(HOW_TO.includes('a Due (the calendar button)'), 'the Workshop starter says to give a milestone a Due');
@@ -61,6 +61,11 @@ try {
   await still(page);
   const said = () => page.evaluate(() => document.getElementById('mSay')?.textContent ?? '');
   const first = async () => (await said()).split('\n')[0];
+  // the clock jumps minutes at once, which would time out a call the host has not yet answered
+  const forward = async (ms: number) => {
+    await quiet(page);
+    await page.clock.fastForward(ms);
+  };
   const sayNow = (start: string) =>
     page.waitForFunction(start => document.getElementById('mSay')?.textContent?.startsWith(start), start);
 
@@ -95,20 +100,19 @@ try {
     await window.__fenmyr.openBoard('dues');
     window.__fenmyr.dueArm();
   });
-  await still(page);
 
   // a note and a checklist come due together: cards
-  await page.clock.fastForward(31 * MINUTE);
+  await forward(31 * MINUTE);
   await sayNow('2 ');
   assert.strictEqual(await first(), '2 cards are due ✦', 'a note and a checklist due together are two cards');
 
   // two checklists: checklists
-  await page.clock.fastForward(30 * MINUTE);
+  await forward(30 * MINUTE);
   await sayNow('2 checklists');
   assert.strictEqual(await first(), '2 checklists are due ✦', 'two checklists are two checklists, not two notes');
 
   // one checklist on its own says its own name, and "Show me" after it is gone says which kind it was
-  await page.clock.fastForward(30 * MINUTE);
+  await forward(30 * MINUTE);
   await sayNow('“Plan c4”');
   assert.strictEqual(await said(), '“Plan c4” is due now ✦', 'one checklist is called by its title');
   await page.evaluate(() => window.__fenmyr.selectOnly(['c4']));
@@ -123,7 +127,7 @@ try {
   );
 
   // the two old entries: no kind, so cards
-  await page.clock.fastForward(31 * MINUTE);
+  await forward(31 * MINUTE);
   await sayNow('2 ');
   assert.strictEqual(await first(), '2 cards are due ✦', 'two entries with no kind are two cards');
   assert.strictEqual(l.errors.length, 0, `no page errors: ${l.errors.join('; ')}`);

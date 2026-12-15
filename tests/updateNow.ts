@@ -79,6 +79,12 @@ const installer = (body: string) =>
 // presses Update now in Settings → About and waits until it can be pressed again, with what it says under it then
 async function pressInSettings() {
   await l.page.evaluate(() => document.getElementById('suGo')?.click());
+  // the press saves the board before it disables the button, which the host answers late; without this the wait for the
+  // button below ends at once and reads what the last update said
+  await l.page.waitForFunction(() => {
+    const b = document.getElementById('suGo');
+    return b instanceof HTMLButtonElement && b.disabled;
+  });
   await l.page.waitForFunction(() => {
     const b = document.getElementById('suGo');
     return b instanceof HTMLButtonElement && !b.disabled;

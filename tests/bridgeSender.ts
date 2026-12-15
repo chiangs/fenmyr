@@ -3,6 +3,7 @@
 import assert from 'node:assert';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { eventually } from './support/eventually.ts';
 import { launch, ROOT } from './support/launch.ts';
 
 const l = await launch();
@@ -22,6 +23,14 @@ assert.strictEqual(await page.evaluate(() => typeof window.fenmyrHost?.post), 'f
 await page.evaluate(() =>
   window.fenmyrHost?.post({ id: 1, op: 'save', args: { board: { id: 'planted', name: 'Planted', cards: [] } } }),
 );
+
+// the host deals with the post when it gets to it, and a page that has moved on by then is a frame that is gone, which
+// the line cannot name
+const logged = async () => {
+  const lines = await app.evaluate(() => Reflect.get(globalThis, 'droppedLines'));
+  return Array.isArray(lines) ? lines.length : -1;
+};
+await eventually(logged, 1, { label: 'the lines the host logged' });
 
 // the answer to a later message from the app's own page comes after the host has dealt with the earlier one
 await page.goto(home);

@@ -130,7 +130,11 @@ try {
   await asked.evaluate(m => Object.assign(m, { kept: true }));
   standIn.release();
   await landed('Make the form.');
-  await until(async () => /not committed/.test((await head()).git), 'the git bar catches up');
+  // the git bar and the code pane each read the repo on their own, so each is waited for
+  await until(
+    async () => /not committed/.test((await head()).git) && (await head()).dots.length === 2,
+    'the git bar catches up and the code pane draws the changed files',
+  );
   let h = await head();
   assert.strictEqual(h.counter, '2 changes', 'after a two-file build the header reads “2 changes”');
   assert.strictEqual(h.git, '2 files not committed', 'while the git bar counts what isn’t committed');
