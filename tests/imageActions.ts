@@ -57,8 +57,10 @@ await app.evaluate(
   path.join(out, 'saved.png'),
 );
 await choose('Download image…');
-const saved = fs.readFileSync(path.join(out, 'saved.png'));
-assert.strictEqual(saved.subarray(1, 4).toString(), 'PNG', 'Download saves the picture itself');
+// the host writes the file after the menu has closed, so it is read until it is there
+await eventually(() => fs.readFileSync(path.join(out, 'saved.png')).subarray(1, 4).toString(), 'PNG', {
+  label: 'what Download saved',
+});
 
 await app.evaluate(({ clipboard }) => clipboard.clear());
 await choose('Copy image');
@@ -86,8 +88,9 @@ await app.evaluate(async ({ clipboard, ClipboardItem }, src) => {
   await clipboard.write([new ClipboardItem({ 'image/png': png })]);
 }, tall);
 await choose('Replace with the copied image');
+// the picture is read from the clipboard and written as a file by the host before the card takes it
+await eventually(async () => (await card())?.src !== was, true, { label: 'the copied image replacing the old one' });
 const fromClip = await card();
-assert.notStrictEqual(fromClip?.src, was, 'the copied image replaces the old one');
 assert.deepStrictEqual(
   { w: fromClip?.w, h: fromClip?.h, crop: fromClip?.crop },
   { w: 260, h: 536, crop: false },
@@ -95,8 +98,7 @@ assert.deepStrictEqual(
 );
 
 await page.keyboard.press('Control+z');
-await page.waitForTimeout(300);
-assert.strictEqual((await card())?.src, was, 'one undo brings the old picture back');
+await eventually(async () => (await card())?.src, was, { label: 'the picture after one undo' });
 
 await app.evaluate(({ clipboard }) => clipboard.writeText('just words'));
 await choose('Replace with the copied image');
@@ -108,8 +110,7 @@ const chooser = page.waitForEvent('filechooser');
 await menu();
 await page.locator('#rowMenu button', { hasText: 'Replace with a file…' }).click();
 await (await chooser).setFiles(file);
-await page.waitForTimeout(400);
-assert.strictEqual((await card())?.h, 536, 'a picked file replaces the picture');
+await eventually(async () => (await card())?.h, 536, { label: 'the card’s height after a picked file replaces it' });
 
 assert.deepStrictEqual(l.errors, [], 'no page errors');
 await l.close();
