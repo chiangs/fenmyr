@@ -22,6 +22,8 @@ type AppState = {
   folders: Folder[];
   boardList: BoardSummary[];
   boardOrder: BoardOrder;
+  // how many times the library has been written, so a read asked before a write can tell it is older than memory
+  libWrites: number;
   saveT: ReturnType<typeof setTimeout> | undefined;
   // after turning several pieces, which one keeps the turn dot
   mrotKeep: { key: string; anchor: string } | null;
@@ -53,6 +55,7 @@ export const appState: AppState = {
   folders: [],
   boardList: [],
   boardOrder: {},
+  libWrites: 0,
   saveT: undefined,
   mrotKeep: null,
   lastTap: {},

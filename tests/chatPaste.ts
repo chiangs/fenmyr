@@ -89,7 +89,7 @@ const MARK = 'TAIL-MARKER-7f3a91';
 const PASTED = `${Array.from({ length: 120 }, (_, i) => `line ${i + 1} é🙂 ${'x'.repeat(40)}`).join('\r\n')}\n${MARK}`;
 const l = await launch({ boards: [replyBoard('paste', 'Paste')], open: 'paste', claude: true });
 const { page } = l;
-const { sentFor, send } = askStandIn(l);
+const { sentFor, send, sendAndWait, myraLines, landed } = askStandIn(l);
 const chips = () => page.locator('#mcSees .mcs-chip.paste .mcs-t').allTextContents();
 const lastMe = () => page.locator('#mcList .mc-msg.me').last().textContent();
 const lastMyra = () => page.locator('#mcList .mc-msg.myra').last().textContent();
@@ -115,8 +115,10 @@ await check('a starter takes the pending paste along, as it does a file', async 
   assert.ok(q, 'an empty chat offers starters');
   assert.strictEqual(await paste(PASTED), true);
   assert.deepStrictEqual(await chips(), ['Pasted text · 121 lines']);
+  const before = await myraLines();
   await starter.click();
   const s = await sentFor(q);
+  await landed(before);
   assert.deepStrictEqual(
     s.files.map(f => f.name),
     ['Pasted text.txt'],
@@ -131,8 +133,10 @@ await check('a paste over 2,000 characters is a chip whose full text reaches Myr
   assert.strictEqual(await paste(PASTED), true, 'the browser is not left to type it');
   assert.strictEqual(await boxText(), 'What is wrong here?', 'the box is as it was');
   assert.deepStrictEqual(await chips(), ['Pasted text · 121 lines']);
+  const before = await myraLines();
   await page.click('.mc-send');
   const s = await sentFor('What is wrong here?');
+  await landed(before);
   assert.strictEqual(s.files.length, 1);
   assert.strictEqual(s.files[0]?.name, 'Pasted text.txt');
   assert.strictEqual(s.files[0]?.kind, 'text file');
@@ -149,15 +153,13 @@ await check('a paste over 2,000 characters is a chip whose full text reaches Myr
     'the saved chat does not carry it',
   );
   assert.deepStrictEqual(await chips(), [], 'the chip went with the message');
-  await send('and again');
-  assert.deepStrictEqual((await sentFor('and again')).files, [], 'a later message has no file');
+  assert.deepStrictEqual((await sendAndWait('and again')).files, [], 'a later message has no file');
 });
 
 await check('a paste with a NUL becomes a chip that can be sent', async () => {
   assert.strictEqual(await paste(`${PASTED}\0nul-tail`), true);
   assert.deepStrictEqual(await chips(), ['Pasted text · 121 lines']);
-  await send('with a NUL');
-  const s = await sentFor('with a NUL');
+  const s = await sendAndWait('with a NUL');
   assert.strictEqual(
     Buffer.from(s.files[0]?.b64 ?? '', 'base64').toString('utf8'),
     `${PASTED}nul-tail`,
@@ -182,9 +184,8 @@ await check('a send the host refuses leaves the chip where it was', async () => 
     document.querySelector('#mcList .mc-msg.myra:last-child')?.textContent?.includes('Not sent'),
   );
   assert.deepStrictEqual(await chips(), ['Pasted text · 121 lines'], 'the chip is back for the next try');
-  await send('retried');
   assert.deepStrictEqual(
-    (await sentFor('retried')).files.map(f => f.name),
+    (await sendAndWait('retried')).files.map(f => f.name),
     ['Pasted text.txt'],
   );
 });
@@ -210,12 +211,10 @@ await check('removing a paste removes it, and two are numbered', async () => {
   await paste(PASTED);
   await page.click('#mcSees .mcs-chip.paste .mcs-x');
   assert.deepStrictEqual(await chips(), []);
-  await send('nothing went');
-  assert.deepStrictEqual((await sentFor('nothing went')).files, []);
+  assert.deepStrictEqual((await sendAndWait('nothing went')).files, []);
   await paste(PASTED);
   await paste(`${PASTED}\nsecond`);
-  await send('two pastes');
-  const s = await sentFor('two pastes');
+  const s = await sendAndWait('two pastes');
   assert.deepStrictEqual(
     s.files.map(f => f.name),
     ['Pasted text.txt', 'Pasted text 2.txt'],

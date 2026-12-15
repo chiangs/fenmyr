@@ -317,6 +317,9 @@ try {
           .filter(a => a.effect instanceof KeyframeEffect && a.effect.target?.parentElement?.id === 'mcSend').length;
       });
     const ends = () => page.evaluate(() => Reflect.get(window, 'ends')());
+    // The check before ends as her last answer lands, which turns the button back to Send. A change to Stop before the page
+    // has drawn that one is no change to the page, so it starts no transition: the button must be drawn at rest first.
+    await still(page);
     assert.strictEqual(await starts(), 2, 'the arrow fades out and the square in');
     await still(page);
     assert.strictEqual((await button()).square, 1);

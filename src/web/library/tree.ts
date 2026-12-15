@@ -8,8 +8,10 @@ import { copyPrototype, copyPrototypingFolder } from '../repo/copy.ts';
 import { changeBoard } from './boardWrites.ts';
 import { renderCrumbsSoon, unhook } from './nesting.ts';
 // the order you dragged boards into, per folder (or 'loose'): lists of board ids, kept with the folders so a reorder never rewrites a board
-export const saveLib = () =>
-  Fenmyr.saveFolders({ projects: appState.projects, folders: appState.folders, order: appState.boardOrder });
+export const saveLib = () => {
+  appState.libWrites++;
+  return Fenmyr.saveFolders({ projects: appState.projects, folders: appState.folders, order: appState.boardOrder });
+};
 
 export const byName = <T extends { name: string }>(arr: T[], name: unknown) =>
   arr.find(
