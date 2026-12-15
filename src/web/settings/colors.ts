@@ -248,7 +248,10 @@ export function initColours() {
     applySettings();
   };
 
-  $('setName').onkeydown = e => e.stopPropagation();
+  // typing a name triggers no shortcut, but Esc still closes Settings
+  $('setName').onkeydown = e => {
+    if (e.key !== 'Escape') e.stopPropagation();
+  };
 
   $('curColors').onclick = e => {
     const b = closestTo(e.target, '[data-cc]');
