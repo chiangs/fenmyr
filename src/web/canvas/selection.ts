@@ -27,3 +27,12 @@ export function selectOnly(ids: string[]) {
     el?.classList.toggle('sel', session.sel.has(c.id));
   });
 }
+
+/** Selects the card typing has just left and gives it the focus. False when there is no such card. */
+export function backToCard(id: string | null) {
+  const el = id ? cardEl(id) : null;
+  if (!id || !el) return false;
+  selectOnly([id]);
+  el.focus({ preventScroll: true });
+  return true;
+}

@@ -93,6 +93,8 @@ export function renderCard(c: Card, pop?: boolean) {
   if (!el) {
     el = document.createElement('div');
     el.dataset.id = c.id;
+    // every card is a stop for Tab, in stacking order, from the back (canvas/cardFocus.ts)
+    el.tabIndex = 0;
     cardsEl.appendChild(el);
     if (pop) el.classList.add('pop');
   }

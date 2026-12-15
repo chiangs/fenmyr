@@ -262,6 +262,8 @@ try {
         .map(e => e.getAttribute('data-key')),
     );
     if (swapped.join() !== 'c1498') throw new Error(`typing swapped the rows of ${swapped.join() || 'none'}`);
+    // the first Escape goes back to the note, still selected, and the second lets it go
+    await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await quiet(page);
   });
