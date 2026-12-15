@@ -27,7 +27,7 @@ import { durText, parseTimer, timerRequest } from '../features/duration.ts';
 import { runTemplate, templateEntries } from '../features/templateList.ts';
 import { saveAsTemplate, saveWithDialog, useTemplate } from '../features/templates.ts';
 import { currentPose, timer, timerCheck } from '../features/timer.ts';
-import { pendingCalls } from '../hostCall.ts';
+import { pendingCalls, pendingOps } from '../hostCall.ts';
 import { TIMEOUTS } from '../hostTimeouts.ts';
 import { addBoardHere, addFolderHere } from '../library/addHere.ts';
 import { changeBoard } from '../library/boardWrites.ts';
@@ -135,9 +135,11 @@ const makeHooks = () => ({
   // what a build from the cards `sel` would take of a window of `window` tokens, as the chip's tooltip works it out
   buildUse: (sel: readonly string[], window: number) => buildUse(new Set(sel), window),
   draftBoards,
-  // how long each op's call waits for the host before it fails (a test shortens them), and how many calls wait now
+  // how long each op's call waits for the host before it fails (a test shortens them), and how many calls wait now, and
+  // for which ops: quiet() waits for those
   callTimeouts: TIMEOUTS,
   pendingCalls,
+  pendingOps,
   // the script motion under way, by name: what still() waits for beside the page's CSS animations and transitions
   scriptMoving,
   // how many changes the board has had and how far its writes have got, so a test waits for a write that began after its

@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { rect, still } from './support/settled.ts';
 import { silentWav } from './support/silentWav.ts';
@@ -141,14 +142,11 @@ async function retry() {
 async function replace() {
   await fails('Zqcould not hear it');
   await recordAndWrite('replaced');
-  await page.waitForFunction(() => {
-    const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'replaced');
-    return c?.type === 'voiceMemo' && c.txNote === 'Zqcould not hear it';
-  });
-  assert.deepStrictEqual(
-    [await wordsOn('replaced'), await text('replaced', '.memo-tx')],
+  // the card holds its note before it draws it, so the card and the page are read together until both have it
+  await eventually(
+    async () => [await wordsOn('replaced'), await text('replaced', '.memo-tx')],
     [null, 'Zqcould not hear it'],
-    'the old recording’s words are gone from a memo recorded over',
+    { label: 'the old recording’s words are gone from a memo recorded over' },
   );
 
   await holds();

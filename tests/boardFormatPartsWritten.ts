@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { savedAfter, savesQuiet } from './support/saves.ts';
 import { still } from './support/settled.ts';
@@ -46,27 +47,23 @@ try {
     window.Fenmyr.transcribe = async () => ['Zqheard in the memo', 'Zqheard in the video', ''][n++] ?? '';
   });
   await w.page.locator('#cards [data-id="au"] [data-act="memo-tx"]').click();
-  await w.page.waitForFunction(() => {
-    const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'au');
-    return c?.type === 'voiceMemo' && c.transcript === 'Zqheard in the memo';
-  });
-  assert.deepStrictEqual(
-    [await there('au').then(c => has(c, 'text')), await w.page.locator('#cards [data-id="au"] .memo-tx').textContent()],
-    [[false], 'Zqheard in the memo'],
-    'writing out a memo stores what was heard as transcript, and draws it',
+  // the card holds the words before it draws them, so the card and the page are read together until both have them
+  await eventually(
+    async () => [
+      await there('au').then(c => [c.type, c.transcript, ...has(c, 'text')]),
+      await w.page.locator('#cards [data-id="au"] .memo-tx').textContent(),
+    ],
+    [['voiceMemo', 'Zqheard in the memo', false], 'Zqheard in the memo'],
+    { label: 'writing out a memo stores what was heard as transcript, and draws it' },
   );
   await w.page.locator('#cards [data-id="vd"] .vd-txb').click();
-  await w.page.waitForFunction(() => {
-    const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'vd');
-    return c?.type === 'video' && c.transcript === 'Zqheard in the video';
-  });
-  assert.deepStrictEqual(
-    [
-      await there('vd').then(c => has(c, 'text')),
+  await eventually(
+    async () => [
+      await there('vd').then(c => [c.type, c.transcript, ...has(c, 'text')]),
       await w.page.locator('#cards [data-id="vd"] .vd-txt-body').textContent(),
     ],
-    [[false], 'Zqheard in the video'],
-    'and so does writing out a video',
+    [['video', 'Zqheard in the video', false], 'Zqheard in the video'],
+    { label: 'and so does writing out a video' },
   );
   await w.page.locator('#cards [data-id="quiet"] [data-act="memo-tx"]').click();
   await w.page.waitForFunction(() => {

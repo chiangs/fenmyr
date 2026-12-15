@@ -18,6 +18,7 @@ import { checks } from './support/checks.ts';
 import { eventually } from './support/eventually.ts';
 import { expenseCards } from './support/expenseCards.ts';
 import { launch } from './support/launch.ts';
+import { openCapture } from './support/openCapture.ts';
 import { buildFlow, freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
@@ -179,6 +180,10 @@ try {
     ms: 1000,
     reply: 'Built the Finance change.',
   });
+  let pages = 0;
+  page.on('framenavigated', f => {
+    if (f.url().startsWith('fenmyrpreview:')) pages++;
+  });
   await click(put);
 
   await c.check(
@@ -257,6 +262,9 @@ try {
     assert.doesNotMatch(again, /\n2\. /, 'only the one that was missed');
     assert.doesNotMatch(again, /Finance checks over/);
     await until(async () => (await lines()).some(m => m.text === 'Built the Pay change.'), 'its build ends');
+    // the preview loads a build's page a second or so after her line about it, and that would take the frame away from the
+    // checks below that talk to it
+    await until(async () => pages >= 2, 'the preview shows both builds');
     const sent = (await sentTries())[1];
     assert.ok(Array.isArray(sent) && sent.length === 1, `only that change went with it: ${JSON.stringify(sent)}`);
     const [first, second] = await builds();
@@ -298,16 +306,7 @@ try {
     git('commit', '-qm', 'Expense');
     await page.click('[data-pv="capture"]');
     await page.waitForFunction(() => window.__fenmyr.curBoard().cards.some(x => x.type === 'image'));
-    await page
-      .locator('.card.image')
-      .first()
-      .evaluate(el => {
-        const r = el.getBoundingClientRect(),
-          at = { bubbles: true, clientX: r.x + 20, clientY: r.y + 20, pointerId: 1 };
-        el.dispatchEvent(new PointerEvent('pointerdown', at));
-        el.dispatchEvent(new PointerEvent('pointerup', at));
-      });
-    await page.waitForFunction(() => !document.querySelector('.pv-then')?.hasAttribute('hidden'));
+    await openCapture(page);
     const [asks, lines] = [standIn.asks().length, (await mine()).length];
     await frameSays(tries(1), { type: 'console', level: 'log', text: 'after the changes' });
     await logs('after the changes');

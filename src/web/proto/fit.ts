@@ -25,3 +25,12 @@ export function fit(l: Layout, windowWidth: number): Foldable[] {
   for (const p of FOLD_ORDER) if (need() > windowWidth) closed.add(p);
   return FOLD_ORDER.filter(p => closed.has(p));
 }
+
+// The preview's page, `width` wide, scaled down to the room its pane has. It is a whole number of pixels tall and ends on
+// a whole pixel of the window, so down is a hair off across: an edge between two pixels lets each layer under it show
+// through, and the row below the page changed colour from one opening to the next.
+export function fitPage(width: number, roomWide: number, roomHigh: number) {
+  const across = Math.min(1, roomWide / width),
+    tall = Math.round(roomHigh / across);
+  return { across, down: roomHigh / tall || across, tall };
+}

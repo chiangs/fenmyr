@@ -72,6 +72,8 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
     // page's), so the frame she wakes on is the frame she held.
     rested = false,
     restedAt = 0,
+    // her own clock at the last frame, to tell when her breath has passed its rest since
+    lastPt = 0,
     shift = 0,
     hatOn = false; // pose: 'sleepy' | 'shook' | 'sigh' | 'happy' | 'love' | 'dizzy' | 'curious' | null; showOff: move even in calm mode (when someone asked her to)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -96,8 +98,8 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
       px = px0,
       P = palette();
     if (rested) shift = t - restedAt;
-    const pt = t - shift,
-      away = isAway();
+    const away = isAway();
+    let pt = t - shift;
     g.clearRect(0, 0, W, H);
     // her glance goes back to the middle while nobody is looking, so she can rest facing front
     if (away) lookTo = 0;
@@ -123,28 +125,35 @@ export function Goo(canvas: HTMLCanvasElement, opts: GooOptions = {}) {
           : pose === 'dizzy'
             ? Math.sin(t * 5) * 0.8
             : 0;
+    if (calm) look = 0;
+    // Settled, but for her breath: her eyes are open and forward, and nothing she does is under way. She rests as her
+    // breath passes zero, twice in each, on the frame that passes it: a slow machine's frames are far enough apart to
+    // step over the moment itself, and she then went on drawing for seconds.
+    const settled =
+        away &&
+        !busy &&
+        !(busyWas && slid < 1) &&
+        !hopping &&
+        !wiggling &&
+        (!pose || pose === 'sleepy') &&
+        !blinking(t) &&
+        Math.abs(look) < 0.05,
+      pace = pose === 'sleepy' ? 1.3 : 2.4,
+      zero = (Math.floor((pt * pace) / Math.PI) * Math.PI) / pace,
+      passed = !calm && lastPt < zero;
+    rested = settled && (calm || passed || Math.abs(Math.sin(pt * pace)) < 0.05);
+    if (rested && passed) pt = zero;
+    lastPt = pt;
+    restedAt = pt;
     const breathe = calm
       ? 0
       : pose === 'sleepy'
-        ? Math.sin(pt * 1.3) * 0.07
+        ? Math.sin(pt * pace) * 0.07
         : pose === 'sigh' && sighPh === 1
           ? -0.06
           : pose === 'happy'
             ? Math.abs(Math.sin(pt * 7)) * 0.07
-            : Math.sin(pt * 2.4) * 0.04;
-    if (calm) look = 0;
-    // settled: her breath is at rest, her eyes are open and forward, and nothing she does is under way
-    rested =
-      away &&
-      !busy &&
-      !(busyWas && slid < 1) &&
-      !hopping &&
-      !wiggling &&
-      (!pose || pose === 'sleepy') &&
-      !blinking(t) &&
-      Math.abs(breathe) < 0.003 &&
-      Math.abs(look) < 0.05;
-    restedAt = pt;
+            : Math.sin(pt * pace) * 0.04;
     const ox = (W - GW * px) / 2 + wig * px * 0.5,
       oy = H - GH * px - Math.round(lift) * px;
     g.save();

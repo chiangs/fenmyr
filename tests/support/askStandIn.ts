@@ -76,6 +76,18 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
     await page.fill('#mcInput', q);
     await page.press('#mcInput', 'Control+Enter');
   }
+  // Her answer lands after the stand-in has logged the question. Until it does the send button is Stop, and the line she
+  // then adds is the one the next step reads, so a step that goes on to press Send or read her last line waits for it.
+  const myraLines = () => page.locator('#mcList .mc-msg.myra:not(.typing)').count();
+  const landed = (before: number) =>
+    page.waitForFunction(n => document.querySelectorAll('#mcList .mc-msg.myra:not(.typing)').length > n, before);
+  async function sendAndWait(q: string) {
+    const before = await myraLines();
+    await send(q);
+    const sent = await sentFor(q);
+    await landed(before);
+    return sent;
+  }
   const started = (): Begun[] =>
     fs.existsSync(begun)
       ? fs
@@ -88,5 +100,5 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
   // what Claude Code puts in a result's modelUsage: the window each model ran with
   const reportWindow = (contextWindow: number) =>
     fs.writeFileSync(ran, JSON.stringify({ 'claude-opus-5-5': { inputTokens: 2, contextWindow } }));
-  return { sentFor, sentAbout, send, hold, started, reply, reportWindow };
+  return { sentFor, sentAbout, send, sendAndWait, myraLines, landed, hold, started, reply, reportWindow };
 }

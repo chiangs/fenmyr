@@ -4,7 +4,12 @@ import { showAll } from './canvas/offView.ts';
 import { TIMEOUTS } from './hostTimeouts.ts';
 import { settings } from './settings/settings.ts';
 
-type Waiting = { res: (value: never) => void; rej: (err: Error) => void; limit?: ReturnType<typeof setTimeout> };
+type Waiting = {
+  res: (value: never) => void;
+  rej: (err: Error) => void;
+  op: keyof Ops;
+  limit?: ReturnType<typeof setTimeout>;
+};
 
 // How the page reaches the host (src/host/main.ts). Outside the desktop app there is no host, and the bridge falls back.
 export const native = !!window.fenmyrHost;
@@ -12,6 +17,8 @@ export const platform = native ? (window.fenmyrHost?.platform ?? 'linux') : 'web
 const waiting = new Map<number, Waiting>();
 /** How many calls wait for an answer now, for a test to see that none is left behind. */
 export const pendingCalls = () => waiting.size;
+/** Which ops those calls are for, so a test names what it waits on and leaves the ones that wait on Claude. */
+export const pendingOps = (): (keyof Ops)[] => [...waiting.values()].map(w => w.op);
 let seq = 0;
 // the host answers with window.__fenmyrReply(id, ok, value); a failure's value is { code, message }, which the call
 // rejects with as a HostError. An answer for a call that has timed out finds nothing waiting and is dropped.
@@ -73,7 +80,7 @@ function startLimit(id: number, op: keyof Ops) {
 export const call = <K extends keyof Ops>(op: K, args?: Ops[K]['args']) => {
   const done = new Promise<Ops[K]['result']>((res, rej) => {
     const id = ++seq;
-    waiting.set(id, { res, rej });
+    waiting.set(id, { res, rej, op });
     const post = () => {
       const myraModel = runsClaude(op) ? settings.myraModel : undefined;
       startLimit(id, op);

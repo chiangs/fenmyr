@@ -2,6 +2,8 @@
 // failure. `--shard 2/4` runs the second of four parts, balanced on the seconds each test last took in CI
 // (tools/test-parts.ts), and in CI says how long it took beside what the times predicted. `--lag 50`
 // starts every CSS transition and animation 50 ms late, so a test that waits a fixed time for motion fails.
+// `--host-lag 150` makes the host answer every call 150 ms late, so a test that reads the page before the host's answer
+// has reached it fails. It combines with `--lag`.
 // `--changed origin/main` takes only the test files added or changed since that ref, and `--repeat 5` runs each one five
 // times in a row: CI's Burn-in job uses both, so a new test is tried on a slow machine before it can flake there.
 // `--jobs 2` runs two files at once, each one's output held back and printed whole when it ends, so the files of a runner
@@ -11,7 +13,7 @@
 // feature branch. `--with-node` adds every test that starts no Electron window, `--why` lists each pick with what
 // linked it to the change, and `--parts` says how many parts of about 10 minutes the pick needs, up to 8.
 // `--list --predict 12 --jobs 2` prints how long each of 12 parts should take, two files at a time, as CI's test job runs.
-//   node tools/run-tests.ts [--shard i/n] [--lag ms] [--changed ref | --affected ref [--with-node]] [--repeat n] [--jobs n] [name ...]    run them
+//   node tools/run-tests.ts [--shard i/n] [--lag ms] [--host-lag ms] [--changed ref | --affected ref [--with-node]] [--repeat n] [--jobs n] [name ...]    run them
 //   node tools/run-tests.ts --list [--shard i/n] [--jobs n] [--changed ref | --affected ref [--with-node] [--why | --parts]]   print the files a run would take, one per line
 //   node tools/run-tests.ts --list --predict n [--jobs n] [--changed ref | --affected ref [--with-node]]   print each of n parts' predicted seconds
 //   gh run view <id> --log | node tools/run-tests.ts --write-times    refresh tools/test-times.json from a run's log
@@ -36,9 +38,13 @@ type Select = {
   changed: string | null;
   affected: { ref: string; withNode: boolean } | null;
 };
+// How late each kind of answer is made, in milliseconds, or null to leave it alone: a CSS transition or animation starts
+// late (--lag, FENMYR_MOTION_DELAY), and the host's answer to a call from the page arrives late (--host-lag,
+// FENMYR_HOST_DELAY)
+type Lag = { motion: number | null; host: number | null };
 type Show = { kind: 'files' } | { kind: 'why' } | { kind: 'parts' } | { kind: 'predict'; count: number };
 type Mode =
-  | { kind: 'run'; select: Select; lag: number | null; repeat: number; names: string[] }
+  | { kind: 'run'; select: Select; lag: Lag; repeat: number; names: string[] }
   | { kind: 'list'; select: Select; show: Show }
   | { kind: 'write-times' };
 
@@ -50,8 +56,8 @@ function parseShard(text: string | undefined): Shard {
   return { index, count };
 }
 
-function parseLag(text: string | undefined): number {
-  if (!/^\d+$/.test(text ?? '')) throw new Error(`--lag takes whole milliseconds such as 250, not ${text}`);
+function parseLag(flag: string, text: string | undefined): number {
+  if (!/^\d+$/.test(text ?? '')) throw new Error(`${flag} takes whole milliseconds such as 250, not ${text}`);
   return Number(text);
 }
 
@@ -80,7 +86,7 @@ function parseRef(flag: string, text: string | undefined): string {
 
 function parseArgs(args: string[]): Mode {
   let shard: Shard | null = null,
-    lag: number | null = null,
+    lag: Lag = { motion: null, host: null },
     changed: string | null = null,
     affected: string | null = null,
     withNode = false,
@@ -95,8 +101,10 @@ function parseArgs(args: string[]): Mode {
     if (arg === '--list') list = true;
     else if (arg === '--shard') shard = parseShard(rest.shift());
     else if (arg.startsWith('--shard=')) shard = parseShard(arg.slice('--shard='.length));
-    else if (arg === '--lag') lag = parseLag(rest.shift());
-    else if (arg.startsWith('--lag=')) lag = parseLag(arg.slice('--lag='.length));
+    else if (arg === '--lag') lag.motion = parseLag(arg, rest.shift());
+    else if (arg.startsWith('--lag=')) lag.motion = parseLag('--lag', arg.slice('--lag='.length));
+    else if (arg === '--host-lag') lag.host = parseLag(arg, rest.shift());
+    else if (arg.startsWith('--host-lag=')) lag.host = parseLag('--host-lag', arg.slice('--host-lag='.length));
     else if (arg === '--repeat') repeat = parseRepeat(rest.shift());
     else if (arg.startsWith('--repeat=')) repeat = parseRepeat(arg.slice('--repeat='.length));
     else if (arg === '--jobs') jobs = parseJobs(rest.shift());
@@ -189,8 +197,12 @@ async function inPool<T>(items: T[], jobs: number, work: (item: T) => Promise<vo
   );
 }
 
-async function run(tests: string[], lag: number | null, repeat: number, jobs: number): Promise<number> {
-  const env = lag === null ? process.env : { ...process.env, FENMYR_MOTION_DELAY: String(lag) };
+async function run(tests: string[], lag: Lag, repeat: number, jobs: number): Promise<number> {
+  const env = {
+    ...process.env,
+    ...(lag.motion === null ? {} : { FENMYR_MOTION_DELAY: String(lag.motion) }),
+    ...(lag.host === null ? {} : { FENMYR_HOST_DELAY: String(lag.host) }),
+  };
   const descriptions = readDescriptions().files;
   const failedRuns = new Map<string, number>();
   const started = performance.now();

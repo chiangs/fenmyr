@@ -222,7 +222,7 @@ await page.evaluate(async () => {
   await new Promise(r => setTimeout(r, 700));
   await window.__fenmyr.applyMyra({ say: 'Nothing there.' }, 'anything else', { asked: true, used: [] });
 });
-await page.waitForTimeout(700);
+await quiet(page, { motion: false });
 result.vault = await shot(page);
 
 // 3. the library and templates: folders and projects, moving this board, using, saving and editing templates
@@ -247,7 +247,8 @@ await page.evaluate(async () => {
     'tidy my library',
   );
 });
-await page.waitForTimeout(1000);
+// the folders, the project and the templates are made one host call after another, each answered after the last
+await quiet(page, { motion: false });
 result.library = {
   ...(await shot(page)),
   // boards are listed in the order they were last saved, which the pin doesn't care about
@@ -300,7 +301,8 @@ await page.evaluate(async () => {
     'start fresh',
   );
 });
-await page.waitForTimeout(1000);
+// the timer chip from the buttons' scenario is still counting down, and the golden file reads no box
+await quiet(page, { motion: false });
 result.newBoard = await shot(page);
 
 const errors = [...l.errors];

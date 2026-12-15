@@ -1,7 +1,8 @@
 name: Stress
 # Runs the tests with every transition and animation starting LAG ms late, to find the ones that wait a fixed time for
-# motion. A failing file turns the run red. It is slow, so it runs nightly instead of on pull requests, where the
-# Burn-in job in ci.yml runs only the tests a change adds or touches.
+# motion. A failing file turns the run red, and a red nightly run opens or updates the issue "The nightly Stress run is
+# failing" (the tell job), since nobody watches a scheduled run. It is slow, so it runs nightly instead of on pull
+# requests, where the Burn-in job in ci.yml runs only the tests a change adds or touches.
 on:
   schedule:
     - cron: '17 2 * * *'
@@ -16,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45   # ci.yml gives a part 15; the delay slows it (part 4 took 12 minutes alone on a fast machine)
     container:
-      image: archlinux:latest
+      image: ghcr.io/archlinux/archlinux:latest   # Arch's own image on GitHub's registry; Docker Hub timed out now and then
       options: --shm-size=1g   # Chromium shares big messages through /dev/shm; Docker's default 64 MB is far below any desktop's
     strategy:
       fail-fast: false
@@ -25,14 +26,17 @@ jobs:
     steps:
       - name: Install packages
         run: |
-          pacman -Syu --noconfirm --needed git nodejs npm fontconfig ttf-dejavu nss alsa-lib gtk3 libxss libxtst at-spi2-core libdrm mesa
+          # tried 3 times, before the checkout that brings tools/retry.sh
+          until pacman -Syu --noconfirm --needed git nodejs npm fontconfig ttf-dejavu nss alsa-lib gtk3 libxss libxtst at-spi2-core libdrm mesa; do
+            n=$((n + 1)); [ $n -lt 3 ] || exit 1; sleep $((n * 10))
+          done
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Trust the checkout (the container runs as a different user)
         run: git config --global --add safe.directory "$PWD"
       - name: Dependencies
-        run: npm ci --no-audit --no-fund && node node_modules/electron/install.js
+        run: sh tools/retry.sh npm ci --no-audit --no-fund && sh tools/retry.sh node node_modules/electron/install.js
       - name: Build
         run: npm run build
       - name: Tests with every transition and animation starting late
@@ -50,3 +54,76 @@ jobs:
             echo "### Part ${{ matrix.part }}/${{ strategy.job-total }}, ${LAG} ms late: ${result}"
             grep -E '^  tests/' stress.log | sed -E 's/^  (.*)$/- `\1`/' || true
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the failing files for the issue
+        if: failure()
+        shell: bash
+        env:
+          LIST: stress-failed/part-${{ matrix.part }}.txt   # named by part, as the lists land in one folder
+        run: |
+          mkdir stress-failed
+          if [ -f stress.log ] && grep -qE '^Passed [0-9]+, failed [0-9]+' stress.log; then
+            # only the list run-tests ends with, not an indented path that a test's own output happens to print
+            { sed -n '/^Failed:$/,$p' stress.log | grep -E '^  tests/' | sed -E 's/^  (.*)$/- `\1`/' || true; } > "$LIST"
+            [ -s "$LIST" ] || echo '- the part failed, but its log names no test file' > "$LIST"
+          else
+            echo '- the tests did not finish, so this part has no list of failing files' > "$LIST"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: stress-failed-${{ matrix.part }}
+          path: stress-failed
+
+  # Nobody reads a scheduled run, and this one was red four nights in a row. Needs no checkout, so gh is told the
+  # repository. The issue's milestone is left out because a milestone's name changes and gh then fails.
+  tell:
+    name: Tell
+    needs: stress
+    # not failure(), which a part stopped by its time limit may not count as; a manual run is watched by whoever started it
+    if: ${{ !cancelled() && needs.stress.result != 'success' && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: The nightly Stress run is failing
+    steps:
+      - uses: actions/download-artifact@v8
+        continue-on-error: true   # a part that died before it could write its list leaves nothing to download
+        with:
+          pattern: stress-failed-*
+          path: failed
+          merge-multiple: true   # without it one list alone lands elsewhere than several do
+      - name: Open the issue, or update the one that is open
+        run: |
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          commit="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+          {
+            echo "The nightly Stress run, with every transition and animation starting $LAG ms late, failed: $run"
+            echo
+            echo "Commit: [\`${GITHUB_SHA:0:7}\`]($commit)"
+            echo
+            echo "Failing files, by part:"
+            found=false
+            for list in failed/part-*.txt; do
+              [ -f "$list" ] || continue
+              found=true
+              part=${list#failed/part-}
+              echo
+              echo "Part ${part%.txt}"
+              cat "$list"
+            done
+            $found || { echo; echo "- no part kept a list, so read the run's summary"; }
+            echo
+            echo "To repeat one: \`node tools/run-tests.ts <name> --lag $LAG\`, with the file's name. A later run replaces this text."
+          } > "$RUNNER_TEMP/body.md"
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [ -n "$open" ]; then
+            gh issue edit "$open" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/body.md" --label tooling
+          fi

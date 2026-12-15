@@ -10,6 +10,7 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { quiet, rect } from './support/settled.ts';
 
 const { repo } = freshRepo('fenmyr-busy-looks-');
 fs.mkdirSync(path.join(repo, 'prototypes'));
@@ -50,13 +51,22 @@ const pixels = (f: Frame) =>
         'ruler',
       ] as const,
       chosen = LOOKS.find(n => n === f.look) ?? null;
-    goo.busy(chosen);
-    if (f.away) goo.busy(null);
-    goo.room(f.room ?? true);
-    window.myraCalm = !!f.still;
-    // after a blink, so her eyes are open
-    goo.draw(performance.now() + f.ms);
-    window.myraCalm = false;
+    // Her breath, her glance and each prop's own motion follow the clock, and the glasses' frames are 0.45 of a cell
+    // thick, so at the time of day a run happened to start, 67 of 400 moments across 20 s had no pixel of exactly their
+    // colour. The clock is held at one moment instead, whatever the draw does. 600 ms on, her breath (sin(t × 2.4) ×
+    // 0.04, t in seconds) is at zero, so she isn't scaled, and every look has pixels of its colour, 13 at the fewest.
+    performance.now = () => 9872;
+    try {
+      goo.busy(chosen);
+      if (f.away) goo.busy(null);
+      goo.room(f.room ?? true);
+      window.myraCalm = !!f.still;
+      // after a blink, so her eyes are open
+      goo.draw(performance.now() + f.ms);
+    } finally {
+      Reflect.deleteProperty(performance, 'now');
+      window.myraCalm = false;
+    }
     const g = c.getContext('2d');
     if (!g) throw new Error('no 2D canvas');
     const d = g.getImageData(0, 0, c.width, c.height).data,
@@ -214,16 +224,24 @@ try {
   });
 
   await check('a docked chat too narrow for a prop leaves her without one', async () => {
+    const chatWidth = () => page.evaluate(() => document.getElementById('mChat')?.offsetWidth);
+    // She hops into the chat's header when the prototype opens, and a build can end before she has landed. Her hop passes
+    // over the top of the divider, so a press then goes to her canvas and the divider doesn't move.
+    await quiet(page);
     assert.strictEqual(await page.evaluate(() => window.__fenmyr.propRoom()), true, 'a wide docked chat has room');
-    const d = await page.locator('.pr-div[data-d="chat"]').boundingBox();
-    assert.ok(d, 'the docked chat’s divider is on screen');
+    const wide = await chatWidth();
+    const d = await rect(page, '.pr-div[data-d="chat"]');
+    assert.ok(d.width > 0 && d.height > 0, 'the docked chat’s divider is on screen');
     await page.mouse.move(d.x + d.width / 2, d.y + 10);
     await page.mouse.down();
     await page.mouse.move(d.x + 600, d.y + 10, { steps: 6 });
     await page.mouse.up();
     await page.waitForFunction(() => !window.__fenmyr.propRoom(), null, { timeout: 5000 }).catch(() => {});
-    const w = await page.evaluate(() => document.getElementById('mChat')?.offsetWidth);
-    assert.strictEqual(await page.evaluate(() => window.__fenmyr.propRoom()), false, `no room at ${w} px`);
+    assert.strictEqual(
+      await page.evaluate(() => window.__fenmyr.propRoom()),
+      false,
+      `no room: the docked chat was ${wide} px wide before the drag and ${await chatWidth()} px after`,
+    );
   });
 } finally {
   await l.close();

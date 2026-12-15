@@ -2,7 +2,9 @@
 // reader of GitHub's expressions. A pull request into a feat/* branch runs the lighter tier; a push to main, a pull
 // request into main or any other branch, a release and a manual run must take the jobs they always took. Plain Node.
 import assert from 'node:assert';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 type Job = { needs: string[]; condition: string | null; matrix: string | null; lines: string[] };
@@ -236,9 +238,89 @@ const electron = fs
   .flatMap(f => installsElectron(fs.readFileSync(path.join(WORKFLOWS, f), 'utf8')).map(id => `${f} ${id}`));
 assert.deepStrictEqual(electron, ['ci.yml install'], "only the install job installs Arch's electron package");
 
+// A mirror or a registry that drops one connection says nothing about the change, so every download in a workflow is
+// tried 3 times: through tools/retry.sh, or in a loop of its own before the checkout that brings that file. A test is
+// never tried again, since a pass on the second try would hide its fault. The container's image comes from GitHub's
+// registry, as the runner pulls it before any step could try again.
+const DOWNLOAD = /\b(?:npm ci|node node_modules\/electron\/install\.js|pacman -S\w*)(?=\s|$)/g;
+const TRIED_AGAIN = /(?:sh tools\/retry\.sh|\buntil) $/;
+const commands = fs
+  .readdirSync(WORKFLOWS)
+  .filter(f => /\.ya?ml$/.test(f))
+  .flatMap(f =>
+    fs
+      .readFileSync(path.join(WORKFLOWS, f), 'utf8')
+      .split('\n')
+      .filter(l => !/^\s*(?:#|- name:|name:)/.test(l))
+      .map(line => ({ at: `${f}: ${line.trim()}`, line })),
+  );
+const downloads = commands.flatMap(({ at, line }) =>
+  [...line.matchAll(DOWNLOAD)].map(m => ({ at, again: TRIED_AGAIN.test(line.slice(0, m.index)) })),
+);
+assert.ok(downloads.length >= 12, `the workflows' downloads are found: ${downloads.length}`);
+assert.deepStrictEqual(
+  downloads.filter(d => !d.again).map(d => d.at),
+  [],
+  'every download is tried again when it fails',
+);
+assert.deepStrictEqual(
+  commands
+    .filter(({ line }) => /retry\.sh.*(?:run-tests|tests\/|npm (?:test|run))/.test(line.replace(/&&.*/, '')))
+    .map(c => c.at),
+  [],
+  'and no test is',
+);
+assert.deepStrictEqual(
+  commands.filter(({ line }) => /^\s+image: (?!ghcr\.io\/)/.test(line)).map(c => c.at),
+  [],
+  'the container image comes from GitHub’s registry',
+);
+const RETRY = path.resolve(import.meta.dirname, '../tools/retry.sh');
+const tries = (passOn: number) => {
+  const count = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-retry-')), 'count');
+  const run = spawnSync('sh', [RETRY, 'sh', '-c', `echo x >> "$0"; [ "$(wc -l < "$0")" -ge ${passOn} ]`, count], {
+    env: { ...process.env, RETRY_WAIT: '0' },
+  });
+  const ran = fs.readFileSync(count, 'utf8').length / 2;
+  fs.rmSync(path.dirname(count), { recursive: true });
+  return { ran, status: run.status };
+};
+assert.deepStrictEqual(tries(1), { ran: 1, status: 0 }, 'a download that works is made once');
+assert.deepStrictEqual(tries(3), { ran: 3, status: 0 }, 'one that works on the third try passes');
+assert.deepStrictEqual(tries(4), { ran: 3, status: 1 }, 'and one that never does fails after 3');
+
+// The nightly Stress run is red when a part is, and nobody reads a scheduled run, so its `tell` job is what makes someone
+// know. A red scheduled run must reach it, a green or a manual one must not, and it must ask for the artifacts the parts
+// write and be able to reach the repository, since it has no checkout.
+const stress = readJobs(fs.readFileSync(path.join(WORKFLOWS, 'stress.yml'), 'utf8'));
+assert.deepStrictEqual([...stress.keys()], ['stress', 'tell'], 'the jobs of the Stress workflow');
+const tell = stress.get('tell');
+assert.deepStrictEqual(tell?.needs, ['stress'], 'tell waits for the parts');
+const tells = (event_name: string, result: string) =>
+  evaluate(tell?.condition ?? 'false', { github: { event_name }, needs: { stress: { result } } });
+assert.ok(tells('schedule', 'failure'), 'a nightly run with a red part opens the issue');
+assert.ok(tells('schedule', 'cancelled'), 'and so does one whose part ran out of time');
+assert.ok(!tells('schedule', 'success'), 'a green nightly run does not');
+assert.ok(!tells('workflow_dispatch', 'failure'), 'a manual run is watched by whoever started it');
+const written =
+  /uses: actions\/upload-artifact@\S+\s+if: failure\(\)\s+with:\s+name: (stress-failed-)\$\{\{ matrix\.part \}\}/;
+assert.ok(
+  written.test(stress.get('stress')?.lines.join('\n') ?? ''),
+  'each part uploads stress-failed-<part> when it fails',
+);
+const tellText = tell?.lines.join('\n') ?? '';
+assert.match(tellText, /pattern: stress-failed-\*/, 'tell downloads what the parts upload');
+assert.match(tellText, /merge-multiple: true/, 'into one folder, whether one part failed or several');
+assert.match(
+  tellText,
+  /\bGH_REPO: \$\{\{ github\.repository \}\}/,
+  'gh is told the repository, as there is no checkout to read it from',
+);
+assert.match(tellText, /issues: write/, 'tell may write the issue');
+
 // A matrix job's parts run side by side, so a cache key or an artifact name that doesn't name the part is written by
 // every part at once: the artifact upload fails, and one part restores another's screenshots.
-for (const [id, { matrix, lines }] of jobs) {
+for (const [id, { matrix, lines }] of [...jobs, ...stress]) {
   if (matrix === null) continue;
   const keys = lines.filter(l => /^\s+key:/.test(l));
   const artifacts = lines.flatMap((l, i) =>

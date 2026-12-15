@@ -84,8 +84,12 @@ export function whenLibraryRead(fn: () => void) {
   onRead.push(fn);
 }
 
-export async function loadLib() {
+export async function loadLib(): Promise<void> {
+  const written = appState.libWrites;
   const [list, lib] = await Promise.all([Fenmyr.list(), Fenmyr.folders().catch(() => null)]);
+  // the library was written while this was on its way, so it is older than memory, and drawing it would put back what
+  // was just changed: the host answers in turn, so the next read has the write, and the boards saved since
+  if (appState.libWrites !== written) return loadLib();
   appState.boardList = list;
   const { projects, folders, order } = parseLibrary(lib);
   appState.projects = projects;

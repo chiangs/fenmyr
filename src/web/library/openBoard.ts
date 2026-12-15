@@ -59,7 +59,6 @@ async function swapIn(id: string) {
   showProto(session.board);
   boardEntered(session.board);
   void askAboutCopy(session.board);
-  if (chatOpen()) setTimeout(renderChat, 0);
   session.board.palette = session.board.palette || [];
   setTimeout(resetHistory, 0);
   nudgeBoardOpened();
@@ -81,6 +80,8 @@ async function swapIn(id: string) {
   const field = $('boardName');
   if (field instanceof HTMLInputElement) field.value = session.board.name;
   renderAll();
+  // drawn before openBoard() answers, so nobody finds the last board's chat beside this board's cards
+  if (chatOpen()) renderChat();
   void refreshBoards();
   void refreshVaultNotes();
   applyToolbar();

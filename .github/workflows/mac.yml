@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 24
       - name: Dependencies
-        run: npm ci --no-audit --no-fund
+        run: sh tools/retry.sh npm ci --no-audit --no-fund
       - name: Build the app
         run: npm run build && npx electron-builder --mac dir --${{ matrix.arch }} --publish never
       - name: Ad-hoc sign and make the .dmg

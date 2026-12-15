@@ -8,6 +8,7 @@ import path from 'node:path';
 import { calm } from './support/calm.ts';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
+import { openCapture } from './support/openCapture.ts';
 import { installPaint } from './support/paint.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
@@ -296,16 +297,7 @@ try {
       c => window.__fenmyr.curBoard()?.cards.some(x => Reflect.get(Object(Reflect.get(x, 'capture')), 'commit') === c),
       shot,
     );
-    await page
-      .locator('.card.image')
-      .first()
-      .evaluate(el => {
-        const r = el.getBoundingClientRect(),
-          at = { bubbles: true, clientX: r.x + 20, clientY: r.y + 20, pointerId: 1 };
-        el.dispatchEvent(new PointerEvent('pointerdown', at));
-        el.dispatchEvent(new PointerEvent('pointerup', at));
-      });
-    await page.waitForFunction(() => !document.querySelector('.pv-then')?.hasAttribute('hidden'));
+    await openCapture(page);
 
     const own = '.pv-knobs .slider';
     const g = await geometry(page, own);

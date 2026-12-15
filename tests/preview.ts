@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { openCapture } from './support/openCapture.ts';
 import { pasteIntoChat } from './support/paste.ts';
 import { quiet } from './support/settled.ts';
 
@@ -179,6 +180,21 @@ try {
     /^1280 px · \d+%$/,
     'a desktop width scales to fit',
   );
+  // An edge between two pixels shows each layer under it a little, so the row below the preview changed from run to run.
+  const edges = () =>
+    page.evaluate(() => {
+      const box = document.querySelector<HTMLElement>('.pv-frame'),
+        stage = box?.parentElement?.getBoundingClientRect();
+      if (!box || !stage) return null;
+      return { gap: stage.bottom - box.getBoundingClientRect().bottom, tall: box.style.height };
+    });
+  for (const device of ['phone', 'tablet', 'desktop']) {
+    await page.click(`[data-pv-dev] [data-v="${device}"]`);
+    await quiet(page);
+    const at = await edges();
+    assert.strictEqual(at?.gap.toFixed(3), '12.000', `the ${device} preview ends on a whole pixel`);
+    assert.match(at?.tall ?? '', /^\d+px$/, `and the ${device} page is a whole number of pixels tall`);
+  }
 
   const git = (...a: string[]) =>
     execFileSync('git', ['-C', repo, ...a])
@@ -225,12 +241,7 @@ try {
   await page.locator('#mcList .m-acts button', { hasText: 'Commit and capture' }).last().click();
   await until(async () => (await captures()).length === 2, 'and offers to commit and capture');
   assert.strictEqual((await captures())[1]?.commit, git('rev-parse', 'HEAD'), 'the second capture is the new commit');
-  await page.locator(`.card[data-id="${(await captures())[0]?.id}"]`).evaluate(el => {
-    const r = el.getBoundingClientRect(),
-      at = { bubbles: true, clientX: r.x + 20, clientY: r.y + 20, pointerId: 1 };
-    el.dispatchEvent(new PointerEvent('pointerdown', at));
-    el.dispatchEvent(new PointerEvent('pointerup', at));
-  });
+  await openCapture(page, `.card[data-id="${(await captures())[0]?.id}"]`);
   await until(async () => (await frame.locator('button.count').count()) === 1, 'clicking a capture shows its commit');
   assert.match((await page.textContent('.pv-then')) ?? '', /Your files are unchanged/, 'saying so, files untouched');
   assert.match(fs.readFileSync(path.join(repo, dir, 'src/App.tsx'), 'utf8'), /Second/);
