@@ -6,7 +6,7 @@ import { codeOf, messageOf } from '../core/base.ts';
 import { $, cardsEl } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { session, stillOn } from '../core/state.ts';
-import { toTrayOf } from '../library/boardWrites.ts';
+import { keepForLater } from '../library/lateCards.ts';
 import { card } from '../model/boards.ts';
 import { say } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
@@ -207,7 +207,7 @@ export async function addVaultNote(g: VaultGrant, rel: string) {
   c.x = snapTo(w.x - c.w / 2);
   c.y = snapTo(w.y - c.h / 2);
   // picked just before the person opened another board: it waits in the Unsorted tray of the board it was picked for
-  if (!stillOn(boardId)) return void (await toTrayOf(boardId, [c]));
+  if (!stillOn(boardId)) return void (await keepForLater(boardId, [c]));
   remember();
   addCard(c, true);
   selectOnly([c.id]);
