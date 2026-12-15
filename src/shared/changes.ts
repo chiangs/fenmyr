@@ -28,8 +28,9 @@ export type ChangeSet = {
   skipped: string[];
 };
 
-// what a collection's layout and filing change; a card whose only differences are these was moved, not edited
-const SHAPE = new Set(['x', 'y', 'w', 'h', 'r', 'kids', 'colOf']);
+// what a collection's layout and filing change, and what a move changes in a card's order key and in a collection's for
+// its cards (orderOnBoard.ts); a card whose only differences are these was moved, not edited
+export const SHAPE: ReadonlySet<string> = new Set(['x', 'y', 'w', 'h', 'r', 'kids', 'colOf', 'ord', 'kidOrd']);
 
 // A deep copy that shares the strings, which can't change, so a picture's data URL is never copied and comparing it
 // with the board's own is a pointer check.

@@ -2,12 +2,11 @@
 // Undo puts it back.
 import { cardName, labelOf, nounOf, wordKeysOf } from './cardTypes.ts';
 import type { BoardPatch, ChangeSet, Placed } from './changes.ts';
+import { SHAPE } from './changes.ts';
 import type { StoredChangeSet } from './chat.ts';
 import type { Card } from './model.ts';
 
 type Named = { type: string };
-
-const LAYOUT = new Set(['x', 'y', 'w', 'h', 'r', 'kids', 'colOf']);
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -51,7 +50,7 @@ function addedSteps(
 // an edit that changed only a card's words (and the layout they pushed) rewords it
 const reworded = (a: Card, b: Card) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])]
-    .filter(k => !LAYOUT.has(k) && JSON.stringify(Reflect.get(a, k)) !== JSON.stringify(Reflect.get(b, k)))
+    .filter(k => !SHAPE.has(k) && JSON.stringify(Reflect.get(a, k)) !== JSON.stringify(Reflect.get(b, k)))
     .every(k => wordKeysOf(a.type).includes(k));
 
 // Worded when the reply lands, from the cards as they were then, so a card deleted later still reads as added.
