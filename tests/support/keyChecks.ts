@@ -80,6 +80,22 @@ export function boardChecks(page: Page, k: Kit): Record<string, Check> {
         "Shift+F10 opens the card's menu, on its first item",
       );
     },
+    nudge: async () => {
+      await k.reset();
+      await k.select('a');
+      const x = () => page.evaluate(() => window.__fenmyr.board.cards.find(c => c.id === 'a')?.x ?? 0),
+        before = await x();
+      await k.press(k.chord('nudge'));
+      assert.strictEqual((await x()) - before, 28, 'an arrow moves the selection one grid step');
+    },
+    nudgeFar: async () => {
+      await k.reset();
+      await k.select('a');
+      const x = () => page.evaluate(() => window.__fenmyr.board.cards.find(c => c.id === 'a')?.x ?? 0),
+        before = await x();
+      await k.press(k.chord('nudgeFar'));
+      assert.strictEqual((await x()) - before, 280, 'Shift and an arrow move it ten');
+    },
     pan: async () => {
       await k.reset();
       const spot = await k.emptySpot(),
