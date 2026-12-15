@@ -5,7 +5,7 @@
 import assert from 'node:assert';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
-import { board, byId, card, rec } from './support/zipKit.ts';
+import { board, byId, card, itemsSay, rec } from './support/zipKit.ts';
 
 const at = (id: string, type: string, x: number, more: Record<string, unknown>) =>
   card(id, type, { x, y: 120, w: 200, h: 120, r: 0, ...more });
@@ -165,7 +165,7 @@ try {
     'a note she adds with a title has it, and its words',
   );
   assert.deepStrictEqual(
-    [added('Zqadded list').title, has(added('Zqadded list'), 'text', 'name'), added('Zqadded list').items],
+    [added('Zqadded list').title, has(added('Zqadded list'), 'text', 'name'), itemsSay(added('Zqadded list').items)],
     ['Zqadded list', [false, false], [{ t: 'a', done: false }]],
     'a checklist has its title and items and no text',
   );

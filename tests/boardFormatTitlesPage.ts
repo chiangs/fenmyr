@@ -10,7 +10,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
-import { board, byId, card, rec, typeAt } from './support/zipKit.ts';
+import { board, byId, card, itemsSay, rec, typeAt } from './support/zipKit.ts';
 
 const at = (id: string, type: string, x: number, y: number, w: number, h: number, more: Record<string, unknown>) =>
   card(id, type, { x, y, w, h, r: 0, ...more });
@@ -130,7 +130,7 @@ try {
   await retype('#cards [data-id="t1"] .checklist-title', 'Zqlist edited');
   const list = await stored('t1');
   assert.deepStrictEqual(
-    [list.title, has(list, 'text'), list.items],
+    [list.title, has(list, 'text'), itemsSay(list.items)],
     ['Zqlist edited', [false], [{ t: 'Zqitem' }]],
     'a checklist’s heading is edited into title, and no text is written',
   );

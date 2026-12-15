@@ -8,7 +8,7 @@ import { ask } from '../src/host/prompts.ts';
 import { MYRA_ADDS } from '../src/web/myra/applyTypes.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
-import { board, byId, card, rec } from './support/zipKit.ts';
+import { board, byId, card, itemsSay, rec } from './support/zipKit.ts';
 
 // what she is told
 const prompt = ask({
@@ -210,7 +210,7 @@ try {
   assert.deepStrictEqual(
     [
       (await stored('td')).title,
-      (await stored('td')).items,
+      itemsSay((await stored('td')).items),
       (await stored('bt')).text,
       (await stored('co')).name,
       (await stored('fr')).name,

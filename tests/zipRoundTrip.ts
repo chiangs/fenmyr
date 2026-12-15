@@ -13,7 +13,7 @@ import { BOARD_FORMAT } from '../src/shared/boardFormat.ts';
 import { openZip } from '../src/shared/fenmyrZip.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
-import { board, card, dialogAsked, dialogsAnswer, hostOp, manifestFor, rec } from './support/zipKit.ts';
+import { board, card, dialogAsked, dialogsAnswer, hostOp, manifestFor, rec, withKeys } from './support/zipKit.ts';
 import { exportRow, importFromHome, readBoards, saidSaved, webm } from './support/zipUi.ts';
 
 const PNG =
@@ -269,7 +269,7 @@ const copyOfVideo = path.basename(
   String(rec((Array.isArray(root.cards) ? root.cards : []).map(rec).find(c => c.id === 'vd')).src),
 );
 const normal = (b: Record<string, unknown>, ids: Record<string, string>) => {
-  const { id, name, folder, parent, view, kind, proto, chat, chats, v, ...rest } = b;
+  const { id, name, folder, parent, view, kind, proto, chat, chats, v, ...rest } = withKeys(b);
   const text = JSON.stringify(rest).replaceAll(`fenmyrmedia://media/${copyOfVideo}`, `fenmyrmedia://media/${video}`);
   return JSON.parse(text, (k, v) => (k === 'board' && typeof v === 'string' ? ids[v] : v));
 };

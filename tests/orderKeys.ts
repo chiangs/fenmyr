@@ -90,6 +90,8 @@ await c.check('missing, broken and repeated keys are mended with the fewest chan
   const older = rekey(['c', 'a', 'b']);
   assert.deepStrictEqual(older.slice(1), ['a', 'b'], 'an item an older build moved to the top is the one rekeyed');
   assert(older[0] && older[0] < 'a');
+  const copied = rekey(['a', 'b', 'b', 'c']);
+  assert.deepStrictEqual([copied[1], copied[2] !== 'b'], ['b', true], 'of two with one key, the earlier keeps it');
 });
 
 c.done();
