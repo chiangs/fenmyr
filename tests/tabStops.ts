@@ -3,7 +3,7 @@
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
-import { quiet } from './support/settled.ts';
+import { quiet, still } from './support/settled.ts';
 
 const note = { id: 'n1', type: 'note', x: 300, y: 200, w: 220, h: 120, body: 'A card' };
 const l = await launch({ boards: [{ id: 'b', name: 'Tabs', cards: [note], links: [], tray: [] }], open: 'b' });
@@ -37,7 +37,12 @@ async function tabRound(limit = 200) {
   const stops: Stop[] = [];
   for (let i = 0; i < limit; i++) {
     await page.keyboard.press('Tab');
-    const s = await focusNow(page);
+    let s = await focusNow(page);
+    // something that fades in when focus comes, such as a layer row's buttons, is read once it has
+    if (s && !s.shown) {
+      await still(page);
+      s = await focusNow(page);
+    }
     if (!s) continue;
     if (stops[0]?.at === s.at) break;
     if (!stops.some(t => t.at === s.at)) stops.push(s);
