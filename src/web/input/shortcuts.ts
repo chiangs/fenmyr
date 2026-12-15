@@ -173,6 +173,7 @@ export function initShortcuts() {
       return;
     }
     if (e.key === 'Enter' && cropping && !isTyping(e.target)) {
+      e.preventDefault(); // so a focused card doesn't take it too (canvas/cardFocus.ts)
       endCrop('done');
       return;
     }

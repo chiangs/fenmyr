@@ -48,7 +48,38 @@ export function boardChecks(page: Page, k: Kit): Record<string, Check> {
     return (await k.order()).join('');
   };
 
+  // a card focused as the keyboard focuses it, which selects it
+  const reach = async (id: string) => {
+    await k.reset();
+    await page.evaluate(id => {
+      document.querySelector<HTMLElement>(`#cards > [data-id="${id}"]`)?.focus({ focusVisible: true });
+    }, id);
+    await k.frames();
+  };
   return {
+    cardNext: async () => {
+      await reach('a');
+      await k.press(k.chord('cardNext'));
+      assert.deepStrictEqual(await k.selected(), ['b'], 'Tab goes to the next card and selects it');
+    },
+    cardPrevious: async () => {
+      await reach('b');
+      await k.press(k.chord('cardPrevious'));
+      assert.deepStrictEqual(await k.selected(), ['a'], 'Shift+Tab goes to the card before and selects it');
+    },
+    cardOpen: async () => {
+      await reach('a');
+      await k.press(k.chord('cardOpen'));
+      assert.strictEqual(await page.evaluate(() => window.__fenmyr.editing), 'a', 'Enter types in the card');
+    },
+    cardMenu: async () => {
+      await reach('a');
+      await k.press(k.chord('cardMenu'));
+      assert.ok(
+        await page.evaluate(() => !!document.activeElement?.closest('#rowMenu')),
+        "Shift+F10 opens the card's menu, on its first item",
+      );
+    },
     pan: async () => {
       await k.reset();
       const spot = await k.emptySpot(),
