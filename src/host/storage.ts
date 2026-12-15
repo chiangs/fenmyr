@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Board, BoardSummary, Template } from '../shared/ops.ts';
 import { readProto } from '../shared/repos.ts';
 import { MIME } from './mediaTypes.ts';
+import { originalsLeft, withPicturesMoved } from './oldPictures.ts';
 import P from './paths.ts';
 import { isRecord, jsonSafe, readJSONKeeping, writeAtomic } from './util.ts';
 
@@ -65,8 +66,9 @@ export function list(): BoardSummary[] {
     .sort((a, b) => b.updated - a.updated);
 }
 export function load(id: string): Board | null {
-  const j = readJSONKeeping(path.join(P.boardsDir, `${safe(id)}.json`));
-  return isBoard(j) ? j : null;
+  const file = path.join(P.boardsDir, `${safe(id)}.json`),
+    j = readJSONKeeping(file);
+  return isBoard(j) ? withPicturesMoved(file, j) : null;
 }
 // The board files the watcher has seen, kept up to date by Fenmyr's own saves and removals, so the watcher speaks up
 // only for boards that came or went from outside. null until it watches.
@@ -94,8 +96,11 @@ export function templates(): Template[] {
   } catch {}
   const made = (t: Template) => Number(t.made) || 0;
   return files
-    .map(f => readJSONKeeping(path.join(P.templatesDir, f)))
-    .filter(isTemplate)
+    .flatMap(f => {
+      const file = path.join(P.templatesDir, f),
+        t = readJSONKeeping(file);
+      return isTemplate(t) ? [withPicturesMoved(file, t)] : [];
+    })
     .sort((a, b) => made(a) - made(b));
 }
 export function saveTemplate(t: unknown): true {
@@ -220,6 +225,7 @@ export function sweepMedia(keep: readonly string[]) {
   try {
     for (const dir of [P.boardsDir, P.templatesDir])
       for (const f of [...jsonFiles(dir), ...keptFiles(dir)]) used += fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const f of originalsLeft()) used += fs.readFileSync(f, 'utf8');
   } catch {
     return;
   }

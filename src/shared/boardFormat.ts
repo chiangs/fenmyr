@@ -137,6 +137,10 @@ const STEPS: readonly Renames[] = [
       { from: 'path', to: 'penShape' },
     ],
   },
+  // #518: a card's `src` and `poster`, and a picture in a doc, can be the address of a file beside the boards where it was
+  // the picture itself. Nothing is renamed: the host has the files, so it moves the pictures of an older board when it
+  // reads one (src/host/oldPictures.ts), and one it can't move stays in the board.
+  { cards: [], board: [] },
 ];
 
 export const BOARD_FORMAT = STEPS.length + 1;

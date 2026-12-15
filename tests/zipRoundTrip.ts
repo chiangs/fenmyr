@@ -5,6 +5,7 @@
 // stays a reference. Opened twice, it is two boards and two videos, and a video is not swept away after. The save dialog
 // starts on <name>.fenmyr.zip, and changing their mind at either dialog answers null.
 import assert from 'node:assert';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -96,15 +97,23 @@ assert.strictEqual(
   'the dialog starts on <name>.fenmyr.zip',
 );
 const zip = openZip(new Uint8Array(fs.readFileSync(zipPath)), true);
+// the board holds its picture and memo itself, as one saved before pictures had files does, so they became files when it
+// was read
+const kept = (data: string, ext: string) =>
+  `${createHash('sha256')
+    .update(Buffer.from(data.slice(data.indexOf(',') + 1), 'base64'))
+    .digest('hex')}.${ext}`;
+const files = [video, kept(PNG, 'png'), kept(MEMO, 'weba')].sort();
 assert.deepStrictEqual(
   [...zip.names].sort(),
-  ['boards/r1.json', 'boards/r2.json', 'boards/r3.json', 'fenmyr.json', `media/${video}`],
-  'three boards, one of them used twice, the manifest and the one video: nothing bundled with the app',
+  ['boards/r1.json', 'boards/r2.json', 'boards/r3.json', 'fenmyr.json', ...files.map(f => `media/${f}`)],
+  'three boards, one of them used twice, the manifest, the video and the files of the picture, its still and the memo:\n' +
+    'nothing bundled with the app',
 );
 const manifest = rec(JSON.parse(Buffer.from(zip.json['fenmyr.json'] ?? []).toString()));
 assert.deepStrictEqual(manifest.root, { kind: 'board', id: 'r1' });
 assert.deepStrictEqual([manifest.projects, manifest.folders], [[], []], 'a board export has no projects or folders');
-assert.deepStrictEqual(manifest.media, [video]);
+assert.deepStrictEqual([...(Array.isArray(manifest.media) ? manifest.media : [])].sort(), files);
 assert.deepStrictEqual(manifest.boards, ['r1', 'r2', 'r3'], 'each board is listed once, the one used twice too');
 assert.deepStrictEqual(manifest.left, { videos: 0, chats: false, vaultText: 0, missingCanvases: 1 });
 assert.deepStrictEqual(
