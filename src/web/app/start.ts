@@ -3,6 +3,7 @@ import { appState, session } from '../core/state.ts';
 import { loadTemplates } from '../features/templates.ts';
 import { loadLib } from '../library/nesting.ts';
 import { openBoard } from '../library/openBoard.ts';
+import { clearUnusedMedia } from '../media/sweep.ts';
 import { newBoard } from '../model/boards.ts';
 import { greet } from '../myra/greet.ts';
 import { showConnections } from '../myra/helpers.ts';
@@ -73,6 +74,7 @@ export function initStart() {
       fitted = session.board.id;
     }, 400);
     void showConnections(true);
+    setTimeout(clearUnusedMedia, 3000);
     setTimeout(maybeNews, 700);
     setTimeout(tellKeptAside, 1000);
     setTimeout(() => checkUpdate(), 4000);

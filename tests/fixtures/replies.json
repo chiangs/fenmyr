@@ -445,7 +445,7 @@
      "w": 240,
      "h": 196,
      "color": "white",
-     "src": "data",
+     "src": "a file",
      "label": "First"
     },
     {
@@ -456,7 +456,7 @@
      "w": 240,
      "h": 496,
      "color": "white",
-     "src": "data",
+     "src": "a file",
      "label": ""
     }
    ],
@@ -1237,7 +1237,7 @@
   },
   "templates": [
    {
-    "v": 10,
+    "v": 11,
     "cards": [
      {
       "id": "@1",
@@ -1283,7 +1283,7 @@
     "mode": "add"
    },
    {
-    "v": 10,
+    "v": 11,
     "cards": [
      {
       "id": "s1",
@@ -1304,7 +1304,7 @@
     "mode": "new"
    },
    {
-    "v": 10,
+    "v": 11,
     "cards": [
      {
       "id": "n1",

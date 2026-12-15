@@ -22,7 +22,7 @@ type StripRule = {
   why: string;
 };
 
-// a video in the media folder here, or in this browser: neither means anything on another computer
+// a file in the media folder here, or a video in this browser: neither means anything on another computer
 const MEDIA_URL = /^fenmyrmedia:\/\/media\/([^/?#]+)$/;
 export const heldMedia = (card: Record<string, unknown>) =>
   typeof card.src === 'string' && (MEDIA_URL.test(card.src) || card.src.startsWith('idbmedia:'));
@@ -136,18 +136,22 @@ export function stripBoard(board: Record<string, unknown>, opts: ExportOptions, 
   return out;
 }
 
-const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-
 export const mediaNameIn = (src: unknown) => (typeof src === 'string' ? (MEDIA_URL.exec(src)?.[1] ?? null) : null);
+
+/** The addresses a card holds, wherever in it they are: its own picture, a video's still, and each picture in a doc. */
+function heldIn(v: unknown, names: Set<string>) {
+  if (Array.isArray(v)) for (const x of v) heldIn(x, names);
+  else if (isRecord(v))
+    for (const [k, x] of Object.entries(v)) {
+      const name = k === 'src' || k === 'poster' ? mediaNameIn(x) : null;
+      if (name) names.add(name);
+      else heldIn(x, names);
+    }
+}
 
 // the files in the media folder that these boards use, once each
 export function mediaUsed(boards: readonly Record<string, unknown>[]): string[] {
   const names = new Set<string>();
-  for (const b of boards)
-    for (const k of ['cards', 'tray'])
-      for (const c of list(b[k])) {
-        const name = isRecord(c) ? mediaNameIn(c.src) : null;
-        if (name) names.add(name);
-      }
+  for (const b of boards) for (const k of ['cards', 'tray']) heldIn(b[k], names);
   return [...names];
 }

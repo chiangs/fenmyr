@@ -69,7 +69,8 @@ function normalize(x: unknown) {
   };
   collect(x, new Set(['id']));
   collect(x, new Set(['group', 'tie']));
-  const rename = (s: string) => names.get(s) ?? (s.startsWith('data:') ? 'data' : s);
+  // a picture she added goes to a file named by its content
+  const rename = (s: string) => names.get(s) ?? (/^fenmyrmedia:\/\/media\/[0-9a-f]{64}\.png$/.test(s) ? 'a file' : s);
   const walk = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(walk);
     if (typeof v === 'object' && v !== null)

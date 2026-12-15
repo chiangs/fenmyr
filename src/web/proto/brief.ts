@@ -68,9 +68,9 @@ export function wiresOf(items: readonly SendItem[], wires: readonly Wire[]) {
   return from;
 }
 
-// A picture is sent as its own file, named with its card's id, so the card list leaves out the picture itself: sent again
-// as text it would fill the room the pictures need.
-const carriedByPicture = (v: unknown) => typeof v === 'string' && v.startsWith('data:');
+// A picture is sent as its own file, named with its card's id, so the card list leaves out the picture itself, which
+// sent again as text would fill the room the pictures need, and the address of its file here, which says nothing.
+const carriedByPicture = (v: unknown) => typeof v === 'string' && /^(data|fenmyrmedia):/.test(v);
 
 /** The section each of `cards` sits in, by card id: the smallest that holds it, and only a section that is itself among
  *  them, so the builder can read the lanes and phases a board draws with sections. */

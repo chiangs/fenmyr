@@ -28,7 +28,7 @@ try {
   await page.click('.card [data-act="memo-stop"]');
   await page.waitForFunction(() => {
     const c = window.__fenmyr.curBoard()?.cards.find(card => card.type === 'voiceMemo');
-    return c?.type === 'voiceMemo' && c.rec === false && !!c.src?.startsWith('data:audio');
+    return c?.type === 'voiceMemo' && c.rec === false && !!c.src?.startsWith('fenmyrmedia:');
   });
 
   const refused = ['microphone', 'clipboardRead', 'clipboardWrite'] as const;

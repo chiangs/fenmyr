@@ -2,6 +2,7 @@ import type { Board, CardOf } from '../../shared/model.ts';
 import { inCommit, readCapture } from '../../shared/repos.ts';
 import { stage } from '../core/dom.ts';
 import { session, stillOn } from '../core/state.ts';
+import { keptSrc } from '../media/keep.ts';
 import { card } from '../model/boards.ts';
 import { say } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
@@ -27,7 +28,9 @@ async function take(board: string, commit: string) {
   if (!stillOn(board)) return say('Another board is open now, so I didn’t take the capture.', 5000);
   const shot = previewShot();
   if (!shot || shot.rect.w < 4 || shot.rect.h < 4) return say('Open the preview first, then capture it.', 5000);
-  const src = await Fenmyr.captureArea(shot.rect).catch(() => '');
+  const src = await Fenmyr.captureArea(shot.rect)
+    .then(taken => keptSrc(taken ?? ''))
+    .catch(() => '');
   if (!stillOn(board)) return say('Another board is open now, so I didn’t take the capture.', 5000);
   if (!src) return say('I couldn’t take a picture of the preview.', 5000);
   const h = Math.round((CARD_W * shot.rect.h) / shot.rect.w) + 16,

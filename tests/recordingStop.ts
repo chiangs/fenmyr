@@ -1,7 +1,7 @@
 // What records is listed in one place (src/web/media/recordings.ts), and stopping them all resolves only once each card
 // holds its recording: a memo that records, is paused or is still counting in, and a video that records, is counting in
-// or is being saved. Throwing them away saves nothing. Every microphone and camera the page opens is wrapped, so the test
-// can see that none of them is left running. The devices are Chromium's fake ones.
+// or is being saved. Throwing them away saves nothing. A saved memo plays from its file. Every microphone and camera the
+// page opens is wrapped, so the test can see that none of them is left running. The devices are Chromium's fake ones.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -157,12 +157,18 @@ async function memoDiscarded() {
 async function memoButton() {
   await startMemo('m5');
   await memoRecording(page, 'm5');
+  // a second of sound, so it can be seen playing
+  await page.waitForFunction(() => document.querySelector('#cards [data-id="m5"] .memo-time')?.textContent !== '0:00');
   await el('m5', '[data-act="memo-stop"]').click();
   await page.waitForFunction(() => {
     const c = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'm5');
     return c?.type === 'voiceMemo' && c.rec === false && !!c.src && window.__fenmyr.recordingsRunning().length === 0;
   });
   await recorded('m5', 'the memo’s own Stop button');
+  assert.match(String(inFile('m5')?.src), /^fenmyrmedia:/, 'the board file holds the address of the recording');
+  await el('m5', '[data-act="memo-play"]').click();
+  // the bars of its wave fill as it plays
+  await el('m5', '.memo-wave i.past').first().waitFor({ state: 'attached' });
 }
 
 // a stop that is already on its way is waited for, not mistaken for a stop before it began

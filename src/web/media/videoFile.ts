@@ -8,6 +8,7 @@ import { card } from '../model/boards.ts';
 import { say } from '../myra/say.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
 import { addCard } from '../tools/penEdit.ts';
+import { keptSrc } from './keep.ts';
 import { VBAR, type VideoCard, type VideoInfo, vEl, vids } from './video.ts';
 
 // a still from the video (for the poster and the board's thumbnails), plus its size and length
@@ -77,6 +78,7 @@ export async function fillVideo(c: VideoCard, blob: Blob, secs?: number) {
     say(`I couldn't save that video: ${messageOf(e)}`, 8000);
     return;
   }
+  const poster = await keptSrc(info.poster);
   vids.get(c.id)?.pause();
   vids.delete(c.id);
   const shown = await landVideo(boardId, c.id, x => {
@@ -84,7 +86,7 @@ export async function fillVideo(c: VideoCard, blob: Blob, secs?: number) {
       saving: false,
       pct: 0,
       src,
-      poster: info.poster,
+      poster,
       dur: info.dur || secs || 0,
       vw: info.vw,
       vh: info.vh,

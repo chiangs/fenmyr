@@ -95,7 +95,16 @@ const noRecording = async (what: string) => {
 // the other board is open, A's file holds what was recorded, and the other board has no recording on it
 const leftWith = async (saved: string[], what: string) => {
   await onBoard('bb');
-  for (const id of saved) assert.ok(inFile('ba', id)?.src, `${what}: the file of board A holds the recording of ${id}`);
+  for (const id of saved) {
+    const { src, poster } = inFile('ba', id) ?? {};
+    assert.match(
+      String(src),
+      /^fenmyrmedia:/,
+      `${what}: the file of board A holds the address of the recording of ${id}`,
+    );
+    // a video's still is a file too; a memo has none
+    if (poster) assert.match(String(poster), /^fenmyrmedia:.+\.jpg$/, `${what}: and of its still`);
+  }
   await noRecording(what);
   assert.strictEqual(await recordingCards(), 0, `${what}: the open board has no memo or video card`);
   assert.strictEqual(

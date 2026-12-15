@@ -51,8 +51,13 @@ export const manifestFor = (boards: string[], media: string[] = [], root = board
     { boards, media, left: { videos: 0, chats: false, vaultText: 0, missingCanvases: 0 } },
     build,
   );
-export const zipOf = (manifest: unknown, boards: Record<string, unknown>) =>
+export const zipOf = (
+  manifest: unknown,
+  boards: Record<string, unknown>,
+  media: Readonly<Record<string, Uint8Array>> = {},
+) =>
   packZip({
+    ...Object.fromEntries(Object.entries(media).map(([name, bytes]) => [`media/${name}`, bytes])),
     'fenmyr.json': jsonBytes(manifest),
     ...Object.fromEntries(Object.entries(boards).map(([id, b]) => [`boards/${id}.json`, jsonBytes(b)])),
   });

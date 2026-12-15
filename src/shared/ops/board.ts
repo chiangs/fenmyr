@@ -50,6 +50,10 @@ export type BoardOps = {
   mediaBegin: { args: { ext: string }; result: string };
   mediaChunk: { args: { name: string; data: string }; result: true };
   mediaEnd: { args: { name: string }; result: string };
+  // a picture or a sound as a data: URL, kept as a file named by what is in it; answers with the file's address
+  mediaKeep: { args: { data: string }; result: string };
+  // removes the media files that no board, no template and none of these addresses uses
+  mediaSweep: { args: { keep: string[] }; result: true };
   // the stripped boards and the manifest that names them and their videos; the host asks where to save, streams the zip
   // there, and answers with its path, or null when they changed their mind
   zipExport: { args: { name: string; manifest: Manifest; boards: Board[] }; result: string | null };

@@ -354,6 +354,14 @@ export function initSees() {
       if (chip) placeTip(chip);
     });
   initGuides();
+  // a picture kept as a file has a size only once it has loaded, and until then the estimate counts it at its most
+  $('cards').addEventListener(
+    'load',
+    e => {
+      if (e.target instanceof HTMLImageElement && e.target.closest('.card.image')) planEstimate();
+    },
+    true,
+  );
   $('mcSees').addEventListener('click', e => {
     const key = closestTo(e.target, '[data-flip]')?.dataset.flip;
     if (!key || !session.board) return;
