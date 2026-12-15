@@ -1,6 +1,8 @@
+import type { View } from '../../shared/model.ts';
 import { $, grid, stage, world } from '../core/dom.ts';
 import { session } from '../core/state.ts';
 import { nudge } from '../ui/away.ts';
+import { frameLoop, motionOff } from '../ui/motion.ts';
 import { gridLook, isGridShape } from './gridLook.ts';
 import { gridTile, nearestGridSize, onDevicePixel } from './gridTile.ts';
 import { rhEl } from './handles.ts';
@@ -56,4 +58,33 @@ export function applyView(holdMs = 300) {
   paintGrid();
   $('zoom').textContent = `${Math.round(session.view.z * 100)}%`;
   recount();
+}
+
+// The view's own x, y and zoom move, because the board is placed from session.view: a CSS transform would move the
+// picture and leave the view behind. With motion off it jumps there. Timed by the clock, so a slow frame doesn't make
+// it last longer, and it gives way when anything else moves the view meanwhile: a pinch, a pan or a newer glide.
+export function glideView(to: View, ms = 260) {
+  const from = { ...session.view },
+    axes = ['x', 'y', 'z'] as const;
+  if (motionOff()) {
+    for (const n of axes) session.view[n] = to[n];
+    applyView();
+    return;
+  }
+  let t0: number | undefined;
+  let left: View = { ...from };
+  stage.classList.add('moving');
+  frameLoop(() => {
+    if (axes.some(n => session.view[n] !== left[n])) return true;
+    const now = performance.now();
+    t0 ??= now;
+    const k = Math.min(1, (now - t0) / ms),
+      e = 1 - (1 - k) ** 3;
+    for (const n of axes) session.view[n] = from[n] + (to[n] - from[n]) * e;
+    left = { ...session.view };
+    applyView();
+    if (k < 1) return false;
+    stage.classList.remove('moving');
+    return true;
+  }, 'the view gliding');
 }

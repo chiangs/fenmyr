@@ -1,14 +1,14 @@
 import type { SlashCommand } from '../../shared/ops.ts';
 import { startTourHere } from '../app/tour.ts';
 import { type Bounds, fit } from '../canvas/handles.ts';
-import { applyView } from '../canvas/view.ts';
+import { applyView, glideView } from '../canvas/view.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { type DueItem, dueAnnounce, dueDate, dueHeld, dueJump, dueText, readIndex, slashDue } from '../features/due.ts';
 import { slashFind, slashTag } from '../features/find.ts';
 import { slashTemplate, templateEntries } from '../features/templateList.ts';
 import { slashTimer } from '../features/timer.ts';
-import { glideView, zoomFit } from '../panels/zoomMenu.ts';
+import { zoomFit } from '../panels/zoomMenu.ts';
 import { settings } from '../settings/settings.ts';
 import { ANIMS, slashAnimate } from './anim.ts';
 import { bdNow, dayKey, slashBirthday } from './birthday.ts';
