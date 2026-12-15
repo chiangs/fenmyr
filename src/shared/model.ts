@@ -1,8 +1,9 @@
-import { BOARD_FORMAT, formatOf, upgradeBoard, upgradeCard, writtenFormat } from './boardFormat.ts';
+import { BOARD_FORMAT, formatOf, upgradeBoard, upgradeCard } from './boardFormat.ts';
 import { repair } from './boardInvariants.ts';
 import { type CardType, fieldsRead, type GuideRole, isCardType, sizeOf } from './cardTypes.ts';
 import { type ChatDraft, type ChatMsg, readChats, readDraft, readMsgs, type SavedChat } from './chat.ts';
 import { mintId } from './mintId.ts';
+import { type Newer, setAside } from './newer.ts';
 import type { SongDetails } from './ops.ts';
 import { readWires } from './readWires.ts';
 import { type Capture, type Proto, readProto, readRepoLink } from './repos.ts';
@@ -129,7 +130,7 @@ type CardFields = {
 };
 
 // Fields Myra and the selection bar can set on any kind of card, so they live here.
-type CardBase = {
+type CardBase = Newer & {
   id: string;
   x: number;
   y: number;
@@ -184,7 +185,7 @@ export type Card = { [T in CardType]: CardBase & { type: T } & CardFields[T] }[C
 export type CardOf<T extends CardType> = Extract<Card, { type: T }>;
 
 export type View = { x: number; y: number; z: number };
-export type Wire = {
+export type Wire = Newer & {
   id: string;
   a: string;
   b: string;
@@ -229,27 +230,6 @@ type BoardBase = {
 type BoardKind = { kind?: undefined; proto?: undefined } | { kind: 'prototype'; proto: Proto };
 export type Board = BoardBase & BoardKind;
 
-// True only while the app runs. A video saved with `saving` would show "Saving…" forever after reopening.
-// `rec` and `paused` stay: reopening a board finds an interrupted recording by them.
-const RUNNING_ONLY = ['count', 'starting', 'saving', 'pct', 'camErr', 'camRest', 'loading', 'cropEdit'];
-
-function storedCard(card: object): object {
-  // a placeholder goes back as it was read, with the id and the place and size it has now
-  const original = Reflect.get(card, 'original');
-  if (Reflect.get(card, 'type') === 'unknown' && isRecord(original)) {
-    const [id, x, y, w, h] = ['id', 'x', 'y', 'w', 'h'].map(k => Reflect.get(card, k));
-    return { ...original, id, x, y, w, h };
-  }
-  if (!RUNNING_ONLY.some(k => k in card)) return card;
-  const copy = { ...card };
-  for (const k of RUNNING_ONLY) Reflect.deleteProperty(copy, k);
-  return copy;
-}
-
-export function storedBoard<T extends { cards?: object[]; tray?: object[]; v?: number }>(board: T): T & { v: number } {
-  return { ...board, v: writtenFormat(board), cards: board.cards?.map(storedCard), tray: board.tray?.map(storedCard) };
-}
-
 // A board as read from disk: older or hand-written files can lack any list, and opening one fills them in.
 export type StoredBoard = Partial<BoardBase> & { id: string } & BoardKind;
 
@@ -264,7 +244,7 @@ export type Project = {
   // account that reaches it
   repo?: { path: string; github?: { owner: string; name: string; account: string } };
 };
-export type Folder = {
+export type Folder = Newer & {
   id: string;
   name: string;
   project?: string | null;
@@ -377,10 +357,9 @@ function readProject(x: unknown): Project[] {
 }
 
 function readFolder(x: unknown): Folder[] {
-  if (!isNamed<Folder>(x)) return [];
-  const f: Folder = { ...x };
-  if (Reflect.get(x, 'kind') !== 'prototyping') delete f.kind;
-  return [f];
+  return isNamed<Folder>(x)
+    ? [{ ...setAside(x, { kind: { ok: k => k === 'prototyping' } }), id: x.id, name: x.name }]
+    : [];
 }
 
 // Whatever this returns gets saved back, so it keeps every readable row: one bad row must not empty the library.

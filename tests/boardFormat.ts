@@ -11,8 +11,9 @@ import { BOARD_FORMAT, formatOf, upgradeBoard, upgradeCard } from '../src/shared
 import { summaryLines } from '../src/shared/changeSummary.ts';
 import { changeSet, listsOf, recordOf } from '../src/shared/changes.ts';
 import { FORMAT, readZip } from '../src/shared/fenmyrZip.ts';
-import { type Card, parseBoard, readCards, storedBoard } from '../src/shared/model.ts';
+import { type Card, parseBoard, readCards } from '../src/shared/model.ts';
 import { parseReply } from '../src/shared/myraReply.ts';
+import { storedBoard } from '../src/shared/stored.ts';
 import { board, byId, card, manifestFor, rec, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));

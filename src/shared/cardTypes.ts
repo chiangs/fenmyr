@@ -1,5 +1,7 @@
 // The one place facts about each kind of card live: what each kind is (CARD_TYPES) and what it is made of (PARTS).
+
 import type { Card, CardOf } from './model.ts';
+import { setAside } from './newer.ts';
 
 type Traits = {
   label: string;
@@ -170,18 +172,15 @@ export const isCardType = (x: unknown): x is CardType => typeof x === 'string' &
 // a switch that is there only when on.
 export const GUIDE_ROLES = ['rules', 'design'] as const;
 export type GuideRole = (typeof GUIDE_ROLES)[number];
-const keeps = (key: string, value: unknown) =>
-  key === 'role' ? GUIDE_ROLES.some(r => r === value) : key !== 'ignoreRepo' || value === true;
-const filtered = (card: Record<string, unknown>, keep: (key: string, value: unknown) => boolean) =>
-  Object.fromEntries(Object.entries(card).filter(([key, value]) => keep(key, value)));
-/** A card's fields as read from a file: a doc without a role that is neither word or an Ignore switch that isn't on, and a
- *  section without a look that isn't a sketch's. */
-export const fieldsRead = (card: Record<string, unknown>) =>
-  card.type === 'doc'
-    ? filtered(card, keeps)
-    : card.type === 'section'
-      ? filtered(card, (key, value) => key !== 'look' || value === 'sketch')
-      : card;
+/** A card's fields as read from a file: a doc without an Ignore switch that isn't on, and a role, or a section's look,
+ *  that only a newer build knows set aside (newer.ts). */
+export function fieldsRead(card: Record<string, unknown>): Record<string, unknown> {
+  if (card.type === 'doc') {
+    const { ignoreRepo, ...rest } = card;
+    return setAside(ignoreRepo === true ? card : rest, { role: { ok: v => GUIDE_ROLES.some(r => r === v) } });
+  }
+  return card.type === 'section' ? setAside(card, { look: { ok: v => v === 'sketch' } }) : card;
+}
 
 // What a card is made of. A part is a field a card stores, with the name people call it by wherever they meet it. `calls`: the
 // card is called by it, the first calling part that holds anything. `main`: the plain words a card keeps besides its title,

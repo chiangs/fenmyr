@@ -10,8 +10,9 @@ import { BOARD_FORMAT, upgradeBoard, upgradeCard } from '../src/shared/boardForm
 import { cardName, isCardType } from '../src/shared/cardTypes.ts';
 import { DEFAULTS, noCut, stripBoard } from '../src/shared/fenmyrStrip.ts';
 import { readZip } from '../src/shared/fenmyrZip.ts';
-import { isCardOf, parseBoard, readCards, storedBoard } from '../src/shared/model.ts';
+import { isCardOf, parseBoard, readCards } from '../src/shared/model.ts';
 import { readCopy } from '../src/shared/readCopy.ts';
+import { storedBoard } from '../src/shared/stored.ts';
 import { brief, screensOf } from '../src/web/proto/brief.ts';
 import { hasPicture } from '../src/web/proto/pictures.ts';
 import { sendList } from '../src/web/proto/sketchSend.ts';

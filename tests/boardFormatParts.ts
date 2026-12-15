@@ -6,7 +6,8 @@
 import assert from 'node:assert';
 import { BOARD_FORMAT, upgradeBoard, upgradeCard } from '../src/shared/boardFormat.ts';
 import { buildZip, readZip } from '../src/shared/fenmyrZip.ts';
-import { parseBoard, readCards, storedBoard } from '../src/shared/model.ts';
+import { parseBoard, readCards } from '../src/shared/model.ts';
+import { storedBoard } from '../src/shared/stored.ts';
 import { board, byId, card, manifestFor, rec, typeAt, typeNow, zipOf } from './support/zipKit.ts';
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));

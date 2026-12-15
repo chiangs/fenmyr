@@ -21,8 +21,8 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(
   readProto({ dir, stack: 'html', kind: 'flowchart' }),
-  { dir, stack: 'html' },
-  'another kind is screens',
+  { dir, stack: 'html', newer: { kind: { was: 'flowchart' } } },
+  'another kind is screens here, and kept for the build that wrote it',
 );
 assert.deepStrictEqual(readProto({ dir, stack: 'react' }), { dir, stack: 'react' }, 'no kind is screens');
 assert.deepStrictEqual(
