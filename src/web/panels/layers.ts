@@ -1,13 +1,12 @@
 import type { Card } from '../../shared/model.ts';
 import { assistiveOn, onAssistive } from '../app/assistive.ts';
 import { allLocked } from '../canvas/lock.ts';
-import { applyView } from '../canvas/view.ts';
+import { glideView } from '../canvas/view.ts';
 import { $, cardsEl, stage, world } from '../core/dom.ts';
 import { whenSaved } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
 import { plainWordsOf } from '../richtext/render.ts';
 import { cardEl, closestTo, esc } from '../ui/dom.ts';
-import { scriptMotion } from '../ui/motion.ts';
 import { initLayerIcons, LICON, layerIcon, layerName, lyText } from './layerNames.ts';
 import { drawRows, type LayerRow, type Look, moveWindow, scrollToRow, watchWindow } from './layerWindow.ts';
 
@@ -310,25 +309,10 @@ export function lyBringIntoView(ids: string[]) {
   const L = document.body.classList.contains('phone') ? 0 : 270; // the side panels' room (none on a phone)
   if (sx0 > L + 10 && sx1 < r.width - 40 && sy0 > 60 && sy1 < r.height - 100) return; // already on screen
   const tx = L + (r.width - L) / 2 - ((x0 + x1) / 2) * session.view.z,
-    ty = r.height / 2 - ((y0 + y1) / 2) * session.view.z,
-    fx = session.view.x,
-    fy = session.view.y;
-  const end = scriptMotion('the view gliding');
-  // on the frames' own clock, as glideView is: a frame stamped before the glide began would move the view the wrong way
-  let t0: number | undefined;
-  const step = (t: number) => {
-    t0 ??= t;
-    const k = Math.min(1, (t - t0) / 320),
-      e = 1 - (1 - k) ** 3;
-    session.view.x = fx + (tx - fx) * e;
-    session.view.y = fy + (ty - fy) * e;
-    applyView();
-    // animates in JS: the view's own x and y move, because the board is placed from session.view, so a CSS transform would move the picture and leave the view behind
-    if (k < 1) requestAnimationFrame(step);
-    else end();
-  };
-  requestAnimationFrame(step);
+    ty = r.height / 2 - ((y0 + y1) / 2) * session.view.z;
+  glideView({ x: tx, y: ty, z: session.view.z }, 320);
 }
+
 export function initLayers() {
   initLayerIcons();
   watchWindow($('layers'), lyWindow);

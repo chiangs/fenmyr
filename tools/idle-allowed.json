@@ -62,18 +62,6 @@
     },
     {
       "kind": "frame",
-      "file": "src/web/panels/layers.ts",
-      "match": "if (k < 1) requestAnimationFrame(step);",
-      "reason": "The glide of the board's view to a layer, 320 ms. It ends by itself."
-    },
-    {
-      "kind": "frame",
-      "file": "src/web/panels/zoomMenu.ts",
-      "match": "if (k < 1) requestAnimationFrame(step);",
-      "reason": "The glide of the board's view to a zoom level, 260 ms. It ends by itself."
-    },
-    {
-      "kind": "frame",
       "file": "src/web/myra/perch.ts",
       "match": "raf = requestAnimationFrame(step);",
       "reason": "One hop of Myra's from her button to where she perches. It ends when she lands, and stop() can end it sooner."

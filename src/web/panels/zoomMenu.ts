@@ -2,7 +2,7 @@ import type { CardType } from '../../shared/cardTypes.ts';
 import type { CardOf, View } from '../../shared/model.ts';
 import { fit, toWorld, ZOOM_STEPS } from '../canvas/handles.ts';
 import { selectOnly } from '../canvas/selection.ts';
-import { applyView } from '../canvas/view.ts';
+import { applyView, glideView } from '../canvas/view.ts';
 import { clamp } from '../core/base.ts';
 import { $, stage } from '../core/dom.ts';
 import { session } from '../core/state.ts';
@@ -11,35 +11,9 @@ import { boardMenu } from '../features/export.ts';
 import { card } from '../model/boards.ts';
 import type { Box } from '../selbar/place.ts';
 import { addCard } from '../tools/penEdit.ts';
-import { scriptMotion } from '../ui/motion.ts';
 import { openBelow } from '../ui/popover.ts';
 
 // ---------- zoom from the menu (click the %) or the keyboard: it glides there, centered on the part of the board you're looking at ----------
-export function glideView(to: View) {
-  const from = { ...session.view };
-  // timed on the frames' own clock: after a long task a frame is stamped before performance.now() said the glide began,
-  // and a k below 0 eases far past `from`, to a zoom below 0
-  let t0: number | undefined;
-  stage.classList.add('moving');
-  const end = scriptMotion('the view gliding');
-  const step = (t: number) => {
-    t0 ??= t;
-    const k = Math.min(1, (t - t0) / 260),
-      e = 1 - (1 - k) ** 3;
-    (['x', 'y', 'z'] as const).forEach(n => {
-      session.view[n] = from[n] + (to[n] - from[n]) * e;
-    });
-    applyView();
-    // animates in JS: the view's own x, y and zoom move, because the board is placed from session.view, so a CSS transform would move the picture and leave the view behind
-    if (k < 1) requestAnimationFrame(step);
-    else {
-      stage.classList.remove('moving');
-      end();
-    }
-  };
-  requestAnimationFrame(step);
-}
-
 export function zoomTo(z: number) {
   const r = stage.getBoundingClientRect(),
     L = document.body.classList.contains('phone') ? 0 : 270,
