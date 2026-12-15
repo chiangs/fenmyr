@@ -14,6 +14,7 @@ import {
   editsBetween,
   type Facts,
   factsOf,
+  isItem,
   keyOf,
   type Path,
   pathOf,
@@ -31,8 +32,6 @@ export type Clash = {
   take: Edit[];
 };
 type Merged = { board: Board | null; taken: Edit[]; clashes: Clash[] };
-
-const hasItem = (path: Path) => path[0] !== 'board' && path.length === unitOf(path).length;
 
 /** Combines the three sides' facts. `full` is this computer's whole board, which `ours` is the shared part of: what is
  *  taken is made to it, so what the copies leave out (this computer's part, a vault note's words) stays. */
@@ -75,7 +74,7 @@ function mergeFacts(base: Facts, ours: Facts, theirs: Facts, full: Facts = ours)
   const order = [...units.keys()].sort((a, b) => depth(a) - depth(b));
   for (const unit of order) {
     const path = pathOf(unit);
-    if (!hasItem(path) || settled.has(unit)) continue;
+    if (!isItem(path) || settled.has(unit)) continue;
     const inside = path[0] === 'card' ? (inCard.get(path[1] ?? '') ?? new Set<string>()) : new Set<string>();
     const keys = new Set([...(units.get(unit) ?? []), ...inside]),
       [b, o, t] = [base.has(unit), ours.has(unit), theirs.has(unit)];

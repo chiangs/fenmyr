@@ -214,12 +214,31 @@ export function editsBetween(was: Facts, now: Facts): Edit[] {
   return out;
 }
 
-/** The facts with the edits made: a value set, or a fact taken away. */
+/** Whether a path says an item is there, rather than naming one of its fields. */
+export const isItem = (path: Path) => path[0] !== 'board' && path.length === unitOf(path).length;
+
+/** The facts with the edits made: a value set, or a fact taken away. The facts need not be the ones the edits were made
+ *  from, as when an older undo step takes another computer's edits: an item taken away goes with all its fields and
+ *  insides, and a field of an item that isn't there is left out, so no item is left half there. */
 export function applyEdits(facts: Facts, edits: readonly Edit[]): Facts {
-  const out: Facts = new Map(facts);
+  const out: Facts = new Map(facts),
+    gone = new Set<string>();
+  for (const e of edits)
+    if (isItem(e.path)) {
+      if (e.now === undefined) gone.add(keyOf(e.path));
+      else out.set(keyOf(e.path), e.now);
+    }
+  const inGone = (path: Path) => gone.has(keyOf(unitOf(path))) || gone.has(keyOf(['card', cardOf(path) ?? '']));
+  if (gone.size) for (const key of [...out.keys()]) if (inGone(pathOf(key))) out.delete(key);
+  const there = (path: Path) => {
+    if (path[0] === 'board') return true;
+    const card = cardOf(path);
+    return out.has(keyOf(unitOf(path))) && (card === null || out.has(keyOf(['card', card])));
+  };
   for (const e of edits) {
+    if (isItem(e.path)) continue;
     if (e.now === undefined) out.delete(keyOf(e.path));
-    else out.set(keyOf(e.path), e.now);
+    else if (there(e.path)) out.set(keyOf(e.path), e.now);
   }
   return out;
 }
