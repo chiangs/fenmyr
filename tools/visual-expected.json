@@ -13,5 +13,6 @@
   "project-git-all": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it, and the linked project's card has the branch sign after its name.",
   "project-git-home": "Home shows only the Boards panel and Myra now, so Layers, Board colours and Unsorted are gone from it. Nothing else in the state moves.",
   "proto-tour-first": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
-  "proto-wide-screen": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel."
+  "proto-wide-screen": "The prototype preview ends on a whole pixel now, so its last row is cleaner and the page in it is scaled 0.02% less in height, which smooths the edges of its text a little differently. Nothing moves by a pixel.",
+  "settings-board": "The Board tab's shortcut list has four new lines at the top of Cards: Tab and Shift+Tab go between cards, Enter types in a card or opens it, and Shift+F10 opens its menu. The list is longer, so the scrollbar's thumb is shorter."
 }
