@@ -14,6 +14,8 @@ const STATUS = 2 * GIT; // git.status: the repo's root, then four reads side by 
 const REMOTE = 120; // git.ts: a push or a pull
 const FETCH = 60; // git.ts: a fetch
 const GH = 30; // gh.ts: one gh call, such as the sign-in it reads for an account
+const INCOMING = 9 * GIT; // repoRead.ts incoming: nine git calls at most, every copy read in one
+const ASIDE = 3 * GIT; // repoRead.ts copiesAside: the copies set aside, before the copies are written again
 const UPDATE_FETCH = 40; // update.ts: the fetch that looks for a newer version
 const FIND_CLAUDE = 12; // claude.ts claudePath: two tries through the person's shell, 6 s each
 
@@ -103,9 +105,12 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   gitSetup: after(GIT),
   gitSetGlobalIdentity: after(3 * GIT), // two writes, then the check that reads them back
   gitFetch: after(GH + STATUS + FETCH + STATUS),
-  gitPull: after(GH + STATUS + 2 * REMOTE + 2 * GIT),
+  // fetched, looked at for boards not read in, then merged or rebased with the copies aside
+  gitPull: after(GH + STATUS + FETCH + STATUS + INCOMING + ASIDE + STATUS + REMOTE + 2 * GIT),
   gitKeepMine: after(GH + STATUS + GIT + REMOTE + STATUS),
-  gitTakeTheirs: after(STATUS + 2 * GIT + STATUS),
+  gitTakeTheirs: after(INCOMING + ASIDE + STATUS + 2 * GIT + STATUS),
+  repoIncoming: after(INCOMING),
+  repoReadIn: after(GIT),
   gitCommit: after(STATUS + 2 * GIT + STATUS),
   gitPush: after(GH + STATUS + REMOTE + STATUS),
   ghStatus: after(GH),

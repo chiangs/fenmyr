@@ -1,0 +1,30 @@
+// How far this computer has read each linked repo (#518): the commit on GitHub's branch whose boards it last read in.
+// This computer's alone, in a file of its own and never in the repo, so a computer that has never read a repo doesn't
+// take another computer's copies there for boards it took out.
+import path from 'node:path';
+import { HostError } from '../shared/hostError.ts';
+import { runGit } from './git.ts';
+import P from './paths.ts';
+import { isRecord, readJSONKeeping, writeAtomic } from './util.ts';
+
+const COMMIT = /^[0-9a-f]{40,64}$/;
+const key = (root: string) => path.resolve(root);
+
+function records(): Record<string, string> {
+  const file = readJSONKeeping(P.repoReadFile);
+  return isRecord(file)
+    ? Object.fromEntries(Object.entries(file).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : [])))
+    : {};
+}
+
+/** The commit this computer last read the repo at, if it ever has. */
+export const readAt = (root: string): string | undefined => records()[key(root)];
+
+/** This computer has read the repo up to `at`, a commit the repo holds. */
+export async function markRead(root: string, at: string): Promise<true> {
+  if (!COMMIT.test(at)) throw new HostError('bad-args', "That isn't a commit.");
+  if ((await runGit(root, ['cat-file', '-e', `${at}^{commit}`])).code !== 0)
+    throw new HostError('missing', "That commit isn't in this repo.");
+  writeAtomic(P.repoReadFile, `${JSON.stringify({ ...records(), [key(root)]: at }, null, 2)}\n`);
+  return true;
+}

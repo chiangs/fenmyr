@@ -12,6 +12,7 @@ import { BOARD_COPIES, boardFile, mediaFile } from '../shared/repos.ts';
 import { thrownFields } from './callLog.ts';
 import { log } from './log.ts';
 import P from './paths.ts';
+import { readAt } from './repoReadAt.ts';
 import * as storage from './storage.ts';
 import { isRecord, readJSONKeeping } from './util.ts';
 
@@ -109,7 +110,10 @@ function withInside(ids: ReadonlySet<string>, boards: readonly Board[]) {
 function keepInStep(project: Project, root: string, lib: Library, boards: Board[], which: Set<string> | 'all') {
   // a repo that is gone gets no folders made where it was
   if (!fs.existsSync(root)) return;
-  const kept = new Set(boards.filter(b => boardKeptIn(lib, boards, b.id)?.id === project.id).map(b => b.id)),
+  // Until this computer has read the repo in, a copy of a board it doesn't have, and a folder it doesn't know, are another
+  // computer's: they stay as they are, unless a change here names the board.
+  const read = readAt(root) !== undefined,
+    kept = new Set(boards.filter(b => boardKeptIn(lib, boards, b.id)?.id === project.id).map(b => b.id)),
     present = new Set(copiesIn(root)),
     gone = goneIn(root),
     ids = which === 'all' ? new Set([...kept, ...present]) : withInside(which, boards);
@@ -129,7 +133,7 @@ function keepInStep(project: Project, root: string, lib: Library, boards: Board[
         }
       }
       delete gone[id];
-    } else if (present.has(id)) {
+    } else if (present.has(id) && (which !== 'all' || read || boards.some(b => b.id === id))) {
       fs.rmSync(file, { force: true });
       present.delete(id);
       gone[id] = boards.some(b => b.id === id) ? 'unticked' : 'deleted';
@@ -137,8 +141,33 @@ function keepInStep(project: Project, root: string, lib: Library, boards: Board[
   }
   sweepMedia(root, which === 'all' || [...ids].some(id => !kept.has(id)));
   const keepsAnything = kept.size > 0 || Object.keys(gone).length > 0;
-  if (keepsAnything || fs.existsSync(path.join(root, BOARD_COPIES.project)))
-    write(path.join(root, BOARD_COPIES.project), `${JSON.stringify(projectFile(lib, project, gone), null, 2)}\n`);
+  if (keepsAnything || fs.existsSync(path.join(root, BOARD_COPIES.project))) {
+    const mine = projectFile(lib, project, gone),
+      file = read ? mine : keepingOthers(root, mine, lib);
+    write(path.join(root, BOARD_COPIES.project), `${JSON.stringify(file, null, 2)}\n`);
+  }
+}
+
+// The project file as this computer writes it, with what the file in the repo says of folders this computer doesn't know.
+function keepingOthers(root: string, mine: ProjectFile, lib: Library): ProjectFile {
+  const had = readJSONKeeping(path.join(root, BOARD_COPIES.project));
+  if (!isRecord(had) || !Array.isArray(had.folders)) return mine;
+  const known = new Set(lib.folders.map(f => f.id)),
+    others = had.folders.filter(f => isRecord(f) && typeof f.id === 'string' && !known.has(f.id)),
+    ids = new Set(others.map(f => (isRecord(f) ? String(f.id) : ''))),
+    order = isRecord(had.order) ? had.order : {};
+  return {
+    ...mine,
+    folders: [...mine.folders, ...others.filter(isRecord)],
+    order: {
+      ...mine.order,
+      ...Object.fromEntries(
+        Object.entries(order).flatMap(([id, list]) =>
+          ids.has(id) && Array.isArray(list) ? [[id, list.filter(x => typeof x === 'string')]] : [],
+        ),
+      ),
+    },
+  };
 }
 
 // a picture no copy holds any more leaves the repo's media folder; only looked at when a copy left or all were

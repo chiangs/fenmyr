@@ -24,7 +24,16 @@ export type {
   VibeAsk,
   VibePalette,
 } from './ops/myra.ts';
-export type { GhAccount, GhState, GitChange, GitIdentity, GitSetup, GitStatus, PackageManager } from './ops/repo.ts';
+export type {
+  GhAccount,
+  GhState,
+  GitChange,
+  GitIdentity,
+  GitSetup,
+  GitStatus,
+  Incoming,
+  PackageManager,
+} from './ops/repo.ts';
 export type {
   NoteProps,
   Vault,

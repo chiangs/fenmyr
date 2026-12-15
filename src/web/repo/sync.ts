@@ -106,11 +106,13 @@ function clash(place: RepoPlace, files: string[], redo: Redo | null) {
             .then((r): unknown =>
               r.kind === 'busy'
                 ? hostBusy('pull')
-                : catchUp(place).then(() =>
-                    redo
-                      ? startBuild(redo.request, null, { synced: true, vibe: redo.vibe })
-                      : say('This is GitHub’s version now ✦', 5000),
-                  ),
+                : r.kind === 'readFirst'
+                  ? say(READ_FIRST, 6000)
+                  : catchUp(place).then(() =>
+                      redo
+                        ? startBuild(redo.request, null, { synced: true, vibe: redo.vibe })
+                        : say('This is GitHub’s version now ✦', 5000),
+                    ),
             )
             .catch(failed),
       },
@@ -118,11 +120,18 @@ function clash(place: RepoPlace, files: string[], redo: Redo | null) {
   );
 }
 
+// GitHub has boards from another computer that this one hasn't read in, and a pull would bring their copies in unread
+const READ_FIRST = 'GitHub has board changes from another computer. They need reading in before a pull.';
+
 // Pulls, and says how it went; true when the files are up to date, HELD when the host is still building there.
 export async function pullNow(place: RepoPlace, redo: Redo | null = null) {
   try {
     const r = await Fenmyr.gitPull({ root: place.root, account: account(place) });
     if (r.kind === 'busy') return hostBusy('pull');
+    if (r.kind === 'readFirst') {
+      say(READ_FIRST, 6000);
+      return false;
+    }
     if (r.kind === 'conflict') {
       clash(place, r.files, redo);
       return false;
