@@ -10,6 +10,8 @@ export default {
   mediaDir: path.join(support, 'media'),
   vaultsFile: path.join(support, 'vaults.json'),
   templatesDir: path.join(support, 'templates'),
+  // boards and templates as they were before their pictures moved to files (src/host/oldPictures.ts)
+  originalsDir: path.join(support, 'originals'),
   usageFile: path.join(support, 'usage.json'),
   // the window Claude Code last reported for its default model: per computer, never part of a board or the settings
   defaultWindowFile: path.join(support, 'default-window.json'),
