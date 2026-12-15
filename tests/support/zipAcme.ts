@@ -3,7 +3,7 @@
 import type { Page } from 'playwright';
 import { BOARD_FORMAT } from '../../src/shared/boardFormat.ts';
 import type { Folder, Project } from '../../src/shared/model.ts';
-import { card } from './zipKit.ts';
+import { card, withKeys } from './zipKit.ts';
 
 export const COVER = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
 export const VIDEO = '3c1d9a52-1111-4222-8333-444455556666.webm';
@@ -81,15 +81,15 @@ const rec = (v: unknown): Rec => (typeof v === 'object' && v !== null ? { ...v }
 
 // A board as it was before, ready to be compared with its copy: its id, folder and parent are the copy's own, the chats
 // are left out unless ticked, its canvas
-// cards point at the copies, its video has the name the copy gave it, and the copy says its format, as the board files
-// these tests write by hand do not.
+// cards point at the copies, its video has the name the copy gave it, and the copy says its format and has its keys, as
+// the board files these tests write by hand do not.
 export function asCopied(original: Rec, ids: Record<string, string>, video: string) {
   const { id, folder, parent, kind, proto, chat, chats, v: _format, ...rest } = original;
   const text = JSON.stringify(rest).replaceAll(`fenmyrmedia://media/${VIDEO}`, `fenmyrmedia://media/${video}`);
-  return {
+  return withKeys({
     ...JSON.parse(text, (k, v) => (k === 'board' && typeof v === 'string' ? (ids[v] ?? v) : v)),
     v: BOARD_FORMAT,
-  };
+  });
 }
 export function ofCopy(copy: Rec) {
   const { id, folder, parent, kind, proto, chat, chats, ...rest } = copy;

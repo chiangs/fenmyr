@@ -1,4 +1,5 @@
 import type { Project } from './model.ts';
+import { type Newer, setAside } from './newer.ts';
 
 // model.ts reads repo links through this file, so it can't lend its own isRecord without an import cycle
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
@@ -74,7 +75,7 @@ export const protoSlug = (name: string) => {
 // which cards each of a prototype's files came from, by path inside its folder, as the builder reported them
 export type Sources = Record<string, string[]>;
 
-export type Proto = {
+export type Proto = Newer & {
   dir: string;
   stack: 'react' | 'html';
   // a process (people, steps and the messages between them, run from its src/flow.json) in place of screens; absent
@@ -177,9 +178,18 @@ export function inCommit(scope: CommitScope, file: string) {
   }
 }
 
-export function readProto(x: unknown): Proto | null {
-  if (!isRecord(x) || typeof x.dir !== 'string' || !PROTO_DIR.test(x.dir)) return null;
-  const device = DEVICES.find(d => d === x.device),
+// what a newer build may say of a prototype that this one can't read, and what stands in for a stack it doesn't know
+const KNOWN = {
+  kind: { ok: (v: unknown) => v === 'process' },
+  stack: { ok: (v: unknown) => STACKS.some(s => s === v), stand: 'react' },
+  device: { ok: (v: unknown) => DEVICES.some(d => d === v) },
+};
+/** A prototype as read from its board, with a field this build doesn't know kept and a value it can't read set aside. */
+export function readProto(raw: unknown): Proto | null {
+  if (!isRecord(raw) || typeof raw.dir !== 'string' || !PROTO_DIR.test(raw.dir)) return null;
+  const x = setAside(raw, KNOWN),
+    { dir: _dir, stack, kind, purpose: _p, device: _d, sources: _s, copied: _c, build: _b, spec: _sp, ...rest } = x,
+    device = DEVICES.find(d => d === x.device),
     purpose = typeof x.purpose === 'string' ? x.purpose.slice(0, 500) : '',
     sources = readSources(x.sources),
     copied =
@@ -189,9 +199,10 @@ export function readProto(x: unknown): Proto | null {
     build = typeof x.build === 'string' && x.build.length <= 64 ? x.build : '',
     spec = typeof x.spec === 'string' && x.spec.length <= 64 ? x.spec : '';
   return {
-    dir: x.dir,
-    stack: x.kind === 'process' ? 'react' : (STACKS.find(s => s === x.stack) ?? 'react'),
-    ...(x.kind === 'process' ? { kind: 'process' as const } : {}),
+    ...rest,
+    dir: raw.dir,
+    stack: kind === 'process' ? 'react' : (STACKS.find(s => s === stack) ?? 'react'),
+    ...(kind === 'process' ? { kind: 'process' as const } : {}),
     ...(purpose ? { purpose } : {}),
     ...(device ? { device } : {}),
     ...(Object.keys(sources).length ? { sources } : {}),

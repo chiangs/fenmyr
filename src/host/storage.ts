@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Board, BoardSummary, Template } from '../shared/ops.ts';
 import { readProto } from '../shared/repos.ts';
+import { storedBoard, storedLibrary } from '../shared/stored.ts';
 import { MIME } from './mediaTypes.ts';
 import { originalsLeft, withPicturesMoved } from './oldPictures.ts';
 import P from './paths.ts';
@@ -105,7 +106,7 @@ export function templates(): Template[] {
 }
 export function saveTemplate(t: unknown): true {
   if (!isRecord(t) || !t.id) throw new Error('bad template');
-  writeAtomic(path.join(P.templatesDir, `${safe(t.id)}.json`), jsonSafe(t));
+  writeAtomic(path.join(P.templatesDir, `${safe(t.id)}.json`), jsonSafe(storedBoard(t)));
   return true;
 }
 export function removeTemplate(id: string): true {
@@ -114,7 +115,7 @@ export function removeTemplate(id: string): true {
 }
 export const folders = (): unknown => readJSONKeeping(P.foldersFile) ?? [];
 export function saveFolders(f: unknown): true {
-  writeAtomic(P.foldersFile, jsonSafe(f ?? []));
+  writeAtomic(P.foldersFile, jsonSafe(storedLibrary(f ?? [], readJSONKeeping(P.foldersFile))));
   return true;
 }
 
