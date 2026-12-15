@@ -50,6 +50,8 @@ Each tool in the panel at the top right has a key. Settings → Layout → Toolb
 | **Shift+Tab** | **⇧Tab** | Go to the card before and select it |
 | **Enter** | **Enter** | Type in the card the keys are on, or open it |
 | **Shift+F10** | **⇧F10** | Open the menu of the card the keys are on |
+| **Arrow keys** | **Arrow keys** | Move the selected cards one grid step |
+| **Shift+Arrow keys** | **⇧Arrow keys** | Move the selected cards ten grid steps |
 | **Ctrl+A** | **⌘A** | Select all the cards |
 | **Ctrl+C** | **⌘C** | Copy the selected words, or else the selected cards |
 | **Ctrl+X** | **⌘X** | Cut the selected cards |

@@ -11,6 +11,7 @@ import { initTestHooks } from './app/testHooks.ts';
 import { initTour } from './app/tour.ts';
 import { initUpdates } from './app/updates.ts';
 import { initBridge } from './bridge.ts';
+import { initArrowMove } from './canvas/arrowMove.ts';
 import { initCardFocus, initCardKeys } from './canvas/cardFocus.ts';
 import { initClipboard } from './canvas/clipboard.ts';
 import { initDrop } from './canvas/drop.ts';
@@ -136,6 +137,7 @@ const STEPS: Step[] = [
   ['shortcuts', initShortcuts],
   // after the shortcuts, which take Enter first while a path, the pen or a crop is being edited
   ['keys on a focused card', initCardKeys],
+  ['arrow keys moving the selection', initArrowMove],
   ['toolbar', initToolbar],
   ['clipboard', initClipboard],
   ['paste and drop', initDrop],
