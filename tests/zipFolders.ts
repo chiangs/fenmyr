@@ -65,7 +65,17 @@ const dup = await stored(page);
 const acmeCopy = dup.projects.find(p => p.name === 'Acme copy');
 assert.deepStrictEqual([acmeCopy?.color, acmeCopy?.repo, acmeCopy?.vaults], ['mint', undefined, undefined]);
 const inCopy = dup.folders.filter(f => f.project === acmeCopy?.id);
-assert.deepStrictEqual(inCopy.map(f => f.name).sort(), ['Drafts', 'Ideas', 'Plans', 'Protos'], 'every folder');
+assert.deepStrictEqual(
+  inCopy.map(f => [f.name, f.kind]).sort(),
+  [
+    ['Drafts', undefined],
+    ['Ideas', undefined],
+    ['Not synced', 'notSynced'],
+    ['Plans', undefined],
+    ['Protos', 'prototyping'],
+  ],
+  'every folder, Not synced too, which the copy keeps as its own',
+);
 assert.strictEqual(
   inCopy.find(f => f.name === 'Drafts')?.parent,
   inCopy.find(f => f.name === 'Plans')?.id,

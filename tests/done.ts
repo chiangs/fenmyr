@@ -131,8 +131,10 @@ try {
   assert.ok(fs.existsSync(path.join(repo, '.git')), 'the folder is a repo');
 
   // a prototype in the prototyping folder linking made, through + Board
-  const folder = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'folders.json'), 'utf8')).folders[0];
-  assert.strictEqual(folder?.kind, 'prototyping', 'linking made a prototyping folder');
+  const folder = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'folders.json'), 'utf8')).folders.find(
+    (f: { kind?: string }) => f.kind === 'prototyping',
+  );
+  assert.ok(folder, 'linking made a prototyping folder');
   await page.evaluate(id => window.__fenmyr.openHome(`folder:${id}`), folder.id);
   await page.click('#newBoard');
   await page.fill('#npName', 'Checkout');

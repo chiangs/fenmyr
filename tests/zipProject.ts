@@ -31,7 +31,7 @@ const dialog = await exportFrom(page, page.locator('#boards .node.project .fname
 assert.match(dialog.text, /Export “Acme”/, 'the dialog names the project');
 assert.match(
   dialog.text,
-  /1 project · 4 folders · 6 boards \(1 inside canvases\) · 1 video · about \d+ KB/,
+  /1 project · 5 folders · 6 boards \(1 inside canvases\) · 1 video · about \d+ KB/,
   'it counts what goes, the way the issue shows it',
 );
 assert.deepStrictEqual(
@@ -72,8 +72,9 @@ assert.deepStrictEqual(
     { id: 'f2', name: 'Drafts', project: 'p1', parent: 'f1' },
     { id: 'f3', name: 'Ideas', project: 'p1', parent: null },
     { id: 'f4', name: 'Protos', project: 'p1', parent: null },
+    { id: 'f6', name: 'Not synced', project: 'p1', parent: null },
   ],
-  'its folders, each in the one it was in, the prototyping one as an ordinary folder',
+  'its folders, each in the one it was in, the prototyping one and Not synced as ordinary folders',
 );
 assert.deepStrictEqual([...(Array.isArray(manifest.boards) ? manifest.boards : [])].sort(), [
   'r1',
@@ -121,7 +122,7 @@ await importFromHome(app, page, zipPath, 'Acme 2');
 await still(page);
 assert.match(
   await page.locator('#mSay').innerText(),
-  /^I added “Acme 2” with 4 folders and 6 boards ✦ The chats weren't in the zip\. The text of 1 vault note wasn't in the zip\.$/,
+  /^I added “Acme 2” with 5 folders and 6 boards ✦ The chats weren't in the zip\. The text of 1 vault note wasn't in the zip\.$/,
   'Myra says what came, and what did not',
 );
 const first = await stored(page);
@@ -136,17 +137,21 @@ assert.deepStrictEqual(
 assert.ok(!originals.has(acme2.id), 'under an id of its own');
 const folders2 = first.folders.filter(f => f.project === acme2.id);
 const folderNamed = (name: string) => folders2.find(f => f.name === name);
-assert.deepStrictEqual(folders2.map(f => f.name).sort(), ['Drafts', 'Ideas', 'Plans', 'Protos'], 'its four folders');
+assert.deepStrictEqual(
+  folders2.map(f => f.name).sort(),
+  ['Drafts', 'Ideas', 'Not synced', 'Plans', 'Protos'],
+  'its five folders',
+);
 assert.strictEqual(folderNamed('Drafts')?.parent, folderNamed('Plans')?.id, 'Drafts is still inside Plans');
 assert.deepStrictEqual(
   folders2.filter(f => f.name !== 'Drafts').map(f => f.parent ?? null),
-  [null, null, null],
+  [null, null, null, null],
   'and the others are at the top',
 );
 assert.deepStrictEqual(
   folders2.map(f => f.kind),
-  [undefined, undefined, undefined, undefined],
-  'the prototyping folder came as an ordinary one',
+  [undefined, undefined, undefined, undefined, undefined],
+  'the prototyping folder and Not synced came as ordinary ones',
 );
 for (const f of folders2) assert.ok(!originals.has(f.id), `${f.name} has an id of its own`);
 
@@ -242,7 +247,7 @@ const everyId = [...second.projects, ...mine(acme2), ...mine(acme3), ...readBoar
   String(x.id),
 );
 assert.strictEqual(new Set(everyId).size, everyId.length, 'no id is shared between the three');
-assert.strictEqual(mine(acme3).length, 4, 'with its own four folders');
+assert.strictEqual(mine(acme3).length, 5, 'with its own five folders');
 assert.strictEqual(
   fs.readdirSync(mediaDir).filter(n => n.endsWith('.webm')).length,
   3,

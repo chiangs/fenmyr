@@ -54,8 +54,8 @@ async function copyThing(kind: Kind, obj: Thing) {
           const copy: Folder = { id: uid(), name: above ? f.name : name, project, open: true },
             into = above ? above.id : parent;
           if (into) copy.parent = into;
-          // a copy of Not synced is an ordinary folder, since a project has only one
-          if (f.kind === 'prototyping') copy.kind = f.kind;
+          // a project has one Not synced, so a copy of it alone is an ordinary folder, and a copy of its project keeps it
+          if (f.kind === 'prototyping' || (kind === 'project' && f.kind === 'notSynced')) copy.kind = f.kind;
           appState.folders.push(copy);
           await saveLib();
           return copy;
