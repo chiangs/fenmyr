@@ -31,7 +31,8 @@ function atFiles(v: unknown, moved: { n: number }): unknown {
   );
 }
 
-function keepOriginal(file: string) {
+/** Keeps `file` as it is now in the originals folder, under its folder's name and the time, for ORIGINAL_DAYS. */
+export function keepOriginal(file: string) {
   const dir = path.join(P.originalsDir, path.basename(path.dirname(file))),
     stamp = new Date().toISOString().replace(/[:.]/g, '-'),
     copy = path.join(dir, `${path.basename(file, '.json')}.${stamp}.json`);
