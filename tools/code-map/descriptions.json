@@ -755,7 +755,7 @@
     "tests/boardEdits.ts": "Every fixture board comes back the same from its facts, so the merge built on them loses nothing it doesn't change (plain Node test).",
     "tests/boardMerge.ts": "The board merge's stories (moved and reworded, one field both ways, delete against change, lists, Unsorted, this computer's part) and random boards (plain Node test).",
     "tests/boardCopy.ts": "The repo's copy leaves out this computer's part, vault words and videos, its file is stable, the project file leaves out Not synced, and a commit's boards (plain Node test).",
-    "tests/boardHomeStore.ts": "Boards at their home on disk: each card round-trips the split, unknown fields survive, a move leaves one file and picture, a failed one loses nothing; the sweep, a pull, the watcher (Node).",
+    "tests/boardHomeStore.ts": "Boards at their home on disk: each card round-trips the split, unknown fields survive, a move leaves one file and picture, a failed one loses nothing; sweep, pull, watcher (Node).",
     "tests/boardsAside.ts": "A pull's boards aside: the app killed while git runs loses nothing not committed: the next start puts it back (Node).",
     "tests/boardHome.ts": "Where a board lives in every kind of place, when a marked folder acts as Not synced, and how stray marks are settled (plain Node test).",
     "tests/notSynced.ts": "A linked project's Not synced folder: linking makes it, first in the list and on Home, with only + and its whole name; it can't be renamed, dragged or deleted; prototypes stay out; one only.",

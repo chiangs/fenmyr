@@ -325,5 +325,23 @@ await c.check('a project that lets go of its repo gets its boards back whole; th
   assert.deepStrictEqual(everywhere('own.png').length, 2, 'its pictures come back too, as copies');
 });
 
+await c.check('a number JSON can’t hold reads back the same from either home', () => {
+  const odd = (id: string, folder: string | null) => ({
+    id,
+    v: 12,
+    name: id,
+    folder,
+    cards: [card('n', 'note', { x: Number.NaN, w: Number.POSITIVE_INFINITY })],
+  });
+  library(true);
+  storage.save(odd('oddRepo', 'f'));
+  storage.save(odd('oddHere', null));
+  assert.ok(fs.existsSync(inRepo('boards/oddRepo.json')) && fs.existsSync(path.join(P.boardsDir, 'oddHere.json')));
+  const cards = (id: string) => storage.load(id)?.cards;
+  assert.deepStrictEqual(cards('oddRepo'), cards('oddHere'));
+  const text = JSON.stringify(cards('oddRepo'));
+  assert.ok(text.includes('"w":0') && text.includes('"x":0'), text);
+});
+
 c.done();
 fs.rmSync(work, { recursive: true, force: true });
