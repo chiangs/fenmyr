@@ -1004,7 +1004,7 @@
     "tests/gridTile.ts": "Tests that the grid tile is whole device pixels at every zoom, density and Grid size, that 1x drawings sit on whole pixels, that the default draws as before, and how a saved size reads.",
     "tests/gridSize.ts": "Tests the Grid size slider in Settings: its presets and ticks, the keys and a drag redrawing the board's grid and the cursor preview, the saved size, and a saved size read back as the nearest preset.",
     "tests/glassFade.ts": "The glass surfaces that fade (pickers, Templates, the Pieces panel, Myra’s chat) fade their layers and content, not themselves: halfway the blur is live, and closed they draw nothing and pass clicks.",
-    "tests/glassContrast.ts": "Text and icons that paint on a glass surface stay at 4.5:1 and 3:1 in Clear and Lantern with their glass on, over the board and four card fills; the ground is checked against a painted pixel.",
+    "tests/glassContrast.ts": "Text and icons that paint on a glass surface stay at 4.5:1 and 3:1 in Default, Clear and Lantern with Glass chosen, over the board and four card fills; the ground is checked against a painted pixel.",
     "tests/headingGlass.ts": "The board heading is bare while nothing is under it and wears the panels' glass while a card is: the blur and fill layers fade in and out, and in Clear and a raised look the covered heading is opaque.",
     "tests/thisComputer.ts": "What stays on this computer is taken out of a board, a project and a folder, and nothing else is (plain Node test).",
     "tests/titleCoverSlow.ts": "The board heading follows every pan under a card and away on a page that draws four frames a second, since its check counts time, not frames.",
