@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Board, BoardSummary, Template } from '../shared/ops.ts';
@@ -9,7 +8,6 @@ import {
   boardDirs,
   boardFilesIn,
   fileIn,
-  findMedia,
   forgetLibrary,
   hereFile,
   inRepo,
@@ -28,7 +26,6 @@ import {
 import { rewatch } from './boardWatch.ts';
 import { thrownFields } from './callLog.ts';
 import { log } from './log.ts';
-import { MIME } from './mediaTypes.ts';
 import { originalsLeft, withPicturesMoved } from './oldPictures.ts';
 import P from './paths.ts';
 import { noteGone, projectsInStep, sweepRepoMedia } from './repoCopies.ts';
@@ -89,6 +86,12 @@ function summaryOf(file: string): BoardSummary | null {
   return row;
 }
 
+// Boards deleted while their repo's folder was away (a drive not plugged in, a folder renamed): their files are taken
+// away when it is back.
+const deletedAway = new Set<string>();
+// where each board was last seen, kept while its folder is away
+const lastSeen = new Map<string, string>();
+
 // Where each board's file is and how it sits, by id, for working out homes on each save without reading every board.
 // Kept up to date by Fenmyr's own saves and removals; forgotten when boards change from outside.
 let placed: Map<string, Entry> | null = null;
@@ -97,15 +100,27 @@ let placed: Map<string, Entry> | null = null;
 function scan(): { entry: Entry; row: BoardSummary }[] {
   const found: { entry: Entry; row: BoardSummary }[] = [],
     seen = new Set<string>();
+  let buried = false;
   for (const dir of boardDirs())
     for (const file of boardFilesIn(dir, false)) {
+      if (deletedAway.delete(file)) {
+        removeBoardFile(file);
+        noteGone(rootOf(file), path.basename(file, '.json'), 'deleted');
+        buried = true;
+        continue;
+      }
       seen.add(file);
       const row = summaryOf(file);
       if (row) found.push({ entry: { id: row.id, file, folder: row.folder, parent: row.parent }, row });
     }
   for (const f of summaries.keys()) if (!seen.has(f)) summaries.delete(f);
   placed = new Map();
-  for (const { entry } of found) if (!placed.has(entry.id)) placed.set(entry.id, entry);
+  for (const { entry } of found)
+    if (!placed.has(entry.id)) {
+      placed.set(entry.id, entry);
+      lastSeen.set(entry.id, entry.file);
+    }
+  if (buried) projectsInStep(library(), [...placed.values()]);
   return found;
 }
 function placements(): Map<string, Entry> {
@@ -184,6 +199,7 @@ export function save(board: unknown): true {
     now.file = fileIn(P.boardsDir, id);
     writeBoardFile(now.file, board);
   }
+  lastSeen.set(id, now.file);
   if (!was || where !== now.file || was.folder !== now.folder || was.parent !== now.parent) {
     settle();
     if (where && inRepo(where) && where !== now.file) sweepRepoMedia(rootOf(where));
@@ -191,18 +207,23 @@ export function save(board: unknown): true {
   return true;
 }
 export function remove(id: string): true {
-  const lib = library();
-  let left = false;
+  const lib = library(),
+    was = lastSeen.get(id);
+  let left = false,
+    found = false;
   for (const dir of boardDirs(lib)) {
     const file = fileIn(dir, id);
     if (!fs.existsSync(file)) continue;
     removeBoardFile(file);
+    found = true;
     if (!inRepo(file)) continue;
     noteGone(rootOf(file), id, 'deleted');
     sweepRepoMedia(rootOf(file));
     left = true;
   }
+  if (!found && was && inRepo(was) && !fs.existsSync(rootOf(was))) deletedAway.add(was);
   fs.rmSync(hereFile(id), { force: true });
+  lastSeen.delete(id);
   placements().delete(id);
   if (left) projectsInStep(lib, [...placements().values()]);
   return true;
@@ -243,70 +264,6 @@ export function saveFolders(f: unknown): true {
   return true;
 }
 
-// videos arrive in chunks and are served back through fenmyrmedia://, so big files never pass through JSON again
-export function mediaBegin(ext: string): string {
-  const clean = (ext || 'mp4').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 5) || 'mp4';
-  const name = `${crypto.randomUUID()}.${clean}`;
-  fs.writeFileSync(path.join(P.mediaDir, name), '');
-  return name;
-}
-export function mediaChunk(name: string, data: string): true {
-  const file = name.replace(/\//g, '');
-  if (!file || !data) throw new Error("Couldn't save that video.");
-  fs.appendFileSync(path.join(P.mediaDir, file), Buffer.from(data, 'base64'));
-  return true;
-}
-export const mediaEnd = (name: string) => `fenmyrmedia://media/${name.replace(/\//g, '')}`;
-
-// byte ranges, so videos can seek
-export function serveMedia(req: Request): Response {
-  const name = decodeURIComponent(new URL(req.url).pathname.split('/').pop() || ''),
-    f = findMedia(name);
-  let size = 0;
-  try {
-    if (f) size = fs.statSync(f).size;
-    // ignores on purpose: a file that can't be read has no size, which is the 404 just below
-  } catch {}
-  if (!f || !size) return new Response('not found', { status: 404 });
-  let start = 0,
-    end = size - 1,
-    partial = false;
-  const r = req.headers.get('range');
-  if (r?.startsWith('bytes=')) {
-    const [a = '', b = ''] = r.slice(6).split('-', 2);
-    partial = true;
-    if (!a && b)
-      start = Math.max(0, size - (Number(b) || 0)); // "bytes=-500": the last 500
-    else {
-      start = Number(a) || 0;
-      if (b) end = Math.min(Number(b), size - 1);
-    }
-  }
-  if (start > end) return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
-  const head: Record<string, string> = {
-    'Content-Type': MIME[path.extname(name).slice(1).toLowerCase()] || 'application/octet-stream',
-    'Content-Length': String(end - start + 1),
-    'Accept-Ranges': 'bytes',
-    'Access-Control-Allow-Origin': '*',
-  };
-  if (partial) head['Content-Range'] = `bytes ${start}-${end}/${size}`;
-  const file = fs.createReadStream(f, { start, end });
-  const chunks = file[Symbol.asyncIterator]();
-  const body = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      const { done, value } = await chunks.next();
-      if (done) controller.close();
-      else controller.enqueue(value);
-    },
-    cancel() {
-      file.destroy();
-    },
-  });
-  return new Response(body, {
-    status: partial ? 206 : 200,
-    headers: head,
-  });
-}
 // Removes the files nothing uses, except those written in the last two days. `keep` is what only the page knows of: the
 // cards last copied and the stamps on the wheel. It is asked for once, as the page starts, when there is nothing to undo.
 // Each linked repo's media folder is swept first, which sends what its boards no longer name back here to be judged.
@@ -323,12 +280,15 @@ export function sweepMedia(keep: readonly string[]) {
   // one unreadable file or folder could be the only one that names a file, so then nothing is deleted
   let used = keep.join('\n');
   // what a repo's boards name that the repo lacks is still needed here; what it has is the repo's, and goes from here
-  const wanted = new Set<string>();
+  const wanted = new Set<string>(),
+    inRepos = new Set<string>();
+  // what only the originals kept for 30 days name stays here unless a repo has it, where it is found as well
+  let kept = '';
   try {
     for (const dir of [P.boardsDir, P.templatesDir])
       for (const f of [...jsonFiles(dir), ...keptFiles(dir)]) used += fs.readFileSync(path.join(dir, f), 'utf8');
     for (const f of boardFilesIn(P.hereDir)) used += fs.readFileSync(f, 'utf8');
-    for (const f of originalsLeft()) used += fs.readFileSync(f, 'utf8');
+    for (const f of originalsLeft()) kept += fs.readFileSync(f, 'utf8');
     for (const root of roots) {
       // a repo folder that is away (a drive not plugged in) may name anything
       if (!fs.existsSync(root)) return;
@@ -340,13 +300,14 @@ export function sweepMedia(keep: readonly string[]) {
         if (!names) return;
         for (const n of names) if (!have.has(n)) wanted.add(n);
       }
+      for (const n of have) inRepos.add(n);
     }
   } catch {
     return;
   }
   const old = Date.now() - 2 * 86400 * 1000;
   for (const f of files)
-    if (!used.includes(f) && !wanted.has(f)) {
+    if (!used.includes(f) && !wanted.has(f) && (inRepos.has(f) || !kept.includes(f))) {
       try {
         const full = path.join(P.mediaDir, f);
         if (fs.statSync(full).mtimeMs < old) fs.rmSync(full);

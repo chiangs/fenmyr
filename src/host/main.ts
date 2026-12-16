@@ -17,6 +17,7 @@ import { protoHandlers } from './handlers/proto.ts';
 import { repoHandlers } from './handlers/repo.ts';
 import type { Handlers } from './handlers/types.ts';
 import { vaultHandlers } from './handlers/vault.ts';
+import { serveMedia } from './mediaServe.ts';
 import P from './paths.ts';
 import { limitPermissions } from './permissions.ts';
 import { PREVIEW_SCHEME, servePage } from './previewPages.ts';
@@ -203,7 +204,7 @@ app.whenReady().then(() => {
   fs.mkdirSync(P.templatesDir, { recursive: true });
   fs.mkdirSync(P.mediaDir, { recursive: true });
   Menu.setApplicationMenu(process.platform === 'darwin' ? macMenu() : null);
-  protocol.handle('fenmyrmedia', req => storage.serveMedia(req));
+  protocol.handle('fenmyrmedia', req => serveMedia(req));
   protocol.handle('fenmyrpreview', req => servePage(req));
   limitPermissions(session.defaultSession);
   // before the page lists them: a linked project's board saved before boards lived in its repo moves there now

@@ -107,13 +107,28 @@ function namedOutside(root: string): Set<string> | 'anything' {
   return out;
 }
 
+const sameBytes = (a: string, b: string) => {
+  try {
+    return fs.statSync(a).size === fs.statSync(b).size && fs.readFileSync(a).equals(fs.readFileSync(b));
+  } catch {
+    return false;
+  }
+};
+
 /** Puts each picture a repo board names into that repo when it isn't there yet: moved from Fenmyr's media folder when
- *  nothing else names it, copied when something does, since each repo has to be whole without the others. */
+ *  nothing else names it, copied when something does, since each repo has to be whole without the others. A copy left in
+ *  Fenmyr's folder beside one the repo has, as the copies before boards lived in repos left them, goes the same way. */
 export function gatherMedia(root: string, copy: Record<string, unknown>) {
   let outside: Set<string> | 'anything' | null = null;
   for (const name of mediaUsed([copy])) {
-    const to = path.join(repoMedia(root), name);
-    if (isFile(to)) continue;
+    const to = path.join(repoMedia(root), name),
+      here = path.join(P.mediaDir, name);
+    if (isFile(to)) {
+      if (!isFile(here)) continue;
+      outside ??= namedOutside(root);
+      if (outside !== 'anything' && !outside.has(name) && sameBytes(here, to)) fs.rmSync(here, { force: true });
+      continue;
+    }
     const from = findMedia(name);
     if (!from) continue;
     outside ??= namedOutside(root);

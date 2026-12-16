@@ -1,4 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { CDPSession } from 'playwright';
 import { bigBoard, everyOfflineCard } from './fixtures/boards.ts';
 import { launch, ROOT } from './support/launch.ts';
@@ -26,6 +29,22 @@ const RUNS = Number(process.env.PERF_RUNS ?? 5);
 // several times the cards of a big board in daily use, so a cost that grows with the board shows before anyone's board
 // reaches it; PERF_CARDS=n times another size, with a highlighter stroke for every five cards
 const CARDS = Number(process.env.PERF_CARDS ?? 1000);
+// PERF_LINKED=1 puts the big board in a project linked to a repo, so each save writes the repo's file
+const LINKED = process.env.PERF_LINKED === '1';
+
+function linkedData() {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-perf-')),
+    repo = path.join(data, 'repo');
+  execFileSync('git', ['init', '-q', '-b', 'main', repo]);
+  fs.mkdirSync(path.join(data, 'fenmyr'), { recursive: true });
+  const lib = {
+    projects: [{ id: 'perf', name: 'Perf', repo: { path: repo } }],
+    folders: [{ id: 'perfBig', name: 'Big', project: 'perf' }],
+    order: {},
+  };
+  fs.writeFileSync(path.join(data, 'fenmyr', 'folders.json'), JSON.stringify(lib));
+  return data;
+}
 
 async function metric(cdp: CDPSession, name: string) {
   const { metrics } = await cdp.send('Performance.getMetrics');
@@ -58,8 +77,9 @@ function pssMB(pid: number, workingSetKB: number) {
 
 async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
   // with highlighters on it: each blends with what is under it, which a board of notes alone doesn't measure
-  const big = bigBoard(CARDS, 10, Math.round(CARDS / 5));
-  const l = await launch({ dir, boards: [everyOfflineCard(), big, docBoard()], open: 'every', pageErrors });
+  const big = { ...bigBoard(CARDS, 10, Math.round(CARDS / 5)), ...(LINKED ? { folder: 'perfBig' } : {}) };
+  const data = LINKED ? linkedData() : undefined;
+  const l = await launch({ dir, boards: [everyOfflineCard(), big, docBoard()], open: 'every', pageErrors, data });
   const { page, app } = l;
   const cdp = await app.context().newCDPSession(page);
   await cdp.send('Performance.enable');
@@ -182,6 +202,7 @@ async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
   // is where a doc would get slower. A key typed into it is timed there too.
   const doc = await measureDoc(page, app, task);
   await l.close();
+  if (data) fs.rmSync(data, { recursive: true, force: true });
   return {
     ...doc,
     ...typing,

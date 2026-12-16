@@ -24,6 +24,7 @@ for (const [k, v] of Object.entries({ NAME: 'Test', EMAIL: 'test@example.com' })
 const storage = await import('../src/host/storage.ts');
 const { pullAfterRead } = await import('../src/host/repoRead.ts');
 const { watchBoards } = await import('../src/host/boardWatch.ts');
+const { moveFile } = await import('../src/host/boardPlaces.ts');
 const { default: P } = await import('../src/host/paths.ts');
 
 const repo = path.join(work, 'repo'),
@@ -168,6 +169,17 @@ await c.check('a board moved into Not synced comes back as one file, with the bo
   assert.deepStrictEqual(read(inRepo('project.json')).gone, {}, 'and back, it is no longer gone');
 });
 
+await c.check('a picture the repo has, left in Fenmyr’s folder too, goes from there when nothing else names it', () => {
+  // as the copies made before boards lived in their repo left them
+  picture('left.png');
+  fs.copyFileSync(path.join(P.mediaDir, 'left.png'), inRepo('media/left.png'));
+  storage.save(
+    mover('f', { cards: [card('l', 'image', { src: url('left.png') }), card('j', 'image', { src: url('both.png') })] }),
+  );
+  assert.deepStrictEqual(everywhere('left.png'), [inRepo('media/left.png')]);
+  assert.strictEqual(everywhere('both.png').length, 2, 'one a board in Fenmyr’s folder names stays in both');
+});
+
 await c.check('a move that fails part-way loses nothing, and the next settle finishes it', () => {
   // the old file can't be taken away: the board is in both places, then in one
   library(false);
@@ -198,6 +210,21 @@ await c.check('a move that fails part-way loses nothing, and the next settle fin
   storage.settle();
   assert.deepStrictEqual(everywhere('mover.json'), [path.join(P.hereDir, 'mover.json'), inRepo('boards/mover.json')]);
   assert.strictEqual(storage.load('mover')?.name, 'Waited');
+});
+
+await c.check('a picture moved to another drive is copied whole, then taken from where it was', () => {
+  const other = fs.existsSync('/dev/shm') ? fs.mkdtempSync('/dev/shm/fenmyr-home-') : null;
+  // with no second drive here, there is nothing to cross
+  if (!other || fs.statSync(other).dev === fs.statSync(work).dev) return;
+  try {
+    const from = path.join(other, 'far.png'),
+      to = path.join(work, 'moved', 'far.png');
+    fs.writeFileSync(from, 'far away');
+    moveFile(from, to);
+    assert.deepStrictEqual([fs.existsSync(from), fs.readFileSync(to, 'utf8')], [false, 'far away']);
+  } finally {
+    fs.rmSync(other, { recursive: true, force: true });
+  }
 });
 
 await c.check('the sweep keeps a picture only a repo board names, and takes away what no board does', () => {
@@ -267,6 +294,18 @@ await c.check('removing a board takes its file and this computer’s part, and s
   storage.remove('fresh');
   assert.deepStrictEqual(everywhere('fresh.json'), []);
   assert.strictEqual(read(inRepo('project.json')).gone.fresh, 'deleted');
+});
+
+await c.check('a board deleted while its repo’s folder is away is taken out when the folder is back', () => {
+  fs.renameSync(repo, `${repo}-away`);
+  try {
+    storage.remove('later');
+  } finally {
+    fs.renameSync(`${repo}-away`, repo);
+  }
+  assert.ok(!storage.list().some(b => b.id === 'later'));
+  assert.deepStrictEqual(everywhere('later.json'), []);
+  assert.strictEqual(read(inRepo('project.json')).gone.later, 'deleted');
 });
 
 await c.check('a project that lets go of its repo gets its boards back whole; the repo keeps its files', () => {

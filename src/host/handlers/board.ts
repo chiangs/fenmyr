@@ -1,6 +1,7 @@
 import { boardDirs } from '../boardPlaces.ts';
 import { zipExport, zipImport } from '../fenmyrZip.ts';
 import { keepMedia } from '../mediaKeep.ts';
+import { mediaBegin, mediaChunk, mediaEnd } from '../mediaServe.ts';
 import * as output from '../output.ts';
 import * as storage from '../storage.ts';
 import { isRecord, keptAside, need, text } from '../util.ts';
@@ -33,9 +34,9 @@ export const boardHandlers = {
     return output.saveFile(theWindow(), a);
   },
   docPDF: a => output.docPDF(theWindow(), a),
-  mediaBegin: a => storage.mediaBegin(text(a.ext)),
-  mediaChunk: a => storage.mediaChunk(need.id(a.name, 'media name'), need.text(a.data, 'data')),
-  mediaEnd: a => storage.mediaEnd(need.id(a.name, 'media name')),
+  mediaBegin: a => mediaBegin(text(a.ext)),
+  mediaChunk: a => mediaChunk(need.id(a.name, 'media name'), need.text(a.data, 'data')),
+  mediaEnd: a => mediaEnd(need.id(a.name, 'media name')),
   mediaKeep: a => keepMedia(need.text(a.data, 'data')),
   mediaSweep: a => {
     storage.sweepMedia(need.strings(a.keep, 'keep'));

@@ -73,6 +73,7 @@
     "src/host/models.ts": "The model providers Myra can run on: Claude Code's fixed model table, the check of a chosen model against it, and its command-line flags.",
     "src/host/net.ts": "Network fetches for the page: link previews, images and downloads.",
     "src/host/mediaKeep.ts": "Keeps a picture or a sound that comes as a data: URL as a file named by its content, checked before its address is given.",
+    "src/host/mediaServe.ts": "Takes a video in chunks into the media folder and serves every media file to the page through fenmyrmedia://, with byte ranges, from whichever home it is in.",
     "src/host/mediaTypes.ts": "The kinds of file the media folder holds: what each is served as, and the ending each is saved with.",
     "src/host/oldPictures.ts": "Moves the pictures an older board or template holds to files when it is read, and keeps the file as it was for 30 days.",
     "src/host/output.ts": "Getting things out: a picture or PDF of part of the board, a Word file, a doc as a paged PDF, and the save and open dialogs for a file or a zip.",

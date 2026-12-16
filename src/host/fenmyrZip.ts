@@ -26,8 +26,8 @@ import { HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
 import { findMedia } from './boardPlaces.ts';
 import { adoptMedia } from './mediaKeep.ts';
+import { mediaBegin, mediaEnd } from './mediaServe.ts';
 import P from './paths.ts';
-import * as storage from './storage.ts';
 import { isRecord, jsonSafe, text, type Untrusted } from './util.ts';
 
 // zip's sizes and offsets are 32 bits, and fflate writes no more
@@ -246,7 +246,7 @@ async function copyMedia(fh: Handle, entries: Entry[], listed: string[], size: n
     for (const old of new Set(listed)) {
       const e = have.get(old);
       if (!e) continue;
-      const name = storage.mediaBegin(path.extname(old).slice(1));
+      const name = mediaBegin(path.extname(old).slice(1));
       made.push(name);
       const hash = crypto.createHash('sha256');
       const out = await fs.promises.open(path.join(P.mediaDir, name), 'w');
@@ -260,7 +260,7 @@ async function copyMedia(fh: Handle, entries: Entry[], listed: string[], size: n
       }
       const kept = adoptMedia(name, old, hash.digest('hex'));
       if (kept.isNew) made.push(kept.name);
-      copies.set(old, storage.mediaEnd(kept.name));
+      copies.set(old, mediaEnd(kept.name));
     }
   } catch (err) {
     for (const name of made) fs.rmSync(path.join(P.mediaDir, name), { force: true });
