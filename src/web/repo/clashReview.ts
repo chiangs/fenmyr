@@ -100,7 +100,6 @@ function settle(done: KeptClash[], take: KeptClash[]) {
   if (!session.board.clashes.length) delete session.board.clashes;
   if (take.length) renderAll();
   save();
-  if (take.length) remember();
   paintBar();
   if (!$('clashReview').hidden) paintReview();
   if (!$('clashReview').hidden) $('crKeep').focus();

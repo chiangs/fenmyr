@@ -41,6 +41,12 @@ const board = {
       take: [{ path: ['card', 'n1', 'body'], was: 'here', now: 'there' }],
       when: at,
     },
+    {
+      kind: 'field',
+      at: ['card', 'n2', 'title'],
+      take: [{ path: ['card', 'n2', 'title'], was: 'Later', now: 'Later, there' }],
+      when: at,
+    },
     { kind: 'field', at: ['card', 'n2', 'x'], take: [{ path: ['card', 'n2', 'x'], was: 400, now: 900 }], when: at },
     { kind: 'droppedThere', at: ['card', 'n3'], take: [{ path: ['card', 'n3'], was: true, now: undefined }], when: at },
   ],
@@ -52,6 +58,11 @@ const cards = () =>
   page.evaluate(() =>
     (window.__fenmyr.curBoard()?.cards ?? []).map(c => [c.id, c.x, 'body' in c ? c.body : undefined] as const),
   );
+const titleOf = (id: string) =>
+  page.evaluate(id => {
+    const card = window.__fenmyr.curBoard()?.cards.find(c => c.id === id);
+    return card && 'title' in card ? card.title : undefined;
+  }, id);
 const press = async (selector: string) => {
   await page.click(selector);
   await quiet(page, { motion: false });
@@ -73,7 +84,7 @@ try {
     assert.ok(await shown('clashBar'));
     assert.strictEqual(
       await text('cbText'),
-      'The other computer changed this board too, on 16 Dec at 13:02. 3 changes need you.',
+      'The other computer changed this board too, on 16 Dec at 13:02. 4 changes need you.',
     );
     await shot('bar');
   });
@@ -83,20 +94,24 @@ try {
     assert.ok(await shown('clashReview'));
     assert.deepStrictEqual(
       [await text('crCount'), await text('crWhat'), await text('crOurs'), await text('crTheirs')],
-      ['1 of 3', '“Plan” · Body', 'here', 'there'],
+      ['1 of 4', '“Plan” · Body', 'here', 'there'],
     );
     assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'crKeep', 'the first choice has focus');
     await shot('review');
   });
 
-  await c.check('Take puts the other computer’s words in, and one Undo takes them back', async () => {
-    await press('#crTake');
+  await c.check('each Take puts the other computer’s words in as a step of its own', async () => {
+    await page.click('#crTake');
+    // the next at once, inside the time a change takes to settle into its undo step
+    await page.click('#crTake');
+    await quiet(page, { motion: false });
+    assert.strictEqual(await titleOf('n2'), 'Later, there');
     assert.deepStrictEqual(await cards(), [
       ['n1', 100, 'there'],
       ['n2', 400, 'two'],
       ['n3', 700, 'three'],
     ]);
-    assert.deepStrictEqual([await text('crCount'), await text('crWhat')], ['1 of 2', '“Later” · Place']);
+    assert.deepStrictEqual([await text('crCount'), await text('crWhat')], ['1 of 2', '“Later, there” · Place']);
     assert.ok(!(await shown('crSides')), 'a place has no words to show');
     await page.keyboard.press('Escape');
     await quiet(page, { motion: false });
@@ -109,7 +124,14 @@ try {
     await page.locator('#cards').click({ position: { x: 5, y: 5 }, force: true });
     await page.keyboard.press('Control+z');
     await quiet(page, { motion: false });
-    assert.strictEqual((await cards())[0]?.[2], 'here', 'Undo puts this computer’s words back');
+    assert.deepStrictEqual(
+      [await titleOf('n2'), (await cards())[0]?.[2]],
+      ['Later', 'there'],
+      'one Undo takes back only the last choice',
+    );
+    await page.keyboard.press('Control+z');
+    await quiet(page, { motion: false });
+    assert.strictEqual((await cards())[0]?.[2], 'here', 'and the next, the one before');
     assert.strictEqual(
       await text('cbText'),
       'The other computer changed this board too, on 16 Dec at 13:02. 2 changes need you.',
