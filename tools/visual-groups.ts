@@ -8,6 +8,7 @@ import { richNotes } from '../tests/fixtures/boards.ts';
 import { settle } from '../tests/support/launch.ts';
 import { split } from './test-parts.ts';
 import { CHANNEL_GROUPS } from './visual-channels.ts';
+import { CLASH_GROUPS } from './visual-clash.ts';
 import { DOC_GROUPS } from './visual-docs.ts';
 import { GUIDES_GROUPS } from './visual-guides.ts';
 import { HOME_EMPTY_GROUPS } from './visual-homeempty.ts';
@@ -194,6 +195,7 @@ export const GROUPS: Record<string, Group> = {
   ...SKETCH_GROUPS,
   ...TOOL_GROUPS,
   ...WHISPER_GROUPS,
+  ...CLASH_GROUPS,
 };
 
 export const shotFile = (group: string, state: string) => `${group === 'light' ? '' : `${group}-`}${state}.png`;

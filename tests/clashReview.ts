@@ -1,0 +1,174 @@
+// The review of what the other computer changed on a board too (#518), in the app, from a board that keeps clashes: the
+// bar says how many, Review takes them one at a time in words, Take is one Undo step, Keep drops the clash, Remove takes
+// a card the other computer removed, Later hides the bar until the board opens again, and the board is saved without
+// them once all are done.
+import assert from 'node:assert';
+import { checks } from './support/checks.ts';
+import { launch } from './support/launch.ts';
+import { quiet } from './support/settled.ts';
+
+const l = await launch({});
+const { page } = l;
+const shots = process.env.CLASH_SHOTS;
+
+const note = (id: string, x: number, ord: string, title: string, body: string) => ({
+  id,
+  type: 'note',
+  x,
+  y: 120,
+  w: 220,
+  h: 140,
+  ord,
+  title,
+  body,
+});
+// in this computer's time, as the bar shows it
+const at = new Date(2026, 11, 16, 13, 2).getTime();
+const board = {
+  id: 'clashed',
+  name: 'Clashed',
+  cards: [
+    note('n1', 100, 'a1', 'Plan', 'here'),
+    note('n2', 400, 'a2', 'Later', 'two'),
+    note('n3', 700, 'a3', 'Gone', 'three'),
+  ],
+  wires: [],
+  tray: [],
+  clashes: [
+    {
+      kind: 'field',
+      at: ['card', 'n1', 'body'],
+      take: [{ path: ['card', 'n1', 'body'], was: 'here', now: 'there' }],
+      when: at,
+    },
+    { kind: 'field', at: ['card', 'n2', 'x'], take: [{ path: ['card', 'n2', 'x'], was: 400, now: 900 }], when: at },
+    { kind: 'droppedThere', at: ['card', 'n3'], take: [{ path: ['card', 'n3'], was: true, now: undefined }], when: at },
+  ],
+};
+
+const text = (id: string) => page.evaluate(id => document.getElementById(id)?.textContent ?? '', id);
+const shown = (id: string) => page.evaluate(id => document.getElementById(id)?.hidden === false, id);
+const cards = () =>
+  page.evaluate(() =>
+    (window.__fenmyr.curBoard()?.cards ?? []).map(c => [c.id, c.x, 'body' in c ? c.body : undefined] as const),
+  );
+const press = async (selector: string) => {
+  await page.click(selector);
+  await quiet(page, { motion: false });
+};
+const shot = async (name: string) => {
+  if (shots) await page.screenshot({ path: `${shots}/${name}.png` });
+};
+
+const c = checks();
+try {
+  await page.evaluate(async b => {
+    await window.Fenmyr.save(JSON.parse(b));
+    await window.__fenmyr.refreshBoards();
+    await window.__fenmyr.openBoard('clashed');
+  }, JSON.stringify(board));
+  await quiet(page, { motion: false });
+
+  await c.check('the bar says how many changes need a look, and when they came', async () => {
+    assert.ok(await shown('clashBar'));
+    assert.strictEqual(
+      await text('cbText'),
+      'The other computer changed this board too, on 16 Dec at 13:02. 3 changes need you.',
+    );
+    await shot('bar');
+  });
+
+  await c.check('Review takes them one at a time, in words, with each side', async () => {
+    await press('#cbReview');
+    assert.ok(await shown('clashReview'));
+    assert.deepStrictEqual(
+      [await text('crCount'), await text('crWhat'), await text('crOurs'), await text('crTheirs')],
+      ['1 of 3', '“Plan” · Body', 'here', 'there'],
+    );
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'crKeep', 'the first choice has focus');
+    await shot('review');
+  });
+
+  await c.check('Take puts the other computer’s words in, and one Undo takes them back', async () => {
+    await press('#crTake');
+    assert.deepStrictEqual(await cards(), [
+      ['n1', 100, 'there'],
+      ['n2', 400, 'two'],
+      ['n3', 700, 'three'],
+    ]);
+    assert.deepStrictEqual([await text('crCount'), await text('crWhat')], ['1 of 2', '“Later” · Place']);
+    assert.ok(!(await shown('crSides')), 'a place has no words to show');
+    await page.keyboard.press('Escape');
+    await quiet(page, { motion: false });
+    assert.ok(!(await shown('clashReview')), 'Esc closes the review');
+    assert.strictEqual(
+      await page.evaluate(() => document.activeElement?.id),
+      'cbReview',
+      'and focus goes back to Review',
+    );
+    await page.locator('#cards').click({ position: { x: 5, y: 5 }, force: true });
+    await page.keyboard.press('Control+z');
+    await quiet(page, { motion: false });
+    assert.strictEqual((await cards())[0]?.[2], 'here', 'Undo puts this computer’s words back');
+    assert.strictEqual(
+      await text('cbText'),
+      'The other computer changed this board too, on 16 Dec at 13:02. 2 changes need you.',
+    );
+  });
+
+  await c.check(
+    'Keep leaves this computer’s place, and Remove takes away the card the other computer removed',
+    async () => {
+      await press('#cbReview');
+      await press('#crShow');
+      const picked = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('#cards .sel')].map(e => e.dataset.id),
+      );
+      assert.deepStrictEqual(picked, ['n2'], 'Show on board picks it');
+      await press('#crKeep');
+      assert.deepStrictEqual(
+        [await text('crCount'), await text('crWhat'), await text('crKeep'), await text('crTake')],
+        ['1 of 1', '“Gone”', 'Keep it', 'Remove it'],
+      );
+      await press('#crTake');
+      assert.deepStrictEqual(await cards(), [
+        ['n1', 100, 'here'],
+        ['n2', 400, 'two'],
+      ]);
+      assert.ok(!(await shown('clashReview')) && !(await shown('clashBar')), 'with none left, both go');
+      const saved = await page.evaluate(async () => (await window.Fenmyr.load('clashed'))?.clashes);
+      assert.strictEqual(saved, undefined, 'and the board is saved without them');
+    },
+  );
+
+  await c.check('Later hides the bar until the board opens again', async () => {
+    await page.evaluate(async b => {
+      await window.__fenmyr.openBoard('other');
+      await window.Fenmyr.save(JSON.parse(b));
+      await window.__fenmyr.openBoard('clashed');
+    }, JSON.stringify(board));
+    await quiet(page, { motion: false });
+    await press('#cbLater');
+    assert.ok(!(await shown('clashBar')));
+    await page.evaluate(async () => {
+      await window.__fenmyr.openBoard('other');
+      await window.__fenmyr.openBoard('clashed');
+    });
+    await quiet(page, { motion: false });
+    assert.ok(await shown('clashBar'));
+  });
+
+  await c.check('Keep this computer’s for all drops every one in one press', async () => {
+    await press('#cbReview');
+    await press('[data-cr="keepAll"]');
+    assert.ok(!(await shown('clashBar')));
+    assert.deepStrictEqual(await cards(), [
+      ['n1', 100, 'here'],
+      ['n2', 400, 'two'],
+      ['n3', 700, 'three'],
+    ]);
+  });
+} finally {
+  await l.close();
+}
+c.done();

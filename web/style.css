@@ -2069,6 +2069,34 @@ body.phone .ub-link { display: none; }
 .upbar.low { top: 84px; }
 html.native .upbar.low { top: 80px; }
 
+/* what the other computer changed on this board too: a bar under the board's name, and the review that opens under it */
+.upbar.clashbar { top: 68px; animation: none; }
+.clash-review { position: absolute; z-index: 12; top: 118px; left: 50%; translate: -50% 0; width: min(460px, calc(100% - 32px)); padding: 14px 16px 12px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); color: var(--ink); box-shadow: 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); font: 500 13px/1.4 var(--font); }
+.clash-review[hidden] { display: none; }
+.cr-top { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
+.cr-count { margin-right: auto; }
+.cr-count { font: 600 10.5px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+.cr-x { width: 28px; height: 28px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; color: var(--ink-soft); font-size: 17px; line-height: 1; cursor: pointer; }
+.cr-x:hover { background: var(--blush); color: var(--ink); }
+.cr-what { margin: 0; font: 700 15px/1.3 var(--font); overflow-wrap: anywhere; }
+.cr-how { margin: 2px 0 10px; color: var(--ink-soft); }
+.cr-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.cr-sides[hidden] { display: none; }
+.cr-side { padding: 8px 10px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--inset); min-width: 0; }
+.cr-side h3 { margin: 0 0 4px; font: 600 10.5px/1.2 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.cr-words { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: auto; }
+.cr-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.clash-review button { font: inherit; cursor: pointer; }
+.cr-choice { padding: 8px 12px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--lit-bg); color: var(--ink); font-weight: 600; }
+.cr-choice:hover { background: var(--lit-hover-bg); }
+.cr-show { padding: 6px 10px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; color: var(--ink); }
+.cr-show:hover { background: var(--blush); }
+.cr-all { display: flex; flex-wrap: wrap; gap: 2px; margin: 8px -10px -4px; }
+.cr-all[hidden] { display: none; }
+.cr-all .ub-link { border: 0; border-radius: var(--pill-r); corner-shape: squircle; }
+body.clean .clash-review, body.exporting .clash-review, .stage.doc-open .clash-review { display: none; }
+body.phone .clash-review { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); }
+
 /* a font picked for board text: everything inside the card wears it (icons keep theirs) */
 .card.has-font, .card.has-font *:not(svg):not(svg *) { font-family: var(--cf), var(--font), system-ui !important; }
 .sb-font { display: inline-flex; align-items: center; gap: 6px; max-width: 150px; }

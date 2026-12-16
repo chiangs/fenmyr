@@ -1,0 +1,147 @@
+// The review of what the other computer changed on this board too (#518). A bar over the board says how many clashes it
+// keeps, and Review opens a panel under it that takes them one at a time: what each is about, the words on each side,
+// and the two choices. Taking the other computer's version is this computer's own edit, one Undo step; keeping this
+// computer's drops the clash. A board the other computer took away is asked about elsewhere.
+import { editBoard } from '../../shared/boardEdits.ts';
+import type { KeptClash } from '../../shared/clashes.ts';
+import { clashWords } from '../../shared/clashWords.ts';
+import { fit } from '../canvas/handles.ts';
+import { renderAll } from '../canvas/render.ts';
+import { selectOnly } from '../canvas/selection.ts';
+import { $ } from '../core/dom.ts';
+import { remember, save, whenSaved } from '../core/history.ts';
+import { session } from '../core/state.ts';
+import { whenOpened } from '../library/openBoard.ts';
+
+// the clashes the review takes, in the order the board keeps them
+const waiting = (): KeptClash[] => (session.board.clashes ?? []).filter(c => c.kind !== 'removedThere');
+
+// the clashes Later put off, by board and what they were then, so a read that brings more shows the bar again
+let later = '';
+const laterKey = () => `${session.board.id}|${JSON.stringify(waiting().map(c => [c.at, c.when]))}`;
+
+const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }),
+  TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const when = (t: number) => (t ? `, on ${DAY.format(t)} at ${TIME.format(t)}` : '');
+
+function paintBar() {
+  const list = waiting(),
+    bar = $('clashBar');
+  bar.hidden = !list.length || later === laterKey();
+  if (bar.hidden) {
+    if (!list.length) closeReview();
+    return;
+  }
+  const newest = Math.max(...list.map(c => c.when)),
+    need = list.length === 1 ? '1 change needs you' : `${list.length} changes need you`;
+  $('cbText').textContent = `The other computer changed this board too${when(newest)}. ${need}.`;
+}
+
+// the one the panel shows, by its place in the list
+let at = 0;
+
+function paintReview() {
+  const list = waiting(),
+    clash = list[Math.min(at, list.length - 1)];
+  if (!clash) return closeReview();
+  at = list.indexOf(clash);
+  const words = clashWords(session.board, clash),
+    sides = words.ours !== undefined || words.theirs !== undefined;
+  $('crCount').textContent = `${at + 1} of ${list.length}`;
+  $('crWhat').textContent = words.what;
+  $('crHow').textContent = words.how;
+  $('crSides').hidden = !sides;
+  $('crOurs').textContent = words.ours || 'Empty';
+  $('crTheirs').textContent = words.theirs || 'Empty';
+  $('crKeep').textContent = words.keep;
+  $('crTake').textContent = words.take;
+  $('crShow').hidden = !cardsOf([clash]).length;
+  $('crAll').hidden = list.length < 2;
+}
+
+function openReview() {
+  at = 0;
+  $('clashReview').hidden = false;
+  $('cbReview').setAttribute('aria-expanded', 'true');
+  paintReview();
+  $('crKeep').focus();
+}
+
+function closeReview() {
+  const panel = $('clashReview');
+  if (panel.hidden) return;
+  const inside = panel.contains(document.activeElement);
+  panel.hidden = true;
+  $('cbReview').setAttribute('aria-expanded', 'false');
+  if (inside && !$('clashBar').hidden) $('cbReview').focus();
+}
+
+// the cards on this board a clash is about
+const cardsOf = (list: KeptClash[]) => {
+  const ids = new Set(list.flatMap(c => (c.at[0] === 'wire' || c.at[0] === 'board' ? [] : [c.at[1]]))),
+    cards = session.board.cards.filter(c => ids.has(c.id));
+  return cards;
+};
+
+// Settles `done`: the other computer's version taken for those in `take`, as one step, and all of them dropped.
+function settle(done: KeptClash[], take: KeptClash[]) {
+  const gone = new Set(done);
+  if (take.length) {
+    remember();
+    Object.assign(
+      session.board,
+      editBoard(
+        session.board,
+        take.flatMap(c => c.take),
+      ),
+    );
+  }
+  session.board.clashes = (session.board.clashes ?? []).filter(c => !gone.has(c));
+  if (!session.board.clashes.length) delete session.board.clashes;
+  if (take.length) renderAll();
+  save();
+  if (take.length) remember();
+  paintBar();
+  if (!$('clashReview').hidden) paintReview();
+  if (!$('clashReview').hidden) $('crKeep').focus();
+}
+
+const current = () => waiting()[at];
+
+function act(what: string) {
+  const clash = current();
+  if (what === 'keep' && clash) settle([clash], []);
+  else if (what === 'take' && clash) settle([clash], [clash]);
+  else if (what === 'keepAll') settle(waiting(), []);
+  else if (what === 'takeAll') settle(waiting(), waiting());
+  else if (what === 'show' && clash) {
+    const cards = cardsOf([clash]);
+    selectOnly(cards.map(c => c.id));
+    fit(cards);
+  } else if (what === 'close') closeReview();
+}
+
+/** The bar follows the open board's clashes: drawn when a board opens and after each change to it. */
+export function initClashReview() {
+  whenOpened(() => {
+    later = '';
+    closeReview();
+    paintBar();
+  });
+  whenSaved(paintBar);
+  $('cbReview').addEventListener('click', () => ($('clashReview').hidden ? openReview() : closeReview()));
+  $('cbLater').addEventListener('click', () => {
+    later = laterKey();
+    closeReview();
+    paintBar();
+  });
+  $('clashReview').addEventListener('click', e => {
+    const button = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-cr]') : null;
+    if (button?.dataset.cr) act(button.dataset.cr);
+  });
+  $('clashReview').addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    closeReview();
+  });
+}
