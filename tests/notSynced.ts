@@ -1,7 +1,8 @@
 // A linked project's Not synced folder (#518), in the app: linking makes it, first in the project in the board list and
 // on Home; it keeps its name and its place, so pointing at it shows only + with its whole name, and its menu has no
 // Rename, Move to or Delete; a plain board and a folder go in, a prototype board is refused with the reason and Move to
-// doesn't offer it; a folder dropped on the project leaves it first; and reading the library again never makes a second.
+// doesn't offer it; a folder dropped on the project leaves it first; and reading the library gives a project linked
+// without one its folder, and never a second.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -182,19 +183,35 @@ try {
     assert.deepStrictEqual(await sidebarFolders(), ['Not synced', 'Ideas', 'Older', 'Prototypes']);
   });
 
-  await c.check('reading the library again, twice, keeps one Not synced', async () => {
-    const id = nsId();
-    for (let i = 0; i < 2; i++) {
-      await page.reload();
-      await page.waitForFunction(() => window.__fenmyr?.curBoard() && document.querySelector('#boards .node.folder'));
-      await quiet(page, { motion: false });
-    }
-    assert.deepStrictEqual(
-      notSynced().map(f => f.id),
-      [id],
-    );
-    assert.strictEqual((await sidebarFolders())[0], 'Not synced');
-  });
+  await c.check(
+    'reading the library gives a project linked without one its Not synced, and twice makes no second',
+    async () => {
+      const id = nsId(),
+        other = path.join(work, 'garden');
+      fs.mkdirSync(other);
+      // a project linked by a build before Not synced, or on another computer
+      await page.evaluate(async other => {
+        const lib = await window.Fenmyr.folders();
+        if (typeof lib !== 'object' || lib === null || !('projects' in lib) || !Array.isArray(lib.projects)) return;
+        lib.projects.push({ id: 'p2', name: 'Garden', repo: { path: other } });
+        await window.Fenmyr.saveFolders(lib);
+      }, other);
+      for (let i = 0; i < 2; i++) {
+        await page.reload();
+        await page.waitForFunction(() => window.__fenmyr?.curBoard() && document.querySelector('#boards .node.folder'));
+        await quiet(page, { motion: false });
+      }
+      assert.deepStrictEqual(
+        notSynced().map(f => [f.project, f.name]),
+        [
+          ['p1', 'Not synced'],
+          ['p2', 'Not synced'],
+        ],
+      );
+      assert.strictEqual(nsId(), id, 'the one it had stays');
+      assert.strictEqual((await sidebarFolders())[0], 'Not synced');
+    },
+  );
 } finally {
   await l.close();
   c.done();
