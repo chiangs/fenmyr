@@ -14,6 +14,8 @@ const HANDLE: Record<string, string> = {
   'clear-light': '#370900',
   'polar-night-dark': '#006151',
   'lantern-dark': '#754700',
+  'fog-light': '#7c4200',
+  'fog-dark': '#7c4200',
 };
 
 const OFF_NEED = 3;
