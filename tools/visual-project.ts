@@ -78,6 +78,16 @@ const tickOff: Step = async page => {
   await page.locator('#rowMenu .rm-q').waitFor();
 };
 
+// the tooltip of the mark after the project's name, pointed at; a base whose mark has none shows the board
+const repoTip: Step = async page => {
+  await board(page);
+  await page.hover('#boards .repo-mark');
+  await page.waitForFunction(() => {
+    const mark = document.querySelector('#boards .repo-mark');
+    return !mark?.hasAttribute('data-tip') || getComputedStyle(mark, '::after').opacity === '1';
+  });
+};
+
 const states: [string, Step][] = [
   ['board', board],
   ['home', home('project:vp')],
@@ -86,8 +96,17 @@ const states: [string, Step][] = [
   ['tick-locked', tickLocked],
   ['tick-ask', tickAsk],
   ['tick-off', tickOff],
+  ['repo-tip', repoTip],
 ];
 export const PROJECT_GROUPS: Record<string, Group> = {
   'project-git': { proto: true, width: 1440, states },
-  'project-git-dark': { proto: true, width: 1440, settings: { theme: 'dark' }, states: [['board', board]] },
+  'project-git-dark': {
+    proto: true,
+    width: 1440,
+    settings: { theme: 'dark' },
+    states: [
+      ['board', board],
+      ['repo-tip', repoTip],
+    ],
+  },
 };

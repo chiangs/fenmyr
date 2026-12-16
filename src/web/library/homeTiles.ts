@@ -79,19 +79,27 @@ export function tile(
   return t;
 }
 
+/** Puts a mark on the line of a card's name, right after it. */
+export function afterName(t: HTMLElement, mark: HTMLElement) {
+  const name = child(t, '.tile-meta b');
+  if (!name.parentElement?.matches('.tile-name')) {
+    const row = document.createElement('span');
+    row.className = 'tile-name';
+    name.replaceWith(row);
+    row.append(name);
+  }
+  name.after(mark);
+}
+
 /** The sign after a project's name that it has a repo. It says nothing about what waits there, as the sidebar's does. */
 export function markLinked(t: HTMLElement, root: string) {
-  const name = child(t, '.tile-meta b'),
-    row = document.createElement('span'),
-    sign = document.createElement('span');
-  row.className = 'tile-name';
+  const sign = document.createElement('span');
   sign.className = 'tile-repo';
-  sign.title = `Linked to the repo ${root.split('/').pop() ?? root}`;
+  sign.dataset.tip = `Linked to the repo ${root.split('/').pop() ?? root}`;
   sign.setAttribute('role', 'img');
-  sign.setAttribute('aria-label', sign.title);
+  sign.setAttribute('aria-label', sign.dataset.tip);
   sign.innerHTML = Icon('git-branch', { size: 13 });
-  name.replaceWith(row);
-  row.append(name, sign);
+  afterName(t, sign);
 }
 
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;

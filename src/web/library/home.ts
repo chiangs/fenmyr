@@ -11,8 +11,9 @@ import { exitDraw } from '../tools/draw.ts';
 import { stopPlacing } from '../tools/place.ts';
 import { child, esc } from '../ui/dom.ts';
 import { removeOnOutsidePress } from '../ui/popover.ts';
+import { boardClashMark, idsUnder, waitingAmong } from './clashMark.ts';
 import { createFolder, currentPlace } from './create.ts';
-import { ago, EMPTY_LINE, markLinked, mini, miniCache, plural, tile } from './homeTiles.ts';
+import { afterName, ago, EMPTY_LINE, markLinked, mini, miniCache, plural, tile } from './homeTiles.ts';
 import { draggable, dropZone, inlineRename, nestBoard } from './nesting.ts';
 import { openNewProject } from './newProject.ts';
 import { openBoard } from './openBoard.ts';
@@ -114,11 +115,14 @@ export function renderHome(): void {
   };
   const projectTile = (pp: Project) => {
     const fs = foldersIn(pp.id),
-      nb = fs.reduce((n, x) => n + boardsUnder(x), 0);
+      nb = fs.reduce((n, x) => n + boardsUnder(x), 0),
+      // boards with changes from the other computer to review, which the project's line counts
+      waiting = waitingAmong(idsUnder(fs)),
+      need = waiting ? ` · ${waiting} ${waiting === 1 ? 'needs' : 'need'} a look` : '';
     const t = tile(
       'project',
       pp,
-      `${plural(fs.length, 'folder')} · ${plural(nb, 'board')}`,
+      `${plural(fs.length, 'folder')} · ${plural(nb, 'board')}${need}`,
       () => openHome(`project:${pp.id}`),
       [['ren', 'Rename', '✎']],
     );
@@ -229,6 +233,15 @@ export function renderHome(): void {
       [['ren', 'Rename', '✎']],
     );
     child(t, '[data-a="ren"]').onclick = () => inlineRename(child(t, '.tile-meta b'), b, v => renameBoard(b, v));
+    afterName(
+      t,
+      boardClashMark(b.id, id =>
+        openBoard(id).then(opened => {
+          if (opened) closeHome();
+          return opened;
+        }),
+      ),
+    );
     void mini(b.id).then(svg => {
       child(t, '.tile-art').innerHTML = svg || '<em>empty board</em>';
     });

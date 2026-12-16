@@ -70,14 +70,20 @@ const marks = () =>
     [...document.querySelectorAll<HTMLElement>('#boards .node.project')].map(p => [
       p.querySelector('.fname')?.textContent,
       [...p.querySelectorAll<HTMLElement>('.repo-mark')]
-        .map(m => (m.checkVisibility() ? m.title.replace('. Open the git bar', '') : ''))
+        .map(m =>
+          m.checkVisibility()
+            ? (m.dataset.tip ?? '')
+                .replace('Waiting in this project’s repo\n', '')
+                .replace('. Click to open the git bar.', '')
+            : '',
+        )
         .join(),
     ]),
   );
 const marked = (project: string, words: string) =>
   page
     .locator('#boards .node.project', { hasText: project })
-    .locator(`.repo-mark[title="${words}. Open the git bar"]`)
+    .locator(`.repo-mark[aria-label="Waiting in this project’s repo: ${words}. Click to open the git bar."]`)
     .waitFor();
 const shown = () => page.evaluate(() => document.getElementById('prGit')?.checkVisibility() ?? false);
 const open = async (id: string) => {
@@ -192,29 +198,35 @@ try {
 
   await c.check('another project’s branch never shows while this one’s is read', async () => {
     git(garden, 'switch', '-qc', 'spring');
-    await open('plan');
-    await state(/Project/);
-    await page.evaluate(() => {
-      const seen: string[] = [];
-      Reflect.set(window, '__branches', seen);
-      const bar = document.getElementById('prGit');
-      const look = () => {
-        if (bar?.checkVisibility()) seen.push(bar.querySelector('.pg-branch')?.textContent ?? '');
-      };
-      // after the board is swapped, whatever the bar shows is a claim about the new board's project
-      const real = window.Fenmyr.gitStatus;
-      window.Fenmyr.gitStatus = async root => {
-        look();
-        const s = await real(root);
-        look();
-        return s;
-      };
-    });
-    await open('beds');
-    await page.locator('#prGit.on .pg-branch', { hasText: 'spring' }).waitFor();
-    const seen = await page.evaluate(() => Reflect.get(window, '__branches'));
-    assert(Array.isArray(seen) && !seen.includes('main'), `the bar showed ${JSON.stringify(seen)}`);
-    git(garden, 'switch', '-q', 'main');
+    try {
+      await open('plan');
+      await state(/Project/);
+      // this board's own reads answered first, so what the spy below sees is about the next board
+      await quiet(page);
+      await page.evaluate(() => {
+        const seen: string[] = [];
+        Reflect.set(window, '__branches', seen);
+        const bar = document.getElementById('prGit');
+        const look = () => {
+          if (bar?.checkVisibility()) seen.push(bar.querySelector('.pg-branch')?.textContent ?? '');
+        };
+        // after the board is swapped, whatever the bar shows is a claim about the new board's project
+        const real = window.Fenmyr.gitStatus;
+        window.Fenmyr.gitStatus = async root => {
+          look();
+          const s = await real(root);
+          look();
+          return s;
+        };
+      });
+      await open('beds');
+      await page.locator('#prGit.on .pg-branch', { hasText: 'spring' }).waitFor();
+      const seen = await page.evaluate(() => Reflect.get(window, '__branches'));
+      assert(Array.isArray(seen) && !seen.includes('main'), `the bar showed ${JSON.stringify(seen)}`);
+    } finally {
+      // the checks after this one read Garden on main
+      git(garden, 'switch', '-q', 'main');
+    }
   });
 
   await c.check('every hour each linked project is checked against GitHub, whichever board is open', async () => {
@@ -266,7 +278,7 @@ try {
     write(repo, 'prototypes/design.md', 'Rounder.\n');
     await open('plan');
     await comeBack();
-    await page.locator('#boards .repo-mark[title^="1 file to commit"]').waitFor();
+    await page.locator('#boards .repo-mark[aria-label^="Waiting in this project’s repo: 1 file to commit"]').waitFor();
     await page.click('#mcClose');
     await still(page);
     assert.equal(await shown(), true, 'the closed chat keeps its bar');

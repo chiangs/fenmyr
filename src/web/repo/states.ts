@@ -81,8 +81,9 @@ function waiting(root: string) {
 function paint(el: HTMLElement) {
   const words = waiting(el.dataset.root ?? '');
   el.hidden = !words;
-  el.title = `${words}. Open the git bar`;
-  el.setAttribute('aria-label', el.title);
+  // what the mark means, then what waits
+  el.dataset.tip = `Waiting in this project’s repo\n${words}. Click to open the git bar.`;
+  el.setAttribute('aria-label', `Waiting in this project’s repo: ${words}. Click to open the git bar.`);
 }
 
 function paintMarks() {
@@ -94,7 +95,9 @@ function paintMarks() {
 export function repoMark(root: string, open: () => void) {
   const el = document.createElement('button');
   el.type = 'button';
+  // the board list is at the window's left edge, so the tooltip runs right from the mark
   el.className = 'repo-mark';
+  el.dataset.tipAt = 'below-start';
   el.dataset.root = root;
   el.onclick = e => {
     e.stopPropagation();
