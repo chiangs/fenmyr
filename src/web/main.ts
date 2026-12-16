@@ -65,6 +65,7 @@ import { initGuessPut } from './proto/guessPut.ts';
 import { initSpecCard } from './proto/specCard.ts';
 import { initTriesPut } from './proto/triesPut.ts';
 import { initGitBar } from './repo/gitbar.ts';
+import { initReadIn } from './repo/readIn.ts';
 import { initSync } from './repo/sync.ts';
 import { initSelbar } from './selbar/selbar.ts';
 import { initAbout } from './settings/about.ts';
@@ -146,6 +147,7 @@ const STEPS: Step[] = [
   ['chat', initChat],
   ['git bar', initGitBar],
   ['project repos', initSync],
+  ['reading in from other computers', initReadIn],
   ['vibe offer', initVibeNudge],
   ['due reminders', initDueReminders],
   ['greeting', initGreeting],
