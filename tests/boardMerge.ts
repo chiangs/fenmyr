@@ -328,7 +328,7 @@ await c.check('a whole board: new there, removed there, removed here', () => {
 let seed = 7;
 const rand = (n: number) => {
   seed = (seed * 1103515245 + 12345) % 2147483648;
-  return seed % n;
+  return Math.floor(seed / 65536) % n;
 };
 const KEYS = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'];
 function randomly(b: Board, who: string) {

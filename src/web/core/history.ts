@@ -1,3 +1,4 @@
+import { type Edit, editBoard } from '../../shared/boardEdits.ts';
 import { check } from '../../shared/boardInvariants.ts';
 import { syncBoardTags } from '../../shared/boardTags.ts';
 import { shareStrings } from '../../shared/changes.ts';
@@ -35,8 +36,16 @@ export function layoutOnSave(fn: () => void) {
 }
 
 // ---------- undo / redo: a snapshot of the board after each change settles ----------
-let past: string[] = [];
-let future: string[] = [];
+// Each step holds the edits from another computer that had landed when it was taken (`mark`, a place in `landed`). Undo
+// and Redo put a step back with the ones that landed since, so they move only this computer's own changes (#518).
+type Step = { st: string; mark: number };
+let past: Step[] = [];
+let future: Step[] = [];
+let landed: Edit[] = [];
+const top = () => past[past.length - 1]?.st;
+const step = (st: string): Step => ({ st, mark: landed.length });
+// the parts of a board a step holds; another computer's edit to anything else, such as the name, is never undone here
+const IN_STEP = new Set(['cards', 'wires', 'tray', 'trayWires', 'palette']);
 let restoring = false;
 let visitStep: string | undefined;
 let revision = 0;
@@ -54,8 +63,8 @@ const stateOf = () =>
 export function remember() {
   if (restoring || !session.board) return;
   const st = stateOf();
-  if (past[past.length - 1] !== st) {
-    past.push(st);
+  if (top() !== st) {
+    past.push(step(st));
     if (past.length > 80) past.shift();
     future = [];
   }
@@ -70,8 +79,8 @@ export function visitChange(first: boolean, change: () => void) {
   if (first) visitStep = undefined;
   change();
   const st = stateOf();
-  if (visitStep !== undefined && past[past.length - 1] === visitStep) past.pop();
-  visitStep = past[past.length - 1] === st ? undefined : st; // a value typed back to where it was leaves no step
+  if (visitStep !== undefined && top() === visitStep) past.pop();
+  visitStep = top() === st ? undefined : st; // a value typed back to where it was leaves no step
   remember();
 }
 
@@ -84,7 +93,8 @@ export function joinLast() {
 }
 
 export function resetHistory() {
-  past = session.board ? [stateOf()] : [];
+  landed = [];
+  past = session.board ? [step(stateOf())] : [];
   future = [];
 }
 
@@ -95,7 +105,24 @@ export function dropHistory() {
   snapT = undefined;
   past = [];
   future = [];
+  landed = [];
   visitStep = undefined;
+}
+
+/** Another computer's edits land on the open board. They are no step of their own: the change this computer was making is
+ *  taken as its step first, and every step back and forward takes the edits when it is put back. `redraw` runs once the
+ *  board holds them, before the save. */
+export function takeEdits(edits: readonly Edit[], redraw: () => void) {
+  if (!session.board || !edits.length) return;
+  clearTimeout(snapT);
+  remember();
+  Object.assign(session.board, editBoard(session.board, edits));
+  landed = [...landed, ...edits.filter(e => e.path[0] !== 'board' || IN_STEP.has(e.path[1] ?? ''))];
+  const now = past.pop();
+  if (now) past.push(step(stateOf()));
+  visitStep = undefined;
+  redraw();
+  save();
 }
 
 /** Puts the board back a step (-1) or forward one (1) and saves it. `redraw` runs once the board holds that step, before
@@ -107,11 +134,14 @@ export function restoreStep(dir: -1 | 1, redraw: () => void) {
   const moved = dir < 0 ? past.pop() : future.pop();
   if (moved === undefined) return true;
   (dir < 0 ? future : past).push(moved);
-  const st = JSON.parse(past[past.length - 1] ?? '{}');
+  const to = past[past.length - 1],
+    st = editBoard(JSON.parse(to?.st ?? '{}'), landed.slice(to?.mark ?? landed.length));
   shareStrings(st, session.board);
   restoring = true;
   Object.assign(session.board, st);
   if (!st.trayWires) delete session.board.trayWires;
+  // the step as it is now, with what landed since it was taken
+  if (to) past[past.length - 1] = step(stateOf());
   session.sel.clear();
   session.selWire = null;
   redraw();
