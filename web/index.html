@@ -119,6 +119,16 @@
 
   <!-- a quiet bar when there's a new version: it never pops up or interrupts, it just waits here until you want it -->
   <div class="upbar" id="upBar" hidden><span class="ub-spark">✦</span><span class="ub-text" id="ubText">A new Fenmyr is ready</span><button class="ub-yes" id="ubYes" type="button" hidden>Yes, automatically</button><button class="ub-link" id="ubNo" type="button" hidden>I’ll do it myself</button><button class="ub-link" id="ubNotes" type="button">What’s new</button><button class="ub-go" id="ubGo" type="button">Update now</button><button class="ub-x" id="ubX" type="button" aria-label="Hide until the next version">×</button></div>
+  <!-- what the other computer changed on this board too (#518): a bar, and the review that opens under it -->
+  <div class="upbar clashbar" id="clashBar" role="status" hidden><span class="ub-text" id="cbText"></span><button class="ub-go" id="cbReview" type="button" aria-expanded="false" aria-controls="clashReview">Review</button><button class="ub-link" id="cbLater" type="button">Later</button></div>
+  <div class="clash-review" id="clashReview" role="dialog" aria-labelledby="crWhat" aria-describedby="crHow" hidden>
+    <div class="cr-top"><span class="cr-count" id="crCount"></span><button class="cr-show" id="crShow" type="button" data-cr="show">Show on board</button><button class="cr-x" type="button" data-cr="close" aria-label="Close the review">×</button></div>
+    <h2 class="cr-what" id="crWhat"></h2>
+    <p class="cr-how" id="crHow"></p>
+    <div class="cr-sides" id="crSides"><section class="cr-side"><h3>This computer</h3><p class="cr-words" id="crOurs"></p></section><section class="cr-side"><h3>The other computer</h3><p class="cr-words" id="crTheirs"></p></section></div>
+    <div class="cr-acts"><button class="cr-choice" id="crKeep" type="button" data-cr="keep"></button><button class="cr-choice" id="crTake" type="button" data-cr="take"></button></div>
+    <div class="cr-all" id="crAll"><button class="ub-link" type="button" data-cr="keepAll">Keep this computer’s for all</button><button class="ub-link" type="button" data-cr="takeAll">Take the other computer’s for all</button></div>
+  </div>
   <header class="top vitre">
     <nav class="crumbs" id="crumbs"></nav>
     <input class="board-name" id="boardName" spellcheck="false" aria-label="Board name">

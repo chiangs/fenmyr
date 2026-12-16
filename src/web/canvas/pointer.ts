@@ -108,7 +108,7 @@ export function initPointer() {
     if (
       closestTo(
         e.target,
-        '.card:not(.section), .tools, .tray, .myra, .top, .capture, .side, .keys, .cpop, .home, .selbar, .docview, .hub, .sheet',
+        '.card:not(.section), .tools, .tray, .myra, .top, .capture, .side, .keys, .cpop, .home, .selbar, .docview, .hub, .sheet, .upbar, .clash-review',
       )
     )
       return;

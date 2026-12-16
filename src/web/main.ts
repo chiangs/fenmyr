@@ -64,6 +64,7 @@ import { initGapPut } from './proto/gapPut.ts';
 import { initGuessPut } from './proto/guessPut.ts';
 import { initSpecCard } from './proto/specCard.ts';
 import { initTriesPut } from './proto/triesPut.ts';
+import { initClashReview } from './repo/clashReview.ts';
 import { initGitBar } from './repo/gitbar.ts';
 import { initReadIn } from './repo/readIn.ts';
 import { initSync } from './repo/sync.ts';
@@ -148,6 +149,7 @@ const STEPS: Step[] = [
   ['git bar', initGitBar],
   ['project repos', initSync],
   ['reading in from other computers', initReadIn],
+  ['the review of clashes', initClashReview],
   ['vibe offer', initVibeNudge],
   ['due reminders', initDueReminders],
   ['greeting', initGreeting],
