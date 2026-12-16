@@ -885,6 +885,7 @@
     "tests/myraHeldProps.ts": "Checks Myra’s palette, magnifying glass and clipboard follow what the person holds, work wins over them, and on a phone the chat’s header shows her.",
     "tests/myraWireframeProps.ts": "Checks Myra holds a hammer while the screen tool is in hand, strikes as a screen lands, and holds a ruler while the Pieces picker is open.",
     "tests/trayNote.ts": "Tests in the app that pictures landing after a board switch go to their board's Unsorted and the status line names the board.",
+    "tests/undoElsewhere.ts": "Undo moves only this computer's own changes: another computer's edit landing on the open board is no step, and Undo and Redo keep it.",
     "tests/unsortedWish.ts": "A dragged Unsorted height comes back when the open chat closes or the window grows again after trimming it.",
     "tests/myraBubble.ts": "Her bubbles wear her light shade in every look, with Follow Caelestia and calmest on; what is inside reads on it, yours stays apart in light, and a new colour repaints a shown bubble.",
     "tests/myraCorner.ts": "The sharp corner of Myra's chat bubble is its top left, pointing up at her, yours stays at the bottom right, and her bubble by the dock keeps all four corners round.",
