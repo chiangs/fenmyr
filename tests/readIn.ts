@@ -2,7 +2,7 @@
 // does, rewords a card, adds a board with a picture in a new folder and a prototyping folder of its own, and pushes:
 // coming into the project reads them in, and this computer's prototype board moves into the one both keep.
 // Then this computer moves a card while the other rewords again and pushes: Pull reads in first, the open board keeps
-// the move and takes the words, and Undo takes back only the move.
+// the move and takes the words, and Undo takes back only the move. What comes in while someone types waits for them.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -66,7 +66,21 @@ const otherPushes = (files: Record<string, string>, message: string) => {
 };
 const copy = (b: Item) => copyText(boardCopy(b));
 
-const l = await launch({});
+// the hourly fetch, run when the test says an hour has passed
+const HOURLY = () => {
+  const real = window.setInterval.bind(window),
+    hourly: (() => void)[] = [];
+  Reflect.set(window, '__hourly', hourly);
+  Reflect.set(window, 'setInterval', (run: () => void, ms?: number) => {
+    if (ms === 60 * 60 * 1000) hourly.push(run);
+    return real(run, ms);
+  });
+};
+const l = await launch({
+  prepare: async context => {
+    await context.addInitScript(HOURLY);
+  },
+});
 const { page } = l;
 const myra = () =>
   page.evaluate(() =>
@@ -222,6 +236,39 @@ try {
   await page.keyboard.press('Control+z');
   await quiet(page, { motion: false });
   assert.deepStrictEqual(await open(), { x: 100, text: 'two, again' }, 'Undo takes back only this computer’s move');
+
+  // what comes in while a person types on the board waits for them to leave the text, then lands around what they typed
+  await page.locator('#cards [data-id="n1"] .note-body').dblclick();
+  await page.keyboard.type(' typed');
+  otherPushes(
+    {
+      'fenmyr/boards/mine.json': copy({
+        ...mine,
+        cards: [note('n1', 100, 'a1', 'one'), note('n2', 400, 'a2', 'third')],
+      }),
+    },
+    'Third',
+  );
+  await page.evaluate(() => {
+    for (const run of Reflect.get(window, '__hourly')) run();
+  });
+  await until(
+    async () => git(repo, 'rev-parse', 'origin/main') === git(github, 'rev-parse', 'main'),
+    'the hourly fetch reached GitHub',
+  );
+  await quiet(page, { motion: false });
+  assert.strictEqual((await open()).text, 'two, again', 'nothing lands while the person types');
+  assert.ok(
+    await page.evaluate(() => document.activeElement?.closest('#cards [data-id="n1"]') !== null),
+    'and the caret stays where they type',
+  );
+  await page.keyboard.press('Escape');
+  await until(async () => (await open()).text === 'third', 'it lands once they leave the text');
+  const typed = await page.evaluate(() => {
+    const n1 = window.__fenmyr.curBoard()?.cards.find(c => c.id === 'n1');
+    return n1 && 'body' in n1 ? n1.body : undefined;
+  });
+  assert.strictEqual(typed, ' typed', 'and what they typed stays');
   console.log('READ IN OK');
 } finally {
   await l.close();

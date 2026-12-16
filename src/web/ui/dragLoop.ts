@@ -13,6 +13,13 @@ type Hooks = {
   capture?: Element;
 };
 
+// the drags running now, and what waits for them all to end
+const live = new Set<AbortSignal>();
+let waiting: (() => void)[] = [];
+
+/** Resolves once no drag is running, so a change made from elsewhere doesn't move what is held. */
+export const dragsDone = () => (live.size ? new Promise<void>(done => waiting.push(done)) : Promise.resolve());
+
 /**
  * Follows the pointer that `start` belongs to until it is let go or cancelled. Listens on the window in the capture phase,
  * so no other handler can stop the end from arriving. Returns a stop that ends it without calling `end`.
@@ -20,6 +27,14 @@ type Hooks = {
 export function dragLoop(start: PointerEvent, { move, end, capture }: Hooks): () => void {
   const loop = new AbortController(),
     opts = { capture: true, signal: loop.signal };
+  live.add(loop.signal);
+  loop.signal.addEventListener('abort', () => {
+    live.delete(loop.signal);
+    if (live.size) return;
+    const then = waiting;
+    waiting = [];
+    for (const done of then) done();
+  });
   const mine = (e: Event): e is PointerEvent => e instanceof PointerEvent && e.pointerId === start.pointerId;
   const finish = (how: DragEnd) => (e: Event) => {
     if (!mine(e) || loop.signal.aborted) return;

@@ -14,6 +14,8 @@ import { appState, session } from '../core/state.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
 import { saveLib } from '../library/tree.ts';
 import { say } from '../myra/say.ts';
+import { isTyping } from '../ui/dom.ts';
+import { dragsDone } from '../ui/dragLoop.ts';
 import { renderPalette } from '../ui/palette.ts';
 import type { RepoPlace } from './codeFolder.ts';
 import { readsInWith } from './sync.ts';
@@ -78,7 +80,28 @@ const redraw = () => {
   renderPalette();
 };
 
+// text on the board: a note, a card's name or a doc open over it
+const boardText = (el: EventTarget | null) =>
+  isTyping(el) && el instanceof Element && el.closest('#cards, #docview') !== null;
+
+// Edits land on the open board between a person's gestures, never during one: drawing the board again would take a
+// held card or the caret away. They wait for the drag to end and for the text to lose focus.
+async function handsOff() {
+  await dragsDone();
+  if (!boardText(document.activeElement)) return;
+  await new Promise<void>(done => {
+    const left = (e: FocusEvent) => {
+      if (boardText(e.relatedTarget)) return;
+      removeEventListener('focusout', left, true);
+      done();
+    };
+    addEventListener('focusout', left, true);
+  });
+  await dragsDone();
+}
+
 async function boardFrom(id: string, base: unknown, theirs: unknown, out: ReadIn) {
+  if (session.board?.id === id) await handsOff();
   const open = session.board?.id === id ? session.board : null,
     ours = open ?? (await Fenmyr.load(id).catch(() => null)),
     m = mergeBoards(asBoard(base), ours, asBoard(theirs));
