@@ -54,7 +54,8 @@ async function copyThing(kind: Kind, obj: Thing) {
           const copy: Folder = { id: uid(), name: above ? f.name : name, project, open: true },
             into = above ? above.id : parent;
           if (into) copy.parent = into;
-          if (f.kind) copy.kind = f.kind;
+          // a copy of Not synced is an ordinary folder, since a project has only one
+          if (f.kind === 'prototyping') copy.kind = f.kind;
           appState.folders.push(copy);
           await saveLib();
           return copy;

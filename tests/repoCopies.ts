@@ -1,6 +1,7 @@
-// The copies a project keeps in its repo follow the boards (#518): ticking a folder writes its boards, their inner
-// boards and their pictures; a save updates a copy a moment later and an unchanged one is left alone; moving, unticking
-// and deleting take a copy out and say why; a missing repo folder is left alone. The host's own files, no window.
+// The copies a project keeps in its repo follow the boards (#518): every board of a linked project but those in its Not
+// synced folder is written, with its inner boards and pictures; a save updates a copy a moment later and an unchanged
+// one is left alone; moving into Not synced, at any depth, and deleting take a copy out and say why; a missing repo
+// folder is left alone. The host's own files, no window.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -24,16 +25,17 @@ fs.writeFileSync(path.join(P.mediaDir, 'abc.png'), 'picture');
 const inRepo = (rel: string) => path.join(repo, rel);
 const has = (rel: string) => fs.existsSync(inRepo(rel));
 const read = (rel: string) => JSON.parse(fs.readFileSync(inRepo(rel), 'utf8'));
-const project = (tick: boolean | undefined, repoPath = repo) => ({
+const project = (repoPath = repo) => ({
   projects: [{ id: 'p', name: 'P', repo: { path: repoPath } }],
   folders: [
-    { id: 'f', name: 'F', project: 'p', ...(tick === undefined ? {} : { repo: tick }) },
-    { id: 'g', name: 'G', project: 'p' },
+    { id: 'f', name: 'F', project: 'p' },
+    { id: 'ns', name: 'Not synced', project: 'p', kind: 'notSynced' },
+    { id: 'h', name: 'H', project: 'p', parent: 'ns' },
   ],
-  order: { f: ['b1'] },
+  order: { f: ['b1'], ns: ['b2'] },
 });
-const library = (tick: boolean | undefined, repoPath?: string) => {
-  storage.saveFolders(project(tick, repoPath));
+const library = (repoPath?: string) => {
+  storage.saveFolders(project(repoPath));
   libraryChanged();
   flushCopies();
 };
@@ -44,23 +46,26 @@ const board = (id: string, more: Record<string, unknown>) => {
 const picture = { id: 'i', type: 'image', x: 0, y: 0, w: 1, h: 1, src: 'fenmyrmedia://media/abc.png' };
 
 const c = checks();
-await c.check('with nothing ticked, the repo gets nothing', () => {
-  library(undefined);
-  board('b1', { folder: 'f', cards: [picture] });
-  board('c1', { parent: 'b1' });
-  board('b2', { folder: 'g' });
+await c.check('boards in Not synced, or in a folder inside it, stay out of the repo', () => {
+  library();
+  board('b1', { folder: 'ns', cards: [picture] });
+  board('c1', { parent: 'b1', folder: 'f' });
+  board('b2', { folder: 'h' });
   flushCopies();
   assert(!has('fenmyr'), 'no fenmyr folder');
 });
-await c.check('ticking a folder writes its boards, the boards inside them and their pictures', () => {
-  library(true);
+await c.check('a board moved out of Not synced is written, with the boards inside it and their pictures', () => {
+  board('b1', { folder: 'f', cards: [picture] });
+  flushCopies();
   assert.deepStrictEqual(fs.readdirSync(inRepo('fenmyr/boards')).sort(), ['b1.json', 'c1.json']);
   assert.strictEqual(fs.readFileSync(inRepo('fenmyr/media/abc.png'), 'utf8'), 'picture');
   assert(!('chat' in read('fenmyr/boards/b1.json')), 'without this computer’s part');
   assert.deepStrictEqual(
     read('fenmyr/project.json').folders.map((f: { id: string }) => f.id),
     ['f'],
+    'Not synced and what it holds are this computer’s',
   );
+  assert.deepStrictEqual(read('fenmyr/project.json').order, { f: ['b1'] });
 });
 await c.check('a save reaches the copy a moment later, and a save that changes nothing writes nothing', () => {
   board('b1', { folder: 'f', name: 'Renamed', cards: [picture] });
@@ -72,12 +77,12 @@ await c.check('a save reaches the copy a moment later, and a save that changes n
   flushCopies();
   assert.strictEqual(fs.statSync(inRepo('fenmyr/boards/b1.json')).mtimeMs, at);
 });
-await c.check('a board moved out takes the boards inside it and its pictures, as unticked', () => {
-  board('b1', { folder: 'g', name: 'Renamed', cards: [picture] });
+await c.check('a board moved into Not synced takes the boards inside it and its pictures, and says so', () => {
+  board('b1', { folder: 'ns', name: 'Renamed', cards: [picture] });
   flushCopies();
   assert(!has('fenmyr/boards/b1.json') && !has('fenmyr/boards/c1.json'));
   assert(!has('fenmyr/media/abc.png'), 'no copy holds the picture now');
-  assert.deepStrictEqual(read('fenmyr/project.json').gone, { b1: 'unticked', c1: 'unticked' });
+  assert.deepStrictEqual(read('fenmyr/project.json').gone, { b1: 'notSynced', c1: 'notSynced' });
 });
 await c.check('back in, it is no longer gone', () => {
   board('b1', { folder: 'f', name: 'Renamed', cards: [picture] });
@@ -92,13 +97,14 @@ await c.check('a deleted board’s copy leaves as deleted', () => {
   assert(!has('fenmyr/boards/c1.json'));
   assert.deepStrictEqual(read('fenmyr/project.json').gone, { c1: 'deleted' });
 });
-await c.check('unticking takes every copy out', () => {
-  library(false);
+await c.check('a board moved into a folder inside Not synced leaves as well', () => {
+  board('b1', { folder: 'h', name: 'Renamed', cards: [picture] });
+  flushCopies();
   assert.deepStrictEqual(fs.readdirSync(inRepo('fenmyr/boards')), []);
-  assert.deepStrictEqual(read('fenmyr/project.json').gone, { b1: 'unticked', c1: 'deleted' });
+  assert.deepStrictEqual(read('fenmyr/project.json').gone, { b1: 'notSynced', c1: 'deleted' });
 });
 await c.check('a board not opened since pictures became files has them as files in the repo', () => {
-  library(true);
+  library();
   const old = `data:image/png;base64,${Buffer.from('an old picture').toString('base64')}`;
   fs.writeFileSync(
     path.join(P.boardsDir, 'old.json'),
@@ -113,7 +119,7 @@ await c.check('a board not opened since pictures became files has them as files 
 });
 await c.check('a repo folder that is gone is left alone, and nothing throws', () => {
   const gone = path.join(work, 'moved-away');
-  assert.doesNotThrow(() => library(true, gone));
+  assert.doesNotThrow(() => library(gone));
   assert(!fs.existsSync(gone));
 });
 c.done();

@@ -1,3 +1,4 @@
+import { lackingNotSynced, NOT_SYNCED } from '../../shared/boardHome.ts';
 import type { Folder, Project, StoredBoard } from '../../shared/model.ts';
 import type { BoardSummary } from '../../shared/ops.ts';
 import { placeBoard, placeFolder } from '../../shared/placement.ts';
@@ -68,10 +69,22 @@ export const hasParent = (f: Folder) => !!f.parent && appState.folders.some(x =>
 
 export const subFolders = (fid: string) => appState.folders.filter(f => f.parent === fid);
 
+// Folders have no order of their own, so they go as they were made, after Not synced, which is always first
+const notSyncedFirst = (a: Folder, b: Folder) => Number(b.kind === 'notSynced') - Number(a.kind === 'notSynced');
 export const foldersIn = (pid: string | null) =>
-  appState.folders.filter(
-    f => !hasParent(f) && (f.project || null) === pid && (pid === null || appState.projects.some(p => p.id === pid)),
-  );
+  appState.folders
+    .filter(
+      f => !hasParent(f) && (f.project || null) === pid && (pid === null || appState.projects.some(p => p.id === pid)),
+    )
+    .sort(notSyncedFirst);
+
+/** Gives each linked project that has none its Not synced folder, for the caller to save. True when one was made. */
+export function giveNotSynced() {
+  const lacking = lackingNotSynced(appState);
+  for (const p of lacking)
+    appState.folders.push({ id: uid(), name: NOT_SYNCED, project: p.id, kind: 'notSynced', open: false });
+  return lacking.length > 0;
+}
 
 export const looseFolders = () =>
   appState.folders.filter(f => !hasParent(f) && (!f.project || !appState.projects.some(p => p.id === f.project)));

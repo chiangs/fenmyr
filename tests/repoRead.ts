@@ -79,7 +79,7 @@ push(
 execFileSync('git', ['clone', '-q', remote, here]);
 storage.saveFolders({
   projects: [{ id: 'p', name: 'P', repo: { path: here } }],
-  folders: [{ id: 'f', name: 'F', project: 'p', repo: true }],
+  folders: [{ id: 'f', name: 'F', project: 'p' }],
   order: { f: ['y'] },
 });
 storage.save(yWas);
@@ -141,7 +141,7 @@ await c.check('until it has read the repo, this computer leaves another computer
   run(here, 'clean', '-fdq', '--', 'fenmyr');
   storage.saveFolders({
     projects: [{ id: 'p', name: 'P', repo: { path: here } }],
-    folders: [{ id: 'f', name: 'F', project: 'p', repo: true }],
+    folders: [{ id: 'f', name: 'F', project: 'p' }],
     order: { f: ['y'] },
   });
   libraryChanged();

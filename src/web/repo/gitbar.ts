@@ -1,4 +1,5 @@
-import { boardCount, boardKeptIn } from '../../shared/boardCopy.ts';
+import { boardCount } from '../../shared/boardCopy.ts';
+import { homeOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
 import type { GitChange, GitStatus } from '../../shared/ops.ts';
 import { BOARD_COPIES, githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
@@ -51,10 +52,10 @@ function changesOf(changed: GitChange[], isPrototype: boolean) {
 
 // whether the boards in view go in the repo, for the count's tip
 function boardsKept() {
-  if (homeAt) return 'Boards go in the repo when their folder is kept there.';
+  if (homeAt) return 'Boards go in the repo, except those in Not synced.';
   const lib = { projects: appState.projects, folders: appState.folders },
     id = session.board?.id ?? '';
-  return boardKeptIn(lib, appState.boardList, id)
+  return homeOf(lib, appState.boardList, id).kind === 'repo'
     ? 'This board is kept in the repo.'
     : 'This board is kept on this computer, not in the repo.';
 }

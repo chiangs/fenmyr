@@ -179,7 +179,7 @@ try {
     write(repo, app, component('Two'));
     await home('project:p1');
     await state(/^Project: 1 file not committed/);
-    assert.match((await tip()) ?? '', /Boards go in the repo when their folder is kept there\.$/);
+    assert.match((await tip()) ?? '', /Boards go in the repo, except those in Not synced\.$/);
     await home('all');
     await page.waitForFunction(() => !document.getElementById('prGit')?.checkVisibility());
     await home('folder:f1');

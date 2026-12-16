@@ -1,4 +1,4 @@
-// The app keeps a ticked folder's boards in the project's repo (#518): at start, on a save and on a delete, through the
+// The app keeps a linked project's boards in its repo (#518): at start, on a save and on a delete, through the
 // host's own calls. What the copies hold, and every way one leaves, is in tests/repoCopies.ts.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
@@ -17,7 +17,7 @@ fs.writeFileSync(
   path.join(data, 'fenmyr', 'folders.json'),
   JSON.stringify({
     projects: [{ id: 'p', name: 'P', repo: { path: repo } }],
-    folders: [{ id: 'f', name: 'F', project: 'p', repo: true }],
+    folders: [{ id: 'f', name: 'F', project: 'p' }],
     order: {},
   }),
 );
@@ -40,7 +40,7 @@ const copy = (id: string) => {
 };
 const c = checks();
 
-await c.check('at start, the ticked folder’s board is in the repo', async () => {
+await c.check('at start, the project’s board is in the repo', async () => {
   await eventually(() => copy('kept')?.name, 'Kept', { label: 'the copy is written' });
   assert.strictEqual(copy('other'), null);
 });

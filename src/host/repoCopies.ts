@@ -1,11 +1,12 @@
-// Keeps the copies of the boards a project keeps in its repo in step with the boards themselves (#518, boardCopy.ts):
-// a board in a ticked folder has its copy in fenmyr/boards/, the pictures it holds in fenmyr/media/, and
+// Keeps the copies of the boards a project keeps in its repo in step with the boards themselves (#518, boardHome.ts):
+// a board of a linked project outside its Not synced folder has its copy in fenmyr/boards/, the pictures it holds in fenmyr/media/, and
 // fenmyr/project.json says how they sit and which copies left. Kept up to date as boards save, so git's status, the
 // bar and a commit see a changed board as a changed file. Nothing here commits or pushes, and nothing here may fail a
 // board's own save: a repo folder that is missing or can't be written is logged and tried again on the next change.
 import fs from 'node:fs';
 import path from 'node:path';
-import { boardCopy, boardKeptIn, copyText, type ProjectFile, projectFile } from '../shared/boardCopy.ts';
+import { boardCopy, copyText, goneFrom, type ProjectFile, projectFile } from '../shared/boardCopy.ts';
+import { inRepoOf } from '../shared/boardHome.ts';
 import { mediaUsed } from '../shared/fenmyrStrip.ts';
 import { type Project, parseLibrary } from '../shared/model.ts';
 import { BOARD_COPIES, boardFile, mediaFile } from '../shared/repos.ts';
@@ -40,7 +41,7 @@ export function boardChanged(id: string) {
   for (const p of linked(parseLibrary(storage.folders()))) later(p.id, new Set([id]));
 }
 
-/** The folders, their ticks or a project's repo changed: every linked project is looked at whole. */
+/** The folders or a project's repo changed: every linked project is looked at whole. */
 export function libraryChanged() {
   for (const p of linked(parseLibrary(storage.folders()))) later(p.id, 'all');
 }
@@ -86,11 +87,8 @@ const copiesIn = (root: string) => {
 };
 
 function goneIn(root: string): Gone {
-  const file = readJSONKeeping(path.join(root, BOARD_COPIES.project)),
-    gone = isRecord(file) && isRecord(file.gone) ? file.gone : {};
-  return Object.fromEntries(
-    Object.entries(gone).flatMap(([id, why]) => (why === 'unticked' || why === 'deleted' ? [[id, why]] : [])),
-  );
+  const file = readJSONKeeping(path.join(root, BOARD_COPIES.project));
+  return goneFrom(isRecord(file) && isRecord(file.gone) ? file.gone : {});
 }
 
 // a board and the boards inside it, which go where it goes
@@ -113,7 +111,7 @@ function keepInStep(project: Project, root: string, lib: Library, boards: Board[
   // Until this computer has read the repo in, a copy of a board it doesn't have, and a folder it doesn't know, are another
   // computer's: they stay as they are, unless a change here names the board.
   const read = readAt(root) !== undefined,
-    kept = new Set(boards.filter(b => boardKeptIn(lib, boards, b.id)?.id === project.id).map(b => b.id)),
+    kept = new Set(boards.filter(b => inRepoOf(lib, boards, b.id, project.id)).map(b => b.id)),
     present = new Set(copiesIn(root)),
     gone = goneIn(root),
     ids = which === 'all' ? new Set([...kept, ...present]) : withInside(which, boards);
@@ -136,7 +134,7 @@ function keepInStep(project: Project, root: string, lib: Library, boards: Board[
     } else if (present.has(id) && (which !== 'all' || read || boards.some(b => b.id === id))) {
       fs.rmSync(file, { force: true });
       present.delete(id);
-      gone[id] = boards.some(b => b.id === id) ? 'unticked' : 'deleted';
+      gone[id] = boards.some(b => b.id === id) ? 'notSynced' : 'deleted';
     }
   }
   sweepMedia(root, which === 'all' || [...ids].some(id => !kept.has(id)));

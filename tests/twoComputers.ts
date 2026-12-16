@@ -143,7 +143,7 @@ try {
     async ({ repo, board }) => {
       await window.Fenmyr.saveFolders({
         projects: [{ id: 'pa', name: 'Acme', open: true, repo: { path: repo } }],
-        folders: [{ id: 'ideas', name: 'Ideas', project: 'pa', repo: true, open: true }],
+        folders: [{ id: 'ideas', name: 'Ideas', project: 'pa', open: true }],
         order: { ideas: ['plan'] },
       });
       await window.Fenmyr.save(JSON.parse(board));
