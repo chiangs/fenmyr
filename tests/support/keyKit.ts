@@ -27,6 +27,8 @@ export const BOARD = {
 const MODIFIERS: Record<string, string> = { '⌃': 'Control', '⌘': 'Control', '⌥': 'Alt', '⇧': 'Shift' };
 const NAMED: Record<string, string> = {
   Esc: 'Escape',
+  // the arrows are one line in the table, and the check presses one of them
+  'Arrow keys': 'ArrowRight',
   '−': 'Minus',
   '=': 'Equal',
   ',': 'Comma',

@@ -23,7 +23,7 @@ import { turnMates } from './wires.ts';
 
 // what a press on the selection carries: its unlocked cards, and what rides with them (a section's cards, a collection's
 // kids, a screen's pieces). A locked card in the selection stays where it is.
-function moving() {
+export function moving() {
   const ids = new Set([...session.sel].filter(i => !byId(i)?.locked));
   [...ids].forEach(i => {
     const c = byId(i);

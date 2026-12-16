@@ -70,7 +70,8 @@ const into = (lo: number, hi: number, a0: number, a1: number) =>
 
 // Bring something that landed out of sight into view (a screen far from where you are looking). Given `area`, the part
 // of the view in stage pixels that something docked leaves, the view moves only when it is not already wholly there.
-export function revealCards(cs: readonly Spot[], area?: Box) {
+// `glide` moves it there over a moment, for a card the keyboard reached, so the person sees where the view went.
+export function revealCards(cs: readonly Spot[], area?: Box, glide = false) {
   if (!cs.length) return;
   const r = stage.getBoundingClientRect(),
     x0 = Math.min(...cs.map(c => c.x)),
@@ -89,9 +90,10 @@ export function revealCards(cs: readonly Spot[], area?: Box) {
   const sx = r.left + x + ((x0 + x1) / 2) * z,
     sy = r.top + y + ((y0 + y1) / 2) * z;
   if (sx > r.left + 280 && sx < r.right - 280 && sy > r.top + 80 && sy < r.bottom - 120) return;
-  const c = centerWorld();
-  session.view.x += (c.x - (x0 + x1) / 2) * z;
-  session.view.y += (c.y - (y0 + y1) / 2) * z;
+  const c = centerWorld(),
+    to = { x: x + (c.x - (x0 + x1) / 2) * z, y: y + (c.y - (y0 + y1) / 2) * z, z };
+  if (glide) return glideView(to);
+  Object.assign(session.view, to);
   applyView();
 }
 
