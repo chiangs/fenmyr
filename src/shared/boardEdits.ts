@@ -242,3 +242,60 @@ export function applyEdits(facts: Facts, edits: readonly Edit[]): Facts {
   }
   return out;
 }
+
+// the cards and wires the edits touch, by id, and the board's own fields they set
+function touched(edits: readonly Edit[]) {
+  const cards = new Set<string>(),
+    wires = new Set<string>(),
+    fields = new Set<string>();
+  for (const { path } of edits) {
+    const [at = '', id = ''] = path;
+    if (at === 'board') fields.add(id);
+    else if (at === 'wire') wires.add(id);
+    else cards.add(cardOf(path) ?? id);
+  }
+  return { cards, wires, fields };
+}
+
+const idIn = (ids: ReadonlySet<string>) => (x: unknown) => isRecord(x) && typeof x.id === 'string' && ids.has(x.id);
+const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const idOf = (x: unknown) => (isRecord(x) ? String(x.id) : '');
+
+/** The board with the edits made, as boardOf(applyEdits(factsOf(board), edits)) gives it, but rebuilding only the cards
+ *  and wires the edits touch: every other one is the same object, so it is quick on a big board. */
+export function editBoard(board: Board, edits: readonly Edit[]): Board {
+  if (!edits.length) return board;
+  const { cards, wires, fields } = touched(edits),
+    part: Board = {};
+  for (const [k, list] of LISTS)
+    if (k in board) part[k] = listOf(board[k]).filter(idIn(list.kind === 'card' ? cards : wires));
+  for (const k of fields) if (!LISTS.has(k) && k in board) part[k] = board[k];
+  const done = boardOf(applyEdits(factsOf(part), edits)),
+    out: Board = { ...board };
+  for (const k of fields)
+    if (!LISTS.has(k)) {
+      if (k in done) out[k] = done[k];
+      else delete out[k];
+    }
+  for (const [k, list] of LISTS) {
+    if (!(k in board) && !(k in done)) continue;
+    if (fields.has(k) && !(k in done)) {
+      delete out[k];
+      continue;
+    }
+    // each touched one where it was, or gone; then the ones that came in
+    const ids = list.kind === 'card' ? cards : wires,
+      was = listOf(board[k]),
+      fresh = new Map(listOf(done[k]).map(x => [idOf(x), x])),
+      inPlace = was.flatMap(x => (!idIn(ids)(x) ? [x] : fresh.has(idOf(x)) ? [fresh.get(idOf(x))] : [])),
+      all = [...inPlace, ...[...fresh.values()].filter(x => !was.some(y => idOf(y) === idOf(x)))];
+    out[k] = list.kind === 'card' && all.every(x => isRecord(x) && isKey(x.ord)) ? all.sort(byKey) : all;
+  }
+  return out;
+}
+
+// by order key, ties by id, as boardOf orders them
+const byKey = (a: unknown, b: unknown) => {
+  const [ka, kb, ia, ib] = [isRecord(a) ? String(a.ord) : '', isRecord(b) ? String(b.ord) : '', idOf(a), idOf(b)];
+  return ka < kb ? -1 : ka > kb ? 1 : ia < ib ? -1 : ia > ib ? 1 : 0;
+};

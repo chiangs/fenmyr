@@ -1,3 +1,4 @@
+import type { Edit } from '../../shared/boardEdits.ts';
 import type { MyraReply } from '../../shared/myraReply.ts';
 import type { Chattiness } from '../../shared/ops.ts';
 import { copyCards, pasteCards } from '../canvas/clipboard.ts';
@@ -7,7 +8,7 @@ import { renderAll, renderCard } from '../canvas/render.ts';
 import { selectOnly, selectWire } from '../canvas/selection.ts';
 import { renderTray } from '../canvas/tray.ts';
 import { applyView } from '../canvas/view.ts';
-import { saveCounts } from '../core/history.ts';
+import { saveCounts, takeEdits } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { liveEditor } from '../docs/editor.ts';
 import { docPrintHTML } from '../docs/pdf.ts';
@@ -145,6 +146,8 @@ const makeHooks = () => ({
   // how many changes the board has had and how far its writes have got, so a test waits for a write that began after its
   // own change, not for the top bar's word, which the write before it can also bring
   saves: saveCounts,
+  // another computer's edits landing on the open board, as reading in a project's repo lands them
+  takeEdits: (edits: Edit[]) => takeEdits(edits, renderAll),
   // every line Myra has said, oldest first, each with the labels of its buttons: a test waits for the whole line, or
   // counts how often she said it, instead of reading whichever line her bubble shows
   said: saidLines,
