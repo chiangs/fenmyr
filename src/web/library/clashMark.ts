@@ -47,6 +47,12 @@ function words(el: HTMLElement): string {
 function paint(el: HTMLElement) {
   const tip = words(el);
   el.hidden = !tip;
+  // a hidden mark has no tooltip and no name, so nothing counts it as a control
+  if (!tip) {
+    delete el.dataset.tip;
+    el.removeAttribute('aria-label');
+    return;
+  }
   el.dataset.tip = tip;
   el.setAttribute('aria-label', tip.replace('\n', '. '));
 }
