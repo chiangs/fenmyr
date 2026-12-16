@@ -753,6 +753,7 @@
     "tests/clashes.ts": "Tests with no app that a board's clashes are read safely, kept one to a place, counted in the board list and never put in the repo copy.",
     "tests/clashWords.ts": "Tests with no app the review's words for each kind of clash the merge makes: card and part names, each side's words, the choices.",
     "tests/clashReview.ts": "The clash review in the app: count and time, one at a time, Take as one Undo step, Keep, Later, for all, and a board taken out there.",
+    "tests/twoComputers.ts": "Two copies of the app on one project and a bare remote: linking a clone, a move against a reword, a refused push, two added cards, and two kinds of clash.",
     "tests/removeCards.ts": "Tests with no app that removing cards also removes the wires, kids, columns and screen links that named them, leaves a locked card when asked, and keeps order and unknown fields.",
     "tests/saveInvariants.ts": "Checks in the app that a save with a wire to a card that is gone fails the page in a test run, naming the wire end, and that a sound board saves without a word.",
     "tests/boardFormatBody.ts": "Tests with no app that a format 1 to 5 board, template, copy or zip has a note’s words moved from text to body, no other card’s text moves in that step, and the builder reads body.",
