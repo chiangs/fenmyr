@@ -1,3 +1,4 @@
+import { dropMark } from '../../shared/boardHome.ts';
 import { parseLibrary } from '../../shared/model.ts';
 import { removeCards } from '../../shared/removeCards.ts';
 import { renderAll } from '../canvas/render.ts';
@@ -229,6 +230,9 @@ export function inlineRename(el: HTMLElement, obj: { id: string; name: string },
     // the list may have reloaded while you typed, so rename the current copy (found by id), not the one we started with
     const liveObj = [...appState.projects, ...appState.folders].find(x => x.id === obj.id) || obj;
     if (v) {
+      // a marked folder that can be renamed is an ordinary one, and once renamed it is just the person's
+      const folder = appState.folders.find(f => f.id === obj.id);
+      if (folder && v !== folder.name) dropMark(folder);
       liveObj.name = v;
       obj.name = v;
     }

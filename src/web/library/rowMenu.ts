@@ -1,5 +1,5 @@
+import { actsNotSynced } from '../../shared/boardHome.ts';
 import type { Board, Folder } from '../../shared/model.ts';
-
 export type Kind = 'board' | 'folder' | 'project';
 // a row in the left box: a board, folder or project, each using the fields it has
 export type Thing = {
@@ -118,7 +118,7 @@ function moveMenu(m: HTMLElement, kind: Kind, obj: Thing) {
   // a prototype board can't go into Not synced, so it isn't offered
   const proto = kind === 'board' && appState.boardList.find(b => b.id === obj.id)?.kind === 'prototype';
   const tree = (f: Folder, d: number) => {
-    if ((kind === 'folder' && f.id === obj.id) || (proto && f.kind === 'notSynced')) return;
+    if ((kind === 'folder' && f.id === obj.id) || (proto && actsNotSynced(appState, f))) return;
     h += row(kind === 'board' ? f.id : `f:${f.id}`, f.name, d, FIC);
     subFolders(f.id).forEach(x => {
       tree(x, d + 1);
@@ -224,7 +224,7 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
     repoLabel = project?.repo ? 'Repo…' : 'Link a repo…',
     repoItem = `<button data-m="repo">${repoLabel}</button><button data-m="protoFolder">New prototyping folder</button>`,
     // Not synced keeps its name and its place, and goes only with its project
-    fixed = kind === 'folder' && appState.folders.find(f => f.id === obj.id)?.kind === 'notSynced',
+    fixed = kind === 'folder' && actsNotSynced(appState, obj.id),
     del = fixed ? '' : '<span class="rm-sep"></span><button data-m="del" class="danger">Delete</button>';
   const items =
     (nameEl && !fixed ? '<button data-m="ren">Rename</button>' : '') +

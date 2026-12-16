@@ -1,4 +1,4 @@
-import { inNotSynced } from './boardHome.ts';
+import { actsNotSynced, inNotSynced } from './boardHome.ts';
 import type { Folder, Project } from './model.ts';
 
 // What happens when a board or folder is dragged somewhere, or Myra moves it. Prototype code lives in its project's
@@ -40,7 +40,7 @@ export function placeBoard(lib: Library, board: { kind?: string; folder?: string
 
 // into: the folder it goes inside; otherwise projectId: the project it goes to the top of (null for none)
 export function placeFolder(lib: Library, f: Folder, into: Folder | null, projectId: string | null) {
-  if (f.kind === 'notSynced') return into || projectId !== (f.project ?? null) ? blocked(NOT_SYNCED_STAYS) : MOVE;
+  if (actsNotSynced(lib, f)) return into || projectId !== (f.project ?? null) ? blocked(NOT_SYNCED_STAYS) : MOVE;
   if (into?.kind === 'prototyping') return blocked(ONLY_PROTOTYPES);
   if (inNotSynced(lib, into?.id) && holdsPrototypes(lib, f)) return blocked(PROTOTYPES_STAY);
   const target = into ? projectOf(lib, into) : (lib.projects.find(p => p.id === projectId) ?? null);

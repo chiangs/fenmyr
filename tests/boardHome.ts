@@ -1,8 +1,17 @@
 // Where a board lives (#518): in its linked project's repo, except in that project's Not synced folder, at any depth and
 // for the boards inside a board there too; a prototyping folder is always in; anything not in a linked project is in
-// Fenmyr's folder. And which linked projects still need their Not synced folder. Plain Node.
+// Fenmyr's folder. Not synced counts only as a marked folder at the top of a linked project, so in an unlinked project
+// it is ordinary. Which linked projects still need their Not synced folder, and how a stray mark is settled. Plain Node.
 import assert from 'node:assert';
-import { homeOf, inNotSynced, lackingNotSynced, notSyncedOf } from '../src/shared/boardHome.ts';
+import {
+  actsNotSynced,
+  dropMark,
+  homeOf,
+  inNotSynced,
+  lackingNotSynced,
+  notSyncedOf,
+  settleNotSynced,
+} from '../src/shared/boardHome.ts';
 import type { Folder, Project } from '../src/shared/model.ts';
 import { checks } from './support/checks.ts';
 
@@ -101,5 +110,75 @@ await c.check('a linked project lacks its Not synced folder until it has one at 
     ['p', 'r'],
     'one inside another folder isn’t the project’s',
   );
+});
+await c.check('only a marked folder at the top of a linked project acts as Not synced, by itself or by id', () => {
+  const marks = {
+    projects: [linked, unlinked],
+    folders: [
+      folder('ns', { kind: 'notSynced' }),
+      folder('holder'),
+      folder('nested', { parent: 'holder', kind: 'notSynced' }),
+      { id: 'dormant', name: 'Not synced', project: 'q', kind: 'notSynced' as const },
+      { id: 'lost', name: 'Not synced', project: 'nowhere', kind: 'notSynced' as const },
+      { id: 'none', name: 'Not synced', kind: 'notSynced' as const },
+    ],
+  };
+  assert.deepStrictEqual(
+    marks.folders.map(f => actsNotSynced(marks, f)),
+    [true, false, false, false, false, false],
+  );
+  assert.deepStrictEqual(
+    ['ns', 'dormant', 'missing'].map(id => actsNotSynced(marks, id)),
+    [true, false, false],
+  );
+  const placed = [
+    { id: 'inNested', folder: 'nested' },
+    { id: 'inDormant', folder: 'dormant' },
+  ];
+  assert.deepStrictEqual(
+    placed.map(b => homeOf(marks, placed, b.id).kind),
+    ['repo', 'fenmyr'],
+    'a marked folder inside another is in the repo with the rest; an unlinked project is all in Fenmyr’s folder',
+  );
+  assert.deepStrictEqual(
+    ['nested', 'dormant'].map(id => inNotSynced(marks, id)),
+    [false, false],
+  );
+});
+await c.check('a renamed or moved folder drops its mark, and an ordinary one keeps its kind', () => {
+  const ns: Folder = folder('ns', { kind: 'notSynced' }),
+    code: Folder = folder('code', { kind: 'prototyping' });
+  dropMark(ns);
+  dropMark(code);
+  assert.deepStrictEqual([ns.kind, code.kind], [undefined, 'prototyping']);
+});
+await c.check('settling keeps one mark per project at its top, and loses no board to the repo', () => {
+  const settled = {
+    projects: [linked, other],
+    folders: [
+      folder('first', { kind: 'notSynced' }),
+      folder('second', { kind: 'notSynced' }),
+      folder('plainTop'),
+      folder('nested', { parent: 'plainTop', kind: 'notSynced' }),
+      folder('theirs', { project: 'r', kind: 'notSynced' }),
+      { id: 'lost', name: 'Not synced', project: 'nowhere', kind: 'notSynced' as const },
+    ],
+  };
+  assert.strictEqual(settleNotSynced(settled), true);
+  assert.deepStrictEqual(
+    settled.folders.map(f => [f.id, f.kind ?? null, f.parent ?? null]),
+    [
+      ['first', 'notSynced', null],
+      ['second', null, 'first'],
+      ['plainTop', null, null],
+      ['nested', null, 'plainTop'],
+      ['theirs', 'notSynced', null],
+      ['lost', null, null],
+    ],
+  );
+  const kept = [{ id: 'inSecond', folder: 'second' }];
+  assert.strictEqual(homeOf(settled, kept, 'inSecond').kind, 'fenmyr', 'the second’s boards are still Not synced');
+  assert.deepStrictEqual(lackingNotSynced(settled), [], 'each linked project adopts the one it has');
+  assert.strictEqual(settleNotSynced(settled), false, 'and a second time changes nothing');
 });
 c.done();

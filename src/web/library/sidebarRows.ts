@@ -1,3 +1,4 @@
+import { actsNotSynced } from '../../shared/boardHome.ts';
 import type { Folder, Project } from '../../shared/model.ts';
 import type { BoardSummary } from '../../shared/ops.ts';
 import { appState, session } from '../core/state.ts';
@@ -113,7 +114,7 @@ export function folderNode(f: Folder): HTMLElement {
   const inside = boardsIn(f.id),
     subs = subFolders(f.id),
     // Not synced is the project's own: it keeps its name and its place
-    fixed = f.kind === 'notSynced';
+    fixed = actsNotSynced(appState, f);
   if (holdsBoard(f)) f.open = true;
   const add: [string, string, string] = [
       'add',

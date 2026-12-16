@@ -1,7 +1,8 @@
 // A project exported from its menu and opened again. It goes out with its folders (one inside another), every board in
 // them, a board's canvas and its video, and comes back with its structure, names, colour and cover as they were and a new
 // id for each. Its repo, its vault grants and a prototyping folder's kind are not in the zip, read from the zip itself,
-// and a zip made by hand can't bring them in. Opened twice it is two projects, the second numbered, sharing nothing.
+// and a zip made by hand can't bring them in. Not synced keeps its mark, and comes in as the copy's own. Opened twice it
+// is two projects, the second numbered, sharing nothing.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -72,9 +73,9 @@ assert.deepStrictEqual(
     { id: 'f2', name: 'Drafts', project: 'p1', parent: 'f1' },
     { id: 'f3', name: 'Ideas', project: 'p1', parent: null },
     { id: 'f4', name: 'Protos', project: 'p1', parent: null },
-    { id: 'f6', name: 'Not synced', project: 'p1', parent: null },
+    { id: 'f6', name: 'Not synced', project: 'p1', parent: null, kind: 'notSynced' },
   ],
-  'its folders, each in the one it was in, the prototyping one and Not synced as ordinary folders',
+  'its folders, each in the one it was in, the prototyping one as an ordinary folder and Not synced marked',
 );
 assert.deepStrictEqual([...(Array.isArray(manifest.boards) ? manifest.boards : [])].sort(), [
   'r1',
@@ -149,9 +150,9 @@ assert.deepStrictEqual(
   'and the others are at the top',
 );
 assert.deepStrictEqual(
-  folders2.map(f => f.kind),
-  [undefined, undefined, undefined, undefined, undefined],
-  'the prototyping folder and Not synced came as ordinary ones',
+  folders2.map(f => [f.name, f.kind]).filter(([, kind]) => kind),
+  [['Not synced', 'notSynced']],
+  'the prototyping folder came as an ordinary one, and Not synced marked',
 );
 for (const f of folders2) assert.ok(!originals.has(f.id), `${f.name} has an id of its own`);
 

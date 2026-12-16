@@ -21,9 +21,17 @@ function chain(lib: Library, id: string | null | undefined) {
   return out;
 }
 
+/** Whether a folder acts as its project's Not synced: marked, at the top, and in a project linked to a repo. Every rule
+ *  for the folder asks this, so in a project with no repo the marked folder is an ordinary one, kept marked for when the
+ *  project is linked. Given an id, the folder with it. */
+export function actsNotSynced(lib: Library, folder: Folder | string | null | undefined) {
+  const f = typeof folder === 'string' ? folderOf(lib, folder) : folder;
+  return !!f && f.kind === 'notSynced' && !f.parent && !!lib.projects.find(p => p.id === f.project)?.repo;
+}
+
 /** Whether the folder is a Not synced folder or sits inside one. */
 export const inNotSynced = (lib: Library, id: string | null | undefined) =>
-  chain(lib, id).some(f => f.kind === 'notSynced');
+  chain(lib, id).some(f => actsNotSynced(lib, f));
 
 /** Where the boards of a folder live. A prototyping folder's are always in the repo, since its code is. */
 export function folderHome(lib: Library, id: string | null | undefined): Home {
@@ -31,8 +39,8 @@ export function folderHome(lib: Library, id: string | null | undefined): Home {
     project = lib.projects.find(p => p.id === up[0]?.project);
   if (!project?.repo) return FENMYR;
   // the nearest of the two decides, though placement keeps a prototyping folder out of Not synced
-  const decides = up.find(f => f.kind === 'prototyping' || f.kind === 'notSynced');
-  if (decides?.kind === 'notSynced') return FENMYR;
+  const decides = up.find(f => f.kind === 'prototyping' || actsNotSynced(lib, f));
+  if (decides && decides.kind !== 'prototyping') return FENMYR;
   return { kind: 'repo', project: project.id, root: project.repo.path };
 }
 
@@ -61,3 +69,29 @@ export const notSyncedOf = (folders: readonly Folder[], project: string) =>
 
 /** The linked projects that have no Not synced folder yet. */
 export const lackingNotSynced = (lib: Library) => lib.projects.filter(p => p.repo && !notSyncedOf(lib.folders, p.id));
+
+/** The person renamed or moved a marked folder, which only an ordinary one allows: it is then just their folder. */
+export function dropMark(f: Folder) {
+  if (f.kind === 'notSynced') delete f.kind;
+}
+
+/** Keeps the mark where it means something: on one folder at the top of each project. A mark inside another folder or
+ *  outside any project is dropped. A second marked top folder, as a hand-made library could hold, goes inside the
+ *  first, unmarked, so its boards stay off the repo. True when anything changed. */
+export function settleNotSynced(lib: { projects: readonly Project[]; folders: Folder[] }) {
+  let changed = false;
+  const first = new Map<string, Folder>();
+  for (const f of lib.folders) {
+    if (f.kind !== 'notSynced') continue;
+    const top = !f.parent && lib.projects.some(p => p.id === f.project) ? f.project : null,
+      held = top ? first.get(top) : undefined;
+    if (top && !held) {
+      first.set(top, f);
+      continue;
+    }
+    if (held) f.parent = held.id;
+    dropMark(f);
+    changed = true;
+  }
+  return changed;
+}

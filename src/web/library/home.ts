@@ -1,3 +1,4 @@
+import { actsNotSynced } from '../../shared/boardHome.ts';
 import type { Folder, Project } from '../../shared/model.ts';
 import type { BoardSummary } from '../../shared/ops.ts';
 import { colorHex } from '../core/base.ts';
@@ -192,7 +193,7 @@ export function renderHome(): void {
     const bs = boardsIn(ff.id),
       ns = subFolders(ff.id).length,
       // Not synced keeps its name and its place, as in the sidebar
-      fixed = ff.kind === 'notSynced',
+      fixed = actsNotSynced(appState, ff),
       t = tile(
         'folder',
         ff,

@@ -92,4 +92,17 @@ assert.deepStrictEqual(
   { kind: 'move' },
   'its own project’s top is its place',
 );
+
+// in a project with no repo the marked folder is an ordinary one: it moves anywhere, and what goes in is as anywhere else
+const dormant: Folder = { id: 'nsb', name: 'Not synced', project: 'bare', kind: 'notSynced' },
+  plainB: Folder = { id: 'fb', name: 'Notes', project: 'bare' },
+  unlinked = { projects: [acme, bare], folders: [plainA, protoB, plainB, dormant] };
+assert.deepStrictEqual(placeFolder(unlinked, dormant, plainB, null), { kind: 'move' }, 'it goes inside a folder');
+assert.deepStrictEqual(placeFolder(unlinked, dormant, null, 'acme'), { kind: 'move' }, 'and to another project');
+assert.deepStrictEqual(placeFolder(unlinked, dormant, null, null), { kind: 'move' }, 'and out of projects');
+assert.match(
+  String(Reflect.get(placeBoard(unlinked, proto, dormant), 'why')),
+  /live in prototyping folders/,
+  'a prototype board is refused as it is from any ordinary folder',
+);
 console.log('PLACEMENT OK');
