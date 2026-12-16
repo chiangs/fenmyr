@@ -1,7 +1,8 @@
 // The review of what the other computer changed on a board too (#518), in the app, from a board that keeps clashes: the
 // bar says how many, Review takes them one at a time in words, Take is one Undo step, Keep drops the clash, Remove takes
 // a card the other computer removed, Later hides the bar until the board opens again, and the board is saved without
-// them once all are done. A board the other computer took out of the project is one question, and Remove asks twice.
+// them once all are done. Each side of a note is drawn as it looks, and Keep both puts the other's beside it. A board the
+// other computer took out of the project is one question, and Remove asks twice.
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
@@ -67,6 +68,15 @@ const press = async (selector: string) => {
   await page.click(selector);
   await quiet(page, { motion: false });
 };
+// each side's drawing, when it is shown: the kind of card and the words in its body
+const drawn = () =>
+  page.evaluate(() =>
+    ['crOursCard', 'crTheirsCard'].map(id => {
+      const box = document.getElementById(id),
+        card = box?.querySelector('.card');
+      return box?.hidden || !card ? null : [card.classList[1], card.querySelector('.note-body')?.textContent ?? null];
+    }),
+  );
 const shot = async (name: string) => {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png` });
 };
@@ -97,6 +107,15 @@ try {
       ['1 of 4', '“Plan” · Body', 'here', 'there'],
     );
     assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'crKeep', 'the first choice has focus');
+    assert.deepStrictEqual(
+      await drawn(),
+      [
+        ['note', 'here'],
+        ['note', 'there'],
+      ],
+      'each side is drawn as the note looks, with its own words',
+    );
+    assert.ok(await shown('crBoth'), 'and Keep both is offered');
     await shot('review');
   });
 
@@ -147,6 +166,7 @@ try {
         [...document.querySelectorAll<HTMLElement>('#cards .sel')].map(e => e.dataset.id),
       );
       assert.deepStrictEqual(picked, ['n2'], 'Show on board picks it');
+      assert.ok(!(await shown('crOursCard')) && !(await shown('crBoth')), 'a place is told, not drawn');
       await press('#crKeep');
       assert.deepStrictEqual(
         [await text('crCount'), await text('crWhat'), await text('crKeep'), await text('crTake')],
@@ -248,6 +268,63 @@ try {
     }));
     assert.notStrictEqual(after.open, 'gone2');
     assert.strictEqual(after.listed, false);
+  });
+
+  await c.check('Keep both puts the other computer’s note beside this computer’s, as one Undo step', async () => {
+    const board = {
+      id: 'both',
+      name: 'Both',
+      cards: [note('n5', 100, 'a1', 'Draft', 'mine')],
+      wires: [],
+      tray: [],
+      clashes: [
+        {
+          kind: 'field',
+          at: ['card', 'n5', 'title'],
+          take: [{ path: ['card', 'n5', 'title'], was: 'Draft', now: 'Draft, there' }],
+          when: at,
+        },
+        {
+          kind: 'field',
+          at: ['card', 'n5', 'body'],
+          take: [{ path: ['card', 'n5', 'body'], was: 'draft', now: 'yours' }],
+          when: at,
+        },
+      ],
+    };
+    await page.evaluate(async b => {
+      await window.Fenmyr.save(JSON.parse(b));
+      await window.__fenmyr.refreshBoards();
+      await window.__fenmyr.openBoard('both');
+    }, JSON.stringify(board));
+    await quiet(page, { motion: false });
+    await press('#cbReview');
+    await page.click('#crTake');
+    // at once, inside the time the Take takes to settle into its undo step
+    await press('#crBoth');
+    const after = await page.evaluate(() =>
+      (window.__fenmyr.curBoard()?.cards ?? []).map(c => ({
+        id: c.id,
+        type: c.type,
+        x: c.x,
+        y: c.y,
+        body: 'body' in c ? c.body : undefined,
+      })),
+    );
+    assert.strictEqual(after.length, 2, 'a card more');
+    const [mine, copy] = after;
+    assert.deepStrictEqual(mine, { id: 'n5', type: 'note', x: 100, y: 120, body: 'mine' }, 'this computer’s stays');
+    assert.ok(copy && copy.id !== 'n5', 'the copy has an id of its own');
+    assert.deepStrictEqual({ ...copy, id: '' }, { id: '', type: 'note', x: 344, y: 120, body: 'yours' }, 'beside it');
+    assert.ok(!(await shown('clashBar')), 'and nothing waits');
+    await page.locator('#cards').click({ position: { x: 5, y: 5 }, force: true });
+    await page.keyboard.press('Control+z');
+    await quiet(page, { motion: false });
+    assert.deepStrictEqual(
+      [(await cards()).map(([id]) => id), await titleOf('n5')],
+      [['n5'], 'Draft, there'],
+      'one Undo takes the copy away, and only the copy',
+    );
   });
 } finally {
   await l.close();

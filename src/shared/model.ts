@@ -277,7 +277,7 @@ const isNamed = <T extends { id: string; name: string }>(x: unknown): x is T =>
 const isNum = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
 
 // Checks what every card needs plus the fields a type can't do without; the optional per-type fields are read where they're used.
-function isCard(x: unknown): x is Card {
+export function isCard(x: unknown): x is Card {
   if (!isRecord(x) || typeof x.id !== 'string' || !isCardType(x.type)) return false;
   if (![x.x, x.y, x.w, x.h].every(isNum)) return false;
   if (x.type === 'unknown') return isRecord(x.original);

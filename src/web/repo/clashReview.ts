@@ -14,6 +14,7 @@ import { remember, save, whenSaved } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { whenOpened } from '../library/openBoard.ts';
 import { destroy } from '../library/rowMenu.ts';
+import { drawSide, keepBoth, sidesOf } from './clashCards.ts';
 
 // The clashes the review takes, in the order the board keeps them. A board taken out on the other computer has nothing
 // there to choose between, so that is the only question left.
@@ -64,9 +65,21 @@ function paintReview() {
   $('crCount').textContent = list.length > 1 ? `${at + 1} of ${list.length}` : '';
   $('crWhat').textContent = words.what;
   $('crHow').textContent = words.how;
-  $('crSides').hidden = !sides;
-  $('crOurs').textContent = words.ours || 'Empty';
-  $('crTheirs').textContent = words.theirs || 'Empty';
+  const drawn = sidesOf(clash),
+    // a part with no words, such as a colour, is only drawn
+    said = (w: string | undefined) => (w === undefined ? '' : w || 'Empty');
+  $('crOurs').textContent = said(words.ours);
+  $('crTheirs').textContent = said(words.theirs);
+  $('crSides').hidden = !sides && !drawn;
+  for (const [text, box, card] of [
+    ['crOurs', 'crOursCard', drawn?.ours],
+    ['crTheirs', 'crTheirsCard', drawn?.theirs],
+  ] as const) {
+    $(text).classList.toggle('drawn', !!card);
+    $(box).hidden = !card;
+    if (card) drawSide($(box), card);
+  }
+  $('crBoth').hidden = !drawn;
   const asking = confirming && goneThere(clash);
   if (asking) $('crHow').textContent = `Remove “${session.board.name}” from this computer too? This can’t be undone.`;
   $('crKeep').textContent = words.keep;
@@ -143,6 +156,7 @@ function act(what: string) {
   confirming = false;
   if (what === 'keep' && clash) settle([clash], []);
   else if (what === 'take' && clash) settle([clash], [clash]);
+  else if (what === 'both' && clash && keepBoth(clash)) settle([clash], []);
   else if (what === 'keepAll') settle(waiting(), []);
   else if (what === 'takeAll') settle(waiting(), waiting());
   else if (what === 'show' && clash) {
