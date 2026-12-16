@@ -12,6 +12,7 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { isStored, storedBoard } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-elsewhere-');
 const git = (...args: string[]) =>
@@ -37,8 +38,7 @@ const until = async (check: () => Promise<boolean>, what: string, ms = 20000) =>
   }
   assert.fail(`${what}: ${await status()} | ${JSON.stringify(await texts())}`);
 };
-const chatOf = (id: string): ChatMsg[] =>
-  JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${id}.json`), 'utf8')).chat ?? [];
+const chatOf = (id: string): ChatMsg[] => storedBoard(l.data, id).chat ?? [];
 const buttonsUnder = (text: string) =>
   page.evaluate(
     text =>
@@ -322,7 +322,7 @@ try {
           : window.__fenmyr.moveBoard('two', 'f2');
       await Promise.all([change, other]);
     }, writer);
-  const two = () => JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', 'two.json'), 'utf8'));
+  const two = () => storedBoard(l.data, 'two');
   await beside('rename');
   assert.strictEqual(two().name, 'Two renamed', 'a rename beside a change keeps the new name');
   assert.strictEqual(chatOf('two').filter(m => m.text === 'beside a rename').length, 1, 'and the change');
@@ -338,7 +338,7 @@ try {
   standIn.release();
   await until(async () => !(await status()).startsWith('Building'), 'the build of a deleted board ends');
   assert.strictEqual(await status(), 'Ready', 'and nothing announces it');
-  assert.ok(!fs.existsSync(path.join(l.data, 'fenmyr', 'boards', 'pb.json')), 'and the board stays deleted');
+  assert.ok(!isStored(l.data, 'pb'), 'and the board stays deleted');
   assert.deepStrictEqual(l.errors, []);
   console.log('BUILD ELSEWHERE OK');
 } finally {

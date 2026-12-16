@@ -5,13 +5,13 @@
 // neither. A doc with no role has no band.
 import assert from 'node:assert';
 import fs from 'node:fs';
-import path from 'node:path';
 import type { Card } from '../src/shared/model.ts';
 import { overlaps, roleDocs } from './support/guides.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { saveWatch } from './support/saves.ts';
 import { still } from './support/settled.ts';
+import { storedBoard } from './support/storedBoard.ts';
 import { tipKit } from './support/tipSeen.ts';
 
 const { work, repo } = freshRepo('fenmyr-guides-');
@@ -19,8 +19,7 @@ const l = await launch({ claude: true });
 const { page } = l;
 const { seen } = tipKit(page);
 
-const boardFile = (id: string): { cards: Record<string, unknown>[] } =>
-  JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${id}.json`), 'utf8'));
+const boardFile = (id: string): { cards: Record<string, unknown>[] } => storedBoard(l.data, id);
 const cardsOf = (): Promise<Card[]> => page.evaluate(() => window.__fenmyr.curBoard()?.cards ?? []);
 // A file is read only once a write that began after the change has finished. The top bar's word can't say so: it is
 // "saved" before the change is made, and a write that was going when the change came can bring it.

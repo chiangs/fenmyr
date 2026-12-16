@@ -8,6 +8,7 @@ import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { heardLine, saidLike, saidMark } from './support/said.ts';
 import { quiet, still } from './support/settled.ts';
+import { storedBoards } from './support/storedBoard.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-link-')));
 const folder = path.join(work, 'acme');
@@ -124,10 +125,7 @@ try {
   await press('pick');
   await page.waitForFunction(() => document.querySelector('.rl-body')?.textContent?.includes('Online copy'));
   const boards = () =>
-    fs
-      .readdirSync(path.join(l.data, 'fenmyr', 'boards'))
-      .filter(f => f.endsWith('.json'))
-      .map(f => JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', f), 'utf8')))
+    storedBoards(l.data)
       .filter(b => b.kind === 'prototype')
       .map(b => [b.name, b.proto.dir, b.proto.stack, b.folder]);
   const into = library().folders.find((f: { kind?: string }) => f.kind === 'prototyping').id;

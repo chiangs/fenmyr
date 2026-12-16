@@ -12,6 +12,7 @@ import { textIfThere } from './support/fileText.ts';
 import { launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-build-')));
 const repo = path.join(work, 'acme');
@@ -153,8 +154,7 @@ try {
   await page.evaluate(() => window.__fenmyr.selectOnly([]));
   await page.locator('#mcList button', { hasText: '↗ Checkout' }).last().click();
   assert.deepStrictEqual(await page.evaluate(() => window.__fenmyr.sel), ['n1'], 'her card button selects it');
-  const sources = () =>
-    JSON.stringify(JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', 'pb.json'), 'utf8')).proto.sources);
+  const sources = () => JSON.stringify(storedBoard(l.data, 'pb').proto.sources);
   await until(
     async () => sources() === JSON.stringify({ 'src/App.tsx': ['n1'] }),
     'the board keeps which card each file came from',

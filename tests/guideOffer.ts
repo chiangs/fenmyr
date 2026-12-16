@@ -3,7 +3,6 @@
 // adds none. Neither, nor a second build, nor a build on a board that has them, brings the offer back.
 import assert from 'node:assert';
 import fs from 'node:fs';
-import path from 'node:path';
 import type { Card } from '../src/shared/model.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { overlaps, roleDocs } from './support/guides.ts';
@@ -11,14 +10,14 @@ import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { saveWatch } from './support/saves.ts';
 import { still } from './support/settled.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-guide-offer-');
 const l = await launch({ claude: true, guidesOffer: true });
 const standIn = buildStandIn(l);
 const { page } = l;
 
-const boardFile = (id: string): { cards: Record<string, unknown>[] } =>
-  JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${id}.json`), 'utf8'));
+const boardFile = (id: string): { cards: Record<string, unknown>[] } => storedBoard(l.data, id);
 const cardsOf = (): Promise<Card[]> => page.evaluate(() => window.__fenmyr.curBoard()?.cards ?? []);
 // a file is read only once a write that began after the change has finished (tests/support/saves.ts)
 const saved = saveWatch(page);

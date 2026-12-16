@@ -15,6 +15,7 @@ import { eventually } from './support/eventually.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-checks-queue-');
 const git = (...args: string[]) =>
@@ -58,7 +59,7 @@ const open = async (id: string) => {
 };
 type Stored = Extract<NonNullable<ChatMsg['acts']>[number], { kind: 'build' }>;
 const records = (board: string): Stored[] =>
-  (JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', `${board}.json`), 'utf8')).chat ?? [])
+  (storedBoard(data, board).chat ?? [])
     .flatMap((m: ChatMsg) => m.acts ?? [])
     .filter((a: { kind: string }): a is Stored => a.kind === 'build');
 const recordOf = (board: string, request: string) => records(board).find(r => r.request === request);

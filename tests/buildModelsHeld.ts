@@ -5,11 +5,11 @@
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { eventuallyFind } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-models-held-');
 const git = (...args: string[]) =>
@@ -73,9 +73,7 @@ try {
   // the start is written to the board file after the block shows it
   await eventuallyFind(
     () => {
-      const stored: { chat?: { acts?: { kind: string; start?: unknown }[] }[] } = JSON.parse(
-        fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', 'pb.json'), 'utf8'),
-      );
+      const stored: { chat?: { acts?: { kind: string; start?: unknown }[] }[] } = storedBoard(l.data, 'pb');
       return stored.chat?.some(m => m.acts?.some(a => a.kind === 'build' && a.start));
     },
     kept => kept || undefined,

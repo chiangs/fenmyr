@@ -113,6 +113,14 @@ function scan(): { entry: Entry; row: BoardSummary }[] {
       const row = summaryOf(file);
       if (row) found.push({ entry: { id: row.id, file, folder: row.folder, parent: row.parent }, row });
     }
+  // a repo whose folder is away (a drive not plugged in, a folder moved) keeps its boards in the list as they were last
+  // seen, so they don't vanish until it is back; they open once it is
+  const away = new Set(linkedRoots().filter(r => !fs.existsSync(r)));
+  for (const [file, { row }] of summaries)
+    if (!seen.has(file) && away.has(rootOf(file)) && !deletedAway.has(file)) {
+      seen.add(file);
+      found.push({ entry: { id: row.id, file, folder: row.folder, parent: row.parent }, row });
+    }
   for (const f of summaries.keys()) if (!seen.has(f)) summaries.delete(f);
   placed = new Map();
   for (const { entry } of found)
@@ -163,13 +171,8 @@ export function load(id: string): Board | null {
 export function settle() {
   const lib = library();
   try {
-    if (
-      settleHomes(
-        lib,
-        scan().map(f => f.entry),
-      )
-    )
-      scan();
+    const entries = scan().map(f => f.entry);
+    if (settleHomes(lib, entries)) scan();
     projectsInStep(lib, [...placements().values()]);
   } catch (e) {
     log('boards-not-settled', thrownFields(e));

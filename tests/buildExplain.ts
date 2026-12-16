@@ -16,6 +16,7 @@ import { eventually } from './support/eventually.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { savesQuiet } from './support/saves.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-explain-');
 const git = (...args: string[]) =>
@@ -100,8 +101,7 @@ const slowQuit = () =>
   });
 const tapUnder = (text: string, label: string) =>
   page().locator('#mcList .mc-msg.myra', { hasText: text }).getByRole('button', { name: label, exact: true }).click();
-const stored = (): ChatMsg[] =>
-  JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', 'pb.json'), 'utf8')).chat ?? [];
+const stored = (): ChatMsg[] => storedBoard(data, 'pb').chat ?? [];
 
 try {
   const dir = await page().evaluate(async repo => {

@@ -296,17 +296,24 @@ await c.check('removing a board takes its file and this computer’s part, and s
   assert.strictEqual(read(inRepo('project.json')).gone.fresh, 'deleted');
 });
 
-await c.check('a board deleted while its repo’s folder is away is taken out when the folder is back', () => {
-  fs.renameSync(repo, `${repo}-away`);
-  try {
-    storage.remove('later');
-  } finally {
-    fs.renameSync(`${repo}-away`, repo);
-  }
-  assert.ok(!storage.list().some(b => b.id === 'later'));
-  assert.deepStrictEqual(everywhere('later.json'), []);
-  assert.strictEqual(read(inRepo('project.json')).gone.later, 'deleted');
-});
+await c.check(
+  'a repo’s folder that is away keeps its boards listed; one deleted then is taken out when it is back',
+  () => {
+    const listed = () => storage.list().map(b => b.id);
+    assert.ok(listed().includes('every'));
+    fs.renameSync(repo, `${repo}-away`);
+    try {
+      assert.ok(listed().includes('every') && listed().includes('later'), 'listed as last seen');
+      storage.remove('later');
+      assert.ok(listed().includes('every') && !listed().includes('later'));
+    } finally {
+      fs.renameSync(`${repo}-away`, repo);
+    }
+    assert.ok(!storage.list().some(b => b.id === 'later'));
+    assert.deepStrictEqual(everywhere('later.json'), []);
+    assert.strictEqual(read(inRepo('project.json')).gone.later, 'deleted');
+  },
+);
 
 await c.check('a project that lets go of its repo gets its boards back whole; the repo keeps its files', () => {
   const before = fs.readFileSync(inRepo('boards/every.json'), 'utf8');

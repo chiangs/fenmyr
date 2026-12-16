@@ -1337,6 +1337,7 @@
     "tests/support/paste.ts": "Pastes text into Myra’s input as a clipboard event, for tests and the visual states.",
     "tests/support/bubbleProbe.ts": "Reads a shown bubble of Myra's piece by piece as pixels on what is behind each piece, and clicks Settings' own controls, for the test of her bubble colours.",
     "tests/support/paint.ts": "Installs window.__paint, which turns any computed colour into the pixel it paints, so tests can read oklab() and color() results as numbers.",
+    "tests/support/storedBoard.ts": "Reads a board as the app stored it, in Fenmyr's folder or a linked project's repo joined with this computer's part, for tests that read board files.",
     "tests/support/strayBoard.ts": "A board as a newer Fenmyr might write it, with every card type, and what a written copy of it has lost.",
     "tests/support/png.ts": "Makes a whole PNG of any size, all one grey, as a data: URL, for tests that need a picture a page can draw and a build is charged by its size.",
     "tests/support/prototype.ts": "Makes a fresh repo and opens a prototype board in it, and builds a flow into a new process board's preview as a build would, for tests.",

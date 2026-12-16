@@ -12,6 +12,7 @@ import { replyBoard } from './fixtures/boards.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-dock-changes-when-');
 const git = (...args: string[]) =>
@@ -45,8 +46,7 @@ const open = async (id: string) => {
 };
 const ask = (request: string) =>
   page().evaluate(r => window.__fenmyr.applyMyra({ say: 'Writing it now.', build: { request: r } }, r), request);
-const kept = (id: string): ChatMsg[] =>
-  JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', `${id}.json`), 'utf8')).chat ?? [];
+const kept = (id: string): ChatMsg[] => storedBoard(data, id).chat ?? [];
 // whether the board's file keeps an end for the build asked for with `request`
 const ended = (id: string, request: string) =>
   kept(id)

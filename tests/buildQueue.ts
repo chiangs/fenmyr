@@ -14,6 +14,7 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { storedBoard, storedFile } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-queue-');
 // another project's repo, which the host doesn't guard while Acme's builds run
@@ -70,8 +71,7 @@ const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
   await settle(page, { motion: false });
 };
-const chatOf = (id: string): ChatMsg[] =>
-  JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', `${id}.json`), 'utf8')).chat ?? [];
+const chatOf = (id: string): ChatMsg[] => storedBoard(data, id).chat ?? [];
 const recordIn = (id: string, request: string) =>
   chatOf(id)
     .flatMap(m => m.acts ?? [])
@@ -166,7 +166,7 @@ try {
   await build('Third build.');
   await until(async () => (await blocks()).length === 3, 'a third request waits too');
   await until(() => !!recordIn('pb', 'Third build.'), 'its block is written when it is asked for');
-  const board = () => fs.readFileSync(path.join(data, 'fenmyr', 'boards', 'pb.json'), 'utf8'),
+  const board = () => fs.readFileSync(storedFile(data, 'pb'), 'utf8'),
     unCancelled = board();
   await page.locator('#mcList .mc-msg.bare').nth(2).getByRole('button', { name: 'Cancel' }).click();
   await until(async () => (await blocks())[2]?.head === 'Not started', 'Cancel leaves it reading Not started');
