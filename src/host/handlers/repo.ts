@@ -5,6 +5,8 @@ import * as gh from '../gh.ts';
 import * as git from '../git.ts';
 import { packageManager } from '../install.ts';
 import { flushCopies } from '../repoCopies.ts';
+import { incoming, pullAfterRead, takeTheirsAfterRead } from '../repoRead.ts';
+import { markRead } from '../repoReadAt.ts';
 import { need } from '../util.ts';
 import { send, theWindow } from '../windowState.ts';
 import type { Handlers } from './types.ts';
@@ -55,10 +57,12 @@ export const repoHandlers = {
   ghLoginCancel: () => gh.cancelLogin(),
   ghSetupGit: () => gh.setupGit(),
   gitFetch: async a => git.fetchOrigin(need.path(a.root, 'root'), await signedInAs(a.account)),
-  gitPull: async a => git.pull(need.path(a.root, 'root'), await signedInAs(a.account)),
+  gitPull: async a => pullAfterRead(need.path(a.root, 'root'), await signedInAs(a.account)),
   gitKeepMine: async a =>
     git.keepMine(need.path(a.root, 'root'), need.text(a.branch, 'branch'), await signedInAs(a.account)),
-  gitTakeTheirs: a => git.takeTheirs(need.path(a.root, 'root')),
+  gitTakeTheirs: a => takeTheirsAfterRead(need.path(a.root, 'root')),
+  repoIncoming: a => incoming(need.path(a.root, 'root')),
+  repoReadIn: a => markRead(need.path(a.root, 'root'), need.text(a.commit, 'commit')),
   gitCommit: a => {
     const root = need.path(a.root, 'root'),
       scope = scopeOf(a.scope),

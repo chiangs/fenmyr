@@ -19,8 +19,9 @@ export function runGit(
   args: string[],
   timeout = 30,
   extraEnv: Record<string, string> = {},
+  input?: string,
 ): Promise<RunResult> {
-  return run('git', [...SAFE, '-C', dir, ...args], timeout, extraEnv);
+  return run('git', [...SAFE, '-C', dir, ...args], timeout, extraEnv, undefined, input);
 }
 
 async function git(dir: string, args: string[]) {
@@ -298,33 +299,44 @@ export async function fetchOrigin(root: string, credential: Credential) {
   return status(s.root);
 }
 
-// A fast-forward when GitHub only moved ahead; a rebase when both sides did. A conflict stops at once and leaves the
-// files as they were, naming the ones that clashed.
-export async function pull(
-  root: string,
-  credential: Credential,
-): Promise<{ kind: 'pulled' } | { kind: 'conflict'; files: string[] }> {
+// GitHub's branch as last fetched: a fast-forward when only it moved ahead, a rebase when both sides did. It merges what
+// was fetched and fetches nothing, so it brings in exactly the commits the caller has looked at. A rebase that stops only
+// on the copies of boards takes GitHub's for them and goes on, since the copies are written again from the boards; any
+// other clash stops at once and leaves the files as they were, naming the ones that clashed.
+export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: 'conflict'; files: string[] }> {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy to pull from.');
-  const ff = await remote(s.root, credential, ['pull', '--ff-only', '--quiet']);
+  const ff = await git(s.root, ['merge', '--ff-only', '--quiet', '@{u}']);
   if (ff.code === 0) return { kind: 'pulled' };
   if (/would be overwritten|uncommitted|unstaged/i.test(ff.err))
     throw new Error('Commit your changes first, then pull.');
-  const rebase = await remote(s.root, credential, [
-    '-c',
-    'user.name=Fenmyr',
-    '-c',
-    'user.email=fenmyr@localhost',
-    'pull',
-    '--rebase',
-    '--quiet',
-  ]);
-  if (rebase.code === 0) return { kind: 'pulled' };
-  const clashed = await git(s.root, ['diff', '--name-only', '--diff-filter=U']);
-  await git(s.root, ['rebase', '--abort']);
-  const files = clashed.out.split('\n').filter(Boolean);
-  if (!files.length) throw new Error(plain(rebase.err));
-  return { kind: 'conflict', files };
+  const as = { GIT_EDITOR: 'true', GIT_COMMITTER_NAME: 'Fenmyr', GIT_COMMITTER_EMAIL: 'fenmyr@localhost' };
+  let step = await runGit(s.root, ['rebase', '--quiet', '@{u}'], 120, as);
+  for (let left = 1000; step.code !== 0 && left > 0; left--) {
+    const files = (await git(s.root, ['diff', '--name-only', '--diff-filter=U'])).out.split('\n').filter(Boolean);
+    if (!files.length || files.some(f => !f.startsWith(`${BOARD_COPIES.top}/`))) {
+      await git(s.root, ['rebase', '--abort']);
+      if (!files.length) throw new Error(plain(step.err.toString('utf8').trim()));
+      return { kind: 'conflict', files };
+    }
+    for (const f of files)
+      await git(
+        s.root,
+        (await git(s.root, ['cat-file', '-e', `HEAD:${f}`])).code === 0
+          ? ['checkout', 'HEAD', '--', f]
+          : ['rm', '-q', '--', f],
+      );
+    await git(s.root, ['add', '-A', '--', BOARD_COPIES.top]);
+    step = await runGit(s.root, ['rebase', '--continue'], 120, as);
+    // a commit that only changed copies may have nothing left of its own
+    if (step.code !== 0 && !(await git(s.root, ['diff', '--cached', '--quiet'])).code)
+      step = await runGit(s.root, ['rebase', '--skip'], 120, as);
+  }
+  if (step.code !== 0) {
+    await git(s.root, ['rebase', '--abort']);
+    throw new Error(plain(step.err.toString('utf8').trim()));
+  }
+  return { kind: 'pulled' };
 }
 
 // After a conflict: this computer's version goes to a new branch on GitHub, so nothing is lost.
