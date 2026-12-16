@@ -170,6 +170,16 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'color-mix(in oklab, var(--ink) 24%, var(--pink-deep))',
     'color-mix(in oklab, var(--accent-soft) 32%, var(--accent-deep))',
   ],
+  // the light and the shade of a raised surface, read off the board's own colour (applyColors sets --board), so a colour of
+  // your own, a board's own background and Follow Caelestia are lit and shaded to match
+  '--raise-hi': [
+    'oklch(from var(--board) calc(l + .064) calc(c * .6) h)',
+    'oklch(from var(--board) calc(l + .05) calc(c * 1.1) h)',
+  ],
+  '--raise-lo': [
+    'oklch(from var(--board) calc(l - .107) calc(c * 2.3) h)',
+    'oklch(from var(--board) calc(l - .085) calc(c * .75) h)',
+  ],
   '--rz-bg': ['var(--ink-soft)', 'color-mix(in oklab, var(--shade) 40%, var(--accent-wash))'],
   '--sb-bg': 'color-mix(in oklab, var(--ink) 88%, var(--ink-soft))',
   '--sb-bg-11': '#4d96ff',

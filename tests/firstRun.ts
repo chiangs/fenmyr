@@ -139,8 +139,8 @@ await using(fresh, async page => {
   for (const [key, options] of Object.entries(mine))
     if (key !== 'null') assert.deepStrictEqual(options, theirs[key], `setup's ${key} offers what Settings offers`);
   assert.ok(mine.theme?.includes('system: Match my system'), 'Match my system, as Settings words it');
-  assert.strictEqual(mine.lightTheme?.length, 3, 'the Light theme rows');
-  assert.strictEqual(mine.darkTheme?.length, 3, 'the Dark theme rows');
+  assert.strictEqual(mine.lightTheme?.length, 4, 'the Light theme rows');
+  assert.strictEqual(mine.darkTheme?.length, 4, 'the Dark theme rows');
   const [asks, settingsAsks] = [await switchesOf(page, '.ob-step[data-step="1"]'), await switchesOf(page, '#settings')];
   for (const [key, words] of Object.entries(asks))
     assert.strictEqual(words, settingsAsks[key], `${key} in Settings' words`);

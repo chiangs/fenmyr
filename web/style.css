@@ -29,7 +29,7 @@ kbd { font: 500 11px/1 var(--font); padding: 3px 6px; border-radius: 6px; backgr
 }
 /* ---------- the floating boxes on the left ---------- */
 .side { position: fixed; left: 14px; top: 14px; bottom: 14px; width: var(--side); z-index: 20; display: flex; flex-direction: column; gap: 10px; pointer-events: none; overflow: auto; scrollbar-width: none; }
-.box { pointer-events: auto; background: var(--m-box-bg); border-radius: var(--pill-r); corner-shape: squircle; box-shadow: 0 8px 28px rgba(var(--sh), calc(.12 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.05 * var(--sh-k))); padding: 12px; flex: none; }
+.box { pointer-events: auto; background: var(--m-box-bg); border-radius: var(--pill-r); corner-shape: squircle; box-shadow: var(--raised-shadow, 0 8px 28px rgba(var(--sh), calc(.12 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.05 * var(--sh-k)))); padding: 12px; flex: none; }
 .box header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; padding: 0 2px 0 6px; }
 .box .box-body { padding-top: 8px; }
 .box.min .box-body { display: none; }
@@ -177,7 +177,7 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
    the top right of a prototype's board. A grid of the buttons, as many columns as fit; toolbarConfig.ts marks the first
    button of each group .tb-start, which starts a row under a hairline, and writes the panel's height to --tools-h, which
    starts the right widgets under it. */
-.tools { --tb-w: 40px; --tb-h: 38px; --tools-w: var(--side); position: fixed; top: var(--tools-t); right: 34px; width: var(--tools-w); display: grid; grid-template-columns: repeat(auto-fill, var(--tb-w)); justify-content: space-between; align-items: end; gap: 2px; padding: 8px 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k))); z-index: 21; }
+.tools { --tb-w: 40px; --tb-h: 38px; --tools-w: var(--side); position: fixed; top: var(--tools-t); right: 34px; width: var(--tools-w); display: grid; grid-template-columns: repeat(auto-fill, var(--tb-w)); justify-content: space-between; align-items: end; gap: 2px; padding: 8px 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: var(--raised-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)))); z-index: 21; }
 .tools button { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font-size: 13px; font-weight: 500; cursor: pointer; }
 .tools button:hover { background: var(--blush); }
 .tools .ic { flex: none; color: var(--ink-soft); }
@@ -233,21 +233,21 @@ body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs
 /* the doc viewer's words and icons that sit on its glass: the path in its bar, the word count, and the buttons of the formatting bar and the bubble. A button that is hovered, lit or open sits on its own pill and keeps its ink; the paper and the menus are solid and keep theirs */
 body:not(.phone) .docview.vitre :is(.dv-where, .dv-foot),
 body:not(.phone) :is(.dv-tools, .dv-bubble) .dt-b:not(:hover, .on, .open) { color: var(--vitre-ink); }
-.tools.vitre { --vitre-fill: var(--raised); }
-.box.vitre { --vitre-fill: var(--m-box-bg); position: relative; }   /* .box alone is the wireframe card's class too; its ::before and ::after need a positioned host */
-.tray.vitre { --vitre-fill: var(--m-tray-bg); }
-.selbar.vitre { --vitre-fill: var(--m-selbar-bg); }
-.shapepick.vitre { --vitre-fill: var(--raised); }
-.wheel-stamps.vitre { --vitre-fill: var(--raised); }
-.stamp-pick.vitre { --vitre-fill: var(--raised); }
-.tplpick.vitre { --vitre-fill: var(--raised); }
-.piece-pick.vitre { --vitre-fill: var(--raised); }
-body:not(.phone) .drawbar.vitre { --vitre-fill: var(--raised); position: relative; }   /* in the bar's column it is not positioned, and its layers need a host that is */
-.m-pill.vitre { --vitre-fill: var(--m-m-pill-bg); position: relative; }   /* her box is not positioned, and its glass layers need a positioned host */
-.m-chat.vitre { --vitre-fill: var(--m-m-chat-bg); }   /* proto/layout.ts takes .vitre off her chat while it is docked on a prototype board, where it has a panel of its own */
-.top.vitre { --vitre-fill: var(--m-top-covered-bg); }
-.docview.vitre { --vitre-fill: var(--dv-desk); }   /* the doc's desk; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
-.dv-bubble.vitre { --vitre-fill: var(--raised); }
+.tools.vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
+.box.vitre { --vitre-fill: var(--raised-fill, var(--m-box-bg)); position: relative; }   /* .box alone is the wireframe card's class too; its ::before and ::after need a positioned host */
+.tray.vitre { --vitre-fill: var(--raised-fill, var(--m-tray-bg)); }
+.selbar.vitre { --vitre-fill: var(--raised-fill, var(--m-selbar-bg)); }
+.shapepick.vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
+.wheel-stamps.vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
+.stamp-pick.vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
+.tplpick.vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
+.piece-pick.vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
+body:not(.phone) .drawbar.vitre { --vitre-fill: var(--raised-fill, var(--raised)); position: relative; }   /* in the bar's column it is not positioned, and its layers need a host that is */
+.m-pill.vitre { --vitre-fill: var(--raised-fill, var(--m-m-pill-bg)); position: relative; }   /* her box is not positioned, and its glass layers need a positioned host */
+.m-chat.vitre { --vitre-fill: var(--raised-fill, var(--m-m-chat-bg)); }   /* proto/layout.ts takes .vitre off her chat while it is docked on a prototype board, where it has a panel of its own */
+.top.vitre { --vitre-fill: var(--raised-fill, var(--m-top-covered-bg)); }
+.docview.vitre { --vitre-fill: var(--raised-fill, var(--dv-desk)); }   /* the doc's desk; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
+.dv-bubble.vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
 /* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour, nor the doc viewer and its bubble, which never took it */
 body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble),
 body.following-caelestia:not(.phone) .top.vitre { --vitre-fill: var(--panel); background: none !important; }
@@ -263,13 +263,13 @@ body:not(.phone) .tray.vitre.drop::after { box-shadow: inset 0 0 0 1.5px var(--a
 button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* ---------- unsorted tray ---------- */
-.tray { position: absolute; right: 16px; top: 16px; bottom: 16px; width: 230px; padding: 14px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-tray-bg); box-shadow: 0 10px 30px rgba(var(--sh), calc(.12 * var(--sh-k))); z-index: 10; display: flex; flex-direction: column; transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
+.tray { position: absolute; right: 16px; top: 16px; bottom: 16px; width: 230px; padding: 14px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-tray-bg); box-shadow: var(--raised-shadow, 0 10px 30px rgba(var(--sh), calc(.12 * var(--sh-k)))); z-index: 10; display: flex; flex-direction: column; transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
 .tray.closed { transform: translateX(calc(100% - 46px)); }
 .tray-head { display: flex; justify-content: space-between; align-items: center; min-height: 24px; cursor: pointer; }
 .tray-head b { font: 700 12px/1 var(--font); padding: 4px 8px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--accent-wash); }
 .tray-hint { margin: 8px 0 12px; font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
 .tray-list { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
-.tray-item { padding: 10px 12px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 3px 10px rgba(var(--sh), calc(.10 * var(--sh-k))); font-size: 13px; line-height: 1.35; cursor: grab; rotate: var(--tilt, 0deg); word-break: break-word; }
+.tray-item { padding: 10px 12px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: var(--raised-shadow-sm, 0 3px 10px rgba(var(--sh), calc(.10 * var(--sh-k)))); font-size: 13px; line-height: 1.35; cursor: grab; rotate: var(--tilt, 0deg); word-break: break-word; }
 .tray-item img { width: 100%; max-height: 140px; object-fit: cover; border-radius: 8px; display: block; }
 .tray-item:active { cursor: grabbing; }
 
@@ -294,7 +294,7 @@ button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabul
 .m-bubble p { margin: 0; white-space: pre-wrap; }
 
 /* ---------- quick capture, marquee, focus ---------- */
-.capture { position: absolute; left: 50%; top: 22%; transform: translateX(-50%) scale(.96); width: 560px; padding: 8px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 24px 60px rgba(var(--sh), calc(.25 * var(--sh-k))); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.2, .8, .3, 1); }
+.capture { position: absolute; left: 50%; top: 22%; transform: translateX(-50%) scale(.96); width: 560px; padding: 8px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 24px 60px rgba(var(--sh), calc(.25 * var(--sh-k)))); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.2, .8, .3, 1); }
 .capture.on { opacity: 1; pointer-events: auto; transform: translateX(-50%); }
 .capture input { width: 100%; padding: 14px 16px; border: 0; font: 17px/1 var(--font); outline: none; border-radius: 19px; corner-shape: squircle; background: var(--blush); }
 .marquee { position: absolute; border: 1.5px solid var(--select); background: rgb(from var(--select) r g b / .08); border-radius: 6px; display: none; pointer-events: none; z-index: 9; }
@@ -367,7 +367,7 @@ html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width:
 .pal:hover small { display: none; }
 .palette-empty { padding: 4px 8px 6px; font-size: 12px; line-height: 1.45; color: var(--ink-soft); }
 /* the color editor: a wheel of hues fading to white in the middle, a brightness slider, the hex and the name */
-.cpop { position: absolute; z-index: 40; width: 252px; padding: 16px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); display: none; }
+.cpop { position: absolute; z-index: 40; width: 252px; padding: 16px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); display: none; }
 .cpop.on { display: block; animation: pop .3s cubic-bezier(.2, .9, .3, 1.3) both; }
 .wheel { position: relative; width: 220px; height: 220px; margin: 0 auto; border-radius: 50%; cursor: crosshair; touch-action: none; }
 .wheel canvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
@@ -517,7 +517,7 @@ html.native .home-in { padding-top: 40px; }
 .brand:hover { background: var(--inset); }
 .home-row { display: flex; align-items: center; gap: 9px; width: 100%; margin: 2px 0 10px; padding: 9px 10px; border: 0; border-radius: 16px; corner-shape: squircle; background: var(--inset); font: 600 13.5px/1 var(--font); color: var(--ink); cursor: pointer; }
 .home-row:hover { background: var(--blush); }
-.home-back { display: none; margin: 0 0 6px -4px; padding: 9px 16px 9px 13px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 6px 18px rgba(var(--sh), calc(.14 * var(--sh-k))); font: 700 13px/1 var(--font); color: var(--ink); cursor: pointer; }
+.home-back { display: none; margin: 0 0 6px -4px; padding: 9px 16px 9px 13px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: var(--raised-shadow-sm, 0 6px 18px rgba(var(--sh), calc(.14 * var(--sh-k)))); font: 700 13px/1 var(--font); color: var(--ink); cursor: pointer; }
 .home-back:hover { background: var(--ink); color: var(--ink-inverse); }
 body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-dark-ink); }
 .home.deep .home-back { display: inline-block; }
@@ -530,7 +530,7 @@ body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-da
 .tile.project .tile-art .chips { position: absolute; left: 12px; bottom: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 5px; }
 .tile .cover-btn { position: absolute; top: 18px; right: 18px; z-index: 3; display: none; padding: 7px 11px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-tile-cover-btn-bg); box-shadow: var(--m-tile-cover-btn-shadow); font: 600 11.5px/1 var(--font); color: var(--ink); cursor: pointer; }
 .tile:hover .cover-btn { display: block; }
-.cover-menu { position: absolute; top: 50px; right: 18px; z-index: 4; display: flex; flex-direction: column; padding: 5px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 12px 30px rgba(var(--sh), calc(.22 * var(--sh-k))); }
+.cover-menu { position: absolute; top: 50px; right: 18px; z-index: 4; display: flex; flex-direction: column; padding: 5px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 12px 30px rgba(var(--sh), calc(.22 * var(--sh-k)))); }
 .cover-menu button { padding: 9px 12px; border: 0; border-radius: 14px; corner-shape: squircle; background: none; text-align: left; font: 600 12px/1 var(--font); color: var(--ink); cursor: pointer; white-space: nowrap; }
 .cover-menu button:hover { background: var(--blush); }
 /* Unsorted hugs its ideas: small when empty, grows as ideas come in, scrolls once it reaches the bottom */
@@ -682,7 +682,7 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .card.shape svg.sh { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .card.shape .text { position: relative; max-width: 80%; text-align: center; font: 600 calc(15px * var(--fs, 1))/1.3 var(--font); outline: none; white-space: pre-wrap; }
 /* the tools' pickers open left of the panel, beside their button: openLeftOfPanel sets left and top */
-.shapepick { position: fixed; transform: translateY(6px); z-index: 22; display: flex; gap: 2px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); --vitre-shadow: 0 10px 28px rgba(var(--sh), calc(.18 * var(--sh-k))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .2s cubic-bezier(.2, .8, .3, 1); }
+.shapepick { position: fixed; transform: translateY(6px); z-index: 22; display: flex; gap: 2px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); --vitre-shadow: var(--raised-shadow, 0 10px 28px rgba(var(--sh), calc(.18 * var(--sh-k)))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .2s cubic-bezier(.2, .8, .3, 1); }
 .shapepick.on { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
 .shapepick button { width: 38px; height: 38px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; display: grid; place-items: center; cursor: pointer; color: var(--ink-soft); }
 .shapepick button:hover { background: var(--blush); color: var(--ink); }
@@ -691,7 +691,7 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .ghost.shape { background: rgb(from color-mix(in oklab, var(--on-accent) 12%, var(--snow)) r g b / .8); }
 .ghost.doc span, .ghost.link span { top: 50%; transform: translateY(-50%); }
 /* the doc viewer: half the window beside the board, or the full page */
-.docview { position: absolute; top: 0; right: 0; bottom: 0; width: 50%; z-index: 22; display: flex; flex-direction: column; background: var(--dv-desk); box-shadow: -18px 0 50px rgba(var(--sh), calc(.14 * var(--sh-k))); transform: translateX(104%); transition: transform .35s cubic-bezier(.2, .8, .3, 1), width .35s cubic-bezier(.2, .8, .3, 1); }
+.docview { position: absolute; top: 0; right: 0; bottom: 0; width: 50%; z-index: 22; display: flex; flex-direction: column; background: var(--dv-desk); box-shadow: var(--raised-shadow, -18px 0 50px rgba(var(--sh), calc(.14 * var(--sh-k)))); transform: translateX(104%); transition: transform .35s cubic-bezier(.2, .8, .3, 1), width .35s cubic-bezier(.2, .8, .3, 1); }
 .docview.on { transform: none; }
 .docview.wide { width: 100%; }
 .dv-bar { display: flex; align-items: center; gap: 8px; padding: 14px 16px; }
@@ -724,7 +724,7 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 .docview.drop .dv-page { box-shadow: inset 0 0 0 3px var(--select); background: var(--snow); }
 
 /* right-click menu in the left box */
-.row-menu { position: fixed; z-index: 100; min-width: 150px; max-width: 240px; padding: 5px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 14px 36px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); display: flex; flex-direction: column; }
+.row-menu { position: fixed; z-index: 100; min-width: 150px; max-width: 240px; padding: 5px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 14px 36px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); display: flex; flex-direction: column; }
 .row-menu button { padding: 9px 12px; border: 0; border-radius: 14px; corner-shape: squircle; background: none; text-align: left; font: 600 12.5px/1 var(--font); color: var(--ink); cursor: pointer; }
 .row-menu button:hover { background: var(--blush); }
 .row-menu button:disabled { opacity: .45; cursor: default; }
@@ -742,14 +742,14 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 .board-row span[contenteditable="true"] { background: var(--snow); box-shadow: 0 0 0 1.5px var(--select); border-radius: 4px; padding: 0 3px; outline: none; cursor: text; user-select: text; -webkit-user-select: text; }
 
 /* ---------- stamps (like FigJam's wheel) ---------- */
-.wheel-stamps { position: fixed; z-index: 22; width: 220px; height: 220px; border-radius: 50%; background: var(--raised); --vitre-shadow: 0 16px 44px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transform: scale(.85); transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .25s cubic-bezier(.2, .9, .3, 1.3); }
+.wheel-stamps { position: fixed; z-index: 22; width: 220px; height: 220px; border-radius: 50%; background: var(--raised); --vitre-shadow: var(--raised-shadow, 0 16px 44px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transform: scale(.85); transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .25s cubic-bezier(.2, .9, .3, 1.3); }
 .wheel-stamps.on { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
 .ws-ring button { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; cursor: pointer; font-size: 30px; line-height: 1; transition: transform .15s, background .15s; }
 .ws-ring button:hover { background: var(--blush); transform: scale(1.15); }
 .ws-ring img, .sp-grid img { width: 40px; height: 40px; image-rendering: pixelated; pointer-events: none; }
 .ws-mid { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 0; border-radius: 50%; background: var(--m-ws-mid-bg); font: 300 30px/1 var(--font); color: var(--m-ws-mid-ink); cursor: pointer; box-shadow: var(--m-ws-mid-shadow); }
 .ws-mid:hover { background: var(--m-ws-mid-hover-bg); }
-.stamp-pick { position: fixed; z-index: 23; width: 340px; padding: 10px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); --vitre-shadow: 0 16px 44px rgba(var(--sh), calc(.24 * var(--sh-k))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transform: translateY(6px); transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .2s cubic-bezier(.2, .8, .3, 1); }
+.stamp-pick { position: fixed; z-index: 23; width: 340px; padding: 10px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); --vitre-shadow: var(--raised-shadow, 0 16px 44px rgba(var(--sh), calc(.24 * var(--sh-k)))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transform: translateY(6px); transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .2s cubic-bezier(.2, .8, .3, 1); }
 .stamp-pick.on { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
 .sp-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
 .sp-tabs button { flex: 1; padding: 8px 6px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
@@ -841,7 +841,7 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 .settings.on { opacity: 1; pointer-events: auto; }
 /* a closed overlay takes no focus, so Tab never lands on something that isn't shown */
 :is(.home, .docview, .wheel-stamps, .stamp-pick, .tplpick, .shapepick, .capture, .onboard, .settings):not(.on) { interactivity: inert; }
-.set-panel { width: min(580px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 30px 80px rgba(var(--sh), calc(.3 * var(--sh-k))); transform: translateY(10px) scale(.98); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
+.set-panel { width: min(580px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 30px 80px rgba(var(--sh), calc(.3 * var(--sh-k)))); transform: translateY(10px) scale(.98); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
 .settings.on .set-panel { transform: none; }
 .set-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px 6px 32px; }
 .set-head h2 { margin: 0; font: 800 24px/1 var(--font); letter-spacing: -.03em; }
@@ -853,7 +853,7 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 /* sticky, with an opaque band around the pill, so rows scrolling under it don't show at its corners or between it and the rows.
    A window too narrow for the tabs scrolls this band, not the strip. The band reaches 8 px past the strip on each side, so the
    pill's overshoot at the first and last tab lands in that room instead of making anything scrollable for a few frames. */
-.set-tabs-band { position: sticky; top: 0; z-index: 3; padding: 0 8px 10px; margin-inline: -8px; overflow-x: auto; background: var(--raised); }
+.set-tabs-band { position: sticky; top: 0; z-index: 3; padding: 0 8px 10px; margin-inline: -8px; overflow-x: auto; background: var(--raised-fill, var(--raised)); }
 .set-tabs { min-width: max-content; }
 .seg.set-tabs button { flex: 1 1 auto; }
 .set-body section.tab-off { display: none !important; }
@@ -935,7 +935,7 @@ body.exporting .card .handle, body.exporting .card .knob, body.exporting .card .
 body.exporting .card.sel::after { display: none; }
 
 /* ---------- drawing ---------- */
-.drawbar { display: flex; align-items: center; gap: 2px; height: 50px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k))); }
+.drawbar { display: flex; align-items: center; gap: 2px; height: 50px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: var(--raised-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)))); }
 .drawbar[hidden] { display: none; }
 .sc-devs { display: flex; gap: 2px; }
 .screenbar .sc-tool svg { fill: currentColor; stroke: none; }
@@ -1009,7 +1009,7 @@ body.calm .seg::before, body.calm .seg button { transition: none; }
 #noteColors button.rand, #obNotes button.rand { background: conic-gradient(var(--notecolors-bg), var(--notecolors-bg-2), var(--notecolors-bg-3), var(--notecolors-bg-4), var(--notecolors-bg), var(--notecolors-bg)); }
 
 /* Myra's chat: white in light mode, dark in dark mode */
-.m-pill { background: var(--m-m-pill-bg); color: var(--ink); box-shadow: 0 12px 30px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); }
+.m-pill { background: var(--m-m-pill-bg); color: var(--ink); box-shadow: var(--raised-shadow, 0 12px 30px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); }
 .m-bubble { box-shadow: 0 12px 30px rgba(var(--sh), calc(.2 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); }
 .m-acts button { border-color: var(--m-m-acts-button-line); background: var(--m-m-acts-button-bg); color: var(--surface); }
 .m-acts button.m-quiet { background: none; color: var(--ink); }
@@ -1066,7 +1066,7 @@ body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: 
 /* ---------- Myra's chat window ---------- */
 /* chatWindow.ts places it in window pixels, joined to the tools or wide above the bar, leaving room for the timer over it */
 .m-chat { position: fixed; left: var(--chat-l); top: var(--chat-t); width: var(--chat-w); height: var(--chat-h); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-m-chat-bg); color: var(--ink);
-  --vitre-shadow: 0 20px 50px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); box-shadow: var(--vitre-shadow); --vitre-shown: 0; --vitre-fade: .18s; opacity: var(--vitre-shown); pointer-events: none; transform: translateY(10px) scale(.97); transform-origin: 0 100%; transition: opacity var(--vitre-fade), transform .28s cubic-bezier(.2, .9, .3, 1.2); }
+  --vitre-shadow: var(--raised-shadow, 0 20px 50px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); box-shadow: var(--vitre-shadow); --vitre-shown: 0; --vitre-fade: .18s; opacity: var(--vitre-shown); pointer-events: none; transform: translateY(10px) scale(.97); transform-origin: 0 100%; transition: opacity var(--vitre-fade), transform .28s cubic-bezier(.2, .9, .3, 1.2); }
 .m-chat[data-place="wide"] { transform-origin: 50% 100%; }
 .myra.chat .m-chat { --vitre-shown: 1; pointer-events: auto; transform: none; }
 .myra.chat .m-bubble { display: none; }
@@ -1153,7 +1153,7 @@ body:is(.calm, .myra-calm) .mc-send > span { transition: none; }
 body.proto .m-chat.writing .mc-grip { display: none; }
 /* a touch screen has no Ctrl key, so Send is the way */
 @media (pointer: coarse) { .mc-hint, .mm-key { display: none; } }
-body.dark .m-chat { --vitre-shadow: 0 20px 50px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .06); box-shadow: var(--vitre-shadow); }
+body.dark .m-chat { --vitre-shadow: var(--raised-shadow, 0 20px 50px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .06)); box-shadow: var(--vitre-shadow); }
 /* her floating chat stays at opacity 1 on glass, so it draws no shadow while closed; docked beside a prototype it is outside #myra and keeps its own */
 .myra:not(.chat) .m-chat { box-shadow: none; }
 .mc-msg.me { color: var(--m-mc-msg-me-ink); }
@@ -1250,7 +1250,7 @@ body.dark .card.shape .text { color: var(--hilite); }
 .sf-any input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
 /* the board name stays readable when a card slides under it: its two glass layers are drawn only then (.covered, set by checkTitleCover in selbar/overlays.ts). They fade on their own opacity, not the heading's, so the heading is no backdrop root and the blur shows from the first frame of the fade, and they are hidden once it ends, because a blur layer that is merely clear still redraws the keys legend's edges a pixel differently. A phone keeps its bar */
 .top { transition: box-shadow .2s, padding .2s; border-radius: var(--pill-r); corner-shape: squircle; }
-.top.covered { box-shadow: var(--m-top-covered-shadow); padding: 8px 14px 10px; margin: -8px 0 0 -14px; }
+.top.covered { box-shadow: var(--raised-shadow, var(--m-top-covered-shadow)); padding: 8px 14px 10px; margin: -8px 0 0 -14px; }
 body.phone .top.covered { box-shadow: var(--m-top-covered-phone-shadow); }   /* the phone bar keeps its own shadow, which a covered heading deepens in dark as it always did */
 body:not(.phone) .top.vitre::before, body:not(.phone) .top.vitre::after { opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
 body:not(.phone) .top.vitre.covered::before, body:not(.phone) .top.vitre.covered::after { opacity: 1; visibility: visible; }
@@ -1362,7 +1362,7 @@ body.dark .card.box { background: none !important; }
 /* ---------- setup with Myra ---------- */
 .onboard { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: var(--m-onboard-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; pointer-events: none; transition: opacity .25s; }
 .onboard.on { opacity: 1; pointer-events: auto; }
-.ob-panel { position: relative; width: min(520px, calc(100vw - 40px)); max-height: calc(100vh - 60px); overflow: auto; padding: 34px 34px 22px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 30px 80px rgba(var(--sh), calc(.28 * var(--sh-k))); transform: translateY(12px) scale(.98); transition: transform .35s cubic-bezier(.2, .9, .3, 1.2); }
+.ob-panel { position: relative; width: min(520px, calc(100vw - 40px)); max-height: calc(100vh - 60px); overflow: auto; padding: 34px 34px 22px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 30px 80px rgba(var(--sh), calc(.28 * var(--sh-k)))); transform: translateY(12px) scale(.98); transition: transform .35s cubic-bezier(.2, .9, .3, 1.2); }
 .onboard.on .ob-panel { transform: none; }
 .ob-step { display: none; animation: ob-in .35s cubic-bezier(.2, .9, .3, 1.1) both; }
 .ob-step.on { display: block; }
@@ -1415,6 +1415,13 @@ body.dark .ob-dots i { background: var(--ob-line); }
   #obThemes { padding: 0; }
   #obThemes .tp-row { padding: 6px 10px; }
 }
+/* four rows to each group, with Follow Caelestia's row on top, would scroll the step in a window under 700 px: a tighter list, with
+   "Accessible" beside the name, keeps it whole */
+@media (max-height: 700px) {
+  #obThemes .tp-grp > div { gap: 3px; }
+  #obThemes .tp-row { padding: 4px 10px; }
+  #obThemes .tp-name small { display: inline; margin: 0 0 0 6px; }
+}
 .set-btns { display: flex; gap: 6px; flex: none; }
 .ob-field input { border-color: var(--m-ob-field-input-line); }
 /* ---------- the tour ---------- */
@@ -1425,7 +1432,7 @@ body.dark .ob-dots i { background: var(--ob-line); }
 @keyframes coach-pulse { 50% { box-shadow: 0 0 0 6px rgb(from var(--accent-tint) r g b / .6), 0 0 0 9999px rgb(from var(--on-pastel) r g b / .16); } }
 /* away: the ring holds still, as the stamps do */
 body.away .coach-ring { animation-iteration-count: 0; animation-fill-mode: forwards; }
-.coach-card { position: fixed; width: 320px; padding: 16px 18px 14px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); box-shadow: 0 20px 50px rgba(var(--sh), calc(.28 * var(--sh-k))); pointer-events: auto; transition: left .4s cubic-bezier(.2, .9, .3, 1.1), top .4s cubic-bezier(.2, .9, .3, 1.1); }
+.coach-card { position: fixed; width: 320px; padding: 16px 18px 14px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 20px 50px rgba(var(--sh), calc(.28 * var(--sh-k)))); pointer-events: auto; transition: left .4s cubic-bezier(.2, .9, .3, 1.1), top .4s cubic-bezier(.2, .9, .3, 1.1); }
 .coach-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .coach-top canvas { width: 30px; height: 27px; image-rendering: pixelated; margin-top: -4px; }
 .coach-top b { font: 800 14px/1 var(--font); color: var(--ink); }
@@ -1515,7 +1522,7 @@ body.dark .pp-head { color: rgb(var(--sh)); }
 body.picturing :is(.plan-preview, .screen-hints, .sketch-nudge, .piece-pick) { visibility: hidden !important; }
 
 /* design thinking templates: a little menu above the toolbar */
-.tplpick { position: fixed; transform: translateY(6px); z-index: 22; width: 270px; display: grid; gap: 2px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); --vitre-shadow: var(--m-tplpick-shadow); box-shadow: none; --vitre-shown: 0; --vitre-fade: .18s; opacity: var(--vitre-shown); pointer-events: none; transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .25s; }
+.tplpick { position: fixed; transform: translateY(6px); z-index: 22; width: 270px; display: grid; gap: 2px; padding: 6px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); --vitre-shadow: var(--raised-shadow, var(--m-tplpick-shadow)); box-shadow: none; --vitre-shown: 0; --vitre-fade: .18s; opacity: var(--vitre-shown); pointer-events: none; transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .25s; }
 .tplpick { max-height: calc(100vh - 130px - var(--mode-h, 0px)); overflow: hidden; display: flex; flex-direction: column; gap: 0; }
 .tplpick .tp-list { display: grid; gap: 2px; min-height: 0; overflow: auto; }
 .tplpick .tp-list [hidden] { display: none; }
@@ -1939,7 +1946,7 @@ html.native .side { top: 18px; }
 .dt-myra:hover, .dt-myra.open { background: var(--pink-deep); color: var(--on-accent); }
 
 /* the floating bar over selected words */
-.dv-bubble { position: fixed; z-index: 60; display: none; align-items: center; gap: 2px; padding: 4px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); color: var(--m-dv-panel-ink); box-shadow: var(--m-dv-bubble-shadow); }
+.dv-bubble { position: fixed; z-index: 60; display: none; align-items: center; gap: 2px; padding: 4px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); color: var(--m-dv-panel-ink); box-shadow: var(--raised-shadow, var(--m-dv-bubble-shadow)); }
 .dv-bubble .dt-myra { margin-left: 4px; height: 30px; }
 
 /* the dropdowns */
@@ -2082,7 +2089,7 @@ html.native .upbar.low { top: 80px; }
 
 /* what the other computer changed on this board too: a bar under the board's name, and the review that opens under it */
 .upbar.clashbar { top: 68px; animation: none; }
-.clash-review { position: absolute; z-index: 12; top: 118px; left: 50%; translate: -50% 0; width: min(460px, calc(100% - 32px)); padding: 14px 16px 12px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); color: var(--ink); box-shadow: 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k))); font: 500 13px/1.4 var(--font); }
+.clash-review { position: absolute; z-index: 12; top: 118px; left: 50%; translate: -50% 0; width: min(460px, calc(100% - 32px)); padding: 14px 16px 12px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised-fill, var(--raised)); color: var(--ink); box-shadow: var(--raised-shadow, 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); font: 500 13px/1.4 var(--font); }
 .clash-review[hidden] { display: none; }
 .cr-top { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
 .cr-count { margin-right: auto; }
@@ -2464,7 +2471,7 @@ body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { backgr
 .selbar .sb-label { padding: 0 6px 0 10px; }
 .sb-morebody > .sb-g > * { background: var(--pill); border-radius: var(--pill-r); corner-shape: squircle; }
 /* the selection bar itself is frosted glass (the pills inside stay as they are); on a desktop it is .vitre, and only the phone's bar in the dock blurs with its own filter */
-.selbar { background: var(--m-selbar-bg); box-shadow: var(--m-selbar-shadow); }
+.selbar { background: var(--m-selbar-bg); box-shadow: var(--raised-shadow, var(--m-selbar-shadow)); }
 body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
 .selbar .sb-sizes.sb-style button:not(.on):hover { background: var(--m-sb-style-hover-bg); }   /* a chosen button keeps its ink fill under the pointer: a pale hover there hides its pale words */
 /* ---------- one look for every selection bar: same icon size, color and line weight; same text size and color ---------- */
@@ -2678,7 +2685,7 @@ body[data-tb="l"] .m-pill { height: 58px; }
    one for the other: the pair draws the old shadow exactly at both ends, where a rest shadow with the peak faded in over it is too
    bright at the top. Her toolbar shadow (--m-base) is in both, over the glow as it was. The layers sit at z-index -2 and are no parent
    of the glass layers (-1), so they make no backdrop root for them. */
-.m-pill { --m-base: var(--m-pill-base); --m-glow: var(--butter-deep, #f0b04a); transform-origin: 50% 60%; box-shadow: none;
+.m-pill { --m-base: var(--raised-shadow, var(--m-pill-base)); --m-glow: var(--butter-deep, #f0b04a); transform-origin: 50% 60%; box-shadow: none;
   --m-still: var(--m-base), 0 0 16px 1px color-mix(in srgb, var(--m-glow) 44%, transparent);
   --m-rest: 0 0 14px 1px color-mix(in srgb, var(--m-glow) 36%, transparent);
   --m-peak: 0 0 20px 2px color-mix(in srgb, var(--m-glow) 48%, transparent);
@@ -3151,7 +3158,7 @@ body.dz-dragging, body.dz-dragging * { cursor: grabbing !important; }
 .slash-menu button.on, .slash-menu button:hover { background: var(--m-slash-menu-button-on-bg); }
 
 /* the find bar: in the mode bar just above the bottom bar, with the toolbar's height and look */
-.find-bar { height: 50px; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 7px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); color: var(--ink); white-space: nowrap; box-shadow: 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k))); animation: fb-up .18s ease-out; }
+.find-bar { height: 50px; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 7px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised-fill, var(--raised)); color: var(--ink); white-space: nowrap; box-shadow: var(--raised-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)))); animation: fb-up .18s ease-out; }
 .find-bar[hidden] { display: none; }
 body[data-tb="s"] .find-bar { height: 46px; } body[data-tb="l"] .find-bar { height: 58px; }
 @keyframes fb-in { from { opacity: 0; transform: translateX(-6px); } }
@@ -3174,7 +3181,7 @@ body.dark .find-bar .fb-field, body.tint-panels .find-bar .fb-field { background
 @media (prefers-reduced-motion: reduce) { .find-bar { animation: none; } }
 
 /* the timer: a small chip above Myra's pill, and her fuss when it runs out */
-.timer-chip { position: absolute; bottom: calc(100% + 8px + var(--mode-h, 0px)); left: 50%; transform: translateX(-50%); z-index: 3; height: 32px; display: flex; align-items: center; gap: 7px; padding: 0 6px 0 11px; max-width: 280px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-timer-chip-bg); color: var(--m-timer-chip-ink); white-space: nowrap; box-shadow: 0 6px 18px rgba(var(--sh), calc(.16 * var(--sh-k))); font: 600 12px/1 var(--font); overflow: hidden; animation: fb-in .18s ease-out; }
+.timer-chip { position: absolute; bottom: calc(100% + 8px + var(--mode-h, 0px)); left: 50%; transform: translateX(-50%); z-index: 3; height: 32px; display: flex; align-items: center; gap: 7px; padding: 0 6px 0 11px; max-width: 280px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--m-timer-chip-bg); color: var(--m-timer-chip-ink); white-space: nowrap; box-shadow: var(--raised-shadow-sm, 0 6px 18px rgba(var(--sh), calc(.16 * var(--sh-k)))); font: 600 12px/1 var(--font); overflow: hidden; animation: fb-in .18s ease-out; }
 .timer-chip[hidden] { display: none; }
 .timer-chip svg { flex: none; color: var(--ink-soft); } .timer-chip b { font-variant-numeric: tabular-nums; font-weight: 700; }
 .timer-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-soft); font-weight: 500; }
@@ -3522,7 +3529,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 }
 
 /* ---------- the Pieces picker: docked beside the screen it adds to; on a phone, above the bottom bar ---------- */
-.piece-pick { position: fixed; z-index: 30; width: 292px; height: 480px; display: flex; flex-direction: column; padding: 8px; border-radius: 20px; corner-shape: squircle; background: var(--raised); --vitre-shadow: var(--m-piece-pick-shadow); box-shadow: var(--vitre-shadow); font: 500 13px/1.2 var(--font); color: var(--ink); --vitre-shown: 1; --vitre-fade: .15s; opacity: var(--vitre-shown); transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade); }
+.piece-pick { position: fixed; z-index: 30; width: 292px; height: 480px; display: flex; flex-direction: column; padding: 8px; border-radius: 20px; corner-shape: squircle; background: var(--raised); --vitre-shadow: var(--raised-shadow, var(--m-piece-pick-shadow)); box-shadow: var(--vitre-shadow); font: 500 13px/1.2 var(--font); color: var(--ink); --vitre-shown: 1; --vitre-fade: .15s; opacity: var(--vitre-shown); transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade); }
 .piece-pick[hidden] { display: none; }
 .piece-pick.paused { --vitre-shown: 0; box-shadow: none; pointer-events: none; }
 .piece-pick .pk-head { display: flex; align-items: center; gap: 6px; }
@@ -3567,7 +3574,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 .screen-hints { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
 .screen-hint { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; transform-origin: 0 0; transform: scale(var(--hz, 1)) translate(-50%, -50%); font: 500 12.5px/1.3 var(--font); color: var(--wf-faint); }
 .screen-hint span { text-align: center; }
-.screen-hint button { pointer-events: auto; padding: 9px 16px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--snow); box-shadow: 0 0 0 1px color-mix(in oklab, var(--wf-ink) 14%, transparent), 0 1px 3px rgba(var(--sh), calc(.12 * var(--sh-k))); font: 600 13px/1 var(--font); color: var(--wf-ink); cursor: pointer; }
+.screen-hint button { pointer-events: auto; padding: 9px 16px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--snow); box-shadow: var(--raised-shadow-sm, 0 0 0 1px color-mix(in oklab, var(--wf-ink) 14%, transparent), 0 1px 3px rgba(var(--sh), calc(.12 * var(--sh-k)))); font: 600 13px/1 var(--font); color: var(--wf-ink); cursor: pointer; }
 /* with a tool in hand, the eraser or Space held, a press on the hint is a press on the board */
 .stage:is(.placing, .drawing, .erasing, .pen-mode, .space) .screen-hint button { pointer-events: none; }
 .screen-hint button:hover { background: color-mix(in oklab, var(--wf-ink) 8%, var(--snow)); }

@@ -213,7 +213,7 @@ export function applySettings() {
   document.body.classList.toggle(SOLID_OFF, !settings.solidPanels);
   // the accessibility options are the ones the theme in use offers, so a theme without any has no section
   const offered = themeFor(dark ? 'dark' : 'light');
-  $('setAccess').hidden = !(offered?.labels || offered?.ring || offered?.straight || offered?.solid);
+  $('setAccess').hidden = !(offered?.labels || offered?.ring || offered?.straight || offered?.surface === 'solid');
   document.body.classList.toggle('dark', dark);
   applyTheme(dark ? 'dark' : 'light');
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';

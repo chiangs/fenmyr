@@ -1,0 +1,71 @@
+// The themes whose panels are raised: opaque, in the board's own colour, lit from the top left (Theme.surface).
+// themes.ts lists them with the others, and tools/themes-css.ts writes the light and the shade they are drawn with.
+import { DARK_FILLS } from './cardFills.ts';
+import { derive } from './derive.ts';
+import type { Theme } from './themes.ts';
+
+export const RAISED_THEMES: Theme[] = [
+  {
+    id: 'fog-light',
+    name: 'Fog',
+    mode: 'light',
+    outline: false,
+    straight: false,
+    target: 'aa',
+    ring: false,
+    glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
+    surface: 'raised',
+    tokens: derive('light', 'aa', {
+      bg: '#e8eaec',
+      dot: '#cdd2d7',
+      panel: '#e8eaec',
+      surface2: '#dfe2e5',
+      ink: '#24272b',
+      inkSoft: '#596069',
+      accent: '#e88a24',
+      onAccent: '#24160e',
+      focus: '#0089ed',
+      border: '#c3c8ce',
+      cardInk: '#3b342d',
+      fills: {
+        white: '#fbfbfa',
+        butter: '#ffe3bd',
+        pink: '#ffd7d3',
+        mint: '#e2eed0',
+        sky: '#d6e8fb',
+        lilac: '#ece0ec',
+        peach: '#f1ebe2',
+      },
+    }),
+    labels: false,
+    knownGaps: [],
+  },
+  {
+    id: 'fog-dark',
+    name: 'Fog',
+    mode: 'dark',
+    outline: false,
+    straight: false,
+    target: 'aa',
+    ring: false,
+    glass: { tint: 60, sheen: [4, 1, 0], dim: 0.42 },
+    surface: 'raised',
+    tokens: derive('dark', 'aa', {
+      bg: '#2b2e33',
+      dot: '#3a3e44',
+      panel: '#2b2e33',
+      surface2: '#33373d',
+      ink: '#eef0f2',
+      inkSoft: '#b8bfc7',
+      accent: '#e88a24',
+      onAccent: '#1d1410',
+      focus: '#3aa6ff',
+      border: '#454a52',
+      cardInk: '#26211c',
+      fills: { ...DARK_FILLS, white: '#38332d' },
+      inks: { white: '#eee8e0' },
+    }),
+    labels: false,
+    knownGaps: [],
+  },
+];

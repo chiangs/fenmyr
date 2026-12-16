@@ -3,6 +3,7 @@
 import { DARK_FILLS, DEEP, PASTELS } from './cardFills.ts';
 import { dangerOf, derive, onSelectOf, onSoftOf, quiet, segOf, switchOf } from './derive.ts';
 import type { CheckId } from './themeChecks.ts';
+import { RAISED_THEMES } from './themeRaised.ts';
 
 export type Mode = 'light' | 'dark';
 export type Target = 'aa' | 'aaa';
@@ -62,10 +63,11 @@ export type Theme = {
   labels: boolean;
   // a thicker focus ring on every control and on a selected card, for the themes made to be seen without relying on colour
   ring: boolean;
-  // the glass surfaces (the toolbar so far) of this theme, and whether they show solid: Clear and Lantern do, for people who
-  // find see-through panels hard to read
+  // the glass surfaces (the toolbar so far) of this theme, and how they are drawn: glass is see-through, solid is opaque
+  // (Clear and Lantern, for people who find see-through panels hard to read), raised is the soft look: panels in the panel
+  // colour, lit from the top left
   glass: Glass;
-  solid: boolean;
+  surface: 'glass' | 'solid' | 'raised';
   // the resting fill of a control on the selection bar (--m-selbar-pill, which the mode gives every theme a wash for), for a
   // theme whose quiet hover, its blush, sits too near that wash to show (#868)
   barPill?: string;
@@ -137,7 +139,7 @@ export const THEMES: Theme[] = [
     target: 'aa',
     ring: false,
     glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
-    solid: false,
+    surface: 'glass',
     tokens: {
       bg: '#faf7f2',
       dot: '#e4dccf',
@@ -174,7 +176,7 @@ export const THEMES: Theme[] = [
     target: 'aa',
     ring: false,
     glass: { tint: 60, sheen: [4, 1, 0], dim: 0.42 },
-    solid: false,
+    surface: 'glass',
     tokens: {
       bg: '#12100d',
       dot: '#332d25',
@@ -221,7 +223,7 @@ export const THEMES: Theme[] = [
     target: 'aa',
     ring: false,
     glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
-    solid: false,
+    surface: 'glass',
     tokens: derive('light', 'aa', {
       bg: '#f1f4ee',
       dot: '#cfd8c8',
@@ -256,7 +258,7 @@ export const THEMES: Theme[] = [
     target: 'aaa',
     ring: true,
     glass: { tint: 62, sheen: [24, 9, 5], dim: 1 },
-    solid: true,
+    surface: 'solid',
     barPill: 'rgb(from var(--ink) r g b / .14)',
     tokens: derive('light', 'aaa', {
       bg: '#f3f0e9',
@@ -292,7 +294,7 @@ export const THEMES: Theme[] = [
     target: 'aa',
     ring: false,
     glass: { tint: 60, sheen: [4, 1, 0], dim: 0.42 },
-    solid: false,
+    surface: 'glass',
     tokens: derive('dark', 'aa', {
       bg: '#0e1621',
       dot: '#23303e',
@@ -318,6 +320,7 @@ export const THEMES: Theme[] = [
     labels: false,
     knownGaps: [],
   },
+  ...RAISED_THEMES,
   {
     id: 'lantern-dark',
     name: 'Lantern',
@@ -327,7 +330,7 @@ export const THEMES: Theme[] = [
     target: 'aaa',
     ring: true,
     glass: { tint: 62, sheen: [4, 1, 0], dim: 0.42 },
-    solid: true,
+    surface: 'solid',
     tokens: derive('dark', 'aaa', {
       bg: '#141619',
       dot: '#3a3f46',

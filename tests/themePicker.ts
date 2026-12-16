@@ -41,6 +41,7 @@ assert.deepStrictEqual(
     ['default', 'Default', 10],
     ['midsummer', 'Midsummer', 10],
     ['clear', 'Clear, accessible', 10],
+    ['fog', 'Fog', 10],
   ],
   'the light group',
 );
@@ -49,6 +50,7 @@ assert.deepStrictEqual(
   [
     ['default', 'Default', 10],
     ['polar-night', 'Polar Night', 10],
+    ['fog', 'Fog', 10],
     ['lantern', 'Lantern, accessible', 10],
   ],
   'the dark group',
@@ -75,9 +77,13 @@ await row('themeLight', 'midsummer').focus();
 await page.keyboard.press('ArrowDown');
 assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'ArrowDown chooses the next row');
 await page.keyboard.press('ArrowDown');
+assert.deepStrictEqual((await state()).classes, ['theme-fog'], 'and on to the last');
+await page.keyboard.press('ArrowDown');
 assert.deepStrictEqual((await state()).classes, [], 'and wraps to Default');
 await page.keyboard.press('ArrowUp');
-assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'ArrowUp goes back the other way');
+assert.deepStrictEqual((await state()).classes, ['theme-fog'], 'ArrowUp goes back the other way');
+await page.keyboard.press('ArrowUp');
+assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'and on to the one before');
 assert.strictEqual(
   await page.evaluate(() => document.querySelectorAll('#themeLight .tp-row[tabindex="0"]').length),
   1,
