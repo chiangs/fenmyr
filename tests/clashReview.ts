@@ -1,7 +1,7 @@
 // The review of what the other computer changed on a board too (#518), in the app, from a board that keeps clashes: the
 // bar says how many, Review takes them one at a time in words, Take is one Undo step, Keep drops the clash, Remove takes
 // a card the other computer removed, Later hides the bar until the board opens again, and the board is saved without
-// them once all are done.
+// them once all are done. A board the other computer took out of the project is one question, and Remove asks twice.
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
@@ -150,7 +150,7 @@ try {
       await press('#crKeep');
       assert.deepStrictEqual(
         [await text('crCount'), await text('crWhat'), await text('crKeep'), await text('crTake')],
-        ['1 of 1', '“Gone”', 'Keep it', 'Remove it'],
+        ['', '“Gone”', 'Keep it', 'Remove it'],
       );
       await press('#crTake');
       assert.deepStrictEqual(await cards(), [
@@ -189,6 +189,65 @@ try {
       ['n2', 400, 'two'],
       ['n3', 700, 'three'],
     ]);
+  });
+
+  const removed = (id: string) => ({
+    id,
+    name: 'Old plans',
+    cards: [note('n9', 100, 'a1', 'Old', 'kept')],
+    wires: [],
+    tray: [],
+    clashes: [{ kind: 'removedThere', at: [], take: [], when: at }],
+  });
+  const openRemoved = async (id: string) => {
+    await page.evaluate(
+      async b => {
+        await window.Fenmyr.save(JSON.parse(b));
+        await window.__fenmyr.refreshBoards();
+        await window.__fenmyr.openBoard(JSON.parse(b).id);
+      },
+      JSON.stringify(removed(id)),
+    );
+    await quiet(page, { motion: false });
+  };
+
+  await c.check('a board the other computer took out is one question, and Remove asks once more', async () => {
+    await openRemoved('gone1');
+    assert.strictEqual(
+      await text('cbText'),
+      'The other computer took this board out of the project, on 16 Dec at 13:02.',
+    );
+    await press('#cbReview');
+    assert.deepStrictEqual(
+      [await text('crWhat'), await text('crHow'), await text('crKeep'), await text('crTake')],
+      ['This board', 'The other computer took this board out of the project.', 'Keep here', 'Remove here'],
+    );
+    await press('#crTake');
+    assert.deepStrictEqual(
+      [await text('crHow'), await text('crTake')],
+      ['Remove “Old plans” from this computer too? This can’t be undone.', 'Remove'],
+    );
+    assert.ok(await page.evaluate(() => document.getElementById('crTake')?.classList.contains('danger')));
+    await press('#crKeep');
+    assert.ok(!(await shown('clashBar')), 'Keep here settles it');
+    const saved = await page.evaluate(async () => {
+      const b = await window.Fenmyr.load('gone1');
+      return [b?.cards?.length, b?.clashes];
+    });
+    assert.deepStrictEqual(saved, [1, undefined], 'and the board stays, without the question');
+  });
+
+  await c.check('Remove, asked twice, takes the board from this computer and opens another', async () => {
+    await openRemoved('gone2');
+    await press('#cbReview');
+    await press('#crTake');
+    await press('#crTake');
+    const after = await page.evaluate(async () => ({
+      open: window.__fenmyr.curBoard()?.id,
+      listed: (await window.Fenmyr.list()).some(b => b.id === 'gone2'),
+    }));
+    assert.notStrictEqual(after.open, 'gone2');
+    assert.strictEqual(after.listed, false);
   });
 } finally {
   await l.close();
