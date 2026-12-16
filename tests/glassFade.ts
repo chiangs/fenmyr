@@ -148,12 +148,12 @@ const check = (what: string, ok: boolean, detail: unknown) => {
   if (!ok) failed.push(`${what}: ${JSON.stringify(detail)}`);
 };
 
-// the raised looks draw no glass, so their layers fade with nothing to blur; Clear and Lantern, with Solid panels off, blur
+// the raised looks draw no glass, so their layers fade with nothing to blur; Clear and Lantern, with Panels set to Glass, blur
 const LOOKS = [
   { name: 'light', settings: { theme: 'light' }, blurs: false },
   { name: 'dark', settings: { theme: 'dark' }, blurs: false },
-  { name: 'Clear glass', settings: { theme: 'light', lightTheme: 'clear', solidPanels: false }, blurs: true },
-  { name: 'Lantern glass', settings: { theme: 'dark', darkTheme: 'lantern', solidPanels: false }, blurs: true },
+  { name: 'Clear glass', settings: { theme: 'light', lightTheme: 'clear', glassPanels: true }, blurs: true },
+  { name: 'Lantern glass', settings: { theme: 'dark', darkTheme: 'lantern', glassPanels: true }, blurs: true },
 ];
 for (const { name: look, settings, blurs } of LOOKS) {
   const l = await launch({ boards: [wireframeBoard()], open: 'wire', settings });

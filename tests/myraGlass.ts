@@ -1,6 +1,6 @@
 // Myra's button and her floating chat are frosted glass on a desktop: a blur of the board behind them and a tinted fill
 // over it, with no fill on the element itself. They are solid where the board is not behind them (the chat docked on a
-// prototype board, everything on a phone), where the theme shows glass solid (Clear until Solid panels is off) and where it
+// prototype board, everything on a phone), where the theme shows glass solid (Clear until Panels is set to Glass) and where it
 // is raised (Default, Midsummer, Polar Night and Fog, which draw no glass). Soft ink on the glass is the glass ink.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -51,11 +51,11 @@ const colour = (page: Page, selector: string) =>
     return window.__paint(getComputedStyle(el).color).join();
   }, selector);
 
-// Clear with Solid panels off, which is the glass a look can still show
+// Clear with Panels set to Glass, which is the glass a look can still show
 const l = await launch({
   boards: [plain],
   open: 'plain',
-  settings: { theme: 'light', lightTheme: 'clear', solidPanels: false },
+  settings: { theme: 'light', lightTheme: 'clear', glassPanels: true },
 });
 const { page, app } = l;
 try {

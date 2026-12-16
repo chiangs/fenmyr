@@ -10,10 +10,10 @@ import path from 'node:path';
 import { DERIVED } from '../src/web/settings/derived.ts';
 import {
   cardVars,
+  GLASS_ON,
   LABEL_VAR,
   RING,
   RING_OFF,
-  SOLID_OFF,
   STRAIGHT_OFF,
   THEMES,
   type Theme,
@@ -52,28 +52,30 @@ const RAISED = [
 ];
 const NOT_RAISED = ['--raised-shadow: initial', '--raised-shadow-sm: initial', '--raised-fill: initial'];
 
+// The glass a theme draws: how much of the surface's own fill shows and the highlight's three stops. `initial` leaves the blur
+// to style.css: a raised Default has set it to none in the base block, and every theme's block applies to its body.
+const glassOf = (t: Theme) => {
+  const [sheen1, sheen2, sheen3] = t.glass.sheen;
+  return [
+    `--vitre-tint: ${t.glass.tint}%`,
+    `--vitre-sheen-1: ${sheen1}%`,
+    `--vitre-sheen-2: ${sheen2}%`,
+    `--vitre-sheen-3: ${sheen3}%`,
+    '--vitre-see-1: initial',
+    '--vitre-see-2: initial',
+  ];
+};
+
 function blockOf(t: Theme) {
   const lines = Object.entries(CSS_VARS).map(([key, name]) => `  ${name}: ${Reflect.get(t.tokens, key)};`);
   lines.push(`  ${LABEL_VAR}: ${t.labels ? 'block' : 'none'};`);
   // the card's edge, drawn in the border colour inside its frame, and how far a card's tilt is let through (0 sits straight)
   lines.push(`  --card-edge: ${t.outline ? 'inset 0 0 0 1.5px var(--border)' : '0 0 0 0 transparent'};`);
   lines.push('  --straight: 1;');
-  // the glass: how much of the surface's own fill shows, the highlight's three stops, and how far the board behind is dimmed;
-  // a raised surface is opaque, so it takes the solid glass
-  const [sheen1, sheen2, sheen3] = t.glass.sheen,
-    raised = t.surface === 'raised';
+  // the glass, and how far the board behind is dimmed; a raised surface is opaque, so it takes the solid glass
+  const raised = t.surface === 'raised';
   lines.push(
-    ...(raised
-      ? SOLID_GLASS.map(l => `  ${l};`)
-      : [
-          `  --vitre-tint: ${t.glass.tint}%;`,
-          `  --vitre-sheen-1: ${sheen1}%;`,
-          `  --vitre-sheen-2: ${sheen2}%;`,
-          `  --vitre-sheen-3: ${sheen3}%;`,
-          // Default is the base block, which a raised Default has set to none, and every theme's block applies to its body
-          '  --vitre-see-1: initial;',
-          '  --vitre-see-2: initial;',
-        ]),
+    ...(raised ? SOLID_GLASS : glassOf(t)).map(l => `  ${l};`),
     `  --vitre-dim: ${t.glass.dim};`,
     // :root has no --panel of a person's choice and none of --raise-hi, so the first theme's lines are written on <body> below
     ...(selectorOf(t) === ':root' ? [] : (raised ? RAISED : NOT_RAISED).map(l => `  ${l};`)),
@@ -90,15 +92,19 @@ function blockOf(t: Theme) {
 const rootRaised = (t: Theme) =>
   selectorOf(t) === ':root' && t.surface === 'raised' ? `body {\n${RAISED.map(l => `  ${l};`).join('\n')}\n}` : '';
 
-// The mode's own wash for a control on the selection bar is written on <body> by derivedBlock, which beats :root, so Default's
-// own goes after it, on a selector that no other theme of its mode matches.
-const rootBarPill = (t: Theme) => {
-  if (selectorOf(t) !== ':root' || !t.barPill) return '';
+// A theme's own <body>. Default has no class, so it is the body of its mode with none of the other themes' classes on it.
+const bodyOf = (t: Theme) => {
+  if (themeClass(t)) return selectorOf(t);
   const others = THEMES.filter(o => o.mode === t.mode && themeClass(o))
     .map(o => `:not(.${themeClass(o)})`)
     .join('');
-  return `body${t.mode === 'dark' ? '.dark' : ':not(.dark)'}${others} {\n  --m-selbar-pill: ${t.barPill};\n}`;
+  return `body${t.mode === 'dark' ? '.dark' : ':not(.dark)'}${others}`;
 };
+
+// The mode's own wash for a control on the selection bar is written on <body> by derivedBlock, which beats :root, so Default's
+// own goes after it, on a selector that no other theme of its mode matches.
+const rootBarPill = (t: Theme) =>
+  selectorOf(t) === ':root' && t.barPill ? `${bodyOf(t)} {\n  --m-selbar-pill: ${t.barPill};\n}` : '';
 
 // The area colours made from the core ones. They sit on <body>, not :root: a variable is worked out where it is
 // declared, so on <html> it would use the light core colours whatever theme or mode the page is in.
@@ -127,11 +133,18 @@ const straightBlock = () => {
 };
 
 // A theme that shows its glass solid keeps the surface's whole fill and drops the highlight and the blurs, so the surface
-// paints as an opaque panel does and costs no blur, unless Settings has turned Solid panels off.
+// paints as an opaque panel does and costs no blur, unless Settings has chosen Glass for the panels.
 const solidBlock = () => {
-  const on = THEMES.filter(t => t.surface === 'solid').map(t => `${selectorOf(t)}:not(.${SOLID_OFF})`);
+  const on = THEMES.filter(t => t.surface === 'solid').map(t => `${selectorOf(t)}:not(.${GLASS_ON})`);
   return on.length ? `${on.join(',\n')} {\n${SOLID_GLASS.map(l => `  ${l};`).join('\n')}\n}` : '';
 };
+
+// A raised theme with Glass chosen draws what the themes that are not raised do: every raised variable off together, whichever
+// RAISED lists, and the theme's own glass in place of the solid one. More specific than the theme's block, so it wins.
+const glassBlock = () =>
+  THEMES.filter(t => t.surface === 'raised')
+    .map(t => `${bodyOf(t)}.${GLASS_ON} {\n${[...NOT_RAISED, ...glassOf(t)].map(l => `  ${l};`).join('\n')}\n}`)
+    .join('\n');
 
 // Where transparency is reduced, more contrast is asked for or colours are forced, a raised surface has no soft shadow to
 // tell it from the board, so it takes a 1 px edge in the border colour. A glass surface draws it on its own layer, which
@@ -157,8 +170,9 @@ const edgeBlock = () => {
         : THEMES.filter(o => o.mode === t.mode && o.surface !== 'raised')
             .map(o => `:not(.${themeClass(o)})`)
             .join(''),
+    // a raised theme with Glass chosen is drawn as glass, which has its own edge here and needs none of this one
     on = THEMES.filter(t => t.surface === 'raised').map(
-      t => `body${t.mode === 'dark' ? '.dark' : ':not(.dark)'}${own(t)}`,
+      t => `body${t.mode === 'dark' ? '.dark' : ':not(.dark)'}${own(t)}:not(.${GLASS_ON})`,
     ),
     each = (tail: string) => on.map(selector => `${selector}${tail}`),
     selectors = [
@@ -180,6 +194,7 @@ const themesCss = () => {
     ringBlock(),
     straightBlock(),
     solidBlock(),
+    glassBlock(),
     edgeBlock(),
   ];
   return `/* Written by tools/themes-css.ts from src/web/settings/themes.ts. Change the table, not this file. */\n${blocks.filter(Boolean).join('\n')}\n`;

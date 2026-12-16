@@ -1860,7 +1860,7 @@ html.native .side { top: 18px; }
    download prints on, Dark a dark page from the look's own colours (below). applyDocPage adds .paper-dark when the paper that
    results is dark, for the few rules that are about a dark paper and not about a colour. */
 .docview.page-light { --paper: var(--print-paper); --paper-ink: var(--print-ink); --paper-soft: var(--print-soft); --paper-link: var(--print-link); }
-/* the desk a step from the panel colour towards the ink, so a paper the panel's colour (white in the light themes) still stands apart where the desk is solid: Solid panels, more contrast, reduced transparency and the phone */
+/* the desk a step from the panel colour towards the ink, so a paper the panel's colour (white in the light themes) still stands apart where the desk is solid: a raised or solid theme, more contrast, reduced transparency and the phone */
 .docview { --dv-desk: color-mix(in oklab, var(--ink) 4%, var(--raised)); }
 .docview .dv-page { padding: 22px 24px 120px; }
 .docview.wide .dv-page { padding-left: calc(var(--side) + 24px); }

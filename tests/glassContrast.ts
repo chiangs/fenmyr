@@ -25,10 +25,10 @@ const PIXEL_OFF = 3;
 
 type Look = { name: string; settings: Record<string, unknown> };
 // The raised looks (Default, Midsummer, Polar Night and Fog) draw opaque panels, not glass. Clear and Lantern show their glass
-// solid until Solid panels is turned off, which is the glass this test is about
+// solid until Panels is set to Glass, which is the glass this test is about
 const LOOKS: Look[] = [
-  { name: 'Clear', settings: { theme: 'light', lightTheme: 'clear', solidPanels: false } },
-  { name: 'Lantern', settings: { theme: 'dark', darkTheme: 'lantern', solidPanels: false } },
+  { name: 'Clear', settings: { theme: 'light', lightTheme: 'clear', glassPanels: true } },
+  { name: 'Lantern', settings: { theme: 'dark', darkTheme: 'lantern', glassPanels: true } },
 ];
 
 const card = (id: string, type: string, x: number, y: number, w: number, h: number, more: object) => ({

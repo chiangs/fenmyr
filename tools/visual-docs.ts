@@ -26,6 +26,6 @@ const look = (settings: Record<string, unknown>): Group => ({
 export const DOC_GROUPS: Record<string, Group> = {
   'doc-midsummer': look({ theme: 'light', lightTheme: 'midsummer' }),
   'doc-polar-night': look({ theme: 'dark', darkTheme: 'polar-night' }),
-  // Lantern's panels are solid until Solid panels is turned off, which is how they are here
-  'doc-lantern': look({ theme: 'dark', darkTheme: 'lantern', solidPanels: true }),
+  // Lantern's panels are solid until Panels is set to Glass, which is how they are here
+  'doc-lantern': look({ theme: 'dark', darkTheme: 'lantern' }),
 };

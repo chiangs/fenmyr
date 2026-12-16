@@ -37,8 +37,9 @@ export const DEFAULTS = {
   thickFocus: true,
   // whether a theme that sits its cards straight (Clear, Lantern) does; a stamp keeps the tilt it was given
   straightCards: true,
-  // whether a theme that shows its glass surfaces solid (Clear, Lantern) does; off lets them be see-through like the others
-  solidPanels: true,
+  // whether the panels are glass, which lets the board show through, blurred, in place of the theme's own surface: raised for
+  // Default, Midsummer, Polar Night and Fog, solid for Clear and Lantern
+  glassPanels: false,
   winButtons: false,
   webAccess: false,
   caelestia: true,
@@ -148,6 +149,8 @@ function readSettings(raw: unknown): Settings {
   // an older version kept the grid's switch apart from its shape and hid the grid whatever the shape was
   out.gridShape = saved.grid === false ? 'none' : isGridShape(saved.gridShape) ? saved.gridShape : DEFAULTS.gridShape;
   out.gridSize = nearestGridSize(saved.gridSize);
+  // Solid panels, off, was how Clear and Lantern got their glass; the choice that replaced it is Glass
+  if (typeof saved.glassPanels !== 'boolean') out.glassPanels = saved.solidPanels === false;
   for (const k of ['name', 'micId', 'camId', 'birthday'] as const) if (typeof saved[k] === 'string') out[k] = saved[k];
   if (typeof saved.camFlip === 'boolean') out.camFlip = saved.camFlip;
   if (isUpdateChannel(saved.updateChannel)) out.updateChannel = saved.updateChannel;
@@ -178,14 +181,26 @@ const isChoice = (k: string): k is Choice =>
   k !== 'chat' && k !== 'gridShape' && Object.hasOwn(DEFAULTS, k) && typeof Reflect.get(DEFAULTS, k) === 'string';
 
 export const flagOn = (k: string) => isFlag(k) && settings[k];
+// the Panels choice is the one flag with two named sides: the theme's own surface, or glass
+export const PANELS = { own: 'own', glass: 'glass' } as const;
 export function setFlag(k: string, on: boolean) {
   if (isFlag(k)) settings[k] = on;
 }
-export const choiceOf = (k: string) => (k === 'chat' ? settings.chat : isChoice(k) ? settings[k] : undefined);
+export const choiceOf = (k: string) =>
+  k === 'chat'
+    ? settings.chat
+    : k === 'panels'
+      ? settings.glassPanels
+        ? PANELS.glass
+        : PANELS.own
+      : isChoice(k)
+        ? settings[k]
+        : undefined;
 export function setChoice(k: string, v: string) {
   if (k === 'chat') {
     if (isChat(v)) settings.chat = v;
-  } else if (isChoice(k)) settings[k] = v;
+  } else if (k === 'panels') settings.glassPanels = v === PANELS.glass;
+  else if (isChoice(k)) settings[k] = v;
 }
 
 export function keepSettings() {
