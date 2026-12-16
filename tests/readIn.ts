@@ -348,9 +348,14 @@ try {
     },
     'Untick',
   );
-  await page.evaluate(() => {
-    for (const run of Reflect.get(window, '__hourly')) run();
-  });
+  // a fetch that fails is tried again in an hour; here, at once
+  await until(async () => {
+    if (git(repo, 'rev-parse', 'origin/main') === git(github, 'rev-parse', 'main')) return true;
+    await page.evaluate(() => {
+      for (const run of Reflect.get(window, '__hourly')) run();
+    });
+    return false;
+  }, 'the hourly fetch reached GitHub');
   const unticked = () =>
     page.evaluate(async () => {
       const lib = await window.Fenmyr.folders(),
