@@ -17,8 +17,8 @@ export type StripRule = {
   // the card stays, marked: notIncluded shows that this part is not in the file, unlinked that the vault note has nothing
   // left to be read again from
   mark?: 'notIncluded' | 'unlinked';
-  // only for cards this holds for
-  only?: (card: Record<string, unknown>) => boolean;
+  // only for the cards, projects or folders this holds for
+  only?: (row: Record<string, unknown>) => boolean;
   why: string;
 };
 
@@ -67,7 +67,13 @@ export const STRIP: readonly StripRule[] = [
   },
   { from: 'project', fields: ['repo'], keep: 'never', why: 'A path on this computer.' },
   { from: 'project', fields: ['vaults'], keep: 'never', why: "They name this computer's vaults." },
-  { from: 'folder', fields: ['kind'], keep: 'never', why: 'A prototyping folder goes as an ordinary folder.' },
+  {
+    from: 'folder',
+    fields: ['kind'],
+    keep: 'never',
+    only: f => f.kind !== 'notSynced',
+    why: 'A prototyping folder goes as an ordinary folder. Not synced keeps its mark, which counts only in a linked project.',
+  },
 ];
 
 // What stays, listed so a field added to boards later has to be decided here: the test fails on one in neither list.
@@ -97,7 +103,7 @@ export const without = (o: Record<string, unknown>, fields: readonly string[]) =
 export const stripStructure = (from: 'project' | 'folder', o: Record<string, unknown>) =>
   without(
     o,
-    STRIP.filter(r => r.from === from).flatMap(r => r.fields),
+    STRIP.filter(r => r.from === from && (!r.only || r.only(o))).flatMap(r => r.fields),
   );
 
 const has = (o: Record<string, unknown>, fields: readonly string[]) =>

@@ -1,4 +1,5 @@
-import { boardKeptIn, boardsIn } from '../../shared/boardCopy.ts';
+import { boardsIn } from '../../shared/boardCopy.ts';
+import { inRepoOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
 import type { GitChange } from '../../shared/ops.ts';
 import { BOARD_COPIES, inCommit, PROTOTYPES } from '../../shared/repos.ts';
@@ -134,7 +135,7 @@ function waitingOn(project: Project) {
   return appState.boardList.filter(
     b =>
       (b.id === open?.id ? (open.clashes?.length ?? 0) : (b.clashes ?? 0)) > 0 &&
-      boardKeptIn(lib, appState.boardList, b.id)?.id === project.id,
+      inRepoOf(lib, appState.boardList, b.id, project.id),
   );
 }
 

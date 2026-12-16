@@ -16,7 +16,14 @@ export const JSON_LIMIT = 256 * 2 ** 20;
 const ROOT_KINDS = ['board', 'folder', 'project'] as const;
 export type RootKind = (typeof ROOT_KINDS)[number];
 export type ExportProject = { id: string; name: string; color?: string; cover?: string };
-export type ExportFolder = { id: string; name: string; project: string | null; parent: string | null; cover?: string };
+export type ExportFolder = {
+  id: string;
+  name: string;
+  project: string | null;
+  parent: string | null;
+  cover?: string;
+  kind?: 'notSynced';
+};
 // what the zip leaves out, for the line Myra says when it is opened
 export type Left = { videos: number; chats: boolean; vaultText: number; missingCanvases: number };
 export type Manifest = {
@@ -90,8 +97,9 @@ function readProject(raw: unknown): ExportProject[] {
 function readFolder(raw: unknown): ExportFolder[] {
   const x = isRecord(raw) ? stripStructure('folder', raw) : null;
   if (!x || typeof x.id !== 'string' || typeof x.name !== 'string') return [];
-  const ref = (v: unknown) => (typeof v === 'string' ? v : null);
-  return [{ id: x.id, name: x.name, project: ref(x.project), parent: ref(x.parent), ...coverOf(x.cover) }];
+  const ref = (v: unknown) => (typeof v === 'string' ? v : null),
+    mark: Pick<ExportFolder, 'kind'> = x.kind === 'notSynced' ? { kind: 'notSynced' } : {};
+  return [{ id: x.id, name: x.name, project: ref(x.project), parent: ref(x.parent), ...coverOf(x.cover), ...mark }];
 }
 // projects and folders of the library, as the manifest carries them
 export const projectsOut = (ps: readonly Project[]) => ps.flatMap(readProject);
@@ -105,6 +113,13 @@ const firstOfEach = <T extends { id: string }>(xs: T[]) => {
     return true;
   });
 };
+
+/** The folder of a zip that comes in as its project's Not synced: the first marked one at the top of a project zip. A
+ *  folder zip lands in some other place, so what it holds comes in as ordinary folders. */
+export function notSyncedIn(m: Pick<Manifest, 'root' | 'folders'>) {
+  if (m.root.kind !== 'project') return undefined;
+  return m.folders.find(f => f.kind === 'notSynced' && !m.folders.some(x => x.id === f.parent))?.id;
+}
 
 // the root named in the manifest has to be one of the things it lists
 function rootListed(

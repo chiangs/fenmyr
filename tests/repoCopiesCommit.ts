@@ -27,8 +27,8 @@ await page.evaluate(async repo => {
   await window.Fenmyr.saveFolders({
     projects: [{ id: 'p1', name: 'Acme', open: true, repo: { path: repo } }],
     folders: [
-      { id: 'kept', name: 'Plans', project: 'p1', open: true, repo: true },
-      { id: 'own', name: 'Mine', project: 'p1', open: true },
+      { id: 'kept', name: 'Plans', project: 'p1', open: true },
+      { id: 'own', name: 'Not synced', project: 'p1', open: true, kind: 'notSynced' },
     ],
     order: {},
   });
@@ -72,7 +72,7 @@ await c.check('the question names the board that joins, and the commit takes fen
   const words = await ask();
   assert.match(words, /Commit 2 changed files in acme\/fenmyr to main\?/);
   assert.match(words, /Joining the repo: “Plan”\./);
-  assert.doesNotMatch(words, /Mine/, 'a board in a folder not kept never shows');
+  assert.doesNotMatch(words, /Mine/, 'a board in Not synced never shows');
   await tap(/^Commit$/);
   await state(/^Project: everything committed/);
   assert.deepEqual(lastCommit(), ['A\tfenmyr/boards/plan.json', 'A\tfenmyr/project.json']);

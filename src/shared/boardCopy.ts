@@ -1,7 +1,6 @@
-// The boards a project keeps in its repo, and what the repo holds of each (#518). A person ticks folders, not boards:
-// a board is kept when the folder it sits in is, and a board inside a board goes where the outermost one does. The
-// repo gets a copy, so the board itself never moves and unticking can't lose it. What is kept is worked out from the
-// folders whenever it's needed, never stored on a board, so a move is all it takes and nothing can disagree.
+// What a linked project's repo holds of its boards (#518), the file each is written as, and how they sit. Which boards
+// those are is boardHome.ts's to say.
+import { folderHome } from './boardHome.ts';
 import { STRIP, stripCards } from './fenmyrStrip.ts';
 import type { BoardOrder, Folder, Project } from './model.ts';
 import type { GitChange } from './ops/repo.ts';
@@ -9,38 +8,6 @@ import { BOARD_COPIES } from './repos.ts';
 import { sharedBoard, sharedFolder } from './thisComputer.ts';
 
 type Library = { projects: readonly Project[]; folders: readonly Folder[]; order?: BoardOrder };
-type Placed = { id: string; folder?: string | null; parent?: string | null };
-
-/** The project whose repo keeps this folder's boards, or null. A prototyping folder is always kept, since its code is
- *  in the repo; a folder with no tick of its own is as the folder it sits in, and a top folder starts unticked. */
-export function keptIn(lib: Library, folderId: string | null | undefined): Project | null {
-  const byId = (id: string | null | undefined) => (id ? lib.folders.find(f => f.id === id) : undefined),
-    folder = byId(folderId),
-    seen = new Set<string>();
-  let kept = false;
-  for (let at = folder; at && !seen.has(at.id); at = byId(at.parent)) {
-    seen.add(at.id);
-    if (at.kind === 'prototyping' || at.repo !== undefined) {
-      kept = at.kind === 'prototyping' || at.repo === true;
-      break;
-    }
-  }
-  const project = kept ? lib.projects.find(p => p.id === folder?.project) : undefined;
-  return project?.repo ? project : null;
-}
-
-/** The project whose repo keeps this board, from the folder of the board it sits in, outermost first. */
-export function boardKeptIn(lib: Library, boards: readonly Placed[], id: string): Project | null {
-  const byId = (x: string | null | undefined) => (x ? boards.find(b => b.id === x) : undefined),
-    seen = new Set<string>();
-  // a parent that is gone leaves the board at the top, as the library shows it
-  let outer = byId(id);
-  for (let up = outer; up && !seen.has(up.id); up = byId(up.parent)) {
-    seen.add(up.id);
-    outer = up;
-  }
-  return outer ? keptIn(lib, outer.folder) : null;
-}
 
 // The repo copy leaves out what an export leaves out only when asked: a vault note's own words, and a video's file. What
 // an export always takes out because it names this computer, such as a prototype's code folder or a capture's commit,
@@ -62,20 +29,27 @@ const sorted = (_: string, v: unknown) =>
  *  to a line, so a change to one card's title is one line in git's diff. */
 export const copyText = (copy: Record<string, unknown>) => `${JSON.stringify(copy, sorted, 2)}\n`;
 
-type Gone = 'unticked' | 'deleted';
+type Gone = 'notSynced' | 'deleted';
+/** The reasons a board's copy left the repo, from a file that may say anything. */
+export const goneFrom = (x: Record<string, unknown>): Record<string, Gone> =>
+  Object.fromEntries(Object.entries(x).flatMap(([k, v]) => (v === 'notSynced' || v === 'deleted' ? [[k, v]] : [])));
 export type ProjectFile = {
   v: 1;
-  // the folders kept, as every computer has them; a parent that isn't kept is left out, so the folder is at the top
+  // the folders in the repo, as every computer has them; a parent that isn't is left out, so the folder is at the top.
+  // A Not synced folder and what it holds are this computer's alone, so they never appear.
   folders: Record<string, unknown>[];
   order: BoardOrder;
-  // the boards whose copy was taken out, and why: another computer keeps a board that was unticked and stops following
-  // it, and asks before removing one that was deleted
+  // the boards whose copy was taken out, and why: another computer moves a board that went into Not synced into its own
+  // and stops following it, and asks before removing one that was deleted
   gone: Record<string, Gone>;
 };
 
-/** How a project's kept boards sit: its kept folders, their boards' order, and what left. */
+/** How a project's boards in its repo sit: their folders, their order, and what left. */
 export function projectFile(lib: Library, project: Project, gone: Readonly<Record<string, Gone>>): ProjectFile {
-  const kept = lib.folders.filter(f => keptIn(lib, f.id)?.id === project.id),
+  const kept = lib.folders.filter(f => {
+      const home = folderHome(lib, f.id);
+      return home.kind === 'repo' && home.project === project.id;
+    }),
     ids = new Set(kept.map(f => f.id));
   return {
     v: 1,

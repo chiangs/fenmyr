@@ -1,5 +1,5 @@
+import { actsNotSynced } from '../../shared/boardHome.ts';
 import type { Board, Folder } from '../../shared/model.ts';
-
 export type Kind = 'board' | 'folder' | 'project';
 // a row in the left box: a board, folder or project, each using the fields it has
 export type Thing = {
@@ -41,7 +41,6 @@ import { duplicate } from './duplicate.ts';
 import { homeAt, renderHome } from './home.ts';
 import { dropZone, inlineRename, loadLib } from './nesting.ts';
 import { leaveForDelete } from './nextBoard.ts';
-import { repoTickAction, repoTickMenu } from './repoTick.ts';
 import { boardRow, folderNode, initRowIcons, projectNode } from './sidebarRows.ts';
 import {
   boardsUnder,
@@ -116,8 +115,10 @@ function moveMenu(m: HTMLElement, kind: Kind, obj: Thing) {
     };
   const title = esc(obj.name);
   let h = `<div class="mv-head">Move “${title}” to…</div><div class="mv-list">`;
+  // a prototype board can't go into Not synced, so it isn't offered
+  const proto = kind === 'board' && appState.boardList.find(b => b.id === obj.id)?.kind === 'prototype';
   const tree = (f: Folder, d: number) => {
-    if (kind === 'folder' && f.id === obj.id) return;
+    if ((kind === 'folder' && f.id === obj.id) || (proto && actsNotSynced(appState, f))) return;
     h += row(kind === 'board' ? f.id : `f:${f.id}`, f.name, d, FIC);
     subFolders(f.id).forEach(x => {
       tree(x, d + 1);
@@ -221,16 +222,18 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
   m.style.top = `${e.clientY}px`;
   const project = kind === 'project' ? appState.projects.find(x => x.id === obj.id) : undefined,
     repoLabel = project?.repo ? 'Repo…' : 'Link a repo…',
-    repoItem = `<button data-m="repo">${repoLabel}</button><button data-m="protoFolder">New prototyping folder</button>`;
+    repoItem = `<button data-m="repo">${repoLabel}</button><button data-m="protoFolder">New prototyping folder</button>`,
+    // Not synced keeps its name and its place, and goes only with its project
+    fixed = kind === 'folder' && actsNotSynced(appState, obj.id),
+    del = fixed ? '' : '<span class="rm-sep"></span><button data-m="del" class="danger">Delete</button>';
   const items =
-    (nameEl ? '<button data-m="ren">Rename</button>' : '') +
-    (kind !== 'project' ? '<button data-m="move">Move to…</button>' : '') +
+    (nameEl && !fixed ? '<button data-m="ren">Rename</button>' : '') +
+    (kind !== 'project' && !fixed ? '<button data-m="move">Move to…</button>' : '') +
     (kind === 'board' && obj.parent ? '<button data-m="out">Make it its own board</button>' : '') +
     (kind !== 'folder' && Fenmyr.native ? '<button data-m="vault">Vault access…</button>' : '') +
     (kind === 'project' && Fenmyr.native ? repoItem : '') +
-    zipMenu(kind) +
-    repoTickMenu(kind, obj);
-  m.innerHTML = `${items}<button data-m="dup">Duplicate</button><span class="rm-sep"></span><button data-m="del" class="danger">Delete</button>`;
+    zipMenu(kind);
+  m.innerHTML = `${items}<button data-m="dup">Duplicate</button>${del}`;
   document.body.appendChild(m);
   keepOnScreen(m);
   m.onclick = async ev => {
@@ -244,8 +247,6 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
       m.remove();
       return duplicate(kind, obj);
     }
-    const ticked = repoTickAction(a, kind, obj, m, { save: saveLib, say: chirp });
-    if (ticked !== null) return ticked;
     const zipped = zipAction(a, kind, obj);
     if (zipped !== null) {
       m.remove();

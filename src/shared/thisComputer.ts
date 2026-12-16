@@ -57,9 +57,8 @@ const FOLDER = {
   parent: 'shared',
   open: 'here',
   cover: 'shared',
+  // shared, though a Not synced folder is this computer's whole: it and what it holds never reach the repo (boardCopy.ts)
   kind: 'shared',
-  // ticked on one computer, a folder's boards are in the repo for every computer
-  repo: 'shared',
   // what a newer build wrote that this one can't read (newer.ts) is that build's, wherever it runs
   newer: 'shared',
 } as const satisfies { readonly [K in keyof Required<Folder>]: Where };

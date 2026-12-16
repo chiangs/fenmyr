@@ -4,7 +4,7 @@ import { type GitHubRepo, githubOf, repoClash, repoNameFor } from '../../shared/
 import { $ } from '../core/dom.ts';
 import { appState } from '../core/state.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
-import { saveLib } from '../library/tree.ts';
+import { giveNotSynced, saveLib } from '../library/tree.ts';
 import { chirp } from '../myra/say.ts';
 import { setTab } from '../settings/colors.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
@@ -168,6 +168,8 @@ export function linkRepo(first: Project, then?: () => unknown) {
     const p = live();
     if (p.repo?.path !== r.root) {
       p.repo = { path: r.root };
+      // what stays on this computer goes in Not synced, first in the project
+      giveNotSynced();
       await saveLib();
       await refreshBoards();
       chirp(`Linked “${p.name}” to its repo ✦`, 3000);
