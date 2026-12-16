@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Board, BoardSummary, Template } from '../shared/ops.ts';
 import { readProto } from '../shared/repos.ts';
 import { storedBoard, storedLibrary } from '../shared/stored.ts';
-import { leftAside, putBack } from './aside.ts';
+import { isAside, leftAside, putBack, wait } from './aside.ts';
 import { bringBack, dirOf, type Entry, gatherMedia, homeAt, relocate, settleHomes } from './boardHome.ts';
 import {
   boardDirs,
@@ -167,10 +167,14 @@ export function load(id: string): Board | null {
   return inRepo(file) ? j : withPicturesMoved(file, j);
 }
 
-/** Puts a repo's boards back after git. */
+// the repo a board file is in when that repo's boards are aside while git runs, so nothing is written there meanwhile
+const asideAt = (file: string | null | undefined) =>
+  file && inRepo(file) && isAside(rootOf(file)) ? rootOf(file) : null;
+
+/** Puts a repo's boards back after git, then makes the saves and removals that waited, in order. */
 export function putBackAside(root: string) {
   placed = null;
-  putBack(root);
+  putBack(root, change => (change.kind === 'save' ? save(change.board) : remove(change.id)));
 }
 
 /** Puts back what is still aside from a run of the app that stopped while git ran, for each repo that is here, before
@@ -205,7 +209,14 @@ export function save(board: unknown): true {
     where = was && fs.existsSync(was.file) ? was.file : locate(id),
     now: Entry = { id, file: where ?? '', folder: stringOr(board.folder, null), parent: stringOr(board.parent, null) };
   map.set(id, now);
-  const to = fileIn(dirOf(homeAt(lib, map, id, where)), id);
+  const to = fileIn(dirOf(homeAt(lib, map, id, where)), id),
+    aside = asideAt(was?.file) ?? asideAt(where) ?? asideAt(to);
+  if (aside) {
+    if (was) map.set(id, was);
+    else map.delete(id);
+    wait(aside, { kind: 'save', board });
+    return true;
+  }
   try {
     const copy = where && where !== to ? relocate(id, where, to, board) : writeBoardFile(to, board);
     now.file = to;
@@ -227,7 +238,12 @@ export function save(board: unknown): true {
 export function remove(id: string): true {
   putBackLeft();
   const lib = library(),
-    was = lastSeen.get(id);
+    was = lastSeen.get(id),
+    aside = asideAt(was) ?? asideAt(locate(id));
+  if (aside) {
+    wait(aside, { kind: 'remove', id });
+    return true;
+  }
   let left = false,
     found = false;
   for (const dir of boardDirs(lib)) {

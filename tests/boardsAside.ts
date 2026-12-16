@@ -1,5 +1,7 @@
 // A pull sets a linked project's boards aside while git resets its fenmyr/ folder (#518). A stop part-way, here the
-// app killed while git runs, loses none of what wasn't committed: the next start puts it back. On real git, no window.
+// app killed while git runs, loses none of what wasn't committed: the next start puts it back. A save or a removal
+// made while git runs is kept and made after, so the boards held from before the pull never write over it. On real git,
+// no window.
 import assert from 'node:assert';
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -16,6 +18,7 @@ for (const [k, v] of Object.entries({ NAME: 'Test', EMAIL: 'test@example.com' })
   process.env[`GIT_COMMITTER_${k}`] = v;
 }
 const storage = await import('../src/host/storage.ts');
+const { pullAfterRead } = await import('../src/host/repoRead.ts');
 const { default: P } = await import('../src/host/paths.ts');
 
 const repo = path.join(work, 'repo'),
@@ -104,6 +107,30 @@ await c.check(
     assert.deepStrictEqual(asideLeft(), [], 'nothing is left aside once it is back');
   },
 );
+
+await c.check('a save or a removal made while git pulls is kept, and isn’t written over by what was held', async () => {
+  git('add', '-A');
+  git('commit', '-qm', 'more', '--allow-empty');
+  git('push', '-q');
+  upstreamMoves();
+  hookReset();
+  storage.save(board('kept', 'Before the pull'));
+  const pulling = pullAfterRead(repo, null);
+  await eventually(() => fs.existsSync(merged), true, { label: 'git merged with the boards aside' });
+  storage.save(board('kept', 'Saved while git ran'));
+  storage.save(board('during', 'Made while git ran'));
+  storage.remove('gone');
+  assert.notStrictEqual(nameIn('kept'), 'Saved while git ran', 'nothing is written into the repo while git runs');
+  assert.deepStrictEqual(await pulling, { kind: 'pulled' });
+  assert.strictEqual(storage.load('kept')?.name, 'Saved while git ran');
+  assert.strictEqual(nameIn('kept'), 'Saved while git ran');
+  assert.strictEqual(storage.load('during')?.name, 'Made while git ran');
+  assert.strictEqual(storage.load('gone'), null);
+  assert.strictEqual(nameIn('gone'), null);
+  assert.ok(!storage.list().some(b => b.id === 'gone'));
+  assert.strictEqual(fs.readFileSync(path.join(repo, 'README.md'), 'utf8'), `push ${pushes}\n`);
+  assert.deepStrictEqual(asideLeft(), []);
+});
 
 c.done();
 fs.rmSync(work, { recursive: true, force: true });

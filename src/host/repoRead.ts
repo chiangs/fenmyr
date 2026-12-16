@@ -170,7 +170,8 @@ export async function incoming(root: string): Promise<Incoming> {
 /** Runs a pull or a reset with the project's boards set aside. They are this computer's, with what GitHub has merged in
  *  already by the read in, so git takes GitHub's for fenmyr/ and they are put back afterwards, whatever happened: the
  *  boards, the project file and everything else there not committed yet, and what was deleted here is deleted again. They
- *  are held on disk before git runs (aside.ts), so the app stopping part-way loses none of them. */
+ *  are held on disk before git runs (aside.ts), so the app stopping part-way loses none of them, and a save or a removal
+ *  meanwhile is made after them. */
 async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
   const top = BOARD_HOME.top,
     there = fs.existsSync(path.join(root, top));
