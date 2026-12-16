@@ -114,3 +114,13 @@ export function boardCount(changed: readonly GitChange[]) {
   const { joining, changing, leaving } = boardsIn(changed);
   return joining.length + changing.length + leaving.length;
 }
+
+/** Each computer makes its own prototyping folder when it links a project's repo, so reading in may bring a second. Every
+ *  computer keeps the one whose id sorts first, so they agree without asking each other, and the others' boards move in. */
+export function codeFolders(folders: readonly Folder[], project: string): { keep: string; drop: string[] } | null {
+  const [keep, ...drop] = folders
+    .filter(f => f.project === project && f.kind === 'prototyping')
+    .map(f => f.id)
+    .sort();
+  return keep !== undefined && drop.length ? { keep, drop } : null;
+}

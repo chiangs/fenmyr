@@ -80,6 +80,10 @@ export async function repoOps(t: Smoke) {
       const fetched = await F.gitFetch({ root: repo, account: '' });
       const noPush = await refused(F.gitPush({ root: repo, account: '' }));
       const noPull = await refused(F.gitPull({ root: repo, account: '' }));
+      // no GitHub copy, so nothing to read in; a read is recorded only at a commit the repo holds
+      const incoming = await F.repoIncoming({ root: repo });
+      const readInNotCommit = await refused(F.repoReadIn({ root: repo, commit: 'HEAD; rm -rf /' }));
+      const readIn = await F.repoReadIn({ root: repo, commit: head });
       const copied = await F.protoCopy({ fromRoot: repo, dir: proto.dir, toRoot: other });
       const renamed = await F.protoRename({ root: repo, dir: proto.dir, name: 'Smoke renamed' });
       // no such folder, so nothing reaches this computer's own trash
@@ -130,6 +134,9 @@ export async function repoOps(t: Smoke) {
         fetched: fetched.kind,
         noPush,
         noPull,
+        incoming: incoming.kind,
+        readInNotCommit,
+        readIn,
         copied,
         renamed: renamed.dir,
         removed: removed.kind,
@@ -180,6 +187,9 @@ export async function repoOps(t: Smoke) {
     fetchWithoutGitHub: r.fetched === 'repo',
     pushNeedsGitHub: /GitHub/.test(r.noPush),
     pullNeedsGitHub: /GitHub/.test(r.noPull),
+    nothingToReadIn: r.incoming === 'none',
+    readInNeedsCommit: /commit/.test(r.readInNotCommit),
+    readInRecorded: r.readIn === true,
     copied: r.copied.dir === 'prototypes/smoke-flow' && r.copied.files > 0,
     renamed: r.renamed === 'prototypes/smoke-renamed',
     removedNothing: r.removed === 'gone',

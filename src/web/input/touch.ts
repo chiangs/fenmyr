@@ -27,7 +27,11 @@ export function initTouch() {
         const x0 = e.clientX,
           y0 = e.clientY,
           tgt = e.target;
-        if (pts.size === 1 && tgt && !closestTo(tgt, '.tools, .dock, .selbar, .modebar, .hub, .sheet, .top, .m-chat'))
+        if (
+          pts.size === 1 &&
+          tgt &&
+          !closestTo(tgt, '.tools, .dock, .selbar, .modebar, .hub, .sheet, .top, .m-chat, .upbar, .clash-review')
+        )
           hold = setTimeout(() => {
             // press and hold: the same menu as a right-click
             if (pts.size !== 1) return;

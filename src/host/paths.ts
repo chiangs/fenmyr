@@ -16,6 +16,8 @@ export default {
   // the window Claude Code last reported for its default model: per computer, never part of a board or the settings
   defaultWindowFile: path.join(support, 'default-window.json'),
   foldersFile: path.join(support, 'folders.json'),
+  // how far this computer has read each linked repo's boards (repoReadAt.ts): its own, never in a repo
+  repoReadFile: path.join(support, 'repo-read.json'),
   windowFile: path.join(support, 'window.json'),
   pendingDir: path.join(support, 'pending-update'),
   whisperDir: path.join(support, 'whisper'),

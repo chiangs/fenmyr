@@ -44,6 +44,13 @@ export async function openBoard(id: string): Promise<boolean> {
   return true;
 }
 
+// what draws from the board that has just opened, each added by its own init function, so this module imports none of them
+const onOpened: (() => void)[] = [];
+/** Calls `fn` each time a board has opened. For an area's init function. */
+export function whenOpened(fn: () => void) {
+  onOpened.push(fn);
+}
+
 async function swapIn(id: string) {
   const b = await Fenmyr.load(id);
   if (!b) return;
@@ -58,6 +65,7 @@ async function swapIn(id: string) {
   void checkCode(session.board);
   showProto(session.board);
   boardEntered(session.board);
+  for (const fn of onOpened) fn();
   void askAboutCopy(session.board);
   session.board.palette = session.board.palette || [];
   setTimeout(resetHistory, 0);

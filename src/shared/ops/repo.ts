@@ -1,6 +1,17 @@
 import type { CommitScope } from '../repos.ts';
 import type { None } from './common.ts';
 
+export type Incoming =
+  | { kind: 'none' }
+  | {
+      kind: 'read';
+      // GitHub's commit, and when it was made, in ms
+      commit: string;
+      when: number;
+      boards: { id: string; base: unknown; theirs: unknown }[];
+      project: { base: unknown; theirs: unknown } | null;
+    };
+
 // what a folder is to git, so the page can say what linking it would mean
 export type GitChange = {
   path: string;
@@ -48,13 +59,21 @@ export type RepoOps = {
   ghLoginCancel: { args: None; result: true };
   ghSetupGit: { args: None; result: true };
   gitFetch: { args: { root: string; account: string }; result: GitStatus };
-  // busy, with nothing changed, while a build runs in the repo: the pull, the commit and taking GitHub's version
+  // busy, with nothing changed, while a build runs in the repo: the pull, the commit and taking GitHub's version.
+  // readFirst, with nothing changed: GitHub has boards this computer hasn't read in (repoIncoming), so the page reads
+  // them in, then pulls
   gitPull: {
     args: { root: string; account: string };
-    result: { kind: 'pulled' } | { kind: 'conflict'; files: string[] } | { kind: 'busy' };
+    result: { kind: 'pulled' } | { kind: 'conflict'; files: string[] } | { kind: 'busy' } | { kind: 'readFirst' };
   };
   gitKeepMine: { args: { root: string; account: string; branch: string }; result: GitStatus };
-  gitTakeTheirs: { args: { root: string }; result: GitStatus | { kind: 'busy' } };
+  gitTakeTheirs: { args: { root: string }; result: GitStatus | { kind: 'busy' } | { kind: 'readFirst' } };
+  // the kept boards whose copy on GitHub's branch, as last fetched, changed since this computer last read the repo, each
+  // with the version both last had (null: none in common), and the project file's two versions when it changed. none:
+  // nothing new to read in, or no GitHub copy
+  repoIncoming: { args: { root: string }; result: Incoming };
+  // the page has read the repo in up to `commit`, GitHub's commit that repoIncoming named
+  repoReadIn: { args: { root: string; commit: string }; result: true };
   // scope: one prototype with what they all share, or every prototype in the project
   gitCommit: {
     args: { root: string; scope: CommitScope; message: string };

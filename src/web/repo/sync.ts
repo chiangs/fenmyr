@@ -32,9 +32,20 @@ async function catchUp({ root }: RepoPlace) {
 export async function fetchNow(place: RepoPlace | null) {
   if (!place) return null;
   const s = await Fenmyr.gitFetch({ root: place.root, account: account(place) }).catch(() => null);
+  // what the other computer changed in the project's boards comes in before anything is shown or pulled
+  if (s?.kind === 'repo') await readIn(wholeRepo(place.project)).catch(failed);
   void repoChanged(place.root);
   return s?.kind === 'repo' ? s : null;
 }
+
+// Reading in what another computer put in the repo; readIn.ts sets it from its init, since it draws the library and the
+// board and so can't be imported from here without a cycle.
+let reader: (place: RepoPlace | null) => Promise<unknown> = () => Promise.resolve(null);
+export const readsInWith = (read: typeof reader) => {
+  reader = read;
+};
+/** Reads in what the other computer pushed for this project, before anything is shown or pulled. */
+export const readIn = (place: RepoPlace | null) => reader(place);
 
 // the repo of the project the person was last in, and what the bar was last drawn for
 let last: string | undefined,
@@ -106,11 +117,13 @@ function clash(place: RepoPlace, files: string[], redo: Redo | null) {
             .then((r): unknown =>
               r.kind === 'busy'
                 ? hostBusy('pull')
-                : catchUp(place).then(() =>
-                    redo
-                      ? startBuild(redo.request, null, { synced: true, vibe: redo.vibe })
-                      : say('This is GitHub’s version now ✦', 5000),
-                  ),
+                : r.kind === 'readFirst'
+                  ? readIn(wholeRepo(place.project)).then(() => say(READ_FIRST, 6000))
+                  : catchUp(place).then(() =>
+                      redo
+                        ? startBuild(redo.request, null, { synced: true, vibe: redo.vibe })
+                        : say('This is GitHub’s version now ✦', 5000),
+                    ),
             )
             .catch(failed),
       },
@@ -118,11 +131,21 @@ function clash(place: RepoPlace, files: string[], redo: Redo | null) {
   );
 }
 
+// GitHub moved on again while the other computer's boards were being read in
+const READ_FIRST = 'GitHub changed again while the other computer’s boards came in. Try once more.';
+
 // Pulls, and says how it went; true when the files are up to date, HELD when the host is still building there.
-export async function pullNow(place: RepoPlace, redo: Redo | null = null) {
+export async function pullNow(place: RepoPlace, redo: Redo | null = null, again = false) {
   try {
     const r = await Fenmyr.gitPull({ root: place.root, account: account(place) });
     if (r.kind === 'busy') return hostBusy('pull');
+    if (r.kind === 'readFirst') {
+      // GitHub moved on with boards not yet read in: they are, then the pull is made again, once
+      await readIn(wholeRepo(place.project));
+      if (!again) return pullNow(place, redo, true);
+      say(READ_FIRST, 6000);
+      return false;
+    }
     if (r.kind === 'conflict') {
       clash(place, r.files, redo);
       return false;
