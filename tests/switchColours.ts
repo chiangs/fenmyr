@@ -8,9 +8,9 @@ import { contrast, mixOklab, solidOklch } from '../src/web/ui/color.ts';
 // the on handle each theme was designed with. Clear is the exception: the prototype's #4b1c00 is 3.72:1 on its soft
 // accent, and Clear promises AAA (4.5:1), so its handle is the nearest shade that does
 const HANDLE: Record<string, string> = {
-  'default-light': '#7c4200',
-  'default-dark': '#7c4200',
-  'midsummer-light': '#6e270c',
+  'default-light': '#7d4100',
+  'default-dark': '#7d4100',
+  'midsummer-light': '#672101',
   'clear-light': '#370900',
   'polar-night-dark': '#006151',
   'lantern-dark': '#754700',
@@ -31,8 +31,8 @@ for (const t of THEMES) {
   assert.ok(contrast(k.tglCheck, k.tglOnHandle) >= 4.5, `${t.id}: check on handle is under 4.5:1`);
   const off = offOf(t.mode, k.ink, k.inkSoft, k.panel);
   assert.ok(contrast(off, k.panel) >= OFF_NEED, `${t.id}: off knob ${off} on the panel is under ${OFF_NEED}:1`);
-  // Default is #796f63 at 80% into white; this also pins which side of the mix the weight is on
-  if (t.id === 'default-light') assert.strictEqual(off, '#928a80', 'Default off colour');
+  // Default is #6b6156 at 80% into its panel, #ece7e1; this also pins which side of the mix the weight is on
+  if (t.id === 'default-light') assert.strictEqual(off, '#837a70', 'Default off colour');
 }
 
 // derive() with a real theme's choices, in light and in dark and at both targets, and only the accent changed

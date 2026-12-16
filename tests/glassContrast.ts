@@ -1,4 +1,4 @@
-// Text and icons on frosted glass stay readable in every look (#589). A glass surface has no colour of its own: what is
+// Text and icons on frosted glass stay readable in every look that draws it (#589). A glass surface has no colour of its own: what is
 // behind its ink is the board, blurred, saturated and dimmed, with the surface's fill laid over it at the tint and a white
 // highlight over that (tests/support/glassGround.ts works it out as Chrome paints it). So this reads each look's own tokens
 // in the page, opens each glass surface, finds the text and icons that paint straight on the glass, and holds them to 4.5:1
@@ -24,12 +24,9 @@ const ICON = 3;
 const PIXEL_OFF = 3;
 
 type Look = { name: string; settings: Record<string, unknown> };
-// Clear and Lantern show their glass solid until Solid panels is turned off, which is the glass this test is about
+// The raised looks (Default, Midsummer, Polar Night and Fog) draw opaque panels, not glass. Clear and Lantern show their glass
+// solid until Solid panels is turned off, which is the glass this test is about
 const LOOKS: Look[] = [
-  { name: 'Default light', settings: { theme: 'light', lightTheme: 'default' } },
-  { name: 'Default dark', settings: { theme: 'dark', darkTheme: 'default' } },
-  { name: 'Midsummer', settings: { theme: 'light', lightTheme: 'midsummer' } },
-  { name: 'Polar Night', settings: { theme: 'dark', darkTheme: 'polar-night' } },
   { name: 'Clear', settings: { theme: 'light', lightTheme: 'clear', solidPanels: false } },
   { name: 'Lantern', settings: { theme: 'dark', darkTheme: 'lantern', solidPanels: false } },
 ];

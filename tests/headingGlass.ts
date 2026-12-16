@@ -1,6 +1,7 @@
 // The board heading is bare while nothing is under it, and wears the panels' frosted glass while a card is: its two glass
 // layers (::before blurs the board, ::after is the tinted fill) are drawn at full opacity only then, and fade away again.
-// Clear and Lantern show the glass solid, so the covered heading there is opaque. Read as it paints, once the page is still.
+// Clear and Lantern show the glass solid, so the covered heading there is opaque, and so is it in a raised look, which draws no
+// glass at all and fills the heading with the panel colour. Read as it paints, once the page is still.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { launch } from './support/launch.ts';
@@ -38,22 +39,50 @@ const layers = (page: Page) =>
       alpha,
       red,
       surface: window.__paint(getComputedStyle(document.body).getPropertyValue('--surface').trim())[0] ?? -1,
+      // the colour a person chose for the panels in Settings, else the theme's own surface
+      panel:
+        window.__paint(
+          getComputedStyle(document.body).getPropertyValue('--panel').trim() ||
+            getComputedStyle(document.body).getPropertyValue('--surface').trim(),
+        )[0] ?? -1,
       fillShown: Number(after.opacity),
       plate: getComputedStyle(top).backgroundColor,
     };
   });
 
+// glass is the frosted heading, solid an opaque one the glass makes of itself, raised one the panel colour fills
 for (const look of [
-  { name: 'Default', settings: { theme: 'light' }, solid: false },
-  { name: 'Default dark', settings: { theme: 'dark' }, solid: false },
-  { name: 'Clear', settings: { theme: 'light', lightTheme: 'clear' }, solid: true },
-  // a panel colour from Settings tints the panels, and has never tinted the heading
+  { name: 'Default', settings: { theme: 'light' }, kind: 'raised' },
+  { name: 'Default dark', settings: { theme: 'dark' }, kind: 'raised' },
+  // a raised heading is filled with the panel colour, so one from Settings tints it with the panels
   {
     name: 'Default with a dark panel colour',
     settings: { theme: 'light', colors: { light: { panel: '#2a2420' }, dark: {} } },
-    solid: false,
+    kind: 'raised',
   },
-]) {
+  { name: 'Clear', settings: { theme: 'light', lightTheme: 'clear' }, kind: 'solid' },
+  {
+    name: 'Clear with its glass on',
+    settings: { theme: 'light', lightTheme: 'clear', solidPanels: false },
+    kind: 'glass',
+  },
+  {
+    name: 'Lantern with its glass on',
+    settings: { theme: 'dark', darkTheme: 'lantern', solidPanels: false },
+    kind: 'glass',
+  },
+  // a panel colour from Settings tints the panels of a frosted look, and has never tinted the heading
+  {
+    name: 'Clear with its glass on and a dark panel colour',
+    settings: {
+      theme: 'light',
+      lightTheme: 'clear',
+      solidPanels: false,
+      colors: { light: { panel: '#2a2420' }, dark: {} },
+    },
+    kind: 'glass',
+  },
+] as const) {
   const l = await launch({ boards: [board], open: 'b', settings: look.settings });
   try {
     const { page } = l;
@@ -72,11 +101,14 @@ for (const look of [
     assert.strictEqual(plate.blurShown, 1, `${look.name}: the blur layer is fully drawn once a card is under it`);
     assert.strictEqual(plate.fillShown, 1, `${look.name}: and so is the fill`);
     assert.strictEqual(plate.drawn, true, `${look.name}: and both are drawn`);
+    const fill = look.kind === 'raised' ? plate.panel : plate.surface;
     assert.ok(
-      Math.abs(plate.red - plate.surface) <= 1,
-      `${look.name}: its fill is the theme's own surface, whatever panel colour is set (red ${plate.red}, surface ${plate.surface})`,
+      Math.abs(plate.red - fill) <= 1,
+      look.kind === 'raised'
+        ? `${look.name}: its fill is the panel colour (red ${plate.red}, panel ${plate.panel})`
+        : `${look.name}: its fill is the theme's own surface, whatever panel colour is set (red ${plate.red}, surface ${plate.surface})`,
     );
-    if (look.solid) {
+    if (look.kind !== 'glass') {
       assert.strictEqual(plate.blur, 'none', `${look.name}: nothing is blurred behind the solid heading`);
       assert.strictEqual(plate.alpha, 1, `${look.name}: its fill is opaque`);
     } else {

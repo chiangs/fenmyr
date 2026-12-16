@@ -4,7 +4,7 @@ This file holds the visual and product rules. For architecture and commands, see
 
 ## The feel
 
-Fenmyr looks like a Nordic bog in summer: snow-white paper, a soft birch dot grid, warm amber shadows and cards that tilt slightly. It should feel calm and made by hand, never like enterprise software.
+Fenmyr looks like a Nordic bog in summer: a putty-coloured board with a soft birch dot grid, panels raised from it and lit from the top left, and cards that tilt slightly. It should feel calm and made by hand, never like enterprise software.
 
 ## Colour
 
@@ -14,7 +14,7 @@ Card colours have names people see and keys the code and board files use. Always
 
 | Name | Key | Light | Dark |
 |---|---|---|---|
-| Snow | `white` | `#ffffff` | `#38332d` |
+| Snow | `white` | `#fffcf8` | `#3d362f` |
 | Cloudberry | `butter` | `#ffe3bd` | `#e0bd8c` |
 | Lingonberry | `pink` | `#ffd7d3` | `#e2b0ac` |
 | Moss | `mint` | `#e2eed0` | `#bccba5` |
@@ -43,18 +43,18 @@ The main variables:
 
 | Variable | Value | Use |
 |---|---|---|
-| `--ink`, `--ink-soft`, `--ink-faint` | `#3b342d`, `#796f63`, `#bcb1a3` | Text, from strongest to quietest. `--ink-faint` is for placeholders and decoration only |
+| `--ink`, `--ink-soft`, `--ink-faint` | `#3b342d`, `#6b6156`, `#aca49c` | Text, from strongest to quietest. `--ink-faint` is for placeholders and decoration only |
 | `--pink-deep` | `#e88a24` | The accent, as a fill. The name is older than the colour |
-| `--accent-text` | `#b15800` (dark mode `#e88a24`) | The accent as text: links, counts. Reads at 4.5:1; a custom accent gets its own shade |
-| `--on-accent` | `#3b342d` (dark mode `#1d1a16`) | Text on the accent fill |
-| `--on-accent-soft` | `#3f3a34` (varies by theme) | The ink on `--accent-soft`, the pale accent. Myra's send and stop button and the phone's Unsorted count wear the pair |
+| `--accent-text` | `#a84f00` (dark mode `#e88a24`) | The accent as text: links, counts. Reads at 4.5:1; a custom accent gets its own shade |
+| `--on-accent` | `#2a1a10` (dark mode `#1d1410`) | Text on the accent fill |
+| `--on-accent-soft` | `#3b342d` (varies by theme) | The ink on `--accent-soft`, the pale accent. Myra's send and stop button and the phone's Unsorted count wear the pair |
 | `--tool-amber` | `#e88a24` | The fill of a tool's hover on Polar Night and when following Caelestia, where the accent isn't amber |
-| `--dot` | `#e4dccf` | The grid dots |
-| `--select` | `#0090f5` | Selection handles and the focus ring, the one cold colour. It is each theme's `focus` colour, which Follow Caelestia takes from the desktop |
+| `--dot` | `#d9d0c5` | The grid dots |
+| `--select` | `#0087eb` | Selection handles and the focus ring, the one cold colour. It is each theme's `focus` colour, which Follow Caelestia takes from the desktop |
 | `--on-select` | `#14110e` (varies by theme) | The label on `--select`: whichever of the theme's ink, its panel, white and a dark ink reads best on it, so a chosen chip holds the theme's target (4.5:1, 7:1 in Clear and Lantern) |
-| `--border` | `#e4dccf` | Dividers |
-| `--danger`, `--ok` | `#e0455a`, `#3fae6a` | Status colours |
-| `--on-danger`, `--danger-fill`, `--danger-hover` | `#ffffff`, `#d53a51`, `#c02240` (worked out per theme) | What a destructive button wears: the label, the fill (`--danger` itself when the label holds the theme's target on it, else moved in lightness until it does) and the hover, one step further from the label, so the label gains contrast |
+| `--border` | `#cdc2b5` | Dividers |
+| `--danger`, `--ok` | `#b23f3d`, `#21763c` | Status colours |
+| `--on-danger`, `--danger-fill`, `--danger-hover` | `#ffffff`, `#b23f3d`, `#9e2b2c` (worked out per theme) | What a destructive button wears: the label, the fill (`--danger` itself when the label holds the theme's target on it, else moved in lightness until it does) and the hover, one step further from the label, so the label gains contrast |
 | `--sh` | `150, 95, 35` | The shadow colour, warm amber in light mode |
 
 People can change the board, dots, panels and accent per light and dark mode, and Follow Caelestia can replace them. New UI must therefore read its colours from these variables and must work in all six themes, light and dark.
@@ -116,13 +116,13 @@ People can set a default font for board text and docs. Menus and panels keep Fig
 
 ## Glass
 
-Some surfaces on a desktop show the board through them, blurred and lightly lit, like the header of fenmyr.com. They are the toolbar, the panels in the side columns, the tray, the selection bar, Myra's button and her chat panel (all of it, behind the messages too, while it floats over the board), and what opens from the toolbar: the shape picker, the stamp wheel and the stamp picker, Templates, the drawing and Wireframe bars, and the Pieces panel. The board heading wears it too, as a plate while a card is under it, and is bare otherwise. So does the doc viewer's desk, the ground around its paper and behind its bar and word count, at half width and full page, and so does the bubble that floats over selected words. The paper and the doc's menus stay solid, and the formatting bar is a clear pill with its edge that sits on the desk's glass, not a second layer of it. The chat docked on a prototype board, the find bar, menus and other popovers stay solid, and so does everything on a phone.
+Some surfaces on a desktop can show the board through them, blurred and lightly lit, like the header of fenmyr.com. Only Clear and Lantern draw them so, with Solid panels turned off; Default, Midsummer, Polar Night and Fog are raised instead (see the list below). The surfaces are the toolbar, the panels in the side columns, the tray, the selection bar, Myra's button and her chat panel (all of it, behind the messages too, while it floats over the board), and what opens from the toolbar: the shape picker, the stamp wheel and the stamp picker, Templates, the drawing and Wireframe bars, and the Pieces panel. The board heading wears it too, as a plate while a card is under it, and is bare otherwise. So does the doc viewer's desk, the ground around its paper and behind its bar and word count, at half width and full page, and so does the bubble that floats over selected words. The paper and the doc's menus stay solid, and the formatting bar is a clear pill with its edge that sits on the desk's glass, not a second layer of it. The chat docked on a prototype board, the find bar, menus and other popovers stay solid, and so does everything on a phone.
 
 - A surface opts in with the class `.vitre` and names its own fill in `--vitre-fill` (`--raised`, the fill of a panel, menu or popover raised off the board, for the toolbar, the flyouts, the drawing bar and the doc viewer's bars, bubble and menus; `--m-box-bg`, `--m-tray-bg` and `--m-selbar-bg` where the fill differs; each a light and dark fill in one token). Only the fill's colour counts, not its alpha, so every surface is tinted the same, and a solid one is opaque. `web/style.css` draws two layers behind its content: a blur of the board, then the fill tinted over it with a white highlight. Because the tint is the surface's own fill, it needs no dark-mode rule.
 - The look is data. `glass` in each theme of `src/web/settings/themes.ts` holds `tint` (the percent of the fill kept), `sheen` (the highlight's three stops) and `dim` (how far the board behind is darkened, so a light card doesn't wash out the icons in dark mode). `tools/themes-css.ts` writes them as `--vitre-tint`, `--vitre-sheen-1` to `-3` and `--vitre-dim`. No selector names a theme.
 - Clear and Lantern show the glass solid (`surface: 'solid'` in the table): the fill opaque, with no highlight and no blur, so it costs no blur. Turning off Settings → Appearance → Accessibility → Solid panels gives them the glass. Reduced transparency, more contrast and forced colours make it solid in every theme.
-- Fog is raised (`surface: 'raised'`), the soft look: its surfaces are opaque, filled with the panel colour (`--raised-fill`) and lit from the top left by two shadows (`--raised-shadow`, and `--raised-shadow-sm` for the small chips and tray items), a light one at the top left and a dark one at the bottom right. `--raise-hi` and `--raise-lo` in `derived.ts` take both from the board's own colour, so a colour of your own, a board's background and Follow Caelestia are lit to match. Every theme's block sets all three variables, and `initial` makes a theme that is not raised draw what each surface set before them. Where transparency is reduced, more contrast is asked for or colours are forced, a raised surface also gets a 1 px edge in `--border`. `tests/raisedSurface.ts` holds it.
-- Text on glass holds 4.5:1 and icons 3:1 in every look, Clear and Lantern with their glass on, over the bare board, the Snow, Cloudberry, Lingonberry and Fjord cards and a board in the look's own ink, with the highlight at its strongest and at none. `tests/glassContrast.ts` works out the glass from each look's `glass` numbers and fails with the surface, the element and the ratio. It holds the model to a painted pixel of the toolbar and of the doc viewer's desk beside its paper, over the bare board and a pink card, which also fails if something above the desk becomes a backdrop root. The paper's own words sit on an opaque fill and are left out. Lantern dims the board as far as the other dark looks (0.42), or light ink sits on mid-grey over a Snow card.
+- Default, Midsummer, Polar Night and Fog are raised (`surface: 'raised'`), the soft look: their surfaces are opaque, filled with the panel colour (`--raised-fill`) and lit from the top left by two shadows (`--raised-shadow`, and `--raised-shadow-sm` for the small chips and tray items), a light one at the top left and a dark one at the bottom right. `--raise-hi` and `--raise-lo` in `derived.ts` take both from the board's own colour, so a colour of your own, a board's background and Follow Caelestia are lit to match. Every theme's block sets all three variables (Default light's, which is `:root`, on `<body>` after it), and `initial` makes a theme that is not raised draw what each surface set before them. Where transparency is reduced, more contrast is asked for or colours are forced, a raised surface also gets a 1 px edge in `--border`. `tests/raisedSurface.ts` holds it.
+- Text on glass holds 4.5:1 and icons 3:1 in Clear and Lantern with their glass on, the looks that draw it, over the bare board, the Snow, Cloudberry, Lingonberry and Fjord cards and a board in the look's own ink, with the highlight at its strongest and at none. `tests/glassContrast.ts` works out the glass from each look's `glass` numbers and fails with the surface, the element and the ratio. It holds the model to a painted pixel of the toolbar and of the doc viewer's desk beside its paper, over the bare board and a pink card, which also fails if something above the desk becomes a backdrop root. The paper's own words sit on an opaque fill and are left out. Lantern dims the board as far as the other dark looks (0.42), or light ink sits on mid-grey over a Snow card.
 - Icons and labels on glass use `--vitre-ink`, which is `--ink`, or the light ink of a dark panel colour. `--ink-soft` and `--ink-faint` are too faint over a dark board, so the flyouts read it for theirs too. A control that is hovered or lit sits on its own pill and keeps its ink. The doc viewer reads it for the path in its bar, the word count and the buttons of the formatting bar and the bubble.
 - A panel colour chosen in Settings does not reach the doc viewer or its bubble, which never took it; they keep their own fill.
 - There is no ripple. A displacement filter inside `backdrop-filter` made typing on the 500-card board 43 to 61% slower in `tests/perf.ts`. Blur, tint and highlight cost nothing measurable.

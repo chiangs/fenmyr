@@ -1,34 +1,34 @@
 /* Written by tools/themes-css.ts from src/web/settings/themes.ts. Change the table, not this file. */
 :root {
   --ink: #3b342d;
-  --ink-soft: #796f63;
-  --ink-faint: #bcb1a3;
-  --ink-inverse: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #f4f0ed;
-  --dot: #e4dccf;
-  --blush: #fdeedd;
+  --ink-soft: #6b6156;
+  --ink-faint: #aca49c;
+  --ink-inverse: #ece7e1;
+  --surface: #ece7e1;
+  --surface-2: #e0dad3;
+  --dot: #d9d0c5;
+  --blush: #ecdcca;
   --pink-deep: #e88a24;
-  --accent-soft: #f6b45e;
-  --on-accent-soft: #3f3a34;
-  --tgl-on-handle: #7c4200;
+  --accent-soft: #e9a65d;
+  --on-accent-soft: #3b342d;
+  --tgl-on-handle: #7d4100;
   --tgl-check: #ffffff;
-  --seg-ink: #766c60;
-  --accent-deep: #965f23;
-  --accent-text: #b15800;
-  --accent-tint: #f9c795;
-  --accent-wash: #fbdcbc;
-  --accent-mid: #d9771f;
-  --on-accent: #3b342d;
-  --on-pastel: #3f3a34;
-  --select: #0090f5;
+  --seg-ink: #685e53;
+  --accent-deep: #975a17;
+  --accent-text: #a84f00;
+  --accent-tint: #f4c592;
+  --accent-wash: #f8dcbd;
+  --accent-mid: #d88021;
+  --on-accent: #2a1a10;
+  --on-pastel: #3b342d;
+  --select: #0087eb;
   --on-select: #14110e;
-  --border: #e4dccf;
-  --danger: #e0455a;
-  --ok: #3fae6a;
+  --border: #cdc2b5;
+  --danger: #b23f3d;
+  --ok: #21763c;
   --on-danger: #ffffff;
-  --danger-fill: #d53a51;
-  --danger-hover: #c02240;
+  --danger-fill: #b23f3d;
+  --danger-hover: #9e2b2c;
   --pen-ink: #3b342d;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -36,173 +36,179 @@
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
-  --vitre-tint: 62%;
-  --vitre-sheen-1: 24%;
-  --vitre-sheen-2: 9%;
-  --vitre-sheen-3: 5%;
+  --vitre-tint: 100%;
+  --vitre-sheen-1: 0%;
+  --vitre-sheen-2: 0%;
+  --vitre-sheen-3: 0%;
+  --vitre-see-1: none;
+  --vitre-see-2: none;
   --vitre-dim: 1;
-  --raised-shadow: initial;
-  --raised-shadow-sm: initial;
-  --raised-fill: initial;
-  --card-white: #ffffff;
+  --card-white: #fffcf8;
   --card-white-ink: #3b342d;
-  --card-white-soft: #625d57;
-  --card-white-faint: #9d9a96;
-  --card-white-link: #a24900;
+  --card-white-soft: #625c56;
+  --card-white-faint: #9d9893;
+  --card-white-link: #b55c00;
+  --card-butter: #ffe3bd;
+  --card-butter-ink: #3b342d;
+  --card-butter-soft: #62574a;
+  --card-butter-faint: #9d8c75;
+  --card-butter-link: #a54c00;
+  --k-butter: #9e8145;
   --card-pink: #ffd7d3;
   --card-pink-ink: #3b342d;
   --card-pink-soft: #62554e;
   --card-pink-faint: #9d8680;
   --card-pink-link: #a24900;
-  --k-pink: #e8796b;
-  --card-butter: #ffe3bd;
-  --card-butter-ink: #3b342d;
-  --card-butter-soft: #62574a;
-  --card-butter-faint: #9d8c75;
-  --card-butter-link: #a24900;
-  --k-butter: #f0b04a;
+  --k-pink: #a37974;
   --card-mint: #e2eed0;
   --card-mint-ink: #3b342d;
   --card-mint-soft: #5c594e;
   --card-mint-faint: #8f917f;
-  --card-mint-link: #a24900;
-  --k-mint: #7fb86a;
-  --card-lilac: #ece0ec;
-  --card-lilac-ink: #3b342d;
-  --card-lilac-soft: #5e5653;
-  --card-lilac-faint: #948a8d;
-  --card-lilac-link: #a24900;
-  --k-lilac: #a98ad6;
+  --card-mint-link: #a84f00;
+  --k-mint: #7a8b5f;
   --card-sky: #d6e8fb;
   --card-sky-ink: #3b342d;
   --card-sky-soft: #5a5856;
   --card-sky-faint: #898e94;
-  --card-sky-link: #a24900;
-  --k-sky: #6fa3d6;
+  --card-sky-link: #a54c00;
+  --k-sky: #6c879b;
+  --card-lilac: #ece0ec;
+  --card-lilac-ink: #3b342d;
+  --card-lilac-soft: #5e5653;
+  --card-lilac-faint: #948a8d;
+  --card-lilac-link: #a54c00;
+  --k-lilac: #917f91;
   --card-peach: #f1ebe2;
   --card-peach-ink: #3b342d;
   --card-peach-soft: #5f5951;
   --card-peach-faint: #969088;
-  --card-peach-link: #a24900;
-  --k-peach: #c9b49a;
+  --card-peach-link: #a84f00;
+  --k-peach: #8b8375;
+}
+body {
+  --raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo);
+  --raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo);
+  --raised-fill: var(--panel, var(--surface));
 }
 body.dark {
-  --ink: #f6f2ec;
-  --ink-soft: #c6bcae;
-  --ink-faint: #8f8576;
-  --ink-inverse: #1d1a16;
-  --surface: #242019;
-  --surface-2: #2e2922;
-  --dot: #332d25;
-  --blush: #3d2f22;
-  --pink-deep: #e88a24;
-  --accent-soft: #f6b45e;
-  --on-accent-soft: #3f3a34;
-  --tgl-on-handle: #7c4200;
+  --ink: #f1ebe4;
+  --ink-soft: #b5aa9e;
+  --ink-faint: #726a62;
+  --ink-inverse: #2f2a26;
+  --surface: #2f2a26;
+  --surface-2: #37312c;
+  --dot: #3f3833;
+  --blush: #4d3a26;
+  --pink-deep: #eb8d28;
+  --accent-soft: #eda960;
+  --on-accent-soft: #26211c;
+  --tgl-on-handle: #7d4100;
   --tgl-check: #ffffff;
-  --seg-ink: #c6bcae;
-  --accent-deep: #965f23;
-  --accent-text: #e88a24;
-  --accent-tint: #f9c795;
-  --accent-wash: #fbdcbc;
-  --accent-mid: #d9771f;
-  --on-accent: #1d1a16;
-  --on-pastel: #3f3a34;
-  --select: #0090f5;
+  --seg-ink: #b5aa9e;
+  --accent-deep: #995c1a;
+  --accent-text: #eb8d28;
+  --accent-tint: #f5c694;
+  --accent-wash: #f9ddbf;
+  --accent-mid: #db8325;
+  --on-accent: #1d1410;
+  --on-pastel: #26211c;
+  --select: #3aa6ff;
   --on-select: #14110e;
-  --border: #332d25;
-  --danger: #e0455a;
-  --ok: #3fae6a;
-  --on-danger: #ffffff;
-  --danger-fill: #d53a51;
-  --danger-hover: #c02240;
-  --pen-ink: #f0ebe4;
+  --border: #4a423b;
+  --danger: #e66e68;
+  --ok: #53a467;
+  --on-danger: #2f2a26;
+  --danger-fill: #ea716b;
+  --danger-hover: #ff847d;
+  --pen-ink: #f1ebe4;
   --rec: #ff5a6e;
   --snow: #ffffff;
   --shade: #000000;
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
-  --vitre-tint: 60%;
-  --vitre-sheen-1: 4%;
-  --vitre-sheen-2: 1%;
+  --vitre-tint: 100%;
+  --vitre-sheen-1: 0%;
+  --vitre-sheen-2: 0%;
   --vitre-sheen-3: 0%;
+  --vitre-see-1: none;
+  --vitre-see-2: none;
   --vitre-dim: 0.42;
-  --raised-shadow: initial;
-  --raised-shadow-sm: initial;
-  --raised-fill: initial;
-  --card-white: #38332d;
-  --card-white-ink: #f6f2ec;
-  --card-white-soft: #c6bcae;
-  --card-white-faint: #8f8576;
-  --card-white-link: #f9c795;
+  --raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo);
+  --raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo);
+  --raised-fill: var(--panel, var(--surface));
+  --card-white: #3d362f;
+  --card-white-ink: #eee8e0;
+  --card-white-soft: #cbc4bd;
+  --card-white-faint: #968f88;
+  --card-white-link: #f5c694;
   --card-pink: #e2b0ac;
-  --card-pink-ink: #3f3a34;
-  --card-pink-soft: #60524c;
-  --card-pink-faint: #917570;
+  --card-pink-ink: #26211c;
+  --card-pink-soft: #4c3e39;
+  --card-pink-faint: #846964;
   --card-pink-link: #842e00;
-  --k-pink: #e8796b;
+  --k-pink: #f5a6a1;
   --card-butter: #e0bd8c;
-  --card-butter-ink: #3f3a34;
-  --card-butter-soft: #5f5446;
-  --card-butter-faint: #907c60;
-  --card-butter-link: #842e00;
-  --k-butter: #f0b04a;
+  --card-butter-ink: #26211c;
+  --card-butter-soft: #4b4032;
+  --card-butter-faint: #836f54;
+  --card-butter-link: #8a3400;
+  --k-butter: #f0b863;
   --card-mint: #bccba5;
-  --card-mint-ink: #3f3a34;
-  --card-mint-soft: #58574b;
-  --card-mint-faint: #7e836d;
-  --card-mint-link: #842e00;
-  --k-mint: #7fb86a;
+  --card-mint-ink: #26211c;
+  --card-mint-soft: #444337;
+  --card-mint-faint: #717661;
+  --card-mint-link: #8e3700;
+  --k-mint: #b7cf91;
   --card-lilac: #cabbca;
-  --card-lilac-ink: #3f3a34;
-  --card-lilac-soft: #5b5452;
-  --card-lilac-faint: #857b7f;
-  --card-lilac-link: #842e00;
-  --k-lilac: #a98ad6;
+  --card-lilac-ink: #26211c;
+  --card-lilac-soft: #47403f;
+  --card-lilac-faint: #786e73;
+  --card-lilac-link: #873100;
+  --k-lilac: #d0b8d0;
   --card-sky: #aec5dc;
-  --card-sky-ink: #3f3a34;
-  --card-sky-soft: #555656;
-  --card-sky-faint: #778088;
-  --card-sky-link: #842e00;
-  --k-sky: #6fa3d6;
+  --card-sky-ink: #26211c;
+  --card-sky-soft: #414242;
+  --card-sky-faint: #6a737c;
+  --card-sky-link: #8a3400;
+  --k-sky: #a1c6eb;
   --card-peach: #cdc6bb;
-  --card-peach-ink: #3f3a34;
-  --card-peach-soft: #5b564f;
-  --card-peach-faint: #868078;
-  --card-peach-link: #842e00;
-  --k-peach: #c9b49a;
+  --card-peach-ink: #26211c;
+  --card-peach-soft: #47423c;
+  --card-peach-faint: #7a746c;
+  --card-peach-link: #8e3700;
+  --k-peach: #d1c5b4;
 }
 body.theme-midsummer {
   --ink: #24302a;
-  --ink-soft: #55645b;
-  --ink-faint: #aab2ad;
-  --ink-inverse: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #eaf0e5;
-  --dot: #cfd8c8;
-  --blush: #f8eae5;
+  --ink-soft: #505f56;
+  --ink-faint: #9aa49c;
+  --ink-inverse: #e4e9e1;
+  --surface: #e4e9e1;
+  --surface-2: #dce2d8;
+  --dot: #ccd5c5;
+  --blush: #e0d7cb;
   --pink-deep: #c4502a;
-  --accent-soft: #d6856a;
-  --on-accent-soft: #24302a;
-  --tgl-on-handle: #6e270c;
+  --accent-soft: #ce7e61;
+  --on-accent-soft: #000000;
+  --tgl-on-handle: #672101;
   --tgl-check: #ffffff;
-  --seg-ink: #55645b;
+  --seg-ink: #505f56;
   --accent-deep: #7f341b;
-  --accent-text: #bd4a23;
+  --accent-text: #b34018;
   --accent-tint: #e2a895;
   --accent-wash: #edcbbf;
   --accent-mid: #b64a27;
   --on-accent: #ffffff;
   --on-pastel: #24302a;
-  --select: #2f6fd6;
+  --select: #2464ca;
   --on-select: #ffffff;
-  --border: #d6ddd0;
-  --danger: #bc4946;
-  --ok: #287c41;
+  --border: #c0c9bb;
+  --danger: #b23f3d;
+  --ok: #21763c;
   --on-danger: #ffffff;
-  --danger-fill: #bc4946;
-  --danger-hover: #a83635;
+  --danger-fill: #b23f3d;
+  --danger-hover: #9e2b2c;
   --pen-ink: #24302a;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -210,14 +216,16 @@ body.theme-midsummer {
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
-  --vitre-tint: 62%;
-  --vitre-sheen-1: 24%;
-  --vitre-sheen-2: 9%;
-  --vitre-sheen-3: 5%;
+  --vitre-tint: 100%;
+  --vitre-sheen-1: 0%;
+  --vitre-sheen-2: 0%;
+  --vitre-sheen-3: 0%;
+  --vitre-see-1: none;
+  --vitre-see-2: none;
   --vitre-dim: 1;
-  --raised-shadow: initial;
-  --raised-shadow-sm: initial;
-  --raised-fill: initial;
+  --raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo);
+  --raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo);
+  --raised-fill: var(--panel, var(--surface));
   --card-white: #ffffff;
   --card-white-ink: #24302a;
   --card-white-soft: #505955;
@@ -228,37 +236,37 @@ body.theme-midsummer {
   --card-butter-soft: #4e5141;
   --card-butter-faint: #8d8264;
   --card-butter-link: #a93609;
-  --k-butter: #ba8b27;
+  --k-butter: #aa7c0c;
   --card-pink: #f9b5c7;
   --card-pink-ink: #24302a;
   --card-pink-soft: #4f4b49;
   --card-pink-faint: #8f7379;
   --card-pink-link: #9b2900;
-  --k-pink: #cf7b99;
+  --k-pink: #bb6987;
   --card-mint: #a6d6a8;
   --card-mint-ink: #24302a;
   --card-mint-soft: #3e5143;
   --card-mint-faint: #658369;
   --card-mint-link: #9e2c00;
-  --k-mint: #55a45d;
+  --k-mint: #46944f;
   --card-sky: #c1e3fd;
   --card-sky-ink: #24302a;
   --card-sky-soft: #435454;
   --card-sky-faint: #738a94;
   --card-sky-link: #ac3a0f;
-  --k-sky: #669cb4;
+  --k-sky: #548aa1;
   --card-lilac: #d0c7ef;
   --card-lilac-ink: #24302a;
   --card-lilac-soft: #464e51;
   --card-lilac-faint: #7a7c8d;
   --card-lilac-link: #9e2c00;
-  --k-lilac: #998ac3;
+  --k-lilac: #8a7bb3;
   --card-peach: #ecdfc8;
   --card-peach-ink: #24302a;
   --card-peach-soft: #4c534a;
   --card-peach-faint: #888879;
   --card-peach-link: #af3d13;
-  --k-peach: #a6926f;
+  --k-peach: #93805e;
 }
 body.theme-clear {
   --ink: #14110e;
@@ -301,6 +309,8 @@ body.theme-clear {
   --vitre-sheen-1: 24%;
   --vitre-sheen-2: 9%;
   --vitre-sheen-3: 5%;
+  --vitre-see-1: initial;
+  --vitre-see-2: initial;
   --vitre-dim: 1;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
@@ -351,12 +361,12 @@ body.theme-clear {
 body.dark.theme-polar-night {
   --ink: #e6edf3;
   --ink-soft: #a9b6c3;
-  --ink-faint: #606b78;
-  --ink-inverse: #16202c;
-  --surface: #16202c;
-  --surface-2: #1f2c3a;
-  --dot: #23303e;
-  --blush: #243f44;
+  --ink-faint: #64707e;
+  --ink-inverse: #1e2a38;
+  --surface: #1e2a38;
+  --surface-2: #243243;
+  --dot: #2c3a4a;
+  --blush: #2b474e;
   --pink-deep: #6fe0c0;
   --accent-soft: #93e4cf;
   --on-accent-soft: #0e1621;
@@ -372,12 +382,12 @@ body.dark.theme-polar-night {
   --on-pastel: #eef2f6;
   --select: #8ab4ff;
   --on-select: #14110e;
-  --border: #2c3a4a;
-  --danger: #d8615d;
-  --ok: #46975b;
-  --on-danger: #16202c;
-  --danger-fill: #db6460;
-  --danger-hover: #f07771;
+  --border: #334357;
+  --danger: #e26b65;
+  --ok: #50a064;
+  --on-danger: #1e2a38;
+  --danger-fill: #e66e68;
+  --danger-hover: #fb817a;
   --pen-ink: #e6edf3;
   --rec: #ff5a6e;
   --snow: #ffffff;
@@ -385,14 +395,16 @@ body.dark.theme-polar-night {
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
-  --vitre-tint: 60%;
-  --vitre-sheen-1: 4%;
-  --vitre-sheen-2: 1%;
+  --vitre-tint: 100%;
+  --vitre-sheen-1: 0%;
+  --vitre-sheen-2: 0%;
   --vitre-sheen-3: 0%;
+  --vitre-see-1: none;
+  --vitre-see-2: none;
   --vitre-dim: 0.42;
-  --raised-shadow: initial;
-  --raised-shadow-sm: initial;
-  --raised-fill: initial;
+  --raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo);
+  --raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo);
+  --raised-fill: var(--panel, var(--surface));
   --card-white: #2b3644;
   --card-white-ink: #eef2f6;
   --card-white-soft: #c7ccd2;
@@ -403,37 +415,37 @@ body.dark.theme-polar-night {
   --card-butter-soft: #d4d1c9;
   --card-butter-faint: #ad9f86;
   --card-butter-link: #6fe0c0;
-  --k-butter: #955e25;
+  --k-butter: #9e662f;
   --card-pink: #743f4a;
   --card-pink-ink: #eef2f6;
   --card-pink-soft: #d6ced4;
   --card-pink-faint: #b199a0;
   --card-pink-link: #6fe0c0;
-  --k-pink: #a94f64;
+  --k-pink: #b0556a;
   --card-mint: #235448;
   --card-mint-ink: #eef2f6;
   --card-mint-soft: #c5d2d3;
   --card-mint-faint: #89a39f;
   --card-mint-link: #6fe0c0;
-  --k-mint: #2c7663;
+  --k-mint: #367f6b;
   --card-sky: #13568a;
   --card-sky-ink: #eef2f6;
   --card-sky-soft: #c2d3e0;
   --card-sky-faint: #81a4c0;
   --card-sky-link: #6fe0c0;
-  --k-sky: #246bc4;
+  --k-sky: #2e75cf;
   --card-lilac: #5b3f74;
   --card-lilac-ink: #eef2f6;
   --card-lilac-soft: #d1cedc;
   --card-lilac-faint: #a599b5;
   --card-lilac-link: #6fe0c0;
-  --k-lilac: #8655b0;
+  --k-lilac: #8f5dba;
   --card-peach: #4a4034;
   --card-peach-ink: #eef2f6;
   --card-peach-soft: #cdcecf;
   --card-peach-faint: #9c9995;
   --card-peach-link: #6fe0c0;
-  --k-peach: #7a6853;
+  --k-peach: #83715c;
 }
 body.theme-fog {
   --ink: #24272b;
@@ -654,6 +666,8 @@ body.dark.theme-lantern {
   --vitre-sheen-1: 4%;
   --vitre-sheen-2: 1%;
   --vitre-sheen-3: 0%;
+  --vitre-see-1: initial;
+  --vitre-see-2: initial;
   --vitre-dim: 0.42;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
@@ -1258,6 +1272,9 @@ body.dark {
   --ws-bg: color-mix(in oklab, var(--snow) 88%, var(--select));
   --ws-bg-2: color-mix(in oklab, var(--snow) 80%, var(--select));
 }
+body:not(.dark):not(.theme-midsummer):not(.theme-clear):not(.theme-fog) {
+  --m-selbar-pill: rgb(from var(--ink) r g b / .075);
+}
 body.theme-clear:not(.no-thick-focus) :focus-visible,
 body.dark.theme-lantern:not(.no-thick-focus) :focus-visible {
   outline: 3px solid var(--select) !important;
@@ -1281,26 +1298,70 @@ body.dark.theme-lantern:not(.no-solid-panels) {
   --vitre-see-2: none;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+body:not(.dark):not(.theme-clear):not(.phone) .vitre::after,
+body.dark:not(.theme-lantern):not(.phone) .vitre::after,
+body:not(.dark).theme-midsummer:not(.phone) .vitre::after,
+body.dark.theme-polar-night:not(.phone) .vitre::after,
 body:not(.dark).theme-fog:not(.phone) .vitre::after,
 body.dark.theme-fog:not(.phone) .vitre::after,
+body:not(.dark):not(.theme-clear).phone .vitre,
+body.dark:not(.theme-lantern).phone .vitre,
+body:not(.dark).theme-midsummer.phone .vitre,
+body.dark.theme-polar-night.phone .vitre,
 body:not(.dark).theme-fog.phone .vitre,
 body.dark.theme-fog.phone .vitre,
+body:not(.dark):not(.theme-clear) .row-menu,
+body.dark:not(.theme-lantern) .row-menu,
+body:not(.dark).theme-midsummer .row-menu,
+body.dark.theme-polar-night .row-menu,
 body:not(.dark).theme-fog .row-menu,
 body.dark.theme-fog .row-menu,
+body:not(.dark):not(.theme-clear) .cpop,
+body.dark:not(.theme-lantern) .cpop,
+body:not(.dark).theme-midsummer .cpop,
+body.dark.theme-polar-night .cpop,
 body:not(.dark).theme-fog .cpop,
 body.dark.theme-fog .cpop,
+body:not(.dark):not(.theme-clear) .cover-menu,
+body.dark:not(.theme-lantern) .cover-menu,
+body:not(.dark).theme-midsummer .cover-menu,
+body.dark.theme-polar-night .cover-menu,
 body:not(.dark).theme-fog .cover-menu,
 body.dark.theme-fog .cover-menu,
+body:not(.dark):not(.theme-clear) .find-bar,
+body.dark:not(.theme-lantern) .find-bar,
+body:not(.dark).theme-midsummer .find-bar,
+body.dark.theme-polar-night .find-bar,
 body:not(.dark).theme-fog .find-bar,
 body.dark.theme-fog .find-bar,
+body:not(.dark):not(.theme-clear) .set-panel,
+body.dark:not(.theme-lantern) .set-panel,
+body:not(.dark).theme-midsummer .set-panel,
+body.dark.theme-polar-night .set-panel,
 body:not(.dark).theme-fog .set-panel,
 body.dark.theme-fog .set-panel,
+body:not(.dark):not(.theme-clear) .capture,
+body.dark:not(.theme-lantern) .capture,
+body:not(.dark).theme-midsummer .capture,
+body.dark.theme-polar-night .capture,
 body:not(.dark).theme-fog .capture,
 body.dark.theme-fog .capture,
+body:not(.dark):not(.theme-clear) .coach-card,
+body.dark:not(.theme-lantern) .coach-card,
+body:not(.dark).theme-midsummer .coach-card,
+body.dark.theme-polar-night .coach-card,
 body:not(.dark).theme-fog .coach-card,
 body.dark.theme-fog .coach-card,
+body:not(.dark):not(.theme-clear) .ob-panel,
+body.dark:not(.theme-lantern) .ob-panel,
+body:not(.dark).theme-midsummer .ob-panel,
+body.dark.theme-polar-night .ob-panel,
 body:not(.dark).theme-fog .ob-panel,
 body.dark.theme-fog .ob-panel,
+body:not(.dark):not(.theme-clear) .clash-review,
+body.dark:not(.theme-lantern) .clash-review,
+body:not(.dark).theme-midsummer .clash-review,
+body.dark.theme-polar-night .clash-review,
 body:not(.dark).theme-fog .clash-review,
 body.dark.theme-fog .clash-review {
   outline: 1px solid var(--border);

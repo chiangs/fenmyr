@@ -27,17 +27,20 @@ export type Chosen = Pick<
   fills: Record<string, string>;
   // a card that doesn't use the card ink, like Default dark's Snow, which is dark with light text
   inks?: Record<string, string>;
+  // a card whose link is not the accent moved until it reads, like Default dark's Snow, whose link is the accent tint so a
+  // dark Snow note and the doc's dark page draw links alike
+  links?: Record<string, string>;
 };
 
 // a card's quieter text and its placeholders: its own ink eased towards its fill, so they read on that card whichever theme it is in
-export const quiet = (ink: string, fill: string) => ({ soft: mixHex(ink, fill, 0.2), faint: mixHex(ink, fill, 0.5) });
+const quiet = (ink: string, fill: string) => ({ soft: mixHex(ink, fill, 0.2), faint: mixHex(ink, fill, 0.5) });
 
 // the darkest ink a theme may put on a bright fill, for a label that none of its own inks reads on
 const DARK_INK = '#14110e';
 
 // the label on the focus colour, which the chosen chips of the selection bar are filled with (--select): whichever of the
 // theme's ink, its panel, white and a dark ink reads best on it
-export const onSelectOf = (select: string, inks: string[]) => bestInk(select, [...inks, '#ffffff', DARK_INK]);
+const onSelectOf = (select: string, inks: string[]) => bestInk(select, [...inks, '#ffffff', DARK_INK]);
 
 // How far the hover of a destructive button moves from its fill, in OKLCH lightness, away from its label.
 const DANGER_STEP = 0.06;
@@ -46,7 +49,7 @@ const DANGER_STEP = 0.06;
 // when the label holds the target on it with 0.1 to spare and else its lightness moved away from the label (darker for a
 // light one, lighter for a dark one) until it does, and the hover, one step further the same way, so the label gains
 // contrast on hover where a mix toward it would lose it. `inks` are the theme's candidates for the label.
-export function dangerOf(danger: string, target: Target, inks: string[]) {
+function dangerOf(danger: string, target: Target, inks: string[]) {
   const need = TEXT[target] + 0.1,
     onDanger = bestInk(danger, inks),
     sign = luminance(onDanger) < luminance(danger) ? 1 : -1,
@@ -66,7 +69,7 @@ export function dangerOf(danger: string, target: Target, inks: string[]) {
 // the ink on the soft accent, which Myra's send and stop button and the phone's Unsorted count are filled with: the first
 // of the theme's inks that reads as text, else whichever of them, black and white reads best; a dark theme's card ink is
 // light, so on Polar Night's pale mint it was 1.3:1 (#607)
-export function onSoftOf(soft: string, target: Target, inks: string[]) {
+function onSoftOf(soft: string, target: Target, inks: string[]) {
   const all = [...inks, '#000000', '#ffffff'];
   return all.find(i => contrast(i, soft) >= TEXT[target]) ?? bestInk(soft, all);
 }
@@ -75,7 +78,7 @@ export function onSoftOf(soft: string, target: Target, inks: string[]) {
 // lightness (to 0.44 at most) so it stands out of the track, and moved on until it reads at the target if that wasn't
 // enough; the check is white when white reads on the handle, else whichever of `inks` and black reads best. `inks` is
 // the theme's ink and panel
-export function switchOf(accentSoft: string, target: Target, inks: string[]) {
+function switchOf(accentSoft: string, target: Target, inks: string[]) {
   const need = NON_TEXT[target],
     [L, C, H] = oklchOf(accentSoft),
     formula = hexOfOklch([Math.max(0, Math.min(0.44, L - 0.32)), C, H]),
@@ -87,7 +90,7 @@ export function switchOf(accentSoft: string, target: Target, inks: string[]) {
 
 // the unselected labels of a segmented control (#658): the soft ink when it reads as text on the group's track, else the
 // nearest shade of it that does
-export function segOf(inkSoft: string, surface2: string, target: Target) {
+function segOf(inkSoft: string, surface2: string, target: Target) {
   const need = TEXT[target],
     segInk = contrast(inkSoft, surface2) >= need ? inkSoft : readableShade(inkSoft, [surface2], need);
   return { segInk };
@@ -142,7 +145,7 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
             fill,
             ink,
             ...quiet(ink, fill),
-            link: readableShade(c.accent, [fill], text),
+            link: c.links?.[key] ?? readableShade(c.accent, [fill], text),
             deep: vividShade(fill, 1.6, [c.panel], 3),
           },
         ];

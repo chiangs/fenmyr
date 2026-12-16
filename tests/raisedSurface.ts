@@ -1,9 +1,12 @@
-// A raised theme (Fog) draws its surfaces opaque, in the panel colour, lit from the top left by two shadows worked out from
-// the board's own colour, so a board with a background of its own moves them. Every other theme draws them as it did
-// before, which Default pins to the values the toolbar had without the raised look. Where transparency is reduced or more
-// contrast is asked for, a raised surface also gets a 1 px edge on its fill layer, which fades with it.
+// A raised theme (Default, Midsummer, Polar Night and Fog) draws its surfaces opaque, in the panel colour, lit from the top left
+// by two shadows worked out from the board's own colour, so a board with a background of its own moves them. Every other
+// theme draws them as it did before, which Clear and Lantern pin to the values the toolbar had without the raised look. Where
+// transparency is reduced or more contrast is asked for, a raised surface also gets a 1 px edge on its fill layer, which
+// fades with it.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
+import { THEMES } from '../src/web/settings/themes.ts';
+import { rgbOf } from '../src/web/ui/color.ts';
 import { checks } from './support/checks.ts';
 import { type Board, launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
@@ -15,11 +18,14 @@ const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: '
   plain: Board = { id: 'b', name: 'B', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } },
   tinted: Board = { ...plain, bg: '#c9d6e8' };
 
-// Fog's own board colours, from the theme table, as the pixel a fill of each paints
-const FOG_LIGHT: Pixel = [232, 234, 236, 1];
-const FOG_DARK: Pixel = [43, 46, 51, 1];
+// a theme's own colours, from the theme table, as the pixel a fill of each paints
+const pixelOf = (id: string, token: 'panel' | 'bg' | 'border'): Pixel => {
+  const theme = THEMES.find(t => t.id === id);
+  if (!theme) throw new Error(`no theme ${id}`);
+  const [r, g, b] = rgbOf(theme.tokens[token]);
+  return [r, g, b, 1];
+};
 const BOARD_OWN: Pixel = [201, 214, 232, 1];
-const BORDER_LIGHT: Pixel = [195, 200, 206, 1];
 
 // what the toolbar draws: its shadow as the page computes it and each shadow of it (the colour as a pixel, then its offsets and
 // blur), its own fill, the fill layer that glass and raised surfaces paint it with, as the page computes it and as a pixel, and
@@ -88,29 +94,43 @@ const litFrom = (shadows: Awaited<ReturnType<typeof toolbar>>['shadows'], board:
 const c = checks();
 let lastLight: Pixel[] = [];
 
-const fog = await open({ theme: 'light', lightTheme: 'fog' });
-try {
-  await c.check('Fog light raises the toolbar in the board colour', async () => {
-    const t = await toolbar(fog.page);
-    litFrom(t.shadows, FOG_LIGHT, 'Fog light');
-    assert.deepStrictEqual(t.fill, FOG_LIGHT, 'its fill layer is the board colour, opaque');
-    lastLight = t.shadows.map(s => s.colour);
-  });
-  await c.check('a closed picker draws its edge on a layer that is not shown', async () => {
-    await fog.page.emulateMedia({ contrast: 'more' });
-    const t = await toolbar(fog.page);
-    assert.deepStrictEqual(
-      [t.edge.style, t.edge.width, t.edge.colour],
-      ['solid', '1px', BORDER_LIGHT],
-      'more contrast puts a 1 px edge in the border colour on the toolbar',
+// every theme that is raised, the settings that choose it, and its id in the table
+const RAISED: [name: string, settings: Record<string, unknown>, id: string][] = [
+  ['Default light', { theme: 'light' }, 'default-light'],
+  ['Default dark', { theme: 'dark' }, 'default-dark'],
+  ['Midsummer', { theme: 'light', lightTheme: 'midsummer' }, 'midsummer-light'],
+  ['Polar Night', { theme: 'dark', darkTheme: 'polar-night' }, 'polar-night-dark'],
+  ['Fog light', { theme: 'light', lightTheme: 'fog' }, 'fog-light'],
+  ['Fog dark', { theme: 'dark', darkTheme: 'fog' }, 'fog-dark'],
+];
+for (const [name, settings, id] of RAISED) {
+  const l = await open(settings);
+  try {
+    await c.check(`${name} raises the toolbar in its panel colour`, async () => {
+      const t = await toolbar(l.page);
+      litFrom(t.shadows, pixelOf(id, 'bg'), name);
+      assert.deepStrictEqual(t.fill, pixelOf(id, 'panel'), 'its fill layer is the panel colour, opaque');
+      if (id === 'fog-light') lastLight = t.shadows.map(s => s.colour);
+    });
+    await c.check(
+      `${name}, with more contrast asked for, draws an edge, and only a closed picker's layer hides it`,
+      async () => {
+        await l.page.emulateMedia({ contrast: 'more' });
+        const t = await toolbar(l.page);
+        assert.deepStrictEqual(
+          [t.edge.style, t.edge.width, t.edge.colour],
+          ['solid', '1px', pixelOf(id, 'border')],
+          'more contrast puts a 1 px edge in the border colour on the toolbar',
+        );
+        assert.strictEqual(await shut(l.page), '0', 'the shape picker, closed, shows none of its layers');
+        await l.page.emulateMedia({ contrast: 'no-preference' });
+        assert.strictEqual((await toolbar(l.page)).edge.style, 'none', 'and it is gone when the system stops asking');
+      },
     );
-    assert.strictEqual(await shut(fog.page), '0', 'the shape picker, closed, shows none of its layers');
-    await fog.page.emulateMedia({ contrast: 'no-preference' });
-    assert.strictEqual((await toolbar(fog.page)).edge.style, 'none', 'and it is gone when the system stops asking');
-  });
-  assert.deepStrictEqual(fog.errors, [], 'no page errors');
-} finally {
-  await fog.close();
+    assert.deepStrictEqual(l.errors, [], 'no page errors');
+  } finally {
+    await l.close();
+  }
 }
 
 const own = await open({ theme: 'light', lightTheme: 'fog' }, tinted);
@@ -129,52 +149,54 @@ try {
   await own.close();
 }
 
-const dark = await open({ theme: 'dark', darkTheme: 'fog' });
+const ownDefault = await open({ theme: 'light' }, tinted);
 try {
-  await c.check('Fog dark raises the toolbar in its own board colour', async () => {
-    const t = await toolbar(dark.page);
-    litFrom(t.shadows, FOG_DARK, 'Fog dark');
-    assert.deepStrictEqual(t.fill, FOG_DARK, 'its fill layer is the board colour, opaque');
+  await c.check("Default's light and shade follow a board's own background too", async () => {
+    litFrom(
+      (await toolbar(ownDefault.page)).shadows,
+      BOARD_OWN,
+      'Default light on a board with a background of its own',
+    );
   });
-  assert.deepStrictEqual(dark.errors, [], 'no page errors');
+  assert.deepStrictEqual(ownDefault.errors, [], 'no page errors');
 } finally {
-  await dark.close();
+  await ownDefault.close();
 }
 
-// the toolbar's look in Default, as origin/feat/soft-ui computes it
-const DEFAULT_LIGHT = {
+// the toolbar's look in Clear and in Lantern, as origin/feat/soft-ui computes it: the themes made for people who find
+// see-through or soft panels hard to read, which the raised look leaves alone
+const CLEAR = {
   boxShadow: 'rgba(150, 95, 35, 0.14) 0px 8px 26px 0px',
   own: 'rgba(0, 0, 0, 0)',
-  fillCss: 'oklab(0.999994 0.0000455678 0.0000200868 / 0.62)',
+  fillCss: 'oklab(0.999994 0.0000455678 0.0000200868)',
 };
-const DEFAULT_DARK = {
+const LANTERN = {
   boxShadow: 'rgba(0, 0, 0, 0.31) 0px 8px 26px 0px',
   own: 'rgba(0, 0, 0, 0)',
-  fillCss: 'oklab(0.245599 0.00206974 0.0139936 / 0.6)',
+  fillCss: 'oklab(0.246337 -0.00218179 -0.00853075)',
 };
 const plainLook = async (page: Page) => {
   const { boxShadow, own, fillCss } = await toolbar(page);
   return { boxShadow, own, fillCss };
 };
-const base = await open({ theme: 'light' });
-try {
-  await c.check('Default light draws the toolbar as it did', async () => {
-    assert.deepStrictEqual(await plainLook(base.page), DEFAULT_LIGHT);
-  });
-  await c.check('Default light, with more contrast asked for, has no edge', async () => {
-    await base.page.emulateMedia({ contrast: 'more' });
-    assert.strictEqual((await toolbar(base.page)).edge.style, 'none', 'only a raised theme draws one');
-    await base.page.emulateMedia({ contrast: 'no-preference' });
-  });
-  await c.check('Default dark draws the toolbar as it did', async () => {
-    await base.page.click('#gearBtn');
-    await base.page.click('#setTabs [data-tab="appearance"]');
-    await base.page.click('#settings [data-seg="theme"] [data-v="dark"]');
-    assert.deepStrictEqual(await plainLook(base.page), DEFAULT_DARK);
-  });
-  assert.deepStrictEqual(base.errors, [], 'no page errors');
-} finally {
-  await base.close();
+for (const [name, settings, was] of [
+  ['Clear', { theme: 'light', lightTheme: 'clear' }, CLEAR],
+  ['Lantern', { theme: 'dark', darkTheme: 'lantern' }, LANTERN],
+] as const) {
+  const l = await open(settings);
+  try {
+    await c.check(`${name} draws the toolbar as it did`, async () => {
+      assert.deepStrictEqual(await plainLook(l.page), was);
+    });
+    await c.check(`${name}, with more contrast asked for, has no edge`, async () => {
+      await l.page.emulateMedia({ contrast: 'more' });
+      assert.strictEqual((await toolbar(l.page)).edge.style, 'none', 'only a raised theme draws one');
+      await l.page.emulateMedia({ contrast: 'no-preference' });
+    });
+    assert.deepStrictEqual(l.errors, [], 'no page errors');
+  } finally {
+    await l.close();
+  }
 }
 
 c.done();
