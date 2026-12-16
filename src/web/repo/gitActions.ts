@@ -115,7 +115,11 @@ export async function askPush(place: RepoPlace) {
               say('Pushed. GitHub has this version now ✦', 4000);
               void repoChanged(root);
             })
-            .catch(failed),
+            .catch(e => {
+              failed(e);
+              // GitHub may have moved on: fetching reads in the other computer's boards and offers the Pull it asks for
+              void fetchNow(place);
+            }),
       },
       { label: 'Not now', quiet: true, run: () => {} },
     ],

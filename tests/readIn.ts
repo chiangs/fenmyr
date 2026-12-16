@@ -3,7 +3,8 @@
 // coming into the project reads them in, and this computer's prototype board moves into the one both keep.
 // Then this computer moves a card while the other rewords again and pushes: Pull reads in first, the open board keeps
 // the move and takes the words, and Undo takes back only the move. What comes in while someone types waits for them,
-// and words both computers changed are a clash: this computer's stand, and Push asks for a look first. A folder unticked
+// a push refused because GitHub moved fetches, so the other computer's boards come in and Pull is offered, and words both
+// computers changed are a clash: this computer's stand, and Push asks for a look first. A folder unticked
 // there is unticked here, and its boards stay with no question.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
@@ -80,6 +81,8 @@ const HOURLY = () => {
   });
 };
 const l = await launch({
+  // who commits, since this computer commits before its push is refused
+  env: { GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@e.st', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@e.st' },
   prepare: async context => {
     await context.addInitScript(HOURLY);
   },
@@ -273,6 +276,39 @@ try {
   });
   assert.strictEqual(typed, ' typed', 'and what they typed stays');
 
+  // this computer commits and pushes after the other computer did: the push is refused, and what the other computer pushed
+  // comes in at once, with the Pull it asks for
+  otherPushes({ 'fenmyr/boards/theirs.json': copy({ ...theirs, name: 'Theirs, moved on' }) }, 'Moved on');
+  await page.evaluate(
+    repo => window.Fenmyr.gitCommit({ root: repo, scope: { kind: 'project' }, message: 'Typed' }),
+    repo,
+  );
+  // a redraw of the bar closes its menu, so the menu opens once the bar shows the commit
+  // coming back to the window reads the repo again
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await until(
+    async () => /1 commit to push/.test((await page.locator('#prGit').textContent()) ?? ''),
+    'the git bar shows the commit',
+  );
+  await fromGitMenu(page, /Push main to GitHub/);
+  await page.locator('#mcList .m-acts button.danger', { hasText: 'Push main to' }).last().click();
+  await until(async () => /Pull first, then push again/.test(await myra()), 'the push is refused');
+  await until(
+    async () =>
+      (await page.evaluate(async () => (await window.Fenmyr.list()).find(b => b.id === 'theirs')?.name)) ===
+      'Theirs, moved on',
+    'what the other computer pushed comes in',
+  );
+  await until(
+    async () => /\d+ to pull/.test((await page.locator('#prGit').textContent()) ?? ''),
+    'the git bar says what there is to pull',
+  );
+  await fromGitMenu(page, /Pull \d+ from GitHub/);
+  await until(
+    async () => /Pulled\./.test((await myra()).split('Pull first')[1] ?? ''),
+    'and the Pull it asks for is there',
+  );
+
   // the other computer words the same note this computer typed in: this computer's words stand, the other's wait on the
   // board, and Push asks for a look first
   otherPushes(
@@ -299,7 +335,11 @@ try {
   assert.deepStrictEqual(kept, { body: ' typed', clashes: [['field', 'card.n1.body']] }, 'this computer’s words stand');
   await fromGitMenu(page, /Push main to GitHub/);
   await until(async () => /Look at 1 board before pushing/.test(await myra()), 'Push asks for a look first');
-  assert.doesNotMatch(await myra(), /Push main of /, 'in place of the push question');
+  assert.doesNotMatch(
+    (await myra()).split('clashed with yours').pop() ?? '',
+    /Push main of /,
+    'in place of the push question',
+  );
 
   // the other computer unticks a folder, so its board leaves the repo there: the tick comes in, and the board stays here
   // with nothing to ask, since it was never taken out of the project
@@ -315,9 +355,14 @@ try {
     },
     'Untick',
   );
-  await page.evaluate(() => {
-    for (const run of Reflect.get(window, '__hourly')) run();
-  });
+  // a fetch that fails is tried again in an hour; here, at once
+  await until(async () => {
+    if (git(repo, 'rev-parse', 'origin/main') === git(github, 'rev-parse', 'main')) return true;
+    await page.evaluate(() => {
+      for (const run of Reflect.get(window, '__hourly')) run();
+    });
+    return false;
+  }, 'the hourly fetch reached GitHub');
   const unticked = () =>
     page.evaluate(async () => {
       const lib = await window.Fenmyr.folders(),
