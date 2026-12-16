@@ -37,9 +37,16 @@ const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
   TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 const when = (t: number) => (t ? `, on ${DAY.format(t)} at ${TIME.format(t)}` : '');
 
+// the open board and how many clashes it kept when the marks were last painted
+let marked = '';
+
 function paintBar() {
-  // the board list's marks follow the open board's clashes as they are settled
-  paintClashMarks();
+  // the board list's marks follow the open board's clashes as they are settled, and only that: this runs on every save
+  const now = `${session.board?.id}:${session.board?.clashes?.length ?? 0}`;
+  if (now !== marked) {
+    marked = now;
+    paintClashMarks();
+  }
   const list = waiting(),
     bar = $('clashBar');
   bar.hidden = !list.length || later === laterKey();
