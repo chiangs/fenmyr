@@ -7,7 +7,7 @@ import { windowOf } from '../shared/contextFit.ts';
 import { readBoardGuides } from '../shared/guides.ts';
 import { HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
-import { BOARD_COPIES, PROTO_DIR, PROTOTYPES, splitBuildReply } from '../shared/repos.ts';
+import { BOARD_HOME, PROTO_DIR, PROTOTYPES, splitBuildReply } from '../shared/repos.ts';
 import { fitBuild } from './buildFit.ts';
 import { buildPrototype } from './buildPrompt.ts';
 import { claudeCode, quitting } from './claudeCode.ts';
@@ -60,10 +60,10 @@ const picturesOf = (x: unknown) =>
   );
 
 // changed paths outside the prototype's folder, so a change Myra made there can't go unnoticed
-// fenmyr/ is left out: it holds Fenmyr's own copies of the boards, rewritten as they save, never the builder's work
+// fenmyr/ is left out: it holds the project's boards, written as they save, never the builder's work
 const outside = async (repo: string, dir: string) => {
   const s = await status(repo),
-    ours = (p: string) => p.startsWith(`${dir}/`) || p.startsWith(`${BOARD_COPIES.top}/`);
+    ours = (p: string) => p.startsWith(`${dir}/`) || p.startsWith(`${BOARD_HOME.top}/`);
   return s.kind === 'repo' ? s.changed.map(c => c.path).filter(p => !ours(p)) : [];
 };
 

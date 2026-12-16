@@ -2,7 +2,7 @@ import { boardCount } from '../../shared/boardCopy.ts';
 import { homeOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
 import type { GitChange, GitStatus } from '../../shared/ops.ts';
-import { BOARD_COPIES, githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
+import { BOARD_HOME, githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
 import { boardMenu, type MenuItem, when } from '../features/export.ts';
@@ -161,7 +161,7 @@ export async function renderGitBar() {
       [
         here.proto
           ? 'Files in this prototype that changed since its last commit.'
-          : `Files in ${name}/${PROTOTYPES} and boards in ${name}/${BOARD_COPIES.top} that changed since the last commit.`,
+          : `Files in ${name}/${PROTOTYPES} and boards in ${name}/${BOARD_HOME.top} that changed since the last commit.`,
         elsewhere ? `${plural(elsewhere, 'other file')} changed elsewhere in the repo.` : '',
         here.proto ? '' : boardsKept(),
       ]

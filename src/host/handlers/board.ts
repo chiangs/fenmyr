@@ -1,7 +1,7 @@
+import { boardDirs } from '../boardPlaces.ts';
 import { zipExport, zipImport } from '../fenmyrZip.ts';
 import { keepMedia } from '../mediaKeep.ts';
 import * as output from '../output.ts';
-import { boardChanged, libraryChanged } from '../repoCopies.ts';
 import * as storage from '../storage.ts';
 import { isRecord, keptAside, need, text } from '../util.ts';
 import { theWindow } from '../windowState.ts';
@@ -14,17 +14,10 @@ export const boardHandlers = {
   list: () => storage.list(),
   load: a => storage.load(need.id(a.id, 'board id')),
   save: a => {
-    const id = idIn(a.board, 'board');
-    storage.save(a.board);
-    boardChanged(id);
-    return true;
+    idIn(a.board, 'board');
+    return storage.save(a.board);
   },
-  remove: a => {
-    const id = need.id(a.id, 'board id');
-    storage.remove(id);
-    boardChanged(id);
-    return true;
-  },
+  remove: a => storage.remove(need.id(a.id, 'board id')),
   templates: () => storage.templates(),
   saveTemplate: a => {
     idIn(a.template, 'template');
@@ -32,12 +25,8 @@ export const boardHandlers = {
   },
   removeTemplate: a => storage.removeTemplate(need.id(a.id, 'template id')),
   folders: () => storage.folders(),
-  saveFolders: a => {
-    storage.saveFolders(a.folders);
-    libraryChanged();
-    return true;
-  },
-  keptAside: () => keptAside(),
+  saveFolders: a => storage.saveFolders(a.folders),
+  keptAside: () => keptAside(boardDirs()),
   export: a => output.exportRect(theWindow(), a),
   saveFile: a => {
     need.text(a.data, 'data');

@@ -1,8 +1,8 @@
 // Reading in another computer's boards from a project's repo (#518), on real git: a bare remote, this computer's clone,
 // and a second clone standing in for the other computer. What is listed to read in, from which version; that a pull
-// waits for boards not yet read in and steps around this computer's copies; that this computer's own push never comes
-// back; and that until it has read a repo, another computer's copies and folders there stay. The host's own files, no
-// window.
+// waits for boards not yet read in and sets this computer's boards aside around git; that this computer's own push never
+// comes back; and that until it has read a repo, another computer's boards and folders there stay. The host's own
+// files, no window.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,7 +19,6 @@ for (const [k, v] of Object.entries({ NAME: 'Test', EMAIL: 'test@example.com' })
   process.env[`GIT_COMMITTER_${k}`] = v;
 }
 const storage = await import('../src/host/storage.ts');
-const { boardChanged, flushCopies, libraryChanged } = await import('../src/host/repoCopies.ts');
 const { incoming, pullAfterRead } = await import('../src/host/repoRead.ts');
 const { markRead } = await import('../src/host/repoReadAt.ts');
 const git = await import('../src/host/git.ts');
@@ -58,11 +57,7 @@ const push = (files: Record<string, string>, message: string) => {
   run(there, 'push', '-q', 'origin', 'HEAD:main');
   return run(there, 'rev-parse', 'HEAD');
 };
-const board = (b: Board) => {
-  storage.save(b);
-  boardChanged(String(b.id));
-  flushCopies();
-};
+const board = (b: Board) => storage.save(b);
 const fetched = async () => {
   await git.fetchOrigin(here, null);
   return incoming(here);
@@ -83,8 +78,6 @@ storage.saveFolders({
   order: { f: ['y'] },
 });
 storage.save(yWas);
-libraryChanged();
-flushCopies();
 
 const c = checks();
 await c.check('a repo with no GitHub copy has nothing to read in', async () => {
@@ -125,11 +118,7 @@ await c.check('until it has read the repo, this computer leaves another computer
     folders: [],
     order: {},
   });
-  libraryChanged();
-  flushCopies();
   run(here, 'checkout', '-q', 'origin/main', '--', 'fenmyr');
-  libraryChanged();
-  flushCopies();
   assert(fs.existsSync(path.join(here, 'fenmyr/boards/x.json')), 'the other computer’s copy stays');
   const file = JSON.parse(fs.readFileSync(path.join(here, 'fenmyr/project.json'), 'utf8'));
   assert.deepStrictEqual(
@@ -144,8 +133,6 @@ await c.check('until it has read the repo, this computer leaves another computer
     folders: [{ id: 'f', name: 'F', project: 'p' }],
     order: { f: ['y'] },
   });
-  libraryChanged();
-  flushCopies();
 });
 
 await c.check(

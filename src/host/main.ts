@@ -4,6 +4,7 @@ import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, type WebContents } from 'electron';
 import { errorReply, HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
+import { watchBoards } from './boardWatch.ts';
 import { unlessBuilding } from './build.ts';
 import { logCall } from './callLog.ts';
 import { stopCodeAgents } from './claudeCode.ts';
@@ -19,7 +20,6 @@ import { vaultHandlers } from './handlers/vault.ts';
 import P from './paths.ts';
 import { limitPermissions } from './permissions.ts';
 import { PREVIEW_SCHEME, servePage } from './previewPages.ts';
-import { libraryChanged } from './repoCopies.ts';
 import { fromAppPage } from './senderCheck.ts';
 import * as storage from './storage.ts';
 import * as theme from './theme.ts';
@@ -206,14 +206,14 @@ app.whenReady().then(() => {
   protocol.handle('fenmyrmedia', req => storage.serveMedia(req));
   protocol.handle('fenmyrpreview', req => servePage(req));
   limitPermissions(session.defaultSession);
+  // before the page lists them: a linked project's board saved before boards lived in its repo moves there now
+  storage.settle();
   createWindow();
   theme.watch(s => send('caelestia', s));
-  storage.watchBoards(() => {
+  watchBoards(() => {
+    storage.forget();
     send('boardsChanged', null);
-    libraryChanged();
   });
-  // the copies in a repo may be behind boards saved just before the last quit
-  libraryChanged();
 });
 app.on('accessibility-support-changed', (_e, on) => send('assistiveTech', on));
 app.on('second-instance', () => {

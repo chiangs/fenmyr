@@ -1,19 +1,19 @@
-// Reading in what another computer put in a project's repo (#518): the kept boards whose copy on GitHub changed since
-// this computer last read, each with the version both last had, so the page can merge them through its own save. The
-// host only reads git here, and keeps a copy of each board before the page merges into it; it never writes a board. How far this computer has read is its own, kept in a file of its
-// own, never in the repo.
+// Reading in what another computer put in a project's repo (#518): the boards whose file on GitHub changed since this
+// computer last read, each with the version both last had, so the page can merge them through its own save. The host
+// only reads git here, and keeps a copy of each board before the page merges into it; it never writes a board's content.
+// How far this computer has read is its own, kept in a file of its own, never in the repo.
 import fs from 'node:fs';
 import path from 'node:path';
 import { mediaUsed } from '../shared/fenmyrStrip.ts';
 import type { Incoming } from '../shared/ops.ts';
-import { BOARD_COPIES } from '../shared/repos.ts';
+import { BOARD_HOME } from '../shared/repos.ts';
+import { boardFilesIn, findMedia, isFile, repoBoards } from './boardPlaces.ts';
 import { fetchOrigin, pull, runGit, takeTheirs } from './git.ts';
 import { keepOriginal } from './oldPictures.ts';
 import P from './paths.ts';
-import { flushCopies, libraryChanged } from './repoCopies.ts';
 import { markRead, readAt } from './repoReadAt.ts';
 import * as storage from './storage.ts';
-import { isRecord, readJSONKeeping } from './util.ts';
+import { isRecord, readJSON, readJSONKeeping } from './util.ts';
 
 // the output of a git command, or null when it failed
 const text = async (root: string, args: string[]) => {
@@ -36,13 +36,13 @@ async function baseOf(root: string, theirs: string) {
 
 // a board's copy, fenmyr/boards/<id>.json, and not a file in a folder under it
 const isCopy = (file: string) =>
-  file.startsWith(`${BOARD_COPIES.boards}/`) &&
+  file.startsWith(`${BOARD_HOME.boards}/`) &&
   file.endsWith('.json') &&
-  !file.slice(BOARD_COPIES.boards.length + 1).includes('/');
+  !file.slice(BOARD_HOME.boards.length + 1).includes('/');
 
 // the boards this computer's own copy of the project file says were taken out here
 function goneHere(root: string): Set<string> {
-  const file = readJSONKeeping(path.join(root, BOARD_COPIES.project));
+  const file = readJSONKeeping(path.join(root, BOARD_HOME.project));
   return new Set(isRecord(file) && isRecord(file.gone) ? Object.keys(file.gone) : []);
 }
 
@@ -95,12 +95,10 @@ const MEDIA_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9]+)?$/;
 /** The pictures and voice memos these boards hold that this computer lacks, copied in from the repo at `at`, so a board
  *  read in shows them before anyone pulls. */
 async function mediaFrom(root: string, at: string, boards: readonly unknown[]) {
-  const lacking = mediaUsed(boards.filter(isRecord)).filter(
-      name => MEDIA_NAME.test(name) && !fs.existsSync(path.join(P.mediaDir, name)),
-    ),
+  const lacking = mediaUsed(boards.filter(isRecord)).filter(name => MEDIA_NAME.test(name) && !findMedia(name)),
     found = await blobs(
       root,
-      lacking.map(name => `${at}:${BOARD_COPIES.media}/${name}`),
+      lacking.map(name => `${at}:${BOARD_HOME.media}/${name}`),
     );
   fs.mkdirSync(P.mediaDir, { recursive: true });
   lacking.forEach((name, i) => {
@@ -116,21 +114,21 @@ export async function incoming(root: string): Promise<Incoming> {
   if (!theirs) return { kind: 'none' };
   const base = await baseOf(root, theirs);
   if (!base.first && base.at === theirs) return { kind: 'none' };
-  const where = [BOARD_COPIES.boards, BOARD_COPIES.project],
+  const where = [BOARD_HOME.boards, BOARD_HOME.project],
     changed = new Set([
       ...(base.at ? names(await text(root, ['diff', '--name-only', '-z', base.at, theirs, '--', ...where])) : []),
       ...(base.first ? names(await text(root, ['ls-tree', '-r', '--name-only', '-z', theirs, '--', ...where])) : []),
     ]);
   // On the first read, a board this computer has, or took out, shares the merge base with GitHub's; any other is new.
-  const here = new Set(storage.list().map(b => b.id)),
+  const here = storage.ownBoards(),
     gone = base.first ? goneHere(root) : new Set<string>(),
     shares = (id: string) => !base.first || here.has(id) || gone.has(id),
-    files = [...changed].filter(f => f === BOARD_COPIES.project || isCopy(f)),
-    idOf = (f: string) => f.slice(BOARD_COPIES.boards.length + 1, -'.json'.length),
+    files = [...changed].filter(f => f === BOARD_HOME.project || isCopy(f)),
+    idOf = (f: string) => f.slice(BOARD_HOME.boards.length + 1, -'.json'.length),
     // the project file too, once this computer has any of the repo's boards: it has been writing that file itself
     sharesProject = files.some(f => isCopy(f) && base.at !== null && shares(idOf(f)) && here.has(idOf(f))),
     bases = files.map(f => ({
-      at: (f === BOARD_COPIES.project ? sharesProject : shares(idOf(f))) ? base.at : null,
+      at: (f === BOARD_HOME.project ? sharesProject : shares(idOf(f))) ? base.at : null,
       file: f,
     })),
     read = await readAll(root, [...bases, ...files.map(file => ({ at: theirs, file }))]);
@@ -140,7 +138,14 @@ export async function incoming(root: string): Promise<Incoming> {
     const was = read[i] ?? null,
       now = read[files.length + i] ?? null;
     if (JSON.stringify(was) === JSON.stringify(now)) continue;
-    if (f === BOARD_COPIES.project) project = { base: was, theirs: now };
+    // a board git put in the folder as GitHub has it, as in a fresh clone, has nothing to read in
+    if (
+      f !== BOARD_HOME.project &&
+      !here.has(idOf(f)) &&
+      JSON.stringify(readJSON(path.join(root, f))) === JSON.stringify(now)
+    )
+      continue;
+    if (f === BOARD_HOME.project) project = { base: was, theirs: now };
     else boards.push({ id: idOf(f), base: was, theirs: now });
   }
   await mediaFrom(
@@ -153,17 +158,30 @@ export async function incoming(root: string): Promise<Incoming> {
     return { kind: 'none' };
   }
   // each board as it is before the page merges into it, for a month: git holds what was committed, this what wasn't
-  for (const b of boards) if (here.has(b.id)) keepOriginal(path.join(P.boardsDir, `${b.id}.json`));
+  for (const b of boards) {
+    const file = here.has(b.id) ? storage.locate(b.id) : null;
+    if (file) keepOriginal(file);
+  }
   const when = Number((await text(root, ['show', '-s', '--format=%ct', theirs]))?.trim()) * 1000 || Date.now();
   return { kind: 'read', commit: theirs, when, boards, project };
 }
 
-/** Runs a pull or a reset with the copies set aside: they are written from the boards, so git takes GitHub's for them,
- *  and they are written again from the boards afterwards, whatever happened. */
-async function copiesAside<T>(root: string, run: () => Promise<T>): Promise<T> {
-  flushCopies();
-  const top = BOARD_COPIES.top;
+/** Runs a pull or a reset with the project's boards set aside. They are this computer's, with what GitHub has merged in
+ *  already by the read in, so git takes GitHub's for fenmyr/ and they are written back afterwards, whatever happened: the
+ *  boards, the project file and the pictures not committed yet, and what was deleted here is deleted again. */
+async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
+  const top = BOARD_HOME.top,
+    held = new Map<string, Buffer>();
+  let deleted: string[] = [];
   if (fs.existsSync(path.join(root, top))) {
+    const pictures = names(await text(root, ['ls-files', '-z', '--others', '--modified', '--', BOARD_HOME.media]));
+    for (const f of [
+      ...boardFilesIn(repoBoards(root), false),
+      path.join(root, BOARD_HOME.project),
+      ...pictures.map(rel => path.join(root, rel)),
+    ])
+      if (isFile(f)) held.set(f, fs.readFileSync(f));
+    deleted = names(await text(root, ['ls-files', '-z', '--deleted', '--', top]));
     await runGit(root, ['reset', '-q', 'HEAD', '--', top]);
     if ((await text(root, ['ls-tree', '--name-only', 'HEAD', '--', top]))?.trim())
       await runGit(root, ['checkout', 'HEAD', '--', top]);
@@ -172,12 +190,16 @@ async function copiesAside<T>(root: string, run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } finally {
-    libraryChanged();
-    flushCopies();
+    for (const [file, bytes] of held) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, bytes);
+    }
+    for (const rel of deleted) if (!held.has(path.join(root, rel))) fs.rmSync(path.join(root, rel), { force: true });
+    storage.settle();
   }
 }
 
-/** Fetches, then pulls what was fetched with the copies aside, unless GitHub has boards this computer hasn't read in:
+/** Fetches, then pulls what was fetched with the boards aside, unless GitHub has boards this computer hasn't read in:
  *  then nothing changes, and the page reads them in first. */
 export async function pullAfterRead(
   root: string,
@@ -185,7 +207,7 @@ export async function pullAfterRead(
 ): Promise<Awaited<ReturnType<typeof pull>> | { kind: 'readFirst' }> {
   await fetchOrigin(root, credential);
   if ((await incoming(root)).kind === 'read') return { kind: 'readFirst' };
-  return copiesAside(root, () => pull(root));
+  return boardsAside(root, () => pull(root));
 }
 
 /** GitHub's version in place of this computer's commits, unless it has boards this computer hasn't read in. */
@@ -193,5 +215,5 @@ export async function takeTheirsAfterRead(
   root: string,
 ): Promise<Awaited<ReturnType<typeof takeTheirs>> | { kind: 'readFirst' }> {
   if ((await incoming(root)).kind === 'read') return { kind: 'readFirst' };
-  return copiesAside(root, () => takeTheirs(root));
+  return boardsAside(root, () => takeTheirs(root));
 }

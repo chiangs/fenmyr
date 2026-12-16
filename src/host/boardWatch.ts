@@ -1,0 +1,56 @@
+// Notices boards that came, went or changed from outside Fenmyr (Claude Code, a copied file, git in a terminal), in
+// Fenmyr's folder and in each linked repo's, so the library shows them without a restart. A file Fenmyr itself wrote or
+// took away is not news (boardPlaces.ts keeps what it last left of each).
+import fs from 'node:fs';
+import path from 'node:path';
+import { boardDirs, fromOutside } from './boardPlaces.ts';
+
+let heard: (() => void) | null = null;
+const watching = new Map<string, fs.FSWatcher>();
+const touched = new Set<string>();
+let tick: NodeJS.Timeout | undefined;
+
+function look() {
+  const files = [...touched];
+  touched.clear();
+  // every file is looked at, so each change is taken as seen and told once
+  if (files.filter(f => f === '' || fromOutside(f)).length) heard?.();
+}
+
+/** Watches the folders boards are in from now on; `onChange` hears of a change from outside. */
+export function watchBoards(onChange: () => void) {
+  heard = onChange;
+  rewatch();
+}
+
+/** The folders boards can be in changed: a project was linked or let go, or a repo's boards folder was made. */
+export function rewatch() {
+  if (!heard) return;
+  const dirs = new Set(boardDirs());
+  for (const [dir, w] of watching)
+    if (!dirs.has(dir)) {
+      w.close();
+      watching.delete(dir);
+    }
+  for (const dir of dirs) {
+    if (watching.has(dir) || !fs.existsSync(dir)) continue;
+    try {
+      const w = fs.watch(dir, (_event, name) => {
+        if (name === null) touched.add('');
+        else if (name.endsWith('.json')) touched.add(path.join(dir, name));
+        else return;
+        clearTimeout(tick);
+        tick = setTimeout(look, 500);
+      });
+      // a folder taken away from under the watch ends it; it is watched again when it is back
+      w.on('error', () => {
+        w.close();
+        watching.delete(dir);
+      });
+      // the app's window keeps it running; a watch alone doesn't
+      w.unref();
+      watching.set(dir, w);
+      // ignores on purpose: a folder that can't be watched only means a change from outside shows after a restart
+    } catch {}
+  }
+}
