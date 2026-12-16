@@ -216,6 +216,8 @@ try {
     .last()
     .click();
   await until(async () => /Committed\./.test(await myra()), 'the commit is made');
+  // the bar reads git again after a commit and is drawn anew, which would close a menu opened before it has
+  await quiet(page, { motion: false });
 
   await fromGitMenu(page, 'Push main to GitHub');
   await until(async () => /Push main of acme to /.test(await myra()), 'Myra asks before pushing');
