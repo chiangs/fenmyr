@@ -198,29 +198,35 @@ try {
 
   await c.check('another project’s branch never shows while this one’s is read', async () => {
     git(garden, 'switch', '-qc', 'spring');
-    await open('plan');
-    await state(/Project/);
-    await page.evaluate(() => {
-      const seen: string[] = [];
-      Reflect.set(window, '__branches', seen);
-      const bar = document.getElementById('prGit');
-      const look = () => {
-        if (bar?.checkVisibility()) seen.push(bar.querySelector('.pg-branch')?.textContent ?? '');
-      };
-      // after the board is swapped, whatever the bar shows is a claim about the new board's project
-      const real = window.Fenmyr.gitStatus;
-      window.Fenmyr.gitStatus = async root => {
-        look();
-        const s = await real(root);
-        look();
-        return s;
-      };
-    });
-    await open('beds');
-    await page.locator('#prGit.on .pg-branch', { hasText: 'spring' }).waitFor();
-    const seen = await page.evaluate(() => Reflect.get(window, '__branches'));
-    assert(Array.isArray(seen) && !seen.includes('main'), `the bar showed ${JSON.stringify(seen)}`);
-    git(garden, 'switch', '-q', 'main');
+    try {
+      await open('plan');
+      await state(/Project/);
+      // this board's own reads answered first, so what the spy below sees is about the next board
+      await quiet(page);
+      await page.evaluate(() => {
+        const seen: string[] = [];
+        Reflect.set(window, '__branches', seen);
+        const bar = document.getElementById('prGit');
+        const look = () => {
+          if (bar?.checkVisibility()) seen.push(bar.querySelector('.pg-branch')?.textContent ?? '');
+        };
+        // after the board is swapped, whatever the bar shows is a claim about the new board's project
+        const real = window.Fenmyr.gitStatus;
+        window.Fenmyr.gitStatus = async root => {
+          look();
+          const s = await real(root);
+          look();
+          return s;
+        };
+      });
+      await open('beds');
+      await page.locator('#prGit.on .pg-branch', { hasText: 'spring' }).waitFor();
+      const seen = await page.evaluate(() => Reflect.get(window, '__branches'));
+      assert(Array.isArray(seen) && !seen.includes('main'), `the bar showed ${JSON.stringify(seen)}`);
+    } finally {
+      // the checks after this one read Garden on main
+      git(garden, 'switch', '-q', 'main');
+    }
   });
 
   await c.check('every hour each linked project is checked against GitHub, whichever board is open', async () => {
