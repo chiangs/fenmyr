@@ -4,9 +4,11 @@
 // own, never in the repo.
 import fs from 'node:fs';
 import path from 'node:path';
+import { mediaUsed } from '../shared/fenmyrStrip.ts';
 import type { Incoming } from '../shared/ops.ts';
 import { BOARD_COPIES } from '../shared/repos.ts';
 import { fetchOrigin, pull, runGit, takeTheirs } from './git.ts';
+import P from './paths.ts';
 import { flushCopies, libraryChanged } from './repoCopies.ts';
 import { markRead, readAt } from './repoReadAt.ts';
 import * as storage from './storage.ts';
@@ -43,30 +45,67 @@ function goneHere(root: string): Set<string> {
   return new Set(isRecord(file) && isRecord(file.gone) ? Object.keys(file.gone) : []);
 }
 
-// Many files at given commits, read by one git call: each a parsed JSON value, or null when it isn't there or isn't JSON.
-async function readAll(root: string, wanted: { at: string | null; file: string }[]): Promise<unknown[]> {
-  const asked = wanted.filter(w => w.at !== null);
-  const r = await runGit(root, ['cat-file', '--batch'], 30, {}, asked.map(w => `${w.at}:${w.file}\n`).join(''));
-  const found: unknown[] = [];
+// Many files at given commits (`<commit>:<path>`), read by one git call: each its bytes, or null when it isn't there.
+async function blobs(root: string, specs: readonly string[]): Promise<(Buffer | null)[]> {
+  if (!specs.length) return [];
+  const r = await runGit(root, ['cat-file', '--batch'], 30, {}, specs.map(spec => `${spec}\n`).join(''));
+  const found: (Buffer | null)[] = [];
   let at = 0;
-  for (let i = 0; i < asked.length && r.code === 0; i++) {
-    const end = r.out.indexOf(10, at),
-      head = r.out.toString('utf8', at, end).split(' ');
-    at = end + 1;
-    if (head[1] !== 'blob') {
-      found.push(null);
-      continue;
-    }
-    const size = Number(head[2]),
-      body = r.out.toString('utf8', at, at + size);
-    at += size + 1;
-    try {
-      found.push(JSON.parse(body));
-    } catch {
-      found.push(null);
+  for (let i = 0; i < specs.length; i++) {
+    const end = r.out.indexOf(10, at);
+    if (r.code !== 0 || end < 0) found.push(null);
+    else {
+      const head = r.out.toString('utf8', at, end).split(' ');
+      at = end + 1;
+      if (head[1] !== 'blob') found.push(null);
+      else {
+        const size = Number(head[2]);
+        found.push(r.out.subarray(at, at + size));
+        at += size + 1;
+      }
     }
   }
+  return found;
+}
+
+const parsed = (b: Buffer | null): unknown => {
+  try {
+    return b ? JSON.parse(b.toString('utf8')) : null;
+  } catch {
+    return null;
+  }
+};
+
+// files at given commits, each parsed as JSON; null when it isn't there, isn't JSON, or has no commit to read it at
+async function readAll(root: string, wanted: { at: string | null; file: string }[]): Promise<unknown[]> {
+  const asked = wanted.filter(w => w.at !== null),
+    found = (
+      await blobs(
+        root,
+        asked.map(w => `${w.at}:${w.file}`),
+      )
+    ).map(parsed);
   return wanted.map(w => (w.at === null ? null : (found.shift() ?? null)));
+}
+
+// a media file's name as Fenmyr gives one: a hash and an extension, never a place
+const MEDIA_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9]+)?$/;
+
+/** The pictures and voice memos these boards hold that this computer lacks, copied in from the repo at `at`, so a board
+ *  read in shows them before anyone pulls. */
+async function mediaFrom(root: string, at: string, boards: readonly unknown[]) {
+  const lacking = mediaUsed(boards.filter(isRecord)).filter(
+      name => MEDIA_NAME.test(name) && !fs.existsSync(path.join(P.mediaDir, name)),
+    ),
+    found = await blobs(
+      root,
+      lacking.map(name => `${at}:${BOARD_COPIES.media}/${name}`),
+    );
+  fs.mkdirSync(P.mediaDir, { recursive: true });
+  lacking.forEach((name, i) => {
+    const bytes = found[i];
+    if (bytes) fs.writeFileSync(path.join(P.mediaDir, name), bytes);
+  });
 }
 
 /** What GitHub's branch, as last fetched, has of the kept boards that this computer hasn't read in. Nothing when there
@@ -103,6 +142,11 @@ export async function incoming(root: string): Promise<Incoming> {
     if (f === BOARD_COPIES.project) project = { base: was, theirs: now };
     else boards.push({ id: idOf(f), base: was, theirs: now });
   }
+  await mediaFrom(
+    root,
+    theirs,
+    boards.map(b => b.theirs),
+  );
   if (!boards.length && !project) {
     await markRead(root, theirs);
     return { kind: 'none' };

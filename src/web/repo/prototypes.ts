@@ -13,8 +13,10 @@ import { besideWelcome, prototypeWelcome, showWelcome } from '../proto/welcome.t
 import { child, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { placeSegs, segHtml, setSeg } from '../ui/seg.ts';
+import { wholeRepo } from './codeFolder.ts';
 import { linkRepo } from './link.ts';
 import { readyToBuild } from './needs.ts';
+import { readIn } from './sync.ts';
 
 // what the Name field suggests, by kind: a name this kind of prototype might have
 const SCREENS_NAME = 'Checkout flow';
@@ -82,6 +84,8 @@ export async function adoptPrototypes(p: Project) {
   const root = p.repo?.path,
     f = appState.folders.find(x => x.project === p.id && x.kind === 'prototyping');
   if (!root || !f) return;
+  // the boards kept in the repo come in first, so a prototype whose board is among them isn't given a second
+  await readIn(wholeRepo(p)).catch(() => null);
   const mine = new Set(appState.folders.filter(x => x.project === p.id).map(x => x.id)),
     used = new Set(
       appState.boardList.flatMap(b => (b.kind === 'prototype' && b.folder && mine.has(b.folder) ? [b.dir] : [])),
