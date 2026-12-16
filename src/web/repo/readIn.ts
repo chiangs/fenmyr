@@ -102,12 +102,14 @@ async function handsOff() {
 }
 
 // A board read in: what the other computer changed is taken, and where both changed the same thing this computer's
-// stands and the other's is kept on the board as a clash, for the person to look at.
-async function boardFrom(id: string, base: unknown, theirs: unknown, when: number, out: ReadIn) {
+// stands and the other's is kept on the board as a clash, for the person to look at. A board that left the repo there
+// because its folder was unticked is no question: the tick comes here with the project file, and the board stays.
+async function boardFrom(id: string, base: unknown, theirs: unknown, when: number, out: ReadIn, unticked: boolean) {
   if (session.board?.id === id) await handsOff();
   const open = session.board?.id === id ? session.board : null,
     ours = open ?? (await Fenmyr.load(id).catch(() => null)),
     m = mergeBoards(asBoard(base), ours, asBoard(theirs));
+  if (unticked) m.clashes = m.clashes.filter(c => c.kind !== 'removedThere');
   out.clashes.push(...m.clashes.map(clash => ({ board: id, clash })));
   if (!m.taken.length && !m.clashes.length) return;
   if (m.taken.length) out.boards++;
@@ -146,7 +148,8 @@ async function readOnce({ root, project }: RepoPlace): Promise<ReadIn | null> {
   const moves = theirsFile
     ? libraryFrom(project, asFile(r.project?.base ?? null), theirsFile)
     : new Map<string, string>();
-  for (const b of r.boards) await boardFrom(b.id, b.base, b.theirs, r.when, out);
+  const gone = theirsFile?.gone ?? {};
+  for (const b of r.boards) await boardFrom(b.id, b.base, b.theirs, r.when, out, gone[b.id] === 'unticked');
   for (const [id, folder] of moves) {
     if (session.board?.id === id)
       takeEdits([{ path: ['board', 'folder'], was: session.board.folder, now: folder }], redraw);
@@ -163,9 +166,17 @@ async function readOnce({ root, project }: RepoPlace): Promise<ReadIn | null> {
 }
 
 function note({ boards, clashes }: ReadIn) {
-  const changed = boards === 1 ? '1 board' : `${boards} boards`,
-    kept = clashes.length === 1 ? '1 change clashed with yours' : `${clashes.length} changes clashed with yours`;
-  return clashes.length
-    ? `I brought in what the other computer changed on ${changed}. ${kept}, so I kept yours for now ✦`
-    : `I brought in what the other computer changed on ${changed} ✦`;
+  const removed = clashes.filter(c => c.clash.kind === 'removedThere').length,
+    clashed = clashes.length - removed,
+    lines = [
+      boards ? `I brought in what the other computer changed on ${boards === 1 ? '1 board' : `${boards} boards`}.` : '',
+      clashed === 1 ? '1 change clashed with yours, so I kept yours for now.' : '',
+      clashed > 1 ? `${clashed} changes clashed with yours, so I kept yours for now.` : '',
+      removed === 1 ? 'The other computer took 1 board out of the project. I kept it here until you choose.' : '',
+      removed > 1
+        ? `The other computer took ${removed} boards out of the project. I kept them here until you choose.`
+        : '',
+    ];
+  // her lines end on ✦ in place of the last full stop
+  return `${lines.filter(Boolean).join(' ').replace(/\.$/, '')} ✦`;
 }

@@ -1,7 +1,8 @@
 // The review of what the other computer changed on this board too (#518). A bar over the board says how many clashes it
 // keeps, and Review opens a panel under it that takes them one at a time: what each is about, the words on each side,
 // and the two choices. Taking the other computer's version is this computer's own edit, one Undo step; keeping this
-// computer's drops the clash. A board the other computer took away is asked about elsewhere.
+// computer's drops the clash. A board the other computer took out of the project is one question, Keep here or Remove
+// here, and removing it asks once more, since it can't be undone.
 import { editBoard } from '../../shared/boardEdits.ts';
 import type { KeptClash } from '../../shared/clashes.ts';
 import { clashWords } from '../../shared/clashWords.ts';
@@ -12,9 +13,19 @@ import { $ } from '../core/dom.ts';
 import { remember, save, whenSaved } from '../core/history.ts';
 import { session } from '../core/state.ts';
 import { whenOpened } from '../library/openBoard.ts';
+import { destroy } from '../library/rowMenu.ts';
 
-// the clashes the review takes, in the order the board keeps them
-const waiting = (): KeptClash[] => (session.board.clashes ?? []).filter(c => c.kind !== 'removedThere');
+// The clashes the review takes, in the order the board keeps them. A board taken out on the other computer has nothing
+// there to choose between, so that is the only question left.
+function waiting(): KeptClash[] {
+  const all = session.board.clashes ?? [],
+    gone = all.find(c => c.kind === 'removedThere');
+  return gone ? [gone] : all;
+}
+const goneThere = (c: KeptClash | undefined) => c?.kind === 'removedThere';
+
+// Remove here was pressed once, and asks again
+let confirming = false;
 
 // the clashes Later put off, by board and what they were then, so a read that brings more shows the bar again
 let later = '';
@@ -34,7 +45,9 @@ function paintBar() {
   }
   const newest = Math.max(...list.map(c => c.when)),
     need = list.length === 1 ? '1 change needs you' : `${list.length} changes need you`;
-  $('cbText').textContent = `The other computer changed this board too${when(newest)}. ${need}.`;
+  $('cbText').textContent = goneThere(list[0])
+    ? `The other computer took this board out of the project${when(newest)}.`
+    : `The other computer changed this board too${when(newest)}. ${need}.`;
 }
 
 // the one the panel shows, by its place in the list
@@ -47,20 +60,25 @@ function paintReview() {
   at = list.indexOf(clash);
   const words = clashWords(session.board, clash),
     sides = words.ours !== undefined || words.theirs !== undefined;
-  $('crCount').textContent = `${at + 1} of ${list.length}`;
+  // a count of one says nothing
+  $('crCount').textContent = list.length > 1 ? `${at + 1} of ${list.length}` : '';
   $('crWhat').textContent = words.what;
   $('crHow').textContent = words.how;
   $('crSides').hidden = !sides;
   $('crOurs').textContent = words.ours || 'Empty';
   $('crTheirs').textContent = words.theirs || 'Empty';
+  const asking = confirming && goneThere(clash);
+  if (asking) $('crHow').textContent = `Remove “${session.board.name}” from this computer too? This can’t be undone.`;
   $('crKeep').textContent = words.keep;
-  $('crTake').textContent = words.take;
+  $('crTake').textContent = asking ? 'Remove' : words.take;
+  $('crTake').classList.toggle('danger', asking);
   $('crShow').hidden = !cardsOf([clash]).length;
   $('crAll').hidden = list.length < 2;
 }
 
 function openReview() {
   at = 0;
+  confirming = false;
   $('clashReview').hidden = false;
   $('cbReview').setAttribute('aria-expanded', 'true');
   paintReview();
@@ -71,6 +89,7 @@ function closeReview() {
   const panel = $('clashReview');
   if (panel.hidden) return;
   const inside = panel.contains(document.activeElement);
+  confirming = false;
   panel.hidden = true;
   $('cbReview').setAttribute('aria-expanded', 'false');
   if (inside && !$('clashBar').hidden) $('cbReview').focus();
@@ -107,8 +126,21 @@ function settle(done: KeptClash[], take: KeptClash[]) {
 
 const current = () => waiting()[at];
 
+// Remove here: the board goes from this computer as the library's Delete takes it, the next board opening in its place
+async function removeHere() {
+  confirming = false;
+  closeReview();
+  await destroy('board', { id: session.board.id, name: session.board.name });
+}
+
 function act(what: string) {
   const clash = current();
+  if (what === 'take' && goneThere(clash)) {
+    if (confirming) return void removeHere();
+    confirming = true;
+    return paintReview();
+  }
+  confirming = false;
   if (what === 'keep' && clash) settle([clash], []);
   else if (what === 'take' && clash) settle([clash], [clash]);
   else if (what === 'keepAll') settle(waiting(), []);

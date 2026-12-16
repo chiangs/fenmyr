@@ -3,7 +3,8 @@
 // coming into the project reads them in, and this computer's prototype board moves into the one both keep.
 // Then this computer moves a card while the other rewords again and pushes: Pull reads in first, the open board keeps
 // the move and takes the words, and Undo takes back only the move. What comes in while someone types waits for them,
-// and words both computers changed are a clash: this computer's stand, and Push asks for a look first.
+// and words both computers changed are a clash: this computer's stand, and Push asks for a look first. A folder unticked
+// there is unticked here, and its boards stay with no question.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -54,12 +55,13 @@ const theirs: Item = {
   wires: [],
   tray: [],
 };
-// the other computer writes copies as Fenmyr does, and pushes them
-const otherPushes = (files: Record<string, string>, message: string) => {
+// the other computer writes copies as Fenmyr does, or takes them away (null), and pushes them
+const otherPushes = (files: Record<string, string | null>, message: string) => {
   git(other, 'pull', '-q', '--rebase');
   for (const [rel, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(other, rel)), { recursive: true });
-    fs.writeFileSync(path.join(other, rel), text);
+    if (text === null) fs.rmSync(path.join(other, rel));
+    else fs.writeFileSync(path.join(other, rel), text);
   }
   git(other, 'add', '-A');
   git(other, 'commit', '-qm', message);
@@ -298,6 +300,35 @@ try {
   await fromGitMenu(page, /Push main to GitHub/);
   await until(async () => /Look at 1 board before pushing/.test(await myra()), 'Push asks for a look first');
   assert.doesNotMatch(await myra(), /Push main of /, 'in place of the push question');
+
+  // the other computer unticks a folder, so its board leaves the repo there: the tick comes in, and the board stays here
+  // with nothing to ask, since it was never taken out of the project
+  const now = JSON.parse(fs.readFileSync(path.join(other, 'fenmyr/project.json'), 'utf8'));
+  otherPushes(
+    {
+      'fenmyr/boards/theirs.json': null,
+      'fenmyr/project.json': JSON.stringify({
+        ...now,
+        folders: now.folders.map((f: Item) => (f.id === 'later' ? { ...f, repo: false } : f)),
+        gone: { ...now.gone, theirs: 'unticked' },
+      }),
+    },
+    'Untick',
+  );
+  await page.evaluate(() => {
+    for (const run of Reflect.get(window, '__hourly')) run();
+  });
+  const unticked = () =>
+    page.evaluate(async () => {
+      const lib = await window.Fenmyr.folders(),
+        folders = lib && typeof lib === 'object' && 'folders' in lib && Array.isArray(lib.folders) ? lib.folders : [],
+        later = folders.find(f => f && typeof f === 'object' && 'id' in f && f.id === 'later');
+      return later && typeof later === 'object' && 'repo' in later && later.repo === false;
+    });
+  await until(unticked, 'the tick comes in');
+  const stays = await page.evaluate(async () => (await window.Fenmyr.load('theirs'))?.clashes ?? 'none');
+  assert.strictEqual(stays, 'none', 'the board stays, with no question about it');
+  assert.doesNotMatch(await myra(), /out of the project/);
   console.log('READ IN OK');
 } finally {
   await l.close();

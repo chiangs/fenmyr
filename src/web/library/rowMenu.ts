@@ -67,7 +67,8 @@ async function dropBoard(id: string) {
   dueForget(id);
 }
 
-async function destroy(kind: Kind, obj: Thing) {
+/** Deletes what a row holds, once the person has said so: here, or in the clash review for a board. */
+export async function destroy(kind: Kind, obj: Thing) {
   const { boards: ids, folders } = goesWith(kind, obj.id);
   if (codeHeld(ids)) return;
   const current = session.board?.id;

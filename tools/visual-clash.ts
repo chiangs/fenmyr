@@ -2,7 +2,8 @@ import type { Board } from '../tests/support/launch.ts';
 import type { Group, Step } from './visual-myra.ts';
 
 // A board that keeps what the other computer changed on it too (#518): the bar over it, and the review open on a clash
-// of words. A checkout from before the review shows the board alone, and its Review step leaves the screen as it is.
+// of words, and a board the other computer took out of the project. A checkout from before the review shows the board
+// alone, and its steps leave the screen as it is.
 const at = new Date(2026, 11, 16, 13, 2).getTime();
 const note = (id: string, x: number, ord: string, title: string, body: string) => ({
   id,
@@ -43,7 +44,26 @@ const states: [string, Step][] = [
   ['review', review],
 ];
 
+// a board the other computer took out of the project: the question, then Remove asking once more
+const gone = (): Board => ({
+  id: 'gone',
+  name: 'Old plans',
+  cards: [note('n1', 120, 'a1', 'Old', 'Kept here for now')],
+  wires: [],
+  tray: [],
+  clashes: [{ kind: 'removedThere', at: [], take: [], when: at }],
+});
+const askAgain: Step = async page => {
+  if (await page.locator('#crTake').isVisible()) await page.click('#crTake');
+};
+const goneStates: [string, Step][] = [
+  ['review', review],
+  ['remove', askAgain],
+];
+
 export const CLASH_GROUPS: Record<string, Group> = {
   clash: { board: clashed, states },
   'clash-dark': { board: clashed, settings: { theme: 'dark' }, states },
+  'clash-gone': { board: gone, states: goneStates },
+  'clash-gone-dark': { board: gone, settings: { theme: 'dark' }, states: goneStates },
 };
