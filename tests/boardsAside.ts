@@ -132,5 +132,20 @@ await c.check('a save or a removal made while git pulls is kept, and isn’t wri
   assert.deepStrictEqual(asideLeft(), []);
 });
 
+await c.check('held files whose list can’t be read are kept to recover, and a hold stopped before git ran goes', () => {
+  const unread = path.join(P.asideDir, '0123456789abcdef'),
+    unfinished = path.join(P.asideDir, 'fedcba9876543210');
+  fs.mkdirSync(unread, { recursive: true });
+  fs.writeFileSync(path.join(unread, 'aside.json'), '{ half a list');
+  fs.writeFileSync(path.join(unread, '0'), 'a held board');
+  fs.mkdirSync(unfinished, { recursive: true });
+  fs.writeFileSync(path.join(unfinished, '0'), 'copied before git ran');
+  storage.settle();
+  const left = asideLeft();
+  assert.strictEqual(left.length, 1, left.join());
+  assert.match(left[0] ?? '', /^0123456789abcdef\.kept-\d+$/);
+  assert.strictEqual(fs.readFileSync(path.join(P.asideDir, left[0] ?? '', '0'), 'utf8'), 'a held board');
+});
+
 c.done();
 fs.rmSync(work, { recursive: true, force: true });

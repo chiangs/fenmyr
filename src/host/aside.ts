@@ -18,7 +18,7 @@ const folderOf = (root: string) =>
   path.join(P.asideDir, crypto.createHash('sha256').update(root).digest('hex').slice(0, 16));
 const listOf = (folder: string) => path.join(folder, 'aside.json');
 const WAITING = /^wait-(\d+)\.json$/;
-// a folder of held files; one kept beside because it couldn't all go back has more to its name, and is never put back
+// a folder of held files, and not one kept beside
 const FOLDER = /^[0-9a-f]{16}$/;
 
 // the repos whose boards are aside while git runs in this run of the app, each with the number its next change takes
@@ -38,6 +38,13 @@ function heldIn(folder: string) {
 const isWaiting = (w: unknown): w is Waiting =>
   isRecord(w) && ((w.kind === 'save' && isRecord(w.board)) || (w.kind === 'remove' && typeof w.id === 'string'));
 
+// held files that can't all go back, or whose list can't be read, are kept under another name to recover by hand: never
+// put back later, where they could write over a newer save, and never taken away
+function keepBeside(folder: string) {
+  fs.renameSync(folder, `${folder}.kept-${Date.now()}`);
+  log('aside-kept', { name: path.basename(folder) });
+}
+
 /** Whether a repo's boards are aside while git runs. */
 export const isAside = (root: string) => running.has(root);
 
@@ -54,8 +61,10 @@ export function leftAside(): string[] {
   for (const name of folders) {
     const folder = path.join(P.asideDir, name),
       held = heldIn(folder);
-    if (held && !running.has(held.root) && !puttingBack.has(held.root)) roots.push(held.root);
-    else if (!fs.existsSync(listOf(folder))) fs.rmSync(folder, { recursive: true, force: true });
+    if (held) {
+      if (!running.has(held.root) && !puttingBack.has(held.root)) roots.push(held.root);
+    } else if (fs.existsSync(listOf(folder))) keepBeside(folder);
+    else fs.rmSync(folder, { recursive: true, force: true });
   }
   return roots;
 }
@@ -82,14 +91,14 @@ export function wait(root: string, change: Waiting) {
 }
 
 /** Puts the held files back in the repo and deletes again what was deleted there, then makes each change that waited,
- *  in order, through `make`. What was held goes once all of it is back. If a file can't go back, everything held stays in
- *  Fenmyr's folder under another name, to recover by hand, and is never put back later over a newer save. */
+ *  in order, through `make`. What was held goes once all of it is back; if a file can't go back, it is all kept beside. */
 export function putBack(root: string, make: (change: Waiting) => void) {
   const folder = folderOf(root),
     held = heldIn(folder);
   running.delete(root);
   if (!held) {
-    fs.rmSync(folder, { recursive: true, force: true });
+    if (fs.existsSync(listOf(folder))) keepBeside(folder);
+    else fs.rmSync(folder, { recursive: true, force: true });
     return;
   }
   let whole = true;
@@ -109,7 +118,7 @@ export function putBack(root: string, make: (change: Waiting) => void) {
       return n === undefined ? [] : [{ n: Number(n), change: readJSON(path.join(folder, f)) }];
     })
     .sort((a, b) => a.n - b.n);
-  if (!whole) fs.renameSync(folder, `${folder}.kept-${Date.now()}`);
+  if (!whole) keepBeside(folder);
   puttingBack.add(root);
   try {
     for (const { change } of changes)
