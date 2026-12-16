@@ -521,6 +521,7 @@
     "src/web/proto/dockHead.ts": "Names the prototype and its stack in the docked chat’s header, and counts the files its newest build changed.",
     "src/web/proto/fit.ts": "How the prototype board’s columns share width and fold as the window narrows.",
     "src/web/proto/frameQuestions.ts": "Hands what a process's frame sent to have questions put on the board, the time no card explains or the guesses Simulate makes, to the one that reads it, and returns why it was refused.",
+    "src/web/repo/clashCards.ts": "Draws both sides of a clash on a card as the card looks, small, for the review, and Keep both: the other computer's version as a new card beside it.",
     "src/web/repo/clashReview.ts": "The bar over a board that keeps the other computer's clashing changes, and the review under it that takes them one at a time.",
     "src/web/repo/gitActions.ts": "What Myra and the git bar may do with git, always with the person’s say-so.",
     "src/web/repo/gitbar.ts": "The git bar above Myra’s input: the branch, what is uncommitted and whether GitHub has every commit, with Commit and a More menu holding the repo, Push, Pull and GitHub.",

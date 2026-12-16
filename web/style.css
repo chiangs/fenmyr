@@ -2085,6 +2085,11 @@ html.native .upbar.low { top: 80px; }
 .cr-side { padding: 8px 10px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--inset); min-width: 0; }
 .cr-side h3 { margin: 0 0 4px; font: 600 10.5px/1.2 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
 .cr-words { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: auto; }
+/* drawn as the card looks: the words stay for a screen reader, which the drawing is hidden from */
+.cr-words.drawn { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cr-card { position: relative; height: 140px; overflow: hidden; pointer-events: none; }
+.cr-card[hidden] { display: none; }
+.cr-card > .card { transition: none; }
 .cr-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .clash-review button { font: inherit; cursor: pointer; }
 .cr-choice { padding: 8px 12px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--lit-bg); color: var(--ink); font-weight: 600; }
