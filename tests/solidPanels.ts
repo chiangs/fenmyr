@@ -61,14 +61,14 @@ try {
   assert.strictEqual(await row.locator('input').isChecked(), false, 'with the row still off');
   await glass(page, 'Lantern with Solid panels off');
 
-  // Default is glass already, offers nothing here, and is not changed by the setting being off
+  // Default is raised, so it draws no glass, offers nothing here, and is not changed by the setting being off
   await page.click('#themeDark [data-v="default"]');
   assert.strictEqual(await section.isVisible(), false, 'Default dark has no Accessibility section');
-  await glass(page, 'Default dark');
+  await solid(page, 'Default dark');
   await page.click('#settings [data-seg="theme"] [data-v="light"]');
   await page.click('#themeLight [data-v="default"]');
   assert.strictEqual(await section.isVisible(), false, 'Default light has none either');
-  await glass(page, 'Default light');
+  await solid(page, 'Default light');
 
   // on again, Clear is solid
   await page.click('#themeLight [data-v="clear"]');
@@ -86,7 +86,8 @@ try {
   await page.click('#themeLight [data-v="default"]');
   await solid(page, 'Default light with more contrast asked for');
   await page.emulateMedia({ contrast: 'no-preference' });
-  await glass(page, 'Default light once the system stops asking');
+  await page.click('#themeLight [data-v="clear"]');
+  await glass(page, 'Clear with Solid panels off once the system stops asking');
 
   assert.deepStrictEqual(l.errors, [], 'no page errors');
 } finally {

@@ -70,15 +70,35 @@ function blockOf(t: Theme) {
           `  --vitre-sheen-1: ${sheen1}%;`,
           `  --vitre-sheen-2: ${sheen2}%;`,
           `  --vitre-sheen-3: ${sheen3}%;`,
+          // Default is the base block, which a raised Default has set to none, and every theme's block applies to its body
+          '  --vitre-see-1: initial;',
+          '  --vitre-see-2: initial;',
         ]),
     `  --vitre-dim: ${t.glass.dim};`,
-    ...(raised ? RAISED : NOT_RAISED).map(l => `  ${l};`),
+    // :root has no --panel of a person's choice and none of --raise-hi, so the first theme's lines are written on <body> below
+    ...(selectorOf(t) === ':root' ? [] : (raised ? RAISED : NOT_RAISED).map(l => `  ${l};`)),
   );
-  if (t.barPill) lines.push(`  --m-selbar-pill: ${t.barPill};`);
+  if (t.barPill && selectorOf(t) !== ':root') lines.push(`  --m-selbar-pill: ${t.barPill};`);
   for (const [key, card] of Object.entries(t.tokens.cards))
     lines.push(...cardVars(key, card).map(([n, v]) => `  ${n}: ${v};`));
   return `${selectorOf(t)} {\n${lines.join('\n')}\n}`;
 }
+
+// Default light is :root, and a variable that reads --panel or --raise-hi is worked out where it is declared, which on <html>
+// is before the person's panel colour and the board's light and shade are set on <body>. Its raised lines go on <body>
+// instead, where any other theme's own block, which is more specific, still wins.
+const rootRaised = (t: Theme) =>
+  selectorOf(t) === ':root' && t.surface === 'raised' ? `body {\n${RAISED.map(l => `  ${l};`).join('\n')}\n}` : '';
+
+// The mode's own wash for a control on the selection bar is written on <body> by derivedBlock, which beats :root, so Default's
+// own goes after it, on a selector that no other theme of its mode matches.
+const rootBarPill = (t: Theme) => {
+  if (selectorOf(t) !== ':root' || !t.barPill) return '';
+  const others = THEMES.filter(o => o.mode === t.mode && themeClass(o))
+    .map(o => `:not(.${themeClass(o)})`)
+    .join('');
+  return `body${t.mode === 'dark' ? '.dark' : ':not(.dark)'}${others} {\n  --m-selbar-pill: ${t.barPill};\n}`;
+};
 
 // The area colours made from the core ones. They sit on <body>, not :root: a variable is worked out where it is
 // declared, so on <html> it would use the light core colours whatever theme or mode the page is in.
@@ -129,9 +149,16 @@ const EDGED = [
   '.clash-review',
 ];
 const edgeBlock = () => {
-  // a theme's class is on <body> in both its modes, so a light one is told from its dark twin by .dark
-  const on = THEMES.filter(t => t.surface === 'raised').map(
-      t => `body${t.mode === 'dark' ? '.dark' : ':not(.dark)'}${themeClass(t) ? `.${themeClass(t)}` : ''}`,
+  // a theme's class is on <body> in both its modes, so a light one is told from its dark twin by .dark, and Default, which has
+  // no class, is told from the themes of its mode that are not raised by leaving them out
+  const own = (t: Theme) =>
+      themeClass(t)
+        ? `.${themeClass(t)}`
+        : THEMES.filter(o => o.mode === t.mode && o.surface !== 'raised')
+            .map(o => `:not(.${themeClass(o)})`)
+            .join(''),
+    on = THEMES.filter(t => t.surface === 'raised').map(
+      t => `body${t.mode === 'dark' ? '.dark' : ':not(.dark)'}${own(t)}`,
     ),
     each = (tail: string) => on.map(selector => `${selector}${tail}`),
     selectors = [
@@ -146,7 +173,15 @@ const edgeBlock = () => {
 };
 
 const themesCss = () => {
-  const blocks = [...THEMES.map(blockOf), derivedBlock(), ringBlock(), straightBlock(), solidBlock(), edgeBlock()];
+  const blocks = [
+    ...THEMES.flatMap(t => [blockOf(t), rootRaised(t)]),
+    derivedBlock(),
+    ...THEMES.map(rootBarPill),
+    ringBlock(),
+    straightBlock(),
+    solidBlock(),
+    edgeBlock(),
+  ];
   return `/* Written by tools/themes-css.ts from src/web/settings/themes.ts. Change the table, not this file. */\n${blocks.filter(Boolean).join('\n')}\n`;
 };
 

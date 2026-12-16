@@ -51,10 +51,10 @@ assert.match(
 );
 
 // a fourth value is the old value in dark mode: a swap that was a different colour there
-const swapped = compare([['background', '#ffffff', 'var(--surface)', '#242019']]);
+const swapped = compare([['background', '#ece7e1', 'var(--surface)', '#2f2a26']]);
 assert.strictEqual(swapped.status, 0, `a dark swap is compared against its dark value: ${swapped.stdout}`);
 assert.strictEqual(
-  compare([['background', '#ffffff', 'var(--surface)']]).status,
+  compare([['background', '#ece7e1', 'var(--surface)']]).status,
   1,
   'without it the dark mode differs',
 );
@@ -62,7 +62,7 @@ assert.strictEqual(
 // a tolerance accepts a colour that looks the same, and a mix the browser reports as oklch()
 const near = (tolerance: string, after: string) => {
   const file = path.join(dir, 'near.json');
-  fs.writeFileSync(file, JSON.stringify([['background', '#f4f0ed', after, '#2e2922']]));
+  fs.writeFileSync(file, JSON.stringify([['background', '#e3ddd6', after, '#37312c']]));
   return spawnSync('node', [tool, file, '--tolerance', tolerance], { encoding: 'utf8', env });
 };
 assert.strictEqual(near('0.02', 'var(--surface-2)').status, 0, 'the same colour passes');
@@ -77,10 +77,10 @@ assert.strictEqual(
   'unless the tolerance allows',
 );
 // a fifth value limits a pair to one mode: a token used in light rules alone isn't held to anything in dark
-const lightOnly = compare([['background', '#ffffff', 'var(--surface)', '#000000', 'light']]);
+const lightOnly = compare([['background', '#ece7e1', 'var(--surface)', '#000000', 'light']]);
 assert.strictEqual(lightOnly.status, 0, `a light-only pair ignores dark mode: ${lightOnly.stdout}`);
 assert.strictEqual(
-  compare([['background', '#ffffff', 'var(--surface)', '#000000']]).status,
+  compare([['background', '#ece7e1', 'var(--surface)', '#000000']]).status,
   1,
   'and is held to it without',
 );

@@ -63,7 +63,7 @@ await row('themeLight', 'midsummer').click();
 let s = await state();
 assert.deepStrictEqual(s.classes, ['theme-midsummer']);
 assert.strictEqual(s.board, bg('midsummer-light'), "the board takes the theme's colour");
-assert.strictEqual(s.surface, '#ffffff');
+assert.strictEqual(s.surface, THEMES.find(t => t.id === 'midsummer-light')?.tokens.panel);
 assert.strictEqual(s.saved.lightTheme, 'midsummer', 'the choice is kept');
 assert.deepStrictEqual(s.checked, ['midsummer', 'default']);
 const swatch = await page.evaluate(() => {

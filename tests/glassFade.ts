@@ -148,8 +148,15 @@ const check = (what: string, ok: boolean, detail: unknown) => {
   if (!ok) failed.push(`${what}: ${JSON.stringify(detail)}`);
 };
 
-for (const look of ['light', 'dark'] as const) {
-  const l = await launch({ boards: [wireframeBoard()], open: 'wire', settings: { theme: look } });
+// the raised looks draw no glass, so their layers fade with nothing to blur; Clear and Lantern, with Solid panels off, blur
+const LOOKS = [
+  { name: 'light', settings: { theme: 'light' }, blurs: false },
+  { name: 'dark', settings: { theme: 'dark' }, blurs: false },
+  { name: 'Clear glass', settings: { theme: 'light', lightTheme: 'clear', solidPanels: false }, blurs: true },
+  { name: 'Lantern glass', settings: { theme: 'dark', darkTheme: 'lantern', solidPanels: false }, blurs: true },
+];
+for (const { name: look, settings, blurs } of LOOKS) {
+  const l = await launch({ boards: [wireframeBoard()], open: 'wire', settings });
   const { page } = l;
   const putAway = () => page.keyboard.press('Escape');
   const tool = (kind: string) => () => page.click(`#tools [data-add="${kind}"]`);
@@ -198,7 +205,11 @@ for (const look of ['light', 'dark'] as const) {
         check(what(`${direction}: it fades something`), mid.fading > 0, mid.fading);
         check(what(`${direction}: its own opacity stays 1, so it is no backdrop root`), mid.host === 1, mid.host);
         check(what(`${direction}: nothing above it is a backdrop root either`), mid.root === '', mid.root);
-        check(what(`${direction}: its blur layer is live`), mid.blur.includes('blur'), mid.blur);
+        check(
+          what(`${direction}: its blur layer is ${blurs ? 'live' : 'not drawn'}`),
+          mid.blur.includes('blur') === blurs,
+          mid.blur,
+        );
         check(what(`${direction}: its blur layer is part-way`), mid.before > 0 && mid.before < 1, mid.before);
         check(what(`${direction}: its tint layer is part-way`), mid.after > 0 && mid.after < 1, mid.after);
         check(

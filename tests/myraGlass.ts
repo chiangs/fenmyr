@@ -1,7 +1,7 @@
 // Myra's button and her floating chat are frosted glass on a desktop: a blur of the board behind them and a tinted fill
 // over it, with no fill on the element itself. They are solid where the board is not behind them (the chat docked on a
-// prototype board, everything on a phone), and where the theme shows glass solid (Clear until Solid panels is off). Soft
-// ink on the glass is the glass ink.
+// prototype board, everything on a phone), where the theme shows glass solid (Clear until Solid panels is off) and where it
+// is raised (Default, Midsummer, Polar Night and Fog, which draw no glass). Soft ink on the glass is the glass ink.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Page } from 'playwright';
@@ -51,7 +51,12 @@ const colour = (page: Page, selector: string) =>
     return window.__paint(getComputedStyle(el).color).join();
   }, selector);
 
-const l = await launch({ boards: [plain], open: 'plain', settings: { theme: 'light' } });
+// Clear with Solid panels off, which is the glass a look can still show
+const l = await launch({
+  boards: [plain],
+  open: 'plain',
+  settings: { theme: 'light', lightTheme: 'clear', solidPanels: false },
+});
 const { page, app } = l;
 try {
   await installPaint(page);
@@ -92,6 +97,18 @@ try {
   await isGlass(page, 'mChat', 'her chat on a plain board again');
 } finally {
   await l.close();
+}
+
+// a raised look draws her button and her chat opaque, in the panel colour, with nothing blurred
+const raised = await launch({ boards: [plain], open: 'plain', settings: { theme: 'light' } });
+try {
+  await installPaint(raised.page);
+  await still(raised.page);
+  await isSolid(raised.page, 'mPill', 'Default, raised');
+  await chat(raised.page, true);
+  await isSolid(raised.page, 'mChat', 'Default, raised');
+} finally {
+  await raised.close();
 }
 
 // Clear shows glass solid
