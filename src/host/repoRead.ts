@@ -7,6 +7,7 @@ import path from 'node:path';
 import { mediaUsed } from '../shared/fenmyrStrip.ts';
 import type { Incoming } from '../shared/ops.ts';
 import { BOARD_HOME } from '../shared/repos.ts';
+import { hold } from './aside.ts';
 import { boardFilesIn, findMedia, isFile, repoBoards } from './boardPlaces.ts';
 import { fetchOrigin, pull, runGit, takeTheirs } from './git.ts';
 import { keepOriginal } from './oldPictures.ts';
@@ -167,34 +168,37 @@ export async function incoming(root: string): Promise<Incoming> {
 }
 
 /** Runs a pull or a reset with the project's boards set aside. They are this computer's, with what GitHub has merged in
- *  already by the read in, so git takes GitHub's for fenmyr/ and they are written back afterwards, whatever happened: the
- *  boards, the project file and the pictures not committed yet, and what was deleted here is deleted again. */
+ *  already by the read in, so git takes GitHub's for fenmyr/ and they are put back afterwards, whatever happened: the
+ *  boards, the project file and everything else there not committed yet, and what was deleted here is deleted again. They
+ *  are held on disk before git runs (aside.ts), so the app stopping part-way loses none of them. */
 async function boardsAside<T>(root: string, run: () => Promise<T>): Promise<T> {
   const top = BOARD_HOME.top,
-    held = new Map<string, Buffer>();
-  let deleted: string[] = [];
-  if (fs.existsSync(path.join(root, top))) {
-    const pictures = names(await text(root, ['ls-files', '-z', '--others', '--modified', '--', BOARD_HOME.media]));
-    for (const f of [
-      ...boardFilesIn(repoBoards(root), false),
-      path.join(root, BOARD_HOME.project),
-      ...pictures.map(rel => path.join(root, rel)),
-    ])
-      if (isFile(f)) held.set(f, fs.readFileSync(f));
+    there = fs.existsSync(path.join(root, top));
+  storage.putBackLeft();
+  let files: string[] = [],
+    deleted: string[] = [];
+  if (there) {
+    const uncommitted = names(await text(root, ['ls-files', '-z', '--others', '--modified', '--', top]));
+    files = [
+      ...new Set([
+        ...boardFilesIn(repoBoards(root), false).map(f => path.relative(root, f)),
+        BOARD_HOME.project,
+        ...uncommitted,
+      ]),
+    ].filter(rel => isFile(path.join(root, rel)));
     deleted = names(await text(root, ['ls-files', '-z', '--deleted', '--', top]));
-    await runGit(root, ['reset', '-q', 'HEAD', '--', top]);
-    if ((await text(root, ['ls-tree', '--name-only', 'HEAD', '--', top]))?.trim())
-      await runGit(root, ['checkout', 'HEAD', '--', top]);
-    await runGit(root, ['clean', '-fdq', '--', top]);
   }
+  hold(root, files, deleted);
   try {
+    if (there) {
+      await runGit(root, ['reset', '-q', 'HEAD', '--', top]);
+      if ((await text(root, ['ls-tree', '--name-only', 'HEAD', '--', top]))?.trim())
+        await runGit(root, ['checkout', 'HEAD', '--', top]);
+      await runGit(root, ['clean', '-fdq', '--', top]);
+    }
     return await run();
   } finally {
-    for (const [file, bytes] of held) {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, bytes);
-    }
-    for (const rel of deleted) if (!held.has(path.join(root, rel))) fs.rmSync(path.join(root, rel), { force: true });
+    storage.putBackAside(root);
     storage.settle();
   }
 }

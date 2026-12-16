@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Board, BoardSummary, Template } from '../shared/ops.ts';
 import { readProto } from '../shared/repos.ts';
 import { storedBoard, storedLibrary } from '../shared/stored.ts';
+import { leftAside, putBack } from './aside.ts';
 import { bringBack, dirOf, type Entry, gatherMedia, homeAt, relocate, settleHomes } from './boardHome.ts';
 import {
   boardDirs,
@@ -166,9 +167,22 @@ export function load(id: string): Board | null {
   return inRepo(file) ? j : withPicturesMoved(file, j);
 }
 
+/** Puts a repo's boards back after git. */
+export function putBackAside(root: string) {
+  placed = null;
+  putBack(root);
+}
+
+/** Puts back what is still aside from a run of the app that stopped while git ran, for each repo that is here, before
+ *  anything else is written there. */
+export function putBackLeft() {
+  for (const root of leftAside()) if (fs.existsSync(root)) putBackAside(root);
+}
+
 // Every board at its home, and each linked project's file in step. Run at start, which is how a linked project's boards
 // saved before they lived in its repo move there, when the library changes, and when a save moves a board.
 export function settle() {
+  putBackLeft();
   const lib = library();
   try {
     const entries = scan().map(f => f.entry);
@@ -183,6 +197,7 @@ export function settle() {
 export function save(board: unknown): true {
   // a board with no id would be written as x.json, over whichever board had no id before it
   if (!isRecord(board) || typeof board.id !== 'string' || !board.id) throw new Error('bad board');
+  putBackLeft();
   const id = board.id,
     lib = library(),
     map = placements(),
@@ -210,6 +225,7 @@ export function save(board: unknown): true {
   return true;
 }
 export function remove(id: string): true {
+  putBackLeft();
   const lib = library(),
     was = lastSeen.get(id);
   let left = false,
