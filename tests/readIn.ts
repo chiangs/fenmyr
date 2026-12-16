@@ -283,6 +283,13 @@ try {
     repo => window.Fenmyr.gitCommit({ root: repo, scope: { kind: 'project' }, message: 'Typed' }),
     repo,
   );
+  // a redraw of the bar closes its menu, so the menu opens once the bar shows the commit
+  // coming back to the window reads the repo again
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await until(
+    async () => /1 commit to push/.test((await page.locator('#prGit').textContent()) ?? ''),
+    'the git bar shows the commit',
+  );
   await fromGitMenu(page, /Push main to GitHub/);
   await page.locator('#mcList .m-acts button.danger', { hasText: 'Push main to' }).last().click();
   await until(async () => /Pull first, then push again/.test(await myra()), 'the push is refused');
