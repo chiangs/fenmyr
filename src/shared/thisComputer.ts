@@ -28,6 +28,8 @@ const BOARD = {
   chatDraft: 'here',
   // the vaults it may read are linked on this computer, by ids this computer made
   vaultAccess: 'here',
+  // what this computer kept of its own where the other changed the same thing, to review here
+  clashes: 'here',
   kind: 'shared',
   proto: 'shared',
 } as const satisfies { readonly [K in keyof Required<Board>]: Where };

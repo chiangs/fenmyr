@@ -2,7 +2,8 @@
 // does, rewords a card, adds a board with a picture in a new folder and a prototyping folder of its own, and pushes:
 // coming into the project reads them in, and this computer's prototype board moves into the one both keep.
 // Then this computer moves a card while the other rewords again and pushes: Pull reads in first, the open board keeps
-// the move and takes the words, and Undo takes back only the move. What comes in while someone types waits for them.
+// the move and takes the words, and Undo takes back only the move. What comes in while someone types waits for them,
+// and words both computers changed are a clash: this computer's stand, and Push asks for a look first.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -269,6 +270,34 @@ try {
     return n1 && 'body' in n1 ? n1.body : undefined;
   });
   assert.strictEqual(typed, ' typed', 'and what they typed stays');
+
+  // the other computer words the same note this computer typed in: this computer's words stand, the other's wait on the
+  // board, and Push asks for a look first
+  otherPushes(
+    {
+      'fenmyr/boards/mine.json': copy({
+        ...mine,
+        cards: [{ ...note('n1', 100, 'a1', 'one'), body: 'from there' }, note('n2', 400, 'a2', 'third')],
+      }),
+    },
+    'Same note',
+  );
+  await page.evaluate(() => {
+    for (const run of Reflect.get(window, '__hourly')) run();
+  });
+  await until(
+    async () => /1 change clashed with yours, so I kept yours for now/.test(await myra()),
+    'the clash is said',
+  );
+  const kept = await page.evaluate(() => {
+    const b = window.__fenmyr.curBoard(),
+      n1 = b?.cards.find(c => c.id === 'n1');
+    return { body: n1 && 'body' in n1 ? n1.body : undefined, clashes: b?.clashes?.map(c => [c.kind, c.at.join('.')]) };
+  });
+  assert.deepStrictEqual(kept, { body: ' typed', clashes: [['field', 'card.n1.body']] }, 'this computer’s words stand');
+  await fromGitMenu(page, /Push main to GitHub/);
+  await until(async () => /Look at 1 board before pushing/.test(await myra()), 'Push asks for a look first');
+  assert.doesNotMatch(await myra(), /Push main of /, 'in place of the push question');
   console.log('READ IN OK');
 } finally {
   await l.close();

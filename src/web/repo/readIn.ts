@@ -7,9 +7,10 @@ import type { ProjectFile } from '../../shared/boardCopy.ts';
 import { codeFolders, projectFile } from '../../shared/boardCopy.ts';
 import { type Clash, mergeBoards, mergeProject } from '../../shared/boardMerge.ts';
 import { same } from '../../shared/changes.ts';
+import { keepClashes } from '../../shared/clashes.ts';
 import { type Folder, isRecord, type Project, parseBoard, type StoredBoard } from '../../shared/model.ts';
 import { renderAll } from '../canvas/render.ts';
-import { takeEdits } from '../core/history.ts';
+import { save, takeEdits } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
 import { saveLib } from '../library/tree.ts';
@@ -100,20 +101,26 @@ async function handsOff() {
   await dragsDone();
 }
 
-async function boardFrom(id: string, base: unknown, theirs: unknown, out: ReadIn) {
+// A board read in: what the other computer changed is taken, and where both changed the same thing this computer's
+// stands and the other's is kept on the board as a clash, for the person to look at.
+async function boardFrom(id: string, base: unknown, theirs: unknown, when: number, out: ReadIn) {
   if (session.board?.id === id) await handsOff();
   const open = session.board?.id === id ? session.board : null,
     ours = open ?? (await Fenmyr.load(id).catch(() => null)),
     m = mergeBoards(asBoard(base), ours, asBoard(theirs));
   out.clashes.push(...m.clashes.map(clash => ({ board: id, clash })));
-  if (!m.taken.length) return;
-  out.boards++;
+  if (!m.taken.length && !m.clashes.length) return;
+  if (m.taken.length) out.boards++;
   out.taken += m.taken.length;
-  if (open) takeEdits(m.taken, redraw);
-  else {
-    const merged = parseBoard(m.board);
-    if (merged) await Fenmyr.save(merged);
+  const clashes = m.clashes.length ? keepClashes(ours?.clashes, m.clashes, when) : ours?.clashes;
+  if (open) {
+    if (clashes) open.clashes = clashes;
+    if (m.taken.length) takeEdits(m.taken, redraw);
+    else save();
+    return;
   }
+  const merged = parseBoard(m.board);
+  if (merged) await Fenmyr.save(clashes ? { ...merged, clashes } : merged);
 }
 
 // one read at a time for each repo: a fetch on coming in and the hourly one may meet
@@ -139,7 +146,7 @@ async function readOnce({ root, project }: RepoPlace): Promise<ReadIn | null> {
   const moves = theirsFile
     ? libraryFrom(project, asFile(r.project?.base ?? null), theirsFile)
     : new Map<string, string>();
-  for (const b of r.boards) await boardFrom(b.id, b.base, b.theirs, out);
+  for (const b of r.boards) await boardFrom(b.id, b.base, b.theirs, r.when, out);
   for (const [id, folder] of moves) {
     if (session.board?.id === id)
       takeEdits([{ path: ['board', 'folder'], was: session.board.folder, now: folder }], redraw);

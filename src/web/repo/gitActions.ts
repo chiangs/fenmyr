@@ -1,7 +1,9 @@
-import { boardsIn } from '../../shared/boardCopy.ts';
+import { boardKeptIn, boardsIn } from '../../shared/boardCopy.ts';
+import type { Project } from '../../shared/model.ts';
 import type { GitChange } from '../../shared/ops.ts';
 import { BOARD_COPIES, inCommit, PROTOTYPES } from '../../shared/repos.ts';
-import { appState } from '../core/state.ts';
+import { appState, session } from '../core/state.ts';
+import { openBoard } from '../library/openBoard.ts';
 import { say } from '../myra/say.ts';
 import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
 import { askGit } from './askGit.ts';
@@ -96,6 +98,8 @@ export async function askPush(place: RepoPlace) {
     );
   const origin = s.remotes.find(r => r.name === 'origin')?.url;
   if (!origin) return say('This project isn’t on GitHub yet. Its Repo… menu can put it there.', 6000);
+  const waiting = waitingOn(project);
+  if (waiting.length) return askReviewFirst(waiting);
   const account = project.repo?.github?.account ?? '',
     branch = s.branch;
   askGit(
@@ -113,6 +117,33 @@ export async function askPush(place: RepoPlace) {
             })
             .catch(failed),
       },
+      { label: 'Not now', quiet: true, run: () => {} },
+    ],
+  );
+}
+
+// The boards of a project that keep changes from the other computer clashing with this one's: the open board as it is
+// now, the others as the library last read them.
+function waitingOn(project: Project) {
+  const lib = { projects: appState.projects, folders: appState.folders },
+    open = session.board;
+  return appState.boardList.filter(
+    b =>
+      (b.id === open?.id ? (open.clashes?.length ?? 0) : (b.clashes ?? 0)) > 0 &&
+      boardKeptIn(lib, appState.boardList, b.id)?.id === project.id,
+  );
+}
+
+// Push waits while the other computer's changes wait to be looked at: pushed now, this computer's side of each would
+// go to GitHub as if it had been chosen.
+function askReviewFirst(boards: { id: string; name: string }[]) {
+  const names = boards.map(b => `“${b.name}”`),
+    which = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  askGit(
+    `Look at ${plural(boards.length, 'board')} before pushing`,
+    `The other computer changed ${which} too, in the same places as this one. Choose which to keep there first, then push.`,
+    [
+      ...boards.slice(0, 3).map(b => ({ label: `Open “${b.name}”`, cls: 'next', run: () => void openBoard(b.id) })),
       { label: 'Not now', quiet: true, run: () => {} },
     ],
   );

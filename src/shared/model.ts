@@ -2,6 +2,7 @@ import { BOARD_FORMAT, formatOf, upgradeBoard, upgradeCard } from './boardFormat
 import { repair } from './boardInvariants.ts';
 import { type CardType, fieldsRead, type GuideRole, isCardType, sizeOf } from './cardTypes.ts';
 import { type ChatDraft, type ChatMsg, readChats, readDraft, readMsgs, type SavedChat } from './chat.ts';
+import { type KeptClash, readClashes } from './clashes.ts';
 import { mintId } from './mintId.ts';
 import { type Newer, setAside } from './newer.ts';
 import type { SongDetails } from './ops.ts';
@@ -234,6 +235,8 @@ type BoardBase = {
   chatDraft?: ChatDraft;
   // its own vault access; without it the board follows its project
   vaultAccess?: VaultGrant[];
+  // what another computer changed here too, waiting for the person to look (clashes.ts)
+  clashes?: KeptClash[];
 };
 type BoardKind = { kind?: undefined; proto?: undefined } | { kind: 'prototype'; proto: Proto };
 export type Board = BoardBase & BoardKind;
@@ -329,6 +332,7 @@ export function parseBoard(file: unknown): StoredBoard | null {
   set('chat', Array.isArray(raw.chat) ? readMsgs(raw.chat) : undefined);
   set('chats', Array.isArray(raw.chats) ? readChats(raw.chats) : undefined);
   set('chatDraft', readDraft(raw.chatDraft));
+  set('clashes', readClashes(raw.clashes));
   // a newer build's wires stay as written, as what an end may name is its to say; otherwise clashing ids and loose ends are mended here
   if (formatOf(raw) <= BOARD_FORMAT) {
     for (const k of ['wires', 'trayWires'] as const) set(k, Array.isArray(raw[k]) ? readWires(raw[k]) : undefined);
