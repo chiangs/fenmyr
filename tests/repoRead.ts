@@ -106,6 +106,16 @@ await c.check(
     assert.deepStrictEqual(ids(r), ['x', 'y']);
     assert.deepStrictEqual([named(r, 'x')?.base, named(r, 'y')?.base], [null, boardCopy(yWas)]);
     assert.strictEqual(r.kind === 'read' && r.project, null, 'Y is here, so the project file is this computer’s too');
+    const kept = fs.readdirSync(path.join(P.originalsDir, 'boards'));
+    assert.deepStrictEqual(
+      kept.map(f => f.split('.')[0]),
+      ['y'],
+      'Y is kept as it was before the page merges into it; X is new here, so there is nothing to keep',
+    );
+    assert.strictEqual(
+      JSON.parse(fs.readFileSync(path.join(P.originalsDir, 'boards', kept[0] ?? ''), 'utf8')).name,
+      'Y as both had it',
+    );
   },
 );
 

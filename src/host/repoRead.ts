@@ -1,6 +1,6 @@
 // Reading in what another computer put in a project's repo (#518): the kept boards whose copy on GitHub changed since
 // this computer last read, each with the version both last had, so the page can merge them through its own save. The
-// host only reads git here; it never writes a board. How far this computer has read is its own, kept in a file of its
+// host only reads git here, and keeps a copy of each board before the page merges into it; it never writes a board. How far this computer has read is its own, kept in a file of its
 // own, never in the repo.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,6 +8,7 @@ import { mediaUsed } from '../shared/fenmyrStrip.ts';
 import type { Incoming } from '../shared/ops.ts';
 import { BOARD_COPIES } from '../shared/repos.ts';
 import { fetchOrigin, pull, runGit, takeTheirs } from './git.ts';
+import { keepOriginal } from './oldPictures.ts';
 import P from './paths.ts';
 import { flushCopies, libraryChanged } from './repoCopies.ts';
 import { markRead, readAt } from './repoReadAt.ts';
@@ -151,6 +152,8 @@ export async function incoming(root: string): Promise<Incoming> {
     await markRead(root, theirs);
     return { kind: 'none' };
   }
+  // each board as it is before the page merges into it, for a month: git holds what was committed, this what wasn't
+  for (const b of boards) if (here.has(b.id)) keepOriginal(path.join(P.boardsDir, `${b.id}.json`));
   const when = Number((await text(root, ['show', '-s', '--format=%ct', theirs]))?.trim()) * 1000 || Date.now();
   return { kind: 'read', commit: theirs, when, boards, project };
 }
