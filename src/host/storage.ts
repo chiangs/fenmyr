@@ -57,6 +57,7 @@ export function list(): BoardSummary[] {
           parent: stringOr(j.parent, null),
           updated: st.mtimeMs / 1000,
           ...grantSummary(j.vaultAccess),
+          ...(Array.isArray(j.clashes) && j.clashes.length ? { clashes: j.clashes.length } : {}),
         },
         proto = j.kind === 'prototype' ? readProto(j.proto) : null;
       const row: BoardSummary = proto ? { ...base, kind: 'prototype', dir: proto.dir } : base;

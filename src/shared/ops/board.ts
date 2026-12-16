@@ -12,6 +12,8 @@ export type BoardSummary = {
   updated: number;
   // set when the board has its own vault access (not its project's): the vaults it may read, and whether AI may read them
   vaultAccess?: { vault: string; ai: boolean }[];
+  // how many of the other computer's changes clash with this one's and wait to be looked at (clashes.ts)
+  clashes?: number;
   // a prototype board carries its code folder, so the library knows which folders boards already use
 } & ({ kind?: never; dir?: never } | { kind: 'prototype'; dir: string });
 export type Template = {
