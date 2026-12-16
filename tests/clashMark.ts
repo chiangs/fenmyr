@@ -128,9 +128,20 @@ try {
   });
 
   await c.check('settling them takes the mark away at once', async () => {
-    await page.click('#clashReview [data-cr="keepAll"]');
+    // read in the same turn as the click, before the list is drawn again from the saved board
+    const left = await page.evaluate(() => {
+      document.querySelector<HTMLElement>('#clashReview [data-cr="keepAll"]')?.click();
+      return document
+        .querySelector<HTMLElement>('#boards .board-row .clash-mark[data-boards="clashed"]')
+        ?.checkVisibility();
+    });
+    assert.strictEqual(left, false);
     await quiet(page, { motion: false });
-    assert.strictEqual(await row('Clashed').locator('.clash-mark').isVisible(), false);
+    assert.strictEqual(
+      await row('Clashed').locator('.clash-mark').isVisible(),
+      false,
+      'nor once the list is drawn again',
+    );
   });
 
   await c.check('a project’s repo mark says what it means, then what waits', async () => {
