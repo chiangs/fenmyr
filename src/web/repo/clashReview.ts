@@ -12,6 +12,7 @@ import { selectOnly } from '../canvas/selection.ts';
 import { $ } from '../core/dom.ts';
 import { remember, save, whenSaved } from '../core/history.ts';
 import { session } from '../core/state.ts';
+import { paintClashMarks, reviewsWith } from '../library/clashMark.ts';
 import { whenOpened } from '../library/openBoard.ts';
 import { destroy } from '../library/rowMenu.ts';
 import { drawSide, keepBoth, sidesOf } from './clashCards.ts';
@@ -37,6 +38,8 @@ const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 const when = (t: number) => (t ? `, on ${DAY.format(t)} at ${TIME.format(t)}` : '');
 
 function paintBar() {
+  // the board list's marks follow the open board's clashes as they are settled
+  paintClashMarks();
   const list = waiting(),
     bar = $('clashBar');
   bar.hidden = !list.length || later === laterKey();
@@ -174,6 +177,10 @@ export function initClashReview() {
     paintBar();
   });
   whenSaved(paintBar);
+  reviewsWith(() => {
+    // a board with no clashes left has nothing to review
+    if (waiting().length) openReview();
+  });
   $('cbReview').addEventListener('click', () => ($('clashReview').hidden ? openReview() : closeReview()));
   $('cbLater').addEventListener('click', () => {
     later = laterKey();

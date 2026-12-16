@@ -87,6 +87,7 @@ import { initAway } from './ui/away.ts';
 import { initBoxes } from './ui/boxes.ts';
 import { initClearButton } from './ui/clearButton.ts';
 import { initColourPicker } from './ui/colorPicker.ts';
+import { initFixedTips } from './ui/fixedTips.ts';
 import { initMenuKeys } from './ui/menuKeys.ts';
 import { startSegs } from './ui/seg.ts';
 import { startSliders } from './ui/slider.ts';
@@ -122,6 +123,7 @@ const STEPS: Step[] = [
   ['kanban layout', initKanban],
   ['library', initLibrary],
   ['library row menu', initRowMenu],
+  ['fixed tooltips', initFixedTips],
   ['home', initHome],
   ['resize handles', initHandles],
   ['cards far from the view', initOffView],

@@ -91,7 +91,7 @@ await c.check('only a linked project has the repo sign, right after its name', a
   await home('all');
   assert.deepEqual(await page.locator('#homeGrid .tile:has(.tile-repo) b').allTextContents(), ['Acme']);
   assert.equal(
-    await tile('Acme').locator('.tile-repo').getAttribute('title'),
+    await tile('Acme').locator('.tile-repo').getAttribute('data-tip'),
     `Linked to the repo ${repo.split('/').pop()}`,
   );
   const gap = await tile('Acme').evaluate(t => {

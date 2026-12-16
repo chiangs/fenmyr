@@ -14,6 +14,8 @@ export type BoardSummary = {
   vaultAccess?: { vault: string; ai: boolean }[];
   // how many of the other computer's changes clash with this one's and wait to be looked at (clashes.ts)
   clashes?: number;
+  // set when one of them is the other computer having taken the board out of the project, which asks Keep here or Remove here
+  goneThere?: true;
   // a prototype board carries its code folder, so the library knows which folders boards already use
 } & ({ kind?: never; dir?: never } | { kind: 'prototype'; dir: string });
 export type Template = {

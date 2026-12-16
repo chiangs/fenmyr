@@ -70,14 +70,20 @@ const marks = () =>
     [...document.querySelectorAll<HTMLElement>('#boards .node.project')].map(p => [
       p.querySelector('.fname')?.textContent,
       [...p.querySelectorAll<HTMLElement>('.repo-mark')]
-        .map(m => (m.checkVisibility() ? m.title.replace('. Open the git bar', '') : ''))
+        .map(m =>
+          m.checkVisibility()
+            ? (m.dataset.tip ?? '')
+                .replace('Waiting in this project’s repo\n', '')
+                .replace('. Click to open the git bar.', '')
+            : '',
+        )
         .join(),
     ]),
   );
 const marked = (project: string, words: string) =>
   page
     .locator('#boards .node.project', { hasText: project })
-    .locator(`.repo-mark[title="${words}. Open the git bar"]`)
+    .locator(`.repo-mark[aria-label="Waiting in this project’s repo: ${words}. Click to open the git bar."]`)
     .waitFor();
 const shown = () => page.evaluate(() => document.getElementById('prGit')?.checkVisibility() ?? false);
 const open = async (id: string) => {
@@ -266,7 +272,7 @@ try {
     write(repo, 'prototypes/design.md', 'Rounder.\n');
     await open('plan');
     await comeBack();
-    await page.locator('#boards .repo-mark[title^="1 file to commit"]').waitFor();
+    await page.locator('#boards .repo-mark[aria-label^="Waiting in this project’s repo: 1 file to commit"]').waitFor();
     await page.click('#mcClose');
     await still(page);
     assert.equal(await shown(), true, 'the closed chat keeps its bar');

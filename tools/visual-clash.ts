@@ -61,9 +61,76 @@ const goneStates: [string, Step][] = [
   ['remove', askAgain],
 ];
 
+// The board list with a closed folder holding a board that keeps clashes, and an open one holding a board the other
+// computer took out: the folder's mark and the board's, each with its tooltip, and Home's project card counting them.
+// A base without the marks shows the list as it is.
+const plain = (id: string, name: string, folder: string, clashes: Board['clashes']): Board => ({
+  id,
+  name,
+  folder,
+  cards: [],
+  wires: [],
+  tray: [],
+  clashes,
+});
+const field = {
+  kind: 'field',
+  at: ['card', 'x', 'body'],
+  take: [{ path: ['card', 'x', 'body'], was: 'here', now: 'there' }],
+  when: at,
+} as const;
+const markedBoards = [
+  plain('vc', 'Clashed', 'vi', [field, field]),
+  plain('vq', 'Calm', 'vi', []),
+  plain('vg', 'Gone', 'vl', [{ kind: 'removedThere', at: [], take: [], when: at }]),
+];
+const marked: Step = async page => {
+  await page.evaluate(async boards => {
+    await window.Fenmyr.saveFolders({
+      projects: [{ id: 'vp', name: 'Acme', open: true }],
+      folders: [
+        { id: 'vi', name: 'Ideas', project: 'vp', open: false },
+        { id: 'vl', name: 'Later', project: 'vp', open: true },
+      ],
+      order: { vi: ['vc', 'vq'], vl: ['vg'] },
+    });
+    for (const b of boards) await window.Fenmyr.save(b);
+    await window.__fenmyr.refreshBoards();
+  }, markedBoards);
+};
+const pointAt =
+  (selector: string): Step =>
+  async page => {
+    if (!(await page.locator(selector).count())) return;
+    await page.hover(selector);
+    await page.waitForFunction(
+      selector => getComputedStyle(document.querySelector(selector) ?? document.body, '::after').opacity === '1',
+      selector,
+    );
+  };
+const markStates: [string, Step][] = [
+  [
+    'folder',
+    async page => {
+      await marked(page);
+      await pointAt('#boards .node.folder .clash-mark[data-boards~="vc"]')(page);
+    },
+  ],
+  ['board', pointAt('#boards .board-row .clash-mark[data-boards="vg"]')],
+  [
+    'home',
+    async page => {
+      await page.mouse.move(1, 1);
+      await page.evaluate(() => window.__fenmyr.openHome('all'));
+    },
+  ],
+];
+
 export const CLASH_GROUPS: Record<string, Group> = {
   clash: { board: clashed, states },
   'clash-dark': { board: clashed, settings: { theme: 'dark' }, states },
   'clash-gone': { board: gone, states: goneStates },
   'clash-gone-dark': { board: gone, settings: { theme: 'dark' }, states: goneStates },
+  'clash-marks': { width: 1440, states: markStates },
+  'clash-marks-dark': { width: 1440, settings: { theme: 'dark' }, states: markStates },
 };

@@ -5,6 +5,7 @@ import { openGitBar } from '../repo/gitbar.ts';
 import { addBoardTo } from '../repo/prototypes.ts';
 import { repoMark } from '../repo/states.ts';
 import { child } from '../ui/dom.ts';
+import { boardClashMark, groupClashMark, idsUnder } from './clashMark.ts';
 import { createFolder } from './create.ts';
 import { closeHome } from './home.ts';
 import { draggable, dropZone, inlineRename, nestBoard, reorderZone } from './nesting.ts';
@@ -28,6 +29,7 @@ export function boardRow(b: BoardSummary): Node {
   r.innerHTML = `<i style="background:${shade}"></i><span></span>`;
   child(r, 'span').textContent = b.name;
   const name = child(r, 'span');
+  name.after(boardClashMark(b.id, openFromList));
   r.onclick = () => {
     if (name.isContentEditable) return;
     clearTimeout(tap);
@@ -68,6 +70,13 @@ export function boardRow(b: BoardSummary): Node {
   frag.appendChild(sub);
   return frag;
 }
+
+// opening a board from the list closes Home, if it is open
+const openFromList = (id: string) =>
+  openBoard(id).then(opened => {
+    if (opened) closeHome();
+    return opened;
+  });
 
 function treeNode(obj: Thing, kind: Kind, count: number, kids: Node[], btns: [string, string, string][]) {
   const wrap = document.createElement('div');
@@ -113,6 +122,7 @@ export function folderNode(f: Folder): HTMLElement {
     ],
   );
   wrap.classList.toggle('proto', f.kind === 'prototyping');
+  name.after(groupClashMark(idsUnder([f])));
   child(wrap, '.node-head').onclick = async e => {
     const a = e.target instanceof Element ? e.target.closest<HTMLElement>('.f-btn')?.dataset.a : undefined;
     if (a === 'add') return addBoardTo(f);
@@ -180,6 +190,7 @@ export function projectNode(p: Project): HTMLElement {
     wrap.classList.add('linked');
     name.after(room);
   }
+  (wrap.querySelector('.repo-room') ?? name).after(groupClashMark(idsUnder(fs)));
   child(wrap, '.node-head').oncontextmenu = e => rowMenu(e, 'project', p, name);
   dropZone(child(wrap, '.node-head'), 'folder', id => {
     putFolder(id, null, p.id);

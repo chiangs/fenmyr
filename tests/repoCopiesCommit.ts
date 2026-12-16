@@ -63,7 +63,9 @@ await c.check('the bar and the project’s mark count a kept board apart from fi
   await home();
   await state(/^Project: 1 file and 1 board not committed/);
   await page
-    .locator('#boards .node.project .repo-mark[title="1 file to commit · 1 board to commit. Open the git bar"]')
+    .locator(
+      '#boards .node.project .repo-mark[aria-label="Waiting in this project’s repo: 1 file to commit · 1 board to commit. Click to open the git bar."]',
+    )
     .waitFor({ state: 'attached' });
 });
 await c.check('the question names the board that joins, and the commit takes fenmyr/ and nothing else', async () => {

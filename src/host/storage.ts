@@ -58,6 +58,9 @@ export function list(): BoardSummary[] {
           updated: st.mtimeMs / 1000,
           ...grantSummary(j.vaultAccess),
           ...(Array.isArray(j.clashes) && j.clashes.length ? { clashes: j.clashes.length } : {}),
+          ...(Array.isArray(j.clashes) && j.clashes.some(c => isRecord(c) && c.kind === 'removedThere')
+            ? { goneThere: true as const }
+            : {}),
         },
         proto = j.kind === 'prototype' ? readProto(j.proto) : null;
       const row: BoardSummary = proto ? { ...base, kind: 'prototype', dir: proto.dir } : base;

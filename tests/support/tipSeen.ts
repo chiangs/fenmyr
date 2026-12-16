@@ -8,7 +8,7 @@ import type { Page } from 'playwright';
 import { still } from './settled.ts';
 
 type Box = { x: number; y: number; width: number; height: number };
-type At = 'below' | 'below-end' | 'above' | 'above-end';
+type At = 'below' | 'below-start' | 'below-end' | 'above' | 'above-end';
 type Colours = { bg: string; ink: string };
 type Tip = {
   text: string;
@@ -32,6 +32,8 @@ const SURFACE = {
   gear: { bg: 'var(--m-gear-tip-bg)', ink: 'color-mix(in oklab, var(--accent-wash) 8%, var(--surface))' },
   video: { bg: 'var(--ink)', ink: 'var(--snow)' },
   chat: { bg: 'var(--ink)', ink: 'var(--ink-inverse)' },
+  // the board list and Home, which take the tooltip's own colours
+  library: { bg: 'var(--ink)', ink: 'var(--ink-inverse)' },
 } satisfies Record<string, Colours>;
 type Surface = keyof typeof SURFACE;
 
@@ -170,6 +172,7 @@ export function tipKit(page: Page) {
     if (at.startsWith('below')) near(tip.tip.y, bottom(host) + gap, `${what}: ${GAP} px below`, 0.6);
     else near(bottom(tip.tip), host.y - gap, `${what}: ${GAP} px above`, 0.6);
     if (at.endsWith('end')) near(right(tip.tip), right(host), `${what}: right edges level`);
+    else if (at.endsWith('start')) near(tip.tip.x, host.x, `${what}: left edges level`);
     else near(tip.tip.x + tip.tip.width / 2, host.x + host.width / 2, `${what}: centred`);
     const where = JSON.stringify(tip.tip);
     assert(
