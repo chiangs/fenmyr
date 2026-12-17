@@ -3875,6 +3875,7 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
      its words go to --ink, so every word is still read at the theme's contrast. Chosen or open it is a raised piece in the accent's text
      colour (the Lit, soft role above), and pressed it is sunk */
   .node-head, .ly, .row-menu button, .cover-menu button, .tag-pop button, .dp-row, .tp-row { border-radius: var(--row-r); }
+  .node-head { gap: 6px; }   /* a folder nested in a well is narrow, so its name keeps room beside its buttons: Not synced and its + fit whole */
   .ly:hover { background: var(--inset); }
   .boards .board-row:active, .node-head:active, .pal:active, .ly:active { box-shadow: var(--inset-shadow); }
 
