@@ -9,7 +9,7 @@ export const KNOWN: Known[] = [
   // main action
   ...group('a main action button with a hover of its own', [
     ['chat | #mcSend | mc-send | Send', 'readable', [CL]],
-    ['chat | #mcSend | mc-send | Send', 'change'],
+    ['chat | #mcSend | mc-send | Send', 'change', [CL, LA]],
     ['plan | mcList |  | Do it', 'change'],
   ]),
   // danger
@@ -23,8 +23,8 @@ export const KNOWN: Known[] = [
     ['text font | fontPop | dp-font.dp-row.on | Figtree', 'readable', [LA]],
     ['text font | fontPop | dp-font.dp-row.on | Figtree', 'change', [DD, PN, LA]],
     ['note size | selbar | on.sz-m | AaMedium15', 'change', [DD, PN, LA]],
-    ['text type | selbar | on | Medium', 'change'],
-    ['box corners | selbar | on | 0', 'change'],
+    ['text type | selbar | on | Medium', 'change', [CL, LA]],
+    ['box corners | selbar | on | 0', 'change', [CL, LA]],
     ['settings | setTabs | on | General', 'readable', [LA]],
     ['settings | setTabs | on | General', 'change'],
     ['settings layout | setTabs | on | Layout', 'change'],

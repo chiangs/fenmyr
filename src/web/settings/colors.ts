@@ -51,6 +51,17 @@ export const colorOf = (k: string) => (k === 'bg' && boardBg()) || myColors()[k]
 
 // every variable a theme sets, which Follow Caelestia can set inline on <body> over it
 const THEME_VARS = [...Object.values(CSS_VARS), ...CARD_VAR_NAMES];
+// what a colour of the person's own for the accent sets on <body>, and what putting the theme's back takes off
+const OWN_ACCENT = [
+  '--pink-deep',
+  '--pink',
+  '--blush',
+  '--accent-text',
+  '--accent-mark',
+  '--accent-glow',
+  '--accent-dim',
+  '--on-accent',
+];
 
 export function applyColors() {
   const B = document.body.style,
@@ -76,12 +87,12 @@ export function applyColors() {
     B.setProperty('--blush', mixHex(mine.accent, modeName() === 'dark' ? t.panel : t.snow, 0.82));
     B.setProperty('--accent-text', over.accentText);
     B.setProperty('--accent-mark', over.accentMark);
+    B.setProperty('--accent-glow', over.accentGlow);
+    B.setProperty('--accent-dim', over.accentDim);
     B.setProperty('--on-accent', over.onAccent);
     if (warn) warn.hidden = over.reads;
   } else {
-    ['--pink-deep', '--pink', '--blush', '--accent-text', '--accent-mark', '--on-accent'].forEach(v => {
-      B.removeProperty(v);
-    });
+    for (const v of OWN_ACCENT) B.removeProperty(v);
     if (warn) warn.hidden = true;
   }
   // Follow Caelestia: the scheme's colours are on <body> over the theme's, and gone again when it is off

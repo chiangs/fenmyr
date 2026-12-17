@@ -17,6 +17,8 @@
   --accent-deep: #975a17;
   --accent-text: #a84f00;
   --accent-mark: #c66b00;
+  --accent-glow: #f2ae74;
+  --accent-dim: 10%;
   --accent-tint: #f4c592;
   --accent-wash: #f8dcbd;
   --accent-mid: #d88021;
@@ -93,6 +95,11 @@ body {
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
+  --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
+  --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
+  --action-lift: -4px -4px 10px var(--raise-hi), 5px 7px 16px var(--accent-shadow);
+  --action-label: var(--on-accent);
+  --lit-hover: color-mix(in oklab, var(--raised-fill) 60%, var(--lit-away));
 }
 body.dark {
   --ink: #f1ebe4;
@@ -112,6 +119,8 @@ body.dark {
   --accent-deep: #995c1a;
   --accent-text: #eb8d28;
   --accent-mark: #eb8d28;
+  --accent-glow: #f4b076;
+  --accent-dim: 10%;
   --accent-tint: #f5c694;
   --accent-wash: #f9ddbf;
   --accent-mid: #db8325;
@@ -145,6 +154,11 @@ body.dark {
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
+  --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
+  --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
+  --action-lift: -4px -4px 10px var(--raise-hi), 5px 7px 16px var(--accent-shadow);
+  --action-label: var(--on-accent);
+  --lit-hover: color-mix(in oklab, var(--raised-fill) 60%, var(--lit-away));
   --card-white: #3d362f;
   --card-white-ink: #eee8e0;
   --card-white-soft: #cbc4bd;
@@ -205,6 +219,8 @@ body.theme-midsummer {
   --accent-deep: #7f341b;
   --accent-text: #b34018;
   --accent-mark: #c4502a;
+  --accent-glow: #c5522d;
+  --accent-dim: 10%;
   --accent-tint: #e2a895;
   --accent-wash: #edcbbf;
   --accent-mid: #b64a27;
@@ -238,6 +254,11 @@ body.theme-midsummer {
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
+  --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
+  --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
+  --action-lift: -4px -4px 10px var(--raise-hi), 5px 7px 16px var(--accent-shadow);
+  --action-label: var(--on-accent);
+  --lit-hover: color-mix(in oklab, var(--raised-fill) 60%, var(--lit-away));
   --card-white: #ffffff;
   --card-white-ink: #24302a;
   --card-white-soft: #505955;
@@ -298,6 +319,8 @@ body.theme-clear {
   --accent-deep: #5a2800;
   --accent-text: #873a00;
   --accent-mark: #8a3d00;
+  --accent-glow: #8e430f;
+  --accent-dim: 10%;
   --accent-tint: #c59e80;
   --accent-wash: #dcc5b3;
   --accent-mid: #803900;
@@ -331,6 +354,11 @@ body.theme-clear {
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
+  --action-fill: initial;
+  --action-hover-fill: initial;
+  --action-lift: initial;
+  --action-label: initial;
+  --lit-hover: initial;
   --m-selbar-pill: rgb(from var(--ink) r g b / .14);
   --card-white: #ffffff;
   --card-white-ink: #14110e;
@@ -392,6 +420,8 @@ body.dark.theme-polar-night {
   --accent-deep: #48927d;
   --accent-text: #6fe0c0;
   --accent-mark: #6fe0c0;
+  --accent-glow: #a1ead3;
+  --accent-dim: 10%;
   --accent-tint: #b7f0e0;
   --accent-wash: #d4f6ec;
   --accent-mid: #67d0b3;
@@ -425,6 +455,11 @@ body.dark.theme-polar-night {
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
+  --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
+  --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
+  --action-lift: -4px -4px 10px var(--raise-hi), 5px 7px 16px var(--accent-shadow);
+  --action-label: var(--on-accent);
+  --lit-hover: color-mix(in oklab, var(--raised-fill) 60%, var(--lit-away));
   --card-white: #2b3644;
   --card-white-ink: #eef2f6;
   --card-white-soft: #c7ccd2;
@@ -485,6 +520,8 @@ body.theme-fog {
   --accent-deep: #975a17;
   --accent-text: #a84f00;
   --accent-mark: #c96e00;
+  --accent-glow: #f2ae74;
+  --accent-dim: 10%;
   --accent-tint: #f4c592;
   --accent-wash: #f8dcbd;
   --accent-mid: #d88021;
@@ -518,6 +555,11 @@ body.theme-fog {
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
+  --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
+  --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
+  --action-lift: -4px -4px 10px var(--raise-hi), 5px 7px 16px var(--accent-shadow);
+  --action-label: var(--on-accent);
+  --lit-hover: color-mix(in oklab, var(--raised-fill) 60%, var(--lit-away));
   --card-white: #fbfbfa;
   --card-white-ink: #3b342d;
   --card-white-soft: #615c56;
@@ -578,6 +620,8 @@ body.dark.theme-fog {
   --accent-deep: #975a17;
   --accent-text: #e88a24;
   --accent-mark: #e88a24;
+  --accent-glow: #f2ae74;
+  --accent-dim: 10%;
   --accent-tint: #f4c592;
   --accent-wash: #f8dcbd;
   --accent-mid: #d88021;
@@ -611,6 +655,11 @@ body.dark.theme-fog {
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
+  --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
+  --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
+  --action-lift: -4px -4px 10px var(--raise-hi), 5px 7px 16px var(--accent-shadow);
+  --action-label: var(--on-accent);
+  --lit-hover: color-mix(in oklab, var(--raised-fill) 60%, var(--lit-away));
   --card-white: #38332d;
   --card-white-ink: #eee8e0;
   --card-white-soft: #cac4bc;
@@ -671,6 +720,8 @@ body.dark.theme-lantern {
   --accent-deep: #a6762e;
   --accent-text: #ffb547;
   --accent-mark: #ffb547;
+  --accent-glow: #ffcc88;
+  --accent-dim: 10%;
   --accent-tint: #ffdaa3;
   --accent-wash: #ffe9c8;
   --accent-mid: #eda842;
@@ -704,6 +755,11 @@ body.dark.theme-lantern {
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
+  --action-fill: initial;
+  --action-hover-fill: initial;
+  --action-lift: initial;
+  --action-label: initial;
+  --lit-hover: initial;
   --card-white: #d9dde2;
   --card-white-ink: #101214;
   --card-white-soft: #383b3d;
@@ -750,7 +806,9 @@ body {
   --raised: var(--snow);
   --inset: color-mix(in oklab, var(--ink-faint) 8%, var(--surface));
   --action-bg: var(--ink);
-  --action-ink: var(--ink-inverse);
+  --action-ink: var(--action-label, var(--ink-inverse));
+  --accent-shadow: rgb(from var(--pink-deep) r g b / .35);
+  --lit-away: var(--snow);
   --m-bd-pick-select-option-bg: var(--snow);
   --m-bd-pick-select-option-ink: var(--ink);
   --m-bd-select-bg: color-mix(in oklab, var(--on-accent) 4%, var(--snow));
@@ -911,8 +969,10 @@ body {
   --m-ws-mid-shadow: inset 0 0 0 1px rgb(from var(--select) r g b / .15);
   --m-x-bg: rgb(from var(--shade) r g b / .08);
   --action-hover-bg: color-mix(in oklab, var(--action-bg) 80%, var(--action-ink));
-  --lit-bg: var(--blush);
-  --lit-hover-bg: color-mix(in oklab, var(--blush) 88%, var(--ink));
+  --action-paint: var(--action-fill, var(--action-bg));
+  --action-hover-paint: var(--action-hover-fill, var(--action-hover-bg));
+  --lit-bg: var(--raised-fill, var(--blush));
+  --lit-hover-bg: var(--lit-hover, color-mix(in oklab, var(--blush) 88%, var(--ink)));
   --ink-page: var(--ink);
   --ink-soft-page: var(--ink-soft);
   --anim-shadow-2: color-mix(in oklch, var(--accent-text) 44%, var(--accent-wash));
@@ -1070,7 +1130,9 @@ body.dark {
   --raised: var(--surface);
   --inset: var(--surface-2);
   --action-bg: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
-  --action-ink: var(--on-accent);
+  --action-ink: var(--action-label, var(--on-accent));
+  --accent-shadow: rgb(from var(--shade) r g b / .5);
+  --lit-away: var(--shade);
   --m-bd-pick-select-option-bg: var(--bd-bg);
   --m-bd-pick-select-option-ink: var(--bd-ink-2);
   --m-bd-select-bg: rgb(from var(--hilite) r g b / .08);
@@ -1336,6 +1398,11 @@ body:not(.dark):not(.theme-midsummer):not(.theme-clear):not(.theme-fog).glass-pa
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
+  --action-fill: initial;
+  --action-hover-fill: initial;
+  --action-lift: initial;
+  --action-label: initial;
+  --lit-hover: initial;
   --vitre-tint: 62%;
   --vitre-sheen-1: 24%;
   --vitre-sheen-2: 9%;
@@ -1350,6 +1417,11 @@ body.dark:not(.theme-polar-night):not(.theme-fog):not(.theme-lantern).glass-pane
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
+  --action-fill: initial;
+  --action-hover-fill: initial;
+  --action-lift: initial;
+  --action-label: initial;
+  --lit-hover: initial;
   --vitre-tint: 60%;
   --vitre-sheen-1: 4%;
   --vitre-sheen-2: 1%;
@@ -1364,6 +1436,11 @@ body.theme-midsummer.glass-panels {
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
+  --action-fill: initial;
+  --action-hover-fill: initial;
+  --action-lift: initial;
+  --action-label: initial;
+  --lit-hover: initial;
   --vitre-tint: 62%;
   --vitre-sheen-1: 24%;
   --vitre-sheen-2: 9%;
@@ -1381,6 +1458,11 @@ body.dark.theme-polar-night.glass-panels {
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
+  --action-fill: initial;
+  --action-hover-fill: initial;
+  --action-lift: initial;
+  --action-label: initial;
+  --lit-hover: initial;
   --vitre-tint: 60%;
   --vitre-sheen-1: 4%;
   --vitre-sheen-2: 1%;
@@ -1395,6 +1477,11 @@ body.theme-fog.glass-panels {
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
+  --action-fill: initial;
+  --action-hover-fill: initial;
+  --action-lift: initial;
+  --action-label: initial;
+  --lit-hover: initial;
   --vitre-tint: 62%;
   --vitre-sheen-1: 24%;
   --vitre-sheen-2: 9%;
@@ -1409,6 +1496,11 @@ body.dark.theme-fog.glass-panels {
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
+  --action-fill: initial;
+  --action-hover-fill: initial;
+  --action-lift: initial;
+  --action-label: initial;
+  --lit-hover: initial;
   --vitre-tint: 60%;
   --vitre-sheen-1: 4%;
   --vitre-sheen-2: 1%;

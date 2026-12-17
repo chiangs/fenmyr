@@ -84,7 +84,7 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
 }
 .selbar .sb-txt { padding: 0 11px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
 .selbar .sb-txt:hover { background: var(--blush); color: var(--ink); }
-.selbar .sb-txt.on { background: var(--action-bg); color: var(--action-ink); }
+.selbar .sb-txt.on { background: var(--action-paint); color: var(--action-ink); }
 .wires path.live { stroke: var(--select); stroke-dasharray: none; }
 .wires circle { fill: var(--ink-faint); }
 
@@ -330,7 +330,7 @@ html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width:
 .conn.on .dot { background: var(--mint-deep); box-shadow: 0 0 0 3px var(--mint); }
 .conn em { margin-left: auto; font: 600 10px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--mint-deep); font-style: normal; }
 .conn button { margin-left: auto; padding: 4px 10px; border: 1.5px solid var(--ink); border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 600 11px/1 var(--font); cursor: pointer; }
-.conn button:hover { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
+.conn button:hover { background: var(--action-paint); color: var(--action-ink); border-color: var(--action-bg); }
 .set-row > .conn { flex: none; padding: 0; }   /* a helper's state, just left of its switch */
 .set-row > label { flex: 1; margin: -10px 0; padding: 10px 0; cursor: pointer; }   /* the words still flip the switch, over the row's full height */
 /* buttons inside Myra's bubble */
@@ -386,8 +386,8 @@ html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width:
 .cp-quick button:hover { transform: scale(1.15); }
 .cp-acts { display: flex; gap: 8px; margin-top: 4px; }
 .cp-acts button { flex: 1; padding: 9px 10px; border-radius: var(--pill-r); corner-shape: squircle; border: 1.5px solid var(--ink); background: none; font: 600 12px/1 var(--font); cursor: pointer; }
-.cp-acts .solid { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
-.cp-acts .solid:not(.saved-ok):hover { background: var(--action-hover-bg); border-color: var(--action-hover-bg); }
+.cp-acts .solid { background: var(--action-paint); color: var(--action-ink); border-color: var(--action-bg); }
+.cp-acts .solid:not(.saved-ok):hover { background: var(--action-hover-paint); border-color: var(--action-hover-bg); }
 .cp-acts .saved-ok { background: var(--mint-deep); border-color: var(--mint-deep); }
 
 /* the tree in the left box: projects ▸ folders ▸ boards */
@@ -451,7 +451,7 @@ html.native .home-in { padding-top: 40px; }
 .home-head p { margin: 10px 0 0; font-size: 14px; color: var(--ink-soft); }
 .home-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .home-close { white-space: nowrap; padding: 11px 18px; border-radius: var(--pill-r); corner-shape: squircle; border: 1.5px solid var(--ink); background: none; font: 600 13px/1 var(--font); cursor: pointer; }
-.home-close:hover { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
+.home-close:hover { background: var(--action-paint); color: var(--action-ink); border-color: var(--action-bg); }
 .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 30px 26px; }
 .home-sec { grid-column: 1 / -1; margin-top: 18px; font: 700 10.5px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .tile { position: relative; background: var(--raised); border-radius: var(--pill-r); corner-shape: squircle; padding: 10px; cursor: pointer; box-shadow: 0 10px 30px rgba(var(--sh), calc(.12 * var(--sh-k))); transition: transform .25s cubic-bezier(.2, .9, .3, 1.3), box-shadow .25s, rotate .25s; }
@@ -696,8 +696,8 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .docview.wide { width: 100%; }
 .dv-bar { display: flex; align-items: center; gap: 8px; padding: 14px 16px; }
 html.native .dv-bar { padding-top: 14px; }
-.dv-back { padding: 9px 15px 9px 12px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--action-bg); color: var(--action-ink); font: 600 12.5px/1 var(--font); cursor: pointer; }
-.dv-back:hover { background: var(--action-hover-bg); }
+.dv-back { padding: 9px 15px 9px 12px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--action-paint); color: var(--action-ink); font: 600 12.5px/1 var(--font); cursor: pointer; }
+.dv-back:hover { background: var(--action-hover-paint); }
 .dv-where { flex: 1; min-width: 0; font: 600 12px/1 var(--font); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dv-btn { width: 34px; height: 34px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--surface-2); font: 500 17px/1 var(--font); color: var(--ink); cursor: pointer; }
 .dv-btn:hover { background: var(--blush); }
@@ -814,7 +814,7 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 .sb-sizes { display: flex; gap: 1px; padding: 0 2px; }
 .sb-sizes button { min-width: 30px; height: 34px; padding: 0 7px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; font: 700 11.5px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
 .sb-sizes button:hover { background: var(--blush); color: var(--ink); }
-.sb-sizes button.on { background: var(--action-bg); color: var(--action-ink); }
+.sb-sizes button.on { background: var(--action-paint); color: var(--action-ink); }
 
 /* bold / italic / underline / strikethrough, for the whole card's words */
 .card :is(.text, .note-body, .note-title, .checklist-title, li span) { text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
@@ -899,7 +899,7 @@ body.calm .tgl, body.calm .tgl::before, body.calm .tgl::after { transition: none
 .set-note { margin-top: 6px; font: 400 12.5px/1.5 var(--font); color: var(--ink-soft); }
 .set-link { border: 0; background: none; padding: 0; font: inherit; color: var(--select); text-decoration: underline; cursor: pointer; }
 .set-btn { flex: none; padding: 9px 15px; border-radius: var(--pill-r); corner-shape: squircle; border: 1.5px solid var(--ink); background: none; font: 600 12.5px/1 var(--font); cursor: pointer; }
-.set-btn:hover { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
+.set-btn:hover { background: var(--action-paint); color: var(--action-ink); border-color: var(--action-bg); }
 .set-about { display: flex; gap: 12px; align-items: center; }
 .set-about svg { width: 34px; height: 34px; flex: none; }
 .set-about b { font: 800 14px/1.3 var(--font); } .set-about small { display: block; font: 400 12.5px/1.45 var(--font); color: var(--ink-soft); }
@@ -920,8 +920,8 @@ body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img, .card.note .nmyra
 .memo-time { font: 600 11.5px/1 var(--font); color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .memo-live { width: 100%; height: 34px; display: block; }
 .memo-row { display: flex; align-items: center; gap: 10px; }
-.memo-play { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: var(--action-bg); color: var(--action-ink); font-size: 11px; cursor: pointer; display: grid; place-items: center; padding-left: 2px; }
-.memo-play:hover { background: var(--action-hover-bg); }
+.memo-play { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: var(--action-paint); color: var(--action-ink); font-size: 11px; cursor: pointer; display: grid; place-items: center; padding-left: 2px; }
+.memo-play:hover { background: var(--action-hover-paint); }
 .memo-play.on { padding-left: 0; }
 .memo-wave { flex: 1; height: 30px; display: flex; align-items: center; gap: 2px; cursor: pointer; }
 .memo-wave i { flex: 1; min-width: 2px; border-radius: 2px; background: var(--ink-faint); }
@@ -956,8 +956,8 @@ body:has(.modebar:hover) .ghost { visibility: hidden; }   /* pointing at a devic
 body.phone .dock .screenbar .sc-dev { height: 44px; padding: 0 8px; font-size: 13.5px; } body.phone .dock .screenbar .fb-b { width: 44px; height: 44px; }
 /* the phone's strip scrolls to reach Box, Text and Icon, and its × stays at the end, in view */
 body.phone .dock .screenbar #scX { position: sticky; right: 0; background: inherit; }
-.db-done { height: 38px; padding: 0 16px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--action-bg); color: var(--action-ink); font: 600 12.5px/1 var(--font); cursor: pointer; }
-.db-done:hover { background: var(--action-hover-bg); }
+.db-done { height: 38px; padding: 0 16px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--action-paint); color: var(--action-ink); font: 600 12.5px/1 var(--font); cursor: pointer; }
+.db-done:hover { background: var(--action-hover-paint); }
 .db-tool { width: 38px; height: 38px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; display: grid; place-items: center; cursor: pointer; color: var(--ink-soft); }
 .db-tool svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .db-tool:hover { background: var(--blush); color: var(--ink); }
@@ -1404,8 +1404,8 @@ body.dark .ob-dots i { background: var(--ob-line); }
 .ob-dots i.done { background: var(--accent-wash); }
 .ob-dots i.on { width: 22px; background: var(--accent-tint); }
 .ob-primary, .ob-ghost { padding: 11px 20px; border-radius: var(--pill-r); corner-shape: squircle; font: 700 14px/1 var(--font); cursor: pointer; border: 1.5px solid var(--ink); }
-.ob-primary { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
-.ob-primary:hover { background: var(--action-hover-bg); border-color: var(--action-hover-bg); }
+.ob-primary { background: var(--action-paint); color: var(--action-ink); border-color: var(--action-bg); }
+.ob-primary:hover { background: var(--action-hover-paint); border-color: var(--action-hover-bg); }
 .ob-ghost { background: none; color: var(--ink); border-color: transparent; }
 .ob-ghost:hover { background: var(--blush); }
 .ob-big { display: grid; gap: 8px; justify-items: center; margin: 4px 0 14px; }
@@ -1479,8 +1479,8 @@ body.dark .m-acts button.next { background: var(--chat-bg-10); border-color: var
 .set-start canvas { width: 34px; height: 30px; image-rendering: pixelated; flex: none; margin-top: -4px; }
 .set-start > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .set-start b { font: 700 14px/1.2 var(--font); color: var(--ink); } .set-start small { font: 500 12px/1.35 var(--font); color: var(--ink-soft); }
-.set-btn.hot { background: var(--action-bg); color: var(--action-ink); border-color: var(--action-bg); }
-body .set-btn.hot:hover:where(:not(:disabled)) { background: var(--action-hover-bg); border-color: var(--action-hover-bg); color: var(--action-ink); }
+.set-btn.hot { background: var(--action-paint); color: var(--action-ink); border-color: var(--action-bg); }
+body .set-btn.hot:hover:where(:not(:disabled)) { background: var(--action-hover-paint); border-color: var(--action-hover-bg); color: var(--action-ink); }
 @media (max-width: 560px) { .set-start { flex-wrap: wrap; } }
 .set-start > .set-btns { flex: none; display: grid; gap: 6px; }
 .set-start .set-btn { padding: 9px 16px; white-space: nowrap; }
@@ -1767,7 +1767,7 @@ body.phone .hub { display: grid; grid-template-columns: repeat(5, 1fr); align-it
 .hub button.on { color: var(--ink); background: var(--lit-bg); }
 .hub .hub-add { width: 58px; height: 58px; justify-self: center; margin-top: -26px; border-radius: 50%; background: var(--pink-deep); color: var(--on-accent); box-shadow: 0 10px 24px rgb(from var(--hub-shadow) r g b / .45), 0 0 0 5px rgb(from var(--hilite) r g b / .95); transition: transform .2s; }
 .hub .hub-add svg { width: 26px; height: 26px; }
-.hub .hub-add.on { background: var(--action-bg); color: var(--action-ink); transform: rotate(45deg); }
+.hub .hub-add.on { background: var(--action-paint); color: var(--action-ink); transform: rotate(45deg); }
 .hub canvas { width: 30px; height: 26px; image-rendering: pixelated; }
 .hub-n { position: absolute; top: 3px; right: calc(50% - 22px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 134px; corner-shape: squircle; background: var(--accent-soft); color: var(--on-accent-soft); font: 700 10px/17px var(--font); }
 .hub-n:empty { display: none; }
@@ -1959,7 +1959,7 @@ html.native .side { top: 18px; }
 .dt-a { display: grid; justify-items: center; gap: 1px; font: 700 15px/1 Georgia, serif; color: var(--action-bg); }
 .dt-a i { width: 15px; height: 3px; border-radius: 2px; background: var(--m-dt-a-bg); }
 
-.dt-myra { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-left: auto; padding: 0 12px 0 10px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--action-bg); color: var(--action-ink); font: 700 12.5px/1 var(--font); cursor: pointer; }
+.dt-myra { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-left: auto; padding: 0 12px 0 10px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: var(--action-paint); color: var(--action-ink); font: 700 12.5px/1 var(--font); cursor: pointer; }
 .dt-myra svg { width: 16px; height: 16px; }
 .dt-myra:hover, .dt-myra.open { background: var(--pink-deep); color: var(--on-accent); }
 
@@ -1997,8 +1997,8 @@ html.native .side { top: 18px; }
 .dp-ic svg { width: 19px; height: 19px; } .dp-ic:hover { background: var(--blush); color: var(--m-dv-hover-ink); } .dp-ic.on { background: var(--lit-bg); color: var(--ink); }
 /* link and Myra */
 .dp-link { display: flex; gap: 6px; margin: 2px; } .dp-link input { flex: 1; min-width: 0; }
-.dp-go { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 14px; corner-shape: squircle; background: var(--action-bg); color: var(--action-ink); font: 700 13px/1 var(--font); cursor: pointer; }
-.dp-go:hover { background: var(--action-hover-bg); }
+.dp-go { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 14px; corner-shape: squircle; background: var(--action-paint); color: var(--action-ink); font: 700 13px/1 var(--font); cursor: pointer; }
+.dp-go:hover { background: var(--action-hover-paint); }
 .dp-linkacts { display: flex; gap: 4px; } .dp-linkacts .dp-row { justify-content: center; }
 .dp-tip { margin: 4px 6px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 /* more */
@@ -2090,8 +2090,8 @@ position: absolute; z-index: 12; top: 16px; left: 50%; translate: -50% 0; displa
 .upbar button { border: 0; cursor: pointer; font: inherit; border-radius: var(--pill-r); corner-shape: squircle; }
 .ub-link { padding: 7px 10px; background: none; color: var(--m-ub-link-ink); text-decoration: underline; text-underline-offset: 3px; }
 .ub-link:hover { color: var(--ink); }
-.ub-go { padding: 8px 14px; background: var(--action-bg); color: var(--action-ink); font-weight: 700; }
-.ub-go:hover:not(:disabled) { background: var(--action-hover-bg); }
+.ub-go { padding: 8px 14px; background: var(--action-paint); color: var(--action-ink); font-weight: 700; }
+.ub-go:hover:not(:disabled) { background: var(--action-hover-paint); }
 .ub-go:disabled { opacity: .7; cursor: default; }
 .ub-x { width: 28px; height: 28px; background: none; color: var(--m-ub-link-ink); font-size: 17px; line-height: 1; }
 .ub-x:hover { background: var(--blush); color: var(--ink); }
@@ -2099,8 +2099,8 @@ position: absolute; z-index: 12; top: 16px; left: 50%; translate: -50% 0; displa
 body.clean .upbar, body.exporting .upbar, .stage.doc-open .upbar { display: none; }
 body.phone .upbar { top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: calc(100% - 24px); }
 body.phone .ub-link { display: none; }
-.ub-yes { padding: 8px 14px; background: var(--action-bg); color: var(--action-ink); font-weight: 700; }
-.ub-yes:hover { background: var(--action-hover-bg); }
+.ub-yes { padding: 8px 14px; background: var(--action-paint); color: var(--action-ink); font-weight: 700; }
+.ub-yes:hover { background: var(--action-hover-paint); }
 .upbar.ask .ub-text { margin-right: 10px; }
 .upbar.low { top: 84px; }
 html.native .upbar.low { top: 80px; }
@@ -2185,8 +2185,8 @@ body.dark .grid-shapes button { box-shadow: inset 0 0 0 1.5px var(--sh-bg-2); }
 .card.video.playing .vd-play { opacity: 0; pointer-events: none; }
 .vd-bar { flex: none; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--fill, var(--snow)); }
 .vd-bar button { border: 0; background: none; cursor: pointer; color: var(--ink); font: 600 12px/1 var(--font); }
-.vd-pp { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--action-bg) !important; color: var(--action-ink) !important; }
-.vd-pp:hover { background: var(--action-hover-bg) !important; }
+.vd-pp { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--action-paint) !important; color: var(--action-ink) !important; }
+.vd-pp:hover { background: var(--action-hover-paint) !important; }
 .vd-pp svg { width: 11px; height: 11px; fill: currentColor; margin-left: 2px; }
 .card.video.playing .vd-pp svg { display: none; } .card.video.playing .vd-pp::before { content: ""; width: 9px; height: 10px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; box-sizing: border-box; }
 .vd-prog { position: relative; flex: 1; height: 6px; border-radius: 134px; corner-shape: squircle; background: rgb(from var(--accent-deep) r g b / .14); cursor: pointer; }
@@ -2481,7 +2481,7 @@ body.dark .sb-popw.open > .sb-poptrig, body.dark .sb-sizelist button.on { backgr
 #selbar:not(.typing) .sb-typing { display: none; }
 .selbar .sb-sizes.sb-style { padding: 0 3px; gap: 0; }
 .selbar .sb-sizes.sb-style button { background: none; }
-.selbar .sb-sizes.sb-style button.on { background: var(--action-bg); color: var(--action-ink); }
+.selbar .sb-sizes.sb-style button.on { background: var(--action-paint); color: var(--action-ink); }
 .selbar > .sb-ic:hover, .selbar > .sb-g > .sb-ic:hover, .selbar .sb-poptrig:hover, .selbar .sb-tilt:hover, .selbar .sb-font:hover, .selbar .sb-txt:not(.on):hover { background: var(--blush); }
 .selbar .sb-ic:disabled, .selbar .sb-tilt:disabled { opacity: .35; cursor: default; }   /* e.g. the count, while the header is hidden, or the tilt of a locked card */
 .selbar > .sb-g > .sb-ic:disabled:hover { background: var(--pill); color: var(--ink-soft); }
@@ -2869,7 +2869,7 @@ body.myra-calm :is(#goo, .m-pill, #mPill).hopping, body.myra-calm #goo.hopping, 
 .selbar .sb-txt.on:hover,
 .sb-sizes button.on:hover,
 .hub .hub-add.on:hover,
-.selbar .sb-sizes.sb-style button.on:hover { background: var(--action-hover-bg); }
+.selbar .sb-sizes.sb-style button.on:hover { background: var(--action-hover-paint); }
 .sb-cases button.on:hover { background: var(--lit-hover-bg) !important; }
 /* the selection bar (and anything that opens from it, like dropdowns inside ···) sits above Myra's pill */
 .dock .selbar, .dock .modebar { position: relative; z-index: 6; } .dock .myra { z-index: 2; } .dock .selbar .sb-popw.open { z-index: 10; }
@@ -3638,3 +3638,44 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 .tp-chips i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / .18); }
 .tp-note { margin: 0; font: 500 12px/1.4 var(--font); color: var(--ink-soft); }
 .tp-note .set-btn { margin-left: 6px; }
+
+/* ---------- the raised look's roles (#1041) ----------
+   A theme that draws its surfaces raised (themes-css.ts says so in --surface-kind) lifts what is chosen out of the panel, sinks the
+   tool in hand into it, fills a main action from the accent and puts a count in the accent. These come last, so they win over the
+   rules above at the same weight, and each says only what a raised look adds: the fills are the roles' own tokens, which a raised
+   theme sets in themes-css.ts and every other look keeps as it was. */
+@container style(--surface-kind: raised) {
+  /* Lit, soft: a chosen or open control among quiet ones is a raised piece of the panel (--lit-bg is its colour here), its label the
+     accent's text colour at weight 700. The selection bar's strong chips (text, sizes, styles) are filled with the accent instead,
+     and its popover lists and the board font's list keep their dark wash in the dark looks (#853), so they are lifted in the light
+     ones only */
+  .board-row.on, .selbar button.on:not(.sb-txt, .sb-sizes button, .sb-style button, .sb-sizelist button, .sb-cases button),
+  .shapepick button.on, .sp-tabs button.on, .sc-dev.on, .db-tool.on, .hub button.on, .selbar .sb-ic.on,
+  .dt-b.on, .dp-row.on:not(.board-font .dp-row), .dp-ic.on, .cr-choice, .clash-mark, .selbar [data-sb="hidename"].on, .selbar [data-sb="hidehex"].on, .np-row.on,
+  #mcHist.on, .tag-pop button.on, .pc-menu button.on,
+  body:not(.dark) .sb-popw.open > .sb-poptrig, body:not(.dark) .sb-sizelist button.on, body:not(.dark) .sb-cases button.on,
+  body:not(.dark) .board-font .dp-row.on,
+  body:not(.dark) :is(.sb-pop-wwt, .sb-pop-warr) .sb-sizelist button.on { box-shadow: var(--raised-shadow-sm); color: var(--accent-text); font-weight: 700; }
+  #selbar .sb-ic.on { color: var(--accent-text); }
+
+  /* The tool in hand sinks into the toolbar instead, its icon in the accent's text colour, and the others stay flat */
+  .tools button.on { box-shadow: var(--inset-shadow); }
+  .tools button.on .ic, body:not(.phone) .tools.vitre button.on .ic { color: var(--accent-text); }
+
+  /* Main action: the accent's gradient (--action-paint) with a lift cast in the accent's own colour. A button that only takes the
+     fill when it is pointed at has no edge to draw over it either */
+  .set-btn.hot, .ob-primary, .cp-acts .solid, .dv-back, .db-done, .dt-myra, .dp-go, .ub-go, .ub-yes, .mc-send { box-shadow: var(--action-lift); }
+  .set-btn.hot, body .set-btn.hot:hover:where(:not(:disabled)), .ob-primary, .ob-primary:hover, .cp-acts .solid, .cp-acts .solid:not(.saved-ok):hover,
+  .conn button:hover, .home-close:hover, .set-btn:hover { border-color: transparent; }
+  .mc-send { background: var(--action-paint); color: var(--action-ink); }
+  .mc-send:hover { background: var(--action-hover-paint); }
+
+  /* Icon buttons in a panel's header are raised circles */
+  .mini { width: 30px; height: 30px; border-radius: 50%; corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+
+  /* Counts: Unsorted's is an accent badge, Layers' is the accent's text colour, and Zoom's percentage is bold accent text with no pill */
+  #tray .tray-head b { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; corner-shape: round; background: var(--action-paint); color: var(--action-ink); box-shadow: var(--action-lift); font: 800 13px/1 var(--font); }
+  body:not(.phone) .vitre .label .ly-count, .ly-count { color: var(--accent-text); font-weight: 700; }
+  button.zoom { width: auto; min-width: 64px; background: none; text-align: right; }
+  button.zoom, body:not(.phone) .vitre .zoom { color: var(--accent-text); font: 700 15px/1 var(--font); }
+}

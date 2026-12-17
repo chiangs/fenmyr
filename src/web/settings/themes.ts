@@ -28,6 +28,8 @@ export type Tokens = {
   accentDeep: string;
   accentText: string;
   accentMark: string;
+  accentGlow: string;
+  accentDim: string;
   accentTint: string;
   accentWash: string;
   accentMid: string;

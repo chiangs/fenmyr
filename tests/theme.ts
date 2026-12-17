@@ -85,7 +85,8 @@ const look = (page: Page) =>
       noteHidden: !!document.getElementById('themeNote')?.hidden,
       offered: !!sw && getComputedStyle(sw).display !== 'none',
       home: style('#homeBtn')?.backgroundColor,
-      rowOnRing: style('.board-row.on')?.boxShadow !== 'none',
+      // the ring is a 1.5 px line round the row; a raised look's lit row has a lifted shadow of its own, which is not one
+      rowOnRing: /0px 0px 0px 1\.5px/.test(style('.board-row.on')?.boxShadow ?? ''),
     };
   });
 const settle = () => new Promise(r => setTimeout(r, 800));

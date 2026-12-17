@@ -10,8 +10,14 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   '--inset': ['color-mix(in oklab, var(--ink-faint) 8%, var(--surface))', 'var(--surface-2)'],
   // the fill of the button that does a view's main thing
   '--action-bg': ['var(--ink)', 'color-mix(in oklab, var(--ink) 88%, var(--ink-soft))'],
-  // its label
-  '--action-ink': ['var(--ink-inverse)', 'var(--on-accent)'],
+  // its label, which a raised look sets to the accent's own label (--action-label, themes-css.ts)
+  '--action-ink': ['var(--action-label, var(--ink-inverse))', 'var(--action-label, var(--on-accent))'],
+  // the shade a main action casts in a raised look: the accent in a light one, black in a dark one, where the accent's glow
+  // would only look dirty
+  '--accent-shadow': ['rgb(from var(--pink-deep) r g b / .35)', 'rgb(from var(--shade) r g b / .5)'],
+  // what a chosen control moves toward under the pointer in a raised look: its label is the accent's text colour, so away
+  // from it, to white on a light panel and to black on a dark one
+  '--lit-away': ['var(--snow)', 'var(--shade)'],
   '--m-bd-pick-select-option-bg': ['var(--snow)', 'var(--bd-bg)'],
   '--m-bd-pick-select-option-ink': ['var(--ink)', 'var(--bd-ink-2)'],
   '--m-bd-select-bg': ['color-mix(in oklab, var(--on-accent) 4%, var(--snow))', 'rgb(from var(--hilite) r g b / .08)'],
