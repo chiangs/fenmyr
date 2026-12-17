@@ -241,7 +241,8 @@ try {
       await b.mouse.move(at.x + at.width / 2, at.y + 212, { steps: 8 });
       await b.mouse.up();
       await b.waitForFunction(() => (window.__fenmyr.curBoard()?.cards.find(x => x.id === 'n2')?.y ?? 0) > 200);
-      git(repoB, 'pull', '-q', '--ff-only');
+      // B's terminal reaches the stand-in GitHub as B's app does, since B's clone has GitHub's https address
+      git(repoB, '-c', `url.${githubDir}/.insteadOf=https://github.com/`, 'pull', '-q', '--ff-only');
       await b.evaluate(() => Reflect.get(window, '__openGate')());
       const both = async () => {
         const n1 = await card(b, 'n1'),
