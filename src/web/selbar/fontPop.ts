@@ -284,7 +284,11 @@ function defaultFontPop(btn: Element) {
     place: (p, r) => {
       p.style.zIndex = '120'; // above the Settings window
       p.style.left = `${Math.max(10, Math.min(innerWidth - 270, r.right - 260))}px`;
-      p.style.top = innerHeight - r.bottom > 340 ? `${r.bottom + 8}px` : `${Math.max(10, r.top - 8 - 330)}px`;
+      // under the button when the whole list fits there, else above it: the list is as tall as it is, not a guess of it
+      p.style.top =
+        innerHeight - r.bottom - 16 >= p.offsetHeight
+          ? `${r.bottom + 8}px`
+          : `${Math.max(10, r.top - 8 - p.offsetHeight)}px`;
     },
     defName: DOC_FONT,
     pick: f => {

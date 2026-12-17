@@ -63,12 +63,12 @@ for (const look of [
   { name: 'Clear', settings: { theme: 'light', lightTheme: 'clear' }, kind: 'solid' },
   {
     name: 'Clear with its glass on',
-    settings: { theme: 'light', lightTheme: 'clear', solidPanels: false },
+    settings: { theme: 'light', lightTheme: 'clear', glassPanels: true },
     kind: 'glass',
   },
   {
     name: 'Lantern with its glass on',
-    settings: { theme: 'dark', darkTheme: 'lantern', solidPanels: false },
+    settings: { theme: 'dark', darkTheme: 'lantern', glassPanels: true },
     kind: 'glass',
   },
   // a panel colour from Settings tints the panels of a frosted look, and has never tinted the heading
@@ -77,7 +77,7 @@ for (const look of [
     settings: {
       theme: 'light',
       lightTheme: 'clear',
-      solidPanels: false,
+      glassPanels: true,
       colors: { light: { panel: '#2a2420' }, dark: {} },
     },
     kind: 'glass',

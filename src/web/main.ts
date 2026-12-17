@@ -75,6 +75,7 @@ import { initAbout } from './settings/about.ts';
 import { initColours } from './settings/colors.ts';
 import { initCursor } from './settings/cursor.ts';
 import { initLicences } from './settings/licenses.ts';
+import { initPanelsChoice } from './settings/panelsChoice.ts';
 import { initSettings } from './settings/settings.ts';
 import { initWidgets } from './settings/widgets.ts';
 import { initPen } from './tools/draw.ts';
@@ -151,6 +152,7 @@ const STEPS: Step[] = [
   ['grid shape', initGridShape],
   ['cursor', initCursor],
   ['colours', initColours],
+  ['panels choice', initPanelsChoice],
   ['licences', initLicences],
   ['chat window', initChatWindow],
   ['chat', initChat],

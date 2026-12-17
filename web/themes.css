@@ -1288,8 +1288,8 @@ body.theme-clear:not(.no-straight),
 body.dark.theme-lantern:not(.no-straight) {
   --straight: 0;
 }
-body.theme-clear:not(.no-solid-panels),
-body.dark.theme-lantern:not(.no-solid-panels) {
+body.theme-clear:not(.glass-panels),
+body.dark.theme-lantern:not(.glass-panels) {
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
   --vitre-sheen-2: 0%;
@@ -1297,73 +1297,139 @@ body.dark.theme-lantern:not(.no-solid-panels) {
   --vitre-see-1: none;
   --vitre-see-2: none;
 }
+body:not(.dark):not(.theme-midsummer):not(.theme-clear):not(.theme-fog).glass-panels {
+  --raised-shadow: initial;
+  --raised-shadow-sm: initial;
+  --raised-fill: initial;
+  --vitre-tint: 62%;
+  --vitre-sheen-1: 24%;
+  --vitre-sheen-2: 9%;
+  --vitre-sheen-3: 5%;
+  --vitre-see-1: initial;
+  --vitre-see-2: initial;
+}
+body.dark:not(.theme-polar-night):not(.theme-fog):not(.theme-lantern).glass-panels {
+  --raised-shadow: initial;
+  --raised-shadow-sm: initial;
+  --raised-fill: initial;
+  --vitre-tint: 60%;
+  --vitre-sheen-1: 4%;
+  --vitre-sheen-2: 1%;
+  --vitre-sheen-3: 0%;
+  --vitre-see-1: initial;
+  --vitre-see-2: initial;
+}
+body.theme-midsummer.glass-panels {
+  --raised-shadow: initial;
+  --raised-shadow-sm: initial;
+  --raised-fill: initial;
+  --vitre-tint: 62%;
+  --vitre-sheen-1: 24%;
+  --vitre-sheen-2: 9%;
+  --vitre-sheen-3: 5%;
+  --vitre-see-1: initial;
+  --vitre-see-2: initial;
+}
+body.dark.theme-polar-night.glass-panels {
+  --raised-shadow: initial;
+  --raised-shadow-sm: initial;
+  --raised-fill: initial;
+  --vitre-tint: 60%;
+  --vitre-sheen-1: 4%;
+  --vitre-sheen-2: 1%;
+  --vitre-sheen-3: 0%;
+  --vitre-see-1: initial;
+  --vitre-see-2: initial;
+}
+body.theme-fog.glass-panels {
+  --raised-shadow: initial;
+  --raised-shadow-sm: initial;
+  --raised-fill: initial;
+  --vitre-tint: 62%;
+  --vitre-sheen-1: 24%;
+  --vitre-sheen-2: 9%;
+  --vitre-sheen-3: 5%;
+  --vitre-see-1: initial;
+  --vitre-see-2: initial;
+}
+body.dark.theme-fog.glass-panels {
+  --raised-shadow: initial;
+  --raised-shadow-sm: initial;
+  --raised-fill: initial;
+  --vitre-tint: 60%;
+  --vitre-sheen-1: 4%;
+  --vitre-sheen-2: 1%;
+  --vitre-sheen-3: 0%;
+  --vitre-see-1: initial;
+  --vitre-see-2: initial;
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-body:not(.dark):not(.theme-clear):not(.phone) .vitre::after,
-body.dark:not(.theme-lantern):not(.phone) .vitre::after,
-body:not(.dark).theme-midsummer:not(.phone) .vitre::after,
-body.dark.theme-polar-night:not(.phone) .vitre::after,
-body:not(.dark).theme-fog:not(.phone) .vitre::after,
-body.dark.theme-fog:not(.phone) .vitre::after,
-body:not(.dark):not(.theme-clear).phone .vitre,
-body.dark:not(.theme-lantern).phone .vitre,
-body:not(.dark).theme-midsummer.phone .vitre,
-body.dark.theme-polar-night.phone .vitre,
-body:not(.dark).theme-fog.phone .vitre,
-body.dark.theme-fog.phone .vitre,
-body:not(.dark):not(.theme-clear) .row-menu,
-body.dark:not(.theme-lantern) .row-menu,
-body:not(.dark).theme-midsummer .row-menu,
-body.dark.theme-polar-night .row-menu,
-body:not(.dark).theme-fog .row-menu,
-body.dark.theme-fog .row-menu,
-body:not(.dark):not(.theme-clear) .cpop,
-body.dark:not(.theme-lantern) .cpop,
-body:not(.dark).theme-midsummer .cpop,
-body.dark.theme-polar-night .cpop,
-body:not(.dark).theme-fog .cpop,
-body.dark.theme-fog .cpop,
-body:not(.dark):not(.theme-clear) .cover-menu,
-body.dark:not(.theme-lantern) .cover-menu,
-body:not(.dark).theme-midsummer .cover-menu,
-body.dark.theme-polar-night .cover-menu,
-body:not(.dark).theme-fog .cover-menu,
-body.dark.theme-fog .cover-menu,
-body:not(.dark):not(.theme-clear) .find-bar,
-body.dark:not(.theme-lantern) .find-bar,
-body:not(.dark).theme-midsummer .find-bar,
-body.dark.theme-polar-night .find-bar,
-body:not(.dark).theme-fog .find-bar,
-body.dark.theme-fog .find-bar,
-body:not(.dark):not(.theme-clear) .set-panel,
-body.dark:not(.theme-lantern) .set-panel,
-body:not(.dark).theme-midsummer .set-panel,
-body.dark.theme-polar-night .set-panel,
-body:not(.dark).theme-fog .set-panel,
-body.dark.theme-fog .set-panel,
-body:not(.dark):not(.theme-clear) .capture,
-body.dark:not(.theme-lantern) .capture,
-body:not(.dark).theme-midsummer .capture,
-body.dark.theme-polar-night .capture,
-body:not(.dark).theme-fog .capture,
-body.dark.theme-fog .capture,
-body:not(.dark):not(.theme-clear) .coach-card,
-body.dark:not(.theme-lantern) .coach-card,
-body:not(.dark).theme-midsummer .coach-card,
-body.dark.theme-polar-night .coach-card,
-body:not(.dark).theme-fog .coach-card,
-body.dark.theme-fog .coach-card,
-body:not(.dark):not(.theme-clear) .ob-panel,
-body.dark:not(.theme-lantern) .ob-panel,
-body:not(.dark).theme-midsummer .ob-panel,
-body.dark.theme-polar-night .ob-panel,
-body:not(.dark).theme-fog .ob-panel,
-body.dark.theme-fog .ob-panel,
-body:not(.dark):not(.theme-clear) .clash-review,
-body.dark:not(.theme-lantern) .clash-review,
-body:not(.dark).theme-midsummer .clash-review,
-body.dark.theme-polar-night .clash-review,
-body:not(.dark).theme-fog .clash-review,
-body.dark.theme-fog .clash-review {
+body:not(.dark):not(.theme-clear):not(.glass-panels):not(.phone) .vitre::after,
+body.dark:not(.theme-lantern):not(.glass-panels):not(.phone) .vitre::after,
+body:not(.dark).theme-midsummer:not(.glass-panels):not(.phone) .vitre::after,
+body.dark.theme-polar-night:not(.glass-panels):not(.phone) .vitre::after,
+body:not(.dark).theme-fog:not(.glass-panels):not(.phone) .vitre::after,
+body.dark.theme-fog:not(.glass-panels):not(.phone) .vitre::after,
+body:not(.dark):not(.theme-clear):not(.glass-panels).phone .vitre,
+body.dark:not(.theme-lantern):not(.glass-panels).phone .vitre,
+body:not(.dark).theme-midsummer:not(.glass-panels).phone .vitre,
+body.dark.theme-polar-night:not(.glass-panels).phone .vitre,
+body:not(.dark).theme-fog:not(.glass-panels).phone .vitre,
+body.dark.theme-fog:not(.glass-panels).phone .vitre,
+body:not(.dark):not(.theme-clear):not(.glass-panels) .row-menu,
+body.dark:not(.theme-lantern):not(.glass-panels) .row-menu,
+body:not(.dark).theme-midsummer:not(.glass-panels) .row-menu,
+body.dark.theme-polar-night:not(.glass-panels) .row-menu,
+body:not(.dark).theme-fog:not(.glass-panels) .row-menu,
+body.dark.theme-fog:not(.glass-panels) .row-menu,
+body:not(.dark):not(.theme-clear):not(.glass-panels) .cpop,
+body.dark:not(.theme-lantern):not(.glass-panels) .cpop,
+body:not(.dark).theme-midsummer:not(.glass-panels) .cpop,
+body.dark.theme-polar-night:not(.glass-panels) .cpop,
+body:not(.dark).theme-fog:not(.glass-panels) .cpop,
+body.dark.theme-fog:not(.glass-panels) .cpop,
+body:not(.dark):not(.theme-clear):not(.glass-panels) .cover-menu,
+body.dark:not(.theme-lantern):not(.glass-panels) .cover-menu,
+body:not(.dark).theme-midsummer:not(.glass-panels) .cover-menu,
+body.dark.theme-polar-night:not(.glass-panels) .cover-menu,
+body:not(.dark).theme-fog:not(.glass-panels) .cover-menu,
+body.dark.theme-fog:not(.glass-panels) .cover-menu,
+body:not(.dark):not(.theme-clear):not(.glass-panels) .find-bar,
+body.dark:not(.theme-lantern):not(.glass-panels) .find-bar,
+body:not(.dark).theme-midsummer:not(.glass-panels) .find-bar,
+body.dark.theme-polar-night:not(.glass-panels) .find-bar,
+body:not(.dark).theme-fog:not(.glass-panels) .find-bar,
+body.dark.theme-fog:not(.glass-panels) .find-bar,
+body:not(.dark):not(.theme-clear):not(.glass-panels) .set-panel,
+body.dark:not(.theme-lantern):not(.glass-panels) .set-panel,
+body:not(.dark).theme-midsummer:not(.glass-panels) .set-panel,
+body.dark.theme-polar-night:not(.glass-panels) .set-panel,
+body:not(.dark).theme-fog:not(.glass-panels) .set-panel,
+body.dark.theme-fog:not(.glass-panels) .set-panel,
+body:not(.dark):not(.theme-clear):not(.glass-panels) .capture,
+body.dark:not(.theme-lantern):not(.glass-panels) .capture,
+body:not(.dark).theme-midsummer:not(.glass-panels) .capture,
+body.dark.theme-polar-night:not(.glass-panels) .capture,
+body:not(.dark).theme-fog:not(.glass-panels) .capture,
+body.dark.theme-fog:not(.glass-panels) .capture,
+body:not(.dark):not(.theme-clear):not(.glass-panels) .coach-card,
+body.dark:not(.theme-lantern):not(.glass-panels) .coach-card,
+body:not(.dark).theme-midsummer:not(.glass-panels) .coach-card,
+body.dark.theme-polar-night:not(.glass-panels) .coach-card,
+body:not(.dark).theme-fog:not(.glass-panels) .coach-card,
+body.dark.theme-fog:not(.glass-panels) .coach-card,
+body:not(.dark):not(.theme-clear):not(.glass-panels) .ob-panel,
+body.dark:not(.theme-lantern):not(.glass-panels) .ob-panel,
+body:not(.dark).theme-midsummer:not(.glass-panels) .ob-panel,
+body.dark.theme-polar-night:not(.glass-panels) .ob-panel,
+body:not(.dark).theme-fog:not(.glass-panels) .ob-panel,
+body.dark.theme-fog:not(.glass-panels) .ob-panel,
+body:not(.dark):not(.theme-clear):not(.glass-panels) .clash-review,
+body.dark:not(.theme-lantern):not(.glass-panels) .clash-review,
+body:not(.dark).theme-midsummer:not(.glass-panels) .clash-review,
+body.dark.theme-polar-night:not(.glass-panels) .clash-review,
+body:not(.dark).theme-fog:not(.glass-panels) .clash-review,
+body.dark.theme-fog:not(.glass-panels) .clash-review {
   outline: 1px solid var(--border);
   outline-offset: -1px;
 }
