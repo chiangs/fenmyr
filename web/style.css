@@ -3858,8 +3858,10 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
      corner was before the look went round), and a small menu that holds only cells is that radius and its own padding round it */
   .tools button, .shapepick button, .sp-grid button, .piece-pick .pk-cell, .piece-pick .pk-icon { border-radius: var(--cell-r); }
   .shapepick { border-radius: calc(var(--cell-r) + 6px); }
-  .tools { padding: var(--well-pad); border-radius: calc(var(--cell-r) + var(--well-pad)); }   /* the toolbar holds only cells, so it is concentric with them like the shape picker, on a well's padding */
-  .tools .tb-start::before { width: calc(var(--tools-w) - 2 * var(--well-pad)); }   /* the row's rule spans the cells, inside the padding */
+  /* the toolbar holds only cells, so it is concentric with them like the shape picker: their radius plus its padding. 8 px, the
+     height it had, since a taller toolbar leaves a new prototype's welcome cards too small to read (tests/welcomeFit.ts) */
+  .tools { --tools-pad: 8px; padding: var(--tools-pad); border-radius: calc(var(--cell-r) + var(--tools-pad)); }
+  .tools .tb-start::before { width: calc(var(--tools-w) - 2 * var(--tools-pad)); }   /* the row's rule spans the cells, inside the padding */
 
   /* Icon buttons are circles, and one line of words is a pill */
   .selbar > button, .selbar > .sb-popw > button, .selbar > .sb-sizes, .selbar .sb-sizes > button, .set-btn, .pal i,

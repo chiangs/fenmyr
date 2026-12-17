@@ -130,12 +130,13 @@ for (const look of LOOKS) {
           ['#side > .box', '#tray', '.box[data-box="layers"]', '.box[data-box="colors"]', '#tools'].map(sel => {
             const el = document.querySelector(sel);
             if (!el) throw new Error(`no ${sel}`);
-            return { sel, radius: Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) };
+            const cs = getComputedStyle(el);
+            return { sel, radius: Number.parseFloat(cs.borderTopLeftRadius), pad: Number.parseFloat(cs.paddingTop) };
           }),
         );
         for (const p of panels) {
-          // the toolbar holds only cells, so it is concentric with them: their radius and the well's padding round them
-          const want = p.sel === '#tools' ? t.cell + t.pad : t.panel;
+          // the toolbar holds only cells, so it is concentric with them: their radius plus its own padding
+          const want = p.sel === '#tools' ? t.cell + p.pad : t.panel;
           assert.strictEqual(p.radius, want, p.sel);
         }
         await page.locator('#boards .board-row').first().click({ button: 'right' });

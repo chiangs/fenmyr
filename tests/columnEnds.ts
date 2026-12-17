@@ -82,6 +82,8 @@ async function seen(page: Page, id: string): Promise<Seen> {
     const shown = hints?.checkVisibility() ? hints : null;
     const k = shown ? rect(shown) : null;
     const s = getComputedStyle(col);
+    const hintsUnder: string[] = [],
+      hintsOnTop: string[] = [];
     const out = {
       panels: panels.map(p => p.dataset.box || p.id),
       scrolls: col.scrollHeight > col.clientHeight,
@@ -101,8 +103,8 @@ async function seen(page: Page, id: string): Promise<Seen> {
             inside: hints.parentElement === col,
           }
         : null,
-      hintsUnder: [] as string[],
-      hintsOnTop: [] as string[],
+      hintsUnder,
+      hintsOnTop,
       lastEdge: rect(last).bottom,
     };
     if (k)
@@ -113,9 +115,9 @@ async function seen(page: Page, id: string): Promise<Seen> {
           left = Math.max(r.left, k.left),
           right = Math.min(r.right, k.right);
         if (bottom - top < 4 || right - left < 4) continue;
-        out.hintsUnder.push(p.dataset.box || p.id);
+        hintsUnder.push(p.dataset.box || p.id);
         if (document.elementFromPoint((left + right) / 2, (top + bottom) / 2)?.closest('#keys'))
-          out.hintsOnTop.push(p.dataset.box || p.id);
+          hintsOnTop.push(p.dataset.box || p.id);
       }
     // with nothing to scroll, every panel is in the window as it stands
     col.scrollTop = 0;
