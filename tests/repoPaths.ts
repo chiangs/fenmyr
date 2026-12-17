@@ -24,7 +24,7 @@ const SRC = path.resolve(import.meta.dirname, '../src'),
 const PATHS = [
   /(['"`])prototypes\/[^\s'"`]*\1/,
   /\bjoin\([^;\n]*(['"`])prototypes\1/,
-  /(['"`])fenmyr\/(boards|media|project\.json)\b/,
+  /(['"`])fenmyr\/(boards|media|project\.json|\.gitattributes)\b/,
   /\bjoin\([^;\n]*(['"`])fenmyr\1\s*,\s*(['"`])(boards|media|project\.json)\2/,
 ];
 

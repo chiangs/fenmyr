@@ -63,6 +63,8 @@ echo "$@" >> "${data}/gh.log"
 case "$1 $2" in
 "auth status") echo '{"hosts":{}}';;
 "auth login") echo "! First copy your one-time code: ABCD-1234";;
+"api user/repos"*) echo '[{"owner":"fuzz","name":"fuzz","private":true}]';;
+"repo clone") git init -q "$4";;
 *) echo "gh: this is a stand-in" >&2; exit 1;;
 esac
 `;
@@ -166,6 +168,8 @@ export async function startWorld(opNames: string[]) {
     fromRoot: repo,
     toRoot: other,
     'ghRepoCreate.path': other,
+    // a new folder, which a clone may be made in, once
+    'ghRepoClone.path': path.join(data, 'fuzz-clone'),
     dir,
     scope: { kind: 'prototype', dir },
     file: 'src/App.tsx',

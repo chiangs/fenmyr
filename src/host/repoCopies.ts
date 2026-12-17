@@ -1,5 +1,6 @@
 // What a linked project's repo holds besides its boards (#518): fenmyr/project.json, which says how the boards sit and
-// which left, and the pictures in fenmyr/media/, which only the repo's boards keep there. The boards themselves are
+// which left, fenmyr/.gitattributes, which keeps git from changing their line endings, and the pictures in fenmyr/media/,
+// which only the repo's boards keep there. The boards themselves are
 // written where they live (boardHome.ts). Nothing here commits or pushes, and a repo folder that is missing or can't be
 // written is logged and left for the next change.
 import fs from 'node:fs';
@@ -17,6 +18,7 @@ import { readAt } from './repoReadAt.ts';
 import { isRecord, readJSONKeeping } from './util.ts';
 
 type Gone = ProjectFile['gone'];
+const ATTRIBUTES = '* -text\n';
 type Why = Gone[string];
 type Placed = { id: string; folder: string | null; parent: string | null };
 
@@ -72,6 +74,8 @@ function projectInStep(project: Project, root: string, lib: Library, boards: rea
     else delete gone[id];
   }
   for (const b of kept) delete gone[b.id];
+  // a clone on a system that changes line endings, as Windows' git does by default, would otherwise see every board changed
+  write(path.join(root, BOARD_HOME.attributes), ATTRIBUTES);
   if (!kept.length && !Object.keys(gone).length && !fs.existsSync(file)) return;
   const mine = projectFile(lib, project, gone);
   write(file, `${JSON.stringify(read ? mine : keepingOthers(root, mine, lib), null, 2)}\n`);

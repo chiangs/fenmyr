@@ -14,6 +14,7 @@ const STATUS = 2 * GIT; // git.status: the repo's root, then four reads side by 
 const REMOTE = 120; // git.ts: a push or a pull
 const FETCH = 60; // git.ts: a fetch
 const GH = 30; // gh.ts: one gh call, such as the sign-in it reads for an account
+const CLONE = 600; // gh.ts cloneRepo: a repo with many pictures, on a slow line
 const INCOMING = 10 * GIT; // repoRead.ts incoming: ten git calls at most, every board read in one
 const ASIDE = 3 * GIT; // repoRead.ts boardsAside: the boards set aside around git, then put back
 const UPDATE_FETCH = 40; // update.ts: the fetch that looks for a newer version
@@ -121,6 +122,9 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   ghSetupGit: after(GH),
   ghRepoCreate: after(GH + 60 + GH + 60 + 2 * GIT),
   ghRepoVisibility: after(GH + GH),
+  ghRepoList: after(GH + GH), // the account's sign-in, then GitHub's list
+  ghRepoClone: after(GH + CLONE + GIT + STATUS), // the sign-in, the clone, origin set to https, then what git says
+  repoSuggest: LOCAL, // a few folders read on this computer
   packageManager: LOCAL,
 
   // a prototype's folder in its repo: each starts with the git call that finds the repo
