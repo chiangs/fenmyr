@@ -1,4 +1,6 @@
 {
+  "project-git-kept-aside": "New state: the git bar says a pull’s boards couldn’t all be put back and are kept in Fenmyr’s folder, with Show folder, on a line of its own under the branch. The base has no such line.",
+  "project-git-dark-kept-aside": "New state: the git bar says a pull’s boards couldn’t all be put back and are kept in Fenmyr’s folder, with Show folder, on a line of its own under the branch. The base has no such line.",
   "project-git-repo-tip": "A linked project now has its Not synced folder, drawn first in the project in the board list, so the list has one more row above Prototypes and what follows moves down. The base has no Not synced.",
   "project-git-dark-repo-tip": "A linked project now has its Not synced folder, drawn first in the project in the board list, so the list has one more row above Prototypes and what follows moves down. The base has no Not synced.",
   "guides-board": "A linked project now has its Not synced folder, drawn first in the project in the board list, so the list has one more row above Prototypes and what follows moves down. The base has no Not synced.",
