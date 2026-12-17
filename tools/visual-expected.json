@@ -38,5 +38,13 @@
   "link-dark-start": "New state. The Repo dialog's first screen offers the suggested folder ~/fenmyr-projects/<name> with Use this folder, Choose another folder beside it, how many boards go in the repo, and Get it from GitHub for a project made on another computer. The base has only Choose a folder. In dark.",
   "link-dark-github": "New state. Get it from GitHub lists the account's repos, each marked Private or Public. The base has no such screen. In dark.",
   "link-dark-public": "New state. Before boards go to a GitHub repo that is public, the dialog asks once, saying how many boards go there and that Not synced stays on this computer. The base has no such screen. In dark.",
-  "link-dark-gone": "New state. The screen for a repo folder that is gone also offers Get it from GitHub. The base offers Unlink and Choose a folder only. In dark."
+  "link-dark-gone": "New state. The screen for a repo folder that is gone also offers Get it from GitHub. The base offers Unlink and Choose a folder only. In dark.",
+  "leave-delete": "New state: the question before deleting a linked project with nothing to push says its boards move to the trash and everything else in its repo folder stays. The base says it can’t be undone and that its code moves to the trash.",
+  "leave-delete-unpushed": "New state: the question before deleting a linked project whose work isn’t pushed yet names the changed files not pushed and offers Push first beside Delete and Cancel. The base has neither.",
+  "leave-unlink": "New state: the Repo dialog's question before unlinking says the project's boards move back to Fenmyr’s folder and the prototypes’ code stays in its folder. The base says nothing is deleted and the files stay.",
+  "leave-public": "New state: the commit question of a project whose GitHub repo is public says so once, before the boards joining the repo for the first time. The base has no such line.",
+  "leave-dark-delete": "New state: the question before deleting a linked project with nothing to push says its boards move to the trash and everything else in its repo folder stays. The base says it can’t be undone and that its code moves to the trash.",
+  "leave-dark-delete-unpushed": "New state: the question before deleting a linked project whose work isn’t pushed yet names the changed files not pushed and offers Push first beside Delete and Cancel. The base has neither.",
+  "leave-dark-unlink": "New state: the Repo dialog's question before unlinking says the project's boards move back to Fenmyr’s folder and the prototypes’ code stays in its folder. The base says nothing is deleted and the files stay.",
+  "leave-dark-public": "New state: the commit question of a project whose GitHub repo is public says so once, before the boards joining the repo for the first time. The base has no such line."
 }

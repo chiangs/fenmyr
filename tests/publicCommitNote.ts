@@ -80,18 +80,30 @@ const times = (words: string, line: string) => words.split(line).length - 1;
 
 const c = checks();
 try {
-  await c.check('a public repo is named once, before the boards joining it', async () => {
+  await c.check('a commit with no board joining for the first time has no note', async () => {
     await save('plan', 'openf');
+    git(repos.open, 'add', '-A');
+    git(repos.open, 'commit', '-qm', 'plan, committed outside Fenmyr');
+    await page.evaluate(async () => {
+      await window.Fenmyr.save({ id: 'plan', name: 'plan again', folder: 'openf', cards: [], wires: [], tray: [] });
+    });
+    const words = await ask('open');
+    assert.match(words, /Changed: “plan again”\./);
+    assert.strictEqual(times(words, PUBLIC), 0, words);
+  });
+
+  await c.check('a public repo is named once, before the boards joining it', async () => {
+    await save('list', 'openf');
     const words = await ask('open');
     assert.strictEqual(times(words, PUBLIC), 1, words);
-    assert.ok(words.indexOf(PUBLIC) < words.indexOf('Joining the repo: “plan”.'), words);
+    assert.ok(words.indexOf(PUBLIC) < words.indexOf('Joining the repo: “list”.'), words);
     await commit();
   });
 
   await c.check('it isn’t said again for boards joining later', async () => {
-    await save('list', 'openf');
+    await save('more', 'openf');
     const words = await ask('open');
-    assert.match(words, /Joining the repo: “list”\./);
+    assert.match(words, /Joining the repo: “more”\./);
     assert.strictEqual(times(words, PUBLIC), 0, words);
   });
 
