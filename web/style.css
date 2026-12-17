@@ -3944,12 +3944,8 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
      to the board between its panels, so a bar on it could not be dragged */
   .side { scrollbar-width: none; }
 
-  /* The shortcut hints stay at the bottom left of the window, and the left column's box ends at their top, so nothing it paints,
-     a panel scrolled under its end included, lies over them. They are 191 px tall, 14 px up, so their top is 205 px from the
-     bottom, and the box reaches --room - 20 px past its bottom inset (the margin of .side above). Its last panel ends the room
-     kept for its shade above them. tests/columnEnds.ts holds both, so a change to the hints' height fails there. The × is the
-     hints' own soft ink, so it can be seen */
-  @media (min-height: 801px) { body:has(.keys:not(.hide)) #side { bottom: calc(205px + var(--room) - 20px); } }
+  /* The shortcut hints stay at the bottom left of the window, under the left column, which runs to the window's bottom like the
+     right one: a panel that reaches them is drawn over them. The × is the hints' own soft ink, so it can be seen */
   .keys button { color: var(--ink-soft); }
 
   /* Settings and the chat fill their panel, so the bar would sit against its edge: they keep a well's padding clear of it, and the

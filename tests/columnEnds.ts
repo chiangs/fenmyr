@@ -1,13 +1,11 @@
-// A column of panels is never cut off at its end (#1041). The shortcut hints stay fixed at the bottom left of the window, and in a
-// raised look the left column ends where they start, so nothing it draws lies over them; with the hints hidden, or
-// in a window too short to show them, it runs to the bottom of the window. A column whose panels do not fit scrolls by the wheel,
-// with no bar, since it lets a press through to the board and a bar on it could not be dragged.
+// A column of panels is never cut off at its end (#1041). In a raised look both columns run to the bottom of the window, and the
+// shortcut hints stay fixed at its bottom left, under the left one, so a panel that reaches them is drawn over them. A column whose
+// panels do not fit scrolls by the wheel, with no bar, since it lets a press through to the board and a bar on it could not be dragged.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
 import { type Board, launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
-import { tokens } from './support/patternKit.ts';
 import { still } from './support/settled.ts';
 
 const board: Board = {
@@ -36,7 +34,9 @@ type Seen = {
   box: { top: number; bottom: number };
   fits: boolean;
   keys: { shown: boolean; top: number; bottom: number; left: number; inside: boolean } | null;
-  hintsOver: string[];
+  // the panels that lie over the hints, scrolled to the column's end, and those of them the hints are drawn over
+  hintsUnder: string[];
+  hintsOnTop: string[];
   lastEdge: number;
 };
 
@@ -101,11 +101,22 @@ async function seen(page: Page, id: string): Promise<Seen> {
             inside: hints.parentElement === col,
           }
         : null,
-      hintsOver: k
-        ? panels.filter(p => rect(p).bottom > k.top && rect(p).top < k.bottom).map(p => p.dataset.box || p.id)
-        : [],
+      hintsUnder: [] as string[],
+      hintsOnTop: [] as string[],
       lastEdge: rect(last).bottom,
     };
+    if (k)
+      for (const p of panels) {
+        const r = rect(p),
+          top = Math.max(r.top, k.top),
+          bottom = Math.min(r.bottom, k.bottom),
+          left = Math.max(r.left, k.left),
+          right = Math.min(r.right, k.right);
+        if (bottom - top < 4 || right - left < 4) continue;
+        out.hintsUnder.push(p.dataset.box || p.id);
+        if (document.elementFromPoint((left + right) / 2, (top + bottom) / 2)?.closest('#keys'))
+          out.hintsOnTop.push(p.dataset.box || p.id);
+      }
     // with nothing to scroll, every panel is in the window as it stands
     col.scrollTop = 0;
     out.fits = !out.scrolls && all.every(p => rect(p).top >= 0 && rect(p).bottom <= innerHeight);
@@ -115,9 +126,16 @@ async function seen(page: Page, id: string): Promise<Seen> {
 
 const c = checks();
 
-for (const [name, layout, pick] of [
-  ['Board colours last on the left', { left: ['layers', 'colors'], right: ['tray', 'zoom'] }, 'colors'],
-  ['Zoom last on the left, after Board colours', { left: ['layers', 'colors', 'zoom'], right: ['tray'] }, 'colors'],
+for (const [name, layout, pick, reaches] of [
+  ['Board colours last on the left', { left: ['layers', 'colors'], right: ['tray', 'zoom'] }, 'colors', false],
+  [
+    'Zoom last on the left, after Board colours',
+    { left: ['layers', 'colors', 'zoom'], right: ['tray'] },
+    'colors',
+    false,
+  ],
+  // long enough to reach the hints, so a panel lies over them
+  ['Unsorted on the left too', { left: ['layers', 'tray', 'colors'], right: ['zoom'] }, 'colors', true],
 ] as const) {
   const l = await launch({
     boards: [board],
@@ -127,7 +145,6 @@ for (const [name, layout, pick] of [
   const { page } = l;
   try {
     await installPaint(page);
-    const t = await tokens(page);
     const size = async (h: number) => {
       await l.app.evaluate(({ BrowserWindow }, height) => BrowserWindow.getAllWindows()[0]?.setSize(1440, height), h);
       await still(page);
@@ -154,9 +171,7 @@ for (const [name, layout, pick] of [
             await fold(folded);
             for (const col of ['side', 'sideR']) {
               const s = await seen(page, col);
-              // the left column stops above the hints while they show (the next check), and otherwise runs to the window's bottom
-              if (!(col === 'side' && s.keys?.shown))
-                assert.ok(s.boxBottom >= s.vh, `#${col} runs to the bottom of the window: ${s.boxBottom} of ${s.vh}`);
+              assert.ok(s.boxBottom >= s.vh, `#${col} runs to the bottom of the window: ${s.boxBottom} of ${s.vh}`);
               assert.ok(
                 s.last.bottom <= s.vh,
                 `#${col}: the last panel (${s.panels.at(-1)}) ends in the window: ${s.last.bottom} of ${s.vh}`,
@@ -179,7 +194,7 @@ for (const [name, layout, pick] of [
         );
 
         await c.check(
-          `${where}: the hints stay at the bottom left of the window, a gap under the left column's last panel`,
+          `${where}: the hints stay at the bottom left of the window, under the left column's panels`,
           async () => {
             await size(h);
             await fold(folded);
@@ -195,13 +210,13 @@ for (const [name, layout, pick] of [
               [22, 14],
               'they sit at the bottom left of the window, where they always have',
             );
-            // the column's box ends at their top, so a panel scrolled under its end is never drawn over them, and its last panel
-            // keeps the room for its shade above them (the first check)
-            assert.ok(
-              s.box.bottom <= s.keys.top + 0.5 && s.box.bottom >= s.keys.top - 0.5,
-              `the left column ends where the hints start: ${s.box.bottom} and ${s.keys.top}`,
-            );
-            assert.deepStrictEqual(s.hintsOver, [], 'and no panel lies over them');
+            // the column runs to the window's bottom (the first check), so a panel that reaches the hints is drawn over them
+            assert.deepStrictEqual(s.hintsOnTop, [], `a panel that reaches them is drawn over them: ${s.hintsUnder}`);
+            if (reaches && !folded)
+              assert.ok(
+                s.hintsUnder.length > 0,
+                `this column is long enough to reach them: ${s.last.bottom} and ${s.keys.top}`,
+              );
             assert.ok(
               s.panels.at(-1) === (layout.left.at(-1) ?? ''),
               `the last panel is ${layout.left.at(-1)}: ${s.panels}`,
