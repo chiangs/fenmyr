@@ -13,8 +13,8 @@ import { isRecord, jsonSafe, readJSON, readJSONKeeping, writeAtomic } from './ut
 
 export type Library = ReturnType<typeof parseLibrary>;
 
-// a file's size and time, or '' when it isn't there: the same stamp means the same file
-const stamp = (file: string) => {
+/** A file's size and time, or '' when it isn't there: the same stamp means the same file. */
+export const stamp = (file: string) => {
   try {
     const s = fs.statSync(file);
     return `${s.mtimeMs}:${s.size}`;
@@ -66,6 +66,10 @@ const idOf = (file: string) => path.basename(file, '.json');
 // What Fenmyr itself last left of each board file, so the watcher can tell its own writes from anyone else's.
 const left = new Map<string, string>();
 const record = (file: string) => left.set(file, stamp(file));
+/** Fenmyr itself just left this file as it is, as when it puts back what it set aside around git. */
+export const noteLeft = record;
+/** Whether a file isn't as Fenmyr last wrote it, without taking the change as seen. False for one it hasn't written. */
+export const changedSince = (file: string) => left.has(file) && left.get(file) !== stamp(file);
 /** Whether a board file isn't as Fenmyr last left it. It is taken as seen, so the same change is told once. */
 export function fromOutside(file: string) {
   const now = stamp(file);

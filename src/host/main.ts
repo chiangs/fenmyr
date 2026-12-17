@@ -4,6 +4,7 @@ import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, type WebContents } from 'electron';
 import { errorReply, HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
+import { whenBehind } from './boardOutside.ts';
 import { watchBoards } from './boardWatch.ts';
 import { unlessBuilding } from './build.ts';
 import { logCall } from './callLog.ts';
@@ -211,10 +212,11 @@ app.whenReady().then(() => {
   storage.settle();
   createWindow();
   theme.watch(s => send('caelestia', s));
-  watchBoards(() => {
+  watchBoards(outside => {
     storage.forget();
-    send('boardsChanged', null);
+    send('boardsChanged', { outside });
   });
+  whenBehind(id => send('boardsChanged', { outside: [id] }));
 });
 app.on('accessibility-support-changed', (_e, on) => send('assistiveTech', on));
 app.on('second-instance', () => {

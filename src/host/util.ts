@@ -109,7 +109,7 @@ function keepAside(f: string): string | null {
 // happens to end in .bad-1 is mistaken for one.
 export function keptAside(boardDirs: readonly string[]): KeptAside[] {
   const found: KeptAside[] = [];
-  const scan = (dir: string, kindOf: (base: string) => KeptAside['kind'] | null) => {
+  const scan = (dir: string, kindOf: (base: string) => Exclude<KeptAside['kind'], 'repoBoards'> | null) => {
     let names: string[] = [];
     try {
       names = fs.readdirSync(dir);

@@ -6,7 +6,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { copyFile } from './boardPlaces.ts';
+import { joinBoard } from '../shared/herePart.ts';
+import { copyFile, hereFile, noteLeft } from './boardPlaces.ts';
 import { thrownFields } from './callLog.ts';
 import { log } from './log.ts';
 import P from './paths.ts';
@@ -47,6 +48,65 @@ function keepBeside(folder: string) {
 
 /** Whether a repo's boards are aside while git runs. */
 export const isAside = (root: string) => running.has(root);
+/** Whether any repo's boards are aside while git runs. */
+export const anyAside = () => running.size > 0;
+
+// the changes waiting in a folder, oldest first
+function waitingIn(folder: string) {
+  let names: string[] = [];
+  try {
+    names = fs.readdirSync(folder);
+  } catch {
+    return [];
+  }
+  return names
+    .flatMap(f => {
+      const n = WAITING.exec(f)?.[1];
+      return n === undefined ? [] : [{ n: Number(n), change: readJSON(path.join(folder, f)) }];
+    })
+    .sort((a, b) => a.n - b.n);
+}
+
+/** A board of a repo that is aside, as this computer has it: the last save that waited, else the file held, joined with
+ *  this computer's part. null when it was removed meanwhile; undefined when the repo isn't aside or the board isn't held. */
+export function asideBoard(root: string, rel: string, id: string): unknown {
+  if (!running.has(root)) return undefined;
+  const folder = folderOf(root);
+  for (const { change } of waitingIn(folder).reverse()) {
+    if (!isWaiting(change)) continue;
+    if (change.kind === 'remove' && change.id === id) return null;
+    if (change.kind === 'save' && change.board.id === id) return change.board;
+  }
+  const i = heldIn(folder)?.files.indexOf(rel) ?? -1,
+    held = i < 0 ? null : readJSON(path.join(folder, String(i)));
+  return isRecord(held) ? joinBoard(held, readJSON(hereFile(id))) : undefined;
+}
+
+// a kept folder's name: the repo's folder name, and when it was kept
+const KEPT = /^([0-9a-f]{16})\.kept-(\d+)$/;
+
+/** The folders kept beside because a repo's boards couldn't all be put back, newest first, each with its repo when it is
+ *  one of `roots` or its list names one. */
+export function keptBeside(
+  roots: readonly string[],
+): { name: string; at: number; root: string | null; path: string }[] {
+  let names: string[] = [];
+  try {
+    names = fs.readdirSync(P.asideDir);
+  } catch {
+    return [];
+  }
+  const byFolder = new Map(roots.map(r => [path.basename(folderOf(r)), r]));
+  return names
+    .flatMap(name => {
+      const m = KEPT.exec(name);
+      if (!m?.[1] || !m[2]) return [];
+      const at = path.join(P.asideDir, name),
+        root = byFolder.get(m[1]) ?? heldIn(at)?.root ?? null;
+      return [{ name, at: Number(m[2]), root, path: at }];
+    })
+    .sort((a, b) => b.at - a.at);
+}
 
 /** The repos whose boards are still aside from a run of the app that stopped part-way. A folder with no list of what it
  *  holds was stopped before git ran, so it is only taken away. */
@@ -105,19 +165,15 @@ export function putBack(root: string, make: (change: Waiting) => void) {
   held.files.forEach((rel, i) => {
     try {
       copyFile(path.join(folder, String(i)), path.join(root, rel));
+      // put back as Fenmyr left it: no change from outside
+      noteLeft(path.join(root, rel));
     } catch (e) {
       whole = false;
       log('aside-not-put-back', { file: rel, ...thrownFields(e) });
     }
   });
   for (const rel of held.deleted) if (!held.files.includes(rel)) fs.rmSync(path.join(root, rel), { force: true });
-  const changes = fs
-    .readdirSync(folder)
-    .flatMap(f => {
-      const n = WAITING.exec(f)?.[1];
-      return n === undefined ? [] : [{ n: Number(n), change: readJSON(path.join(folder, f)) }];
-    })
-    .sort((a, b) => a.n - b.n);
+  const changes = waitingIn(folder);
   if (!whole) keepBeside(folder);
   puttingBack.add(root);
   try {
