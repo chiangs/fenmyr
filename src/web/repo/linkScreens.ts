@@ -120,9 +120,9 @@ function githubScreen(s: Extract<Step, { kind: 'github' }>) {
   }
   const name = esc(s.name),
     checked = s.isPrivate ? ' checked' : '',
-    actions = btns(
-      BACK + button('useExisting', 'Use one already on GitHub…') + button('createGitHub', 'Create on GitHub', 'hot'),
-    );
+    actions = btns(BACK + button('createGitHub', 'Create on GitHub', 'hot')),
+    useOne = button('useExisting', 'Use one already on GitHub…'),
+    other = `<div class="tdlg-btns rl-alt"><span>Made one on GitHub already?</span>${useOne}</div>`;
   const lead = note(
       "GitHub keeps a copy of this repo online, so it's backed up and you can share a link. Pushing sends your commits there.",
     ),
@@ -130,7 +130,7 @@ function githubScreen(s: Extract<Step, { kind: 'github' }>) {
     hidden =
       '<label class="vg-sw"><span>Private<small>Only you and people you invite can see it.</small></span>' +
       `<input type="checkbox" class="tgl" id="rlPrivate"${checked}></label>`;
-  return lead + who + named + hidden + actions;
+  return lead + who + named + hidden + actions + other;
 }
 
 // the account's repos as buttons that run `action`, the chosen one's place in the list in data-i

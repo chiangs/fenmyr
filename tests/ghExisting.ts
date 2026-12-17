@@ -152,11 +152,30 @@ try {
   await page.evaluate(async folders => {
     await window.Fenmyr.saveFolders({
       projects: Object.entries(folders).map(([id, dir]) => ({ id, name: id, open: true, repo: { path: dir } })),
-      folders: [],
+      // a board open in useEmpty, so its git bar is in view when the project is linked; in Not synced, it stays out of
+      // the repo
+      folders: [{ id: 'fe', name: 'Not synced', project: 'useEmpty', kind: 'notSynced', open: true }],
       order: {},
     });
+    await window.Fenmyr.save({ id: 'emptyBoard', name: 'Plan', folder: 'fe', cards: [], wires: [], tray: [] });
     await window.__fenmyr.refreshBoards();
   }, PROJECTS);
+  const bar = (text: string) => page.locator('#prGit.on .pg-state', { hasText: text }).waitFor({ timeout: 5000 });
+  // a board of a project lists only that project's rows, so the board open before comes back after
+  const onBoard = async (id: string) => {
+    const was = await page.evaluate(async id => {
+      const before = window.__fenmyr.curBoard()?.id ?? '';
+      await window.__fenmyr.openBoard(id);
+      return before;
+    }, id);
+    if (!(await page.evaluate(() => document.getElementById('myra')?.classList.contains('chat'))))
+      await page.click('#mPill');
+    await quiet(page, { motion: false });
+    return async () => {
+      await page.evaluate(async was => window.__fenmyr.openBoard(was), was);
+      await quiet(page, { motion: false });
+    };
+  };
 
   const create = async (id: string, name: string) => {
     await openGitHub(id);
@@ -246,6 +265,22 @@ try {
     return before;
   };
 
+  await c.check('every button of the GitHub screen sits inside its dialog', async () => {
+    await openGitHub('useEmpty');
+    const outside = await page.evaluate(() => {
+      const box = document.querySelector('.rl-body')?.closest('.tdlg')?.getBoundingClientRect();
+      if (!box) return ['no dialog'];
+      return [...document.querySelectorAll<HTMLElement>('.rl-body button')]
+        .filter(b => {
+          const r = b.getBoundingClientRect();
+          return r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom;
+        })
+        .map(b => b.textContent ?? '');
+    });
+    assert.deepStrictEqual(outside, [], 'no button pokes out of the dialog');
+    await press('back');
+  });
+
   await c.check('Use one already on GitHub lists the account’s repos, as Get it from GitHub does', async () => {
     await openGitHub('useEmpty');
     await press('useExisting');
@@ -259,9 +294,20 @@ try {
   });
 
   await c.check('an empty repo becomes origin, and the folder keeps its commits', async () => {
-    const head = git(PROJECTS.useEmpty, 'rev-parse', 'HEAD');
-    await use('useEmpty', 'ann/blank');
-    await linkedAs('useEmpty', PROJECTS.useEmpty, 'blank');
+    const head = git(PROJECTS.useEmpty, 'rev-parse', 'HEAD'),
+      back = await onBoard('emptyBoard');
+    try {
+      await bar('Not on GitHub');
+      await use('useEmpty', 'ann/blank');
+      await linkedAs('useEmpty', PROJECTS.useEmpty, 'blank');
+      // the git bar says so at once, with no coming back to the window or push to draw it again
+      await bar('Not pushed yet').catch(async () => {
+        const said = await page.locator('#prGit .pg-state').textContent();
+        throw new Error(`the git bar still says “${said}” once the project is on GitHub`);
+      });
+    } finally {
+      await back();
+    }
     assert.strictEqual(git(PROJECTS.useEmpty, 'rev-parse', 'HEAD'), head);
   });
 
