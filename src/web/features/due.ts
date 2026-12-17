@@ -4,6 +4,7 @@ import { selectOnly } from '../canvas/selection.ts';
 import { cardsEl } from '../core/dom.ts';
 import { remember, save, whenWritten } from '../core/history.ts';
 import { appState, byId, session } from '../core/state.ts';
+import { fitText } from '../edit/text.ts';
 import { closeHome } from '../library/home.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { bdNow } from '../myra/birthday.ts';
@@ -122,6 +123,14 @@ export const dueChip = (c: Card) => {
   return `<div class="due ${state}" title="${title} ${when}">${icon}<span>${word}${when}</span></div>`;
 };
 
+// A raised or grey card shows its Due in a row of its own under its tags, inside the card, so tags that wrap push it down and it
+// never hangs into the next card; a flat card, a picture of the board, Clear and Lantern show the chip that hangs below it. Both
+// are drawn, and the card style shows one (web/style.css), so changing the style needs no redraw
+export const dueRow = (c: Card) => {
+  const chip = dueChip(c);
+  return chip && `<div class="due-row">${chip}</div>`;
+};
+
 function dueChips() {
   cardsEl.querySelectorAll('.card .due').forEach(ch => {
     const holder = ch.closest('.card'),
@@ -140,8 +149,10 @@ export function setDue(c: Card, v: string) {
   else delete c.due;
   const el = cardEl(c.id);
   if (el) {
-    el.querySelector('.due')?.remove();
+    for (const d of el.querySelectorAll('.due, .due-row')) d.remove();
+    el.querySelector(':scope > .card-content')?.insertAdjacentHTML('beforeend', dueRow(c));
     el.insertAdjacentHTML('beforeend', dueChip(c));
+    fitText(c);
   }
   save();
   dueIndex(true);

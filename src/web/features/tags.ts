@@ -102,7 +102,9 @@ function refreshTagChips(c: Card) {
   if (!el || !b) return;
   b.querySelector('.ntags')?.remove();
   el.querySelector(':scope > .nt-add')?.remove();
-  if ((c.tags || []).length) b.insertAdjacentHTML('beforeend', tagChips(c));
+  // the tags go above the card's Due row (src/web/features/due.ts), so as they wrap they push it down
+  const row = b.querySelector(':scope > .due-row');
+  if ((c.tags || []).length) (row ?? b).insertAdjacentHTML(row ? 'beforebegin' : 'beforeend', tagChips(c));
   else if (c.type === 'note') el.insertAdjacentHTML('beforeend', soloTagAdd(c));
   fitText(c);
   const bar = $('selbar');

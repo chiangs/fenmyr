@@ -3803,6 +3803,17 @@ body:is(.cards-raised, .cards-grey):not(.exporting) .card.doc.drop-in > .card-pa
   box-shadow: 0 0 0 3px var(--select), -7px -7px 11px var(--lift-hi), -1px -1px 2px var(--lift-hi), 1px 1px 4px var(--lift-lo),
     5px 6px 15px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
 }
+/* A raised or grey card shows its Due in a row of its own under its tags, at the bottom right (src/web/features/due.ts): tags that
+   wrap push it down, and it never hangs into the gap where the next card's light and paper would wash or cover it. The label above
+   still hangs. A flat card, a picture of the board, Clear and Lantern show the chip that hangs below the card */
+.card > .card-content > .due-row { display: none; }
+body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .due { display: none; }
+body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled.checklist:has(> .card-content > .due-row) > .card-content { display: flex; flex-direction: column; }   /* a list, like a note, so its Due row can sit at the bottom */
+body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled.checklist:has(> .card-content > .due-row) .add-item { align-self: flex-start; }
+body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 8px; }
+body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .ntags + .due-row { margin-top: 0; padding-top: 6px; }
+body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row > .due { position: static; rotate: 0deg; box-shadow: none; }
+body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled > .card-content > .due-row > .due:not(.soon, .over) { background: rgb(from var(--card-ink) r g b / .1); color: var(--card-ink); }
 /* Grey: the paper is the panel's colour and its words are the panel's, which the card's own colour variables are put back to */
 body.cards-grey:not(.exporting) .card.styled {
   --card-ink: var(--ink-page); --card-soft: var(--ink-soft-page); --card-faint: var(--ink-faint-page); --card-link: var(--accent-text);
