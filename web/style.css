@@ -887,8 +887,9 @@ label.set-row { cursor: pointer; }
    until the end), and a wash over the whole track lifts on hover as the track did. The 28 px disc fills the track's height, so
    the press draws it in a little instead of larger. */
 @container style(--surface-kind: raised) {
-  .tgl { --tgl-w: 58px; --tgl-h: 32px; --_off: var(--_press); --_on: var(--_press); --_handle: var(--raised-fill); --tgl-check: var(--accent-text); --_wash: color-mix(in oklab, transparent, var(--m-tgl-lift) calc(var(--_hover) * var(--_lift))); padding: 4px; border-radius: 16px; corner-shape: round; background: var(--accent-fill) content-box no-repeat, var(--raised-fill); background-size: calc(var(--_x) * 1.4615 + 12px) 100%, auto; box-shadow: var(--inset-shadow), inset 0 0 0 40px var(--_wash); transition: background-size var(--tgl-dur) var(--tgl-ease), box-shadow .2s ease; }
+  .tgl { --tgl-w: 58px; --tgl-h: 32px; --_off: var(--_press); --_on: var(--_press); --_handle: var(--raised-fill); --_wash: color-mix(in oklab, transparent, var(--m-tgl-lift) calc(var(--_hover) * var(--_lift))); padding: 4px; border-radius: 16px; corner-shape: round; background: var(--accent-fill) content-box no-repeat, var(--raised-fill); background-size: calc(var(--_x) * 1.4615 + 12px) 100%, auto; box-shadow: var(--inset-shadow), inset 0 0 0 40px var(--_wash); transition: background-size var(--tgl-dur) var(--tgl-ease), box-shadow .2s ease; }
   .tgl:checked { --_handle: var(--raised-fill); --_lift: 6%; }
+  .tgl::before { background-color: var(--accent-text); }   /* the check on the raised disc is the accent's text colour */
   .tgl:not(:disabled):active { --_size: calc(var(--_press) - 3px); }
   .tgl::after { box-shadow: var(--knob-shadow); }
 }
