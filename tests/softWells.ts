@@ -1,7 +1,8 @@
 // Lists and text fields in a raised look (#1041): the board list, the Unsorted items and a text field are wells with raised or
-// inset pieces in them as the owner drew them, a text field has the edge that holds 3:1 on the panel, Polar Night's chat field has
-// lost the tint it had, and a panel of your own colour gets an edge worked out for it. Clear, and Default with Glass chosen for its
-// panels, draw every one of them as they did before, which is pinned here too.
+// inset pieces in them as the owner drew them, a kanban is one well with its columns flat in it, a text field has the edge that
+// holds 3:1 on the panel, Polar Night's chat field has lost the tint it had, and a panel of your own colour gets an edge worked
+// out for it. Clear, and Default with Glass chosen for its panels, draw every one of them as they did before, which is pinned
+// here too.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { THEMES } from '../src/web/settings/themes.ts';
@@ -13,7 +14,25 @@ import { still } from './support/settled.ts';
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'butter', text: 'A note' },
   idea = { id: 't1', type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, color: 'butter', text: 'an unsorted idea' },
-  board: Board = { id: 'b', name: 'B', cards: [note], links: [], tray: [idea], view: { x: 300, y: 200, z: 1 } };
+  // a kanban with its three columns, which is a collection whose frame is a well in a raised look
+  kanban = {
+    id: 'kb',
+    type: 'coll',
+    x: 0,
+    y: 200,
+    w: 836,
+    h: 300,
+    r: 0,
+    text: 'Backlog',
+    color: 'sky',
+    kanban: true,
+    cols: 3,
+    colNames: ['To do', 'Doing', 'Done'],
+    colLimit: [0, 0, 0],
+    colOf: {},
+    kids: [],
+  },
+  board: Board = { id: 'b', name: 'B', cards: [note, kanban], links: [], tray: [idea], view: { x: 300, y: 200, z: 1 } };
 
 // Settings is open at Myra's tab, where Her name is a text field, and the chat is open with its field
 const open = async (settings: Record<string, unknown>) => {
@@ -55,6 +74,8 @@ async function drawn(page: Page) {
       field: of('#setName'),
       chat: of('#mcForm'),
       saved: of('#saved'),
+      frame: of('.card.collection .collection-paper'),
+      lane: of('.kb-lane'),
     };
   });
 }
@@ -113,6 +134,15 @@ for (const [name, settings, id] of [
       assert.strictEqual(insets(d.saved.shadow), 2);
       assert.ok(contrast(hex(d.saved.ink), hex(d.saved.bg)) >= 3, 'the word on the pill');
     });
+    await c.check(
+      `${name}: a kanban is one well, and its columns lie flat in it with no fill or shade of their own`,
+      () => {
+        assert.strictEqual(insets(d.frame.shadow), 2, 'the frame is pressed in');
+        assert.strictEqual(hex(d.frame.bg), tokens.panel);
+        assert.strictEqual(d.lane.shadow, 'none', 'no well of its own');
+        assert.strictEqual(d.lane.bg[3], 0, 'no fill');
+      },
+    );
     await c.check(`${name}: the chat's field is a well in the panel's colour, with no tint of the accent`, () => {
       assert.strictEqual(hex(d.chat.bg), tokens.panel);
       assert.strictEqual(insets(d.chat.shadow), 3);
@@ -139,6 +169,8 @@ for (const [name, settings] of [
       assert.strictEqual(d.item.radius, '12px');
       assert.match(d.item.shadow, /rgba\(150, 95, 35, 0\.1\) 0px 3px 10px/, 'an idea has its own soft shadow');
       assert.strictEqual(d.saved.shadow, 'none', 'the Saved mark is plain words');
+      assert.strictEqual(d.frame.shadow, 'none', 'a kanban is no well');
+      assert.ok(d.lane.bg[3] > 0, 'its columns keep their tint');
       assert.strictEqual(d.field.shadow, 'none', 'a text field has no edge and no inset');
       assert.strictEqual(d.field.bg[3] < 0.2, true, 'it is a faint tint');
     });

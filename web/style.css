@@ -3705,11 +3705,13 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   .pal i { box-sizing: content-box; width: 16px; height: 16px; border: 5px solid var(--raised-fill); background-clip: content-box; box-shadow: var(--raised-shadow-sm); }
 
   /* Ask Myra: her picture sits in an inset circle at the left of her pill, which is tall enough to hold it. The circle is the glass's
-     idle ::before, which a raised surface does not use, and it stays when she hops out of it */
-  .dock .m-pill { height: 64px; padding: 0 20px 0 12px; gap: 12px; }
-  body[data-tb="s"] .dock .m-pill { height: 58px; }
-  body[data-tb="l"] .dock .m-pill { height: 70px; }
-  body:not(.phone) .m-pill.vitre::before { inset: auto; left: 8px; top: 50%; z-index: 0; width: 48px; height: 48px; translate: 0 -50%; border-radius: 50%; corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); backdrop-filter: none; }
+     idle ::before, which a raised surface does not use. It is drawn only while she is in it: with her character off the pill is as
+     it was before the circle, and it fades while she is perched in the open chat's header, back when she has hopped home */
+  body:not(.myra-hidden) .dock .m-pill { height: 64px; padding: 0 20px 0 12px; gap: 12px; }
+  body:not(.myra-hidden)[data-tb="s"] .dock .m-pill { height: 58px; }
+  body:not(.myra-hidden)[data-tb="l"] .dock .m-pill { height: 70px; }
+  body:not(.phone, .myra-hidden) .m-pill.vitre::before { inset: auto; left: 8px; top: 50%; z-index: 0; width: 48px; height: 48px; translate: 0 -50%; border-radius: 50%; corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); backdrop-filter: none; transition: opacity .2s; }
+  body:not(.phone, .myra-hidden) .m-pill.vitre:has(.goo-slot.perched)::before { opacity: 0; }
 
   /* The board heading: Saved is an inset pill beside the name, with a dot in the accent before the word, and the name is as wide as its words */
   .top { flex-flow: row wrap; align-items: center; column-gap: 16px; row-gap: 4px; }
@@ -3726,16 +3728,24 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   .keys kbd { padding: 4px 9px; border: 0; border-radius: 12px; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
   .card.section:not(.look-sketch) .sec-name { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
 
+  /* Home's page is the board's colour, so its tiles and the panel rise out of the one ground, and its two buttons are small raised
+     pills that take the accent's fill, lifted, when they are pointed at */
+  .home { background-color: var(--board); }
+  .home-close { border: 0; border-radius: 20px; corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); color: var(--ink); }
+  .home-close:hover { box-shadow: var(--action-lift); }
+
   /* Home's tiles are raised pieces in the panel's colour, their art a well */
   .tile { background: var(--raised-fill); box-shadow: var(--raised-shadow); }
   .tile:hover { box-shadow: var(--raised-shadow); }
   .tile-art { background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   .tile.add { border: 0; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
 
-  /* On the board, a section's body, a collection's and a kanban column's are wells: the panel's colour pressed in, with no shine over it */
+  /* On the board, a section's body and a collection's are wells: the panel's colour pressed in, with no shine over it. A kanban's
+     columns lie flat in its one well: they have no fill or shade of their own, only their heads and cards */
   body .card.section:not(.look-sketch) .sec-glass { background: var(--raised-fill); box-shadow: var(--inset-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .card.section:not(.look-sketch) .sec-glass::before { display: none; }
-  .card.collection .collection-paper, .kb-lane { background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  .card.collection .collection-paper { background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  .kb-lane { background: none; }
   .collection-paper::before { display: none; }
 
   /* Text fields are wells too. A 1 px edge in --field-edge, which holds 3:1 on the panel, says where the field ends, since the soft
@@ -3755,3 +3765,5 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
     .sbz-f input, .sb-due input
   ):focus, body :is(.find-bar .fb-field, .tplpick .tp-search, .piece-pick .pk-search):focus-within { box-shadow: inset 0 0 0 2px var(--select), var(--inset-shadow); }
 }
+body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
+@media (prefers-reduced-motion: reduce) { .m-pill.vitre::before { transition: none; } }
