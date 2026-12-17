@@ -14,8 +14,8 @@ const quoted = (names: string[]) =>
 
 // The boards a project's commit adds to the repo, changes and takes out, by name, so no board is published unnoticed. A
 // board deleted here has no name left to give. Boards joining for the first time, as every board of a project linked
-// before boards lived in its repo does, come with where to put the ones that should stay here, and after `warning`, which
-// says when the repo may be public.
+// before boards lived in its repo does, come with where to put the ones that should stay here. `warning`, which says the
+// repo may be public, goes first.
 export function boardWords(
   changed: GitChange[],
   notes: Notes,
@@ -30,7 +30,7 @@ export function boardWords(
     { joining, changing, leaving } = boardsIn(changed),
     first = joinsFirst(changed, notes);
   return [
-    first ? warning : '',
+    warning,
     joining.length ? `Joining the repo: ${named(joining)}.` : '',
     first ? 'Boards in Not synced stay on this computer.' : '',
     changing.length ? `Changed: ${named(changing)}.` : '',
