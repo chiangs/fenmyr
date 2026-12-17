@@ -1214,6 +1214,7 @@
     "tests/repoRead.ts": "Reading in another computer's boards on real git: what is listed and from which version, a pull that reads in first with this computer's boards set aside, and boards left alone until read.",
     "tests/repoBoardsPage.ts": "In the app, a linked project's board moves into the repo at start and lives only there, a save reaches it, and deleting it takes it out as deleted.",
     "tests/repoPaths.ts": "Paths in a linked repo are built from the table in src/shared/repos.ts and spelled out nowhere else, and a prototype called Assets leaves the assets folder’s name free.",
+    "tests/repoSaveMemory.ts": "A repo board's save: its file written in pieces is the same bytes as whole, a board just written is listed without being read back, and a move keeps its time. Node.",
     "tests/repoSuggest.ts": "The suggested repo folder, in a home folder made for each check: named after the project, never inside a git repo or beside a name in other capitals, empty or new, and the next free name when taken.",
     "tests/repoScope.ts": "What a commit takes, on real git with no window: one prototype with what they share, or all of prototypes/ and the boards in fenmyr/, and never the person’s other files.",
     "tests/replies.ts": "Pins what each kind of Myra reply does to the board, her chat, the library and templates.",

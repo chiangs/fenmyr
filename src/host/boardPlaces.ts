@@ -4,7 +4,7 @@
 // asks findMedia, so a card's address stays the same wherever its picture goes.
 import fs from 'node:fs';
 import path from 'node:path';
-import { copyText } from '../shared/boardCopy.ts';
+import { copyParts } from '../shared/boardCopy.ts';
 import { joinBoard, splitBoard } from '../shared/herePart.ts';
 import { parseLibrary } from '../shared/model.ts';
 import { BOARD_HOME } from '../shared/repos.ts';
@@ -84,18 +84,26 @@ export function readBoardFile(file: string): unknown {
   return isRecord(j) && inRepo(file) ? joinBoard(j, readJSON(hereFile(idOf(file)))) : j;
 }
 
+let written: (file: string, board: Record<string, unknown>) => void = () => {};
+/** Sets what hears of each board file Fenmyr writes, with the board it now holds. */
+export const onBoardWritten = (fn: typeof written) => {
+  written = fn;
+};
+
 /** Writes a board as its file: whole in Fenmyr's folder, and in a repo as every computer has it, with this computer's
  *  part apart. Answers with what the repo holds, or null in Fenmyr's folder. */
 export function writeBoardFile(file: string, board: Record<string, unknown>): Record<string, unknown> | null {
   if (!inRepo(file)) {
     writeAtomic(file, jsonSafe(board));
     record(file);
+    written(file, board);
     return null;
   }
   const { copy, here } = splitBoard(board);
   writeAtomic(hereFile(idOf(file)), jsonSafe(here));
-  writeAtomic(file, copyText(copy));
+  writeAtomic(file, copyParts(copy));
   record(file);
+  written(file, board);
   return copy;
 }
 
