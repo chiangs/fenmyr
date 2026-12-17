@@ -49,8 +49,8 @@ Start a prototype from **Templates → Prototype**, from **Prototype this** on s
 - **See it run.** The preview sits beside the board at any device width. Controls above it change the prototype's values live.
 - **Read the code.** The code pane lists every file and marks what the last build changed. **Point** at anything in the preview to open the line that draws it, and code links back to the cards it came from.
 - **Keep what works.** Every build can be undone. A capture puts a picture of the preview on the board, tied to the commit it shows.
-- **A process, not only an app.** Draw the steps as notes joined by wires, and build the board as a process. You can walk a case through it, see where its time goes and what would save the most, and have Myra write the questions to ask when people say it takes longer than the board does. Say how many come in a week and what each person can take on, and it runs them all to show where they pile up, then sets your changes side by side so you can see which one helps and which only moves the queue.
-- **Git, explained.** The code lives in your project's own repo, under `prototypes/`, and its boards under `fenmyr/`, so another computer can pull the whole project. The git bar in Myra's chat commits, pushes and pulls from any board in the project, a mark beside the project's name shows when something is waiting and opens the bar when you click it, and a project can link to a GitHub repo or make one. Ask Myra what's waiting in any project and she can offer the next step. She explains each git step in plain words, and waits for your yes before she installs a package, commits, pushes or pulls.
+- **A process, not only an app.** Draw the steps as notes joined by wires, and build the board as a process. You can walk a case through it, see where its time goes and what would save the most, and have Myra write the questions to ask when people say it takes longer than the board does. Say how many come in a week and what each person can take on, and Simulate, an early version, runs many cases through a model built from your cards to show where they pile up, and sets changes you try side by side to compare them.
+- **Git, explained.** The code lives in your project's own repo, under `prototypes/`, and its boards under `fenmyr/`, so another computer can get the whole project. The git bar in Myra's chat commits, pushes and pulls from any board in the project, a mark beside the project's name shows when something is waiting and opens the bar when you click it, and a project can make a GitHub repo or use one already there. Ask Myra what's waiting in any project and she can offer the next step. She explains each git step in plain words, and waits for your yes before she installs a package, commits, pushes or pulls.
 
 ### <img src="assets/readme/myra.svg" width="22" height="22" alt=""> Myra shows her work
 
@@ -69,10 +69,11 @@ Myra reads your board and answers in the chat beside it.
 
 ### <img src="assets/readme/local.svg" width="22" height="22" alt=""> Yours, on your computer
 
-- Each board is one JSON file under `~/.local/share/fenmyr`. There's no account and no Fenmyr cloud.
+- Each board is one JSON file, under `~/.local/share/fenmyr` or, in a project linked to a git repo, in that repo's folder. There's no account and no Fenmyr cloud.
 - Switch Myra's thinking off, and the canvas works with no AI and no internet.
 - Connect an Obsidian vault read-only, and choose which projects and boards may read it. Folders you put off-limits and `#private` notes are never read.
 - Export a board, a folder or a whole project as a zip, and open it on another computer.
+- Or keep a project on two computers through GitHub. Link it to a repo and push, then on the other computer right-click a project, choose **Link a repo…** and **Get it from GitHub…**. Each fetch merges the other computer's changes into your boards field by field, and where both changed the same thing, yours stays until you **Review** it. Boards in the project's **Not synced** folder stay on the computer they're on.
 - Myra looks a song up on MusicBrainz, Wikipedia and LRCLIB only when you press **Look it up**. Only its Spotify link and its title, artist, album and length go out, and its lyrics are read once and never kept.
 - When Myra builds, Claude Code works in the prototype's folder with file tools only: no shell and no web. Besides that folder, it reads only what the build hands it, such as pictures of the cards.
 
@@ -91,7 +92,7 @@ Fenmyr is built for Arch and CachyOS on Wayland, and runs on Hyprland, KDE Plasm
 
 - Six themes, three for each mode: Default, Midsummer and Clear for light, and Default, Polar Night and Lantern for dark.
 - Clear and Lantern hold AAA contrast and outline every card. They also print each note's colour name, sit cards straight, thicken the focus ring and keep the panels solid, where the other themes show them as frosted glass. Each of those has a switch under Settings → Appearance → Accessibility.
-- Cards are named by their colour for screen readers, and F10 takes the keyboard to the bar over the selection. Every shortcut is listed in [Keyboard shortcuts](docs/shortcuts.md).
+- Every card can be reached from the keyboard: **Tab** selects each in turn, **Enter** opens it, **Shift+F10** opens its menu and the arrow keys move it. Screen readers hear a card's colour and title, and F10 takes the keyboard to the bar over the selection. Every shortcut is listed in [Keyboard shortcuts](docs/shortcuts.md).
 
 ### <img src="assets/readme/built.svg" width="22" height="22" alt=""> Built to last
 
@@ -114,7 +115,7 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 - Notes with formatting, links, tags and when they're due; big titles, checklists, docs, collections, kanbans, sections, and canvases (a board inside a board).
 - Links with previews, Spotify songs, albums, playlists and podcasts that play on the board, images with crop, voice memos written out on your computer when you ask, videos, colours, shapes, stamps, drawing and the Pen.
 - Lock a card from its right-click menu, the layers widget or **Ctrl+Shift+L**. It can still be selected, but not moved, resized or deleted.
-- Wires, curved, straight or angled: drag from the dot on a card's edge to another card. Angled wires have square corners, for org charts and site maps. A wire can point one way or both ways, and dashed means an optional path. Double-click a wire to type a label on it.
+- Wires, curved, straight or angled: drag from the dot on a card's edge to another card. Angled wires have square corners, for org charts and site maps. A wire can point one way or both ways, dashed means an optional path, and its kind says whether it goes next (Flow), is part of (Hierarchy) or relates to (Plain). Double-click a wire to type a label on it.
 - Wireframes: press **W** and pick a device for a screen, then add parts from the **Pieces** picker beside it.
 - **Ctrl+K** drops an idea into Unsorted without losing your place, **Ctrl+F** finds anything a card shows, and **F** focuses on what you're working on.
 - Templates (**Alt+T**), including Kanban, OKRs and opportunities, Product kickoff, Workshop planning, Org chart and Flow chart, and your own.
@@ -138,7 +139,7 @@ The [code map](https://code-map.fenmyr.com/) shows every source file and every i
 
 ## Install
 
-You need **Node.js 22.18 or newer** to install from the code (the installer offers to install it), and **[Claude Code](#connections)** for Myra and prototyping. A prototype also needs git, because its project keeps the code in a git repo on your computer. GitHub is optional.
+You need **Node.js 22.18 or newer** to install from the code (the installer offers to install it), and **[Claude Code](#connections)** for Myra and prototyping. A prototype also needs git, because its project keeps the code in a git repo on your computer, and so does linking any project to a repo. GitHub is optional, for a copy online or a second computer.
 
 **From the code** (recommended on Arch and CachyOS, on a Mac, and for [the beta](#try-the-beta)):
 
@@ -178,7 +179,7 @@ An AppImage follows Stable only. A copy from a `.dmg` doesn't update.
 To install the beta on Linux or a Mac, run:
 
 ```bash
-git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.4
+git clone https://github.com/chiangs/fenmyr && cd fenmyr && ./install.sh --to v1.1.0-beta.5
 ```
 
 A beta follows the Beta channel until you choose another, so later betas arrive with **Update now**. To switch an install you already have:
@@ -209,7 +210,7 @@ Everything Fenmyr connects to is in **Settings → Connections**.
 
 **whisper.cpp** writes out voice memos and videos on your computer, when you ask. After a recording Myra offers to, and the card has **Write it out**; nothing is written out until you press one. Without it, they still record and play. Install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) with `sudo pacman -S whisper-cpp` on Arch or `brew install whisper.cpp` on a Mac, or follow the project's instructions on another system. Settings → Connections → whisper.cpp shows whether Fenmyr found it. While it isn't found, there is **Check again** beside that, the command with **Copy** where there is one, and a GitHub icon that opens the project's instructions. The first time you ask, it downloads a speech model of about 140 MB. Set `FENMYR_WHISPER_SIZE=tiny|base|small|medium` for another size, `FENMYR_WHISPER_MODEL` to a model you have, or `FENMYR_WHISPER_BIN` to the path of a whisper.cpp program, and Fenmyr uses that one only.
 
-**Git and GitHub** are for prototyping, and are set up once for your computer. Each step checks itself and offers the one thing to do. Fenmyr uses `git` and the `gh` command, so it never holds a GitHub token itself.
+**Git and GitHub** are for prototyping and for keeping a project in a repo, and are set up once for your computer. Each step checks itself and offers the one thing to do. Fenmyr uses `git` and the `gh` command, so it never holds a GitHub token itself.
 
 **Obsidian vaults** connect read-only, in three steps:
 
@@ -235,8 +236,8 @@ Open Settings with **Ctrl+,** or the ⚙ in the Boards panel.
 
 ## Your data
 
-- Boards are JSON files in `~/.local/share/fenmyr/boards`, except those of a project linked to a repo (below), with folders in `folders.json`, videos in `media/` and your templates in `templates/`. Back them up or copy them like any other files. `vaults.json` holds the vaults connected on this computer and the folders put off-limits in each. App settings live in `~/.config/Fenmyr`, or in `~/Library/Application Support/Fenmyr` on a Mac.
-- A project linked to a git repo keeps its prototypes' code there, under `prototypes/`, and its boards under `fenmyr/`, except the boards in its Not synced folder, which stay in Fenmyr's folder. A picture over 25 MB stays on the computer it was added on. Nothing reaches GitHub until you push.
+- Boards are JSON files in `~/.local/share/fenmyr/boards`, except those of a project linked to a repo (below), with folders in `folders.json`, pictures, voice memos and videos in `media/`, each kept once, and your templates in `templates/`. Back them up or copy them like any other files. `vaults.json` holds the vaults connected on this computer and the folders put off-limits in each. App settings live in `~/.config/Fenmyr`, or in `~/Library/Application Support/Fenmyr` on a Mac.
+- A project linked to a git repo keeps its prototypes' code there, under `prototypes/`, and its boards under `fenmyr/`, except the boards in its Not synced folder, which stay in Fenmyr's folder. Each board's view and chat stay in Fenmyr's folder too, so they never go in the repo. A picture over 25 MB stays on the computer it was added on. Nothing reaches GitHub until you push.
 - Myra thinks only when you ask her something or start a build. Then Claude Code on your computer sends the board and your words to Claude, Anthropic's cloud service, the same as when you ask Claude yourself. A vault's notes go along only when AI reading is allowed and you've added the vault under **Myra sees**, and only the notes that board may read.
 - Chats are kept the way you choose in Settings → Myra: on each board, until you quit, or not at all. Prototype boards always keep theirs.
 - Linux has no per-app camera and microphone prompt. A voice memo or video card turns them on when you add or use it, and only Fenmyr's own window can use the microphone, clipboard and notifications.
@@ -249,11 +250,11 @@ The Fenmyr folder can be a git repository of its own, on your computer only. Run
 
 ```bash
 cd ~/.local/share/fenmyr
-printf 'whisper/\npending-update/\nwindow.json\nvaults.json\nusage.json\nupdate.log\n*.tmp\n' > .gitignore
+printf 'whisper/\npending-update/\nlogs/\nwindow.json\nvaults.json\nusage.json\nupdate.log\n*.tmp\n' > .gitignore
 git init && git add -A && git commit -m "My boards"
 ```
 
-Then commit now and then. For a backup off your computer, add a private remote, since boards can hold your notes and images. Images are saved inside each board's file, so boards with many large images make a big repository; you may also want to ignore `media/`, which holds videos. To keep boards in step between computers, a synced folder such as Syncthing or Nextcloud suits better than git.
+Then commit now and then. For a backup off your computer, add a private remote, since boards can hold your notes and images. Pictures, voice memos and videos are files in `media/`, so you may want to ignore it if they're large. A project linked to a repo keeps its boards in that repo instead, with their own history. To keep boards outside such a project in step between computers, a synced folder such as Syncthing or Nextcloud suits better than this.
 
 </details>
 
