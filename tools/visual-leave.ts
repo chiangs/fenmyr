@@ -112,7 +112,8 @@ const publicNote: Step = async page => {
   await page.click('#prGit [data-git="commit"]');
   await page
     .locator('#mcList .mc-msg.myra')
-    .filter({ hasText: /^Commit / })
+    // a base that sees nothing to commit says so in place of the question
+    .filter({ hasText: /^(Commit |There’s nothing new)/ })
     .waitFor();
   await quiet(page);
 };

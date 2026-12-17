@@ -11,6 +11,8 @@ const openChat = async (page: Page) => {
   await still(page);
 };
 const board: Step = async page => {
+  // a menu the step before left open would cover the list and the mark's tooltip
+  await page.keyboard.press('Escape');
   await page.evaluate(async () => {
     await window.Fenmyr.save({ id: 'vplan', name: 'Plan', folder: 'vf', cards: [], wires: [], tray: [] });
     await window.__fenmyr.refreshBoards();
