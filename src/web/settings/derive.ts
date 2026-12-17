@@ -7,6 +7,7 @@ import {
   hexOfOklch,
   luminance,
   mixHex,
+  mixOklab,
   oklchOf,
   readableShade,
   solidOklch,
@@ -100,6 +101,35 @@ function segOf(inkSoft: string, surface2: string, target: Target) {
 // tab from the accent to this, so the fill that shows a state still holds 3:1 where it ends (#1041)
 const markOf = (accent: string, panel: string, target: Target) => readableShade(accent, [panel], NON_TEXT[target]);
 
+// How far the main action's gradient may lighten the accent, as a share of white (#1041): the soft mockups fill a main action from
+// the accent mixed 30% toward white at the top left to the accent at the bottom right
+const GLOW_MAX = 0.3;
+
+// The light end of that gradient: the accent mixed in OKLab toward white by the largest share up to GLOW_MAX that keeps the
+// label at the text target. A dark label gains from white and takes all of it; a light one, such as Midsummer's white on its
+// terracotta, loses and gets what its margin leaves, which is little or none.
+const glowOf = (accent: string, onAccent: string, target: Target) => {
+  // an accent its label does not read on is flagged in Settings, and has no gradient to hold
+  if (contrast(onAccent, accent) < TEXT[target]) return accent;
+  for (let share = GLOW_MAX; share > 0; share = Math.round((share - 0.01) * 100) / 100) {
+    const glow = mixOklab(accent, '#ffffff', share);
+    if (contrast(onAccent, glow) >= TEXT[target]) return glow;
+  }
+  return accent;
+};
+
+// How far a main action darkens under the pointer, as a share of black, at most (#1041): enough that its fill is told from its
+// rest by 1.2:1 or more in every raised theme
+const DIM_MAX = 10;
+
+// The share (a percentage, written for color-mix) the gradient may darken by on hover with its label still at the text target.
+// A light label gains from the black and takes all of it; a dark one takes what its margin leaves.
+const dimOf = (accent: string, onAccent: string, target: Target) => {
+  for (let percent = DIM_MAX; percent > 0; percent--)
+    if (contrast(onAccent, mixOklab(accent, '#000000', percent / 100)) >= TEXT[target]) return `${percent}%`;
+  return '0%';
+};
+
 export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
   const text = TEXT[target],
     on = [c.panel, c.bg],
@@ -125,6 +155,8 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     accentDeep: mixHex(c.accent, '#000000', 0.35),
     accentText: readableShade(c.accent, on, text),
     accentMark: markOf(c.accent, c.panel, target),
+    accentGlow: glowOf(c.accent, c.onAccent, target),
+    accentDim: dimOf(c.accent, c.onAccent, target),
     accentTint: mixHex(c.accent, '#ffffff', 0.5),
     accentWash: mixHex(c.accent, '#ffffff', 0.7),
     accentMid: mixHex(c.accent, '#000000', 0.07),
@@ -168,6 +200,8 @@ export function accentOver(t: Tokens, target: Target, accent: string) {
     onAccent,
     accentText: readableShade(accent, [t.panel, t.bg], TEXT[target]),
     accentMark: markOf(accent, t.panel, target),
+    accentGlow: glowOf(accent, onAccent, target),
+    accentDim: dimOf(accent, onAccent, target),
     reads: contrast(onAccent, accent) >= TEXT[target],
   };
 }

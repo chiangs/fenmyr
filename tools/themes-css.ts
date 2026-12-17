@@ -48,12 +48,23 @@ const SOLID_GLASS = [
 // A control that sinks into the panel (a switch's track, a slider's, a tab bar's) takes --inset-shadow, the same light and shade
 // turned inwards, and one that shows a state fills with --accent-fill: the accent, then its own shade that holds 3:1 on the panel
 // (--accent-mark, derive.ts), so the state is never told by raised against pressed alone.
+// A main action (and a chosen control that has to stand out) fills from the accent's glow, the accent mixed toward white as far as
+// its label allows (--accent-glow, derive.ts), to the accent, and lifts on a shade of the accent's own colour (--accent-shadow,
+// derivedModes.ts), with the label in --on-accent. Its hover darkens both ends by --accent-dim, the share of black the label still
+// reads through (derive.ts). A chosen control among quiet ones is a raised piece in the panel's colour (derived.ts
+// takes --lit-bg from --raised-fill), and under the pointer it moves toward --lit-away, away from its accent-coloured label.
+// The roles read these through derived.ts, which keeps today's colours for the fallback.
 const RAISED = [
   '--raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo)',
   '--raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo)',
   '--raised-fill: var(--panel, var(--surface))',
   '--inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi)',
   '--accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark))',
+  '--action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep)',
+  '--action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))',
+  '--action-lift: -4px -4px 10px var(--raise-hi), 5px 7px 16px var(--accent-shadow)',
+  '--action-label: var(--on-accent)',
+  '--lit-hover: color-mix(in oklab, var(--raised-fill) 60%, var(--lit-away))',
 ];
 const NOT_RAISED = [
   '--raised-shadow: initial',
@@ -61,6 +72,11 @@ const NOT_RAISED = [
   '--raised-fill: initial',
   '--inset-shadow: initial',
   '--accent-fill: initial',
+  '--action-fill: initial',
+  '--action-hover-fill: initial',
+  '--action-lift: initial',
+  '--action-label: initial',
+  '--lit-hover: initial',
 ];
 
 // The glass a theme draws: how much of the surface's own fill shows and the highlight's three stops. `initial` leaves the blur

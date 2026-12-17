@@ -36,9 +36,14 @@ for (const file of ['dark.json', 'light.json', 'clashing.json']) {
       checks = checksOf({ ...t, tokens }),
       // the scheme's accent is never swapped for the theme's, so on an accessible theme the text on it can fall short of
       // AAA; it is still the best of the theme's inks, white and black, which always reaches 4.5:1
-      failing = checks.filter(c => c.got < c.need && c.id !== 'onAccent');
+      // and the ends of a main action's gradient, and its darkening, are the accent itself then, so they leave it no worse
+      onAccent = checks.find(c => c.id === 'onAccent')?.got ?? 0,
+      ends = ['accentGlow', 'accentDim'],
+      failing = checks.filter(c => c.got < c.need && c.id !== 'onAccent' && !ends.includes(c.id));
     assert.deepStrictEqual(failing, [], `${file} on ${t.id} keeps the theme's promises`);
-    assert((checks.find(c => c.id === 'onAccent')?.got ?? 0) >= 4.5, `${file} on ${t.id}: text on the accent reads`);
+    assert(onAccent >= 4.5, `${file} on ${t.id}: text on the accent reads`);
+    for (const c of checks.filter(k => ends.includes(k.id)))
+      assert(c.got >= Math.min(c.need, onAccent), `${file} on ${t.id}: ${c.id} is no worse than the accent itself`);
     assert.strictEqual(tokens.accent, s.colours.primary, `${file} on ${t.id}: the accent is the scheme's`);
     assert.strictEqual(tokens.bg, s.colours.surface, `${file} on ${t.id}: the board is the scheme's`);
   }

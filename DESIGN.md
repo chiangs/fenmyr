@@ -63,17 +63,21 @@ People can change the board, dots, panels and accent per light and dark mode, an
 
 A control takes its colour from one of these roles, and does not get a token of its own. A role is a few tokens that move together from look to look, so a label reads on its fill at rest and on hover in all six. Pick the role by what the control does. Make a new token only when no role fits, and say why in the pull request.
 
-| Role | Rest | Hover | Label | For |
-|---|---|---|---|---|
-| Raised | `--raised` | none | `--ink` | A panel, menu or popover lifted off the board: the find bar, a row menu, a Settings panel, a tray item |
-| Inset | `--inset` | none | `--ink` | A fill one step in from a raised one: a list row under the pointer, tile art, a preview, a transcript |
-| Main action | `--action-bg` | `--action-hover-bg` | `--action-ink` | The button that does a view's main thing: Settings' hot buttons, the doc's Back, the onboarding primary, the update bar's Update now |
-| Danger | `--danger-fill` | `--danger-hover` | `--on-danger` | A destructive button, and the button that confirms it |
-| Lit, soft | `--lit-bg` | `--lit-hover-bg` | `--ink` | A chosen or open control among quiet ones: the board you are on, a tool in use, a chip that is on |
-| Lit, strong | `--action-bg` | `--action-hover-bg` | `--action-ink` | A chosen control that has to stand out: the selection bar's text and size choices, the phone's Add button |
-| Quiet hover | none | `--blush` | unchanged | A chip, icon button, menu row or crumb that shows nothing until it is pointed at |
+| Role | Rest | Hover | Label | In a raised look | For |
+|---|---|---|---|---|---|
+| Raised | `--raised` | none | `--ink` | `--raised-fill` lit by `--raised-shadow` (`--raised-shadow-sm` for a chip or tray item) | A panel, menu or popover lifted off the board: the find bar, a row menu, a Settings panel, a tray item |
+| Inset | `--inset` | none | `--ink` | as it is, but what sinks into a panel takes the panel's fill and `--inset-shadow` | A fill one step in from a raised one: a list row under the pointer, tile art, a preview, a transcript |
+| Main action | `--action-bg` | `--action-hover-bg` | `--action-ink` | `--action-paint`: the accent's gradient, from `--accent-glow` to the accent, with the label `--on-accent` and a lift, `--action-lift`, cast in `--accent-shadow` | The button that does a view's main thing: Settings' hot buttons, the doc's Back, the drawing bar's Done, Myra's send, the onboarding primary, the update bar's Update now |
+| Danger | `--danger-fill` | `--danger-hover` | `--on-danger` | as it is | A destructive button, and the button that confirms it |
+| Lit, soft | `--lit-bg` | `--lit-hover-bg` | `--ink` | a raised pill (`--raised-fill`, `--raised-shadow-sm`) with its label in `--accent-text` at weight 700 | A chosen or open control among quiet ones: the board you are on, a chip that is on |
+| Lit, strong | `--action-bg` | `--action-hover-bg` | `--action-ink` | the Main action's gradient, with no lift | A chosen control that has to stand out: the selection bar's text and size choices, the phone's Add button |
+| Quiet hover | none | `--blush` | unchanged | as it is | A chip, icon button, menu row or crumb that shows nothing until it is pointed at |
 
 `--raised` and `--inset` differ by mode (they are in `MODE_DERIVED`); `--action-hover-bg` and `--lit-hover-bg` are mixed from the role's own fill, so a hovered fill can't match its label. Each role's tokens are in `src/web/settings/derivedModes.ts`, `derived.ts` and `derive.ts`.
+
+A raised look (Default, Midsummer, Polar Night and Fog; see Glass below) draws the roles as the last column says. A theme names its look in `--surface-kind`, which `web/style.css` asks with `@container style(--surface-kind: raised)`, so no theme is named there; the roles' tokens read the variables a raised theme sets (the `RAISED` list in `tools/themes-css.ts`) and fall back to the first columns where it sets none. *Raised* is a piece lit from the top left in the panel's colour. *Inset* is the same light and shade turned inwards (`--inset-shadow`), for what sinks into the panel: a switch's track, a slider's, a tab bar's and the tool in hand, whose icon is `--accent-text`. A main action is filled from `--accent-glow`, the accent mixed toward white as far as its label allows (30% at most), to the accent, and darkens by `--accent-dim` under the pointer, so the label holds the theme's text contrast across all of it (`derive()` works both out, `tests/accentGlow.ts` holds them). Glass turns it all off: Panels set to Glass puts every raised variable back to `initial` together, and the roles keep their first columns.
+
+The small round buttons in a panel's header (the gear and every minimise) are raised circles of 30 px. The Unsorted count is an accent badge (a main action's fill, 28 px, weight 800), the Layers count is `--accent-text`, and the Zoom percentage is bold `--accent-text` with no pill until it is pointed at. `tests/raisedRoles.ts` holds the lit pill, the tool in hand, a main action and these in four raised looks, and Clear and Default with Glass as they were.
 
 The selection bar's buttons rest on a pill, a faint wash over the bar (`--m-selbar-pill`, one value for light and one for dark), and a quiet hover has to show against it. Clear's blush sat 0.010 OKLab from that wash, so a theme can set `barPill` in `src/web/settings/themes.ts` to give its own pill, and `tools/themes-css.ts` writes it over the mode's. Clear's is a darker wash of its ink, 0.06 from its blush. `tests/buttonHover.ts` holds the bar's labels and hovers to each look's target.
 
