@@ -135,8 +135,7 @@ for (const look of LOOKS) {
           }),
         );
         for (const p of panels) {
-          // the toolbar holds only cells, so it is concentric with them: their radius plus its own padding
-          const want = p.sel === '#tools' ? t.cell + p.pad : t.panel;
+          const want = p.sel === '#tools' ? t.cell + p.pad : t.panel; // the toolbar is concentric with its cells
           assert.strictEqual(p.radius, want, p.sel);
         }
         await page.locator('#boards .board-row').first().click({ button: 'right' });
