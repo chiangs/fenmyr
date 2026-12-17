@@ -106,6 +106,19 @@ export function panelChecks(page: Page, k: Kit): Record<string, Check> {
       await k.press(k.chord('clean'), 300);
       assert.ok(!(await k.has('body', 'clean')), 'and brings them back');
     },
+    cardStyle: async () => {
+      await k.reset();
+      const style = () =>
+        page.evaluate(() => [...document.body.classList].filter(c => c.startsWith('cards-')).join(' ') || 'flat');
+      const seen: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        await k.press(k.chord('cardStyle'));
+        seen.push(await style());
+      }
+      assert.deepStrictEqual(seen, ['cards-raised', 'cards-grey', 'flat'], 'the card style goes Raised, Grey, Flat');
+      // her line of it is a bubble over her box, which would hide the board behind it
+      await page.evaluate(() => document.getElementById('mBubble')?.classList.remove('on'));
+    },
     focus: async () => {
       await k.reset();
       await k.select('a');

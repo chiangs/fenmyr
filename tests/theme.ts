@@ -9,6 +9,7 @@ import { _electron as electron, type Page } from 'playwright';
 import { caelestiaTokens } from '../src/web/settings/caelestia.ts';
 import { THEMES } from '../src/web/settings/themes.ts';
 import { collectPolicyViolations, HEADLESS } from './support/launch.ts';
+import { still } from './support/settled.ts';
 
 const scheme = (mode: string, surface: string, primary: string) => ({
   name: 'dynamic',
@@ -85,8 +86,18 @@ const look = (page: Page) =>
       noteHidden: !!document.getElementById('themeNote')?.hidden,
       offered: !!sw && getComputedStyle(sw).display !== 'none',
       home: style('#homeBtn')?.backgroundColor,
-      // the ring is a 1.5 px line round the row; a raised look's lit row has a lifted shadow of its own, which is not one
+      kind: b.getPropertyValue('--surface-kind').trim(),
+      // the ring is a 1.5 px line round the row, which Clear and Lantern's rows wear under Caelestia; a raised look's lit row has the
+      // lifted shadow of its own, as it has without Caelestia, and no ring
       rowOnRing: /0px 0px 0px 1\.5px/.test(style('.board-row.on')?.boxShadow ?? ''),
+      rowOnLifted: (() => {
+        const probe = document.createElement('i');
+        probe.style.boxShadow = 'var(--raised-shadow-sm)';
+        document.body.append(probe);
+        const lifted = getComputedStyle(probe).boxShadow;
+        probe.remove();
+        return lifted !== 'none' && style('.board-row.on')?.boxShadow === lifted;
+      })(),
     };
   });
 const settle = () => new Promise(r => setTimeout(r, 800));
@@ -122,11 +133,22 @@ const follow = (page: Page, on: boolean) =>
   put(dir, lightScheme);
   await settle(); // a new wallpaper
   const live = await look(page);
+  // a solid theme keeps the ring that the scheme's rule gives the open board's row, which a raised theme draws itself
+  const pick = (id: string, theme: string) =>
+    page.evaluate(
+      ([group, v]) => document.querySelector<HTMLElement>(`${group} [data-v="${v}"]`)?.click(),
+      [id, theme],
+    );
+  await pick('#themeLight', 'clear');
+  await still(page);
+  const solid = await look(page);
+  await pick('#themeLight', 'default');
+  await still(page);
   await follow(page, false);
   await settle();
   const off = await look(page);
   await app.close();
-  const r = { without, errors1, on, before, live, off, errors };
+  const r = { without, errors1, on, before, live, solid, off, errors };
   console.log(JSON.stringify(r, null, 1));
   const ok =
     !r.without.offered &&
@@ -134,8 +156,15 @@ const follow = (page: Page, on: boolean) =>
     r.before.board !== '#1a1b26' &&
     r.on.dark &&
     r.on.home !== r.off.home &&
-    r.on.rowOnRing &&
+    // Default is raised, so the open board's row is the lifted pill it is without Caelestia, on the scheme's colours, and has no ring
+    r.on.kind === 'raised' &&
+    r.on.rowOnLifted &&
+    !r.on.rowOnRing &&
+    r.off.rowOnLifted &&
     !r.off.rowOnRing &&
+    r.solid.kind === 'solid' &&
+    r.solid.rowOnRing &&
+    !r.solid.rowOnLifted &&
     r.on.board === '#1a1b26' &&
     // the cards follow the scheme too, the swatches show them, and the row names the theme they sit on
     r.on.butter === cloudberry(darkScheme) &&

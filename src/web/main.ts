@@ -73,6 +73,7 @@ import { initSync } from './repo/sync.ts';
 import { initSelbar } from './selbar/selbar.ts';
 import { initAbout } from './settings/about.ts';
 import { initCardStyleChoice } from './settings/cardStyleChoice.ts';
+import { initCardStyleKey } from './settings/cardStyleKey.ts';
 import { initColours } from './settings/colors.ts';
 import { initCursor } from './settings/cursor.ts';
 import { initLicences } from './settings/licenses.ts';
@@ -155,6 +156,7 @@ const STEPS: Step[] = [
   ['colours', initColours],
   ['panels choice', initPanelsChoice],
   ['card style choice', initCardStyleChoice],
+  ['card style key', initCardStyleKey],
   ['licences', initLicences],
   ['chat window', initChatWindow],
   ['chat', initChat],

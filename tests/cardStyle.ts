@@ -1,13 +1,29 @@
 // Settings, Appearance, On the board, Card style: how a note, a list, a section and a kanban's cards sit on the board. Flat is
 // how cards have always been drawn, Raised lifts each in its own colour, and Grey lifts it in the panel's colour with its own
 // colour a dot at the top right. Clear and Lantern keep their outlined, straight cards and have no row, and a picture of the
-// board is always drawn Flat. The cards are read as they paint: the paper's fill and shadows, the dot's box, and every part of
-// a note's words against what is behind it.
+// board is always drawn Flat. A doc is one of the cards: a pill that is always Snow. The cards are read as they paint: the paper's
+// fill and shadows, the dot's box, and every part of a note's, a list's and a doc's words against what is behind it.
 import assert from 'node:assert';
 import { contrast } from '../src/web/ui/color.ts';
-import { flatDrawn, has, hex, LIGHT, type Look, lifted, look, MODES, open, parts, same } from './support/cardLook.ts';
+import {
+  docInGrey,
+  flatDrawn,
+  has,
+  hex,
+  LIGHT,
+  type Look,
+  lifted,
+  look,
+  MODES,
+  open,
+  parts,
+  same,
+} from './support/cardLook.ts';
 import { checks } from './support/checks.ts';
 import { still } from './support/settled.ts';
+
+// a doc has no colour of its own: its paper is Snow, which is a different variable in dark
+const DOC_FILL = { light: '--snow', dark: '--dark-snow' } as const;
 
 const c = checks();
 
@@ -19,7 +35,12 @@ await c.check('Card style is a row of Flat, Raised and Grey, with Flat chosen to
     await page.click('#setTabs [data-tab="appearance"]');
     const row = page.locator('#settings #cardStyleRow');
     assert.strictEqual(await row.isVisible(), true, 'the row shows on Appearance');
-    assert.strictEqual(await row.locator('b').innerText(), 'Card style', 'it is named Card style');
+    // the key that cycles it is beside the name (tests/cardStyleKey.ts), so the name is the words before it
+    assert.strictEqual(
+      await row.locator('b').evaluate(b => b.firstChild?.textContent?.trim()),
+      'Card style',
+      'it is named Card style',
+    );
     assert.strictEqual(
       await row.locator('small').innerText(),
       'How notes, lists, sections and kanbans sit on the board',
@@ -38,25 +59,29 @@ await c.check('Card style is a row of Flat, Raised and Grey, with Flat chosen to
   }
 });
 
-await c.check('Flat draws a note, a list and a kanban note as cards always were, in light and dark', async () => {
-  for (const { mode, settings } of MODES) {
-    const l = await open(settings);
-    try {
-      for (const [id, colour] of [
-        ['n1', '--card-butter'],
-        ['l1', '--card-mint'],
-        ['k1', '--card-pink'],
-      ] as const) {
-        const got = await look(l.page, id, colour);
-        flatDrawn(got, `${mode} ${id}`);
-        // Snow is dark in dark mode, so only the colours are told from the panel
-        same(got.fill, got.cardColour, `${mode} ${id} keeps its colour`);
+await c.check(
+  'Flat draws a note, a list, a doc and a kanban note as cards always were, in light and dark',
+  async () => {
+    for (const { mode, settings } of MODES) {
+      const l = await open(settings);
+      try {
+        for (const [id, colour] of [
+          ['n1', '--card-butter'],
+          ['l1', '--card-mint'],
+          ['k1', '--card-pink'],
+          ['d1', DOC_FILL[mode]],
+        ] as const) {
+          const got = await look(l.page, id, colour);
+          flatDrawn(got, `${mode} ${id}`);
+          // Snow is dark in dark mode, so only the colours are told from the panel
+          same(got.fill, got.cardColour, `${mode} ${id} keeps its colour`);
+        }
+      } finally {
+        await l.close();
       }
-    } finally {
-      await l.close();
     }
-  }
-});
+  },
+);
 
 await c.check('Raised lifts the card off the board in its own colour, in light and dark', async () => {
   for (const { mode, settings } of MODES) {
@@ -67,6 +92,7 @@ await c.check('Raised lifts the card off the board in its own colour, in light a
         ['n1', '--card-butter'],
         ['l1', '--card-mint'],
         ['k1', '--card-pink'],
+        ['d1', DOC_FILL[mode]],
       ] as const) {
         const got = await look(page, id, colour);
         assert.deepStrictEqual(got.classes, ['cards-raised'], `${mode} ${id}: <body> says Raised`);
@@ -82,6 +108,15 @@ await c.check('Raised lifts the card off the board in its own colour, in light a
         `${mode}: a dragged card keeps its lift`,
       );
       assert.ok(!has(held, LIGHT), `${mode}: and has none of the raised light`);
+      // a doc that a card is dragged over keeps its ring, round the lifted paper
+      await page.evaluate(() => document.querySelector('#cards [data-id="d1"]')?.classList.add('drop-in'));
+      const over = await look(page, 'd1', DOC_FILL[mode]);
+      lifted(over, `${mode} a doc a card is over`);
+      const ring = await page.evaluate(() => {
+        const paper = document.querySelector('#cards [data-id="d1"] > .card-paper');
+        return paper ? getComputedStyle(paper).boxShadow : '';
+      });
+      assert.ok(ring.includes('3px 0px 0px') || /0px 0px 0px 3px/.test(ring), `${mode}: with its 3 px ring (${ring})`);
       // what is not a note, a list or a section is not drawn raised
       const picture = await page.evaluate(() => {
         const paper = document.querySelector('#cards [data-id="im"] > .card-paper');
@@ -122,6 +157,7 @@ await c.check('Grey lifts it in the panel colour with its colour as a dot, in li
         same(got.dot.fill, want, `${mode} ${id} dot is ${dotColour}`);
         same(got.ink, got.panelInk, `${mode} ${id}: its words are the panel's`);
       }
+      await docInGrey(page, mode, DOC_FILL[mode]);
       // Snow's dot is a ring with nothing inside
       const snow = await look(page, 'n2', '--card-white');
       assert.ok(snow.dot, `${mode}: a Snow card has a dot`);
@@ -149,38 +185,48 @@ await c.check('Grey lifts it in the panel colour with its colour as a dot, in li
   }
 });
 
-await c.check('Grey keeps every part of a note and a list that draws words at 4.5:1, in light and dark', async () => {
-  const NOTE = {
-    title: '.note-title',
-    body: '.note-body',
-    link: '.note-body a',
-    tag: '.ntags i',
-    due: '.due',
-    label: '.card-label',
-  };
-  const LIST = { title: '.checklist-title', item: 'li:not(.done) span' };
-  for (const { mode, settings } of MODES) {
-    const l = await open({ ...settings, cardStyle: 'grey' });
-    try {
-      const { page } = l;
-      await page.evaluate(() => {
-        const body = document.querySelector('#cards [data-id="n1"] .note-body');
-        if (body) body.innerHTML = 'Some words with <a href="https://example.com">a link</a>';
-      });
-      for (const [id, selectors] of [
-        ['n1', NOTE],
-        ['l1', LIST],
-      ] as const) {
-        for (const { part, fg, bg } of await parts(page, id, selectors)) {
-          const got = contrast(hex(fg), hex(bg));
-          assert.ok(got >= 4.5, `${mode} ${id} ${part}: ${hex(fg)} on ${hex(bg)} is ${got.toFixed(2)}:1, under 4.5`);
+await c.check(
+  'Grey keeps every part of a note, a list and a doc that draws words at 4.5:1, in light and dark',
+  async () => {
+    const NOTE = {
+      title: '.note-title',
+      body: '.note-body',
+      link: '.note-body a',
+      tag: '.ntags i',
+      due: '.due',
+      label: '.card-label',
+    };
+    const LIST = { title: '.checklist-title', item: 'li:not(.done) span' };
+    // a doc's icon is a graphic, held to the non-text 3:1
+    const DOC = { title: '.pill .text', icon: '.cic' };
+    for (const { mode, settings } of MODES) {
+      const l = await open({ ...settings, cardStyle: 'grey' });
+      try {
+        const { page } = l;
+        await page.evaluate(() => {
+          const body = document.querySelector('#cards [data-id="n1"] .note-body');
+          if (body) body.innerHTML = 'Some words with <a href="https://example.com">a link</a>';
+        });
+        for (const [id, selectors] of [
+          ['n1', NOTE],
+          ['l1', LIST],
+          ['d1', DOC],
+        ] as const) {
+          for (const { part, fg, bg } of await parts(page, id, selectors)) {
+            const got = contrast(hex(fg), hex(bg)),
+              need = part === 'icon' ? 3 : 4.5;
+            assert.ok(
+              got >= need,
+              `${mode} ${id} ${part}: ${hex(fg)} on ${hex(bg)} is ${got.toFixed(2)}:1, under ${need}`,
+            );
+          }
         }
+      } finally {
+        await l.close();
       }
-    } finally {
-      await l.close();
     }
-  }
-});
+  },
+);
 
 await c.check(
   'Clear has no row and draws Flat whatever is chosen, and the choice comes back with Default',
@@ -256,6 +302,16 @@ await c.check('a picture of the board draws Flat whatever is chosen, and the sty
             fill: css ? window.__paint(css.backgroundColor) : null,
             dot: before?.content,
             padding: paper?.nextElementSibling ? getComputedStyle(paper.nextElementSibling).paddingRight : null,
+            doc: (() => {
+              const docPaper = document.querySelector('#cards [data-id="d1"] > .card-paper');
+              return docPaper
+                ? {
+                    shadow: getComputedStyle(docPaper).boxShadow,
+                    dot: getComputedStyle(docPaper, '::before').content,
+                    padding: getComputedStyle(docPaper.nextElementSibling ?? docPaper).paddingRight,
+                  }
+                : null;
+            })(),
           });
           f.exportRect = real;
           return '';
@@ -273,6 +329,13 @@ await c.check('a picture of the board draws Flat whatever is chosen, and the sty
       same(during.fill, wanted.cardColour, `${style}: the card is in its own colour in the picture`);
       assert.ok(during.dot === 'none' || during.dot === 'normal', `${style}: no dot in the picture (${during.dot})`);
       assert.strictEqual(during.padding, '18px', `${style}: the words have the room Flat gives them`);
+      assert.ok(during.doc, `${style}: the doc is on the board in the picture`);
+      assert.ok(
+        !during.doc.shadow.includes('-6px -6px 14px'),
+        `${style}: a doc has no raised light in the picture (${during.doc.shadow})`,
+      );
+      assert.ok(during.doc.dot === 'none' || during.doc.dot === 'normal', `${style}: nor a dot (${during.doc.dot})`);
+      assert.strictEqual(during.doc.padding, '0px', `${style}: and the room Flat gives its words`);
       await still(l.page);
       const back = await look(page, 'n1', '--card-butter');
       assert.deepStrictEqual(back.classes, [`cards-${style}`], `${style}: the style is back once it is saved`);
