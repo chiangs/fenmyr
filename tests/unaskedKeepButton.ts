@@ -14,6 +14,7 @@ import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-unasked-button-');
 const data = path.join(work, 'data');
@@ -143,7 +144,7 @@ try {
 
   await c.check('it is kept in the stored record', async () => {
     await quiet(page, { motion: false });
-    const stored = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', 'pb.json'), 'utf8'));
+    const stored = storedBoard(data, 'pb');
     const built = (stored.chat ?? [])
       .flatMap((m: ChatMsg) => m.acts ?? [])
       .filter((a: { kind: string }) => a.kind === 'build')

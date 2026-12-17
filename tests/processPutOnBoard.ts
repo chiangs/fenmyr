@@ -21,6 +21,7 @@ import { launch } from './support/launch.ts';
 import { openCapture } from './support/openCapture.ts';
 import { buildFlow, freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-put-on-board-');
 const data = path.join(work, 'data');
@@ -226,7 +227,7 @@ try {
       { label: 'the block of the build that missed a change' },
     );
     const recorded = () => {
-      const stored = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', 'pb.json'), 'utf8'));
+      const stored = storedBoard(data, 'pb');
       return (stored.chat ?? [])
         .flatMap((m: { acts?: { kind: string }[] }) => m.acts ?? [])
         .filter((a: { kind: string }) => a.kind === 'build')

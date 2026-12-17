@@ -17,6 +17,7 @@ import { textIfThere } from './support/fileText.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { savesQuiet } from './support/saves.ts';
+import { storedBoard, storedFile } from './support/storedBoard.ts';
 
 // the first line of a block that read two cards: the host sends design.md and myra.md with them, and the 2 cards and
 // the 2 files take under 1% of the window
@@ -84,8 +85,7 @@ const relaunch = async () => {
   ({ l, standIn } = await start());
   await open('pb');
 };
-const chatOf = (id: string): ChatMsg[] =>
-  JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', `${id}.json`), 'utf8')).chat ?? [];
+const chatOf = (id: string): ChatMsg[] => storedBoard(data, id).chat ?? [];
 const tap = (label: string) => page().locator('#mcList button', { hasText: label }).last().click();
 // her line once an Undo this build has finished, panes and all, which lands after the files are back
 const back = async (n: number) =>
@@ -140,8 +140,7 @@ try {
   fs.writeFileSync(path.join(repo, 'staged.txt'), 'mine');
   git('add', 'staged.txt');
   await open('pb');
-  const boardFile = path.join(data, 'fenmyr', 'boards', 'pb.json'),
-    written = () => fs.statSync(boardFile).mtimeMs;
+  const written = () => fs.statSync(storedFile(data, 'pb')).mtimeMs;
 
   assert.deepStrictEqual(
     await buttonsUnder('An older build.'),

@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { replyBoard } from './fixtures/boards.ts';
 import { type Launched, launch, settle } from './support/launch.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-offer-')));
 const repo = (name: string) => {
@@ -240,7 +241,7 @@ try {
   await check('back on the board she offered it on, the card is gone and her line stays', async () => {
     await open('one');
     assert.deepStrictEqual(await lineOf(SAID), { text: SAID, head: null, lines: [], buttons: [] });
-    const file = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', 'one.json'), 'utf8'));
+    const file = storedBoard(data, 'one');
     const kept = file.chat.findLast((m: { text: string }) => m.text === SAID);
     assert.strictEqual(kept?.acts, undefined, 'and the board file keeps no offer');
   });

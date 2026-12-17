@@ -1,5 +1,5 @@
-// A project's commit takes the boards kept in its repo (#518): the bar counts them apart from files, the question names
-// each board that joins, changes or leaves, and the commit holds fenmyr/ with the prototypes and nothing else.
+// A project's commit takes the boards that live in its repo (#518): the bar counts them apart from files, the question
+// names each board that joins, changes or leaves, and the commit holds fenmyr/ with the prototypes and nothing else.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 
-const { work, repo } = freshRepo('fenmyr-copies-commit-');
+const { work, repo } = freshRepo('fenmyr-boards-commit-');
 const git = (...args: string[]) =>
   execFileSync('git', ['-C', repo, '-c', 'user.name=T', '-c', 'user.email=t@e.st', ...args], {
     encoding: 'utf8',

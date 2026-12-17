@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Launched } from './launch.ts';
+import { logLines } from './logLines.ts';
 
 // A stand-in Claude Code that keeps each request's question, prompt, arguments and the bytes of each file, sketch and
 // card picture it lists, so a test can see what Myra was given. A question containing "slow" waits while the `hold` file
@@ -61,7 +62,7 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
 
   async function sentWhere(is: (s: Sent) => boolean, what: string): Promise<Sent> {
     for (let i = 0; i < 200; i++) {
-      const lines = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n') : [];
+      const lines = logLines(log);
       const hit = lines.map((s): Sent => JSON.parse(s)).find(is);
       if (hit) return hit;
       await page.waitForTimeout(100);
@@ -88,14 +89,7 @@ const cards = [...prompt.matchAll(/^\\d+\\. (\\S+) \\(card "([^"]*)", (.*)\\)$/g
     await landed(before);
     return sent;
   }
-  const started = (): Begun[] =>
-    fs.existsSync(begun)
-      ? fs
-          .readFileSync(begun, 'utf8')
-          .trim()
-          .split('\n')
-          .map((line): Begun => JSON.parse(line))
-      : [];
+  const started = (): Begun[] => logLines(begun).map((line): Begun => JSON.parse(line));
   const reply = (r: Record<string, unknown>) => fs.writeFileSync(told, JSON.stringify(r));
   // what Claude Code puts in a result's modelUsage: the window each model ran with
   const reportWindow = (contextWindow: number) =>

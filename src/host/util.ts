@@ -104,9 +104,10 @@ function keepAside(f: string): string | null {
   }
 }
 
-// What keepAside has left, newest first. Only the names it gives a file in the boards and templates folders and the two
-// files in the data folder are listed, so nothing else that happens to end in .bad-1 is mistaken for one.
-export function keptAside(): KeptAside[] {
+// What keepAside has left, newest first. Only the names it gives a file in the folders boards are in (Fenmyr's own and
+// each linked repo's), the templates folder and the two files in the data folder are listed, so nothing else that
+// happens to end in .bad-1 is mistaken for one.
+export function keptAside(boardDirs: readonly string[]): KeptAside[] {
   const found: KeptAside[] = [];
   const scan = (dir: string, kindOf: (base: string) => KeptAside['kind'] | null) => {
     let names: string[] = [];
@@ -120,7 +121,7 @@ export function keptAside(): KeptAside[] {
       if (m?.[2] !== undefined && kind) found.push({ name, kind, at: Number(m[2]) });
     }
   };
-  scan(P.boardsDir, base => (base.endsWith('.json') ? 'board' : null));
+  for (const dir of boardDirs) scan(dir, base => (base.endsWith('.json') ? 'board' : null));
   scan(P.templatesDir, base => (base.endsWith('.json') ? 'template' : null));
   scan(P.support, base => (base === 'folders.json' ? 'folders' : base === 'vaults.json' ? 'vaults' : null));
   return found.sort((a, b) => b.at - a.at);

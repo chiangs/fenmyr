@@ -197,7 +197,8 @@ try {
     'one prototyping folder: the board moved in',
   );
   assert.ok(!library.folders.includes('pz'), 'and the other prototyping folder went');
-  assert.strictEqual(fs.readFileSync(path.join(l.data, 'fenmyr/media', picture), 'utf8'), 'a picture');
+  assert.strictEqual(fs.readFileSync(path.join(repo, 'fenmyr/media', picture), 'utf8'), 'a picture');
+  assert.ok(!fs.existsSync(path.join(l.data, 'fenmyr/media', picture)), 'once, in the repo its board lives in');
   assert.deepStrictEqual(
     await page.evaluate(repo => window.Fenmyr.repoIncoming({ root: repo }), repo),
     { kind: 'none' },

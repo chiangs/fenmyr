@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
-import { ASSETS, BOARD_COPIES, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
+import { ASSETS, BOARD_HOME, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
 import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
@@ -232,7 +232,7 @@ function pathsOf(scope: CommitScope, s: Extract<GitStatus, { kind: 'repo' }>) {
         ? [scope.dir, ...sharedFiles(s.root), ...changedIn(ASSETS)]
         : [scope.dir];
     case 'project':
-      return [...changedIn(PROTOTYPES), ...changedIn(BOARD_COPIES.top)];
+      return [...changedIn(PROTOTYPES), ...changedIn(BOARD_HOME.top)];
     default: {
       const unhandled: never = scope;
       return unhandled;
@@ -314,7 +314,7 @@ export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: '
   let step = await runGit(s.root, ['rebase', '--quiet', '@{u}'], 120, as);
   for (let left = 1000; step.code !== 0 && left > 0; left--) {
     const files = (await git(s.root, ['diff', '--name-only', '--diff-filter=U'])).out.split('\n').filter(Boolean);
-    if (!files.length || files.some(f => !f.startsWith(`${BOARD_COPIES.top}/`))) {
+    if (!files.length || files.some(f => !f.startsWith(`${BOARD_HOME.top}/`))) {
       await git(s.root, ['rebase', '--abort']);
       if (!files.length) throw new Error(plain(step.err.toString('utf8').trim()));
       return { kind: 'conflict', files };
@@ -326,7 +326,7 @@ export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: '
           ? ['checkout', 'HEAD', '--', f]
           : ['rm', '-q', '--', f],
       );
-    await git(s.root, ['add', '-A', '--', BOARD_COPIES.top]);
+    await git(s.root, ['add', '-A', '--', BOARD_HOME.top]);
     step = await runGit(s.root, ['rebase', '--continue'], 120, as);
     // a commit that only changed copies may have nothing left of its own
     if (step.code !== 0 && !(await git(s.root, ['diff', '--cached', '--quiet'])).code)

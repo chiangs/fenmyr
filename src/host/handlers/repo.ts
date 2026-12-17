@@ -4,7 +4,6 @@ import { type CommitScope, PROTO_DIR } from '../../shared/repos.ts';
 import * as gh from '../gh.ts';
 import * as git from '../git.ts';
 import { packageManager } from '../install.ts';
-import { flushCopies } from '../repoCopies.ts';
 import { incoming, pullAfterRead, takeTheirsAfterRead } from '../repoRead.ts';
 import { markRead } from '../repoReadAt.ts';
 import { need } from '../util.ts';
@@ -28,12 +27,7 @@ function scopeOf(x: unknown): CommitScope {
 }
 
 export const repoHandlers = {
-  // git is asked only once the copies of the boards kept in a repo are written, so it never sees an older board
-  gitStatus: a => {
-    const at = need.path(a.path, 'path');
-    flushCopies();
-    return git.status(at);
-  },
+  gitStatus: a => git.status(need.path(a.path, 'path')),
   gitInit: a => git.init(need.path(a.path, 'path')),
   gitSetIdentity: a =>
     git.setIdentity(
@@ -67,7 +61,6 @@ export const repoHandlers = {
     const root = need.path(a.root, 'root'),
       scope = scopeOf(a.scope),
       message = need.text(a.message, 'message');
-    flushCopies();
     return git.commit(root, scope, message);
   },
   gitPush: async a => git.push(need.path(a.root, 'root'), await signedInAs(a.account)),

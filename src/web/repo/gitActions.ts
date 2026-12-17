@@ -2,7 +2,7 @@ import { boardsIn } from '../../shared/boardCopy.ts';
 import { inRepoOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
 import type { GitChange } from '../../shared/ops.ts';
-import { BOARD_COPIES, inCommit, PROTOTYPES } from '../../shared/repos.ts';
+import { BOARD_HOME, inCommit, PROTOTYPES } from '../../shared/repos.ts';
 import { appState, session } from '../core/state.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { say } from '../myra/say.ts';
@@ -54,14 +54,14 @@ export async function askCommit(place: RepoPlace | null, message: string) {
     return say(`There’s nothing new in ${proto ? 'this prototype' : 'this project'} to commit.`, 5000);
   const folder = scope.kind === 'prototype' ? scope.dir : PROTOTYPES,
     own = changed.filter(c => c.path.startsWith(`${folder}/`)).length,
-    copies = changed.filter(c => c.path.startsWith(`${BOARD_COPIES.top}/`)).length,
+    copies = changed.filter(c => c.path.startsWith(`${BOARD_HOME.top}/`)).length,
     shared = changed.length - own - copies,
     repo = repoName(place),
     count = (n: number) => (n === 1 ? '1 changed file' : `${n} changed files`),
     files = [
       own ? `${count(own)} in ${repo}/${folder}` : '',
       shared ? `${count(shared)} every prototype shares in ${repo}/${PROTOTYPES}` : '',
-      copies ? `${count(copies)} in ${repo}/${BOARD_COPIES.top}` : '',
+      copies ? `${count(copies)} in ${repo}/${BOARD_HOME.top}` : '',
     ]
       .filter(Boolean)
       .join(' and '),

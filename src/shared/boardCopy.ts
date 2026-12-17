@@ -4,7 +4,7 @@ import { folderHome } from './boardHome.ts';
 import { STRIP, stripCards } from './fenmyrStrip.ts';
 import type { BoardOrder, Folder, Project } from './model.ts';
 import type { GitChange } from './ops/repo.ts';
-import { BOARD_COPIES } from './repos.ts';
+import { BOARD_HOME } from './repos.ts';
 import { sharedBoard, sharedFolder } from './thisComputer.ts';
 
 type Library = { projects: readonly Project[]; folders: readonly Folder[]; order?: BoardOrder };
@@ -19,11 +19,14 @@ export const boardCopy = (board: Record<string, unknown>) => stripCards(sharedBo
 
 const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-// an object's keys with id first and the rest by name, at every depth
-const sorted = (_: string, v: unknown) =>
-  isPlain(v)
+// an object's keys with id first and the rest by name, at every depth; JSON can't hold NaN or infinity, so they are 0, as
+// in every other board file
+const sorted = (_: string, v: unknown) => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  return isPlain(v)
     ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a === 'id' ? -1 : b === 'id' ? 1 : a < b ? -1 : 1)))
     : v;
+};
 
 /** A copy as its file: the same bytes whenever the board is the same, however the app ordered its keys, and one field
  *  to a line, so a change to one card's title is one line in git's diff. */
@@ -72,7 +75,7 @@ export function boardsIn(changed: readonly GitChange[]) {
   const joining: string[] = [],
     changing: string[] = [],
     leaving: string[] = [],
-    at = `${BOARD_COPIES.boards}/`;
+    at = `${BOARD_HOME.boards}/`;
   for (const c of changed) {
     const id = c.path.startsWith(at) && c.path.endsWith('.json') ? c.path.slice(at.length, -'.json'.length) : '';
     if (!id || id.includes('/')) continue;

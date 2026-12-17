@@ -110,9 +110,9 @@ try {
     await page.waitForFunction(() => window.__fenmyr.lib().projects.every(p => !p.repo || p.repo.git));
     await page.evaluate(() => dispatchEvent(new Event('focus')));
     await quiet(page);
-    // as it is sent: a field with nothing in it is left out
+    // as it is sent: a field with nothing in it is left out. Acme's Plan board is a file in its repo, not committed yet
     assert.deepEqual(JSON.parse(JSON.stringify(await facts())), [
-      ['Acme', { branch: 'main', ...none, toCommit: 2, online: true }],
+      ['Acme', { branch: 'main', ...none, toCommit: 3, boardsToCommit: 1, online: true }],
       ['Garden', { branch: 'main', ...none, toPush: 1, online: true }],
       ['Paper', null],
     ]);
@@ -133,7 +133,8 @@ try {
 
   await c.check('a commit from an ordinary board asks about its project’s prototypes, with her message', async () => {
     await reply({ say: 'Saving that.', git: { action: 'commit', message: 'Round the corners' } });
-    await says('Commit 2 changed files in acme/prototypes to main?');
+    // with the Plan board and the project's file, which join the repo in the same commit
+    await says('Commit 2 changed files in acme/prototypes and 2 changed files in acme/fenmyr to main?');
     assert.match(await last(), /Message: “Round the corners”/);
     await tap('Not now');
   });

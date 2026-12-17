@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   ASSETS,
-  BOARD_COPIES,
+  BOARD_HOME,
   boardFile,
   mediaFile,
   PROTO_DIR,
@@ -57,7 +57,7 @@ await c.check('everything of Fenmyr’s in a repo is in prototypes/ or fenmyr/',
     ASSETS,
     ...Object.values(SHARED),
     protoDir('x'),
-    ...Object.values(BOARD_COPIES),
+    ...Object.values(BOARD_HOME),
     boardFile('b'),
     mediaFile('m.png'),
   ];

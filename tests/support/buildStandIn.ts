@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Launched } from './launch.ts';
+import { logLines } from './logLines.ts';
 
 // A stand-in Claude Code for builds, told before each build what to do: the files it writes in the prototype's folder,
 // reported the way stream-json does, whether it waits for a release after each file but the last (`pause`) and before it
@@ -98,14 +99,7 @@ if (process.argv.includes('stream-json') && process.argv.join(' ').includes('--p
     { mode: 0o755 },
   );
   let released = 0;
-  const logged = (file: string): string[] =>
-    fs.existsSync(file)
-      ? fs
-          .readFileSync(file, 'utf8')
-          .split('\n')
-          .filter(Boolean)
-          .map(l => String(JSON.parse(l)))
-      : [];
+  const logged = (file: string): string[] => logLines(file).map(l => String(JSON.parse(l)));
   return {
     next(s: BuildScript) {
       for (const f of fs.readdirSync(work)) if (f.startsWith('gate-') || f === 'wrote') fs.rmSync(path.join(work, f));
@@ -127,14 +121,7 @@ if (process.argv.includes('stream-json') && process.argv.join(' ').includes('--p
     // every build's prompt, oldest first
     builds: () => logged(builds),
     // every build's arguments after -p, oldest first
-    buildArgs: (): string[][] =>
-      fs.existsSync(builtWith)
-        ? fs
-            .readFileSync(builtWith, 'utf8')
-            .split('\n')
-            .filter(Boolean)
-            .map(l => JSON.parse(l))
-        : [],
+    buildArgs: (): string[][] => logLines(builtWith).map(l => JSON.parse(l)),
     // What the next run that can only read answers, or how it fails, and whether it waits for `explained` first. Such a
     // run is told apart by the permission mode it names, default, and the writing tools it turns down: a process build
     // names default too but turns down no tool that writes. --tools can't tell them apart, since a build is given it too.
@@ -144,14 +131,7 @@ if (process.argv.includes('stream-json') && process.argv.join(' ').includes('--p
     },
     explained: () => fs.rmSync(held, { force: true }),
     // every run that could only read: its prompt, its arguments after -p and the folder it ran in
-    explains: (): { prompt: string; args: string[]; cwd: string }[] =>
-      fs.existsSync(explained)
-        ? fs
-            .readFileSync(explained, 'utf8')
-            .split('\n')
-            .filter(Boolean)
-            .map(l => JSON.parse(l))
-        : [],
+    explains: (): { prompt: string; args: string[]; cwd: string }[] => logLines(explained).map(l => JSON.parse(l)),
   };
 }
 
