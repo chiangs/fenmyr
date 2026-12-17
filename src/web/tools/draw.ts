@@ -93,7 +93,7 @@ function renderDrawbar() {
       const label = colorLabel(n),
         bg = n === 'ink' ? 'var(--pen-ink)' : c,
         on = pen.color === n ? 'on' : '';
-      return `<button data-ink="${n}" title="${label}" style="background:${bg}" class="${on}"></button>`;
+      return `<button data-ink="${n}" title="${label}" style="--sw:${bg}" class="${on}"></button>`;
     })
     .join('');
   for (const b of htmlIn($('drawbar'), '[data-pen]')) {
