@@ -1582,6 +1582,7 @@
     "tools/visual-sketch.ts": "The sketch states for the visual diff: a hand-drawn button in its dashed section at rest and selected, the bar that offers Name sketch, the offer to name a new sketch, and the section in dark.",
     "tools/visual-wireframe.ts": "The wireframe board's states for the visual diff: the screen tool, a selected screen, the Pieces picker and its Icons view, an empty screen's hint, and the picker in dark and on a phone.",
     "tools/visual-tools.ts": "A tool under the pointer, pressed and reached with the keyboard, in light and dark, as visual states.",
+    "tools/visual-tooBig.ts": "Visual states for a picture too big for a linked project's repo: the card on another computer, the commit question that names it, and Settings, General, in light and dark.",
     "tools/visual-whisper.ts": "Settings, Connections, whisper.cpp as visual states: found with its model, and not found.",
     "tools/visual-wires.ts": "The wires board’s states for the visual diff: wires with arrowheads at both ends, at the end and none, one selected and its arrow picker open.",
     "tools/visual-project.ts": "A linked project away from its prototype as visual states: the git bar on an ordinary board and on Home, and the mark on the project’s row.",

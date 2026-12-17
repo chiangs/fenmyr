@@ -21,6 +21,7 @@ import { PROTO_GROUPS } from './visual-proto.ts';
 import { PROTO_NEEDS_GROUPS } from './visual-protoNeeds.ts';
 import { RECORDING_GROUPS } from './visual-recording.ts';
 import { SKETCH_GROUPS } from './visual-sketch.ts';
+import { TOO_BIG_GROUPS } from './visual-tooBig.ts';
 import { TOOL_GROUPS } from './visual-tools.ts';
 import { WHISPER_GROUPS } from './visual-whisper.ts';
 import { WIREFRAME_GROUPS } from './visual-wireframe.ts';
@@ -196,6 +197,7 @@ export const GROUPS: Record<string, Group> = {
   ...TOOL_GROUPS,
   ...WHISPER_GROUPS,
   ...CLASH_GROUPS,
+  ...TOO_BIG_GROUPS,
 };
 
 export const shotFile = (group: string, state: string) => `${group === 'light' ? '' : `${group}-`}${state}.png`;

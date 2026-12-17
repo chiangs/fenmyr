@@ -1062,7 +1062,7 @@ body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: 
 .card.image .imgwrap:has(.crop-ui) { border-radius: 0; }
 /* a picture too big for the repo, on a computer it wasn't added on: the reason in its place */
 .card.image .img-gone { display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: color-mix(in oklab, var(--ink) 6%, transparent); }
-.card.image .img-gone p { margin: 0; max-width: 28ch; text-align: center; font: 500 13px/1.4 var(--font); color: var(--ink-soft); }
+.card.image .img-gone p { margin: 0; max-width: 28ch; text-align: center; text-wrap: balance; font: 500 13px/1.4 var(--font); color: var(--ink-soft); }
 .conns + .set-row { margin-top: 6px; }
 .memo-count { height: 34px; display: grid; place-items: center; font: 800 30px/1 var(--font); color: var(--accent-text); animation: pop .5s cubic-bezier(.2, .9, .3, 1.4); }
 
