@@ -92,6 +92,25 @@ for (const l of LOOKS) {
       },
     );
 
+    if (l.dark)
+      await c.check(
+        `${l.name}: a small round button keeps a faint light along its top left edge, so it reads as centred`,
+        async () => {
+          const b = await rect(page, '#gearBtn');
+          const px = await look(page, { x: b.x, y: b.y, width: b.width, height: b.height });
+          const r = b.width / 2,
+            cx = b.x + r,
+            cy = b.y + r,
+            k = (r - 1.5) / Math.SQRT2;
+          const rim = grey(pixelAt(px, cx - k, cy - k)),
+            face = grey(pixelAt(px, cx, b.y + b.height - 5));
+          assert.ok(
+            rim >= face + 2,
+            `the top left edge (${rim.toFixed(1)}) is lighter than the face (${face.toFixed(1)})`,
+          );
+        },
+      );
+
     await c.check(
       `${l.name}: the light inside a well${l.dark ? ' has' : ' and the bevel have'} the colour of the light`,
       () => {

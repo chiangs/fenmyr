@@ -54,7 +54,7 @@ const CHIP_SHADOW = [
   '-4px -4px 4px var(--lift-hi)',
   '-1px -1px 2px var(--lift-hi)',
   '2px 2px 5px var(--lift-lo)',
-  'inset 1px 1px 1px var(--lift-rim)',
+  'inset 1px 1px 1px var(--chip-rim)',
 ];
 // A round handle that moves along a track (a switch's knob, a slider's thumb) keeps a chip's shade and none of its light: the
 // track it sits in is its own colour, so a light at the top left only bleeds into it, and the shade alone draws the disc.

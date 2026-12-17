@@ -143,6 +143,9 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   // the shade's wide, soft layer, which lets the board through, and the light along the inside of a top left edge, a faint bevel
   '--lift-lo-soft': 'color-mix(in oklab, var(--lift-lo) 75%, transparent)',
   '--lift-rim': ['color-mix(in oklab, var(--lift-hi) 60%, transparent)', 'transparent'],
+  // a chip's bevel: in a dark look a small round button is drawn by its shade alone, which puts the circle the eye sees below
+  // and to the right of the button and its icon off centre, so a chip keeps a faint light along its top left edge there
+  '--chip-rim': ['var(--lift-rim)', 'color-mix(in oklab, var(--lift-hi) 70%, transparent)'],
   '--link-line': [
     'color-mix(in oklch, var(--accent-text) 44%, var(--accent-wash))',
     'color-mix(in oklab, var(--ink-soft) 44%, var(--pink-deep))',
