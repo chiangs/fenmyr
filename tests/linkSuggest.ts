@@ -61,9 +61,12 @@ const open = async (name: string) => {
   await page.waitForFunction(() => !!document.querySelector('.rl-body button:not([disabled])'));
   await quiet(page, { motion: false });
 };
-const close = () => page.evaluate(() => document.querySelector('.rl-body')?.closest('.tdlg-wrap')?.remove());
+const close = async () => {
+  await page.evaluate(() => document.querySelector('.rl-body')?.closest('.tdlg-wrap')?.remove());
+};
 
-const c = checks({ progress: true });
+// each check starts with no dialog open, so one that fails leaves the next as it found it
+const c = checks({ progress: true, after: close });
 try {
   await page.evaluate(async () => {
     await window.Fenmyr.saveFolders({

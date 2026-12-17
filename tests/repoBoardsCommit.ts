@@ -61,21 +61,22 @@ const c = checks();
 
 await c.check('the bar and the project’s mark count a kept board apart from files', async () => {
   await home();
-  await state(/^Project: 1 file and 1 board not committed/);
+  // the files: the project file, and fenmyr/.gitattributes, which keeps git off the boards' line endings
+  await state(/^Project: 2 files and 1 board not committed/);
   await page
     .locator(
-      '#boards .node.project .repo-mark[aria-label="Waiting in this project’s repo: 1 file to commit · 1 board to commit. Click to open the git bar."]',
+      '#boards .node.project .repo-mark[aria-label="Waiting in this project’s repo: 2 files to commit · 1 board to commit. Click to open the git bar."]',
     )
     .waitFor({ state: 'attached' });
 });
 await c.check('the question names the board that joins, and the commit takes fenmyr/ and nothing else', async () => {
   const words = await ask();
-  assert.match(words, /Commit 2 changed files in acme\/fenmyr to main\?/);
+  assert.match(words, /Commit 3 changed files in acme\/fenmyr to main\?/);
   assert.match(words, /Joining the repo: “Plan”\./);
   assert.doesNotMatch(words, /Mine/, 'a board in Not synced never shows');
   await tap(/^Commit$/);
   await state(/^Project: everything committed/);
-  assert.deepEqual(lastCommit(), ['A\tfenmyr/boards/plan.json', 'A\tfenmyr/project.json']);
+  assert.deepEqual(lastCommit(), ['A\tfenmyr/.gitattributes', 'A\tfenmyr/boards/plan.json', 'A\tfenmyr/project.json']);
   assert.equal(git('status', '--porcelain'), 'M notes.txt');
 });
 await c.check('a kept board that changes is named as changed', async () => {

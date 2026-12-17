@@ -1,6 +1,6 @@
-// A stand-in for gh with one signed-in account, and GitHub as bare repos in a folder of this machine: git's https address
-// for github.com is pointed at that folder for the app alone, so a clone, a fetch or a push the app makes reaches nothing
-// outside it. It answers the sign-in, the account's token, the list of its repos, whether one is private, and a clone.
+// A stand-in for gh with one signed-in account, and GitHub as bare repos in a folder of this machine: git's https
+// address for github.com is pointed at that folder for the app alone, so a clone, a fetch or a push the app makes
+// reaches nothing outside it. It answers the sign-in, the account's token, the list of its repos, whether one is private, and a clone.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,8 @@ case "$*" in
   "auth token --hostname github.com --user "*) echo "tok-$6" ;;
   "api user/repos"*) echo '${list}' ;;
 ${seen}
-  "repo clone "*) git clone -q "https://github.com/$3.git" "$4" ;;
+  # origin as gh leaves it when its protocol is SSH, which the app then sets to https
+  "repo clone "*) git clone -q "https://github.com/$3.git" "$4" && git -C "$4" remote set-url origin "git@github.com:$3.git" ;;
   *) echo "gh: this is a stand-in" >&2; exit 1 ;;
 esac
 `,

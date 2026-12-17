@@ -74,9 +74,9 @@ function projectInStep(project: Project, root: string, lib: Library, boards: rea
     else delete gone[id];
   }
   for (const b of kept) delete gone[b.id];
+  if (!kept.length && !Object.keys(gone).length && !fs.existsSync(file)) return;
   // a clone on a system that changes line endings, as Windows' git does by default, would otherwise see every board changed
   write(path.join(root, BOARD_HOME.attributes), ATTRIBUTES);
-  if (!kept.length && !Object.keys(gone).length && !fs.existsSync(file)) return;
   const mine = projectFile(lib, project, gone);
   write(file, `${JSON.stringify(read ? mine : keepingOthers(root, mine, lib), null, 2)}\n`);
 }
