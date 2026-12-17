@@ -1,5 +1,6 @@
 {
   "channel-about": "Settings → About says 1.1.0-beta.5 instead of 1.1.0-beta.4, in the version line and in the Updates row.",
-  "project-git-dark-home": "Nothing drawn here changes in this release. In its visual run this state differed from main by 6479 px, the Not synced card on Home caught at another point of its move in one of the two shots, while project-git-home matched. Kept listed so the release isn't held on it.",
-  "settings-about": "Settings → About says 1.1.0-beta.5 instead of 1.1.0-beta.4, in the version line and in the Updates row."
+  "project-git-dark-home": "In dark. Nothing drawn here changes in this release. The Not synced card on Home is caught at different points of its move from run to run, on main too, so this state can differ by a few thousand pixels.",
+  "settings-about": "Settings → About says 1.1.0-beta.5 instead of 1.1.0-beta.4, in the version line and in the Updates row.",
+  "project-git-home": "Nothing drawn here changes in this release. The Not synced card on Home is caught at different points of its move from run to run, on main too, so this state can differ by a few thousand pixels."
 }

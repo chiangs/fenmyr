@@ -73,7 +73,7 @@ Myra reads your board and answers in the chat beside it.
 - Switch Myra's thinking off, and the canvas works with no AI and no internet.
 - Connect an Obsidian vault read-only, and choose which projects and boards may read it. Folders you put off-limits and `#private` notes are never read.
 - Export a board, a folder or a whole project as a zip, and open it on another computer.
-- Or keep a project on two computers through GitHub. Link it to a repo and push, then on the other computer right-click a project, choose **Link a repo…** and **Get it from GitHub…**. Each fetch merges the other computer's changes into your boards field by field, and where both changed the same thing, yours stays until you **Review** it. Boards in the project's **Not synced** folder stay on the computer they're on.
+- Or keep a project on two computers through GitHub. Link it to a repo and push, then on the other computer make a project, right-click it, and choose **Link a repo…** and **Get it from GitHub…**. Each fetch merges the other computer's changes into your boards field by field, and where both changed the same thing, yours stays until you **Review** it. Boards in the project's **Not synced** folder stay on the computer they're on.
 - Myra looks a song up on MusicBrainz, Wikipedia and LRCLIB only when you press **Look it up**. Only its Spotify link and its title, artist, album and length go out, and its lyrics are read once and never kept.
 - When Myra builds, Claude Code works in the prototype's folder with file tools only: no shell and no web. Besides that folder, it reads only what the build hands it, such as pictures of the cards.
 
