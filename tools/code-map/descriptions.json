@@ -952,7 +952,7 @@
     "tests/colourDerive.ts": "The colour deriver: a light-only colour keeps its dark value, a dark-only and a both-modes one are fitted, and unused ones go.",
     "tests/themePicker.ts": "The theme picker in Settings: rows with names and colours, choosing restyles at once and is kept, arrow keys, light and dark chosen apart, and colours of your own.",
     "tests/themeAudit.ts": "Every theme reads as well as Default in the running app: text on the board, in Settings, chat, a doc and Home is measured, and none is under 3:1 where Default is not.",
-    "tests/caelestia.ts": "Follow Caelestia on every theme: three recorded schemes keep each theme's promises, take the scheme's surfaces and cards, and fall back for cards that would blur.",
+    "tests/caelestia.ts": "Follow Caelestia on every theme: five recorded schemes keep each theme's promises, the raised ones with nothing excused, take the scheme's surfaces and cards, and fall back for cards that would blur.",
     "tests/callTimeout.ts": "A call the host never answers fails with a timeout, a late answer changes nothing, one that waits on a person never times out, and panels that said Checking… say why they couldn’t check.",
     "tests/greyMixes.ts": "Finds every color-mix(in oklch, …) and fails when a side is white, black or a warm grey in any theme or mode, since Chrome tints those pink.",
     "tests/hasEmpty.ts": "Fails when a rule in a stylesheet in web/ has a :has() whose argument holds :empty, which Chromium rechecks on every text change (about 18 ms a key typing, #596).",
@@ -1702,6 +1702,9 @@
     "tests/support/simRuns.ts": "Runs made by hand for the tests of Simulate's changes side by side: a case that took so many hours with the waiting lines given, and a hundred of them as Simulate makes.",
     "tests/support/simWorld.ts": "Starts Electron with the AI pilot ideas process prototype for the tests of Simulate, and gives the engine's figures, the page's parts, the preview's width, a watch on the runs and screenshots.",
     "tests/skippedNotes.ts": "Tests with no app that a build counts the notes tagged #ignore it left out, that its record, block and Myra's line for it say how many, and that she is told what the tag means on a prototype.",
-    "tests/skippedNotesBuild.ts": "Checks that a build on a new process board says it skipped Myra's notes and the two steps beside them, on the line after what was read, and still says so after a restart."
+    "tests/skippedNotesBuild.ts": "Checks that a build on a new process board says it skipped Myra's notes and the two steps beside them, on the line after what was read, and still says so after a restart.",
+    "src/shared/defaultBoard.ts": "The board colour of the Default theme in light and in dark, which the theme table and the host's first window colour both read.",
+    "tests/caelestiaRaised.ts": "Follow Caelestia on a raised theme in the running app: near-black and near-white schemes give the board and panel, light and shade from the board, and the accent mark and glow, field edge and dots.",
+    "tests/defaultBoard.ts": "Default's board is the colour the app starts on: the window's first colour, the page's own first colour and the first colour presets all read it."
   }
 }

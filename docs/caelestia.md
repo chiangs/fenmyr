@@ -22,6 +22,12 @@ This is on by default when Caelestia is installed. The switch is **Follow Caeles
 
 The theme you pick for that mode is what these go on, and it supplies anything Caelestia doesn't. Every colour is held to the contrast that theme promises: one that falls short is moved in lightness until it reads, and if that can't be done the theme's own is used, so Clear and Lantern keep their AAA contrast. If Caelestia's card colours would look alike to someone with colour blindness, all seven cards use the theme's instead, so a board's colours stay consistent. The cursor and Myra keep their own colours.
 
+## The raised look
+
+Default, Midsummer, Polar Night and Fog draw their panels raised. With Follow Caelestia on, a raised panel is filled with the scheme's `surfaceContainer`, and it sits on the board, which is the scheme's `surface`. The light at its top left and the shade at its bottom right are worked out from `surface`, so they match the scheme and change with it. The same goes for the lighter end of a main button's accent gradient, the accent's shade that fills a switch, a slider and the chosen tab, the edge of a text field and the dot on a Grey card (Settings → Appearance → On the board → Card style). Each is worked out from the scheme's colours and held to the contrast the theme promises, so a dot or an edge that would fade into a panel is moved until it shows.
+
+A scheme that is nearly black or nearly white leaves the light or the shade little room, so the raised look is softer there. What sets a panel apart is mostly that `surfaceContainer` sits a step from `surface`. Clear and Lantern are not raised, and with Settings → Appearance → Look → Panels set to Glass the theme draws its glass on the scheme's colours instead.
+
 ## What Fenmyr follows
 
 These Caelestia actions restyle Fenmyr within about a second, with no restart:
