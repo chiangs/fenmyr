@@ -27,6 +27,12 @@ const NORMAL = chattiness('normal');
 const isChat = (v: unknown): v is Chattiness => v === 'quiet' || v === 'normal' || v === 'chatty';
 // and the grid's default is any shape, not just 'dot'
 const shape = (s: GridShape) => s;
+// how a note, a list, a section and a kanban's cards sit on the board: flat as they always have, raised off it in their own colours,
+// or raised in the panel's grey with the colour a dot (#1041)
+export const CARD_STYLES = ['flat', 'raised', 'grey'] as const;
+export type CardStyle = (typeof CARD_STYLES)[number];
+const isCardStyle = (v: unknown): v is CardStyle => CARD_STYLES.some(s => s === v);
+const cardStyle = (s: CardStyle) => s;
 
 export const DEFAULTS = {
   defaultFont: '',
@@ -60,6 +66,7 @@ export const DEFAULTS = {
   // how far apart the grid's shapes sit at 100% zoom, in CSS pixels: one of GRID_SIZES (gridTile.ts)
   gridSize: DEFAULT_GRID,
   tilt: true,
+  cardStyle: cardStyle('flat'),
   motion: true,
   keys: true,
   theme: 'system',
@@ -88,10 +95,10 @@ type Defaults = typeof DEFAULTS;
 export const myraColors = (name: string) => MYRA_COLORS[name] ?? GOLDEN;
 // the switches in Settings (data-set) and the choices (data-seg) name these
 type Flag = { [K in keyof Defaults]: Defaults[K] extends boolean ? K : never }[keyof Defaults];
-// how chatty she is and the grid's shape have their own values, so they're set through their own checks
+// how chatty she is, the grid's shape and the card style have their own values, so they're set through their own checks
 type Choice = Exclude<
   { [K in keyof Defaults]: Defaults[K] extends string ? K : never }[keyof Defaults],
-  'chat' | 'gridShape'
+  'chat' | 'gridShape' | 'cardStyle'
 >;
 type Colors = Record<string, string>;
 
@@ -149,6 +156,7 @@ function readSettings(raw: unknown): Settings {
   // an older version kept the grid's switch apart from its shape and hid the grid whatever the shape was
   out.gridShape = saved.grid === false ? 'none' : isGridShape(saved.gridShape) ? saved.gridShape : DEFAULTS.gridShape;
   out.gridSize = nearestGridSize(saved.gridSize);
+  out.cardStyle = isCardStyle(saved.cardStyle) ? saved.cardStyle : DEFAULTS.cardStyle;
   // Solid panels, off, was how Clear and Lantern got their glass; the choice that replaced it is Glass
   if (typeof saved.glassPanels !== 'boolean') out.glassPanels = saved.solidPanels === false;
   for (const k of ['name', 'micId', 'camId', 'birthday'] as const) if (typeof saved[k] === 'string') out[k] = saved[k];
@@ -178,7 +186,11 @@ function readSettings(raw: unknown): Settings {
 
 const isFlag = (k: string): k is Flag => Object.hasOwn(DEFAULTS, k) && typeof Reflect.get(DEFAULTS, k) === 'boolean';
 const isChoice = (k: string): k is Choice =>
-  k !== 'chat' && k !== 'gridShape' && Object.hasOwn(DEFAULTS, k) && typeof Reflect.get(DEFAULTS, k) === 'string';
+  k !== 'chat' &&
+  k !== 'gridShape' &&
+  k !== 'cardStyle' &&
+  Object.hasOwn(DEFAULTS, k) &&
+  typeof Reflect.get(DEFAULTS, k) === 'string';
 
 export const flagOn = (k: string) => isFlag(k) && settings[k];
 // the Panels choice is the one flag with two named sides: the theme's own surface, or glass
@@ -186,19 +198,17 @@ export const PANELS = { own: 'own', glass: 'glass' } as const;
 export function setFlag(k: string, on: boolean) {
   if (isFlag(k)) settings[k] = on;
 }
-export const choiceOf = (k: string) =>
-  k === 'chat'
-    ? settings.chat
-    : k === 'panels'
-      ? settings.glassPanels
-        ? PANELS.glass
-        : PANELS.own
-      : isChoice(k)
-        ? settings[k]
-        : undefined;
+export function choiceOf(k: string) {
+  if (k === 'chat') return settings.chat;
+  if (k === 'cardStyle') return settings.cardStyle;
+  if (k === 'panels') return settings.glassPanels ? PANELS.glass : PANELS.own;
+  return isChoice(k) ? settings[k] : undefined;
+}
 export function setChoice(k: string, v: string) {
   if (k === 'chat') {
     if (isChat(v)) settings.chat = v;
+  } else if (k === 'cardStyle') {
+    if (isCardStyle(v)) settings.cardStyle = v;
   } else if (k === 'panels') settings.glassPanels = v === PANELS.glass;
   else if (isChoice(k)) settings[k] = v;
 }

@@ -15,6 +15,7 @@ type Traits = {
   textColour?: boolean; // the selection bar offers a colour for its letters
   roundable?: boolean; // can have round corners; of the shapes, only rectangles, triangles and stars
   noLabel?: boolean; // the selection bar's label button leaves it out (a picture has one of its own, beside Crop)
+  styled?: boolean; // Settings' Card style (Flat, Raised, Grey) draws it: the paper of a note or a list, a section's name
   wireframe?: boolean; // a piece of a wireframe
   noRotate?: boolean;
   noTilt?: boolean;
@@ -41,6 +42,7 @@ const CARD_TYPES = {
     fillable: true,
     sized: true,
     fontable: true,
+    styled: true,
   },
   checklist: {
     label: 'Checklist',
@@ -49,6 +51,7 @@ const CARD_TYPES = {
     fillable: true,
     sized: true,
     fontable: true,
+    styled: true,
   },
   bigTitle: {
     label: 'Big title',
@@ -121,7 +124,7 @@ const CARD_TYPES = {
     noTilt: true,
     pictured: true,
   },
-  section: { label: 'Section', noRotate: true, noTilt: true },
+  section: { label: 'Section', noRotate: true, noTilt: true, styled: true },
   box: {
     label: 'Box',
     size: [160, 100],

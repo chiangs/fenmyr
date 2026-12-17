@@ -180,7 +180,8 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     // a link in a note is the accent, moved until it reads on that card's own fill
     cards: Object.fromEntries(
       Object.entries(c.fills).map(([key, fill]) => {
-        const ink = c.inks?.[key] ?? c.cardInk;
+        const ink = c.inks?.[key] ?? c.cardInk,
+          deep = vividShade(fill, 1.6, [c.panel], 3);
         return [
           key,
           {
@@ -188,7 +189,8 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
             ink,
             ...quiet(ink, fill),
             link: c.links?.[key] ?? readableShade(c.accent, [fill], text),
-            deep: vividShade(fill, 1.6, [c.panel], 3),
+            deep,
+            dot: readableShade(deep, [c.bg], NON_TEXT[target]),
           },
         ];
       }),
