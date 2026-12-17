@@ -73,6 +73,7 @@ export type Tokens = {
   well: number;
   pad: number;
   row: number;
+  cell: number;
   gap: number;
 };
 
@@ -105,6 +106,7 @@ export async function tokens(page: Page): Promise<Tokens & { corner: string; rou
       well: radius('--well-r'),
       pad: Number.parseFloat(getComputedStyle(el).paddingTop),
       row: radius('--row-r'),
+      cell: radius('--cell-r'),
       gap: size('--panel-gap'),
     };
     el.remove();

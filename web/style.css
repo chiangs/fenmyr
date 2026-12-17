@@ -3835,8 +3835,14 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
   .ly:hover { background: var(--inset); }
   .boards .board-row:active, .node-head:active, .pal:active, .ly:active { box-shadow: var(--inset-shadow); }
 
+  /* A cell of a grid keeps a tile's shape and is never a circle: a tool in the toolbar, a shape, a stamp, a piece. A 40 px cell with
+     the radius of the toolbar's panel (36) or a row's (16) is a circle, so a cell has --cell-r of its own (12 px, what a button's
+     corner was before the look went round), and a small menu that holds only cells is that radius and its own padding round it */
+  .tools button, .shapepick button, .sp-grid button, .piece-pick .pk-cell, .piece-pick .pk-icon { border-radius: var(--cell-r); }
+  .shapepick { border-radius: calc(var(--cell-r) + 6px); }
+
   /* Icon buttons are circles, and one line of words is a pill */
-  .tools button, .selbar > button, .selbar > .sb-popw > button, .selbar > .sb-sizes, .selbar .sb-sizes > button, .set-btn, .pal i,
+  .selbar > button, .selbar > .sb-popw > button, .selbar > .sb-sizes, .selbar .sb-sizes > button, .set-btn, .pal i,
   .dt-b, .dp-go, .dp-ic, .pv-btn, .sb-fsstep, .bd-clear, .tp-reset { border-radius: var(--r-full); }
 
   /* A row of small actions is flat text that rises to a raised piece when it is pointed at, and sinks when it is pressed, so a row

@@ -161,13 +161,59 @@ for (const look of LOOKS) {
       );
     });
 
+    await c.check(
+      `${look.name}: a cell in a grid is a tile of the cell radius, never a circle, in the toolbar and the pickers`,
+      async () => {
+        const cells = await page.evaluate(() => {
+          // the stamp picker's grid and the Pieces panel are built when they open, so a cell of each is put where it would be
+          const planted: HTMLElement[] = [];
+          const plant = (parent: string, html: string) => {
+            const host = document.querySelector(parent);
+            if (!host) throw new Error(`no ${parent}`);
+            host.insertAdjacentHTML('beforeend', html);
+            const el = host.lastElementChild;
+            if (el instanceof HTMLElement) planted.push(el);
+          };
+          plant('#stampPick', '<div class="sp-grid"><button type="button"></button></div>');
+          plant('#piecePick', '<button type="button" class="pk-cell"></button>');
+          plant('#piecePick', '<button type="button" class="pk-icon"></button>');
+          const radius = (el: Element) => Number.parseFloat(getComputedStyle(el).borderTopLeftRadius);
+          const out = [
+            ...[...document.querySelectorAll('#tools > button')].map(el => ({ what: 'a tool', el })),
+            ...[...document.querySelectorAll('.shapepick button')].map(el => ({ what: 'a shape', el })),
+            { what: 'a stamp', el: planted[0]?.querySelector('button') },
+            { what: 'a piece', el: planted[1] },
+            { what: 'a piece icon', el: planted[2] },
+          ].map(({ what, el }) => {
+            if (!el) throw new Error(`no ${what}`);
+            const r = el.getBoundingClientRect();
+            return { what, radius: radius(el), w: r.width, h: r.height };
+          });
+          const pick = document.querySelector('.shapepick');
+          const shapes = pick && {
+            radius: radius(pick),
+            pad: Number.parseFloat(getComputedStyle(pick).paddingLeft),
+          };
+          for (const el of planted) el.remove();
+          return { cells: out, shapes };
+        });
+        for (const cell of cells.cells) {
+          assert.strictEqual(cell.radius, t.cell, `${cell.what} is a tile of the cell radius`);
+          // a cell as big as a tool or a shape is a circle at anything near half its width
+          if (cell.w > 0) assert.ok(cell.radius < Math.min(cell.w, cell.h) * 0.4, `${cell.what} is not a circle`);
+        }
+        assert.ok(t.cell > 0 && t.cell < t.row, 'the cell radius is a tile, smaller than a row');
+        // a small menu that holds only cells is concentric with them: the cell's radius and its own padding
+        assert.strictEqual(cells.shapes?.radius, t.cell + (cells.shapes?.pad ?? 0), 'the shape picker is concentric');
+      },
+    );
+
     await c.check(`${look.name}: circles, pills and one-line bars are fully round`, async () => {
       const bad = await page.evaluate(() => {
         const out: string[] = [];
         for (const sel of [
           '.box > header .mini',
           '#gearBtn',
-          '#tools > button',
           '#trayCount',
           '#homeBtn',
           '#saved',
@@ -249,12 +295,18 @@ for (const look of LOOKS) {
           const s = getComputedStyle(el);
           return `${s.borderTopLeftRadius} ${s.getPropertyValue('corner-shape')}`;
         };
-        return { box: of('#side > .box'), row: of('#boards .board-row'), item: of('#trayList .tray-item') };
+        return {
+          box: of('#side > .box'),
+          row: of('#boards .board-row'),
+          item: of('#trayList .tray-item'),
+          tool: of('#tools > button.on'),
+        };
       });
       assert.deepStrictEqual(seen, {
         box: '12px superellipse(2)',
         row: '14px superellipse(2)',
         item: '12px superellipse(2)',
+        tool: '12px superellipse(2)',
       });
     });
   } finally {
