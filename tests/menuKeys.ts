@@ -93,8 +93,17 @@ try {
   await page.waitForFunction(() => document.querySelector('#prGit .pg-state')?.textContent?.endsWith('Not pushed yet'));
   assert.deepStrictEqual(
     await focus(),
+    { menu: true, item: 'Push main to GitHub', on: 'BUTTON' },
+    'a change in the repo that leaves More’s items as they were keeps it open, with focus in it',
+  );
+  assert.strictEqual(await expanded(MORE), 'true', 'and More still says its menu is open');
+  git('remote', 'set-url', 'origin', 'https://github.com/ann/acme-site.git');
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await page.waitForFunction(() => !document.getElementById('rowMenu'));
+  assert.deepStrictEqual(
+    await focus(),
     { menu: false, item: null, on: 'more' },
-    'a change in the repo closes More, out of date, and leaves focus on More',
+    'a change to its items closes More, out of date, and leaves focus on More',
   );
 
   await page.evaluate(() => window.__fenmyr.openBoard('plain'));

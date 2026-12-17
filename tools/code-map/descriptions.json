@@ -1023,6 +1023,7 @@
     "tests/gitSafe.ts": "Tests with no app that the host starts git only through runGit, and that a repo's own core.fsmonitor program does not run when Fenmyr moves, restores or reads a prototype.",
     "tests/childProcesses.ts": "Tests with no app that every program the host starts goes through run or spawnTracked, that stopping them reaches what they started, and that one ignoring SIGTERM is killed.",
     "tests/gitBarOrder.ts": "Checks that only the newest read of the git bar draws, so an older answer landing last can’t put back old counts or close the More menu.",
+    "tests/gitMoreStays.ts": "Checks that the git bar’s More menu stays open, with its Push working and the keyboard in it, while the bar is drawn again, and closes when what it offers changed.",
     "tests/github.ts": "Tests giving a linked project a GitHub repo, new or taken from its origin.",
     "tests/gridCrisp.ts": "Tests that the grid tile and origin are whole device pixels at 1, 1.5 and 2 device pixels per CSS pixel and at the smallest and largest Grid size, and that a density change redraws them.",
     "tests/gridNone.ts": "Tests Grid shape as the one setting for the grid: None and each shape through the picker, the board, the cursor preview and the saved setting, and the row’s place in Settings.",

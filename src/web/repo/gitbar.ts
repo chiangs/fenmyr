@@ -70,29 +70,42 @@ function onGitHub(s: Repo) {
 
 // More opens over the thread, ending just above its button, so the input stays in view. It's laid out at the corner
 // first, where nothing squeezes it, so its width is its own. Its heading names the repo, and names the menu for a
-// screen reader.
-function openMore(at: Element, heading: string, items: MenuItem[]) {
-  const r = at.getBoundingClientRect();
-  boardMenu({ clientX: 0, clientY: 0 }, items);
+// screen reader. `items` says what it offers, so a redraw can tell whether it still offers that.
+function openMore(at: Element, heading: string, more: MenuItem[], items: string) {
+  boardMenu({ clientX: 0, clientY: 0 }, more);
   const m = $('rowMenu');
   m.insertAdjacentHTML('afterbegin', heading);
   m.setAttribute('aria-labelledby', 'pgWhere');
+  m.dataset.items = items;
+  placeMore(m, at);
+}
+
+function placeMore(m: HTMLElement, at: Element) {
+  const r = at.getBoundingClientRect();
   m.style.left = `${Math.max(8, r.right - m.offsetWidth)}px`;
   m.style.top = `${Math.max(8, r.top - m.offsetHeight - 6)}px`;
 }
 
-// The bar is read again often (the preview starting, the window coming back), mostly to the same result, so it's only
-// redrawn when it changes. A redraw closes More, whose items are out of date, and keeps a keyboard user on the button
-// they were on, or on More when they were in its menu.
+// The bar is read again often (the preview starting, the window coming back, a build or a fetch landing), mostly to the
+// same result, so it's only redrawn when it or More's items change. Its words can change while More is open, as a file
+// or a board of the repo is written, and More stays open under the pointer with its own button, which knows it is open,
+// unless what it offers changed. That closes it, as its items are out of date. A keyboard user stays on the button they
+// were on, or on More when they were in a menu that closed.
 const drawn = new WeakMap<Element, string>();
-function draw(el: HTMLElement, html: string) {
-  if (drawn.get(el) === html) return;
-  drawn.set(el, html);
-  const menu = document.querySelector('#rowMenu[aria-labelledby="pgWhere"]'),
+function draw(el: HTMLElement, html: string, items = '') {
+  const both = `${html}\n${items}`;
+  if (drawn.get(el) === both) return;
+  drawn.set(el, both);
+  const menu = document.querySelector<HTMLElement>('#rowMenu[aria-labelledby="pgWhere"]'),
+    keep = items !== '' && menu?.dataset.items === items,
+    opener = keep ? el.querySelector('[data-git="more"]') : null,
     on = document.activeElement,
-    focused = menu?.contains(on) ? 'more' : el.contains(on) ? closestTo(on, '[data-git]')?.dataset.git : '';
-  menu?.remove();
+    inMenu = menu?.contains(on) ?? false,
+    focused = inMenu ? (keep ? '' : 'more') : el.contains(on) ? closestTo(on, '[data-git]')?.dataset.git : '';
+  if (!keep) menu?.remove();
   el.innerHTML = html;
+  if (opener) el.querySelector('[data-git="more"]')?.replaceWith(opener);
+  if (menu && opener) placeMore(menu, opener);
   if (focused) el.querySelector<HTMLElement>(`[data-git="${focused}"]`)?.focus();
 }
 
@@ -189,22 +202,24 @@ export async function renderGitBar() {
     keptButton = '<button class="pv-btn" data-git="kept">Show folder</button>',
     keptLine = kept ? `<span class="pg-kept"><span>${keptWords}</span>${keptButton}</span>` : '',
     heading = `<span class="pg-where" id="pgWhere" aria-hidden="true"><b>${repo}</b><small>${where}</small></span>`;
-  draw(
-    el,
-    `<span class="pg-ic">${branchIcon}</span><b class="pg-branch" title="${repoTip}">${branch}</b><span class="pg-state"><span title="${changesTip}">${changes}</span> · <span title="${syncTip}">${syncIcon}${syncText}</span></span><button class="pv-btn pg-commit" data-git="commit">${commitIcon}Commit</button><button class="pv-btn pg-more" data-git="more" title="More git actions" aria-label="More git actions" aria-haspopup="menu" aria-expanded="false">${moreIcon}</button>${keptLine}`,
-  );
-  show(el, true);
   // with no remote, line two already says it isn't on GitHub, so there's nowhere to push
   const actions: MenuItem[] = [
     ...when(s.remotes.length > 0, [{ label: push, run: () => gitAction('push') }]),
     ...when(behind > 0, [{ label: `Pull ${behind} from GitHub`, run: () => gitAction('pull') }]),
     ...when(!!hub, [{ label: `Open ${ghName} on GitHub`, run: () => Fenmyr.openURL(hub) }]),
   ];
-  const more = when(actions.length > 0, ['-', ...actions]);
+  const more = when(actions.length > 0, ['-', ...actions]),
+    items = [heading, ...more.map(it => (it === '-' ? it : it.label))].join('\n');
+  draw(
+    el,
+    `<span class="pg-ic">${branchIcon}</span><b class="pg-branch" title="${repoTip}">${branch}</b><span class="pg-state"><span title="${changesTip}">${changes}</span> · <span title="${syncTip}">${syncIcon}${syncText}</span></span><button class="pv-btn pg-commit" data-git="commit">${commitIcon}Commit</button><button class="pv-btn pg-more" data-git="more" title="More git actions" aria-label="More git actions" aria-haspopup="menu" aria-expanded="false">${moreIcon}</button>${keptLine}`,
+    items,
+  );
+  show(el, true);
   el.onclick = e => {
     const at = closestTo(e.target, '[data-git]'),
       a = at?.dataset.git;
-    if (at && a === 'more') openMore(at, heading, more);
+    if (at && a === 'more') openMore(at, heading, more, items);
     else if (a === 'kept') void Fenmyr.reveal(kept?.path);
     else if (a) void gitAction(a);
   };
