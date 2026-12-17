@@ -1315,6 +1315,7 @@
     "tests/support/tree.ts": "What a folder holds as one string, and the names in it, so a test sees whether a call changed it.",
     "tests/support/hostLogFile.ts": "The lines of a launched app's host log, and a wait until the host has written the one a test looks for.",
     "tests/support/flight.ts": "Samples where Myra’s slot is every frame while she hops into a chat’s header, for the hop tests, on real time or on a frozen clock.",
+    "tests/support/logLines.ts": "Reads the lines a test stand-in has finished appending to its log, leaving a half-written one.",
     "tests/support/launch.ts": "Starts the app headless with a throwaway data folder for tests.",
     "tests/support/checks.ts": "The harness for a test with many checks: each runs on its own, and a failure names the check in an annotation, a FAILED line and the assertion done() throws.",
     "tests/ownTmp.ts": "Starts two apps at once and checks each keeps its preview and its question files in a temporary folder of its own.",
