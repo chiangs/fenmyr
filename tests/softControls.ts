@@ -230,7 +230,11 @@ for (const [name, settings, id] of [
       `${name}: the switch is a 58 by 32 inset track filled by the accent, a 28 px disc with the shade only, and a check on it`,
       () => {
         assert.deepStrictEqual([d.switchOn.w, d.switchOn.h], ['58px', '32px']);
-        assert.strictEqual(insets(d.switchOn.shadow), WELL + 1, 'the track takes the inset light and shade, and its hover wash');
+        assert.strictEqual(
+          insets(d.switchOn.shadow),
+          WELL + 1,
+          'the track takes the inset light and shade, and its hover wash',
+        );
         assert.strictEqual(d.switchOn.handle.shadow, d.knob, "the disc's shadow is --knob-shadow");
         assert.deepStrictEqual(
           layersOf(d.knob).map(l => l.inset || l.x <= 0 || l.y <= 0),
