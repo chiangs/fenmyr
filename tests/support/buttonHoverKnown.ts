@@ -57,7 +57,7 @@ export const KNOWN: Known[] = [
   ...group('a plain control with no hover that shows', [
     ['board | layers | ly-tw | Open', 'change'],
     ['board | cards | add-item | + add', 'change'],
-    ['board | #keysX |  | Hide', 'change'],
+    ['board | #keysX |  | Hide', 'change', [CL, LA]],
     ['board | #newProject | pill-btn | + Project', 'change', [LA]],
     ['board | #newFolder | pill-btn | + Folder', 'change', [LA]],
     ['board | #newBoard | pill-btn | + Board', 'change', [LA]],
@@ -155,7 +155,7 @@ export const KNOWN: Known[] = [
   ]),
   // other
   ...group('a plain control whose label fades on its hover wash', [
-    ['board | #keysX |  | Hide', 'readable'],
+    ['board | #keysX |  | Hide', 'readable', [CL, LA]],
     ['board | cards | nt-x | Remove tag idea', 'readable', [DD, LA]],
     ['board | cards | nt-x | Remove tag bog', 'readable', [DD, LA]],
     ['board | cards | nt-add | Add a tag', 'readable', [DD, LA]],

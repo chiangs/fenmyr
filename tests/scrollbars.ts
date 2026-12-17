@@ -1,7 +1,9 @@
-// Every scrollbar is the thin one. `scrollbar-width` is not inherited, so one rule on `*` gives it to everything that
-// scrolls, and the only things that may say otherwise are the places that hide their bar. This reads the stylesheet for any
-// scrolling rule that asks for the wide default, then measures real bars on a plain box, on boxes with the classes the app
-// scrolls with, and on a textarea, against a box that asks for thin and a box that asks for the default.
+// Every scrollbar of a look that is not raised is the thin one (Clear here; a raised look draws its own, which tests/softPatterns.ts
+// holds). `scrollbar-width` is not inherited, so one rule on `*` gives it to everything that scrolls, and the only things that may
+// say otherwise are the places that hide their bar and the raised look's rules, which ask for the default so that Chromium draws
+// the parts it styles. This reads the stylesheet for any scrolling rule outside those that asks for the wide default, then measures
+// real bars on a plain box, on boxes with the classes the app scrolls with, and on a textarea, against a box that asks for thin
+// and a box that asks for none.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
 
@@ -10,14 +12,21 @@ const board = { id: 'b', name: 'Bare', cards: [note], links: [], tray: [], view:
 // scrolling classes that used to fall back to the wide default: Unsorted, a panel body, settings, the home page
 const CLASSES = ['tray-list', 'pr-body', 'set-body', 'home', 'sh-body', 'vp-list'];
 
-const l = await launch({ boards: [board], open: 'b' });
+const l = await launch({ boards: [board], open: 'b', settings: { theme: 'light', lightTheme: 'clear' } });
 try {
   const { page } = l;
 
   const rules = await page.evaluate(() => {
     const found: { selector: string; width: string; scrolls: boolean }[] = [];
+    // the raised look's rules are for the looks that draw their surfaces raised, and are held by tests/softPatterns.ts
     const walk = (list: CSSRuleList) => {
       for (const r of list) {
+        if (
+          r instanceof CSSContainerRule &&
+          r.conditionText.includes('--surface-kind: raised') &&
+          !r.conditionText.includes('not')
+        )
+          continue;
         if (r instanceof CSSStyleRule) {
           const overflow = ['overflow', 'overflow-x', 'overflow-y'].map(p => r.style.getPropertyValue(p)).join(' ');
           found.push({
@@ -59,7 +68,7 @@ try {
       scrolls = 'overflow:auto;';
     const out: Record<string, { vertical: number; horizontal: number }> = {
       thin: bar(div, `${scrolls}scrollbar-width:thin`),
-      wide: bar(div, `${scrolls}scrollbar-width:auto`),
+      none: bar(div, `${scrolls}scrollbar-width:none`),
       plain: bar(div, scrolls),
       textarea: bar(() => document.createElement('textarea')),
     };
@@ -74,10 +83,10 @@ try {
   }, CLASSES);
 
   const thin = bars.thin?.vertical ?? 0,
-    wideBar = bars.wide?.vertical ?? 0;
-  assert.ok(thin > 0 && wideBar > thin, `the measure tells thin (${thin} px) from the default (${wideBar} px)`);
+    none = bars.none?.vertical ?? 0;
+  assert.ok(thin > 0 && none === 0, `the measure tells thin (${thin} px) from none (${none} px)`);
   for (const [name, b] of Object.entries(bars)) {
-    if (name === 'wide') continue;
+    if (name === 'none') continue;
     assert.strictEqual(b.vertical, thin, `${name}: the vertical bar is ${b.vertical} px, thin is ${thin} px`);
     // a textarea wraps its lines, so it has no sideways bar
     if (name !== 'textarea')

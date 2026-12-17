@@ -46,10 +46,14 @@ for (const look of LOOKS) {
           const el = document.querySelector(sel);
           if (!el) throw new Error(`no ${sel}`);
           const s = getComputedStyle(el);
+          // a well that scrolls keeps its room for the bar where its right padding would be, so the bar and the padding make the inset
+          const bar = el instanceof HTMLElement ? el.offsetWidth - el.clientWidth - 2 * el.clientLeft : 0;
           return {
             sel,
             radius: Number.parseFloat(s.borderTopLeftRadius),
-            pad: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(Number.parseFloat),
+            pad: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft]
+              .map(Number.parseFloat)
+              .map((v, i) => (i === 1 ? v + bar : v)),
             inset: s.boxShadow.includes('inset'),
           };
         }),
@@ -154,6 +158,7 @@ for (const look of LOOKS) {
         t.gap > 10 && t.gap < 30,
         `the gap is more than the left column's old 10 px and less than the right's 30: ${t.gap}`,
       );
+      assert.strictEqual(t.gap, 18, 'a little less than the 24 px it was first');
       assert.deepStrictEqual(
         [...gaps.left, ...gaps.right],
         [...gaps.left, ...gaps.right].map(() => t.gap),

@@ -87,10 +87,25 @@ const SHAPES = [
   '--well-pad: 12px',
   '--row-r: calc(var(--well-r) - var(--well-pad))',
   '--cell-r: 12px',
-  '--panel-gap: 24px',
+  '--panel-gap: 18px',
+];
+// The raised look's scrollbar is one pattern for everything that scrolls (DESIGN.md's Raised patterns): a thin pill in a gutter as wide
+// as a well's padding, with no arrows and no track. The thumb is the soft ink at three strengths, faint at rest, clearer under the
+// pointer and strongest while it is dragged, the last two holding 3:1 on the panel. The two choices the look leaves open are one token
+// each: hidden until pointed at is `--scroll-thumb: transparent`, and the accent is `--scroll-ink: var(--accent-text)`. The track stops
+// `--scroll-end` short of each end, and a container with a curve of its own to clear says so on its own track (style.css).
+const SCROLL = [
+  '--scroll-w: var(--well-pad)',
+  '--scroll-pill: 4px',
+  '--scroll-ink: var(--ink)',
+  '--scroll-thumb: color-mix(in oklab, var(--scroll-ink) 30%, transparent)',
+  '--scroll-thumb-hover: color-mix(in oklab, var(--scroll-ink) 60%, transparent)',
+  '--scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent)',
+  '--scroll-end: 12px',
 ];
 const RAISED = [
   ...SHAPES,
+  ...SCROLL,
   `--raised-shadow: ${PANEL_SHADOW.join(', ')}`,
   `--raised-shadow-sm: ${CHIP_SHADOW.join(', ')}`,
   `--knob-shadow: ${KNOB_SHADOW.join(', ')}`,
@@ -104,7 +119,7 @@ const RAISED = [
   '--lit-hover: color-mix(in oklab, var(--raised-fill) 60%, var(--lit-away))',
 ];
 const NOT_RAISED = [
-  ...SHAPES.map(l => `${l.slice(0, l.indexOf(':'))}: initial`),
+  ...[...SHAPES, ...SCROLL].map(l => `${l.slice(0, l.indexOf(':'))}: initial`),
   '--raised-shadow: initial',
   '--raised-shadow-sm: initial',
   '--knob-shadow: initial',

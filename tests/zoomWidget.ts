@@ -40,7 +40,7 @@ const kids = (page: Page, id: string) =>
       Array.from(
         document.getElementById(i)?.children ?? [],
         c => c.id || (c instanceof HTMLElement ? (c.dataset.box ?? '') : ''),
-      ).filter(Boolean),
+      ).filter(k => k && k !== 'keys'),
     id,
   );
 const saved = (page: Page) =>

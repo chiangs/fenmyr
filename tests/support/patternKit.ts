@@ -75,6 +75,8 @@ export type Tokens = {
   row: number;
   cell: number;
   gap: number;
+  scrollW: number;
+  pill: number;
 };
 
 // The tokens as the page computes them, through a probe element, so a calc() is the radius a surface gets. A probe that is
@@ -96,7 +98,6 @@ export async function tokens(page: Page): Promise<Tokens & { corner: string; rou
     const corner = getComputedStyle(el).getPropertyValue('corner-shape');
     el.style.setProperty('corner-shape', 'round');
     const round = getComputedStyle(el).getPropertyValue('corner-shape');
-    el.style.padding = 'var(--well-pad)';
     const out = {
       corner,
       round,
@@ -104,11 +105,16 @@ export async function tokens(page: Page): Promise<Tokens & { corner: string; rou
       panel: radius('--panel-r'),
       menu: radius('--menu-r'),
       well: radius('--well-r'),
-      pad: Number.parseFloat(getComputedStyle(el).paddingTop),
+      pad: 0,
       row: radius('--row-r'),
       cell: radius('--cell-r'),
       gap: size('--panel-gap'),
+      scrollW: size('--scroll-w'),
+      pill: size('--scroll-pill'),
     };
+    // after the sizes: a box is never narrower than its padding, so a gap of 12 px would read as 24
+    el.style.padding = 'var(--well-pad)';
+    out.pad = Number.parseFloat(getComputedStyle(el).paddingTop);
     el.remove();
     return out;
   });
@@ -120,7 +126,9 @@ export async function panelGaps(page: Page): Promise<{ left: number[]; right: nu
   return page.evaluate(() => {
     const boxes = (parent: Element | null) =>
       [...(parent?.children ?? [])]
-        .filter((e): e is HTMLElement => e instanceof HTMLElement && e.checkVisibility())
+        .filter(
+          (e): e is HTMLElement => e instanceof HTMLElement && e.checkVisibility() && !e.classList.contains('keys'),
+        )
         .map(e => e.getBoundingClientRect());
     const between = (rects: DOMRect[]) =>
       rects.slice(1).map((r, i) => Math.round((r.top - (rects[i]?.bottom ?? 0)) * 10) / 10);
