@@ -100,7 +100,7 @@ for (const [name, settings, id] of [
     await c.check(`${name}: the board you are on is a raised pill, its label the accent text at weight 700`, () => {
       assert.strictEqual(d.kind, 'raised');
       assert.strictEqual(insets(d.row.shadow), 1, 'lit outwards, with only the faint bevel inside');
-      assert.match(d.row.shadow, /-4px -4px 4px/, 'with the small raised shadow');
+      assert.match(d.row.shadow, /-2px -2px 3px/, 'with the small raised shadow');
       assert.match(d.row.shadow, /2px 2px 5px/);
       assert.strictEqual(hex(d.row.bg), hex(d.panel), "in the panel's colour");
       assert.strictEqual(hex(d.row.ink), tokens.accentText);
@@ -126,7 +126,7 @@ for (const [name, settings, id] of [
     });
     await c.check(`${name}: a panel's small buttons are raised circles, and the counts are the accent's`, () => {
       assert.deepStrictEqual([d.mini.w, d.mini.h, d.mini.radius], [30, 30, '999px']);
-      assert.match(d.mini.shadow, /-4px -4px 4px/);
+      assert.match(d.mini.shadow, /-2px -2px 3px/);
       assert.strictEqual(hex(d.mini.bg), hex(d.panel));
       assert.strictEqual(d.count.h, 28, 'the Unsorted count is a badge 28 px high');
       assert.strictEqual(d.count.weight, '800');

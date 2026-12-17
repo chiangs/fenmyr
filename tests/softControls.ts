@@ -282,7 +282,7 @@ for (const [name, settings, id] of [
     await c.check(`${name}: the segmented control is an inset track with the chosen option raised out of it`, () => {
       assert.strictEqual(insets(d.seg.shadow), WELL);
       assert.strictEqual(insets(d.seg.pill.shadow), 1, 'the bevel');
-      assert.match(d.seg.pill.shadow, /-4px -4px 4px/);
+      assert.match(d.seg.pill.shadow, /-2px -2px 3px/);
       assert.strictEqual(hexOfPixel(d.seg.pill.fill), tokens.panel, "in the panel's colour");
       assert.strictEqual(hexOfPixel(d.accentText), tokens.accentText, 'the chosen label is the accent text');
       assert.deepStrictEqual(d.seg.chosen, { colour: d.accentText, weight: '700' });

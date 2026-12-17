@@ -50,9 +50,10 @@ const PANEL_SHADOW = [
   '8px 8px 21px var(--lift-lo-soft)',
   'inset 1px 1px 1px var(--lift-rim)',
 ];
+// A chip's light reaches no further than its shade, so a small round button sits in the middle of its own glow
 const CHIP_SHADOW = [
-  '-4px -4px 4px var(--lift-hi)',
-  '-1px -1px 2px var(--lift-hi)',
+  '-2px -2px 3px var(--lift-hi)',
+  '-1px -1px 1px var(--lift-hi)',
   '2px 2px 5px var(--lift-lo)',
   'inset 1px 1px 1px var(--chip-rim)',
 ];

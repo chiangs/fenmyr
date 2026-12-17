@@ -114,7 +114,7 @@ body {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
-  --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
+  --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
@@ -191,7 +191,7 @@ body.dark {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
-  --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
+  --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
@@ -315,7 +315,7 @@ body.theme-fog {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
-  --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
+  --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
@@ -439,7 +439,7 @@ body.dark.theme-fog {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
-  --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
+  --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
@@ -563,7 +563,7 @@ body.theme-midsummer {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
-  --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
+  --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
@@ -812,7 +812,7 @@ body.dark.theme-polar-night {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
-  --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
+  --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);

@@ -3975,6 +3975,7 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   /* The shortcut hints stay at the bottom left of the window, under the left column, which runs to the window's bottom like the
      right one: a panel that reaches them is drawn over them. The × is the hints' own soft ink, so it can be seen */
   .keys button { color: var(--ink-soft); }
+  .keys button:hover { color: var(--ink); }
 
   /* Settings and the chat fill their panel, so the bar would sit against its edge: they keep a well's padding clear of it, and the
      room the rows have on the right is what the left has, less the bar. Settings' track starts under the tab strip (42 px, which
