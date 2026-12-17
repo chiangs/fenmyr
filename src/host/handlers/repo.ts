@@ -1,9 +1,10 @@
-import { dialog } from 'electron';
+import { dialog, shell } from 'electron';
 import { HostError } from '../../shared/hostError.ts';
 import { type CommitScope, PROTO_DIR } from '../../shared/repos.ts';
 import * as gh from '../gh.ts';
 import * as git from '../git.ts';
 import { packageManager } from '../install.ts';
+import { trashProject } from '../projectTrash.ts';
 import { incoming, pullAfterRead, takeTheirsAfterRead } from '../repoRead.ts';
 import { markRead } from '../repoReadAt.ts';
 import { makeFolder, suggest } from '../repoSuggest.ts';
@@ -35,6 +36,7 @@ export const repoHandlers = {
     return git.init(dir);
   },
   repoSuggest: a => suggest(need.text(a.name, 'name')),
+  projectTrash: a => trashProject(need.path(a.root, 'root'), need.id(a.id, 'id'), at => shell.trashItem(at)),
   gitSetIdentity: a =>
     git.setIdentity(
       need.path(a.path, 'path'),

@@ -101,7 +101,7 @@ try {
   await page.click('#rowMenu [data-m="repo"]');
   await quiet(page, { motion: false });
   await press('unlink');
-  assert.match(await screen(), /Nothing is deleted/);
+  assert.match(await screen(), /Its boards move back to Fenmyr’s folder\. The prototypes’ code stays in/);
   await press('unlinkYes');
   assert.strictEqual(library().projects[0].repo, undefined, 'unlinking forgets the link');
   assert.ok(

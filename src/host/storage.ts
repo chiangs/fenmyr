@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseLibrary } from '../shared/model.ts';
 import type { Board, BoardSummary, Template } from '../shared/ops.ts';
 import { readProto } from '../shared/repos.ts';
 import { storedBoard, storedLibrary } from '../shared/stored.ts';
 import { anyAside, asideBoard, isAside, leftAside, putBack, wait } from './aside.ts';
-import { bringBack, dirOf, type Entry, gatherMedia, homeAt, relocate, settleHomes } from './boardHome.ts';
+import { dirOf, type Entry, gatherMedia, homeAt, relocate, settleHomes } from './boardHome.ts';
 import { readFrom, writeRepoBoard } from './boardOutside.ts';
 import {
   boardDirs,
@@ -29,6 +30,7 @@ import { sweepUnused } from './mediaSweep.ts';
 import { withPicturesMoved } from './oldPictures.ts';
 import P from './paths.ts';
 import { noteGone, projectsInStep, sweepRepoMedia } from './repoCopies.ts';
+import { bringBackFirst, clearRepo } from './unlinkMove.ts';
 import { isRecord, jsonSafe, readJSONKeeping, writeAtomic } from './util.ts';
 
 const stringOr = <T>(v: unknown, otherwise: T) => (typeof v === 'string' ? v : otherwise);
@@ -329,14 +331,20 @@ export function removeTemplate(id: string): true {
 }
 export const folders = (): unknown => readJSONKeeping(P.foldersFile) ?? [];
 export function saveFolders(f: unknown): true {
-  const had = linkedRoots();
-  writeAtomic(P.foldersFile, jsonSafe(storedLibrary(f ?? [], readJSONKeeping(P.foldersFile))));
+  const next = storedLibrary(f ?? [], readJSONKeeping(P.foldersFile)),
+    // a project that lets go of its repo has its boards written back here before the library says so
+    moving = bringBackFirst(library(), parseLibrary(next));
+  writeAtomic(P.foldersFile, jsonSafe(next));
   forgetLibrary();
-  const lib = library(),
-    roots = linkedRoots(lib);
-  for (const root of had) if (!roots.includes(root)) bringBack(root, lib);
+  for (const m of moving) clearRepo(m);
   settle();
   return true;
+}
+
+/** Boards whose files went to the trash with their project: nothing is kept of where they were. */
+export function forgetBoards(ids: readonly string[]) {
+  for (const id of ids) lastSeen.delete(id);
+  placed = null;
 }
 
 /** Removes the media files nothing uses (mediaSweep.ts), once no repo's boards are aside: those aside are git's

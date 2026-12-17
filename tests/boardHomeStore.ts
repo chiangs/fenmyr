@@ -2,7 +2,8 @@
 // in Fenmyr's folder, and loads as it was saved, unknown fields and all. A board whose home changes moves as one file
 // with each picture once; a move that fails part-way loses nothing; the sweep keeps what only a repo board names; a pull
 // or reset keeps the boards not committed yet; the watcher hears a repo board changed from outside; and a project that
-// lets go of its repo gets its boards back whole. The host's own files, on real git, no window.
+// lets go of its repo gets its boards back whole, out of the repo (more in tests/unlinkMove.ts). The host's own files,
+// on real git, no window.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -13,6 +14,7 @@ import { copyText } from '../src/shared/boardCopy.ts';
 import { allCardTypes } from '../src/shared/cardTypes.ts';
 import { checks } from './support/checks.ts';
 import { eventually } from './support/eventually.ts';
+import { refusing } from './support/refusing.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-home-')));
 process.env.XDG_DATA_HOME = path.join(work, 'data');
@@ -180,40 +182,6 @@ await c.check('a picture the repo has, left in Fenmyr’s folder too, goes from 
   assert.strictEqual(everywhere('both.png').length, 2, 'one a board in Fenmyr’s folder names stays in both');
 });
 
-// The disk refuses to write or remove anything in a folder while run runs. Not chmod: CI's container runs as root,
-// which a read-only folder doesn't stop.
-function refusing(dir: string, run: () => void) {
-  const refuse = (p: unknown) => {
-    if (typeof p === 'string' && (p === dir || p.startsWith(`${dir}${path.sep}`)))
-      throw Object.assign(new Error(`EACCES: permission denied, '${p}'`), { code: 'EACCES' });
-  };
-  const { rmSync, writeFileSync, renameSync, copyFileSync } = fs;
-  Object.assign(fs, {
-    rmSync: (...a: Parameters<typeof rmSync>) => {
-      refuse(a[0]);
-      rmSync(...a);
-    },
-    writeFileSync: (...a: Parameters<typeof writeFileSync>) => {
-      refuse(a[0]);
-      writeFileSync(...a);
-    },
-    renameSync: (...a: Parameters<typeof renameSync>) => {
-      refuse(a[0]);
-      refuse(a[1]);
-      renameSync(...a);
-    },
-    copyFileSync: (...a: Parameters<typeof copyFileSync>) => {
-      refuse(a[1]);
-      copyFileSync(...a);
-    },
-  });
-  try {
-    run();
-  } finally {
-    Object.assign(fs, { rmSync, writeFileSync, renameSync, copyFileSync });
-  }
-}
-
 await c.check('a move that fails part-way loses nothing, and the next settle finishes it', () => {
   // the old file can't be taken away: the board is in both places, then in one
   library(false);
@@ -339,14 +307,11 @@ await c.check(
   },
 );
 
-await c.check('a project that lets go of its repo gets its boards back whole; the repo keeps its files', () => {
-  const before = fs.readFileSync(inRepo('boards/every.json'), 'utf8');
+await c.check('a project that lets go of its repo gets its boards back whole, and they leave the repo', () => {
   library(false);
   assert.deepStrictEqual(storage.load('every')?.chat, [{ who: 'me', text: 'mine' }]);
-  assert.ok(fs.existsSync(path.join(P.boardsDir, 'every.json')));
-  assert.ok(!fs.existsSync(path.join(P.hereDir, 'every.json')));
-  assert.strictEqual(fs.readFileSync(inRepo('boards/every.json'), 'utf8'), before);
-  assert.deepStrictEqual(everywhere('own.png').length, 2, 'its pictures come back too, as copies');
+  assert.deepStrictEqual(everywhere('every.json'), [path.join(P.boardsDir, 'every.json')]);
+  assert.deepStrictEqual(everywhere('own.png'), [path.join(P.mediaDir, 'own.png')], 'its pictures move back too');
 });
 
 await c.check('a number JSON can’t hold reads back the same from either home', () => {

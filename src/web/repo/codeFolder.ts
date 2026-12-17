@@ -1,5 +1,5 @@
 import type { Board, Project, StoredBoard } from '../../shared/model.ts';
-import { type CommitScope, githubOf, PROTO_DIR, protoSlug } from '../../shared/repos.ts';
+import { type CommitScope, githubOf, inCommit, PROTO_DIR, protoSlug } from '../../shared/repos.ts';
 import { save } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { changeBoard } from '../library/boardWrites.ts';
@@ -9,6 +9,7 @@ import { runningBuild } from '../proto/buildSlot.ts';
 import { hostBusy } from '../proto/buildWait.ts';
 import { askGit } from './askGit.ts';
 import { repoChanged } from './gitbar.ts';
+import { plural } from './states.ts';
 
 type Prototype = Extract<StoredBoard, { kind: 'prototype' }>;
 
@@ -143,7 +144,8 @@ const sharedAfter = (code: Code, leaving: ReadonlySet<string>) =>
   );
 const repoName = (root: string) => root.split('/').pop() ?? root;
 
-/** What the question before a delete says of the code in it, and of a project's repo. Empty when there is neither. */
+/** What the question before a delete says of the code in it, and of a project's repo. Empty when there is neither. A
+ *  linked project's boards and code go to the trash, and its folder too when Fenmyr made it (projectTrash.ts). */
 export function codeWords(ids: readonly string[], project: Project | undefined) {
   const leaving = new Set(ids),
     codes = ids.flatMap(id => codeOfBoard(id) ?? []),
@@ -151,24 +153,48 @@ export function codeWords(ids: readonly string[], project: Project | undefined) 
     [one] = going.values(),
     root = project?.repo?.path,
     said: string[] = [];
+  if (root) {
+    const code =
+      going.size === 1 && one
+        ? ` and the code in ${repoName(one.root)}/${one.dir}`
+        : going.size
+          ? ` and the code of its ${going.size} prototypes`
+          : '';
+    said.push(`Its boards${code} move to the trash.`);
+    said.push(
+      project.repo?.made
+        ? `The folder ${root} goes too, if nothing else is in it.`
+        : `Everything else in ${root} stays.`,
+    );
+    return said.join(' ');
+  }
   if (going.size === 1 && one)
     said.push(`This can’t be undone, but the code in ${repoName(one.root)}/${one.dir} moves to the trash.`);
   else if (going.size)
     said.push(`This can’t be undone, but the code of its ${going.size} prototypes moves to the trash.`);
-  else if (codes.length || root) said.push('This can’t be undone.');
+  else if (codes.length) said.push('This can’t be undone.');
   if (codes.some(c => sharedAfter(c, leaving))) said.push('Code that another board uses stays.');
-  if (root) said.push(`Everything else in ${root} stays.`);
   return said.join(' ');
 }
 
-/** The reminder that a deleted project's repo may have a copy online, from where git says it goes. Empty when it has none. */
-export async function onlineCopy(project: Project) {
-  if (!project.repo) return '';
+export type RepoNotes = { unpushed: string; online: string };
+export const NO_NOTES: RepoNotes = { unpushed: '', online: '' };
+/** What the question before deleting a linked project says of its repo, from what git says: work a push would still
+ *  send (commits not pushed, and its boards' and prototypes' changes not committed), and the copy online. Each '' when
+ *  there's none, and the work only when there is somewhere to push it. */
+export async function repoNotes(project: Project): Promise<RepoNotes> {
+  if (!project.repo) return NO_NOTES;
   const s = await Fenmyr.gitStatus(project.repo.path).catch(() => null),
     url = s?.kind === 'repo' ? (s.remotes.find(r => r.name === 'origin') ?? s.remotes[0])?.url : undefined,
     gh = url ? githubOf(url) : project.repo.github,
-    where = gh ? `on GitHub at ${gh.owner}/${gh.name}` : url ? `at ${url}` : '';
-  return where && `A copy may still be ${where}. Delete it there if you don’t want it.`;
+    where = gh ? `on GitHub at ${gh.owner}/${gh.name}` : url ? `at ${url}` : '',
+    online = where && `A copy may still be ${where}. Delete it there if you don’t want it.`;
+  if (s?.kind !== 'repo' || !url) return { unpushed: '', online };
+  const files = s.changed.filter(c => inCommit({ kind: 'project' }, c.path)).length,
+    commits = s.upstream ? (s.ahead ? plural(s.ahead, 'commit') : '') : s.head ? 'Its commits' : '',
+    parts = [commits, files ? plural(files, 'changed file') : ''].filter(Boolean),
+    one = parts.length === 1 && (s.ahead === 1 || (!commits && files === 1));
+  return { unpushed: parts.length ? `${parts.join(' and ')} ${one ? 'isn’t' : 'aren’t'} pushed yet.` : '', online };
 }
 
 /** True, once she has said so, while a build runs in a repo these boards' code would leave. */

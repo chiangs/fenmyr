@@ -3,6 +3,7 @@ import type { Project } from '../../shared/model.ts';
 import type { GhRepo, GitStatus, RepoSuggestion } from '../../shared/ops.ts';
 import type { GitHubRepo } from '../../shared/repos.ts';
 import { esc } from '../ui/dom.ts';
+import { publicWords } from './publicRepo.ts';
 import { plural } from './states.ts';
 
 export type Repo = Extract<GitStatus, { kind: 'repo' }>;
@@ -147,9 +148,7 @@ function publicScreen(s: Extract<Step, { kind: 'public' }>) {
   const repo = esc(s.where),
     where = `<b>${repo}</b>`,
     what = s.boards ? `this project’s ${plural(s.boards, 'board')}` : 'the boards you add to this project',
-    said = s.known
-      ? `${where} is public on GitHub. Anyone can read what you push there, including ${what}.`
-      : `Fenmyr couldn’t find out whether ${where} is private. If it’s public, anyone can read what you push there, including ${what}.`,
+    said = publicWords(where, s.known, `, including ${what}`),
     actions = btns(BACK + button('publicYes', esc(s.yes), 'hot'));
   return note(`${said} Boards in Not synced stay on this computer.`) + actions;
 }
@@ -218,7 +217,7 @@ export function screen(s: Step): string {
     case 'unlink': {
       const path = esc(s.path),
         actions = btns(button('back', 'Cancel') + button('unlinkYes', 'Unlink', 'danger solid'));
-      return `<p class="set-note">Unlink this project from its repo? Nothing is deleted. The files stay in <span class="rl-path">${path}</span>.</p>${actions}`;
+      return `<p class="set-note">Unlink this project from its repo? Its boards move back to Fenmyr’s folder. The prototypes’ code stays in <span class="rl-path">${path}</span>.</p>${actions}`;
     }
     case 'error': {
       const message = esc(s.message),

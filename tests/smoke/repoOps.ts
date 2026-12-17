@@ -88,6 +88,8 @@ export async function repoOps(t: Smoke) {
       const renamed = await F.protoRename({ root: repo, dir: proto.dir, name: 'Smoke renamed' });
       // no such folder, so nothing reaches this computer's own trash
       const removed = await F.protoRemove({ root: repo, dir: 'prototypes/gone' });
+      // no project is linked to it, so nothing of it is trashed
+      const notLinked = await refused(F.projectTrash({ root: repo, id: 'no-such-project' }));
       const restored = await F.protoRestore({ root: repo, dir: 'prototypes/gone', name: 'Gone', stack: 'html' });
       const picture = await F.captureArea({ x: 0, y: 0, w: 40, h: 30 });
       const badPackage = await refused(
@@ -155,6 +157,7 @@ export async function repoOps(t: Smoke) {
         copied,
         renamed: renamed.dir,
         removed: removed.kind,
+        notLinked,
         restored,
         picture: picture.startsWith('data:image/png;base64,'),
         badPackage,
@@ -216,6 +219,7 @@ export async function repoOps(t: Smoke) {
     copied: r.copied.dir === 'prototypes/smoke-flow' && r.copied.files > 0,
     renamed: r.renamed === 'prototypes/smoke-renamed',
     removedNothing: r.removed === 'gone',
+    projectNotLinkedRefused: /isn’t linked to that repo/.test(r.notLinked),
     restoredFresh: r.restored === 'fresh',
     capture: r.picture,
     packageNameRefused: /“--ignore-scripts=false” isn't a package name npm accepts/.test(r.badPackage),
