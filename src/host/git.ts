@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
 import type { GitChange, GitIdentity, GitSetup, GitStatus } from '../shared/ops.ts';
-import { ASSETS, BOARD_COPIES, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
+import { ASSETS, BOARD_HOME, type CommitScope, PROTOTYPES } from '../shared/repos.ts';
 import { type RunResult, run } from './util.ts';
 
 // A repo's own settings can make status run a program (core.fsmonitor). Linking a folder must never run its code.
@@ -232,7 +232,7 @@ function pathsOf(scope: CommitScope, s: Extract<GitStatus, { kind: 'repo' }>) {
         ? [scope.dir, ...sharedFiles(s.root), ...changedIn(ASSETS)]
         : [scope.dir];
     case 'project':
-      return [...changedIn(PROTOTYPES), ...changedIn(BOARD_COPIES.top)];
+      return [...changedIn(PROTOTYPES), ...changedIn(BOARD_HOME.top)];
     default: {
       const unhandled: never = scope;
       return unhandled;
@@ -261,33 +261,32 @@ export async function commit(root: string, scope: CommitScope, message: string) 
   return status(s.root);
 }
 
+export type Credential = { gh: string; env: Record<string, string> } | null;
+
+/** What git needs to reach GitHub as the credential's account, through gh's sign-in, and never to ask a person. */
+export const asCredential = (credential: Credential) => ({
+  flags: credential
+    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${credential.gh} auth git-credential`]
+    : [],
+  env: { ...credential?.env, GIT_TERMINAL_PROMPT: '0' },
+});
+
 // Pushes the branch to origin. With a GitHub account named, gh's sign-in for it does the authenticating.
-export async function push(root: string, credential: { gh: string; env: Record<string, string> } | null) {
+export async function push(root: string, credential: Credential) {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.branch) throw new Error('There’s no branch to push.');
   if (!s.head) throw new Error('There’s nothing to push yet. Commit this prototype first, then push.');
   if (!s.remotes.some(x => x.name === 'origin'))
     throw new Error('This repo has no GitHub copy yet. Put it on GitHub first.');
-  const helper = credential
-    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${credential.gh} auth git-credential`]
-    : [];
-  const r = await runGit(s.root, [...helper, 'push', '-u', 'origin', s.branch], 120, {
-    ...credential?.env,
-    GIT_TERMINAL_PROMPT: '0',
-  });
+  const as = asCredential(credential);
+  const r = await runGit(s.root, [...as.flags, 'push', '-u', 'origin', s.branch], 120, as.env);
   if (r.code !== 0) throw new Error(plain(r.err.toString('utf8').trim()));
   return status(s.root);
 }
 
-type Credential = { gh: string; env: Record<string, string> } | null;
 const remote = async (root: string, credential: Credential, args: string[], timeout = 120) => {
-  const helper = credential
-    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${credential.gh} auth git-credential`]
-    : [];
-  const r = await runGit(root, [...helper, ...args], timeout, {
-    ...credential?.env,
-    GIT_TERMINAL_PROMPT: '0',
-  });
+  const as = asCredential(credential);
+  const r = await runGit(root, [...as.flags, ...args], timeout, as.env);
   return { code: r.code, out: r.out.toString('utf8'), err: r.err.toString('utf8').trim() };
 };
 
@@ -301,8 +300,9 @@ export async function fetchOrigin(root: string, credential: Credential) {
 
 // GitHub's branch as last fetched: a fast-forward when only it moved ahead, a rebase when both sides did. It merges what
 // was fetched and fetches nothing, so it brings in exactly the commits the caller has looked at. A rebase that stops only
-// on the copies of boards takes GitHub's for them and goes on, since the copies are written again from the boards; any
-// other clash stops at once and leaves the files as they were, naming the ones that clashed.
+// on the boards under fenmyr/ takes GitHub's for them and goes on, since this computer's boards, with GitHub's changes
+// read in already, are put back after (repoRead.ts); any other clash stops at once and leaves the files as they were,
+// naming the ones that clashed.
 export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: 'conflict'; files: string[] }> {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.upstream) throw new Error('This branch has no GitHub copy to pull from.');
@@ -314,7 +314,7 @@ export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: '
   let step = await runGit(s.root, ['rebase', '--quiet', '@{u}'], 120, as);
   for (let left = 1000; step.code !== 0 && left > 0; left--) {
     const files = (await git(s.root, ['diff', '--name-only', '--diff-filter=U'])).out.split('\n').filter(Boolean);
-    if (!files.length || files.some(f => !f.startsWith(`${BOARD_COPIES.top}/`))) {
+    if (!files.length || files.some(f => !f.startsWith(`${BOARD_HOME.top}/`))) {
       await git(s.root, ['rebase', '--abort']);
       if (!files.length) throw new Error(plain(step.err.toString('utf8').trim()));
       return { kind: 'conflict', files };
@@ -326,9 +326,9 @@ export async function pull(root: string): Promise<{ kind: 'pulled' } | { kind: '
           ? ['checkout', 'HEAD', '--', f]
           : ['rm', '-q', '--', f],
       );
-    await git(s.root, ['add', '-A', '--', BOARD_COPIES.top]);
+    await git(s.root, ['add', '-A', '--', BOARD_HOME.top]);
     step = await runGit(s.root, ['rebase', '--continue'], 120, as);
-    // a commit that only changed copies may have nothing left of its own
+    // a commit that only changed boards may have nothing left of its own
     if (step.code !== 0 && !(await git(s.root, ['diff', '--cached', '--quiet'])).code)
       step = await runGit(s.root, ['rebase', '--skip'], 120, as);
   }

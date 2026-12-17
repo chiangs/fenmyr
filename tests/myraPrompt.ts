@@ -116,8 +116,11 @@ const git = prompt.slice(prompt.indexOf('\nGIT:'), prompt.indexOf('\nCONTROLS ON
 for (const says of [
   'when "git" is missing say you can\'t see that repo\'s state yet, never guess',
   'with "project" when it is not this board\'s project',
-  'never say it saves the board',
+  "all the project's prototypes and its boards, except the boards in its Not synced folder, which stay on this computer",
+  'any picture over 25 MB, which stays on the computer it was added on',
+  '"boardsToCommit" (how many of its boards changed',
   "never say it's done",
 ])
   assert.ok(git.includes(says), `on a board that is no prototype she is told of git: ${says}`);
+assert.ok(!git.includes('never takes a board'), 'a project’s commit is no longer said to leave its boards out');
 console.log('myraPrompt: ok');

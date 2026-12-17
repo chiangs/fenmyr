@@ -8,7 +8,7 @@ The [README](../README.md#install) has the short version. This page has every wa
 - **Node.js 22.18 or newer** and npm, to install from the code. The installer offers to install them with pacman, or with Homebrew on a Mac.
 - **FUSE 2** for the AppImage, which is built for x86-64 (`sudo pacman -S fuse2` on Arch).
 - **[Claude Code](https://docs.claude.com/en/docs/claude-code)**, signed in, for Myra and prototyping. Without it, the canvas works and Myra's AI parts don't. See [Connections](../README.md#connections).
-- **git**, for prototypes. A prototype's project keeps its code in a git repo on your computer, and GitHub is optional. Before a prototype is made, Fenmyr checks that Myra's thinking is on and that Claude Code is found. If either is missing, a dialog says which, and nothing is made.
+- **git**, for prototypes. A prototype's project keeps its code and its boards in a git repo on your computer, and GitHub is optional. Before a prototype is made, Fenmyr checks that Myra's thinking is on and that Claude Code is found. If either is missing, a dialog says which, and nothing is made.
 
 ## From the code (Linux)
 

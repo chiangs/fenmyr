@@ -13,6 +13,7 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
+import { isStored, storedBoard, storedFile } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-queue-gone-');
 const other = freshRepo('fenmyr-build-queue-gone-other-');
@@ -47,8 +48,7 @@ const open = async (id: string) => {
   await page.evaluate(id => window.__fenmyr.openBoard(id), id);
   await settle(page, { motion: false });
 };
-const boardFile = (id: string) => path.join(data, 'fenmyr', 'boards', `${id}.json`);
-const chatOf = (id: string): ChatMsg[] => JSON.parse(fs.readFileSync(boardFile(id), 'utf8')).chat ?? [];
+const chatOf = (id: string): ChatMsg[] => storedBoard(data, id).chat ?? [];
 const waits = async () => (await heads()).at(-1) === WAITING;
 const inSidebar = (name: string) =>
   page.evaluate(
@@ -116,7 +116,7 @@ try {
     document.querySelector<HTMLElement>('#rowMenu [data-m="del"]')?.click();
     document.querySelector<HTMLElement>('#rowMenu [data-m="yes"]')?.click();
   });
-  await until(() => !fs.existsSync(boardFile('pd')), 'Receipt is deleted in the library');
+  await until(() => !isStored(data, 'pd'), 'Receipt is deleted in the library');
   assert(
     !(await page.evaluate(() => window.__fenmyr.stoppable('pd'))),
     'and its build is off the list of what Stop ends',
@@ -146,7 +146,7 @@ try {
   await open('pb');
   await build('Checkout two build.');
   await until(waits, 'and one on Checkout behind it');
-  fs.rmSync(boardFile('pe'));
+  fs.rmSync(storedFile(data, 'pe'));
   await until(async () => !(await inSidebar('Invoice')), 'Invoice’s file goes outside Fenmyr');
   standIn.next({ files: { 'src/Three.tsx': 'export const three = 3;\n' }, reply: 'Checkout two.' });
   standIn.release();

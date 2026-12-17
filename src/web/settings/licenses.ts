@@ -241,8 +241,10 @@ export function initLicences() {
     if (name === 'caelestia') {
       appState.cae = readScheme(data);
       applySettings();
-    } else if (name === 'boardsChanged') window.__boardsChanged?.();
-    else if (name === 'assistiveTech') assistiveChanged(data);
+    } else if (name === 'boardsChanged') {
+      window.__boardsChanged?.();
+      window.__outsideEdits?.(data);
+    } else if (name === 'assistiveTech') assistiveChanged(data);
     else if (name === 'settings') openSettingsKey();
     else if (name === 'flushBeforeClose') void closeOnceFlushed();
     else if (name === 'ghLogin') ghLoginEnded(data);

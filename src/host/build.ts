@@ -7,7 +7,7 @@ import { windowOf } from '../shared/contextFit.ts';
 import { readBoardGuides } from '../shared/guides.ts';
 import { HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
-import { BOARD_COPIES, PROTO_DIR, PROTOTYPES, splitBuildReply } from '../shared/repos.ts';
+import { BOARD_HOME, PROTO_DIR, PROTOTYPES, splitBuildReply } from '../shared/repos.ts';
 import { fitBuild } from './buildFit.ts';
 import { buildPrototype } from './buildPrompt.ts';
 import { claudeCode, quitting } from './claudeCode.ts';
@@ -60,10 +60,10 @@ const picturesOf = (x: unknown) =>
   );
 
 // changed paths outside the prototype's folder, so a change Myra made there can't go unnoticed
-// fenmyr/ is left out: it holds Fenmyr's own copies of the boards, rewritten as they save, never the builder's work
+// fenmyr/ is left out: it holds the project's boards, written as they save, never the builder's work
 const outside = async (repo: string, dir: string) => {
   const s = await status(repo),
-    ours = (p: string) => p.startsWith(`${dir}/`) || p.startsWith(`${BOARD_COPIES.top}/`);
+    ours = (p: string) => p.startsWith(`${dir}/`) || p.startsWith(`${BOARD_HOME.top}/`);
   return s.kind === 'repo' ? s.changed.map(c => c.path).filter(p => !ours(p)) : [];
 };
 
@@ -103,6 +103,7 @@ type Lock<K extends keyof Ops> = {
  *  gitKeepMine, whose branch switch moves HEAD and no file, and which the person may use mid-build (tests/sync.ts). */
 const BUILD_LOCKS = {
   gitInit: { root: 'path', answersBusy: false },
+  ghRepoUse: { root: 'path', answersBusy: false },
   gitPull: { root: 'root', answersBusy: true },
   gitTakeTheirs: { root: 'root', answersBusy: true },
   gitCommit: { root: 'root', answersBusy: true },
@@ -110,6 +111,7 @@ const BUILD_LOCKS = {
   // only the repo it writes in: the one it copies from is read
   protoCopy: { root: 'toRoot', answersBusy: false },
   protoRemove: { root: 'root', answersBusy: true },
+  projectTrash: { root: 'root', answersBusy: true },
   protoRename: { root: 'root', answersBusy: false },
   protoRestore: { root: 'root', answersBusy: false },
   protoUndo: { root: 'root', answersBusy: true },

@@ -31,13 +31,14 @@ function atFiles(v: unknown, moved: { n: number }): unknown {
   );
 }
 
-/** Keeps `file` as it is now in the originals folder, under its folder's name and the time, for ORIGINAL_DAYS. */
-export function keepOriginal(file: string) {
+/** Keeps `file` as it is now in the originals folder, under its folder's name and the time, for ORIGINAL_DAYS: as `whole`
+ *  holds it when given, which for a board in a repo is the board with this computer's part joined. */
+export function keepOriginal(file: string, whole?: unknown) {
   const dir = path.join(P.originalsDir, path.basename(path.dirname(file))),
     stamp = new Date().toISOString().replace(/[:.]/g, '-'),
     copy = path.join(dir, `${path.basename(file, '.json')}.${stamp}.json`);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(copy, fs.readFileSync(file), { flush: true });
+  fs.writeFileSync(copy, isRecord(whole) ? jsonSafe(whole) : fs.readFileSync(file), { flush: true });
 }
 
 /** What `file` holds, with its pictures in files. Each is on the disk before the JSON that names it is written, so a stop

@@ -1,15 +1,7 @@
-// What a project keeps in its repo (#518): which boards, by the folders a person ticks; what the repo holds of each;
-// the file it is written as; and how the kept boards sit. Plain Node.
+// What a linked project's repo holds (#518): what of each board, the file it is written as, and how its boards sit,
+// with every folder but Not synced and what it holds. Which boards those are is tests/boardHome.ts's. Plain Node.
 import assert from 'node:assert';
-import {
-  boardCopy,
-  boardCount,
-  boardKeptIn,
-  boardsIn,
-  copyText,
-  keptIn,
-  projectFile,
-} from '../src/shared/boardCopy.ts';
+import { boardCopy, boardCount, boardsIn, copyText, projectFile } from '../src/shared/boardCopy.ts';
 import type { Folder, Project } from '../src/shared/model.ts';
 import { parseBoard, parseLibrary } from '../src/shared/model.ts';
 import { checks } from './support/checks.ts';
@@ -21,51 +13,20 @@ const lib = {
   projects: [linked, { id: 'q', name: 'Q' }],
   folders: [
     folder('top'),
-    folder('ticked', { repo: true }),
-    folder('under', { parent: 'ticked' }),
-    folder('out', { parent: 'ticked', repo: false }),
-    folder('backIn', { parent: 'out', repo: true }),
-    folder('code', { parent: 'out', kind: 'prototyping' }),
-    folder('loopA', { parent: 'loopB' }),
-    folder('loopB', { parent: 'loopA' }),
-    { id: 'noRepo', name: 'n', project: 'q', repo: true },
+    folder('under', { parent: 'top' }),
+    folder('ns', { kind: 'notSynced' }),
+    folder('inNs', { parent: 'ns' }),
+    folder('code', { kind: 'prototyping' }),
+    { id: 'elsewhere', name: 'n', project: 'q' },
   ],
-  order: { ticked: ['b2', 'b1'], top: ['b3'] },
+  order: { top: ['b2', 'b1'], ns: ['b3'], inNs: ['b4'] },
 };
-const kept = (id: string) => keptIn(lib, id)?.id ?? null;
-
-await c.check('a folder is kept when it is ticked, or sits in one, and a top folder starts unticked', () => {
-  assert.deepStrictEqual(['top', 'ticked', 'under', 'out', 'backIn', 'loopA', 'nowhere'].map(kept), [
-    null,
-    'p',
-    'p',
-    null,
-    'p',
-    null,
-    null,
-  ]);
-});
-await c.check('a prototyping folder is always kept, and nothing is kept in a project with no repo', () => {
-  assert.deepStrictEqual([kept('code'), kept('noRepo')], ['p', null]);
-});
-await c.check('a board inside a board goes where the outermost one does', () => {
-  const boards = [
-    { id: 'outer', folder: 'ticked' },
-    { id: 'inner', folder: 'top', parent: 'outer' },
-    { id: 'orphan', folder: 'top', parent: 'gone' },
-    { id: 'x', folder: 'ticked', parent: 'y' },
-    { id: 'y', folder: 'top', parent: 'x' },
-  ];
-  assert.strictEqual(boardKeptIn(lib, boards, 'inner')?.id, 'p');
-  assert.strictEqual(boardKeptIn(lib, boards, 'orphan'), null, 'a parent that is gone leaves it at the top');
-  assert.doesNotThrow(() => boardKeptIn(lib, boards, 'x'), 'a loop ends');
-});
 
 const board = {
   id: 'b1',
   v: 12,
   name: 'Plan',
-  folder: 'ticked',
+  folder: 'top',
   view: { x: 1, y: 2, z: 1 },
   chat: [{ role: 'user', text: 'secret' }],
   chats: [],
@@ -130,41 +91,40 @@ await c.check('a copy reads back as a board', () => {
   );
 });
 
-await c.check('the project file holds the kept folders as every computer has them, their order and what left', () => {
-  const withOpen = { ...lib, folders: lib.folders.map(f => (f.id === 'out' ? f : { ...f, open: true })) };
-  const file = projectFile(withOpen, linked, { zz: 'deleted', aa: 'unticked' });
+await c.check('the project file holds every folder but Not synced, as every computer has them, and what left', () => {
+  const withOpen = { ...lib, folders: lib.folders.map(f => ({ ...f, open: true })) };
+  const file = projectFile(withOpen, linked, { zz: 'deleted', aa: 'notSynced' });
   assert.deepStrictEqual(
     file.folders.map(f => [f.id, f.parent]),
     [
-      ['ticked', null],
-      ['under', 'ticked'],
-      ['backIn', null],
+      ['top', null],
+      ['under', 'top'],
       ['code', null],
     ],
-    'a parent that isn’t kept is left out',
+    'Not synced and what it holds are this computer’s, and another project’s folder isn’t this one’s',
   );
   assert(
     file.folders.every(f => !('open' in f) && !('project' in f)),
     'nothing of this computer, nor the project it is',
   );
-  assert.deepStrictEqual(file.order, { ticked: ['b2', 'b1'] });
+  assert.deepStrictEqual(file.order, { top: ['b2', 'b1'] });
   assert.deepStrictEqual(Object.keys(file.gone), ['aa', 'zz']);
 });
-await c.check('the tick is read as a yes or a no, and a newer build’s value is kept aside', () => {
+await c.check('Not synced is read as a kind, an old tick is dropped, and a newer build’s kind is kept aside', () => {
   const read = parseLibrary({
     projects: [],
     folders: [
-      { id: 'a', name: 'a', repo: true },
-      { id: 'b', name: 'b', repo: 1 },
-      { id: 'c', name: 'c', repo: 'later' },
+      { id: 'a', name: 'a', kind: 'notSynced' },
+      { id: 'b', name: 'b', repo: true },
+      { id: 'c', name: 'c', kind: 'later' },
     ],
   });
   assert.deepStrictEqual(
-    read.folders.map(f => [f.repo, f.newer]),
+    read.folders.map(f => [f.kind, 'repo' in f, f.newer]),
     [
-      [true, undefined],
-      [undefined, undefined],
-      [undefined, { repo: { was: 'later' } }],
+      ['notSynced', false, undefined],
+      [undefined, false, undefined],
+      [undefined, false, { kind: { was: 'later' } }],
     ],
   );
 });

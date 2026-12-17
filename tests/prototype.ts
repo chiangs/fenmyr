@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { quiet } from './support/settled.ts';
+import { storedBoard, storedBoards } from './support/storedBoard.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-proto-')));
 const repo = path.join(work, 'acme'),
@@ -27,8 +28,7 @@ const CHANGES_AT_ONCE = '.pr-pane, body.proto .stage, body.proto .side, body.pro
 if (process.env.FENMYR_MOTION_DELAY)
   await page.addStyleTag({ content: `${CHANGES_AT_ONCE} { transition-delay: 0s !important; }` });
 const library = () => JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'folders.json'), 'utf8'));
-const boardFile = (id: string) =>
-  JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${id}.json`), 'utf8'));
+const boardFile = (id: string) => storedBoard(l.data, id);
 const menu = async (project: string, item: string) => {
   await page.evaluate(name => {
     const head = [...document.querySelectorAll('#boards .node.project .node-head')].find(h =>
@@ -186,11 +186,7 @@ try {
   await page.waitForTimeout(800);
   assert.match(await said(), /Copied it to “Lioness”\. The original stays/);
   assert.strictEqual(boardFile(first.id).folder, folder.id, 'the original stays in Acme');
-  const copies = fs
-    .readdirSync(path.join(l.data, 'fenmyr', 'boards'))
-    .filter(f => f.endsWith('.json'))
-    .map(f => JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', f), 'utf8')))
-    .filter(b => b.folder === 'pl');
+  const copies = storedBoards(l.data).filter(b => b.folder === 'pl');
   assert.strictEqual(copies.length, 1, 'one copy lands in Lioness');
   const [copy] = copies;
   assert.deepStrictEqual(copy.proto, {

@@ -231,7 +231,7 @@ body:not(.phone) .selbar.vitre { --sb-ink: var(--vitre-ink); }
 body:not(.phone) .selbar.vitre .sb-pop { --sb-ink: var(--ink-soft); }
 body:not(.phone) .m-pill.vitre .m-ask { color: var(--vitre-ink); }   /* "Ask Myra…" was the box's ink at 70% */
 /* the words and icons of her chat that sit on the glass itself, soft or full: the bubbles, the suggestions and the input keep their own fills and inks, and a hovered or focused control keeps the colour that goes with its own highlight */
-body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs-lead, .mcs-chip:not(.trimmed), .mcs-add, .mcs-open, .mc-empty, .mc-empty b, .mc-ideas button, .mh-top, .mh-open, .mh-open small, .mh-del, .pg-ic, .pg-branch, .pg-state, .pr-git .pv-btn):not(:hover, :focus-visible) { color: var(--vitre-ink); }
+body:not(.phone) .m-chat.vitre :is(.mc-head b, .mc-ic, .mc-status, .mc-btn, .mcs-lead, .mcs-chip:not(.trimmed), .mcs-add, .mcs-open, .mc-empty, .mc-empty b, .mc-ideas button, .mh-top, .mh-open, .mh-open small, .mh-del, .pg-ic, .pg-branch, .pg-state, .pg-kept, .pr-git .pv-btn):not(:hover, :focus-visible) { color: var(--vitre-ink); }
 /* the doc viewer's words and icons that sit on its glass: the path in its bar, the word count, and the buttons of the formatting bar and the bubble. A button that is hovered, lit or open sits on its own pill and keeps its ink; the paper and the menus are solid and keep theirs */
 body:not(.phone) .docview.vitre :is(.dv-where, .dv-foot),
 body:not(.phone) :is(.dv-tools, .dv-bubble) .dt-b:not(:hover, .on, .open) { color: var(--vitre-ink); }
@@ -866,7 +866,7 @@ label.set-row { cursor: pointer; }
 .set-row b { display: block; font: 600 14px/1.3 var(--font); }
 .set-row small { display: block; margin-top: 2px; font: 400 12.5px/1.4 var(--font); color: var(--ink-soft); }
 .set-row.at-top { align-items: flex-start; }
-.set-row.at-top small { margin-top: 1.4em; }   /* one blank line of its own text between the bold line and the note */
+.set-row.at-top small + small { margin-top: 1.4em; }   /* one blank line of its own text between what the row says and the note */
 .set-skipped { padding-top: 0; }   /* a line under the row above it, not a row of its own */
 /* The switch. ::after is the handle and ::before the check, and both take one box from the same properties, so the check can't drift off the handle. The box is the pressed size, scaled down to the off and on sizes and moved by translate, so only transform properties animate. */
 .tgl { --tgl-w: 40px; --tgl-h: 24px; --tgl-border: 2px; --tgl-dur: 260ms; --tgl-ease: linear(0, 0.03, 0.106, 0.212, 0.333, 0.459, 0.58, 0.691, 0.79, 0.873, 0.94, 0.992, 1.03, 1.056, 1.072, 1.079, 1.08, 1.076, 1.069, 1.06, 1.05, 1.04, 1.03, 1.022, 1.014, 1.008, 1.003, 0.999, 0.997, 0.995, 0.994, 0.994, 0.994, 0.994, 0.995, 0.996, 0.996, 0.997, 0.998, 0.998, 1); --tgl-ease-size: linear(0, 0.045, 0.144, 0.264, 0.385, 0.496, 0.594, 0.677, 0.745, 0.801, 0.845, 0.881, 0.908, 0.93, 0.947, 0.96, 0.969, 0.977, 0.983, 0.987, 0.99, 0.993, 0.995, 0.996, 1); }
@@ -1082,6 +1082,9 @@ body.dark .tray-head b, body.dark .sb-dots button, body.dark .tile .mf { color: 
 .crop-box i[data-h="nw"] { left: -2px; top: -2px; cursor: nwse-resize; border-radius: 2px 6px 6px 6px; } .crop-box i[data-h="ne"] { right: -2px; top: -2px; cursor: nesw-resize; border-radius: 6px 2px 6px 6px; }
 .crop-box i[data-h="sw"] { left: -2px; bottom: -2px; cursor: nesw-resize; border-radius: 6px 6px 6px 2px; } .crop-box i[data-h="se"] { right: -2px; bottom: -2px; cursor: nwse-resize; border-radius: 6px 6px 2px 6px; }
 .card.image .imgwrap:has(.crop-ui) { border-radius: 0; }
+/* a picture too big for the repo, on a computer it wasn't added on: the reason in its place */
+.card.image .img-gone { display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.card.image .img-gone p { margin: 0; max-width: 28ch; text-align: center; text-wrap: balance; font: 500 13px/1.4 var(--font); color: var(--ink-soft); }
 .conns + .set-row { margin-top: 6px; }
 .memo-count { height: 34px; display: grid; place-items: center; font: 800 30px/1 var(--font); color: var(--accent-text); animation: pop .5s cubic-bezier(.2, .9, .3, 1.4); }
 
@@ -2937,6 +2940,8 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .tdlg label { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .tdlg input:where(:not(.tgl)) { padding: 10px 12px; border-radius: 12px; corner-shape: var(--corner, squircle); border: 1.5px solid rgb(from var(--accent-deep) r g b / .25); background: transparent; font: 500 14px/1.2 var(--font); color: var(--ink); outline: none; }   /* :where keeps the weight of .tdlg input, so .gs-form and .vr-f inputs after it still win */
 .tdlg input:focus { border-color: var(--select); }
+.tdlg select.dev-sel { max-width: none; height: auto; padding: 10px 34px 10px 12px; border: 1.5px solid rgb(from var(--accent-deep) r g b / .25); border-radius: 12px; background-color: transparent; font: 500 14px/1.2 var(--font); }   /* a choice in a dialog looks like the fields beside it, with Settings' arrow */
+.tdlg select.dev-sel:focus { box-shadow: none; border-color: var(--select); }
 .tdlg-row { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .tdlg-row .seg { justify-self: start; }
 .tdlg-row[hidden] { display: none; }   /* the display above would otherwise show a hidden row */
@@ -2954,6 +2959,13 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .rl-cmd code { flex: 1; }
 .rl-problem { margin: 0; font: 600 12.5px/1.3 var(--font); color: var(--danger); }
 .rl-problem:empty { display: none; }
+.rl-alt { justify-content: flex-start; align-items: center; font: 500 12.5px/1.35 var(--font); color: var(--ink-soft); }
+.rl-list { display: grid; gap: 2px; max-height: min(300px, 40vh); margin: 0 -8px; padding: 0 8px; overflow: hidden auto; }
+.rl-repo { display: grid; gap: 1px; padding: 8px 10px; border: 0; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: none; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.rl-repo:hover, .rl-repo:focus-visible { background: var(--blush); }
+.rl-repo b { font: 700 14px/1.2 var(--font); overflow-wrap: anywhere; }
+.rl-repo small { font: 500 12px/1.3 var(--font); color: var(--ink-soft); }
+.rl-none { margin: 0; padding: 14px 10px; font: 500 12.5px/1.4 var(--font); color: var(--ink-soft); text-align: center; }
 .set-btn.danger { border-color: var(--danger); color: var(--danger); }
 .set-btn.danger:hover { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--on-danger); }
 /* the confirm step of a delete, in the five places that ask: one fill and label, a hover that moves away from the label */
@@ -3346,6 +3358,8 @@ body.proto .pr-root { display: flex; position: fixed; inset: 0; z-index: 5; poin
 .pr-git .pg-commit { grid-area: commit; display: inline-flex; align-items: center; gap: 5px; }
 .pr-git .pg-more { grid-area: more; display: grid; place-items: center; padding: 4px 6px; }
 .pg-warn { grid-column: 1 / -1; color: var(--danger); }
+.pg-kept { grid-column: 2 / -1; display: flex; align-items: center; gap: 8px; padding-top: 2px; color: var(--ink); }
+.pg-kept > span { flex: 1; min-width: 0; }
 /* More's heading names the repo, laid out like the items under it */
 .pg-where { display: grid; gap: 3px; padding: 9px 12px; font: 600 12.5px/1 var(--font); color: var(--ink); }
 .pg-where small { font: 500 11px/1.3 var(--font); color: var(--ink-soft); overflow-wrap: anywhere; }

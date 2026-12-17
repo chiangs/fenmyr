@@ -44,9 +44,27 @@ export type GitIdentity = { name: string; email: string };
 // ghForGit: git pushes to GitHub with gh's sign-in
 export type GitSetup = { git: boolean; identity: GitIdentity; ghForGit: boolean };
 
+// The folder offered for a project's repo, ~/fenmyr-projects/<name>, with -2 and so on after the name when that is taken.
+// shown: the same with ~ for the home folder. none: no folder there would do, as when the home folder is itself in a repo
+export type RepoSuggestion = { kind: 'free'; path: string; shown: string } | { kind: 'none' };
+// a repo on GitHub the account can reach
+export type GhRepo = { owner: string; name: string; private: boolean };
+// What came of joining a repo already on GitHub to a linked folder (ghRepoUse). used: it is the folder's origin now, its
+// commits, if it had any, joined to the folder's. The rest change nothing in the folder. project: it holds a Fenmyr
+// project's folders already. clash: it has files where the folder has some too, the first three of `count`. staged: the
+// folder has changes staged for a commit, and git joins two histories only over a clean index.
+export type GhUse =
+  | { kind: 'used'; owner: string; name: string }
+  | { kind: 'project' }
+  | { kind: 'clash'; files: string[]; count: number }
+  | { kind: 'staged' };
+
 export type RepoOps = {
   gitStatus: { args: { path: string }; result: GitStatus };
-  gitInit: { args: { path: string }; result: GitStatus };
+  // make: the folder is made first, and only when it is one the suggestion would offer (repoSuggest)
+  gitInit: { args: { path: string; make?: boolean }; result: GitStatus };
+  // where a project called `name` would have its repo; a repo cloned from GitHub is named after the repo
+  repoSuggest: { args: { name: string }; result: RepoSuggestion };
   // everywhere: for every repo on this computer, not only this one
   gitSetIdentity: { args: { path: string; name: string; email: string; everywhere: boolean }; result: GitStatus };
   ghStatus: { args: None; result: GhState };
@@ -86,8 +104,24 @@ export type RepoOps = {
     args: { path: string; account: string; name: string; private: boolean };
     result: { owner: string; name: string };
   };
+  // the repos the account can reach on GitHub, the most recently pushed first, at most 100; account '' is gh's active one
+  ghRepoList: { args: { account: string }; result: GhRepo[] };
+  // GitHub's repo cloned into `path`, which must be a folder the suggestion would offer, with origin set to its https
+  // address so Push uses the gh sign-in
+  ghRepoClone: { args: { owner: string; name: string; account: string; path: string }; result: GitStatus };
+  // a repo already on GitHub, reached as `account`, made the origin of the linked folder at `path`: an empty one at once,
+  // one with commits fetched and joined to the folder's history when none of its files would land on the folder's
+  ghRepoUse: { args: { path: string; owner: string; name: string; account: string }; result: GhUse };
   // whether a project's GitHub copy is private, asked as the account that reaches it. unknown: gh isn't installed, the
   // account isn't signed in, or GitHub didn't say; the page then takes it to be public
+  // a deleted project's files that Fenmyr keeps, moved to the system's trash (projectTrash.ts): fenmyr/ in its repo, or the
+  // whole folder when Fenmyr made it and nothing else is in it, and the project's boards and this computer's parts of the
+  // others from Fenmyr's folder. folder: the whole repo folder went. busy, with nothing moved, while git or a build works
+  // in the repo
+  projectTrash: {
+    args: { root: string; id: string };
+    result: { kind: 'trashed'; folder: boolean } | { kind: 'busy' };
+  };
   ghRepoVisibility: {
     args: { owner: string; name: string; account: string };
     result: { kind: 'private' | 'public' | 'unknown' };

@@ -29,8 +29,12 @@ export type Template = {
   [key: string]: unknown;
 };
 
-// a file the host couldn't parse and moved out of the way (src/host/util.ts): its name, what it held, and when
-export type KeptAside = { name: string; kind: 'board' | 'template' | 'folders' | 'vaults'; at: number };
+// a file the host couldn't parse and moved out of the way (src/host/util.ts): its name, what it held, and when. Or a
+// linked repo's boards that couldn't all be put back after git ran (src/host/aside.ts): the folder in Fenmyr's folder that
+// keeps them, and the repo, or null when it isn't one linked here
+export type KeptAside =
+  | { name: string; kind: 'board' | 'template' | 'folders' | 'vaults'; at: number }
+  | { name: string; kind: 'repoBoards'; at: number; root: string | null; path: string };
 
 export type BoardOps = {
   list: { args: None; result: BoardSummary[] };
@@ -58,6 +62,16 @@ export type BoardOps = {
   mediaKeep: { args: { data: string }; result: string };
   // removes the media files that no board, no template and none of these addresses uses
   mediaSweep: { args: { keep: string[] }; result: true };
+  // why this computer lacks a picture: tooBig when a linked repo holds the note left in place of one over the repo's size
+  // limit (src/shared/repos.ts), unknown for any other reason
+  pictureGone: { args: { name: string }; result: { kind: 'tooBig' | 'unknown' } };
+  // for a project's commit question: each picture its repo's boards name that stays on this computer for its size, with
+  // the boards that name it, and the boards in the repo that no commit of the branch has held. Both empty for a folder
+  // that isn't a linked project's repo
+  commitNotes: {
+    args: { root: string };
+    result: { tooBig: { name: string; boards: string[] }[]; firstTime: string[] };
+  };
   // the stripped boards and the manifest that names them and their videos; the host asks where to save, streams the zip
   // there, and answers with its path, or null when they changed their mind
   zipExport: { args: { name: string; manifest: Manifest; boards: Board[] }; result: string | null };

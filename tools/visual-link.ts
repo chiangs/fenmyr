@@ -1,0 +1,115 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { ghStandIn, githubRepo, standInEnv } from '../tests/support/ghStandIn.ts';
+import type { Group, Step } from './visual-myra.ts';
+
+// The Repo… dialog of a project with two boards: the folder it suggests, the account's repos to get from GitHub (gh
+// stood in for), the question before a public one, and the screen for a repo folder that is gone. Then a linked
+// project's GitHub screen, the account's repos to use one already on GitHub, the refusal of one whose README the folder
+// has too, and the question before a public one. A base without them shows the screens it has, and its steps leave the
+// screen as it is.
+const bin = path.join(os.tmpdir(), 'fenmyr-visual-gh'),
+  github = path.join(bin, 'github'),
+  linked = path.join(bin, 'acme-site');
+const env = standInEnv(bin, github);
+
+const openRepo = async (page: Page, name: string) => {
+  await page.evaluate(name => {
+    document.querySelector('.rl-body')?.closest('.tdlg-wrap')?.remove();
+    const head = [...document.querySelectorAll('#boards .node.project .node-head')].find(
+      h => h.querySelector('.fname')?.textContent === name,
+    );
+    head?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
+    document.querySelector<HTMLElement>('#rowMenu [data-m="repo"]')?.click();
+  }, name);
+  await page.waitForFunction(() => !!document.querySelector('.rl-body button:not([disabled])'));
+};
+const tap =
+  (selector: string, then: string): Step =>
+  async page => {
+    if (!(await page.locator(selector).count())) return;
+    await page.click(selector);
+    await page.waitForSelector(then);
+    await page.waitForFunction(() => !!document.querySelector('.rl-body button:not([disabled])'));
+  };
+
+const LIBRARY = {
+  projects: [
+    { id: 'vp', name: 'Acme', open: true },
+    { id: 'vg', name: 'Old Acme', open: true, repo: { path: '/nowhere/old-acme' } },
+  ],
+  folders: [{ id: 'vf', name: 'Ideas', project: 'vp', open: true }],
+  order: { vf: ['vb1', 'vb2'] },
+};
+
+const states: [string, Step][] = [
+  [
+    'start',
+    async page => {
+      fs.rmSync(github, { recursive: true, force: true });
+      githubRepo(github, 'ann-lee', 'acme', { 'README.md': '# Acme\n' });
+      ghStandIn(bin, github, 'ann-lee', [
+        { owner: 'ann-lee', name: 'acme', private: true },
+        { owner: 'ann-lee', name: 'website', private: false },
+        { owner: 'ann-lee', name: 'reading-notes', private: true },
+      ]);
+      await page.evaluate(async lib => {
+        await window.Fenmyr.saveFolders(lib);
+        for (const id of ['vb1', 'vb2'])
+          await window.Fenmyr.save({
+            id,
+            name: id === 'vb1' ? 'Plan' : 'Sketches',
+            folder: 'vf',
+            cards: [],
+            wires: [],
+            tray: [],
+          });
+        await window.__fenmyr.refreshBoards();
+      }, LIBRARY);
+      await openRepo(page, 'Acme');
+    },
+  ],
+  ['github', tap('.rl-body [data-a="fromGitHub"]', '.rl-repo')],
+  ['public', tap('.rl-repo:has-text("ann-lee/website")', '.rl-body [data-a="publicYes"]')],
+  ['gone', async page => openRepo(page, 'Old Acme')],
+  [
+    'linked-github',
+    async page => {
+      fs.rmSync(linked, { recursive: true, force: true });
+      fs.mkdirSync(linked, { recursive: true });
+      fs.writeFileSync(path.join(linked, 'README.md'), '# Acme site\n');
+      const git = (...args: string[]) =>
+        execFileSync('git', ['-C', linked, ...args], { env: { ...process.env, ...env } });
+      git('init', '-q', '-b', 'main');
+      git('add', '-A');
+      git('commit', '-qm', 'start');
+      const project = { id: 'vl', name: 'Acme site', open: true, repo: { path: linked } };
+      await page.evaluate(
+        async lib => {
+          await window.Fenmyr.saveFolders(lib);
+          await window.__fenmyr.refreshBoards();
+        },
+        { ...LIBRARY, projects: [...LIBRARY.projects, project] },
+      );
+      await openRepo(page, 'Acme site');
+      await tap('.rl-body [data-a="github"]', '#rlAcct')(page);
+    },
+  ],
+  ['use-list', tap('.rl-body [data-a="useExisting"]', '.rl-repo')],
+  ['use-refused', tap('.rl-repo:has-text("ann-lee/acme")', '.rl-body [data-a="done"]')],
+  [
+    'use-public',
+    async page => {
+      await tap('.rl-body button:has-text("Choose another repo")', '.rl-repo')(page);
+      await tap('.rl-repo:has-text("ann-lee/website")', '.rl-body [data-a="publicYes"]')(page);
+    },
+  ],
+];
+
+export const LINK_GROUPS: Record<string, Group> = {
+  link: { env, states },
+  'link-dark': { env, settings: { theme: 'dark' }, states },
+};

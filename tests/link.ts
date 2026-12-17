@@ -8,6 +8,7 @@ import path from 'node:path';
 import { launch } from './support/launch.ts';
 import { heardLine, saidLike, saidMark } from './support/said.ts';
 import { quiet, still } from './support/settled.ts';
+import { storedBoards } from './support/storedBoard.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-link-')));
 const folder = path.join(work, 'acme');
@@ -54,7 +55,9 @@ try {
 
   assert.strictEqual(await openMenu('Acme'), 'Link a repo…', 'an unlinked project offers to link one');
   await page.click('#rowMenu [data-m="repo"]');
-  assert.match(await screen(), /Choose an empty folder/);
+  // the first screen offers a folder it found for the project, which the host looks for first
+  await page.waitForFunction(() => /Use this folder/.test(document.querySelector('.rl-body')?.textContent ?? ''));
+  assert.match(await screen(), /~\/fenmyr-projects\/acme/);
   await press('pick');
   assert.match(await screen(), /isn't a git repo yet/);
   await press('init');
@@ -74,8 +77,11 @@ try {
   assert.deepStrictEqual(library().projects[0].repo, { path: folder }, 'the link is saved with the project');
   assert.deepStrictEqual(
     library().folders.map((f: { name: string; project: string; kind?: string }) => [f.name, f.project, f.kind]),
-    [['Prototypes', 'p1', 'prototyping']],
-    'linking makes a prototyping folder in the project',
+    [
+      ['Not synced', 'p1', 'notSynced'],
+      ['Prototypes', 'p1', 'prototyping'],
+    ],
+    'linking makes Not synced and a prototyping folder in the project',
   );
   const who = execFileSync('git', ['-C', folder, 'config', '--local', 'user.email']).toString().trim();
   assert.strictEqual(who, 'ann@example.com', 'the name and email are saved for this repo only');
@@ -95,7 +101,7 @@ try {
   await page.click('#rowMenu [data-m="repo"]');
   await quiet(page, { motion: false });
   await press('unlink');
-  assert.match(await screen(), /Nothing is deleted/);
+  assert.match(await screen(), /Its boards move back to Fenmyr’s folder\. The prototypes’ code stays in/);
   await press('unlinkYes');
   assert.strictEqual(library().projects[0].repo, undefined, 'unlinking forgets the link');
   assert.ok(
@@ -107,8 +113,8 @@ try {
     window.__fenmyr.applyMyra({ say: 'The button below opens it.', openRepo: 'acme' }, 'link acme'),
   );
   await page.locator('button:visible', { hasText: 'Link “Acme” to a repo' }).first().click();
-  await quiet(page, { motion: false });
-  assert.match(await screen(), /Choose an empty folder/, 'Myra’s button opens the project’s repo dialog');
+  await page.waitForFunction(() => /Use this folder/.test(document.querySelector('.rl-body')?.textContent ?? ''));
+  assert.match(await screen(), /Choose another folder/, 'Myra’s button opens the project’s repo dialog');
   await press('done');
 
   const old = path.join(folder, 'prototypes', 'old-flow');
@@ -121,10 +127,7 @@ try {
   await press('pick');
   await page.waitForFunction(() => document.querySelector('.rl-body')?.textContent?.includes('Online copy'));
   const boards = () =>
-    fs
-      .readdirSync(path.join(l.data, 'fenmyr', 'boards'))
-      .filter(f => f.endsWith('.json'))
-      .map(f => JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', f), 'utf8')))
+    storedBoards(l.data)
       .filter(b => b.kind === 'prototype')
       .map(b => [b.name, b.proto.dir, b.proto.stack, b.folder]);
   const into = library().folders.find((f: { kind?: string }) => f.kind === 'prototyping').id;

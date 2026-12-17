@@ -13,6 +13,8 @@ import { CLASH_GROUPS } from './visual-clash.ts';
 import { DOC_GROUPS } from './visual-docs.ts';
 import { GUIDES_GROUPS } from './visual-guides.ts';
 import { HOME_EMPTY_GROUPS } from './visual-homeempty.ts';
+import { LEAVE_GROUPS } from './visual-leave.ts';
+import { LINK_GROUPS } from './visual-link.ts';
 import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
 import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
 import { ONBOARDING_GROUPS } from './visual-onboarding.ts';
@@ -23,6 +25,7 @@ import { PROTO_GROUPS } from './visual-proto.ts';
 import { PROTO_NEEDS_GROUPS } from './visual-protoNeeds.ts';
 import { RECORDING_GROUPS } from './visual-recording.ts';
 import { SKETCH_GROUPS } from './visual-sketch.ts';
+import { TOO_BIG_GROUPS } from './visual-tooBig.ts';
 import { TOOL_GROUPS } from './visual-tools.ts';
 import { WHISPER_GROUPS } from './visual-whisper.ts';
 import { WIREFRAME_GROUPS } from './visual-wireframe.ts';
@@ -202,6 +205,9 @@ export const GROUPS: Record<string, Group> = {
   ...CLASH_GROUPS,
   ...PANELS_GROUPS,
   ...CARD_GROUPS,
+  ...TOO_BIG_GROUPS,
+  ...LINK_GROUPS,
+  ...LEAVE_GROUPS,
 };
 
 export const shotFile = (group: string, state: string) => `${group === 'light' ? '' : `${group}-`}${state}.png`;

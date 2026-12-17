@@ -1,25 +1,56 @@
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseLibrary } from '../shared/model.ts';
 import type { Board, BoardSummary, Template } from '../shared/ops.ts';
 import { readProto } from '../shared/repos.ts';
 import { storedBoard, storedLibrary } from '../shared/stored.ts';
-import { MIME } from './mediaTypes.ts';
-import { originalsLeft, withPicturesMoved } from './oldPictures.ts';
+import { anyAside, asideBoard, isAside, leftAside, putBack, wait } from './aside.ts';
+import { dirOf, type Entry, gatherMedia, homeAt, relocate, settleHomes } from './boardHome.ts';
+import { readFrom, writeRepoBoard } from './boardOutside.ts';
+import {
+  boardDirs,
+  boardFilesIn,
+  fileIn,
+  forgetLibrary,
+  hereFile,
+  inRepo,
+  isFile,
+  library,
+  linkedRoots,
+  onBoardWritten,
+  readBoardFile,
+  removeBoardFile,
+  rootOf,
+  safe,
+  writeBoardFile,
+} from './boardPlaces.ts';
+import { rewatch } from './boardWatch.ts';
+import { thrownFields } from './callLog.ts';
+import { log } from './log.ts';
+import { sweepUnused } from './mediaSweep.ts';
+import { withPicturesMoved } from './oldPictures.ts';
 import P from './paths.ts';
+import { noteGone, projectsInStep, sweepRepoMedia } from './repoCopies.ts';
+import { bringBackFirst, clearRepo } from './unlinkMove.ts';
 import { isRecord, jsonSafe, readJSONKeeping, writeAtomic } from './util.ts';
 
-const safe = (v: unknown) => String(v ?? 'x').replace(/[^\p{L}\p{N}-]/gu, '');
 const stringOr = <T>(v: unknown, otherwise: T) => (typeof v === 'string' ? v : otherwise);
 const isBoard = (j: unknown): j is Board => isRecord(j) && typeof j.id === 'string';
 const isTemplate = (t: unknown): t is Template =>
   isRecord(t) && typeof t.id === 'string' && t.id !== '' && typeof t.name === 'string' && Array.isArray(t.cards);
 const jsonFiles = (dir: string) => fs.readdirSync(dir).filter(f => f.endsWith('.json'));
-// what keepAside leaves of a file that didn't parse; no list reads these, but the sweep must still honour what they name
-const keptFiles = (dir: string) => fs.readdirSync(dir).filter(f => /\.json\.bad-\d+$/.test(f));
+const stamp = (f: string) => {
+  try {
+    const st = fs.statSync(f);
+    return { mtimeMs: st.mtimeMs, key: `${st.mtimeMs}:${st.size}` };
+  } catch {
+    return null;
+  }
+};
 
-// boards with pictures can be many MB, so each board's summary is kept until its file changes (same size and time = same board)
-const summaries = new Map<string, { mtimeMs: number; size: number; row: BoardSummary }>();
+// boards with pictures can be many MB, so each board's summary is kept until its file changes (same size and time = same
+// board); a repo board's part for this computer counts too, since its grants and clashes are there
+const summaries = new Map<string, { key: string; row: BoardSummary }>();
 // which vaults a board may read on its own (only those with a folder ticked), for the list in Settings → Connections → Obsidian vaults
 function grantSummary(raw: unknown): Pick<BoardSummary, 'vaultAccess'> {
   if (!Array.isArray(raw)) return {};
@@ -29,68 +60,261 @@ function grantSummary(raw: unknown): Pick<BoardSummary, 'vaultAccess'> {
       out.push({ vault: g.vault, ai: g.ai === true });
   return { vaultAccess: out };
 }
-export function list(): BoardSummary[] {
-  let files: string[] = [];
-  try {
-    files = jsonFiles(P.boardsDir);
-    // ignores on purpose: a boards folder that can't be read lists no boards, as it does before the first one is saved
-  } catch {}
-  for (const f of summaries.keys()) if (!files.includes(f)) summaries.delete(f);
-  return files
-    .map(f => {
-      const full = path.join(P.boardsDir, f);
-      let st: fs.Stats;
-      try {
-        st = fs.statSync(full);
-      } catch {
-        return null;
+function rowOf(j: Record<string, unknown>, mtimeMs: number): BoardSummary {
+  const base = {
+      id: stringOr(j.id, ''),
+      name: stringOr(j.name, 'Untitled'),
+      color: stringOr(j.color, 'pink'),
+      folder: stringOr(j.folder, null),
+      parent: stringOr(j.parent, null),
+      updated: mtimeMs / 1000,
+      ...grantSummary(j.vaultAccess),
+      ...(Array.isArray(j.clashes) && j.clashes.length ? { clashes: j.clashes.length } : {}),
+      ...(Array.isArray(j.clashes) && j.clashes.some(c => isRecord(c) && c.kind === 'removedThere')
+        ? { goneThere: true as const }
+        : {}),
+    },
+    proto = j.kind === 'prototype' ? readProto(j.proto) : null;
+  return proto ? { ...base, kind: 'prototype', dir: proto.dir } : base;
+}
+const keyOf = (file: string, st: { key: string }) =>
+  inRepo(file) ? `${st.key}|${stamp(hereFile(path.basename(file, '.json')))?.key}` : st.key;
+function summaryOf(file: string): BoardSummary | null {
+  const st = stamp(file);
+  if (!st) return null;
+  const key = keyOf(file, st),
+    known = summaries.get(file);
+  if (known?.key === key) return known.row;
+  const j = readBoardFile(file);
+  if (!isRecord(j)) return null;
+  const row = rowOf(j, st.mtimeMs);
+  summaries.set(file, { key, row });
+  return row;
+}
+// a board Fenmyr has just written is summed up from what it wrote, so the list asked for after each save doesn't read a
+// big board's file back
+onBoardWritten((file, board) => {
+  const st = stamp(file);
+  if (st) summaries.set(file, { key: keyOf(file, st), row: rowOf(board, st.mtimeMs) });
+});
+
+// Boards deleted while their repo's folder was away (a drive not plugged in, a folder renamed): their files are taken
+// away when it is back.
+const deletedAway = new Set<string>();
+// where each board was last seen, kept while its folder is away
+const lastSeen = new Map<string, string>();
+
+// Where each board's file is and how it sits, by id, for working out homes on each save without reading every board.
+// Kept up to date by Fenmyr's own saves and removals; forgotten when boards change from outside.
+let placed: Map<string, Entry> | null = null;
+
+// Every board file in every home, a board in two places twice, Fenmyr's folder first.
+function scan(): { entry: Entry; row: BoardSummary }[] {
+  const found: { entry: Entry; row: BoardSummary }[] = [],
+    seen = new Set<string>();
+  let buried = false;
+  for (const dir of boardDirs())
+    for (const file of boardFilesIn(dir, false)) {
+      if (deletedAway.delete(file)) {
+        removeBoardFile(file);
+        noteGone(rootOf(file), path.basename(file, '.json'), 'deleted');
+        buried = true;
+        continue;
       }
-      const known = summaries.get(f);
-      if (known && known.mtimeMs === st.mtimeMs && known.size === st.size) return known.row;
-      const j = readJSONKeeping(full);
-      if (!isRecord(j)) return null;
-      const base = {
-          id: stringOr(j.id, ''),
-          name: stringOr(j.name, 'Untitled'),
-          color: stringOr(j.color, 'pink'),
-          folder: stringOr(j.folder, null),
-          parent: stringOr(j.parent, null),
-          updated: st.mtimeMs / 1000,
-          ...grantSummary(j.vaultAccess),
-          ...(Array.isArray(j.clashes) && j.clashes.length ? { clashes: j.clashes.length } : {}),
-          ...(Array.isArray(j.clashes) && j.clashes.some(c => isRecord(c) && c.kind === 'removedThere')
-            ? { goneThere: true as const }
-            : {}),
-        },
-        proto = j.kind === 'prototype' ? readProto(j.proto) : null;
-      const row: BoardSummary = proto ? { ...base, kind: 'prototype', dir: proto.dir } : base;
-      summaries.set(f, { mtimeMs: st.mtimeMs, size: st.size, row });
-      return row;
-    })
-    .filter(row => row !== null)
-    .sort((a, b) => b.updated - a.updated);
+      seen.add(file);
+      const row = summaryOf(file);
+      if (row) found.push({ entry: { id: row.id, file, folder: row.folder, parent: row.parent }, row });
+    }
+  // a repo whose folder is away (a drive not plugged in, a folder moved) keeps its boards in the list as they were last
+  // seen, so they don't vanish until it is back; they open once it is
+  const away = new Set(linkedRoots().filter(r => !fs.existsSync(r)));
+  for (const [file, { row }] of summaries)
+    if (!seen.has(file) && away.has(rootOf(file)) && !deletedAway.has(file)) {
+      seen.add(file);
+      found.push({ entry: { id: row.id, file, folder: row.folder, parent: row.parent }, row });
+    }
+  for (const f of summaries.keys()) if (!seen.has(f)) summaries.delete(f);
+  placed = new Map();
+  for (const { entry } of found)
+    if (!placed.has(entry.id)) {
+      placed.set(entry.id, entry);
+      lastSeen.set(entry.id, entry.file);
+    }
+  if (buried) inStep();
+  return found;
 }
+function placements(): Map<string, Entry> {
+  if (!placed) scan();
+  return placed ?? new Map();
+}
+
+/** Boards changed from outside: where they are is read again. */
+export const forget = () => {
+  placed = null;
+};
+
+/** The boards this computer has saved itself: in Fenmyr's folder, or in a repo with this computer's part beside. One
+ *  that is in a repo's folder only because git put it there is another computer's until it is read in. */
+export const ownBoards = () =>
+  new Set(scan().flatMap(({ entry }) => (!inRepo(entry.file) || isFile(hereFile(entry.id)) ? [entry.id] : [])));
+
+export function list(): BoardSummary[] {
+  const rows = new Map<string, BoardSummary>();
+  for (const { row } of scan()) if (!rows.has(row.id)) rows.set(row.id, row);
+  return [...rows.values()].sort((a, b) => b.updated - a.updated);
+}
+
+/** The board's file, in whichever home it is; Fenmyr's folder first, as the list has it. */
+export const locate = (id: string) =>
+  boardDirs()
+    .map(dir => fileIn(dir, id))
+    .find(f => fs.existsSync(f)) ?? null;
+
 export function load(id: string): Board | null {
-  const file = path.join(P.boardsDir, `${safe(id)}.json`),
-    j = readJSONKeeping(file);
-  return isBoard(j) ? withPicturesMoved(file, j) : null;
+  const file = locate(id);
+  if (!file) return null;
+  if (!inRepo(file)) {
+    const j = readBoardFile(file);
+    return isBoard(j) ? withPicturesMoved(file, j) : null;
+  }
+  // while git runs in its repo, the file there may be git's: the board is what was set aside
+  const root = rootOf(file),
+    held = asideBoard(root, path.relative(root, file), id);
+  if (held !== undefined) return isBoard(held) ? held : null;
+  const j = readBoardFile(file);
+  if (!isBoard(j)) return null;
+  readFrom(file, j);
+  return j;
 }
-// The board files the watcher has seen, kept up to date by Fenmyr's own saves and removals, so the watcher speaks up
-// only for boards that came or went from outside. null until it watches.
-let known: Set<string> | null = null;
+
+// the repo a board file is in when that repo's boards are aside while git runs, so nothing is written there meanwhile
+const asideAt = (file: string | null | undefined) =>
+  file && inRepo(file) && isAside(rootOf(file)) ? rootOf(file) : null;
+
+// While a repo's boards are aside, settling, writing the project files and sweeping pictures wait: each reads or writes
+// the repo's folder, which is git's until the boards are back. What waited runs once no repo's boards are aside.
+const later: { settle: boolean; sweep: readonly string[] | null } = { settle: false, sweep: null };
+function inStep(lib = library()) {
+  if (anyAside()) later.settle = true;
+  else projectsInStep(lib, [...placements().values()]);
+}
+function afterAside() {
+  if (anyAside()) return;
+  const { settle: settleNow, sweep } = later;
+  later.settle = false;
+  later.sweep = null;
+  if (settleNow) settle();
+  if (sweep) sweepMedia(sweep);
+}
+
+/** Puts a repo's boards back after git, then makes the saves and removals that waited, in order, and what else waited. */
+export function putBackAside(root: string) {
+  placed = null;
+  putBack(root, change => (change.kind === 'save' ? save(change.board) : remove(change.id)));
+  afterAside();
+}
+
+/** Puts back what is still aside from a run of the app that stopped while git ran, for each repo that is here, before
+ *  anything else is written there. */
+export function putBackLeft() {
+  for (const root of leftAside()) if (fs.existsSync(root)) putBackAside(root);
+}
+
+// Every board at its home, and each linked project's file in step. Run at start, which is how a linked project's boards
+// saved before they lived in its repo move there, when the library changes, and when a save moves a board.
+export function settle() {
+  putBackLeft();
+  if (anyAside()) {
+    later.settle = true;
+    return;
+  }
+  const lib = library();
+  try {
+    const entries = scan().map(f => f.entry);
+    if (settleHomes(lib, entries)) scan();
+    inStep(lib);
+  } catch (e) {
+    log('boards-not-settled', thrownFields(e));
+  }
+  rewatch();
+}
 
 export function save(board: unknown): true {
   // a board with no id would be written as x.json, over whichever board had no id before it
   if (!isRecord(board) || typeof board.id !== 'string' || !board.id) throw new Error('bad board');
-  const file = `${safe(board.id)}.json`;
-  writeAtomic(path.join(P.boardsDir, file), jsonSafe(board));
-  known?.add(file);
+  putBackLeft();
+  const id = board.id,
+    lib = library(),
+    map = placements(),
+    was = map.get(id),
+    where = was && fs.existsSync(was.file) ? was.file : locate(id),
+    now: Entry = { id, file: where ?? '', folder: stringOr(board.folder, null), parent: stringOr(board.parent, null) };
+  map.set(id, now);
+  const to = fileIn(dirOf(homeAt(lib, map, id, where)), id),
+    aside = asideAt(was?.file) ?? asideAt(where) ?? asideAt(to);
+  if (aside) {
+    if (was) map.set(id, was);
+    else map.delete(id);
+    wait(aside, { kind: 'save', board });
+    return true;
+  }
+  try {
+    const copy =
+      where && where !== to
+        ? relocate(id, where, to, board)
+        : inRepo(to)
+          ? writeRepoBoard(to, board)
+          : writeBoardFile(to, board);
+    now.file = to;
+    if (copy) gatherMedia(rootOf(to), copy);
+  } catch (e) {
+    // a repo that can't be written never loses a save: the board waits in Fenmyr's folder, and settles once it can
+    if (!inRepo(to)) throw e;
+    log('board-saved-in-fenmyr', { id, ...thrownFields(e) });
+    now.file = fileIn(P.boardsDir, id);
+    writeBoardFile(now.file, board);
+  }
+  lastSeen.set(id, now.file);
+  if (!was || where !== now.file || was.folder !== now.folder || was.parent !== now.parent) {
+    settle();
+    if (where && inRepo(where) && where !== now.file) sweepRepoMedia(rootOf(where));
+  }
   return true;
 }
 export function remove(id: string): true {
-  const file = `${safe(id)}.json`;
-  fs.rmSync(path.join(P.boardsDir, file), { force: true });
-  known?.delete(file);
+  putBackLeft();
+  const lib = library(),
+    was = lastSeen.get(id),
+    // a board in two places, one of them a repo whose boards are aside, waits too
+    aside = [
+      was,
+      ...boardDirs(lib)
+        .map(dir => fileIn(dir, id))
+        .filter(f => fs.existsSync(f)),
+    ]
+      .map(asideAt)
+      .find(root => root !== null);
+  if (aside) {
+    wait(aside, { kind: 'remove', id });
+    return true;
+  }
+  let left = false,
+    found = false;
+  for (const dir of boardDirs(lib)) {
+    const file = fileIn(dir, id);
+    if (!fs.existsSync(file)) continue;
+    removeBoardFile(file);
+    found = true;
+    if (!inRepo(file)) continue;
+    noteGone(rootOf(file), id, 'deleted');
+    sweepRepoMedia(rootOf(file));
+    left = true;
+  }
+  if (!found && was && inRepo(was) && !fs.existsSync(rootOf(was))) deletedAway.add(was);
+  fs.rmSync(hereFile(id), { force: true });
+  lastSeen.delete(id);
+  placements().delete(id);
+  if (left) inStep(lib);
   return true;
 }
 export function templates(): Template[] {
@@ -119,128 +343,25 @@ export function removeTemplate(id: string): true {
 }
 export const folders = (): unknown => readJSONKeeping(P.foldersFile) ?? [];
 export function saveFolders(f: unknown): true {
-  writeAtomic(P.foldersFile, jsonSafe(storedLibrary(f ?? [], readJSONKeeping(P.foldersFile))));
+  const next = storedLibrary(f ?? [], readJSONKeeping(P.foldersFile)),
+    // a project that lets go of its repo has its boards written back here before the library says so
+    moving = bringBackFirst(library(), parseLibrary(next));
+  writeAtomic(P.foldersFile, jsonSafe(next));
+  forgetLibrary();
+  for (const m of moving) clearRepo(m);
+  settle();
   return true;
 }
 
-// a board added from outside (Claude Code, a copied file) shows up without a restart
-export function watchBoards(onChange: () => void) {
-  const names = () => {
-    try {
-      return new Set(jsonFiles(P.boardsDir));
-    } catch {
-      return new Set<string>();
-    }
-  };
-  known = names();
-  let tick: NodeJS.Timeout | undefined;
-  try {
-    fs.watch(P.boardsDir, () => {
-      clearTimeout(tick);
-      // only when boards come or go from outside: a board Fenmyr itself adds, as a zip's are, is in `known` already
-      tick = setTimeout(() => {
-        const now = names(),
-          was = known ?? new Set();
-        if (now.size !== was.size || [...now].some(f => !was.has(f))) {
-          known = now;
-          onChange();
-        }
-      }, 500);
-    });
-    // ignores on purpose: a folder that can't be watched only means a board added from outside shows after a restart
-  } catch {}
+/** Boards whose files went to the trash with their project: nothing is kept of where they were. */
+export function forgetBoards(ids: readonly string[]) {
+  for (const id of ids) lastSeen.delete(id);
+  placed = null;
 }
 
-// videos arrive in chunks and are served back through fenmyrmedia://, so big files never pass through JSON again
-export function mediaBegin(ext: string): string {
-  const clean = (ext || 'mp4').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 5) || 'mp4';
-  const name = `${crypto.randomUUID()}.${clean}`;
-  fs.writeFileSync(path.join(P.mediaDir, name), '');
-  return name;
-}
-export function mediaChunk(name: string, data: string): true {
-  const file = name.replace(/\//g, '');
-  if (!file || !data) throw new Error("Couldn't save that video.");
-  fs.appendFileSync(path.join(P.mediaDir, file), Buffer.from(data, 'base64'));
-  return true;
-}
-export const mediaEnd = (name: string) => `fenmyrmedia://media/${name.replace(/\//g, '')}`;
-
-// byte ranges, so videos can seek
-export function serveMedia(req: Request): Response {
-  const name = decodeURIComponent(new URL(req.url).pathname.split('/').pop() || ''),
-    f = path.join(P.mediaDir, name);
-  let size = 0;
-  try {
-    size = fs.statSync(f).size;
-    // ignores on purpose: a file that can't be read has no size, which is the 404 just below
-  } catch {}
-  if (!name || name.includes('..') || !size) return new Response('not found', { status: 404 });
-  let start = 0,
-    end = size - 1,
-    partial = false;
-  const r = req.headers.get('range');
-  if (r?.startsWith('bytes=')) {
-    const [a = '', b = ''] = r.slice(6).split('-', 2);
-    partial = true;
-    if (!a && b)
-      start = Math.max(0, size - (Number(b) || 0)); // "bytes=-500": the last 500
-    else {
-      start = Number(a) || 0;
-      if (b) end = Math.min(Number(b), size - 1);
-    }
-  }
-  if (start > end) return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
-  const head: Record<string, string> = {
-    'Content-Type': MIME[path.extname(name).slice(1).toLowerCase()] || 'application/octet-stream',
-    'Content-Length': String(end - start + 1),
-    'Accept-Ranges': 'bytes',
-    'Access-Control-Allow-Origin': '*',
-  };
-  if (partial) head['Content-Range'] = `bytes ${start}-${end}/${size}`;
-  const file = fs.createReadStream(f, { start, end });
-  const chunks = file[Symbol.asyncIterator]();
-  const body = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      const { done, value } = await chunks.next();
-      if (done) controller.close();
-      else controller.enqueue(value);
-    },
-    cancel() {
-      file.destroy();
-    },
-  });
-  return new Response(body, {
-    status: partial ? 206 : 200,
-    headers: head,
-  });
-}
-// Removes the files nothing uses, except those written in the last two days. `keep` is what only the page knows of: the
-// cards last copied and the stamps on the wheel. It is asked for once, as the page starts, when there is nothing to undo.
+/** Removes the media files nothing uses (mediaSweep.ts), once no repo's boards are aside: those aside are git's
+ *  meanwhile, and may not name what this computer's do. */
 export function sweepMedia(keep: readonly string[]) {
-  let files: string[] = [];
-  try {
-    files = fs.readdirSync(P.mediaDir);
-  } catch {
-    return;
-  }
-  if (!files.length) return;
-  // one unreadable file or folder could be the only one that names a file, so then nothing is deleted
-  let used = keep.join('\n');
-  try {
-    for (const dir of [P.boardsDir, P.templatesDir])
-      for (const f of [...jsonFiles(dir), ...keptFiles(dir)]) used += fs.readFileSync(path.join(dir, f), 'utf8');
-    for (const f of originalsLeft()) used += fs.readFileSync(f, 'utf8');
-  } catch {
-    return;
-  }
-  const old = Date.now() - 2 * 86400 * 1000;
-  for (const f of files)
-    if (!used.includes(f)) {
-      try {
-        const full = path.join(P.mediaDir, f);
-        if (fs.statSync(full).mtimeMs < old) fs.rmSync(full);
-        // ignores on purpose: a file that can't be removed stays until the next sweep
-      } catch {}
-    }
+  if (anyAside()) later.sweep = keep;
+  else sweepUnused(keep);
 }

@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { replyBoard } from './fixtures/boards.ts';
 import { type Launched, launch, settle } from './support/launch.ts';
+import { isStored, storedBoard } from './support/storedBoard.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-offer-kept-')));
 const repo = (name: string) => {
@@ -102,10 +103,7 @@ const protos = () => l.page.evaluate(() => window.__fenmyr.lib().boards.filter(b
 const kind = () => l.page.evaluate(() => window.__fenmyr.curBoard().kind ?? 'board');
 // the offers kept in a board's file
 const stored = (id: string): number => {
-  const file = path.join(data, 'fenmyr', 'boards', `${id}.json`);
-  const chat: { acts?: { kind: string }[] }[] = fs.existsSync(file)
-    ? JSON.parse(fs.readFileSync(file, 'utf8')).chat
-    : [];
+  const chat: { acts?: { kind: string }[] }[] = isStored(data, id) ? storedBoard(data, id).chat : [];
   return (chat ?? []).flatMap(m => m.acts ?? []).filter(a => a.kind === 'offer').length;
 };
 const buttonsOf = (say: string) =>

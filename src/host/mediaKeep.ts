@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { HostError } from '../shared/hostError.ts';
+import { findMedia } from './boardPlaces.ts';
 import { EXT_OF } from './mediaTypes.ts';
 import P from './paths.ts';
 
@@ -51,13 +52,13 @@ export function adoptMedia(name: string, old: string, hash: string): { name: str
   const ext = path.extname(old).slice(1);
   if (old !== `${hash}.${ext}` || !Object.values(EXT_OF).includes(ext)) return { name, isNew: false };
   const from = path.join(P.mediaDir, name),
-    to = path.join(P.mediaDir, old);
-  if (holds(to, fs.readFileSync(from))) {
-    touch(to);
+    there = findMedia(old);
+  if (there && holds(there, fs.readFileSync(from))) {
+    touch(there);
     fs.rmSync(from);
     return { name: old, isNew: false };
   }
-  fs.renameSync(from, to);
+  fs.renameSync(from, path.join(P.mediaDir, old));
   return { name: old, isNew: true };
 }
 
@@ -66,8 +67,10 @@ export function adoptMedia(name: string, old: string, hash: string): { name: str
 export function keepMedia(data: string): string {
   const { ext, bytes } = bytesIn(data),
     name = `${crypto.createHash('sha256').update(bytes).digest('hex')}.${ext}`,
-    file = path.join(P.mediaDir, name);
-  if (holds(file, bytes)) touch(file);
+    file = path.join(P.mediaDir, name),
+    there = findMedia(name);
+  // a picture a repo's board already holds is that one, wherever it is
+  if (there && holds(there, bytes)) touch(there);
   else {
     const tmp = `${file}.tmp`;
     fs.mkdirSync(P.mediaDir, { recursive: true });

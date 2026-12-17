@@ -128,8 +128,9 @@ try {
         ],
         folders: [
           { id: 'pf', name: 'Prototypes', project: 'p1', kind: 'prototyping', open: true },
-          { id: 'f1', name: 'Plans', project: 'p1', open: true },
-          { id: 'f2', name: 'Beds', project: 'p2', open: true },
+          // the ordinary boards are each project's Not synced ones, so only prototypes wait in a repo
+          { id: 'f1', name: 'Not synced', project: 'p1', kind: 'notSynced', open: true },
+          { id: 'f2', name: 'Not synced', project: 'p2', kind: 'notSynced', open: true },
           { id: 'f3', name: 'Lists', project: 'p3', open: true },
         ],
         order: {},
@@ -143,7 +144,7 @@ try {
     { repo, garden },
   );
 
-  await c.check('an ordinary board shows its project’s repo, and says the board is not in it', async () => {
+  await c.check('a board in Not synced shows its project’s repo, and says the board is not in it', async () => {
     await open('plan');
     await state(/^Project: everything committed · GitHub has every commit$/);
     write(repo, app, component('One'));
@@ -179,7 +180,7 @@ try {
     write(repo, app, component('Two'));
     await home('project:p1');
     await state(/^Project: 1 file not committed/);
-    assert.match((await tip()) ?? '', /Boards go in the repo when their folder is kept there\.$/);
+    assert.match((await tip()) ?? '', /Boards go in the repo, except those in Not synced\.$/);
     await home('all');
     await page.waitForFunction(() => !document.getElementById('prGit')?.checkVisibility());
     await home('folder:f1');

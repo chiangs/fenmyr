@@ -46,6 +46,8 @@ const PROJECT = {
   vaults: 'here',
   repo: {
     path: 'here',
+    // whether Fenmyr made the folder is about the folder, which is this computer's
+    made: 'here',
     github: { owner: 'shared', name: 'shared', account: 'here' } satisfies { readonly [K in keyof GitHub]: Where },
   } satisfies { readonly [K in keyof Required<Repo>]: Where | Rows },
 } as const satisfies { readonly [K in keyof Required<Project>]: Where | Rows };
@@ -57,9 +59,8 @@ const FOLDER = {
   parent: 'shared',
   open: 'here',
   cover: 'shared',
+  // shared, though a Not synced folder is this computer's whole: it and what it holds never reach the repo (boardCopy.ts)
   kind: 'shared',
-  // ticked on one computer, a folder's boards are in the repo for every computer
-  repo: 'shared',
   // what a newer build wrote that this one can't read (newer.ts) is that build's, wherever it runs
   newer: 'shared',
 } as const satisfies { readonly [K in keyof Required<Folder>]: Where };

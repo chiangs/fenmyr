@@ -252,8 +252,9 @@ export type Project = {
   cover?: string;
   vaults?: VaultGrant[];
   // the git repo its prototypes are written to, by absolute path on this computer, and its copy on GitHub with the gh
-  // account that reaches it
-  repo?: { path: string; github?: { owner: string; name: string; account: string } };
+  // account that reaches it. made: Fenmyr made the folder (Use this folder, or Get it from GitHub), so it may go to the
+  // trash with the project when nothing else is left in it
+  repo?: { path: string; made?: true; github?: { owner: string; name: string; account: string } };
 };
 export type Folder = Newer & {
   id: string;
@@ -262,10 +263,9 @@ export type Folder = Newer & {
   parent?: string | null;
   open?: boolean;
   cover?: string;
-  // a prototyping folder holds only prototype boards
-  kind?: 'prototyping';
-  // whether its boards are kept in the project's repo (boardCopy.ts); left out, it is as the folder it sits in
-  repo?: boolean;
+  // a prototyping folder holds only prototype boards; a linked project's one Not synced folder holds what stays on this
+  // computer (boardHome.ts)
+  kind?: 'prototyping' | 'notSynced';
 };
 export type BoardOrder = Record<string, string[]>;
 type Library = { projects: Project[]; folders: Folder[]; order: BoardOrder };
@@ -371,15 +371,10 @@ function readProject(x: unknown): Project[] {
 }
 
 function readFolder(x: unknown): Folder[] {
-  return isNamed<Folder>(x)
-    ? [
-        {
-          ...setAside(x, { kind: { ok: k => k === 'prototyping' }, repo: { ok: r => typeof r === 'boolean' } }),
-          id: x.id,
-          name: x.name,
-        },
-      ]
-    : [];
+  if (!isNamed<Folder>(x)) return [];
+  // a folder's tick for the repo came and went before any release, so a library written between holds one
+  const { repo: _tick, ...rest } = setAside(x, { kind: { ok: k => k === 'prototyping' || k === 'notSynced' } });
+  return [{ ...rest, id: x.id, name: x.name }];
 }
 
 // Whatever this returns gets saved back, so it keeps every readable row: one bad row must not empty the library.

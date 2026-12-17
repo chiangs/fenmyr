@@ -313,7 +313,7 @@ export function initColours() {
     if (session.sel.size) selectOnly([]);
     void checkUpdate();
     void showUsage();
-    $('boardCount').textContent = boardsSaved(appState.boardList.length, appState.projects.filter(p => p.repo).length);
+    $('boardCount').textContent = boardsSaved(appState.boardList.length);
     void showConnections(true);
     $('settings').classList.add('on');
   };

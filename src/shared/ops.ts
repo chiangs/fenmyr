@@ -26,13 +26,16 @@ export type {
 } from './ops/myra.ts';
 export type {
   GhAccount,
+  GhRepo,
   GhState,
+  GhUse,
   GitChange,
   GitIdentity,
   GitSetup,
   GitStatus,
   Incoming,
   PackageManager,
+  RepoSuggestion,
 } from './ops/repo.ts';
 export type {
   NoteProps,
@@ -51,7 +54,8 @@ export type Ops = BoardOps & VaultOps & MyraOps & ProtoOps & RepoOps & AppOps;
 
 export type HostEvents = {
   caelestia: CaelestiaScheme | null;
-  boardsChanged: null;
+  // outside: the boards in a linked repo whose file another program changed, such as git in a terminal
+  boardsChanged: { outside: string[] };
   // a screen reader or other assistive technology started or stopped: true while one is running
   assistiveTech: boolean;
   settings: null;

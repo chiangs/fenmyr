@@ -1,4 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { CDPSession } from 'playwright';
 import { bigBoard, everyOfflineCard } from './fixtures/boards.ts';
 import { launch, ROOT } from './support/launch.ts';
@@ -28,6 +31,23 @@ const RUNS = Number(process.env.PERF_RUNS ?? 5);
 const CARDS = Number(process.env.PERF_CARDS ?? 1000);
 // PERF_CARD_STYLE=raised or grey draws the cards in that Card style; a side that has no such setting draws them Flat
 const CARD_STYLE = process.env.PERF_CARD_STYLE;
+
+// PERF_LINKED=1 puts the big board in a project linked to a repo, so each save writes the repo's file
+const LINKED = process.env.PERF_LINKED === '1';
+
+function linkedData() {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-perf-')),
+    repo = path.join(data, 'repo');
+  execFileSync('git', ['init', '-q', '-b', 'main', repo]);
+  fs.mkdirSync(path.join(data, 'fenmyr'), { recursive: true });
+  const lib = {
+    projects: [{ id: 'perf', name: 'Perf', repo: { path: repo } }],
+    folders: [{ id: 'perfBig', name: 'Big', project: 'perf' }],
+    order: {},
+  };
+  fs.writeFileSync(path.join(data, 'fenmyr', 'folders.json'), JSON.stringify(lib));
+  return data;
+}
 
 async function metric(cdp: CDPSession, name: string) {
   const { metrics } = await cdp.send('Performance.getMetrics');
@@ -60,13 +80,15 @@ function pssMB(pid: number, workingSetKB: number) {
 
 async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
   // with highlighters on it: each blends with what is under it, which a board of notes alone doesn't measure
-  const big = bigBoard(CARDS, 10, Math.round(CARDS / 5));
+  const big = { ...bigBoard(CARDS, 10, Math.round(CARDS / 5)), ...(LINKED ? { folder: 'perfBig' } : {}) };
+  const data = LINKED ? linkedData() : undefined;
   const l = await launch({
     dir,
     boards: [everyOfflineCard(), big, docBoard()],
     open: 'every',
     settings: CARD_STYLE ? { cardStyle: CARD_STYLE } : {},
     pageErrors,
+    data,
   });
   const { page, app } = l;
   const cdp = await app.context().newCDPSession(page);
@@ -147,6 +169,15 @@ async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
   });
   await cdp.send('HeapProfiler.collectGarbage');
   const heapMB = (await metric(cdp, 'JSHeapUsedSize')) / 2 ** 20;
+  // The app's main process is collected as the page is, so mainMB is what it holds and not the garbage its last
+  // collection happened to leave: that swings by 10 MB with when V8 last chose to collect, not with what is kept.
+  await app.evaluate(() => {
+    process.getBuiltinModule('node:v8').setFlagsFromString('--expose-gc');
+    const gc: unknown = process.getBuiltinModule('node:vm').runInNewContext('gc'),
+      callable = (f: unknown): f is () => void => typeof f === 'function';
+    if (!callable(gc)) throw new Error('the main process has no gc() to call');
+    gc();
+  });
   await page.waitForTimeout(1000);
   const procs = (
     await app.evaluate(({ app }) =>
@@ -190,6 +221,7 @@ async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
   // is where a doc would get slower. A key typed into it is timed there too.
   const doc = await measureDoc(page, app, task);
   await l.close();
+  if (data) fs.rmSync(data, { recursive: true, force: true });
   return {
     ...doc,
     ...typing,

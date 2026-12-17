@@ -1,10 +1,15 @@
 // GitHub's own command-line tool, gh, holds the sign-ins. Fenmyr never sees or stores a token.
 import type { ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
-import type { GhAccount, GhState, HostEvents } from '../shared/ops.ts';
-import { githubOf, REPO_NAME } from '../shared/repos.ts';
-import { runGit } from './git.ts';
-import { env, isRecord, pathDirs, run, spawnTracked, stopGroup, text, which } from './util.ts';
+import type { GhAccount, GhRepo, GhState, HostEvents } from '../shared/ops.ts';
+import { GH_OWNER, type GitHubRepo, githubOf, REPO_NAME } from '../shared/repos.ts';
+import { scrub } from './callLog.ts';
+import { httpsOf, remoteHead, setOrigin } from './ghUse.ts';
+import { status as gitStatus, runGit } from './git.ts';
+import { log } from './log.ts';
+import { problemWith } from './repoSuggest.ts';
+import { env, isRecord, pathDirs, type RunResult, run, spawnTracked, stopGroup, text, which } from './util.ts';
 
 // Looked up on every call: it's a few file checks, and installing gh while Fenmyr is open then just works.
 const ghPath = () => which('gh', pathDirs());
@@ -105,31 +110,78 @@ export async function asAccount(account: string) {
 }
 
 // GitHub's own trouble, not a refusal: worth trying another way
-const SERVER_TROUBLE = /\b50[234]\b|bad gateway|service unavailable|gateway time|timed? ?out|something went wrong/i;
+const SERVER_TROUBLE = /\b50[0234]\b|bad gateway|service unavailable|gateway time|timed? ?out|something went wrong/i;
+// GraphQL's "Name already exists on this account", and REST's 422 "name already exists on this account"
+const TAKEN = /name already exists/i;
+const NOT_ANSWERING = 'GitHub isn’t answering right now. Try again in a minute.';
 const fullName = (b: Buffer) => githubOf(`https://github.com/${b.toString('utf8').trim()}`);
+const saidBy = (r: RunResult) => `${r.err.toString('utf8')}\n${r.out.toString('utf8')}`.trim();
+// a gh that was stopped at its time limit has no words of its own
+const troubled = (r: RunResult) => r.code === null || SERVER_TROUBLE.test(saidBy(r));
+const pause = (ms: number) => new Promise(res => setTimeout(res, ms));
+
+// GitHub's own words go to the log, and the person reads these
+function refusal(r: RunResult, account: string) {
+  const said = saidBy(r);
+  log('github-create-failed', { said: scrub(said) });
+  if (troubled(r)) return new Error(NOT_ANSWERING);
+  if (/\b40[13]\b|bad credentials/i.test(said))
+    return new Error(
+      `GitHub didn’t accept the sign-in for ${account}. Sign in again in Settings → Connections → Git and GitHub.`,
+    );
+  return new Error('GitHub didn’t make the repo. Try again, or choose another name.');
+}
+
+type Gh = { gh: string; env: Record<string, string> };
+type Found = { kind: 'none' } | { kind: 'empty'; repo: GitHubRepo } | { kind: 'full' };
+
+// The account's repo by this name, and whether it is empty: one GitHub made for an earlier try that failed to answer.
+async function lookFor(as: Gh, account: string, name: string): Promise<Found> {
+  const seen = await run(as.gh, ['api', `repos/${account}/${name}`, '--jq', '.full_name'], 30, as.env),
+    there = seen.code === 0 ? fullName(seen.out) : null;
+  if (!there || there.owner.toLowerCase() !== account.toLowerCase()) return { kind: 'none' };
+  const head = await remoteHead(httpsOf(there.owner, there.name), as);
+  if (head.kind === 'empty') return { kind: 'empty', repo: there };
+  return head.kind === 'branch' ? { kind: 'full' } : { kind: 'none' };
+}
+
+const taken = (name: string) =>
+  new Error(`You already have a repo called ${name} on GitHub. Choose another name, such as ${name}-2.`);
+
+// GitHub says the name is taken: an empty repo of this account's by it is used, as one an earlier try made may be.
+async function takenOrEmpty(as: Gh, account: string, name: string) {
+  const found = await lookFor(as, account, name);
+  if (found.kind === 'empty') return found.repo;
+  throw taken(name);
+}
+
+// about five seconds in all, more apart as they go
+const LOOK_AGAIN_MS = [1000, 1500, 2500];
 
 // When GraphQL fails on GitHub's side: GitHub may have made the repo before it failed to answer, so look first, then
-// make it through the REST API as the same account.
-async function createByRest(gh: string, as: Record<string, string>, account: string, name: string, isPrivate: boolean) {
-  const seen = await run(gh, ['api', `repos/${account}/${name}`, '--jq', '.full_name'], 30, as);
-  const there = seen.code === 0 ? fullName(seen.out) : null;
-  if (there) return there;
+// make it through the REST API as the same account. When that fails on GitHub's side too, look again for a few seconds.
+async function createByRest(as: Gh, account: string, name: string, isPrivate: boolean) {
+  const first = await lookFor(as, account, name);
+  if (first.kind === 'empty') return first.repo;
+  if (first.kind === 'full') throw taken(name);
   const r = await run(
-    gh,
+    as.gh,
     ['api', '--method', 'POST', 'user/repos', '-f', `name=${name}`, '-F', `private=${isPrivate}`, '--jq', '.full_name'],
     60,
-    as,
+    as.env,
   );
-  const why = lastLine(r.err);
-  if (r.code !== 0)
-    throw new Error(
-      SERVER_TROUBLE.test(why)
-        ? 'GitHub isn’t answering right now. Try again in a minute.'
-        : why || "GitHub didn't make the repo.",
-    );
-  const made = fullName(r.out);
-  if (!made) throw new Error("GitHub made the repo, but didn't say where. Check github.com.");
-  return made;
+  const made = r.code === 0 ? fullName(r.out) : null;
+  if (made) return made;
+  if (TAKEN.test(saidBy(r))) return takenOrEmpty(as, account, name);
+  if (r.code === 0 || !troubled(r)) throw refusal(r, account);
+  log('github-create-failed', { said: scrub(saidBy(r)) });
+  for (const wait of LOOK_AGAIN_MS) {
+    await pause(wait);
+    const found = await lookFor(as, account, name);
+    if (found.kind === 'empty') return found.repo;
+    if (found.kind === 'full') throw taken(name);
+  }
+  throw new Error(NOT_ANSWERING);
 }
 
 /** Whether a repo on GitHub is private, as the account that reaches it sees it. */
@@ -149,18 +201,75 @@ export async function visibility(owner: string, name: string, account: string) {
 export async function createRepo(dir: string, account: string, name: string, isPrivate: boolean) {
   if (!path.isAbsolute(dir)) throw new Error('Choose the folder by its full path.');
   if (!REPO_NAME.test(name)) throw new Error('A repo name can use letters, numbers, dots, dashes and underscores.');
-  const { gh, env: as } = await asAccount(account);
+  const as = await asAccount(account);
   const visibility = isPrivate ? '--private' : '--public';
-  const r = await run(gh, ['repo', 'create', name, visibility, '--source', dir, '--remote', 'origin'], 60, as);
+  const r = await run(as.gh, ['repo', 'create', name, visibility, '--source', dir, '--remote', 'origin'], 60, as.env);
   let made = r.code === 0 ? githubOf(lastLine(r.out)) : null;
-  if (!made) {
-    const why = lastLine(r.err);
-    if (r.code !== 0 && !SERVER_TROUBLE.test(why)) throw new Error(why || "GitHub didn't make the repo.");
-    made = await createByRest(gh, as, account, name, isPrivate);
+  if (!made && TAKEN.test(saidBy(r))) made = await takenOrEmpty(as, account, name);
+  else if (!made) {
+    if (r.code !== 0 && !troubled(r)) throw refusal(r, account);
+    made = await createByRest(as, account, name, isPrivate);
   }
   // HTTPS, whatever protocol gh would pick, so Push can use this gh sign-in whatever the person's SSH setup is
-  const url = `https://github.com/${made.owner}/${made.name}.git`;
-  const set = await runGit(dir, ['remote', 'set-url', 'origin', url]);
-  if (set.code !== 0) await runGit(dir, ['remote', 'add', 'origin', url]);
+  await setOrigin(dir, httpsOf(made.owner, made.name));
   return made;
+}
+
+// gh as the given account, or as its active one when none is given
+export async function ghAs(account: string) {
+  if (account) return asAccount(account);
+  const gh = ghPath();
+  if (!gh) throw new Error("gh isn't installed yet.");
+  return { gh, env: {} };
+}
+
+/** The repos the account can reach, its own and its organisations', the most recently pushed first. */
+export async function listRepos(account: string): Promise<GhRepo[]> {
+  const as = await ghAs(account);
+  const r = await run(
+    as.gh,
+    [
+      'api',
+      'user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member',
+      '--jq',
+      '[.[] | {owner: .owner.login, name: .name, private: .private}]',
+    ],
+    30,
+    as.env,
+  );
+  if (r.code !== 0)
+    throw new Error(SERVER_TROUBLE.test(lastLine(r.err)) ? NOT_ANSWERING : "GitHub didn't list the repos.");
+  let said: unknown;
+  try {
+    said = JSON.parse(r.out.toString('utf8'));
+  } catch {
+    throw new Error("GitHub didn't list the repos.");
+  }
+  return (Array.isArray(said) ? said : [])
+    .filter(isRecord)
+    .flatMap(x =>
+      typeof x.owner === 'string' && GH_OWNER.test(x.owner) && typeof x.name === 'string' && REPO_NAME.test(x.name)
+        ? [{ owner: x.owner, name: x.name, private: x.private !== false }]
+        : [],
+    );
+}
+
+/** Clones a GitHub repo into a new folder, one the suggestion would offer, with origin at its https address so Push can
+ *  use the gh sign-in whatever the person's SSH setup is. A clone that fails leaves no half folder behind. */
+export async function cloneRepo(owner: string, name: string, account: string, dir: string) {
+  if (!GH_OWNER.test(owner) || !REPO_NAME.test(name)) throw new Error("That isn't a repo on GitHub.");
+  const why = problemWith(dir);
+  if (why) throw new Error(why);
+  const as = await ghAs(account),
+    there = fs.existsSync(dir);
+  fs.mkdirSync(path.dirname(dir), { recursive: true });
+  const r = await run(as.gh, ['repo', 'clone', `${owner}/${name}`, dir], 600, { ...as.env, GIT_TERMINAL_PROMPT: '0' });
+  if (r.code !== 0) {
+    if (!there) fs.rmSync(dir, { recursive: true, force: true });
+    throw new Error(
+      SERVER_TROUBLE.test(lastLine(r.err)) ? NOT_ANSWERING : lastLine(r.err) || "GitHub didn't send the repo.",
+    );
+  }
+  await runGit(dir, ['remote', 'set-url', 'origin', `https://github.com/${owner}/${name}.git`]);
+  return gitStatus(dir);
 }

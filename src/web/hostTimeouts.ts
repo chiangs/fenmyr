@@ -14,8 +14,11 @@ const STATUS = 2 * GIT; // git.status: the repo's root, then four reads side by 
 const REMOTE = 120; // git.ts: a push or a pull
 const FETCH = 60; // git.ts: a fetch
 const GH = 30; // gh.ts: one gh call, such as the sign-in it reads for an account
-const INCOMING = 9 * GIT; // repoRead.ts incoming: nine git calls at most, every copy read in one
-const ASIDE = 3 * GIT; // repoRead.ts copiesAside: the copies set aside, before the copies are written again
+const LS_REMOTE = 60; // ghUse.ts remoteHead: what GitHub's copy holds
+const LOOK = GH + LS_REMOTE; // gh.ts lookFor: whether the account has the repo, and whether it is empty
+const CLONE = 600; // gh.ts cloneRepo: a repo with many pictures, on a slow line
+const INCOMING = 10 * GIT; // repoRead.ts incoming: ten git calls at most, every board read in one
+const ASIDE = 3 * GIT; // repoRead.ts boardsAside: the boards set aside around git, then put back
 const UPDATE_FETCH = 40; // update.ts: the fetch that looks for a newer version
 const FIND_CLAUDE = 12; // claude.ts claudePath: two tries through the person's shell, 6 s each
 
@@ -55,6 +58,8 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   mediaEnd: LOCAL,
   mediaKeep: LOCAL,
   mediaSweep: BOARD, // reads every board and template
+  pictureGone: LOCAL,
+  commitNotes: after(GIT), // reads the repo's boards, then one git call
 
   // a save dialog the person fills in, and a zip they pick or save: the host answers when they have
   export: 'none',
@@ -105,7 +110,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   gitSetup: after(GIT),
   gitSetGlobalIdentity: after(3 * GIT), // two writes, then the check that reads them back
   gitFetch: after(GH + STATUS + FETCH + STATUS),
-  // fetched, looked at for boards not read in, then merged or rebased with the copies aside
+  // fetched, looked at for boards not read in, then merged or rebased with the boards aside
   gitPull: after(GH + STATUS + FETCH + STATUS + INCOMING + ASIDE + STATUS + REMOTE + 2 * GIT),
   gitKeepMine: after(GH + STATUS + GIT + REMOTE + STATUS),
   gitTakeTheirs: after(INCOMING + ASIDE + STATUS + 2 * GIT + STATUS),
@@ -117,14 +122,21 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   ghLogin: after(20), // the sign-in itself ends with an event; this answers once gh has shown its code, in 20 s
   ghLoginCancel: LOCAL,
   ghSetupGit: after(GH),
-  ghRepoCreate: after(GH + 60 + GH + 60 + 2 * GIT),
+  // the sign-in and gh's try; then GitHub looked at, the REST try, three more looks and five seconds between; then origin
+  ghRepoCreate: after(GH + 60 + LOOK + 60 + 3 * LOOK + 5 + 2 * GIT),
   ghRepoVisibility: after(GH + GH),
+  ghRepoList: after(GH + GH), // the account's sign-in, then GitHub's list
+  ghRepoClone: after(GH + CLONE + GIT + STATUS),
+  // the sign-in, what git says, what GitHub's copy holds, then fetched aside like a clone, looked at, joined, and origin set
+  ghRepoUse: after(GH + STATUS + LS_REMOTE + CLONE + 10 * GIT), // the sign-in, the clone, origin set to https, then what git says
+  repoSuggest: LOCAL, // a few folders read on this computer
   packageManager: LOCAL,
 
   // a prototype's folder in its repo: each starts with the git call that finds the repo
   protoCreate: after(GIT),
   protoCopy: after(GIT),
   protoRemove: after(GIT), // no git, but a big folder can take the trash a while
+  projectTrash: after(2 * GIT), // the repo's boards, or the whole folder, then the boards here: two trips to the trash
   protoExists: after(GIT),
   protoFind: after(GIT),
   protoRename: after(2 * GIT),
