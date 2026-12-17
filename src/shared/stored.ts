@@ -44,6 +44,14 @@ export function storedLibrary(lib: unknown, was: unknown): unknown {
     ...(isRecord(was) && !Array.isArray(was) ? was : {}),
     ...lib,
     projects: list(lib.projects),
-    folders: list(lib.folders),
+    folders: Array.isArray(lib.folders) ? lib.folders.map(storedFolder) : lib.folders,
   };
+}
+
+// The Not synced mark twice over: as its kind, and as a field of its own that an older build keeps (parseLibrary).
+function storedFolder(f: unknown): unknown {
+  const back = isRecord(f) ? writtenBack(f) : f;
+  if (!isRecord(back)) return back;
+  const { notSynced: _copy, ...out } = back;
+  return out.kind === 'notSynced' ? { ...out, notSynced: true } : out;
 }

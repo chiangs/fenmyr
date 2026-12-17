@@ -778,6 +778,7 @@
     "tests/boardsAside.ts": "A pull's boards aside: the app killed while git runs loses nothing not committed, and a save or a removal while git runs is made after, not written over (Node).",
     "tests/boardHome.ts": "Where a board lives in every kind of place, when a marked folder acts as Not synced, and how stray marks are settled (plain Node test).",
     "tests/notSynced.ts": "A linked project's Not synced folder: linking makes it, first in the list and on Home, with only + and its whole name; it can't be renamed, dragged or deleted; prototypes stay out; one only.",
+    "tests/notSyncedOlder.ts": "Tests that a Not synced folder keeps its mark through a library saved by beta.4, which drops kinds it does not know.",
     "tests/notSyncedMark.ts": "The Not synced mark in the app: kept in a project zip and adopted on link; with no repo an ordinary folder, unmarked once renamed or moved; stray marks settled.",
     "tests/boardFormat.ts": "Tests with no app that a format 1 board, template, copy or zip is upgraded when read (a link’s desc becomes description), and a newer or the current format is not.",
     "tests/boardInvariants.ts": "Tests with no app that repair makes a board’s ids unique and drops what points at no card, over 500 generated boards, keeping their order and every field it does not check.",
