@@ -8,8 +8,11 @@ import { launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
 import { quiet } from './support/settled.ts';
 
-// two labels that are decoration by design (#251: --ink-faint is for placeholders and decoration)
-const DECORATION = new Set(['em.', 'span#dvCount.']);
+// two labels that are decoration by design (#251: --ink-faint is for placeholders and decoration), and the chosen label of a
+// segmented control, which is drawn over the group's pill, a pseudo-element this measures behind the group's track instead.
+// Default's raised look reads it as the accent text on its panel, which left it out of the baseline; Lantern's label on its
+// pill is held by tests/segColours.ts
+const DECORATION = new Set(['em.', 'span#dvCount.', 'button.on']);
 
 const app = await launch({ boards: [everyOfflineCard()], open: 'every' }),
   { page } = app;

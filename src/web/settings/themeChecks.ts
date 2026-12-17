@@ -9,6 +9,7 @@ export type CheckId =
   | 'text'
   | 'softText'
   | 'accentText'
+  | 'accentMark'
   | 'onAccent'
   | 'onAccentSoft'
   | 'focus'
@@ -35,6 +36,7 @@ export function checksOf(t: Theme): Check[] {
       inkSoft,
       accent,
       accentText,
+      accentMark,
       onAccent,
       accentSoft,
       onAccentSoft,
@@ -72,6 +74,8 @@ export function checksOf(t: Theme): Check[] {
       ['accent text on panel', contrast(accentText, panel)],
       ['accent text on board', contrast(accentText, bg)],
     ]),
+    // the shade a raised look ends a switch's, a slider's and a chosen tab's fill in, so what shows a state holds 3:1 on the panel
+    check('accentMark', NON_TEXT[t.target], [['accent mark on panel', contrast(accentMark, panel)]]),
     check('onAccent', text, [['text on accent', contrast(onAccent, accent)]]),
     // Myra's send arrow and stop square are icons on it
     check('onAccentSoft', NON_TEXT[t.target], [['icon on the soft accent', contrast(onAccentSoft, accentSoft)]]),

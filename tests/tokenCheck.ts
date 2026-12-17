@@ -63,6 +63,14 @@ await c.check('a name only a comment mentions is not read', () => {
   assert.deepStrictEqual(say({ styles: css('body { --a: red; }'), scripts }), ['--a is defined and read nowhere']);
 });
 
+await c.check('a style query reads its property, and the rules inside it are still read', () => {
+  const styles = css(
+    'body { --kind: raised; --a: red; }\n@container style(--kind: raised) { .x { color: var(--a); width: var(--nope); } }',
+  );
+  assert.deepStrictEqual(say({ styles }), ['var(--nope) reads a token nothing defines, and has no fallback']);
+  assert.deepStrictEqual(say({ styles: css('body { --kind: raised; }') }), ['--kind is defined and read nowhere']);
+});
+
 await c.check('a name built at run time needs an allowance that lists its names', () => {
   const scripts = [{ file: 'a.ts', text: `const f = \`var(--card-$\{key})\`;` }];
   const styles = css('body { --card-pink: red; --card-extra: red; }');

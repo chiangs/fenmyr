@@ -45,12 +45,23 @@ const SOLID_GLASS = [
 // from the top left: --raise-hi and --raise-lo are the light and the shade (derived.ts). style.css reads these three with each
 // surface's own look as the fallback. Every other theme sets them to `initial`, so that fallback is what it draws and no
 // other theme's block can leak into it.
+// A control that sinks into the panel (a switch's track, a slider's, a tab bar's) takes --inset-shadow, the same light and shade
+// turned inwards, and one that shows a state fills with --accent-fill: the accent, then its own shade that holds 3:1 on the panel
+// (--accent-mark, derive.ts), so the state is never told by raised against pressed alone.
 const RAISED = [
   '--raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo)',
   '--raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo)',
   '--raised-fill: var(--panel, var(--surface))',
+  '--inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi)',
+  '--accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark))',
 ];
-const NOT_RAISED = ['--raised-shadow: initial', '--raised-shadow-sm: initial', '--raised-fill: initial'];
+const NOT_RAISED = [
+  '--raised-shadow: initial',
+  '--raised-shadow-sm: initial',
+  '--raised-fill: initial',
+  '--inset-shadow: initial',
+  '--accent-fill: initial',
+];
 
 // The glass a theme draws: how much of the surface's own fill shows and the highlight's three stops. `initial` leaves the blur
 // to style.css: a raised Default has set it to none in the base block, and every theme's block applies to its body.
@@ -72,6 +83,8 @@ function blockOf(t: Theme) {
   // the card's edge, drawn in the border colour inside its frame, and how far a card's tilt is let through (0 sits straight)
   lines.push(`  --card-edge: ${t.outline ? 'inset 0 0 0 1.5px var(--border)' : '0 0 0 0 transparent'};`);
   lines.push('  --straight: 1;');
+  // what kind of surface the theme draws, for the rules in style.css that only a raised look has (a style query on this)
+  lines.push(`  --surface-kind: ${t.surface};`);
   // the glass, and how far the board behind is dimmed; a raised surface is opaque, so it takes the solid glass
   const raised = t.surface === 'raised';
   lines.push(
@@ -140,10 +153,14 @@ const solidBlock = () => {
 };
 
 // A raised theme with Glass chosen draws what the themes that are not raised do: every raised variable off together, whichever
-// RAISED lists, and the theme's own glass in place of the solid one. More specific than the theme's block, so it wins.
+// RAISED lists, and the theme's own glass in place of the solid one. A theme that shows its glass solid shows it again with
+// Glass chosen, so all of them say what kind of surface they draw. More specific than the theme's block, so it wins.
 const glassBlock = () =>
-  THEMES.filter(t => t.surface === 'raised')
-    .map(t => `${bodyOf(t)}.${GLASS_ON} {\n${[...NOT_RAISED, ...glassOf(t)].map(l => `  ${l};`).join('\n')}\n}`)
+  THEMES.filter(t => t.surface !== 'glass')
+    .map(t => {
+      const lines = ['--surface-kind: glass', ...(t.surface === 'raised' ? [...NOT_RAISED, ...glassOf(t)] : [])];
+      return `${bodyOf(t)}.${GLASS_ON} {\n${lines.map(l => `  ${l};`).join('\n')}\n}`;
+    })
     .join('\n');
 
 // Where transparency is reduced, more contrast is asked for or colours are forced, a raised surface has no soft shadow to

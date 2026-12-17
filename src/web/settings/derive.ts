@@ -96,6 +96,10 @@ function segOf(inkSoft: string, surface2: string, target: Target) {
   return { segInk };
 }
 
+// the accent's own shade that holds the non-text target against the panel: a raised look fills a switch, a slider and a chosen
+// tab from the accent to this, so the fill that shows a state still holds 3:1 where it ends (#1041)
+const markOf = (accent: string, panel: string, target: Target) => readableShade(accent, [panel], NON_TEXT[target]);
+
 export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
   const text = TEXT[target],
     on = [c.panel, c.bg],
@@ -120,6 +124,7 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     ...segOf(c.inkSoft, c.surface2, target),
     accentDeep: mixHex(c.accent, '#000000', 0.35),
     accentText: readableShade(c.accent, on, text),
+    accentMark: markOf(c.accent, c.panel, target),
     accentTint: mixHex(c.accent, '#ffffff', 0.5),
     accentWash: mixHex(c.accent, '#ffffff', 0.7),
     accentMid: mixHex(c.accent, '#000000', 0.07),
@@ -162,6 +167,7 @@ export function accentOver(t: Tokens, target: Target, accent: string) {
   return {
     onAccent,
     accentText: readableShade(accent, [t.panel, t.bg], TEXT[target]),
+    accentMark: markOf(accent, t.panel, target),
     reads: contrast(onAccent, accent) >= TEXT[target],
   };
 }

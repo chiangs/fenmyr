@@ -83,3 +83,15 @@ export async function handleProbe(page: Page, sel: string) {
     y = g.box.y + 6;
   return { on: pixelAt(px, cx, y), ground: pixelAt(px, cx - 12, y), active: await activeOf(page, sel) };
 }
+
+// A raised handle is the panel's colour on the panel, so the colour at its middle can't tell it from the ground; its shadow can.
+// The dark one falls to the bottom right, so a point just under the slider, a little right of the handle's middle, is darker
+// with a handle there than a point as far down and at the other end of the slider, which has only the ground.
+export async function shadowUnder(page: Page, sel: string) {
+  const g = await geometry(page, sel);
+  const px = await look(page, { x: g.box.x - 2, y: g.box.y, width: g.box.width + 4, height: g.box.height + 12 });
+  const y = g.box.y + g.box.height + 4,
+    cx = centreOf(g),
+    far = g.along < 0.5 ? g.box.x + g.box.width - 4 : g.box.x + 4;
+  return apart(pixelAt(px, cx + 6, y), pixelAt(px, far, y));
+}
