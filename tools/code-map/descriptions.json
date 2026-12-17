@@ -758,6 +758,8 @@
     "tests/softControls.ts": "A raised theme draws the switch, slider and segmented control inset with a raised handle or pill; Clear and Glass panels draw them as before; a custom accent gets a 3:1 mark.",
     "tests/accentGlow.ts": "With no app: a main action's gradient ends and its darkening on hover keep the label at the text target in every theme and for your own accent.",
     "tests/raisedRoles.ts": "A raised theme draws the chosen board, the tool in hand, a main action, a panel's small buttons and the counts in the raised look; Clear and Default with Glass draw them as before.",
+    "tests/fieldEdge.ts": "With no app: the edge of a text field in a raised look holds 3:1 on every theme's panel, and themes.css writes it for each theme.",
+    "tests/softWells.ts": "A raised theme draws the board list and Unsorted as wells with raised rows, and a text field and the chat's as wells with an edge; Clear and Default with Glass draw them as before.",
     "tests/readIn.ts": "Another computer's pushed boards, picture and folders are read in on coming into the project, and Pull reads in first; the open board keeps this computer's move and Undo takes back only it.",
     "tests/clashes.ts": "Tests with no app that a board's clashes are read safely, kept one to a place, counted in the board list and never put in the repo copy.",
     "tests/clashWords.ts": "Tests with no app the review's words for each kind of clash the merge makes: card and part names, each side's words, the choices.",

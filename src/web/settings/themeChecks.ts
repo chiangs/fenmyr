@@ -12,6 +12,7 @@ export type CheckId =
   | 'accentMark'
   | 'accentGlow'
   | 'accentDim'
+  | 'fieldEdge'
   | 'onAccent'
   | 'onAccentSoft'
   | 'focus'
@@ -41,6 +42,7 @@ export function checksOf(t: Theme): Check[] {
       accentMark,
       accentGlow,
       accentDim,
+      fieldEdge,
       onAccent,
       accentSoft,
       onAccentSoft,
@@ -80,6 +82,8 @@ export function checksOf(t: Theme): Check[] {
     ]),
     // the shade a raised look ends a switch's, a slider's and a chosen tab's fill in, so what shows a state holds 3:1 on the panel
     check('accentMark', NON_TEXT[t.target], [['accent mark on panel', contrast(accentMark, panel)]]),
+    // a text field's edge in a raised look, the only boundary its soft inset shadow leaves a person to see
+    check('fieldEdge', NON_TEXT[t.target], [['field edge on panel', contrast(fieldEdge, panel)]]),
     check('onAccent', text, [['text on accent', contrast(onAccent, accent)]]),
     // a main action in a raised look is filled from the accent to this lighter end, and its label reads on both
     check('accentGlow', text, [['text on the accent glow', contrast(onAccent, accentGlow)]]),

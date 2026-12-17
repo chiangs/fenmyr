@@ -101,6 +101,10 @@ function segOf(inkSoft: string, surface2: string, target: Target) {
 // tab from the accent to this, so the fill that shows a state still holds 3:1 where it ends (#1041)
 const markOf = (accent: string, panel: string, target: Target) => readableShade(accent, [panel], NON_TEXT[target]);
 
+// The edge of a text field in a raised look (#1041): the theme's own border colour moved in lightness until it holds the non-text
+// target against the panel, since the field's soft inset shadow is no boundary a person can see (WCAG 1.4.11)
+const fieldEdgeOf = (border: string, panel: string, target: Target) => readableShade(border, [panel], NON_TEXT[target]);
+
 // How far the main action's gradient may lighten the accent, as a share of white (#1041): the soft mockups fill a main action from
 // the accent mixed 30% toward white at the top left to the accent at the bottom right
 const GLOW_MAX = 0.3;
@@ -157,6 +161,7 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     accentMark: markOf(c.accent, c.panel, target),
     accentGlow: glowOf(c.accent, c.onAccent, target),
     accentDim: dimOf(c.accent, c.onAccent, target),
+    fieldEdge: fieldEdgeOf(c.border, c.panel, target),
     accentTint: mixHex(c.accent, '#ffffff', 0.5),
     accentWash: mixHex(c.accent, '#ffffff', 0.7),
     accentMid: mixHex(c.accent, '#000000', 0.07),
