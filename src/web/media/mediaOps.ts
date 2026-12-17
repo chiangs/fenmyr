@@ -67,6 +67,8 @@ export const mediaOps = {
   mediaURL: async (src: string) => src,
   mediaKeep: (data: string) => call('mediaKeep', { data }),
   mediaSweep: (keep: string[]) => call('mediaSweep', { keep }),
+  pictureGone: (name: string) => call('pictureGone', { name }),
+  commitNotes: (root: string) => call('commitNotes', { root }),
 };
 
 export const mediaFallbacks: typeof mediaOps = {
@@ -75,4 +77,7 @@ export const mediaFallbacks: typeof mediaOps = {
   // a browser has no folder for it, so the picture stays where it is
   mediaKeep: async (data: string) => data,
   mediaSweep: async () => true,
+  // a browser keeps every picture it has, and links no repo
+  pictureGone: async () => ({ kind: 'unknown' }),
+  commitNotes: async () => ({ tooBig: [], firstTime: [] }),
 };

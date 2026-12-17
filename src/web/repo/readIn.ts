@@ -4,16 +4,17 @@
 // computer's side; reviewing it is a later step. Then the host records how far this computer has read.
 
 import type { ProjectFile } from '../../shared/boardCopy.ts';
-import { codeFolders, projectFile } from '../../shared/boardCopy.ts';
+import { codeFolders, goneFrom, projectFile } from '../../shared/boardCopy.ts';
+import { inRepoOf, notSyncedOf } from '../../shared/boardHome.ts';
 import { type Clash, mergeBoards, mergeProject } from '../../shared/boardMerge.ts';
 import { same } from '../../shared/changes.ts';
-import { keepClashes } from '../../shared/clashes.ts';
+import { keepClashes, readClashes, withClashes } from '../../shared/clashes.ts';
 import { type Folder, isRecord, type Project, parseBoard, type StoredBoard } from '../../shared/model.ts';
 import { renderAll } from '../canvas/render.ts';
-import { save, takeEdits } from '../core/history.ts';
+import { save, saveCounts, saveNow, takeEdits } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
-import { saveLib } from '../library/tree.ts';
+import { giveNotSynced, saveLib } from '../library/tree.ts';
 import { say } from '../myra/say.ts';
 import { isTyping } from '../ui/dom.ts';
 import { dragsDone } from '../ui/dragLoop.ts';
@@ -22,7 +23,7 @@ import type { RepoPlace } from './codeFolder.ts';
 import { readsInWith } from './sync.ts';
 
 /** What one read did: boards changed, the other computer's edits that landed, and the clashes kept for review. */
-export type ReadIn = { boards: number; taken: number; clashes: { board: string; clash: Clash }[] };
+type ReadIn = { boards: number; taken: number; clashes: { board: string; clash: Clash }[] };
 
 const asBoard = (x: unknown): StoredBoard | null => (x === null ? null : parseBoard(x));
 const asFile = (x: unknown): ProjectFile | null =>
@@ -33,17 +34,15 @@ const asFile = (x: unknown): ProjectFile | null =>
         order: Object.fromEntries(
           Object.entries(x.order).map(([k, v]) => [k, Array.isArray(v) ? v.filter(s => typeof s === 'string') : []]),
         ),
-        gone: Object.fromEntries(
-          Object.entries(x.gone).flatMap(([k, v]) => (v === 'unticked' || v === 'deleted' ? [[k, v]] : [])),
-        ),
+        gone: goneFrom(x.gone),
       }
     : null;
 
 const lib = () => ({ projects: appState.projects, folders: appState.folders, order: appState.boardOrder });
 
 // The project file's folders and order, merged, made this computer's library: a folder new there is made here with its
-// id, ticked when it stands at the top; what changed there is taken; what only this computer has stays. Gives the boards
-// that move to another folder, by id.
+// id; what changed there is taken; what only this computer has stays. Not synced is each computer's own, so one never
+// comes in. Gives the boards that move to another folder, by id.
 function libraryFrom(project: Project, base: ProjectFile | null, theirs: ProjectFile): Map<string, string> {
   const ours = projectFile(lib(), project, {}),
     merged = mergeProject(base, ours, theirs).file,
@@ -51,9 +50,9 @@ function libraryFrom(project: Project, base: ProjectFile | null, theirs: Project
   for (const f of merged.folders) {
     const id = String(f.id),
       here = appState.folders.find(x => x.id === id);
+    if (f.kind === 'notSynced') continue;
     if (!here) {
       const made: Folder = { ...f, id, name: String(f.name ?? ''), project: project.id };
-      if (!made.parent && made.repo === undefined) made.repo = true;
       appState.folders.push(made);
       continue;
     }
@@ -74,6 +73,12 @@ function libraryFrom(project: Project, base: ProjectFile | null, theirs: Project
     appState.folders = appState.folders.filter(x => x.id !== gone);
   }
   return moves;
+}
+
+// the project's Not synced folder, made if a read comes before the library has given it one
+function notSyncedHere(project: Project) {
+  giveNotSynced();
+  return notSyncedOf(appState.folders, project.id)?.id;
 }
 
 const redraw = () => {
@@ -103,13 +108,13 @@ async function handsOff() {
 
 // A board read in: what the other computer changed is taken, and where both changed the same thing this computer's
 // stands and the other's is kept on the board as a clash, for the person to look at. A board that left the repo there
-// because its folder was unticked is no question: the tick comes here with the project file, and the board stays.
-async function boardFrom(id: string, base: unknown, theirs: unknown, when: number, out: ReadIn, unticked: boolean) {
+// because it went into Not synced is no question: it stays, and goes into this computer's Not synced.
+async function boardFrom(id: string, base: unknown, theirs: unknown, when: number, out: ReadIn, kept: boolean) {
   if (session.board?.id === id) await handsOff();
   const open = session.board?.id === id ? session.board : null,
     ours = open ?? (await Fenmyr.load(id).catch(() => null)),
     m = mergeBoards(asBoard(base), ours, asBoard(theirs));
-  if (unticked) m.clashes = m.clashes.filter(c => c.kind !== 'removedThere');
+  if (kept) m.clashes = m.clashes.filter(c => c.kind !== 'removedThere');
   out.clashes.push(...m.clashes.map(clash => ({ board: id, clash })));
   if (!m.taken.length && !m.clashes.length) return;
   if (m.taken.length) out.boards++;
@@ -128,8 +133,45 @@ async function boardFrom(id: string, base: unknown, theirs: unknown, when: numbe
 // one read at a time for each repo: a fetch on coming in and the hourly one may meet
 const reading = new Map<string, Promise<ReadIn | null>>();
 
-/** A fetch reads in what the other computer changed in a project's repo since this computer last read it. */
-export const initReadIn = () => readsInWith(readIn);
+/** A fetch reads in what the other computer changed in a project's repo since this computer last read it, and a change
+ *  another program made to an open board's file comes in the same way. */
+export const initReadIn = () => {
+  readsInWith(readIn);
+  window.__outsideEdits = outsideEdits;
+};
+
+// one change from outside taken in at a time
+let outside = Promise.resolve();
+
+// Another program changed the file of a board in a linked repo, such as git in a terminal. A closed board's file simply
+// is the board. The open one's waiting edits are written first, which the host merges with the file (boardOutside.ts),
+// and what that brought in lands as another computer's edits do, so Undo never takes it back out. Where both changed one
+// thing, this computer's stands and the file's is kept as a clash.
+function outsideEdits(data: unknown) {
+  const ids = isRecord(data) && Array.isArray(data.outside) ? data.outside : [],
+    id = session.board?.id;
+  if (!id || !ids.includes(id)) return;
+  outside = outside.then(() => takeOutside(id)).catch((e: unknown) => console.error(e));
+}
+
+async function takeOutside(id: string) {
+  if (session.board?.id === id) await handsOff();
+  const open = session.board;
+  if (open?.id !== id) return;
+  // what the host merges the file into, so what it brought is told apart from this computer's own edits
+  const sent = structuredClone(open);
+  await saveNow();
+  if (saveCounts().failing || session.board !== open) return;
+  const theirs = await Fenmyr.load(id).catch(() => null);
+  if (!theirs || session.board !== open) return;
+  const m = mergeBoards(sent, open, theirs),
+    kept = withClashes(open.clashes, readClashes(theirs.clashes) ?? []),
+    clashes = m.clashes.length ? keepClashes(kept, m.clashes, Date.now()) : kept,
+    more = clashes.length !== (open.clashes?.length ?? 0);
+  if (more) open.clashes = clashes;
+  if (m.taken.length) takeEdits(m.taken, redraw);
+  else if (more) save();
+}
 
 function readIn(place: RepoPlace | null): Promise<ReadIn | null> {
   if (!place) return Promise.resolve(null);
@@ -148,8 +190,14 @@ async function readOnce({ root, project }: RepoPlace): Promise<ReadIn | null> {
   const moves = theirsFile
     ? libraryFrom(project, asFile(r.project?.base ?? null), theirsFile)
     : new Map<string, string>();
-  const gone = theirsFile?.gone ?? {};
-  for (const b of r.boards) await boardFrom(b.id, b.base, b.theirs, r.when, out, gone[b.id] === 'unticked');
+  const gone = theirsFile?.gone ?? {},
+    // what this computer has in the project's repo, before anything is moved
+    here = r.boards.filter(b => inRepoOf(lib(), appState.boardList, b.id, project.id));
+  for (const b of r.boards) await boardFrom(b.id, b.base, b.theirs, r.when, out, gone[b.id] === 'notSynced');
+  for (const b of here) {
+    const into = b.theirs === null && gone[b.id] === 'notSynced' ? notSyncedHere(project) : undefined;
+    if (into) moves.set(b.id, into);
+  }
   for (const [id, folder] of moves) {
     if (session.board?.id === id)
       takeEdits([{ path: ['board', 'folder'], was: session.board.folder, now: folder }], redraw);

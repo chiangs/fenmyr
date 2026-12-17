@@ -1,3 +1,4 @@
+import { actsNotSynced } from '../../shared/boardHome.ts';
 import type { Folder, Project } from '../../shared/model.ts';
 import type { BoardSummary } from '../../shared/ops.ts';
 import { appState, session } from '../core/state.ts';
@@ -100,28 +101,35 @@ function treeNode(obj: Thing, kind: Kind, count: number, kids: Node[], btns: [st
     const empty = kind === 'project' ? 'No folders yet' : 'Drag boards in here';
     body.innerHTML = `<div class="folder-empty">${empty}</div>`;
   }
-  name.ondblclick = e => {
-    e.stopPropagation();
-    inlineRename(name, obj);
-  };
+  // a row with no rename button, such as Not synced, keeps its name
+  if (btns.some(([a]) => a === 'ren'))
+    name.ondblclick = e => {
+      e.stopPropagation();
+      inlineRename(name, obj);
+    };
   return { wrap, name };
 }
 
 export function folderNode(f: Folder): HTMLElement {
   const inside = boardsIn(f.id),
-    subs = subFolders(f.id);
+    subs = subFolders(f.id),
+    // Not synced is the project's own: it keeps its name and its place
+    fixed = actsNotSynced(appState, f);
   if (holdsBoard(f)) f.open = true;
-  const { wrap, name } = treeNode(
-    f,
-    'folder',
-    inside.length + subs.length,
-    [...subs.map(folderNode), ...inside.map(boardRow)],
-    [
-      ['add', f.kind === 'prototyping' ? 'New prototype in this folder' : 'New board in this folder', '+'],
-      ['ren', 'Rename', '✎'],
+  const add: [string, string, string] = [
+      'add',
+      f.kind === 'prototyping' ? 'New prototype in this folder' : 'New board in this folder',
+      '+',
     ],
-  );
+    { wrap, name } = treeNode(
+      f,
+      'folder',
+      inside.length + subs.length,
+      [...subs.map(folderNode), ...inside.map(boardRow)],
+      fixed ? [add] : [add, ['ren', 'Rename', '✎']],
+    );
   wrap.classList.toggle('proto', f.kind === 'prototyping');
+  wrap.classList.toggle('not-synced', fixed);
   name.after(groupClashMark(idsUnder([f])));
   child(wrap, '.node-head').onclick = async e => {
     const a = e.target instanceof Element ? e.target.closest<HTMLElement>('.f-btn')?.dataset.a : undefined;
@@ -142,7 +150,7 @@ export function folderNode(f: Folder): HTMLElement {
     wrap.classList.toggle('open', f.open);
     saveLib();
   };
-  draggable(child(wrap, '.node-head'), 'folder', f.id);
+  if (!fixed) draggable(child(wrap, '.node-head'), 'folder', f.id);
   child(wrap, '.node-head').oncontextmenu = e => rowMenu(e, 'folder', f, name);
   dropZone(child(wrap, '.node-head'), 'board', id =>
     moveBoard(id, f.id).then(() => {

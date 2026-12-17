@@ -15,6 +15,7 @@ import { buildStandIn } from './support/buildStandIn.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { still } from './support/settled.ts';
+import { storedBoard } from './support/storedBoard.ts';
 import { tipKit } from './support/tipSeen.ts';
 
 const { repo } = freshRepo('fenmyr-build-context-');
@@ -214,9 +215,8 @@ try {
     undefined,
     { polling: 100 },
   );
-  const stored: { chat?: { acts?: { kind: string; request?: string; start?: { use?: ContextUse } }[] }[] } = JSON.parse(
-    fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', 'pb.json'), 'utf8'),
-  );
+  const stored: { chat?: { acts?: { kind: string; request?: string; start?: { use?: ContextUse } }[] }[] } =
+    storedBoard(l.data, 'pb');
   const live = stored.chat?.flatMap(m => m.acts ?? []).find(a => a.kind === 'build' && a.request === 'Build the lot.');
   assert.strictEqual(live?.start?.use?.window, 200_000, 'the record keeps the window the host fitted to');
   assert(

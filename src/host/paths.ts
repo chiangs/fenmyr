@@ -8,10 +8,14 @@ export default {
   support,
   boardsDir: path.join(support, 'boards'),
   mediaDir: path.join(support, 'media'),
+  // this computer's part of each board whose home is a linked project's repo (src/shared/herePart.ts)
+  hereDir: path.join(support, 'here'),
   vaultsFile: path.join(support, 'vaults.json'),
   templatesDir: path.join(support, 'templates'),
   // boards and templates as they were before their pictures moved to files (src/host/oldPictures.ts)
   originalsDir: path.join(support, 'originals'),
+  // a linked repo's boards not committed yet, held here while git resets its fenmyr/ folder (src/host/aside.ts)
+  asideDir: path.join(support, 'aside'),
   usageFile: path.join(support, 'usage.json'),
   // the window Claude Code last reported for its default model: per computer, never part of a board or the settings
   defaultWindowFile: path.join(support, 'default-window.json'),

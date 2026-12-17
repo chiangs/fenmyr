@@ -1,3 +1,4 @@
+import { actsNotSynced, dropMark, lackingNotSynced, NOT_SYNCED, settleNotSynced } from '../../shared/boardHome.ts';
 import type { Folder, Project, StoredBoard } from '../../shared/model.ts';
 import type { BoardSummary } from '../../shared/ops.ts';
 import { placeBoard, placeFolder } from '../../shared/placement.ts';
@@ -68,10 +69,25 @@ export const hasParent = (f: Folder) => !!f.parent && appState.folders.some(x =>
 
 export const subFolders = (fid: string) => appState.folders.filter(f => f.parent === fid);
 
+// Folders have no order of their own, so they go as they were made, after Not synced, which is always first
+const notSyncedFirst = (a: Folder, b: Folder) =>
+  Number(actsNotSynced(appState, b)) - Number(actsNotSynced(appState, a));
 export const foldersIn = (pid: string | null) =>
-  appState.folders.filter(
-    f => !hasParent(f) && (f.project || null) === pid && (pid === null || appState.projects.some(p => p.id === pid)),
-  );
+  appState.folders
+    .filter(
+      f => !hasParent(f) && (f.project || null) === pid && (pid === null || appState.projects.some(p => p.id === pid)),
+    )
+    .sort(notSyncedFirst);
+
+/** Gives each linked project that has none its Not synced folder, adopting the marked one it has, for the caller to
+ *  save. True when the folders changed. */
+export function giveNotSynced() {
+  const settled = settleNotSynced(appState),
+    lacking = lackingNotSynced(appState);
+  for (const p of lacking)
+    appState.folders.push({ id: uid(), name: NOT_SYNCED, project: p.id, kind: 'notSynced', open: false });
+  return settled || lacking.length > 0;
+}
 
 export const looseFolders = () =>
   appState.folders.filter(f => !hasParent(f) && (!f.project || !appState.projects.some(p => p.id === f.project)));
@@ -118,6 +134,9 @@ export function putFolder(fid: string, into: Folder | null, projectId: string | 
   const verdict = placeFolder(appState, x, into, into ? (into.project ?? null) : projectId);
   if (verdict.kind === 'blocked') return say(verdict.why, 5000);
   if (verdict.kind === 'copy') return void copyPrototypingFolder(x, into, verdict.to);
+  // a marked folder that may move is an ordinary one (placement.ts), and once inside another folder or in another
+  // project it is just the person's
+  if (into || (x.project ?? null) !== projectId) dropMark(x);
   if (into) {
     x.parent = into.id;
     setProject(x, into.project || null);

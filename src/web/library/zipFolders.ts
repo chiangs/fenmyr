@@ -1,4 +1,4 @@
-import type { ExportFolder, ImportResult } from '../../shared/fenmyrZip.ts';
+import { type ExportFolder, type ImportResult, notSyncedIn } from '../../shared/fenmyrZip.ts';
 import type { Folder, StoredBoard } from '../../shared/model.ts';
 import { placeFolder } from '../../shared/placement.ts';
 import { uid } from '../core/base.ts';
@@ -26,7 +26,9 @@ const unreadable: Landed = { kind: 'blocked', why: "I couldn't read that zip." }
 export async function landStructure(got: ImportResult, at: Place, picked: boolean): Promise<Landed> {
   const { root, projects, folders } = got.manifest,
     held = new Map<string, StoredBoard[]>(),
-    known = new Set(got.boards.map(b => b.id));
+    known = new Set(got.boards.map(b => b.id)),
+    // the new project's own, which counts once it is linked
+    mark = notSyncedIn(got.manifest);
   // a board is one of a folder's own unless another board in the zip holds it as a canvas
   for (const b of got.boards) {
     if (!b.folder || (b.parent && known.has(b.parent))) continue;
@@ -47,6 +49,7 @@ export async function landStructure(got: ImportResult, at: Place, picked: boolea
             project: above ? (above.project ?? null) : project,
             open: true,
             ...(f.cover ? { cover: f.cover } : {}),
+            ...(f.id === mark ? { kind: 'notSynced' } : {}),
           };
           const holder = above ? above.id : parent;
           if (holder) made.parent = holder;

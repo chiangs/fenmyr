@@ -141,7 +141,7 @@ export const SCENES: Scene[] = [
   },
   {
     name: 'folder rename',
-    run: MENU_RENAME('.node-head', '.row-menu [data-m="ren"]'),
+    run: MENU_RENAME(':not(.not-synced) > .node-head', '.row-menu [data-m="ren"]'),
     done: page => pressEscape(page),
   },
   {
@@ -364,7 +364,8 @@ export const SCENES: Scene[] = [
         .first()
         .click({ position: { x: 10, y: 10 } }),
   },
-  { name: 'home rename', run: MENU_RENAME('.tile', '.row-menu [data-m="ren"]') },
+  // Not synced has no Rename, so the first tile that has one
+  { name: 'home rename', run: MENU_RENAME('.tile:not(.not-synced)', '.row-menu [data-m="ren"]') },
   // what is left to show is what the app shows only once: what's new, Setup, the tour, and the update row once there is an
   // update; the last two are set up by hand, as the app sets them
   {

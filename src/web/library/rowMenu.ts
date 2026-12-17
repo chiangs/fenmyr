@@ -1,5 +1,5 @@
+import { actsNotSynced } from '../../shared/boardHome.ts';
 import type { Board, Folder } from '../../shared/model.ts';
-
 export type Kind = 'board' | 'folder' | 'project';
 // a row in the left box: a board, folder or project, each using the fields it has
 export type Thing = {
@@ -12,42 +12,27 @@ export type Thing = {
   project?: string | null;
 };
 
-import { messageOf } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
-import { forgetFailedSave, save, whenWritten } from '../core/history.ts';
+import { save, whenWritten } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
-import { dueForget } from '../features/due.ts';
 import { chirp, say } from '../myra/say.ts';
-import { dropWaiting } from '../proto/buildSlot.ts';
 import { renderDockHead } from '../proto/dockHead.ts';
-import {
-  type Code,
-  codeHeld,
-  codeWords,
-  offerRemoval,
-  offerRename,
-  onlineCopy,
-  removeCode,
-} from '../repo/codeFolder.ts';
+import { offerRename } from '../repo/codeFolder.ts';
 import { linkRepo } from '../repo/link.ts';
 import { newPrototypingFolder } from '../repo/prototypes.ts';
 import { child, esc } from '../ui/dom.ts';
 import { keepOnScreen, removeOnOutsidePress } from '../ui/popover.ts';
 import { editVaultAccess } from '../vault/vaults.ts';
 import { changeBoard } from './boardWrites.ts';
-import { confirmDelete } from './confirmDelete.ts';
 import { renderCrumbs, where } from './crumbs.ts';
 import { duplicate } from './duplicate.ts';
 import { homeAt, renderHome } from './home.ts';
 import { dropZone, inlineRename, loadLib } from './nesting.ts';
-import { leaveForDelete } from './nextBoard.ts';
-import { repoTickAction, repoTickMenu } from './repoTick.ts';
 import { boardRow, folderNode, initRowIcons, projectNode } from './sidebarRows.ts';
 import {
   boardsUnder,
   folderChain,
   foldersIn,
-  goesWith,
   looseBoards,
   looseFolders,
   moveBoard,
@@ -58,44 +43,18 @@ import {
 } from './tree.ts';
 import { zipAction, zipMenu } from './zipMenu.ts';
 
-// ---------- right-click in the left box: duplicate or delete a board, folder or project ----------
-async function dropBoard(id: string) {
-  for (const k of appState.boardList.filter(x => x.parent === id)) await dropBoard(k.id);
-  dropWaiting(id);
-  forgetFailedSave(id);
-  await Fenmyr.remove(id);
-  dueForget(id);
-}
-
+// The question before a delete and the delete itself are deleting.ts's, which imports this module, so it hands them
+// over at start rather than being imported here.
+type Deleting = {
+  ask: (m: HTMLElement, kind: Kind, obj: Thing, n: number) => Promise<void>;
+  destroy: (kind: Kind, obj: Thing) => Promise<void>;
+};
+let deleting: Deleting | null = null;
+export const setDeleting = (d: Deleting) => {
+  deleting = d;
+};
 /** Deletes what a row holds, once the person has said so: here, or in the clash review for a board. */
-export async function destroy(kind: Kind, obj: Thing) {
-  const { boards: ids, folders } = goesWith(kind, obj.id);
-  if (codeHeld(ids)) return;
-  const current = session.board?.id;
-  if (current && ids.includes(current)) await leaveForDelete(new Set(ids), current);
-  const left = new Set<string>(),
-    removed: Code[] = [];
-  try {
-    for (const id of ids) {
-      // the code before its board: stopped in between, the board is still here to ask about it
-      const code = await removeCode(id, left);
-      if (code) removed.push(code);
-      await dropBoard(id);
-      left.add(id);
-    }
-  } catch (e) {
-    say(messageOf(e), 8000);
-    await refreshBoards();
-    return offerRemoval(removed);
-  }
-  // by id, since opening the next board read the library again and `obj` is from before
-  appState.folders = appState.folders.filter(f => !folders.includes(f.id));
-  if (kind === 'project') appState.projects = appState.projects.filter(p => p.id !== obj.id);
-  await saveLib();
-  await refreshBoards();
-  // a deleted project leaves its repo as it is
-  if (kind !== 'project') await offerRemoval(removed);
-}
+export const destroy = async (kind: Kind, obj: Thing) => deleting?.destroy(kind, obj);
 
 // Move to…: a little map of projects and folders; pick where it goes
 function moveMenu(m: HTMLElement, kind: Kind, obj: Thing) {
@@ -116,8 +75,10 @@ function moveMenu(m: HTMLElement, kind: Kind, obj: Thing) {
     };
   const title = esc(obj.name);
   let h = `<div class="mv-head">Move “${title}” to…</div><div class="mv-list">`;
+  // a prototype board can't go into Not synced, so it isn't offered
+  const proto = kind === 'board' && appState.boardList.find(b => b.id === obj.id)?.kind === 'prototype';
   const tree = (f: Folder, d: number) => {
-    if (kind === 'folder' && f.id === obj.id) return;
+    if ((kind === 'folder' && f.id === obj.id) || (proto && actsNotSynced(appState, f))) return;
     h += row(kind === 'board' ? f.id : `f:${f.id}`, f.name, d, FIC);
     subFolders(f.id).forEach(x => {
       tree(x, d + 1);
@@ -221,16 +182,18 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
   m.style.top = `${e.clientY}px`;
   const project = kind === 'project' ? appState.projects.find(x => x.id === obj.id) : undefined,
     repoLabel = project?.repo ? 'Repo…' : 'Link a repo…',
-    repoItem = `<button data-m="repo">${repoLabel}</button><button data-m="protoFolder">New prototyping folder</button>`;
+    repoItem = `<button data-m="repo">${repoLabel}</button><button data-m="protoFolder">New prototyping folder</button>`,
+    // Not synced keeps its name and its place, and goes only with its project
+    fixed = kind === 'folder' && actsNotSynced(appState, obj.id),
+    del = fixed ? '' : '<span class="rm-sep"></span><button data-m="del" class="danger">Delete</button>';
   const items =
-    (nameEl ? '<button data-m="ren">Rename</button>' : '') +
-    (kind !== 'project' ? '<button data-m="move">Move to…</button>' : '') +
+    (nameEl && !fixed ? '<button data-m="ren">Rename</button>' : '') +
+    (kind !== 'project' && !fixed ? '<button data-m="move">Move to…</button>' : '') +
     (kind === 'board' && obj.parent ? '<button data-m="out">Make it its own board</button>' : '') +
     (kind !== 'folder' && Fenmyr.native ? '<button data-m="vault">Vault access…</button>' : '') +
     (kind === 'project' && Fenmyr.native ? repoItem : '') +
-    zipMenu(kind) +
-    repoTickMenu(kind, obj);
-  m.innerHTML = `${items}<button data-m="dup">Duplicate</button><span class="rm-sep"></span><button data-m="del" class="danger">Delete</button>`;
+    zipMenu(kind);
+  m.innerHTML = `${items}<button data-m="dup">Duplicate</button>${del}`;
   document.body.appendChild(m);
   keepOnScreen(m);
   m.onclick = async ev => {
@@ -244,8 +207,6 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
       m.remove();
       return duplicate(kind, obj);
     }
-    const ticked = repoTickAction(a, kind, obj, m, { save: saveLib, say: chirp });
-    if (ticked !== null) return ticked;
     const zipped = zipAction(a, kind, obj);
     if (zipped !== null) {
       m.remove();
@@ -267,23 +228,7 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
       await refreshBoards();
       return chirp(`“${obj.name}” is its own board now ✦`, 3000);
     }
-    if (a === 'del') {
-      const code = codeWords(goesWith(kind, obj.id).boards, project);
-      m.classList.add('confirm');
-      m.innerHTML = confirmDelete(kind, obj, n, code);
-      keepOnScreen(m);
-      // git is asked while the question shows, and the reminder joins it
-      const online = project ? await onlineCopy(project) : '';
-      if (!online || !m.isConnected) return;
-      child(m, '.rm-sub').append(` ${online}`);
-      keepOnScreen(m);
-      return;
-    }
-    if (a === 'yes') {
-      m.remove();
-      return destroy(kind, obj);
-    }
-    if (a === 'no') m.remove();
+    if (a === 'del') return deleting?.ask(m, kind, obj, n);
   };
   removeOnOutsidePress(m);
 }

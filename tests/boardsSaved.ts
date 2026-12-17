@@ -1,6 +1,6 @@
-// What Settings, General says about the boards: a bold line with the count and either "Locally saved" or, once a project
-// is linked to a remote repo, "Local files linked to a remote repo"; a blank line; a fixed note about what is sent along;
-// and the Show folder button level with the top of the text.
+// What Settings, General says about the boards: a bold line with the count; where they are kept, the same with or without a
+// linked project; a blank line; a fixed note about what is sent along; and the Show folder button level with the top of
+// the text.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,26 +9,21 @@ import { boardsSaved } from '../src/web/settings/boardsSaved.ts';
 import { launch, ROOT } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 
-const LOCAL = 'Locally saved';
-const LINKED = 'Local files linked to a remote repo';
+const WHERE =
+  "A project linked to a repo keeps its boards in its folder, except those in Not synced. Every other board is in Fenmyr's folder.";
 const NOTE =
-  "Note: Using Myra when she's powered by Claude or another AI that doesn't run on this computer, or linking prototyping boards to a remote repo, sends information about your boards, projects and folders along.";
+  "Note: Using Myra when she's powered by Claude or another AI that doesn't run on this computer, or pushing a project to GitHub, sends information about your boards, projects and folders along.";
 
-// the line itself, with and without a linked project
-for (const linked of [0, 1, 3]) {
-  const status = linked > 0 ? LINKED : LOCAL;
-  assert.strictEqual(boardsSaved(0, linked), `0 boards, ${status}`, `no boards, ${linked} linked`);
-  assert.strictEqual(boardsSaved(1, linked), `1 board, ${status}`, `one board is singular, ${linked} linked`);
-  assert.strictEqual(boardsSaved(3, linked), `3 boards, ${status}`, `many boards are plural, ${linked} linked`);
-}
-assert.strictEqual(boardsSaved(2, 1), boardsSaved(2, 4), 'one linked project or four, the line is the same');
+assert.strictEqual(boardsSaved(0), '0 boards', 'no boards');
+assert.strictEqual(boardsSaved(1), '1 board', 'one board is singular');
+assert.strictEqual(boardsSaved(3), '3 boards', 'many boards are plural');
 
-// the words in the page before the gear is pressed are the line for one board and no repo, so they can't drift from it
+// the words in the page before the gear is pressed are the line for one board, so they can't drift from it
 const html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
 assert.strictEqual(
   html.match(/<b id="boardCount">([^<]*)<\/b>/)?.[1],
-  boardsSaved(1, 0),
-  'the default text in index.html is the line for one board and no repo',
+  boardsSaved(1),
+  'the default text in index.html is the line for one board',
 );
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'butter', text: 'A note' },
@@ -46,17 +41,20 @@ const shown = async (page: Page) => {
   });
   return page.evaluate(() => {
     const line = document.getElementById('boardCount');
-    const small = line?.parentElement?.querySelector('small');
+    const [where, small] = line?.parentElement?.querySelectorAll('small') ?? [];
     const button = document.getElementById('revealBoards');
-    if (!line || !small || !button) throw new Error('the boards row is missing a part');
-    const l = line.getBoundingClientRect(),
+    if (!line || !where || !small || !button) throw new Error('the boards row is missing a part');
+    const w = where.getBoundingClientRect(),
       s = small.getBoundingClientRect(),
-      b = button.getBoundingClientRect();
+      b = button.getBoundingClientRect(),
+      l = line.getBoundingClientRect();
     return {
       line: line.textContent ?? '',
+      where: where.textContent ?? '',
+      whereGap: w.top - l.bottom,
       note: small.textContent ?? '',
       weight: Number(getComputedStyle(line).fontWeight),
-      gap: s.top - l.bottom,
+      gap: s.top - w.bottom,
       noteLine: parseFloat(getComputedStyle(small).lineHeight),
       buttonDrop: b.top - l.top,
     };
@@ -66,10 +64,12 @@ const shown = async (page: Page) => {
 const check = (got: Awaited<ReturnType<typeof shown>>, line: string, why: string) => {
   assert.strictEqual(got.line, line, `${why}: the bold line is ${got.line}`);
   assert.ok(got.weight >= 600, `${why}: the line is bold, weight ${got.weight}`);
+  assert.strictEqual(got.where, WHERE, `${why}: where the boards are kept is ${got.where}`);
+  assert.ok(got.whereGap < got.noteLine / 2, `${why}: it sits right under the bold line, ${got.whereGap}px below`);
   assert.strictEqual(got.note, NOTE, `${why}: the note under it is ${got.note}`);
   assert.ok(
     got.gap >= got.noteLine - 0.5,
-    `${why}: a blank line sits between the bold line and the note: gap ${got.gap}px, a line is ${got.noteLine}px`,
+    `${why}: a blank line sits between where the boards are and the note: gap ${got.gap}px, a line is ${got.noteLine}px`,
   );
   assert.ok(
     Math.abs(got.buttonDrop) <= 1,
@@ -80,7 +80,7 @@ const check = (got: Awaited<ReturnType<typeof shown>>, line: string, why: string
 // no project is linked to a repo
 const plain = await launch({ boards: [board], open: 'b' });
 try {
-  check(await shown(plain.page), boardsSaved(1, 0), 'no linked project');
+  check(await shown(plain.page), boardsSaved(1), 'no linked project');
 } finally {
   await plain.close();
 }
@@ -90,7 +90,7 @@ const { work, repo } = freshRepo('fenmyr-boards-saved-');
 const linked = await launch({ boards: [board], open: 'b' });
 try {
   await openPrototype(linked.page, repo);
-  check(await shown(linked.page), boardsSaved(2, 1), 'a project linked to a repo');
+  check(await shown(linked.page), boardsSaved(2), 'a project linked to a repo');
   assert.deepStrictEqual(linked.errors, [], 'no page errors');
 } finally {
   await linked.close();

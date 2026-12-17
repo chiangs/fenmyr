@@ -88,6 +88,8 @@ export async function repoOps(t: Smoke) {
       const renamed = await F.protoRename({ root: repo, dir: proto.dir, name: 'Smoke renamed' });
       // no such folder, so nothing reaches this computer's own trash
       const removed = await F.protoRemove({ root: repo, dir: 'prototypes/gone' });
+      // no project is linked to it, so nothing of it is trashed
+      const notLinked = await refused(F.projectTrash({ root: repo, id: 'no-such-project' }));
       const restored = await F.protoRestore({ root: repo, dir: 'prototypes/gone', name: 'Gone', stack: 'html' });
       const picture = await F.captureArea({ x: 0, y: 0, w: 40, h: 30 });
       const badPackage = await refused(
@@ -102,6 +104,21 @@ export async function repoOps(t: Smoke) {
       );
       // no account by this name is signed in, so GitHub can't be asked
       const visibility = await F.ghRepoVisibility({ owner: 'someone', name: 'some-repo', account: 'nobody-here' });
+      // the suggested folder is made and made a repo; the next suggestion passes it over, and making it again is refused
+      const suggested = await F.repoSuggest('Smoke project');
+      const madeHere = suggested.kind === 'free' ? await F.gitInit(suggested.path, true) : null;
+      const makeTaken = suggested.kind === 'free' ? await refused(F.gitInit(suggested.path, true)) : '';
+      const next = await F.repoSuggest('Smoke project');
+      const nextPath = next.kind === 'free' ? next.path : '';
+      // no account by this name is signed in, so GitHub is never asked for a list or a clone
+      const listSignedOut = await refused(F.ghRepoList('nobody-here'));
+      const cloneBadOwner = await refused(F.ghRepoClone({ owner: '../x', name: 'r', account: '', path: nextPath }));
+      const cloneTaken = await refused(
+        F.ghRepoClone({ owner: 'someone', name: 'some-repo', account: 'nobody-here', path: repo }),
+      );
+      const cloneSignedOut = await refused(
+        F.ghRepoClone({ owner: 'someone', name: 'some-repo', account: 'nobody-here', path: nextPath }),
+      );
       const badOwner = await refused(F.ghRepoVisibility({ owner: '../x', name: 'some-repo', account: 'nobody-here' }));
       await F.gitSetIdentity({ path: keep, name: 'Smoke', email: 'smoke@example.com', everywhere: false });
       const mine = await F.protoCreate({ root: keep, name: 'Smoke keep', stack: 'html' });
@@ -140,6 +157,7 @@ export async function repoOps(t: Smoke) {
         copied,
         renamed: renamed.dir,
         removed: removed.kind,
+        notLinked,
         restored,
         picture: picture.startsWith('data:image/png;base64,'),
         badPackage,
@@ -147,6 +165,14 @@ export async function repoOps(t: Smoke) {
         relativeFolder,
         badRepoName,
         visibility: visibility.kind,
+        suggested,
+        madeHere: madeHere?.kind === 'repo' ? madeHere.root : '',
+        makeTaken,
+        nextPath,
+        listSignedOut,
+        cloneBadOwner,
+        cloneTaken,
+        cloneSignedOut,
         badOwner,
         notOurs,
         kept: kept.kind === 'repo' ? { branch: kept.branch, upstream: kept.upstream, head: kept.head } : null,
@@ -193,6 +219,7 @@ export async function repoOps(t: Smoke) {
     copied: r.copied.dir === 'prototypes/smoke-flow' && r.copied.files > 0,
     renamed: r.renamed === 'prototypes/smoke-renamed',
     removedNothing: r.removed === 'gone',
+    projectNotLinkedRefused: /isn’t linked to that repo/.test(r.notLinked),
     restoredFresh: r.restored === 'fresh',
     capture: r.picture,
     packageNameRefused: /“--ignore-scripts=false” isn't a package name npm accepts/.test(r.badPackage),
@@ -201,6 +228,18 @@ export async function repoOps(t: Smoke) {
     repoNameRefused: /letters, numbers, dots, dashes and underscores/.test(r.badRepoName),
     visibilityUnknownSignedOut: r.visibility === 'unknown',
     visibilityOwnerRefused: /owner/.test(r.badOwner),
+    suggestsUnderHome:
+      r.suggested.kind === 'free' &&
+      r.suggested.path === path.join(fs.realpathSync(data), 'fenmyr-projects', 'smoke-project') &&
+      r.suggested.shown === '~/fenmyr-projects/smoke-project',
+    suggestionMadeARepo: r.madeHere === path.join(fs.realpathSync(data), 'fenmyr-projects', 'smoke-project'),
+    madeFolderNotMadeTwice: /git repo/.test(r.makeTaken),
+    nextSuggestionFree: r.nextPath === path.join(fs.realpathSync(data), 'fenmyr-projects', 'smoke-project-2'),
+    listNeedsSignIn: /Sign in to GitHub as nobody-here|isn't installed/.test(r.listSignedOut),
+    cloneOwnerRefused: /owner/.test(r.cloneBadOwner),
+    cloneNeedsFreeFolder: /git repo|empty/.test(r.cloneTaken),
+    cloneNeedsSignIn:
+      /Sign in to GitHub as nobody-here|isn't installed/.test(r.cloneSignedOut) && !fs.existsSync(r.nextPath),
     keepNeedsOurBranch: /isn't a branch name Fenmyr makes/.test(r.notOurs),
     keptMine:
       r.kept?.branch === 'prototype/smoke-keep' &&

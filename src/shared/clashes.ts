@@ -40,3 +40,16 @@ export function keepClashes(
   for (const c of fresh) now.set(key(c), { ...c, when });
   return [...now.values()];
 }
+
+/** The clashes a board keeps with `more` added where it keeps none for that place yet; each keeps its own time. */
+export function withClashes(kept: readonly KeptClash[] | undefined, more: readonly KeptClash[]): KeptClash[] {
+  const now = new Map((kept ?? []).map(c => [key(c), c]));
+  for (const c of more) if (!now.has(key(c))) now.set(key(c), c);
+  return [...now.values()];
+}
+
+/** Whether a board keeps a clash for each place `some` names. */
+export const keepsAll = (kept: readonly KeptClash[] | undefined, some: readonly KeptClash[]) => {
+  const have = new Set((kept ?? []).map(key));
+  return some.every(c => have.has(key(c)));
+};

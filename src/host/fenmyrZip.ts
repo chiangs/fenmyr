@@ -24,9 +24,10 @@ import {
 } from '../shared/fenmyrZip.ts';
 import { HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
+import { findMedia } from './boardPlaces.ts';
 import { adoptMedia } from './mediaKeep.ts';
+import { mediaBegin, mediaEnd } from './mediaServe.ts';
 import P from './paths.ts';
-import * as storage from './storage.ts';
 import { isRecord, jsonSafe, text, type Untrusted } from './util.ts';
 
 // zip's sizes and offsets are 32 bits, and fflate writes no more
@@ -86,7 +87,9 @@ async function writeZip(file: string, json: [name: string, data: () => Uint8Arra
     for (const name of media) {
       const entry = new ZipPassThrough(`media/${name}`);
       zip.add(entry);
-      for await (const chunk of fs.createReadStream(path.join(P.mediaDir, name), { highWaterMark: 1 << 20 })) {
+      for await (const chunk of fs.createReadStream(findMedia(name) ?? path.join(P.mediaDir, name), {
+        highWaterMark: 1 << 20,
+      })) {
         entry.push(chunk, false);
         await drain();
       }
@@ -114,13 +117,13 @@ export async function zipExport(saveTo: (name: string) => Promise<string>, a: Un
   if (boards.size !== manifest.boards.length || manifest.boards.some(id => !boards.has(id)))
     throw new HostError('bad-args', BAD_EXPORT);
   // a video that is gone from this computer is left out, and the zip says so
-  const media = [...new Set(manifest.media)].filter(n => isFile(path.join(P.mediaDir, n)));
+  const media = [...new Set(manifest.media)].filter(n => isFile(findMedia(n) ?? ''));
   const made: Manifest = {
     ...manifest,
     media,
     left: { ...manifest.left, videos: manifest.left.videos + manifest.media.length - media.length },
   };
-  const size = media.reduce((n, m) => n + fs.statSync(path.join(P.mediaDir, m)).size, 0);
+  const size = media.reduce((n, m) => n + fs.statSync(findMedia(m) ?? '').size, 0);
   if (size > ZIP_LIMIT) throw new Error(TOO_BIG);
   const file = await saveTo(`${clean(a.name)}.fenmyr.zip`);
   if (!file) return null;
@@ -243,7 +246,7 @@ async function copyMedia(fh: Handle, entries: Entry[], listed: string[], size: n
     for (const old of new Set(listed)) {
       const e = have.get(old);
       if (!e) continue;
-      const name = storage.mediaBegin(path.extname(old).slice(1));
+      const name = mediaBegin(path.extname(old).slice(1));
       made.push(name);
       const hash = crypto.createHash('sha256');
       const out = await fs.promises.open(path.join(P.mediaDir, name), 'w');
@@ -257,7 +260,7 @@ async function copyMedia(fh: Handle, entries: Entry[], listed: string[], size: n
       }
       const kept = adoptMedia(name, old, hash.digest('hex'));
       if (kept.isNew) made.push(kept.name);
-      copies.set(old, storage.mediaEnd(kept.name));
+      copies.set(old, mediaEnd(kept.name));
     }
   } catch (err) {
     for (const name of made) fs.rmSync(path.join(P.mediaDir, name), { force: true });

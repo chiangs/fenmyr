@@ -4,7 +4,10 @@ import { call, desktopOnly, picture } from '../hostCall.ts';
 // Git and GitHub, for linking projects to repos. Only the desktop app can reach them.
 export const repoOps = {
   gitStatus: (path: string) => call('gitStatus', { path }),
-  gitInit: (path: string) => call('gitInit', { path }),
+  gitInit: (path: string, make = false) => call('gitInit', { path, make }),
+  repoSuggest: (name: string) => call('repoSuggest', { name }),
+  ghRepoList: (account: string) => call('ghRepoList', { account }),
+  ghRepoClone: (o: Ops['ghRepoClone']['args']) => call('ghRepoClone', o),
   gitSetIdentity: (o: Ops['gitSetIdentity']['args']) => call('gitSetIdentity', o),
   ghStatus: () => call('ghStatus'),
   repoPick: () => call('repoPick'),
@@ -19,6 +22,7 @@ export const repoOps = {
   protoCreate: (o: Ops['protoCreate']['args']) => call('protoCreate', o),
   protoCopy: (o: Ops['protoCopy']['args']) => call('protoCopy', o),
   protoRemove: (o: Ops['protoRemove']['args']) => call('protoRemove', o),
+  projectTrash: (o: Ops['projectTrash']['args']) => call('projectTrash', o),
   protoExists: (o: Ops['protoExists']['args']) => call('protoExists', o),
   protoFind: (o: Ops['protoFind']['args']) => call('protoFind', o),
   protoAtCommit: (o: Ops['protoAtCommit']['args']) => call('protoAtCommit', o),
@@ -51,6 +55,9 @@ export const repoOps = {
 export const repoFallbacks: typeof repoOps = {
   gitStatus: desktopOnly,
   gitInit: desktopOnly,
+  repoSuggest: desktopOnly,
+  ghRepoList: desktopOnly,
+  ghRepoClone: desktopOnly,
   gitSetIdentity: desktopOnly,
   ghStatus: desktopOnly,
   repoPick: desktopOnly,
@@ -65,6 +72,7 @@ export const repoFallbacks: typeof repoOps = {
   protoCreate: desktopOnly,
   protoCopy: desktopOnly,
   protoRemove: desktopOnly,
+  projectTrash: desktopOnly,
   protoExists: desktopOnly,
   protoFind: desktopOnly,
   protoAtCommit: desktopOnly,

@@ -131,8 +131,10 @@ try {
   assert.ok(fs.existsSync(path.join(repo, '.git')), 'the folder is a repo');
 
   // a prototype in the prototyping folder linking made, through + Board
-  const folder = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'folders.json'), 'utf8')).folders[0];
-  assert.strictEqual(folder?.kind, 'prototyping', 'linking made a prototyping folder');
+  const folder = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'folders.json'), 'utf8')).folders.find(
+    (f: { kind?: string }) => f.kind === 'prototyping',
+  );
+  assert.ok(folder, 'linking made a prototyping folder');
   await page.evaluate(id => window.__fenmyr.openHome(`folder:${id}`), folder.id);
   await page.click('#newBoard');
   await page.fill('#npName', 'Checkout');
@@ -214,6 +216,8 @@ try {
     .last()
     .click();
   await until(async () => /Committed\./.test(await myra()), 'the commit is made');
+  // the bar reads git again after a commit and is drawn anew, which would close a menu opened before it has
+  await quiet(page, { motion: false });
 
   await fromGitMenu(page, 'Push main to GitHub');
   await until(async () => /Push main of acme to /.test(await myra()), 'Myra asks before pushing');

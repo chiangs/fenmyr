@@ -20,7 +20,8 @@ export function githubOf(url: string): GitHubRepo | null {
   return m?.[1] && m[2] ? { owner: m[1], name: m[2] } : null;
 }
 
-// what GitHub accepts as a repo's name
+// what GitHub accepts as an account's or an organisation's name, and as a repo's name
+export const GH_OWNER = /^[A-Za-z0-9-]{1,39}$/;
 export const REPO_NAME = /^[A-Za-z0-9._-]{1,100}$/;
 export const repoNameFor = (title: string) =>
   title
@@ -35,25 +36,31 @@ const word = (v: unknown, re: RegExp) => (typeof v === 'string' && re.test(v) ? 
 export function readRepoLink(x: unknown): RepoLink | null {
   if (!isRecord(x) || typeof x.path !== 'string' || !x.path.startsWith('/')) return null;
   const gh = isRecord(x.github) ? x.github : {},
-    owner = word(gh.owner, /^[A-Za-z0-9-]+$/),
+    owner = word(gh.owner, GH_OWNER),
     name = word(gh.name, REPO_NAME),
-    account = word(gh.account, /^[A-Za-z0-9-]+$/);
-  return owner && name && account ? { path: x.path, github: { owner, name, account } } : { path: x.path };
+    account = word(gh.account, GH_OWNER);
+  return {
+    path: x.path,
+    ...(x.made === true ? { made: true as const } : {}),
+    ...(owner && name && account ? { github: { owner, name, account } } : {}),
+  };
 }
 
 // Where Fenmyr keeps things in a linked repo. The repo can hold the person's own code too, so nothing of Fenmyr's goes
 // anywhere but prototypes/ and fenmyr/, folders a repo of the person's won't already have, and every path is built from
 // these.
 export const PROTOTYPES = 'prototypes';
-/** The copies of the boards in the folders kept in the repo, the pictures they hold, and how they sit (boardCopy.ts). */
-export const BOARD_COPIES = {
+/** Where a linked project's boards live (boardHome.ts), the pictures they hold, and how they sit (boardCopy.ts). */
+export const BOARD_HOME = {
   top: 'fenmyr',
   boards: 'fenmyr/boards',
   media: 'fenmyr/media',
   project: 'fenmyr/project.json',
+  // `* -text`: git never changes the line endings of Fenmyr's files, on any system
+  attributes: 'fenmyr/.gitattributes',
 } as const;
-export const boardFile = (id: string) => `${BOARD_COPIES.boards}/${id}.json`;
-export const mediaFile = (name: string) => `${BOARD_COPIES.media}/${name}`;
+export const boardFile = (id: string) => `${BOARD_HOME.boards}/${id}.json`;
+export const mediaFile = (name: string) => `${BOARD_HOME.media}/${name}`;
 /** Files the person names and sorts for their prototypes to use: fonts, logos, brand files. */
 export const ASSETS = `${PROTOTYPES}/assets`;
 /** The repo's own rules and design for the builder, and the packages its prototypes may import. */
@@ -63,6 +70,15 @@ export const SHARED = {
   packages: `${PROTOTYPES}/package.json`,
 } as const;
 export const protoDir = (slug: string) => `${PROTOTYPES}/${slug}`;
+
+/** The biggest picture a repo takes, in bytes, and in words. GitHub warns at 50 MB and refuses a file over 100 MB, which
+ *  would block every push after it. A bigger picture stays in Fenmyr's folder on the computer it was added on. */
+export const REPO_PICTURE_MAX = 25 * 1024 * 1024;
+export const REPO_PICTURE_MAX_WORDS = '25 MB';
+/** What the repo holds in place of a picture over the limit, so the other computers can say why theirs is missing. */
+export const TOO_BIG = '.too-big';
+export const tooBigFile = (name: string) => `${BOARD_HOME.media}/${name}${TOO_BIG}`;
+export const overRepoLimit = (bytes: number) => bytes > REPO_PICTURE_MAX;
 
 const slugOf = (name: string) =>
   name
@@ -171,7 +187,7 @@ const STACKS: readonly Proto['stack'][] = ['react', 'html'];
 export const DEVICES: readonly NonNullable<Proto['device']>[] = ['phone', 'tablet', 'desktop'];
 
 // What a commit takes: one prototype with what every prototype shares (the files at the top of prototypes/, and its
-// assets), or the whole project: all of prototypes/ and the boards kept in fenmyr/. It never takes the person's other
+// assets), or the whole project: all of prototypes/ and the boards in fenmyr/. It never takes the person's other
 // files, and a prototype's commit never takes a board.
 export type CommitScope = { kind: 'prototype'; dir: string } | { kind: 'project' };
 
@@ -183,7 +199,7 @@ export function inCommit(scope: CommitScope, file: string) {
         code && (file.startsWith(`${scope.dir}/`) || file.startsWith(`${ASSETS}/`) || file.split('/').length === 2)
       );
     case 'project':
-      return code || file.startsWith(`${BOARD_COPIES.top}/`);
+      return code || file.startsWith(`${BOARD_HOME.top}/`);
     default: {
       const unhandled: never = scope;
       return unhandled;

@@ -13,6 +13,7 @@ import { textIfThere } from './support/fileText.ts';
 import { launch, settle } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { savesQuiet } from './support/saves.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-reload-');
 const git = (...args: string[]) =>
@@ -59,8 +60,7 @@ const buttonsUnder = (text: string) =>
     text,
   );
 const record = () => {
-  const chat: { acts?: { kind: string; start?: unknown }[] }[] =
-    JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', 'pb.json'), 'utf8')).chat ?? [];
+  const chat: { acts?: { kind: string; start?: unknown }[] }[] = storedBoard(data, 'pb').chat ?? [];
   return chat.flatMap(m => m.acts ?? []).find(a => a.kind === 'build');
 };
 

@@ -14,6 +14,7 @@ import { freshRepo } from './support/prototype.ts';
 import { heardLine, saidMark } from './support/said.ts';
 import { still } from './support/settled.ts';
 import { LINE } from './support/stopKit.ts';
+import { isStored, storedBoard, storedFile } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-build-stop-');
 fs.mkdirSync(path.join(repo, 'prototypes'));
@@ -60,7 +61,7 @@ const calm = () =>
   });
 // the board's file as the host has it saved, where a build's end is kept
 const chatOf = (id: string): { acts?: { kind: string; end?: { kind: string } }[] }[] =>
-  JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${id}.json`), 'utf8')).chat ?? [];
+  storedBoard(l.data, id).chat ?? [];
 const ended = (id: string, n: number) =>
   chatOf(id)
     .flatMap(m => m.acts ?? [])
@@ -314,7 +315,6 @@ try {
     standIn.next({ files: {}, reply: 'ok' });
     standIn.release();
   };
-  const boardFile = (id: string) => path.join(l.data, 'fenmyr', 'boards', `${id}.json`);
 
   await waitsOn('pe');
   await open('one');
@@ -329,7 +329,7 @@ try {
   });
   // its code is in the repo the build writes in, so the delete waits, and the request it would have dropped still does
   await heardLine(page, mark, 'I’m still building. You can delete it once it’s done.');
-  assert(fs.existsSync(boardFile('pe')), 'Invoice is still there');
+  assert(isStored(l.data, 'pe'), 'Invoice is still there');
   assert.equal(await listed('pe'), true, 'and its build still waits');
   await open('pe');
   await page.getByRole('button', { name: 'Cancel' }).click();
@@ -349,7 +349,7 @@ try {
 
   await waitsOn('pg');
   await open('one');
-  fs.rmSync(boardFile('pg'));
+  fs.rmSync(storedFile(l.data, 'pg'));
   await until('Basket’s file goes outside Fenmyr', () =>
     page.evaluate(
       () => ![...document.querySelectorAll('.board-row')].some(r => r.querySelector('span')?.textContent === 'Basket'),

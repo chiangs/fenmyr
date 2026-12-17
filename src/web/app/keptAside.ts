@@ -1,5 +1,6 @@
 import type { KeptAside } from '../../shared/ops.ts';
 import { say } from '../myra/say.ts';
+import { KEPT_BOARDS } from '../repo/keptWords.ts';
 
 const TOLD = 'fenmyr:keptAsideTold';
 // a name is only unique within its folder
@@ -25,8 +26,10 @@ function wordsFor(f: KeptAside) {
       return "The library's folders couldn't be read, so the file was kept aside.";
     case 'vaults':
       return "The vault list couldn't be read, so the file was kept aside.";
+    case 'repoBoards':
+      return KEPT_BOARDS;
     default: {
-      const unreachable: never = f.kind;
+      const unreachable: never = f;
       return unreachable;
     }
   }
@@ -49,8 +52,10 @@ export async function tellKeptAside() {
     localStorage.setItem(TOLD, JSON.stringify([...before, ...fresh.map(keyOf)]));
     // ignores on purpose: storage can be blocked or full; the person is told again next time
   } catch (_e) {}
+  const [only] = fresh,
+    folder = only?.kind === 'repoBoards' && fresh.length === 1 ? only.path : undefined;
   say(wordsForAll(fresh), 0, [
-    { label: 'Show folder', run: () => Fenmyr.reveal() },
+    { label: 'Show folder', run: () => Fenmyr.reveal(folder) },
     { label: 'Dismiss', quiet: true, run: () => {} },
   ]);
 }

@@ -1,3 +1,4 @@
+import { actsNotSynced } from '../../shared/boardHome.ts';
 import type { Folder, Project } from '../../shared/model.ts';
 import type { BoardSummary } from '../../shared/ops.ts';
 import { colorHex } from '../core/base.ts';
@@ -191,13 +192,16 @@ export function renderHome(): void {
   const folderTile = (ff: Folder) => {
     const bs = boardsIn(ff.id),
       ns = subFolders(ff.id).length,
+      // Not synced keeps its name and its place, as in the sidebar
+      fixed = actsNotSynced(appState, ff),
       t = tile(
         'folder',
         ff,
         [ns ? plural(ns, 'folder') : '', plural(bs.length, 'board')].filter(Boolean).join(' · '),
         () => openHome(`folder:${ff.id}`),
-        [['ren', 'Rename', '✎']],
+        fixed ? [] : [['ren', 'Rename', '✎']],
       );
+    t.classList.toggle('not-synced', fixed);
     const art = child(t, '.tile-art');
     art.innerHTML =
       '<div class="back"></div><div class="tab"></div><div class="peek"></div><div class="front"><span class="face"><b></b><i></i><b></b></span></div>';
@@ -211,9 +215,11 @@ export function renderHome(): void {
       d.innerHTML = await mini(b.id);
       child(art, '.peek').appendChild(d);
     });
-    child(t, '[data-a="ren"]').onclick = () => inlineRename(child(t, '.tile-meta b'), ff);
+    if (!fixed) {
+      child(t, '[data-a="ren"]').onclick = () => inlineRename(child(t, '.tile-meta b'), ff);
+      draggable(t, 'folder', ff.id);
+    }
     t.oncontextmenu = e => rowMenu(e, 'folder', ff, child(t, '.tile-meta b'));
-    draggable(t, 'folder', ff.id);
     dropZone(t, 'board', bid => moveBoard(bid, ff.id));
     dropZone(t, 'folder', fid => {
       if (fid !== ff.id) putFolder(fid, ff);

@@ -1,3 +1,4 @@
+import { dropMark } from '../../shared/boardHome.ts';
 import { parseLibrary } from '../../shared/model.ts';
 import { removeCards } from '../../shared/removeCards.ts';
 import { renderAll } from '../canvas/render.ts';
@@ -7,7 +8,7 @@ import { chirp, say } from '../myra/say.ts';
 import { changeBoard } from './boardWrites.ts';
 import { renderCrumbs } from './crumbs.ts';
 import { refreshBoards } from './rowMenu.ts';
-import { boardsIn, looseBoards, moveBoard, orderKey, saveLib, topLevel } from './tree.ts';
+import { boardsIn, giveNotSynced, looseBoards, moveBoard, orderKey, saveLib, topLevel } from './tree.ts';
 
 // ---------- canvases can go anywhere: inside another board (as a canvas card there), into a folder, or out on their own ----------
 const insideOf = (id: string, maybeAncestor: string) => {
@@ -108,6 +109,8 @@ export async function loadLib(): Promise<void> {
       else delete appState.boardOrder[k];
     });
   }
+  // a project linked before Not synced was, or by a build without it, gets its folder the first time it's read
+  if (giveNotSynced()) await saveLib();
   onRead.forEach(fn => {
     fn();
   });
@@ -227,6 +230,9 @@ export function inlineRename(el: HTMLElement, obj: { id: string; name: string },
     // the list may have reloaded while you typed, so rename the current copy (found by id), not the one we started with
     const liveObj = [...appState.projects, ...appState.folders].find(x => x.id === obj.id) || obj;
     if (v) {
+      // a marked folder that can be renamed is an ordinary one, and once renamed it is just the person's
+      const folder = appState.folders.find(f => f.id === obj.id);
+      if (folder && v !== folder.name) dropMark(folder);
       liveObj.name = v;
       obj.name = v;
     }

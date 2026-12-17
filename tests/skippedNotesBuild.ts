@@ -12,6 +12,7 @@ import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { quiet, still } from './support/settled.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const { work, repo } = freshRepo('fenmyr-skipped-');
 const git = (...args: string[]) =>
@@ -110,7 +111,7 @@ try {
     { second: SAID, mark: 'done', first: true },
   );
   type Saved = { chat?: { acts?: { kind: string; skipped?: number }[] }[] };
-  const saved: Saved = JSON.parse(fs.readFileSync(path.join(data, 'fenmyr', 'boards', `${id}.json`), 'utf8'));
+  const saved: Saved = storedBoard(data, id);
   const kept = (saved.chat ?? []).flatMap(m => m.acts ?? []).find(a => a.kind === 'build');
   assert.strictEqual(kept?.skipped, SKIPPED, 'and the board file keeps the count');
   assert.deepStrictEqual(l.errors, [], 'no errors');

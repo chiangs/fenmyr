@@ -1,3 +1,4 @@
+import { actsNotSynced, dropMark } from '../../shared/boardHome.ts';
 import type { Card } from '../../shared/model.ts';
 import {
   boardsToMake,
@@ -249,7 +250,11 @@ async function sortLibrary({ projects: pr, folders: fo, make }: Extract<Effect, 
   await makeFolders(make, told);
   for (const o of fo?.rename ?? []) {
     const f = findFolder(o.from);
-    if (f && o.to) f.name = String(o.to).trim();
+    // Not synced keeps its name, as it does in the list; renamed while its project has no repo, it is an ordinary folder
+    if (!f || !o.to || actsNotSynced(appState, f)) continue;
+    const to = String(o.to).trim();
+    if (to !== f.name) dropMark(f);
+    f.name = to;
   }
   fileFolders(fo?.file ?? [], told);
   // written before the boards move, so a read of the library asked earlier and answered meanwhile is not drawn

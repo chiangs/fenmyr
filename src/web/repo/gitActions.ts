@@ -1,14 +1,15 @@
-import { boardKeptIn, boardsIn } from '../../shared/boardCopy.ts';
+import { inRepoOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
-import type { GitChange } from '../../shared/ops.ts';
-import { BOARD_COPIES, inCommit, PROTOTYPES } from '../../shared/repos.ts';
+import { BOARD_HOME, type CommitScope, type GitHubRepo, githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
 import { appState, session } from '../core/state.ts';
 import { openBoard } from '../library/openBoard.ts';
 import { say } from '../myra/say.ts';
 import { hostBusy, stillBuildingIn } from '../proto/buildWait.ts';
 import { askGit } from './askGit.ts';
 import { openPlace, type RepoPlace, scopeOf } from './codeFolder.ts';
+import { boardWords, joinsFirst } from './commitWords.ts';
 import { repoChanged } from './gitbar.ts';
+import { publicNote } from './publicRepo.ts';
 import { plural } from './states.ts';
 import { fetchNow, pullNow } from './sync.ts';
 
@@ -16,30 +17,17 @@ import { fetchNow, pullNow } from './sync.ts';
 // button that names where it goes.
 const failed = (e: unknown) => say(e instanceof Error ? e.message : String(e), 8000);
 const repoName = (place: RepoPlace) => place.root.split('/').pop() ?? place.root;
+// the GitHub repo a push goes to: origin's, else the first remote's
+const githubIn = (remotes: { name: string; url: string }[]): GitHubRepo | null => {
+  const url = (remotes.find(r => r.name === 'origin') ?? remotes[0])?.url;
+  return url ? githubOf(url) : null;
+};
 
 async function commit(place: RepoPlace, message: string) {
   const done = await Fenmyr.gitCommit({ root: place.root, scope: scopeOf(place), message });
   if (done.kind === 'busy') return hostBusy('commit');
   say('Committed. This version is in the history now ✦', 4000);
   return repoChanged(place.root);
-}
-
-// The boards a project's commit adds to the repo, changes and takes out, by name, so a board moved into a kept folder
-// is never published unnoticed. A board deleted here has no name left to give.
-function boardWords(changed: GitChange[]) {
-  const named = (ids: string[]) => {
-      const names = ids.flatMap(id => appState.boardList.find(b => b.id === id)?.name ?? []),
-        gone = ids.length - names.length;
-      return [...names.map(n => `“${n}”`), ...(gone ? [plural(gone, 'deleted board')] : [])].join(', ');
-    },
-    { joining, changing, leaving } = boardsIn(changed);
-  return [
-    joining.length ? `Joining the repo: ${named(joining)}.` : '',
-    changing.length ? `Changed: ${named(changing)}.` : '',
-    leaving.length ? `Leaving the repo: ${named(leaving)}.` : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
 }
 
 // message: the one she suggests, or a plain one when it's empty
@@ -51,16 +39,19 @@ export async function askCommit(place: RepoPlace | null, message: string) {
     changed = s?.kind === 'repo' ? s.changed.filter(c => inCommit(scope, c.path)) : [];
   if (!changed.length)
     return say(`There’s nothing new in ${proto ? 'this prototype' : 'this project'} to commit.`, 5000);
-  const folder = scope.kind === 'prototype' ? scope.dir : PROTOTYPES,
+  const notes = scope.kind === 'project' ? await Fenmyr.commitNotes(root).catch(() => null) : null,
+    gh = s?.kind === 'repo' ? githubIn(s.remotes) : null,
+    warning = notes && gh && joinsFirst(changed, notes) ? await publicNote(project, gh) : '',
+    folder = scope.kind === 'prototype' ? scope.dir : PROTOTYPES,
     own = changed.filter(c => c.path.startsWith(`${folder}/`)).length,
-    copies = changed.filter(c => c.path.startsWith(`${BOARD_COPIES.top}/`)).length,
-    shared = changed.length - own - copies,
+    fenmyrFiles = changed.filter(c => c.path.startsWith(`${BOARD_HOME.top}/`)).length,
+    shared = changed.length - own - fenmyrFiles,
     repo = repoName(place),
     count = (n: number) => (n === 1 ? '1 changed file' : `${n} changed files`),
     files = [
       own ? `${count(own)} in ${repo}/${folder}` : '',
       shared ? `${count(shared)} every prototype shares in ${repo}/${PROTOTYPES}` : '',
-      copies ? `${count(copies)} in ${repo}/${BOARD_COPIES.top}` : '',
+      fenmyrFiles ? `${count(fenmyrFiles)} in ${repo}/${BOARD_HOME.top}` : '',
     ]
       .filter(Boolean)
       .join(' and '),
@@ -69,7 +60,12 @@ export async function askCommit(place: RepoPlace | null, message: string) {
   askGit(
     `Commit ${files} to ${branch}? Message: “${said}”`,
     [
-      boardWords(changed),
+      ...boardWords(
+        changed,
+        notes ?? { tooBig: [], firstTime: [] },
+        id => appState.boardList.find(b => b.id === id)?.name,
+        warning,
+      ),
       'Committing saves this version in the project’s history, so you can always come back to it. It stays on this computer until you push, which sends it to GitHub.',
     ]
       .filter(Boolean)
@@ -126,6 +122,32 @@ export async function askPush(place: RepoPlace) {
   );
 }
 
+/** Push first, from the question before a project is deleted: what isn't committed of its boards and prototypes is
+ *  committed as a project's commit is, then everything is pushed. True once it is all on GitHub. Answers false, having
+ *  said why, while a build runs or the other computer's changes wait to be looked at. */
+export async function pushFirst(project: Project) {
+  const root = project.repo?.path;
+  if (!root || stillBuildingIn(root, 'commit')) return false;
+  const waiting = waitingOn(project);
+  if (waiting.length) {
+    askReviewFirst(waiting);
+    return false;
+  }
+  const s = await Fenmyr.gitStatus(root),
+    scope: CommitScope = { kind: 'project' };
+  if (s.kind === 'repo' && s.changed.some(c => inCommit(scope, c.path))) {
+    const done = await Fenmyr.gitCommit({ root, scope, message: `Update ${project.name}` });
+    if (done.kind === 'busy') {
+      hostBusy('commit');
+      return false;
+    }
+  }
+  await Fenmyr.gitPush({ root, account: project.repo?.github?.account ?? '' });
+  say('Pushed. GitHub has this version now ✦', 4000);
+  void repoChanged(root);
+  return true;
+}
+
 // The boards of a project that keep changes from the other computer clashing with this one's: the open board as it is
 // now, the others as the library last read them.
 function waitingOn(project: Project) {
@@ -134,7 +156,7 @@ function waitingOn(project: Project) {
   return appState.boardList.filter(
     b =>
       (b.id === open?.id ? (open.clashes?.length ?? 0) : (b.clashes ?? 0)) > 0 &&
-      boardKeptIn(lib, appState.boardList, b.id)?.id === project.id,
+      inRepoOf(lib, appState.boardList, b.id, project.id),
   );
 }
 

@@ -64,6 +64,8 @@ export const FOLDERS: Folder[] = [
   { id: 'f3', name: 'Ideas', project: 'p1', open: true },
   { id: 'f4', name: 'Protos', project: 'p1', open: true, kind: 'prototyping' },
   { id: 'f5', name: 'Beds', project: 'p2', open: true },
+  // a linked project's own, which the app would make if it were missing
+  { id: 'f6', name: 'Not synced', project: 'p1', kind: 'notSynced' },
 ];
 
 export async function seedAcme(page: Page) {

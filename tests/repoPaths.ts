@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   ASSETS,
-  BOARD_COPIES,
+  BOARD_HOME,
   boardFile,
   mediaFile,
   PROTO_DIR,
@@ -24,7 +24,7 @@ const SRC = path.resolve(import.meta.dirname, '../src'),
 const PATHS = [
   /(['"`])prototypes\/[^\s'"`]*\1/,
   /\bjoin\([^;\n]*(['"`])prototypes\1/,
-  /(['"`])fenmyr\/(boards|media|project\.json)\b/,
+  /(['"`])fenmyr\/(boards|media|project\.json|\.gitattributes)\b/,
   /\bjoin\([^;\n]*(['"`])fenmyr\1\s*,\s*(['"`])(boards|media|project\.json)\2/,
 ];
 
@@ -57,7 +57,7 @@ await c.check('everything of Fenmyr’s in a repo is in prototypes/ or fenmyr/',
     ASSETS,
     ...Object.values(SHARED),
     protoDir('x'),
-    ...Object.values(BOARD_COPIES),
+    ...Object.values(BOARD_HOME),
     boardFile('b'),
     mediaFile('m.png'),
   ];

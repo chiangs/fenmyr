@@ -1,5 +1,5 @@
-// A project's commit takes the boards kept in its repo (#518): the bar counts them apart from files, the question names
-// each board that joins, changes or leaves, and the commit holds fenmyr/ with the prototypes and nothing else.
+// A project's commit takes the boards that live in its repo (#518): the bar counts them apart from files, the question
+// names each board that joins, changes or leaves, and the commit holds fenmyr/ with the prototypes and nothing else.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import { launch } from './support/launch.ts';
 import { freshRepo } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 
-const { work, repo } = freshRepo('fenmyr-copies-commit-');
+const { work, repo } = freshRepo('fenmyr-boards-commit-');
 const git = (...args: string[]) =>
   execFileSync('git', ['-C', repo, '-c', 'user.name=T', '-c', 'user.email=t@e.st', ...args], {
     encoding: 'utf8',
@@ -27,8 +27,8 @@ await page.evaluate(async repo => {
   await window.Fenmyr.saveFolders({
     projects: [{ id: 'p1', name: 'Acme', open: true, repo: { path: repo } }],
     folders: [
-      { id: 'kept', name: 'Plans', project: 'p1', open: true, repo: true },
-      { id: 'own', name: 'Mine', project: 'p1', open: true },
+      { id: 'kept', name: 'Plans', project: 'p1', open: true },
+      { id: 'own', name: 'Not synced', project: 'p1', open: true, kind: 'notSynced' },
     ],
     order: {},
   });
@@ -61,21 +61,22 @@ const c = checks();
 
 await c.check('the bar and the project’s mark count a kept board apart from files', async () => {
   await home();
-  await state(/^Project: 1 file and 1 board not committed/);
+  // the files: the project file, and fenmyr/.gitattributes, which keeps git off the boards' line endings
+  await state(/^Project: 2 files and 1 board not committed/);
   await page
     .locator(
-      '#boards .node.project .repo-mark[aria-label="Waiting in this project’s repo: 1 file to commit · 1 board to commit. Click to open the git bar."]',
+      '#boards .node.project .repo-mark[aria-label="Waiting in this project’s repo: 2 files to commit · 1 board to commit. Click to open the git bar."]',
     )
     .waitFor({ state: 'attached' });
 });
 await c.check('the question names the board that joins, and the commit takes fenmyr/ and nothing else', async () => {
   const words = await ask();
-  assert.match(words, /Commit 2 changed files in acme\/fenmyr to main\?/);
+  assert.match(words, /Commit 3 changed files in acme\/fenmyr to main\?/);
   assert.match(words, /Joining the repo: “Plan”\./);
-  assert.doesNotMatch(words, /Mine/, 'a board in a folder not kept never shows');
+  assert.doesNotMatch(words, /Mine/, 'a board in Not synced never shows');
   await tap(/^Commit$/);
   await state(/^Project: everything committed/);
-  assert.deepEqual(lastCommit(), ['A\tfenmyr/boards/plan.json', 'A\tfenmyr/project.json']);
+  assert.deepEqual(lastCommit(), ['A\tfenmyr/.gitattributes', 'A\tfenmyr/boards/plan.json', 'A\tfenmyr/project.json']);
   assert.equal(git('status', '--porcelain'), 'M notes.txt');
 });
 await c.check('a kept board that changes is named as changed', async () => {

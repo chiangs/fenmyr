@@ -1,12 +1,13 @@
-import { dialog } from 'electron';
+import { dialog, shell } from 'electron';
 import { HostError } from '../../shared/hostError.ts';
 import { type CommitScope, PROTO_DIR } from '../../shared/repos.ts';
 import * as gh from '../gh.ts';
 import * as git from '../git.ts';
 import { packageManager } from '../install.ts';
-import { flushCopies } from '../repoCopies.ts';
+import { trashProject } from '../projectTrash.ts';
 import { incoming, pullAfterRead, takeTheirsAfterRead } from '../repoRead.ts';
 import { markRead } from '../repoReadAt.ts';
+import { makeFolder, suggest } from '../repoSuggest.ts';
 import { need } from '../util.ts';
 import { send, theWindow } from '../windowState.ts';
 import type { Handlers } from './types.ts';
@@ -28,13 +29,14 @@ function scopeOf(x: unknown): CommitScope {
 }
 
 export const repoHandlers = {
-  // git is asked only once the copies of the boards kept in a repo are written, so it never sees an older board
-  gitStatus: a => {
-    const at = need.path(a.path, 'path');
-    flushCopies();
-    return git.status(at);
+  gitStatus: a => git.status(need.path(a.path, 'path')),
+  gitInit: a => {
+    const dir = need.path(a.path, 'path');
+    if (a.make === true) makeFolder(dir);
+    return git.init(dir);
   },
-  gitInit: a => git.init(need.path(a.path, 'path')),
+  repoSuggest: a => suggest(need.text(a.name, 'name')),
+  projectTrash: a => trashProject(need.path(a.root, 'root'), need.id(a.id, 'id'), at => shell.trashItem(at)),
   gitSetIdentity: a =>
     git.setIdentity(
       need.path(a.path, 'path'),
@@ -67,12 +69,19 @@ export const repoHandlers = {
     const root = need.path(a.root, 'root'),
       scope = scopeOf(a.scope),
       message = need.text(a.message, 'message');
-    flushCopies();
     return git.commit(root, scope, message);
   },
   gitPush: async a => git.push(need.path(a.root, 'root'), await signedInAs(a.account)),
   ghRepoVisibility: a =>
     gh.visibility(need.id(a.owner, 'owner'), need.id(a.name, 'name'), need.id(a.account, 'account')),
+  ghRepoList: a => gh.listRepos(need.text(a.account, 'account')),
+  ghRepoClone: a =>
+    gh.cloneRepo(
+      need.id(a.owner, 'owner'),
+      need.id(a.name, 'name'),
+      need.text(a.account, 'account'),
+      need.path(a.path, 'path'),
+    ),
   ghRepoCreate: a =>
     gh.createRepo(
       need.path(a.path, 'path'),

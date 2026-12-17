@@ -4,6 +4,8 @@ import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, type WebContents } from 'electron';
 import { errorReply, HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
+import { whenBehind } from './boardOutside.ts';
+import { watchBoards } from './boardWatch.ts';
 import { unlessBuilding } from './build.ts';
 import { logCall } from './callLog.ts';
 import { stopCodeAgents } from './claudeCode.ts';
@@ -16,10 +18,10 @@ import { protoHandlers } from './handlers/proto.ts';
 import { repoHandlers } from './handlers/repo.ts';
 import type { Handlers } from './handlers/types.ts';
 import { vaultHandlers } from './handlers/vault.ts';
+import { serveMedia } from './mediaServe.ts';
 import P from './paths.ts';
 import { limitPermissions } from './permissions.ts';
 import { PREVIEW_SCHEME, servePage } from './previewPages.ts';
-import { libraryChanged } from './repoCopies.ts';
 import { fromAppPage } from './senderCheck.ts';
 import * as storage from './storage.ts';
 import * as theme from './theme.ts';
@@ -203,17 +205,18 @@ app.whenReady().then(() => {
   fs.mkdirSync(P.templatesDir, { recursive: true });
   fs.mkdirSync(P.mediaDir, { recursive: true });
   Menu.setApplicationMenu(process.platform === 'darwin' ? macMenu() : null);
-  protocol.handle('fenmyrmedia', req => storage.serveMedia(req));
+  protocol.handle('fenmyrmedia', req => serveMedia(req));
   protocol.handle('fenmyrpreview', req => servePage(req));
   limitPermissions(session.defaultSession);
+  // before the page lists them: a linked project's board saved before boards lived in its repo moves there now
+  storage.settle();
   createWindow();
   theme.watch(s => send('caelestia', s));
-  storage.watchBoards(() => {
-    send('boardsChanged', null);
-    libraryChanged();
+  watchBoards(outside => {
+    storage.forget();
+    send('boardsChanged', { outside });
   });
-  // the copies in a repo may be behind boards saved just before the last quit
-  libraryChanged();
+  whenBehind(id => send('boardsChanged', { outside: [id] }));
 });
 app.on('accessibility-support-changed', (_e, on) => send('assistiveTech', on));
 app.on('second-instance', () => {

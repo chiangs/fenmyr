@@ -4,8 +4,8 @@
 // Then this computer moves a card while the other rewords again and pushes: Pull reads in first, the open board keeps
 // the move and takes the words, and Undo takes back only the move. What comes in while someone types waits for them,
 // a push refused because GitHub moved fetches, so the other computer's boards come in and Pull is offered, and words both
-// computers changed are a clash: this computer's stand, and Push asks for a look first. A folder unticked
-// there is unticked here, and its boards stay with no question.
+// computers changed are a clash: this computer's stand, and Push asks for a look first. A board the other computer
+// moved into its Not synced folder goes into this computer's, with no question.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -119,7 +119,7 @@ try {
       await window.Fenmyr.saveFolders({
         projects: [{ id: 'p1', name: 'Acme', open: true, repo: { path: repo } }],
         folders: [
-          { id: 'ideas', name: 'Ideas', project: 'p1', repo: true, open: true },
+          { id: 'ideas', name: 'Ideas', project: 'p1', open: true },
           { id: 'pz', name: 'Prototypes', project: 'p1', kind: 'prototyping', open: true },
         ],
         order: { ideas: ['mine'], pz: ['pb'] },
@@ -163,7 +163,7 @@ try {
         // and the prototyping folder the other computer made when it linked the repo
         folders: [
           ...file.folders,
-          { id: 'later', name: 'Later', parent: null, repo: true },
+          { id: 'later', name: 'Later', parent: null },
           { id: 'pa', name: 'Prototypes', parent: null, kind: 'prototyping' },
         ],
         order: { ...file.order, later: ['theirs'] },
@@ -191,13 +191,14 @@ try {
     library.boards.some(([id, f]) => id === 'theirs' && f === 'later'),
     'the new board is in its folder',
   );
-  assert.ok(library.later && 'repo' in library.later && library.later.repo === true, 'the new folder is here, kept');
+  assert.ok(library.later, 'the new folder is here');
   assert.ok(
     library.boards.some(([id, f]) => id === 'pb' && f === 'pa'),
     'one prototyping folder: the board moved in',
   );
   assert.ok(!library.folders.includes('pz'), 'and the other prototyping folder went');
-  assert.strictEqual(fs.readFileSync(path.join(l.data, 'fenmyr/media', picture), 'utf8'), 'a picture');
+  assert.strictEqual(fs.readFileSync(path.join(repo, 'fenmyr/media', picture), 'utf8'), 'a picture');
+  assert.ok(!fs.existsSync(path.join(l.data, 'fenmyr/media', picture)), 'once, in the repo its board lives in');
   assert.deepStrictEqual(
     await page.evaluate(repo => window.Fenmyr.repoIncoming({ root: repo }), repo),
     { kind: 'none' },
@@ -341,19 +342,23 @@ try {
     'in place of the push question',
   );
 
-  // the other computer unticks a folder, so its board leaves the repo there: the tick comes in, and the board stays here
-  // with nothing to ask, since it was never taken out of the project
+  // the other computer moves a board into its Not synced folder, so it leaves the repo there: here it goes into this
+  // computer's Not synced, with nothing to ask, since it was never taken out of the project
   const now = JSON.parse(fs.readFileSync(path.join(other, 'fenmyr/project.json'), 'utf8'));
+  assert.ok(
+    !now.folders.some((f: Item) => f.kind === 'notSynced'),
+    'this computer’s Not synced never reached the repo',
+  );
   otherPushes(
     {
       'fenmyr/boards/theirs.json': null,
       'fenmyr/project.json': JSON.stringify({
         ...now,
-        folders: now.folders.map((f: Item) => (f.id === 'later' ? { ...f, repo: false } : f)),
-        gone: { ...now.gone, theirs: 'unticked' },
+        order: { ...now.order, later: [] },
+        gone: { ...now.gone, theirs: 'notSynced' },
       }),
     },
-    'Untick',
+    'Not synced there',
   );
   // a fetch that fails is tried again in an hour; here, at once
   await until(async () => {
@@ -363,14 +368,15 @@ try {
     });
     return false;
   }, 'the hourly fetch reached GitHub');
-  const unticked = () =>
+  const inNotSynced = () =>
     page.evaluate(async () => {
       const lib = await window.Fenmyr.folders(),
         folders = lib && typeof lib === 'object' && 'folders' in lib && Array.isArray(lib.folders) ? lib.folders : [],
-        later = folders.find(f => f && typeof f === 'object' && 'id' in f && f.id === 'later');
-      return later && typeof later === 'object' && 'repo' in later && later.repo === false;
+        ns = folders.filter(f => f && typeof f === 'object' && 'kind' in f && f.kind === 'notSynced'),
+        board = (await window.Fenmyr.list()).find(b => b.id === 'theirs');
+      return ns.length === 1 && 'id' in ns[0] && board?.folder === ns[0].id;
     });
-  await until(unticked, 'the tick comes in');
+  await until(inNotSynced, 'the board goes into this computer’s one Not synced folder');
   const stays = await page.evaluate(async () => (await window.Fenmyr.load('theirs'))?.clashes ?? 'none');
   assert.strictEqual(stays, 'none', 'the board stays, with no question about it');
   assert.doesNotMatch(await myra(), /out of the project/);

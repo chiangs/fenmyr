@@ -18,6 +18,7 @@ import { launch } from './support/launch.ts';
 import { BLANK, buildFlow, waitForBlank } from './support/prototype.ts';
 import { chosenIn, pillsIn } from './support/segPills.ts';
 import { quiet } from './support/settled.ts';
+import { storedBoard } from './support/storedBoard.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-process-')));
 const repo = path.join(work, 'acme');
@@ -118,7 +119,7 @@ try {
     },
     'a process board starts with the process notes and the two steps beside them, and rules and design cards that start as headings',
   );
-  const saved = JSON.parse(fs.readFileSync(path.join(l.data, 'fenmyr', 'boards', `${board.id}.json`), 'utf8'));
+  const saved = storedBoard(l.data, board.id);
   assert.strictEqual(saved.proto.kind, 'process', 'the kind is saved with the board');
   for (const f of kitFiles) assert.ok(fs.existsSync(code('prototypes/leave-flow', f)), `${f} is there`);
   assert.strictEqual(
