@@ -108,6 +108,7 @@ body {
   --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
+  --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -177,6 +178,7 @@ body.dark {
   --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
+  --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -293,6 +295,7 @@ body.theme-fog {
   --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
+  --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -409,6 +412,7 @@ body.dark.theme-fog {
   --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
+  --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -525,6 +529,7 @@ body.theme-midsummer {
   --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
+  --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -641,6 +646,7 @@ body.theme-clear {
   --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
+  --knob-shadow: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -758,6 +764,7 @@ body.dark.theme-polar-night {
   --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
+  --knob-shadow: 2px 2px 5px var(--lift-lo);
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -874,6 +881,7 @@ body.dark.theme-lantern {
   --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
+  --knob-shadow: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1541,6 +1549,7 @@ body:not(.dark):not(.theme-fog):not(.theme-midsummer):not(.theme-clear).glass-pa
   --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
+  --knob-shadow: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1569,6 +1578,7 @@ body.dark:not(.theme-fog):not(.theme-polar-night):not(.theme-lantern).glass-pane
   --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
+  --knob-shadow: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1597,6 +1607,7 @@ body.theme-fog.glass-panels {
   --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
+  --knob-shadow: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1625,6 +1636,7 @@ body.dark.theme-fog.glass-panels {
   --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
+  --knob-shadow: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1653,6 +1665,7 @@ body.theme-midsummer.glass-panels {
   --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
+  --knob-shadow: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1684,6 +1697,7 @@ body.dark.theme-polar-night.glass-panels {
   --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
+  --knob-shadow: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;

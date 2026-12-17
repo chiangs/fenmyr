@@ -19,6 +19,7 @@ import { placeAt, placing, startPlacing, stopPlacing } from '../tools/place.ts';
 import { closestTo, oneIn, textField } from '../ui/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
+import { setSeg } from '../ui/seg.ts';
 import { fillGrid, filterGrid, rove, stepCell, type View, visibleCells } from './pieceGrid.ts';
 import { addToScreen } from './placePiece.ts';
 import { screenOf } from './screenScope.ts';
@@ -77,8 +78,9 @@ function showView(view: View) {
   if (!picker) return;
   picker.view = view;
   fillGrid(grid(), view);
-  for (const b of el().querySelectorAll('[data-pk-view]'))
-    b.setAttribute('aria-pressed', String(b.getAttribute('data-pk-view') === view));
+  const tabs = oneIn(el(), '.pk-tabs');
+  // the picker opens on its view with no slide, and a click on the other one slides to it
+  if (tabs) setSeg(tabs, view, !!el().hidden);
   const q = search(),
     words = view === 'pieces' ? 'Search pieces…' : 'Search icons…';
   q.placeholder = words;

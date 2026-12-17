@@ -1,7 +1,8 @@
 // The switch, the slider and the segmented control in a raised theme (#1041): each sinks into the panel with the inset shadow,
-// the state is the accent filling it and the handle or the chosen option stands out as a raised piece in the panel's colour.
-// Clear, and Default with Glass chosen for its panels, draw the look they had before, which is pinned here too, and a custom
-// accent is given a far end of its own that holds 3:1 on the panel.
+// the state is the accent filling it and the handle or the chosen option stands out as a raised piece in the panel's colour. A
+// round handle on a track (the switch's disc, the slider's thumb) keeps the shade of a chip and none of its light, from one
+// token, and the switch keeps its check on the disc. Clear, and Default with Glass chosen for its panels, draw the look they had
+// before, which is pinned here too, and a custom accent is given a far end of its own that holds 3:1 on the panel.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { THEMES } from '../src/web/settings/themes.ts';
@@ -40,6 +41,14 @@ async function drawn(page: Page) {
         k = s.scale === 'none' ? 1 : Number.parseFloat(s.scale);
       return Math.round(Number.parseFloat(s.width) * k);
     };
+    const knob = (() => {
+      const probe = document.createElement('div');
+      probe.style.boxShadow = 'var(--knob-shadow)';
+      document.body.append(probe);
+      const shadow = css(probe).boxShadow;
+      probe.remove();
+      return shadow;
+    })();
     const on = one('#settings section[data-tab="appearance"] .tgl:checked'),
       off = one('#settings section[data-tab="appearance"] .tgl:not(:checked)'),
       wrap = one('#gridSize .slider'),
@@ -54,6 +63,7 @@ async function drawn(page: Page) {
       surface: css(document.body).getPropertyValue('--surface').trim(),
       mark: css(document.body).getPropertyValue('--accent-mark').trim(),
       kind: css(document.body).getPropertyValue('--surface-kind').trim(),
+      knob,
       switchOn: {
         w: css(on).width,
         h: css(on).height,
@@ -62,15 +72,22 @@ async function drawn(page: Page) {
           shadow: css(on, '::after').boxShadow,
           size: scaled(on, '::after'),
           fill: window.__paint(css(on, '::after').backgroundColor),
+          box: [css(on, '::after').width, css(on, '::after').translate, css(on, '::after').scale],
         },
-        fill: {
-          image: css(on, '::before').backgroundImage,
+        // the track's own background: the accent's gradient in a layer that is as wide as the handle has come
+        fill: { image: css(on).backgroundImage, size: css(on).backgroundSize },
+        // the check, on the handle as in every look
+        check: {
           mask: css(on, '::before').maskImage,
           opacity: css(on, '::before').opacity,
-          w: css(on, '::before').width,
+          colour: window.__paint(css(on, '::before').backgroundColor),
+          box: [css(on, '::before').width, css(on, '::before').translate, css(on, '::before').scale],
         },
       },
-      switchOff: { fill: { opacity: css(off, '::before').opacity } },
+      switchOff: {
+        fill: { size: css(off).backgroundSize },
+        check: { opacity: css(off, '::before').opacity },
+      },
       slider: {
         w: css(wrap).width,
         track: { w: css(wrap, '::after').width, shadow: css(wrap, '::after').boxShadow },
@@ -113,7 +130,78 @@ async function handle(page: Page) {
   }
 }
 
+// A range input's thumb has no computed style of its own to read, so the stylesheet is read for what each rule that draws one
+// sets as its shadow
+async function thumbShadows(page: Page) {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const walk = (rules: CSSRuleList) => {
+      for (const r of rules) {
+        if (r instanceof CSSStyleRule && r.selectorText.includes('::-webkit-slider-thumb') && r.style.boxShadow)
+          found.push(r.style.boxShadow);
+        if ('cssRules' in r && r.cssRules instanceof CSSRuleList) walk(r.cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+    return found.filter(x => x !== 'none');
+  });
+}
+
+// The two tab rows that became segmented controls in a raised look, as every other look still draws them: the picker's tabs sit
+// on no track and the chosen one is on a flat pill of its own, the Pieces picker's on a track that holds a lighter pill with a
+// small shadow. The control's own pill (::before) is off, so nothing slides, and a tab that is not chosen has no fill, pointed
+// at or not.
+async function flatTabs(page: Page) {
+  await page.click('#setClose');
+  await page.evaluate(() => {
+    document.getElementById('stampWheel')?.classList.add('on');
+    const pieces = document.getElementById('piecePick');
+    if (!pieces) throw new Error('no Pieces picker');
+    pieces.hidden = false;
+    pieces.style.left = '500px';
+    pieces.style.top = '300px';
+  });
+  await page.click('#wsMid', { force: true });
+  await still(page);
+  const read = (row: string) =>
+    page.evaluate(row => {
+      const css = (el: Element, pseudo?: string) => getComputedStyle(el, pseudo);
+      const track = document.querySelector(row),
+        on = track?.querySelector('button.on'),
+        off = track?.querySelector('button:not(.on)');
+      if (!track || !on || !off) throw new Error(`no ${row}`);
+      const filled = (el: Element) => window.__paint(css(el).backgroundColor)[3] > 0;
+      return {
+        pill: css(track, '::before').display,
+        track: { fill: filled(track), pad: css(track).paddingTop, radius: css(track).borderTopLeftRadius },
+        chosen: {
+          fill: filled(on),
+          shadow: css(on).boxShadow !== 'none',
+          radius: css(on).borderTopLeftRadius,
+          weight: css(on).fontWeight,
+        },
+        other: { fill: filled(off) },
+      };
+    }, row);
+  const out = { stamps: await read('#spTabs'), pieces: await read('#piecePick .pk-tabs') };
+  for (const row of ['#spTabs', '#piecePick .pk-tabs']) {
+    await page.hover(`${row} button:not(.on)`);
+    await still(page);
+    const pointed = (await read(row)).other.fill;
+    assert.strictEqual(pointed, false, `${row}: a tab that is pointed at has no fill`);
+  }
+  return out;
+}
+
 const insets = (shadow: string) => shadow.split('inset').length - 1;
+// a computed shadow's layers: its offsets, and whether it is inset
+const layersOf = (shadow: string) =>
+  shadow.split(/,\s*(?![^(]*\))/).map(l => {
+    const [x = 0, y = 0] = (l.replace(/\w+\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? []).map(Number.parseFloat);
+    return { x, y, inset: l.includes('inset') };
+  });
+// the first number of a computed background-size, which is the fill's width
+const widthOf = (size: string) => Number.parseFloat(size);
 const hexOfPixel = ([r, g, b]: [number, number, number, number]) => hexOf([r, g, b]);
 const THEME = (id: string) => {
   const t = THEMES.find(o => o.id === id);
@@ -139,24 +227,34 @@ for (const [name, settings, id] of [
       assert.ok(contrast(tokens.accentMark, tokens.panel) >= 3, 'and it holds 3:1 on the panel');
     });
     await c.check(
-      `${name}: the switch is a 58 by 32 inset track with the accent for its fill and a raised 28 px disc`,
+      `${name}: the switch is a 58 by 32 inset track filled by the accent, a 28 px disc with the shade only, and a check on it`,
       () => {
         assert.deepStrictEqual([d.switchOn.w, d.switchOn.h], ['58px', '32px']);
         assert.strictEqual(insets(d.switchOn.shadow), WELL, 'the track takes the inset light and shade');
-        assert.strictEqual(
-          insets(d.switchOn.handle.shadow),
-          1,
-          'the disc is lit outwards, with only the faint bevel inside',
+        assert.strictEqual(d.switchOn.handle.shadow, d.knob, "the disc's shadow is --knob-shadow");
+        assert.deepStrictEqual(
+          layersOf(d.knob).map(l => l.inset || l.x <= 0 || l.y <= 0),
+          [false],
+          'one layer, below and to the right, with no light at the top left and no bevel',
         );
-        assert.match(d.switchOn.handle.shadow, /-4px -4px 4px/, 'with the small raised shadow');
-        assert.match(d.switchOn.handle.shadow, /2px 2px 5px/);
         assert.strictEqual(d.switchOn.handle.size, 28);
         assert.strictEqual(hexOfPixel(d.switchOn.handle.fill), tokens.panel, "in the panel's colour");
-        assert.match(d.switchOn.fill.image, /^linear-gradient\(135deg/, 'the fill is the accent fill');
-        assert.strictEqual(d.switchOn.fill.mask, 'none', 'with no check mark in it');
-        assert.strictEqual(d.switchOn.fill.w, '50px', 'inset 4 px from the track');
-        assert.strictEqual(d.switchOn.fill.opacity, '1');
-        assert.strictEqual(d.switchOff.fill.opacity, '0', 'and none when it is off');
+        assert.match(d.switchOn.fill.image, /^linear-gradient\(135deg/, 'the fill is the accent fill, in the track');
+        assert.ok(
+          Math.abs(widthOf(d.switchOn.fill.size) - 50) < 0.1,
+          `inset 4 px, to the track's end (${d.switchOn.fill.size})`,
+        );
+        assert.strictEqual(widthOf(d.switchOff.fill.size), 12, 'and under the disc when it is off');
+        assert.notStrictEqual(d.switchOn.check.mask, 'none', 'the check is drawn, as in every look');
+        assert.strictEqual(d.switchOn.check.opacity, '1');
+        assert.strictEqual(d.switchOff.check.opacity, '0', 'and shown only when it is on');
+        assert.deepStrictEqual(
+          d.switchOn.check.box,
+          d.switchOn.handle.box,
+          "in the disc's box, so it moves and grows with it",
+        );
+        const ratio = contrast(hexOfPixel(d.switchOn.check.colour), tokens.panel);
+        assert.ok(ratio >= 3, `the check reads on the disc at ${ratio.toFixed(2)}:1, which needs 3:1`);
       },
     );
     await c.check(
@@ -169,6 +267,11 @@ for (const [name, settings, id] of [
           await handle(l.page),
           { w: 26, h: 26, round: true },
           'the handle is a disc 26 px across',
+        );
+        assert.deepStrictEqual(
+          await thumbShadows(l.page),
+          ['var(--knob-shadow)'],
+          "and its shadow is the disc's token",
         );
       },
     );
@@ -199,7 +302,7 @@ for (const [name, settings] of [
       assert.notStrictEqual(d.kind, 'raised');
       assert.deepStrictEqual([d.switchOn.w, d.switchOn.h], ['40px', '24px']);
       assert.match(d.switchOn.shadow, /0px 0px 0px 2px inset/, 'the switch has its ring, not the inset shadow');
-      assert.notStrictEqual(d.switchOn.fill.mask, 'none', 'and the check on its handle');
+      assert.notStrictEqual(d.switchOn.check.mask, 'none', 'and the check on its handle');
       assert.strictEqual(d.switchOn.handle.size, 16);
       assert.ok(Number.parseFloat(d.slider.track.w) < Number.parseFloat(d.slider.w), 'the slider is in two halves');
       assert.strictEqual(d.slider.fill.image, 'none');
@@ -207,6 +310,24 @@ for (const [name, settings] of [
       assert.notStrictEqual(hexOfPixel(d.seg.pill.fill), hexOfPixel(d.panel), "and not the panel's colour");
       assert.strictEqual(d.seg.chosen.weight, '600');
     });
+    await c.check(
+      `${name}: the stamp picker's tabs and the Pieces picker's are the flat tabs they were, with no slide`,
+      async () => {
+        const tabs = await flatTabs(l.page);
+        assert.deepStrictEqual(tabs.stamps, {
+          pill: 'none',
+          track: { fill: false, pad: '0px', radius: '0px' },
+          chosen: { fill: true, shadow: false, radius: '12px', weight: '600' },
+          other: { fill: false },
+        });
+        assert.deepStrictEqual(tabs.pieces, {
+          pill: 'none',
+          track: { fill: true, pad: '2px', radius: '12px' },
+          chosen: { fill: true, shadow: true, radius: '10px', weight: '600' },
+          other: { fill: false },
+        });
+      },
+    );
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
     await l.close();

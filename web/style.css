@@ -219,10 +219,9 @@ body:not(.phone) .vitre .board-row.proto > span::after { color: var(--vitre-ink)
 body:not(.phone) .vitre .zoom { color: var(--ink); }   /* the zoom percentage sits on its own pale pill, which a dark panel colour does not darken */
 /* the flyouts' own soft and faint ink is read off the same board; a control that is hovered or lit sits on its own pill and keeps its ink */
 body:not(.phone) .shapepick.vitre button:not(:hover, .on),
-body:not(.phone) .stamp-pick.vitre .sp-tabs button:not(.on),
 body:not(.phone) .drawbar.vitre :is(.db-tool:not(:hover, .on), .sc-dev:not(:hover, .on), .fb-b:not(:hover), .dbs-val),
 body:not(.phone) .tplpick.vitre :is(.tp-h, .tp-t b, .tp-t small, .tp-none),
-body:not(.phone) .piece-pick.vitre :is(.pk-tabs button:not([aria-pressed="true"]), .pk-x:not(:hover), .pk-h, .pk-none, .pk-th, .pk-cell:not(:hover)) { color: var(--vitre-ink); }
+body:not(.phone) .piece-pick.vitre :is(.pk-x:not(:hover), .pk-h, .pk-none, .pk-th, .pk-cell:not(:hover)) { color: var(--vitre-ink); }
 body:not(.phone) .tplpick.vitre .tp-k { color: var(--vitre-ink); opacity: 1; }   /* the caption's accent colour and its .8 opacity fall below 4.5:1 over some boards */
 body:not(.phone) :is(.tplpick, .piece-pick).vitre input::placeholder { color: color-mix(in oklab, var(--ink) 80%, transparent); }   /* --ink, not --vitre-ink: the field keeps its own light fill under a dark panel colour */
 body:not(.phone) .selbar.vitre { --sb-ink: var(--vitre-ink); }
@@ -751,9 +750,7 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 .ws-mid:hover { background: var(--m-ws-mid-hover-bg); }
 .stamp-pick { position: fixed; z-index: 23; width: 340px; padding: 10px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised); --vitre-shadow: var(--raised-shadow, 0 16px 44px rgba(var(--sh), calc(.24 * var(--sh-k)))); box-shadow: none; --vitre-shown: 0; --vitre-fade: .15s; opacity: var(--vitre-shown); pointer-events: none; transform: translateY(6px); transition: opacity var(--vitre-fade), box-shadow var(--vitre-fade), transform .2s cubic-bezier(.2, .8, .3, 1); }
 .stamp-pick.on { --vitre-shown: 1; box-shadow: var(--vitre-shadow); pointer-events: auto; transform: none; }
-.sp-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
-.sp-tabs button { flex: 1; padding: 8px 6px; border: 0; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
-.sp-tabs button.on { background: var(--lit-bg); color: var(--ink); }
+.sp-tabs { margin-bottom: 8px; }
 .sp-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; max-height: calc(100vh - 140px); overflow: hidden auto; }
 .sp-grid button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 16px; corner-shape: var(--corner, squircle); background: none; display: grid; place-items: center; font-size: 28px; line-height: 1; cursor: pointer; }
 .sp-grid button:hover { background: var(--blush); }
@@ -880,14 +877,16 @@ label.set-row { cursor: pointer; }
 .tgl::before { z-index: 1; display: block; background-color: var(--tgl-check); opacity: 0; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M6.5 12.5l3.6 3.6 7.4-8' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 72% 72% no-repeat; transition: translate var(--tgl-dur) var(--tgl-ease), scale var(--tgl-dur) var(--tgl-ease-size), opacity .15s ease; }
 .tgl:checked::before { opacity: 1; }
 /* A raised theme (themes-css.ts sets --surface-kind) sinks the switch into the panel and lets the accent fill its track, so the
-   fill says on, and the handle is a raised disc. ::before is that fill here, in place of the check, and it lifts on hover as the
-   track did. The 28 px disc fills the track's height, so the press draws it in a little instead of larger. */
+   fill says on, and the handle is a raised disc that keeps the check and its slide as every look has them. The track is the
+   switch's own background, so both pseudo-elements stay what they were: the fill is a layer inset by the padding that grows with
+   the handle (1.46 is the fill's 38 px of growth over the handle's 26 px of travel, so its edge stays under the handle's middle
+   until the end), and a wash over the whole track lifts on hover as the track did. The 28 px disc fills the track's height, so
+   the press draws it in a little instead of larger. */
 @container style(--surface-kind: raised) {
-  .tgl { --tgl-w: 58px; --tgl-h: 32px; --_off: var(--_press); --_on: var(--_press); --_base: var(--raised-fill); --_handle: var(--raised-fill); border-radius: 16px; corner-shape: round; box-shadow: var(--inset-shadow); }
-  .tgl:checked { --_base: var(--raised-fill); --_handle: var(--raised-fill); --_lift: 6%; }
+  .tgl { --tgl-w: 58px; --tgl-h: 32px; --_off: var(--_press); --_on: var(--_press); --_handle: var(--raised-fill); --tgl-check: var(--accent-text); --_wash: color-mix(in oklab, transparent, var(--m-tgl-lift) calc(var(--_hover) * var(--_lift))); padding: 4px; border-radius: 16px; corner-shape: round; background: var(--accent-fill) content-box no-repeat, var(--raised-fill); background-size: calc(var(--_x) * 1.4615 + 12px) 100%, auto; box-shadow: var(--inset-shadow), inset 0 0 0 40px var(--_wash); transition: background-size var(--tgl-dur) var(--tgl-ease), box-shadow .2s ease; }
+  .tgl:checked { --_handle: var(--raised-fill); --_lift: 6%; }
   .tgl:not(:disabled):active { --_size: calc(var(--_press) - 3px); }
-  .tgl::after { z-index: 1; box-shadow: var(--raised-shadow-sm); }
-  .tgl::before { z-index: 0; left: 4px; top: 4px; width: calc(var(--tgl-w) - 8px); height: calc(var(--tgl-h) - 8px); border-radius: 12px; corner-shape: round; translate: none; scale: none; mask: none; background: var(--accent-fill); box-shadow: inset 0 0 0 20px color-mix(in oklab, transparent, var(--m-tgl-lift) calc(var(--_hover) * var(--_lift))); transition: opacity .2s ease, box-shadow .2s ease; }
+  .tgl::after { box-shadow: var(--knob-shadow); }
 }
 .tgl:disabled { opacity: .38; cursor: default; }
 label:has(> .tgl:disabled) { cursor: default; }
@@ -1017,7 +1016,7 @@ body:has(#rowMenu.left-of-panel, .left-of-panel.on) .mode-card { visibility: hid
 /* A raised theme sinks the group into the panel and lifts the chosen option out of it as a pill, so the chosen label's colour and
    weight are not the only thing that says which it is. A radius over half the height draws a full round. */
 @container style(--surface-kind: raised) {
-  .seg { --seg-r: 17px; corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  .seg { --seg-r: var(--r-full); corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   .seg::before { corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
   .seg button { corner-shape: round; }
   .seg button.on { color: var(--accent-text); font-weight: 700; }
@@ -2573,13 +2572,13 @@ body.phone .slider { --slider-handle-h: 44px; --slider-track-h: 16px; --slider-g
   .slider { --_th: var(--slider-track-h, 14px); --_hw: var(--slider-handle-w, 13px); --_rest: var(--raised-fill); --_rest-hover: var(--raised-fill); }
   .slider::after { left: 0; width: 100%; border-radius: calc(var(--_th) / 2); corner-shape: round; background-image: none; box-shadow: var(--inset-shadow); }
   .slider::before { z-index: 1; left: 3px; top: calc((var(--_hh) - var(--_th)) / 2 + 3px); width: max(0px, calc(var(--v) - 3px)); height: calc(var(--_th) - 6px); border-radius: calc(var(--_th) / 2 - 3px); corner-shape: round; background: var(--accent-fill); }
-  .slider > input::-webkit-slider-thumb { width: var(--_bw); height: var(--_bw); margin-top: calc((var(--_hh) - var(--_bw)) / 2); border: 0; border-radius: 50%; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); filter: none; scale: calc(1 - .1 * var(--_press, 0)); }
+  .slider > input::-webkit-slider-thumb { width: var(--_bw); height: var(--_bw); margin-top: calc((var(--_hh) - var(--_bw)) / 2); border: 0; border-radius: 50%; background: var(--raised-fill); box-shadow: var(--knob-shadow); filter: none; scale: calc(1 - .1 * var(--_press, 0)); transition: background-color 120ms ease; }
   .slider:not([data-disabled]):hover > input::-webkit-slider-thumb { background: color-mix(in oklab, var(--raised-fill), var(--_lift-to) var(--_lift)); }
   .slider[data-state="mixed"]::after { border-radius: calc(var(--_th) / 2); }
   .slider[data-state="mixed"] > input::-webkit-slider-thumb { background: transparent; box-shadow: none; }
 }
-body.calm .slider::before, body.calm .slider::after { transition: none; }
-@media (prefers-reduced-motion: reduce) { .slider::before, .slider::after { transition: none; } }
+body.calm .slider::before, body.calm .slider::after, body.calm .slider > input::-webkit-slider-thumb { transition: none; }
+@media (prefers-reduced-motion: reduce) { .slider::before, .slider::after, .slider > input::-webkit-slider-thumb { transition: none; } }
 .sbc-top .slider { flex: 1; }
 .sbc-top input[type=number] { width: 54px; padding: 7px 8px; border: 0; border-radius: 9px; background: var(--m-sbc-top-input-bg); font: 700 13px/1 var(--font); color: var(--ink); text-align: right; outline: none; -moz-appearance: textfield; }
 .sbc-top input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
@@ -2852,7 +2851,6 @@ body.myra-calm :is(#goo, .m-pill, #mPill).hopping, body.myra-calm #goo.hopping, 
 .tools button.on:hover,
 .selbar button.on:hover,
 .shapepick button.on:hover,
-.sp-tabs button.on:hover,
 .sc-dev.on:hover,
 .db-tool.on:hover,
 .hub button.on:hover,
@@ -3569,9 +3567,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 .piece-pick[hidden] { display: none; }
 .piece-pick.paused { --vitre-shown: 0; box-shadow: none; pointer-events: none; }
 .piece-pick .pk-head { display: flex; align-items: center; gap: 6px; }
-.piece-pick .pk-tabs { flex: 1; display: flex; gap: 2px; padding: 2px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: color-mix(in oklab, var(--ink-faint) 12%, var(--snow)); }
-.piece-pick .pk-tabs button { flex: 1; padding: 6px 8px; border: 0; border-radius: 10px; corner-shape: var(--corner, squircle); background: none; font: 600 12px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
-.piece-pick .pk-tabs [aria-pressed="true"] { background: var(--m-piece-pick-pk-tabs-bg); color: var(--ink); box-shadow: 0 1px 3px rgba(var(--sh), calc(.18 * var(--sh-k))); }
+.piece-pick .pk-tabs { flex: 1; }
 .piece-pick .pk-title { flex: 1; padding: 0 8px; font: 600 13px/1 var(--font); color: var(--ink); }
 .piece-pick .pk-tabs[hidden], .piece-pick .pk-title[hidden] { display: none; }
 .piece-pick .pk-x { flex: none; width: 30px; height: 30px; border: 0; border-radius: 10px; corner-shape: var(--corner, squircle); background: none; font: 400 20px/1 var(--font); color: var(--ink-soft); cursor: pointer; }
@@ -3604,7 +3600,23 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 .piece-pick .pk-none p { margin: 0 0 10px; }
 .piece-pick .pk-more { padding: 7px 12px; border: 0; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: color-mix(in oklab, var(--ink-faint) 12%, var(--snow)); font: 600 12px/1.2 var(--font); color: var(--ink); cursor: pointer; }
 .piece-pick .pk-more:hover { background: var(--blush); }
-.piece-pick :is(.pk-tabs, .pk-search, .pk-more) { background: var(--m-piece-pick-bg-2); }
+.piece-pick :is(.pk-search, .pk-more) { background: var(--m-piece-pick-bg-2); }
+/* The stamp picker's tabs and the Pieces picker's are the segmented control (seg.ts), so a raised look draws them as every one is
+   drawn and they slide as every one does. The other looks keep the flat tabs they had, with the chosen one on a pill and no slide:
+   the pill the control draws is off, and each tab says what it said. */
+@container not style(--surface-kind: raised) {
+  .seg:is(.sp-tabs, .pk-tabs)::before { display: none; }
+  .seg.sp-tabs { gap: 4px; padding: 0; border-radius: 0; background: none; }
+  .seg.sp-tabs button { flex: 1; padding: 8px 6px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); font: 600 12px/1 var(--font); color: var(--ink-soft); transition: none; }
+  .seg.sp-tabs button:not(.on):not(:disabled):hover { background: none; }
+  .seg.sp-tabs button.on { background: var(--lit-bg); color: var(--ink); }
+  .seg.sp-tabs button.on:hover { background: var(--lit-hover-bg); }
+  .seg.pk-tabs { gap: 2px; padding: 2px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--m-piece-pick-bg-2); }
+  .seg.pk-tabs button { flex: 1; padding: 6px 8px; border-radius: 10px; corner-shape: var(--corner, squircle); font: 600 12px/1 var(--font); color: var(--ink-soft); transition: none; }
+  .seg.pk-tabs button:not(.on):not(:disabled):hover { background: none; }
+  .seg.pk-tabs button.on { background: var(--m-piece-pick-pk-tabs-bg); color: var(--ink); box-shadow: 0 1px 3px rgba(var(--sh), calc(.18 * var(--sh-k))); }
+  body:not(.phone) :is(.stamp-pick, .piece-pick).vitre :is(.sp-tabs, .pk-tabs) button:not(.on) { color: var(--vitre-ink); }
+}
 
 /* ---------- an empty screen's hint: one size on screen at any zoom, centred in the screen ---------- */
 .screen-hints { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
@@ -3657,7 +3669,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
      and its popover lists and the board font's list keep their dark wash in the dark looks (#853), so they are lifted in the light
      ones only */
   .board-row.on, .selbar button.on:not(.sb-txt, .sb-sizes button, .sb-style button, .sb-sizelist button, .sb-cases button),
-  .shapepick button.on, .sp-tabs button.on, .sc-dev.on, .db-tool.on, .hub button.on, .selbar .sb-ic.on,
+  .shapepick button.on, .sc-dev.on, .db-tool.on, .hub button.on, .selbar .sb-ic.on,
   .dt-b.on, .dp-row.on:not(.board-font .dp-row), .dp-ic.on, .cr-choice, .clash-mark, .selbar [data-sb="hidename"].on, .selbar [data-sb="hidehex"].on, .np-row.on,
   #mcHist.on, .tag-pop button.on, .pc-menu button.on,
   body:not(.dark) .sb-popw.open > .sb-poptrig, body:not(.dark) .sb-sizelist button.on, body:not(.dark) .sb-cases button.on,
