@@ -1,10 +1,10 @@
 // Linking a project to GitHub works every time (#1064). Create on GitHub uses the repo GitHub made before it failed to
 // answer, through GraphQL or REST, and an empty repo of the account's that already has the name; it says a name is taken
-// when that repo has files, and says GitHub isn't answering, never GitHub's own words, when it can't be reached. Use one
-// already on GitHub lists the account's repos and makes an empty one origin, joins one with a README to a folder with
-// commits and to one with none, so the README is there and a push lands, and refuses, changing nothing in the folder down
-// to its .git, a repo whose files would land on the folder's, one holding a Fenmyr project, and a folder with changes
-// staged. A public one is asked about first. gh is a stand-in, and GitHub bare repos on this machine.
+// when that repo has files, says GitHub isn't answering when it can't be reached, and never shows GitHub's own words.
+// Use one already on GitHub lists the account's repos and makes an empty one origin, joins one with a README to a folder
+// with commits and to one with none, so the README is there and a push lands, and refuses, changing nothing in the folder
+// down to its .git, a repo whose files would land on the folder's, one holding a Fenmyr project, and a folder with
+// changes staged. A public one is asked about first. gh is a stand-in, and GitHub bare repos on this machine.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -207,6 +207,21 @@ try {
     assert.doesNotMatch(await screen(), /GraphQL|Name already exists/, 'not GitHub’s own words');
     assert.strictEqual(origin(PROJECTS.fullTaken), '', 'and nothing is set');
     assert.strictEqual(githubOf('fullTaken'), undefined);
+  });
+
+  await c.check('GitHub refusing for another reason is told in plain words, never GitHub’s own', async () => {
+    githubFails(bin, '403', null);
+    await create('down', 'down');
+    assert.match(
+      await screen(),
+      /GitHub didn’t accept the sign-in for ann\. Sign in again in Settings → Connections → Git and GitHub\./,
+    );
+    githubFails(bin, '422', null);
+    await press('createGitHub');
+    assert.match(await screen(), /GitHub didn’t make the repo\. Try again, or choose another name\./);
+    assert.doesNotMatch(shown.join('\n'), /HTTP|Server Error/);
+    assert.strictEqual(origin(PROJECTS.down), '', 'and nothing is set');
+    githubFails(bin, null, null);
   });
 
   await c.check('GitHub down for GraphQL and REST says so after looking again, with nothing set', async () => {
