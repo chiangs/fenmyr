@@ -148,31 +148,34 @@ for (const [name, layout, pick] of [
     for (const h of [900, 560])
       for (const folded of [false, true]) {
         const where = `${name}, ${h}px tall, Board colours ${folded ? 'folded' : 'open'}`;
-        await c.check(`${where}: no panel is cut off, and a column that has to scroll draws no bar it could not be dragged by`, async () => {
-          await size(h);
-          await fold(folded);
-          for (const col of ['side', 'sideR']) {
-            const s = await seen(page, col);
-            assert.ok(s.boxBottom >= s.vh, `#${col} runs to the bottom of the window: ${s.boxBottom} of ${s.vh}`);
-            assert.ok(
-              s.last.bottom <= s.vh,
-              `#${col}: the last panel (${s.panels.at(-1)}) ends in the window: ${s.last.bottom} of ${s.vh}`,
-            );
-            assert.ok(
-              s.last.bottom + s.last.shade <= s.box.bottom,
-              `#${col}: and so does its shade: ${s.last.bottom} and ${s.last.shade} of ${s.box.bottom}`,
-            );
-            assert.ok(s.first.top >= 0, `#${col}: the first panel starts in the window: ${s.first.top}`);
-            assert.ok(
-              s.first.top - s.first.shade >= s.box.top,
-              `#${col}: with its light: ${s.first.top} less ${s.first.shade}`,
-            );
-            if (s.scrolls) {
-              // the column lets a press through to the board, so a bar on it could not be dragged: it scrolls by the wheel
-              assert.strictEqual(s.bar, 'none', `#${col} scrolls with no bar`);
-            } else assert.ok(s.fits, `#${col} has nothing to scroll, so every panel is in the window`);
-          }
-        });
+        await c.check(
+          `${where}: no panel is cut off, and a column that has to scroll draws no bar it could not be dragged by`,
+          async () => {
+            await size(h);
+            await fold(folded);
+            for (const col of ['side', 'sideR']) {
+              const s = await seen(page, col);
+              assert.ok(s.boxBottom >= s.vh, `#${col} runs to the bottom of the window: ${s.boxBottom} of ${s.vh}`);
+              assert.ok(
+                s.last.bottom <= s.vh,
+                `#${col}: the last panel (${s.panels.at(-1)}) ends in the window: ${s.last.bottom} of ${s.vh}`,
+              );
+              assert.ok(
+                s.last.bottom + s.last.shade <= s.box.bottom,
+                `#${col}: and so does its shade: ${s.last.bottom} and ${s.last.shade} of ${s.box.bottom}`,
+              );
+              assert.ok(s.first.top >= 0, `#${col}: the first panel starts in the window: ${s.first.top}`);
+              assert.ok(
+                s.first.top - s.first.shade >= s.box.top,
+                `#${col}: with its light: ${s.first.top} less ${s.first.shade}`,
+              );
+              if (s.scrolls) {
+                // the column lets a press through to the board, so a bar on it could not be dragged: it scrolls by the wheel
+                assert.strictEqual(s.bar, 'none', `#${col} scrolls with no bar`);
+              } else assert.ok(s.fits, `#${col} has nothing to scroll, so every panel is in the window`);
+            }
+          },
+        );
 
         await c.check(
           `${where}: the hints are the last thing in the left column, a gap under its last panel`,

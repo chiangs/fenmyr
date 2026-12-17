@@ -68,15 +68,7 @@ for (const look of LOOKS) {
         await still(page);
         const colours = await scrollColours(page);
         const names = [...seen.keys()];
-        for (const want of [
-          '#trayList',
-          '#layers',
-          '.set-body',
-          '#mcList',
-          '.slash-menu',
-          '.tp-list',
-          '#home',
-        ])
+        for (const want of ['#trayList', '#layers', '.set-body', '#mcList', '.slash-menu', '.tp-list', '#home'])
           assert.ok(
             names.some(n => n.includes(want)),
             `${want} was looked at (${names.join(' ')})`,
