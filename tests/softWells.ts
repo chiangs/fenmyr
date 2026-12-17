@@ -114,8 +114,8 @@ for (const [name, settings, id] of [
       assert.strictEqual(insets(d.tray.shadow), 2);
       assert.strictEqual(d.tray.radius, '24px');
       assert.strictEqual(d.tray.padding, '10px');
-      assert.strictEqual(insets(d.item.shadow), 0, 'the row is lit outwards');
-      assert.match(d.item.shadow, /4px 4px 9px/);
+      assert.strictEqual(insets(d.item.shadow), 1, 'the row is lit outwards, with only the faint bevel inside');
+      assert.match(d.item.shadow, /2px 2px 5px/);
       assert.strictEqual(d.item.height, 38);
       assert.strictEqual(d.item.radius, '14px');
       assert.strictEqual(hex(d.item.bg), tokens.panel, "in the panel's colour");

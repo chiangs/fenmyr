@@ -125,6 +125,20 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'color-mix(in oklab, var(--accent-soft) 32%, var(--ink))',
     'color-mix(in oklab, var(--blush) 68%, var(--accent-tint))',
   ],
+  // what a raised surface is lit and shaded with, stronger than the pair a well is pressed in with (--raise-hi and --raise-lo,
+  // below): the light is as near white as the board leaves room for, and the shade deep enough to hold the edge, where a surface
+  // at the board's own colour has nothing else to tell it from the board
+  '--lift-hi': [
+    'oklch(from var(--board) calc(l + .07) calc(c * .6) h)',
+    'oklch(from var(--board) calc(l + .07) calc(c * 1.1) h)',
+  ],
+  '--lift-lo': [
+    'oklch(from var(--board) calc(l - .22) calc(c * 2) h)',
+    'oklch(from var(--board) calc(l - .17) calc(c * .6) h)',
+  ],
+  // the shade's wide, soft layer, which lets the board through, and the light along the inside of a top left edge, a faint bevel
+  '--lift-lo-soft': 'color-mix(in oklab, var(--lift-lo) 75%, transparent)',
+  '--lift-rim': 'color-mix(in oklab, var(--lift-hi) 60%, transparent)',
   '--link-line': [
     'color-mix(in oklch, var(--accent-text) 44%, var(--accent-wash))',
     'color-mix(in oklab, var(--ink-soft) 44%, var(--pink-deep))',

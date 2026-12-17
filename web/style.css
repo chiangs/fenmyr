@@ -1866,9 +1866,10 @@ body.phone .dock .selbar .sb-popw.open > .sb-pop { position: fixed; left: 50%; r
   width: max-content; min-width: 100%; max-width: calc(100vw - 24px); justify-content: center; }
 /* one inside ··· is placed in the ··· menu, whose translate makes it the box for fixed dropdowns: it sits on the menu */
 body.phone .dock .selbar .sb-morebody .sb-popw.open > .sb-pop { bottom: 0; }
-/* the left column scrolls, and scrolling clips shadows into hard edges: give it 20px of invisible room on every side
-   (and pull it out by the same amount) so the panels sit exactly where they did and their shadows fade out softly */
-.side { left: -6px; top: -6px; bottom: -6px; width: calc(var(--side) + 40px); padding: 20px; scroll-padding: 20px; }
+/* a column scrolls, and scrolling clips shadows into hard edges: it keeps --room of invisible space on every side, more than the
+   widest shadow reaches (tests/shadowRoom.ts reads the shadow and holds it to this), and the margin pulls the box out by what the
+   room adds to the 20 px it was built with, so the panels sit exactly where they did and their shadows fade out softly */
+.side { --room: 32px; left: -6px; top: -6px; bottom: -6px; width: calc(var(--side) + 2 * var(--room)); padding: var(--room); scroll-padding: var(--room); margin: calc(20px - var(--room)); }
 html.native .side { top: 18px; }
 @media (max-height: 760px) { .side { bottom: -4px; } }
 
@@ -3774,7 +3775,8 @@ body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
    has no class, is how cards have always been drawn. Clear and Lantern never get the class. A picture of the board (body.exporting)
    is always drawn Flat, so none of these reach it. A card being dragged keeps its lift. */
 body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled:not(.dragging) > .card-paper {
-  box-shadow: var(--card-edge, 0 0 0 0 transparent), -6px -6px 14px var(--raise-hi), 7px 8px 16px var(--raise-lo);
+  box-shadow: var(--card-edge, 0 0 0 0 transparent), -7px -7px 11px var(--lift-hi), -1px -1px 2px var(--lift-hi), 1px 1px 4px var(--lift-lo),
+    5px 6px 15px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
 }
 /* Grey: the paper is the panel's colour and its words are the panel's, which the card's own colour variables are put back to */
 body.cards-grey:not(.exporting) .card.styled {

@@ -1,7 +1,7 @@
 // Every theme has a Panels choice in Settings, Appearance, Look: its own surface (Raised for Default, Midsummer, Polar Night and
 // Fog, Solid for Clear and Lantern) or Glass, which lets the board show through, blurred. The toolbar is read as it paints: its
 // blur layer (::before) has a backdrop filter only while it is glass, its fill layer (::after) is opaque only while it is
-// solid, and a raised one has two shadows lit from the top left. The choice is one saved setting, and an older Solid panels
+// solid, and a raised one has shadows lit from the top left. The choice is one saved setting, and an older Solid panels
 // setting that was off loads as Glass.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
@@ -78,10 +78,10 @@ await c.check('Default light offers Raised and Glass, with Raised chosen, and dr
     assert.deepStrictEqual(await words(page), ['Raised', 'Glass'], 'with Raised and Glass to choose');
     assert.deepStrictEqual(await chosen(page), ['Raised'], 'Raised is chosen');
     const { offsets, blur } = await toolbar(page);
-    assert.strictEqual(offsets.length, 2, 'the toolbar has two shadows');
-    const [[lightX = 0, lightY = 0] = [], [shadeX = 0, shadeY = 0] = []] = offsets;
+    assert.strictEqual(offsets.length, 5, 'the toolbar has five shadows: two lights, two shades and a bevel');
+    const [[lightX = 0, lightY = 0] = [], , [shadeX = 0, shadeY = 0] = []] = offsets;
     assert.ok(lightX < 0 && lightY < 0, `the first falls from the top left (${lightX} ${lightY})`);
-    assert.ok(shadeX > 0 && shadeY > 0, `and the second to the bottom right (${shadeX} ${shadeY})`);
+    assert.ok(shadeX > 0 && shadeY > 0, `and the third to the bottom right (${shadeX} ${shadeY})`);
     assert.strictEqual(blur, 'none', 'nothing is blurred behind it');
     assert.strictEqual((await saved(page)).glassPanels, false, 'and the setting is off');
     assert.deepStrictEqual(l.errors, [], 'no page errors');
@@ -105,7 +105,7 @@ await c.check('Glass gives Default light the toolbar it had before it was raised
 
     await pick(page, 'own');
     assert.deepStrictEqual(await chosen(page), ['Raised'], 'Raised brings it back');
-    assert.strictEqual((await toolbar(page)).offsets.length, 2, 'and the two shadows with it');
+    assert.strictEqual((await toolbar(page)).offsets.length, 5, 'and its five shadows with it');
     assert.strictEqual((await saved(page)).glassPanels, false, 'and that is kept');
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {

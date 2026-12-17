@@ -141,9 +141,13 @@ for (const [name, settings, id] of [
       () => {
         assert.deepStrictEqual([d.switchOn.w, d.switchOn.h], ['58px', '32px']);
         assert.strictEqual(insets(d.switchOn.shadow), 2, 'the track takes the inset light and shade');
-        assert.strictEqual(insets(d.switchOn.handle.shadow), 0, 'the disc is lit outwards');
-        assert.match(d.switchOn.handle.shadow, /-3px -3px 7px/, 'with the small raised shadow');
-        assert.match(d.switchOn.handle.shadow, /4px 4px 9px/);
+        assert.strictEqual(
+          insets(d.switchOn.handle.shadow),
+          1,
+          'the disc is lit outwards, with only the faint bevel inside',
+        );
+        assert.match(d.switchOn.handle.shadow, /-4px -4px 4px/, 'with the small raised shadow');
+        assert.match(d.switchOn.handle.shadow, /2px 2px 5px/);
         assert.strictEqual(d.switchOn.handle.size, 28);
         assert.strictEqual(hexOfPixel(d.switchOn.handle.fill), tokens.panel, "in the panel's colour");
         assert.match(d.switchOn.fill.image, /^linear-gradient\(135deg/, 'the fill is the accent fill');
@@ -168,8 +172,8 @@ for (const [name, settings, id] of [
     );
     await c.check(`${name}: the segmented control is an inset track with the chosen option raised out of it`, () => {
       assert.strictEqual(insets(d.seg.shadow), 2);
-      assert.strictEqual(insets(d.seg.pill.shadow), 0);
-      assert.match(d.seg.pill.shadow, /-3px -3px 7px/);
+      assert.strictEqual(insets(d.seg.pill.shadow), 1, 'the bevel');
+      assert.match(d.seg.pill.shadow, /-4px -4px 4px/);
       assert.strictEqual(hexOfPixel(d.seg.pill.fill), tokens.panel, "in the panel's colour");
       assert.strictEqual(hexOfPixel(d.accentText), tokens.accentText, 'the chosen label is the accent text');
       assert.deepStrictEqual(d.seg.chosen, { colour: d.accentText, weight: '700' });

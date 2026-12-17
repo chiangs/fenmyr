@@ -158,8 +158,8 @@ const lum = ([r, g, b]: Rgba) => {
   const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 };
-export const LIGHT: [number, number, number] = [-6, -6, 14];
-const SHADE: [number, number, number] = [7, 8, 16];
+export const LIGHT: [number, number, number] = [-7, -7, 11];
+const SHADE: [number, number, number] = [1, 1, 4];
 
 // the lit side is lighter than the shade, and each is drawn at the card's own offsets, in a raised look
 export const lifted = (l: Look, why: string) => {

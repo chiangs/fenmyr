@@ -43,13 +43,13 @@ const themeNamed = (id: string) => {
   return t;
 };
 // the light or the shade of a raised surface for a board colour, written the way derived.ts writes it for the theme's mode
-const expression = (name: '--raise-hi' | '--raise-lo', mode: 'light' | 'dark', board: string) => {
+const expression = (name: '--lift-hi' | '--lift-lo', mode: 'light' | 'dark', board: string) => {
   const e = DERIVED[name];
   assert(Array.isArray(e), `${name} has a light and a dark expression`);
   return (mode === 'dark' ? e[1] : e[0]).replace('var(--board)', board);
 };
 
-// the toolbar's two shadows as the page draws them, the light first, and the tokens the page was given, each as a pixel
+// the toolbar's shadows as the page draws them, the light first, and the tokens the page was given, each as a pixel
 const read_ = async (page: Page, expect: Record<string, string>) => {
   await still(page);
   return page.evaluate(
@@ -98,10 +98,10 @@ for (const look of LOOKS) {
       edge: tokens.fieldEdge,
       butter: tokens.cards.butter?.dot ?? '',
       mint: tokens.cards.mint?.dot ?? '',
-      hi: expression('--raise-hi', mode, tokens.bg),
-      lo: expression('--raise-lo', mode, tokens.bg),
-      ownHi: expression('--raise-hi', mode, theme.tokens.bg),
-      ownLo: expression('--raise-lo', mode, theme.tokens.bg),
+      hi: expression('--lift-hi', mode, tokens.bg),
+      lo: expression('--lift-lo', mode, tokens.bg),
+      ownHi: expression('--lift-hi', mode, theme.tokens.bg),
+      ownLo: expression('--lift-lo', mode, theme.tokens.bg),
     });
     await c.check(`${look.name}: the theme's surface is still raised, on the scheme's board and panel`, () => {
       assert.strictEqual(got.kind, 'raised');
@@ -110,9 +110,11 @@ for (const look of LOOKS) {
       assert.deepStrictEqual(got.fill, got.expected.panel, 'the toolbar is filled with the panel, opaque');
     });
     await c.check(`${look.name}: the light and the shade come from the scheme's board, not the theme's`, () => {
+      // the light, a tight edge of it, the shade close in, its wide soft layer, and the bevel: the light and the shade are the
+      // first and the third
       assert.deepStrictEqual(
-        got.shadows,
-        [got.expected.hi, got.expected.lo],
+        [got.shadows[0], got.shadows[1], got.shadows[2]],
+        [got.expected.hi, got.expected.hi, got.expected.lo],
         'the toolbar is lit from the scheme board',
       );
       assert.notDeepStrictEqual(got.expected.hi, got.expected.ownHi, 'which is not the light the theme draws');

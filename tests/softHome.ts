@@ -76,8 +76,12 @@ for (const [name, settings] of [
       for (const b of [d.back, d.zip]) {
         assert.strictEqual(b.border, '0px');
         assert.deepStrictEqual(b.bg, d.panel);
-        assert.match(b.shadow, /4px 4px 9px/, 'lit like the + Project pills');
-        assert.ok(!b.shadow.includes('inset'), 'raised, not pressed in');
+        assert.match(b.shadow, /2px 2px 5px/, 'lit like the + Project pills');
+        assert.strictEqual(
+          b.shadow.split('inset').length - 1,
+          1,
+          'raised, with only the faint bevel inside, not pressed in',
+        );
       }
     });
     assert.deepStrictEqual(l.errors, [], 'no page errors');

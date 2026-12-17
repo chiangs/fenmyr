@@ -41,13 +41,29 @@ const SOLID_GLASS = [
   '--vitre-see-2: none',
 ];
 
+// A panel's shadow, then a chip's: the light, a tight edge of it, the shade close in and its wide soft layer, and the faint bevel on
+// the inside. Each is fitted to a reference's profile, and tests/shadowRoom.ts holds the room the columns keep to the widest reach.
+const PANEL_SHADOW = [
+  '-10px -10px 16px var(--lift-hi)',
+  '-1px -1px 3px var(--lift-hi)',
+  '1px 1px 6px var(--lift-lo)',
+  '8px 8px 21px var(--lift-lo-soft)',
+  'inset 1px 1px 1px var(--lift-rim)',
+];
+const CHIP_SHADOW = [
+  '-4px -4px 4px var(--lift-hi)',
+  '-1px -1px 2px var(--lift-hi)',
+  '2px 2px 5px var(--lift-lo)',
+  'inset 1px 1px 1px var(--lift-rim)',
+];
+
 // A raised theme's surfaces are opaque, in the panel colour (--panel is the one a person chose, --surface the theme's), lit
-// from the top left: --raise-hi and --raise-lo are the light and the shade (derived.ts). style.css reads these three with each
+// from the top left: --lift-hi and --lift-lo are the light and the shade (derived.ts). style.css reads the shadows with each
 // surface's own look as the fallback. Every other theme sets them to `initial`, so that fallback is what it draws and no
 // other theme's block can leak into it.
-// A control that sinks into the panel (a switch's track, a slider's, a tab bar's) takes --inset-shadow, the same light and shade
-// turned inwards, and one that shows a state fills with --accent-fill: the accent, then its own shade that holds 3:1 on the panel
-// (--accent-mark, derive.ts), so the state is never told by raised against pressed alone.
+// A control that sinks into the panel (a switch's track, a slider's, a tab bar's) takes --inset-shadow, a gentler light and shade
+// (--raise-hi and --raise-lo, derived.ts) turned inwards, and one that shows a state fills with --accent-fill: the accent, then its
+// own shade that holds 3:1 on the panel (--accent-mark, derive.ts), so the state is never told by raised against pressed alone.
 // A main action (and a chosen control that has to stand out) fills from the accent's glow, the accent mixed toward white as far as
 // its label allows (--accent-glow, derive.ts), to the accent, and lifts on a shade of the accent's own colour (--accent-shadow,
 // derivedModes.ts), with the label in --on-accent. Its hover darkens both ends by --accent-dim, the share of black the label still
@@ -55,14 +71,14 @@ const SOLID_GLASS = [
 // takes --lit-bg from --raised-fill), and under the pointer it moves toward --lit-away, away from its accent-coloured label.
 // The roles read these through derived.ts, which keeps today's colours for the fallback.
 const RAISED = [
-  '--raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo)',
-  '--raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo)',
+  `--raised-shadow: ${PANEL_SHADOW.join(', ')}`,
+  `--raised-shadow-sm: ${CHIP_SHADOW.join(', ')}`,
   '--raised-fill: var(--panel, var(--surface))',
   '--inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi)',
   '--accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark))',
   '--action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep)',
   '--action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))',
-  '--action-lift: -4px -4px 10px var(--raise-hi), 5px 7px 16px var(--accent-shadow)',
+  '--action-lift: -4px -4px 6px var(--lift-hi), -1px -1px 2px var(--lift-hi), 3px 4px 9px var(--accent-shadow)',
   '--action-label: var(--on-accent)',
   '--lit-hover: color-mix(in oklab, var(--raised-fill) 60%, var(--lit-away))',
 ];

@@ -87,7 +87,7 @@ await c.check('Raised lifts the card off the board in its own colour, in light a
         const paper = document.querySelector('#cards [data-id="im"] > .card-paper');
         return paper ? getComputedStyle(paper).boxShadow : '';
       });
-      assert.ok(!picture.includes('-6px -6px 14px'), `${mode}: a picture is left as it was`);
+      assert.ok(!picture.includes('-7px -7px 11px'), `${mode}: a picture is left as it was`);
       assert.deepStrictEqual(l.errors, [], 'no page errors');
     } finally {
       await l.close();
@@ -267,7 +267,7 @@ await c.check('a picture of the board draws Flat whatever is chosen, and the sty
       const during = await page.evaluate(() => JSON.parse(document.body.dataset.exportLook ?? 'null'));
       assert.strictEqual(during.exporting, true, `${style}: the picture is taken while exporting`);
       assert.ok(
-        !during.shadow.includes('-6px -6px 14px'),
+        !during.shadow.includes('-7px -7px 11px'),
         `${style}: no raised light in the picture (${during.shadow})`,
       );
       same(during.fill, wanted.cardColour, `${style}: the card is in its own colour in the picture`);

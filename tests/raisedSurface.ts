@@ -80,11 +80,17 @@ const open = async (settings: Record<string, unknown>, board: Board = plain) => 
 };
 // the light and then the shade, one each side of the board's colour
 const litFrom = (shadows: Awaited<ReturnType<typeof toolbar>>['shadows'], board: Pixel, why: string) => {
-  assert.strictEqual(shadows.length, 2, `${why}: two shadows`);
-  const [hi, lo] = shadows;
-  assert.ok(hi && lo, `${why}: both are there`);
-  assert.deepStrictEqual(hi.size, '-8px -8px 18px 0px', `${why}: the light falls from the top left`);
-  assert.deepStrictEqual(lo.size, '9px 10px 22px 0px', `${why}: the shade falls to the bottom right`);
+  assert.deepStrictEqual(
+    shadows.map(s => s.size),
+    ['-10px -10px 16px 0px', '-1px -1px 3px 0px', '1px 1px 6px 0px', '8px 8px 21px 0px', '1px 1px 1px 0px inset'],
+    `${why}: the light falls from the top left, the shade to the bottom right, and a faint bevel lines the edge`,
+  );
+  const [hi, , lo, soft, rim] = shadows;
+  assert.ok(hi && lo && soft && rim, `${why}: all of them are there`);
+  assert.ok(
+    (soft.colour[3] ?? 1) < 1 && (rim.colour[3] ?? 1) < 1,
+    `${why}: the wide shade and the bevel let the panel through`,
+  );
   assert.notDeepStrictEqual(hi.colour, board, `${why}: the light is not the board's colour`);
   assert.notDeepStrictEqual(lo.colour, board, `${why}: nor is the shade`);
   assert.ok(lightness(hi.colour) > lightness(board), `${why}: the light is lighter than the board`);
