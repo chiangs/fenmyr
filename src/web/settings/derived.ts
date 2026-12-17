@@ -126,21 +126,23 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'color-mix(in oklab, var(--blush) 68%, var(--accent-tint))',
   ],
   // what a raised surface is lit and shaded with, stronger than the pair a well is pressed in with (--sink-hi and --sink-lo,
-  // below). The light is the board's own colour lit, not white: its hue, and a chroma that grows with the board's (its square
-  // root, so a board that is nearly grey still takes a faint tint, and a grey one stays grey), held at a lightness that is
-  // about 16 to 20 grey levels above the board. The shade is deep enough to hold the edge, where a surface at the board's own
-  // colour has nothing else to tell it from the board
+  // below). The light is the board's own colour lit, not white: its hue, and a chroma that grows with the board's. A light look
+  // takes its square root, so a board that is nearly grey still takes a faint tint and a grey one stays grey, and holds the
+  // light about 16 to 20 grey levels above the board. A dark look turns the balance round, as the dark references do: its shade
+  // can only reach black, so the shade carries the edge and the light is a faint lift of the board with a fifth more of its
+  // colour. Any more, or any more colour, is not light but a halo, and on a brown board an orange one. A dark look has no bevel
+  // either, since the references have none and on a card's pastel it would show as an outline in the shade's colour
   '--lift-hi': [
     'oklch(from var(--board) calc(l + .07) calc(sqrt(c) * .22) h)',
-    'oklch(from var(--board) calc(l + .075) calc(sqrt(c) * .26) h)',
+    'oklch(from var(--board) calc(l + .04) calc(c * 1.2) h)',
   ],
   '--lift-lo': [
     'oklch(from var(--board) calc(l - .22) calc(c * 2) h)',
-    'oklch(from var(--board) calc(l - .17) calc(c * .6) h)',
+    'oklch(from var(--board) calc(l - .14) calc(c * .5) h)',
   ],
   // the shade's wide, soft layer, which lets the board through, and the light along the inside of a top left edge, a faint bevel
   '--lift-lo-soft': 'color-mix(in oklab, var(--lift-lo) 75%, transparent)',
-  '--lift-rim': 'color-mix(in oklab, var(--lift-hi) 60%, transparent)',
+  '--lift-rim': ['color-mix(in oklab, var(--lift-hi) 60%, transparent)', 'transparent'],
   '--link-line': [
     'color-mix(in oklch, var(--accent-text) 44%, var(--accent-wash))',
     'color-mix(in oklab, var(--ink-soft) 44%, var(--pink-deep))',

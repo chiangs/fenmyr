@@ -1512,8 +1512,9 @@ body.dark {
   --hub-shadow: color-mix(in oklab, var(--ink-soft) 44%, var(--pink-deep));
   --ico-tint: color-mix(in oklab, var(--pink-deep) 48%, var(--accent-soft));
   --lf-shadow-2: color-mix(in oklab, var(--blush) 68%, var(--accent-tint));
-  --lift-hi: oklch(from var(--board) calc(l + .075) calc(sqrt(c) * .26) h);
-  --lift-lo: oklch(from var(--board) calc(l - .17) calc(c * .6) h);
+  --lift-hi: oklch(from var(--board) calc(l + .04) calc(c * 1.2) h);
+  --lift-lo: oklch(from var(--board) calc(l - .14) calc(c * .5) h);
+  --lift-rim: transparent;
   --link-line: color-mix(in oklab, var(--ink-soft) 44%, var(--pink-deep));
   --mic-bg: color-mix(in oklab, var(--snow) 80%, var(--accent-wash));
   --mint: color-mix(in oklab, var(--snow) 80%, var(--ok));

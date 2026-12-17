@@ -1,10 +1,13 @@
-// The raised look's light is the board's own colour lit, not white, and its wells are deep (#1041). The light, the bevel and the
-// light inside a well take the board's hue and more of its colour than the board has, so a dark look's lit edge is a warm brown or
-// a navy and not a grey haze, while the lit edge stays 14 to 24 grey levels above the board. A well's shade just inside its top
-// left edge is far enough below the panel, and its light at the bottom right above it, to read as deep, measured from the pixels
-// the page paints; a dark look washes the whole inside a little darker, and a light one does not, since the row that is pointed
-// at is filled a step below the panel and a darker inside would leave it nothing to show against. Fog and Default (light), and
-// Default and Polar Night (dark) are the looks it opens; Clear keeps what it had (tests/softWells.ts).
+// The raised look's light is the board's own colour lit, not white, and its wells are deep (#1041). In a light look the light, the
+// bevel and the light inside a well take the board's hue and more of its colour than the board has, and the lit edge stays 14 to 24
+// grey levels above the board. A dark look turns the balance the other way, as the references for it do: its shade can only reach
+// black, so the shade carries the edge and the light is a faint lift of the board in its own hue, a few grey levels above it, with
+// no bevel, since a brighter or more coloured light paints a halo (an orange one round a brown board). That is read from the
+// pixels the page paints round the toolbar, because a token says nothing of how the layers add up. A well's shade just inside its
+// top left edge is far enough below the panel, and its light at the bottom right above it, to read as deep, measured the same
+// way; a dark look washes the whole inside a little darker, and a light one does not, since the row that is pointed at is filled a
+// step below the panel and a darker inside would leave it nothing to show against. Fog and Default (light), and Default and Polar
+// Night (dark) are the looks it opens; Clear keeps what it had (tests/softWells.ts).
 import assert from 'node:assert';
 import { hexOf, oklchOf, type Rgb } from '../src/web/ui/color.ts';
 import { checks } from './support/checks.ts';
@@ -23,6 +26,13 @@ const LOOKS = [
 // wells they were 26 and 9 in a light look and 14 and 5 in a dark one
 const SHADE = 28;
 const LIGHT = 3;
+// in a dark look, how far above the board the light may be just outside the toolbar's top left edge, in grey levels, how far
+// below it the shade has to be at the bottom right, and how many times the light the shade is at least. The references have the
+// shade about twice the light and the light 7 to 9 levels; the recipe before the dark one was refitted lit the edge by 15 or
+// more and shaded it by about 1.4 times that, so a halo was a stronger light than any of these allows
+const DARK_SHADE_OVER_LIGHT = 1.5;
+const DARK_LIGHT = { min: 3, max: 12 };
+const DARK_SHADE = 15;
 // a colour with less chroma than this has no hue worth comparing
 const GREY = 0.008;
 
@@ -56,17 +66,25 @@ for (const l of LOOKS) {
     const board = oklchOf(hexOf(rgb('--board')));
 
     await c.check(
-      `${l.name}: the light is the board's colour lit, not white, and stays 14 to 24 grey levels above it`,
+      `${l.name}: the light is the board's colour lit, not white, and ${l.dark ? 'faint' : 'strong'}`,
       () => {
         const [lightness, chroma, hue] = oklchOf(hexOf(rgb('--lift-hi')));
         const lit = grey(rgb('--lift-hi')) - grey(rgb('--board'));
-        assert.ok(lit >= 14 && lit <= 24, `the lit edge is ${lit.toFixed(1)} grey levels above the board`);
+        if (l.dark) assert.ok(lit >= 4 && lit <= 12, `the light is ${lit.toFixed(1)} grey levels above the board`);
+        else assert.ok(lit >= 14 && lit <= 24, `the lit edge is ${lit.toFixed(1)} grey levels above the board`);
         assert.ok(lightness > board[0] + 0.03, 'lighter than the board');
         if (board[1] >= GREY) {
-          assert.ok(
-            chroma >= board[1] * 1.4,
-            `chroma ${chroma.toFixed(3)} is more of the board's ${board[1].toFixed(3)}`,
-          );
+          // a dark light has the board's colour and a fifth more, not the several times more that paints a coloured glow
+          if (l.dark)
+            assert.ok(
+              chroma >= board[1] && chroma <= board[1] * 1.5,
+              `chroma ${chroma.toFixed(3)} against the board's ${board[1].toFixed(3)}`,
+            );
+          else
+            assert.ok(
+              chroma >= board[1] * 1.4,
+              `chroma ${chroma.toFixed(3)} is more of the board's ${board[1].toFixed(3)}`,
+            );
           // a light edge clips at white and drifts toward yellow, so only a dark look keeps the hue
           if (l.dark)
             assert.ok(turn(hue, board[2]) < 0.35, `hue ${hue.toFixed(2)} against the board's ${board[2].toFixed(2)}`);
@@ -74,17 +92,50 @@ for (const l of LOOKS) {
       },
     );
 
-    await c.check(`${l.name}: the bevel and the light inside a well take the colour of the light`, () => {
-      const hi = oklchOf(hexOf(rgb('--lift-hi')));
-      for (const name of ['--lift-rim', '--sink-hi']) {
-        const [lightness, chroma, hue] = oklchOf(hexOf(rgb(name)));
-        assert.ok(lightness > board[0], `${name} is lighter than the board`);
-        if (board[1] >= GREY) {
-          assert.ok(chroma >= board[1], `${name} has the board's colour or more`);
-          if (l.dark) assert.ok(turn(hue, hi[2]) < 0.4, `${name} is the light's hue`);
+    await c.check(
+      `${l.name}: the light inside a well${l.dark ? ' has' : ' and the bevel have'} the colour of the light`,
+      () => {
+        const hi = oklchOf(hexOf(rgb('--lift-hi')));
+        for (const name of l.dark ? ['--sink-hi'] : ['--lift-rim', '--sink-hi']) {
+          const [lightness, chroma, hue] = oklchOf(hexOf(rgb(name)));
+          assert.ok(lightness > board[0], `${name} is lighter than the board`);
+          if (board[1] >= GREY) {
+            assert.ok(chroma >= board[1], `${name} has the board's colour or more`);
+            if (l.dark) assert.ok(turn(hue, hi[2]) < 0.4, `${name} is the light's hue`);
+          }
         }
-      }
-    });
+        if (l.dark) assert.strictEqual(paints['--lift-rim']?.[3], 0, 'a dark look draws no bevel');
+      },
+    );
+
+    if (l.dark)
+      await c.check(`${l.name}: the shade carries a panel's edge and the light is a faint lift`, async () => {
+        const tools = await rect(page, '#tools');
+        const px = await look(page, {
+          x: tools.x - 12,
+          y: tools.y - 12,
+          width: tools.width + 12 + 30,
+          height: tools.height + 24,
+        });
+        const mid = tools.y + tools.height / 2;
+        const along = [-30, -15, 0, 15, 30].map(d => mid + d);
+        // pixels just outside the left edge, where the light is strongest, and just outside the right edge for the shade
+        const mean = (xs: number[]) =>
+          xs.flatMap(x => along.map(y => grey(pixelAt(px, x, y)))).reduce((a, b) => a + b, 0) /
+          (xs.length * along.length);
+        const ground = grey(rgb('--board'));
+        const lit = mean([tools.x - 3, tools.x - 2, tools.x - 1]) - ground;
+        const shade = ground - mean([tools.x + tools.width + 1, tools.x + tools.width + 2, tools.x + tools.width + 3]);
+        assert.ok(
+          lit >= DARK_LIGHT.min && lit <= DARK_LIGHT.max,
+          `the light is ${lit.toFixed(1)} grey levels above the board, not ${DARK_LIGHT.min} to ${DARK_LIGHT.max}`,
+        );
+        assert.ok(shade >= DARK_SHADE, `the shade is ${shade.toFixed(1)} levels below the board, not ${DARK_SHADE}`);
+        assert.ok(
+          shade >= lit * DARK_SHADE_OVER_LIGHT,
+          `the shade (${shade.toFixed(1)}) is not ${DARK_SHADE_OVER_LIGHT} times the light (${lit.toFixed(1)})`,
+        );
+      });
 
     await c.check(
       `${l.name}: the inside of a well is ${l.dark ? 'washed a little darker' : "the panel's colour, with no wash"}`,
