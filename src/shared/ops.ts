@@ -28,6 +28,7 @@ export type {
   GhAccount,
   GhRepo,
   GhState,
+  GhUse,
   GitChange,
   GitIdentity,
   GitSetup,

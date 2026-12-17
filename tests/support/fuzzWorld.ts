@@ -180,6 +180,8 @@ export async function startWorld(opNames: string[]) {
     files: ['src/App.tsx'],
     packages: ['left-pad'],
     account: '',
+    // an account gh has no sign-in for, so joining a repo stops before git reaches for GitHub
+    'ghRepoUse.account': 'nobody-here',
     branch: 'main',
     commit: 'HEAD',
     ext: 'webm',

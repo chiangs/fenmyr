@@ -261,33 +261,32 @@ export async function commit(root: string, scope: CommitScope, message: string) 
   return status(s.root);
 }
 
+export type Credential = { gh: string; env: Record<string, string> } | null;
+
+/** What git needs to reach GitHub as the credential's account, through gh's sign-in, and never to ask a person. */
+export const asCredential = (credential: Credential) => ({
+  flags: credential
+    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${credential.gh} auth git-credential`]
+    : [],
+  env: { ...credential?.env, GIT_TERMINAL_PROMPT: '0' },
+});
+
 // Pushes the branch to origin. With a GitHub account named, gh's sign-in for it does the authenticating.
-export async function push(root: string, credential: { gh: string; env: Record<string, string> } | null) {
+export async function push(root: string, credential: Credential) {
   const s = await status(root);
   if (s.kind !== 'repo' || !s.branch) throw new Error('There’s no branch to push.');
   if (!s.head) throw new Error('There’s nothing to push yet. Commit this prototype first, then push.');
   if (!s.remotes.some(x => x.name === 'origin'))
     throw new Error('This repo has no GitHub copy yet. Put it on GitHub first.');
-  const helper = credential
-    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${credential.gh} auth git-credential`]
-    : [];
-  const r = await runGit(s.root, [...helper, 'push', '-u', 'origin', s.branch], 120, {
-    ...credential?.env,
-    GIT_TERMINAL_PROMPT: '0',
-  });
+  const as = asCredential(credential);
+  const r = await runGit(s.root, [...as.flags, 'push', '-u', 'origin', s.branch], 120, as.env);
   if (r.code !== 0) throw new Error(plain(r.err.toString('utf8').trim()));
   return status(s.root);
 }
 
-type Credential = { gh: string; env: Record<string, string> } | null;
 const remote = async (root: string, credential: Credential, args: string[], timeout = 120) => {
-  const helper = credential
-    ? ['-c', 'credential.helper=', '-c', `credential.helper=!${credential.gh} auth git-credential`]
-    : [];
-  const r = await runGit(root, [...helper, ...args], timeout, {
-    ...credential?.env,
-    GIT_TERMINAL_PROMPT: '0',
-  });
+  const as = asCredential(credential);
+  const r = await runGit(root, [...as.flags, ...args], timeout, as.env);
   return { code: r.code, out: r.out.toString('utf8'), err: r.err.toString('utf8').trim() };
 };
 

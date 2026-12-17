@@ -2,6 +2,7 @@ import { dialog, shell } from 'electron';
 import { HostError } from '../../shared/hostError.ts';
 import { type CommitScope, PROTO_DIR } from '../../shared/repos.ts';
 import * as gh from '../gh.ts';
+import { useRepo } from '../ghUse.ts';
 import * as git from '../git.ts';
 import { packageManager } from '../install.ts';
 import { trashProject } from '../projectTrash.ts';
@@ -82,6 +83,12 @@ export const repoHandlers = {
       need.text(a.account, 'account'),
       need.path(a.path, 'path'),
     ),
+  ghRepoUse: async a => {
+    const dir = need.path(a.path, 'path'),
+      owner = need.id(a.owner, 'owner'),
+      name = need.id(a.name, 'name');
+    return useRepo(dir, owner, name, await gh.ghAs(need.text(a.account, 'account')));
+  },
   ghRepoCreate: a =>
     gh.createRepo(
       need.path(a.path, 'path'),

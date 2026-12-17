@@ -1,6 +1,6 @@
 import { inRepoOf, notSyncedOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
-import type { GhRepo, RepoSuggestion } from '../../shared/ops.ts';
+import type { GhRepo, GhUse, RepoSuggestion } from '../../shared/ops.ts';
 import { type GitHubRepo, githubOf, repoClash, repoNameFor } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState } from '../core/state.ts';
@@ -13,7 +13,7 @@ import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { wholeRepo } from './codeFolder.ts';
 import { installCommand } from './install.ts';
-import { type GitHubLink, type Repo, type Step, screen } from './linkScreens.ts';
+import { type GitHubLink, type GitHubStep, type PickStep, type Repo, type Step, screen } from './linkScreens.ts';
 import { adoptPrototypes, newPrototypingFolder } from './prototypes.ts';
 import { activeAccount, markWarned, visibility, wasWarned } from './publicRepo.ts';
 import { readIn } from './sync.ts';
@@ -149,11 +149,17 @@ export function linkRepo(first: Project, then?: () => unknown) {
     });
   };
 
-  const saveGitHub = async (s: Extract<Step, { kind: 'github' }>, create: boolean) => {
-    const account = child(d, '#rlAcct', HTMLSelectElement).value,
-      name = create ? child(d, '#rlRepoName', HTMLInputElement).value.trim() : s.name,
-      isPrivate = create ? child(d, '#rlPrivate', HTMLInputElement).checked : s.isPrivate,
-      typed = { ...s, account, name, isPrivate },
+  // the GitHub screen as the person left it
+  const typedOn = (s: GitHubStep, create: boolean): GitHubStep => ({
+    ...s,
+    account: child(d, '#rlAcct', HTMLSelectElement).value,
+    name: create ? child(d, '#rlRepoName', HTMLInputElement).value.trim() : s.name,
+    isPrivate: create ? child(d, '#rlPrivate', HTMLInputElement).checked : s.isPrivate,
+  });
+
+  const saveGitHub = async (s: GitHubStep, create: boolean) => {
+    const typed = typedOn(s, create),
+      { account, name, isPrivate } = typed,
       go = () => putOnGitHub(typed, create);
     const asked = create
       ? isPrivate || (await publicOk({ owner: account, name }, account, true, 'Create on GitHub', go))
@@ -161,7 +167,7 @@ export function linkRepo(first: Project, then?: () => unknown) {
     if (asked) return go();
   };
 
-  const putOnGitHub = async (s: Extract<Step, { kind: 'github' }>, create: boolean) => {
+  const putOnGitHub = async (s: GitHubStep, create: boolean) => {
     let gh = s.existing;
     if (create) {
       try {
@@ -170,13 +176,51 @@ export function linkRepo(first: Project, then?: () => unknown) {
         return show({ ...s, problem: words(e) });
       }
     }
+    return gh ? onGitHub(s, gh) : undefined;
+  };
+
+  const onGitHub = async (s: GitHubStep, gh: GitHubRepo) => {
     const p = live();
-    if (!gh || !p.repo) return;
+    if (!p.repo) return;
     p.repo = { ...p.repo, github: { ...gh, account: s.account } };
     await saveLib();
     await refreshBoards();
     chirp(`“${p.name}” is on GitHub as ${gh.owner}/${gh.name} ✦`, 3500);
     return check(s.repo.root);
+  };
+
+  // Use one already on GitHub: the account's repos, as Get it from GitHub lists them
+  const pickRepos = async (from: GitHubStep) => {
+    show({ kind: 'pickGitHub', from, repos: null, problem: '' });
+    try {
+      show({ kind: 'pickGitHub', from, repos: await Fenmyr.ghRepoList(from.account), problem: '' });
+    } catch (e) {
+      show({ kind: 'pickGitHub', from, repos: [], problem: words(e) });
+    }
+  };
+
+  const useRepo = async (list: PickStep, r: GhRepo) => {
+    const go = () => joinRepo(list, r);
+    if (await publicOk({ owner: r.owner, name: r.name }, list.from.account, !r.private, 'Use it', go)) return go();
+  };
+
+  // the host decides what the repo allows: used as the folder's origin, or refused with the folder as it was
+  const joinRepo = async (list: PickStep, r: GhRepo) => {
+    const where = `${r.owner}/${r.name}`;
+    show({ kind: 'getting', what: where });
+    let used: GhUse;
+    try {
+      used = await Fenmyr.ghRepoUse({
+        path: list.from.repo.root,
+        owner: r.owner,
+        name: r.name,
+        account: list.from.account,
+      });
+    } catch (e) {
+      return show({ ...list, problem: words(e) });
+    }
+    if (used.kind !== 'used') return show({ kind: 'useRefused', where, why: used, list });
+    return onGitHub(list.from, { owner: used.owner, name: used.name });
   };
 
   // Get it from GitHub: the account's repos to choose from, or, for a project that knows its repo, that one at once
@@ -251,6 +295,12 @@ export function linkRepo(first: Project, then?: () => unknown) {
         const chosen = step.kind === 'fromGitHub' ? step.repos?.[Number(at.dataset.i)] : undefined;
         return chosen && step.kind === 'fromGitHub' ? getRepo(chosen, step.account) : undefined;
       }
+      case 'useExisting':
+        return step.kind === 'github' ? pickRepos(typedOn(step, true)) : undefined;
+      case 'useRepo': {
+        const chosen = step.kind === 'pickGitHub' ? step.repos?.[Number(at.dataset.i)] : undefined;
+        return chosen && step.kind === 'pickGitHub' ? useRepo(step, chosen) : undefined;
+      }
       case 'publicYes':
         return onYes();
       case 'recheck':
@@ -286,6 +336,8 @@ export function linkRepo(first: Project, then?: () => unknown) {
         return setTab('connections');
       case 'back': {
         if (step.kind === 'public') return show(before);
+        if (step.kind === 'pickGitHub') return show(step.from);
+        if (step.kind === 'useRefused') return show(step.list);
         const repo = live().repo;
         return repo ? check(repo.path) : start();
       }
@@ -318,10 +370,11 @@ export function linkRepo(first: Project, then?: () => unknown) {
     for (const b of body.querySelectorAll('button')) b.disabled = true;
     act(a, at).catch(fail);
   };
-  // another account's repos, when Get it from GitHub has more than one to choose from
+  // another account's repos, when Get it from GitHub or Use one already on GitHub has more than one to choose from
   d.onchange = e => {
-    if (step.kind !== 'fromGitHub' || !(e.target instanceof HTMLSelectElement)) return;
-    listRepos(step.accounts, e.target.value).catch(fail);
+    if (!(e.target instanceof HTMLSelectElement)) return;
+    if (step.kind === 'fromGitHub') listRepos(step.accounts, e.target.value).catch(fail);
+    if (step.kind === 'pickGitHub') pickRepos({ ...step.from, account: e.target.value }).catch(fail);
   };
   d.onkeydown = e => {
     e.stopPropagation();

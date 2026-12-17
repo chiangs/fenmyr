@@ -14,6 +14,8 @@ const STATUS = 2 * GIT; // git.status: the repo's root, then four reads side by 
 const REMOTE = 120; // git.ts: a push or a pull
 const FETCH = 60; // git.ts: a fetch
 const GH = 30; // gh.ts: one gh call, such as the sign-in it reads for an account
+const LS_REMOTE = 60; // ghUse.ts remoteHead: what GitHub's copy holds
+const LOOK = GH + LS_REMOTE; // gh.ts lookFor: whether the account has the repo, and whether it is empty
 const CLONE = 600; // gh.ts cloneRepo: a repo with many pictures, on a slow line
 const INCOMING = 10 * GIT; // repoRead.ts incoming: ten git calls at most, every board read in one
 const ASIDE = 3 * GIT; // repoRead.ts boardsAside: the boards set aside around git, then put back
@@ -120,10 +122,13 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   ghLogin: after(20), // the sign-in itself ends with an event; this answers once gh has shown its code, in 20 s
   ghLoginCancel: LOCAL,
   ghSetupGit: after(GH),
-  ghRepoCreate: after(GH + 60 + GH + 60 + 2 * GIT),
+  // the sign-in and gh's try; then GitHub looked at, the REST try, three more looks and five seconds between; then origin
+  ghRepoCreate: after(GH + 60 + LOOK + 60 + 3 * LOOK + 5 + 2 * GIT),
   ghRepoVisibility: after(GH + GH),
   ghRepoList: after(GH + GH), // the account's sign-in, then GitHub's list
-  ghRepoClone: after(GH + CLONE + GIT + STATUS), // the sign-in, the clone, origin set to https, then what git says
+  ghRepoClone: after(GH + CLONE + GIT + STATUS),
+  // the sign-in, what git says, what GitHub's copy holds, then fetched aside like a clone, looked at, joined, and origin set
+  ghRepoUse: after(GH + STATUS + LS_REMOTE + CLONE + 10 * GIT), // the sign-in, the clone, origin set to https, then what git says
   repoSuggest: LOCAL, // a few folders read on this computer
   packageManager: LOCAL,
 

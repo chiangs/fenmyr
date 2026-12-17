@@ -103,6 +103,7 @@ type Lock<K extends keyof Ops> = {
  *  gitKeepMine, whose branch switch moves HEAD and no file, and which the person may use mid-build (tests/sync.ts). */
 const BUILD_LOCKS = {
   gitInit: { root: 'path', answersBusy: false },
+  ghRepoUse: { root: 'path', answersBusy: false },
   gitPull: { root: 'root', answersBusy: true },
   gitTakeTheirs: { root: 'root', answersBusy: true },
   gitCommit: { root: 'root', answersBusy: true },

@@ -120,12 +120,19 @@ export async function repoOps(t: Smoke) {
         F.ghRepoClone({ owner: 'someone', name: 'some-repo', account: 'nobody-here', path: nextPath }),
       );
       const badOwner = await refused(F.ghRepoVisibility({ owner: '../x', name: 'some-repo', account: 'nobody-here' }));
+      // a repo already on GitHub: refused before GitHub is asked, for an owner that isn't one and an account not signed in
+      const useBadOwner = await refused(F.ghRepoUse({ path: repo, owner: '../x', name: 'r', account: '' }));
+      const useSignedOut = await refused(
+        F.ghRepoUse({ path: repo, owner: 'someone', name: 'some-repo', account: 'nobody-here' }),
+      );
       await F.gitSetIdentity({ path: keep, name: 'Smoke', email: 'smoke@example.com', everywhere: false });
       const mine = await F.protoCreate({ root: keep, name: 'Smoke keep', stack: 'html' });
       await F.gitCommit({ root: keep, scope: { kind: 'prototype', dir: mine.dir }, message: 'Smoke keep' });
       const notOurs = await refused(F.gitKeepMine({ root: keep, account: '', branch: 'main' }));
       const kept = await F.gitKeepMine({ root: keep, account: '', branch: 'prototype/smoke-keep' });
       return {
+        useBadOwner,
+        useSignedOut,
         folder: folder.kind,
         made: made.kind === 'repo' && made.head === null,
         named: named.kind === 'repo' && named.identity.email === 'smoke@example.com',
@@ -237,6 +244,8 @@ export async function repoOps(t: Smoke) {
     nextSuggestionFree: r.nextPath === path.join(fs.realpathSync(data), 'fenmyr-projects', 'smoke-project-2'),
     listNeedsSignIn: /Sign in to GitHub as nobody-here|isn't installed/.test(r.listSignedOut),
     cloneOwnerRefused: /owner/.test(r.cloneBadOwner),
+    useOwnerRefused: /owner/.test(r.useBadOwner),
+    useNeedsSignIn: /Sign in to GitHub as nobody-here|isn't installed/.test(r.useSignedOut),
     cloneNeedsFreeFolder: /git repo|empty/.test(r.cloneTaken),
     cloneNeedsSignIn:
       /Sign in to GitHub as nobody-here|isn't installed/.test(r.cloneSignedOut) && !fs.existsSync(r.nextPath),
