@@ -108,6 +108,7 @@ On the selected cards, or the words selected in a note.
 | **Shift+Enter** | **⇧Enter** | Previous match, in the find bar |
 | **Ctrl+,** | **⌘,** | Open Settings |
 | **Ctrl+\\** | **⌘\\** | Just the board: tuck every panel away |
+| **Alt+S** | **⌥S** | Switch the card style: flat, raised or grey |
 | **F** | **F** | Focus on the selected cards |
 | **M** | **M** | Ask Myra |
 | **Ctrl+.** | **⌘.** | Stop Myra while she works |
