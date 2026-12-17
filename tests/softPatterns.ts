@@ -189,6 +189,78 @@ for (const look of LOOKS) {
       await still(page);
     });
 
+    await c.check(
+      `${look.name}: every tabbed control is a segmented control, fully round, with its pill concentric with its track`,
+      async () => {
+        // a group's track radius and padding, the radius of the pill it draws (::before) and of each option
+        const groups = () =>
+          page.evaluate(() =>
+            [...document.querySelectorAll('.seg')]
+              .filter(el => el.checkVisibility())
+              .map(el => {
+                const s = getComputedStyle(el),
+                  pill = getComputedStyle(el, '::before'),
+                  options = [...el.querySelectorAll('button')].map(b => getComputedStyle(b).borderTopLeftRadius);
+                return {
+                  name: el.id || el.getAttribute('aria-label') || el.className,
+                  track: Number.parseFloat(s.borderTopLeftRadius),
+                  pad: Number.parseFloat(s.paddingTop),
+                  pill: Number.parseFloat(pill.borderTopLeftRadius),
+                  options: [...new Set(options)].map(Number.parseFloat),
+                };
+              }),
+          );
+        const seen: string[] = [];
+        const hold = (found: Awaited<ReturnType<typeof groups>>) => {
+          for (const g of found) {
+            seen.push(g.name);
+            assert.strictEqual(g.track, t.full, `${g.name}: a control of one line is fully round`);
+            assert.strictEqual(g.pill, g.track - g.pad, `${g.name}: the pill is the track's radius less its padding`);
+            assert.deepStrictEqual(g.options, [g.pill], `${g.name}: and so is each option`);
+          }
+        };
+        try {
+          await page.click('#gearBtn');
+          await page.waitForSelector('#settings .set-panel', { state: 'visible' });
+          await page.click('#setTabs [data-tab="appearance"]');
+          await still(page);
+          hold(await groups());
+          await page.click('#setClose');
+          await still(page);
+          // the stamp picker, and the Pieces picker, which is only shown while a screen has one open
+          await page.evaluate(() => document.getElementById('stampWheel')?.classList.add('on'));
+          await page.click('#wsMid', { force: true });
+          await still(page);
+          hold(await groups());
+          await page.evaluate(() => {
+            document.getElementById('stampPick')?.classList.remove('on');
+            const pieces = document.getElementById('piecePick');
+            if (!pieces) throw new Error('no Pieces picker');
+            pieces.hidden = false;
+          });
+          await still(page);
+          hold(await groups());
+          await page.evaluate(() => {
+            const pieces = document.getElementById('piecePick');
+            if (pieces) pieces.hidden = true;
+          });
+        } finally {
+          // a check that fails half way leaves nothing open for the next
+          await page.evaluate(() => {
+            document.getElementById('settings')?.classList.remove('on');
+            document.getElementById('stampWheel')?.classList.remove('on');
+            document.getElementById('stampPick')?.classList.remove('on');
+            const pieces = document.getElementById('piecePick');
+            if (pieces) pieces.hidden = true;
+          });
+          await still(page);
+        }
+        for (const tabs of ['setTabs', 'spTabs'])
+          assert.ok(seen.includes(tabs), `the ${tabs} group was looked at (${seen.join(', ')})`);
+        assert.ok(seen.includes('Show'), `and the Pieces picker's (${seen.join(', ')})`);
+      },
+    );
+
     await c.check(`${look.name}: every surface off the board has the one corner shape`, async () => {
       // the library, then Settings, Home and the chat, which are the other places the look draws surfaces
       const stray = [...(await strayCorners(page))];

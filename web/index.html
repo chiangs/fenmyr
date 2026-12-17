@@ -192,7 +192,7 @@
   <!-- stamps: a wheel of favorites; the middle opens every stamp -->
   <div class="wheel-stamps vitre vitre-fade" id="stampWheel"><div class="ws-ring" id="wsRing"></div><button class="ws-mid" id="wsMid" title="All stamps">+</button></div>
   <div class="stamp-pick vitre vitre-fade" id="stampPick">
-    <div class="sp-tabs"><button data-tab="myra" class="on">Myra</button><button data-tab="moving">Moving Myra</button><button data-tab="emoji">Emoji</button></div>
+    <div class="seg fill sp-tabs" id="spTabs" role="radiogroup" aria-label="Stamps"><button type="button" role="radio" aria-checked="true" tabindex="0" data-v="myra" data-tab="myra" class="on">Myra</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="moving" data-tab="moving">Moving Myra</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="emoji" data-tab="emoji">Emoji</button></div>
     <div class="sp-grid" id="spGrid"></div>
   </div>
   <!-- design thinking templates: affinity map, opportunity map… -->
@@ -426,7 +426,7 @@
 <!-- the Pieces picker: docked beside the screen it adds to, and open across picks -->
 <div class="piece-pick vitre vitre-fade" id="piecePick" role="dialog" aria-label="Pieces" hidden>
   <div class="pk-head">
-    <div class="pk-tabs" role="group" aria-label="Show"><button type="button" data-pk-view="pieces" aria-pressed="true">Pieces</button><button type="button" data-pk-view="icons" aria-pressed="false">Icons</button></div><span class="pk-title" hidden>Change icon</span>
+    <div class="seg fill pk-tabs" role="radiogroup" aria-label="Show"><button type="button" role="radio" aria-checked="true" tabindex="0" data-v="pieces" data-pk-view="pieces" class="on">Pieces</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="icons" data-pk-view="icons">Icons</button></div><span class="pk-title" hidden>Change icon</span>
     <button type="button" class="pk-x" data-pk-close title="Close" aria-label="Close">×</button>
   </div>
   <label class="pk-search"><svg data-ico="search" width="15" height="15"></svg><input id="pkSearch" placeholder="Search pieces…" autocomplete="off" spellcheck="false" aria-label="Search pieces"></label>

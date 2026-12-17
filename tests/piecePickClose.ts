@@ -144,7 +144,7 @@ try {
         document.querySelector('#selbar [data-pieces]')?.getAttribute('aria-expanded'),
         p?.getAttribute('role'),
         p?.getAttribute('aria-label'),
-        [...document.querySelectorAll('#piecePick [data-pk-view]')].map(b => b.getAttribute('aria-pressed')).join(),
+        [...document.querySelectorAll('#piecePick [data-pk-view]')].map(b => b.getAttribute('aria-checked')).join(),
       ];
     });
   await settle(page, { motion: false });

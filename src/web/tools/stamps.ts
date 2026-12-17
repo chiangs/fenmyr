@@ -1,8 +1,9 @@
 import { isRecord } from '../../shared/model.ts';
 import { $, stage } from '../core/dom.ts';
 import { card } from '../model/boards.ts';
-import { closestTo, esc, htmlIn } from '../ui/dom.ts';
+import { closestTo, esc } from '../ui/dom.ts';
 import { openLeftOfPanel } from '../ui/popover.ts';
+import { setSeg } from '../ui/seg.ts';
 import { addCard } from './penEdit.ts';
 import { mouse, startPlacing } from './place.ts';
 
@@ -72,7 +73,8 @@ export function renderWheel() {
 }
 
 function renderPick(tab = 'myra') {
-  for (const b of htmlIn($('stampPick'), '[data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
+  // the picker opens on its first tab with no slide, and a click on another slides to it
+  setSeg($('spTabs'), tab, !$('stampPick').classList.contains('on'));
   $('spGrid').innerHTML = (STAMPS[tab] ?? [])
     .map((st, i) => {
       const name = esc(st.n),

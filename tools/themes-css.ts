@@ -56,6 +56,9 @@ const CHIP_SHADOW = [
   '2px 2px 5px var(--lift-lo)',
   'inset 1px 1px 1px var(--lift-rim)',
 ];
+// A round handle that moves along a track (a switch's knob, a slider's thumb) keeps a chip's shade and none of its light: the
+// track it sits in is its own colour, so a light at the top left only bleeds into it, and the shade alone draws the disc.
+const KNOB_SHADOW = ['2px 2px 5px var(--lift-lo)'];
 
 // A raised theme's surfaces are opaque, in the panel colour (--panel is the one a person chose, --surface the theme's), lit
 // from the top left: --lift-hi and --lift-lo are the light and the shade (derived.ts). style.css reads the shadows with each
@@ -87,6 +90,7 @@ const RAISED = [
   ...SHAPES,
   `--raised-shadow: ${PANEL_SHADOW.join(', ')}`,
   `--raised-shadow-sm: ${CHIP_SHADOW.join(', ')}`,
+  `--knob-shadow: ${KNOB_SHADOW.join(', ')}`,
   '--raised-fill: var(--panel, var(--surface))',
   '--inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi)',
   '--accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark))',
@@ -100,6 +104,7 @@ const NOT_RAISED = [
   ...SHAPES.map(l => `${l.slice(0, l.indexOf(':'))}: initial`),
   '--raised-shadow: initial',
   '--raised-shadow-sm: initial',
+  '--knob-shadow: initial',
   '--raised-fill: initial',
   '--inset-shadow: initial',
   '--accent-fill: initial',
