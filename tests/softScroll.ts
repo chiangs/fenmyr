@@ -33,7 +33,7 @@ for (const look of LOOKS) {
         const scan = async () => {
           for (const sc of await scrollers(page)) seen.set(sc.name, sc);
         };
-        // what scrolls is on the page already (the columns, Unsorted, Layers); the rest is opened and read as it shows
+        // what scrolls is on the page already (Unsorted, Layers; the columns draw no bar); the rest is opened and read as it shows
         await scan();
         await page.click('#gearBtn');
         await page.waitForSelector('#settings .set-panel', { state: 'visible' });
@@ -69,8 +69,6 @@ for (const look of LOOKS) {
         const colours = await scrollColours(page);
         const names = [...seen.keys()];
         for (const want of [
-          '#side',
-          '#sideR',
           '#trayList',
           '#layers',
           '.set-body',

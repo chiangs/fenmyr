@@ -2,7 +2,7 @@
 // bottom left of the window and the column stopped 190 px above them, so a panel that did not fit, Zoom under an open Board colours,
 // was cut off with nothing to say there was more, and the hints lay against the panel above them. The hints are the last thing in
 // the left column now, one --panel-gap under its last panel wherever the panels are, so they move with them and never lie over one,
-// and the column runs to the bottom of the window and scrolls, with the raised look's scrollbar, when its panels do not fit.
+// and the column runs to the bottom of the window and scrolls by the wheel, with no bar, when its panels do not fit.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -29,7 +29,6 @@ type Seen = {
   panels: string[];
   scrolls: boolean;
   bar: string;
-  barWidth: string;
   boxBottom: number;
   vh: number;
   // with the column scrolled to its end: how far the last panel's bottom and its shade reach, and with it scrolled to its start the first
@@ -88,7 +87,6 @@ async function seen(page: Page, id: string): Promise<Seen> {
       panels: panels.map(p => p.dataset.box || p.id),
       scrolls: col.scrollHeight > col.clientHeight,
       bar: s.scrollbarWidth,
-      barWidth: getComputedStyle(col, '::-webkit-scrollbar').width,
       boxBottom: rect(col).bottom,
       vh: innerHeight,
       last: { bottom: rect(last).bottom, shade: reach(last, 'bottom') },
@@ -150,7 +148,7 @@ for (const [name, layout, pick] of [
     for (const h of [900, 560])
       for (const folded of [false, true]) {
         const where = `${name}, ${h}px tall, Board colours ${folded ? 'folded' : 'open'}`;
-        await c.check(`${where}: no panel is cut off, and a column that has to scroll shows a bar`, async () => {
+        await c.check(`${where}: no panel is cut off, and a column that has to scroll draws no bar it could not be dragged by`, async () => {
           await size(h);
           await fold(folded);
           for (const col of ['side', 'sideR']) {
@@ -170,8 +168,8 @@ for (const [name, layout, pick] of [
               `#${col}: with its light: ${s.first.top} less ${s.first.shade}`,
             );
             if (s.scrolls) {
-              assert.strictEqual(s.bar, 'auto', `#${col} scrolls, so it draws its bar`);
-              assert.strictEqual(s.barWidth, `${t.scrollW}px`, `#${col}: the raised look's bar`);
+              // the column lets a press through to the board, so a bar on it could not be dragged: it scrolls by the wheel
+              assert.strictEqual(s.bar, 'none', `#${col} scrolls with no bar`);
             } else assert.ok(s.fits, `#${col} has nothing to scroll, so every panel is in the window`);
           }
         });
