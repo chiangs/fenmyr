@@ -64,6 +64,15 @@ export const SHARED = {
 } as const;
 export const protoDir = (slug: string) => `${PROTOTYPES}/${slug}`;
 
+/** The biggest picture a repo takes, in bytes, and in words. GitHub warns at 50 MB and refuses a file over 100 MB, which
+ *  would block every push after it. A bigger picture stays in Fenmyr's folder on the computer it was added on. */
+export const REPO_PICTURE_MAX = 25 * 1024 * 1024;
+export const REPO_PICTURE_MAX_WORDS = '25 MB';
+/** What the repo holds in place of a picture over the limit, so the other computers can say why theirs is missing. */
+export const TOO_BIG = '.too-big';
+export const tooBigFile = (name: string) => `${BOARD_HOME.media}/${name}${TOO_BIG}`;
+export const overRepoLimit = (bytes: number) => bytes > REPO_PICTURE_MAX;
+
 const slugOf = (name: string) =>
   name
     .toLowerCase()

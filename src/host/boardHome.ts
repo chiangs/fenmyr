@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { type Home, homeOf } from '../shared/boardHome.ts';
 import { mediaUsed } from '../shared/fenmyrStrip.ts';
+import { leaveOut, tooBig } from './bigPictures.ts';
 import {
   boardFilesIn,
   copyFile,
@@ -117,24 +118,33 @@ const sameBytes = (a: string, b: string) => {
 
 /** Puts each picture a repo board names into that repo when it isn't there yet: moved from Fenmyr's media folder when
  *  nothing else names it, copied when something does, since each repo has to be whole without the others. A copy left in
- *  Fenmyr's folder beside one the repo has, as the copies before boards lived in repos left them, goes the same way. */
+ *  Fenmyr's folder beside one the repo has, as the copies before boards lived in repos left them, goes the same way. A
+ *  picture over the repo's limit stays in Fenmyr's folder, with a note in the repo in its place. */
 export function gatherMedia(root: string, copy: Record<string, unknown>) {
   let outside: Set<string> | 'anything' | null = null;
   for (const name of mediaUsed([copy])) {
     const to = path.join(repoMedia(root), name),
-      here = path.join(P.mediaDir, name);
+      here = path.join(P.mediaDir, name),
+      found = findMedia(name);
+    if (found && tooBig(found)) {
+      try {
+        leaveOut(root, name);
+      } catch (e) {
+        log('picture-not-left-out', { name, ...thrownFields(e) });
+      }
+      continue;
+    }
     if (isFile(to)) {
       if (!isFile(here)) continue;
       outside ??= namedOutside(root);
       if (outside !== 'anything' && !outside.has(name) && sameBytes(here, to)) fs.rmSync(here, { force: true });
       continue;
     }
-    const from = findMedia(name);
-    if (!from) continue;
+    if (!found) continue;
     outside ??= namedOutside(root);
     try {
-      if (path.dirname(from) === P.mediaDir && outside !== 'anything' && !outside.has(name)) moveFile(from, to);
-      else copyFile(from, to);
+      if (path.dirname(found) === P.mediaDir && outside !== 'anything' && !outside.has(name)) moveFile(found, to);
+      else copyFile(found, to);
     } catch (e) {
       log('picture-not-moved-home', { name, ...thrownFields(e) });
     }

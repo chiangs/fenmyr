@@ -21,6 +21,7 @@ import { initOffView } from './canvas/offView.ts';
 import { initPointer } from './canvas/pointer.ts';
 import { initWires } from './canvas/wires.ts';
 import { initKanban } from './cards/kanban.ts';
+import { initPictureWatch } from './cards/pictureWatch.ts';
 import { initCardIcons } from './cards/shapes.ts';
 import { initSession } from './core/base.ts';
 import { initDom } from './core/dom.ts';
@@ -129,6 +130,7 @@ const STEPS: Step[] = [
   ['cards far from the view', initOffView],
   ['cards the keyboard reaches', initCardFocus],
   ['card icons', initCardIcons],
+  ['pictures too big for the repo', initPictureWatch],
   ['wires', initWires],
   ['path editing', initPenEdit],
   ['layers', initLayers],

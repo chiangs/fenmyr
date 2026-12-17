@@ -1,5 +1,7 @@
 import { keptBeside } from '../aside.ts';
+import { pictureGone } from '../bigPictures.ts';
 import { boardDirs, linkedRoots } from '../boardPlaces.ts';
+import { commitNotes } from '../commitNotes.ts';
 import { zipExport, zipImport } from '../fenmyrZip.ts';
 import { keepMedia } from '../mediaKeep.ts';
 import { mediaBegin, mediaChunk, mediaEnd } from '../mediaServe.ts';
@@ -46,6 +48,8 @@ export const boardHandlers = {
     storage.sweepMedia(need.strings(a.keep, 'keep'));
     return true;
   },
+  pictureGone: a => pictureGone(need.id(a.name, 'picture name')),
+  commitNotes: a => commitNotes(need.path(a.root, 'root')),
   zipExport: a => zipExport(name => output.pickSavePath(theWindow(), name, 'zip'), a),
   // no path means the open dialog, which is how a zip that wasn't dropped is chosen
   zipImport: a => {

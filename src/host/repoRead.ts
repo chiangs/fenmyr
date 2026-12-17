@@ -6,8 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mediaUsed } from '../shared/fenmyrStrip.ts';
 import type { Incoming } from '../shared/ops.ts';
-import { BOARD_HOME } from '../shared/repos.ts';
+import { BOARD_HOME, tooBigFile } from '../shared/repos.ts';
 import { hold } from './aside.ts';
+import { noteFile } from './bigPictures.ts';
 import { boardFilesIn, findMedia, inRepo, isFile, readBoardFile, repoBoards, repoMedia } from './boardPlaces.ts';
 import { fetchOrigin, pull, runGit, takeTheirs } from './git.ts';
 import { keepOriginal } from './oldPictures.ts';
@@ -116,6 +117,18 @@ async function mediaFrom(root: string, at: string, boards: readonly { id: string
     if (!bytes) return;
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, name), bytes);
+  });
+  // what the repo holds in place of a picture too big for it, so the board says why that picture isn't here
+  const left = lacking.filter((name, i) => !found[i] && inRepoNames.has(name)),
+    notes = await blobs(
+      root,
+      left.map(name => `${at}:${tooBigFile(name)}`),
+    );
+  left.forEach((name, i) => {
+    const bytes = notes[i];
+    if (!bytes || isFile(noteFile(root, name))) return;
+    fs.mkdirSync(repoMedia(root), { recursive: true });
+    fs.writeFileSync(noteFile(root, name), bytes);
   });
 }
 
