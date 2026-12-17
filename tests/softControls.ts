@@ -9,6 +9,7 @@ import { contrast, hexOf } from '../src/web/ui/color.ts';
 import { checks } from './support/checks.ts';
 import { type Board, launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
+import { wellLayers } from './support/patternKit.ts';
 import { rect, still } from './support/settled.ts';
 import { look, pixelAt } from './support/sliderProbe.ts';
 
@@ -131,6 +132,7 @@ for (const [name, settings, id] of [
   try {
     const d: Drawn = await drawn(l.page);
     const tokens = THEME(id);
+    const WELL = await wellLayers(l.page);
     await c.check(`${name}: the page says its surfaces are raised, with the mark the table works out`, () => {
       assert.strictEqual(d.kind, 'raised');
       assert.strictEqual(d.mark.toLowerCase(), tokens.accentMark);
@@ -140,7 +142,7 @@ for (const [name, settings, id] of [
       `${name}: the switch is a 58 by 32 inset track with the accent for its fill and a raised 28 px disc`,
       () => {
         assert.deepStrictEqual([d.switchOn.w, d.switchOn.h], ['58px', '32px']);
-        assert.strictEqual(insets(d.switchOn.shadow), 2, 'the track takes the inset light and shade');
+        assert.strictEqual(insets(d.switchOn.shadow), WELL, 'the track takes the inset light and shade');
         assert.strictEqual(
           insets(d.switchOn.handle.shadow),
           1,
@@ -161,7 +163,7 @@ for (const [name, settings, id] of [
       `${name}: the slider is one inset track under its whole width, the accent fill, and a raised 26 px disc`,
       async () => {
         assert.strictEqual(d.slider.track.w, d.slider.w, 'the track has no gap in it');
-        assert.strictEqual(insets(d.slider.track.shadow), 2);
+        assert.strictEqual(insets(d.slider.track.shadow), WELL);
         assert.match(d.slider.fill.image, /^linear-gradient\(135deg/);
         assert.deepStrictEqual(
           await handle(l.page),
@@ -171,7 +173,7 @@ for (const [name, settings, id] of [
       },
     );
     await c.check(`${name}: the segmented control is an inset track with the chosen option raised out of it`, () => {
-      assert.strictEqual(insets(d.seg.shadow), 2);
+      assert.strictEqual(insets(d.seg.shadow), WELL);
       assert.strictEqual(insets(d.seg.pill.shadow), 1, 'the bevel');
       assert.match(d.seg.pill.shadow, /-4px -4px 4px/);
       assert.strictEqual(hexOfPixel(d.seg.pill.fill), tokens.panel, "in the panel's colour");

@@ -9,6 +9,7 @@ import { hexOf } from '../src/web/ui/color.ts';
 import { checks } from './support/checks.ts';
 import { type Board, launch } from './support/launch.ts';
 import { installPaint } from './support/paint.ts';
+import { wellLayers } from './support/patternKit.ts';
 import { still } from './support/settled.ts';
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'butter', text: 'A note' },
@@ -94,7 +95,8 @@ for (const [name, settings, id] of [
   const l = await open(settings);
   try {
     const d: Drawn = await drawn(l.page),
-      tokens = THEME(id);
+      tokens = THEME(id),
+      WELL = await wellLayers(l.page);
     await c.check(`${name}: the board you are on is a raised pill, its label the accent text at weight 700`, () => {
       assert.strictEqual(d.kind, 'raised');
       assert.strictEqual(insets(d.row.shadow), 1, 'lit outwards, with only the faint bevel inside');
@@ -105,7 +107,7 @@ for (const [name, settings, id] of [
       assert.strictEqual(d.row.weight, '700');
     });
     await c.check(`${name}: the tool in hand is sunk into the toolbar, its icon the accent text`, () => {
-      assert.strictEqual(insets(d.tool.shadow), 2, 'the inset light and shade');
+      assert.strictEqual(insets(d.tool.shadow), WELL, 'the inset light and shade');
       assert.strictEqual(hex(d.tool.bg), hex(d.panel), "in the panel's colour");
       assert.strictEqual(hex(d.toolIcon.ink), tokens.accentText);
     });

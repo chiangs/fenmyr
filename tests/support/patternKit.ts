@@ -130,6 +130,19 @@ export async function panelGaps(page: Page): Promise<{ left: number[]; right: nu
   });
 }
 
+// How many inset layers the look's --inset-shadow has: its shade, its light and, in a dark look, the wash over the inside. A test that
+// says something is pressed in holds it to the look's own shadow and not to a number, so a deeper well is a change to the token.
+export async function wellLayers(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const el = document.createElement('div');
+    el.style.boxShadow = 'var(--inset-shadow)';
+    document.body.append(el);
+    const layers = getComputedStyle(el).boxShadow.split('inset').length - 1;
+    el.remove();
+    return layers;
+  });
+}
+
 export type WellRow = {
   selector: string;
   radius: number;

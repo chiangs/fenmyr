@@ -108,7 +108,7 @@ body {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
-  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
   --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
@@ -176,7 +176,7 @@ body.dark {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
-  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
   --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
@@ -291,7 +291,7 @@ body.theme-fog {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
-  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
   --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
@@ -406,7 +406,7 @@ body.dark.theme-fog {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
-  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
   --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
@@ -521,7 +521,7 @@ body.theme-midsummer {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
-  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
   --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
@@ -752,7 +752,7 @@ body.dark.theme-polar-night {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
-  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep);
   --action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim));
@@ -1152,7 +1152,7 @@ body {
   --kb-bg: var(--surface);
   --lf-shadow: color-mix(in oklab, var(--ink) 40%, var(--pink-deep));
   --lf-shadow-2: color-mix(in oklab, var(--accent-soft) 32%, var(--ink));
-  --lift-hi: oklch(from var(--board) calc(l + .07) calc(c * .6) h);
+  --lift-hi: oklch(from var(--board) calc(l + .07) calc(sqrt(c) * .22) h);
   --lift-lo: oklch(from var(--board) calc(l - .22) calc(c * 2) h);
   --lift-lo-soft: color-mix(in oklab, var(--lift-lo) 75%, transparent);
   --lift-rim: color-mix(in oklab, var(--lift-hi) 60%, transparent);
@@ -1184,8 +1184,6 @@ body {
   --print-paper: #ffffff;
   --print-soft: #5a5460;
   --proto-ink-2: color-mix(in oklab, var(--ink) 24%, var(--pink-deep));
-  --raise-hi: oklch(from var(--board) calc(l + .064) calc(c * .6) h);
-  --raise-lo: oklch(from var(--board) calc(l - .107) calc(c * 2.3) h);
   --rz-bg: var(--ink-soft);
   --sb-bg: color-mix(in oklab, var(--ink) 88%, var(--ink-soft));
   --sb-bg-11: #4d96ff;
@@ -1227,6 +1225,9 @@ body {
   --sf-bg-2: color-mix(in oklch, var(--accent-soft) 92%, var(--accent-text));
   --sf-bg-3: color-mix(in oklch, var(--blush) 20%, var(--ok));
   --sf-bg-4: color-mix(in oklab, var(--ink-faint) 44%, var(--select));
+  --sink-hi: oklch(from var(--board) calc(l + .062) calc(sqrt(c) * .2) h);
+  --sink-lo: oklch(from var(--board) calc(l - .152) calc(c * 2.3) h);
+  --sink-wash: transparent;
   --sky: var(--card-sky);
   --sky-deep: color-mix(in oklab, var(--ink-faint) 44%, var(--select));
   --su-bg: color-mix(in oklab, var(--dot) 92%, var(--snow));
@@ -1439,7 +1440,7 @@ body.dark {
   --hub-shadow: color-mix(in oklab, var(--ink-soft) 44%, var(--pink-deep));
   --ico-tint: color-mix(in oklab, var(--pink-deep) 48%, var(--accent-soft));
   --lf-shadow-2: color-mix(in oklab, var(--blush) 68%, var(--accent-tint));
-  --lift-hi: oklch(from var(--board) calc(l + .07) calc(c * 1.1) h);
+  --lift-hi: oklch(from var(--board) calc(l + .075) calc(sqrt(c) * .26) h);
   --lift-lo: oklch(from var(--board) calc(l - .17) calc(c * .6) h);
   --link-line: color-mix(in oklab, var(--ink-soft) 44%, var(--pink-deep));
   --mic-bg: color-mix(in oklab, var(--snow) 80%, var(--accent-wash));
@@ -1454,8 +1455,6 @@ body.dark {
   --pn-top: color-mix(in oklab, var(--ink) 36%, var(--snow));
   --pn-tree-line: color-mix(in oklab, var(--ink) 80%, var(--ink-soft));
   --proto-ink-2: color-mix(in oklab, var(--accent-soft) 32%, var(--accent-deep));
-  --raise-hi: oklch(from var(--board) calc(l + .05) calc(c * 1.1) h);
-  --raise-lo: oklch(from var(--board) calc(l - .085) calc(c * .75) h);
   --rz-bg: color-mix(in oklab, var(--shade) 40%, var(--accent-wash));
   --sb-bg-12: color-mix(in oklab, var(--pink-deep) 32%, var(--accent-tint));
   --sb-bg-17: color-mix(in oklab, var(--snow) 12%, var(--select));
@@ -1477,6 +1476,9 @@ body.dark {
   --set-scrim: color-mix(in oklab, var(--dot) 80%, var(--accent-deep));
   --sf-bg-3: color-mix(in oklab, var(--accent-tint) 24%, var(--ok));
   --sf-bg-4: color-mix(in oklab, var(--accent-soft) 28%, var(--select));
+  --sink-hi: oklch(from var(--board) calc(l + .06) calc(sqrt(c) * .26) h);
+  --sink-lo: oklch(from var(--board) calc(l - .15) calc(c * .75) h);
+  --sink-wash: color-mix(in oklab, var(--sink-lo) 24%, transparent);
   --sky: color-mix(in oklab, var(--snow) 80%, var(--select));
   --sky-deep: color-mix(in oklab, var(--accent-soft) 28%, var(--select));
   --sub-line: color-mix(in oklab, var(--ink) 80%, var(--ink-soft));

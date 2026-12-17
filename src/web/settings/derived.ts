@@ -125,12 +125,14 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'color-mix(in oklab, var(--accent-soft) 32%, var(--ink))',
     'color-mix(in oklab, var(--blush) 68%, var(--accent-tint))',
   ],
-  // what a raised surface is lit and shaded with, stronger than the pair a well is pressed in with (--raise-hi and --raise-lo,
-  // below): the light is as near white as the board leaves room for, and the shade deep enough to hold the edge, where a surface
-  // at the board's own colour has nothing else to tell it from the board
+  // what a raised surface is lit and shaded with, stronger than the pair a well is pressed in with (--sink-hi and --sink-lo,
+  // below). The light is the board's own colour lit, not white: its hue, and a chroma that grows with the board's (its square
+  // root, so a board that is nearly grey still takes a faint tint, and a grey one stays grey), held at a lightness that is
+  // about 16 to 20 grey levels above the board. The shade is deep enough to hold the edge, where a surface at the board's own
+  // colour has nothing else to tell it from the board
   '--lift-hi': [
-    'oklch(from var(--board) calc(l + .07) calc(c * .6) h)',
-    'oklch(from var(--board) calc(l + .07) calc(c * 1.1) h)',
+    'oklch(from var(--board) calc(l + .07) calc(sqrt(c) * .22) h)',
+    'oklch(from var(--board) calc(l + .075) calc(sqrt(c) * .26) h)',
   ],
   '--lift-lo': [
     'oklch(from var(--board) calc(l - .22) calc(c * 2) h)',
@@ -190,16 +192,6 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
   '--proto-ink-2': [
     'color-mix(in oklab, var(--ink) 24%, var(--pink-deep))',
     'color-mix(in oklab, var(--accent-soft) 32%, var(--accent-deep))',
-  ],
-  // the light and the shade of a raised surface, read off the board's own colour (applyColors sets --board), so a colour of
-  // your own, a board's own background and Follow Caelestia are lit and shaded to match
-  '--raise-hi': [
-    'oklch(from var(--board) calc(l + .064) calc(c * .6) h)',
-    'oklch(from var(--board) calc(l + .05) calc(c * 1.1) h)',
-  ],
-  '--raise-lo': [
-    'oklch(from var(--board) calc(l - .107) calc(c * 2.3) h)',
-    'oklch(from var(--board) calc(l - .085) calc(c * .75) h)',
   ],
   '--rz-bg': ['var(--ink-soft)', 'color-mix(in oklab, var(--shade) 40%, var(--accent-wash))'],
   '--sb-bg': 'color-mix(in oklab, var(--ink) 88%, var(--ink-soft))',
@@ -278,6 +270,22 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'color-mix(in oklab, var(--ink-faint) 44%, var(--select))',
     'color-mix(in oklab, var(--accent-soft) 28%, var(--select))',
   ],
+  // what a well is pressed in with, fitted to the one in the reference ("Soft UI", its Current block bar): the shade just inside
+  // the top left edge is about 50 grey levels below the face in a light look and fades over about 12 px; the light just inside
+  // the bottom right is a little above the face; and a dark look washes the whole inside a little darker, the shade's own colour
+  // over it at a share. A light look has no wash, since the row that is pointed at is filled only about 5 levels below the face
+  // (--inset) and a darker inside would leave it nothing to show against. All three are read off the board's own colour
+  // (applyColors sets --board), so a colour of your own, a board's background and Follow Caelestia are pressed in to match,
+  // and the light takes the board's hue as --lift-hi does
+  '--sink-hi': [
+    'oklch(from var(--board) calc(l + .062) calc(sqrt(c) * .2) h)',
+    'oklch(from var(--board) calc(l + .06) calc(sqrt(c) * .26) h)',
+  ],
+  '--sink-lo': [
+    'oklch(from var(--board) calc(l - .152) calc(c * 2.3) h)',
+    'oklch(from var(--board) calc(l - .15) calc(c * .75) h)',
+  ],
+  '--sink-wash': ['transparent', 'color-mix(in oklab, var(--sink-lo) 24%, transparent)'],
   '--sky': ['var(--card-sky)', 'color-mix(in oklab, var(--snow) 80%, var(--select))'],
   '--sky-deep': [
     'color-mix(in oklab, var(--ink-faint) 44%, var(--select))',

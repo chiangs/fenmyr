@@ -62,7 +62,7 @@ const CHIP_SHADOW = [
 // surface's own look as the fallback. Every other theme sets them to `initial`, so that fallback is what it draws and no
 // other theme's block can leak into it.
 // A control that sinks into the panel (a switch's track, a slider's, a tab bar's) takes --inset-shadow, a gentler light and shade
-// (--raise-hi and --raise-lo, derived.ts) turned inwards, and one that shows a state fills with --accent-fill: the accent, then its
+// (--sink-hi and --sink-lo, derived.ts) turned inwards over a wash of the shade, and one that shows a state fills with --accent-fill: the accent, then its
 // own shade that holds 3:1 on the panel (--accent-mark, derive.ts), so the state is never told by raised against pressed alone.
 // A main action (and a chosen control that has to stand out) fills from the accent's glow, the accent mixed toward white as far as
 // its label allows (--accent-glow, derive.ts), to the accent, and lifts on a shade of the accent's own colour (--accent-shadow,
@@ -72,8 +72,9 @@ const CHIP_SHADOW = [
 // The roles read these through derived.ts, which keeps today's colours for the fallback.
 // The raised look's shapes: one corner, and a radius for each thing that is nested in another. A well is a panel's colour pressed in
 // with its rows in it, so a row's corner is the well's minus the well's padding, the way the segmented control's pill is, and a menu's
-// is the row's plus the menu's own padding. Anything of one line, and a circle, is fully round, and panels stacked in a column are one
-// gap apart. DESIGN.md's Raised patterns table says which surface takes which, and tests/softPatterns.ts holds them.
+// is the row's plus the menu's own padding. Anything of one line, and a circle, is fully
+// round, and panels stacked in a column are one gap apart. DESIGN.md's Raised patterns table says which surface takes which, and
+// tests/softPatterns.ts holds them.
 const SHAPES = [
   '--corner: round',
   '--r-full: 999px',
@@ -89,7 +90,7 @@ const RAISED = [
   `--raised-shadow: ${PANEL_SHADOW.join(', ')}`,
   `--raised-shadow-sm: ${CHIP_SHADOW.join(', ')}`,
   '--raised-fill: var(--panel, var(--surface))',
-  '--inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi)',
+  '--inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash)',
   '--accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark))',
   '--action-fill: linear-gradient(135deg, var(--accent-glow), var(--pink-deep)) var(--pink-deep)',
   '--action-hover-fill: linear-gradient(135deg, color-mix(in oklab, var(--accent-glow), var(--shade) var(--accent-dim)), color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))) color-mix(in oklab, var(--pink-deep), var(--shade) var(--accent-dim))',
@@ -138,7 +139,7 @@ function blockOf(t: Theme) {
   lines.push(
     ...(raised ? SOLID_GLASS : glassOf(t)).map(l => `  ${l};`),
     `  --vitre-dim: ${t.glass.dim};`,
-    // :root has no --panel of a person's choice and none of --raise-hi, so the first theme's lines are written on <body> below
+    // :root has no --panel of a person's choice and none of --sink-hi, so the first theme's lines are written on <body> below
     ...(selectorOf(t) === ':root' ? [] : (raised ? RAISED : NOT_RAISED).map(l => `  ${l};`)),
   );
   if (t.barPill && selectorOf(t) !== ':root') lines.push(`  --m-selbar-pill: ${t.barPill};`);
@@ -147,7 +148,7 @@ function blockOf(t: Theme) {
   return `${selectorOf(t)} {\n${lines.join('\n')}\n}`;
 }
 
-// Default light is :root, and a variable that reads --panel or --raise-hi is worked out where it is declared, which on <html>
+// Default light is :root, and a variable that reads --panel or --sink-hi is worked out where it is declared, which on <html>
 // is before the person's panel colour and the board's light and shade are set on <body>. Its raised lines go on <body>
 // instead, where any other theme's own block, which is more specific, still wins.
 const rootRaised = (t: Theme) =>
