@@ -12,6 +12,7 @@ import { CLASH_GROUPS } from './visual-clash.ts';
 import { DOC_GROUPS } from './visual-docs.ts';
 import { GUIDES_GROUPS } from './visual-guides.ts';
 import { HOME_EMPTY_GROUPS } from './visual-homeempty.ts';
+import { LEAVE_GROUPS } from './visual-leave.ts';
 import { LINK_GROUPS } from './visual-link.ts';
 import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
 import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
@@ -200,6 +201,7 @@ export const GROUPS: Record<string, Group> = {
   ...CLASH_GROUPS,
   ...TOO_BIG_GROUPS,
   ...LINK_GROUPS,
+  ...LEAVE_GROUPS,
 };
 
 export const shotFile = (group: string, state: string) => `${group === 'light' ? '' : `${group}-`}${state}.png`;
