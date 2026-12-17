@@ -106,7 +106,7 @@ const accountPicker = (accounts: string[], account: string) => {
       return `<option value="${login}"${chosen}>${login}</option>`;
     })
     .join('');
-  return `<label>GitHub account<select id="rlAcct">${options}</select></label>`;
+  return `<label>GitHub account<select class="dev-sel" id="rlAcct">${options}</select></label>`;
 };
 
 function githubScreen(s: Extract<Step, { kind: 'github' }>) {

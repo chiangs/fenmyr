@@ -1,13 +1,6 @@
 {
-  "project-git-all": "All projects on Home: the linked project's card counts Not synced among its folders and names it first in its folder chips, and the board list has its row. The base has no Not synced.",
   "project-git-home": "A linked project's Home: Not synced is the first folder card, with no rename button, and the board list has its row first. The base has no Not synced, so it shows Prototypes alone. The git bar's count of files not committed also takes in fenmyr/.gitattributes, written once a project keeps boards in its repo.",
   "project-git-dark-home": "New in dark. A linked project's Home: Not synced is the first folder card, with no rename button, and the board list has its row first. The base has no Not synced, so it shows Prototypes alone. The git bar's count of files not committed also takes in fenmyr/.gitattributes, written once a project keeps boards in its repo.",
-  "link-linked-github": "New state: a linked project's GitHub screen has Use one already on GitHub… between Back and Create on GitHub. The base shows the same screen without it.",
-  "link-use-list": "New state: Use one already on GitHub lists the account's repos, as Get it from GitHub does, with words on what happens to a repo's files. The base has no such screen and stays on the GitHub screen.",
-  "link-use-refused": "New state: the refusal of a repo whose README.md the linked folder has too, naming the file and saying nothing changed, with Cancel and Choose another repo. The base has no such screen and stays on the GitHub screen.",
-  "link-use-public": "New state: the question before a public repo is used, the same as for Create on GitHub, with Back and Use it. The base has no such screen and stays on the GitHub screen.",
-  "link-dark-linked-github": "New state: a linked project's GitHub screen has Use one already on GitHub… between Back and Create on GitHub. The base shows the same screen without it.",
-  "link-dark-use-list": "New state: Use one already on GitHub lists the account's repos, as Get it from GitHub does, with words on what happens to a repo's files. The base has no such screen and stays on the GitHub screen.",
-  "link-dark-use-refused": "New state: the refusal of a repo whose README.md the linked folder has too, naming the file and saying nothing changed, with Cancel and Choose another repo. The base has no such screen and stays on the GitHub screen.",
-  "link-dark-use-public": "New state: the question before a public repo is used, the same as for Create on GitHub, with Back and Use it. The base has no such screen and stays on the GitHub screen."
+  "link-linked-github": "The GitHub account choice is drawn like the Name on GitHub field under it, with the arrow of Settings' choices, and has the focus ring of the dialog's fields. The base shows the system's own plain dropdown there.",
+  "link-dark-linked-github": "In dark. The GitHub account choice is drawn like the Name on GitHub field under it, with the arrow of Settings' choices, and has the focus ring of the dialog's fields. The base shows the system's own plain dropdown there."
 }

@@ -2897,6 +2897,8 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .tdlg label { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .tdlg input:where(:not(.tgl)) { padding: 10px 12px; border-radius: 12px; corner-shape: squircle; border: 1.5px solid rgb(from var(--accent-deep) r g b / .25); background: transparent; font: 500 14px/1.2 var(--font); color: var(--ink); outline: none; }   /* :where keeps the weight of .tdlg input, so .gs-form and .vr-f inputs after it still win */
 .tdlg input:focus { border-color: var(--select); }
+.tdlg select.dev-sel { max-width: none; height: auto; padding: 10px 34px 10px 12px; border: 1.5px solid rgb(from var(--accent-deep) r g b / .25); border-radius: 12px; background-color: transparent; font: 500 14px/1.2 var(--font); }   /* a choice in a dialog looks like the fields beside it, with Settings' arrow */
+.tdlg select.dev-sel:focus { box-shadow: none; border-color: var(--select); }
 .tdlg-row { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .tdlg-row .seg { justify-self: start; }
 .tdlg-row[hidden] { display: none; }   /* the display above would otherwise show a hidden row */
