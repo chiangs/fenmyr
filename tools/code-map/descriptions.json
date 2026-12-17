@@ -770,6 +770,7 @@
     "tests/boardMerge.ts": "The board merge's stories (moved and reworded, one field both ways, delete against change, lists, Unsorted, this computer's part) and random boards (plain Node test).",
     "tests/boardCopy.ts": "The repo's copy leaves out this computer's part, vault words and videos, its file is stable, the project file leaves out Not synced, and a commit's boards (plain Node test).",
     "tests/boardHomeStore.ts": "Boards at their home on disk: each card round-trips the split, unknown fields survive, a move leaves one file and picture, a failed one loses nothing; sweep, pull, watcher (Node).",
+    "tests/homeAtStart.ts": "The first start moves linked projects' boards home, from 1.1.0-beta.4 and from folder ticks with repo copies: each board and picture once, the newer kept, a second start a no-op (Node).",
     "tests/unlinkMove.ts": "Unlinking moves a project’s boards, pictures and this computer’s parts back to Fenmyr’s folder and out of the repo; another computer’s board stays; a failure loses nothing (Node).",
     "tests/boardOutside.ts": "A repo board changed by git in a terminal while open: the next saves keep both sides, a clash is kept, a checkout is written as it is, and the watcher names the board but not git aside (Node).",
     "tests/asideWaits.ts": "While a repo's boards are aside, settling, the project file and the picture sweeps wait and a board reads as set aside; a folder kept beside is reported with its repo (Node).",
