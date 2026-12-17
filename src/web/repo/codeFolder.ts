@@ -177,11 +177,11 @@ export function codeWords(ids: readonly string[], project: Project | undefined) 
   return said.join(' ');
 }
 
+export type RepoNotes = { unpushed: string; online: string };
+export const NO_NOTES: RepoNotes = { unpushed: '', online: '' };
 /** What the question before deleting a linked project says of its repo, from what git says: work a push would still
  *  send (commits not pushed, and its boards' and prototypes' changes not committed), and the copy online. Each '' when
  *  there's none, and the work only when there is somewhere to push it. */
-export type RepoNotes = { unpushed: string; online: string };
-export const NO_NOTES: RepoNotes = { unpushed: '', online: '' };
 export async function repoNotes(project: Project): Promise<RepoNotes> {
   if (!project.repo) return NO_NOTES;
   const s = await Fenmyr.gitStatus(project.repo.path).catch(() => null),
