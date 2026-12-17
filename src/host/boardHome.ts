@@ -19,6 +19,7 @@ import {
   linkedRoots,
   moveFile,
   namesIn,
+  noteLeft,
   readBoardFile,
   removeBoardFile,
   repoBoards,
@@ -63,6 +64,14 @@ export function homeAt(lib: Library, placed: ReadonlyMap<string, Entry>, id: str
   return home.kind === 'repo' && !fs.existsSync(home.root) ? FENMYR : home;
 }
 
+const timeOf = (file: string) => {
+  try {
+    return fs.statSync(file).mtime;
+  } catch {
+    return null;
+  }
+};
+
 // a board as it is read to move: one from before pictures had files of their own has them as files first
 function readToMove(file: string): Record<string, unknown> | null {
   if (inRepo(file)) {
@@ -78,8 +87,16 @@ function readToMove(file: string): Record<string, unknown> | null {
 export function relocate(id: string, from: string, to: string, board?: Record<string, unknown>) {
   const moving = board ?? readToMove(from);
   if (!moving) return null;
+  const was = board ? null : timeOf(from);
   if (!inRepo(from) && inRepo(to) && isFile(from)) keepOriginal(from);
   const copy = writeBoardFile(to, moving);
+  // a move isn't an edit: the board keeps its place among the newest, and isn't the one that opens when none was open
+  if (was)
+    try {
+      fs.utimesSync(to, was, was);
+      noteLeft(to);
+      // ignores on purpose: a board that can't keep its time is still moved, only shown as just changed
+    } catch {}
   try {
     removeBoardFile(from, inRepo(to));
   } catch (e) {

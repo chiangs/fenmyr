@@ -147,11 +147,33 @@ export function readJSONKeeping(f: string): unknown {
 }
 
 // a temporary file swapped in, so a crash mid-save never leaves half a file
-export function writeAtomic(f: string, data: string) {
+export function writeAtomic(f: string, data: string | Iterable<string>) {
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const tmp = `${f}.tmp`;
-  fs.writeFileSync(tmp, data);
+  if (typeof data === 'string') fs.writeFileSync(tmp, data);
+  else writeParts(tmp, data);
   fs.renameSync(tmp, f);
+}
+
+// a file from its pieces, written as they come in runs of about 64 KB
+function writeParts(f: string, parts: Iterable<string>) {
+  const fd = fs.openSync(f, 'w'),
+    put = (text: string) => {
+      const bytes = Buffer.from(text);
+      for (let at = 0; at < bytes.length; ) at += fs.writeSync(fd, bytes, at);
+    };
+  try {
+    let run = '';
+    for (const part of parts) {
+      run += part;
+      if (run.length < 65536) continue;
+      put(run);
+      run = '';
+    }
+    put(run);
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 // JSON can't hold NaN or infinity; the Mac app swaps them for 0, so this does too

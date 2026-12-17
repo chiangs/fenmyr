@@ -159,6 +159,15 @@ async function measure(dir: string, pageErrors?: PageErrors): Promise<Metrics> {
   });
   await cdp.send('HeapProfiler.collectGarbage');
   const heapMB = (await metric(cdp, 'JSHeapUsedSize')) / 2 ** 20;
+  // The app's main process is collected as the page is, so mainMB is what it holds and not the garbage its last
+  // collection happened to leave: that swings by 10 MB with when V8 last chose to collect, not with what is kept.
+  await app.evaluate(() => {
+    process.getBuiltinModule('node:v8').setFlagsFromString('--expose-gc');
+    const gc: unknown = process.getBuiltinModule('node:vm').runInNewContext('gc'),
+      callable = (f: unknown): f is () => void => typeof f === 'function';
+    if (!callable(gc)) throw new Error('the main process has no gc() to call');
+    gc();
+  });
   await page.waitForTimeout(1000);
   const procs = (
     await app.evaluate(({ app }) =>

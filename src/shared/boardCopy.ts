@@ -19,18 +19,42 @@ export const boardCopy = (board: Record<string, unknown>) => stripCards(sharedBo
 
 const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-// an object's keys with id first and the rest by name, at every depth; JSON can't hold NaN or infinity, so they are 0, as
-// in every other board file
+// an object's keys with id first and the rest by name
+const inOrder = (v: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a === 'id' ? -1 : b === 'id' ? 1 : a < b ? -1 : 1)));
+// the keys in that order at every depth; JSON can't hold NaN or infinity, so they are 0, as in every other board file
 const sorted = (_: string, v: unknown) => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
-  return isPlain(v)
-    ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a === 'id' ? -1 : b === 'id' ? 1 : a < b ? -1 : 1)))
-    : v;
+  return isPlain(v) ? inOrder(v) : v;
 };
+// a value as the file has it, at the depth `pad` indents to; undefined for one JSON leaves out
+const valueText = (v: unknown, pad: string): string | undefined =>
+  JSON.stringify(v, sorted, 2)?.replaceAll('\n', `\n${pad}`);
 
 /** A copy as its file: the same bytes whenever the board is the same, however the app ordered its keys, and one field
- *  to a line, so a change to one card's title is one line in git's diff. */
-export const copyText = (copy: Record<string, unknown>) => `${JSON.stringify(copy, sorted, 2)}\n`;
+ *  to a line, so a change to one card's title is one line in git's diff. In pieces, a card or a field to each, so a big
+ *  board's file, several times the size of its board, is written without ever being whole in memory. */
+export function* copyParts(copy: Record<string, unknown>): Generator<string> {
+  let none = true;
+  yield '{';
+  for (const [k, v] of Object.entries(inOrder(copy))) {
+    const head = `${none ? '' : ','}\n  ${JSON.stringify(k)}: `;
+    if (Array.isArray(v) && v.length) {
+      yield `${head}[`;
+      for (const [i, x] of v.entries()) yield `${i ? ',' : ''}\n    ${valueText(x, '    ') ?? 'null'}`;
+      yield '\n  ]';
+    } else {
+      const text = valueText(v, '  ');
+      if (text === undefined) continue;
+      yield head + text;
+    }
+    none = false;
+  }
+  yield none ? '}\n' : '\n}\n';
+}
+
+/** A copy's file whole. */
+export const copyText = (copy: Record<string, unknown>) => [...copyParts(copy)].join('');
 
 type Gone = 'notSynced' | 'deleted';
 /** The reasons a board's copy left the repo, from a file that may say anything. */

@@ -17,6 +17,7 @@ import {
   isFile,
   library,
   linkedRoots,
+  onBoardWritten,
   readBoardFile,
   removeBoardFile,
   rootOf,
@@ -59,21 +60,14 @@ function grantSummary(raw: unknown): Pick<BoardSummary, 'vaultAccess'> {
       out.push({ vault: g.vault, ai: g.ai === true });
   return { vaultAccess: out };
 }
-function summaryOf(file: string): BoardSummary | null {
-  const st = stamp(file);
-  if (!st) return null;
-  const key = inRepo(file) ? `${st.key}|${stamp(hereFile(path.basename(file, '.json')))?.key}` : st.key,
-    known = summaries.get(file);
-  if (known?.key === key) return known.row;
-  const j = readBoardFile(file);
-  if (!isRecord(j)) return null;
+function rowOf(j: Record<string, unknown>, mtimeMs: number): BoardSummary {
   const base = {
       id: stringOr(j.id, ''),
       name: stringOr(j.name, 'Untitled'),
       color: stringOr(j.color, 'pink'),
       folder: stringOr(j.folder, null),
       parent: stringOr(j.parent, null),
-      updated: st.mtimeMs / 1000,
+      updated: mtimeMs / 1000,
       ...grantSummary(j.vaultAccess),
       ...(Array.isArray(j.clashes) && j.clashes.length ? { clashes: j.clashes.length } : {}),
       ...(Array.isArray(j.clashes) && j.clashes.some(c => isRecord(c) && c.kind === 'removedThere')
@@ -81,10 +75,28 @@ function summaryOf(file: string): BoardSummary | null {
         : {}),
     },
     proto = j.kind === 'prototype' ? readProto(j.proto) : null;
-  const row: BoardSummary = proto ? { ...base, kind: 'prototype', dir: proto.dir } : base;
+  return proto ? { ...base, kind: 'prototype', dir: proto.dir } : base;
+}
+const keyOf = (file: string, st: { key: string }) =>
+  inRepo(file) ? `${st.key}|${stamp(hereFile(path.basename(file, '.json')))?.key}` : st.key;
+function summaryOf(file: string): BoardSummary | null {
+  const st = stamp(file);
+  if (!st) return null;
+  const key = keyOf(file, st),
+    known = summaries.get(file);
+  if (known?.key === key) return known.row;
+  const j = readBoardFile(file);
+  if (!isRecord(j)) return null;
+  const row = rowOf(j, st.mtimeMs);
   summaries.set(file, { key, row });
   return row;
 }
+// a board Fenmyr has just written is summed up from what it wrote, so the list asked for after each save doesn't read a
+// big board's file back
+onBoardWritten((file, board) => {
+  const st = stamp(file);
+  if (st) summaries.set(file, { key: keyOf(file, st), row: rowOf(board, st.mtimeMs) });
+});
 
 // Boards deleted while their repo's folder was away (a drive not plugged in, a folder renamed): their files are taken
 // away when it is back.
