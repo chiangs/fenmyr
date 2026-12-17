@@ -7,8 +7,17 @@ import { DEFAULT_DARK, DEFAULT_LIGHT, FOG_DARK, FOG_LIGHT, MIDSUMMER_LIGHT, POLA
 
 export type Mode = 'light' | 'dark';
 export type Target = 'aa' | 'aaa';
-// deep is the fill's own hue made strong enough to show as a mark on the panel: a kanban column's dot is drawn in it
-export type CardColour = { fill: string; ink: string; soft: string; faint: string; link: string; deep: string };
+// deep is the fill's own hue made strong enough to show as a mark on the panel: a kanban column's dot is drawn in it. dot is deep
+// held against the board, which is what Grey cards sit on: the mark that says a grey card's colour holds the non-text target there
+export type CardColour = {
+  fill: string;
+  ink: string;
+  soft: string;
+  faint: string;
+  link: string;
+  deep: string;
+  dot: string;
+};
 export type Tokens = {
   bg: string;
   dot: string;
@@ -88,8 +97,8 @@ export function cardVars(key: string, c: CardColour): [string, string][] {
     [`--card-${key}-faint`, c.faint],
     [`--card-${key}-link`, c.link],
   ];
-  // a kanban column's dot (Snow has none)
-  if (key !== 'white') vars.push([`--k-${key}`, c.deep]);
+  // a kanban column's dot, and the dot on a Grey card (Snow has none: its dot is a ring in the soft ink)
+  if (key !== 'white') vars.push([`--k-${key}`, c.deep], [`--dot-${key}`, c.dot]);
   return vars;
 }
 
@@ -106,7 +115,7 @@ export const STRAIGHT_OFF = 'no-straight';
 export const GLASS_ON = 'glass-panels';
 
 export const CARD_VAR_NAMES = Object.keys(PASTELS).flatMap(k =>
-  cardVars(k, { fill: '', ink: '', soft: '', faint: '', link: '', deep: '' }).map(([name]) => name),
+  cardVars(k, { fill: '', ink: '', soft: '', faint: '', link: '', deep: '', dot: '' }).map(([name]) => name),
 );
 
 export const THEMES: Theme[] = [

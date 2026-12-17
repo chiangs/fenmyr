@@ -134,6 +134,16 @@ const dimOf = (accent: string, onAccent: string, target: Target) => {
   return '0%';
 };
 
+// A Grey card's colour dot is its deep mark, and on a light board its colour is turned up to at least DOT_CHROMA first, so
+// butter reads as butter and not olive once it is darkened to hold against the board. A dark board's dots are light
+// pastels that read as they are. Snow has a ring, not a dot, and peach is the near-grey colour of the set, which turned up
+// would read as a second butter.
+const DOT_CHROMA = 0.12;
+const dotHue = (mode: Mode, key: string, deep: string) => {
+  const [L, C, H] = oklchOf(deep);
+  return mode === 'dark' || key === 'white' || key === 'peach' ? deep : hexOfOklch([L, Math.max(C, DOT_CHROMA), H]);
+};
+
 export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
   const text = TEXT[target],
     on = [c.panel, c.bg],
@@ -180,7 +190,8 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
     // a link in a note is the accent, moved until it reads on that card's own fill
     cards: Object.fromEntries(
       Object.entries(c.fills).map(([key, fill]) => {
-        const ink = c.inks?.[key] ?? c.cardInk;
+        const ink = c.inks?.[key] ?? c.cardInk,
+          deep = vividShade(fill, 1.6, [c.panel], 3);
         return [
           key,
           {
@@ -188,7 +199,8 @@ export function derive(mode: Mode, target: Target, c: Chosen): Tokens {
             ink,
             ...quiet(ink, fill),
             link: c.links?.[key] ?? readableShade(c.accent, [fill], text),
-            deep: vividShade(fill, 1.6, [c.panel], 3),
+            deep,
+            dot: readableShade(dotHue(mode, key, deep), [c.bg], NON_TEXT[target]),
           },
         ];
       }),

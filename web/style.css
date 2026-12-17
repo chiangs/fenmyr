@@ -92,13 +92,13 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
 /* the colour name in the corner of a note, in the themes that print it. It sits on the frame, which no other effect uses, and out of the flow, so the card size and the export do not change */
 .card.note > .card-paper::after { content: var(--colour-name, none); display: var(--colour-label, none); position: absolute; right: 14px; bottom: 10px; font: 600 10px/1 var(--font); letter-spacing: .02em; color: var(--card-ink); pointer-events: none; }
 body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Settings > Appearance > Accessibility turns the names a theme prints off */
-.card.c-white { --card-ink: var(--card-white-ink); --card-soft: var(--card-white-soft); --card-faint: var(--card-white-faint); --card-link: var(--card-white-link); }
-.card.c-pink { --card-ink: var(--card-pink-ink); --card-soft: var(--card-pink-soft); --card-faint: var(--card-pink-faint); --card-link: var(--card-pink-link); }
-.card.c-butter { --card-ink: var(--card-butter-ink); --card-soft: var(--card-butter-soft); --card-faint: var(--card-butter-faint); --card-link: var(--card-butter-link); }
-.card.c-mint { --card-ink: var(--card-mint-ink); --card-soft: var(--card-mint-soft); --card-faint: var(--card-mint-faint); --card-link: var(--card-mint-link); }
-.card.c-lilac { --card-ink: var(--card-lilac-ink); --card-soft: var(--card-lilac-soft); --card-faint: var(--card-lilac-faint); --card-link: var(--card-lilac-link); }
-.card.c-sky { --card-ink: var(--card-sky-ink); --card-soft: var(--card-sky-soft); --card-faint: var(--card-sky-faint); --card-link: var(--card-sky-link); }
-.card.c-peach { --card-ink: var(--card-peach-ink); --card-soft: var(--card-peach-soft); --card-faint: var(--card-peach-faint); --card-link: var(--card-peach-link); }
+.card.c-white { --card-ink: var(--card-white-ink); --card-soft: var(--card-white-soft); --card-faint: var(--card-white-faint); --card-link: var(--card-white-link); --card-dot: transparent; --card-dot-edge: var(--ink-soft-page); }
+.card.c-pink { --card-ink: var(--card-pink-ink); --card-soft: var(--card-pink-soft); --card-faint: var(--card-pink-faint); --card-link: var(--card-pink-link); --card-dot: var(--dot-pink); }
+.card.c-butter { --card-ink: var(--card-butter-ink); --card-soft: var(--card-butter-soft); --card-faint: var(--card-butter-faint); --card-link: var(--card-butter-link); --card-dot: var(--dot-butter); }
+.card.c-mint { --card-ink: var(--card-mint-ink); --card-soft: var(--card-mint-soft); --card-faint: var(--card-mint-faint); --card-link: var(--card-mint-link); --card-dot: var(--dot-mint); }
+.card.c-lilac { --card-ink: var(--card-lilac-ink); --card-soft: var(--card-lilac-soft); --card-faint: var(--card-lilac-faint); --card-link: var(--card-lilac-link); --card-dot: var(--dot-lilac); }
+.card.c-sky { --card-ink: var(--card-sky-ink); --card-soft: var(--card-sky-soft); --card-faint: var(--card-sky-faint); --card-link: var(--card-sky-link); --card-dot: var(--dot-sky); }
+.card.c-peach { --card-ink: var(--card-peach-ink); --card-soft: var(--card-peach-soft); --card-faint: var(--card-peach-faint); --card-link: var(--card-peach-link); --card-dot: var(--dot-peach); }
 .card { position: absolute; border-radius: 24px; corner-shape: squircle; --tilt: 0deg; rotate: calc(var(--tilt) * var(--straight, 1)); transition: rotate .25s ease, box-shadow .2s ease, opacity .3s ease; }
 .card .card-paper { position: absolute; inset: 0; border-radius: 24px; corner-shape: squircle; background: var(--fill, var(--snow)); box-shadow: 0 10px 30px rgba(var(--sh), calc(.10 * var(--sh-k))), 0 1px 3px rgb(from var(--shade) r g b / .04); }
 .card .card-content { position: relative; height: 100%; padding: 16px 18px; overflow: hidden; border-radius: 24px; corner-shape: squircle; }
@@ -3767,3 +3767,35 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 }
 body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
 @media (prefers-reduced-motion: reduce) { .m-pill.vitre::before { transition: none; } }
+
+/* ---------- Card style (#1041): Settings, Appearance, On the board ----------
+   The cards the table marks `styled` (a note, a list, a section) are drawn by what <body> says: cards-raised lifts the card off the
+   board in its own colour, cards-grey lifts it in the panel's colour with its own colour a 10 px dot at the top right, and Flat, which
+   has no class, is how cards have always been drawn. Clear and Lantern never get the class. A picture of the board (body.exporting)
+   is always drawn Flat, so none of these reach it. A card being dragged keeps its lift. */
+body:is(.cards-raised, .cards-grey):not(.exporting) .card.styled:not(.dragging) > .card-paper {
+  box-shadow: var(--card-edge, 0 0 0 0 transparent), -6px -6px 14px var(--raise-hi), 7px 8px 16px var(--raise-lo);
+}
+/* Grey: the paper is the panel's colour and its words are the panel's, which the card's own colour variables are put back to */
+body.cards-grey:not(.exporting) .card.styled {
+  --card-ink: var(--ink-page); --card-soft: var(--ink-soft-page); --card-faint: var(--ink-faint-page); --card-link: var(--accent-text);
+}
+body.cards-grey:not(.exporting) .card.styled > .card-paper { background: var(--raised-fill, var(--surface)) !important; }
+body.cards-grey:not(.exporting) .card.styled :is(.due:not(.soon, .over), .nt-add.solo) { background: var(--raised-fill, var(--surface)); }
+/* the dot, and the room for it that the words keep clear of (a float for the first line was tried: it pushed every block under it down) */
+body.cards-grey:not(.exporting) .card.styled:not(.section) > .card-paper::before {
+  content: ""; position: absolute; top: 13px; right: 13px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--card-dot); box-shadow: inset 0 0 0 1.5px var(--card-dot-edge, transparent);
+}
+body.cards-grey:not(.exporting) .card.styled:not(.section) > .card-content { padding-right: 28px; }
+/* a section has no paper: its name's own dot takes the colour */
+body.cards-grey:not(.exporting) .card.section .sec-name::before { background: var(--card-dot); box-shadow: inset 0 0 0 1.5px var(--card-dot-edge, transparent); }
+
+/* ---------- a kanban in the raised look (#1041) ----------
+   Its header bar is a raised pill in the panel's colour, 34 px tall, and the counts on it and on its columns are small raised pills.
+   These are the raised look's, whatever the Card style is, and a count over its limit keeps its coral. */
+@container style(--surface-kind: raised) {
+  body .card.kanban .collection-header { top: 6px; height: 34px; border-radius: 17px; corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); color: var(--ink); }
+  body .card.kanban .collection-header .text { font-weight: 700; }
+  body :is(.card.kanban .collection-header, .kb-h:not(.over)) .kb-n { display: grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); color: var(--ink); font: 700 10.5px/1 var(--font); }
+}

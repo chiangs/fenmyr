@@ -7,6 +7,7 @@ import type { Page } from 'playwright';
 import { richNotes } from '../tests/fixtures/boards.ts';
 import { settle } from '../tests/support/launch.ts';
 import { split } from './test-parts.ts';
+import { CARD_GROUPS } from './visual-cards.ts';
 import { CHANNEL_GROUPS } from './visual-channels.ts';
 import { CLASH_GROUPS } from './visual-clash.ts';
 import { DOC_GROUPS } from './visual-docs.ts';
@@ -200,6 +201,7 @@ export const GROUPS: Record<string, Group> = {
   ...WHISPER_GROUPS,
   ...CLASH_GROUPS,
   ...PANELS_GROUPS,
+  ...CARD_GROUPS,
 };
 
 export const shotFile = (group: string, state: string) => `${group === 'light' ? '' : `${group}-`}${state}.png`;

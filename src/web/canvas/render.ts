@@ -33,6 +33,8 @@ import { renderWires } from './wires.ts';
 
 // which cards can be tilted by hand: everything except the things that hold other things (sections, screens, collections) and wireframe pieces (they rotate their own way)
 const NO_TILT = typesWith('noTilt');
+// the cards Settings' Card style draws (Flat, Raised or Grey), which web/style.css reads as `.styled`
+const STYLED = typesWith('styled');
 export const TILTS = (c: Card) => !NO_TILT.includes(c.type);
 // strokes: boxes and screens get a border (solid or dashed); titles, wireframe text and icons get an outline around the letters
 const STROKABLE = typesWith('strokable');
@@ -121,6 +123,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   nudge();
   el.className =
     `card ${c.type}` +
+    (STYLED.includes(c.type) ? ' styled' : '') +
     (session.sel.has(c.id) ? ' sel' : '') +
     (isDim(c) ? ' dim' : '') +
     (find.cur === c.id ? ' find-cur' : '') +
@@ -207,6 +210,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     el.style.setProperty('--chead', t?.[0] ?? '');
     el.style.setProperty('--cframe', t?.[1] ?? '');
     el.classList.toggle('nohead', c.head === false);
+    el.classList.toggle('kanban', !!c.kanban);
     el.style.height = `${c.h}px`;
   } else if (parentOf(c.id)) el.classList.add('inside');
   if (c.type === 'spotify') {
