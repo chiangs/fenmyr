@@ -12,6 +12,7 @@ import { setTab } from '../settings/colors.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
 import { wholeRepo } from './codeFolder.ts';
+import { renderGitBar } from './gitbar.ts';
 import { installCommand } from './install.ts';
 import { type GitHubLink, type GitHubStep, type PickStep, type Repo, type Step, screen } from './linkScreens.ts';
 import { adoptPrototypes, newPrototypingFolder } from './prototypes.ts';
@@ -186,6 +187,8 @@ export function linkRepo(first: Project, then?: () => unknown) {
     await saveLib();
     await refreshBoards();
     chirp(`“${p.name}” is on GitHub as ${gh.owner}/${gh.name} ✦`, 3500);
+    // the bar of a board open in this project says it at once, not only when the window is next come back to
+    void renderGitBar();
     return check(s.repo.root);
   };
 
