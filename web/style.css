@@ -50,11 +50,10 @@ svg.brand-mark.ico .ico-r { display: none; } svg.brand-mark.ico .ico-d { display
 .pill-btn:hover { border-color: var(--ink); }
 /* the shortcut hints. They end the left column (index.html), and a look that does not draw its panels raised floats them at the bottom
    left of the window as they always were; a raised look keeps them in the column's flow (the end of the file) */
-.keys { position: fixed; left: calc(var(--side) + 28px); bottom: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: calc(50% - var(--side) - 180px); font-size: 11.5px; color: var(--ink-soft); z-index: 10; }
+.keys { position: absolute; left: calc(var(--side) + 28px); bottom: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: calc(50% - var(--side) - 180px); font-size: 11.5px; color: var(--ink-soft); z-index: 10; }
 .keys button { border: 0; background: none; color: var(--ink-faint); font-size: 16px; cursor: pointer; padding: 0 4px; }
 .keys.hide { display: none; }
 /* what covers the board covers the hints with it: Home and a doc */
-body:has(.home.on, .stage.doc-open) .keys { display: none; }
 
 /* ---------- the stage ---------- */
 .stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: clip; cursor: default; }
@@ -3945,9 +3944,13 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
      to the board between its panels, so a bar on it could not be dragged */
   .side { scrollbar-width: none; }
 
-  /* The shortcut hints end the left column, one gap under its last panel (the column's own gap), so they move with the panels and
-     can never lie over one. They scroll with the column when the panels do not leave room for them */
-  .keys { position: static; padding-inline: var(--well-pad); }
+  /* The shortcut hints stay at the bottom left of the window, and the left column's box ends at their top, so nothing it paints,
+     a panel scrolled under its end included, lies over them. They are 191 px tall, 14 px up, so their top is 205 px from the
+     bottom, and the box reaches --room - 20 px past its bottom inset (the margin of .side above). Its last panel ends the room
+     kept for its shade above them. tests/columnEnds.ts holds both, so a change to the hints' height fails there. The × is the
+     hints' own soft ink, so it can be seen */
+  @media (min-height: 801px) { body:has(.keys:not(.hide)) #side { bottom: calc(205px + var(--room) - 20px); } }
+  .keys button { color: var(--ink-soft); }
 
   /* Settings and the chat fill their panel, so the bar would sit against its edge: they keep a well's padding clear of it, and the
      room the rows have on the right is what the left has, less the bar. Settings' track starts under the tab strip (42 px, which

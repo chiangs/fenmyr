@@ -53,13 +53,11 @@ export function applyLayout() {
     key = layoutKey();
   if (key === wgLast) return;
   wgLast = key;
-  // a widget showing in a phone sheet goes home when the sheet closes. The left column ends with the shortcut hints, which
-  // every widget goes in front of
   const put = (col: HTMLElement, keys: string[]) =>
     keys.forEach(k => {
       const el = wgEl(k);
-      if (el && !el.classList.contains('in-sheet')) col.insertBefore(el, col.querySelector(':scope > .keys'));
-    });
+      if (el && !el.classList.contains('in-sheet')) col.appendChild(el);
+    }); // a widget showing in a phone sheet goes home when the sheet closes
   put($('side'), onProto() ? [...L.left, ...L.right] : L.left);
   put($('sideR'), onProto() ? [] : L.right);
 }
@@ -90,8 +88,7 @@ function wgDragStart(e: PointerEvent, el: HTMLElement) {
     [$('sideR'), false],
   ];
   columns.forEach(([col, pinned]) => {
-    // the hints are not a widget: nothing goes between them and the panel above, and the last slot is above them
-    const kids = [...col.children].filter(c => !c.classList.contains('wg-off') && !c.classList.contains('keys'));
+    const kids = [...col.children].filter(c => !c.classList.contains('wg-off'));
     kids.forEach((c, i) => {
       if (pinned && i === 0) return;
       const s = document.createElement('div');
@@ -101,7 +98,7 @@ function wgDragStart(e: PointerEvent, el: HTMLElement) {
     });
     const s = document.createElement('div');
     s.className = 'wg-slot';
-    col.insertBefore(s, col.querySelector(':scope > .keys'));
+    col.appendChild(s);
     slots.push(s);
   });
   let pick: HTMLElement | null = null;

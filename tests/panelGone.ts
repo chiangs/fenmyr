@@ -46,10 +46,9 @@ try {
         right: [...(document.getElementById('sideR')?.children ?? [])].map(
           e => (e instanceof HTMLElement && e.dataset.box) || e.id,
         ),
-        // the shortcut hints end the left column but are not one of its panels
-        left: [...(document.getElementById('side')?.children ?? [])]
-          .filter(e => !e.classList.contains('keys'))
-          .map(e => (e instanceof HTMLElement && e.dataset.box) || e.id),
+        left: [...(document.getElementById('side')?.children ?? [])].map(
+          e => (e instanceof HTMLElement && e.dataset.box) || e.id,
+        ),
         unsorted: !!document.getElementById('tray')?.checkVisibility(),
       }));
       assert.deepStrictEqual(
@@ -136,9 +135,9 @@ const left = await launch({
 try {
   await run('a saved layout with Unsorted on the left keeps it there', async () => {
     const s = await left.page.evaluate(() => ({
-      left: [...(document.getElementById('side')?.children ?? [])]
-        .filter(e => !e.classList.contains('keys'))
-        .map(e => (e instanceof HTMLElement && e.dataset.box) || e.id),
+      left: [...(document.getElementById('side')?.children ?? [])].map(
+        e => (e instanceof HTMLElement && e.dataset.box) || e.id,
+      ),
       right: [...(document.getElementById('sideR')?.children ?? [])].map(e =>
         e instanceof HTMLElement ? e.dataset.box : '',
       ),

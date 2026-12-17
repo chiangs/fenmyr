@@ -1,8 +1,7 @@
-// A column of panels is never cut off at its end, and the shortcut hints end the left one (#1041). The hints were fixed at the
-// bottom left of the window and the column stopped 190 px above them, so a panel that did not fit, Zoom under an open Board colours,
-// was cut off with nothing to say there was more, and the hints lay against the panel above them. The hints are the last thing in
-// the left column now, one --panel-gap under its last panel wherever the panels are, so they move with them and never lie over one,
-// and the column runs to the bottom of the window and scrolls by the wheel, with no bar, when its panels do not fit.
+// A column of panels is never cut off at its end (#1041). The shortcut hints stay fixed at the bottom left of the window, and in a
+// raised look the left column ends where they start, so nothing it draws lies over them; with the hints hidden, or
+// in a window too short to show them, it runs to the bottom of the window. A column whose panels do not fit scrolls by the wheel,
+// with no bar, since it lets a press through to the board and a bar on it could not be dragged.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -36,7 +35,7 @@ type Seen = {
   first: { top: number; shade: number };
   box: { top: number; bottom: number };
   fits: boolean;
-  keys: { shown: boolean; top: number; left: number; right: number; inside: boolean } | null;
+  keys: { shown: boolean; top: number; bottom: number; left: number; inside: boolean } | null;
   hintsOver: string[];
   lastEdge: number;
 };
@@ -97,8 +96,8 @@ async function seen(page: Page, id: string): Promise<Seen> {
         ? {
             shown: !!k,
             top: k?.top ?? 0,
+            bottom: k?.bottom ?? 0,
             left: k?.left ?? 0,
-            right: k?.right ?? 0,
             inside: hints.parentElement === col,
           }
         : null,
@@ -155,7 +154,9 @@ for (const [name, layout, pick] of [
             await fold(folded);
             for (const col of ['side', 'sideR']) {
               const s = await seen(page, col);
-              assert.ok(s.boxBottom >= s.vh, `#${col} runs to the bottom of the window: ${s.boxBottom} of ${s.vh}`);
+              // the left column stops above the hints while they show (the next check), and otherwise runs to the window's bottom
+              if (!(col === 'side' && s.keys?.shown))
+                assert.ok(s.boxBottom >= s.vh, `#${col} runs to the bottom of the window: ${s.boxBottom} of ${s.vh}`);
               assert.ok(
                 s.last.bottom <= s.vh,
                 `#${col}: the last panel (${s.panels.at(-1)}) ends in the window: ${s.last.bottom} of ${s.vh}`,
@@ -178,7 +179,7 @@ for (const [name, layout, pick] of [
         );
 
         await c.check(
-          `${where}: the hints are the last thing in the left column, a gap under its last panel`,
+          `${where}: the hints stay at the bottom left of the window, a gap under the left column's last panel`,
           async () => {
             await size(h);
             await fold(folded);
@@ -188,13 +189,19 @@ for (const [name, layout, pick] of [
               return;
             }
             assert.ok(s.keys?.shown, 'the hints are shown');
-            assert.ok(s.keys.inside, 'they are in the column');
-            assert.strictEqual(
-              Math.round((s.keys.top - s.last.bottom) * 10) / 10,
-              t.gap,
-              `they are one --panel-gap under ${s.panels.at(-1)}`,
+            assert.ok(!s.keys.inside, 'they are not in the column, so they do not move with it');
+            assert.deepStrictEqual(
+              [s.keys.left, s.vh - s.keys.bottom],
+              [22, 14],
+              'they sit at the bottom left of the window, where they always have',
             );
-            assert.deepStrictEqual(s.hintsOver, [], 'and lie over no panel');
+            // the column's box ends at their top, so a panel scrolled under its end is never drawn over them, and its last panel
+            // keeps the room for its shade above them (the first check)
+            assert.ok(
+              s.box.bottom <= s.keys.top + 0.5 && s.box.bottom >= s.keys.top - 0.5,
+              `the left column ends where the hints start: ${s.box.bottom} and ${s.keys.top}`,
+            );
+            assert.deepStrictEqual(s.hintsOver, [], 'and no panel lies over them');
             assert.ok(
               s.panels.at(-1) === (layout.left.at(-1) ?? ''),
               `the last panel is ${layout.left.at(-1)}: ${s.panels}`,
@@ -203,16 +210,24 @@ for (const [name, layout, pick] of [
         );
       }
     await c.check(
-      `${name}: the hints go with Home and with the Hide button, and the column does not move`,
+      `${name}: the hints go with Home and with the Hide button, and the column then runs to the window's bottom`,
       async () => {
         await size(900);
         await fold(false);
         await page.evaluate(() => window.__fenmyr.openHome());
         await still(page);
-        assert.ok(!(await seen(page, 'side')).keys?.shown, 'Home covers the board, and the hints with it');
+        const under = await page.evaluate(() => {
+          const r = document.getElementById('keys')?.getBoundingClientRect();
+          return r ? !!document.elementFromPoint(r.left + 10, r.top + 10)?.closest('#keys') : false;
+        });
+        assert.ok(!under, 'Home is drawn over the board, and over the hints with it');
         await page.evaluate(() => document.getElementById('homeClose')?.click());
         await still(page);
         assert.ok((await seen(page, 'side')).keys?.shown, 'back on the board they are back');
+        const ink = await page.evaluate(() =>
+          ['keys', 'keysX'].map(id => getComputedStyle(document.getElementById(id) ?? document.body).color),
+        );
+        assert.strictEqual(ink[1], ink[0], "the × is the hints' own ink, not a fainter one that can hardly be seen");
         await page.click('#keysX');
         await still(page);
         const s = await seen(page, 'side');
@@ -249,7 +264,7 @@ for (const [name, layout, pick] of [
             vh: innerHeight,
           };
         });
-        assert.strictEqual(seen.position, 'fixed');
+        assert.strictEqual(seen.position, 'absolute');
         assert.ok(
           seen.columnBottom < seen.vh - 100,
           `the column stops well above the window's bottom: ${JSON.stringify(seen)}`,
