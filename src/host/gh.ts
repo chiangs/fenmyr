@@ -1,9 +1,11 @@
 // GitHub's own command-line tool, gh, holds the sign-ins. Fenmyr never sees or stores a token.
 import type { ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
-import type { GhAccount, GhState, HostEvents } from '../shared/ops.ts';
-import { githubOf, REPO_NAME } from '../shared/repos.ts';
-import { runGit } from './git.ts';
+import type { GhAccount, GhRepo, GhState, HostEvents } from '../shared/ops.ts';
+import { GH_OWNER, githubOf, REPO_NAME } from '../shared/repos.ts';
+import { status as gitStatus, runGit } from './git.ts';
+import { problemWith } from './repoSuggest.ts';
 import { env, isRecord, pathDirs, run, spawnTracked, stopGroup, text, which } from './util.ts';
 
 // Looked up on every call: it's a few file checks, and installing gh while Fenmyr is open then just works.
@@ -163,4 +165,69 @@ export async function createRepo(dir: string, account: string, name: string, isP
   const set = await runGit(dir, ['remote', 'set-url', 'origin', url]);
   if (set.code !== 0) await runGit(dir, ['remote', 'add', 'origin', url]);
   return made;
+}
+
+// gh as the given account, or as its active one when none is given
+async function ghAs(account: string) {
+  if (account) return asAccount(account);
+  const gh = ghPath();
+  if (!gh) throw new Error("gh isn't installed yet.");
+  return { gh, env: {} };
+}
+
+/** The repos the account can reach, its own and its organisations', the most recently pushed first. */
+export async function listRepos(account: string): Promise<GhRepo[]> {
+  const as = await ghAs(account);
+  const r = await run(
+    as.gh,
+    [
+      'api',
+      'user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member',
+      '--jq',
+      '[.[] | {owner: .owner.login, name: .name, private: .private}]',
+    ],
+    30,
+    as.env,
+  );
+  if (r.code !== 0)
+    throw new Error(
+      SERVER_TROUBLE.test(lastLine(r.err))
+        ? 'GitHub isn’t answering right now. Try again in a minute.'
+        : "GitHub didn't list the repos.",
+    );
+  let said: unknown;
+  try {
+    said = JSON.parse(r.out.toString('utf8'));
+  } catch {
+    throw new Error("GitHub didn't list the repos.");
+  }
+  return (Array.isArray(said) ? said : [])
+    .filter(isRecord)
+    .flatMap(x =>
+      typeof x.owner === 'string' && GH_OWNER.test(x.owner) && typeof x.name === 'string' && REPO_NAME.test(x.name)
+        ? [{ owner: x.owner, name: x.name, private: x.private !== false }]
+        : [],
+    );
+}
+
+/** Clones a GitHub repo into a new folder, one the suggestion would offer, with origin at its https address so Push can
+ *  use the gh sign-in whatever the person's SSH setup is. A clone that fails leaves no half folder behind. */
+export async function cloneRepo(owner: string, name: string, account: string, dir: string) {
+  if (!GH_OWNER.test(owner) || !REPO_NAME.test(name)) throw new Error("That isn't a repo on GitHub.");
+  const why = problemWith(dir);
+  if (why) throw new Error(why);
+  const as = await ghAs(account),
+    there = fs.existsSync(dir);
+  fs.mkdirSync(path.dirname(dir), { recursive: true });
+  const r = await run(as.gh, ['repo', 'clone', `${owner}/${name}`, dir], 600, { ...as.env, GIT_TERMINAL_PROMPT: '0' });
+  if (r.code !== 0) {
+    if (!there) fs.rmSync(dir, { recursive: true, force: true });
+    throw new Error(
+      SERVER_TROUBLE.test(lastLine(r.err))
+        ? 'GitHub isn’t answering right now. Try again in a minute.'
+        : lastLine(r.err) || "GitHub didn't send the repo.",
+    );
+  }
+  await runGit(dir, ['remote', 'set-url', 'origin', `https://github.com/${owner}/${name}.git`]);
+  return gitStatus(dir);
 }

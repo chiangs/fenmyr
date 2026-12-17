@@ -46,6 +46,8 @@ const PROJECT = {
   vaults: 'here',
   repo: {
     path: 'here',
+    // whether Fenmyr made the folder is about the folder, which is this computer's
+    made: 'here',
     github: { owner: 'shared', name: 'shared', account: 'here' } satisfies { readonly [K in keyof GitHub]: Where },
   } satisfies { readonly [K in keyof Required<Repo>]: Where | Rows },
 } as const satisfies { readonly [K in keyof Required<Project>]: Where | Rows };

@@ -20,7 +20,8 @@ export function githubOf(url: string): GitHubRepo | null {
   return m?.[1] && m[2] ? { owner: m[1], name: m[2] } : null;
 }
 
-// what GitHub accepts as a repo's name
+// what GitHub accepts as an account's or an organisation's name, and as a repo's name
+export const GH_OWNER = /^[A-Za-z0-9-]{1,39}$/;
 export const REPO_NAME = /^[A-Za-z0-9._-]{1,100}$/;
 export const repoNameFor = (title: string) =>
   title
@@ -35,10 +36,14 @@ const word = (v: unknown, re: RegExp) => (typeof v === 'string' && re.test(v) ? 
 export function readRepoLink(x: unknown): RepoLink | null {
   if (!isRecord(x) || typeof x.path !== 'string' || !x.path.startsWith('/')) return null;
   const gh = isRecord(x.github) ? x.github : {},
-    owner = word(gh.owner, /^[A-Za-z0-9-]+$/),
+    owner = word(gh.owner, GH_OWNER),
     name = word(gh.name, REPO_NAME),
-    account = word(gh.account, /^[A-Za-z0-9-]+$/);
-  return owner && name && account ? { path: x.path, github: { owner, name, account } } : { path: x.path };
+    account = word(gh.account, GH_OWNER);
+  return {
+    path: x.path,
+    ...(x.made === true ? { made: true as const } : {}),
+    ...(owner && name && account ? { github: { owner, name, account } } : {}),
+  };
 }
 
 // Where Fenmyr keeps things in a linked repo. The repo can hold the person's own code too, so nothing of Fenmyr's goes
@@ -51,6 +56,8 @@ export const BOARD_HOME = {
   boards: 'fenmyr/boards',
   media: 'fenmyr/media',
   project: 'fenmyr/project.json',
+  // `* -text`: git never changes the line endings of Fenmyr's files, on any system
+  attributes: 'fenmyr/.gitattributes',
 } as const;
 export const boardFile = (id: string) => `${BOARD_HOME.boards}/${id}.json`;
 export const mediaFile = (name: string) => `${BOARD_HOME.media}/${name}`;

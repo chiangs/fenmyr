@@ -55,7 +55,9 @@ try {
 
   assert.strictEqual(await openMenu('Acme'), 'Link a repo…', 'an unlinked project offers to link one');
   await page.click('#rowMenu [data-m="repo"]');
-  assert.match(await screen(), /Choose an empty folder/);
+  // the first screen offers a folder it found for the project, which the host looks for first
+  await page.waitForFunction(() => /Use this folder/.test(document.querySelector('.rl-body')?.textContent ?? ''));
+  assert.match(await screen(), /~\/fenmyr-projects\/acme/);
   await press('pick');
   assert.match(await screen(), /isn't a git repo yet/);
   await press('init');
@@ -111,8 +113,8 @@ try {
     window.__fenmyr.applyMyra({ say: 'The button below opens it.', openRepo: 'acme' }, 'link acme'),
   );
   await page.locator('button:visible', { hasText: 'Link “Acme” to a repo' }).first().click();
-  await quiet(page, { motion: false });
-  assert.match(await screen(), /Choose an empty folder/, 'Myra’s button opens the project’s repo dialog');
+  await page.waitForFunction(() => /Use this folder/.test(document.querySelector('.rl-body')?.textContent ?? ''));
+  assert.match(await screen(), /Choose another folder/, 'Myra’s button opens the project’s repo dialog');
   await press('done');
 
   const old = path.join(folder, 'prototypes', 'old-flow');

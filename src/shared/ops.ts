@@ -26,6 +26,7 @@ export type {
 } from './ops/myra.ts';
 export type {
   GhAccount,
+  GhRepo,
   GhState,
   GitChange,
   GitIdentity,
@@ -33,6 +34,7 @@ export type {
   GitStatus,
   Incoming,
   PackageManager,
+  RepoSuggestion,
 } from './ops/repo.ts';
 export type {
   NoteProps,

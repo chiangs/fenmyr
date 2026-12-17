@@ -252,8 +252,9 @@ export type Project = {
   cover?: string;
   vaults?: VaultGrant[];
   // the git repo its prototypes are written to, by absolute path on this computer, and its copy on GitHub with the gh
-  // account that reaches it
-  repo?: { path: string; github?: { owner: string; name: string; account: string } };
+  // account that reaches it. made: Fenmyr made the folder (Use this folder, or Get it from GitHub), so it may go to the
+  // trash with the project when nothing else is left in it
+  repo?: { path: string; made?: true; github?: { owner: string; name: string; account: string } };
 };
 export type Folder = Newer & {
   id: string;

@@ -44,9 +44,18 @@ export type GitIdentity = { name: string; email: string };
 // ghForGit: git pushes to GitHub with gh's sign-in
 export type GitSetup = { git: boolean; identity: GitIdentity; ghForGit: boolean };
 
+// The folder offered for a project's repo, ~/fenmyr-projects/<name>, with -2 and so on after the name when that is taken.
+// shown: the same with ~ for the home folder. none: no folder there would do, as when the home folder is itself in a repo
+export type RepoSuggestion = { kind: 'free'; path: string; shown: string } | { kind: 'none' };
+// a repo on GitHub the account can reach
+export type GhRepo = { owner: string; name: string; private: boolean };
+
 export type RepoOps = {
   gitStatus: { args: { path: string }; result: GitStatus };
-  gitInit: { args: { path: string }; result: GitStatus };
+  // make: the folder is made first, and only when it is one the suggestion would offer (repoSuggest)
+  gitInit: { args: { path: string; make?: boolean }; result: GitStatus };
+  // where a project called `name` would have its repo; a repo cloned from GitHub is named after the repo
+  repoSuggest: { args: { name: string }; result: RepoSuggestion };
   // everywhere: for every repo on this computer, not only this one
   gitSetIdentity: { args: { path: string; name: string; email: string; everywhere: boolean }; result: GitStatus };
   ghStatus: { args: None; result: GhState };
@@ -86,6 +95,11 @@ export type RepoOps = {
     args: { path: string; account: string; name: string; private: boolean };
     result: { owner: string; name: string };
   };
+  // the repos the account can reach on GitHub, the most recently pushed first, at most 100; account '' is gh's active one
+  ghRepoList: { args: { account: string }; result: GhRepo[] };
+  // GitHub's repo cloned into `path`, which must be a folder the suggestion would offer, with origin set to its https
+  // address so Push uses the gh sign-in
+  ghRepoClone: { args: { owner: string; name: string; account: string; path: string }; result: GitStatus };
   // whether a project's GitHub copy is private, asked as the account that reaches it. unknown: gh isn't installed, the
   // account isn't signed in, or GitHub didn't say; the page then takes it to be public
   ghRepoVisibility: {

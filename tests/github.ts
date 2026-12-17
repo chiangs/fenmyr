@@ -133,6 +133,9 @@ try {
   await press('github');
   assert.match(await screen(), /already has a copy on GitHub at github\.com\/ann-lee\/lion/);
   await press('useGitHub');
+  // GitHub didn't say whether it is private, so the boards' going there is asked about once
+  assert.match(await screen(), /couldn’t find out whether ann-lee\/lion is private/);
+  await press('publicYes');
   assert.deepStrictEqual(JSON.parse(library()).projects[1].repo.github, {
     owner: 'ann-lee',
     name: 'lion',
