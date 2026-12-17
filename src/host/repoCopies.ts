@@ -7,7 +7,8 @@ import path from 'node:path';
 import { goneFrom, type ProjectFile, projectFile } from '../shared/boardCopy.ts';
 import { inRepoOf } from '../shared/boardHome.ts';
 import type { Project } from '../shared/model.ts';
-import { BOARD_HOME } from '../shared/repos.ts';
+import { BOARD_HOME, TOO_BIG } from '../shared/repos.ts';
+import { leaveOut, tooBig } from './bigPictures.ts';
 import { boardFilesIn, type Library, moveFile, namesIn, repoBoards, repoMedia } from './boardPlaces.ts';
 import { thrownFields } from './callLog.ts';
 import { log } from './log.ts';
@@ -100,7 +101,8 @@ function keepingOthers(root: string, mine: ProjectFile, lib: Library): ProjectFi
 
 /** A picture no board in the repo names any more leaves its media folder: back to Fenmyr's, where the sweep there
  *  decides, or away when Fenmyr's has it already. A board there that can't be read could be the one that names it, so
- *  then nothing moves. */
+ *  then nothing moves. One over the repo's limit leaves too, with a note in its place, and a note goes with its picture's
+ *  last board. */
 export function sweepRepoMedia(root: string) {
   const dir = repoMedia(root);
   let files: string[];
@@ -116,7 +118,20 @@ export function sweepRepoMedia(root: string) {
     for (const n of names) used.add(n);
   }
   for (const name of files) {
-    if (used.has(name) || name.endsWith('.tmp')) continue;
+    if (name.endsWith('.tmp')) continue;
+    try {
+      if (name.endsWith(TOO_BIG)) {
+        if (!used.has(name.slice(0, -TOO_BIG.length))) fs.rmSync(path.join(dir, name));
+        continue;
+      }
+      if (used.has(name)) {
+        if (tooBig(path.join(dir, name))) leaveOut(root, name);
+        continue;
+      }
+    } catch (e) {
+      log('repo-picture-not-moved', { name, ...thrownFields(e) });
+      continue;
+    }
     const from = path.join(dir, name),
       back = path.join(P.mediaDir, name);
     try {

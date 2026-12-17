@@ -2,6 +2,7 @@
 # Removes Fenmyr. Your boards and settings stay unless you say otherwise.
 #   ./uninstall.sh          remove the app, then ask about your boards and settings
 #   ./uninstall.sh --purge  also delete your boards and settings, without asking
+#                           (linked project folders, and the boards in them, stay where they are)
 #   ./uninstall.sh --yes    remove the app, keep your boards and settings, no questions
 LIB="$HOME/.local/lib/fenmyr"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}/fenmyr"
@@ -29,9 +30,10 @@ if [ -d "$DATA" ] || [ -d "$CONF" ]; then
   elif [ "$YES" = 1 ]; then REPLY=n
   else
     n=$(ls "$DATA/boards" 2>/dev/null | grep -c '\.json$' || true)
+    echo "  Linked project folders, and the boards in them, stay where they are."
     read -r -p "  Also delete your $n board(s) and settings? This can't be undone. [y/N]: " REPLY
   fi
-  if [[ "$REPLY" =~ ^[Yy] ]]; then rm -rf "$DATA" "$CONF"; echo "  ✓ Boards and settings deleted."
+  if [[ "$REPLY" =~ ^[Yy] ]]; then rm -rf "$DATA" "$CONF"; echo "  ✓ Boards and settings deleted. Linked project folders stay where they are."
   else echo "  Your boards are still in $DATA (reinstall any time and they'll be right there)."; fi
 fi
 PKG="$(command -v pacman >/dev/null && [ -n "$USED" ] && pacman -Qqo "$USED" 2>/dev/null || true)"

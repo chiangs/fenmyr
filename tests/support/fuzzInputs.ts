@@ -64,7 +64,7 @@ const NAMED: Record<string, Refuses> = {
   account: 'wrong',
 };
 // an argument that is an id in the ops it is in, though another op's `name` is only a name
-const IDS: Record<string, string[]> = { mediaChunk: ['name'], mediaEnd: ['name'] };
+const IDS: Record<string, string[]> = { mediaChunk: ['name'], mediaEnd: ['name'], pictureGone: ['name'] };
 // the optional ones the host still checks when they are given (a null is the same as leaving them out)
 const OPTIONAL_PATHS = new Set(['reveal.path', 'zipImport.path']);
 // The ones that fall back to a default for what they don't know, as a flag is read as true or false whatever it is:

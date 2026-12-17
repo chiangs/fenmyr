@@ -14,8 +14,8 @@ const STATUS = 2 * GIT; // git.status: the repo's root, then four reads side by 
 const REMOTE = 120; // git.ts: a push or a pull
 const FETCH = 60; // git.ts: a fetch
 const GH = 30; // gh.ts: one gh call, such as the sign-in it reads for an account
-const INCOMING = 9 * GIT; // repoRead.ts incoming: nine git calls at most, every copy read in one
-const ASIDE = 3 * GIT; // repoRead.ts copiesAside: the copies set aside, before the copies are written again
+const INCOMING = 10 * GIT; // repoRead.ts incoming: ten git calls at most, every board read in one
+const ASIDE = 3 * GIT; // repoRead.ts boardsAside: the boards set aside around git, then put back
 const UPDATE_FETCH = 40; // update.ts: the fetch that looks for a newer version
 const FIND_CLAUDE = 12; // claude.ts claudePath: two tries through the person's shell, 6 s each
 
@@ -55,6 +55,8 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   mediaEnd: LOCAL,
   mediaKeep: LOCAL,
   mediaSweep: BOARD, // reads every board and template
+  pictureGone: LOCAL,
+  commitNotes: after(GIT), // reads the repo's boards, then one git call
 
   // a save dialog the person fills in, and a zip they pick or save: the host answers when they have
   export: 'none',
@@ -105,7 +107,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   gitSetup: after(GIT),
   gitSetGlobalIdentity: after(3 * GIT), // two writes, then the check that reads them back
   gitFetch: after(GH + STATUS + FETCH + STATUS),
-  // fetched, looked at for boards not read in, then merged or rebased with the copies aside
+  // fetched, looked at for boards not read in, then merged or rebased with the boards aside
   gitPull: after(GH + STATUS + FETCH + STATUS + INCOMING + ASIDE + STATUS + REMOTE + 2 * GIT),
   gitKeepMine: after(GH + STATUS + GIT + REMOTE + STATUS),
   gitTakeTheirs: after(INCOMING + ASIDE + STATUS + 2 * GIT + STATUS),

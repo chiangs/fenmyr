@@ -22,6 +22,7 @@ import { vaultNoteFull, vaultNoteMarkdown } from '../vault/notes.ts';
 import { isLocalFont, useFont } from '../wireframe/tilt.ts';
 import { docPill } from './docPill.ts';
 import { videoGone, whyGone } from './notIncluded.ts';
+import { isTooBig, pictureTooBig } from './pictureGone.ts';
 import { skStyle } from './render.ts';
 
 // a piece of markup, or nothing
@@ -247,6 +248,7 @@ function cropUi(b: { x: number; y: number; w: number; h: number }, corners: stri
 
 // a crop shows a window onto the picture: the picture is scaled up and shifted so only the kept part shows
 function image(c: CardOf<'image'>) {
+  if (c.src && isTooBig(c.src)) return pictureTooBig();
   const k = !c.cropEdit && c.crop,
     st = k
       ? `position:absolute;width:${100 / k.w}%;height:${100 / k.h}%;left:${(-k.x / k.w) * 100}%;top:${(-k.y / k.h) * 100}%;object-fit:fill;border-radius:0`
