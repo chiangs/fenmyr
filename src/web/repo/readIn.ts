@@ -8,10 +8,10 @@ import { codeFolders, goneFrom, projectFile } from '../../shared/boardCopy.ts';
 import { inRepoOf, notSyncedOf } from '../../shared/boardHome.ts';
 import { type Clash, mergeBoards, mergeProject } from '../../shared/boardMerge.ts';
 import { same } from '../../shared/changes.ts';
-import { keepClashes } from '../../shared/clashes.ts';
+import { keepClashes, readClashes, withClashes } from '../../shared/clashes.ts';
 import { type Folder, isRecord, type Project, parseBoard, type StoredBoard } from '../../shared/model.ts';
 import { renderAll } from '../canvas/render.ts';
-import { save, takeEdits } from '../core/history.ts';
+import { save, saveCounts, saveNow, takeEdits } from '../core/history.ts';
 import { appState, session } from '../core/state.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
 import { giveNotSynced, saveLib } from '../library/tree.ts';
@@ -23,7 +23,7 @@ import type { RepoPlace } from './codeFolder.ts';
 import { readsInWith } from './sync.ts';
 
 /** What one read did: boards changed, the other computer's edits that landed, and the clashes kept for review. */
-export type ReadIn = { boards: number; taken: number; clashes: { board: string; clash: Clash }[] };
+type ReadIn = { boards: number; taken: number; clashes: { board: string; clash: Clash }[] };
 
 const asBoard = (x: unknown): StoredBoard | null => (x === null ? null : parseBoard(x));
 const asFile = (x: unknown): ProjectFile | null =>
@@ -133,8 +133,45 @@ async function boardFrom(id: string, base: unknown, theirs: unknown, when: numbe
 // one read at a time for each repo: a fetch on coming in and the hourly one may meet
 const reading = new Map<string, Promise<ReadIn | null>>();
 
-/** A fetch reads in what the other computer changed in a project's repo since this computer last read it. */
-export const initReadIn = () => readsInWith(readIn);
+/** A fetch reads in what the other computer changed in a project's repo since this computer last read it, and a change
+ *  another program made to an open board's file comes in the same way. */
+export const initReadIn = () => {
+  readsInWith(readIn);
+  window.__outsideEdits = outsideEdits;
+};
+
+// one change from outside taken in at a time
+let outside = Promise.resolve();
+
+// Another program changed the file of a board in a linked repo, such as git in a terminal. A closed board's file simply
+// is the board. The open one's waiting edits are written first, which the host merges with the file (boardOutside.ts),
+// and what that brought in lands as another computer's edits do, so Undo never takes it back out. Where both changed one
+// thing, this computer's stands and the file's is kept as a clash.
+function outsideEdits(data: unknown) {
+  const ids = isRecord(data) && Array.isArray(data.outside) ? data.outside : [],
+    id = session.board?.id;
+  if (!id || !ids.includes(id)) return;
+  outside = outside.then(() => takeOutside(id)).catch((e: unknown) => console.error(e));
+}
+
+async function takeOutside(id: string) {
+  if (session.board?.id === id) await handsOff();
+  const open = session.board;
+  if (open?.id !== id) return;
+  // what the host merges the file into, so what it brought is told apart from this computer's own edits
+  const sent = structuredClone(open);
+  await saveNow();
+  if (saveCounts().failing || session.board !== open) return;
+  const theirs = await Fenmyr.load(id).catch(() => null);
+  if (!theirs || session.board !== open) return;
+  const m = mergeBoards(sent, open, theirs),
+    kept = withClashes(open.clashes, readClashes(theirs.clashes) ?? []),
+    clashes = m.clashes.length ? keepClashes(kept, m.clashes, Date.now()) : kept,
+    more = clashes.length !== (open.clashes?.length ?? 0);
+  if (more) open.clashes = clashes;
+  if (m.taken.length) takeEdits(m.taken, redraw);
+  else if (more) save();
+}
 
 function readIn(place: RepoPlace | null): Promise<ReadIn | null> {
   if (!place) return Promise.resolve(null);

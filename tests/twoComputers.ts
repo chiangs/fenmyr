@@ -1,7 +1,8 @@
 // Two computers on one project (#518): two copies of the app, each with its own data folder, and a bare repo standing for
 // GitHub. The second links its clone and gets the same boards. With the board open on both, a move on one and a reword
-// on the other keep both, and the second push is refused until it pulls; two cards added, one on each, both stay; words
-// changed on both are a clash, and this computer's stand; a card removed on one and changed on the other is a clash.
+// on the other keep both, and the second push is refused until it pulls; two cards added, one on each, both stay; a pull
+// or a checkout in a terminal under the open board comes in without writing over it or being undone; words changed on
+// both are a clash, and this computer's stand; a card removed on one and changed on the other is a clash.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -247,6 +248,82 @@ try {
     const ids = async (page: Page) => (await cardsOn(page)).map(x => x.id).sort();
     assert.deepStrictEqual(await ids(a), await ids(b), 'both have the same cards');
     assert.ok((await ids(a)).includes(fromA) && (await ids(a)).includes(fromB), 'with both new ones');
+  });
+
+  // What B's board holds on disk, read as git sees it.
+  const bOnDisk = () => {
+    const b = JSON.parse(fs.readFileSync(path.join(repoB, 'fenmyr/boards/plan.json'), 'utf8'));
+    return Object.fromEntries(b.cards.map((x: Card) => [x.id, { x: x.x, body: x.body }]));
+  };
+  await c.check(
+    'a pull in a terminal under B’s open board, with B’s move not yet written: B keeps both, and Undo keeps A’s',
+    async () => {
+      await reword(a, 'n1', 'one, from A');
+      await commitAndPush(a, repoA);
+      await pushed(a, repoA);
+      assert.strictEqual(git(repoB, 'status', '--porcelain'), '', 'B has nothing uncommitted');
+      // B's writes wait, as a write still to come does
+      await b.evaluate(() => {
+        const real = window.Fenmyr.save;
+        let open = () => {};
+        const gate = new Promise<void>(done => {
+          open = done;
+        });
+        Reflect.set(window, '__openGate', () => {
+          window.Fenmyr.save = real;
+          open();
+        });
+        window.Fenmyr.save = async board => {
+          await gate;
+          return real(board);
+        };
+      });
+      const at = await b.locator('#cards [data-id="n2"]').boundingBox();
+      if (!at) throw new Error('n2 isn’t drawn');
+      await b.mouse.move(at.x + at.width / 2, at.y + 12);
+      await b.mouse.down();
+      await b.mouse.move(at.x + at.width / 2, at.y + 212, { steps: 8 });
+      await b.mouse.up();
+      await b.waitForFunction(() => (window.__fenmyr.curBoard()?.cards.find(x => x.id === 'n2')?.y ?? 0) > 200);
+      git(repoB, 'pull', '-q', '--ff-only');
+      await b.evaluate(() => Reflect.get(window, '__openGate')());
+      const both = async () => {
+        const n1 = await card(b, 'n1'),
+          y = await b.evaluate(() => window.__fenmyr.curBoard()?.cards.find(x => x.id === 'n2')?.y ?? 0);
+        return n1?.body === 'one, from A' && y > 200;
+      };
+      await until(b, both, 'B has A’s words and its own move');
+      await until(
+        b,
+        async () => {
+          const disk = JSON.parse(fs.readFileSync(path.join(repoB, 'fenmyr/boards/plan.json'), 'utf8'));
+          const n1 = disk.cards.find((x: Card) => x.id === 'n1'),
+            n2 = disk.cards.find((x: { id: string; y: number }) => x.id === 'n2');
+          return n1?.body === 'one, from A' && n2?.y > 200;
+        },
+        'the next save keeps both',
+      );
+      await b.keyboard.press('Control+z');
+      await quiet(b, { motion: false });
+      assert.strictEqual((await card(b, 'n1'))?.body, 'one, from A', 'Undo takes back B’s move, never A’s words');
+      assert.ok(
+        (await b.evaluate(() => window.__fenmyr.curBoard()?.cards.find(x => x.id === 'n2')?.y ?? 0)) < 200,
+        'B’s move is undone',
+      );
+      assert.strictEqual(bOnDisk().n1?.body, 'one, from A', 'and A’s words stay on disk');
+      assert.strictEqual(git(repoB, 'status', '--porcelain'), '', 'B’s board is as GitHub has it again');
+    },
+  );
+
+  await c.check('a checkout of an older commit in a terminal shows that version on B’s open board', async () => {
+    git(repoB, 'checkout', '-q', 'HEAD~1');
+    await until(b, async () => (await card(b, 'n1'))?.body === 'one', 'B shows the older words');
+    await quiet(b, { motion: false });
+    assert.strictEqual(git(repoB, 'status', '--porcelain'), '', 'nothing is written over the checkout');
+    git(repoB, 'checkout', '-q', 'main');
+    await until(b, async () => (await card(b, 'n1'))?.body === 'one, from A', 'and the newer ones on going back');
+    await quiet(b, { motion: false });
+    assert.strictEqual(git(repoB, 'status', '--porcelain'), '');
   });
 
   await c.check(

@@ -8,7 +8,7 @@ import { mediaUsed } from '../shared/fenmyrStrip.ts';
 import type { Incoming } from '../shared/ops.ts';
 import { BOARD_HOME } from '../shared/repos.ts';
 import { hold } from './aside.ts';
-import { boardFilesIn, findMedia, isFile, repoBoards } from './boardPlaces.ts';
+import { boardFilesIn, findMedia, inRepo, isFile, readBoardFile, repoBoards, repoMedia } from './boardPlaces.ts';
 import { fetchOrigin, pull, runGit, takeTheirs } from './git.ts';
 import { keepOriginal } from './oldPictures.ts';
 import P from './paths.ts';
@@ -93,18 +93,29 @@ async function readAll(root: string, wanted: { at: string | null; file: string }
 // a media file's name as Fenmyr gives one: a hash and an extension, never a place
 const MEDIA_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9]+)?$/;
 
+// whether a board lives in Fenmyr's own folder here, as one this computer keeps in Not synced does
+const inFenmyr = (id: string) => {
+  const file = storage.locate(id);
+  return file !== null && !inRepo(file);
+};
+
 /** The pictures and voice memos these boards hold that this computer lacks, copied in from the repo at `at`, so a board
- *  read in shows them before anyone pulls. */
-async function mediaFrom(root: string, at: string, boards: readonly unknown[]) {
-  const lacking = mediaUsed(boards.filter(isRecord)).filter(name => MEDIA_NAME.test(name) && !findMedia(name)),
+ *  read in shows them before anyone pulls. Each goes where the boards that name it live: the repo's media folder, or
+ *  Fenmyr's when they all live there. */
+async function mediaFrom(root: string, at: string, boards: readonly { id: string; theirs: unknown }[]) {
+  const all = boards.flatMap(b => (isRecord(b.theirs) ? [b.theirs] : [])),
+    inRepoNames = new Set(mediaUsed(boards.flatMap(b => (isRecord(b.theirs) && !inFenmyr(b.id) ? [b.theirs] : [])))),
+    lacking = mediaUsed(all).filter(name => MEDIA_NAME.test(name) && !findMedia(name)),
     found = await blobs(
       root,
       lacking.map(name => `${at}:${BOARD_HOME.media}/${name}`),
     );
-  fs.mkdirSync(P.mediaDir, { recursive: true });
   lacking.forEach((name, i) => {
-    const bytes = found[i];
-    if (bytes) fs.writeFileSync(path.join(P.mediaDir, name), bytes);
+    const bytes = found[i],
+      dir = inRepoNames.has(name) ? repoMedia(root) : P.mediaDir;
+    if (!bytes) return;
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, name), bytes);
   });
 }
 
@@ -149,19 +160,16 @@ export async function incoming(root: string): Promise<Incoming> {
     if (f === BOARD_HOME.project) project = { base: was, theirs: now };
     else boards.push({ id: idOf(f), base: was, theirs: now });
   }
-  await mediaFrom(
-    root,
-    theirs,
-    boards.map(b => b.theirs),
-  );
+  await mediaFrom(root, theirs, boards);
   if (!boards.length && !project) {
     await markRead(root, theirs);
     return { kind: 'none' };
   }
-  // each board as it is before the page merges into it, for a month: git holds what was committed, this what wasn't
+  // each board as it is before the page merges into it, for a month: git holds what was committed, this what wasn't. One
+  // in a repo is kept whole, with this computer's part of it.
   for (const b of boards) {
     const file = here.has(b.id) ? storage.locate(b.id) : null;
-    if (file) keepOriginal(file);
+    if (file) keepOriginal(file, inRepo(file) ? readBoardFile(file) : undefined);
   }
   const when = Number((await text(root, ['show', '-s', '--format=%ct', theirs]))?.trim()) * 1000 || Date.now();
   return { kind: 'read', commit: theirs, when, boards, project };

@@ -15,6 +15,8 @@ declare global {
   function iconList(): { name: string; kw: string }[];
   interface Window {
     __boardsChanged?: () => unknown;
+    // the host named boards in a linked repo whose file another program changed (repo/readIn.ts)
+    __outsideEdits?: (data: unknown) => void;
     // Only a launch with --fenmyr-test has it (testHooks.ts). Typed as always there because only the tests read it,
     // and they always launch with the flag; the app's own code must not read it.
     __fenmyr: TestHooks;

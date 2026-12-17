@@ -1,4 +1,5 @@
-import { boardDirs } from '../boardPlaces.ts';
+import { keptBeside } from '../aside.ts';
+import { boardDirs, linkedRoots } from '../boardPlaces.ts';
 import { zipExport, zipImport } from '../fenmyrZip.ts';
 import { keepMedia } from '../mediaKeep.ts';
 import { mediaBegin, mediaChunk, mediaEnd } from '../mediaServe.ts';
@@ -27,7 +28,10 @@ export const boardHandlers = {
   removeTemplate: a => storage.removeTemplate(need.id(a.id, 'template id')),
   folders: () => storage.folders(),
   saveFolders: a => storage.saveFolders(a.folders),
-  keptAside: () => keptAside(boardDirs()),
+  keptAside: () =>
+    [...keptAside(boardDirs()), ...keptBeside(linkedRoots()).map(k => ({ ...k, kind: 'repoBoards' as const }))].sort(
+      (a, b) => b.at - a.at,
+    ),
   export: a => output.exportRect(theWindow(), a),
   saveFile: a => {
     need.text(a.data, 'data');

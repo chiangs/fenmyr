@@ -1,5 +1,5 @@
 import type { Page } from 'playwright';
-import { still } from '../tests/support/settled.ts';
+import { quiet, still } from '../tests/support/settled.ts';
 import type { Group, Step } from './visual-myra.ts';
 
 // A linked project away from its prototype: the git bar in Myra's chat on an ordinary board and on the project's Home,
@@ -52,6 +52,19 @@ const repoTip: Step = async page => {
   });
 };
 
+// The repo's boards that couldn't all be put back after a pull: the bar says so, with Show folder. Only a put back that
+// failed makes such a folder, so the page is told of one. A base without the line shows the bar as it was.
+const keptAside: Step = async page => {
+  await board(page);
+  await page.mouse.move(1, 1);
+  await page.evaluate(() => {
+    const root = document.getElementById('prGit')?.dataset.root ?? '';
+    window.Fenmyr.keptAside = async () => [{ name: 'kept', kind: 'repoBoards', at: 1, root, path: `${root}/kept` }];
+    window.dispatchEvent(new Event('focus'));
+  });
+  await quiet(page);
+};
+
 const states: [string, Step][] = [
   ['board', board],
   ['home', home('project:vp')],
@@ -59,6 +72,7 @@ const states: [string, Step][] = [
   ['not-synced-hover', notSyncedHover],
   ['not-synced-menu', notSyncedMenu],
   ['repo-tip', repoTip],
+  ['kept-aside', keptAside],
 ];
 export const PROJECT_GROUPS: Record<string, Group> = {
   'project-git': { proto: true, width: 1440, states },
@@ -72,6 +86,7 @@ export const PROJECT_GROUPS: Record<string, Group> = {
       ['not-synced-hover', notSyncedHover],
       ['not-synced-menu', notSyncedMenu],
       ['repo-tip', repoTip],
+      ['kept-aside', keptAside],
     ],
   },
 };

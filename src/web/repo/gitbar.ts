@@ -1,7 +1,7 @@
 import { boardCount } from '../../shared/boardCopy.ts';
 import { homeOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
-import type { GitChange, GitStatus } from '../../shared/ops.ts';
+import type { GitChange, GitStatus, KeptAside } from '../../shared/ops.ts';
 import { BOARD_HOME, githubOf, inCommit, PROTOTYPES } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState, session } from '../core/state.ts';
@@ -12,6 +12,7 @@ import { myraOpen } from '../myra/chatWindow.ts';
 import { closestTo, esc } from '../ui/dom.ts';
 import { openPlace, scopeOf } from './codeFolder.ts';
 import { gitAction } from './gitActions.ts';
+import { KEPT_BOARDS } from './keptWords.ts';
 import { plural, readOthers, readRepo } from './states.ts';
 
 // The git bar sits in Myra's chat, above her input. Line one is the branch; line two is what this computer hasn't
@@ -123,6 +124,12 @@ function show(el: HTMLElement, on: boolean) {
   if (atEnd) list.scrollTop = list.scrollHeight;
 }
 
+// the folder in Fenmyr's that keeps this repo's boards that couldn't be put back after a pull, if there is one
+async function keptFor(root: string) {
+  const all = await Fenmyr.keptAside().catch((): KeptAside[] => []);
+  return all.flatMap(k => (k.kind === 'repoBoards' && k.root === root ? [k] : []))[0];
+}
+
 /** Draws the bar for the project in view, from what git says of its repo now. */
 export async function renderGitBar() {
   const read = ++reads,
@@ -138,7 +145,7 @@ export async function renderGitBar() {
   const { root } = here;
   // another project's branch never shows while this one's is read
   if (el.dataset.root !== root) show(el, false);
-  const s = await readRepo(root);
+  const [s, kept] = await Promise.all([readRepo(root), keptFor(root)]);
   if (read !== reads) return;
   el.dataset.root = root;
   if (s?.kind !== 'repo') {
@@ -178,10 +185,13 @@ export async function renderGitBar() {
     ghName = gh ? esc(`${gh.owner}/${gh.name}`) : '',
     behind = s.behind,
     push = s.branch ? `Push ${branch} to GitHub` : 'Push to GitHub',
+    keptWords = esc(KEPT_BOARDS),
+    keptButton = '<button class="pv-btn" data-git="kept">Show folder</button>',
+    keptLine = kept ? `<span class="pg-kept"><span>${keptWords}</span>${keptButton}</span>` : '',
     heading = `<span class="pg-where" id="pgWhere" aria-hidden="true"><b>${repo}</b><small>${where}</small></span>`;
   draw(
     el,
-    `<span class="pg-ic">${branchIcon}</span><b class="pg-branch" title="${repoTip}">${branch}</b><span class="pg-state"><span title="${changesTip}">${changes}</span> · <span title="${syncTip}">${syncIcon}${syncText}</span></span><button class="pv-btn pg-commit" data-git="commit">${commitIcon}Commit</button><button class="pv-btn pg-more" data-git="more" title="More git actions" aria-label="More git actions" aria-haspopup="menu" aria-expanded="false">${moreIcon}</button>`,
+    `<span class="pg-ic">${branchIcon}</span><b class="pg-branch" title="${repoTip}">${branch}</b><span class="pg-state"><span title="${changesTip}">${changes}</span> · <span title="${syncTip}">${syncIcon}${syncText}</span></span><button class="pv-btn pg-commit" data-git="commit">${commitIcon}Commit</button><button class="pv-btn pg-more" data-git="more" title="More git actions" aria-label="More git actions" aria-haspopup="menu" aria-expanded="false">${moreIcon}</button>${keptLine}`,
   );
   show(el, true);
   // with no remote, line two already says it isn't on GitHub, so there's nowhere to push
@@ -195,6 +205,7 @@ export async function renderGitBar() {
     const at = closestTo(e.target, '[data-git]'),
       a = at?.dataset.git;
     if (at && a === 'more') openMore(at, heading, more);
+    else if (a === 'kept') void Fenmyr.reveal(kept?.path);
     else if (a) void gitAction(a);
   };
   if (finding) found(el);

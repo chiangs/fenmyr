@@ -29,8 +29,12 @@ export type Template = {
   [key: string]: unknown;
 };
 
-// a file the host couldn't parse and moved out of the way (src/host/util.ts): its name, what it held, and when
-export type KeptAside = { name: string; kind: 'board' | 'template' | 'folders' | 'vaults'; at: number };
+// a file the host couldn't parse and moved out of the way (src/host/util.ts): its name, what it held, and when. Or a
+// linked repo's boards that couldn't all be put back after git ran (src/host/aside.ts): the folder in Fenmyr's folder that
+// keeps them, and the repo, or null when it isn't one linked here
+export type KeptAside =
+  | { name: string; kind: 'board' | 'template' | 'folders' | 'vaults'; at: number }
+  | { name: string; kind: 'repoBoards'; at: number; root: string | null; path: string };
 
 export type BoardOps = {
   list: { args: None; result: BoardSummary[] };
