@@ -3679,3 +3679,91 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   button.zoom { width: auto; min-width: 64px; background: none; text-align: right; }
   button.zoom, body:not(.phone) .vitre .zoom { color: var(--accent-text); font: 700 15px/1 var(--font); }
 }
+
+/* ---------- what a raised panel holds sinks into it (#1041) ----------
+   Lists, wells and fields are the panel's colour pressed in (--inset-shadow), and what sits in a well is a small raised piece, so a
+   panel reads as one material. The same rules as above: only a raised look has them, they come last, and Clear, Lantern and Glass
+   panels draw all of it as before. */
+@container style(--surface-kind: raised) {
+  /* The board list is a well, its rows flat and soft, and the board you are on the raised pill above it (P3b) */
+  .boards { padding: 6px; gap: 4px; border-radius: 22px; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  .boards .board-row { min-height: 36px; padding: 0 12px; border-radius: 18px; }
+  .boards .board-row:not(.on) { font-weight: 500; color: var(--ink-soft); }
+  .boards .board-row:not(.on):hover { color: var(--ink); }
+  .boards .board-row i { border-radius: 50%; rotate: none; box-shadow: inset 0 0 0 1.5px var(--ink-faint); }
+  .home-row { height: 42px; padding: 0 16px; gap: 10px; border-radius: 21px; background: var(--raised-fill); box-shadow: var(--inset-shadow); font-size: 14px; }
+  .home-row:hover { background: var(--blush); }
+  .new-row .pill-btn { height: 32px; padding: 0 6px; border: 0; border-radius: 16px; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); font-weight: 600; }
+  .new-row .pill-btn:hover { box-shadow: var(--raised-shadow); }
+
+  /* Unsorted: the items are small raised rows in a well */
+  .tray-list:not(:empty) { padding: 10px; gap: 9px; border-radius: 24px; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  .tray-item { min-height: 38px; padding: 10px 14px; border-radius: 14px; font-weight: 500; }
+
+  /* Board colours: the swatches are in a well, each a raised disc round its colour */
+  .palette:has(> .pal) { padding: 8px; gap: 4px; border-radius: 24px; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  .pal i { box-sizing: content-box; width: 16px; height: 16px; border: 5px solid var(--raised-fill); background-clip: content-box; box-shadow: var(--raised-shadow-sm); }
+
+  /* Ask Myra: her picture sits in an inset circle at the left of her pill, which is tall enough to hold it. The circle is the glass's
+     idle ::before, which a raised surface does not use. It is drawn only while she is in it: with her character off the pill is as
+     it was before the circle, and it fades while she is perched in the open chat's header, back when she has hopped home */
+  body:not(.myra-hidden) .dock .m-pill { height: 64px; padding: 0 20px 0 12px; gap: 12px; }
+  body:not(.myra-hidden)[data-tb="s"] .dock .m-pill { height: 58px; }
+  body:not(.myra-hidden)[data-tb="l"] .dock .m-pill { height: 70px; }
+  body:not(.phone, .myra-hidden) .m-pill.vitre::before { inset: auto; left: 8px; top: 50%; z-index: 0; width: 48px; height: 48px; translate: 0 -50%; border-radius: 50%; corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); backdrop-filter: none; transition: opacity .2s; }
+  body:not(.phone, .myra-hidden) .m-pill.vitre:has(.goo-slot.perched)::before { opacity: 0; }
+
+  /* The board heading: Saved is an inset pill beside the name, with a dot in the accent before the word, and the name is as wide as its words */
+  .top { flex-flow: row wrap; align-items: center; column-gap: 16px; row-gap: 4px; }
+  .top .crumbs { flex: 0 0 100%; }
+  .top .board-name { width: auto; max-width: 100%; field-sizing: content; }
+  .top .saved, .top.covered .saved { position: static; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); font: 700 11px/1 var(--font); letter-spacing: .12em; color: var(--ink-soft); }
+  .top .saved::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pink-deep); }
+  .top .saved.failed::before { background: var(--danger); }
+  .top.covered { padding-bottom: 10px; }
+
+  /* Small chips: the keys at the bottom left are raised pills, a section's name is one on its glass, and the plus in Home's New project
+     is a slot */
+  .keys span { gap: 8px; }
+  .keys kbd { padding: 4px 9px; border: 0; border-radius: 12px; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  .card.section:not(.look-sketch) .sec-name { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+
+  /* Home's page is the board's colour, so its tiles and the panel rise out of the one ground, and its two buttons are small raised
+     pills that take the accent's fill, lifted, when they are pointed at */
+  .home { background-color: var(--board); }
+  .home-close { border: 0; border-radius: 20px; corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); color: var(--ink); }
+  .home-close:hover { box-shadow: var(--action-lift); }
+
+  /* Home's tiles are raised pieces in the panel's colour, their art a well */
+  .tile { background: var(--raised-fill); box-shadow: var(--raised-shadow); }
+  .tile:hover { box-shadow: var(--raised-shadow); }
+  .tile-art { background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  .tile.add { border: 0; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+
+  /* On the board, a section's body and a collection's are wells: the panel's colour pressed in, with no shine over it. A kanban's
+     columns lie flat in its one well: they have no fill or shade of their own, only their heads and cards */
+  body .card.section:not(.look-sketch) .sec-glass { background: var(--raised-fill); box-shadow: var(--inset-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .card.section:not(.look-sketch) .sec-glass::before { display: none; }
+  .card.collection .collection-paper { background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  .kb-lane { background: none; }
+  .collection-paper::before { display: none; }
+
+  /* Text fields are wells too. A 1 px edge in --field-edge, which holds 3:1 on the panel, says where the field ends, since the soft
+     shadow does not, and a focused field takes the ring of --select in its place. Only the fields of panels and dialogs are listed:
+     the board's name, the doc's title and a field inside a card or wrapped by another are bare on purpose. Her chat's field is
+     the wrapper round its textarea, which has never had a ring of its own */
+  body :is(
+    .set-input, .ob-field input, .tdlg input:not([type="checkbox"], [type="radio"], .tgl), .gs-form input, .vr-f input, .te-in, .ta-in,
+    .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tp-in input, .sbc-top input[type="number"],
+    .sbz-f input, .sb-due input
+  ), body :is(.find-bar .fb-field, .tplpick .tp-search, .piece-pick .pk-search), body .m-chat .mc-form {
+    border-color: transparent; background: var(--raised-fill); box-shadow: inset 0 0 0 1px var(--field-edge), var(--inset-shadow);
+  }
+  body :is(
+    .set-input, .ob-field input, .tdlg input:not([type="checkbox"], [type="radio"], .tgl), .gs-form input, .vr-f input, .te-in, .ta-in,
+    .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tp-in input, .sbc-top input[type="number"],
+    .sbz-f input, .sb-due input
+  ):focus, body :is(.find-bar .fb-field, .tplpick .tp-search, .piece-pick .pk-search):focus-within { box-shadow: inset 0 0 0 2px var(--select), var(--inset-shadow); }
+}
+body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
+@media (prefers-reduced-motion: reduce) { .m-pill.vitre::before { transition: none; } }

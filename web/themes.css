@@ -19,6 +19,7 @@
   --accent-mark: #c66b00;
   --accent-glow: #f2ae74;
   --accent-dim: 10%;
+  --field-edge: #8b8175;
   --accent-tint: #f4c592;
   --accent-wash: #f8dcbd;
   --accent-mid: #d88021;
@@ -121,6 +122,7 @@ body.dark {
   --accent-mark: #eb8d28;
   --accent-glow: #f4b076;
   --accent-dim: 10%;
+  --field-edge: #7d746c;
   --accent-tint: #f5c694;
   --accent-wash: #f9ddbf;
   --accent-mid: #db8325;
@@ -221,6 +223,7 @@ body.theme-midsummer {
   --accent-mark: #c4502a;
   --accent-glow: #c5522d;
   --accent-dim: 10%;
+  --field-edge: #7c8578;
   --accent-tint: #e2a895;
   --accent-wash: #edcbbf;
   --accent-mid: #b64a27;
@@ -321,6 +324,7 @@ body.theme-clear {
   --accent-mark: #8a3d00;
   --accent-glow: #8e430f;
   --accent-dim: 10%;
+  --field-edge: #6e655a;
   --accent-tint: #c59e80;
   --accent-wash: #dcc5b3;
   --accent-mid: #803900;
@@ -422,6 +426,7 @@ body.dark.theme-polar-night {
   --accent-mark: #6fe0c0;
   --accent-glow: #a1ead3;
   --accent-dim: 10%;
+  --field-edge: #64758b;
   --accent-tint: #b7f0e0;
   --accent-wash: #d4f6ec;
   --accent-mid: #67d0b3;
@@ -522,6 +527,7 @@ body.theme-fog {
   --accent-mark: #c96e00;
   --accent-glow: #f2ae74;
   --accent-dim: 10%;
+  --field-edge: #82878c;
   --accent-tint: #f4c592;
   --accent-wash: #f8dcbd;
   --accent-mid: #d88021;
@@ -622,6 +628,7 @@ body.dark.theme-fog {
   --accent-mark: #e88a24;
   --accent-glow: #f2ae74;
   --accent-dim: 10%;
+  --field-edge: #727780;
   --accent-tint: #f4c592;
   --accent-wash: #f8dcbd;
   --accent-mid: #d88021;
@@ -722,6 +729,7 @@ body.dark.theme-lantern {
   --accent-mark: #ffb547;
   --accent-glow: #ffcc88;
   --accent-dim: 10%;
+  --field-edge: #8d939b;
   --accent-tint: #ffdaa3;
   --accent-wash: #ffe9c8;
   --accent-mid: #eda842;

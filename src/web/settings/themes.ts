@@ -30,6 +30,7 @@ export type Tokens = {
   accentMark: string;
   accentGlow: string;
   accentDim: string;
+  fieldEdge: string;
   accentTint: string;
   accentWash: string;
   accentMid: string;
