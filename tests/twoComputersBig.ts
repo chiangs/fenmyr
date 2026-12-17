@@ -133,9 +133,7 @@ try {
     async () => (await b.evaluate(async () => (await window.Fenmyr.list()).some(x => x.id === 'plan'))) === true,
     'B has the board',
   );
-  await a.evaluate(() => window.__fenmyr.openBoard('plan'));
   await b.evaluate(() => window.__fenmyr.openBoard('plan'));
-  await quiet(a, { motion: false });
   await quiet(b, { motion: false });
 
   await c.check(
@@ -152,6 +150,9 @@ try {
         },
         plan([note, picture]),
       );
+      // opened only now, so the page never saves the board as it was before the picture
+      await a.evaluate(() => window.__fenmyr.openBoard('plan'));
+      await quiet(a, { motion: false });
       await a.evaluate(
         root => window.Fenmyr.gitCommit({ root, scope: { kind: 'project' }, message: 'A big picture' }),
         repoA,
@@ -166,6 +167,7 @@ try {
       const onGitHub = git(github, 'ls-tree', '-r', '--name-only', 'main').split('\n');
       assert.ok(onGitHub.includes('fenmyr/media/big.png.too-big'), 'GitHub has the note');
       assert.ok(!onGitHub.includes('fenmyr/media/big.png'), 'and not the picture');
+      assert.match(git(github, 'show', 'main:fenmyr/boards/plan.json'), /big\.png/, 'and the board names it');
       assert.ok(fs.existsSync(big), 'which stays on A');
     },
   );
