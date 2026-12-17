@@ -39,21 +39,21 @@ assert.deepStrictEqual(
   rows[0],
   [
     ['default', 'Default', 10],
+    ['fog', 'Fog', 10],
     ['midsummer', 'Midsummer', 10],
     ['clear', 'Clear, accessible', 10],
-    ['fog', 'Fog', 10],
   ],
-  'the light group',
+  'the light group: Default, Fog, the rest, and the accessible theme last',
 );
 assert.deepStrictEqual(
   rows[1],
   [
     ['default', 'Default', 10],
-    ['polar-night', 'Polar Night', 10],
     ['fog', 'Fog', 10],
+    ['polar-night', 'Polar Night', 10],
     ['lantern', 'Lantern, accessible', 10],
   ],
-  'the dark group',
+  'the dark group: Default, Fog, the rest, and the accessible theme last',
 );
 assert.deepStrictEqual((await state()).checked, ['default', 'default'], 'Default is chosen in both');
 assert.deepStrictEqual((await state()).classes, [], 'and no theme class is on the page');
@@ -75,15 +75,13 @@ assert.strictEqual(swatch, 'rgb(246, 211, 157)', "the note colour swatches show 
 // the arrow keys move between rows and choose as they go, and wrap round
 await row('themeLight', 'midsummer').focus();
 await page.keyboard.press('ArrowDown');
-assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'ArrowDown chooses the next row');
-await page.keyboard.press('ArrowDown');
-assert.deepStrictEqual((await state()).classes, ['theme-fog'], 'and on to the last');
+assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'ArrowDown chooses the next row, the last');
 await page.keyboard.press('ArrowDown');
 assert.deepStrictEqual((await state()).classes, [], 'and wraps to Default');
 await page.keyboard.press('ArrowUp');
-assert.deepStrictEqual((await state()).classes, ['theme-fog'], 'ArrowUp goes back the other way');
+assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'ArrowUp goes back the other way');
 await page.keyboard.press('ArrowUp');
-assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'and on to the one before');
+assert.deepStrictEqual((await state()).classes, ['theme-midsummer'], 'and on to the one before');
 assert.strictEqual(
   await page.evaluate(() => document.querySelectorAll('#themeLight .tp-row[tabindex="0"]').length),
   1,
@@ -96,9 +94,9 @@ await row('themeDark', 'lantern').click();
 s = await state();
 assert.deepStrictEqual(s.classes, ['dark', 'theme-lantern']);
 assert.strictEqual(s.board, bg('lantern-dark'));
-assert.strictEqual(s.saved.lightTheme, 'clear', 'the light choice is still kept');
+assert.strictEqual(s.saved.lightTheme, 'midsummer', 'the light choice is still kept');
 await page.click('#settings [data-seg="theme"] [data-v="light"]');
-assert.deepStrictEqual((await state()).classes, ['theme-clear'], 'back in light mode it is the light theme again');
+assert.deepStrictEqual((await state()).classes, ['theme-midsummer'], 'back in light mode it is the light theme again');
 await l.close();
 
 // a saved name that isn't a theme is Default, and colours of your own show their note

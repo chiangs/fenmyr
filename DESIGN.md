@@ -8,7 +8,7 @@ Fenmyr looks like a Nordic bog in summer: a putty-coloured board with a soft bir
 
 ## Colour
 
-Fenmyr has eight themes, four for each mode: Default, Midsummer, Clear and Fog for light, and Default, Polar Night, Fog and Lantern for dark. Each is one entry in `THEMES` in `src/web/settings/themes.ts`. The tables below show the Default theme.
+Fenmyr has eight themes, four for each mode: Default, Fog, Midsummer and Clear for light, and Default, Fog, Polar Night and Lantern for dark, which is the order Settings lists them in, with the two made for accessibility last. Each is one entry in `THEMES` in `src/web/settings/themes.ts`. The tables below show the Default theme.
 
 Card colours have names people see and keys the code and board files use. Always show the name in the UI, and never show the key.
 

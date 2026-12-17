@@ -118,9 +118,13 @@ export const CARD_VAR_NAMES = Object.keys(PASTELS).flatMap(k =>
   cardVars(k, { fill: '', ink: '', soft: '', faint: '', link: '', deep: '', dot: '' }).map(([name]) => name),
 );
 
+// The order is the picker's within each mode: Default, then Fog, then the rest, with the two made for accessibility last. Default
+// light stays first, since tools/themes-css.ts writes it as :root.
 export const THEMES: Theme[] = [
   DEFAULT_LIGHT,
   DEFAULT_DARK,
+  FOG_LIGHT,
+  FOG_DARK,
   // the four themes from #251: a pair for light and a pair for dark, one made for looks and one for accessibility
   MIDSUMMER_LIGHT,
   {
@@ -160,8 +164,6 @@ export const THEMES: Theme[] = [
     knownGaps: [],
   },
   POLAR_NIGHT_DARK,
-  FOG_LIGHT,
-  FOG_DARK,
   {
     id: 'lantern-dark',
     name: 'Lantern',
