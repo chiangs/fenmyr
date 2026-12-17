@@ -150,16 +150,16 @@ export const FOG_LIGHT = raised('fog-light', 'Fog', 'light', {
 });
 
 export const FOG_DARK = raised('fog-dark', 'Fog', 'dark', {
-  bg: '#2b2e33',
-  dot: '#3a3e44',
-  panel: '#2b2e33',
-  surface2: '#33373d',
+  bg: '#1c1e22',
+  dot: '#2a2d32',
+  panel: '#1c1e22',
+  surface2: '#24262b',
   ink: '#eef0f2',
   inkSoft: '#b8bfc7',
   accent: AMBER,
   onAccent: '#1d1410',
   focus: '#3aa6ff',
-  border: '#454a52',
+  border: '#35393f',
   cardInk: '#26211c',
   fills: { ...DARK_FILLS, white: '#38332d' },
   inks: { white: '#eee8e0' },

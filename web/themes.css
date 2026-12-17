@@ -376,12 +376,12 @@ body.theme-fog {
 body.dark.theme-fog {
   --ink: #eef0f2;
   --ink-soft: #b8bfc7;
-  --ink-faint: #72777d;
-  --ink-inverse: #2b2e33;
-  --surface: #2b2e33;
-  --surface-2: #33373d;
-  --dot: #3a3e44;
-  --blush: #493d31;
+  --ink-faint: #6a6f75;
+  --ink-inverse: #1c1e22;
+  --surface: #1c1e22;
+  --surface-2: #24262b;
+  --dot: #2a2d32;
+  --blush: #3d2f22;
   --pink-deep: #e88a24;
   --accent-soft: #eaa962;
   --on-accent-soft: #26211c;
@@ -393,7 +393,7 @@ body.dark.theme-fog {
   --accent-mark: #e88a24;
   --accent-glow: #f2ae74;
   --accent-dim: 10%;
-  --field-edge: #727780;
+  --field-edge: #666a71;
   --accent-tint: #f4c592;
   --accent-wash: #f8dcbd;
   --accent-mid: #d88021;
@@ -401,12 +401,12 @@ body.dark.theme-fog {
   --on-pastel: #26211c;
   --select: #3aa6ff;
   --on-select: #14110e;
-  --border: #454a52;
-  --danger: #e9716b;
-  --ok: #56a76a;
-  --on-danger: #2b2e33;
-  --danger-fill: #ed746e;
-  --danger-hover: #ff8780;
+  --border: #35393f;
+  --danger: #d8615d;
+  --ok: #46975b;
+  --on-danger: #1c1e22;
+  --danger-fill: #d8615d;
+  --danger-hover: #ed746f;
   --pen-ink: #eef0f2;
   --rec: #ff5a6e;
   --snow: #ffffff;
