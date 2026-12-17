@@ -54,10 +54,12 @@ const rmQuietly = (file: string) => {
 // folder lacks. A board another computer put there, in a folder this one doesn't know, isn't this project's here, and
 // stays. All or nothing: what it wrote is taken away again when any of it fails.
 function bringBack(root: string, was: Library): Moving {
-  const read = boardFilesIn(repoBoards(root), false).flatMap(file => {
-      const board = readBoardFile(file);
-      return isRecord(board) && typeof board.id === 'string' ? [{ file, id: board.id, board }] : [];
-    }),
+  const read = boardFilesIn(repoBoards(root), false)
+      .sort()
+      .flatMap(file => {
+        const board = readBoardFile(file);
+        return isRecord(board) && typeof board.id === 'string' ? [{ file, id: board.id, board }] : [];
+      }),
     placed = read.map(({ id, board }) => ({ id, folder: text(board.folder), parent: text(board.parent) })),
     mine = read.filter(({ id }) => {
       const home = homeOf(was, placed, id);

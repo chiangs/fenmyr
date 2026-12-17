@@ -128,10 +128,10 @@ await c.check('when Fenmyr’s folder can’t be written, the project stays link
   assert.strictEqual(fs.readFileSync(inRepo('boards/plan.json'), 'utf8'), before);
   assert.deepStrictEqual(storage.load('plan'), plan, 'this computer’s part is still beside it');
   assert.deepStrictEqual(everywhere('plan.json'), ['data/fenmyr/here/plan.json', 'repo/fenmyr/boards/plan.json']);
-  // a picture that can't be written takes back the boards already written
-  assert.throws(() => refusing(P.mediaDir, () => library(false)));
+  // a board that can't be written takes back the boards and pictures written before it
+  assert.throws(() => refusing(path.join(P.boardsDir, 'plan.json'), () => library(false)));
   assert.ok(linkedNow());
-  assert.deepStrictEqual(everywhere('plan.json'), ['data/fenmyr/here/plan.json', 'repo/fenmyr/boards/plan.json']);
+  assert.deepStrictEqual(everywhere('inner.json'), ['data/fenmyr/here/inner.json', 'repo/fenmyr/boards/inner.json']);
   assert.deepStrictEqual(everywhere('a.png'), ['repo/fenmyr/media/a.png']);
 });
 
