@@ -184,26 +184,3 @@ export function settleHomes(lib: Library, entries: readonly Entry[]): boolean {
   }
   return moved;
 }
-
-/** A project let go of its repo: each of its boards this computer knows comes back to Fenmyr's folder, whole. The repo
- *  keeps its files, which are the person's now. */
-export function bringBack(root: string, lib: Library) {
-  const known = new Set(lib.folders.map(f => f.id));
-  for (const file of boardFilesIn(repoBoards(root), false)) {
-    const board = readBoardFile(file);
-    if (!isRecord(board) || typeof board.id !== 'string') continue;
-    const back = fileIn(P.boardsDir, board.id);
-    if (typeof board.folder === 'string' && !known.has(board.folder)) continue;
-    try {
-      // its pictures too, as copies: once the repo isn't linked, nothing looks for them there
-      for (const name of mediaUsed([board])) {
-        const there = path.join(repoMedia(root), name);
-        if (!findMedia(name) && isFile(there)) copyFile(there, path.join(P.mediaDir, name));
-      }
-      if (!isFile(back)) writeBoardFile(back, board);
-      fs.rmSync(hereFile(board.id), { force: true });
-    } catch (e) {
-      log('board-not-brought-back', { id: board.id, ...thrownFields(e) });
-    }
-  }
-}
