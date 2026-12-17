@@ -1548,6 +1548,7 @@
     "tools/visual-clash.ts": "Visual states of the clash review: a clash of words, and a board the other computer took out, with Remove asking again, light and dark.",
     "tools/visual-diff.ts": "Screenshots every visual state here and on main, or one part of them with --shard, and fails on any changed pixel.",
     "tools/visual-groups.ts": "The visual check's groups, each one launch of the app and the states shot in it, and how they split into parts that end together.",
+    "tools/visual-panels.ts": "The visual check's Panels groups: Default in light and dark and Clear with Panels set to Glass, over notes under every panel, with Myra's chat open and Settings on the Panels row.",
     "tools/visual-docs.ts": "The visual states for a doc open at half width with its words selected and Myra’s rewrite menu open, in Midsummer, Polar Night and Lantern.",
     "tools/visual-guides.ts": "The visual states for a new prototype’s rules and design cards: the board with them, the doc view of its rules, and the Ignore switch on, in light and dark.",
     "tools/visual-homeempty.ts": "Home with nothing in a level as visual states: a project with no folder, a folder with no board, no project in dark, and a folder with no board in a phone-width window.",

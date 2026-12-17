@@ -15,6 +15,7 @@ import { HOME_EMPTY_GROUPS } from './visual-homeempty.ts';
 import { type Group, MYRA_GROUPS, type Step } from './visual-myra.ts';
 import { NEW_PROJECT_GROUPS } from './visual-newproject.ts';
 import { ONBOARDING_GROUPS } from './visual-onboarding.ts';
+import { PANELS_GROUPS } from './visual-panels.ts';
 import { PROCESS_GROUPS } from './visual-process.ts';
 import { PROJECT_GROUPS } from './visual-project.ts';
 import { PROTO_GROUPS } from './visual-proto.ts';
@@ -198,6 +199,7 @@ export const GROUPS: Record<string, Group> = {
   ...TOOL_GROUPS,
   ...WHISPER_GROUPS,
   ...CLASH_GROUPS,
+  ...PANELS_GROUPS,
 };
 
 export const shotFile = (group: string, state: string) => `${group === 'light' ? '' : `${group}-`}${state}.png`;
