@@ -70,7 +70,21 @@ const CHIP_SHADOW = [
 // reads through (derive.ts). A chosen control among quiet ones is a raised piece in the panel's colour (derived.ts
 // takes --lit-bg from --raised-fill), and under the pointer it moves toward --lit-away, away from its accent-coloured label.
 // The roles read these through derived.ts, which keeps today's colours for the fallback.
+// The raised look's shapes: one corner, and a radius for each thing that is nested in another. A well is a panel's colour pressed in
+// with its rows in it, so a row's corner is the well's minus the well's padding, the way the segmented control's pill is, and a menu's
+// is the row's plus the menu's own padding. Anything of one line, and a circle, is fully round. DESIGN.md's Raised patterns table says
+// which surface takes which, and tests/softPatterns.ts holds them.
+const SHAPES = [
+  '--corner: round',
+  '--r-full: 999px',
+  '--panel-r: 36px',
+  '--menu-r: 22px',
+  '--well-r: 28px',
+  '--well-pad: 12px',
+  '--row-r: calc(var(--well-r) - var(--well-pad))',
+];
 const RAISED = [
+  ...SHAPES,
   `--raised-shadow: ${PANEL_SHADOW.join(', ')}`,
   `--raised-shadow-sm: ${CHIP_SHADOW.join(', ')}`,
   '--raised-fill: var(--panel, var(--surface))',
@@ -83,6 +97,7 @@ const RAISED = [
   '--lit-hover: color-mix(in oklab, var(--raised-fill) 60%, var(--lit-away))',
 ];
 const NOT_RAISED = [
+  ...SHAPES.map(l => `${l.slice(0, l.indexOf(':'))}: initial`),
   '--raised-shadow: initial',
   '--raised-shadow-sm: initial',
   '--raised-fill: initial',

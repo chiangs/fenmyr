@@ -1,0 +1,246 @@
+// The raised look's shapes are one set of rules, not a radius per surface (#1041, DESIGN.md's Raised patterns): one corner, a
+// panel radius, a well radius with one padding, and a row radius that is the well's less its padding, the same in every well, with
+// a row's inset equal on both sides and room for its shade. A control of one line is fully round. The tokens are read from the
+// page, so a later decision that changes one is held to the rest without this test naming a number. Fog (light) and Default (dark)
+// are the two looks it opens; tests/softStates.ts holds how rows and buttons behave, and tests/softWells.ts holds Clear and Glass
+// as they were.
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { checks } from './support/checks.ts';
+import { ROOT } from './support/launch.ts';
+import { LOOKS, open, rowsIn, strayCorners, tokens } from './support/patternKit.ts';
+import { quiet, still } from './support/settled.ts';
+
+// how far inside a well's edge its own light and shade reach, which a raised row's shadow stays clear of
+const RIM = 3;
+
+const c = checks();
+
+await c.check('web/style.css writes no corner-shape of its own: it is var(--corner, squircle), or round', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'web/style.css'), 'utf8');
+  const bad = css.split('\n').flatMap((line, i) => (/corner-shape:\s*squircle/.test(line) ? [i + 1] : []));
+  assert.deepStrictEqual(bad, [], `corner-shape: squircle on lines ${bad.join(', ')}: write var(--corner, squircle)`);
+});
+
+for (const look of LOOKS) {
+  const l = await open(look.settings);
+  const { page } = l;
+  const rest = async () => {
+    await page.mouse.move(700, 600);
+    await quiet(page);
+  };
+  try {
+    const t = await tokens(page);
+    await c.check(`${look.name}: --corner is round, and the row is the well's radius less its padding`, () => {
+      assert.strictEqual(t.corner, t.round, '--corner');
+      assert.ok(t.panel > t.well && t.well > t.row && t.row > 0, JSON.stringify(t));
+      assert.strictEqual(t.row, t.well - t.pad, 'a row is concentric with its well');
+      assert.ok(t.full >= 100, 'fully round is a radius no height reaches');
+      assert.ok(t.menu > t.row, 'a menu holds its rows');
+    });
+
+    await c.check(`${look.name}: every well has the well radius and padding, sunk in`, async () => {
+      const wells = await page.evaluate(() =>
+        ['#boards', '#trayList', '#palette'].map(sel => {
+          const el = document.querySelector(sel);
+          if (!el) throw new Error(`no ${sel}`);
+          const s = getComputedStyle(el);
+          return {
+            sel,
+            radius: Number.parseFloat(s.borderTopLeftRadius),
+            pad: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(Number.parseFloat),
+            inset: s.boxShadow.includes('inset'),
+          };
+        }),
+      );
+      for (const w of wells) {
+        assert.strictEqual(w.radius, t.well, `${w.sel} radius`);
+        assert.deepStrictEqual(w.pad, [t.pad, t.pad, t.pad, t.pad], `${w.sel} padding`);
+        assert.ok(w.inset, `${w.sel} is sunk in`);
+      }
+    });
+
+    for (const [well, row] of [
+      ['#boards', '.board-row'],
+      ['#boards', '.node-head'],
+      ['#trayList', '.tray-item'],
+      ['#palette', '.pal'],
+    ] as const)
+      await c.check(
+        `${look.name}: every ${row} in ${well} has the row radius and the well's padding to its right`,
+        async () => {
+          const rows = await rowsIn(page, well, row);
+          assert.ok(rows.length > 0, `${row} rows in ${well}`);
+          for (const r of rows) {
+            assert.strictEqual(r.radius, t.row, `${r.selector} radius`);
+            assert.strictEqual(r.right, t.pad, `${r.selector} right inset`);
+            // a row that is nested is indented by its tree, so it sits further in on the left and no less
+            assert.ok(r.left >= t.pad, `${r.selector} left inset ${r.left}`);
+          }
+        },
+      );
+
+    await c.check(`${look.name}: a row that is not nested sits as far in on the left as on the right`, async () => {
+      for (const [well, row] of [
+        ['#trayList', '.tray-item'],
+        ['#palette', '.pal'],
+        ['#boards', ':scope > .board-row, :scope > .node.project > .node-head'],
+      ] as const) {
+        const rows = await rowsIn(page, well, row);
+        assert.ok(rows.length > 0, `${row} in ${well}`);
+        for (const r of rows)
+          assert.strictEqual(r.left, r.right, `${r.selector}: ${r.left} on the left, ${r.right} on the right`);
+      }
+    });
+
+    await c.check(
+      `${look.name}: a raised row's shadow stays clear of its well's edge (Unsorted, the open board)`,
+      async () => {
+        for (const [well, row] of [
+          ['#trayList', '.tray-item'],
+          ['#boards', '.board-row.on'],
+        ] as const) {
+          const rows = await rowsIn(page, well, row);
+          assert.ok(rows.length > 0, `${row} in ${well}`);
+          for (const r of rows) {
+            assert.ok(r.reachL > 0 && r.reachR > 0, `${r.selector} is raised`);
+            // the well's own shading is about RIM deep, so a shadow that only just fits would run into it
+            assert.ok(
+              r.reachL + RIM <= r.left,
+              `${r.selector}: the light reaches ${r.reachL}px, with ${r.left}px of room`,
+            );
+            assert.ok(
+              r.reachR + RIM <= r.right,
+              `${r.selector}: the shade reaches ${r.reachR}px, with ${r.right}px of room`,
+            );
+          }
+        }
+      },
+    );
+
+    await c.check(
+      `${look.name}: panels take the panel radius, a menu the menu radius and its rows the row radius`,
+      async () => {
+        const panels = await page.evaluate(() =>
+          ['#side > .box', '#tray', '#tools', '.box[data-box="layers"]', '.box[data-box="colors"]'].map(sel => {
+            const el = document.querySelector(sel);
+            if (!el) throw new Error(`no ${sel}`);
+            return { sel, radius: Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) };
+          }),
+        );
+        for (const p of panels) assert.strictEqual(p.radius, t.panel, p.sel);
+        await page.locator('#boards .board-row').first().click({ button: 'right' });
+        await page.waitForSelector('#rowMenu');
+        const menu = await page.evaluate(() => {
+          const radius = (sel: string) => {
+            const el = document.querySelector(sel);
+            if (!el) throw new Error(`no ${sel}`);
+            return Number.parseFloat(getComputedStyle(el).borderTopLeftRadius);
+          };
+          return { menu: radius('#rowMenu'), item: radius('#rowMenu button') };
+        });
+        assert.deepStrictEqual(menu, { menu: t.menu, item: t.row });
+        await page.keyboard.press('Escape');
+        await rest();
+      },
+    );
+
+    await c.check(`${look.name}: circles, pills and one-line bars are fully round`, async () => {
+      const bad = await page.evaluate(() => {
+        const out: string[] = [];
+        for (const sel of [
+          '.box > header .mini',
+          '#gearBtn',
+          '#tools > button',
+          '#trayCount',
+          '#homeBtn',
+          '#saved',
+          '#palette .pal > i',
+          '#mPill',
+        ]) {
+          const el = document.querySelector(sel);
+          if (!el) {
+            out.push(`no ${sel}`);
+            continue;
+          }
+          const r = el.getBoundingClientRect();
+          const radius = Number.parseFloat(getComputedStyle(el).borderTopLeftRadius);
+          if (radius < Math.min(r.width, r.height) / 2) out.push(`${sel} ${radius}px on ${r.width}x${r.height}`);
+        }
+        return out;
+      });
+      assert.deepStrictEqual(bad, []);
+    });
+
+    await c.check(`${look.name}: the theme rows in Settings have the row radius`, async () => {
+      await page.click('#gearBtn');
+      await page.waitForSelector('#settings .set-panel', { state: 'visible' });
+      await page.click('#setTabs [data-tab="appearance"]');
+      await still(page);
+      const radii = await page.evaluate(() =>
+        [...document.querySelectorAll('#themeLight .tp-row')].map(el =>
+          Number.parseFloat(getComputedStyle(el).borderTopLeftRadius),
+        ),
+      );
+      assert.ok(radii.length > 0, 'theme rows');
+      assert.deepStrictEqual([...new Set(radii)], [t.row]);
+      await page.click('#setClose');
+      await still(page);
+    });
+
+    await c.check(`${look.name}: every surface off the board has the one corner shape`, async () => {
+      // the library, then Settings, Home and the chat, which are the other places the look draws surfaces
+      const stray = [...(await strayCorners(page))];
+      await page.click('#gearBtn');
+      await page.waitForSelector('#settings .set-panel', { state: 'visible' });
+      for (const tab of ['appearance', 'myra', 'board']) {
+        await page.click(`#setTabs [data-tab="${tab}"]`);
+        await still(page);
+        stray.push(...(await strayCorners(page)));
+      }
+      await page.click('#setClose');
+      await still(page);
+      await page.evaluate(() => window.__fenmyr.openHome());
+      await still(page);
+      stray.push(...(await strayCorners(page)));
+      await page.evaluate(() => document.getElementById('homeClose')?.click());
+      await page.click('#mPill');
+      await page.waitForSelector('#mcForm');
+      await still(page);
+      stray.push(...(await strayCorners(page)));
+      assert.deepStrictEqual([...new Set(stray)], [], 'a surface drawn with the squircle');
+    });
+    assert.deepStrictEqual(l.errors, [], 'no page errors');
+  } finally {
+    await l.close();
+  }
+}
+
+// Clear keeps the squircles and the radii it had
+{
+  const l = await open({ theme: 'light', lightTheme: 'clear' });
+  try {
+    await c.check('Clear: the corners are squircles and the radii are the ones it had', async () => {
+      const seen = await l.page.evaluate(() => {
+        const of = (sel: string) => {
+          const el = document.querySelector(sel);
+          if (!el) throw new Error(`no ${sel}`);
+          const s = getComputedStyle(el);
+          return `${s.borderTopLeftRadius} ${s.getPropertyValue('corner-shape')}`;
+        };
+        return { box: of('#side > .box'), row: of('#boards .board-row'), item: of('#trayList .tray-item') };
+      });
+      assert.deepStrictEqual(seen, {
+        box: '12px superellipse(2)',
+        row: '14px superellipse(2)',
+        item: '12px superellipse(2)',
+      });
+    });
+  } finally {
+    await l.close();
+  }
+}
+
+c.done();
+console.log('SOFT PATTERNS OK');

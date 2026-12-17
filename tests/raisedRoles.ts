@@ -123,7 +123,7 @@ for (const [name, settings, id] of [
       assert.strictEqual(insets(d.done.shadow), 0);
     });
     await c.check(`${name}: a panel's small buttons are raised circles, and the counts are the accent's`, () => {
-      assert.deepStrictEqual([d.mini.w, d.mini.h, d.mini.radius], [30, 30, '50%']);
+      assert.deepStrictEqual([d.mini.w, d.mini.h, d.mini.radius], [30, 30, '999px']);
       assert.match(d.mini.shadow, /-4px -4px 4px/);
       assert.strictEqual(hex(d.mini.bg), hex(d.panel));
       assert.strictEqual(d.count.h, 28, 'the Unsorted count is a badge 28 px high');

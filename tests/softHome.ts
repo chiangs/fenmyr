@@ -1,5 +1,5 @@
 // Home in a raised look (#1041): its page is the board's colour, so its tiles rise out of the same ground as the panels (in Default
-// dark it was a near-black that made their light side a brown glow), and its two buttons are small raised pills in place of the
+// dark it was a near-black that made their light side a brown glow), and its two buttons are flat text in place of the
 // 1 px outline. Clear, Lantern and a raised theme with Glass chosen for its panels draw Home as they did.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
@@ -72,16 +72,12 @@ for (const [name, settings] of [
       assert.strictEqual(d.kind, 'raised');
       assert.deepStrictEqual(d.page, d.board);
     });
-    await c.check(`${name}: Home's two buttons are small raised pills in the panel's colour, with no outline`, () => {
+    // a row of small actions, like + Project and + Folder: flat text at rest, and raised when pointed at (tests/softPatterns.ts)
+    await c.check(`${name}: Home's two buttons are flat text with no outline and no shade`, () => {
       for (const b of [d.back, d.zip]) {
         assert.strictEqual(b.border, '0px');
-        assert.deepStrictEqual(b.bg, d.panel);
-        assert.match(b.shadow, /2px 2px 5px/, 'lit like the + Project pills');
-        assert.strictEqual(
-          b.shadow.split('inset').length - 1,
-          1,
-          'raised, with only the faint bevel inside, not pressed in',
-        );
+        assert.strictEqual(b.bg[3], 0, 'no fill');
+        assert.strictEqual(b.shadow, 'none');
       }
     });
     assert.deepStrictEqual(l.errors, [], 'no page errors');

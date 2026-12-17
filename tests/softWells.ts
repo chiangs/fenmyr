@@ -101,23 +101,23 @@ for (const [name, settings, id] of [
     const d: Drawn = await drawn(l.page);
     const tokens = THEME(id);
     await c.check(
-      `${name}: the board list is an inset well in the panel's colour, 22 px round, with 6 px round its rows`,
+      `${name}: the board list is an inset well in the panel's colour, with the well radius and padding round its rows`,
       () => {
         assert.strictEqual(d.kind, 'raised');
         assert.strictEqual(insets(d.boards.shadow), 2, 'lit and shaded from inside');
-        assert.strictEqual(d.boards.radius, '22px');
-        assert.strictEqual(d.boards.padding, '6px');
+        assert.strictEqual(d.boards.radius, '28px');
+        assert.strictEqual(d.boards.padding, '12px');
         assert.strictEqual(hex(d.boards.bg), tokens.panel);
       },
     );
     await c.check(`${name}: Unsorted is a well and each idea in it a raised 38 px row`, () => {
       assert.strictEqual(insets(d.tray.shadow), 2);
-      assert.strictEqual(d.tray.radius, '24px');
-      assert.strictEqual(d.tray.padding, '10px');
+      assert.strictEqual(d.tray.radius, '28px');
+      assert.strictEqual(d.tray.padding, '12px');
       assert.strictEqual(insets(d.item.shadow), 1, 'the row is lit outwards, with only the faint bevel inside');
       assert.match(d.item.shadow, /2px 2px 5px/);
       assert.strictEqual(d.item.height, 38);
-      assert.strictEqual(d.item.radius, '14px');
+      assert.strictEqual(d.item.radius, '16px');
       assert.strictEqual(hex(d.item.bg), tokens.panel, "in the panel's colour");
     });
     await c.check(`${name}: a text field is a well with a 1 px edge that holds 3:1 on the panel`, () => {
@@ -130,7 +130,7 @@ for (const [name, settings, id] of [
     });
     await c.check(`${name}: the Saved mark is a 28 px inset pill in the soft ink, which holds 3:1 on it`, () => {
       assert.strictEqual(d.saved.height, 28);
-      assert.strictEqual(d.saved.radius, '14px');
+      assert.strictEqual(d.saved.radius, '999px');
       assert.strictEqual(insets(d.saved.shadow), 2);
       assert.ok(contrast(hex(d.saved.ink), hex(d.saved.bg)) >= 3, 'the word on the pill');
     });

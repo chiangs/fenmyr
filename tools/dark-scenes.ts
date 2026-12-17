@@ -362,7 +362,9 @@ export const SCENES: Scene[] = [
       page
         .locator('.tile.project')
         .first()
-        .click({ position: { x: 10, y: 10 } }),
+        // the strip down the tile's left edge is all that the open document leaves uncovered, and a raised look's round
+        // corner takes no click, so it is the middle of the strip
+        .click({ position: { x: 10, y: 100 } }),
   },
   { name: 'home rename', run: MENU_RENAME('.tile', '.row-menu [data-m="ren"]') },
   // what is left to show is what the app shows only once: what's new, Setup, the tour, and the update row once there is an
