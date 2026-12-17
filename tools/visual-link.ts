@@ -103,7 +103,7 @@ const states: [string, Step][] = [
   [
     'use-public',
     async page => {
-      await tap('.rl-body [data-a="back"]', '.rl-repo')(page);
+      await tap('.rl-body button:has-text("Choose another repo")', '.rl-repo')(page);
       await tap('.rl-repo:has-text("ann-lee/website")', '.rl-body [data-a="publicYes"]')(page);
     },
   ],
