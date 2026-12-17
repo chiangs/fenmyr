@@ -180,16 +180,45 @@ await c.check('a picture the repo has, left in Fenmyr’s folder too, goes from 
   assert.strictEqual(everywhere('both.png').length, 2, 'one a board in Fenmyr’s folder names stays in both');
 });
 
+// The disk refuses to write or remove anything in a folder while run runs. Not chmod: CI's container runs as root,
+// which a read-only folder doesn't stop.
+function refusing(dir: string, run: () => void) {
+  const refuse = (p: unknown) => {
+    if (typeof p === 'string' && (p === dir || p.startsWith(`${dir}${path.sep}`)))
+      throw Object.assign(new Error(`EACCES: permission denied, '${p}'`), { code: 'EACCES' });
+  };
+  const { rmSync, writeFileSync, renameSync, copyFileSync } = fs;
+  Object.assign(fs, {
+    rmSync: (...a: Parameters<typeof rmSync>) => {
+      refuse(a[0]);
+      rmSync(...a);
+    },
+    writeFileSync: (...a: Parameters<typeof writeFileSync>) => {
+      refuse(a[0]);
+      writeFileSync(...a);
+    },
+    renameSync: (...a: Parameters<typeof renameSync>) => {
+      refuse(a[0]);
+      refuse(a[1]);
+      renameSync(...a);
+    },
+    copyFileSync: (...a: Parameters<typeof copyFileSync>) => {
+      refuse(a[1]);
+      copyFileSync(...a);
+    },
+  });
+  try {
+    run();
+  } finally {
+    Object.assign(fs, { rmSync, writeFileSync, renameSync, copyFileSync });
+  }
+}
+
 await c.check('a move that fails part-way loses nothing, and the next settle finishes it', () => {
   // the old file can't be taken away: the board is in both places, then in one
   library(false);
   storage.save(mover('f', { name: 'Half' }));
-  fs.chmodSync(P.boardsDir, 0o555);
-  try {
-    library(true);
-  } finally {
-    fs.chmodSync(P.boardsDir, 0o755);
-  }
+  refusing(P.boardsDir, () => library(true));
   assert.deepStrictEqual(everywhere('mover.json'), [
     path.join(P.boardsDir, 'mover.json'),
     path.join(P.hereDir, 'mover.json'),
@@ -200,12 +229,7 @@ await c.check('a move that fails part-way loses nothing, and the next settle fin
   assert.deepStrictEqual(everywhere('mover.json'), [path.join(P.hereDir, 'mover.json'), inRepo('boards/mover.json')]);
   assert.deepStrictEqual(storage.load('mover'), as(mover('f', { name: 'Half' })));
   // the repo can't be written: the save waits in Fenmyr's folder, then goes home
-  fs.chmodSync(inRepo('boards'), 0o555);
-  try {
-    storage.save(mover('f', { name: 'Waited' }));
-  } finally {
-    fs.chmodSync(inRepo('boards'), 0o755);
-  }
+  refusing(inRepo('boards'), () => storage.save(mover('f', { name: 'Waited' })));
   assert.strictEqual(storage.load('mover')?.name, 'Waited');
   storage.settle();
   assert.deepStrictEqual(everywhere('mover.json'), [path.join(P.hereDir, 'mover.json'), inRepo('boards/mover.json')]);
