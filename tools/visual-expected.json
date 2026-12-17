@@ -30,5 +30,13 @@
   "too-big-dark-commit": "New state: the commit question names the boards joining the repo for the first time, says once that boards in Not synced stay on this computer, and names the picture over 25 MB with its board. The base has none of those lines.",
   "too-big-settings": "New state: Settings, General, Your boards: the bold line is the board count alone, a line under it says where boards are kept, and the note says “pushing a project to GitHub”. The base says “3 boards, Local files linked to a remote repo” and the old note.",
   "too-big-dark-settings": "New state: Settings, General, Your boards: the bold line is the board count alone, a line under it says where boards are kept, and the note says “pushing a project to GitHub”. The base says “3 boards, Local files linked to a remote repo” and the old note.",
-  "settings-general": "Your boards: the bold line is the board count alone, a line under it says where boards are kept, and the note says “pushing a project to GitHub” in place of “linking prototyping boards to a remote repo”."
+  "settings-general": "Your boards: the bold line is the board count alone, a line under it says where boards are kept, and the note says “pushing a project to GitHub” in place of “linking prototyping boards to a remote repo”.",
+  "link-start": "New state. The Repo dialog's first screen offers the suggested folder ~/fenmyr-projects/<name> with Use this folder, Choose another folder beside it, how many boards go in the repo, and Get it from GitHub for a project made on another computer. The base has only Choose a folder.",
+  "link-github": "New state. Get it from GitHub lists the account's repos, each marked Private or Public. The base has no such screen.",
+  "link-public": "New state. Before boards go to a GitHub repo that is public, the dialog asks once, saying how many boards go there and that Not synced stays on this computer. The base has no such screen.",
+  "link-gone": "New state. The screen for a repo folder that is gone also offers Get it from GitHub. The base offers Unlink and Choose a folder only.",
+  "link-dark-start": "New state. The Repo dialog's first screen offers the suggested folder ~/fenmyr-projects/<name> with Use this folder, Choose another folder beside it, how many boards go in the repo, and Get it from GitHub for a project made on another computer. The base has only Choose a folder. In dark.",
+  "link-dark-github": "New state. Get it from GitHub lists the account's repos, each marked Private or Public. The base has no such screen. In dark.",
+  "link-dark-public": "New state. Before boards go to a GitHub repo that is public, the dialog asks once, saying how many boards go there and that Not synced stays on this computer. The base has no such screen. In dark.",
+  "link-dark-gone": "New state. The screen for a repo folder that is gone also offers Get it from GitHub. The base offers Unlink and Choose a folder only. In dark."
 }

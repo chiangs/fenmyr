@@ -161,6 +161,7 @@ try {
     async () => {
       await open('Remote');
       await press('fromGitHub');
+      await page.waitForSelector('.rl-repo');
       const listed = await page.evaluate(() =>
         [...document.querySelectorAll('.rl-repo')].map(b => b.textContent?.replace(/\s+/g, ' ').trim()),
       );
