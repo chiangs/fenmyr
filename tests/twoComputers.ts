@@ -1,8 +1,9 @@
 // Two computers on one project (#518): two copies of the app, each with its own data folder, and a bare repo standing for
-// GitHub. The second links its clone and gets the same boards. With the board open on both, a move on one and a reword
-// on the other keep both, and the second push is refused until it pulls; two cards added, one on each, both stay; a pull
-// or a checkout in a terminal under the open board comes in without writing over it or being undone; words changed on
-// both are a clash, and this computer's stand; a card removed on one and changed on the other is a clash.
+// GitHub. The second makes a new project and gets it from GitHub in the Repo… dialog, with gh stood in for, and has the
+// same folders, boards and prototype, with nothing for git to commit. With the board open on both, a move on one and a
+// reword on the other keep both, and the second push is refused until it pulls; two cards added, one on each, both stay;
+// a pull or a checkout in a terminal under the open board comes in without writing over it or being undone; words
+// changed on both are a clash, and this computer's stand; a card removed on one and changed on the other is a clash.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,14 +11,17 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
+import { ghStandIn } from './support/ghStandIn.ts';
 import { type Launched, launch } from './support/launch.ts';
 import { fromGitMenu } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fenmyr-two-')));
-const github = path.join(work, 'github.git'),
-  repoA = path.join(work, 'a'),
-  repoB = path.join(work, 'b');
+// GitHub's folder of bare repos, where the stand-in gh clones from on B
+const githubDir = path.join(work, 'github'),
+  github = path.join(githubDir, 'ann', 'acme.git'),
+  repoA = path.join(work, 'a');
+let repoB = '';
 const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
 const git = (dir: string, ...args: string[]) =>
   execFileSync('git', ['-C', dir, '-c', 'user.name=T', '-c', 'user.email=t@e.st', ...args], { env })
@@ -34,9 +38,15 @@ const HOURLY = () => {
     return real(run, ms);
   });
 };
-const computer = (name: string) =>
+const computer = (name: string, more: Record<string, string> = {}) =>
   launch({
-    env: { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: 'x@e.st', GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: 'x@e.st' },
+    env: {
+      GIT_AUTHOR_NAME: name,
+      GIT_AUTHOR_EMAIL: 'x@e.st',
+      GIT_COMMITTER_NAME: name,
+      GIT_COMMITTER_EMAIL: 'x@e.st',
+      ...more,
+    },
     prepare: async context => {
       await context.addInitScript(HOURLY);
     },
@@ -131,6 +141,7 @@ const note = (id: string, x: number, ord: string, body: string) => ({
   body,
 });
 
+fs.mkdirSync(path.dirname(github), { recursive: true });
 execFileSync('git', ['init', '-q', '--bare', '-b', 'main', github]);
 fs.mkdirSync(repoA);
 git(repoA, 'init', '-q', '-b', 'main');
@@ -144,10 +155,24 @@ try {
     async ({ repo, board }) => {
       await window.Fenmyr.saveFolders({
         projects: [{ id: 'pa', name: 'Acme', open: true, repo: { path: repo } }],
-        folders: [{ id: 'ideas', name: 'Ideas', project: 'pa', open: true }],
-        order: { ideas: ['plan'] },
+        folders: [
+          { id: 'ideas', name: 'Ideas', project: 'pa', open: true },
+          { id: 'code', name: 'Prototypes', project: 'pa', kind: 'prototyping', open: true },
+        ],
+        order: { ideas: ['plan'], code: ['flow'] },
       });
       await window.Fenmyr.save(JSON.parse(board));
+      const made = await window.Fenmyr.protoCreate({ root: repo, name: 'Sign up', stack: 'html' });
+      await window.Fenmyr.save({
+        id: 'flow',
+        name: 'Sign up',
+        kind: 'prototype',
+        proto: { dir: made.dir, stack: 'html' },
+        folder: 'code',
+        cards: [],
+        wires: [],
+        tray: [],
+      });
       await window.__fenmyr.refreshBoards();
       // asking git what changed writes the copies first
       await window.Fenmyr.gitStatus(repo);
@@ -168,28 +193,61 @@ try {
   git(repoA, 'commit', '-qm', 'start');
   git(repoA, 'remote', 'add', 'origin', github);
   git(repoA, 'push', '-q', '-u', 'origin', 'main');
-  execFileSync('git', ['clone', '-q', github, repoB], { env });
-  B = await computer('B');
+  B = await computer(
+    'B',
+    ghStandIn(path.join(work, 'bin'), githubDir, 'ann', [{ owner: 'ann', name: 'acme', private: true }]),
+  );
   const b = B.page;
+  repoB = path.join(fs.realpathSync(B.data), 'fenmyr-projects', 'acme');
 
-  await c.check('the second computer links its clone and gets the same folder and board', async () => {
-    await b.evaluate(async repo => {
-      await window.Fenmyr.saveFolders({
-        projects: [{ id: 'pb', name: 'Acme', open: true, repo: { path: repo } }],
-        folders: [],
-        order: {},
+  await c.check(
+    'the second computer gets the project from GitHub, with its folders, boards and prototype',
+    async () => {
+      await b.evaluate(async () => {
+        await window.Fenmyr.saveFolders({ projects: [{ id: 'pb', name: 'Acme', open: true }], folders: [], order: {} });
+        await window.__fenmyr.refreshBoards();
       });
-      await window.__fenmyr.refreshBoards();
-    }, repoB);
-    await fetched(b, repoB);
-    await until(
-      b,
-      async () => (await b.evaluate(async () => (await window.Fenmyr.list()).some(x => x.id === 'plan'))) === true,
-      'the board comes in',
-    );
-    const folder = await b.evaluate(async () => (await window.Fenmyr.list()).find(x => x.id === 'plan')?.folder);
-    assert.strictEqual(folder, 'ideas');
-  });
+      await b.evaluate(() => {
+        const head = document.querySelector('#boards .node.project .node-head');
+        head?.dispatchEvent(
+          new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }),
+        );
+        document.querySelector<HTMLElement>('#rowMenu [data-m="repo"]')?.click();
+      });
+      await b.click('.rl-body [data-a="fromGitHub"]');
+      await b.click('.rl-repo:has-text("ann/acme")');
+      await b.waitForFunction(() => /Online copy/.test(document.querySelector('.rl-body')?.textContent ?? ''));
+      await b.click('.rl-body [data-a="done"]');
+      await quiet(b, { motion: false });
+      const boards = await b.evaluate(async () =>
+        (await window.Fenmyr.list())
+          .filter(x => x.id === 'plan' || x.id === 'flow')
+          .map(x => [x.id, x.folder, x.kind ?? 'board'])
+          .sort(),
+      );
+      assert.deepStrictEqual(boards, [
+        ['flow', 'code', 'prototype'],
+        ['plan', 'ideas', 'board'],
+      ]);
+      const library: { folders: { id: string; name: string; kind?: string }[] } = JSON.parse(
+          fs.readFileSync(path.join(B?.data ?? '', 'fenmyr', 'folders.json'), 'utf8'),
+        ),
+        folders = library.folders.map(f => [f.id, f.name, f.kind ?? '']);
+      assert.deepStrictEqual(
+        folders.filter(f => f[2] !== 'notSynced').sort(),
+        [
+          ['code', 'Prototypes', 'prototyping'],
+          ['ideas', 'Ideas', ''],
+        ],
+        'A’s folders, and no second prototyping folder',
+      );
+      assert.ok(
+        fs.existsSync(path.join(repoB, 'prototypes', 'sign-up', 'index.html')),
+        'the prototype’s code came too',
+      );
+      assert.strictEqual(git(repoB, 'status', '--porcelain'), '', 'and git has nothing to commit');
+    },
+  );
 
   await a.evaluate(() => window.__fenmyr.openBoard('plan'));
   await b.evaluate(() => window.__fenmyr.openBoard('plan'));

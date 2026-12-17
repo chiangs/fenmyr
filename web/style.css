@@ -2914,6 +2914,13 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .rl-cmd code { flex: 1; }
 .rl-problem { margin: 0; font: 600 12.5px/1.3 var(--font); color: var(--danger); }
 .rl-problem:empty { display: none; }
+.rl-alt { justify-content: flex-start; align-items: center; font: 500 12.5px/1.35 var(--font); color: var(--ink-soft); }
+.rl-list { display: grid; gap: 2px; max-height: min(300px, 40vh); margin: 0 -8px; padding: 0 8px; overflow: hidden auto; }
+.rl-repo { display: grid; gap: 1px; padding: 8px 10px; border: 0; border-radius: var(--pill-r); corner-shape: squircle; background: none; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.rl-repo:hover, .rl-repo:focus-visible { background: var(--blush); }
+.rl-repo b { font: 700 14px/1.2 var(--font); overflow-wrap: anywhere; }
+.rl-repo small { font: 500 12px/1.3 var(--font); color: var(--ink-soft); }
+.rl-none { margin: 0; padding: 14px 10px; font: 500 12.5px/1.4 var(--font); color: var(--ink-soft); text-align: center; }
 .set-btn.danger { border-color: var(--danger); color: var(--danger); }
 .set-btn.danger:hover { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--on-danger); }
 /* the confirm step of a delete, in the five places that ask: one fill and label, a hover that moves away from the label */
