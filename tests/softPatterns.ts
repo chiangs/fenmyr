@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checks } from './support/checks.ts';
 import { ROOT } from './support/launch.ts';
-import { LOOKS, open, rowsIn, strayCorners, tokens } from './support/patternKit.ts';
+import { LOOKS, open, panelGaps, rowsIn, strayCorners, tokens } from './support/patternKit.ts';
 import { quiet, still } from './support/settled.ts';
 
 // how far inside a well's edge its own light and shade reach, which a raised row's shadow stays clear of
@@ -146,6 +146,21 @@ for (const look of LOOKS) {
       },
     );
 
+    await c.check(`${look.name}: stacked panels are one --panel-gap apart, in both columns`, async () => {
+      const gaps = await panelGaps(page);
+      // the left column holds three panels and the right the tools, Unsorted and Zoom, so each has more than one gap to hold
+      assert.ok(gaps.left.length >= 2 && gaps.right.length >= 2, JSON.stringify(gaps));
+      assert.ok(
+        t.gap > 10 && t.gap < 30,
+        `the gap is more than the left column's old 10 px and less than the right's 30: ${t.gap}`,
+      );
+      assert.deepStrictEqual(
+        [...gaps.left, ...gaps.right],
+        [...gaps.left, ...gaps.right].map(() => t.gap),
+        `left ${gaps.left}, right ${gaps.right}`,
+      );
+    });
+
     await c.check(`${look.name}: circles, pills and one-line bars are fully round`, async () => {
       const bad = await page.evaluate(() => {
         const out: string[] = [];
@@ -217,10 +232,15 @@ for (const look of LOOKS) {
   }
 }
 
-// Clear keeps the squircles and the radii it had
+// Clear keeps the squircles and the radii it had, and the 10 px between its panels
 {
   const l = await open({ theme: 'light', lightTheme: 'clear' });
   try {
+    await c.check('Clear: stacked panels are 10 px apart in both columns, as they were', async () => {
+      const gaps = await panelGaps(l.page);
+      assert.deepStrictEqual([...gaps.left, ...gaps.right], [10, 10, 10, 10], JSON.stringify(gaps));
+    });
+
     await c.check('Clear: the corners are squircles and the radii are the ones it had', async () => {
       const seen = await l.page.evaluate(() => {
         const of = (sel: string) => {

@@ -66,7 +66,15 @@ export async function open(settings: Record<string, unknown>) {
   return l;
 }
 
-export type Tokens = { full: number; panel: number; menu: number; well: number; pad: number; row: number };
+export type Tokens = {
+  full: number;
+  panel: number;
+  menu: number;
+  well: number;
+  pad: number;
+  row: number;
+  gap: number;
+};
 
 // The tokens as the page computes them, through a probe element, so a calc() is the radius a surface gets. A probe that is
 // round under --corner is what proves --corner is round.
@@ -78,6 +86,10 @@ export async function tokens(page: Page): Promise<Tokens & { corner: string; rou
     const radius = (name: string) => {
       el.style.borderRadius = `var(${name})`;
       return Number.parseFloat(getComputedStyle(el).borderTopLeftRadius);
+    };
+    const size = (name: string) => {
+      el.style.width = `var(${name}, 0px)`;
+      return Number.parseFloat(getComputedStyle(el).width);
     };
     el.style.setProperty('corner-shape', 'var(--corner)');
     const corner = getComputedStyle(el).getPropertyValue('corner-shape');
@@ -93,9 +105,28 @@ export async function tokens(page: Page): Promise<Tokens & { corner: string; rou
       well: radius('--well-r'),
       pad: Number.parseFloat(getComputedStyle(el).paddingTop),
       row: radius('--row-r'),
+      gap: size('--panel-gap'),
     };
     el.remove();
     return out;
+  });
+}
+
+// The space between one panel and the next down each column of widgets: the left column's panels, and the tools with the panels
+// under them on the right. Each is a distance between a panel's bottom and the next one's top, in the page's pixels.
+export async function panelGaps(page: Page): Promise<{ left: number[]; right: number[] }> {
+  return page.evaluate(() => {
+    const boxes = (parent: Element | null) =>
+      [...(parent?.children ?? [])]
+        .filter((e): e is HTMLElement => e instanceof HTMLElement && e.checkVisibility())
+        .map(e => e.getBoundingClientRect());
+    const between = (rects: DOMRect[]) =>
+      rects.slice(1).map((r, i) => Math.round((r.top - (rects[i]?.bottom ?? 0)) * 10) / 10);
+    const tools = document.getElementById('tools')?.getBoundingClientRect();
+    return {
+      left: between(boxes(document.getElementById('side'))),
+      right: between([...(tools ? [tools] : []), ...boxes(document.getElementById('sideR'))]),
+    };
   });
 }
 

@@ -28,7 +28,7 @@ kbd { font: 500 11px/1 var(--font); padding: 3px 6px; border-radius: 6px; backgr
   --pn-dark-top: #2b2722;
 }
 /* ---------- the floating boxes on the left ---------- */
-.side { position: fixed; left: 14px; top: 14px; bottom: 14px; width: var(--side); z-index: 20; display: flex; flex-direction: column; gap: 10px; pointer-events: none; overflow: auto; scrollbar-width: none; }
+.side { position: fixed; left: 14px; top: 14px; bottom: 14px; width: var(--side); z-index: 20; display: flex; flex-direction: column; gap: var(--panel-gap, 10px); pointer-events: none; overflow: auto; scrollbar-width: none; }
 .box { pointer-events: auto; background: var(--m-box-bg); border-radius: var(--pill-r); corner-shape: var(--corner, squircle); box-shadow: var(--raised-shadow, 0 8px 28px rgba(var(--sh), calc(.12 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.05 * var(--sh-k)))); padding: 12px; flex: none; }
 .box header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; padding: 0 2px 0 6px; }
 .box .box-body { padding-top: 8px; }
@@ -2276,7 +2276,8 @@ body.dark .dev-sel { background-color: rgb(from var(--hilite) r g b / .07); }
 
 /* the right sidebar: widgets stack like the left one (Unsorted by default) */
 .side-r { left: auto; right: 14px; }
-#sideR { top: calc(var(--tools-t) + var(--tools-h, 0px) + 10px); }
+/* the column's first panel is the tools' --panel-gap below them: .side's margin and padding add 20 px to its top, which comes off here */
+#sideR { top: calc(var(--tools-t) + var(--tools-h, 0px) + var(--panel-gap, 10px) - 20px); }
 .side > * { pointer-events: auto; flex: none; }
 .side > .tray { position: relative; inset: auto; width: auto; z-index: auto; transform: none; }
 .side > .tray { flex: 0 1 auto; min-height: 150px; max-height: none; }   /* Unsorted shrinks (and scrolls inside) so every widget in the column fits on screen */

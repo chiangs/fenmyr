@@ -72,8 +72,8 @@ const CHIP_SHADOW = [
 // The roles read these through derived.ts, which keeps today's colours for the fallback.
 // The raised look's shapes: one corner, and a radius for each thing that is nested in another. A well is a panel's colour pressed in
 // with its rows in it, so a row's corner is the well's minus the well's padding, the way the segmented control's pill is, and a menu's
-// is the row's plus the menu's own padding. Anything of one line, and a circle, is fully round. DESIGN.md's Raised patterns table says
-// which surface takes which, and tests/softPatterns.ts holds them.
+// is the row's plus the menu's own padding. Anything of one line, and a circle, is fully round, and panels stacked in a column are one
+// gap apart. DESIGN.md's Raised patterns table says which surface takes which, and tests/softPatterns.ts holds them.
 const SHAPES = [
   '--corner: round',
   '--r-full: 999px',
@@ -82,6 +82,7 @@ const SHAPES = [
   '--well-r: 28px',
   '--well-pad: 12px',
   '--row-r: calc(var(--well-r) - var(--well-pad))',
+  '--panel-gap: 24px',
 ];
 const RAISED = [
   ...SHAPES,

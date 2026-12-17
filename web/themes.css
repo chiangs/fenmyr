@@ -104,6 +104,7 @@ body {
   --well-r: 28px;
   --well-pad: 12px;
   --row-r: calc(var(--well-r) - var(--well-pad));
+  --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
@@ -171,6 +172,7 @@ body.dark {
   --well-r: 28px;
   --well-pad: 12px;
   --row-r: calc(var(--well-r) - var(--well-pad));
+  --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
@@ -285,6 +287,7 @@ body.theme-fog {
   --well-r: 28px;
   --well-pad: 12px;
   --row-r: calc(var(--well-r) - var(--well-pad));
+  --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
@@ -399,6 +402,7 @@ body.dark.theme-fog {
   --well-r: 28px;
   --well-pad: 12px;
   --row-r: calc(var(--well-r) - var(--well-pad));
+  --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
@@ -513,6 +517,7 @@ body.theme-midsummer {
   --well-r: 28px;
   --well-pad: 12px;
   --row-r: calc(var(--well-r) - var(--well-pad));
+  --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
@@ -627,6 +632,7 @@ body.theme-clear {
   --well-r: initial;
   --well-pad: initial;
   --row-r: initial;
+  --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
@@ -742,6 +748,7 @@ body.dark.theme-polar-night {
   --well-r: 28px;
   --well-pad: 12px;
   --row-r: calc(var(--well-r) - var(--well-pad));
+  --panel-gap: 24px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -4px -4px 4px var(--lift-hi), -1px -1px 2px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--lift-rim);
   --raised-fill: var(--panel, var(--surface));
@@ -856,6 +863,7 @@ body.dark.theme-lantern {
   --well-r: initial;
   --well-pad: initial;
   --row-r: initial;
+  --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
@@ -1519,6 +1527,7 @@ body:not(.dark):not(.theme-fog):not(.theme-midsummer):not(.theme-clear).glass-pa
   --well-r: initial;
   --well-pad: initial;
   --row-r: initial;
+  --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
@@ -1545,6 +1554,7 @@ body.dark:not(.theme-fog):not(.theme-polar-night):not(.theme-lantern).glass-pane
   --well-r: initial;
   --well-pad: initial;
   --row-r: initial;
+  --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
@@ -1571,6 +1581,7 @@ body.theme-fog.glass-panels {
   --well-r: initial;
   --well-pad: initial;
   --row-r: initial;
+  --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
@@ -1597,6 +1608,7 @@ body.dark.theme-fog.glass-panels {
   --well-r: initial;
   --well-pad: initial;
   --row-r: initial;
+  --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
@@ -1623,6 +1635,7 @@ body.theme-midsummer.glass-panels {
   --well-r: initial;
   --well-pad: initial;
   --row-r: initial;
+  --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
@@ -1652,6 +1665,7 @@ body.dark.theme-polar-night.glass-panels {
   --well-r: initial;
   --well-pad: initial;
   --row-r: initial;
+  --panel-gap: initial;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
