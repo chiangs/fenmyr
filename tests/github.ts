@@ -22,15 +22,12 @@ for (const d of [acme, lion]) {
   git(d, 'config', 'user.email', 'ann@example.com');
 }
 git(lion, 'remote', 'add', 'origin', 'git@github.com:ann-lee/lion.git');
-const flaky = path.join(work, 'flaky'),
-  half = path.join(work, 'half'),
-  taken = path.join(work, 'taken');
-for (const d of [flaky, half, taken]) {
-  fs.mkdirSync(d);
-  git(d, 'init', '-q', '-b', 'main');
-  git(d, 'config', 'user.name', 'Ann Lee');
-  git(d, 'config', 'user.email', 'ann@example.com');
-}
+// GitHub making a repo before it fails, and a name already taken, are in tests/ghExisting.ts
+const flaky = path.join(work, 'flaky');
+fs.mkdirSync(flaky);
+git(flaky, 'init', '-q', '-b', 'main');
+git(flaky, 'config', 'user.name', 'Ann Lee');
+git(flaky, 'config', 'user.email', 'ann@example.com');
 const accounts =
   '{"hosts":{"github.com":[{"state":"success","active":true,"host":"github.com","login":"ann-lee"},{"state":"success","active":false,"host":"github.com","login":"ann-work"}]}}';
 fs.writeFileSync(
@@ -39,11 +36,8 @@ fs.writeFileSync(
 case "$*" in
   "auth status --json hosts") echo '${accounts}' ;;
   "auth token --hostname github.com --user "*) echo "tok-$6" ;;
-  "repo create flaky "*|"repo create halfmade "*)
+  "repo create flaky "*)
     echo "HTTP 502: Bad Gateway (https://api.github.com/graphql)" >&2; exit 1 ;;
-  "repo create taken "*)
-    echo "GraphQL: Name already exists on this account (createRepository)" >&2; exit 1 ;;
-  "api repos/ann-work/halfmade --jq .full_name") echo "ann-work/halfmade" ;;
   "api repos/"*) echo "HTTP 404: Not Found" >&2; exit 1 ;;
   "api --method POST user/repos "*)
     echo "$GH_TOKEN $*" >> ${calls}
@@ -81,21 +75,19 @@ const openRepo = async (name: string) => {
 
 try {
   await page.evaluate(
-    async ([acme, lion, flaky, half, taken]) => {
+    async ([acme, lion, flaky]) => {
       await window.Fenmyr.saveFolders({
         projects: [
           { id: 'p1', name: 'Acme Checkout', open: true, repo: { path: acme } },
           { id: 'p2', name: 'Lioness', open: true, repo: { path: lion } },
           { id: 'p3', name: 'Flaky', open: true, repo: { path: flaky } },
-          { id: 'p4', name: 'Halfmade', open: true, repo: { path: half } },
-          { id: 'p5', name: 'Taken', open: true, repo: { path: taken } },
         ],
         folders: [{ id: 'pf', name: 'Prototypes', project: 'p1', kind: 'prototyping', open: true }],
         order: {},
       });
       await window.__fenmyr.refreshBoards();
     },
-    [acme, lion, flaky, half, taken],
+    [acme, lion, flaky],
   );
 
   await openRepo('Acme Checkout');
@@ -165,18 +157,6 @@ try {
     /tok-ann-work api --method POST user\/repos -f name=flaky -F private=true/,
     'made as the same account, still private',
   );
-  await press('done');
-  await create('Halfmade');
-  assert.strictEqual(
-    git(half, 'remote', 'get-url', 'origin').toString().trim(),
-    'https://github.com/ann-work/halfmade.git',
-    'a repo GitHub made before failing is used',
-  );
-  assert.doesNotMatch(fs.readFileSync(calls, 'utf8'), /name=halfmade/, 'and not made twice');
-  await press('done');
-  await create('Taken');
-  assert.match(await screen(), /Name already exists on this account/, 'a real refusal is explained, not retried');
-  assert.ok(!git(taken, 'remote').toString().trim(), 'and nothing is set');
   await page.keyboard.press('Escape');
 
   await l.app.evaluate(({ shell }) => {

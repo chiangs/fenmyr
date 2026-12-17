@@ -49,6 +49,15 @@ export type GitSetup = { git: boolean; identity: GitIdentity; ghForGit: boolean 
 export type RepoSuggestion = { kind: 'free'; path: string; shown: string } | { kind: 'none' };
 // a repo on GitHub the account can reach
 export type GhRepo = { owner: string; name: string; private: boolean };
+// What came of joining a repo already on GitHub to a linked folder (ghRepoUse). used: it is the folder's origin now, its
+// commits, if it had any, joined to the folder's. The rest change nothing in the folder. project: it holds a Fenmyr
+// project's folders already. clash: it has files where the folder has some too, the first three of `count`. staged: the
+// folder has changes staged for a commit, and git joins two histories only over a clean index.
+export type GhUse =
+  | { kind: 'used'; owner: string; name: string }
+  | { kind: 'project' }
+  | { kind: 'clash'; files: string[]; count: number }
+  | { kind: 'staged' };
 
 export type RepoOps = {
   gitStatus: { args: { path: string }; result: GitStatus };
@@ -100,6 +109,9 @@ export type RepoOps = {
   // GitHub's repo cloned into `path`, which must be a folder the suggestion would offer, with origin set to its https
   // address so Push uses the gh sign-in
   ghRepoClone: { args: { owner: string; name: string; account: string; path: string }; result: GitStatus };
+  // a repo already on GitHub, reached as `account`, made the origin of the linked folder at `path`: an empty one at once,
+  // one with commits fetched and joined to the folder's history when none of its files would land on the folder's
+  ghRepoUse: { args: { path: string; owner: string; name: string; account: string }; result: GhUse };
   // whether a project's GitHub copy is private, asked as the account that reaches it. unknown: gh isn't installed, the
   // account isn't signed in, or GitHub didn't say; the page then takes it to be public
   // a deleted project's files that Fenmyr keeps, moved to the system's trash (projectTrash.ts): fenmyr/ in its repo, or the

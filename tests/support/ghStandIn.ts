@@ -1,6 +1,8 @@
 // A stand-in for gh with one signed-in account, and GitHub as bare repos in a folder of this machine: git's https
 // address for github.com is pointed at that folder for the app alone, so a clone, a fetch or a push the app makes
-// reaches nothing outside it. It answers the sign-in, the account's token, the list of its repos, whether one is private, and a clone.
+// reaches nothing outside it. It answers the sign-in, the account's token, the list of its repos, whether one is private,
+// a clone, whether the account has a repo by a name, and a new repo made through GraphQL (gh repo create) or REST.
+// GitHub failing is set by `githubFails`.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,11 +29,41 @@ case "$*" in
 ${seen}
   # origin as gh leaves it when its protocol is SSH, which the app then sets to https
   "repo clone "*) git clone -q "https://github.com/$3.git" "$4" && git -C "$4" remote set-url origin "git@github.com:$3.git" ;;
+  "api repos/"*" --jq .full_name")
+    full=\${2#repos/}
+    if [ -d "${github}/$full.git" ]; then echo "$full"; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;
+  "repo create "*)
+    bare="${github}/${login}/$3.git"
+    if [ -d "$bare" ]; then echo "GraphQL: Name already exists on this account (createRepository)" >&2; exit 1; fi
+    fails=$(cat "${bin}/graphql" 2>/dev/null)
+    case "$fails" in *made) git init -q --bare -b main "$bare" ;; esac
+    if [ -n "$fails" ]; then echo "HTTP \${fails% made}: Server Error (https://api.github.com/graphql)" >&2; exit 1; fi
+    git init -q --bare -b main "$bare"
+    git -C "$6" remote add origin "git@github.com:${login}/$3.git"
+    echo "https://github.com/${login}/$3" ;;
+  "api --method POST user/repos -f name="*)
+    name=\${6#name=}
+    bare="${github}/${login}/$name.git"
+    if [ -d "$bare" ]; then
+      echo '{"message":"Repository creation failed.","errors":[{"resource":"Repository","code":"custom","field":"name","message":"name already exists on this account"}],"status":"422"}'
+      echo "gh: Repository creation failed. (HTTP 422)" >&2; echo "name already exists on this account" >&2; exit 1
+    fi
+    fails=$(cat "${bin}/rest" 2>/dev/null)
+    case "$fails" in *made) git init -q --bare -b main "$bare" ;; esac
+    if [ -n "$fails" ]; then echo "HTTP \${fails% made} (https://api.github.com/user/repos)" >&2; exit 1; fi
+    git init -q --bare -b main "$bare"
+    echo "${login}/$name" ;;
   *) echo "gh: this is a stand-in" >&2; exit 1 ;;
 esac
 `,
     { mode: 0o755 },
   );
+  return standInEnv(bin, github);
+}
+
+/** What the app's environment needs for the stand-in in `bin` and GitHub's folder of bare repos: gh first on PATH, git's
+ *  address for GitHub, and a name and email for every repo. */
+export function standInEnv(bin: string, github: string) {
   return {
     PATH: `${bin}:${process.env.PATH ?? ''}`,
     GIT_CONFIG_COUNT: '3',
@@ -42,6 +74,18 @@ esac
     GIT_CONFIG_KEY_2: 'user.email',
     GIT_CONFIG_VALUE_2: 'ann@example.com',
   };
+}
+
+/** How GitHub fails the next new repo, through GraphQL (gh repo create) and through REST: an HTTP status such as "502",
+ *  that status after GitHub has made the repo ("500 made"), or null to make it and answer. */
+export function githubFails(bin: string, graphql: string | null, rest: string | null) {
+  for (const [file, fails] of [
+    ['graphql', graphql],
+    ['rest', rest],
+  ] as const) {
+    if (fails) fs.writeFileSync(path.join(bin, file), fails);
+    else fs.rmSync(path.join(bin, file), { force: true });
+  }
 }
 
 /** What the stand-in was asked, a line for each call. */
