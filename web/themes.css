@@ -16,6 +16,7 @@
   --seg-ink: #685e53;
   --accent-deep: #975a17;
   --accent-text: #a84f00;
+  --accent-mark: #c66b00;
   --accent-tint: #f4c592;
   --accent-wash: #f8dcbd;
   --accent-mid: #d88021;
@@ -36,6 +37,7 @@
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
+  --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
   --vitre-sheen-2: 0%;
@@ -89,6 +91,8 @@ body {
   --raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo);
   --raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo);
   --raised-fill: var(--panel, var(--surface));
+  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
 }
 body.dark {
   --ink: #f1ebe4;
@@ -107,6 +111,7 @@ body.dark {
   --seg-ink: #b5aa9e;
   --accent-deep: #995c1a;
   --accent-text: #eb8d28;
+  --accent-mark: #eb8d28;
   --accent-tint: #f5c694;
   --accent-wash: #f9ddbf;
   --accent-mid: #db8325;
@@ -127,6 +132,7 @@ body.dark {
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
+  --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
   --vitre-sheen-2: 0%;
@@ -137,6 +143,8 @@ body.dark {
   --raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo);
   --raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo);
   --raised-fill: var(--panel, var(--surface));
+  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --card-white: #3d362f;
   --card-white-ink: #eee8e0;
   --card-white-soft: #cbc4bd;
@@ -196,6 +204,7 @@ body.theme-midsummer {
   --seg-ink: #505f56;
   --accent-deep: #7f341b;
   --accent-text: #b34018;
+  --accent-mark: #c4502a;
   --accent-tint: #e2a895;
   --accent-wash: #edcbbf;
   --accent-mid: #b64a27;
@@ -216,6 +225,7 @@ body.theme-midsummer {
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
+  --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
   --vitre-sheen-2: 0%;
@@ -226,6 +236,8 @@ body.theme-midsummer {
   --raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo);
   --raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo);
   --raised-fill: var(--panel, var(--surface));
+  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --card-white: #ffffff;
   --card-white-ink: #24302a;
   --card-white-soft: #505955;
@@ -285,6 +297,7 @@ body.theme-clear {
   --seg-ink: #3f3831;
   --accent-deep: #5a2800;
   --accent-text: #873a00;
+  --accent-mark: #8a3d00;
   --accent-tint: #c59e80;
   --accent-wash: #dcc5b3;
   --accent-mid: #803900;
@@ -305,6 +318,7 @@ body.theme-clear {
   --colour-label: block;
   --card-edge: inset 0 0 0 1.5px var(--border);
   --straight: 1;
+  --surface-kind: solid;
   --vitre-tint: 62%;
   --vitre-sheen-1: 24%;
   --vitre-sheen-2: 9%;
@@ -315,6 +329,8 @@ body.theme-clear {
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
+  --inset-shadow: initial;
+  --accent-fill: initial;
   --m-selbar-pill: rgb(from var(--ink) r g b / .14);
   --card-white: #ffffff;
   --card-white-ink: #14110e;
@@ -375,6 +391,7 @@ body.dark.theme-polar-night {
   --seg-ink: #a9b6c3;
   --accent-deep: #48927d;
   --accent-text: #6fe0c0;
+  --accent-mark: #6fe0c0;
   --accent-tint: #b7f0e0;
   --accent-wash: #d4f6ec;
   --accent-mid: #67d0b3;
@@ -395,6 +412,7 @@ body.dark.theme-polar-night {
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
+  --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
   --vitre-sheen-2: 0%;
@@ -405,6 +423,8 @@ body.dark.theme-polar-night {
   --raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo);
   --raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo);
   --raised-fill: var(--panel, var(--surface));
+  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --card-white: #2b3644;
   --card-white-ink: #eef2f6;
   --card-white-soft: #c7ccd2;
@@ -464,6 +484,7 @@ body.theme-fog {
   --seg-ink: #596069;
   --accent-deep: #975a17;
   --accent-text: #a84f00;
+  --accent-mark: #c96e00;
   --accent-tint: #f4c592;
   --accent-wash: #f8dcbd;
   --accent-mid: #d88021;
@@ -484,6 +505,7 @@ body.theme-fog {
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
+  --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
   --vitre-sheen-2: 0%;
@@ -494,6 +516,8 @@ body.theme-fog {
   --raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo);
   --raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo);
   --raised-fill: var(--panel, var(--surface));
+  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --card-white: #fbfbfa;
   --card-white-ink: #3b342d;
   --card-white-soft: #615c56;
@@ -553,6 +577,7 @@ body.dark.theme-fog {
   --seg-ink: #b8bfc7;
   --accent-deep: #975a17;
   --accent-text: #e88a24;
+  --accent-mark: #e88a24;
   --accent-tint: #f4c592;
   --accent-wash: #f8dcbd;
   --accent-mid: #d88021;
@@ -573,6 +598,7 @@ body.dark.theme-fog {
   --colour-label: none;
   --card-edge: 0 0 0 0 transparent;
   --straight: 1;
+  --surface-kind: raised;
   --vitre-tint: 100%;
   --vitre-sheen-1: 0%;
   --vitre-sheen-2: 0%;
@@ -583,6 +609,8 @@ body.dark.theme-fog {
   --raised-shadow: -8px -8px 18px var(--raise-hi), 9px 10px 22px var(--raise-lo);
   --raised-shadow-sm: -3px -3px 7px var(--raise-hi), 4px 4px 9px var(--raise-lo);
   --raised-fill: var(--panel, var(--surface));
+  --inset-shadow: inset 3px 3px 7px var(--raise-lo), inset -3px -3px 7px var(--raise-hi);
+  --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
   --card-white: #38332d;
   --card-white-ink: #eee8e0;
   --card-white-soft: #cac4bc;
@@ -642,6 +670,7 @@ body.dark.theme-lantern {
   --seg-ink: #cfcac2;
   --accent-deep: #a6762e;
   --accent-text: #ffb547;
+  --accent-mark: #ffb547;
   --accent-tint: #ffdaa3;
   --accent-wash: #ffe9c8;
   --accent-mid: #eda842;
@@ -662,6 +691,7 @@ body.dark.theme-lantern {
   --colour-label: block;
   --card-edge: inset 0 0 0 1.5px var(--border);
   --straight: 1;
+  --surface-kind: solid;
   --vitre-tint: 62%;
   --vitre-sheen-1: 4%;
   --vitre-sheen-2: 1%;
@@ -672,6 +702,8 @@ body.dark.theme-lantern {
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
+  --inset-shadow: initial;
+  --accent-fill: initial;
   --card-white: #d9dde2;
   --card-white-ink: #101214;
   --card-white-soft: #383b3d;
@@ -1298,9 +1330,12 @@ body.dark.theme-lantern:not(.glass-panels) {
   --vitre-see-2: none;
 }
 body:not(.dark):not(.theme-midsummer):not(.theme-clear):not(.theme-fog).glass-panels {
+  --surface-kind: glass;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
+  --inset-shadow: initial;
+  --accent-fill: initial;
   --vitre-tint: 62%;
   --vitre-sheen-1: 24%;
   --vitre-sheen-2: 9%;
@@ -1309,9 +1344,12 @@ body:not(.dark):not(.theme-midsummer):not(.theme-clear):not(.theme-fog).glass-pa
   --vitre-see-2: initial;
 }
 body.dark:not(.theme-polar-night):not(.theme-fog):not(.theme-lantern).glass-panels {
+  --surface-kind: glass;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
+  --inset-shadow: initial;
+  --accent-fill: initial;
   --vitre-tint: 60%;
   --vitre-sheen-1: 4%;
   --vitre-sheen-2: 1%;
@@ -1320,9 +1358,12 @@ body.dark:not(.theme-polar-night):not(.theme-fog):not(.theme-lantern).glass-pane
   --vitre-see-2: initial;
 }
 body.theme-midsummer.glass-panels {
+  --surface-kind: glass;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
+  --inset-shadow: initial;
+  --accent-fill: initial;
   --vitre-tint: 62%;
   --vitre-sheen-1: 24%;
   --vitre-sheen-2: 9%;
@@ -1330,10 +1371,16 @@ body.theme-midsummer.glass-panels {
   --vitre-see-1: initial;
   --vitre-see-2: initial;
 }
+body.theme-clear.glass-panels {
+  --surface-kind: glass;
+}
 body.dark.theme-polar-night.glass-panels {
+  --surface-kind: glass;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
+  --inset-shadow: initial;
+  --accent-fill: initial;
   --vitre-tint: 60%;
   --vitre-sheen-1: 4%;
   --vitre-sheen-2: 1%;
@@ -1342,9 +1389,12 @@ body.dark.theme-polar-night.glass-panels {
   --vitre-see-2: initial;
 }
 body.theme-fog.glass-panels {
+  --surface-kind: glass;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
+  --inset-shadow: initial;
+  --accent-fill: initial;
   --vitre-tint: 62%;
   --vitre-sheen-1: 24%;
   --vitre-sheen-2: 9%;
@@ -1353,15 +1403,21 @@ body.theme-fog.glass-panels {
   --vitre-see-2: initial;
 }
 body.dark.theme-fog.glass-panels {
+  --surface-kind: glass;
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --raised-fill: initial;
+  --inset-shadow: initial;
+  --accent-fill: initial;
   --vitre-tint: 60%;
   --vitre-sheen-1: 4%;
   --vitre-sheen-2: 1%;
   --vitre-sheen-3: 0%;
   --vitre-see-1: initial;
   --vitre-see-2: initial;
+}
+body.dark.theme-lantern.glass-panels {
+  --surface-kind: glass;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
 body:not(.dark):not(.theme-clear):not(.glass-panels):not(.phone) .vitre::after,

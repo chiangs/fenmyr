@@ -75,10 +75,11 @@ export function applyColors() {
     B.setProperty('--pink', mixHex(mine.accent, t.snow, 0.3));
     B.setProperty('--blush', mixHex(mine.accent, modeName() === 'dark' ? t.panel : t.snow, 0.82));
     B.setProperty('--accent-text', over.accentText);
+    B.setProperty('--accent-mark', over.accentMark);
     B.setProperty('--on-accent', over.onAccent);
     if (warn) warn.hidden = over.reads;
   } else {
-    ['--pink-deep', '--pink', '--blush', '--accent-text', '--on-accent'].forEach(v => {
+    ['--pink-deep', '--pink', '--blush', '--accent-text', '--accent-mark', '--on-accent'].forEach(v => {
       B.removeProperty(v);
     });
     if (warn) warn.hidden = true;

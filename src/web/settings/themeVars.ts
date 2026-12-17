@@ -19,6 +19,7 @@ export const CSS_VARS: Record<Exclude<keyof Tokens, 'bg' | 'cards'>, string> = {
   segInk: '--seg-ink',
   accentDeep: '--accent-deep',
   accentText: '--accent-text',
+  accentMark: '--accent-mark',
   accentTint: '--accent-tint',
   accentWash: '--accent-wash',
   accentMid: '--accent-mid',

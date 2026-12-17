@@ -27,6 +27,7 @@ export type Tokens = {
   segInk: string;
   accentDeep: string;
   accentText: string;
+  accentMark: string;
   accentTint: string;
   accentWash: string;
   accentMid: string;

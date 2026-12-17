@@ -1,8 +1,9 @@
 // The switch (#653). A handle 12 px across when off, 16 when on and 20 while it is pressed, on or off; a check that stays
-// centred on the handle, at rest and pressed, in Default and Polar Night; a click on a row's words that changes the
-// setting and one on a disabled switch that doesn't; and no animation at all under Calm. The check is a second pseudo
-// element that shares the handle's box, so a rule that gave it a position of its own would show here as a check off the
-// handle's centre.
+// centred on the handle, at rest and pressed, in Default and Polar Night with Glass panels, which draw it as every theme that
+// is not raised does; in the raised look (#1041) a disc 28 px across, on or off, and 25 while it is pressed, with the accent's
+// fill where the check was; a click on a row's words that changes the setting and one on a disabled switch that doesn't; and
+// no animation at all under Calm. The check is a second pseudo element that shares the handle's box, so a rule that gave it a
+// position of its own would show here as a check off the handle's centre.
 import assert from 'node:assert';
 import type { CDPSession, Page } from 'playwright';
 import { launch } from './support/launch.ts';
@@ -12,15 +13,30 @@ import { rect, still } from './support/settled.ts';
 const ROW = '#settings section[data-tab="myra"]';
 const OFF = `${ROW} .tgl[data-set="greet"]`;
 const ON = `${ROW} .tgl[data-set="emoji"]`;
-const SIZE = { off: 12, on: 16, pressed: 20 };
+const GLASS_SIZE = { off: 12, on: 16, pressed: 20 };
+// the disc fills the track's height, so a press draws it in; the fill is inset 4 px from the track
+const RAISED_SIZE = { off: 28, on: 28, pressed: 25 };
+const FILL = { w: 50, h: 24 };
 const CLOSE = 0.5;
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'butter', text: 'A note' },
   board = { id: 'b', name: 'B', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } };
 
 const LOOKS = [
-  { name: 'Default', settings: { theme: 'light', lightTheme: 'default' } },
-  { name: 'Polar Night', settings: { theme: 'dark', darkTheme: 'polar-night' } },
+  { name: 'Default', raised: true, size: RAISED_SIZE, settings: { theme: 'light', lightTheme: 'default' } },
+  { name: 'Polar Night', raised: true, size: RAISED_SIZE, settings: { theme: 'dark', darkTheme: 'polar-night' } },
+  {
+    name: 'Default with Glass panels',
+    raised: false,
+    size: GLASS_SIZE,
+    settings: { theme: 'light', lightTheme: 'default', glassPanels: true },
+  },
+  {
+    name: 'Polar Night with Glass panels',
+    raised: false,
+    size: GLASS_SIZE,
+    settings: { theme: 'dark', darkTheme: 'polar-night', glassPanels: true },
+  },
 ];
 
 async function openMyra(page: Page) {
@@ -177,7 +193,9 @@ for (const l of LOOKS) {
     await installPaint(page);
     await openMyra(page);
 
-    // sizes: 12 off, 16 on, and 20 pressed whichever it is
+    // sizes: 12 off, 16 on, and 20 pressed whichever it is, or in the raised look 28 either way and 25 pressed, the accent's
+    // fill a 50 by 24 box that the press leaves alone
+    const SIZE = l.size;
     for (const [name, selector, rest] of [
       ['off', OFF, SIZE.off],
       ['on', ON, SIZE.on],
@@ -188,10 +206,16 @@ for (const l of LOOKS) {
         Math.abs(at.handle.w - rest) < 0.05 && Math.abs(at.handle.h - rest) < 0.05,
         `${l.name}: handle ${name} is ${rest}, not ${at.handle.w} by ${at.handle.h}`,
       );
-      assert(
-        Math.abs(at.check.w - rest) < 0.05,
-        `${l.name}: the check rides on a handle of the same size when ${name}`,
-      );
+      if (l.raised)
+        assert(
+          Math.abs(at.check.w - FILL.w) < 0.05 && Math.abs(at.check.h - FILL.h) < 0.05,
+          `${l.name}: the fill is ${FILL.w} by ${FILL.h} when ${name}, not ${at.check.w} by ${at.check.h}`,
+        );
+      else
+        assert(
+          Math.abs(at.check.w - rest) < 0.05,
+          `${l.name}: the check rides on a handle of the same size when ${name}`,
+        );
       await press(page, selector, true);
       await still(page);
       const down = await sizes(page, selector);
@@ -199,16 +223,19 @@ for (const l of LOOKS) {
         Math.abs(down.handle.w - SIZE.pressed) < 0.05 && Math.abs(down.handle.h - SIZE.pressed) < 0.05,
         `${l.name}: handle ${name} pressed is ${SIZE.pressed}, not ${down.handle.w} by ${down.handle.h}`,
       );
-      assert(
-        Math.abs(down.check.w - SIZE.pressed) < 0.05,
-        `${l.name}: the check grows with the handle when ${name} is pressed`,
-      );
+      if (l.raised)
+        assert(Math.abs(down.check.w - FILL.w) < 0.05, `${l.name}: the fill keeps its size when ${name} is pressed`);
+      else
+        assert(
+          Math.abs(down.check.w - SIZE.pressed) < 0.05,
+          `${l.name}: the check grows with the handle when ${name} is pressed`,
+        );
       await press(page, selector, false);
       await still(page);
     }
 
     // the check is centred on the handle, at rest and pressed
-    for (const down of [false, true]) {
+    for (const down of l.raised ? [] : [false, true]) {
       if (down) await press(page, ON, true);
       await still(page);
       const seen = await look(page, ON);

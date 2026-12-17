@@ -879,6 +879,16 @@ label.set-row { cursor: pointer; }
 .tgl::after { z-index: 0; background-color: var(--_handle); box-shadow: 0 1px 3px var(--_shadow); transition: translate var(--tgl-dur) var(--tgl-ease), scale var(--tgl-dur) var(--tgl-ease-size), background-color .2s ease, box-shadow .2s ease; }
 .tgl::before { z-index: 1; display: block; background-color: var(--tgl-check); opacity: 0; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M6.5 12.5l3.6 3.6 7.4-8' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 72% 72% no-repeat; transition: translate var(--tgl-dur) var(--tgl-ease), scale var(--tgl-dur) var(--tgl-ease-size), opacity .15s ease; }
 .tgl:checked::before { opacity: 1; }
+/* A raised theme (themes-css.ts sets --surface-kind) sinks the switch into the panel and lets the accent fill its track, so the
+   fill says on, and the handle is a raised disc. ::before is that fill here, in place of the check, and it lifts on hover as the
+   track did. The 28 px disc fills the track's height, so the press draws it in a little instead of larger. */
+@container style(--surface-kind: raised) {
+  .tgl { --tgl-w: 58px; --tgl-h: 32px; --_off: var(--_press); --_on: var(--_press); --_base: var(--raised-fill); --_handle: var(--raised-fill); border-radius: 16px; corner-shape: round; box-shadow: var(--inset-shadow); }
+  .tgl:checked { --_base: var(--raised-fill); --_handle: var(--raised-fill); --_lift: 6%; }
+  .tgl:not(:disabled):active { --_size: calc(var(--_press) - 3px); }
+  .tgl::after { z-index: 1; box-shadow: var(--raised-shadow-sm); }
+  .tgl::before { z-index: 0; left: 4px; top: 4px; width: calc(var(--tgl-w) - 8px); height: calc(var(--tgl-h) - 8px); border-radius: 12px; corner-shape: round; translate: none; scale: none; mask: none; background: var(--accent-fill); box-shadow: inset 0 0 0 20px color-mix(in oklab, transparent, var(--m-tgl-lift) calc(var(--_hover) * var(--_lift))); transition: opacity .2s ease, box-shadow .2s ease; }
+}
 .tgl:disabled { opacity: .38; cursor: default; }
 label:has(> .tgl:disabled) { cursor: default; }
 body.calm .tgl, body.calm .tgl::before, body.calm .tgl::after { transition: none; }
@@ -1004,6 +1014,14 @@ body:has(#rowMenu.left-of-panel, .left-of-panel.on) .mode-card { visibility: hid
 .seg button:disabled { opacity: .38; cursor: default; }
 .seg.sm button { padding: 5px 9px; font-size: 11.5px; text-transform: none; letter-spacing: 0; }
 .seg.fill button { flex: 1 1 0; }
+/* A raised theme sinks the group into the panel and lifts the chosen option out of it as a pill, so the chosen label's colour and
+   weight are not the only thing that says which it is. A radius over half the height draws a full round. */
+@container style(--surface-kind: raised) {
+  .seg { --seg-r: 17px; corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  .seg::before { corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  .seg button { corner-shape: round; }
+  .seg button.on { color: var(--accent-text); font-weight: 700; }
+}
 body.calm .seg::before, body.calm .seg button { transition: none; }
 @media (prefers-reduced-motion: reduce) { .seg::before, .seg button { transition: none; } }
 #noteColors button.rand, #obNotes button.rand { background: conic-gradient(var(--notecolors-bg), var(--notecolors-bg-2), var(--notecolors-bg-3), var(--notecolors-bg-4), var(--notecolors-bg), var(--notecolors-bg)); }
@@ -2545,6 +2563,17 @@ body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop
 .slider[data-disabled] > input { cursor: default; }
 .slider[data-disabled] > input::-webkit-slider-thumb { filter: none; opacity: .38; }
 body.phone .slider { --slider-handle-h: 44px; --slider-track-h: 16px; --slider-gap: 4px; --slider-dot-min: 2px; --slider-dot-max: 6px; }
+/* A raised theme draws one inset track under the whole width, the accent filling it up to the handle, and a raised disc for the handle
+   (26 px across, 12 px more than the track, as the soft mockups have it: --slider-handle-w is its half). A caller's --slider-active has no part in it: the fill is the accent. */
+@container style(--surface-kind: raised) {
+  .slider { --_th: var(--slider-track-h, 14px); --_hw: var(--slider-handle-w, 13px); --_rest: var(--raised-fill); --_rest-hover: var(--raised-fill); }
+  .slider::after { left: 0; width: 100%; border-radius: calc(var(--_th) / 2); corner-shape: round; background-image: none; box-shadow: var(--inset-shadow); }
+  .slider::before { z-index: 1; left: 3px; top: calc((var(--_hh) - var(--_th)) / 2 + 3px); width: max(0px, calc(var(--v) - 3px)); height: calc(var(--_th) - 6px); border-radius: calc(var(--_th) / 2 - 3px); corner-shape: round; background: var(--accent-fill); }
+  .slider > input::-webkit-slider-thumb { width: var(--_bw); height: var(--_bw); margin-top: calc((var(--_hh) - var(--_bw)) / 2); border: 0; border-radius: 50%; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); filter: none; scale: calc(1 - .1 * var(--_press, 0)); }
+  .slider:not([data-disabled]):hover > input::-webkit-slider-thumb { background: color-mix(in oklab, var(--raised-fill), var(--_lift-to) var(--_lift)); }
+  .slider[data-state="mixed"]::after { border-radius: calc(var(--_th) / 2); }
+  .slider[data-state="mixed"] > input::-webkit-slider-thumb { background: transparent; box-shadow: none; }
+}
 body.calm .slider::before, body.calm .slider::after { transition: none; }
 @media (prefers-reduced-motion: reduce) { .slider::before, .slider::after { transition: none; } }
 .sbc-top .slider { flex: 1; }

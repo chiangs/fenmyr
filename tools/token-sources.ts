@@ -30,6 +30,8 @@ const stripScriptComments = (text: string) =>
     .replace(/(^|[\s;{},(])\/\/[^\n]*/g, (m, lead: string) => lead + blank(m.slice(lead.length)));
 const stripHtmlComments = (html: string) => html.replace(/<!--[\s\S]*?-->/g, blank);
 
+// `@container style(--name: value)` reads a custom property too, though it is not a `var()` and not a declaration
+const STYLE_QUERY = /\bstyle\(\s*(--[\w-]+)(?![\w-])[^)]*\)/g;
 const READ = /var\(\s*(--[\w-]+)(?![\w-])(?!\$\{)(\s*,)?/g;
 // `var(--card-${key})`: the part before the `${` is the prefix the name starts with
 const TEMPLATE_READ = /var\(\s*(--[\w-]*)\$\{/g;
@@ -98,7 +100,11 @@ export function judgeTokens(
   const prefixes: Mention[] = [];
 
   for (const { file, text } of inputs.styles) {
-    const css = stripCssComments(text);
+    const all = stripCssComments(text);
+    for (const m of all.matchAll(STYLE_QUERY))
+      roots.push({ name: m[1] ?? '', file, line: lineAt(all, m.index ?? 0), fallback: true });
+    // the query's `--name: value` is not a declaration, so it is blanked before the declarations are read
+    const css = all.replace(STYLE_QUERY, blank);
     const { decls: found, rest } = cssDeclarations(file, css);
     decls.push(...found);
     roots.push(...readsIn(file, rest));
