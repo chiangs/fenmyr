@@ -237,11 +237,11 @@ try {
   });
 
   // Use one already on GitHub: the account's repos, and the chosen one joined, or refused with the folder as it was
-  const use = async (id: string, full: string) => {
+  const use = async (id: keyof typeof PROJECTS, full: string) => {
     await openGitHub(id);
     await press('useExisting');
     await page.waitForSelector('.rl-repo');
-    const before = snapshot(PROJECTS[id as keyof typeof PROJECTS]);
+    const before = snapshot(PROJECTS[id]);
     await choose(full);
     return before;
   };
