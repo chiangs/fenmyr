@@ -15,7 +15,7 @@ type Traits = {
   textColour?: boolean; // the selection bar offers a colour for its letters
   roundable?: boolean; // can have round corners; of the shapes, only rectangles, triangles and stars
   noLabel?: boolean; // the selection bar's label button leaves it out (a picture has one of its own, beside Crop)
-  styled?: boolean; // Settings' Card style (Flat, Raised, Grey) draws it: the paper of a note or a list, a section's name
+  styled?: boolean; // Settings' Card style (Flat, Raised, Grey) draws it: the paper of a note, a list or a doc, a section's name
   wireframe?: boolean; // a piece of a wireframe
   noRotate?: boolean;
   noTilt?: boolean;
@@ -76,7 +76,7 @@ const CARD_TYPES = {
     noLabel: true,
     measured: true,
   },
-  doc: { label: 'Doc', size: [240, 52], wordy: true, notInTemplates: true },
+  doc: { label: 'Doc', size: [240, 52], wordy: true, styled: true, notInTemplates: true },
   canvas: { label: 'Canvas', size: [260, 180], notInTemplates: true },
   shape: {
     label: 'Shape',
