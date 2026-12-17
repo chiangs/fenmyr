@@ -1,6 +1,7 @@
 // The themes whose panels are raised: opaque, in the board's own colour, lit from the top left (Theme.surface). themes.ts lists
 // them with the others, and tools/themes-css.ts writes the light and the shade they are drawn with.
 
+import { DEFAULT_BOARD } from '../../shared/defaultBoard.ts';
 import { mixHex } from '../ui/color.ts';
 import { DARK_FILLS } from './cardFills.ts';
 import { type Chosen, derive } from './derive.ts';
@@ -34,9 +35,9 @@ export const DEFAULT_LIGHT = raised(
   'Default',
   'light',
   {
-    bg: '#ece7e1',
+    bg: DEFAULT_BOARD.light,
     dot: '#d9d0c5',
-    panel: '#ece7e1',
+    panel: DEFAULT_BOARD.light,
     surface2: '#e0dad3',
     ink: '#3b342d',
     inkSoft: '#6b6156',
@@ -63,9 +64,9 @@ export const DEFAULT_LIGHT = raised(
 const DARK_AMBER = '#eb8d28';
 
 export const DEFAULT_DARK = raised('default-dark', 'Default', 'dark', {
-  bg: '#2f2a26',
+  bg: DEFAULT_BOARD.dark,
   dot: '#3f3833',
-  panel: '#2f2a26',
+  panel: DEFAULT_BOARD.dark,
   surface2: '#37312c',
   ink: '#f1ebe4',
   inkSoft: '#b5aa9e',
