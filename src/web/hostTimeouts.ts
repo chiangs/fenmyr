@@ -131,6 +131,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   protoCreate: after(GIT),
   protoCopy: after(GIT),
   protoRemove: after(GIT), // no git, but a big folder can take the trash a while
+  projectTrash: after(2 * GIT), // the repo's boards, or the whole folder, then the boards here: two trips to the trash
   protoExists: after(GIT),
   protoFind: after(GIT),
   protoRename: after(2 * GIT),

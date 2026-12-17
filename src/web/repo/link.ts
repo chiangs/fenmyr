@@ -1,9 +1,10 @@
-import { inRepoOf } from '../../shared/boardHome.ts';
+import { inRepoOf, notSyncedOf } from '../../shared/boardHome.ts';
 import type { Project } from '../../shared/model.ts';
 import type { GhRepo, RepoSuggestion } from '../../shared/ops.ts';
 import { type GitHubRepo, githubOf, repoClash, repoNameFor } from '../../shared/repos.ts';
 import { $ } from '../core/dom.ts';
 import { appState } from '../core/state.ts';
+import { loadLib } from '../library/nesting.ts';
 import { refreshBoards } from '../library/rowMenu.ts';
 import { giveNotSynced, saveLib } from '../library/tree.ts';
 import { chirp } from '../myra/say.ts';
@@ -14,6 +15,7 @@ import { wholeRepo } from './codeFolder.ts';
 import { installCommand } from './install.ts';
 import { type GitHubLink, type Repo, type Step, screen } from './linkScreens.ts';
 import { adoptPrototypes, newPrototypingFolder } from './prototypes.ts';
+import { activeAccount, markWarned, visibility, wasWarned } from './publicRepo.ts';
 import { readIn } from './sync.ts';
 
 const NONE: RepoSuggestion = { kind: 'none' };
@@ -26,10 +28,14 @@ function boardsGoing(p: Project) {
   return appState.boardList.filter(b => inRepoOf(lib, appState.boardList, b.id, p.id)).length;
 }
 
-// The public-repo question is asked once for each project and GitHub repo while the app runs, not at every step that
-// reaches the same repo.
-const warned = new Set<string>();
-const warnKey = (p: Project, gh: GitHubRepo) => `${p.id} ${gh.owner}/${gh.name}`.toLowerCase();
+// Lets go of the repo. Not synced means nothing without one: it goes when it is empty, and otherwise stays as an ordinary
+// folder (actsNotSynced), its mark kept so linking again takes it back.
+function unlink(p: Project) {
+  delete p.repo;
+  const own = notSyncedOf(appState.folders, p.id);
+  if (own && !appState.boardList.some(b => b.folder === own.id) && !appState.folders.some(f => f.parent === own.id))
+    appState.folders = appState.folders.filter(f => f !== own);
+}
 
 // The project menu's Repo… dialog: a folder suggested or chosen, or the repo got from GitHub, made a repo if needed, who
 // commits named, and linked. Saving reloads the library, so the project is looked up by id each time rather than kept.
@@ -61,33 +67,18 @@ export function linkRepo(first: Project, then?: () => unknown) {
 
   // Asks before boards go to a GitHub repo that isn't known to be private, then goes on; true when there's nothing to ask
   async function publicOk(gh: GitHubRepo, account: string, known: boolean | null, yes: string, go: () => unknown) {
-    const p = live(),
-      key = warnKey(p, gh);
-    if (warned.has(key)) return true;
-    const seen =
-      known === null
-        ? account
-          ? (await Fenmyr.ghRepoVisibility({ ...gh, account }).catch(() => null))?.kind
-          : 'unknown'
-        : known
-          ? 'public'
-          : 'private';
+    const p = live();
+    if (wasWarned(p, gh)) return true;
+    const seen = known === null ? await visibility(gh, account) : known ? 'public' : 'private';
     if (seen === 'private') return true;
     before = step;
     onYes = async () => {
-      warned.add(key);
+      markWarned(p, gh);
       await go();
     };
     show({ kind: 'public', where: `${gh.owner}/${gh.name}`, known: seen === 'public', boards: boardsGoing(p), yes });
     return false;
   }
-
-  // the account gh signs in as for a repo with no account of its own yet
-  const activeAccount = async () => {
-    const gh = await Fenmyr.ghStatus().catch(() => null),
-      ready = gh?.kind === 'ready' ? gh.accounts.filter(x => x.ok) : [];
-    return (ready.find(x => x.active) ?? ready[0])?.login ?? '';
-  };
 
   const link = async (r: Repo) => {
     const p = live();
@@ -301,11 +292,18 @@ export function linkRepo(first: Project, then?: () => unknown) {
       case 'unlinkYes': {
         const p = live(),
           path = p.repo?.path ?? '';
-        delete p.repo;
-        await saveLib();
+        unlink(p);
+        // the host brings the boards back before it lets go of the repo, and refuses when it can't: still linked then
+        await saveLib().catch(async e => {
+          await loadLib();
+          throw e;
+        });
         await refreshBoards();
         d.remove();
-        return chirp(`“${p.name}” is unlinked. Its files are still in ${path}`, 4000);
+        return chirp(
+          `“${p.name}” is unlinked. Its boards are in Fenmyr’s folder, and the prototypes’ code is in ${path}`,
+          5000,
+        );
       }
       default:
         return undefined;

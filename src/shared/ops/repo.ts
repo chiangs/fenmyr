@@ -102,6 +102,14 @@ export type RepoOps = {
   ghRepoClone: { args: { owner: string; name: string; account: string; path: string }; result: GitStatus };
   // whether a project's GitHub copy is private, asked as the account that reaches it. unknown: gh isn't installed, the
   // account isn't signed in, or GitHub didn't say; the page then takes it to be public
+  // a deleted project's files that Fenmyr keeps, moved to the system's trash (projectTrash.ts): fenmyr/ in its repo, or the
+  // whole folder when Fenmyr made it and nothing else is in it, and the project's boards and this computer's parts of the
+  // others from Fenmyr's folder. folder: the whole repo folder went. busy, with nothing moved, while git or a build works
+  // in the repo
+  projectTrash: {
+    args: { root: string; id: string };
+    result: { kind: 'trashed'; folder: boolean } | { kind: 'busy' };
+  };
   ghRepoVisibility: {
     args: { owner: string; name: string; account: string };
     result: { kind: 'private' | 'public' | 'unknown' };

@@ -145,7 +145,7 @@ try {
       const head = git('rev-parse', 'HEAD');
       await remove(
         page.locator('#boards .node.project > .node-head'),
-        /the code of its 2 prototypes moves to the trash\. Everything else in .*\/acme stays\. A copy may still be on GitHub at acme\/shop/,
+        /^Its boards and the code of its 2 prototypes move to the trash\. Everything else in .*\/acme stays\. Its commits and \d+ changed files aren’t pushed yet\. A copy may still be on GitHub at acme\/shop/,
       );
       assert(!inRepo('basket') && !inRepo('checkout-flow'));
       assert(inTrash('basket') && inTrash('checkout-flow'));

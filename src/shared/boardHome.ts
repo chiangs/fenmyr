@@ -47,6 +47,12 @@ export function folderHome(lib: Library, id: string | null | undefined): Home {
 /** Where a board lives: where the outermost board it sits inside does. A parent that is gone leaves it at the top, as
  *  the library shows it. */
 export function homeOf(lib: Library, boards: readonly Placed[], id: string): Home {
+  const outer = outermost(boards, id);
+  return outer ? folderHome(lib, outer.folder) : FENMYR;
+}
+
+// the board a board sits inside, and the one that sits in, up to the one at the top
+function outermost(boards: readonly Placed[], id: string) {
   const byId = (x: string | null | undefined) => (x ? boards.find(b => b.id === x) : undefined),
     seen = new Set<string>();
   let outer = byId(id);
@@ -54,8 +60,12 @@ export function homeOf(lib: Library, boards: readonly Placed[], id: string): Hom
     seen.add(up.id);
     outer = up;
   }
-  return outer ? folderHome(lib, outer.folder) : FENMYR;
+  return outer;
 }
+
+/** The project a board is in, through the board at the top of the ones it sits inside; null for a board in none. */
+export const projectOf = (lib: Library, boards: readonly Placed[], id: string) =>
+  chain(lib, outermost(boards, id)?.folder)[0]?.project ?? null;
 
 /** Whether a board lives in this project's repo. */
 export const inRepoOf = (lib: Library, boards: readonly Placed[], id: string, project: string) => {

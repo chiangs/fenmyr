@@ -14,16 +14,23 @@ const quoted = (names: string[]) =>
 
 // The boards a project's commit adds to the repo, changes and takes out, by name, so no board is published unnoticed. A
 // board deleted here has no name left to give. Boards joining for the first time, as every board of a project linked
-// before boards lived in its repo does, come with where to put the ones that should stay here.
-export function boardWords(changed: GitChange[], notes: Notes, nameOf: (id: string) => string | undefined) {
+// before boards lived in its repo does, come with where to put the ones that should stay here, and after `warning`, which
+// says when the repo may be public.
+export function boardWords(
+  changed: GitChange[],
+  notes: Notes,
+  nameOf: (id: string) => string | undefined,
+  warning = '',
+) {
   const named = (ids: string[]) => {
       const names = ids.flatMap(id => nameOf(id) ?? []),
         gone = ids.length - names.length;
       return [...names.map(n => `“${n}”`), ...(gone ? [plural(gone, 'deleted board')] : [])].join(', ');
     },
     { joining, changing, leaving } = boardsIn(changed),
-    first = joining.some(id => notes.firstTime.includes(id));
+    first = joinsFirst(changed, notes);
   return [
+    first ? warning : '',
     joining.length ? `Joining the repo: ${named(joining)}.` : '',
     first ? 'Boards in Not synced stay on this computer.' : '',
     changing.length ? `Changed: ${named(changing)}.` : '',
@@ -31,6 +38,10 @@ export function boardWords(changed: GitChange[], notes: Notes, nameOf: (id: stri
     ...pictureWords(changed, notes, nameOf),
   ].filter(Boolean);
 }
+
+/** Whether a commit takes a board into the repo that no commit has held. */
+export const joinsFirst = (changed: GitChange[], notes: Notes) =>
+  boardsIn(changed).joining.some(id => notes.firstTime.includes(id));
 
 // Each picture over the repo's limit that this commit leaves out for the first time, with the boards it is on. Pictures
 // are named by their content, so the board is what names one to a person.
