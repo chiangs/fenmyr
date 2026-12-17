@@ -179,27 +179,17 @@ const asideAt = (file: string | null | undefined) =>
 
 // While a repo's boards are aside, settling, writing the project files and sweeping pictures wait: each reads or writes
 // the repo's folder, which is git's until the boards are back. What waited runs once no repo's boards are aside.
-const later: { settle: boolean; sweep: readonly string[] | null; repos: Set<string> } = {
-  settle: false,
-  sweep: null,
-  repos: new Set(),
-};
+const later: { settle: boolean; sweep: readonly string[] | null } = { settle: false, sweep: null };
 function inStep(lib = library()) {
   if (anyAside()) later.settle = true;
   else projectsInStep(lib, [...placements().values()]);
 }
-function sweepRepo(root: string) {
-  if (isAside(root)) later.repos.add(root);
-  else sweepRepoMedia(root);
-}
 function afterAside() {
   if (anyAside()) return;
-  const { settle: settleNow, sweep, repos } = later;
+  const { settle: settleNow, sweep } = later;
   later.settle = false;
   later.sweep = null;
-  later.repos = new Set();
   if (settleNow) settle();
-  for (const root of repos) sweepRepoMedia(root);
   if (sweep) sweepMedia(sweep);
 }
 
@@ -273,7 +263,7 @@ export function save(board: unknown): true {
   lastSeen.set(id, now.file);
   if (!was || where !== now.file || was.folder !== now.folder || was.parent !== now.parent) {
     settle();
-    if (where && inRepo(where) && where !== now.file) sweepRepo(rootOf(where));
+    if (where && inRepo(where) && where !== now.file) sweepRepoMedia(rootOf(where));
   }
   return true;
 }
@@ -281,7 +271,15 @@ export function remove(id: string): true {
   putBackLeft();
   const lib = library(),
     was = lastSeen.get(id),
-    aside = asideAt(was) ?? asideAt(locate(id));
+    // a board in two places, one of them a repo whose boards are aside, waits too
+    aside = [
+      was,
+      ...boardDirs(lib)
+        .map(dir => fileIn(dir, id))
+        .filter(f => fs.existsSync(f)),
+    ]
+      .map(asideAt)
+      .find(root => root !== null);
   if (aside) {
     wait(aside, { kind: 'remove', id });
     return true;
@@ -295,7 +293,7 @@ export function remove(id: string): true {
     found = true;
     if (!inRepo(file)) continue;
     noteGone(rootOf(file), id, 'deleted');
-    sweepRepo(rootOf(file));
+    sweepRepoMedia(rootOf(file));
     left = true;
   }
   if (!found && was && inRepo(was) && !fs.existsSync(rootOf(was))) deletedAway.add(was);

@@ -88,6 +88,22 @@ await c.check('once the boards are back, what waited runs', () => {
   assert.ok(fs.existsSync(path.join(P.mediaDir, `${picture}.png`)), 'the board’s picture came back with it');
 });
 
+await c.check('a board also left in a repo whose boards are aside is removed only once they are back', () => {
+  storage.saveFolders(library(null));
+  storage.save({ ...board('Twin'), id: 'twin' });
+  const there = path.join(repo, 'fenmyr/boards/twin.json'),
+    here = path.join(P.boardsDir, 'twin.json');
+  // in Fenmyr's folder too, as a move that stopped part-way leaves it
+  fs.copyFileSync(there, here);
+  storage.forget();
+  storage.list();
+  hold(repo, ['fenmyr/boards/twin.json'], []);
+  storage.remove('twin');
+  assert.ok(fs.existsSync(there), 'nothing is taken from the repo while git runs');
+  storage.putBackAside(repo);
+  assert.ok(!fs.existsSync(there) && !fs.existsSync(here), 'removed from both once it is back');
+});
+
 await c.check('a folder kept beside is reported with its repo', () => {
   storage.saveFolders(library(null));
   storage.save(board('Plan'));

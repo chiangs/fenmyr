@@ -108,6 +108,7 @@ await c.check(
     storage.save(board({ n1: 'one', n2: 'two, mine' }));
     assert.deepStrictEqual(onDisk(), { n1: 'one, from there', n2: 'two, mine' });
     assert.deepStrictEqual(clashesOf(), []);
+    assert.deepStrictEqual(told, ['plan'], 'the page is told it is behind');
   },
 );
 
@@ -175,6 +176,8 @@ await c.check(
   async () => {
     const heard: string[][] = [];
     watchBoards(ids => heard.push(ids));
+    // the page takes in the clash above, and the person settles it
+    storage.save(board({ n1: 'one', n2: 'two' }, { clashes: clashesOf() }));
     storage.save(board({ n1: 'one', n2: 'two' }));
     // sleeps on purpose: the watcher waits half a second for more; nothing must be heard of Fenmyr's own save
     await pause(900);
@@ -192,6 +195,17 @@ await c.check(
     await pause(900);
     assert.deepStrictEqual(heard, []);
     assert.deepStrictEqual(onDisk().n1, 'one, by hand');
+    // heard of before Fenmyr knew what the page's version is built on, it still isn't written over
+    storage.save(board({ n1: 'one, by hand', n2: 'two' }));
+    for (let i = 0; i < 16; i++) storage.save({ ...board({ x: 'y' }), id: `other${i}` });
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('"one, by hand"', '"one, by hand again"'));
+    await eventually(() => heard, [['plan']], { label: 'the board changed from outside again' });
+    storage.save(board({ n1: 'one, mine', n2: 'two' }));
+    assert.deepStrictEqual(onDisk().n1, 'one, mine');
+    assert.deepStrictEqual(
+      clashesOf().map(x => x.kind),
+      ['unrelated'],
+    );
   },
 );
 
