@@ -104,9 +104,14 @@ assert.deepStrictEqual(
   'a screen low in the view: the picker is kept inside its bottom',
 );
 assert.deepStrictEqual(
-  dock(box(-900, 100, -100, 700)),
+  dock(box(-600, 100, -100, 700)),
   { x: 870, y: 100, w: 292, h: 480, side: 'edge' },
   'a screen off to the left: the picker stays inside the view, on the side with room',
+);
+assert.deepStrictEqual(
+  [dock(box(258, 100, 858, 700)).side, dock(box(258, 100, 859, 700))],
+  ['right', { x: 258, y: 439.5, w: 904, h: 380.5, side: 'sheet' }],
+  'a screen wider than the view the picker leaves beside it, whose pieces would land under the picker: a sheet',
 );
 // a free view narrower than two pickers: a sheet across its bottom, half its height
 const NARROW: Box = { l: 258, t: 59, r: 700, b: 720 };
