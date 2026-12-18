@@ -4,7 +4,8 @@
 // shows; a kit file changed and not committed when Update is pressed has it refused, with nothing written, and the offer
 // names the file until it is undone. Update then writes the kit's files, keeps the flow and controls byte for byte,
 // removes the stray file, commits nothing, says on the status line that the change is in the git bar, and the offer goes.
-// Opening another prototype hides the offer, and opening this one again draws it at once.
+// Opening another prototype hides the offer, and opening this one again draws it at once. Opening it, and a refused
+// update, draw the preview once.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -88,12 +89,30 @@ try {
       await window.Fenmyr.save({ ...board, id: 'pe', name: 'Expense', proto });
       await window.Fenmyr.save({ ...board, id: 'pc', name: 'Checkout', proto: screens });
       await window.__fenmyr.refreshBoards();
+      // Opening a prototype reads its repo for the git bar, and each read reads the offer again. Git answers 40 ms late,
+      // as on a busy runner, so those reads are still on their way when the offer first shows: without a wait for them,
+      // the offer is read again after the kit file below is changed and loses its Update button before the press.
+      const real = window.Fenmyr.gitStatus;
+      window.Fenmyr.gitStatus = path =>
+        real(path).then(s => new Promise<typeof s>(done => setTimeout(() => done(s), 40)));
+      // each time the preview is drawn, its offer is made anew
+      Reflect.set(window, '__kitBands', 0);
+      new MutationObserver(records => {
+        for (const r of records)
+          for (const n of r.addedNodes)
+            if (n instanceof HTMLElement && n.matches('.pv-kit'))
+              Reflect.set(window, '__kitBands', Number(Reflect.get(window, '__kitBands')) + 1);
+      }).observe(document.getElementById('pr-preview') ?? document.body, { childList: true, subtree: true });
       await window.__fenmyr.openBoard('pe');
     },
     { proto, screens },
   );
+  const bands = () => page.evaluate(() => Number(Reflect.get(window, '__kitBands')));
 
   await until(async () => (await offerSays()) === `${OFFER}Update`, 'the offer shows with its Update button');
+  // what opening started has landed, so the offer isn't read again between the change below and the press
+  await quiet(page);
+  assert.strictEqual(await bands(), 1, 'opening the prototype draws its preview, and so the offer, once');
 
   // a kit file changed after the offer was read: Update is refused, nothing is written, and the offer names the file
   fs.appendFileSync(at('src/views/Walk.tsx'), '\n// mine\n');
@@ -103,6 +122,7 @@ try {
     async () => (await offerSays()).includes('src/views/Walk.tsx has changes that aren’t committed'),
     'the offer names the changed file',
   );
+  assert.strictEqual(await bands(), 1, 'a refused update leaves the preview as it was drawn');
   assert.strictEqual(await update.count(), 0, 'no Update while a kit file has changes');
   assert.match(await page.locator('#mcStatusSay').innerText(), /Commit or undo them first/);
   assert.strictEqual(read('src/views/Walk.tsx'), walk, 'the changed file is as it was');
