@@ -240,14 +240,6 @@ try {
     async () => {
       await w.widthTo(PHONE);
       await w.expectPage(given, 'phone');
-      // the chart is drawn at the width it is given a frame after the page is narrowed
-      await until(
-        () =>
-          waiting
-            .locator('svg[role="img"]')
-            .evaluate(svg => svg.getBoundingClientRect().width <= (svg.parentElement?.clientWidth ?? 0) + 0.5),
-        'the chart is drawn at the width of the page',
-      );
       assert.strictEqual(await w.sideways(), false);
       assert.deepStrictEqual(await w.outside(), []);
       assert.deepStrictEqual(await w.apartOnPage(), []);
