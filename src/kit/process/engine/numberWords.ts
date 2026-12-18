@@ -1,6 +1,6 @@
 import { assumptions } from './assumptions.ts';
 import { hoursText, show } from './cond.ts';
-import type { Busy, Field, Flow, Handles, Meets, Mix, Move, People, Source, Step, Volume } from './flow.ts';
+import type { Busy, Field, Flow, Handles, InProgress, Meets, Mix, Move, People, Source, Step, Volume } from './flow.ts';
 import { isSaid } from './volume.ts';
 import { stepName } from './words.ts';
 
@@ -29,9 +29,17 @@ export const busyRate = (v: Volume, b: Busy): string => `${b.perWeek} ${b.perWee
 /** A busy period as a whole: "12 ideas a week in weeks 10 to 14". */
 export const busyText = (v: Volume, b: Busy): string => `${busyRate(v, b)} in ${busyWeeks(b)}`;
 
-/** The volume with its busy periods: "6 ideas a week for 26 weeks, and 12 ideas a week in weeks 10 to 14". */
+/** How many are in progress as a run begins: "20 ideas". */
+export const inProgressText = (v: Volume, g: InProgress): string => `${g.count} ${g.count === 1 ? v.one : v.many}`;
+
+/** The volume with its busy periods and those in progress as it starts: "6 ideas a week for 26 weeks, and 12 ideas a week in
+ *  weeks 10 to 14, and 20 ideas in progress as it starts". */
 export const volumeWhole = (v: Volume): string =>
-  [volumeText(v), ...(v.busy ?? []).map(b => busyText(v, b))].join(', and ');
+  [
+    volumeText(v),
+    ...(v.busy ?? []).map(b => busyText(v, b)),
+    ...(v.inProgress ? [`${inProgressText(v, v.inProgress)} in progress as it starts`] : []),
+  ].join(', and ');
 
 /** How often a choice is made, in the wire's own words for it: "Sent back 35% of the time". */
 const shareText = (choice: string, of: number): string => `${choice} ${percent(of)} of the time`;
@@ -93,7 +101,10 @@ const sharing = (flow: Flow): Move[] => {
  *  for someone with people are guesses (assumptions.ts), so each has a line. */
 export function numberLines(flow: Flow): string[] {
   const { volume: v } = flow;
-  const volume = v ? [said(v, volumeText(v)), ...(v.busy ?? []).map(b => said(b, busyText(v, b)))] : [];
+  const going = v?.inProgress
+    ? [said(v.inProgress, `${inProgressText(v, v.inProgress)} in progress as it starts`)]
+    : [];
+  const volume = v ? [said(v, volumeText(v)), ...(v.busy ?? []).map(b => said(b, busyText(v, b))), ...going] : [];
   const fields = flow.fields.flatMap(f => (f.mix ? [said(f.mix, mixText(flow, f, f.mix))] : []));
   const choices = sharing(flow).flatMap(m =>
     m.share && m.choice !== undefined

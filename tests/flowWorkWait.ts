@@ -166,7 +166,8 @@ await c.check(
     for (let run = 0; run < 100; run++) {
       const r = simulate(flow, run);
       const fixed = r.cases.filter(k => k.end === 'done' && k.cut === undefined);
-      const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) * 1e3) / 1e3;
+      // to the thousandth, from the sums kept to the millionth, so that a sum on the edge of a thousandth doesn't round apart
+      const sum = (xs: number[]) => Math.round(Math.round(xs.reduce((a, b) => a + b, 0) * 1e6) / 1e3) / 1e3;
       const rows = steps(r);
       assert.equal(
         sum(rows.map(t => t.line)),

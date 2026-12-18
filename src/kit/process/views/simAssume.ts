@@ -5,6 +5,7 @@ import {
   busyRate,
   busyWeeks,
   handlesWords,
+  inProgressText,
   meetsWords,
   mixValues,
   peopleText,
@@ -63,6 +64,8 @@ function guessWhy(a: Assumption): string {
       return 'No card says how many come in';
     case 'busy':
       return 'No card says how many come in then';
+    case 'inProgress':
+      return 'No card says how many are in progress';
     case 'takes':
       return 'No card says how long it takes';
     case 'spread':
@@ -112,6 +115,8 @@ function wasWords(a: Assumption | undefined): string {
       return volumeText(a.value);
     case 'busy':
       return `${a.value.perWeek} a week`;
+    case 'inProgress':
+      return String(a.value.count);
     case 'takes':
     case 'work':
       return timeText(a.value);
@@ -157,6 +162,8 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
     }
     case 'busy':
       return flow.volume && row(`How many come in, ${busyWeeks(a.value)}`, busyRate(flow.volume, a.value));
+    case 'inProgress':
+      return flow.volume && row('Already in progress as it starts', inProgressText(flow.volume, a.value));
     case 'takes': {
       const name = stepName(flow, a.id);
       return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
@@ -266,6 +273,8 @@ function guessOf(flow: Flow, a: Assumption): string {
       return `how many ${many} come in (${a.value.perWeek} a week)`;
     case 'busy':
       return `how many ${many} come in during ${busyWeeks(a.value)} (${a.value.perWeek} a week)`;
+    case 'inProgress':
+      return `how many ${many} are in progress at once (${a.value.count})`;
     case 'takes':
       return `how long ${stepName(flow, a.id)} takes (${timeText(a.value)})`;
     case 'spread':

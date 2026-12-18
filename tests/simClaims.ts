@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import type { Try } from '../src/kit/process/engine/tries.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
-import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
+import { effectLine, jointLine, matterLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
 import { barsOf } from '../src/kit/process/views/simBars.ts';
 import { busyOf } from '../src/kit/process/views/simBusy.ts';
@@ -45,7 +45,11 @@ function single(name: string, done: Done, tryGuesses = false): View {
   const say = sayOf(done);
   const guessed = tryGuesses ? guessAll(done) : undefined;
   const ifs = guessed
-    ? some(matterLine(flow, guessed), ...guessed.effects.map(e => effectLine(flow, guessed.base, e)))
+    ? some(
+        matterLine(flow, guessed),
+        ...guessed.effects.map(e => effectLine(flow, e)),
+        ...guessed.together.map(j => jointLine(flow, j)),
+      )
     : [];
   const ends = [...endOptions(done).map(o => o.id), null];
   const figures = ends.flatMap(end => {

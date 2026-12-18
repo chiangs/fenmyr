@@ -62,10 +62,12 @@ await c.check(
   },
 );
 
+// every case of a run, those the figures leave out while the queues fill first, as the engine ran them
+const all = (r: SimResult) => [...(r.leftOut ?? []), ...r.cases];
 // who begins what, from the steps each case started, which is the engine's own account and not the queue's
 const beganBy = (flow: Flow, r: SimResult, person: string): number => {
   const steps = new Set(flow.steps.filter(s => s.by === person).map(s => s.id));
-  return r.cases.reduce((n, k) => n + k.path.filter(s => steps.has(s)).length, 0);
+  return all(r).reduce((n, k) => n + k.path.filter(s => steps.has(s)).length, 0);
 };
 // the days a person's steps are done on: those they name when all of them do, and else Monday to Friday and those
 const worksOn = (flow: Flow, person: string): number[] => {
@@ -85,7 +87,7 @@ await c.check(
         const r = simulate(flow, run);
         const at = `${name} run ${run}`;
         assert.ok(
-          r.cases.every(k => k.hours !== undefined),
+          all(r).every(k => k.hours !== undefined),
           `${at}: every case closes`,
         );
         assert.deepEqual(
@@ -104,7 +106,7 @@ await c.check(
             q.begunAt.length,
             `${at}, ${q.person}: every case that reached them began, none is waiting`,
           );
-          const total = sum(r.cases.flatMap(k => k.waited[q.person] ?? []));
+          const total = sum(all(r).flatMap(k => k.waited[q.person] ?? []));
           assert.ok(Math.abs(total - (sum(q.begunAt) - sum(q.reachedAt))) < 1e-6, `${at}, ${q.person}: hours waited`);
           q.waiting.forEach((n, week) => {
             const hour = week * 168 - 9;
@@ -170,13 +172,13 @@ await c.check('the clock stops after 10 years: what is still waiting is open, an
     { volume: { perWeek: 250, weeks: 8 } },
   );
   const r = simulate(week, 1);
-  const made = r.cases.length;
+  const made = all(r).length;
   assert.ok(Math.abs(made - 2000) < 180, `${made} cases`);
   const [begun] = r.queues.map(q => q.begunAt);
-  const closed = r.cases.filter(k => k.hours !== undefined);
+  const closed = all(r).filter(k => k.hours !== undefined);
   assert.ok(begun && begun.length > 500 && begun.length < 530, `${begun?.length} begun in 10 years at 1 a week`);
   assert.equal(closed.length, begun.filter(t => t + 1 <= 87600).length, 'a case closes 1 hour after it begins');
-  const open = r.cases.filter(k => k.hours === undefined);
+  const open = all(r).filter(k => k.hours === undefined);
   assert.equal(open.length, made - closed.length);
   assert.ok(open.every(k => k.end === undefined));
   const last = open.at(-1);
@@ -215,8 +217,8 @@ await c.check(
     // Review sends every case back to Check, so Check is the step reached once too often
     const loops = read(edit(sim({ volume }), 'moves', 'review-check', { share: { of: 1, cards: ['x'] } }));
     const r = simulate(loops, 1);
-    assert.equal(r.cases.length, 100);
-    for (const k of r.cases) {
+    assert.equal(all(r).length, 100);
+    for (const k of all(r)) {
       assert.deepEqual(k.cut, { kind: 'visits', step: 'check', cap: 50 }, k.name);
       assert.equal(k.end, undefined, `${k.name} reached no end`);
       assert.equal(k.path.filter(s => s === 'check').length, 50, `${k.name} began Check 50 times`);
@@ -224,7 +226,7 @@ await c.check(
     for (const name of [...FIXTURES, 'pilots'])
       for (const run of [1, 2, 3])
         assert.deepEqual(
-          simulate(read({ ...fixture(name), volume }), run).cases.filter(k => k.cut !== undefined),
+          all(simulate(read({ ...fixture(name), volume }), run)).filter(k => k.cut !== undefined),
           [],
           `${name}, run ${run}`,
         );
@@ -240,7 +242,7 @@ await c.check('a run is quick: the pilots in a few milliseconds, and 2000 cases 
   assert.ok(each < 100, `${each} ms a run of the pilots flow`);
   const big = read({ ...fixture('pilots'), volume: { perWeek: 20, weeks: 100 } });
   const t2 = performance.now();
-  const made = simulate(big, 1).cases.length;
+  const made = all(simulate(big, 1)).length;
   assert.ok(made > 1800, `${made} cases`);
   assert.ok(performance.now() - t2 < 3000, `${performance.now() - t2} ms for ${made} cases`);
 });

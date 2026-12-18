@@ -127,7 +127,7 @@ try {
       assert.strictEqual(await text(headline.first()), three.headline.text);
       assert.strictEqual(
         three.headline.text,
-        '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. “Low risk route” is the fastest of 3 changes tried. It saves 4.4 to 8.4 weeks in 8 in 10 runs.',
+        '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. “Low risk route” is the fastest of 3 changes tried. It saves 4.9 to 10.2 weeks in 8 in 10 runs.',
       );
       const edged = await cols.evaluateAll(all =>
         all.filter(li => li.className.includes('border-blue-600')).map(li => li.querySelector('h3')?.textContent),
@@ -271,7 +271,7 @@ try {
     await expectColumns(only, [name], 'no clear difference');
     assert.strictEqual(await text(headline.first()), `“${name}” makes no clear difference to how long ideas take.`);
     const line = frame.getByText('Also tried, with no clear difference:');
-    assert.strictEqual(await text(line.locator('..')), `Also tried, with no clear difference: ${name} (7.4 weeks).`);
+    assert.strictEqual(await text(line.locator('..')), `Also tried, with no clear difference: ${name} (8.4 weeks).`);
     await layout('no clear difference', true);
     await w.shot(`4-same-${WIDE}`);
     await atPhone('4-same', 'no clear difference');

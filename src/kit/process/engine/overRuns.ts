@@ -17,8 +17,10 @@ type Times = { count: Spread; typical?: Spread; slowTenth?: Spread; within?: Spr
 
 export type Over = {
   runs: number;
-  // how many cases each run made, which varies as arrivals do (arrivals.ts)
+  // how many cases each run made, which varies as arrivals do (arrivals.ts), and how many of them the figures are of, without
+  // those left out while the queues fill or in progress as the run began
   made: Spread;
+  counted: Spread;
   // the cases that reached an end, and those that reached each end of the flow
   finished: Times;
   ends: { end: string; times: Times }[];
@@ -140,7 +142,8 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
   const middle = nearest(byValue(typicals.flatMap((value, run) => (value === undefined ? [] : [{ value, run }]))), 50);
   return {
     runs: results.length,
-    made: always(results.map(r => r.cases.length)),
+    made: always(results.map(r => r.cases.length + (r.leftOut?.length ?? 0))),
+    counted: always(results.map(r => r.cases.length)),
     finished: timesOf(
       results.map(r => finished(r)),
       target,

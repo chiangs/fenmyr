@@ -10,8 +10,9 @@ import { type ChoiceShare, sharesAt } from './shares.ts';
 // by the run, the case and what is drawn, so the same run is always the same cases, and changing one number moves only the
 // draws that use it. Pure.
 
-/** A case to run, the hour it starts and, for one made from luck, whose luck it has, which each visit's time is drawn by. */
-export type Made = { at: Hours; kase: Case; luck?: Luck };
+/** A case to run, the hour it starts and, for one made from luck, whose luck it has, which each visit's time is drawn by.
+ *  `going` marks one already in progress when the run begins, which the figures leave out. */
+export type Made = { at: Hours; kase: Case; luck?: Luck; going?: true };
 
 type Pick = { step: string; shares: ChoiceShare[]; visits: number; free: boolean };
 
@@ -52,6 +53,7 @@ function drawValue(field: Field, mix: Mix, luck: number): Value | undefined {
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+// case n of a run; one already in progress has a number below 0, so its draws are its own and those of the rest stay
 function caseOf(flow: Flow, volume: Volume, picks: Pick[], run: number, n: number): Case {
   const example = flow.cases[Math.floor(draw(run, n, 'example') * flow.cases.length)];
   const values: Record<string, Value> = { ...example?.values };
@@ -65,11 +67,15 @@ function caseOf(flow: Flow, volume: Volume, picks: Pick[], run: number, n: numbe
     const made = Array.from({ length: p.visits }, (_, i) => choiceOf(p, draw(run, n, `choice:${p.step}:${i + 1}`)));
     if (made.some(c => c !== undefined)) choices[p.step] = made.map(c => c ?? '');
   }
-  return { id: `made-${n}`, name: `${capital(volume.one)} ${n}`, values, choices, takes: {}, cards: [] };
+  const [id, name] =
+    n > 0 ? [`made-${n}`, `${capital(volume.one)} ${n}`] : [`going-${-n}`, `${capital(volume.one)} in progress ${-n}`];
+  return { id, name, values, choices, takes: {}, cards: [] };
 }
 
 /** The cases of run number `run` of `flow`, each with the hour it starts, in the order they start; none when the flow has no
- *  volume. They come in as arrivals.ts says, a varying number each week, and are numbered in the order they come. A field
+ *  volume. Those its volume says are already in progress come first, all at the first step at hour 0, so that the flow's own
+ *  choices and limits carry each from its start to where it waits. The rest come in as arrivals.ts says, a varying number
+ *  each week, and are numbered in the order they come. A field
  *  with a mix draws its value, and the others take those of one of the flow's own cases, picked for the case. Each step with
  *  choices draws one for every visit, from the shares sharesAt says: 50 visits for a step that can come round to itself,
  *  since the last choice is used again for any visit after, and one for any other. */
@@ -83,9 +89,21 @@ export function madeCases(flow: Flow, run: number): Made[] {
       ? []
       : [{ step: s.id, shares, visits: reaches(flow, s.id, s.id) ? MAX_VISITS : 1, free }];
   });
-  return arrivals(weekRates(volume), run).map((at, i) => ({
-    at,
-    kase: caseOf(flow, volume, picks, run, i + 1),
-    luck: { run, n: i + 1 },
-  }));
+  const going = Array.from(
+    { length: volume.inProgress?.count ?? 0 },
+    (_, i): Made => ({
+      at: 0,
+      kase: caseOf(flow, volume, picks, run, -(i + 1)),
+      luck: { run, n: -(i + 1) },
+      going: true,
+    }),
+  );
+  return [
+    ...going,
+    ...arrivals(weekRates(volume), run).map((at, i) => ({
+      at,
+      kase: caseOf(flow, volume, picks, run, i + 1),
+      luck: { run, n: i + 1 },
+    })),
+  ];
 }

@@ -110,7 +110,7 @@ await c.check('a busy step’s spread moves the wait, and is said and sent like 
   assert.strictEqual(effect.key, 'spread:check', 'Ana is busy, so how much the check varies moves the wait most');
   assert.strictEqual(effect.matters, true);
   assert.match(must(matterLine(flow, got)), /^If “Check” took 0\.6 to 6\.7 hours and not 1\.1 to 3\.7 hours, /);
-  assert.match(must(effectLine(flow, got.base, effect)), /^At 0\.6 to 6\.7 hours, /);
+  assert.match(must(effectLine(flow, effect)), /^At 0\.6 to 6\.7 hours, /);
   const facts = must(guessFacts(flow, got.effects));
   assert.deepStrictEqual(facts.guesses[0], { kind: 'spread', step: 'Check', who: 'Ana', from: 1.092, to: 3.664 });
   const read = readGuesses(facts);

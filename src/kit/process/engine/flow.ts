@@ -72,7 +72,12 @@
 //   own `perWeek` (0 or above), with its own `cards` or `source`: "busy weeks 10 to 14 at 6 a week" is
 //   {"fromWeek": 10, "toWeek": 14, "perWeek": 6}, and "twice as many in March" counts week 1 as the first of January, so
 //   weeks 9 to 13 at twice `perWeek`; one that runs past `weeks` stops there. Leave it out when no card says a period is
-//   busier or quieter. A field's `mix` is how its value varies: `shares` of the values of a choice or a yes or no (`true`
+//   busier or quieter. A run starts empty, so its first weeks are quieter than the rest while the queues fill, and the
+//   figures leave out the cases that start in the first quarter of the weeks (rounded down: 6 of 26). A volume's
+//   `inProgress` is how many cases are already under way when a run begins, `count` whole and above 0 with its own `cards`
+//   or `source`: "about 20 in progress at any time" is {"count": 20}. They all start at the first step at hour 0 and the
+//   flow carries them on as it does any case, the figures leave them out, and then no weeks are left out. Leave it out when
+//   no card says how many are in progress. A field's `mix` is how its value varies: `shares` of the values of a choice or a yes or no (`true`
 //   and `false`) that add up to 1, or `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
 //   belongs to the choice, so the moves of a step that have one choice carry the one number, whichever of them says it.
 //   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
@@ -188,7 +193,16 @@ export type Said = { cards: string[]; source?: Source };
 
 /** Weeks `fromWeek` to `toWeek` of a volume, counted from 1, when `perWeek` come in and not the volume's own. */
 export type Busy = Said & { fromWeek: number; toWeek: number; perWeek: number };
-export type Volume = Said & { perWeek: number; weeks: number; one: string; many: string; busy?: Busy[] };
+/** How many cases are already in progress when a run begins, as a card says ("about 20 in progress at any time"). */
+export type InProgress = Said & { count: number };
+export type Volume = Said & {
+  perWeek: number;
+  weeks: number;
+  one: string;
+  many: string;
+  busy?: Busy[];
+  inProgress?: InProgress;
+};
 // the values of a choice or a yes or no ("true", "false") with how often each comes, or the range of money or a number
 export type Mix = Said & ({ shares: Record<string, number> } | { from: number; to: number });
 export type Share = Said & { of: number };

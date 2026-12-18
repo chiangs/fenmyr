@@ -63,15 +63,15 @@ await c.check('one that moves the result is marked and said first, and sent with
     got.effects.map(e => [e.key, e.matters, e.tried.map(t => Math.round(t.value * 100) / 100)]),
     [
       ['takes:check', true, [1, 4]],
+      ['spread:check', false, [1.83, 11.26]],
       ['choice:check:Accept', false, [0.25, 0.75]],
       ['choice:check:Reject', false, [0.25, 0.75]],
-      ['spread:check', false, [1.83, 11.26]],
     ],
-    'the check is all a request waits for, so its time decides how long one takes, and nobody waits, so how far it varies doesn’t',
+    'the check is all a request waits for, so its time decides how long one takes, and nobody waits, so how far it varies moves it a little, not clearly',
   );
   assert.strictEqual(
     matterLine(timed, got),
-    'If “Check” took 4 hours and not 2 hours, half of the requests would be done within 4 hours and not 2 hours.',
+    'If “Check” took 4 hours and not 2 hours, a typical request would take 1.9 hours longer.',
   );
   assert.deepStrictEqual(must(guessFacts(timed, got.effects)).guesses[0], {
     kind: 'takes',

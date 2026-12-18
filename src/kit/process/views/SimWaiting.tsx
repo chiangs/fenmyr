@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { warmWeeks } from '../engine/arrivals.ts';
 import { button, heading, muted, rowHead, table, tableBox, td, th } from './look.ts';
 import { capital, type Done, namesOf } from './simDone.ts';
 import { apart, type Line, linesOf, reading, xTicks, yAxis } from './simLines.ts';
@@ -8,9 +9,13 @@ const ending = (lines: Line[], weeks: number): string => `${reading(lines, weeks
 
 // Waiting, week by week: a line for each person whose queue keeps growing (or the one waited for longest) from the middle run
 // of the runs. The names are at the lines' ends when they fit, and in a legend when they don't, where the lines are told apart
-// by a dash pattern too. A hover and the arrow keys read one week, and a button shows the same numbers as a table.
+// by a dash pattern too. The weeks the figures leave out while the queues fill are shaded. A hover and the arrow keys read
+// one week, and a button shows the same numbers as a table.
 export function SimWaiting({ done }: { done: Done }) {
   const lines = useMemo(() => linesOf(done), [done]);
+  const warm = done.flow.volume ? warmWeeks(done.flow.volume) : 0;
+  const shaded = warm === 1 ? 'The first week, shaded, is' : `The first ${warm} weeks, shaded, are`;
+  const left = warm > 0 ? ` ${shaded} left out of the figures while the queues fill.` : '';
   const [asTable, setAsTable] = useState(false);
   const { many } = namesOf(done.flow);
   if (lines.length === 0) return null;
@@ -23,9 +28,9 @@ export function SimWaiting({ done }: { done: Done }) {
           {asTable ? 'Show as a chart' : 'Show as a table'}
         </button>
       </div>
-      {asTable ? <Weeks lines={lines} title={title} /> : <Chart lines={lines} title={title} />}
+      {asTable ? <Weeks lines={lines} title={title} /> : <Chart lines={lines} title={title} warm={warm} />}
       <p className={`m-0 text-xs ${muted}`}>
-        The middle one of the {done.results.length} runs, by how long its {many} take.
+        The middle one of the {done.results.length} runs, by how long its {many} take.{left}
       </p>
     </section>
   );
@@ -37,7 +42,7 @@ const MARGIN = { left: 30, top: 10, bottom: 24, side: 12, names: 136 };
 const NAMES_FIT = 460;
 const LONGEST_NAME = 22;
 
-function Chart({ lines, title }: { lines: Line[]; title: string }) {
+function Chart({ lines, title, warm }: { lines: Line[]; title: string; warm: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [week, setWeek] = useState<number | null>(null);
@@ -87,6 +92,10 @@ function Chart({ lines, title }: { lines: Line[]; title: string }) {
     if (w <= 0) return;
     read(Math.round(((e.clientX - e.currentTarget.getBoundingClientRect().left - MARGIN.left) / w) * weeks), false);
   };
+  const shade =
+    warm > 0 && weeks > 0 ? (
+      <rect x={x(0)} y={MARGIN.top} width={x(Math.min(warm, weeks)) - x(0)} height={h} className="fill-slate-100" />
+    ) : null;
   const grid = ticks.map(t => (
     <g key={t}>
       <line x1={MARGIN.left} x2={MARGIN.left + w} y1={y(t)} y2={y(t)} className="stroke-slate-200" />
@@ -181,6 +190,7 @@ function Chart({ lines, title }: { lines: Line[]; title: string }) {
             onPointerMove={onMove}
             className="block touch-pan-y"
           >
+            {shade}
             {grid}
             {along}
             {drawn}

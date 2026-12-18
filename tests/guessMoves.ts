@@ -1,26 +1,20 @@
-// Which guesses a Simulate result depends on, with no app. Each guess is tried lower and higher on the same cases: a share at half
-// and one and a half times kept within 0 and 1, a number of cases and a step's time at half and double, and what changes is only
-// that number. The pilots flow's steps each take one time on every visit here, so how far they vary (tests/guessSpread.ts) is no
-// guess. A guess matters when either way moves the queue the headline is about or the typical time by more than a fifth: on the
-// pilots flow the assessment's share does, and so does triage's, while a split that changes nothing is not marked. They are put in
-// the order of how far they move the result, said in words as the line beside the headline and in the list, sent to Fenmyr as
-// facts (the most 12, and how many were left out) only from inside its preview, and tried a few runs at a time to the same answer.
+// Which guesses a Simulate result depends on, with no app. Each guess is tried lower and higher on the same cases: a share at
+// half and one and a half times kept within 0 and 1, a number of cases and a step's time at half and double, changing only
+// that number. The pilots flow's steps each take one time here, so how far they vary (tests/guessSpread.ts) is no guess. Each
+// way runs on the result's own run numbers and is judged pair by pair as a tried change is (tests/guessPaired.ts): a guess
+// matters when a way makes a typical case clearly faster or slower, or clearly starts or stops a line growing, as triage's and
+// the assessment's shares do on the pilots flow. They are put in the order of how far they move the result, said as the line
+// beside the headline and in the list, and sent to Fenmyr as facts (the most 12) only from inside its preview.
 import assert from 'node:assert';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
 import { madeCases } from '../src/kit/process/engine/madeCases.ts';
 import { sharesAt } from '../src/kit/process/engine/shares.ts';
 import { askAbout, guessFacts } from '../src/kit/process/views/guessFacts.ts';
-import {
-  type Effect,
-  type Guessed,
-  type Look,
-  MATTERS,
-  mostMoved,
-  triedOf,
-} from '../src/kit/process/views/guessMoves.ts';
+import { type Effect, type Guessed, mostMoved, shiftOf, type Tried } from '../src/kit/process/views/guessMoves.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { effectLine, MARK, matterLine } from '../src/kit/process/views/guessWords.ts';
+import type { Queue } from '../src/kit/process/views/headQueue.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { readGuesses } from '../src/shared/guessAsk.ts';
@@ -143,55 +137,55 @@ await c.check('a guess about how a field varies has nothing to try, and is still
 
 const done = pilotsDone(fixedTimes);
 const guessed = must(guessAll(done));
-const keys = guessed.effects.map(e => e.key);
 const effect = (key: string) => must(guessed.effects.find(e => e.key === key));
 
-await c.check('on the pilots flow the assessment’s share changes the queue, and triage’s moves it further', () => {
+await c.check('on the pilots flow fewer declined by triage or the assessment stops a line growing', () => {
   assert.strictEqual(sayOf(done).headline, 'Ideas pile up in front of Legal, then Governance board');
-  // the guesses are tried on the first 20 runs, where Legal's line grows in fewer than 9 in 10 of them
-  assert.deepStrictEqual(guessed.base.queue, { kind: 'grows', people: ['board'] });
-  const assess = effect('choice:assessment:Decline');
-  assert.strictEqual(assess.matters, true);
-  const [lower, higher] = ['lower', 'higher'].map(d => must(assess.tried.find(t => t.dir === d)));
-  assert.deepStrictEqual([lower?.queueMoved, higher?.queueMoved], [true, false]);
+  assert.deepStrictEqual(guessed.headline, { kind: 'grows', people: ['legal', 'board'] }, 'the guesses start from it');
+  const lines = (key: string) => effect(key).tried.map(w => [w.dir, w.tried.sure, w.tried.started, w.tried.stopped]);
   assert.deepStrictEqual(
-    lower?.look.queue,
-    { kind: 'grows', people: ['legal', 'board'] },
-    'Legal’s line grows too when fewer are declined',
-  );
-  assert.ok(
-    Math.abs(percent(must(higher).shift)) > MATTERS * 100 - 1,
-    'and the typical time moves by more than a fifth when more are',
-  );
-  const triage = effect('choice:triage:Decline');
-  assert.strictEqual(triage.matters, true);
-  assert.deepStrictEqual(must(triage.tried.find(t => t.dir === 'higher')).look.queue, {
-    kind: 'waits',
-    people: ['board'],
-  });
-  assert.deepStrictEqual(
-    [triage, assess].map(e => e.tried.map(t => percent(t.shift))),
+    lines('choice:triage:Decline'),
     [
-      [55, -48],
-      [19, -27],
+      ['lower', 'slower', [], []],
+      ['higher', 'faster', [], ['legal', 'board']],
     ],
-    'the percent the typical time moves, lower then higher',
+    'a third more declined takes both lines under what their people can take',
+  );
+  assert.deepStrictEqual(lines('choice:assessment:Decline'), [
+    ['lower', 'slower', [], []],
+    ['higher', 'faster', [], ['legal']],
+  ]);
+  assert.deepStrictEqual(
+    [effect('choice:triage:Decline'), effect('choice:assessment:Decline')].map(e =>
+      e.tried.map(w => percent(shiftOf(w.tried))),
+    ),
+    [
+      [-54, 43],
+      [-26, 16],
+    ],
+    'the share of the middle pair’s typical time each way saves, lower then higher',
   );
 });
 
 await c.check(
   'they are in the order of how far they move the result, and the mark is on those that could change it',
   () => {
-    assert.deepStrictEqual(keys, ['choice:triage:Decline', 'choice:assessment:Decline', 'takes:detail']);
-    const moved = guessed.effects.map(e => mostMoved(e));
     assert.deepStrictEqual(
-      moved.map(t => [t?.queueMoved, percent(t?.shift ?? 0)]),
+      guessed.effects.map(e => [e.key, e.matters]),
       [
-        [true, 55],
-        [true, 19],
-        [false, 1],
+        ['choice:triage:Decline', true],
+        ['choice:assessment:Decline', true],
+        ['takes:detail', false],
       ],
-      'the time the idea owner takes moves neither much: most ideas are never sent back to them',
+      'the time the idea owner takes moves nothing clearly: most ideas are never sent back to them',
+    );
+    assert.deepStrictEqual(
+      guessed.effects.map(e => mostMoved(e)).map(w => [w?.dir, w?.tried.queueMoved]),
+      [
+        ['higher', true],
+        ['higher', true],
+        ['lower', false],
+      ],
     );
     assert.strictEqual(MARK, 'Could change the result');
   },
@@ -247,6 +241,7 @@ await c.check('a guess that moves nothing is not marked, and says so when none m
     ],
     'a split between ends that take as long, with nobody waiting',
   );
+  assert.deepStrictEqual(none.together, [], 'the two choices at Check are one guess, so nothing is tried together');
   assert.strictEqual(
     matterLine(split, none),
     'None of the guesses changed the result much when tried lower and higher.',
@@ -271,60 +266,65 @@ await c.check('a guess that moves nothing is not marked, and says so when none m
 await c.check('the line beside the headline names the one that moves it most, and what it does', () => {
   assert.strictEqual(
     matterLine(flow, guessed),
-    'If “Triage the idea” led to “Decline” 10% of the time and not 20%, ideas would pile up in front of Legal, then Governance board.',
+    'If “Triage the idea” led to “Decline” 30% of the time and not 20%, ideas would no longer pile up in front of Legal or Governance board.',
   );
   assert.strictEqual(
-    effectLine(flow, guessed.base, effect('choice:assessment:Decline')),
-    'At 7.5%, ideas would pile up in front of Legal, then Governance board.',
+    effectLine(flow, effect('choice:assessment:Decline')),
+    'At 22.5%, ideas would no longer pile up in front of Legal.',
     'in the list, a line for each, at the number that moves it most',
   );
 });
 
-// the words for each kind of guess and each thing a way of trying one can do, from looks put together
-await c.check('every kind of guess says what it is of, and each kind of result says where the queue went', () => {
+// the words for each kind of guess and each thing a way of trying one can do, from what was tried put together
+await c.check('every kind of guess says what it is of, and each kind of result says what it does', () => {
   const many = fixed(raw => {
     Object.assign(part(raw, 'volume'), { cards: [] });
     personOf(raw, 'legal').handles = { cases: 3, per: 'week', cards: [] };
     personOf(raw, 'board').meets = { everyWeeks: 4, upTo: 10, cards: [] };
   });
-  const base: Look = { queue: { kind: 'grows', people: ['legal'] }, typical: 168 * 10 };
-  const effectAt = (key: string, value: number, look: Look) => {
+  const headline: Queue = { kind: 'grows', people: ['legal'] };
+  const same = { started: [], stopped: [], queue: headline, queueMoved: false };
+  const effectAt = (key: string, value: number, tried: Tried) => {
     const t = guess(many, key);
-    const e: Effect = { key, guess: t.guess, tried: [triedOf('higher', value, look, base)], matters: true };
-    return { e, g: { end: null, base, effects: [e] } satisfies Guessed };
+    const e: Effect = { key, guess: t.guess, tried: [{ dir: 'higher', value, tried }], matters: true };
+    return { e, g: { end: null, headline, effects: [e], together: [] } satisfies Guessed };
   };
-  const gone: Look = { queue: { kind: 'none', people: [] }, typical: 168 * 10 };
-  const faster: Look = { queue: base.queue, typical: 168 * 4 };
-  const waits: Look = { queue: { kind: 'waits', people: ['board'] }, typical: 168 * 10 };
+  const moved = (started: string[], stopped: string[], queue: Queue): Tried => ({
+    ...{ started, stopped, queue },
+    ...{ queueMoved: true, sure: 'same' },
+  });
+  const gone = moved([], ['legal'], { kind: 'none', people: [] });
+  const faster: Tried = { ...same, sure: 'faster', saved: 168 * 6, was: 168 * 10 };
+  const both = moved(['board'], ['legal'], { kind: 'grows', people: ['board'] });
   const lines = [
-    [effectAt('volume', 12, gone), 'If ideas came in 12 a week and not 6, nothing would pile up.'],
     [
-      effectAt('limit:legal', 6, faster),
-      'If Legal handled 6 a week and not 3, half of the ideas would be done within 4 weeks and not 10 weeks.',
+      effectAt('volume', 12, gone),
+      'If ideas came in 12 a week and not 6, ideas would no longer pile up in front of Legal.',
     ],
     [
-      effectAt('limit:board', 20, waits),
-      'If Governance board took up to 20 at a meeting and not 10, ideas would wait longest for Governance board.',
+      effectAt('limit:legal', 6, faster),
+      'If Legal handled 6 a week and not 3, a typical idea would take 6 weeks less.',
+    ],
+    [
+      effectAt('limit:board', 20, both),
+      'If Governance board took up to 20 at a meeting and not 10, ideas would pile up in front of Governance board, and no longer in front of Legal.',
     ],
   ] as const;
   for (const [{ g }, words] of lines) assert.strictEqual(matterLine(many, g), words);
+  const also = moved(['board'], [], { kind: 'grows', people: ['legal', 'board'] });
   assert.strictEqual(
-    effectLine(many, base, effectAt('limit:legal', 6, faster).e),
-    'At 6 a week, half of the ideas would be done within 4 weeks and not 10 weeks.',
+    effectLine(many, effectAt('limit:legal', 6, also).e),
+    'At 6 a week, ideas would also pile up in front of Governance board.',
   );
-  const moved = effectAt('limit:legal', 6, {
-    queue: { kind: 'grows', people: ['legal', 'board'] },
-    typical: 168 * 10,
-  }).e;
-  assert.strictEqual(moved.tried[0]?.queueMoved, true);
+  const slower: Tried = { ...same, sure: 'slower', saved: -50, was: 168 * 10 };
   assert.strictEqual(
-    effectLine(many, base, moved),
-    'At 6 a week, ideas would pile up in front of Legal, then Governance board.',
+    effectLine(many, effectAt('limit:legal', 6, slower).e),
+    'At 6 a week, a typical idea would take 2.1 days longer.',
   );
-  // 10 weeks and 2 hours reads as 10 weeks, which is no time to set against 10 weeks
-  const hair = effectAt('limit:legal', 6, { queue: base.queue, typical: 168 * 10 + 2 }).e;
+  // a time the pairs don't call clearly faster or slower is no difference, however the middle pair reads
+  const hair: Tried = { ...same, sure: 'same', saved: 2, was: 168 * 10 };
   assert.strictEqual(
-    effectLine(many, base, hair),
+    effectLine(many, effectAt('limit:legal', 6, hair).e),
     'At 6 a week, it would make no clear difference to how long ideas take.',
   );
 });

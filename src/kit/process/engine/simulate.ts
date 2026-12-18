@@ -1,3 +1,4 @@
+import { warmWeeks } from './arrivals.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases } from './madeCases.ts';
@@ -64,14 +65,17 @@ export type Queue = {
  *  nobody busy (`rest`), and the time of a step that doesn't say how much of it is work (`untold`). A case cut off is in none. */
 export type StepTime = { end: string; step: string; line: Hours; work: Hours; rest: Hours; untold: Hours };
 
-/** A run's result: the ends and rules the flow has, each case, the line of each person with a limit, and where the time of
- *  the cases that finished went step by step (`steps`, which a result made by hand may leave out). `events` are what
- *  happened to the one case asked to be kept, when one was. */
+/** A run's result: the ends and rules the flow has, each case the figures are of, the line of each person with a limit, and
+ *  where the time of those cases that finished went step by step (`steps`, which a result made by hand may leave out).
+ *  `leftOut` are the cases the figures leave out, in the order they started: any in progress when the run began, and those
+ *  that started in the warm-up, while the queues fill from empty (arrivals.ts). `events` are what happened to the one case
+ *  asked to be kept, when one was. */
 export type SimResult = {
   weeks: number;
   ends: string[];
   rules: string[];
   cases: CaseResult[];
+  leftOut?: CaseResult[];
   queues: Queue[];
   steps?: StepTime[];
   events?: Event[];
@@ -80,16 +84,20 @@ export type SimResult = {
 type Run = { i: number; made: Made; w: State; stamp: number; seen: Set<string>; items: Item[] };
 type Wake = { at: Hours; run: Run; stamp: number };
 
-/** The result of run number `run` of `flow`: the cases `madeCases` makes, until every one is done or 10 years have gone by. */
-export const simulate = (flow: Flow, run: number): SimResult => simulateCases(flow, madeCases(flow, run));
+/** The result of run number `run` of `flow`: the cases `madeCases` makes, until every one is done or 10 years have gone by,
+ *  with those of its warm-up left out of the figures. */
+export const simulate = (flow: Flow, run: number): SimResult =>
+  simulateCases(flow, madeCases(flow, run), undefined, undefined, flow.volume ? warmWeeks(flow.volume) : 0);
 
 /** The result of these `made` cases, in the order they start, run together; each queue's `waiting` runs to week `weeks`. The
- *  events of the case at place `keep` in that order are kept in the result, which no figure needs: only a view that shows one. */
+ *  events of the case at place `keep` in that order are kept in the result, which no figure needs: only a view that shows one.
+ *  The cases already in progress, and those that start in the first `warm` weeks, are left out of the figures. */
 export function simulateCases(
   flow: Flow,
   made: readonly Made[],
   weeks = flow.volume?.weeks ?? 0,
   keep?: number,
+  warm = 0,
 ): SimResult {
   const roles = rolesOf(flow);
   // a flow that says nothing of work has no work to add up, so its runs skip looking for it
@@ -163,13 +171,24 @@ export function simulateCases(
     }
   }
   const seen = runs.map(r => (working ? visitsOf(flow, byId, r) : []));
+  const counted = runs.map(r => !r.made.going && r.made.at >= warm * WEEK);
+  const cases = runs.map((r, n) => caseOf(r, seen[n] ?? []));
+  const leftOut = cases.filter((_, n) => !counted[n]);
   return {
     weeks,
     ends: flow.ends.map(e => e.id),
     rules: flow.rules.map(r => r.id),
-    cases: runs.map((r, n) => caseOf(r, seen[n] ?? [])),
-    queues: roles.map(r => queueOf(r, made, weeks)),
-    ...(working ? { steps: stepTimes(runs, seen) } : {}),
+    cases: cases.filter((_, n) => counted[n]),
+    ...(leftOut.length > 0 ? { leftOut } : {}),
+    queues: roles.map(r => queueOf(r, made, weeks, warm)),
+    ...(working
+      ? {
+          steps: stepTimes(
+            runs.filter((_, n) => counted[n]),
+            seen.filter((_, n) => counted[n]),
+          ),
+        }
+      : {}),
     ...(keep === undefined ? {} : { events: runs[keep]?.w.events ?? [] }),
   };
 }
@@ -254,15 +273,16 @@ function stepTimes(runs: readonly Run[], seen: readonly (readonly Visit[])[]): S
 const overlap = (began: Hours, done: Hours, from: Hours, to: Hours): Hours =>
   Math.max(0, Math.min(done, to) - Math.max(began, from));
 
-// the share of a role's people's hours on its days that one of them was busy, over the weeks cases start in; none with no weeks
-function busyShare(role: Role, weeks: number): number | undefined {
-  if (role.limit.kind !== 'people' || weeks <= 0 || role.days.length === 0) return undefined;
+// the share of a role's people's hours on its days that one of them was busy, over the weeks cases start in after the first
+// `warm`; none with no weeks
+function busyShare(role: Role, weeks: number, warm: number): number | undefined {
+  if (role.limit.kind !== 'people' || weeks <= warm || role.days.length === 0) return undefined;
   // the weeks from hour 0, when cases begin to come in: the hours a role works in them are the same as from the midnight before
-  const [from, to] = [0, weeks * WEEK];
+  const [from, to] = [warm * WEEK, weeks * WEEK];
   let busy = 0;
   for (const x of role.all)
     if (x.began !== undefined && x.done !== undefined) busy += overlap(x.began, x.done, from, to);
-  const hours = role.limit.free.length * 24 * role.days.length * weeks;
+  const hours = role.limit.free.length * 24 * role.days.length * (weeks - warm);
   return Math.min(1, busy / hours);
 }
 
@@ -277,14 +297,14 @@ function upTo(sorted: readonly Hours[], at: Hours): number {
   return low;
 }
 
-function queueOf(role: Role, made: readonly Made[], weeks: number): Queue {
+function queueOf(role: Role, made: readonly Made[], weeks: number, warm: number): Queue {
   const reachedAt = role.all.map(x => x.since).toSorted((a, b) => a - b);
   const begunAt = role.all.flatMap(x => (x.began === undefined ? [] : [x.began])).toSorted((a, b) => a - b);
   const waitingAt = (at: Hours) => upTo(reachedAt, at) - upTo(begunAt, at);
   const last = Math.max(0, ...made.map(m => m.at));
   const first = reachedAt[0];
   const { limit } = role;
-  const busy = busyShare(role, weeks);
+  const busy = busyShare(role, weeks, warm);
   const people =
     limit.kind === 'people'
       ? {
