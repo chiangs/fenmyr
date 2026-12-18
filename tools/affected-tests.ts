@@ -8,11 +8,16 @@
 //   - one of its string literals, or one in a tests/ helper it imports, names a changed file by repo path or by a file
 //     name no other file shares: a test that spawns a tool, reads a document or a stylesheet, or loads a fixture;
 //   - a changed .ts file under src/ or tools/ is named after what the test is about: every word of its name is a word of the
-//     test's file name or of its line in tools/code-map/descriptions.json (src/web/cards/kanban.ts picks tests/kanbanDrag.ts).
+//     test's file name or of its line in tools/code-map/descriptions.json (src/web/cards/kanban.ts picks tests/kanbanDrag.ts);
+//   - a file under src/kit/process/ changed and it is an Electron test that makes a process prototype, which takes a copy
+//     of the kit (src/host/protoKit.ts), so the test reaches the kit through the built app and no import shows it. Its
+//     source or a tests/ helper it imports says so: `kind: 'process'`, the new prototype dialog's `data-v="process"`, or
+//     `kit/process`, a helper reading the kit's own code for what the page should show. A `flow.json` alone says
+//     nothing, since tests/support/prototype.ts, which screens prototypes use too, writes one for a process build.
 // A change to a file in EVERYTHING picks every test instead. It can miss a test whose link to a change is none of these:
 // a renderer or host edit that moves no class or id, sits in a file no test or description is named after, and is
 // imported by no test (the pick says so in `unmatched`); an Electron test that relies on a module only through the
-// built app; a test that builds the path it reads from parts; and a change that reaches another through a name the
+// built app, the process kit aside; a test that builds the path it reads from parts; and a change that reaches another through a name the
 // graph doesn't hold, such as a window hook or a bridge operation. The branch's final pull request runs everything.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -42,6 +47,11 @@ const GENERIC = new Set(
     ' ',
   ),
 );
+
+// What a process prototype runs, copied into each one as it is made
+const PROCESS_KIT = 'src/kit/process/';
+// A test, or a tests/ helper it imports, that makes a process prototype or reads the kit for what its page should show
+const MAKES_PROCESS = /\bkind: ?['"]process['"]|data-v="process"|\bkit\/process\//;
 
 // Words nearly every test description uses, so a file name made of them says nothing: run-tests, idle-check
 const COMMON = new Set(['test', 'tests', 'run', 'runs', 'check', 'checks']);
@@ -117,6 +127,7 @@ export function pick(changedAll: readonly string[], facts: Facts): Picks {
   for (const e of facts.graph.edges) if (!e.typeOnly) out.set(e.from, [...(out.get(e.from) ?? []), e.to]);
   const windowFiles = facts.graph.external.get('playwright') ?? new Set<string>();
   const closures = new Map(facts.tests.map(t => [t, closureOf(t, out)]));
+  const kit = changed.filter(f => f.startsWith(PROCESS_KIT));
 
   for (const [test, closure] of closures) {
     const opensWindow = [...closure].some(f => windowFiles.has(f));
@@ -126,6 +137,8 @@ export function pick(changedAll: readonly string[], facts: Facts): Picks {
       else if (closure.has(file) && (!opensWindow || file.startsWith('tests/') || imported.has(file)))
         add(test, `imports ${file}`, file);
     }
+    if (opensWindow && kit.length && [...closure].some(f => MAKES_PROCESS.test(facts.sources[f] ?? '')))
+      for (const file of kit) add(test, 'runs a process prototype, whose kit changed', file);
     if (facts.withNode && !opensWindow) add(test, 'starts no window');
   }
 
