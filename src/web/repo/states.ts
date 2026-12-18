@@ -9,6 +9,10 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 // read goes through here, so they never disagree.
 const known = new Map<string, GitStatus | null>();
 const asked = new Map<string, number>();
+// told of each read that is kept, by its repo: what else reads a repo's files, such as a prototype's kit offer, which a
+// commit in the git bar can change, then reads again
+const readers = new Set<(root: string) => void>();
+export const afterRepoRead = (fn: (root: string) => void) => void readers.add(fn);
 
 /** Asks git about a repo and redraws the projects' marks. Null when git can't be asked. */
 export async function readRepo(root: string) {
@@ -19,6 +23,7 @@ export async function readRepo(root: string) {
   if (asked.get(root) === turn) {
     known.set(root, s);
     paintMarks();
+    for (const fn of readers) fn(root);
   }
   return s;
 }

@@ -3,6 +3,17 @@ import type { ModelChoice } from '../models.ts';
 import type { TriedChange } from '../triedChanges.ts';
 import type { CardPicture } from './myra.ts';
 
+/** Where a process prototype's kit stands against the app's: the engine and views copied into its src/ when it was made.
+ *  none: not a process, or no folder. older: the app has a newer kit (have and ready are kit.json's v, a prototype with
+ *  none counting as 1). changed: older too, but a file the update would write or remove has changes git hasn't committed,
+ *  named by path inside the folder. */
+export type KitState =
+  | { kind: 'none' }
+  | { kind: 'current' }
+  | { kind: 'newer' }
+  | { kind: 'older'; have: number; ready: number }
+  | { kind: 'changed'; have: number; ready: number; files: string[] };
+
 export type ProtoOps = {
   // a new prototype's code folder and starter files in a linked repo; a process (kind) is always React and also gets
   // the process kit, so html with it is refused as bad-args
@@ -101,4 +112,12 @@ export type ProtoOps = {
   protoModule: { args: { root: string; file: string }; result: string | null };
   protoInstall: { args: { root: string; packages: string[] }; result: string[] };
   protoWriteTweaks: { args: { root: string; dir: string; json: string }; result: true };
+  protoKitState: { args: { root: string; dir: string }; result: KitState };
+  // A process prototype brought up to the app's kit: every kit file but its flow and controls written, and the files under
+  // src/engine/ and src/views/ the kit no longer has removed. Its board.json and the starter's files stay as they are,
+  // and nothing is committed. Refused, with nothing changed, unless its state is older.
+  protoKitUpdate: {
+    args: { root: string; dir: string };
+    result: { kind: 'updated'; written: number; removed: number };
+  };
 };

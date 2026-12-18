@@ -49,6 +49,8 @@ export const repoOps = {
   repoIncoming: (o: Ops['repoIncoming']['args']) => call('repoIncoming', o),
   repoReadIn: (o: Ops['repoReadIn']['args']) => call('repoReadIn', o),
   protoWriteTweaks: (o: Ops['protoWriteTweaks']['args']) => call('protoWriteTweaks', o),
+  protoKitState: (o: Ops['protoKitState']['args']) => call('protoKitState', o),
+  protoKitUpdate: (o: Ops['protoKitUpdate']['args']) => call('protoKitUpdate', o),
   gitCommit: (o: Ops['gitCommit']['args']) => call('gitCommit', o),
   gitPush: (o: Ops['gitPush']['args']) => call('gitPush', o),
 };
@@ -101,6 +103,8 @@ export const repoFallbacks: typeof repoOps = {
   repoIncoming: desktopOnly,
   repoReadIn: desktopOnly,
   protoWriteTweaks: desktopOnly,
+  protoKitState: desktopOnly,
+  protoKitUpdate: desktopOnly,
   gitCommit: desktopOnly,
   gitPush: desktopOnly,
 };

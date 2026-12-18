@@ -50,6 +50,9 @@ export async function repoOps(t: Smoke) {
         json: '{"size":{"kind":"number","label":"Size","value":3}}',
       });
       const tweaks = await F.protoRead({ root: repo, dir: proto.dir, file: 'src/tweaks.json' });
+      // a screens prototype has no process kit, so there is nothing to bring up to date
+      const kitState = await F.protoKitState({ root: repo, dir: proto.dir });
+      const kitUpdate = await refused(F.protoKitUpdate({ root: repo, dir: proto.dir }));
       const found = await F.protoFind({ root: repo });
       const exists = await F.protoExists({ root: repo, dir: proto.dir });
       const noModule = await F.protoModule({ root: repo, file: 'left-pad/index.js' });
@@ -145,6 +148,8 @@ export async function repoOps(t: Smoke) {
         app: /export function App/.test(app),
         outside,
         tweaks: JSON.parse(tweaks).size.value,
+        kitState: kitState.kind,
+        kitUpdate,
         found,
         exists,
         noModule,
@@ -207,6 +212,8 @@ export async function repoOps(t: Smoke) {
     created: r.dir === 'prototypes/smoke-flow' && r.files.includes('src/App.tsx') && r.app,
     readStaysInside: /isn't part of this prototype/.test(r.outside),
     tweaksWritten: r.tweaks === 3,
+    kitNoneForScreens: r.kitState === 'none',
+    kitUpdateRefused: /isn’t a process/.test(r.kitUpdate),
     found: r.found.some(f => f.dir === 'prototypes/smoke-flow' && f.name === 'Smoke flow'),
     exists: r.exists,
     noModule: r.noModule === null,

@@ -118,6 +118,7 @@ const BUILD_LOCKS = {
   protoKeepBuild: { root: 'root', answersBusy: true },
   protoInstall: { root: 'root', answersBusy: false },
   protoWriteTweaks: { root: 'root', answersBusy: false },
+  protoKitUpdate: { root: 'root', answersBusy: false },
 } satisfies { [K in keyof Ops]?: Lock<K> };
 
 const locks: Partial<Record<keyof Ops, { root: string; answersBusy: boolean }>> = BUILD_LOCKS;

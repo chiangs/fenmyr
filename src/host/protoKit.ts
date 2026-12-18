@@ -4,19 +4,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
+import { readKit } from './kitPlan.ts';
 
 export function kitFiles(): Record<string, string> {
-  const base = path.join(app.getAppPath(), 'dist', 'kit', 'process'),
-    out: Record<string, string> = {};
+  const base = path.join(app.getAppPath(), 'dist', 'kit', 'process');
   if (!fs.existsSync(base))
     throw new Error('This copy of Fenmyr has no process kit. Build it again, then try once more.');
-  const walk = (rel: string) => {
-    for (const e of fs.readdirSync(path.join(base, rel), { withFileTypes: true })) {
-      const r = rel ? `${rel}/${e.name}` : e.name;
-      if (e.isDirectory()) walk(r);
-      else if (e.isFile()) out[`src/${r}`] = fs.readFileSync(path.join(base, r), 'utf8');
-    }
-  };
-  walk('');
-  return out;
+  return readKit(base);
 }

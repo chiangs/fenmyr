@@ -24,6 +24,7 @@ export type {
   VibeAsk,
   VibePalette,
 } from './ops/myra.ts';
+export type { KitState } from './ops/proto.ts';
 export type {
   GhAccount,
   GhRepo,
