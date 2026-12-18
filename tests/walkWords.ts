@@ -1,12 +1,14 @@
 // What the Walk view says as a case is walked, with no app: the clock in the first week and in the fifth, who the case is
 // waiting on with one wait and with several, what a person is doing (the adjudicator held for three checks names all
-// three), what reached each person and what they did in order, which rule broke and what broke it, and how a case ends.
+// three), what reached each person and what they did in order, which rule broke and what broke it, and how a case ends,
+// including one cut off for going round too often, as Cases says it too.
 // How it is drawn is in processWalk.ts.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { hoursText } from '../src/kit/process/engine/cond.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
-import { advance, knowsAt, nextAt, type State, start } from '../src/kit/process/engine/run.ts';
+import { advance, knowsAt, nextAt, runCase, type State, start } from '../src/kit/process/engine/run.ts';
+import { outcomeText } from '../src/kit/process/views/caseWords.ts';
 import { brokenRules } from '../src/kit/process/views/walkBroke.ts';
 import { feedOf } from '../src/kit/process/views/walkFeed.ts';
 import {
@@ -21,6 +23,7 @@ import {
 } from '../src/kit/process/views/walkWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow as read } from './support/readFlow.ts';
+import { sim } from './support/simFlow.ts';
 
 const fixture = (name: string) => read(JSON.parse(fs.readFileSync(`tests/fixtures/flow/${name}.flow.json`, 'utf8')));
 const expense = fixture('expense');
@@ -181,6 +184,15 @@ await c.check('a case with nowhere to go says where it stopped, not that it fini
   const stuck = finished(begin(raised, 'conference'));
   assert.equal(endText(stuck)?.outcome, 'Stopped at Manager approves: no way on');
   assert.match(waitingLine(stuck), / · stopped$/);
+});
+
+await c.check('a case sent round for ever is cut off, and Walk through and Cases say where and at what cap', () => {
+  const loops = read(sim({ cases: [{ id: 'k', name: 'Back again', choices: { review: ['Send back'] } }] }));
+  const ended = finished(begin(loops, 'k'));
+  assert.deepEqual(endText(ended)?.outcome, 'Cut off: Check was reached more than 50 times');
+  assert.match(waitingLine(ended), / · stopped$/);
+  const kase = loops.cases[0] ?? assert.fail('no case');
+  assert.equal(outcomeText(loops, runCase(loops, kase)), 'Cut off: Check was reached more than 50 times');
 });
 
 await c.check('people are grouped under their organisation, and not at all when the flow has none', () => {

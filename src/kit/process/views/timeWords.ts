@@ -3,7 +3,7 @@ import type { Case, Flow, Hours } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
 import { type Holdup, holdups, longest, type Span, spansOf } from '../engine/time.ts';
 import type { Try } from '../engine/tries.ts';
-import { personName, stepName, targetName } from '../engine/words.ts';
+import { overCap, personName, stepName, targetName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
 
 // What the Time view says of one case: its headline, its steps as rows of bars with the words each bar carries, and the
@@ -65,7 +65,7 @@ const sentBackTo = (flow: Flow, move: string, spans: Span[]): string => stepName
 
 // where a case that reached no end stopped
 function stoppedText(flow: Flow, o: Outcome): string {
-  if (o.loop !== undefined) return `Stops short of an end: ${stepName(flow, o.loop)} was reached too often`;
+  if (o.loop !== undefined) return `Stops short of an end: ${overCap(flow, o.loop)}`;
   const at = [...new Set(o.events.flatMap(e => (e.kind === 'stopped' ? [stepName(flow, e.step)] : [])))];
   return at.length > 0 ? `Stops short of an end: nothing leads on from ${andList(at)}` : 'Stops short of an end';
 }

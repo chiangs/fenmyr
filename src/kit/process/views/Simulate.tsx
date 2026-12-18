@@ -8,6 +8,7 @@ import { SimGuess } from './SimGuess.tsx';
 import { SimHow } from './SimHow.tsx';
 import { SimRules } from './SimRules.tsx';
 import { SimWaiting } from './SimWaiting.tsx';
+import { cutSay } from './simCut.ts';
 import { type Done, namesOf } from './simDone.ts';
 import type { Edits } from './simEdits.ts';
 import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFigures.ts';
@@ -53,6 +54,7 @@ function Result({ done, working }: { done: Done; working: boolean }) {
   const which = end === undefined ? defaultEnd(done) : end;
   const say = sayOf(done);
   const figures = figuresOf(done, which);
+  const cut = cutSay(done);
   const told = working ? '' : `${say.headline}. ${say.count}`;
   const every = `Every ${namesOf(done.flow).one} that reaches an end`;
   const choices = options.map(o => (
@@ -93,6 +95,12 @@ function Result({ done, working }: { done: Done; working: boolean }) {
           )}
           <span className={`text-xs ${muted}`}>{reachLine(done, which)}</span>
         </div>
+        {cut && <p className={`m-0 text-xs ${muted}`}>{cut.count}</p>}
+        {cut?.warning && (
+          <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[13px] text-amber-900">
+            {cut.warning}
+          </p>
+        )}
         {figures ? (
           <Cards cards={figures.cards} />
         ) : (

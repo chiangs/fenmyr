@@ -1701,6 +1701,7 @@
     "src/kit/process/views/simTime.ts": "Simulate's time words: which unit (hours, days or weeks) a figure reads best in, a time and a range in that one unit, and a share as a percentage.",
     "src/kit/process/views/simDone.ts": "What Simulate has worked out for a flow: the results of its runs and what they say together, the runs made all at once for a test, and what one case and many are called.",
     "src/kit/process/views/simBack.ts": "The choice that most often sends a case back to a step it has been at, with how many cases it sends in each run, for Simulate's fourth card.",
+    "src/kit/process/views/simCut.ts": "What Simulate says of cases cut off for reaching one step over 50 times: how many, and above 1% a warning naming the step most were cut off at.",
     "src/kit/process/views/simFigures.ts": "Simulate's figures: the ends cases reach and the one the figures are for, the four cards with the range 8 in 10 runs fall in, and the line saying how many cases reach that end.",
     "src/kit/process/views/simBars.ts": "Simulate's how-long bars: round bar widths, the share of cases in each over every run split into within the target and later, the target's place on the axis, and the same in words.",
     "src/kit/process/views/simLines.ts": "Simulate's waiting lines: who gets one, the middle run's weekly numbers, whole-number axes, where names go at the lines' ends without touching, and each week read as words.",

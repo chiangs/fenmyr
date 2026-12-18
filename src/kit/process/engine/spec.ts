@@ -9,6 +9,7 @@ import {
   endName,
   fieldLabel,
   orgName,
+  overCap,
   personName,
   stepName,
   targetName,
@@ -163,7 +164,7 @@ export function specOf(flow: Flow, runs: Outcome[]): string {
       name,
       o.path.map(id => stepName(flow, id)).join(' → '),
       o.loop !== undefined
-        ? `Stopped: ${stepName(flow, o.loop)} was reached too often`
+        ? `Cut off: ${overCap(flow, o.loop)}`
         : o.end !== undefined
           ? endName(flow, o.end)
           : 'No end reached',

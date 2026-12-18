@@ -2,7 +2,7 @@ import { show } from '../engine/cond.ts';
 import type { Flow, Hours } from '../engine/flow.ts';
 import { madeCases } from '../engine/madeCases.ts';
 import { simulateCases } from '../engine/simulate.ts';
-import { endName, personName, stepName } from '../engine/words.ts';
+import { endName, overCap, personName, stepName } from '../engine/words.ts';
 import type { Done } from './simDone.ts';
 import { namesOf } from './simDone.ts';
 import { timeText } from './simTime.ts';
@@ -75,7 +75,7 @@ export function shownCase(flow: Flow, run: number, index: number): Shown {
       say(when, `Nothing leads on from ${stepName(flow, e.step)}`);
     } else if (e.kind === 'loop') {
       stopped = true;
-      say(when, `${stepName(flow, e.step)} was reached too often, so it stopped`);
+      say(when, `${overCap(flow, e.step)}, so it was cut off`);
     }
   }
   if (result.cases[index]?.end === undefined && !stopped) say('', 'Was still open when the simulation stopped');

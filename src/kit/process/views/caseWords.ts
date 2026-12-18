@@ -1,7 +1,16 @@
 import { hoursText } from '../engine/cond.ts';
 import type { Case, Cond, Field, Flow, Hours, Move, Rule, Value } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
-import { choiceWords, condText, endName, personName, stepName, targetName, valueText } from '../engine/words.ts';
+import {
+  choiceWords,
+  condText,
+  endName,
+  overCap,
+  personName,
+  stepName,
+  targetName,
+  valueText,
+} from '../engine/words.ts';
 
 // What the Cases view says about each case, worked out from a flow and the runs of its cases, as pure functions so Node
 // can read it without drawing anything. `runs[i]` is the run of `flow.cases[i]`.
@@ -95,7 +104,7 @@ function choiceLines(flow: Flow, kase: Case): string[] {
 }
 
 export function outcomeText(flow: Flow, o: Outcome): string {
-  if (o.loop !== undefined) return `Stopped: ${stepName(flow, o.loop)} was reached too often`;
+  if (o.loop !== undefined) return `Cut off: ${overCap(flow, o.loop)}`;
   return o.end === undefined ? 'No end reached' : endName(flow, o.end);
 }
 
