@@ -12,6 +12,8 @@ export type KitState =
   | { kind: 'current' }
   | { kind: 'newer' }
   | { kind: 'older'; have: number; ready: number }
+  // the kit has never been committed, so an update couldn't be undone
+  | { kind: 'uncommitted'; have: number; ready: number }
   | { kind: 'changed'; have: number; ready: number; files: string[] };
 
 export type ProtoOps = {

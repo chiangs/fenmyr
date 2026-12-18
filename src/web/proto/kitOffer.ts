@@ -23,7 +23,7 @@ let updating = false;
 let listening = false;
 
 const keyOf = (w: Where) => `${w.root}\n${w.dir}`;
-const offered = (s: KitState | undefined) => s?.kind === 'older' || s?.kind === 'changed';
+const offered = (s: KitState | undefined) => s?.kind === 'older' || s?.kind === 'changed' || s?.kind === 'uncommitted';
 
 // the files, the first few by name and how many more
 function named(files: string[]) {
@@ -42,6 +42,8 @@ function wordsOf(s: KitState | undefined): string {
         have = s.files.length === 1 ? 'has' : 'have';
       return `A newer process engine is ready, but ${files} ${have} changes that aren’t committed. Commit or undo them to update.`;
     }
+    case 'uncommitted':
+      return 'A newer process engine is ready. Commit this prototype first, so the update can be undone.';
     case 'none':
     case 'current':
     case 'newer':

@@ -1,8 +1,7 @@
 // Bringing a process prototype's copy of the kit up to the app's: which kit a prototype has, which of its files an
 // update writes and which it removes, and where its kit stands. Pure but for reading a kit from a folder, so Node tests it.
-import fs from 'node:fs';
-import path from 'node:path';
 import type { KitState } from '../shared/ops.ts';
+import { readKit as kitIn } from './kitSum.ts';
 import { BOARD_FILE, FLOW_FILE, TWEAKS_FILE } from './processFiles.ts';
 
 export const KIT_FILE = 'src/kit.json';
@@ -12,18 +11,8 @@ const KEPT = [FLOW_FILE, TWEAKS_FILE, BOARD_FILE];
 const KIT_DIRS = ['src/engine/', 'src/views/'];
 
 /** The kit in a folder as the files a process prototype holds: each lands in its src/ at the same path. */
-export function readKit(base: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  const walk = (rel: string) => {
-    for (const e of fs.readdirSync(path.join(base, rel), { withFileTypes: true })) {
-      const r = rel ? `${rel}/${e.name}` : e.name;
-      if (e.isDirectory()) walk(r);
-      else if (e.isFile()) out[`src/${r}`] = fs.readFileSync(path.join(base, r), 'utf8');
-    }
-  };
-  walk('');
-  return out;
-}
+export const readKit = (base: string): Record<string, string> =>
+  Object.fromEntries(Object.entries(kitIn(base)).map(([p, text]) => [`src/${p}`, text]));
 
 /** A kit's version, `v` in its kit.json. A prototype made before there was one, or whose file doesn't read, is version 1,
  *  as the first kit was. */
@@ -53,10 +42,18 @@ export function kitPlan(kit: Record<string, string>, present: readonly string[])
 }
 
 /** Where a prototype's kit stands: `dirty` are the paths inside its folder with changes git hasn't committed, of which
- *  only those an update would touch count, and only when the app's kit is newer. */
-export function kitState(have: number, ready: number, kit: Record<string, string>, dirty: readonly string[]): KitState {
+ *  only those an update would touch count, and only when the app's kit is newer. `never`: its kit.json has never been
+ *  committed, so neither has the kit, and an update couldn't be undone. */
+export function kitState(
+  have: number,
+  ready: number,
+  kit: Record<string, string>,
+  dirty: readonly string[],
+  never = false,
+): KitState {
   if (have === ready) return { kind: 'current' };
   if (have > ready) return { kind: 'newer' };
+  if (never) return { kind: 'uncommitted', have, ready };
   const files = dirty.filter(p => kitTouches(kit, p)).sort();
   return files.length ? { kind: 'changed', have, ready, files } : { kind: 'older', have, ready };
 }

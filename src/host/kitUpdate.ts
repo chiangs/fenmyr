@@ -34,9 +34,10 @@ export async function kitStateOf(root: string, dir: string, kit: Record<string, 
     ready = kitVersion(kit[KIT_FILE]);
   if (have >= ready) return kitState(have, ready, kit, []);
   const s = await status(repo);
-  const changed = s.kind === 'repo' ? s.changed.map(c => c.path) : [];
-  const dirty = changed.filter(p => p.startsWith(`${dir}/`)).map(p => p.slice(dir.length + 1));
-  return kitState(have, ready, kit, dirty);
+  const changed = s.kind === 'repo' ? s.changed : [];
+  const dirty = changed.filter(c => c.path.startsWith(`${dir}/`)).map(c => c.path.slice(dir.length + 1));
+  const never = changed.some(c => c.path === `${dir}/${KIT_FILE}` && c.change === 'untracked');
+  return kitState(have, ready, kit, dirty, never);
 }
 
 const REFUSED: Record<Exclude<KitState['kind'], 'older'>, string> = {
@@ -44,6 +45,7 @@ const REFUSED: Record<Exclude<KitState['kind'], 'older'>, string> = {
   current: 'This prototype’s process engine is already the newest.',
   newer: 'This prototype’s process engine is newer than this copy of Fenmyr’s.',
   changed: 'Some of the process engine’s files have changes that aren’t committed. Commit or undo them first.',
+  uncommitted: 'This prototype hasn’t been committed yet. Commit it first, so the update can be undone.',
 };
 
 // a removed file's folders, as far up as the prototype's src/, while they are left empty

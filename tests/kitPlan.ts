@@ -69,6 +69,16 @@ await c.check('an update removes only what the kit no longer has in src/engine/ 
   ]);
 });
 
+await c.check(
+  'a kit never committed is its own state, whatever else is dirty, since an update could not be undone',
+  () => {
+    const dirty = ['src/engine/flow.ts', KIT_FILE];
+    assert.deepStrictEqual(kitState(1, 2, kit, dirty, true), { kind: 'uncommitted', have: 1, ready: 2 });
+    assert.deepStrictEqual(kitState(2, 2, kit, dirty, true), { kind: 'current' });
+    assert.deepStrictEqual(kitState(3, 2, kit, dirty, true), { kind: 'newer' });
+  },
+);
+
 await c.check('the state: current, newer, older, and changed only for a file the update would touch', () => {
   assert.deepStrictEqual(kitState(2, 2, kit, ['src/engine/flow.ts']), { kind: 'current' });
   assert.deepStrictEqual(kitState(3, 2, kit, ['src/engine/flow.ts']), { kind: 'newer' });
@@ -174,6 +184,26 @@ try {
     assert.deepStrictEqual(await kitStateOf(repo, dir, kit), { kind: 'newer' });
     await assert.rejects(updateKit(repo, dir, kit), (e: unknown) => e instanceof HostError && e.code === 'refused');
   });
+
+  await c.check(
+    'a prototype never committed is uncommitted, and the update is refused with nothing written',
+    async () => {
+      const fresh = await create(repo, 'Fresh', 'react', kit),
+        engine = path.join(repo, fresh.dir, 'src/engine/flow.ts'),
+        before = fs.readFileSync(engine, 'utf8');
+      assert.deepStrictEqual(await kitStateOf(repo, fresh.dir, newer), {
+        kind: 'uncommitted',
+        have: ready,
+        ready: ready + 1,
+      });
+      await assert.rejects(
+        updateKit(repo, fresh.dir, newer),
+        (e: unknown) => e instanceof HostError && e.code === 'refused',
+      );
+      assert.strictEqual(fs.readFileSync(engine, 'utf8'), before);
+      assert.strictEqual(kitVersion(fs.readFileSync(path.join(repo, fresh.dir, KIT_FILE), 'utf8')), ready);
+    },
+  );
 } finally {
   fs.rmSync(work, { recursive: true, force: true });
 }
