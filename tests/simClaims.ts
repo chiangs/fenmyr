@@ -1,7 +1,7 @@
 // Every sentence Simulate makes about a result claims no more than the model knows, with no app. The words of each view are
-// made from the pilots, expense and requests flows and from changes tried on them side by side: the headline, the line under
-// it, the count of runs, the guesses and what trying them does, the figures for every end, the bars, the rules broken and the
-// cases cut off; and for each column, how sure it is, what it does to the queue, how long a typical case takes, how many reach
+// made from the pilots, expense, requests and repairs flows and from changes tried on them side by side: the headline, the line
+// under it, the count of runs, the guesses and what trying them does, the figures for every end, the bars, where a case's time
+// goes and how busy people are, the rules broken and the cases cut off; and for each column, how sure it is, what it does to the queue, how long a typical case takes, how many reach
 // the end and how many were cut off. None says "will", "chance" or "likely", since a run of the model is not a forecast of the
 // process. A count of runs ("96 of 100 runs", "8 in 10 runs") says "in this model", in its own sentence or in the one line of
 // its view that says it for all of them, which is the count of runs. No sentence sets a time against itself ("7.4 weeks and
@@ -15,12 +15,14 @@ import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
 import { barsOf } from '../src/kit/process/views/simBars.ts';
+import { busyOf } from '../src/kit/process/views/simBusy.ts';
 import { columnFigures } from '../src/kit/process/views/simColumnFigures.ts';
 import { cutSay } from '../src/kit/process/views/simCut.ts';
 import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
 import { endOptions, figuresOf, reachLine } from '../src/kit/process/views/simFigures.ts';
 import { queueWords } from '../src/kit/process/views/simQueue.ts';
 import { ruleRows } from '../src/kit/process/views/simRules.ts';
+import { splitOf } from '../src/kit/process/views/simSplit.ts';
 import { countAgainst, sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
@@ -49,8 +51,14 @@ function single(name: string, done: Done, tryGuesses = false): View {
   const figures = ends.flatMap(end => {
     const f = figuresOf(done, end);
     const cards = f?.cards.flatMap(k => some(`${k.label}: ${k.range}`, k.note, k.middle)) ?? [];
-    return [reachLine(done, end), ...cards, ...some(f && barsOf(done, end, f.unit)?.said)];
+    const split = splitOf(done, end);
+    const steps = split ? [split.title, split.line, ...split.rows.map(r => `${r.name}: ${r.parts}`)] : [];
+    return [reachLine(done, end), ...cards, ...some(f && barsOf(done, end, f.unit)?.said), ...steps];
   });
+  const busy = busyOf(done);
+  const busyLines = busy
+    ? [busy.title, ...busy.named, ...busy.rows.map(r => `Busy ${r.range} of the time`), busy.line]
+    : [];
   const cut = cutSay(done);
   return {
     name,
@@ -62,6 +70,7 @@ function single(name: string, done: Done, tryGuesses = false): View {
       ...some(guessLine(flow), assumedOf(flow).top, cut?.count, cut?.warning),
       ...ifs,
       ...figures,
+      ...busyLines,
       ...ruleRows(done).map(r => r.words),
     ],
     carrier: say.count,
@@ -100,11 +109,18 @@ const looping = (share: number): Flow =>
     }),
   );
 const fewerBack: Try = { kind: 'share', step: 'review', choice: 'Send back', of: 0.5 };
+// the repairs flow, whose roles have people and whose steps have work, at 16 a week the fixer can't keep up
+const repairs = (perWeek: number): Flow => {
+  const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
+  return readFlow({ ...raw, volume: { ...raw.volume, perWeek } });
+};
 
 const views: View[] = [
   single('pilots', need(doneAll(pilots())), true),
   single('expense', need(doneAll(expense())), true),
   single('requests that loop', need(doneAll(looping(0.95)))),
+  single('repairs', need(doneAll(repairs(12))), true),
+  single('busy repairs', need(doneAll(repairs(16)))),
   compared('pilots with three changes', columns([LEGAL, SENT_BACK, LOW])),
   compared('pilots against an earlier version', columns([], pilots(), { label: 'Before', flow: pilots(noLimits) })),
   compared('requests that loop, with fewer sent back', columns([fewerBack], looping(0.95))),
@@ -170,6 +186,21 @@ await c.check(
     }
   },
 );
+
+await c.check('the words on work and waiting are among those read', () => {
+  const lines = (name: string) => (views.find(v => v.name === name) ?? assert.fail(`no view ${name}`)).lines;
+  for (const want of [
+    /^Where a repair’s time goes$/,
+    /^Someone is working on it for: \d+% to \d+%$/,
+    /^How busy people are$/,
+  ])
+    assert.ok(
+      lines('repairs').some(l => want.test(l)),
+      `repairs: ${want}`,
+    );
+  assert.ok(lines('busy repairs').some(l => /^Fixer is busy \d+% of the time, so repairs wait for them\.$/.test(l)));
+  assert.ok(lines('busy repairs').some(l => /^Fixer is busy \d+% of the time: about /.test(l)));
+});
 
 await c.check('the rules find what they are for', () => {
   const view = (lines: string[], carrier = 'x'): View => ({ name: 't', flow: pilots(), lines, carrier });

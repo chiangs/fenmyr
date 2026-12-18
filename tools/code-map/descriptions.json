@@ -167,6 +167,7 @@
     "src/kit/process/engine/tweaks.ts": "The flow as the prototype's controls set it: a reminder's hours, a step's time or person, a move's value, what a person may do, and the person's own cases; a control that fits nothing is listed.",
     "src/kit/process/engine/unasked.ts": "Which parts of a changed flow no changed card asked for, a dropped case or control and a step’s reordered moves, and the files with them put back, from the board each build was sent.",
     "src/kit/process/engine/words.ts": "A flow's conditions and the names they use in plain words: field labels, step and end names, people, money with its currency, and all, any and not worded so they read one way.",
+    "src/kit/process/engine/work.ts": "How much of a step's time is work: its own work, or all of a people step's time as a guess, or none said; and the hours pieces of work cover, two at once counting once.",
     "src/kit/process/views/Cases.tsx": "The Cases view: a table of every case's values, choices, path, outcome, time and check, an Add a case button, and for a chosen case what broke a rule and the form to change or remove it.",
     "src/kit/process/views/CaseEditor.tsx": "The form for one case: its name, a value for each field the conditions read, money as money and a choice as a choice, and what is chosen at each step that has a choice, going up as it is typed.",
     "src/kit/process/views/Guesses.tsx": "What trying the guesses found, where a person looks: the line beside Simulate's headline, the list in What this assumes and the button that puts the guesses on the board in Fenmyr's preview.",
@@ -1727,6 +1728,11 @@
     "src/kit/process/views/simPaired.ts": "How sure a change is: its runs paired with the process as it is now and what each pair saves; more than 6 in 10 faster or slower by at least 5% says so, else no clear difference.",
     "src/kit/process/views/simPlot.ts": "The waiting lines of every column of Simulate with changes tried: the same people in each, from the same run, on one height, with the legend and what each line ends at.",
     "src/kit/process/views/simQueue.ts": "What a change does to the queues, from the runs set side by side: gone, shorter, moved to someone else, longer or no different, and the words that say where it went.",
+    "src/kit/process/views/workWords.ts": "What the Time view says of work and waiting in one case: how each visit's time splits, the table's cell for its work, and how much of the case's time someone is working on it.",
+    "src/kit/process/views/simSplit.ts": "Where a case's time goes in Simulate, step by step for the end the figures are for: work, the wait in line, the rest that keeps nobody busy and time with no work said, averaged.",
+    "src/kit/process/views/SimSplit.tsx": "Simulate's Where a case's time goes: a row for each step with a bar of its work and waiting on one scale and the same in words, with a legend of the parts shown.",
+    "src/kit/process/views/simBusy.ts": "How busy each role with people is in Simulate, over the weeks cases come in, as the range 8 in 10 runs fall in, with each role busier than 85% named.",
+    "src/kit/process/views/SimBusy.tsx": "Simulate's How busy people are: a line naming each role busier than 85%, then a row for each role with people, a bar to the middle run's share with a mark at 85%, and the range.",
     "tests/simWords.ts": "Tests with no app what Simulate says: the headline for growing queues and long waits, the count and guess lines, no volume or no limit, and the count and warning for cases cut off.",
     "tests/simClaims.ts": "Tests with no app that no sentence Simulate makes about a result says will, chance or likely or sets a time against itself, that runs are of this model, and that each view counts its guesses.",
     "tests/simFigures.ts": "Tests with no app Simulate's figures and bars: the end chosen, the cards and their units (hours, days, weeks), the range across units, the target and red cards, and bar shares that sum to one.",
@@ -1753,6 +1759,9 @@
     "tests/support/simRuns.ts": "Runs made by hand for the tests of Simulate's changes side by side: a case that took so many hours with the waiting lines given, and a hundred of them as Simulate makes.",
     "tests/support/simWorld.ts": "Starts Electron with the AI pilot ideas process prototype for the tests of Simulate, and gives the engine's figures, the page's parts, the preview's width, a watch on the runs and screenshots.",
     "tests/skippedNotes.ts": "Tests with no app that a build counts the notes tagged #ignore it left out, that its record, block and Myra's line for it say how many, and that she is told what the tag means on a prototype.",
-    "tests/skippedNotesBuild.ts": "Checks that a build on a new process board says it skipped Myra's notes and the two steps beside them, on the line after what was read, and still says so after a restart."
+    "tests/skippedNotesBuild.ts": "Checks that a build on a new process board says it skipped Myra's notes and the two steps beside them, on the line after what was read, and still says so after a restart.",
+    "tests/flowWorkWait.ts": "Tests with no app, by hand, a simulation's split of each step into line, work and waiting, the hours a case is worked on, the share for the middle case and how busy a role's people are.",
+    "tests/workViews.ts": "Tests with no app what Time and Simulate say of work and waiting on repairs: each bar's split, the share worked on, each step's parts, who is busier than 85%, and a growing people line.",
+    "tests/processWorkWait.ts": "Tests Time and Simulate on the repairs flow at 1100 and 375 px: the share worked on, bars split into work and waiting, each step's parts, how busy people are, and pilots showing none of it."
   }
 }

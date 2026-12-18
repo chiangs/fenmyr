@@ -76,6 +76,7 @@ export function Time(props: { flow: Flow; runs: Outcome[]; trying?: Trying; onTr
           {time.headline}
         </h2>
         <p className={`m-0 text-[13px] ${muted}`}>{time.took}</p>
+        {time.working && <p className={`m-0 text-[13px] ${muted}`}>{time.working}</p>}
         {aimed && now && (
           <p className={`m-0 text-[13px] font-semibold ${now.kind === 'met' ? 'text-green-700' : 'text-red-700'}`}>
             {aimed}

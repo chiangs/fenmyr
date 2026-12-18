@@ -1,11 +1,13 @@
 import type { Over, Spread } from '../engine/overRuns.ts';
 import { endName } from '../engine/words.ts';
+import { hasWork, workIn } from '../engine/work.ts';
 import { mostSentBack } from './simBack.ts';
 import { type Done, namesOf } from './simDone.ts';
 import { percentRange, percentText, rangeText, timeText, type Unit, unitFor } from './simTime.ts';
 
-// The figures at the top of Simulate: which end of the process they are for, and the four cards (half are done within, the
-// slowest tenth take over, meet the target, and what sends cases back most), each the range 8 in 10 runs fall in first, so no
+// The figures at the top of Simulate: which end of the process they are for, and the cards (half are done within, the
+// slowest tenth take over, meet the target, how much of a typical case's time someone is working on it in a flow that says
+// something of work, and what sends cases back most), each the range 8 in 10 runs fall in first, so no
 // one figure is read as the answer, and the middle run's under it. Pure, so Node can read them.
 
 type Times = Over['finished'];
@@ -41,7 +43,7 @@ export const timesFor = ({ over }: Done, end: string | null): Times =>
  *  target says so in words) and the middle run's figure, none when the range is that one figure. `red` is a middle figure over
  *  the target. */
 export type Card = {
-  id: 'typical' | 'slow' | 'target' | 'back';
+  id: 'typical' | 'slow' | 'target' | 'working' | 'back';
   label: string;
   range: string;
   note: string;
@@ -91,6 +93,8 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
       middle: middleOf(range, percentText(within.middle)),
     });
   }
+  const working = workingCard(done, end);
+  if (working) cards.push(working);
   const back = mostSentBack(flow, results);
   const made = results[0]?.cases.length ?? 0;
   const { one, many } = namesOf(flow);
@@ -107,6 +111,31 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
     });
   }
   return { unit, cards };
+}
+
+/** How much of a typical case's time someone is working on it, the case in the middle by that share: in a flow that says
+ *  something of work (engine/work.ts), with whether steps the cases go through don't say how much is work, which then counts as
+ *  waiting, and whether some of the work is a guess. */
+function workingCard(done: Done, end: string | null): Card | undefined {
+  const { flow, results } = done;
+  const share = timesFor(done, end).working;
+  if (!share || !hasWork(flow)) return undefined;
+  const steps = results.flatMap(r => (r.steps ?? []).filter(t => end === null || t.end === end));
+  const untold = steps.some(t => t.untold > 0);
+  const guess = steps.some(t => {
+    const step = flow.steps.find(x => x.id === t.step);
+    return t.work > 0 && step !== undefined && workIn(flow, step, step.takes)?.guess === true;
+  });
+  const range = percentRange(share.low, share.high);
+  const counted = untold ? 'of its time, counting only the steps that say how much is work.' : 'of its time.';
+  return {
+    id: 'working',
+    label: 'Someone is working on it for',
+    range,
+    note: guess ? `${counted} Some of that work is a guess.` : counted,
+    red: false,
+    middle: middleOf(range, percentText(share.middle)),
+  };
 }
 
 /** The line that says which cases the figures are for: "90 of 156 ideas end at Pilot approved", or "130 of 156 ideas reach an

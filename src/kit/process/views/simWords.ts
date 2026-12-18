@@ -1,11 +1,13 @@
 import type { Flow } from '../engine/flow.ts';
+import type { Over } from '../engine/overRuns.ts';
+import type { Queue } from '../engine/simulate.ts';
 import { startedBy } from '../engine/volume.ts';
 import { personName } from '../engine/words.ts';
 import { waitsFor } from './headQueue.ts';
 import { andList } from './roleWords.ts';
 import { capital, type Done, namesOf } from './simDone.ts';
 import { growing } from './simLines.ts';
-import { quantity, timeText } from './simTime.ts';
+import { percentText, quantity, timeText } from './simTime.ts';
 
 // What Simulate says first: the headline and the line under it, in the flow's own words for a case and its people's names,
 // the count of cases and runs in this model with what a range is, alone or with columns side by side, and what it says instead
@@ -28,7 +30,8 @@ export const LUCK = 'Each range is where 8 in 10 of these runs fall, so it shows
 
 /** The headline and the line under it, from what the runs say together:
  *  - someone's line keeps growing: that first, one person or several in the order a case meets them, with how many reach each
- *    and how many they handle, and that these times are for the weeks of cases there are
+ *    and how many they handle, or for a role with people how busy they are and how many they get through, and that these
+ *    times are for the weeks of cases there are
  *  - none does, but a typical case spends a tenth of its time or more waiting for one person: who, and how long
  *  - otherwise nothing piles up, and with nobody having a limit it says what to write on the board. */
 export function sayOf(done: Done): Say {
@@ -42,11 +45,7 @@ export function sayOf(done: Done): Say {
     const names = grows.map(p => personName(flow, p));
     const sentences = grows.flatMap(person => {
       const q = run?.queues.find(x => x.person === person);
-      return q
-        ? [
-            `${personName(flow, person)} gets about ${figure(q.reachedPerWeek)} ${many} a week and handles ${figure(q.canTakePerWeek)}.`,
-          ]
-        : [];
+      return q ? [growsWords(flow, over, q, many)] : [];
     });
     return {
       headline: `${capital(many)} pile up in front of ${names.join(', then ')}`,
@@ -70,6 +69,17 @@ export function sayOf(done: Done): Say {
         : `No line keeps growing, and no one holds up a typical ${one} for a tenth of its time.`,
     count,
   };
+}
+
+// what a role whose line keeps growing gets and can take, in words that fit what limits it
+function growsWords(flow: Flow, over: Over, q: Queue, many: string): string {
+  const name = personName(flow, q.person);
+  const [reach, take] = [figure(q.reachedPerWeek), figure(q.canTakePerWeek)];
+  if (q.people === undefined) return `${name} gets about ${reach} ${many} a week and handles ${take}.`;
+  const busy = over.people.find(p => p.person === q.person)?.busy?.middle;
+  const how = busy === undefined ? 'busy' : `busy ${percentText(busy)} of the time`;
+  const who = q.people === 1 ? `${name} is` : `${name}’s ${q.people} people are`;
+  return `${who} ${how}: about ${reach} ${many} a week reach them, and they get through about ${take}.`;
 }
 
 /** The line under the headline while columns are set side by side (`columns`, the first the process as it is now, `now`):
