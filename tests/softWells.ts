@@ -157,10 +157,12 @@ for (const [name, settings, id] of [
       },
     );
     await c.check(
-      `${name}: the chat's field is a well in the chat window's colour, with no tint of the accent and no edge`,
+      `${name}: the chat's field is a well with no tint of the accent and no edge, in the chat window's colour in light and the panel's in dark`,
       () => {
-        // her chat window is a popup, which a raised look fills a step lighter than a panel, and its field is that colour pressed in
-        assert.strictEqual(hex(d.chat.bg), hex(d.chatWindow.bg));
+        // her chat window is a popup, which a raised look fills a step lighter than a panel. A light look presses its field into
+        // that colour; a dark one washes a well, and presses it into the panel's colour so its inside is a panel well's
+        // (tests/softChatWell.ts reads the pixels)
+        assert.strictEqual(hex(d.chat.bg), id === 'default-light' ? hex(d.chatWindow.bg) : tokens.panel);
         assert.strictEqual(insets(d.chat.shadow), WELL, 'lit and shaded from inside, with no 1 px edge');
       },
     );

@@ -18,6 +18,10 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   // what a chosen control moves toward under the pointer in a raised look: its label is the accent's text colour, so away
   // from it, to white on a light panel and to black on a dark one
   '--lit-away': ['var(--snow)', 'var(--shade)'],
+  // the face a well in a popup is pressed into in a raised look. A light look has no wash, so the popup's own lighter fill is
+  // the well. A dark look washes a well with the shade at a share, and over the popup's fill that wash paints a lighter, greyer
+  // inside than every well in a panel has, so the well is the panel's fill and its inside is the same as theirs
+  '--float-well': ['var(--float-fill)', 'var(--raised-fill)'],
   '--m-bd-pick-select-option-bg': ['var(--snow)', 'var(--bd-bg)'],
   '--m-bd-pick-select-option-ink': ['var(--ink)', 'var(--bd-ink-2)'],
   '--m-bd-select-bg': ['color-mix(in oklab, var(--on-accent) 4%, var(--snow))', 'rgb(from var(--hilite) r g b / .08)'],

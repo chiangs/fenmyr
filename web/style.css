@@ -3796,7 +3796,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   ), body :is(.find-bar .fb-field, .tplpick .tp-search, .piece-pick .pk-search) {
     border-color: transparent; border-radius: var(--row-r); background: var(--raised-fill); box-shadow: inset 0 0 0 1px var(--field-edge), var(--inset-shadow);
   }
-  body .m-chat .mc-form { border-color: transparent; border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  body .m-chat .mc-form { border-color: transparent; border-radius: var(--row-r); background: var(--float-well); box-shadow: var(--inset-shadow); }
   body :is(
     .set-input, .ob-field input, .tdlg input:not([type="checkbox"], [type="radio"], .tgl), .gs-form input, .vr-f input, .te-in, .ta-in,
     .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tp-in input, .sbc-top input[type="number"],
