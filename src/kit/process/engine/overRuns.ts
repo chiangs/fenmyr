@@ -10,9 +10,10 @@ import type { CaseResult, SimResult } from './simulate.ts';
 /** A figure over runs: that of the middle run, and the range 8 in 10 runs fall in (the 10th to the 90th of them). */
 export type Spread = { middle: number; low: number; high: number };
 
-/** The cases of one kind that finished: how many, the middle case's time, the time the slowest tenth take over, and the share
- *  within the target, each from the runs that had any. */
-type Times = { count: Spread; typical?: Spread; slowTenth?: Spread; within?: Spread };
+/** The cases of one kind that finished: how many, the middle case's time, the time the slowest tenth take over, the share
+ *  within the target, and the share of its time someone was working on the middle case by that share (`working`), each from
+ *  the runs that had any. */
+type Times = { count: Spread; typical?: Spread; slowTenth?: Spread; within?: Spread; working?: Spread };
 
 export type Over = {
   runs: number;
@@ -29,8 +30,9 @@ export type Over = {
   // the run whose typical time is the middle one, which a view may draw; none when no run has a finished case
   middleRun?: number;
   // for each person with a limit: the hours a case that reached them waited on average, how many wait as the last case starts,
-  // and whether more reach them than they can take in at least 9 of 10 runs, so that their line keeps growing
-  people: { person: string; wait?: Spread; waitingAtLast: Spread; growing: boolean }[];
+  // whether more reach them than they can take in at least 9 of 10 runs, so that their line keeps growing, and for a role with
+  // people the share of their hours they were busy (simulate.ts)
+  people: { person: string; wait?: Spread; waitingAtLast: Spread; growing: boolean; busy?: Spread }[];
 };
 
 type Entry = { value: number; run: number };
@@ -57,19 +59,25 @@ export const spreadOf = (runs: readonly number[]): Spread | undefined => over(ru
 // a figure every run has, such as a count, which is only asked for when there are runs
 const always = (runs: readonly number[]): Spread => over(runs) ?? { middle: 0, low: 0, high: 0 };
 
-function timesOf(runs: readonly Hours[][], target: Hours | undefined): Times {
+// the share of its time someone was working on each case that finished and took any time
+const workShares = (cases: readonly CaseResult[]): number[] =>
+  cases.flatMap(c => (c.hours !== undefined && c.hours > 0 ? [(c.worked ?? 0) / c.hours] : []));
+
+function timesOf(runs: readonly CaseResult[][], target: Hours | undefined): Times {
   // a typed array sorts numbers without a comparator, which is several times quicker over the thousands of cases of a run
-  const sorted = runs.map(hours => Array.from(Float64Array.from(hours).sort()));
+  const sorted = runs.map(cases => Array.from(Float64Array.from(cases.map(c => c.hours ?? 0)).sort()));
   const each = (figure: (hours: Hours[]) => number | undefined) =>
     over(sorted.map(hours => (hours.length === 0 ? undefined : figure(hours))));
   const typical = each(h => nearest(h, 50));
   const slowTenth = each(h => nearest(h, 90));
   const within = target === undefined ? undefined : each(h => h.filter(x => x <= target).length / h.length);
+  const working = over(runs.map(cases => nearest(Array.from(Float64Array.from(workShares(cases)).sort()), 50)));
   return {
     count: always(sorted.map(h => h.length)),
     ...(typical ? { typical } : {}),
     ...(slowTenth ? { slowTenth } : {}),
     ...(within ? { within } : {}),
+    ...(working ? { working } : {}),
   };
 }
 
@@ -118,12 +126,12 @@ function cutOf(results: readonly SimResult[]): Over['cut'] {
 export function overRuns(results: readonly SimResult[], target?: Hours): Over | undefined {
   if (results.length === 0) return undefined;
   const finished = (r: SimResult, end?: string) =>
-    r.cases.flatMap(c =>
-      c.end !== undefined && c.hours !== undefined && (end === undefined || c.end === end) ? [c.hours] : [],
-    );
+    r.cases.filter(c => c.end !== undefined && c.hours !== undefined && (end === undefined || c.end === end));
   const typicals = results.map(r =>
     nearest(
-      finished(r).toSorted((a, b) => a - b),
+      finished(r)
+        .map(c => c.hours ?? 0)
+        .toSorted((a, b) => a - b),
       50,
     ),
   );
@@ -157,9 +165,11 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
       const queues = results.map(r => r.queues.find(q => q.person === person));
       const wait = over(results.map(r => meanWait(r, person)));
       const growing = queues.filter(q => q !== undefined && q.reachedPerWeek > q.canTakePerWeek).length;
+      const busy = over(queues.map(q => q?.busy));
       return {
         person,
         ...(wait ? { wait } : {}),
+        ...(busy ? { busy } : {}),
         waitingAtLast: always(queues.map(q => q?.waitingAtLast ?? 0)),
         growing: growing * 10 >= results.length * 9,
       };

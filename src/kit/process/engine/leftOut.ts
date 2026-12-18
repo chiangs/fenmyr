@@ -6,7 +6,7 @@
 export type LeftOut = { id: string; words: string };
 
 export const LEFT_OUT: readonly LeftOut[] = [
-  // a step's time occupies nobody, so people are never busy with this work or any other
+  // a role with people is busy with this process's work and with nothing else, and other roles are never busy at all
   { id: 'busy', words: 'people’s other work' },
   // the clock runs through nights and weekends, so a step's time does too
   { id: 'hours', words: 'nights and weekends' },

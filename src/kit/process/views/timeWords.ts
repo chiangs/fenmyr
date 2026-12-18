@@ -5,14 +5,16 @@ import { type Holdup, holdups, longest, type Span, spansOf } from '../engine/tim
 import type { Try } from '../engine/tries.ts';
 import { overCap, personName, stepName, targetName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
+import { spanWork, splitWords, workCell, workingLine } from './workWords.ts';
 
 // What the Time view says of one case: its headline, its steps as rows of bars with the words each bar carries, and the
 // hold-ups it would save the most by leaving out. Pure, so Node can read it without drawing anything.
 
-type Bar = Span & { words: string };
+// `work` is the hours of the visit someone works on, which come first, and none for a step that doesn't say (workWords.ts)
+type Bar = Span & { words: string; work?: Hours };
 export type Lane = { step: string; name: string; who: string; bars: Bar[] };
 // one visit to a step, as a row of the table that has the chart's facts
-type Fact = { name: string; who: string; time: string; starts: string; finishes: string; took: string };
+type Fact = { name: string; who: string; time: string; starts: string; finishes: string; took: string; work: string };
 // `fix` is the very change the saving was worked out with, so trying it takes off what the row says (a slow step has none),
 // with the words on its button and the name a screen reader gives it, which starts with those words, so voice control finds
 // the button by them, and says which step or path
@@ -25,6 +27,9 @@ export type CaseTime = {
   took: string;
   // the hours the timeline runs to
   hours: Hours;
+  // how much of its time someone is working on it, and none when the flow says nothing of work, whose bars and table then
+  // read as they always did
+  working?: string;
   lanes: Lane[];
   facts: Fact[];
   // at most five, most saved first; none when the case has none or stops short of an end
@@ -155,8 +160,10 @@ function lanesOf(flow: Flow, spans: Span[]): Lane[] {
     const name = stepName(flow, s.step);
     const who = whoDoes(flow, s.step);
     const lane = lanes.get(s.step) ?? { step: s.step, name, who, bars: [] };
-    const words = `${name}, ${who}, ${timeOf(s).toLowerCase()}: starts ${into(s.start)}, finishes ${into(s.end)}, takes ${hoursText(s.end - s.start)}`;
-    lane.bars.push({ ...s, words });
+    const work = spanWork(flow, s);
+    const split = splitWords(work, s.end - s.start);
+    const words = `${name}, ${who}, ${timeOf(s).toLowerCase()}: starts ${into(s.start)}, finishes ${into(s.end)}, takes ${hoursText(s.end - s.start)}${split === '' ? '' : `, ${split}`}`;
+    lane.bars.push({ ...s, words, ...(work ? { work: work.hours } : {}) });
     lanes.set(s.step, lane);
   }
   return [...lanes.values()];
@@ -169,6 +176,7 @@ const factOf = (flow: Flow, s: Span): Fact => ({
   starts: hoursText(s.start),
   finishes: hoursText(s.end),
   took: hoursText(s.end - s.start),
+  work: workCell(spanWork(flow, s), s.end - s.start),
 });
 
 function tookText(run: Outcome, was: Outcome | undefined, unit: Unit): string {
@@ -189,10 +197,12 @@ export function caseTime(flow: Flow, kase: Case, run: Outcome, was?: Outcome): C
   const total = quantity(figure(hours, unit), unit);
   const found = holdups(flow, kase);
   const lanes = lanesOf(flow, spans);
+  const working = workingLine(flow, spans, run.hours);
   return {
     headline: headlineOf(flow, run, spans, found, unit, total),
     took: tookText(run, was, unit),
     hours,
+    ...(working ? { working } : {}),
     lanes,
     facts: spans.map(s => factOf(flow, s)),
     savings: found.slice(0, MOST).flatMap(h => savingOf(flow, h, spans, unit)),

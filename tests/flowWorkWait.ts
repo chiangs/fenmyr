@@ -1,0 +1,170 @@
+// Where a case's time goes in a simulation, worked out by hand with no app: each step's time split into the wait in its
+// person's line, its work and the rest of its time, which keeps nobody busy, or left whole when the step doesn't say how much
+// is work; the hours someone was working on each case, two pieces of work at once counting once; the share of its time the
+// middle case is worked on; and how busy a role's people are over the weeks cases come in. The repairs fixture's boiler is
+// worked through step by step, and on 100 runs of it the steps add up to what each case waited and was worked on.
+import assert from 'node:assert';
+import fs from 'node:fs';
+import type { Hours } from '../src/kit/process/engine/flow.ts';
+import { overRuns } from '../src/kit/process/engine/overRuns.ts';
+import { type SimResult, type StepTime, simulate, simulateCases } from '../src/kit/process/engine/simulate.ts';
+import { covered, hasWork, workIn } from '../src/kit/process/engine/work.ts';
+import { checks } from './support/checks.ts';
+import { madeAt, queueFlow } from './support/queueFlow.ts';
+import { readFlow } from './support/readFlow.ts';
+
+const c = checks();
+
+const done = (from: string, to = 'done') => ({ id: `${from}-${to}`, from, to });
+const desk = (count: number) => ({ id: 'desk', name: 'Desk', people: { count, cards: ['n'] } });
+const oneStep = (count: number, takes: number, work?: number) =>
+  queueFlow(
+    [desk(count)],
+    [{ id: 'do', name: 'Do', by: 'desk', takes, ...(work === undefined ? {} : { work }) }],
+    [done('do')],
+  );
+const at = (...hours: Hours[]) => hours.map((h, i) => madeAt(i + 1, h));
+const steps = (r: SimResult): StepTime[] => r.steps ?? assert.fail('no steps');
+const busy = (r: SimResult, person = 'desk') => r.queues.find(q => q.person === person)?.busy;
+const repairs = () => readFlow(JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8')));
+
+await c.check('a step’s time is split into the wait in line, the work and the rest, which keeps nobody busy', () => {
+  // one person, three cases at once, 2 hours of work in 2 days: they begin at 0, 2 and 4
+  const r = simulateCases(oneStep(1, 48, 2), at(0, 0, 0), 1);
+  assert.deepEqual(steps(r), [{ end: 'done', step: 'do', line: 6, work: 6, rest: 138, untold: 0 }]);
+  assert.deepEqual(
+    r.cases.map(k => [k.hours, k.worked]),
+    [
+      [48, 2],
+      [50, 2],
+      [52, 2],
+    ],
+    'each case is worked on for its 2 hours, however long it waited',
+  );
+});
+
+await c.check('a step that doesn’t say how much is work is left whole, and its person’s line still counts', () => {
+  const flow = queueFlow(
+    [{ id: 'clerk', name: 'Clerk', handles: { cases: 1, per: 'day', cards: ['n'] } }],
+    [{ id: 'file', name: 'File it', by: 'clerk', takes: 5 }],
+    [done('file')],
+  );
+  const r = simulateCases(flow, at(0, 0), 1);
+  // the clerk begins one a day, so the second waits a day
+  assert.deepEqual(steps(r), [{ end: 'done', step: 'file', line: 24, work: 0, rest: 0, untold: 10 }]);
+  assert.deepEqual(
+    r.cases.map(k => k.worked),
+    [undefined, undefined],
+    'nobody is said to work on it',
+  );
+  assert.equal(hasWork(flow), false);
+});
+
+await c.check('the work of a visit: its own, all of a people step’s time as a guess, or none said', () => {
+  const flow = repairs();
+  const step = (id: string) => flow.steps.find(s => s.id === id) ?? assert.fail(id);
+  assert.deepEqual(workIn(flow, step('triage'), 4), { hours: 1, guess: false });
+  assert.deepEqual(workIn(flow, step('triage'), 0.5), { hours: 0.5, guess: false }, 'a case’s own time caps it');
+  assert.deepEqual(workIn(flow, step('visit'), 6), { hours: 6, guess: true }, 'decision B');
+  assert.deepEqual(workIn(flow, step('parts'), 48), { hours: 0, guess: false }, 'a wait');
+  assert.equal(workIn(flow, step('sign'), 1), undefined, 'the manager has no people and the step says nothing');
+  assert.equal(hasWork(flow), true);
+});
+
+await c.check('two pieces of work at once count once', () => {
+  assert.equal(
+    covered([
+      [5, 6],
+      [0, 2],
+      [1, 3],
+    ]),
+    4,
+  );
+  assert.equal(
+    covered([
+      [0, 4],
+      [1, 2],
+    ]),
+    4,
+  );
+  assert.equal(covered([]), 0);
+});
+
+await c.check('the repairs boiler, alone: 13 of its 65 hours are work, by hand', () => {
+  const flow = repairs();
+  const r = simulateCases(flow, [madeAt(1, 0, { choices: { visit: ['Needs parts', 'Fixed'] } })], 1);
+  // triage 4 (1 work), visit 6 (all work, decision B), parts 48 (a wait), visit 6 again, sign 1 (not said)
+  const row = (step: string, line: number, work: number, rest: number, untold: number) => ({
+    end: 'done',
+    step,
+    line,
+    work,
+    rest,
+    untold,
+  });
+  assert.deepEqual(steps(r), [
+    row('report', 0, 0, 0, 0),
+    row('triage', 0, 1, 3, 0),
+    row('visit', 0, 12, 0, 0),
+    row('parts', 0, 0, 48, 0),
+    row('sign', 0, 0, 0, 1),
+  ]);
+  assert.deepEqual([r.cases[0]?.hours, r.cases[0]?.worked], [65, 13]);
+  const share = overRuns([r])?.finished.working;
+  assert.deepEqual(share, { middle: 0.2, low: 0.2, high: 0.2 });
+});
+
+await c.check('the share worked on is the middle case’s, by that share', () => {
+  const r = simulateCases(oneStep(1, 48, 2), at(0, 0, 0), 1);
+  // 2 of 48, 2 of 50 and 2 of 52 hours
+  assert.equal(overRuns([r])?.finished.working?.middle, 2 / 50);
+});
+
+await c.check('one person with 3 hours of work a weekday is busy 15 of their 120 hours, and two half that', () => {
+  const weekdays = at(0, 24, 48, 72, 96);
+  assert.equal(busy(simulateCases(oneStep(1, 3, 3), weekdays, 1)), 15 / 120);
+  assert.equal(busy(simulateCases(oneStep(2, 3, 3), weekdays, 1)), 15 / 240);
+  assert.equal(busy(simulateCases(oneStep(1, 48, 2), weekdays, 1)), 10 / 120, 'only the work keeps them busy');
+  assert.equal(busy(simulateCases(oneStep(1, 3, 3), weekdays, 2)), 15 / 240, 'over every week cases come in');
+});
+
+await c.check('work past the last week counts only up to its end, and a role is never busier than always', () => {
+  // begun at 23:00 on the Friday, hour 110, 60 hours of work run on to hour 170, and the week ends at 168
+  assert.equal(busy(simulateCases(oneStep(1, 60, 60), at(110), 1)), 58 / 120);
+  // 200 hours of work run through the weekend, which the role doesn't work, and fill the whole week
+  assert.equal(busy(simulateCases(oneStep(1, 200, 200), at(0), 1)), 1);
+  const flood = busy(simulateCases(oneStep(1, 3, 3), at(...Array.from({ length: 100 }, (_, i) => i)), 1)) ?? 0;
+  assert.ok(flood > 0.9 && flood < 1, `a flooded role is busy nearly all of its hours: ${flood}`);
+});
+
+await c.check('a role with no people has no busy share', () => {
+  const r = simulate(repairs(), 0);
+  assert.equal(busy(r, 'manager'), undefined);
+  assert.ok((busy(r, 'desk') ?? 0) > 0);
+  assert.ok((busy(r, 'fixer') ?? 0) > 0);
+});
+
+await c.check(
+  'on 100 runs of repairs, the steps add up to what each case that finished waited and was worked on',
+  () => {
+    const flow = repairs();
+    for (let run = 0; run < 100; run++) {
+      const r = simulate(flow, run);
+      const fixed = r.cases.filter(k => k.end === 'done' && k.cut === undefined);
+      const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) * 1e3) / 1e3;
+      const rows = steps(r);
+      assert.equal(
+        sum(rows.map(t => t.line)),
+        sum(fixed.flatMap(k => Object.values(k.waited))),
+        `run ${run}: the line`,
+      );
+      // one step at a time, so no two pieces of work overlap
+      assert.equal(sum(rows.map(t => t.work)), sum(fixed.map(k => k.worked ?? 0)), `run ${run}: the work`);
+      const spans = sum(rows.map(t => t.work + t.rest + t.untold + t.line));
+      assert.equal(spans, sum(fixed.map(k => k.hours ?? 0)), `run ${run}: and with the rest, each case’s whole time`);
+    }
+  },
+);
+
+c.done();
+console.log('FLOW WORK WAIT OK');

@@ -4,10 +4,12 @@ import { leftOutLine } from '../engine/leftOut.ts';
 import { VolumeStart } from './AssumeBoxes.tsx';
 import { GuessLine } from './Guesses.tsx';
 import { caption, input, muted } from './look.ts';
+import { SimBusy } from './SimBusy.tsx';
 import { SimChanges } from './SimChanges.tsx';
 import { SimGuess } from './SimGuess.tsx';
 import { SimHow } from './SimHow.tsx';
 import { SimRules } from './SimRules.tsx';
+import { SimSplit } from './SimSplit.tsx';
 import { SimWaiting } from './SimWaiting.tsx';
 import { cutSay } from './simCut.ts';
 import { type Done, namesOf } from './simDone.ts';
@@ -21,7 +23,8 @@ import { useSimulation } from './useSimulation.ts';
 // makes the runs a few at a time while the tab is open and keeps the last result on the page, marked as being worked out
 // again, until the new one is ready. The figures are for the cases that reach one end, the one that takes longest unless the
 // person picks another. Under the figures a line says what the model leaves out (leftOut.ts), so a limit of the model is not
-// read as a fact about the process. What it assumes is the panel beside it (SimAssumes), and the line beside the headline
+// read as a fact about the process. In a flow that says something of work, where a case's time goes step by step follows,
+// for the same end, and then how busy each role with people is. What it assumes is the panel beside it (SimAssumes), and the line beside the headline
 // that says how much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared
 // with, it is those side by side instead (SimChanges), with the same line under them.
 export function Simulate({ flow, edits, trying }: { flow: Flow; edits: Edits; trying: Trying | undefined }) {
@@ -112,6 +115,8 @@ function Result({ done, working }: { done: Done; working: boolean }) {
           </p>
         )}
         {leftOut && <p className={`m-0 text-xs ${muted}`}>{leftOut}</p>}
+        <SimSplit done={done} end={which} />
+        <SimBusy done={done} />
         <SimWaiting done={done} />
         {figures && <SimHow done={done} end={which} unit={figures.unit} />}
         <SimRules done={done} />
