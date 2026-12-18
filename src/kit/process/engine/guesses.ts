@@ -2,18 +2,21 @@ import { type Assumption, assumptions, keyOf } from './assumptions.ts';
 import type { Flow, Volume } from './flow.ts';
 import { withNumber } from './numberControls.ts';
 import type { SimResult } from './simulate.ts';
+import { rangeAt, ratioOf, sigmaFor, sigmaOf } from './timeRange.ts';
 import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 
 // The guesses a simulation rests on, each with the flow as it is when the guess is lower and when it is higher, to see which
 // ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, a number of cases,
-// a step's time and its work at half and at double (work no more than the step's time), and how many people a role has at
+// a step's time and its work at half and at double (work no more than the step's time), how far a step's time varies narrower
+// and wider (the slowest of 8 in 10 visits over the quickest at its square root and at its square, so half and twice the σ), and how many people a role has at
 // half, at least 1, and double. Someone with no limit is tried with one, lower only: what they could take on
 // in the busiest week the runs show (busiestWeeks), so that it asks whether a limit they would only just keep up with moves
 // the result. A way that would change nothing, or that the flow can't take, is left out. The shares at its step follow a
 // share as they do for a control (numberControls.ts), and the flow it is given is changed in the numbers and nowhere else, so
 // the same cases are made. A guess about how a field varies has no number to try. Pure.
 
-/** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours. */
+/** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours, or for how
+ *  far a step's time varies, the slowest of 8 in 10 visits over the quickest. */
 export type Side = { flow: Flow; value: number };
 
 /** A guess and what is tried of it. `key` is the key of the row that shows it. */
@@ -88,6 +91,17 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
         steps: flow.steps.map(s => (s.id === a.id ? { ...s, takes: to } : s)),
       });
       return sides(a.value, round(a.value / 2), a.value * 2, make);
+    }
+    case 'spread': {
+      const make = (to: number): Flow => ({
+        ...flow,
+        steps: flow.steps.map(s =>
+          s.id === a.id ? { ...s, takesRange: { ...rangeAt(s.takes, sigmaFor(to)), cards: [] } } : s,
+        ),
+      });
+      const step = flow.steps.find(s => s.id === a.id);
+      const ratio = step ? ratioOf(sigmaOf(step)) : 1;
+      return ratio > 1 ? sides(ratio, round(Math.sqrt(ratio)), round(ratio ** 2), make) : {};
     }
     case 'work': {
       // work keeps nobody busy, and so moves nothing, but for someone with people

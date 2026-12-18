@@ -1,11 +1,11 @@
 import { expectedCases } from './arrivals.ts';
-import type { Busy, Capacity, Field, Hours, Mix, Person, Said, Share, Source, Volume } from './flow.ts';
+import type { Busy, Capacity, Field, Hours, Mix, Person, Said, Share, Source, TimeRange, Volume } from './flow.ts';
 
 // The numbers a simulation of many cases is made from, as flow.ts says them: what parseFlow refuses of `volume`, a field's
-// `mix`, a move's `share`, a person's `handles`, `meets` and `people`, who gave a step's `takes`, and a step's `work`, each
-// said so that the builder can act on it. Each names the cards that said it, or has `"source": "request"` and none when the person gave it in the
-// request, and one with neither is a guess. A flow with none of them reads exactly as it did before, with none of their
-// keys. Pure.
+// `mix`, a move's `share`, a person's `handles`, `meets` and `people`, who gave a step's `takes` and how far it varies, and a
+// step's `work`, each said so that the builder can act on it. Each names the cards that said it, or has `"source": "request"`
+// and none when the person gave it in the request, and one with neither is a guess. A flow with none of them reads exactly as
+// it did before, with none of their keys. Pure.
 
 type Raw = Record<string, unknown>;
 type Say = (at: string, what: string) => void;
@@ -217,19 +217,34 @@ function readSaid(raw: Raw, key: 'takesSaid' | 'workSaid', at: string, say: Say,
   return undefined;
 }
 
-/** A step's time, `takes`, with who gave it, `takesSaid`, and the part of it someone is busy for, `work`, with who gave that,
- *  `workSaid`; each left out when the step has none, and what is wrong with them by `say`. */
+// how far a step's time varies, `takesRange`, left out when nobody said
+function readRange(raw: Raw, at: string, say: Say, cards: Cards): { takesRange?: TimeRange } {
+  const r = raw.takesRange;
+  if (r === undefined) return {};
+  if (!isRecord(r) || !isNumber(r.from) || !isNumber(r.to) || r.from <= 0 || r.to < r.from) {
+    say(
+      at,
+      'takesRange must be an object with "from" and "to", the hours the quickest and the slowest of most visits take, from above 0 to at least from ("2 to 5 days" is {"from": 48, "to": 120}), or left out',
+    );
+    return {};
+  }
+  const about = `${at}.takesRange`;
+  return { takesRange: { from: r.from, to: r.to, cards: cards(r, 'cards', about), ...readSource(r, about, say) } };
+}
+
+/** A step's time, `takes`, with who gave it, `takesSaid`, how far it varies, `takesRange`, and the part of it someone is busy
+ *  for, `work`, with who gave that, `workSaid`; each left out when the step has none, and what is wrong with them by `say`. */
 export function readStepTime(
   takes: Hours,
   raw: Raw,
   at: string,
   say: Say,
   cards: Cards,
-): { takes: Hours; takesSaid?: Said; work?: Hours; workSaid?: Said } {
+): { takes: Hours; takesSaid?: Said; takesRange?: TimeRange; work?: Hours; workSaid?: Said } {
   const takesSaid = readSaid(raw, 'takesSaid', at, say, cards);
   const workSaid = readSaid(raw, 'workSaid', at, say, cards);
   const { work } = raw;
-  const time = { takes, ...(takesSaid ? { takesSaid } : {}) };
+  const time = { takes, ...(takesSaid ? { takesSaid } : {}), ...readRange(raw, at, say, cards) };
   if (work === undefined) {
     if (workSaid)
       say(at, 'workSaid says who gave the work, and the step has no "work": give it one, or take workSaid off');

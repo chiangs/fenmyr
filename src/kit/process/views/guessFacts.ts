@@ -15,6 +15,7 @@ type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
   | { kind: 'busy'; fromWeek: number; toWeek: number; perWeek: number }
   | { kind: 'takes'; step: string; who?: string; hours: number }
+  | { kind: 'spread'; step: string; who?: string; from: number; to: number }
   | { kind: 'work'; step: string; who?: string; hours: number; takes: number }
   | { kind: 'share'; step: string; who?: string; choice: string; share: number }
   | { kind: 'handles'; who: string; cases: number; per: 'day' | 'week' }
@@ -42,6 +43,11 @@ function factOf(flow: Flow, a: Assumption): Guess {
     case 'takes': {
       const who = whoDoes(flow, a.id);
       return { kind: 'takes', step: stepName(flow, a.id), ...(who ? { who } : {}), hours: a.value };
+    }
+    case 'spread': {
+      const who = whoDoes(flow, a.id);
+      const [from, to] = [a.value.from, a.value.to].map(h => Math.round(h * 1000) / 1000);
+      return { kind: 'spread', step: stepName(flow, a.id), ...(who ? { who } : {}), from: from ?? 0, to: to ?? 0 };
     }
     case 'work': {
       const who = whoDoes(flow, a.id);

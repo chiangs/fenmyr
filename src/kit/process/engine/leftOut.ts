@@ -10,11 +10,9 @@ export const LEFT_OUT: readonly LeftOut[] = [
   { id: 'busy', words: 'people’s other work' },
   // a step begins only on its role's days, but once begun its time runs through nights and weekends
   { id: 'hours', words: 'working hours' },
-  // a step's time is the same in every run, though the cases coming in vary
-  { id: 'varies', words: 'how times vary' },
 ];
 
-/** "This model leaves out people’s other work, working hours and how times vary", or nothing when it leaves out nothing. */
+/** "This model leaves out people’s other work and working hours", or nothing when it leaves out nothing. */
 export function leftOutLine(items: readonly LeftOut[] = LEFT_OUT): string | undefined {
   const words = items.map(i => i.words);
   const last = words.at(-1);

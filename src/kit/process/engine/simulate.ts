@@ -3,6 +3,7 @@ import { Heap } from './heap.ts';
 import { type Made, madeCases } from './madeCases.ts';
 import { busyFor, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
+import { visited } from './timeRange.ts';
 import { covered, hasWork, type Work, workIn } from './work.ts';
 
 // A simulation: all the cases a run of the flow is made of, on one clock, with each person who has a limit taking them from a
@@ -99,7 +100,7 @@ export function simulateCases(
     (m, i): Run => ({
       i,
       made: m,
-      w: start(flow, m.kase, { at: m.at, limited }),
+      w: start(flow, m.kase, { at: m.at, limited, ...(m.luck ? { luck: m.luck } : {}) }),
       stamp: 0,
       seen: new Set(),
       items: [],
@@ -116,7 +117,8 @@ export function simulateCases(
         const role = roles.find(x => x.person === step?.by);
         if (r.seen.has(key) || !step || !role) continue;
         r.seen.add(key);
-        const work = busyFor(step, r.made.kase.takes[step.id] ?? step.takes);
+        const now = visited(step, r.made.kase, q.visit, r.made.luck);
+        const work = busyFor(now, r.made.kase.takes[step.id] ?? now.takes);
         // a step that keeps none of a role's people busy needs none of them, so it goes at once, and what that lets
         // happen may queue another
         if (role.limit.kind === 'people' && work === 0) {
@@ -174,14 +176,19 @@ export function simulateCases(
 
 type Visit = { at: Hours; step: Step; takes: Hours; work: Work | undefined };
 
-// the visits a case started, with the hours each took in it and the work of them
+// the visits a case started, with the hours each took in it and the work of them; a step's visits start in the order they
+// were reached, so the nth start of a step is its nth visit
 function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run): Visit[] {
   const out: Visit[] = [];
+  const visits = new Map<string, number>();
   for (const e of w.events) {
     const step = e.kind === 'start' ? steps.get(e.step) : undefined;
     if (!step) continue;
-    const takes = made.kase.takes[step.id] ?? step.takes;
-    out.push({ at: e.at, step, takes, work: workIn(flow, step, takes) });
+    const visit = (visits.get(step.id) ?? 0) + 1;
+    visits.set(step.id, visit);
+    const now = visited(step, made.kase, visit, made.luck);
+    const takes = made.kase.takes[step.id] ?? now.takes;
+    out.push({ at: e.at, step, takes, work: workIn(flow, now, takes) });
   }
   return out;
 }

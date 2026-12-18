@@ -12,6 +12,7 @@ import {
 } from './flow.ts';
 import { isOptionalChoice } from './optionalMoves.ts';
 import { heldFor } from './reach.ts';
+import { visited } from './timeRange.ts';
 
 // Runs one case of a flow over time, as pure functions: each takes a State and returns a new one, never changing the one
 // it was given, so a view can keep every state it has shown. How a case runs is written at the top of flow.ts.
@@ -68,8 +69,9 @@ export type State = {
   known: Record<string, string[]>;
   events: Event[];
   done: boolean;
-  // the people whose steps queue, which a simulation sets and a case on its own has none of
+  // the people whose steps queue, and the luck each visit's time is drawn by (timeRange.ts), which a case alone has neither of
   limited?: ReadonlySet<string>;
+  luck?: { run: number; n: number };
 };
 
 export type Outcome = {
@@ -89,11 +91,11 @@ const RANK: Record<Due['kind'], number> = { finish: 0, start: 1, reminder: 2 };
 const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
 
 // reaches the first step at hour `at` of the clock (0 when a case runs alone)
-export function start(flow: Flow, kase: Case, own: { at?: Hours; limited?: ReadonlySet<string> } = {}): State {
+export function start(flow: Flow, kase: Case, { at = 0, ...o }: Partial<Pick<State, 'at' | 'limited' | 'luck'>> = {}) {
   const w: State = {
     flow,
     kase,
-    at: own.at ?? 0,
+    at,
     values: { ...kase.values },
     active: [],
     visits: {},
@@ -101,7 +103,7 @@ export function start(flow: Flow, kase: Case, own: { at?: Hours; limited?: Reado
     known: Object.fromEntries(flow.people.map(p => [p.id, []])),
     events: [],
     done: false,
-    ...(own.limited === undefined ? {} : { limited: own.limited }),
+    ...o,
   };
   const first = flow.steps[0];
   if (first) reach(w, first);
@@ -306,15 +308,14 @@ function schedule(w: State, a: Active, step: Step) {
   else launch(w, a, step);
 }
 
-// starts the step as its days allow, and finishes it its time after that
+// starts the step as its days allow, and finishes it its time after that: the case's own, or the step's drawn for this visit
 function launch(w: State, a: Active, step: Step) {
   a.starts = startsAt(step, w.at);
-  a.due = tick(a.starts + (w.kase.takes[step.id] ?? step.takes));
+  a.due = tick(a.starts + (w.kase.takes[step.id] ?? visited(step, w.kase, a.visit, w.luck).takes));
   if (a.starts === w.at) begin(w, a);
 }
 
-// A held step goes once no other step that is active can reach it (heldFor). Steps held for each other, which no real flow
-// has, would wait for ever, so then the first goes.
+// A held step goes once no active step can reach it (heldFor); of steps held for each other, which no real flow has, the first
 function release(w: State) {
   for (;;) {
     const stuck = w.active.length > 0 && w.active.every(a => a.held);

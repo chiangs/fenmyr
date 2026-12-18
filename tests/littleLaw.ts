@@ -6,7 +6,8 @@
 //   - a line: how many wait at each hour, from the hours cases reached it and began (what the waiting chart draws), against
 //     the hours each case says it waited for that role;
 //   - the people: how many are busy at each hour, from the hours a case began and its person was free again, against the
-//     work the flow gives each step a case went through (its `work`, or all of its time when it has none), worked out here.
+//     work the flow gives each visit to a step a case went through (its `work`, or all of its time when it has none, as that
+//     visit drew it), worked out here.
 // The stretch runs from the first hour anything happens to the last, and every case in these flows closes inside it, so the
 // law holds with nothing cut off at either end, and the only gap left is the engine keeping hours to the millionth: each case
 // can be out by a millionth of an hour, so the sums by the number of cases times that. The people are also never more busy
@@ -15,6 +16,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow, Hours } from '../src/kit/process/engine/flow.ts';
 import { type SimResult, simulate } from '../src/kit/process/engine/simulate.ts';
+import { visited } from '../src/kit/process/engine/timeRange.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { personOf, pilotsRaw, stepOf } from './support/simPilots.ts';
@@ -22,6 +24,8 @@ import { personOf, pilotsRaw, stepOf } from './support/simPilots.ts';
 const c = checks();
 const RUNS = 100;
 const MILLIONTH = 1e-6;
+// a made case, which has no time of its own for any step
+const NO_OWN = { id: 'made', name: 'Made', values: {}, choices: {}, takes: {}, cards: [] };
 
 /** The area under a count that rises by one at each hour of `ins` and falls by one at each of `outs`: the hours spent in
  *  all, from a sweep over the hours in order, and the most there were at once. */
@@ -68,14 +72,20 @@ function checkRun(flow: Flow, r: SimResult, run: number) {
     const { doneAt = [] } = q;
     const busy = area(q.begunAt, doneAt);
     assert.ok(busy.most <= q.people, `run ${run}: ${busy.most} of ${q.person}'s ${q.people} people busy at once`);
-    // the work the flow gives each step of theirs a case went through; a step of no work doesn't wait for them
-    const work = r.cases.flatMap(k =>
-      k.path.flatMap(id => {
+    // the work the flow gives each visit to a step of theirs a case went through, as the visit drew it; a step of no work
+    // doesn't wait for them
+    const work = r.cases.flatMap(k => {
+      const visits = new Map<string, number>();
+      return k.path.flatMap(id => {
+        const visit = (visits.get(id) ?? 0) + 1;
+        visits.set(id, visit);
         const step = flow.steps.find(s => s.id === id);
-        const hours = step?.by === q.person ? (step.work ?? step.takes) : 0;
+        if (step?.by !== q.person) return [];
+        const now = visited(step, NO_OWN, visit, { run, n: k.n });
+        const hours = now.work ?? now.takes;
         return hours > 0 ? [hours] : [];
-      }),
-    );
+      });
+    });
     assert.equal(work.length, doneAt.length, `run ${run}: a busy stretch for each visit to a step of ${q.person}`);
     little(`run ${run}, ${q.person} busy`, span, busy.sum, work.length, work.reduce(add, 0));
   }

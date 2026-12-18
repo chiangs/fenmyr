@@ -23,10 +23,10 @@ await c.check('a line for each person whose queue grows, from the middle run, in
     ['Legal', 'Governance board'],
   );
   assert.equal(lines[0]?.values.length, 27, 'weeks 0 to 26');
-  assert.deepEqual(lines[0]?.values.slice(0, 6), [0, 1, 4, 2, 4, 5]);
+  assert.deepEqual(lines[0]?.values.slice(0, 6), [0, 3, 4, 2, 1, 1]);
   assert.deepEqual(
     lines.map(l => l.values.at(-1)),
-    [14, 17],
+    [4, 16],
   );
   assert.equal(new Set(lines.map(l => l.colour)).size, lines.length, 'each in a colour of its own');
   assert.equal(
@@ -104,7 +104,7 @@ await c.check(
 await c.check('a week is read as each line’s number', () => {
   const lines = linesOf(pilotsDone());
   assert.equal(reading(lines, 0), 'Week 0: Legal 0, Governance board 0');
-  assert.equal(reading(lines, 26), 'Week 26: Legal 14, Governance board 17');
+  assert.equal(reading(lines, 26), 'Week 26: Legal 4, Governance board 16');
 });
 
 const expenseDone = () => need(doneAll(readFlow(busyExpense())));
@@ -118,10 +118,7 @@ await c.check(
   () => {
     assert.deepEqual(
       ruleRows(expenseDone()).map(r => r.words),
-      [
-        'Over £1,000 is paid only after finance approves: broken in 1 of 47 cases',
-        'Every rejection tells Sam why: broken in 15 of 47 cases',
-      ],
+      ['Every rejection tells Sam why: broken in 14 of 49 cases'],
     );
     const stops = readFlow(
       sim({
@@ -142,16 +139,16 @@ await c.check('Show one opens a made case: what it was, where it went and when, 
   const row = ruleRows(done)[0];
   assert.ok(row);
   const shown = shownCase(done.flow, middleOf(done), row.first);
-  assert.equal(shown.title, 'Case 28, started in week 6');
-  assert.equal(shown.facts, 'Amount £1,001, Purpose Taxi and hotel, Receipt yes');
+  assert.equal(shown.title, 'Case 2, started in week 1');
+  assert.equal(shown.facts, 'Amount £1,000, Purpose Laptop stand, Receipt yes');
+  // each step takes the time this case drew for it, so the manager's usual day took 13.5 hours here
   assert.deepEqual(
     shown.steps.map(s => [s.text, s.when, s.broke]),
     [
-      ['Submit expense, Sam', 'after 8.3 weeks', false],
-      ['Manager approves, Priya', 'after 8.3 weeks', false],
-      ['Pay, Jo', 'after 8.4 weeks', false],
-      ['Reached Paid', 'after 8.7 weeks', false],
-      ['Broke the rule: Over £1,000 is paid only after finance approves', 'after 8.7 weeks', true],
+      ['Submit expense, Sam', 'after 18 hours', false],
+      ['Manager approves, Priya', 'after 18.1 hours', false],
+      ['Reached Rejected', 'after 31.6 hours', false],
+      ['Broke the rule: Every rejection tells Sam why', 'after 31.6 hours', true],
     ],
   );
   const stops = readFlow(

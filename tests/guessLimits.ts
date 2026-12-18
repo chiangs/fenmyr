@@ -23,14 +23,23 @@ const must = <T>(x: T | undefined | null): T => {
   return x;
 };
 
-// a request that Ana checks in 8 hours and accepts or refuses half the time each, every number said by a card but what she
-// can take on
+// a request that Ana checks in 8 hours, every time, and accepts or refuses half the time each, every number said by a card but
+// what she can take on
 const requests = (more: Raw = {}): Flow =>
   readFlow({
     v: 1,
     name: 'Requests',
     people: [{ id: 'ana', name: 'Ana' }],
-    steps: [{ id: 'check', name: 'Check', by: 'ana', takes: 8, takesSaid: { cards: ['t'] } }],
+    steps: [
+      {
+        id: 'check',
+        name: 'Check',
+        by: 'ana',
+        takes: 8,
+        takesSaid: { cards: ['t'] },
+        takesRange: { from: 8, to: 8, cards: ['t'] },
+      },
+    ],
     ends: [
       { id: 'yes', name: 'Yes' },
       { id: 'no', name: 'No' },
@@ -86,16 +95,17 @@ await c.check(
       'a system, and a step that takes no time, leave nothing waiting',
     );
     const counted = assumedOf(pilots(noLimits));
-    assert.strictEqual(counted.top, '8 of these 17 are guesses. The results are only as good as they are.');
+    // six of the guesses are how far each step that takes time varies
+    assert.strictEqual(counted.top, '14 of these 23 are guesses. The results are only as good as they are.');
     assert.strictEqual(counted.nolimit, 'No limit: Idea owner', 'who is off it is listed at the end, as before');
     assert.strictEqual(
       guessLine(requests()),
-      'This rests on 1 guess of 5 numbers: what Ana can take on (no limit). A different number could change it.',
+      'This rests on 1 guess of 6 numbers: what Ana can take on (no limit). A different number could change it.',
     );
     const given = requests({ people: [{ id: 'ana', name: 'Ana', handles: { cases: 5, per: 'week', cards: ['h'] } }] });
     assert.strictEqual(
       guessLine(given),
-      'None of the 5 numbers this rests on is a guess.',
+      'None of the 6 numbers this rests on is a guess.',
       'a limit a card gives is none',
     );
   },

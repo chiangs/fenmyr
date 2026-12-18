@@ -49,7 +49,7 @@ await c.check('each busy period is a row of Assumptions after the volume, and on
   assert.equal(rows[1]?.where, 'No card says how many come in then');
   assert.match(
     must(guessLine(said)),
-    /^This rests on 4 guesses of 19 numbers, such as how many ideas come in during week 20 \(0 a week\)\./,
+    /^This rests on 10 guesses of 25 numbers, such as how many ideas come in during week 20 \(0 a week\)\./,
   );
 });
 

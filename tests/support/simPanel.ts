@@ -30,7 +30,9 @@ export const run = (flow: Raw, controls: Record<string, unknown>) =>
 export function panelOf(w: Awaited<ReturnType<typeof simWorld>>) {
   const { page, frame, text, until, assumes, tweaksOf } = w;
   const rows = assumes.locator('ul[aria-label="Numbers"] > li');
-  const row = (label: string) => rows.filter({ hasText: new RegExp(`^${label}`) });
+  // a step's row for how far its time varies starts with the step's name too, and has no box, so it is never the one meant
+  const row = (label: string) =>
+    rows.filter({ hasText: new RegExp(`^${label}`) }).filter({ hasNotText: '8 in 10 visits take' });
   const rowText = (label: string) => text(row(label));
   return {
     row,

@@ -23,3 +23,7 @@ const TWO_53 = 2 ** 53;
 /** The luck of `what` for case number `kase` of run number `run`, from 0 up to but not including 1. A `what` is made of
  *  letters, digits, - and _ with `:` between its parts, so no two questions are one text. */
 export const draw = (run: number, kase: number, what: string): number => hash(`${run}|${kase}|${what}`) / TWO_53;
+
+/** Whose luck a made case has: the run it is in and its number in that run. A case with none, such as one the flow gives, is
+ *  run as it is written. */
+export type Luck = { run: number; n: number };

@@ -1,7 +1,7 @@
 // How often each choice at a step is made, as a simulation draws it: the share a person said, and what sharesAt makes of the
 // choices nobody gave one to (what is left for the only one, an equal part for each of several, nothing for an optional path),
-// what parseFlow refuses of a step's shares, and the list of every number a simulation of a flow uses, step times among them,
-// with whether each was said or guessed. No app runs.
+// what parseFlow refuses of a step's shares, and the list of every number a simulation of a flow uses, step times and how far
+// they vary among them, with whether each was said or guessed. No app runs.
 import assert from 'node:assert';
 import { type Assumption, assumptions } from '../src/kit/process/engine/assumptions.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
@@ -142,13 +142,25 @@ await c.check('shares are allowed to be out by a hundredth, and a way on with no
   assert.equal(parseFlow(withFree).kind, 'ok', 'the way on with no choice takes the other 0.8');
 });
 
-// a flow with a volume, the amount read by a condition, a person for each step and each step's time given by a card or the
-// request
+// a flow with a volume, the amount read by a condition, a person for each step and each step's time and how far it varies
+// given by a card or the request
 const full = (): Raw => {
   let flow: Raw = sim({ volume: { perWeek: 4, weeks: 10, cards: ['intake'] } });
-  flow = edit(flow, 'steps', 'check', { takesSaid: { cards: ['check-time'] } });
-  flow = edit(flow, 'steps', 'review', { takesSaid: { cards: ['review-time'] } });
-  flow = edit(flow, 'steps', 'sign', { takesSaid: { cards: [], source: 'request' } });
+  const range = (from: number, to: number, cards: string[]) => ({
+    from,
+    to,
+    cards,
+    ...(cards.length ? {} : { source: 'request' }),
+  });
+  flow = edit(flow, 'steps', 'check', {
+    takesSaid: { cards: ['check-time'] },
+    takesRange: range(3, 6, ['check-time']),
+  });
+  flow = edit(flow, 'steps', 'review', {
+    takesSaid: { cards: ['review-time'] },
+    takesRange: range(4, 16, ['review-time']),
+  });
+  flow = edit(flow, 'steps', 'sign', { takesSaid: { cards: [], source: 'request' }, takesRange: range(1, 4, []) });
   flow = edit(flow, 'fields', 'amount', { mix: { from: 20, to: 9000, cards: ['spend'] } });
   flow = edit(flow, 'moves', 'review-done', { share: said(0.5) });
   flow = edit(flow, 'moves', 'review-refused', { share: said(0.2) });
@@ -169,14 +181,17 @@ await c.check(
     assert.deepEqual(kinds(list), [
       ['volume', '', '', '', false],
       ['takes', 'check', '', '', false],
+      ['spread', 'check', '', '', false],
       ['handles', 'clerk', '', '', false],
       ['takes', 'review', '', '', false],
+      ['spread', 'review', '', '', false],
       ['field', 'amount', '', '', false],
       ['choice', 'review', 'Pass', 'cards', false],
       ['choice', 'review', 'Refuse', 'cards', false],
       ['choice', 'review', 'Send back', 'rest', false],
       ['handles', 'lead', '', '', false],
       ['takes', 'sign', '', '', false],
+      ['spread', 'sign', '', '', false],
       ['choice', 'sign', 'Sign', 'cards', false],
       ['choice', 'sign', 'Hold', 'cards', false],
       ['meets', 'boss', '', '', false],
@@ -193,18 +208,23 @@ await c.check(
       'a step time a card gave names that card',
     );
     assert.deepEqual(
-      list[9],
+      list[2],
+      { kind: 'spread', id: 'check', value: { from: 3, to: 6 }, given: true, cards: ['check-time'], guess: false },
+      'how far it varies, from the card that said it',
+    );
+    assert.deepEqual(
+      list[11],
       { kind: 'takes', id: 'sign', value: 2, cards: [], source: 'request', guess: false },
       'and one the request gave says so',
     );
-    assert.deepEqual(list[4], {
+    assert.deepEqual(list[6], {
       kind: 'field',
       id: 'amount',
       value: { from: 20, to: 9000, cards: ['spend'] },
       cards: ['spend'],
       guess: false,
     });
-    assert.deepEqual(list[7], {
+    assert.deepEqual(list[9], {
       kind: 'choice',
       id: 'review',
       choice: 'Send back',
@@ -225,14 +245,17 @@ await c.check(
     assert.deepEqual(kinds(list), [
       ['volume', '', '', '', true],
       ['takes', 'check', '', '', true],
+      ['spread', 'check', '', '', true],
       ['nolimit', 'clerk', '', '', true],
       ['takes', 'review', '', '', true],
+      ['spread', 'review', '', '', true],
       ['field', 'amount', '', '', true],
       ['choice', 'review', 'Pass', 'even', true],
       ['choice', 'review', 'Refuse', 'even', true],
       ['choice', 'review', 'Send back', 'even', true],
       ['nolimit', 'lead', '', '', true],
       ['takes', 'sign', '', '', true],
+      ['spread', 'sign', '', '', true],
       ['choice', 'sign', 'Sign', 'even', true],
       ['choice', 'sign', 'Hold', 'even', true],
       ['nolimit', 'boss', '', '', false],
@@ -243,12 +266,12 @@ await c.check(
       'a step time nobody gave',
     );
     assert.deepEqual(
-      list[4],
+      list[6],
       { kind: 'field', id: 'amount', value: null, cards: [], guess: true },
       'from the example cases',
     );
     assert.deepEqual(
-      list[2],
+      list[3],
       { kind: 'nolimit', id: 'clerk', value: null, steps: ['check'], cards: [], guess: true },
       'every case is checked, so the clerk is on the main path',
     );
@@ -276,14 +299,17 @@ await c.check('with half said, the guesses are the numbers no card said and the 
   assert.deepEqual(kinds(assumptions(read(flow))), [
     ['volume', '', '', '', false],
     ['takes', 'check', '', '', true],
+    ['spread', 'check', '', '', true],
     ['handles', 'clerk', '', '', false],
     ['takes', 'review', '', '', false],
+    ['spread', 'review', '', '', true],
     ['field', 'amount', '', '', true],
     ['choice', 'review', 'Pass', 'cards', false],
     ['choice', 'review', 'Refuse', 'guess', true],
     ['choice', 'review', 'Send back', 'rest', false],
     ['handles', 'lead', '', '', true],
     ['takes', 'sign', '', '', true],
+    ['spread', 'sign', '', '', true],
     ['choice', 'sign', 'Sign', 'even', true],
     ['choice', 'sign', 'Hold', 'even', true],
     ['nolimit', 'boss', '', '', false],

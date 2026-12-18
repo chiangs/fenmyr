@@ -123,10 +123,14 @@ export const lengthText = (h: number): string => {
   return figure(h) === '1' ? '1 hour' : `${figure(h)} hours`;
 };
 
-// two times as a range, with the unit said once when both are in it: "14 to 21 days", "20 to 30 hours"
-const range = (from: number, to: number): string => {
-  if (from >= 48) return `${figure(from / 24)} to ${figure(to / 24)} days`;
-  return to < 48 ? `${figure(from)} to ${figure(to)} hours` : `${lengthText(from)} to ${lengthText(to)}`;
+/** Two times as a range, with the unit said once when both are in it: "14 to 21 days", "20 to 30 hours". Given `middle`, both
+ *  are in the unit it reads in, as Simulate says how far a step's time varies: "1.1 to 3.7 days" and not "26.2 hours to 3.7
+ *  days". */
+export const lengthRange = (from: number, to: number, middle?: number): string => {
+  if ((middle ?? from) >= 48) return `${figure(from / 24)} to ${figure(to / 24)} days`;
+  return middle !== undefined || to < 48
+    ? `${figure(from)} to ${figure(to)} hours`
+    : `${lengthText(from)} to ${lengthText(to)}`;
 };
 
 /** The person's own line in the chat, which the question that has Myra answer it starts with. */
@@ -160,7 +164,7 @@ const ranText = (s: GapStep, known: ReadonlySet<string>): string => {
  *  out of what she is told. */
 export function gapQuestion(gap: TimeGap, known: ReadonlySet<string>): { shown: string; sent: string } {
   const { target, actual, slowest } = gap,
-    said = actual.from === actual.to ? lengthText(actual.to) : range(actual.from, actual.to),
+    said = actual.from === actual.to ? lengthText(actual.to) : lengthRange(actual.from, actual.to),
     missing =
       gap.gap.least === 0
         ? `up to ${lengthText(gap.gap.most)}`

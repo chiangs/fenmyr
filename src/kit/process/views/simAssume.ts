@@ -17,7 +17,7 @@ import { personName, stepName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
 import { namesOf } from './simDone.ts';
 import { fromWords } from './simFrom.ts';
-import { timeText } from './simTime.ts';
+import { spanText, timeText } from './simTime.ts';
 
 // What Simulate assumes, in words: each number the runs are made from, its value, where it came from (the card by the name the
 // board gives it when Fenmyr has said, or else that a card said it, never a made-up name) and, for a number nobody said, why
@@ -65,6 +65,8 @@ function guessWhy(a: Assumption): string {
       return 'No card says how many come in then';
     case 'takes':
       return 'No card says how long it takes';
+    case 'spread':
+      return a.given ? 'No card says how much it varies' : 'No card says how much it varies, so it varies a little';
     case 'work':
       return a.whole
         ? 'No card says how much of it is work, so someone is busy for all of it'
@@ -113,6 +115,8 @@ function wasWords(a: Assumption | undefined): string {
     case 'takes':
     case 'work':
       return timeText(a.value);
+    case 'spread':
+      return spanText(a.value.from, a.value.to);
     case 'field':
       return 'the example cases';
     case 'choice':
@@ -157,6 +161,8 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       const name = stepName(flow, a.id);
       return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
     }
+    case 'spread':
+      return row(stepName(flow, a.id), `8 in 10 visits take ${spanText(a.value.from, a.value.to)}`);
     case 'work': {
       const name = stepName(flow, a.id);
       const value = a.value === 0 ? 'no work' : `${timeText(a.value)} of work`;
@@ -262,6 +268,8 @@ function guessOf(flow: Flow, a: Assumption): string {
       return `how many ${many} come in during ${busyWeeks(a.value)} (${a.value.perWeek} a week)`;
     case 'takes':
       return `how long ${stepName(flow, a.id)} takes (${timeText(a.value)})`;
+    case 'spread':
+      return `how much ${stepName(flow, a.id)} varies (${spanText(a.value.from, a.value.to)})`;
     case 'work':
       return `how much of ${stepName(flow, a.id)} is work (${timeText(a.value)})`;
     case 'field':

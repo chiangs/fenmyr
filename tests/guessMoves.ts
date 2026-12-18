@@ -1,9 +1,10 @@
 // Which guesses a Simulate result depends on, with no app. Each guess is tried lower and higher on the same cases: a share at half
 // and one and a half times kept within 0 and 1, a number of cases and a step's time at half and double, and what changes is only
-// that number. A guess matters when either way moves the queue the headline is about or the typical time by more than a fifth:
-// on the pilots flow the assessment's share does, and so does triage's, while a split that changes nothing is not marked. They are put in the order of
-// how far they move the result, said in words as the line beside the headline and in the list, sent to Fenmyr as facts (the
-// most 12, and how many were left out) only from inside its preview, and tried a few runs at a time to the same answer as all at once.
+// that number. The pilots flow's steps each take one time on every visit here, so how far they vary (tests/guessSpread.ts) is no
+// guess. A guess matters when either way moves the queue the headline is about or the typical time by more than a fifth: on the
+// pilots flow the assessment's share does, and so does triage's, while a split that changes nothing is not marked. They are put in
+// the order of how far they move the result, said in words as the line beside the headline and in the list, sent to Fenmyr as
+// facts (the most 12, and how many were left out) only from inside its preview, and tried a few runs at a time to the same answer.
 import assert from 'node:assert';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
@@ -26,9 +27,10 @@ import { readGuesses } from '../src/shared/guessAsk.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { type Raw, sim } from './support/simFlow.ts';
-import { part, personOf, pilots, pilotsDone } from './support/simPilots.ts';
+import { fixedTimes, part, personOf, pilots, pilotsDone } from './support/simPilots.ts';
 
-const flow = pilots();
+const flow = pilots(fixedTimes);
+const fixed = (edit: (raw: Raw) => void) => pilots(raw => edit(fixedTimes(raw)));
 const asGiven = structuredClone(flow);
 const must = <T>(x: T | undefined | null): T => {
   if (x === undefined || x === null) assert.fail('nothing worked out');
@@ -39,24 +41,23 @@ const guess = (f: Flow, key: string) => must(guessesOf(f).find(t => t.key === ke
 const percent = (shift: number) => Math.round(shift * 100);
 
 // a request that is accepted or refused by one person, with the split a guess and how long the check takes said by a card
-const requests = (more: Raw = {}): Flow =>
-  readFlow({
-    v: 1,
-    name: 'Requests',
-    people: [{ id: 'ana', name: 'Ana' }],
-    steps: [{ id: 'check', name: 'Check', by: 'ana', takes: 2, takesSaid: { cards: ['t'] } }],
-    ends: [
-      { id: 'yes', name: 'Yes' },
-      { id: 'no', name: 'No' },
-    ],
-    moves: [
-      { id: 'm1', from: 'check', to: 'yes', choice: 'Accept' },
-      { id: 'm2', from: 'check', to: 'no', choice: 'Reject' },
-    ],
-    cases: [{ id: 'k', name: 'K' }],
-    volume: { perWeek: 3, weeks: 10, one: 'request', many: 'requests', cards: ['v'] },
-    ...more,
-  });
+const REQUESTS: Raw = {
+  v: 1,
+  name: 'Requests',
+  people: [{ id: 'ana', name: 'Ana' }],
+  steps: [{ id: 'check', name: 'Check', by: 'ana', takes: 2, takesSaid: { cards: ['t'] } }],
+  ends: [
+    { id: 'yes', name: 'Yes' },
+    { id: 'no', name: 'No' },
+  ],
+  moves: [
+    { id: 'm1', from: 'check', to: 'yes', choice: 'Accept' },
+    { id: 'm2', from: 'check', to: 'no', choice: 'Reject' },
+  ],
+  cases: [{ id: 'k', name: 'K' }],
+  volume: { perWeek: 3, weeks: 10, one: 'request', many: 'requests', cards: ['v'] },
+};
+const requests = (more: Raw = {}): Flow => readFlow(fixedTimes({ ...structuredClone(REQUESTS), ...more }));
 
 const c = checks();
 
@@ -96,7 +97,7 @@ await c.check('the number is all that changes, so the cases are the same ones', 
 await c.check('a share is kept within 0 and 1, and a way that changes nothing is left out', () => {
   const at = (of: number) =>
     guessesOf(
-      pilots(raw => {
+      fixed(raw => {
         const moves = raw.moves;
         if (!Array.isArray(moves)) throw new Error('no moves');
         const m = moves.find(x => x.id === 'assess-decline');
@@ -110,7 +111,7 @@ await c.check('a share is kept within 0 and 1, and a way that changes nothing is
 });
 
 await c.check('a number of cases is tried at half and double, and a flow that can’t take a way leaves it out', () => {
-  const many = pilots(raw => {
+  const many = fixed(raw => {
     Object.assign(part(raw, 'volume'), { cards: [] });
     personOf(raw, 'legal').handles = { cases: 3, per: 'week', cards: [] };
     personOf(raw, 'board').meets = { everyWeeks: 4, upTo: 10, cards: [] };
@@ -140,7 +141,7 @@ await c.check('a guess about how a field varies has nothing to try, and is still
   for (const t of fields) assert.deepStrictEqual([t.lower, t.higher], [undefined, undefined]);
 });
 
-const done = pilotsDone();
+const done = pilotsDone(fixedTimes);
 const guessed = must(guessAll(done));
 const keys = guessed.effects.map(e => e.key);
 const effect = (key: string) => must(guessed.effects.find(e => e.key === key));
@@ -204,7 +205,7 @@ await c.check(
       if (!Array.isArray(moves)) throw new Error('no moves');
       moves.find(m => m.id === 'assess-decline').share = { of: 0.5, cards: [] };
     };
-    const asked = pilots(half);
+    const asked = fixed(half);
     const got = must(guessAll(must(doneAll(asked))));
     assert.deepStrictEqual(
       got.effects.map(e => [e.key, e.matters]),
@@ -281,7 +282,7 @@ await c.check('the line beside the headline names the one that moves it most, an
 
 // the words for each kind of guess and each thing a way of trying one can do, from looks put together
 await c.check('every kind of guess says what it is of, and each kind of result says where the queue went', () => {
-  const many = pilots(raw => {
+  const many = fixed(raw => {
     Object.assign(part(raw, 'volume'), { cards: [] });
     personOf(raw, 'legal').handles = { cases: 3, per: 'week', cards: [] };
     personOf(raw, 'board').meets = { everyWeeks: 4, upTo: 10, cards: [] };
@@ -342,7 +343,7 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
     more: 0,
   });
   assert.strictEqual(readGuesses(facts).kind, 'ok', 'which Fenmyr reads');
-  const system = pilots(raw => {
+  const system = fixed(raw => {
     const people = raw.people;
     if (!Array.isArray(people)) throw new Error('no people');
     for (const p of people) if (p.id === 'assessors') p.system = true;
@@ -352,8 +353,7 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
     asked.guesses.every(g => g.kind !== 'share' || (g.step === 'Assess the pilot') === (g.who === undefined)),
     'a system is nobody to ask',
   );
-  // 8 steps of two choices nobody gave a number, each taking a time nobody gave, are 24 guesses, and no limit for Ana, who
-  // does the first, is another
+  // 8 steps of two choices with no number, each with a time and a spread nobody gave, are 32 guesses, and Ana's no limit is another
   const steps = Array.from({ length: 8 }, (_, i) => ({ id: `s${i}`, name: `Step ${i}`, by: 'ana', takes: 1 }));
   const wide = readFlow({
     v: 1,
@@ -370,7 +370,7 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
   });
   const sent = must(guessFacts(wide, must(guessAll(must(doneAll(wide)))).effects));
   assert.strictEqual(sent.guesses.length, 12);
-  assert.strictEqual(sent.more, 13);
+  assert.strictEqual(sent.more, 21);
   assert.strictEqual(readGuesses(sent).kind, 'ok');
 });
 
