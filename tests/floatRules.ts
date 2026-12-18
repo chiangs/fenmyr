@@ -29,6 +29,7 @@ const IN_WELL: Record<string, string> = {
   'the stamp picker': '.stamp-pick',
   'the stamp wheel': '.wheel-stamps',
   'the pieces picker': '.piece-pick',
+  'the timer over her pill': '.timer-chip',
 };
 
 const file = path.join(import.meta.dirname, '..', 'web', 'style.css');

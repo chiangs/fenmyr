@@ -3251,6 +3251,12 @@ body.tint-panels .timer-chip { background: var(--panel) !important; } body.tint-
 .confetti { position: absolute; left: 50%; bottom: 40px; width: 9px; height: 9px; border-radius: 3px; background: var(--c); pointer-events: none; opacity: 0; z-index: 20; animation: confetti 1.7s cubic-bezier(.2, .7, .3, 1) forwards; }
 @keyframes confetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 110px)) rotate(var(--rot)); } }
 @media (prefers-reduced-motion: reduce) { .timer-chip { animation: none; } .myra.partying .m-pill, .myra.partying .goo-slot, .confetti { animation: none; } }
+/* In a raised look the timer rests in the window's well as the find bar under it does: the panel's fill, the well's shade with no
+   light, fully round, and its × a small raised circle, as a panel header's buttons are, concentric with the pill's end */
+@container style(--surface-kind: raised) {
+  .timer-chip { padding: 0 4px 0 12px; border-radius: var(--r-full); corner-shape: round; background: var(--raised-fill); box-shadow: var(--rest-shadow); }
+  .timer-chip button { width: 24px; height: 24px; border-radius: var(--r-full); corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+}
 
 /* the end of a timer: the pill glows red (work and focus) or green (a break) until you dismiss it, and the chip pulses through the last two minutes */
 .m-pill.glow-red { --m-glow: #e5484d; } .m-pill.glow-green { --m-glow: #3fae6a; }
