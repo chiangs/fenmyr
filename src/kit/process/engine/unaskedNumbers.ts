@@ -1,21 +1,23 @@
 import { hoursText } from './cond.ts';
 import { same } from './diff.ts';
 import type { Flow, Source } from './flow.ts';
-import { handlesWords, meetsWords, mixValues, percent, volumeText } from './numberWords.ts';
+import { handlesWords, meetsWords, mixValues, peopleText, percent, volumeText } from './numberWords.ts';
 import { hasFigure, hasRate, hasShare, hasTime, numbersIn, timesIn } from './requestNumbers.ts';
 import { personName, stepName } from './words.ts';
 
-// What a change build did to the numbers of a flow (flow.ts: the volume, a step's time, a field's mix, a move's share, a
-// person's handles and meets) that nothing asked for, so that a number nobody said is never passed off as said. Two things go
-// back to what the version before had, or off the file when it had none:
+// What a change build did to the numbers of a flow (flow.ts: the volume, a step's time and its work, a field's mix, a move's
+// share, a person's handles, meets and people) that nothing asked for, so that a number nobody said is never passed off as
+// said. Two things go back to what the version before had, or off the file when it had none:
 //   - a number that changed or went while every card that said it, before and after, is as it was, unless the request
 //     speaks of it: it names the person, the field or the step, or says the new figure, as a target is kept;
 //   - a number that came to be or changed and has no card, when the request doesn't say its figure: a number the builder
 //     made up. One the request does say is the person's own, and keeps its empty `cards` with `source: "request"`.
 // A number added with cards is the build's own, as an added part is, and a part that went takes its numbers with it. A step
 // always has a time, so one nobody gave is never taken off: it stays without `takesSaid`, which makes it a guess, and one
-// nobody gave that changed while no card said it, and the step's own cards are as they were, goes back. Pure, over the
-// parsed flows and the raw JSON of the file, which keeps the builder's own shape.
+// nobody gave that changed while no card said it, and the step's own cards are as they were, goes back. A step's work is
+// not needed, so one nobody gave comes off with who was said to give it, and a work of 0 too: a wait nobody said is a guess,
+// as the work that is left then is. Pure, over the parsed flows and the raw JSON of the file, which keeps the builder's own
+// shape.
 
 type Raw = Record<string, unknown>;
 type Said = { cards: string[]; source?: Source };
@@ -26,17 +28,17 @@ export type Found = { part: string; id: string; kind: 'changed' | 'removed' | 'm
 
 /** The keys of each part that hold a number, as flow.json has them. */
 export const NUMBER_KEYS: Record<string, string[]> = {
-  steps: ['takes', 'takesSaid'],
+  steps: ['takes', 'takesSaid', 'work', 'workSaid'],
   fields: ['mix'],
   moves: ['share'],
-  people: ['handles', 'meets'],
+  people: ['handles', 'meets', 'people'],
 };
 
-type Key = 'volume' | 'takes' | 'mix' | 'share' | 'handles' | 'meets';
+type Key = 'volume' | 'takes' | 'work' | 'mix' | 'share' | 'handles' | 'meets' | 'people';
 type Slot = { key: Key; id: string };
 // the number of a slot as one version has it: who said it, the figures it holds (`rate` is so many a day or a week, `hours` a
-// step's time, which `said` doesn't hold) and how it reads. `owners` are the cards a change of which could ask for it when no
-// card said it: a step's own, for its time.
+// step's time or its work, which `said` doesn't hold) and how it reads. `owners` are the cards a change of which could ask
+// for it when no card said it: a step's own, for its time and its work.
 type Read = {
   said: Said;
   plain: number[];
@@ -61,33 +63,40 @@ function withKey(o: Raw, key: string, value: unknown): Raw {
 // where a slot lives in flow.json, and the part it is of
 const LIST: Record<Exclude<Key, 'volume'>, 'steps' | 'fields' | 'moves' | 'people'> = {
   takes: 'steps',
+  work: 'steps',
   mix: 'fields',
   share: 'moves',
   handles: 'people',
   meets: 'people',
+  people: 'people',
 };
+
+// a step's time is the pair of its `takes` and its `takesSaid`, and its work the pair of its `work` and its `workSaid`
+const PAIRS: Partial<Record<Key, [string, string]>> = { takes: ['takes', 'takesSaid'], work: ['work', 'workSaid'] };
 
 const itemIn = (raw: unknown, slot: Slot): unknown =>
   slot.key === 'volume' ? raw : listIn(raw, LIST[slot.key]).find(x => idOf(x) === slot.id);
 
-// a step's time is the pair of its `takes` and its `takesSaid`
 const rawValue = (raw: unknown, slot: Slot): unknown => {
   const item = itemIn(raw, slot);
   if (!isRecord(item)) return undefined;
-  return slot.key === 'takes' ? { takes: item.takes, takesSaid: item.takesSaid } : item[slot.key];
+  const pair = PAIRS[slot.key];
+  return pair ? { [pair[0]]: item[pair[0]], [pair[1]]: item[pair[1]] } : item[slot.key];
 };
 
-// A step's time with nothing to go back to keeps its `takes`, which every step needs, and loses who was said to give it.
-function withTime(step: Raw, value: unknown): Raw {
-  const back = isRecord(value) ? value : { takes: step.takes };
-  return withKey(withKey(step, 'takes', back.takes), 'takesSaid', back.takesSaid);
+// A pair with nothing to go back to goes off the file, but for a step's time, which keeps its `takes` as every step needs one,
+// and loses who was said to give it.
+function withPair(step: Raw, [number, said]: [string, string], value: unknown): Raw {
+  const back = isRecord(value) ? value : number === 'takes' ? { takes: step.takes } : {};
+  return withKey(withKey(step, number, back[number]), said, back[said]);
 }
 
 function putRaw(flow: Raw, slot: Slot, value: unknown): Raw {
   if (slot.key === 'volume') return withKey(flow, 'volume', value);
   const { key } = slot;
   const list = LIST[key];
-  const put = (x: Raw) => (key === 'takes' ? withTime(x, value) : withKey(x, key, value));
+  const pair = PAIRS[key];
+  const put = (x: Raw) => (pair ? withPair(x, pair, value) : withKey(x, key, value));
   return {
     ...flow,
     [list]: listIn(flow, list).map(x => (idOf(x) === slot.id && isRecord(x) ? put(x) : x)),
@@ -132,6 +141,19 @@ function read(f: Flow, { key, id }: Slot): Read | undefined {
         }
       );
     }
+    case 'work': {
+      const step = f.steps.find(x => x.id === id);
+      if (step?.work === undefined) return undefined;
+      const work = step.work === 0 ? 'none' : hoursText(step.work);
+      return {
+        said: step.workSaid ?? { cards: [] },
+        plain: [],
+        hours: step.work,
+        shares: [],
+        words: `how much of ${step.name} is work, ${work}`,
+        owners: step.cards,
+      };
+    }
     case 'mix': {
       const field = f.fields.find(x => x.id === id);
       const mix = field?.mix;
@@ -171,6 +193,17 @@ function read(f: Flow, { key, id }: Slot): Read | undefined {
         }
       );
     }
+    case 'people': {
+      const p = f.people.find(x => x.id === id);
+      return (
+        p?.people && {
+          said: p.people,
+          plain: [p.people.count],
+          shares: [],
+          words: `how many people ${personName(f, id)} has, ${peopleText(p.people.count)}`,
+        }
+      );
+    }
     default: {
       const unhandled: never = key;
       return unhandled;
@@ -184,10 +217,11 @@ function slotsOf(...flows: Flow[]): Slot[] {
   const add = (key: Exclude<Key, 'volume'>, ids: string[]) => {
     for (const id of ids) if (!slots.some(s => s.key === key && s.id === id)) slots.push({ key, id });
   };
-  add(
-    'takes',
-    flows.flatMap(f => f.steps.map(x => x.id)),
-  );
+  for (const key of ['takes', 'work'] as const)
+    add(
+      key,
+      flows.flatMap(f => f.steps.map(x => x.id)),
+    );
   add(
     'mix',
     flows.flatMap(f => f.fields.map(x => x.id)),
@@ -196,7 +230,7 @@ function slotsOf(...flows: Flow[]): Slot[] {
     'share',
     flows.flatMap(f => f.moves.map(x => x.id)),
   );
-  for (const key of ['handles', 'meets'] as const)
+  for (const key of ['handles', 'meets', 'people'] as const)
     add(
       key,
       flows.flatMap(f => f.people.map(x => x.id)),
@@ -206,14 +240,17 @@ function slotsOf(...flows: Flow[]): Slot[] {
 
 const hasItem = (f: Flow, { key, id }: Slot): boolean =>
   key === 'volume' ||
-  (key === 'takes' && f.steps.some(x => x.id === id)) ||
+  ((key === 'takes' || key === 'work') && f.steps.some(x => x.id === id)) ||
   (key === 'mix' && f.fields.some(x => x.id === id)) ||
   (key === 'share' && f.moves.some(x => x.id === id)) ||
-  ((key === 'handles' || key === 'meets') && f.people.some(x => x.id === id));
+  ((key === 'handles' || key === 'meets' || key === 'people') && f.people.some(x => x.id === id));
 
 /** What the request says of how many cases come in, in any words a person would use. */
 const VOLUME_WORDS =
   /\b(volume|per week|a week|each week|weekly|come in|comes in|coming in|arrive|arrives|how many)\b/i;
+
+/** What the request says of a step that keeps nobody busy, which is a work of 0. */
+const WAIT_WORDS = /\b(waits?|waiting|waited|no work|nobody works?)\b/i;
 
 export type Context = {
   request: string;
@@ -256,8 +293,12 @@ export function numbersUnasked(
     const said = [...(had?.said.cards ?? []), ...(has?.said.cards ?? [])];
     const cards = said.length > 0 ? said : [...(had?.owners ?? []), ...(has?.owners ?? [])];
     const part = slot.key === 'volume' ? undefined : LIST[slot.key];
-    const spoken =
+    // a work of 0 is said as a wait, of the step the request names
+    const says =
       asksFor(has, asked) ||
+      (slot.key === 'work' && has?.hours === 0 && WAIT_WORDS.test(c.request) && c.named('steps', slot.id));
+    const spoken =
+      says ||
       (slot.key === 'volume'
         ? VOLUME_WORDS.test(c.request) ||
           [was?.volume, now.volume].some(v =>
@@ -267,7 +308,7 @@ export function numbersUnasked(
     // went, or changed, with no card that said it any different: nobody asked
     const unmoved = had !== undefined && cards.length > 0 && cards.every(card => !c.moved.has(card)) && !spoken;
     // came to be or changed with no card and no word of the request behind it
-    const madeUp = has !== undefined && has.said.cards.length === 0 && !asksFor(has, asked);
+    const madeUp = has !== undefined && has.said.cards.length === 0 && !says;
     if (!unmoved && !madeUp) continue;
     // a step's time nobody gave keeps the build's figure, as a guess, unless nothing asked it to change
     const kept = slot.key === 'takes' && !unmoved;

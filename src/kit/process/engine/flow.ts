@@ -65,8 +65,8 @@
 //   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
 //   wait for a meeting every `everyWeeks` weeks and the role takes `upTo` of them at it. `people` is how many people the
 //   role has (`count`, a whole number above 0: "Legal is two people" is `{"count": 2}`), each working on one case at a time.
-//   A person has one of the three or none, never two, and with none has no limit. "Takes a day" is a step's `takes`, how
-//   long it waits, and never one of these limits.
+//   A person has one of the three or none, never two, and with none has no limit. "Takes a day" is a step's `takes`, with
+//   no `work`, and never one of these limits.
 //   No limit is a guess too when the person does a step on the main path that takes time (mainPath.ts: the steps at least
 //   half of a run's cases start), since nobody said that nothing waits for them there, and the views ask how many they can
 //   take a week or how many people do it. A system, and someone only off the main path, has no limit and no guess. Leave
