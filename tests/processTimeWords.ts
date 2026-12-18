@@ -127,6 +127,7 @@ await c.check('the table has the same facts, a row for each visit in the order t
       starts: '1 day 4 h',
       finishes: '2 days 4 h',
       took: '1 day',
+      work: 'Not said',
     },
     {
       name: 'Create account',
@@ -135,6 +136,7 @@ await c.check('the table has the same facts, a row for each visit in the order t
       starts: '2 days 4 h',
       finishes: '3 days 4 h',
       took: '1 day',
+      work: 'Not said',
     },
   ]);
 });
