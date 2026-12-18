@@ -38,7 +38,11 @@ export type GitStatus =
     };
 // ok is false when a sign-in needs renewing
 export type GhAccount = { host: string; login: string; active: boolean; ok: boolean };
-export type GhState = { kind: 'missing' } | { kind: 'ready'; accounts: GhAccount[] };
+// old: a gh too old for Fenmyr, the one found at `path`, with the version it is and the version Fenmyr needs
+export type GhState =
+  | { kind: 'missing' }
+  | { kind: 'old'; version: string; needs: string; path: string }
+  | { kind: 'ready'; accounts: GhAccount[] };
 export type PackageManager = 'pacman' | 'apt' | 'dnf' | 'zypper' | 'brew';
 export type GitIdentity = { name: string; email: string };
 // ghForGit: git pushes to GitHub with gh's sign-in

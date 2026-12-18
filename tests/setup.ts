@@ -1,4 +1,5 @@
-// Settings → Connections → Git and GitHub, with real git and a stand-in gh that signs in once the test approves it.
+// Settings → Connections → Git and GitHub, with real git and a stand-in gh that signs in once the test approves it. The
+// gh starts too old for Fenmyr, then is brought up to date.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,6 +15,13 @@ const signedIn = '{"hosts":{"github.com":[{"state":"success","active":true,"host
 fs.writeFileSync(
   path.join(bin, 'gh'),
   `#!/bin/sh
+if [ -f ${work}/old ]; then
+  case "$*" in
+    "--version") echo "gh version 2.45.0 (2024-03-04)" ;;
+    *) echo "unknown flag: --json" >&2; exit 1 ;;
+  esac
+  exit
+fi
 case "$*" in
   "auth status --json hosts") if [ -f ${work}/in ]; then echo '${signedIn}'; else echo '{"hosts":{}}'; fi ;;
   "auth login"*)
@@ -26,6 +34,7 @@ esac
 `,
   { mode: 0o755 },
 );
+fs.writeFileSync(path.join(work, 'old'), '');
 
 const l = await launch({ env: { PATH: `${bin}:${process.env.PATH ?? ''}`, GIT_CONFIG_NOSYSTEM: '1' } });
 const opened: string[] = [];
@@ -57,6 +66,15 @@ try {
   );
   await page.locator('button:visible', { hasText: 'Set up git and GitHub' }).first().click();
   await until(/Your name and email/, 'the steps show');
+  const old = await text();
+  assert.match(old, /This gh is version 2\.45\.0\. Fenmyr needs 2\.81\.0 or later\./, 'an old gh says its version');
+  assert.ok(old.includes(`It’s at ${path.join(bin, 'gh')}.`), 'and which gh it is');
+  assert.match(old, /upgrade|update|-Syu|cli\.github\.com/, 'and how to update it');
+  assert.match(old, /Sign in to GitHub\s*Update gh first\./, 'the sign-in waits for it');
+  assert.doesNotMatch(old, /too old/, 'with no error');
+  fs.rmSync(path.join(work, 'old'));
+  await press('check');
+  await until(/GitHub’s gh tool\s*Installed\./, 'an updated gh is found');
   assert.match(await text(), /Git\s*Installed\./, 'git is found');
   assert.match(await text(), /GitHub’s gh tool\s*Installed\./, 'gh is found');
   assert.match(await text(), /start private/, 'it says new GitHub repos start private');
