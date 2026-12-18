@@ -37,7 +37,8 @@ const widgets = (): [string, HTMLElement, HTMLElement][] => {
 const show = (el: HTMLElement, btn: HTMLElement, min: boolean) => {
   el.classList.toggle('min', min);
   btn.textContent = min ? '+' : '–';
-  btn.title = min ? 'Open' : 'Minimise';
+  // the shared tooltip, as the Settings button beside it has, not the system's
+  btn.ariaLabel = btn.dataset.tip = min ? 'Open' : 'Minimise';
 };
 
 // on the way into or out of a prototype board: that kind of board's set

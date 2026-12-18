@@ -290,7 +290,10 @@ export const DERIVED: Record<string, string | [light: string, dark: string]> = {
     'oklch(from var(--board) calc(l - .152) calc(c * 2.3) h)',
     'oklch(from var(--board) calc(l - .15) calc(c * .75) h)',
   ],
-  '--sink-wash': ['transparent', 'color-mix(in oklab, var(--sink-lo) 24%, transparent)'],
+  '--sink-wash': [
+    'color-mix(in oklab, var(--sink-lo) 14%, transparent)',
+    'color-mix(in oklab, var(--sink-lo) 24%, transparent)',
+  ],
   '--sky': ['var(--card-sky)', 'color-mix(in oklab, var(--snow) 80%, var(--select))'],
   '--sky-deep': [
     'color-mix(in oklab, var(--ink-faint) 44%, var(--select))',

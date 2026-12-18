@@ -1340,7 +1340,7 @@ body {
   --sf-bg-4: color-mix(in oklab, var(--ink-faint) 44%, var(--select));
   --sink-hi: oklch(from var(--board) calc(l + .062) calc(sqrt(c) * .2) h);
   --sink-lo: oklch(from var(--board) calc(l - .152) calc(c * 2.3) h);
-  --sink-wash: transparent;
+  --sink-wash: color-mix(in oklab, var(--sink-lo) 14%, transparent);
   --sky: var(--card-sky);
   --sky-deep: color-mix(in oklab, var(--ink-faint) 44%, var(--select));
   --su-bg: color-mix(in oklab, var(--dot) 92%, var(--snow));
@@ -1903,7 +1903,8 @@ body.dark.theme-lantern.glass-panels {
   .sb-pop,
   .tilt-pop,
   .tag-pop,
-  .slash-menu {
+  .slash-menu,
+  .upbar {
     --raised-fill: var(--float-fill);
     --surface-2: var(--float-surface-2);
     --inset: var(--float-inset);

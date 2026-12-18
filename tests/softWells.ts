@@ -147,10 +147,13 @@ for (const [name, settings, id] of [
         assert.strictEqual(d.lane.bg[3], 0, 'no fill');
       },
     );
-    await c.check(`${name}: the chat's field is a well in the panel's colour, with no tint of the accent`, () => {
-      assert.strictEqual(hex(d.chat.bg), tokens.panel);
-      assert.strictEqual(insets(d.chat.shadow), WELL + 1);
-    });
+    await c.check(
+      `${name}: the chat's field is a well in the panel's colour, with no tint of the accent and no edge`,
+      () => {
+        assert.strictEqual(hex(d.chat.bg), tokens.panel);
+        assert.strictEqual(insets(d.chat.shadow), WELL, 'lit and shaded from inside, with no 1 px edge');
+      },
+    );
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
     await l.close();

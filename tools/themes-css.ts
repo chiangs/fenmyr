@@ -314,6 +314,8 @@ const FLOATING = [
   '.tilt-pop',
   '.tag-pop',
   '.slash-menu',
+  // the update bar and the clash bar: they open over the board's heading and the cards under it
+  '.upbar',
 ];
 const floatBlock = () => {
   const lines = [
