@@ -3801,7 +3801,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
     .set-input, .ob-field input, .tdlg input:not([type="checkbox"], [type="radio"], .tgl), .gs-form input, .vr-f input, .te-in, .ta-in,
     .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tp-in input, .sbc-top input[type="number"],
     .sbz-f input, .sb-due input
-  ):focus, body :is(.find-bar .fb-field, .tplpick .tp-search, .piece-pick .pk-search):focus-within { box-shadow: inset 0 0 0 2px var(--select), var(--inset-shadow); }
+  ):focus, body :is(.tplpick .tp-search, .piece-pick .pk-search):focus-within { box-shadow: inset 0 0 0 2px var(--select), var(--inset-shadow); }
 }
 body:is(.calm, .myra-calm) .m-pill.vitre::before { transition: none; }
 @media (prefers-reduced-motion: reduce) { .m-pill.vitre::before { transition: none; } }
