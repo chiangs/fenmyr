@@ -127,7 +127,7 @@ try {
       assert.strictEqual(await text(headline.first()), three.headline.text);
       assert.strictEqual(
         three.headline.text,
-        '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. It is the fastest of 3 changes tried. It saves 5 to 7.6 weeks in 8 in 10 runs.',
+        '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. “Low risk route” is the fastest of 3 changes tried. It saves 5 to 7.6 weeks in 8 in 10 runs.',
       );
       const edged = await cols.evaluateAll(all =>
         all.filter(li => li.className.includes('border-blue-600')).map(li => li.querySelector('h3')?.textContent),

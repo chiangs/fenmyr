@@ -194,7 +194,7 @@ await c.check(
       (views.find(v => v.name === name) ?? assert.fail(`no view ${name}`)).lines[0] ?? '';
     assert.match(
       head('pilots with three changes'),
-      /“Low risk route” removes it\. It is the fastest of 3 changes tried\. It saves [\d.]+ to [\d.]+ weeks in 8 in 10 runs\.$/,
+      /“Low risk route” removes it\. “Low risk route” is the fastest of 3 changes tried\. It saves [\d.]+ to [\d.]+ weeks in 8 in 10 runs\.$/,
     );
     assert.match(
       head('pilots against an earlier version'),

@@ -44,11 +44,13 @@ function savingText(saved: Spread, who = 'It'): string {
   return `In 8 in 10 runs the difference is between ${amount(low, unit)} longer and ${amount(high, unit)} shorter.`;
 }
 
-// that the best was picked from several changes: "It is the fastest of 3 changes tried."
-function ofSeveral(tried: number, apart: boolean): string {
+// that the best was picked from several changes: "It is the fastest of 3 changes tried.", or by its name when the
+// sentence before names another change or ends on the queue ("“Low risk route” removes it."), where "It" could be either
+function ofSeveral(name: string, before: string, tried: number, apart: boolean): string {
   if (tried < 2) return '';
   const changes = `${tried} changes tried${apart ? ' on their own' : ''}`;
-  return `It is the ${tried === 2 ? 'faster' : 'fastest'} of ${changes}.`;
+  const alone = before.startsWith(name) && before.split('“').length === 2 && !before.endsWith(' it.');
+  return `${alone ? 'It' : name} is the ${tried === 2 ? 'faster' : 'fastest'} of ${changes}.`;
 }
 
 export type Headline = { text: string; best?: string };
@@ -117,7 +119,7 @@ export function headlineOf(flow: Flow, nowTypical: Spread | undefined, judged: J
   const told = queue ? [] : times(one, shown.typical, nowTypical);
   // the changes that could only be made together, which the column of all of them lists
   const apart = judged.some(j => j.variant.kind === 'all' && j.variant.apart.length > 0);
-  const several = faster && shown.variant.kind === 'own' ? ofSeveral(pool.length, apart) : '';
+  const several = faster && shown.variant.kind === 'own' ? ofSeveral(name, first, pool.length, apart) : '';
   const saving = shown.saved ? savingText(shown.saved) : '';
   const last = [first, several, saving, ...told].filter(x => x !== '');
   return { text: [...before, ...last].join(' '), ...(best ? { best: best.variant.id } : {}) };

@@ -112,7 +112,7 @@ await c.check(
     assert.equal(together.figures.reach, '100 of 156 ideas end at Pilot approved, 10 more than now');
     assert.equal(
       all.headline.text,
-      '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. It is the fastest of 3 changes tried. It saves 5 to 7.6 weeks in 8 in 10 runs.',
+      '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. “Low risk route” is the fastest of 3 changes tried. It saves 5 to 7.6 weeks in 8 in 10 runs.',
     );
   },
 );

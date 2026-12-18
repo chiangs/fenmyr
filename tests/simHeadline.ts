@@ -91,11 +91,11 @@ await c.check('a change that moves a queue is named, with where to, before the b
   const gone = judged('Route', 'own', 'faster', { kind: 'gone', from: ['lead'] }, 40);
   assert.equal(
     say(moved, gone).text,
-    '“Legal” moves the queue to Boss. “Route” removes it. It is the faster of 2 changes tried.',
+    '“Legal” moves the queue to Boss. “Route” removes it. “Route” is the faster of 2 changes tried.',
   );
   assert.equal(
     say(gone, moved).text,
-    '“Legal” moves the queue to Boss. “Route” removes it. It is the faster of 2 changes tried.',
+    '“Legal” moves the queue to Boss. “Route” removes it. “Route” is the faster of 2 changes tried.',
     'whatever the order they were tried in',
   );
   assert.equal(
