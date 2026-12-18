@@ -81,6 +81,7 @@ import { initCursor } from './settings/cursor.ts';
 import { initLicences } from './settings/licenses.ts';
 import { initPanelsChoice } from './settings/panelsChoice.ts';
 import { initSettings } from './settings/settings.ts';
+import { initThemeKey } from './settings/themeKey.ts';
 import { initWidgets } from './settings/widgets.ts';
 import { initPen } from './tools/draw.ts';
 import { initPenEdit } from './tools/penEdit.ts';
@@ -161,6 +162,7 @@ const STEPS: Step[] = [
   ['panels choice', initPanelsChoice],
   ['card style choice', initCardStyleChoice],
   ['card style key', initCardStyleKey],
+  ['theme key', initThemeKey],
   ['licences', initLicences],
   ['chat window', initChatWindow],
   ['chat', initChat],

@@ -119,6 +119,18 @@ export function panelChecks(page: Page, k: Kit): Record<string, Check> {
       // her line of it is a bubble over her box, which would hide the board behind it
       await page.evaluate(() => document.getElementById('mBubble')?.classList.remove('on'));
     },
+    theme: async () => {
+      await k.reset();
+      const dark = () => page.evaluate(() => document.body.classList.contains('dark'));
+      const first = await dark(),
+        seen: boolean[] = [];
+      for (let i = 0; i < 2; i++) {
+        await k.press(k.chord('theme'));
+        seen.push(await dark());
+      }
+      assert.deepStrictEqual(seen, [!first, first], 'each press changes the theme, so two put it back');
+      await page.evaluate(() => document.getElementById('mBubble')?.classList.remove('on'));
+    },
     focus: async () => {
       await k.reset();
       await k.select('a');
