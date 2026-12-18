@@ -1,7 +1,8 @@
 // A process prototype's Walk view, in the preview: a case walked hour by hour with the clock, who the case is waiting on,
 // what each person knows and was told, the choices of the person whose step runs, and the rule that breaks the moment it
 // does. Run on the expense flow (Taxi and hotel to its end, a choice made and taken back) and the clearance flow (Ravi, SC,
-// to the referees' rule breaking and the adjudicator held for three checks). The words are in walkWords.ts.
+// to the referees' rule breaking and the adjudicator held for three checks, saying which can still reach it). The words
+// are in walkWords.ts.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -204,12 +205,13 @@ try {
   );
   assert.strictEqual(await text(frame.getByText(/^Now: /)), 'Now: Status in progress, Access interim');
 
-  // Referee 1 replies first, so the adjudicator is held for the other two checks and names all three
+  // Referee 1 replies first, so the adjudicator is held for the other two checks, says which steps can still reach it, and
+  // names all three
   const kim = person('Kim');
   await press('Next event');
   assert.match(
     await text(kim),
-    /Adjudicator decides, once every one of these is done Records checks Waiting Referee 1 Done Referee 2 Waiting/,
+    /Adjudicator decides, held until Records checks and Referee 2 replies can no longer reach it Records checks Waiting Referee 1 Done Referee 2 Waiting/,
   );
   assert.match(await text(frame.getByRole('status')), /waiting on 2 at once: Records checks and Referee 2$/);
   assert.match(await text(person('Referee 1')), /Knows Candidate.*Last told .* “Reference request”/);

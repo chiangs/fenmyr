@@ -1,4 +1,5 @@
 import type { Flow } from './flow.ts';
+import type { State } from './run.ts';
 
 // Which steps a step can lead to, by the flow's moves alone: any path of one move or more, whatever the moves' conditions
 // and choices. A step that is part of a loop reaches itself.
@@ -37,3 +38,9 @@ export function canFinish(flow: Flow): boolean {
   const first = flow.steps[0];
   return !first || flow.ends.some(e => reaches(flow, first.id, e.id));
 }
+
+/** What a held step (`join`) waits for: the active steps, other than it, that can still reach it along the moves, each once
+ *  in the order they were reached. The engine lets it go when there are none, and Walk through names them. */
+export const heldFor = (s: Pick<State, 'flow' | 'active'>, step: string): string[] => [
+  ...new Set(s.active.flatMap(x => (x.step !== step && reaches(s.flow, x.step, step) ? [x.step] : []))),
+];

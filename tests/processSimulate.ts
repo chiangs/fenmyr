@@ -1,11 +1,13 @@
 // A process prototype's Simulate tab in the preview, between Time and Roles, on the AI pilot ideas flow at 1100 px and at a
-// phone's 375: what it says (headline, line, count, figures, bars) is what the engine gives for the same 100 runs, the
-// arrow keys reach the tab, the weeks of the chart are read by keyboard and as a table, the end the figures are for can be
-// chosen, nothing is wider than the page or lies over another, and the line about guesses takes the keyboard to what it assumes.
+// phone's 375: what it says (headline, line, count, figures, what the model leaves out, bars) is what the engine gives for
+// the same 100 runs, the arrow keys reach the tab, the weeks of the chart are read by keyboard and as a table, the end the
+// figures are for can be chosen, nothing is wider than the page or lies over another, and the line about guesses takes the
+// keyboard to what it assumes.
 // A flow with no volume says what is missing. (tests/processSimulateRuns.ts has the runs: a control changed while they go, the
 // tab left, how long the page is held up and a change being tried.) Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import type { Locator } from 'playwright';
+import { leftOutLine } from '../src/kit/process/engine/leftOut.ts';
 import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
 import { barsOf } from '../src/kit/process/views/simBars.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
@@ -75,6 +77,7 @@ try {
         said.line,
         said.count,
         `${guessLine(pilots)} See what it assumes`,
+        leftOutLine(),
         'Point at the chart, or use the arrow keys, to read a week.',
         `The middle one of the ${given.results.length} runs, by how long its ideas take.`,
         bars.said,
