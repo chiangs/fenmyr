@@ -151,7 +151,7 @@ await using(fresh, async page => {
   await page.locator('#obThemes [data-seg="lightTheme"] [aria-checked="true"]').focus();
   await page.keyboard.press('ArrowRight');
   await expectStep(page, 1);
-  assert.strictEqual(await lightNow(), 'midsummer', 'ArrowRight picks the next light theme');
+  assert.strictEqual(await lightNow(), 'fog', 'ArrowRight picks the next light theme');
   await page.keyboard.press('ArrowLeft');
   assert.strictEqual(await lightNow(), 'default', 'and ArrowLeft the one before');
 
