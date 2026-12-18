@@ -75,9 +75,10 @@ await c.check('a role’s people read, and a role that gives two of handles, mee
     'people.ana: people must be an object, such as {"count": 2}, or left out when nobody said how many people the role has',
   ]);
   // what the parsed type holds: a role with two of them can't be written
+  const ana = must(requests(one).people[0]);
   // @ts-expect-error a role has one of handles, meets and people, never two
-  const two: Person = { ...requests(one).people[0], handles: { cases: 3, per: 'day', cards: [] } };
-  assert.ok(two);
+  const two: Person = { ...ana, handles: { cases: 3, per: 'day', cards: [] } };
+  assert.ok(two, 'the type refuses the line above, and parseFlow never makes one like it');
 });
 
 await c.check(
