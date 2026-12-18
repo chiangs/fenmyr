@@ -181,10 +181,17 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
     const row = rowOf(flow, a, names);
     if (!row) return [];
     const before = was.get(keyOf(a));
-    // a number a change being tried sets is that change's to undo, and no box here changes it
-    if (basis && basis.get(row.key) !== row.value) {
+    // a number a change being tried sets is that change's to undo, and no box here changes it. A guess it moves, such as the
+    // choices that share evenly what a share it sets leaves, is still a guess, so it says why and is not said to be set. A
+    // guess the change only brings in, such as no limit for someone it puts on the main path, is a guess like any other.
+    const moved = basis !== undefined && basis.get(row.key) !== row.value;
+    if (moved && !row.guess) {
       const { edit: _tried, ...rest } = row;
       return [{ ...rest, where: 'Set by a change you are trying' }];
+    }
+    if (moved && basis.has(row.key)) {
+      const { edit: _tried, ...rest } = row;
+      return [{ ...rest, where: `${row.where}, and a change you are trying moves it` }];
     }
     // a limit the person took away leaves no limit, which says what it was
     const set = a.source === 'control' || (a.kind === 'nolimit' && before?.kind !== 'nolimit');

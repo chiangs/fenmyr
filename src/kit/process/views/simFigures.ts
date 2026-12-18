@@ -50,8 +50,9 @@ export type Card = {
 };
 export type Figures = { unit: Unit; cards: Card[] };
 
-// the middle run's figure, as the line under the range says it; nothing when the range is that figure alone
-const middleOf = (range: string, middle: string): string => (range === middle ? '' : `${middle} in the middle run`);
+/** The middle run's figure, as the line under the range says it; nothing when the range is that figure alone. */
+export const middleOf = (range: string, middle: string): string =>
+  range === middle ? '' : `${middle} in the middle run`;
 
 /** The cards for the cases that reach `end` (every case when none), the time in one unit, the one the middle figure reads best
  *  in. None when no case reaches an end in any run, which leaves no time to give. */

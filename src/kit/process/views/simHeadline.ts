@@ -4,14 +4,15 @@ import { personName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
 import type { Judged } from './simColumns.ts';
 import { capital, namesOf } from './simDone.ts';
-import { rangeText, timeText, unitFor } from './simTime.ts';
+import { rangeText, timeText, type Unit, unitFor } from './simTime.ts';
 
 // What Simulate says first while changes are tried: what the best change does to the queue, from the runs. The best is the
-// change that is clearly faster (in more than 6 in 10 pairs of runs) with the shortest typical time, among the changes made on
-// their own, or the changes all together when there is none on its own. A change that moves a queue says where to, wherever it
-// is named, so every other such change is named first. Where no change is clearly faster, the headline says which is clearly
-// slower, or that none makes a clear difference, and never says a change helps on figures that don't carry it. Pure, so Node can
-// read it.
+// change that is clearly faster (simPaired.ts) with the shortest typical time, among the changes made on their own, or the
+// changes all together when there is none on its own. A change that moves a queue says where to, wherever it is named, so every
+// other such change is named first. Where no change is clearly faster, the headline says which is clearly slower, or that none
+// makes a clear difference, and never says a change helps on figures that don't carry it. It says how much the change saves or
+// adds over the pairs of runs, and when it picked the best of several, how many there were, since the fastest of several is
+// the one luck flattered most as well. Pure, so Node can read it.
 
 const quoted = (name: string): string => `“${name}”`;
 
@@ -19,14 +20,38 @@ const quoted = (name: string): string => `“${name}”`;
 const rangeOf = (t: Spread): string => rangeText(t.low, t.high, unitFor(t.middle));
 
 // how long a typical case takes on one side and the other: the ranges first, so no one figure is read as the answer, then the
-// middle runs. A sentence of its own, so what else the headline says of the change goes before it.
-const times = (one: string, is: Spread | undefined, was: Spread | undefined): string[] =>
-  is === undefined || was === undefined
-    ? []
-    : [
-        `A typical ${one} takes ${rangeOf(is)}, not ${rangeOf(was)}.`,
-        `In the middle run it takes ${timeText(is.middle)}, not ${timeText(was.middle)}.`,
-      ];
+// middle runs. A sentence of its own, so what else the headline says of the change goes before it. A pair that reads the same
+// on both sides says nothing, rather than "takes 7.4 weeks, not 7.4 weeks".
+function times(one: string, is: Spread | undefined, was: Spread | undefined): string[] {
+  if (is === undefined || was === undefined) return [];
+  const [range, rangeWas, middle, middleWas] = [rangeOf(is), rangeOf(was), timeText(is.middle), timeText(was.middle)];
+  return [
+    ...(range === rangeWas ? [] : [`A typical ${one} takes ${range}, not ${rangeWas}.`]),
+    ...(middle === middleWas ? [] : [`In the middle run it takes ${middle}, not ${middleWas}.`]),
+  ];
+}
+
+// a number of hours saved or added, in `unit`, with no sign
+const amount = (hours: number, unit: Unit): string => timeText(Math.abs(hours), unit);
+
+// how much a change saves a typical case over the pairs of runs, as a sentence: "It saves 2 to 4 days in 8 in 10 runs.", "It
+// adds 2 to 4 days in 8 in 10 runs.", or both ways when the range runs from one to the other. `who` is what saves it.
+function savingText(saved: Spread, who = 'It'): string {
+  const unit = unitFor(Math.abs(saved.middle));
+  const { low, high } = saved;
+  if (low >= 0) return `${who} saves ${rangeText(low, high, unit)} in 8 in 10 runs.`;
+  if (high <= 0) return `${who} adds ${rangeText(-high, -low, unit)} in 8 in 10 runs.`;
+  return `In 8 in 10 runs the difference is between ${amount(low, unit)} longer and ${amount(high, unit)} shorter.`;
+}
+
+// that the best was picked from several changes: "It is the fastest of 3 changes tried.", or by its name when the
+// sentence before names another change or ends on the queue ("“Low risk route” removes it."), where "It" could be either
+function ofSeveral(name: string, before: string, tried: number, apart: boolean): string {
+  if (tried < 2) return '';
+  const changes = `${tried} changes tried${apart ? ' on their own' : ''}`;
+  const alone = before.startsWith(name) && before.split('“').length === 2 && !before.endsWith(' it.');
+  return `${alone ? 'It' : name} is the ${tried === 2 ? 'faster' : 'fastest'} of ${changes}.`;
+}
 
 export type Headline = { text: string; best?: string };
 
@@ -44,10 +69,17 @@ export function headlineOf(flow: Flow, nowTypical: Spread | undefined, judged: J
     const name = quoted(earlier.variant.name);
     // it is the process now that is said to be faster or slower, so the other way round from the column
     const how = { faster: 'Slower', slower: 'Faster', same: '', unknown: '' }[earlier.sure.kind];
+    // the pairs are of the earlier version against now, so what it saves is what now adds
+    const { saved } = earlier;
+    const back = saved && { low: -saved.high, middle: -saved.middle, high: -saved.low };
     const said =
       how === ''
         ? [`No clear difference between now and ${name} in how long ${many} take.`]
-        : [`${how} now than in ${name}.`, ...times(one, nowTypical, earlier.typical)];
+        : [
+            `${how} now than in ${name}.`,
+            ...(back ? [savingText(back, 'The process as it is now')] : []),
+            ...times(one, nowTypical, earlier.typical),
+          ];
     return { text: said.join(' ') };
   }
 
@@ -71,16 +103,24 @@ export function headlineOf(flow: Flow, nowTypical: Spread | undefined, judged: J
   const faster = shown === best;
   const { effect } = shown;
   // what it does to the queue, when it does something to one that says enough; else faster or slower, and the times
-  let last = [`${name} makes ${many} ${faster ? 'faster' : 'slower'}.`, ...times(one, shown.typical, nowTypical)];
-  if (effect.kind === 'moved')
-    last = [faster ? moves(shown) : `${name} makes ${many} slower, and moves the queue to ${where(effect.to)}.`];
-  else if (effect.kind === 'worse')
-    last = [
-      faster
-        ? `${name} is faster, but the queue in front of ${where(effect.to)} is longer.`
-        : `${name} makes it worse. ${capital(many)} take longer, and the queue in front of ${where(effect.to)} is longer.`,
-    ];
-  else if (faster && effect.kind !== 'none')
-    last = [`${name} ${effect.kind === 'gone' ? 'removes' : 'shortens'} ${before.length > 0 ? 'it' : 'the queue'}.`];
+  const queue =
+    effect.kind === 'moved'
+      ? faster
+        ? moves(shown)
+        : `${name} makes ${many} slower, and moves the queue to ${where(effect.to)}.`
+      : effect.kind === 'worse'
+        ? faster
+          ? `${name} is faster, but the queue in front of ${where(effect.to)} is longer.`
+          : `${name} makes it worse. ${capital(many)} take longer, and the queue in front of ${where(effect.to)} is longer.`
+        : faster && effect.kind !== 'none'
+          ? `${name} ${effect.kind === 'gone' ? 'removes' : 'shortens'} ${before.length > 0 ? 'it' : 'the queue'}.`
+          : '';
+  const first = queue || `${name} makes ${many} ${faster ? 'faster' : 'slower'}.`;
+  const told = queue ? [] : times(one, shown.typical, nowTypical);
+  // the changes that could only be made together, which the column of all of them lists
+  const apart = judged.some(j => j.variant.kind === 'all' && j.variant.apart.length > 0);
+  const several = faster && shown.variant.kind === 'own' ? ofSeveral(name, first, pool.length, apart) : '';
+  const saving = shown.saved ? savingText(shown.saved) : '';
+  const last = [first, several, saving, ...told].filter(x => x !== '');
   return { text: [...before, ...last].join(' '), ...(best ? { best: best.variant.id } : {}) };
 }

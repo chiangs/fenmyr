@@ -316,6 +316,12 @@ await c.check('every kind of guess says what it is of, and each kind of result s
     effectLine(many, base, moved),
     'At 6 a week, ideas would pile up in front of Legal, then Governance board.',
   );
+  // 10 weeks and 2 hours reads as 10 weeks, which is no time to set against 10 weeks
+  const hair = effectAt('limit:legal', 6, { queue: base.queue, typical: 168 * 10 + 2 }).e;
+  assert.strictEqual(
+    effectLine(many, base, hair),
+    'At 6 a week, it would make no clear difference to how long ideas take.',
+  );
 });
 
 await c.check('the facts are each guess in that order with who to ask, and no more than 12 are sent', () => {
