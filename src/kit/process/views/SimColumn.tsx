@@ -33,6 +33,28 @@ export type ColumnProps = {
   put: (() => void) | undefined;
 };
 
+// The big figure of a column, the size of the figures with nothing tried. A column is about 220 px wide and the page is in the
+// system's own font, so in a wide one "7.8 to 10.9 weeks" may not fit: it then breaks between its two figures, never inside one.
+function Range({ text }: { text: string }) {
+  const [from, to] = text.split(' to ');
+  return (
+    <span className="text-[22px] font-bold leading-7">
+      {to === undefined ? (
+        text
+      ) : (
+        <>
+          <span data-figure="" style={{ whiteSpace: 'nowrap' }}>
+            {from} to
+          </span>{' '}
+          <span data-figure="" style={{ whiteSpace: 'nowrap' }}>
+            {to}
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
+
 const sureLook: Record<Sure['kind'], string> = {
   faster: 'font-semibold text-green-800',
   slower: 'font-semibold text-red-800',
@@ -64,8 +86,7 @@ export function SimColumn(c: ColumnProps) {
         {figures?.times ? (
           <>
             <span className={`text-xs ${muted}`}>Typically</span>
-            {/* the size of the figures with nothing tried, so a range in weeks stays on one line in a column 220 px wide */}
-            <span className="text-[22px] font-bold leading-7">{figures.times.range}</span>
+            <Range text={figures.times.range} />
             {figures.times.middle && <span className={`text-xs ${muted}`}>{figures.times.middle}</span>}
           </>
         ) : (

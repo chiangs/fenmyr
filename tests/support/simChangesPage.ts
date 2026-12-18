@@ -211,14 +211,27 @@ export function changesPage(w: Awaited<ReturnType<typeof simWorld>>) {
       [],
       `${why}: no column lies over another`,
     );
-    // the range a typical case's time falls in is the big figure of a column, and one line of it even in the narrowest
-    const wrapped = await cols.evaluateAll(all =>
+    // the range a typical case's time falls in is the big figure of a column: where it doesn't fit on one line, it breaks
+    // between its two figures and never inside one, whatever the system's font
+    const split = await cols.evaluateAll(all =>
+      all.flatMap(li =>
+        [...li.querySelectorAll('[data-figure]')].some(
+          part => new Set([...part.getClientRects()].map(r => Math.round(r.top))).size > 1,
+        )
+          ? [li.querySelector('h3')?.textContent]
+          : [],
+      ),
+    );
+    assert.deepStrictEqual(split, [], `${why}: no column's range breaks inside a figure`);
+    const whole = await cols.evaluateAll(all =>
       all.flatMap(li => {
         const big = li.querySelector('.text-\\[22px\\]');
-        return big && big.getBoundingClientRect().height > 30 ? [li.querySelector('h3')?.textContent] : [];
+        return big?.textContent?.includes(' to ') && big.querySelectorAll('[data-figure]').length !== 2
+          ? [li.querySelector('h3')?.textContent]
+          : [];
       }),
     );
-    assert.deepStrictEqual(wrapped, [], `${why}: each column's range is on one line`);
+    assert.deepStrictEqual(whole, [], `${why}: a column's range is drawn as its two figures`);
     const { results, rail, under } = await placesNow();
     assert.ok(results && rail && under, `${why}: the results and both panels are on the page`);
     if (wide) {
