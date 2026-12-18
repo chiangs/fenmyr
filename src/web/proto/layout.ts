@@ -23,6 +23,7 @@ import {
   STRIP,
 } from './fit.ts';
 import { dragOverFrame, renderPreview } from './preview.ts';
+import { closeRail } from './rail.ts';
 
 // A prototype board's screen: Myra's chat docked on the left and always open, then the preview, the code and the
 // canvas. The canvas is the ordinary board, moved into its column, so everything on it works as on any other board.
@@ -300,6 +301,8 @@ export function showProto(b: Board) {
   if (!Object.keys(layouts).length) layouts = readLayouts();
   boardId = b.id;
   isProcess = b.kind === 'prototype' && b.proto.kind === 'process';
+  // a widget open from one prototype's rail is not left open over the next board
+  closeRail();
   document.body.classList.toggle('proto', on);
   applyLayout();
   applyBoxes();

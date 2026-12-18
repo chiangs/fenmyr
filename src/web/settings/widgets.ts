@@ -88,7 +88,7 @@ function wgDragStart(e: PointerEvent, el: HTMLElement) {
     [$('sideR'), false],
   ];
   columns.forEach(([col, pinned]) => {
-    const kids = [...col.children].filter(c => !c.classList.contains('wg-off'));
+    const kids = [...col.children].filter(c => !c.classList.contains('wg-off') && c.id !== 'rail');
     kids.forEach((c, i) => {
       if (pinned && i === 0) return;
       const s = document.createElement('div');

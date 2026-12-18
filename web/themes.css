@@ -1947,7 +1947,8 @@ body.dark.theme-lantern.glass-panels {
   .tag-pop,
   .slash-menu,
   .upbar,
-  .m-chat {
+  .m-chat,
+  .rail-pop {
     --raised-fill: var(--float-fill);
     --surface-2: var(--float-surface-2);
     --inset: var(--float-inset);

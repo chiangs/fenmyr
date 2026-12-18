@@ -8,6 +8,7 @@ import { near, openBar } from './support/bar.ts';
 import { type Launched, launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
+import { ownMenuTool, reachTool, rightOfPanel } from './support/toolReach.ts';
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' };
 const bare = { id: 'b', name: 'Bare', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } };
@@ -26,7 +27,7 @@ const geo = (page: Page) =>
     return {
       w: innerWidth,
       h: innerHeight,
-      widgets: document.querySelector('#side > *')?.getBoundingClientRect().top,
+      widgets: document.querySelector('#side > :not(.rail)')?.getBoundingClientRect().top,
       tools: at(document.getElementById('tools')),
       dock: at(document.getElementById('dock')),
       zoom: at(document.getElementById('zoom')),
@@ -175,21 +176,21 @@ await check('a tooltip in the panel’s last column ends inside the window', asy
   await page.mouse.move(700, 500);
   assert.ok(tip && tip.r <= tip.w, `the tooltip ends at ${tip?.r} in a ${tip?.w} px window`);
 });
-
 async function everyOpener(what: string) {
-  await clickThenStill(page, '#tools [data-add="shape"]');
-  leftOfPanel(await opened(page, '#shapePick', '#tools [data-add="shape"]'), `${what}: Shapes`);
+  let from = await reachTool(page, 'shape');
+  leftOfPanel(await opened(page, '#shapePick', from), `${what}: Shapes`);
   await putDown(page);
-  await clickThenStill(page, '#tools [data-add="tpl"]');
-  leftOfPanel(await opened(page, '#tplPick', '#tools [data-add="tpl"]'), `${what}: Templates`);
+  from = await reachTool(page, 'tpl');
+  leftOfPanel(await opened(page, '#tplPick', from), `${what}: Templates`);
   await putDown(page);
-  await clickThenStill(page, '#tools [data-add="stamp"]');
-  leftOfPanel(await opened(page, '#stampWheel', '#tools [data-add="stamp"]'), `${what}: the stamp wheel`);
+  from = await reachTool(page, 'stamp');
+  leftOfPanel(await opened(page, '#stampWheel', from), `${what}: the stamp wheel`);
   await clickThenStill(page, '#wsMid');
-  leftOfPanel(await opened(page, '#stampPick', '#tools [data-add="stamp"]'), `${what}: every stamp`);
+  leftOfPanel(await opened(page, '#stampPick', from), `${what}: every stamp`);
   await putDown(page);
-  await clickThenStill(page, '#tools [data-add="link"]', 'right');
-  leftOfPanel(await opened(page, '#rowMenu', '#tools [data-add="link"]'), `${what}: Customise toolbar`);
+  const own = await ownMenuTool(page);
+  await clickThenStill(page, own, 'right');
+  leftOfPanel(await opened(page, '#rowMenu', own), `${what}: Customise toolbar`);
   assert.strictEqual(await page.textContent('#rowMenu'), 'Customise toolbar…', `${what}: the panel’s own menu`);
   await putDown(page);
 }
@@ -357,14 +358,14 @@ try {
   });
   await openPrototype(bp, freshRepo('tool-panel-big-').repo);
   await still(bp);
-  await bigCheck('on a prototype board ··· and a tool tucked into it open left of the panel', async () => {
+  await bigCheck('on a prototype board ··· opens left of the panel, and Shapes from it right', async () => {
     assert.ok((await tucked(bp)).includes('shape'), 'Shapes is tucked');
     await bp.click('#tbMore');
     await still(bp);
     leftOfPanel(await opened(bp, '#rowMenu', '#tbMore'), '···');
     await bp.locator('#rowMenu button', { hasText: 'Shapes' }).click();
     await still(bp);
-    leftOfPanel(await opened(bp, '#shapePick', '#tbMore'), 'Shapes from ···');
+    await rightOfPanel(bp, '#shapePick', 'Shapes from ···');
   });
   failed.push(...big.errors);
 } finally {

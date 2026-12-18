@@ -10,7 +10,6 @@ import path from 'node:path';
 
 // each surface that rests on the board and is lit, by name, and the selector that names it as it is written in the stylesheet
 const RESTING: Record<string, string> = {
-  'the heading over a prototype': '.top.covered',
   "Home's tiles": '.tile',
   "Myra's pill": '.m-pill',
 };
@@ -18,7 +17,9 @@ const RESTING: Record<string, string> = {
 // under it; the raised controls inside them keep their own
 const IN_WELL: Record<string, string> = {
   'the column panels': '.box',
+  'the heading over a prototype': '.top.covered',
   'the toolbar': '.tools',
+  "a prototype board's widget rail": '.rail',
   Unsorted: '.tray',
   'the draw bar': '.drawbar',
   'the find bar': '.find-bar',

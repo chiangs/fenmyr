@@ -328,6 +328,8 @@ const FLOATING = [
   '.upbar',
   // her chat window, once it is open over the board and the right column
   '.m-chat',
+  // a widget open beside a prototype board's rail, over the board and the toolbar
+  '.rail-pop',
 ];
 const floatBlock = () => {
   const lines = [

@@ -66,6 +66,7 @@ import { initWindowButtons } from './platform/windowButtons.ts';
 import { initCardNames } from './proto/cardNames.ts';
 import { initGapPut } from './proto/gapPut.ts';
 import { initGuessPut } from './proto/guessPut.ts';
+import { initRail } from './proto/rail.ts';
 import { initSpecCard } from './proto/specCard.ts';
 import { initTriesPut } from './proto/triesPut.ts';
 import { initClashReview } from './repo/clashReview.ts';
@@ -144,6 +145,7 @@ const STEPS: Step[] = [
   ['tags', initTags],
   ['pointer', initPointer],
   ['Unsorted tray', initTray],
+  ['widget rail', initRail],
   ['quick capture', initCapture],
   ['toolbar settings', initToolbarSettings],
   ['shortcuts', initShortcuts],

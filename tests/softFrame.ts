@@ -76,23 +76,49 @@ for (const [name, settings, raised] of [
           assert.deepStrictEqual([tools.r, left.t, tools.t], [left.l, left.l, left.l], JSON.stringify(seen));
         },
       );
-      await c.check(`${name}: the title's pill, drawn over a card, is level with the columns' tops`, async () => {
-        await l.page.evaluate(() => {
-          window.__fenmyr.view.y = -40;
-          window.__fenmyr.applyView();
-        });
-        // the title checks what is under it as the board is drawn, so the pointer moving over the board draws it again
-        await eventually(
-          async () => {
-            await l.page.mouse.move(700 + Math.random() * 20, 500);
-            return l.page.evaluate(() => {
-              const t = document.querySelector('.top');
-              return { covered: !!t?.classList.contains('covered'), top: t?.getBoundingClientRect().top };
+      await c.check(
+        `${name}: the title's pill, drawn over a card, is level with the columns' tops and throws no light`,
+        async () => {
+          await l.page.evaluate(() => {
+            window.__fenmyr.view.y = -40;
+            window.__fenmyr.applyView();
+          });
+          // the title checks what is under it as the board is drawn, so the pointer moving over the board draws it again
+          await eventually(
+            async () => {
+              await l.page.mouse.move(700 + Math.random() * 20, 500);
+              return l.page.evaluate(() => {
+                const t = document.querySelector('.top');
+                return { covered: !!t?.classList.contains('covered'), top: t?.getBoundingClientRect().top };
+              });
+            },
+            { covered: true, top: seen.left?.t },
+          );
+          // it rests in the well like the columns' widgets, so it draws their shade and throws no light over the card
+          await still(l.page);
+          const lit = await l.page.evaluate(() => {
+            const shadow = getComputedStyle(document.querySelector('.top.covered') ?? document.body).boxShadow,
+              parts: string[] = [];
+            let depth = 0,
+              from = 0;
+            [...shadow].forEach((ch, i) => {
+              if (ch === '(') depth++;
+              if (ch === ')') depth--;
+              if (ch === ',' && depth === 0) {
+                parts.push(shadow.slice(from, i).trim());
+                from = i + 1;
+              }
             });
-          },
-          { covered: true, top: seen.left?.t },
-        );
-      });
+            parts.push(shadow.slice(from).trim());
+            return parts.filter(p => {
+              const colour = /^\w+\([^)]*\)/.exec(p)?.[0] ?? '';
+              const [x = 0, y = 0] = p.slice(colour.length).trim().split(/\s+/).map(Number.parseFloat);
+              return p !== 'none' && x < 0 && y < 0;
+            });
+          });
+          assert.deepStrictEqual(lit, [], 'the pill throws no light, a shadow up and to the left');
+        },
+      );
     } else {
       await c.check(`${name}: no rim, and the left column and the toolbar keep their places`, () => {
         assert.strictEqual(seen.rim, null, 'no rim');
