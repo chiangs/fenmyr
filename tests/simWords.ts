@@ -15,7 +15,7 @@ import { emptyOf, sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { edit, sim } from './support/simFlow.ts';
-import { looseLimits, noLimits, part, personOf, pilots, pilotsDone, pilotsRaw } from './support/simPilots.ts';
+import { looseLimits, noLimits, part, personOf, pilots, pilotsDone, pilotsRaw, stepOf } from './support/simPilots.ts';
 
 const c = checks();
 const COUNT = '156 made-up ideas over 26 weeks, run 100 times with different luck.';
@@ -102,13 +102,19 @@ await c.check('a volume that makes no case says so, with the numbers it was give
 await c.check('the line about guesses counts them and names the first a case meets, and says nothing with none', () => {
   assert.equal(
     guessLine(pilots()),
-    'This rests on 2 guesses, such as how often Triage the idea leads to Decline (20%). A different number could change it.',
+    'This rests on 3 guesses, such as how often Triage the idea leads to Decline (20%). A different number could change it.',
   );
   const raw = pilotsRaw();
   const moves = raw.moves;
   assert.ok(Array.isArray(moves));
   for (const m of moves)
     if (m.id === 'triage-decline' || m.id === 'assess-decline') m.share = { of: m.share.of, cards: ['said'] };
+  assert.equal(
+    guessLine(readFlow(raw)),
+    'This rests on a guess: how long Add the missing detail takes (2 days). A different number could change it.',
+    'a step time nobody gave is one',
+  );
+  stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
   assert.equal(guessLine(readFlow(raw)), undefined);
   assert.equal(
     assumptions(readFlow(raw)).some(a => a.guess),
@@ -121,6 +127,7 @@ await c.check('one guess says so as one and not as a number of them', () => {
   const moves = raw.moves;
   assert.ok(Array.isArray(moves));
   for (const m of moves) if (m.id === 'triage-decline') m.share = { of: m.share.of, cards: ['said'] };
+  stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
   assert.equal(
     guessLine(readFlow(raw)),
     'This rests on a guess: how often Assess the pilot leads to Decline (15%). A different number could change it.',

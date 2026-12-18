@@ -1,8 +1,8 @@
 // The guesses Simulate sends to be put on the board as questions, with no app. Fenmyr reads them where they enter, all of it or
 // none: not guesses, none or more than 12, too long, a share past 100% or a word that is no text is refused with a line for the
-// preview's log, and a name is clipped to one line. The words are Fenmyr's own for each kind of guess, with who to ask where a step
-// or a person names one and what Simulate guesses, one item for each in the order they came, and say when there were more than went
-// on the board. A checklist of these questions already on the board is found when each question is the start of an item, since
+// preview's log, and a name is clipped to one line. The words are Fenmyr's own for each kind of guess, a step's time among them,
+// with who to ask where a step or a person names one and what Simulate guesses, one item for each in the order they came, and
+// say when there were more than went on the board. A checklist of these questions already on the board is found when each question is the start of an item, since
 // the person adds what they hear to it, and it must be marked as questions with this title.
 import assert from 'node:assert';
 import {
@@ -44,6 +44,8 @@ const c = checks();
 await c.check('facts that are what the preview sends are read, with each kind of guess', () => {
   const all: Guess[] = [
     { kind: 'volume', perWeek: 6, weeks: 26 },
+    { kind: 'takes', step: 'Add the missing detail', who: 'Idea owner', hours: 48 },
+    { kind: 'takes', step: 'Start', hours: 0 },
     share,
     { kind: 'share', step: 'Triage the idea', choice: 'Decline', share: 0.2 },
     { kind: 'handles', who: 'Legal', cases: 3, per: 'week' },
@@ -86,6 +88,10 @@ await c.check('facts that aren’t guesses about a process are refused as a whol
     facts([share, { kind: 'meets', who: 'Board', everyWeeks: 0, upTo: 10 }]),
     facts([share, { kind: 'meets', who: 'Board', everyWeeks: 4, upTo: 1.5 }]),
     facts([share, { kind: 'field', label: 4 }]),
+    facts([share, { kind: 'takes', step: 'Detail', hours: -1 }]),
+    facts([share, { kind: 'takes', step: 'Detail', hours: '48' }]),
+    facts([share, { kind: 'takes', step: '', hours: 48 }]),
+    facts([share, { kind: 'takes', step: 'Detail', who: 4, hours: 48 }]),
     facts([share, { kind: 'cake' }]),
     facts([share, 7]),
     facts([share, null]),
@@ -156,6 +162,14 @@ await c.check('each question says who to ask where one is named, what to ask and
   assert.strictEqual(
     said({ kind: 'meets', who: 'Board', everyWeeks: 1, upTo: 1 }),
     'Board: how often are meetings held, and how many ideas can be taken at one? Simulate guesses every week, up to 1.',
+  );
+  assert.strictEqual(
+    said({ kind: 'takes', step: 'Add the missing detail', who: 'Idea owner', hours: 48 }),
+    'Idea owner: how long does “Add the missing detail” take? Simulate guesses 2 days.',
+  );
+  assert.strictEqual(
+    said({ kind: 'takes', step: 'Triage', hours: 1 }),
+    'How long does “Triage” take? Simulate guesses 1 hour.',
   );
   assert.strictEqual(
     said({ kind: 'field', label: 'Risk' }),

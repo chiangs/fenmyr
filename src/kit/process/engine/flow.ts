@@ -42,6 +42,11 @@
 //   time here, so 5 working days is 7 days, since the clock runs through weekends. The engine never uses either to run
 //   a case: they are what the views set a case's time against. A time said of one step is that step's `takes`, and is
 //   neither.
+// - Every step has a `takes`, since no case runs without it, and `takesSaid` says who gave it, as the numbers below say
+//   who gave them: the board cards that said how long the step takes in `cards` ("Triage takes 2 hours", on the step's own
+//   card or another), or a `source`. A step with no `takesSaid`, or one with no cards and no source, has a time nobody
+//   gave: a guess, which the views call one and ask the people who know about. So a flow written before `takesSaid` reads
+//   as it did, with every step time a guess. The card titled Start, where every case begins, says its step takes 0.
 // - `volume` and the numbers on parts, `mix`, `share`, `handles` and `meets`, are what a simulation makes many cases from.
 //   Each is left out when nobody said it, names the board cards it came from in `cards`, and is never used to run a case
 //   (the cases made from them are, by madeCases.ts). A number with no `cards` is a guess: nobody said it. `volume` is how
@@ -56,6 +61,7 @@
 // - A number no card says can still be one the person said: `source` is `request` for one the person gave in the words of
 //   a build's request (flow.json writes it with empty `cards`), and `control` for one a control they moved set, which only
 //   the flow the controls give has (tweaks.ts). A number with `cards` or a `source` was said; one with neither is a guess.
+//   A step's `takesSaid` holds the same `cards` and `source` for its `takes`.
 //   `moved` is a share that moved with one the person set so that the choices of its step still add up to 1 (shareMoves.ts),
 //   which also only that flow has, and which keeps the cards that said what it was.
 // - A person with a limit has a queue when many cases share one clock (simulate.ts; a case run alone has none). A step of
@@ -113,6 +119,8 @@ export type Step = Part & {
   uses: string[];
   days: Day[];
   takes: Hours;
+  // who gave `takes`: none when nobody did, and it is a guess
+  takesSaid?: Said;
   join: boolean;
   sets: Record<string, Value>;
 };
@@ -141,7 +149,7 @@ export type Target = { hours: Hours; cards: string[] };
 export type Actual = { from: Hours; to: Hours; cards: string[] };
 
 export type Source = 'request' | 'control' | 'moved';
-type Said = { cards: string[]; source?: Source };
+export type Said = { cards: string[]; source?: Source };
 
 export type Volume = Said & { perWeek: number; weeks: number; one: string; many: string };
 // the values of a choice or a yes or no ("true", "false") with how often each comes, or the range of money or a number

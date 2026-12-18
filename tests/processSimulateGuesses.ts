@@ -2,8 +2,8 @@
 // questions on the board. On the AI pilot ideas flow at 1100 px and at a phone's 375: the guesses are tried lower and higher once
 // the result is shown and never while it is worked out again, a few runs at a time so the page is held up for a small part of
 // them; the panel marks Triage's and the assessment's share of Decline, the biggest first, and the line by the headline names the
-// one that moves the result most. The button puts them on the board as one checklist, "Questions about the numbers", marked as
-// questions so a build is sent none of it, in one Undo, and a second press makes no second card even when the person has added
+// one that moves the result most. The button puts them on the board, and after them the step time no card gives, as one
+// checklist, "Questions about the numbers", marked as questions so a build is sent none of it, in one Undo, and a second press makes no second card even when the person has added
 // answers to it. Frames that send guesses Fenmyr can't read, too many or too long ones, put nothing on the board and say why in
 // the preview's log, and more than 12 put the first 12 and say so. SIM_SHOTS names a folder for screenshots.
 import assert from 'node:assert';
@@ -29,10 +29,13 @@ const GROUP = frame.getByRole('list', { name: 'Guesses that could change the res
 const HEADING = frame.getByRole('heading', { name: `${MARKED}, biggest first` });
 const TRYING = frame.getByText('Trying each guess lower and higher…');
 const button = frame.getByRole('button', { name: 'Put the guesses on the board' });
-const LINE = 'I’ve put 2 questions about the numbers on the board, the guesses that could change the result first.';
+const LINE = 'I’ve put 3 questions about the numbers on the board, the guesses that could change the result first.';
+// the step time no card gives is a guess too, and is asked of who does the step, after the two that move the result
+const TIME = 'Idea owner: how long does “Add the missing detail” take? Simulate guesses 2 days.';
 const ITEMS = [
   'Triage team: how often does “Triage the idea” lead to “Decline”? Simulate guesses 20%.',
   'Assessment team: how often does “Assess the pilot” lead to “Decline”? Simulate guesses 15%.',
+  TIME,
 ];
 const NOTE = 'An answer goes on the step’s card or the wire, and the next build reads it.';
 
@@ -57,13 +60,16 @@ try {
   await GROUP.waitFor({ timeout: 30000 });
   await w.expectPage(w.given, 'pilots');
 
-  await c.check('the engine says the assessment’s share and triage’s could change the result, triage first', () => {
-    assert.deepStrictEqual(keys, ['choice:triage:Decline', 'choice:assessment:Decline']);
-    assert.deepStrictEqual(
-      found.effects.map(e => e.matters),
-      [true, true],
-    );
-  });
+  await c.check(
+    'the engine says the assessment’s share and triage’s could change the result, triage first, and the step time could not',
+    () => {
+      assert.deepStrictEqual(keys, ['choice:triage:Decline', 'choice:assessment:Decline', 'takes:detail']);
+      assert.deepStrictEqual(
+        found.effects.map(e => e.matters),
+        [true, true, false],
+      );
+    },
+  );
 
   await c.check(
     'the panel marks those guesses and lists them, the biggest first, with what each would do',
@@ -75,7 +81,7 @@ try {
       ]);
       assert.deepStrictEqual(
         await texts(GROUP.locator('> li > span:last-child')),
-        found.effects.map(e => effectLine(w.pilots, found.base, e)),
+        found.effects.filter(e => e.matters).map(e => effectLine(w.pilots, found.base, e)),
         'and it is what the engine says',
       );
       const marked = assumes.locator('ul[aria-label="Numbers"] > li').filter({ hasText: MARKED });
@@ -369,6 +375,7 @@ try {
       assert.deepStrictEqual((await made())[0]?.items, [
         'Assessment team: how often does “Assess the pilot” lead to “Decline”? Simulate guesses 50%.',
         'Triage team: how often does “Triage the idea” lead to “Decline”? Simulate guesses 20%.',
+        TIME,
       ]);
     },
   );

@@ -1,5 +1,6 @@
 // Which guesses a Simulate result depends on, with no app. Each guess is tried lower and higher on the same cases: a share at half
-// and one and a half times kept within 0 and 1, a number of cases at half and double, and what changes is only that number. A
+// and one and a half times kept within 0 and 1, a number of cases and a step's time at half and double, and what changes is only
+// that number. A
 // guess matters when either way moves the queue the headline is about or the typical time by more than a fifth: on the pilots flow
 // the assessment's share does, and so does triage's, while a split that changes nothing is not marked. They are put in the order of
 // how far they move the result, said in words as the line beside the headline and in the list, sent to Fenmyr as facts (the
@@ -38,13 +39,13 @@ const share = (f: Flow, step: string, choice: string) => sharesAt(f, step).find(
 const guess = (f: Flow, key: string) => must(guessesOf(f).find(t => t.key === key));
 const percent = (shift: number) => Math.round(shift * 100);
 
-// a request that is accepted or refused by one person, with how many come in a guess and the split a guess too
+// a request that is accepted or refused by one person, with the split a guess and how long the check takes said by a card
 const requests = (more: Raw = {}): Flow =>
   readFlow({
     v: 1,
     name: 'Requests',
     people: [{ id: 'ana', name: 'Ana' }],
-    steps: [{ id: 'check', name: 'Check', by: 'ana', takes: 2 }],
+    steps: [{ id: 'check', name: 'Check', by: 'ana', takes: 2, takesSaid: { cards: ['t'] } }],
     ends: [
       { id: 'yes', name: 'Yes' },
       { id: 'no', name: 'No' },
@@ -60,13 +61,13 @@ const requests = (more: Raw = {}): Flow =>
 
 const c = checks();
 
-await c.check('the guesses of the pilots flow are the two shares nobody said, each tried lower and higher', () => {
+await c.check('the pilots flow guesses two shares and a step time, each tried lower and higher', () => {
   const found = guessesOf(flow);
   assert.deepStrictEqual(
     found.map(t => t.key),
-    ['choice:triage:Decline', 'choice:assessment:Decline'],
+    ['choice:triage:Decline', 'takes:detail', 'choice:assessment:Decline'],
   );
-  const [triage, assessment] = found;
+  const [triage, , assessment] = found;
   assert.deepStrictEqual(
     [triage?.lower?.value, triage?.higher?.value],
     [0.1, 0.3],
@@ -176,14 +177,16 @@ await c.check('on the pilots flow the assessment’s share changes the queue, an
 await c.check(
   'they are in the order of how far they move the result, and the mark is on those that could change it',
   () => {
-    assert.deepStrictEqual(keys, ['choice:triage:Decline', 'choice:assessment:Decline']);
+    assert.deepStrictEqual(keys, ['choice:triage:Decline', 'choice:assessment:Decline', 'takes:detail']);
     const moved = guessed.effects.map(e => mostMoved(e));
     assert.deepStrictEqual(
       moved.map(t => [t?.queueMoved, percent(t?.shift ?? 0)]),
       [
         [true, -50],
         [true, -21],
+        [false, 0],
       ],
+      'the time the idea owner takes moves neither: most ideas are never sent back to them',
     );
     assert.strictEqual(MARK, 'Could change the result');
   },
@@ -204,19 +207,20 @@ await c.check(
       [
         ['choice:assessment:Decline', true],
         ['choice:triage:Decline', true],
+        ['takes:detail', false],
       ],
       'the flow has triage first',
     );
     assert.deepStrictEqual(
       guessesOf(asked).map(t => t.key),
-      ['choice:triage:Decline', 'choice:assessment:Decline'],
+      ['choice:triage:Decline', 'takes:detail', 'choice:assessment:Decline'],
     );
     assert.strictEqual(
       matterLine(asked, got),
       'If “Assess the pilot” led to “Decline” 25% of the time and not 50%, ideas would pile up in front of Governance board.',
     );
     assert.deepStrictEqual(
-      must(guessFacts(asked, got.effects)).guesses.map(g => g.kind === 'share' && [g.step, g.share]),
+      must(guessFacts(asked, got.effects)).guesses.flatMap(g => (g.kind === 'share' ? [[g.step, g.share]] : [])),
       [
         ['Assess the pilot', 0.5],
         ['Triage the idea', 0.2],
@@ -322,6 +326,7 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
     guesses: [
       { kind: 'share', step: 'Triage the idea', who: 'Triage team', choice: 'Decline', share: 0.2 },
       { kind: 'share', step: 'Assess the pilot', who: 'Assessment team', choice: 'Decline', share: 0.15 },
+      { kind: 'takes', step: 'Add the missing detail', who: 'Idea owner', hours: 48 },
     ],
     more: 0,
   });
@@ -336,7 +341,7 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
     asked.guesses.every(g => g.kind !== 'share' || (g.step === 'Assess the pilot') === (g.who === undefined)),
     'a system is nobody to ask',
   );
-  // 8 steps of two choices nobody gave a number are 16 guesses
+  // 8 steps of two choices nobody gave a number, each taking a time nobody gave, are 24 guesses
   const steps = Array.from({ length: 8 }, (_, i) => ({ id: `s${i}`, name: `Step ${i}`, by: 'ana', takes: 1 }));
   const wide = readFlow({
     v: 1,
@@ -353,7 +358,7 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
   });
   const sent = must(guessFacts(wide, must(guessAll(must(doneAll(wide)))).effects));
   assert.strictEqual(sent.guesses.length, 12);
-  assert.strictEqual(sent.more, 4);
+  assert.strictEqual(sent.more, 12);
   assert.strictEqual(readGuesses(sent).kind, 'ok');
 });
 

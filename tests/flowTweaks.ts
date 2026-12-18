@@ -75,6 +75,9 @@ await c.check('a step takes the hours a control gives, and is done by the person
   assert.equal(part(flow.steps, 'pay').by, 'sam');
   assert.equal(part(flow.steps, 'approve').by, 'priya', 'the others are as they were');
   assert.ok(runCase(flow, taxi).hours < runCase(expense, taxi).hours, 'a quicker payment is a shorter case');
+  assert.deepEqual(part(flow.steps, 'pay').takesSaid, { cards: [], source: 'control' }, 'and the person set that time');
+  const still = withTweaks(expense, { 'flow.steps.pay.takes': 48 }).flow;
+  assert.deepEqual(still, expense, 'a control at the time the flow has sets nothing, so a guess stays one');
 });
 
 await c.check('what a person may do is a list, or text split at commas', () => {

@@ -2,7 +2,8 @@
 // clearance and a leave request, read with no problem (the leave request has nothing wrong with it and runs both its cases
 // to an end). The flow every new process prototype starts with, a name and no parts, reads as blank: no problem and no
 // process, which is not a flow with problems. The shorthand the builder may write (a move to one step, one
-// choice at a step, join: "all") comes out in one shape. A flow with a mistake is refused, with each mistake named where
+// choice at a step, join: "all") comes out in one shape, and a step's time says who gave it, or nothing in a flow written
+// before it could, which reads as it did. A flow with a mistake is refused, with each mistake named where
 // it is: a person, step, end, field, message slot or choice that doesn't exist, a value of the wrong kind, an id used
 // twice. No app runs.
 import assert from 'node:assert';
@@ -115,6 +116,32 @@ await c.check('shorthand comes out in one shape, and missing lists are empty', (
   assert.deepEqual(f.steps[0]?.cards, []);
   assert.equal(f.currency, '£');
   assert.equal(flowOf(parseFlow(tiny({ currency: '€' }))).currency, '€');
+});
+
+await c.check('a step’s time says who gave it, and a flow from before it could reads as it did', () => {
+  const old = flowOf(parseFlow(JSON.parse(expense)));
+  assert.ok(
+    old.steps.every(s => !('takesSaid' in s)),
+    'no step of a flow written before takesSaid has one',
+  );
+  assert.deepEqual(
+    old.steps.map(s => s.takes),
+    [0.1, 24, 25, 48],
+    'and its times are as they were',
+  );
+  const said = (takesSaid: unknown) =>
+    flowOf(parseFlow(tiny({ steps: [{ id: 's', name: 'S', by: 'p', takes: 1, takesSaid }] }))).steps[0];
+  assert.deepEqual(said({ cards: ['n7'] })?.takesSaid, { cards: ['n7'] });
+  assert.deepEqual(said({ cards: [], source: 'request' })?.takesSaid, { cards: [], source: 'request' });
+  assert.deepEqual(said({})?.takesSaid, { cards: [] }, 'no cards and no source, which is a guess');
+  refuses(
+    tiny({ steps: [{ id: 's', name: 'S', by: 'p', takes: 1, takesSaid: ['n7'] }] }),
+    'steps.s: takesSaid must be an object, such as {"cards": ["n7"]}, or left out when no card or request gives the time',
+  );
+  refuses(
+    tiny({ steps: [{ id: 's', name: 'S', by: 'p', takes: 1, takesSaid: { cards: [], source: 'control' } }] }),
+    'steps.s.takesSaid: source must be "request", for a number the person gave in the request and no card says, or left out',
+  );
 });
 
 await c.check('a step done by someone who does not exist', () =>

@@ -63,6 +63,13 @@ await c.check('the comparison says each number that changed and says nothing of 
   const cards = read(edit(NUMBERED, 'people', 'lead', { handles: { cases: 3, per: 'week', cards: ['another'] } }));
   assert.deepEqual(lines(flow, cards), [], 'which card said it is no change a person needs told');
   assert.deepEqual(lines(flow, ok({ 'flow.people.lead.handles.cases': 3 })), []);
+  assert.deepEqual(
+    lines(flow, ok({ 'flow.steps.review.takes': 4 })),
+    ['Changed the step Review: takes 4 h (was takes 8 h).'],
+    'a step time the person set says the time, and nothing of who gave it',
+  );
+  const timed = read(edit(NUMBERED, 'steps', 'review', { takesSaid: { cards: ['review-time'] } }));
+  assert.deepEqual(lines(flow, timed), [], 'nor does a card coming to give it');
 });
 
 c.done();

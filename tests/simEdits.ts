@@ -267,8 +267,8 @@ await c.check('a number a change being tried sets is shown, said so, and has no 
     ['handles 6 a week', 'Set by a change you are trying', undefined],
   );
   assert.ok(
-    got.rows.filter(r => r.label !== 'Legal').every(r => r.edit !== undefined),
-    'the others still have theirs',
+    got.rows.filter(r => r.label !== 'Legal' && !r.key.startsWith('takes:')).every(r => r.edit !== undefined),
+    'the others still have theirs, but for the steps’ times, which have none here',
   );
 });
 
@@ -296,8 +296,9 @@ await c.check(
     assert.equal(fromWords(open, ['triage-step'], null), 'From “Triage the idea”');
     assert.equal(fromWords(open, ['triage-step', 'somewhere'], null), 'From 2 cards on the board');
     const row = assumedOf(open, { names }).rows;
-    assert.deepEqual(row.map(r => r.where).slice(0, 5), [
+    assert.deepEqual(row.map(r => r.where).slice(0, 6), [
       'From “Ideas come in”',
+      'From a card no longer on the board',
       'From a card no longer on the board',
       'No card says how often',
       'What the other choices leave',

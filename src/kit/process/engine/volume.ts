@@ -1,9 +1,10 @@
-import type { Field, Handles, Meets, Mix, Share, Source, Volume } from './flow.ts';
+import type { Field, Handles, Hours, Meets, Mix, Said, Share, Source, Volume } from './flow.ts';
 
 // The numbers a simulation of many cases is made from, as flow.ts says them: what parseFlow refuses of `volume`, a field's
-// `mix`, a move's `share` and a person's `handles` and `meets`, each said so that the builder can act on it. Each names the
-// cards that said it, or has `"source": "request"` and none when the person gave it in the request, and one with neither is
-// a guess. A flow with none of them reads exactly as it did before, with none of their keys. Pure.
+// `mix`, a move's `share`, a person's `handles` and `meets` and who gave a step's `takes`, each said so that the builder can
+// act on it. Each names the cards that said it, or has `"source": "request"` and none when the person gave it in the
+// request, and one with neither is a guess. A flow with none of them reads exactly as it did before, with none of their
+// keys. Pure.
 
 type Raw = Record<string, unknown>;
 type Say = (at: string, what: string) => void;
@@ -165,6 +166,29 @@ export function readShare(raw: Raw, choice: string | undefined, at: string, say:
     return {};
   }
   return { share: { of: s.of, cards: cards(s, 'cards', `${at}.share`), ...readSource(s, `${at}.share`, say) } };
+}
+
+/** A step's time, `takes`, with who gave it, `takesSaid`, left out when nobody did, and what is wrong with that by `say`. */
+export function readStepTime(
+  takes: Hours,
+  raw: Raw,
+  at: string,
+  say: Say,
+  cards: Cards,
+): { takes: Hours; takesSaid?: Said } {
+  const t = raw.takesSaid;
+  if (t === undefined) return { takes };
+  if (!isRecord(t)) {
+    say(
+      at,
+      'takesSaid must be an object, such as {"cards": ["n7"]}, or left out when no card or request gives the time',
+    );
+    return { takes };
+  }
+  return {
+    takes,
+    takesSaid: { cards: cards(t, 'cards', `${at}.takesSaid`), ...readSource(t, `${at}.takesSaid`, say) },
+  };
 }
 
 /** What a person can take on, `handles` or `meets`, of a flow.json object, each left out when it has none, and what is wrong

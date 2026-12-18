@@ -1,5 +1,6 @@
 // A flow written as a spec, no app: the expense and clearance flows come out as markdown with the six parts in order, each
-// table row says what the flow says (the seeded £1,001 shows as £1,001, so the person can spot it), a rule says which cases
+// table row says what the flow says (the seeded £1,001 shows as £1,001, so the person can spot it, and a step time nobody
+// gave says it is a guess), a rule says which cases
 // break it, nothing a name holds can break a table or open a tag, and a condition reads in words with names and labels,
 // never ids.
 import assert from 'node:assert';
@@ -88,15 +89,20 @@ await c.check('the people table says who each is, where they work and what they 
 
 await c.check('a step row has who does it, how long it takes, which days, what it needs and what it sets', () => {
   const spec = specFor(expense);
-  assert.deepEqual(rowOf(spec, 'Steps', 'Pay'), ['Pay', 'Jo', '2 days', 'Any day', 'Release payments', '']);
+  assert.deepEqual(rowOf(spec, 'Steps', 'Pay'), ['Pay', 'Jo', '2 days (a guess)', 'Any day', 'Release payments', '']);
   assert.deepEqual(rowOf(spec, 'Steps', 'Finance checks'), [
     'Finance checks',
     'Jo',
-    '1 day 1 h',
+    '1 day 1 h (a guess)',
     'Mon to Fri',
     'Approve over £1,000',
     '',
   ]);
+  const timed: Flow = {
+    ...expense,
+    steps: expense.steps.map(s => (s.id === 'pay' ? { ...s, takesSaid: { cards: ['pay-time'] } } : s)),
+  };
+  assert.equal(rowOf(specFor(timed), 'Steps', 'Pay')[2], '2 days', 'a time a card gave is no guess');
   const sets = rowOf(specFor(clearance), 'Steps', 'Agency opens the case');
   assert.equal(sets[5], 'Status is in progress');
   assert.deepEqual(

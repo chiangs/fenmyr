@@ -1,4 +1,5 @@
 import type { Card } from './model.ts';
+import { lengthText } from './timeGap.ts';
 
 // The numbers a process prototype's Simulate tab can only guess, as the frame sends them when the person asks to take them to the
 // people who know (the kit's views/guessFacts.ts), and the checklist of questions they become on the board. The frame sends
@@ -9,6 +10,7 @@ import type { Card } from './model.ts';
 /** One guess. `who` is the person to ask where a step or a person names one. */
 export type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
+  | { kind: 'takes'; step: string; who?: string; hours: number }
   | { kind: 'share'; step: string; who?: string; choice: string; share: number }
   | { kind: 'handles'; who: string; cases: number; per: 'day' | 'week' }
   | { kind: 'meets'; who: string; everyWeeks: number; upTo: number }
@@ -42,6 +44,14 @@ function readGuess(x: unknown): Guess | null {
       return amount(x.perWeek) && count(x.weeks, 1, 104)
         ? { kind: 'volume', perWeek: x.perWeek, weeks: x.weeks }
         : null;
+    case 'takes': {
+      const step = word(x.step);
+      const who = x.who === undefined ? undefined : word(x.who);
+      const hours = x.hours;
+      return step && who !== null && typeof hours === 'number' && hours >= 0 && hours <= MOST_NUMBER
+        ? { kind: 'takes', step, ...(who ? { who } : {}), hours }
+        : null;
+    }
     case 'share': {
       const [step, choice] = [word(x.step), word(x.choice)];
       const who = x.who === undefined ? undefined : word(x.who);
@@ -118,6 +128,8 @@ export function guessItem(set: GuessSet, g: Guess): string {
         undefined,
         `how many ${set.many} come in each week, and for how many weeks? Simulate guesses ${g.perWeek} ${g.perWeek === 1 ? set.one : set.many} a week for ${plural(g.weeks, 'week', 'weeks')}.`,
       );
+    case 'takes':
+      return ask(g.who, `how long does “${g.step}” take? Simulate guesses ${lengthText(g.hours)}.`);
     case 'share':
       return ask(g.who, `how often does “${g.step}” lead to “${g.choice}”? Simulate guesses ${percent(g.share)}.`);
     case 'handles':

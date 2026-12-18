@@ -7,13 +7,14 @@ import { tidy } from './shareMoves.ts';
 // The flow as the prototype's controls set it. The controls are the entries of src/tweaks.json, which Fenmyr draws above
 // the preview and the person moves without a build. A control named `flow.<part>.<id>.<field>` sets one number or name
 // of the flow that flow.json describes:
-//   flow.steps.<id>.takes, flow.steps.<id>.by          the hours a step takes, and the person who does it
+//   flow.steps.<id>.by                                 the person who does a step
 //   flow.reminders.<id>.after, ...every                the hours before a reminder, and between its repeats
 //   flow.moves.<id>.value                              what the move's condition on one field compares with
 //   flow.people.<id>.authority                         what a person may do, as a list or as text split at commas
 //   flow.target.hours, flow.actual.from, flow.actual.to  how long the whole process should take and, people say, takes
 //                                                        today (howLong.ts): these have no id, and null or 0 takes one away
 //   flow.volume.perWeek, flow.volume.weeks               how many cases start in a week, for how many weeks (numberControls.ts)
+//   flow.steps.<id>.takes                                the hours a step takes
 //   flow.moves.<id>.share                                how often the move's choice is made, 0 to 1
 //   flow.people.<id>.handles.cases, ...handles.per       what a role begins at most, in a "day" or a "week"
 //   flow.people.<id>.meets.everyWeeks, ...meets.upTo     how often a role meets and how many cases it takes then
@@ -52,15 +53,6 @@ const apply = <T extends 'steps' | 'moves' | 'reminders' | 'people'>(
 
 function change(flow: Flow, part: string, id: string, field: string, v: unknown): Change {
   switch (`${part}.${field}`) {
-    case 'steps.takes': {
-      const takes = hours(v, false);
-      if (takes === undefined) return 'needs a number of hours';
-      return apply(
-        flow,
-        'steps',
-        edit(flow.steps, id, 'step', s => ({ ...s, takes })),
-      );
-    }
     case 'steps.by': {
       if (typeof v !== 'string' || !flow.people.some(p => p.id === v)) return 'needs the id of a person in this flow';
       return apply(
