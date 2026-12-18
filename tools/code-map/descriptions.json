@@ -1035,6 +1035,7 @@
     "tests/diagnosticsCopy.ts": "Settings → About → Copy diagnostics in the app: the button copies the build and the log's end, says Copied, shows ~ for the home folder and no note's words, and is hidden in a browser.",
     "tests/docPictures.ts": "A picture in a doc goes to a file and the doc holds its address, closed at once or not; Word, PDF and what is copied hold the picture, and a zip brings it back.",
     "tests/docs.ts": "Checks the doc editor keeps formatting through save and reload, that its menus work, and that a download prints on white from a dark page.",
+    "tests/docControls.ts": "The doc viewer’s controls: in raised looks Quote’s row in the text style menu keeps a row’s shape and fills, its bar straight inside it.",
     "tests/docColours.ts": "In all six looks the doc viewer’s bars and menu paint the flyouts’ fill, and its words and paper, on Auto, Light and Dark, meet the look’s contrast target.",
     "tests/docFence.ts": "Checks, with no window, that a fenced block in a doc’s Markdown becomes a code block with its lines as they are, and that the text around it is read as before.",
     "tests/docImage.ts": "The doc editor calls its inline picture button an image, on the toolbar and in the More menu, and keeps Body and Caption as paragraph styles.",
