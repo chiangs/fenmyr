@@ -192,7 +192,7 @@ await c.check('what a person handles or when they meet reads, and what is wrong 
   );
   refuses(
     person({ handles: { cases: 3, per: 'day' }, meets: { everyWeeks: 4, upTo: 10 } }),
-    'people.lead: handles and meets are both set: a role either takes so many cases a day or a week or meets now and then, so take one off',
+    'people.lead: handles and meets are both set: a role takes so many cases a day or a week (handles), meets now and then (meets) or has so many people (people), so keep one',
   );
 });
 

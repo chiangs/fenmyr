@@ -1,6 +1,6 @@
 import type { Assumption } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
-import { percent } from '../engine/numberWords.ts';
+import { peopleText, percent } from '../engine/numberWords.ts';
 import { personName, stepName } from '../engine/words.ts';
 import { type Effect, type Guessed, type Look, mostMoved, type Tried } from './guessMoves.ts';
 import type { Queue } from './headQueue.ts';
@@ -29,6 +29,16 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
       const now = timeText(value);
       return { lead: `“${stepName(flow, a.id)}” took`, now, was: timeText(a.value), at: now };
     }
+    case 'work': {
+      const now = timeText(value);
+      const who = personName(flow, flow.steps.find(s => s.id === a.id)?.by ?? '');
+      return {
+        lead: `“${stepName(flow, a.id)}” kept ${who} busy for`,
+        now,
+        was: timeText(a.value),
+        at: `${now} of work`,
+      };
+    }
     case 'choice':
       return {
         lead: `“${stepName(flow, a.id)}” led to “${a.choice}”`,
@@ -43,6 +53,10 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
     case 'meets': {
       const now = `up to ${value} at a meeting`;
       return { lead: `${personName(flow, a.id)} took`, now, was: String(a.value.upTo), at: now };
+    }
+    case 'people': {
+      const now = peopleText(value);
+      return { lead: `${personName(flow, a.id)} had`, now, was: String(a.value.count), at: now };
     }
     case 'nolimit': {
       const now = `${value} a week`;

@@ -14,9 +14,11 @@ const MOST_GUESSES = 12;
 type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
   | { kind: 'takes'; step: string; who?: string; hours: number }
+  | { kind: 'work'; step: string; who?: string; hours: number; takes: number }
   | { kind: 'share'; step: string; who?: string; choice: string; share: number }
   | { kind: 'handles'; who: string; cases: number; per: 'day' | 'week' }
   | { kind: 'meets'; who: string; everyWeeks: number; upTo: number }
+  | { kind: 'people'; who: string; count: number }
   | { kind: 'nolimit'; who: string; steps: string[] }
   | { kind: 'field'; label: string };
 
@@ -36,6 +38,11 @@ function factOf(flow: Flow, a: Assumption): Guess {
       const who = whoDoes(flow, a.id);
       return { kind: 'takes', step: stepName(flow, a.id), ...(who ? { who } : {}), hours: a.value };
     }
+    case 'work': {
+      const who = whoDoes(flow, a.id);
+      const takes = flow.steps.find(s => s.id === a.id)?.takes ?? a.value;
+      return { kind: 'work', step: stepName(flow, a.id), ...(who ? { who } : {}), hours: a.value, takes };
+    }
     case 'choice': {
       const who = whoDoes(flow, a.id);
       return { kind: 'share', step: stepName(flow, a.id), ...(who ? { who } : {}), choice: a.choice, share: a.value };
@@ -44,6 +51,8 @@ function factOf(flow: Flow, a: Assumption): Guess {
       return { kind: 'handles', who: personName(flow, a.id), cases: a.value.cases, per: a.value.per };
     case 'meets':
       return { kind: 'meets', who: personName(flow, a.id), everyWeeks: a.value.everyWeeks, upTo: a.value.upTo };
+    case 'people':
+      return { kind: 'people', who: personName(flow, a.id), count: a.value.count };
     case 'field':
       return { kind: 'field', label: fieldLabel(flow, a.id) };
     case 'nolimit':

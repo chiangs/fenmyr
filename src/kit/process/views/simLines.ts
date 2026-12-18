@@ -24,7 +24,7 @@ export const lookOf = (i: number): { colour: string; dash: string } => ({
 /** The people with a limit in the order a case meets them: by where their first step comes in the flow's order of steps. */
 export function metOrder(flow: Flow): string[] {
   return assumptions(flow).flatMap(a =>
-    a.kind === 'handles' || a.kind === 'meets' || a.kind === 'nolimit' ? [a.id] : [],
+    a.kind === 'handles' || a.kind === 'meets' || a.kind === 'people' || a.kind === 'nolimit' ? [a.id] : [],
   );
 }
 
