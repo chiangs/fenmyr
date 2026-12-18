@@ -11,6 +11,7 @@ export const ERROR_CODES = [
   'not-sent', // the question was refused before any of it left, and the words say why
   'no-claude', // Claude Code isn't on this computer
   'signin', // Claude Code is here but not signed in
+  'refused', // the host won't do it as things stand, and its own words say why
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

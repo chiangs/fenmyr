@@ -18,6 +18,7 @@ import { renderCode, showSource } from './code.ts';
 import { compareHtml, lockCompare, lookAgain, sendBaseline, wireCompare } from './compare.ts';
 import { fitPage } from './fit.ts';
 import { questionsFromFrame } from './frameQuestions.ts';
+import { wireKitOffer } from './kitOffer.ts';
 import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
 import { askForSpec, SPEC_MAX, specReply } from './specAsk.ts';
 import { sendTries } from './triesAsk.ts';
@@ -326,8 +327,7 @@ export function previewShot() {
   return { rect, width, device: DEVICES.find(d => WIDTHS[d] === width) ?? 'custom' };
 }
 
-// one watch on the stage the preview is drawn in, moved to the new stage at each render
-// made at the first render, not when the file loads, so importing it starts nothing
+// one watch on the stage the preview is drawn in, moved to each render's; made at the first, so importing starts nothing
 let watcher: ResizeObserver | undefined;
 const stageWatch = () => (watcher ??= new ResizeObserver(() => scale()));
 
@@ -388,6 +388,7 @@ export async function renderPreview(b: Board) {
     if (act === 'open' && html) Fenmyr.previewOpen({ html, name: b.name || 'prototype' });
   };
   wireCompare(el, b, root, frame, say);
+  wireKitOffer(el, b, root);
   dragWidth(child(el, '.pv-handle'));
   // listened for once there is a frame to hear from; adding the same listener again changes nothing
   addEventListener('message', fromFrame);
