@@ -21,7 +21,7 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.trim() !== 
 export const MOST_CASES = 2000;
 export const MOST_WEEKS = 104;
 export const MOST_EVERY = 52;
-const MOST_PEOPLE = 1000;
+export const MOST_PEOPLE = 1000;
 export const DEFAULT_WEEKS = 26;
 // Shares that say how often are allowed to be a hundredth out from adding up to 1 (and a little more for the sums that
 // don't come out exactly), and none of them past it.

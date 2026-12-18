@@ -240,9 +240,15 @@ try {
   await tab('Simulate').dispatchEvent('click');
   const repaired = sayOf(need(doneAll(readFlow(JSON.parse(fixture('repairs'))))));
   await frame.locator('[role="tabpanel"] h2').filter({ hasText: repaired.headline }).waitFor({ timeout: 30000 });
-  const assumed = (await texts(frame.locator('aside[aria-label="What this assumes"]')))[0] ?? '';
-  for (const row of ['6 hours of work', 'has 2 people', 'has 1 person', 'no work'])
-    assert.ok(assumed.includes(row), `What this assumes has ${row}: ${assumed}`);
+  // a step's work and a role's people are in boxes that change them
+  const boxes: [string, string][] = [
+    ['Visit and fix, work', '6'],
+    ['Wait for parts, work', '0'],
+    ['Repairs desk, how many people', '2'],
+    ['Fixer, how many people', '1'],
+  ];
+  for (const [label, value] of boxes)
+    assert.strictEqual(await frame.getByLabel(label, { exact: true }).inputValue(), value, label);
   await tab('Spec').dispatchEvent('click');
   await frame.getByRole('heading', { level: 2, name: 'Home repairs' }).waitFor();
   const spec = (await texts(frame.locator('article')))[0] ?? '';

@@ -112,7 +112,7 @@ try {
     assert.ok(busy.named.length === 1, 'the fixer is named');
     assert.deepStrictEqual(
       await texts(people.locator('li')),
-      busy.rows.map(r => `${r.name} ${r.people} Busy ${r.range} of the time`),
+      busy.rows.map(r => `${r.name} ${r.people} Busy ${r.range} of the time Add a person`),
     );
     assert.deepStrictEqual(await w.outside(), [], 'nothing sticks out at 1100 px');
     assert.deepStrictEqual(await w.apartOnPage(), [], 'nothing lies over another at 1100 px');

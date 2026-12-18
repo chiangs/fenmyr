@@ -12,6 +12,7 @@ import {
   daysAndHours,
   hoursFrom,
   messagesOf,
+  partSteps,
   pathsOf,
   peopleOf,
   skippable,
@@ -24,11 +25,14 @@ import {
 } from './tryOptions.ts';
 import { LimitForm, RouteForm, ShareForm } from './VolumeForms.tsx';
 import { limitPeople, routeSteps, shareOptions } from './volumeOptions.ts';
+import { WaitForm, WorkForm } from './WorkForms.tsx';
 
-// The ten ways to try a change, and what each asks. A form adds one try when it is sent and nothing when it is cancelled.
+// The twelve ways to try a change, and what each asks. A form adds one try when it is sent and nothing when it is cancelled.
 export type Kind = Try['kind'];
 export const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'number', label: 'Change a number' },
+  { kind: 'work', label: 'Do the work faster' },
+  { kind: 'wait', label: 'Wait less' },
   { kind: 'sooner', label: 'Start a step sooner' },
   { kind: 'skip', label: 'Skip a step' },
   { kind: 'give', label: 'Give a step to someone else' },
@@ -45,6 +49,9 @@ export function possible(flow: Flow, kind: Kind): boolean {
   switch (kind) {
     case 'number':
       return targets(flow).length > 0;
+    case 'work':
+    case 'wait':
+      return partSteps(flow, kind).length > 0;
     case 'sooner':
       return soonerSteps(flow).length > 0;
     case 'skip':
@@ -76,6 +83,10 @@ export function TryForm({ kind, ...props }: Props & { kind: Kind }) {
   switch (kind) {
     case 'number':
       return <NumberForm {...props} />;
+    case 'work':
+      return <WorkForm {...props} />;
+    case 'wait':
+      return <WaitForm {...props} />;
     case 'sooner':
       return <SoonerForm {...props} />;
     case 'skip':

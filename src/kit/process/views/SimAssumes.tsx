@@ -1,11 +1,19 @@
 import type { ReactNode, Ref } from 'react';
 import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
-import { applyTo, GiveLimit, link, NumberBox, PER, TakesBoxes, UnitSelect } from './AssumeBoxes.tsx';
+import { applyTo, GiveLimit, link, NumberBox, PER, TimeBoxes, UnitSelect } from './AssumeBoxes.tsx';
 import { GuessBoard, GuessList, Mark } from './Guesses.tsx';
 import { muted } from './look.ts';
 import { assumedOf, type Edit, type Row } from './simAssume.ts';
-import { awayUpdate, type Edits, limitUpdate, putBackUpdate, shareUpdate, volumeUpdate } from './simEdits.ts';
+import {
+  awayUpdate,
+  type Edits,
+  limitUpdate,
+  peopleUpdate,
+  putBackUpdate,
+  shareUpdate,
+  volumeUpdate,
+} from './simEdits.ts';
 import { useGuessed } from './useGuesses.ts';
 
 // What Simulate assumes: each number the runs are made from with its value, where it came from, a number nobody said marked as
@@ -41,7 +49,21 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
       );
     }
     case 'takes':
-      return <TakesBoxes edits={edits} step={edit.step} name={edit.name} hours={edit.hours} />;
+    case 'work':
+      return <TimeBoxes edits={edits} step={edit.step} name={edit.name} hours={edit.hours} part={edit.kind} />;
+    case 'people':
+      return (
+        <>
+          <span className={words}>has</span>
+          <NumberBox
+            label={`${edit.name}, how many people`}
+            shown={String(edit.count)}
+            kind="cases"
+            take={v => applyTo(edits, peopleUpdate(edit.person, v))}
+          />
+          <span className={words}>{edit.count === 1 ? 'person' : 'people'}</span>
+        </>
+      );
     case 'nolimit':
       return <GiveLimit edits={edits} person={edit.person} name={edit.name} />;
     case 'share':
@@ -103,7 +125,7 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
 
 function RowItem({ row, edits, could }: { row: Row; edits: Edits; could: boolean }) {
   const { edit } = row;
-  const away = edit && (edit.kind === 'handles' || edit.kind === 'meets') ? edit : undefined;
+  const away = edit && (edit.kind === 'handles' || edit.kind === 'meets' || edit.kind === 'people') ? edit : undefined;
   const control: ReactNode = edit ? (
     <Controls row={row} edit={edit} edits={edits} />
   ) : (
@@ -144,7 +166,7 @@ function RowItem({ row, edits, could }: { row: Row; edits: Edits; could: boolean
           {edit && (
             <button
               type="button"
-              aria-label={`Put back ${row.label}`}
+              aria-label={edit.kind === 'work' ? `Put back the work of ${row.label}` : `Put back ${row.label}`}
               onClick={() => applyTo(edits, putBackUpdate(edits, edit))}
               className={link}
             >

@@ -72,6 +72,14 @@ export const takesUpdate = (step: string, figure: number, unit: Unit): Update =>
   [`flow.steps.${step}.takes`]: Math.round(figure * hoursIn(unit) * 1e6) / 1e6,
 });
 
+/** The control that sets how much of a step's time is work, `figure` of `unit`. */
+export const workUpdate = (step: string, figure: number, unit: Unit): Update => ({
+  [`flow.steps.${step}.work`]: Math.round(figure * hoursIn(unit) * 1e6) / 1e6,
+});
+
+/** The control that sets how many people a role has. */
+export const peopleUpdate = (person: string, count: number): Update => ({ [people(person, 'people.count')]: count });
+
 /** The controls that set how many start in a week, or for how many weeks. */
 export const volumeUpdate = (field: 'perWeek' | 'weeks', v: number): Update => ({ [`flow.volume.${field}`]: v });
 
@@ -88,10 +96,12 @@ export const limitUpdate = (
     : { [people(person, 'meets.everyWeeks')]: a, [people(person, 'meets.upTo')]: b };
 
 /** The controls that take a role's limit away. */
-export const awayUpdate = (person: string, kind: 'handles' | 'meets'): Update =>
+export const awayUpdate = (person: string, kind: 'handles' | 'meets' | 'people'): Update =>
   kind === 'handles'
     ? { [people(person, 'handles.cases')]: null, [people(person, 'handles.per')]: null }
-    : { [people(person, 'meets.everyWeeks')]: null, [people(person, 'meets.upTo')]: null };
+    : kind === 'meets'
+      ? { [people(person, 'meets.everyWeeks')]: null, [people(person, 'meets.upTo')]: null }
+      : { [people(person, 'people.count')]: null };
 
 const shareKeys = (flow: Flow, step: string): Record<string, string> =>
   Object.fromEntries(
@@ -131,7 +141,7 @@ export function shareUpdate(edits: Edits, edit: Extract<Edit, { kind: 'share' }>
 }
 
 /** The controls that put a number back to what the flow said. A share takes the others at its step with it, since they only
- *  moved with it; a role's limit goes back to the whole of what it was, handles or meets or none. */
+ *  moved with it; a role's limit goes back to the whole of what it was, handles, meets, people or none. */
 export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person: string }): Update {
   const { written, controls } = edits;
   switch (edit.kind) {
@@ -142,6 +152,10 @@ export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person
     case 'takes': {
       const was = written.steps.find(s => s.id === edit.step);
       return was ? { [`flow.steps.${edit.step}.takes`]: was.takes } : {};
+    }
+    case 'work': {
+      const was = written.steps.find(s => s.id === edit.step);
+      return was ? { [`flow.steps.${edit.step}.work`]: was.work ?? null } : {};
     }
     case 'share': {
       const keys = shareKeys(written, edit.step);
@@ -155,6 +169,7 @@ export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person
     }
     case 'handles':
     case 'meets':
+    case 'people':
     case 'nolimit':
     case 'limit': {
       const was = written.people.find(p => p.id === edit.person);
@@ -163,6 +178,7 @@ export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person
         ['handles.per', was?.handles?.per],
         ['meets.everyWeeks', was?.meets?.everyWeeks],
         ['meets.upTo', was?.meets?.upTo],
+        ['people.count', was?.people?.count],
       ];
       return Object.fromEntries(
         want.flatMap(([field, value]) => {
