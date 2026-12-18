@@ -2709,14 +2709,11 @@ body.dark .sb-fsrow { border-color: rgb(from var(--hilite) r g b / .1); }
 .selbar .sb-poptrig .sb-l24 { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .sb-spacing { box-sizing: border-box; width: 300px; } .sb-spacing .sb-spchips { width: 100%; box-sizing: border-box; }
 .sb-spacing .sb-spchips button { min-width: 0; }
-/* toolbar icon sizes (Settings → Toolbar). Large is the ceiling: 24px icons */
+/* Settings → Layout → Toolbar → Icon size: Small here, Default in the rules for .tools and .side */
 body[data-tb="s"] :is(.tools, .side) { --tb-w: 34px; --tb-h: 32px; }
 body[data-tb="s"] #tools svg[viewBox="0 0 24 24"], body[data-tb="s"] :is(.tools, .rail) .ic { width: 17px !important; height: 17px !important; }
-body[data-tb="l"] :is(.tools, .side) { --tb-w: 48px; --tb-h: 46px; }
-body[data-tb="l"] #tools svg[viewBox="0 0 24 24"], body[data-tb="l"] :is(.tools, .rail) .ic { width: 24px !important; height: 24px !important; }
-/* Myra's box is as tall as the tool buttons at every icon size: small 46, medium 50, large 58 */
+/* Myra's box is as tall as the tool buttons at both icon sizes: Small 46, Default 50 */
 body[data-tb="s"] .m-pill { height: 46px; }
-body[data-tb="l"] .m-pill { height: 58px; }
 /* Myra's button: no outline ring (it made her look taller than the toolbar), the toolbar's own shadow, plus a soft cloudberry-amber glow that breathes and a tiny wobble
    every few seconds. Glows and transforms never change the box, so she stays exactly the toolbar's height. Calm mode, Motion off and reduced motion keep the glow still.
    The glow breathes by opacity, which the compositor runs without repainting her glass: animating the box's own shadow repainted the box,
@@ -3213,7 +3210,7 @@ body.dz-dragging, body.dz-dragging * { cursor: grabbing !important; }
 /* the find bar: in the mode bar just above the bottom bar, with the toolbar's height and look */
 .find-bar { height: 50px; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 7px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised-fill, var(--raised)); color: var(--ink); white-space: nowrap; box-shadow: var(--rest-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)))); animation: fb-up .18s ease-out; }
 .find-bar[hidden] { display: none; }
-body[data-tb="s"] .find-bar { height: 46px; } body[data-tb="l"] .find-bar { height: 58px; }
+body[data-tb="s"] .find-bar { height: 46px; }
 @keyframes fb-in { from { opacity: 0; transform: translateX(-6px); } }
 @keyframes fb-up { from { opacity: 0; transform: translateY(6px); } }
 .fb-field { display: flex; align-items: center; gap: 8px; height: 34px; width: 190px; padding: 0 10px; border-radius: 11px; corner-shape: var(--corner, squircle); background: color-mix(in oklab, var(--on-accent) 4%, var(--snow)); color: var(--ink-soft); cursor: text; }
@@ -3753,7 +3750,6 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
      it was before the circle, and it fades while she is perched in the open chat's header, back when she has hopped home */
   body:not(.myra-hidden) .dock .m-pill { height: 64px; padding: 0 20px 0 12px; gap: 12px; }
   body:not(.myra-hidden)[data-tb="s"] .dock .m-pill { height: 58px; }
-  body:not(.myra-hidden)[data-tb="l"] .dock .m-pill { height: 70px; }
   body:not(.phone, .myra-hidden) .m-pill.vitre::before { inset: auto; left: 8px; top: 50%; z-index: 0; width: 48px; height: 48px; translate: 0 -50%; border-radius: 50%; corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); backdrop-filter: none; transition: opacity .2s; }
   body:not(.phone, .myra-hidden) .m-pill.vitre:has(.goo-slot.perched)::before { opacity: 0; }
 

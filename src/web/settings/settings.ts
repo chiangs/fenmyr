@@ -157,6 +157,8 @@ function readSettings(raw: unknown): Settings {
   out.gridShape = saved.grid === false ? 'none' : isGridShape(saved.gridShape) ? saved.gridShape : DEFAULTS.gridShape;
   out.gridSize = nearestGridSize(saved.gridSize);
   out.cardStyle = isCardStyle(saved.cardStyle) ? saved.cardStyle : DEFAULTS.cardStyle;
+  // Icon size had a Large, which no rule draws now: it opens as Default, with Default chosen
+  if (saved.tbSize === 'l') out.tbSize = 'm';
   // Solid panels, off, was how Clear and Lantern got their glass; the choice that replaced it is Glass
   if (typeof saved.glassPanels !== 'boolean') out.glassPanels = saved.solidPanels === false;
   for (const k of ['name', 'micId', 'camId', 'birthday'] as const) if (typeof saved[k] === 'string') out[k] = saved[k];

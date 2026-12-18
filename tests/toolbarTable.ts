@@ -69,11 +69,10 @@ assert.strictEqual(runs.rows(['x', 'z', 'y'], 5, false), 3, 'a group a personal 
 const shipped = ids(TOOLBAR.tools);
 assert.deepStrictEqual([...TOOLBAR.tuckOrder(shipped)].sort(), [...shipped].sort(), 'every tool tucks once');
 
-const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' };
-const l = await launch({
-  boards: [{ id: 'b', name: 'Bare', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } }],
-  open: 'b',
-});
+const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' },
+  bare = { id: 'b', name: 'Bare', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } };
+// Icon size had a Large, so a person who chose it has tbSize 'l' saved
+const l = await launch({ boards: [bare], open: 'b', settings: { tbSize: 'l' } });
 const { page, app } = l;
 
 const toolsOf = (born: string | null) =>
@@ -165,35 +164,58 @@ try {
     TOOLBAR.tools.map(tool => [tool.id, tool.label]),
     'Settings lists every tool in the bar’s order under its name',
   );
-  // large icons in a short window, as tools tuck for rows, not width
-  await page.click('[data-seg="tbSize"] [data-v="l"]');
+  assert.deepStrictEqual(
+    await page.evaluate(() => {
+      const b = document.querySelector('#tools [data-add="note"]')?.getBoundingClientRect();
+      return {
+        tb: document.body.dataset.tb,
+        chosen: document.querySelector('[data-seg="tbSize"] [aria-checked="true"]')?.textContent,
+        button: [b?.width, b?.height],
+      };
+    }),
+    { tb: 'm', chosen: 'Default', button: [40, 38] },
+    'a saved Large opens as Default, with Default chosen and the tools at its size',
+  );
   await page.click('#setClose');
+  assert.deepStrictEqual(l.errors, [], 'no errors on the page');
+} finally {
+  await l.close();
+}
 
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1280, 560));
-  await settle(page, { motion: false });
-  const bar = await page.$$eval('#tools > [data-add]', bs =>
+// Each tool after one of another group takes a row of its own, so a short window tucks some, for rows, not width.
+// Vault note is off, as with no vault connected its row in ··· says so after its name.
+const order = 'pointer title link shape note coll image stamp doc canvas audio tpl todo frame video pen swatch draw';
+const own = await launch({
+  boards: [bare],
+  open: 'b',
+  settings: { toolbar: { order: order.split(' '), hidden: ['vnote'] } },
+});
+try {
+  await own.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1280, 560));
+  await settle(own.page, { motion: false });
+  const bar = await own.page.$$eval('#tools > [data-add]', bs =>
     bs
       .filter(b => b instanceof HTMLElement && !b.hidden)
       .map(b => [b.getAttribute('data-add') ?? '', b.classList.contains('tb-over')] as const),
   );
   const tucked = bar.filter(([, over]) => over).map(([id]) => id);
-  assert.ok(tucked.length > 0, 'with large icons at 1280 × 560 some tools tuck into ···');
+  assert.ok(tucked.length > 0, 'at 1280 × 560 some tools tuck into ···');
   assert.deepStrictEqual(
     [...tucked].sort(),
     TOOLBAR.tuckOrder(bar.map(([id]) => id))
       .slice(0, tucked.length)
       .sort(),
-    'the tools that tuck are the first in the table’s tuck order',
+    'the tools that tuck are the first in the tuck order',
   );
-  await page.click('#tbMore');
-  const menu = await page.$$eval('#rowMenu .tbm-row span', spans => spans.map(sp => sp.textContent));
+  await own.page.click('#tbMore');
+  const menu = await own.page.$$eval('#rowMenu .tbm-row span', spans => spans.map(sp => sp.textContent));
   assert.deepStrictEqual(
     menu,
     bar.filter(([, over]) => over).map(([id]) => TOOLBAR.tool(id)?.label),
     '··· names the tucked tools by the table, in the bar’s order',
   );
-  assert.deepStrictEqual(l.errors, [], 'no errors on the page');
+  assert.deepStrictEqual(own.errors, [], 'no errors on the page');
   console.log('toolbarTable: ok');
 } finally {
-  await l.close();
+  await own.close();
 }

@@ -5,6 +5,7 @@
 // a time; and that clean mode and an open doc hide the card.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
+import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { between, type Edges, near, openBar } from './support/bar.ts';
 import { eventually } from './support/eventually.ts';
 import { type Launched, launch } from './support/launch.ts';
@@ -366,10 +367,12 @@ try {
   failed.push(`a board: ${e instanceof Error ? e.message : String(e)}`);
 }
 
-// Large icons in a short window tuck Draw into ···: its menu puts the card away while it is open.
+// Wireframe and Draw last in a person's own order take rows of their own, so a short window tucks them into ···, and
+// Draw's card is put away while that menu is open.
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' },
   bare = { id: 'b', name: 'Bare', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } };
-const big = await launch({ boards: [bare], open: 'b', settings: { tbSize: 'l' } });
+const order = [...TOOLBAR.tools.map(t => t.id).filter(id => id !== 'frame' && id !== 'draw'), 'frame', 'draw'];
+const big = await launch({ boards: [bare], open: 'b', settings: { toolbar: { order, hidden: [] } } });
 try {
   const bp = big.page;
   await size(1280, 560, big);
@@ -377,7 +380,7 @@ try {
   await still(bp);
   const g = await geo(bp);
   try {
-    besidePanel(g, g.draw, 'drawing’s card with large icons in a short window');
+    besidePanel(g, g.draw, 'drawing’s card with Draw tucked in a short window');
     await bp.click('#tbMore');
     await still(bp);
     assert.deepStrictEqual((await geo(bp)).slot, ['rowMenu'], 'with ··· open only its menu shows left of the panel');
@@ -385,7 +388,7 @@ try {
     await still(bp);
     assert.deepStrictEqual((await geo(bp)).slot, ['drawbar'], 'the card is back once ··· closes');
   } catch (e) {
-    failed.push(`large icons: ${e instanceof Error ? e.message : String(e)}`);
+    failed.push(`Draw tucked: ${e instanceof Error ? e.message : String(e)}`);
   }
   failed.push(...big.errors);
 } finally {
