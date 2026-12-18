@@ -3,7 +3,8 @@
 // that no changed card asked for is put back, in the layout the builder wrote, with the build's own files saved first and
 // the event naming each part. Keep the build's version then brings the files back as the builder wrote them. The first
 // build, a screens build and a build with nothing unasked say nothing; a controls file the builder emptied is put back; a
-// flow that wouldn't read with the parts put back is left as the builder wrote it, and the event says so.
+// flow that wouldn't read with the parts put back is left as the builder wrote it, and the event says so. A work or a number
+// of people the builder made up comes off, in a first build too, and one a card gave stays.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -224,6 +225,38 @@ await c.check(
     assert.strictEqual(p.read('src/flow.json'), moved, 'and the build is as the builder wrote it');
   },
 );
+
+await c.check('a work or a number of people the builder made up comes off the file, in a first build too', async () => {
+  const p = repoWith();
+  const sam = { id: 'sam', name: 'Sam', cards: ['ask'] };
+  const ask = { id: 'ask', name: 'Ask', by: 'sam', takes: 1, cards: ['ask'] };
+  const made = flow(
+    { ask: 'New leave request', paid: 'Leave booked' },
+    { people: [{ ...sam, people: { count: 2, cards: [] } }], steps: [{ ...ask, work: 0.5 }] },
+  );
+  const end = await build(p.repo, board(), writes({ 'src/flow.json': pretty(made) }));
+  assert(end.unasked?.kind === 'back', 'it says it took them off');
+  assert.deepStrictEqual(
+    end.unasked.parts.map(x => [x.part, x.id]),
+    [
+      ['steps', 'ask'],
+      ['people', 'sam'],
+    ],
+  );
+  assert.strictEqual(p.read('src/flow.json'), FIRST, 'the flow is as it would be with neither');
+  // the same work, given by the card of its step, stays
+  const said = flow(
+    { ask: 'New leave request', paid: 'Leave booked' },
+    { steps: [{ ...ask, work: 0.5, workSaid: { cards: ['ask'] } }] },
+  );
+  const next = await build(
+    p.repo,
+    board('Ask for leave, half an hour of work'),
+    writes({ 'src/flow.json': pretty(said) }),
+  );
+  assert.strictEqual(next.unasked, undefined);
+  assert.strictEqual(p.read('src/flow.json'), pretty(said));
+});
 
 await c.check('a screens build is never checked', async () => {
   const p = repoWith();
