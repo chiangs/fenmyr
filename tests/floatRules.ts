@@ -18,8 +18,6 @@ const RESTING: Record<string, string> = {
   'the heading over a prototype': '.top.covered',
   "Home's tiles": '.tile',
   "Myra's pill": '.m-pill',
-  // her chat window keeps the light it has; it is not a popup over other panels
-  "Myra's chat": '.m-chat',
   'the shape picker': '.shapepick',
   'the template picker': '.tplpick',
   'the stamp picker': '.stamp-pick',

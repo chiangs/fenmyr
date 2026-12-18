@@ -316,6 +316,8 @@ const FLOATING = [
   '.slash-menu',
   // the update bar and the clash bar: they open over the board's heading and the cards under it
   '.upbar',
+  // her chat window, once it is open over the board and the right column
+  '.m-chat',
 ];
 const floatBlock = () => {
   const lines = [

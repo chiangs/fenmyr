@@ -75,6 +75,15 @@ async function drawn(page: Page) {
       field: of('#setName'),
       popup: of('#settings .set-panel'),
       chat: of('#mcForm'),
+      // her chat window is glass-ready, so its fill is painted from --vitre-fill in a layer of its own
+      chatWindow: (() => {
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = 'var(--vitre-fill)';
+        document.getElementById('mChat')?.append(probe);
+        const bg = window.__paint(getComputedStyle(probe).backgroundColor);
+        probe.remove();
+        return { bg };
+      })(),
       saved: of('#saved'),
       frame: of('.card.collection .collection-paper'),
       lane: of('.kb-lane'),
@@ -148,9 +157,10 @@ for (const [name, settings, id] of [
       },
     );
     await c.check(
-      `${name}: the chat's field is a well in the panel's colour, with no tint of the accent and no edge`,
+      `${name}: the chat's field is a well in the chat window's colour, with no tint of the accent and no edge`,
       () => {
-        assert.strictEqual(hex(d.chat.bg), tokens.panel);
+        // her chat window is a popup, which a raised look fills a step lighter than a panel, and its field is that colour pressed in
+        assert.strictEqual(hex(d.chat.bg), hex(d.chatWindow.bg));
         assert.strictEqual(insets(d.chat.shadow), WELL, 'lit and shaded from inside, with no 1 px edge');
       },
     );

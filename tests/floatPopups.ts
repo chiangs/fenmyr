@@ -1,6 +1,6 @@
 // A popup in a raised look opens on top of other raised surfaces, so it draws only a shade, with its fill one step lighter than the
 // panel's, and throws no light over the panel or the card under it. Each of the zoom menu, a card's menu, Settings, the colour
-// popover and the selection bar's popovers is opened in Default light, Polar Night and Fog dark, and its shadow must have no light
+// popover, the selection bar's popovers and Myra's chat window is opened in Default light, Polar Night and Fog dark, and its shadow must have no light
 // (nothing offset up and to the left, nothing inset), a shade, and a fill lighter than the panel's. The toolbar, which rests on the
 // board, keeps its light, and so does a small control inside Settings. Clear, Lantern and Glass draw their popups as before.
 import assert from 'node:assert';
@@ -81,7 +81,13 @@ const read = (page: Page, selector: string) =>
     document.body.append(probe);
     const panel = window.__paint(getComputedStyle(probe).backgroundColor);
     probe.remove();
-    return { shadows, fill: window.__paint(style.backgroundColor), panel };
+    // a surface drawn as glass (her chat window) paints its fill in a layer of its own, from --vitre-fill
+    const inside = document.createElement('div');
+    inside.style.backgroundColor = `var(--vitre-fill, ${style.backgroundColor})`;
+    el.append(inside);
+    const fill = el.classList.contains('vitre') ? window.__paint(getComputedStyle(inside).backgroundColor) : null;
+    inside.remove();
+    return { shadows, fill: fill ?? window.__paint(style.backgroundColor), panel };
   }, selector);
 
 const light = (shadows: Shadow[]) => shadows.filter(s => s.inset || (s.x < 0 && s.y < 0));
@@ -171,6 +177,11 @@ for (const [look, settings] of RAISED) {
       await page.locator('#selbar .sb-poptrig').first().click();
       await page.waitForSelector('.sb-popw.open > .sb-pop');
       await floats("the selection bar's popover", '.sb-popw.open > .sb-pop');
+    });
+    await c.check(`${look}: Myra's chat window, once open, draws a shade and no light`, async () => {
+      await page.click('#mPill');
+      await page.waitForFunction(() => document.getElementById('mChat')?.checkVisibility({ opacityProperty: true }));
+      await floats("Myra's chat window", '#mChat');
     });
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {

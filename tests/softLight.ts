@@ -5,8 +5,8 @@
 // no bevel, since a brighter or more coloured light paints a halo (an orange one round a brown board). That is read from the
 // pixels the page paints round the toolbar, because a token says nothing of how the layers add up. A well's shade just inside its
 // top left edge is far enough below the panel, and its light at the bottom right above it, to read as deep, measured the same
-// way; the whole inside is washed a little darker, less in a light look than a dark one, so the row that is pointed at, which is
-// filled a step below the panel, still has room to show against it (tests/buttonHover.ts holds that). Fog and Default (light), and Default and Polar
+// way; a dark look washes the whole inside a little darker, and a light one does not, since the row that is pointed at is filled a
+// step below the panel and a darker inside would leave it nothing to show against. Fog and Default (light), and Default and Polar
 // Night (dark) are the looks it opens; Clear keeps what it had (tests/softWells.ts).
 import assert from 'node:assert';
 import { hexOf, oklchOf, type Rgb } from '../src/web/ui/color.ts';
@@ -156,11 +156,14 @@ for (const l of LOOKS) {
         );
       });
 
-    await c.check(`${l.name}: the inside of a well is washed ${l.dark ? 'a little' : 'a touch'} darker`, () => {
-      const alpha = paints['--sink-wash']?.[3] ?? 0;
-      if (l.dark) assert.ok(alpha >= 0.15, `the wash is ${alpha}`);
-      else assert.ok(alpha >= 0.08 && alpha < 0.2, `the wash is ${alpha}, not .08 to .2`);
-    });
+    await c.check(
+      `${l.name}: the inside of a well is ${l.dark ? 'washed a little darker' : "the panel's colour, with no wash"}`,
+      () => {
+        const alpha = paints['--sink-wash']?.[3] ?? 0;
+        if (l.dark) assert.ok(alpha >= 0.15, `the wash is ${alpha}`);
+        else assert.strictEqual(alpha, 0, 'a light look has no wash');
+      },
+    );
 
     await c.check(
       `${l.name}: a well is deep: its shade is far below the panel at the top left edge, its light above it at the bottom right`,
