@@ -1,4 +1,4 @@
-import type { Cond, Flow, Hours, Value } from './flow.ts';
+import type { Cond, Flow, Hours, Message, Value } from './flow.ts';
 
 // What a condition or a message slot reads of a case so far. The engine's State has all of it.
 type Look = {
@@ -75,10 +75,22 @@ export function fill(text: string, look: Look, waited?: Hours): string {
 // the fields in `fields` that have a value
 export const filled = (fields: string[], look: Look): string[] => fields.filter(f => present(look.values[f]));
 
-// the fields `text` names whose slots fill, each once, for the person it is sent to to come to know
-export function named(text: string, look: Look): string[] {
+// the fields `text` names in its slots, each once
+function slotsIn(text: string): string[] {
   const names = [...text.matchAll(SLOT)].flatMap(m => (m[1] && m[1] !== 'waited' ? [m[1]] : []));
-  return filled([...new Set(names)], look);
+  return [...new Set(names)];
+}
+
+// the fields `text` names whose slots fill, each once, for the person it is sent to to come to know
+export const named = (text: string, look: Look): string[] => filled(slotsIn(text), look);
+
+const slots = new WeakMap<Message, string[]>();
+/** The fields a message names whose slots fill, as `named` says, with its slots read once for each message, since a
+ *  simulation sends the same ones many times over. */
+export function told(m: Message, look: Look): string[] {
+  const names = slots.get(m) ?? slotsIn(`${m.subject} ${m.text}`);
+  slots.set(m, names);
+  return filled(names, look);
 }
 
 export function show(v: Value, money: boolean, currency: string): string {
