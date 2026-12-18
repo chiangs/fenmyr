@@ -55,7 +55,13 @@ function little(what: string, span: Hours, sum: number, count: number, spent: nu
   );
 }
 
-function checkRun(flow: Flow, r: SimResult, run: number) {
+function checkRun(flow: Flow, run: SimResult, n: number) {
+  // every case the engine ran, with those the figures leave out while the queues fill
+  const r = { ...run, cases: [...(run.leftOut ?? []), ...run.cases] };
+  checkAll(flow, r, n);
+}
+
+function checkAll(flow: Flow, r: SimResult, run: number) {
   const closed = r.cases.filter(k => k.hours !== undefined);
   assert.equal(closed.length, r.cases.length, `run ${run}: every case closes`);
   const starts = closed.map(k => k.start);

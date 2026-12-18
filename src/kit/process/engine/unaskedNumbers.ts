@@ -1,14 +1,24 @@
 import { hoursText } from './cond.ts';
 import { same } from './diff.ts';
 import type { Flow, Source } from './flow.ts';
-import { busyText, handlesWords, meetsWords, mixValues, peopleText, percent, volumeText } from './numberWords.ts';
+import {
+  busyText,
+  handlesWords,
+  inProgressText,
+  meetsWords,
+  mixValues,
+  peopleText,
+  percent,
+  volumeText,
+} from './numberWords.ts';
 import { hasFigure, hasRate, hasShare, hasTime, numbersIn, timesIn } from './requestNumbers.ts';
 import { isSaid } from './volume.ts';
 import { personName, stepName } from './words.ts';
 
-// What a change build did to the numbers of a flow (flow.ts: the volume and its busy weeks, a step's time, its range and its
-// work, a field's mix, a move's share, a person's handles, meets and people) that nothing asked for, so that a number nobody
-// said is never passed off as said. Two things go back to what the version before had, or off the file when it had none:
+// What a change build did to the numbers of a flow (flow.ts: the volume, its busy weeks and how many are in progress as it
+// starts, a step's time, its range and its work, a field's mix, a move's share, a person's handles, meets and people) that
+// nothing asked for, so that a number nobody said is never passed off as said. Two things go back to what the version before
+// had, or off the file when it had none:
 //   - a number that changed or went while every card that said it, before and after, is as it was, unless the request
 //     speaks of it: it names the person, the field or the step, or says the new figure, as a target is kept;
 //   - a number that came to be or changed and has no card, when the request doesn't say its figure: a number the builder
@@ -36,10 +46,10 @@ export const NUMBER_KEYS: Record<string, string[]> = {
   people: ['handles', 'meets', 'people'],
 };
 
-type Key = 'volume' | 'busy' | 'takes' | 'takesRange' | 'work' | 'mix' | 'share' | 'handles' | 'meets' | 'people';
 // the keys that live in the volume, and not in a list of parts
-type InVolume = 'volume' | 'busy';
-const inVolume = (key: Key): key is InVolume => key === 'volume' || key === 'busy';
+type InVolume = 'volume' | 'busy' | 'inProgress';
+type Key = InVolume | 'takes' | 'takesRange' | 'work' | 'mix' | 'share' | 'handles' | 'meets' | 'people';
+const inVolume = (key: Key): key is InVolume => key === 'volume' || key === 'busy' || key === 'inProgress';
 type Slot = { key: Key; id: string };
 // the number of a slot as one version has it: who said it, the figures it holds (`rate` is so many a day or a week, `hours` a
 // step's time or its work, which `said` doesn't hold, and `span` the ends of a step's range) and how it reads. `owners` are the cards a change of which could ask
@@ -83,7 +93,7 @@ const PAIRS: Partial<Record<Key, [string, string]>> = { takes: ['takes', 'takesS
 
 const itemIn = (raw: unknown, { key, id }: Slot): unknown => {
   if (key === 'volume') return raw;
-  if (key === 'busy') return isRecord(raw) ? raw.volume : undefined;
+  if (key === 'busy' || key === 'inProgress') return isRecord(raw) ? raw.volume : undefined;
   return listIn(raw, LIST[key]).find(x => idOf(x) === id);
 };
 
@@ -104,9 +114,11 @@ function withPair(step: Raw, [number, said]: [string, string], value: unknown): 
 function putRaw(flow: Raw, slot: Slot, value: unknown): Raw {
   const { key } = slot;
   const volume = isRecord(flow.volume) ? flow.volume : undefined;
-  // the volume and its busy weeks are judged apart, so each goes back without the other
-  if (key === 'volume') return withKey(flow, 'volume', isRecord(value) ? withKey(value, 'busy', volume?.busy) : value);
-  if (key === 'busy') return volume ? withKey(flow, 'volume', withKey(volume, 'busy', value)) : flow;
+  // the volume, its busy weeks and how many are in progress are judged apart, so each goes back without the others
+  const own = (v: Raw) => withKey(withKey(v, 'busy', volume?.busy), 'inProgress', volume?.inProgress);
+  if (key === 'volume') return withKey(flow, 'volume', isRecord(value) ? own(value) : value);
+  if (key === 'busy' || key === 'inProgress')
+    return volume ? withKey(flow, 'volume', withKey(volume, key, value)) : flow;
   const list = LIST[key];
   const pair = PAIRS[key];
   const put = (x: Raw) => (pair ? withPair(x, pair, value) : withKey(x, key, value));
@@ -133,7 +145,7 @@ function read(f: Flow, { key, id }: Slot): Read | undefined {
   switch (key) {
     case 'volume': {
       if (!f.volume) return undefined;
-      const { busy: _apart, ...volume } = f.volume;
+      const { busy: _apart, inProgress: _alone, ...volume } = f.volume;
       return {
         said: volume,
         plain: [],
@@ -158,6 +170,19 @@ function read(f: Flow, { key, id }: Slot): Read | undefined {
         shares: [],
         words: `how many ${volume.many} come in, ${busy.map(b => busyText(volume, b)).join(', and ')}`,
       };
+    }
+    case 'inProgress': {
+      const { volume } = f;
+      const going = volume?.inProgress;
+      return (
+        volume &&
+        going && {
+          said: going,
+          plain: [going.count],
+          shares: [],
+          words: `how many ${volume.many} are in progress as it starts, ${inProgressText(volume, going)}`,
+        }
+      );
     }
     case 'takes': {
       const step = f.steps.find(x => x.id === id);
@@ -254,6 +279,7 @@ function slotsOf(...flows: Flow[]): Slot[] {
   const slots: Slot[] = [
     { key: 'volume', id: '' },
     { key: 'busy', id: '' },
+    { key: 'inProgress', id: '' },
   ];
   const add = (key: Exclude<Key, InVolume>, ids: string[]) => {
     for (const id of ids) if (!slots.some(s => s.key === key && s.id === id)) slots.push({ key, id });
@@ -288,7 +314,7 @@ const hasItem = (f: Flow, { key, id }: Slot): boolean =>
 
 /** What the request says of how many cases come in, in any words a person would use. */
 const VOLUME_WORDS =
-  /\b(volume|per week|a week|each week|weekly|come in|comes in|coming in|arrive|arrives|how many)\b/i;
+  /\b(volume|per week|a week|each week|weekly|come in|comes in|coming in|arrive|arrives|how many|in progress)\b/i;
 
 /** What the request says of a step that keeps nobody busy, which is a work of 0. */
 const WAIT_WORDS = /\b(waits?|waiting|waited|no work|nobody works?)\b/i;

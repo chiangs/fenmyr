@@ -30,7 +30,7 @@ import {
 
 const c = checks();
 const need = (done: Done | undefined): Done => done ?? assert.fail('no runs');
-const COUNT = `139 to 172 made-up ideas over 26 weeks, run 100 times in this model with different luck. ${LUCK}`;
+const COUNT = `139 to 172 made-up ideas over 26 weeks, run 100 times in this model with different luck; the first 6 weeks are left out while the queues fill, so the figures are of the 105 to 133 ideas after. ${LUCK}`;
 const AGAIN = 'The longer ideas keep coming, the longer they wait, so these times are for 26 weeks of them.';
 
 await c.check('two lines that keep growing are named in the order a case meets them, with how many reach each', () => {
@@ -38,7 +38,7 @@ await c.check('two lines that keep growing are named in the order a case meets t
   assert.equal(say.headline, 'Ideas pile up in front of Legal, then Governance board');
   assert.equal(
     say.line,
-    `Legal gets about 3.1 ideas a week and handles 3. Governance board gets about 3 ideas a week and handles 2.5. ${AGAIN}`,
+    `Legal gets about 3.2 ideas a week and handles 3. Governance board gets about 2.9 ideas a week and handles 2.5. ${AGAIN}`,
   );
   assert.equal(say.count, COUNT);
 });
@@ -52,7 +52,7 @@ await c.check('one line that keeps growing is the headline alone', () => {
     }),
   );
   assert.equal(say.headline, 'Ideas pile up in front of Legal');
-  assert.equal(say.line, `Legal gets about 3.3 ideas a week and handles 3. ${AGAIN}`);
+  assert.equal(say.line, `Legal gets about 3.2 ideas a week and handles 3. ${AGAIN}`);
 });
 
 await c.check('with no line growing, the person waited for a tenth of the time or more is named with how long', () => {
@@ -89,17 +89,28 @@ await c.check('a case is told in the flow’s own words, and one case is not man
   const few = sayOf(pilotsDone(raw => Object.assign(part(raw, 'volume'), { perWeek: 0.04, weeks: 26 })));
   assert.equal(
     few.count,
-    `0 to 2 made-up ideas over 26 weeks, run 100 times in this model with different luck. ${LUCK}`,
+    `0 to 2 made-up ideas over 26 weeks, run 100 times in this model with different luck; the first 6 weeks are left out while the queues fill, so the figures are of the 0 to 2 ideas after. ${LUCK}`,
   );
   // runs that each make the one case, by hand
   const done = pilotsDone();
   const one = need(
     doneOf(
       done.flow,
-      done.results.map(r => ({ ...r, cases: r.cases.slice(0, 1) })),
+      done.results.map(r => ({ ...r, cases: r.cases.slice(0, 1), leftOut: undefined })),
     ),
   );
   assert.match(sayOf(one).count, /^1 made-up idea over 26 weeks, run 100 times/);
+  const after = need(
+    doneOf(
+      done.flow,
+      done.results.map(r => ({ ...r, cases: r.cases.slice(0, 1) })),
+    ),
+  );
+  assert.match(
+    sayOf(after).count,
+    /, so the figures are of the 1 idea after\./,
+    'one counted after the weeks left out',
+  );
   const said = sayOf(pilotsDone(raw => Object.assign(part(raw, 'volume'), { one: 'claim', many: 'claims' })));
   assert.match(said.headline, /^Claims pile up in front of Legal/);
   assert.match(said.count, /^139 to 172 made-up claims over 26 weeks/);
@@ -181,14 +192,14 @@ const CUT = 'cut off for reaching one step more than 50 times';
 
 await c.check('cases cut off are counted, and above 1% of them a warning names the step most were cut off at', () => {
   assert.deepEqual(cutSay(sentBack(0.95)), {
-    count: `4 to 11 of about 98 cases were ${CUT}, 8 in the middle run.`,
+    count: `3 to 8 of about 75 cases were ${CUT}, 6 in the middle run.`,
     warning:
-      'The figures leave out the 7.6% of cases that were cut off, most of them at Check. The process may loop more than the cards say, so cases may take longer than these figures show.',
+      'The figures leave out the 7.5% of cases that were cut off, most of them at Check. The process may loop more than the cards say, so cases may take longer than these figures show.',
   });
   assert.deepEqual(
     cutSay(sentBack(0.9)),
-    { count: `0 to 2 of about 98 cases were ${CUT}, 0 in the middle run.` },
-    '0.6%, no warning',
+    { count: `0 to 1 of about 75 cases were ${CUT}, 0 in the middle run.` },
+    'under 1%, no warning',
   );
   // by hand: one run of 100 cases with `n` cut off, and runs with a cut case too few to reach the range
   const kase = (i: number, cut: boolean): CaseResult => ({
@@ -232,7 +243,7 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
   assert.equal(cutSay(done), undefined);
   const end = defaultEnd(done);
   assert.equal(end, 'paid');
-  assert.equal(reachLine(done, end), '54 of about 98 cases end at Paid');
+  assert.equal(reachLine(done, end), '40 of about 75 cases end at Paid');
   // as Simulate gave them before cases cut off were counted, with each step taking its one time as it then did
   assert.deepEqual(figuresOf(done, end), {
     unit: 'days',

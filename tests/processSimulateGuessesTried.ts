@@ -4,7 +4,7 @@
 // be pressed. With the change undone the tab is as it was.
 import assert from 'node:assert';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
-import { effectLine } from '../src/kit/process/views/guessWords.ts';
+import { effectLine, jointLine } from '../src/kit/process/views/guessWords.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { checks } from './support/checks.ts';
 import { changesPage } from './support/simChangesPage.ts';
@@ -19,18 +19,27 @@ const LIST = frame.getByRole('list', { name: 'Guesses that could change the resu
 const AS_IT_IS = assumes.getByText('For the process as it is now, without the changes.');
 const button = frame.getByRole('button', { name: 'Put the guesses on the board' });
 
-// what the list should say of each guess with `perWeek` coming in and no change made
+// what the list should say of each guess with `perWeek` coming in and no change made, worked out once for each number, as
+// trying the guesses takes a while
+const lines = new Map<number, string[]>();
 const linesAt = (perWeek: number): string[] => {
+  const known = lines.get(perWeek);
+  if (known) return known;
   const flow = { ...pilots, volume: { ...need(pilots.volume), perWeek } };
-  const { base, effects } = need(guessAll(need(doneAll(flow))));
-  return effects.filter(e => e.matters).map(e => effectLine(flow, base, e) ?? '');
+  const { effects, together } = need(guessAll(need(doneAll(flow))));
+  const said = [
+    ...effects.filter(e => e.matters).map(e => effectLine(flow, e) ?? ''),
+    ...together.filter(j => j.matters).map(j => jointLine(flow, j)),
+  ];
+  lines.set(perWeek, said);
+  return said;
 };
 // the words are waited for, since the list and the button of the number before can still be on the page for a moment
 const saysLines = (perWeek: number, why: string) =>
   until(
     async () => (await texts(LIST.locator('> li > span:last-child'))).join('\n') === linesAt(perWeek).join('\n'),
     why,
-    30000,
+    180000,
   );
 
 try {

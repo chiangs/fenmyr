@@ -42,3 +42,8 @@ export function arrivals(rates: readonly number[], run: number, open: Open = WOR
     at.push(week * WEEK + open.from + Math.floor(into * 4) / 4);
   }
 }
+
+/** The weeks at the start of a run whose cases the figures leave out while the queues fill, since a run starts empty: the
+ *  first quarter of `weeks`, rounded down, or none when the run starts with cases already in progress. */
+export const warmWeeks = (volume: Pick<Volume, 'weeks' | 'inProgress'>): number =>
+  volume.inProgress ? 0 : Math.floor(volume.weeks / 4);

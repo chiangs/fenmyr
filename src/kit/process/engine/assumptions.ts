@@ -1,4 +1,18 @@
-import type { Busy, Cond, Flow, Handles, Hours, Meets, Mix, People, Person, Source, Step, Volume } from './flow.ts';
+import type {
+  Busy,
+  Cond,
+  Flow,
+  Handles,
+  Hours,
+  InProgress,
+  Meets,
+  Mix,
+  People,
+  Person,
+  Source,
+  Step,
+  Volume,
+} from './flow.ts';
 import { mainPath } from './mainPath.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
 import { DEFAULT_SIGMA, rangeAt } from './timeRange.ts';
@@ -7,7 +21,8 @@ import { isSaid } from './volume.ts';
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
 
-/** What an assumption is of, by `kind` and `id`: the flow's volume and each of its busy periods, how long the step `id`
+/** What an assumption is of, by `kind` and `id`: the flow's volume, each of its busy periods and how many are in progress as
+ *  a run begins, how long the step `id`
  *  takes, how far that varies (the times 8 in 10 visits take, from its own range, `given`, or else the spread every step with
  *  a single figure has, which is a guess; none for a step that takes no time) and how much of it someone is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
  *  and how often it is made, and for the person `id` what they handle, when they meet, how many people they are or that they
@@ -20,6 +35,7 @@ import { isSaid } from './volume.ts';
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
   | { kind: 'busy'; value: Busy }
+  | { kind: 'inProgress'; value: InProgress }
   | { kind: 'takes'; id: string; value: Hours }
   | { kind: 'spread'; id: string; value: { from: Hours; to: Hours }; given: boolean }
   | { kind: 'work'; id: string; value: Hours; whole: boolean }
@@ -95,6 +111,14 @@ const fieldsRead = (c: Cond): string[] => {
   }
 };
 
+const going = (g: InProgress): Assumption => ({
+  kind: 'inProgress',
+  value: g,
+  cards: g.cards,
+  ...sourceOf(g),
+  guess: !isSaid(g),
+});
+
 /** The numbers a simulation of `flow` uses, each once: its volume and its busy periods, then step by step as a case meets
  *  them how long the step takes, how far that varies and its work, the mix of each field the conditions of the step's moves read, how often each of its choices is
  *  made, and what its person handles, when they meet or how many people they are. A flow with no volume has no simulation,
@@ -107,6 +131,7 @@ export function assumptions(flow: Flow): Assumption[] {
     ...(volume.busy ?? []).map(
       (b): Assumption => ({ kind: 'busy', value: b, cards: b.cards, ...sourceOf(b), guess: !isSaid(b) }),
     ),
+    ...(volume.inProgress ? [going(volume.inProgress)] : []),
   ];
   const fields = new Set<string>();
   const people = new Set<string>();
@@ -199,6 +224,8 @@ export const keyOf = (a: Assumption): string => {
       return 'volume';
     case 'busy':
       return `busy:${a.value.fromWeek}`;
+    case 'inProgress':
+      return 'inProgress';
     case 'takes':
       return `takes:${a.id}`;
     case 'spread':

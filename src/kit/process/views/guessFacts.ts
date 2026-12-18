@@ -14,6 +14,7 @@ const MOST_GUESSES = 12;
 type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
   | { kind: 'busy'; fromWeek: number; toWeek: number; perWeek: number }
+  | { kind: 'inProgress'; count: number }
   | { kind: 'takes'; step: string; who?: string; hours: number }
   | { kind: 'spread'; step: string; who?: string; from: number; to: number }
   | { kind: 'work'; step: string; who?: string; hours: number; takes: number }
@@ -40,6 +41,8 @@ function factOf(flow: Flow, a: Assumption): Guess {
       const { fromWeek, toWeek, perWeek } = a.value;
       return { kind: 'busy', fromWeek, toWeek, perWeek };
     }
+    case 'inProgress':
+      return { kind: 'inProgress', count: a.value.count };
     case 'takes': {
       const who = whoDoes(flow, a.id);
       return { kind: 'takes', step: stepName(flow, a.id), ...(who ? { who } : {}), hours: a.value };

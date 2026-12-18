@@ -6,7 +6,8 @@ import { rangeAt, ratioOf, sigmaFor, sigmaOf } from './timeRange.ts';
 import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 
 // The guesses a simulation rests on, each with the flow as it is when the guess is lower and when it is higher, to see which
-// ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, a number of cases,
+// ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, a number of cases
+// (how many in progress as a run begins whole, at least 1),
 // a step's time and its work at half and at double (work no more than the step's time), how far a step's time varies narrower
 // and wider (the slowest of 8 in 10 visits over the quickest at its square root and at its square, so half and twice the σ), and how many people a role has at
 // half, at least 1, and double. Someone with no limit is tried with one, lower only: what they could take on
@@ -85,6 +86,12 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
         }));
       return sides(perWeek, round(perWeek / 2), perWeek * 2, make);
     }
+    case 'inProgress': {
+      const { count } = a.value;
+      const make = (to: number): Flow | undefined =>
+        withVolume(flow, v => ({ ...v, inProgress: { ...a.value, count: to } }));
+      return sides(count, Math.max(1, Math.round(count / 2)), count * 2, make);
+    }
     case 'takes': {
       const make = (to: number): Flow => ({
         ...flow,
@@ -158,6 +165,15 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
     }
   }
 }
+
+/** `flow` with the guess `a` set the way `dir`, as guessesOf tries it alone; none when it can't be. Guesses set one after
+ *  another this way are tried together. */
+export const withGuess = (
+  flow: Flow,
+  a: Assumption,
+  dir: 'lower' | 'higher',
+  busiest: ReadonlyMap<string, number> = new Map(),
+): Side | undefined => tryOne(flow, a, busiest)[dir];
 
 /** Every guess of `flow` in the order a case meets them, each with the ways it can be tried, `busiest` being what busiestWeeks
  *  found: someone with no limit who is not in it is not tried. None when it has no volume. */

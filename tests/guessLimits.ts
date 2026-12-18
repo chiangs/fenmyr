@@ -142,19 +142,25 @@ await c.check(
 );
 
 await c.check('when it moves the result it is marked, said, and sent with who to ask and the steps they do', () => {
-  const flow = requests();
+  // at 3 a week the busiest week is so far above the rest that a limit of it moves nothing clearly, and at 10 it does
+  const quiet = requests();
+  assert.deepStrictEqual(
+    must(guessAll(must(doneAll(quiet)))).effects.map(e => [e.key, e.matters, e.tried.map(t => [t.dir, t.value])]),
+    [['limit:ana', false, [['lower', 7]]]],
+  );
+  const flow = requests({ volume: { perWeek: 10, weeks: 10, one: 'request', many: 'requests', cards: ['v'] } });
   const got = must(guessAll(must(doneAll(flow))));
   assert.deepStrictEqual(
     got.effects.map(e => [e.key, e.matters, e.tried.map(t => [t.dir, t.value])]),
-    [['limit:ana', true, [['lower', 7]]]],
+    [['limit:ana', true, [['lower', 18]]]],
   );
   assert.strictEqual(
     matterLine(flow, got),
-    'If Ana handled at most 7 a week and not as many as came, requests would wait longest for Ana.',
+    'If Ana handled at most 18 a week and not as many as came, a typical request would take 0.9 hours longer.',
   );
   assert.strictEqual(
-    effectLine(flow, got.base, must(got.effects[0])),
-    'At 7 a week, requests would wait longest for Ana.',
+    effectLine(flow, must(got.effects[0])),
+    'At 18 a week, a typical request would take 0.9 hours longer.',
   );
   const facts = must(guessFacts(flow, got.effects));
   assert.deepStrictEqual(facts.guesses, [{ kind: 'nolimit', who: 'Ana', steps: ['Check'] }]);

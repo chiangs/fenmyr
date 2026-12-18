@@ -79,7 +79,7 @@ try {
         `${guessLine(pilots)} See what it assumes`,
         leftOutLine(),
         'Point at the chart, or use the arrow keys, to read a week.',
-        `The middle one of the ${given.results.length} runs, by how long its ideas take.`,
+        `The middle one of the ${given.results.length} runs, by how long its ideas take. The first 6 weeks, shaded, are left out of the figures while the queues fill.`,
         bars.said,
       ]);
       assert.strictEqual(

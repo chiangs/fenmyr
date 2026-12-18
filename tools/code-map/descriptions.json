@@ -744,7 +744,7 @@
     "tests/flowTime.ts": "Tests with no app that a case's steps go on a timeline, what ran only because it went round again is marked, and what held a case up is found and costs the hours it saves.",
     "tests/guessAsk.ts": "The guesses Simulate sends to be put on the board as questions, with no app: read where they enter, refused when wrong, too many or too long, the words of each question and finding the checklist.",
     "tests/guessLimits.ts": "No limit as a Simulate guess, with no app: only for someone on the main path, counted, tried at the busiest week the runs show, worded and sent with the steps they do.",
-    "tests/guessMoves.ts": "Which guesses a Simulate result depends on, with no app: each tried lower and higher on the same cases, marked when the queue or time moves, ranked, worded, sent as facts, and made in slices.",
+    "tests/guessMoves.ts": "Which guesses a Simulate result depends on, with no app: each tried lower and higher on the result's own runs, marked when it clearly moves a queue or the time, ranked, worded and sent as facts.",
     "tests/guessTimes.ts": "A step time nobody gave as a Simulate guess, with no app: tried at half and double with nothing else changed, marked when it moves the result, worded and sent with who to ask.",
     "tests/processSimulateGuesses.ts": "Simulate says which guesses could change the result, a few runs at a time, and puts them on the board as one checklist of questions: marked, one Undo, made once, read by no build, bad ones refused.",
     "tests/processSimulateGuessesTried.ts": "Tests a process preview's Simulate tab with a change being tried: the guesses listed are those of the process as it is now, and are tried for a number not run before the change.",
@@ -1775,6 +1775,11 @@
     "tests/workViews.ts": "Tests with no app what Time and Simulate say of work and waiting on repairs: each bar's split, the share worked on, each step's parts, who is busier than 85%, and a growing people line.",
     "tests/processWorkWait.ts": "Tests Time and Simulate on the repairs flow at 1100 and 375 px: the share worked on, bars split into work and waiting, each step's parts, how busy people are, and pilots showing none of it.",
     "tests/workTries.ts": "Tests with no app the work, wait and people tries and boxes on repairs: each one's effect on the flow, its words, reading, build check and form options, and the box values set and put back.",
-    "tests/processWorkTries.ts": "Tests on the repairs flow in the preview: Add a person beside a busy role, the Do the work faster and Wait less forms, and the work and people boxes in What this assumes against the engine."
+    "tests/processWorkTries.ts": "Tests on the repairs flow in the preview: Add a person beside a busy role, the Do the work faster and Wait less forms, and the work and people boxes in What this assumes against the engine.",
+    "tests/simWarmUp.ts": "Tests with no app how a run starts: the first quarter of the weeks left out of the figures, or a count already in progress at the first step, both longer than an empty start, and the count line.",
+    "tests/flowInProgress.ts": "Tests with no app a volume's count in progress as a run starts: parse, an Assumptions row, a guess tried at half and double, asked, in the spec, taken off when made up, and the builder's line.",
+    "tests/guessPaired.ts": "Tests with no app that guesses are judged pair by pair on the result's own 100 runs: the same marks on another 100 runs, a nudge stops no line, and runs whose queue differs start or stop none.",
+    "tests/guessHeadline.ts": "Tests with no app that what Simulate says of its guesses never contradicts its headline, on the pilots, expense, repairs and clearance flows.",
+    "tests/guessTogether.ts": "Tests with no app that the biggest guesses are tried together: two shares that only make a line grow together are said to in the line beside the headline."
   }
 }

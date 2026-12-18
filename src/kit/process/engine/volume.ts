@@ -1,5 +1,18 @@
 import { expectedCases } from './arrivals.ts';
-import type { Busy, Capacity, Field, Hours, Mix, Person, Said, Share, Source, TimeRange, Volume } from './flow.ts';
+import type {
+  Busy,
+  Capacity,
+  Field,
+  Hours,
+  InProgress,
+  Mix,
+  Person,
+  Said,
+  Share,
+  Source,
+  TimeRange,
+  Volume,
+} from './flow.ts';
 
 // The numbers a simulation of many cases is made from, as flow.ts says them: what parseFlow refuses of `volume`, a field's
 // `mix`, a move's `share`, a person's `handles`, `meets` and `people`, who gave a step's `takes` and how far it varies, and a
@@ -85,6 +98,21 @@ function readBusy(v: Raw, weeks: number, say: Say, cards: Cards): { busy?: Busy[
   return sorted.length === 0 ? {} : { busy: sorted };
 }
 
+// how many cases a volume's flow.json object says are in progress as a run begins, and what is wrong with it by `say`
+function readInProgress(v: Raw, say: Say, cards: Cards): { inProgress?: InProgress } | undefined {
+  const { inProgress: g } = v;
+  if (g === undefined) return {};
+  const at = 'volume.inProgress';
+  if (!isRecord(g) || !wholeFrom(g.count, 1, MOST_CASES)) {
+    say(
+      at,
+      `must be {"count": n} with n a whole number from 1 to ${MOST_CASES}: how many are in progress as it starts`,
+    );
+    return undefined;
+  }
+  return { inProgress: { count: g.count, cards: cards(g, 'cards', at), ...readSource(g, at, say) } };
+}
+
 /** The volume of a flow.json object, left out when it has none, and what is wrong with it by `say`. */
 export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } {
   const v = x.volume;
@@ -116,8 +144,9 @@ export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } 
   }
   if (!fine || !isNumber(perWeek) || !wholeFrom(weeks, 1)) return {};
   const busy = readBusy(v, weeks, say, cards);
-  if (busy === undefined) return {};
-  const made = casesOf({ perWeek, weeks, ...busy });
+  const going = readInProgress(v, say, cards);
+  if (busy === undefined || going === undefined) return {};
+  const made = casesOf({ perWeek, weeks, ...busy }) + (going.inProgress?.count ?? 0);
   if (made > MOST_CASES) {
     say(
       'volume',
@@ -134,6 +163,7 @@ export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } 
       cards: cards(v, 'cards', 'volume'),
       ...readSource(v, 'volume', say),
       ...busy,
+      ...going,
     },
   };
 }

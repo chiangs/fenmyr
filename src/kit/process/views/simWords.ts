@@ -5,7 +5,7 @@ import { casesOf } from '../engine/volume.ts';
 import { personName } from '../engine/words.ts';
 import { waitsFor } from './headQueue.ts';
 import { andList } from './roleWords.ts';
-import { capital, type Done, madeOf, namesOf } from './simDone.ts';
+import { capital, type Done, leftOutWords, madeOf, namesOf } from './simDone.ts';
 import { growing } from './simLines.ts';
 import { percentText, quantity, timeText } from './simTime.ts';
 
@@ -38,7 +38,7 @@ export function sayOf(done: Done): Say {
   const { flow, results, over } = done;
   const { one, many } = namesOf(flow);
   const made = madeOf(done);
-  const count = `${made.range} made-up ${made.plural ? many : one} over ${weeksOf(flow)}, run ${results.length} times ${MODEL} with different luck. ${LUCK}`;
+  const count = `${made.range} made-up ${made.plural ? many : one} over ${weeksOf(flow)}, run ${results.length} times ${MODEL} with different luck${leftOutWords(done)}. ${LUCK}`;
   const grows = growing(flow, over);
   const run = results[over.middleRun ?? 0];
   if (grows.length > 0) {
@@ -91,14 +91,14 @@ export function countAgainst(now: Done, columns: { name: string; done: Done | un
   const cases = `${made.range} made-up ${made.plural ? many : one} over ${weeksOf(now.flow)}`;
   const runs = now.results.length;
   // an earlier version can have another number of cases, and then the two don't meet the same ones
-  const counts = (d: Done) => d.results.map(r => r.cases.length).join();
+  const counts = (d: Done) => d.results.map(r => `${r.leftOut?.length ?? 0}+${r.cases.length}`).join();
   const others = columns.flatMap(c => {
     const d = c.done;
     return d && d.over.made.high > 0 && counts(d) !== counts(now) ? [`${madeOf(d).range} in “${c.name}”`] : [];
   });
   return others.length === 0
-    ? `Every column meets the same ${cases}, run ${runs} times ${MODEL} with the same luck, so the difference is the change. ${LUCK}`
-    : `${cases}, and ${andList(others)}, each run ${runs} times ${MODEL}. Some of the difference is how many come in. ${LUCK}`;
+    ? `Every column meets the same ${cases}, run ${runs} times ${MODEL} with the same luck, so the difference is the change${leftOutWords(now)}. ${LUCK}`
+    : `${cases}, and ${andList(others)}, each run ${runs} times ${MODEL}${leftOutWords(now)}. Some of the difference is how many come in. ${LUCK}`;
 }
 
 export type Empty = { headline: string; line: string };

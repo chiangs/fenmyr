@@ -11,6 +11,7 @@ import { lengthRange, lengthText } from './timeGap.ts';
 export type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
   | { kind: 'busy'; fromWeek: number; toWeek: number; perWeek: number }
+  | { kind: 'inProgress'; count: number }
   | { kind: 'takes'; step: string; who?: string; hours: number }
   | { kind: 'spread'; step: string; who?: string; from: number; to: number }
   | { kind: 'work'; step: string; who?: string; hours: number; takes: number }
@@ -58,6 +59,8 @@ function readGuess(x: unknown): Guess | null {
         ? { kind: 'busy', fromWeek, toWeek, perWeek }
         : null;
     }
+    case 'inProgress':
+      return count(x.count, 1, MOST_NUMBER) ? { kind: 'inProgress', count: x.count } : null;
     case 'takes': {
       const step = word(x.step);
       const who = x.who === undefined ? undefined : word(x.who);
@@ -181,6 +184,11 @@ export function guessItem(set: GuessSet, g: Guess): string {
         `how many ${set.many} come in a week during ${weeks}? Simulate guesses ${g.perWeek} ${g.perWeek === 1 ? set.one : set.many} a week.`,
       );
     }
+    case 'inProgress':
+      return ask(
+        undefined,
+        `how many ${set.many} are in progress at any one time? Simulate guesses ${g.count} ${g.count === 1 ? set.one : set.many}.`,
+      );
     case 'takes':
       return ask(g.who, `how long does “${g.step}” take? Simulate guesses ${lengthText(g.hours)}.`);
     case 'spread': {

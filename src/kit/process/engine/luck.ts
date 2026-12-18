@@ -1,7 +1,9 @@
 // The luck a simulation's made cases have, which stays the same: a number from 0 up to but not including 1 that is a pure
 // function of the run, the case and what is drawn (the gap before it comes in, the example it is picked from, a field, or a
 // step and the visit), so the same question always has the same answer. Nothing is kept between draws, and changing what one
-// draw reads moves only the draws that read it. A new kind of draw takes a new name, so those there were keep their values.
+// draw reads moves only the draws that read it. A new kind of draw takes a new name, so those there were keep their values,
+// and a case already in progress when a run begins is numbered from -1 down, so its draws are new and leave the rest as they
+// were.
 
 /** A 53-bit hash of `text`: each character is mixed into two 32-bit halves, which are then folded into each other so that
  *  one changed character changes about half of every bit of the result. */
