@@ -51,7 +51,7 @@ export function SimColumnChart({
     </g>
   ));
   // the labels along the bottom: the first, the middle and the last week where the chart is narrow
-  const marks = w < NARROW ? [...new Set([0, Math.round(weeks / 2), weeks])] : xTicks(weeks);
+  const marks = w < NARROW ? [...new Set([0, Math.round(weeks / 2), weeks])] : xTicks(weeks, w);
   const along = marks.map((n, i, all) => (
     <text
       key={n}

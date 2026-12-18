@@ -261,6 +261,7 @@ try {
         lines.map(line => line.name),
         'the names are in a legend when they do not fit at the ends of the lines',
       );
+      assert.deepStrictEqual(await w.overlapping(await w.boxes(waiting.locator('svg text'))), []);
       await chart.focus();
       await chart.press('End');
       assert.strictEqual(await text(readout), reading(lines, 26));
@@ -268,6 +269,29 @@ try {
       await w.widthTo(WIDE);
     },
   );
+
+  await c.check('on a phone, the labels along the bottom of a chart of 12 weeks each have room', async () => {
+    await w.open(raw('repairs'), 'Home repairs');
+    await click(tab('Simulate'));
+    await w.widthTo(PHONE);
+    const repairs = frame.locator('section[aria-label="Repairs waiting, week by week"]');
+    await repairs.locator('svg text', { hasText: 'Week 12' }).waitFor({ timeout: 30000 });
+    const boxes = await w.boxes(repairs.locator('svg text'));
+    assert.deepStrictEqual(w.overlapping(boxes), []);
+    // the labels along the bottom are the lowest, and a space's width apart at least
+    const low = Math.max(...boxes.map(b => b.top));
+    const along = boxes.filter(b => b.top > low - 1).toSorted((a, b) => a.left - b.left);
+    const gaps = along
+      .slice(1)
+      .map((b, i) => `${along[i]?.id} ${b.id}: ${Math.round(b.left - (along[i]?.right ?? 0))}`);
+    assert.ok(along.length >= 4, `the weeks along the bottom: ${gaps}`);
+    assert.ok(
+      along.slice(1).every((b, i) => b.left - (along[i]?.right ?? 0) >= 4),
+      `room between the weeks along the bottom: ${gaps}`,
+    );
+    await w.shot('phone-weeks');
+    await w.widthTo(WIDE);
+  });
 
   await c.check(
     'a rule broken is a line with how many cases, and Show one opens a case that broke it, in place',
