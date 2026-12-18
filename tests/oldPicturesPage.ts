@@ -51,7 +51,7 @@ await c.check('its pictures show, and opening it is nothing to undo', async () =
   await page.waitForFunction(
     () => document.querySelector<HTMLImageElement>('#dvBody img:not(.ProseMirror-separator)')?.naturalWidth === 90,
   );
-  await page.click('#dvClose');
+  await page.click('#dvBack');
 });
 
 await c.check('changed, it is saved in this format with its addresses', async () => {

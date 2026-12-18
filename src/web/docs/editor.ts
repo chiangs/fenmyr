@@ -310,7 +310,6 @@ export function initDocEditor() {
   };
 
   $('dvBack').onclick = closeDoc;
-  $('dvClose').onclick = closeDoc;
 
   $('dvExport').onclick = e => {
     ensureEditor();

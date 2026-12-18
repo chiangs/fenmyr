@@ -1,6 +1,7 @@
-// The doc viewer's controls. In the raised looks Quote's row in the text style menu draws a quote's bar inside the row,
-// straight, with the shape, hover and chosen fill of every other row: its bar was the row's left edge, bent round the
-// row's round end.
+// The doc viewer's controls. In every look its bar has one way back to the board, "← Back to board", where it once also had
+// a × that did the same, and Escape still closes it. In the raised looks Quote's row in the text style menu draws a quote's
+// bar inside the row, straight, with the shape, hover and chosen fill of every other row: its bar was the row's left edge,
+// bent round the row's round end.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { longDocBoard } from './fixtures/boards.ts';
@@ -38,6 +39,29 @@ for (const look of LOOKS) {
   const { page } = l;
   try {
     await openDoc(page);
+
+    await c.check(
+      `${look.name}: the doc viewer's bar has one way back, Back to board, and Escape closes it too`,
+      async () => {
+        const buttons = await page.$$eval('.dv-bar button', bs =>
+          bs.map(b => ({ id: b.id, words: b.textContent?.trim() ?? '', title: b.getAttribute('title') ?? '' })),
+        );
+        assert.deepStrictEqual(
+          buttons.filter(b => b.words === '×' || /^close$/i.test(b.title)),
+          [],
+          'no second control that closes it',
+        );
+        assert.strictEqual(buttons[0]?.id, 'dvBack', 'Back to board comes first');
+        await page.click('#dvBack');
+        await page.waitForFunction(() => !document.getElementById('docview')?.classList.contains('on'));
+        await still(page);
+        await openDoc(page);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !document.getElementById('docview')?.classList.contains('on'));
+        await still(page);
+        await openDoc(page);
+      },
+    );
 
     if (look.raised)
       await c.check(

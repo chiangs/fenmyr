@@ -119,7 +119,6 @@ export const KNOWN: Known[] = [
     ['phone sheet | #tbMore | tb-more | More tools', 'change'],
     ['doc | #dvPageMode | dv-btn.dv-pagebtn | Page colour', 'change', [CL]],
     ['doc | #dvWide | dv-btn | Full page', 'change', [CL]],
-    ['doc | #dvClose | dv-btn | Close', 'change', [CL]],
     ['doc | #dvExport | dv-dl | Download this doc as a P', 'change', [CL]],
     ['doc table | dvPop |  | + Row', 'change', [CL]],
     ['doc table | dvPop |  | + Column', 'change', [CL]],
