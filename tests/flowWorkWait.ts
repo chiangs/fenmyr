@@ -44,20 +44,35 @@ await c.check('a step’s time is split into the wait in line, the work and the 
 });
 
 await c.check('a step that doesn’t say how much is work is left whole, and its person’s line still counts', () => {
+  // a stamp after it that is work, so that the flow says something of work
   const flow = queueFlow(
+    [{ id: 'clerk', name: 'Clerk', handles: { cases: 1, per: 'day', cards: ['n'] } }],
+    [
+      { id: 'file', name: 'File it', by: 'clerk', takes: 5 },
+      { id: 'stamp', name: 'Stamp it', by: 'clerk', takes: 1, work: 1, workSaid: { cards: ['n'] } },
+    ],
+    [done('file', 'stamp'), done('stamp')],
+  );
+  const r = simulateCases(flow, at(0, 0), 1);
+  // the clerk begins one a day, so the second waits a day
+  assert.deepEqual(
+    steps(r).find(t => t.step === 'file'),
+    { end: 'done', step: 'file', line: 24, work: 0, rest: 0, untold: 10 },
+  );
+  assert.deepEqual(
+    r.cases.map(k => k.worked),
+    [1, 1],
+    'only the stamp is said to be work',
+  );
+  // a flow that says nothing of work adds nothing up
+  const none = queueFlow(
     [{ id: 'clerk', name: 'Clerk', handles: { cases: 1, per: 'day', cards: ['n'] } }],
     [{ id: 'file', name: 'File it', by: 'clerk', takes: 5 }],
     [done('file')],
   );
-  const r = simulateCases(flow, at(0, 0), 1);
-  // the clerk begins one a day, so the second waits a day
-  assert.deepEqual(steps(r), [{ end: 'done', step: 'file', line: 24, work: 0, rest: 0, untold: 10 }]);
-  assert.deepEqual(
-    r.cases.map(k => k.worked),
-    [undefined, undefined],
-    'nobody is said to work on it',
-  );
-  assert.equal(hasWork(flow), false);
+  assert.equal(hasWork(none), false);
+  const nothing = simulateCases(none, at(0, 0), 1);
+  assert.deepEqual([nothing.steps, nothing.cases.map(k => k.worked)], [undefined, [undefined, undefined]]);
 });
 
 await c.check('the work of a visit: its own, all of a people step’s time as a guess, or none said', () => {

@@ -1,9 +1,9 @@
-import type { Flow, Hours } from './flow.ts';
+import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases } from './madeCases.ts';
 import { busyFor, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
-import { covered, workIn } from './work.ts';
+import { covered, hasWork, type Work, workIn } from './work.ts';
 
 // A simulation: all the cases a run of the flow is made of, on one clock, with each person who has a limit taking them from a
 // line as flow.ts says. Every case runs by run.ts, the same rules as a case alone, so what a limit changes is only when a
@@ -91,6 +91,9 @@ export function simulateCases(
   keep?: number,
 ): SimResult {
   const roles = rolesOf(flow);
+  // a flow that says nothing of work has no work to add up, so its runs skip looking for it
+  const working = hasWork(flow);
+  const byId = new Map(flow.steps.map(st => [st.id, st]));
   const limited = new Set(roles.map(r => r.person));
   const runs = made.map(
     (m, i): Run => ({
@@ -157,33 +160,36 @@ export function simulateCases(
       for (const r of woken) wake(r);
     }
   }
+  const seen = runs.map(r => (working ? visitsOf(flow, byId, r) : []));
   return {
     weeks,
     ends: flow.ends.map(e => e.id),
     rules: flow.rules.map(r => r.id),
-    cases: runs.map(r => caseOf(flow, r)),
+    cases: runs.map((r, n) => caseOf(r, seen[n] ?? [])),
     queues: roles.map(r => queueOf(r, made, weeks)),
-    steps: stepTimes(flow, runs),
+    ...(working ? { steps: stepTimes(runs, seen) } : {}),
     ...(keep === undefined ? {} : { events: runs[keep]?.w.events ?? [] }),
   };
 }
 
-// the visits a case started, with the hours each took in it
-function* visits(flow: Flow, { made, w }: Run) {
+type Visit = { at: Hours; step: Step; takes: Hours; work: Work | undefined };
+
+// the visits a case started, with the hours each took in it and the work of them
+function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run): Visit[] {
+  const out: Visit[] = [];
   for (const e of w.events) {
-    if (e.kind !== 'start') continue;
-    const step = flow.steps.find(s => s.id === e.step);
-    if (step) yield { at: e.at, step, takes: made.kase.takes[step.id] ?? step.takes };
+    const step = e.kind === 'start' ? steps.get(e.step) : undefined;
+    if (!step) continue;
+    const takes = made.kase.takes[step.id] ?? step.takes;
+    out.push({ at: e.at, step, takes, work: workIn(flow, step, takes) });
   }
+  return out;
 }
 
-function caseOf(flow: Flow, r: Run): CaseResult {
+function caseOf(r: Run, visits: readonly Visit[]): CaseResult {
   const { i, made, w, items } = r;
   const worked = covered(
-    [...visits(flow, r)].flatMap(v => {
-      const work = workIn(flow, v.step, v.takes);
-      return work && work.hours > 0 ? [[v.at, v.at + work.hours] as const] : [];
-    }),
+    visits.flatMap(v => (v.work && v.work.hours > 0 ? [[v.at, v.at + v.work.hours] as const] : [])),
   );
   const waited: Record<string, Hours> = {};
   // a step still waiting when the 10 years end has waited all that time
@@ -205,34 +211,36 @@ function caseOf(flow: Flow, r: Run): CaseResult {
   };
 }
 
-function stepTimes(flow: Flow, runs: readonly Run[]): StepTime[] {
-  const rows = new Map<string, StepTime>();
+function stepTimes(runs: readonly Run[], seen: readonly (readonly Visit[])[]): StepTime[] {
+  const rows = new Map<string, Map<string, StepTime>>();
   const row = (end: string, step: string): StepTime => {
-    const key = `${end}\n${step}`;
-    const got = rows.get(key) ?? { end, step, line: 0, work: 0, rest: 0, untold: 0 };
-    rows.set(key, got);
+    const at = rows.get(end) ?? new Map<string, StepTime>();
+    rows.set(end, at);
+    const got = at.get(step) ?? { end, step, line: 0, work: 0, rest: 0, untold: 0 };
+    at.set(step, got);
     return got;
   };
-  for (const r of runs) {
+  runs.forEach((r, n) => {
     const end = r.w.ended.at(-1);
-    if (end === undefined || !r.w.done || r.w.events.some(e => e.kind === 'loop')) continue;
-    for (const v of visits(flow, r)) {
-      const work = workIn(flow, v.step, v.takes);
+    if (end === undefined || !r.w.done || r.w.events.some(e => e.kind === 'loop')) return;
+    for (const v of seen[n] ?? []) {
       const t = row(end, v.step.id);
-      if (work) {
-        t.work += work.hours;
-        t.rest += v.takes - work.hours;
+      if (v.work) {
+        t.work += v.work.hours;
+        t.rest += v.takes - v.work.hours;
       } else t.untold += v.takes;
     }
     for (const x of r.items) row(end, x.step.id).line += (x.began ?? x.since) - x.since;
-  }
-  return [...rows.values()].map(t => ({
-    ...t,
-    line: micro(t.line),
-    work: micro(t.work),
-    rest: micro(t.rest),
-    untold: micro(t.untold),
-  }));
+  });
+  return [...rows.values()].flatMap(at =>
+    [...at.values()].map(t => ({
+      ...t,
+      line: micro(t.line),
+      work: micro(t.work),
+      rest: micro(t.rest),
+      untold: micro(t.untold),
+    })),
+  );
 }
 
 // the hours from `from` to `to` that the hours from `began` to `done` take up
