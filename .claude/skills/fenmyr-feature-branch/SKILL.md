@@ -42,7 +42,8 @@ every pull request into `main`.
 3. CI for a pull request into `feat/*` (`.github/workflows/ci.yml`, read back by `tests/ciTiers.ts`):
    - `checks`: types, lint, knip and the budget.
    - `Plan`, then `Affected tests`: only the tests the change can break (`tools/affected-tests.ts`) and every test that
-     starts no window, in place of the 12 parts.
+     starts no window, in place of the 12 parts. A change under `src/kit/process/` also picks every Electron test that
+     makes a process prototype, since each one runs a copy of the kit that no import shows.
    - `Burn-in`: each added or changed test 5 times with the 50 ms lag, in 4 parts.
    - `visual` against the feature branch, only with the `full-ci` label or a change under `web/` or to a CSS file in
      `src/web/`. The label counts from the next push, since a rerun reads the labels its run began with.
