@@ -17,12 +17,13 @@ const must = <T>(x: T | undefined | null): T => {
   return x;
 };
 
-// a request that one person checks in 2 hours and accepts or refuses, how many come in said by a card
+// a request that one person checks in 2 hours and accepts or refuses, how many come in and what she can take on said by a
+// card, loose enough that nobody waits
 const requests = (check: Record<string, unknown>): Flow =>
   readFlow({
     v: 1,
     name: 'Requests',
-    people: [{ id: 'ana', name: 'Ana' }],
+    people: [{ id: 'ana', name: 'Ana', handles: { cases: 10, per: 'day', cards: ['h'] } }],
     steps: [{ id: 'check', name: 'Check', by: 'ana', takes: 2, ...check }],
     ends: [
       { id: 'yes', name: 'Yes' },

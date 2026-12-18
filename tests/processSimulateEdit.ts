@@ -1,7 +1,7 @@
 // A process prototype's Simulate tab changes what it assumes where it says it, on the AI pilot ideas flow at 1100 px and at a
 // phone's 375, by keyboard and by pointer: how many come in a week and for how many weeks, a choice's share, what a person
-// handles and when they meet, a limit taken away, given and put back. A number the flow won't take is said not to be and
-// changes nothing. What the person set says "You set this", what it was and has a way back. (tests/processSimulateKept.ts has
+// handles and when they meet, how long a step takes, a limit taken away, given and put back. A number the flow won't take is
+// said not to be and changes nothing. Taking away the limit of someone on the main path leaves no limit as a guess in its row. What the person set says "You set this", what it was and has a way back. (tests/processSimulateKept.ts has
 // Keep these values, a later build, the others at a step that move together and a flow with no volume, and
 // tests/processSimulateFrom.ts which card a number came from.) Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
@@ -149,18 +149,21 @@ try {
   await c.check(
     'a limit is taken away by pointer and put back, and given to someone with none by keyboard',
     async () => {
+      // most ideas reach Security, so no limit is a guess there, in its row
       await click(frame.getByRole('button', { name: 'Take away Security’s limit' }));
-      await until(async () => (await row('Security').count()) === 0, 'Security is no longer limited');
-      assert.match(await text(assumes.locator('p').last()), /^No limit: Idea owner, Security$/);
+      await until(async () => (await rowText('Security')).includes('nothing waits'), 'Security is no longer limited');
+      assert.match(
+        await rowText('Security'),
+        /^Security Guess.* Give Security a limit No card says what they can take on, so nothing waits for them Was 6 a week\. From “security load” Put back$/,
+      );
+      assert.match(await text(assumes.locator('p').last()), /^No limit: Idea owner$/);
       await w.expectPage(
         run(pilotsRaw(), { 'flow.people.security.handles.cases': null, 'flow.people.security.handles.per': null }),
         'security unlimited',
       );
-      assert.match(await text(noLimit), /Security had a limit: 6 a week\. From “security load”/);
-      await click(frame.getByRole('button', { name: 'Put back Security’s limit' }));
+      await click(frame.getByRole('button', { name: 'Put back Security' }));
       await w.expectPage(start, 'security put back');
-      assert.strictEqual(await row('Security').count(), 1);
-      assert.match(await text(assumes.locator('p').last()), /^No limit: Idea owner$/);
+      assert.match(await rowText('Security'), /^Security handles/);
 
       // Idea owner has none: give them one, all by keyboard
       const give = frame.getByRole('button', { name: 'Give Idea owner a limit' });
@@ -204,6 +207,44 @@ try {
       );
       await click(frame.getByRole('button', { name: 'Put back Idea owner' }));
       await w.expectPage(start, 'owner put back again');
+    },
+  );
+
+  await c.check(
+    'a step’s time is typed in hours, days or weeks, says it is set and what it was, and is put back',
+    async () => {
+      const detail = frame.getByLabel('Add the missing detail takes', { exact: true });
+      const unit = frame.getByLabel('Add the missing detail takes, in hours, days or weeks');
+      assert.deepStrictEqual([await detail.inputValue(), await unit.inputValue()], ['2', 'days']);
+      await setBox(detail, '3');
+      await youSet('Add the missing detail');
+      await w.expectPage(run(pilotsRaw(), { 'flow.steps.detail.takes': 72 }), 'three days');
+      await unit.selectOption('weeks');
+      await until(async () => (await unit.inputValue()) === 'weeks', 'weeks are taken');
+      await w.expectPage(run(pilotsRaw(), { 'flow.steps.detail.takes': 504 }), 'three weeks');
+      assert.match(
+        await rowText('Add the missing detail'),
+        /^Add the missing detail takes .* You set this Was 2 days\. No card says how long it takes Put back$/,
+        'a time the person set is no guess',
+      );
+      await click(frame.getByRole('button', { name: 'Take away Legal’s limit' }));
+      await until(async () => (await rowText('Legal')).includes('nothing waits'), 'Legal has no limit');
+      const legalAway = { 'flow.people.legal.handles.cases': null, 'flow.people.legal.handles.per': null };
+      await w.expectPage(run(pilotsRaw(), { 'flow.steps.detail.takes': 504, ...legalAway }), 'Legal with no limit');
+      await w.shot('edit-time-nolimit-1100');
+      await w.widthTo(PHONE);
+      await click(tab('Simulate'));
+      await detail.waitFor();
+      assert.strictEqual(await w.sideways(), false);
+      assert.deepStrictEqual(await w.outside(), []);
+      await row('Add the missing detail').evaluate(el => el.scrollIntoView({ block: 'start' }));
+      await w.shot('edit-time-nolimit-375');
+      await w.widthTo(WIDE);
+      await click(tab('Simulate'));
+      await click(frame.getByRole('button', { name: 'Put back Legal' }));
+      await click(frame.getByRole('button', { name: 'Put back Add the missing detail' }));
+      await w.expectPage(start, 'time and limit put back');
+      assert.deepStrictEqual([await detail.inputValue(), await unit.inputValue()], ['2', 'days']);
     },
   );
 

@@ -1,4 +1,4 @@
-import { guessesOf, type Side, type Tryable } from '../engine/guesses.ts';
+import { busiestWeeks, guessesOf, type Side, type Tryable } from '../engine/guesses.ts';
 import { type SimResult, simulate } from '../engine/simulate.ts';
 import { type Dir, effectOf, type Guessed, type Look, lookOf, ranked } from './guessMoves.ts';
 import { type Done, doneOf } from './simDone.ts';
@@ -18,8 +18,9 @@ export type Plan = { end: string | null; base: Look; tryable: Tryable[]; jobs: J
 
 /** What to run for the result `done`, and what the flow as it is gives on the same runs; none when it has no guess. */
 export function planOf(done: Done): Plan | undefined {
-  const base = doneOf(done.flow, done.results.slice(0, TRIAL_RUNS));
-  const tryable = guessesOf(done.flow);
+  const first = done.results.slice(0, TRIAL_RUNS);
+  const base = doneOf(done.flow, first);
+  const tryable = guessesOf(done.flow, busiestWeeks(done.flow, first));
   if (!base || tryable.length === 0) return undefined;
   const end = defaultEnd(done);
   const jobs = tryable.flatMap((t, at) =>

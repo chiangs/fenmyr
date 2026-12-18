@@ -1,15 +1,18 @@
 import type { Cond, Flow, Handles, Hours, Meets, Mix, Source, Step, Volume } from './flow.ts';
+import { mainPath } from './mainPath.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
 import { isSaid } from './volume.ts';
 
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
 
-/** What an assumption is of, by `kind` and `id`: the flow's volume, how long the step `id` takes, a field's mix (null when it has none, so its value comes
- *  from the flow's own cases), a choice at the step `id` and how often it is made, and for the person `id` what they handle,
- *  when they meet or that they have no limit. `cards` are the board cards that said it, `source` is who said it when no card
- *  did (the person in a request, or with a control they moved), and `guess` is that nobody did: a number with no cards and
- *  no source, or an even share of what is left. A person with no limit is no guess. */
+/** What an assumption is of, by `kind` and `id`: the flow's volume, how long the step `id` takes, a field's mix (null when it
+ *  has none, so its value comes from the flow's own cases), a choice at the step `id` and how often it is made, and for the
+ *  person `id` what they handle, when they meet or that they have no limit. `cards` are the board cards that said it,
+ *  `source` is who said it when no card did (the person in a request, or with a control they moved), and `guess` is that
+ *  nobody did: a number with no cards and no source, or an even share of what is left. No limit is a guess for someone who
+ *  does a step on the main path that takes time (mainPath.ts), and `steps` are those steps; nobody else's is, since a person
+ *  only off it, a system and a step that takes no time leave nothing waiting that a typical case would meet. */
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
   | { kind: 'takes'; id: string; value: Hours }
@@ -17,7 +20,7 @@ export type Assumption = { cards: string[]; source?: Source; guess: boolean } & 
   | { kind: 'choice'; id: string; choice: string; value: number; from: ShareFrom }
   | { kind: 'handles'; id: string; value: Handles }
   | { kind: 'meets'; id: string; value: Meets }
-  | { kind: 'nolimit'; id: string; value: null }
+  | { kind: 'nolimit'; id: string; value: null; steps: string[] }
 );
 
 const sourceOf = (n: { source?: Source }): { source?: Source } => (n.source === undefined ? {} : { source: n.source });
@@ -66,6 +69,7 @@ export function assumptions(flow: Flow): Assumption[] {
   ];
   const fields = new Set<string>();
   const people = new Set<string>();
+  const main = mainPath(flow);
   for (const step of metInOrder(flow)) {
     const said = step.takesSaid ?? { cards: [] };
     out.push({
@@ -123,7 +127,12 @@ export function assumptions(flow: Flow): Assumption[] {
         ...sourceOf(meets),
         guess: !isSaid(meets),
       });
-    else out.push({ kind: 'nolimit', id: person.id, value: null, cards: [], guess: false });
+    else {
+      const steps = person.system
+        ? []
+        : flow.steps.flatMap(s => (s.by === person.id && s.takes > 0 && main.has(s.id) ? [s.id] : []));
+      out.push({ kind: 'nolimit', id: person.id, value: null, steps, cards: [], guess: steps.length > 0 });
+    }
   }
   return out;
 }
