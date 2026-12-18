@@ -1,5 +1,6 @@
 import type { Hours } from '../engine/flow.ts';
 import { nearest, type Spread } from '../engine/overRuns.ts';
+import type { SimResult } from '../engine/simulate.ts';
 import type { Done } from './simDone.ts';
 
 // How sure Simulate is that a change makes a difference. Run number n of a change has the same ideas and the same luck as run
@@ -18,23 +19,25 @@ export const clear = (wins: number, runs: number): boolean => runs > 0 && wins *
  *  point, which should become a control if people disagree with it. */
 export const CLEAR_SAVING = 0.05;
 
-/** The time a typical case took in each run, of the cases that reach `end` (every case that reaches one when it is none); none
- *  for a run in which no such case finished. It is worked out as the figures work it out, so the two agree. */
-function typicalsOf({ results }: Done, end: string | null): (Hours | undefined)[] {
-  return results.map(r => {
-    const hours = r.cases.flatMap(c =>
-      c.end !== undefined && c.hours !== undefined && (end === null || c.end === end) ? [c.hours] : [],
-    );
-    return nearest(
-      hours.toSorted((a, b) => a - b),
-      50,
-    );
-  });
+/** The time a typical case took in run `r`, of the cases that reach `end` (every case that reaches one when it is none); none
+ *  when no such case finished. It is worked out as the figures work it out, so the two agree. */
+export function typicalOf(r: SimResult, end: string | null): Hours | undefined {
+  const hours = r.cases.flatMap(c =>
+    c.end !== undefined && c.hours !== undefined && (end === null || c.end === end) ? [c.hours] : [],
+  );
+  return nearest(
+    hours.toSorted((a, b) => a - b),
+    50,
+  );
 }
 
-// worked out once for the runs of a flow and an end, since a page asks at every draw
+const typicalsOf = ({ results }: Done, end: string | null): (Hours | undefined)[] =>
+  results.map(r => typicalOf(r, end));
+
 const kept = new WeakMap<Done, Map<string | null, (Hours | undefined)[]>>();
-function typicals(done: Done, end: string | null): (Hours | undefined)[] {
+/** The typical time of each run of `done`, worked out once for the runs of a flow and an end, since a page asks at every
+ *  draw. */
+export function typicals(done: Done, end: string | null): (Hours | undefined)[] {
   const byEnd = kept.get(done) ?? new Map<string | null, (Hours | undefined)[]>();
   kept.set(done, byEnd);
   const got = byEnd.get(end) ?? typicalsOf(done, end);
@@ -48,8 +51,11 @@ function typicals(done: Done, end: string | null): (Hours | undefined)[] {
 export type Paired = { faster: number; slower: number; runs: number; saved?: Spread; middleWas?: Hours };
 
 /** Each run of `other` set beside the same run of `now`, for the cases that reach `end`. */
-export function pairOf(now: Done, other: Done, end: string | null): Paired {
-  const [a, b] = [typicals(now, end), typicals(other, end)];
+export const pairOf = (now: Done, other: Done, end: string | null): Paired =>
+  pairTypicals(typicals(now, end), typicals(other, end));
+
+/** The typical time of each run of one side, `b`, set beside the same run's of the other, `a`. */
+export function pairTypicals(a: readonly (Hours | undefined)[], b: readonly (Hours | undefined)[]): Paired {
   let [faster, slower, runs] = [0, 0, 0];
   const pairs: { saves: Hours; was: Hours; run: number }[] = [];
   for (let i = 0; i < Math.min(a.length, b.length); i++) {

@@ -8,6 +8,7 @@
 import assert from 'node:assert';
 import type { Locator } from 'playwright';
 import { leftOutLine } from '../src/kit/process/engine/leftOut.ts';
+import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
 import { barsOf } from '../src/kit/process/views/simBars.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
@@ -73,10 +74,12 @@ try {
   await c.check(
     'the words on the page are what the engine gives, and the end is the one that takes longest',
     async () => {
+      // the line that counts the guesses names one that could change the result once they are tried
+      await frame.getByText('Trying each guess lower and higher…').waitFor({ state: 'detached', timeout: 60000 });
       assert.deepStrictEqual(await texts(prose), [
         said.line,
         said.count,
-        `${guessLine(pilots)} See what it assumes`,
+        `${guessLine(pilots, need(guessAll(given)))} See what it assumes`,
         leftOutLine(),
         'Point at the chart, or use the arrow keys, to read a week.',
         `The middle one of the ${given.results.length} runs, by how long its ideas take. The first 6 weeks, shaded, are left out of the figures while the queues fill.`,

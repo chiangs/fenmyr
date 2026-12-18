@@ -2,7 +2,7 @@ import type { Flow } from '../engine/flow.ts';
 import { inFenmyr } from './gapFacts.ts';
 import { askAbout, guessFacts } from './guessFacts.ts';
 import type { Guessed } from './guessMoves.ts';
-import { effectLine, jointLine, jointName, MARK, matterLine } from './guessWords.ts';
+import { capLine, effectLine, jointLine, jointName, MARK, matterLine, noneLine } from './guessWords.ts';
 import { button, muted } from './look.ts';
 import type { Row } from './simAssume.ts';
 import type { Done } from './simDone.ts';
@@ -41,10 +41,9 @@ export function GuessList(props: {
   if (!guessed?.effects.some(e => e.tried.length > 0)) return null;
   const could = guessed.effects.filter(e => e.matters);
   const joints = guessed.together.filter(j => j.matters);
+  const cap = capLine(guessed);
   if (could.length === 0 && joints.length === 0)
-    return (
-      <div className={`text-xs ${muted}`}>None of the guesses changed the result much when tried lower and higher.</div>
-    );
+    return <div className={`text-xs ${muted}`}>{cap ? `${noneLine(guessed)} ${cap}` : noneLine(guessed)}</div>;
   const items = could.map(e => {
     const row = rows.find(r => r.key === e.key);
     return (
@@ -68,6 +67,7 @@ export function GuessList(props: {
         {items}
         {together}
       </ol>
+      {cap && <div className={muted}>{cap}</div>}
     </div>
   );
 }

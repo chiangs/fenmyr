@@ -15,6 +15,7 @@ import {
 } from '../engine/numberWords.ts';
 import { sharesAt } from '../engine/shares.ts';
 import { personName, stepName } from '../engine/words.ts';
+import type { Guessed } from './guessMoves.ts';
 import { andList } from './roleWords.ts';
 import { namesOf } from './simDone.ts';
 import { fromWords } from './simFrom.ts';
@@ -306,12 +307,13 @@ const countOf = (rows: readonly Row[]): { guesses: number; numbers: number } => 
   numbers: rows.length,
 });
 
-/** The line beside the headline: how many of the numbers are guesses, of how many, and the first guess a case meets; or that
+/** The line beside the headline: how many of the numbers are guesses, of how many, and one of them: the one that moves the
+ *  result most of those that could change it, once trying them (`guessed`) says, else the first guess a case meets; or that
  *  none is. This is how sure the numbers are, which the ranges, being luck between runs, don't say. None with no numbers. */
-export function guessLine(flow: Flow): string | undefined {
+export function guessLine(flow: Flow, guessed?: Guessed): string | undefined {
   const { guesses, numbers } = countOf(assumedOf(flow).rows);
   if (numbers === 0) return undefined;
-  const first = assumptions(flow).find(a => a.guess);
+  const first = guessed?.effects.find(e => e.matters)?.guess ?? assumptions(flow).find(a => a.guess);
   if (guesses === 0 || !first) return `None of the ${numbers} numbers this rests on is a guess.`;
   const rests = guesses === 1 ? `1 guess of ${numbers} numbers:` : `${guesses} guesses of ${numbers} numbers, such as`;
   return `This rests on ${rests} ${guessOf(flow, first)}. A different number could change it.`;

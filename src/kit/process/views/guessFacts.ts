@@ -9,7 +9,8 @@ import { namesOf } from './simDone.ts';
 // to ask where a step or a person names one, and the number Simulate guesses), the ones that could change the result first, so
 // that what goes on the board as questions is Fenmyr's own wording. Fenmyr reads them where they enter (src/shared/guessAsk.ts),
 // which holds the same limit. Pure, so Node can read them without drawing anything.
-const MOST_GUESSES = 12;
+/** How many guesses go on the board at most, which are also the most that are tried on all the runs (guessRuns.ts). */
+export const MOST_GUESSES = 12;
 
 type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }

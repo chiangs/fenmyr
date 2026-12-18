@@ -51,7 +51,7 @@ const ITEMS = [
 ];
 const LEFT_OFF = `I’ve put 12 questions about the numbers on the board, the guesses that could change the result first. 3 more guesses aren’t on it, as they move the result least.`;
 const NOTE = 'An answer goes on the step’s card or the wire, and the next build reads it.';
-const TRIED = 180000; // each guess is tried on all 100 of the result's runs, each way, which takes a while
+const TRIED = 60000; // each way of each guess is tried on up to all 100 of the result's runs: about 6 s here, 10 s at 12 a week
 
 // the engine's own answer for the flow as it is, to say what the page should show
 const found = need(guessAll(w.given));
