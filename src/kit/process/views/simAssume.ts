@@ -15,10 +15,13 @@ import { timeText } from './simTime.ts';
 // draw. The line beside the headline that says how much rests on guesses is made here too. Pure.
 
 /** What a row can be changed with, by the boxes the panel draws for it. A share is changed through the control of one of
- *  the moves that make its choice (`key`), and the others at its step follow (engine/shareMoves.ts). */
+ *  the moves that make its choice (`key`), and the others at its step follow (engine/shareMoves.ts). Someone with no limit
+ *  is given one. */
 export type Edit =
   | { kind: 'volume'; one: string; many: string; perWeek: number; weeks: number }
+  | { kind: 'takes'; step: string; name: string; hours: number }
   | { kind: 'share'; key: string; step: string; choice: string; of: number }
+  | { kind: 'nolimit'; person: string; name: string }
   | { kind: 'handles'; person: string; name: string; cases: number; per: 'day' | 'week' }
   | { kind: 'meets'; person: string; name: string; everyWeeks: number; upTo: number };
 
@@ -34,7 +37,7 @@ export type Row = {
   edit?: Edit;
   was?: string;
 };
-/** Someone with no limit, and what they had before the person took it away, when they had one. */
+/** Someone with no limit that is no guess, and what they had before the person took it away, when they had one. */
 type Free = { id: string; name: string; was?: string };
 export type Assumed = { top: string; rows: Row[]; nolimit: string | null; free: Free[] };
 /** What else the words come from: what the board calls its cards, the flow as it was written (before any control), and the
@@ -57,7 +60,7 @@ function guessWhy(a: Assumption): string {
     case 'meets':
       return 'No card says when they meet';
     case 'nolimit':
-      return '';
+      return 'No card says what they can take on, so nothing waits for them';
     default: {
       const unhandled: never = a;
       return unhandled;
@@ -123,8 +126,10 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       const { one, many, perWeek, weeks } = a.value;
       return row('How many come in', volumeText(a.value), { kind: 'volume', one, many, perWeek, weeks });
     }
-    case 'takes':
-      return row(stepName(flow, a.id), `takes ${timeText(a.value)}`);
+    case 'takes': {
+      const name = stepName(flow, a.id);
+      return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
+    }
     case 'field': {
       const field = flow.fields.find(f => f.id === a.id);
       return row(field?.label ?? a.id, field && a.value ? mixValues(flow, field, a.value) : 'The example cases');
@@ -153,8 +158,10 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
         everyWeeks: a.value.everyWeeks,
         upTo: a.value.upTo,
       });
-    case 'nolimit':
-      return undefined;
+    case 'nolimit': {
+      const name = personName(flow, a.id);
+      return a.guess ? row(name, 'No limit', { kind: 'nolimit', person: a.id, name }) : undefined;
+    }
     default: {
       const unhandled: never = a;
       return unhandled;
@@ -162,8 +169,8 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
   }
 }
 
-/** Every number the runs are made from as a row, what has no limit at the end, and the line at the top that says how many
- *  are guesses. A flow with no volume has none. A number the person set, which the flow as it was written (`written`) has
+/** Every number the runs are made from as a row, who has no limit that is no guess at the end, and the line at the top that
+ *  says how many are guesses. A flow with no volume has none. A number the person set, which the flow as it was written (`written`) has
  *  another of, says what it was and the cards that said it. */
 export function assumedOf(flow: Flow, context: Context = {}): Assumed {
   const { names = null, written, base } = context;
@@ -179,12 +186,14 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
       const { edit: _tried, ...rest } = row;
       return [{ ...rest, where: 'Set by a change you are trying' }];
     }
-    const told = written && a.source === 'control' ? wasLine(written, before, names) : undefined;
+    // a limit the person took away leaves no limit, which says what it was
+    const set = a.source === 'control' || (a.kind === 'nolimit' && before?.kind !== 'nolimit');
+    const told = written && set ? wasLine(written, before, names) : undefined;
     return [{ ...row, ...(told ? { was: told } : {}) }];
   });
   const guesses = rows.filter(r => r.guess).length;
   const free = list.flatMap(a => {
-    if (a.kind !== 'nolimit') return [];
+    if (a.kind !== 'nolimit' || a.guess) return [];
     const before = was.get(keyOf(a));
     const name = personName(flow, a.id);
     const had =
@@ -217,7 +226,7 @@ function guessOf(flow: Flow, a: Assumption): string {
     case 'meets':
       return `when ${personName(flow, a.id)} meets (every ${a.value.everyWeeks} weeks, up to ${a.value.upTo})`;
     case 'nolimit':
-      return '';
+      return `what ${personName(flow, a.id)} can take on (no limit)`;
     default: {
       const unhandled: never = a;
       return unhandled;

@@ -216,41 +216,53 @@ await c.check(
   },
 );
 
-await c.check('with nothing said every number is a guess, and a person with no limit is listed as having none', () => {
-  // as a flow written before a step's time could say who gave it: every step time in it is a guess
-  const none = sim({ volume: { perWeek: 4 } });
-  const list = assumptions(read(none));
-  assert.deepEqual(kinds(list), [
-    ['volume', '', '', '', true],
-    ['takes', 'check', '', '', true],
-    ['nolimit', 'clerk', '', '', false],
-    ['takes', 'review', '', '', true],
-    ['field', 'amount', '', '', true],
-    ['choice', 'review', 'Pass', 'even', true],
-    ['choice', 'review', 'Refuse', 'even', true],
-    ['choice', 'review', 'Send back', 'even', true],
-    ['nolimit', 'lead', '', '', false],
-    ['takes', 'sign', '', '', true],
-    ['choice', 'sign', 'Sign', 'even', true],
-    ['choice', 'sign', 'Hold', 'even', true],
-    ['nolimit', 'boss', '', '', false],
-  ]);
-  assert.deepEqual(
-    list[1],
-    { kind: 'takes', id: 'check', value: 4, cards: [], guess: true },
-    'a step time nobody gave',
-  );
-  assert.deepEqual(
-    list[4],
-    { kind: 'field', id: 'amount', value: null, cards: [], guess: true },
-    'from the example cases',
-  );
-  assert.deepEqual(list[2], { kind: 'nolimit', id: 'clerk', value: null, cards: [], guess: false });
-  assert.deepEqual(
-    list.filter(a => a.kind === 'choice').map(a => a.kind === 'choice' && a.value),
-    [1 / 3, 1 / 3, 1 / 3, 0.5, 0.5],
-  );
-});
+await c.check(
+  'with nothing said every number is a guess, and so is no limit, but only for people on the main path',
+  () => {
+    // as a flow written before a step's time could say who gave it: every step time in it is a guess
+    const none = sim({ volume: { perWeek: 4 } });
+    const list = assumptions(read(none));
+    assert.deepEqual(kinds(list), [
+      ['volume', '', '', '', true],
+      ['takes', 'check', '', '', true],
+      ['nolimit', 'clerk', '', '', true],
+      ['takes', 'review', '', '', true],
+      ['field', 'amount', '', '', true],
+      ['choice', 'review', 'Pass', 'even', true],
+      ['choice', 'review', 'Refuse', 'even', true],
+      ['choice', 'review', 'Send back', 'even', true],
+      ['nolimit', 'lead', '', '', true],
+      ['takes', 'sign', '', '', true],
+      ['choice', 'sign', 'Sign', 'even', true],
+      ['choice', 'sign', 'Hold', 'even', true],
+      ['nolimit', 'boss', '', '', false],
+    ]);
+    assert.deepEqual(
+      list[1],
+      { kind: 'takes', id: 'check', value: 4, cards: [], guess: true },
+      'a step time nobody gave',
+    );
+    assert.deepEqual(
+      list[4],
+      { kind: 'field', id: 'amount', value: null, cards: [], guess: true },
+      'from the example cases',
+    );
+    assert.deepEqual(
+      list[2],
+      { kind: 'nolimit', id: 'clerk', value: null, steps: ['check'], cards: [], guess: true },
+      'every case is checked, so the clerk is on the main path',
+    );
+    assert.deepEqual(
+      list.at(-1),
+      { kind: 'nolimit', id: 'boss', value: null, steps: [], cards: [], guess: false },
+      'most cases are never signed, so the boss is off it',
+    );
+    assert.deepEqual(
+      list.filter(a => a.kind === 'choice').map(a => a.kind === 'choice' && a.value),
+      [1 / 3, 1 / 3, 1 / 3, 0.5, 0.5],
+    );
+  },
+);
 
 await c.check('with half said, the guesses are the numbers no card said and the rest is not one', () => {
   let flow = sim({ volume: { perWeek: 4, cards: ['intake'] } });

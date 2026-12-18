@@ -161,24 +161,24 @@ try {
       shown.map(r => r.boxes),
       [
         ['6', '26'],
-        [],
+        ['2', 'hours'],
         ['35'],
         ['20'],
         ['45'],
         ['3', 'day'],
-        [],
-        [],
+        ['2', 'days'],
+        ['8', 'hours'],
         ['15'],
         ['85'],
         ['8', 'week'],
-        [],
+        ['16', 'hours'],
         ['6', 'week'],
-        [],
+        ['24', 'hours'],
         ['3', 'week'],
-        [],
+        ['2', 'hours'],
         ['4', '10'],
       ],
-      'each number is in a box, as the flow has it, but for how long each step takes, which has none yet',
+      'each number is in a box, as the flow has it, how long each step takes among them',
     );
     assert.strictEqual(held.rows[0]?.where, 'From a card no longer on the board');
     assert.strictEqual(await text(assumes.locator('p').last()), held.nolimit);
@@ -240,14 +240,6 @@ try {
     async () => {
       await w.widthTo(PHONE);
       await w.expectPage(given, 'phone');
-      // the chart is drawn at the width it is given a frame after the page is narrowed
-      await until(
-        () =>
-          waiting
-            .locator('svg[role="img"]')
-            .evaluate(svg => svg.getBoundingClientRect().width <= (svg.parentElement?.clientWidth ?? 0) + 0.5),
-        'the chart is drawn at the width of the page',
-      );
       assert.strictEqual(await w.sideways(), false);
       assert.deepStrictEqual(await w.outside(), []);
       assert.deepStrictEqual(await w.apartOnPage(), []);

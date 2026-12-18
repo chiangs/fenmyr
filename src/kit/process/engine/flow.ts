@@ -58,6 +58,10 @@
 //   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
 //   wait for a meeting every `everyWeeks` weeks and the role takes `upTo` of them at it; a person has one or the other,
 //   and with neither has no limit. "Takes a day" is a step's `takes`, how long it waits, and never one of these limits.
+//   No limit is a guess too when the person does a step on the main path that takes time (mainPath.ts: the steps at least
+//   half of a run's cases start), since nobody said that nothing waits for them there, and the views ask how many they can
+//   take a week or how many people do it. A system, and someone only off the main path, has no limit and no guess. Leave
+//   both keys out all the same when no card says either.
 // - A number no card says can still be one the person said: `source` is `request` for one the person gave in the words of
 //   a build's request (flow.json writes it with empty `cards`), and `control` for one a control they moved set, which only
 //   the flow the controls give has (tweaks.ts). A number with `cards` or a `source` was said; one with neither is a guess.

@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
-import { applyTo, GiveLimit, link, NumberBox, PerSelect } from './AssumeBoxes.tsx';
+import { applyTo, GiveLimit, link, NumberBox, PER, TakesBoxes, UnitSelect } from './AssumeBoxes.tsx';
 import { GuessBoard, GuessList, Mark } from './Guesses.tsx';
 import { muted } from './look.ts';
 import { assumedOf, type Edit, type Row } from './simAssume.ts';
@@ -9,7 +9,7 @@ import { awayUpdate, type Edits, limitUpdate, putBackUpdate, shareUpdate, volume
 import { useGuessed } from './useGuesses.ts';
 
 // What Simulate assumes: each number the runs are made from with its value, where it came from, a number nobody said marked as
-// a guess with why, and who has no limit in one line at the end. It is the column beside Simulate, which the line about guesses
+// a guess with why, and who has no limit that is no guess in one line at the end. It is the column beside Simulate, which the line about guesses
 // takes the keyboard to. Each number can be changed where it is shown, and a number the person set says so, what it was and
 // has a way back; someone with no limit can be given one, and a limit can be taken away. What is set is kept with Keep these
 // values. A number a change being tried sets is shown and left to that change.
@@ -40,6 +40,10 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
         </>
       );
     }
+    case 'takes':
+      return <TakesBoxes edits={edits} step={edit.step} name={edit.name} hours={edit.hours} />;
+    case 'nolimit':
+      return <GiveLimit edits={edits} person={edit.person} name={edit.name} />;
     case 'share':
       return (
         <>
@@ -63,9 +67,10 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
             take={v => applyTo(edits, limitUpdate(edit.person, 'handles', v, edit.per))}
           />
           <span className={words}>a</span>
-          <PerSelect
+          <UnitSelect
             label={`${edit.name} handles, a day or a week`}
             value={edit.per}
+            options={PER}
             change={per => applyTo(edits, limitUpdate(edit.person, 'handles', edit.cases, per))}
           />
         </>

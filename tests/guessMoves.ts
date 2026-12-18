@@ -231,7 +231,8 @@ await c.check(
 );
 
 await c.check('a guess that moves nothing is not marked, and says so when none moved it', () => {
-  const split = requests();
+  // Ana does what every request reaches, so she is given a limit a card says, loose enough that nobody waits
+  const split = requests({ people: [{ id: 'ana', name: 'Ana', handles: { cases: 10, per: 'day', cards: ['h'] } }] });
   const none = must(guessAll(must(doneAll(split))));
   assert.deepStrictEqual(
     none.effects.map(e => [e.key, e.matters, e.tried.length]),
@@ -341,7 +342,8 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
     asked.guesses.every(g => g.kind !== 'share' || (g.step === 'Assess the pilot') === (g.who === undefined)),
     'a system is nobody to ask',
   );
-  // 8 steps of two choices nobody gave a number, each taking a time nobody gave, are 24 guesses
+  // 8 steps of two choices nobody gave a number, each taking a time nobody gave, are 24 guesses, and no limit for Ana, who
+  // does the first, is another
   const steps = Array.from({ length: 8 }, (_, i) => ({ id: `s${i}`, name: `Step ${i}`, by: 'ana', takes: 1 }));
   const wide = readFlow({
     v: 1,
@@ -358,7 +360,7 @@ await c.check('the facts are each guess in that order with who to ask, and no mo
   });
   const sent = must(guessFacts(wide, must(guessAll(must(doneAll(wide)))).effects));
   assert.strictEqual(sent.guesses.length, 12);
-  assert.strictEqual(sent.more, 12);
+  assert.strictEqual(sent.more, 13);
   assert.strictEqual(readGuesses(sent).kind, 'ok');
 });
 
