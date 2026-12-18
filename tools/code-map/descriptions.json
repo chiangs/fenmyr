@@ -167,6 +167,7 @@
     "src/kit/process/engine/tweaks.ts": "The flow as the prototype's controls set it: a reminder's hours, a step's time or person, a move's value, what a person may do, and the person's own cases; a control that fits nothing is listed.",
     "src/kit/process/engine/unasked.ts": "Which parts of a changed flow no changed card asked for, a dropped case or control and a step’s reordered moves, and the files with them put back, from the board each build was sent.",
     "src/kit/process/engine/words.ts": "A flow's conditions and the names they use in plain words: field labels, step and end names, people, money with its currency, and all, any and not worded so they read one way.",
+    "src/kit/process/engine/workTry.ts": "The work and wait tries: a step's work done faster or the waiting after it cut, the step's time changing by as much, in words and checked against a build.",
     "src/kit/process/engine/work.ts": "How much of a step's time is work: its own work, or all of a people step's time as a guess, or none said; and the hours pieces of work cover, two at once counting once.",
     "src/kit/process/views/Cases.tsx": "The Cases view: a table of every case's values, choices, path, outcome, time and check, an Add a case button, and for a chosen case what broke a rule and the form to change or remove it.",
     "src/kit/process/views/CaseEditor.tsx": "The form for one case: its name, a value for each field the conditions read, money as money and a choice as a choice, and what is chosen at each step that has a choice, going up as it is typed.",
@@ -210,7 +211,8 @@
     "src/kit/process/views/Compared.tsx": "The top of the Try a change panel while an earlier version is compared with: its name and a line for each part of the process that differs, or why that version does not read.",
     "src/kit/process/views/compareWords.ts": "What differs between an earlier version of a process and the one running, in words, with the steps whose paths out come in another order, and where each case and person stood in the earlier one.",
     "src/kit/process/views/TryForms.tsx": "The forms of the Try a change panel for a number, starting a step sooner, skipping, giving, turning a path off, telling and granting, each adding one change or none when cancelled.",
-    "src/kit/process/views/VolumeForms.tsx": "The three forms of the Try a change panel for a simulation of many cases: what a person takes on, how often a choice is made and a shorter way for some cases.",
+    "src/kit/process/views/WorkForms.tsx": "The Do the work faster and Wait less forms of the Try a change panel: a step with that part and the hours it takes.",
+    "src/kit/process/views/VolumeForms.tsx": "The three forms of the Try a change panel for a simulation of many cases: what a person takes on (people included), how often a choice is made and a shorter way for some cases.",
     "src/kit/process/views/volumeOptions.ts": "What the limit, share and shorter-way forms offer and what is typed in them read as a number, in the names the flow gives its parts (plain Node can read it).",
     "src/kit/process/views/FormParts.tsx": "The parts every form of the Try a change panel is made of: its frame with Try this and Cancel, a picker and a box for a number.",
     "src/kit/process/views/TryScore.tsx": "The scorecard over the Cases table (typical time, handovers, silence, rule breaks, cases that stop) and the box for a change that goes against a rule, with Drop this change and Change the rule too.",
@@ -1762,6 +1764,8 @@
     "tests/skippedNotesBuild.ts": "Checks that a build on a new process board says it skipped Myra's notes and the two steps beside them, on the line after what was read, and still says so after a restart.",
     "tests/flowWorkWait.ts": "Tests with no app, by hand, a simulation's split of each step into line, work and waiting, the hours a case is worked on, the share for the middle case and how busy a role's people are.",
     "tests/workViews.ts": "Tests with no app what Time and Simulate say of work and waiting on repairs: each bar's split, the share worked on, each step's parts, who is busier than 85%, and a growing people line.",
-    "tests/processWorkWait.ts": "Tests Time and Simulate on the repairs flow at 1100 and 375 px: the share worked on, bars split into work and waiting, each step's parts, how busy people are, and pilots showing none of it."
+    "tests/processWorkWait.ts": "Tests Time and Simulate on the repairs flow at 1100 and 375 px: the share worked on, bars split into work and waiting, each step's parts, how busy people are, and pilots showing none of it.",
+    "tests/workTries.ts": "Tests with no app the work, wait and people tries and boxes on repairs: each one's effect on the flow, its words, reading, build check and form options, and the box values set and put back.",
+    "tests/processWorkTries.ts": "Tests on the repairs flow in the preview: Add a person beside a busy role, the Do the work faster and Wait less forms, and the work and people boxes in What this assumes against the engine."
   }
 }

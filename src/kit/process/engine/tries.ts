@@ -7,6 +7,7 @@ import { type ShareTry, shareFlow, shareText } from './shareTry.ts';
 import { soonerFlow } from './sooner.ts';
 import { withTweaks } from './tweaks.ts';
 import { condText, fieldLabel, personName, stepName, targetName } from './words.ts';
+import { type WaitTry, type WorkTry, workFlow, workText } from './workTry.ts';
 
 // A change the person tries on a process to see what it does to the same cases, as data. applyTries gives the flow the
 // changes make, one after another, each on the flow the ones before it made, so the same cases can be run on both and
@@ -16,6 +17,8 @@ import { condText, fieldLabel, personName, stepName, targetName } from './words.
 // - number    one number of a part: what a move's condition compares with (`value`), the hours before a reminder
 //             (`after`) or between its repeats (`every`), or the hours a step `takes`, set as flow.<part>.<id>.<field> is
 //             by a control (tweaks.ts), with the same rules
+// - work      a step's work done in so many hours, its waiting after it as it was, so its time changes by as much
+// - wait      the rest of a step's time, the waiting that keeps nobody busy, so many hours, its work as it was (workTry.ts)
 // - skip      the step is not done. Every move into it goes where the step's first move that the choice `as` allows goes,
 //             that move's own condition dropped. The step stays in the flow, with nothing reaching it
 // - sooner    the step starts as soon as `after` is done, alongside what already follows it. Every move into the step goes
@@ -30,8 +33,8 @@ import { condText, fieldLabel, personName, stepName, targetName } from './words.
 // - tell      the message also goes to someone else, as a copy with its own id, `<message>-to-<person>`. A message a
 //             reminder sends is copied with that reminder, which the engine needs to send it
 // - grant     the person may do something more
-// - limit     what a person can take on: so many a day or a week, a meeting every so many weeks that takes up to so many, or
-//             none, whichever limit they had (limitTry.ts)
+// - limit     what a person can take on: so many a day or a week, a meeting every so many weeks that takes up to so many, so
+//             many people, or none, whichever limit they had (limitTry.ts)
 // - share     how often a choice is made at its step, the other choices making room (shareTry.ts)
 // - route     some of the cases that take one way out of a step go straight to a later step or an end, with a choice of their
 //             own, taken from the ones that took the old choice and no others (routeTry.ts)
@@ -50,6 +53,8 @@ export type Try =
   | { kind: 'off'; move: string }
   | { kind: 'tell'; message: string; person: string }
   | { kind: 'grant'; person: string; authority: string }
+  | WorkTry
+  | WaitTry
   | LimitTry
   | ShareTry
   | RouteTry;
@@ -92,6 +97,9 @@ function make(flow: Flow, t: Try): Made {
       if (person.authority.includes(authority)) return flow;
       return tweak(flow, 'people', t.person, 'authority', [...person.authority, authority]);
     }
+    case 'work':
+    case 'wait':
+      return workFlow(flow, t);
     case 'limit':
       return limitFlow(flow, t);
     case 'share':
@@ -226,6 +234,9 @@ export function tryText(t: Try, flow: Flow): { what: string; was: string; note?:
         was: had === undefined ? '' : had.length === 0 ? 'Had no authority' : `Had ${had.join(', ')}`,
       };
     }
+    case 'work':
+    case 'wait':
+      return workText(t, flow);
     case 'limit':
       return { ...limitText(t, flow), note: NOTE };
     case 'share':

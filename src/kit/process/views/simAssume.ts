@@ -24,10 +24,12 @@ import { timeText } from './simTime.ts';
 
 /** What a row can be changed with, by the boxes the panel draws for it. A share is changed through the control of one of
  *  the moves that make its choice (`key`), and the others at its step follow (engine/shareMoves.ts). Someone with no limit
- *  is given one. */
+ *  is given one. A step's work is set in hours, and a role's people by how many. */
 export type Edit =
   | { kind: 'volume'; one: string; many: string; perWeek: number; weeks: number }
   | { kind: 'takes'; step: string; name: string; hours: number }
+  | { kind: 'work'; step: string; name: string; hours: number }
+  | { kind: 'people'; person: string; name: string; count: number }
   | { kind: 'share'; key: string; step: string; choice: string; of: number }
   | { kind: 'nolimit'; person: string; name: string }
   | { kind: 'handles'; person: string; name: string; cases: number; per: 'day' | 'week' }
@@ -147,8 +149,11 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       const name = stepName(flow, a.id);
       return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
     }
-    case 'work':
-      return row(stepName(flow, a.id), a.value === 0 ? 'no work' : `${timeText(a.value)} of work`);
+    case 'work': {
+      const name = stepName(flow, a.id);
+      const value = a.value === 0 ? 'no work' : `${timeText(a.value)} of work`;
+      return row(name, value, { kind: 'work', step: a.id, name, hours: a.value });
+    }
     case 'field': {
       const field = flow.fields.find(f => f.id === a.id);
       return row(field?.label ?? a.id, field && a.value ? mixValues(flow, field, a.value) : 'The example cases');
@@ -177,8 +182,10 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
         everyWeeks: a.value.everyWeeks,
         upTo: a.value.upTo,
       });
-    case 'people':
-      return row(personName(flow, a.id), peopleWords(a.value));
+    case 'people': {
+      const name = personName(flow, a.id);
+      return row(name, peopleWords(a.value), { kind: 'people', person: a.id, name, count: a.value.count });
+    }
     case 'nolimit': {
       const name = personName(flow, a.id);
       return a.guess ? row(name, 'No limit', { kind: 'nolimit', person: a.id, name }) : undefined;

@@ -15,9 +15,11 @@ import { tidy } from './shareMoves.ts';
 //                                                        today (howLong.ts): these have no id, and null or 0 takes one away
 //   flow.volume.perWeek, flow.volume.weeks               how many cases start in a week, for how many weeks (numberControls.ts)
 //   flow.steps.<id>.takes                                the hours a step takes
+//   flow.steps.<id>.work                                 the hours of it someone is busy for
 //   flow.moves.<id>.share                                how often the move's choice is made, 0 to 1
 //   flow.people.<id>.handles.cases, ...handles.per       what a role begins at most, in a "day" or a "week"
 //   flow.people.<id>.meets.everyWeeks, ...meets.upTo     how often a role meets and how many cases it takes then
+//   flow.people.<id>.people.count                        how many people a role has
 // (a number a control sets has `source: 'control'`, so it reads as the person's and no guess), and `cases` holds the
 // person's own cases, in the shape flow.json has them, which take the place of the flow's. A control that names no such
 // part, or whose value doesn't fit what it sets, changes nothing and is listed in `ignored` with why; any other control is

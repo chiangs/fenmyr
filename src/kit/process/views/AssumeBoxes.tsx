@@ -11,6 +11,7 @@ import {
   timeShown,
   type Update,
   volumeUpdate,
+  workUpdate,
 } from './simEdits.ts';
 import type { Unit } from './simTime.ts';
 
@@ -147,28 +148,31 @@ export const PER: readonly { value: 'day' | 'week'; label: string }[] = [
 
 const UNITS: readonly Unit[] = ['hours', 'days', 'weeks'];
 
-/** How long a step takes, typed as a number of hours, days or weeks. The unit chosen stays while the time reads in it, and a
- *  new one keeps the number and changes the time, as a day or a week does for what a person handles. */
-export function TakesBoxes(props: { edits: Edits; step: string; name: string; hours: number }) {
-  const { edits, step, name, hours } = props;
+/** How long a step takes, or how much of that is work (`part`), typed as a number of hours, days or weeks. The unit chosen
+ *  stays while the time reads in it, and a new one keeps the number and changes the time, as a day or a week does for what a
+ *  person handles. */
+export function TimeBoxes(props: { edits: Edits; step: string; name: string; hours: number; part: 'takes' | 'work' }) {
+  const { edits, step, name, hours, part } = props;
   const [chosen, setChosen] = useState<Unit | undefined>();
   const { figure, unit } = timeShown(hours, chosen);
   const options = UNITS.map(u => ({ value: u, label: figure === 1 ? u.slice(0, -1) : u }));
   const take = (n: number, u: Unit) => {
-    const said = applyTo(edits, takesUpdate(step, n, u));
+    const said = applyTo(edits, part === 'takes' ? takesUpdate(step, n, u) : workUpdate(step, n, u));
     if (said === undefined) setChosen(u);
     return said;
   };
+  const what = part === 'takes' ? `${name} takes` : `${name}, work`;
   return (
     <>
-      <span className={words}>takes</span>
-      <NumberBox label={`${name} takes`} shown={String(figure)} kind="time" take={n => take(n, unit)} />
+      {part === 'takes' && <span className={words}>takes</span>}
+      <NumberBox label={what} shown={String(figure)} kind="time" take={n => take(n, unit)} />
       <UnitSelect
-        label={`${name} takes, in hours, days or weeks`}
+        label={`${what}, in hours, days or weeks`}
         value={unit}
         options={options}
         change={u => take(figure, u)}
       />
+      {part === 'work' && <span className={words}>of work</span>}
     </>
   );
 }

@@ -73,6 +73,8 @@ export function LimitForm({ flow, add, cancel }: Props) {
         <Typed label="Every (weeks)" value={boxes.everyWeeks} set={everyWeeks => set({ everyWeeks })} whole />
         <Typed label="Takes up to" value={boxes.upTo} set={upTo => set({ upTo })} whole />
       </div>
+    ) : boxes.kind === 'people' ? (
+      <Typed label="How many people" value={boxes.count} set={count => set({ count })} whole />
     ) : null;
   const t: Try | undefined = limit && person !== '' ? { kind: 'limit', person, limit } : undefined;
   return (

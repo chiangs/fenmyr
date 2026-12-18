@@ -212,7 +212,7 @@ function View(props: {
     case 'time':
       return <Time flow={flow} runs={runs} trying={trying} onTry={onTry} />;
     case 'simulate':
-      return <Simulate flow={flow} edits={edits} trying={trying} />;
+      return <Simulate flow={flow} edits={edits} trying={trying} onTry={onTry} />;
     case 'roles':
       return <Roles flow={flow} runs={runs} trying={trying} />;
     case 'spec':

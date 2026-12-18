@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { Flow } from '../engine/flow.ts';
 import { leftOutLine } from '../engine/leftOut.ts';
+import type { Try } from '../engine/tries.ts';
 import { VolumeStart } from './AssumeBoxes.tsx';
 import { GuessLine } from './Guesses.tsx';
 import { caption, input, muted } from './look.ts';
@@ -24,14 +25,20 @@ import { useSimulation } from './useSimulation.ts';
 // again, until the new one is ready. The figures are for the cases that reach one end, the one that takes longest unless the
 // person picks another. Under the figures a line says what the model leaves out (leftOut.ts), so a limit of the model is not
 // read as a fact about the process. In a flow that says something of work, where a case's time goes step by step follows,
-// for the same end, and then how busy each role with people is. What it assumes is the panel beside it (SimAssumes), and the line beside the headline
+// for the same end, and then how busy each role with people is, each with a button that tries one person more (`onTry`). What it assumes is the panel beside it (SimAssumes), and the line beside the headline
 // that says how much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared
 // with, it is those side by side instead (SimChanges), with the same line under them.
-export function Simulate({ flow, edits, trying }: { flow: Flow; edits: Edits; trying: Trying | undefined }) {
-  return trying && !emptyOf(trying.built.flow) ? <SimChanges trying={trying} /> : <Single flow={flow} edits={edits} />;
+type Props = { flow: Flow; edits: Edits; trying: Trying | undefined; onTry: (t: Try) => void };
+
+export function Simulate({ flow, edits, trying, onTry }: Props) {
+  return trying && !emptyOf(trying.built.flow) ? (
+    <SimChanges trying={trying} />
+  ) : (
+    <Single flow={flow} edits={edits} onTry={onTry} />
+  );
 }
 
-function Single({ flow, edits }: { flow: Flow; edits: Edits }) {
+function Single({ flow, edits, onTry }: Omit<Props, 'trying'>) {
   const { done, working } = useSimulation(flow);
   const empty = emptyOf(flow);
   if (empty)
@@ -48,10 +55,10 @@ function Single({ flow, edits }: { flow: Flow; edits: Edits }) {
         Working out the runs…
       </p>
     );
-  return <Result done={done} working={working} />;
+  return <Result done={done} working={working} onTry={onTry} />;
 }
 
-function Result({ done, working }: { done: Done; working: boolean }) {
+function Result({ done, working, onTry }: { done: Done; working: boolean; onTry: (t: Try) => void }) {
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const picker = useId();
   const options = endOptions(done);
@@ -116,7 +123,7 @@ function Result({ done, working }: { done: Done; working: boolean }) {
         )}
         {leftOut && <p className={`m-0 text-xs ${muted}`}>{leftOut}</p>}
         <SimSplit done={done} end={which} />
-        <SimBusy done={done} />
+        <SimBusy done={done} onTry={onTry} />
         <SimWaiting done={done} />
         {figures && <SimHow done={done} end={which} unit={figures.unit} />}
         <SimRules done={done} />

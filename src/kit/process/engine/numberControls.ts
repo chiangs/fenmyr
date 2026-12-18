@@ -1,15 +1,17 @@
 import type { Flow, Handles, Meets, Move, Person, Volume } from './flow.ts';
 import { isFull, settle } from './shareMoves.ts';
 import { saidFor } from './shares.ts';
-import { DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_WEEKS, startedBy, withLimit } from './volume.ts';
+import { DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_PEOPLE, MOST_WEEKS, startedBy, withLimit } from './volume.ts';
 
 // The controls of the numbers a simulation is made from (flow.ts), which tweaks.ts hands each key that is not one of its
 // own. A key written after `flow.` as
 //   volume.perWeek, volume.weeks                        how many cases start in a week, and for how many weeks
 //   steps.<id>.takes                                    the hours a step takes, 0 or more
+//   steps.<id>.work                                     the hours of it someone is busy for, 0 up to what it takes
 //   moves.<id>.share                                    how often the move's choice is made, 0 to 1
 //   people.<id>.handles.cases, people.<id>.handles.per  what a role begins at most, and in a "day" or a "week"
 //   people.<id>.meets.everyWeeks, ...meets.upTo         how often a role meets, and how many cases it takes
+//   people.<id>.people.count                            how many people a role has, each on one case at a time
 // sets that one number, where the flow has none too; null takes it away (0 as well where 0 is no number it could be, since
 // a control of the kind number can't hold null), and a number that would make the shares at a step pass 1 is refused with why.
 // What a control sets is the person's own, so it is no guess: it has `source: 'control'`, and its cards stay the ones that
@@ -100,6 +102,20 @@ function takes(flow: Flow, was: Flow, id: string, v: unknown): Made {
   return { ...flow, steps: flow.steps.map(s => (s === step ? { ...s, takes: v, takesSaid: said } : s)) };
 }
 
+function work(flow: Flow, was: Flow, id: string, v: unknown): Made {
+  const step = flow.steps.find(s => s.id === id);
+  if (!step) return `names no step ${id}`;
+  if (v === null) {
+    const { work: _gone, workSaid: _said, ...rest } = step;
+    return { ...flow, steps: flow.steps.map(s => (s === step ? rest : s)) };
+  }
+  if (!isNumber(v) || v < 0) return 'needs a number of hours, or null to take it away';
+  if (v > step.takes) return `is more than the ${step.takes} hours the step takes: work is part of its time`;
+  if (was.steps.find(s => s.id === id)?.work === v) return flow;
+  const said = { cards: step.workSaid?.cards ?? [], source: 'control' as const };
+  return { ...flow, steps: flow.steps.map(s => (s === step ? { ...s, work: v, workSaid: said } : s)) };
+}
+
 const edit = (flow: Flow, id: string, change: (p: Person) => Person): Flow => ({
   ...flow,
   people: flow.people.map(p => (p.id === id ? change(p) : p)),
@@ -158,6 +174,22 @@ function meets(flow: Flow, was: Flow, id: string, field: string, v: unknown): Ma
   return `names nothing a control can change (people.meets.${field})`;
 }
 
+function count(flow: Flow, was: Flow, id: string, field: string, v: unknown): Made {
+  const p = flow.people.find(x => x.id === id);
+  if (!p) return `names no person ${id}`;
+  if (field !== 'count') return `names nothing a control can change (people.people.${field})`;
+  if (away(v)) {
+    const { people: _gone, ...rest } = p;
+    return edit(flow, id, () => rest);
+  }
+  if (!whole(v, 1, MOST_PEOPLE))
+    return `needs a whole number of people from 1 to ${MOST_PEOPLE}, how many the role has, or null to take it away`;
+  if (was.people.find(x => x.id === id)?.people?.count === v) return flow;
+  const other = otherLimit(p, 'people');
+  if (other) return ONE_LIMIT(other, 'people');
+  return edit(flow, id, x => withLimit(x, { people: { cards: [], ...p.people, count: v, source: 'control' } }));
+}
+
 /** `flow` with the control `path` (the key after `flow.`, split at its dots) set to `v`, or why it can't be, and nothing at
  *  all when `path` is no key of a number here, which is left to the caller. `was` is the flow before any control. */
 export function withNumber(flow: Flow, was: Flow, path: readonly string[], v: unknown): Made | undefined {
@@ -165,8 +197,10 @@ export function withNumber(flow: Flow, was: Flow, path: readonly string[], v: un
   if (more.length > 0) return undefined;
   if (part === 'volume' && path.length === 2) return volume(flow, was, a, v);
   if (part === 'steps' && path.length === 3 && b === 'takes') return takes(flow, was, a, v);
+  if (part === 'steps' && path.length === 3 && b === 'work') return work(flow, was, a, v);
   if (part === 'moves' && path.length === 3 && b === 'share') return share(flow, was, a, v);
   if (part === 'people' && path.length === 4 && b === 'handles') return handles(flow, was, a, c, v);
   if (part === 'people' && path.length === 4 && b === 'meets') return meets(flow, was, a, c, v);
+  if (part === 'people' && path.length === 4 && b === 'people') return count(flow, was, a, c, v);
   return undefined;
 }

@@ -35,18 +35,28 @@ export const limitPeople = (flow: Flow): Pick[] =>
     .filter(p => flow.steps.some(s => s.by === p.id))
     .map(p => ({ value: p.id, label: `${p.name} · ${p.role}` }));
 
-// what is typed for a limit: which of the three, and the boxes of the two that have numbers
-export type LimitBoxes = { kind: Limit['kind']; cases: string; per: 'day' | 'week'; everyWeeks: string; upTo: string };
+// what is typed for a limit: which of the four, and the boxes of the three that have numbers
+export type LimitBoxes = {
+  kind: Limit['kind'];
+  cases: string;
+  per: 'day' | 'week';
+  everyWeeks: string;
+  upTo: string;
+  count: string;
+};
 
 export const LIMIT_KINDS: Pick[] = [
   { value: 'handles', label: 'Handles so many' },
   { value: 'meets', label: 'Meets every so many weeks' },
+  { value: 'people', label: 'Are so many people' },
   { value: 'none', label: 'No limit' },
 ];
 
-export const limitKind = (v: string): Limit['kind'] => (v === 'meets' ? 'meets' : v === 'none' ? 'none' : 'handles');
+export const limitKind = (v: string): Limit['kind'] =>
+  v === 'meets' || v === 'people' || v === 'none' ? v : 'handles';
 
-/** The boxes for `person`, starting from the limit they have; with none the form starts on handling so many. */
+/** The boxes for `person`, starting from the limit they have; with none the form starts on handling so many. A role with
+ *  people starts with one person more, which is what trying it is most often for. */
 export function limitBoxes(flow: Flow, person: string): LimitBoxes {
   const now = limitOf(flow, person);
   return {
@@ -55,6 +65,7 @@ export function limitBoxes(flow: Flow, person: string): LimitBoxes {
     per: now.kind === 'handles' ? now.per : 'week',
     everyWeeks: now.kind === 'meets' ? String(now.everyWeeks) : '',
     upTo: now.kind === 'meets' ? String(now.upTo) : '',
+    count: now.kind === 'people' ? String(now.count + 1) : '',
   };
 }
 
@@ -64,6 +75,10 @@ export function limitFrom(b: LimitBoxes): Limit | undefined {
   if (b.kind === 'handles') {
     const cases = wholeFrom(b.cases);
     return cases === undefined ? undefined : { kind: 'handles', cases, per: b.per };
+  }
+  if (b.kind === 'people') {
+    const count = wholeFrom(b.count);
+    return count === undefined ? undefined : { kind: 'people', count };
   }
   const [everyWeeks, upTo] = [wholeFrom(b.everyWeeks), wholeFrom(b.upTo)];
   return everyWeeks === undefined || upTo === undefined ? undefined : { kind: 'meets', everyWeeks, upTo };

@@ -13,7 +13,15 @@ import { percentRange, percentText, quantity } from './simTime.ts';
 /** Busier than this, in the middle run, and cases wait for a role: past it a queue grows quickly as more come in. */
 export const BUSY = 0.85;
 
-export type BusyRow = { person: string; name: string; people: string; busy: Spread; range: string; over: boolean };
+export type BusyRow = {
+  person: string;
+  name: string;
+  count: number;
+  people: string;
+  busy: Spread;
+  range: string;
+  over: boolean;
+};
 /** The heading, the line on what the share is, a line for each role busier than BUSY, and a row for each role with people. */
 export type Busy = { title: string; line: string; named: string[]; rows: BusyRow[] };
 
@@ -34,6 +42,7 @@ export function busyOf(done: Done): Busy | undefined {
         {
           person: p.person,
           name: personName(flow, p.person),
+          count,
           people: peopleText(count),
           busy,
           range: percentRange(busy.low, busy.high),

@@ -44,6 +44,8 @@ function touched(flow: Flow, t: Try): Parted[] {
       ];
     }
     case 'give':
+    case 'work':
+    case 'wait':
       return flow.steps.filter(s => s.id === t.step);
     case 'off':
       return flow.moves.filter(m => m.id === t.move);
@@ -54,7 +56,12 @@ function touched(flow: Flow, t: Try): Parted[] {
     case 'limit':
       return flow.people
         .filter(p => p.id === t.person)
-        .flatMap(p => [p, ...(p.handles ? [p.handles] : []), ...(p.meets ? [p.meets] : [])]);
+        .flatMap(p => [
+          p,
+          ...(p.handles ? [p.handles] : []),
+          ...(p.meets ? [p.meets] : []),
+          ...(p.people ? [p.people] : []),
+        ]);
     case 'share': {
       const changed = new Set(shareChanges(flow, t).map(c => c.choice));
       const moves = flow.moves.filter(m => m.from === t.step && m.choice !== undefined && changed.has(m.choice));
