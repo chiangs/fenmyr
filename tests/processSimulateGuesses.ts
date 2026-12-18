@@ -76,8 +76,8 @@ try {
     async () => {
       assert.strictEqual(await text(HEADING), `${MARKED}, biggest first`);
       assert.deepStrictEqual(await texts(GROUP.locator('> li')), [
-        'Decline, after Triage the idea: 20% At 30%, ideas would wait longest for Governance board.',
-        'Decline, after Assess the pilot: 15% At 22.5%, ideas would pile up in front of Governance board.',
+        'Decline, after Triage the idea: 20% At 10%, ideas would pile up in front of Legal, then Governance board.',
+        'Decline, after Assess the pilot: 15% At 7.5%, ideas would pile up in front of Legal, then Governance board.',
       ]);
       assert.deepStrictEqual(
         await texts(GROUP.locator('> li > span:last-child')),
@@ -102,7 +102,7 @@ try {
     const line = matterLine(w.pilots, found);
     assert.strictEqual(
       line,
-      'If “Triage the idea” led to “Decline” 30% of the time and not 20%, ideas would wait longest for Governance board.',
+      'If “Triage the idea” led to “Decline” 10% of the time and not 20%, ideas would pile up in front of Legal, then Governance board.',
     );
     assert.strictEqual(await text(panel.getByText(line, { exact: true })), line);
     // the headline is what it was, and the main figures are the engine's
