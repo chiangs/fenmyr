@@ -1,8 +1,8 @@
 import type { Capacity, Field, Hours, Mix, Person, Said, Share, Source, Volume } from './flow.ts';
 
 // The numbers a simulation of many cases is made from, as flow.ts says them: what parseFlow refuses of `volume`, a field's
-// `mix`, a move's `share`, a person's `handles`, `meets` and `people`, who gave a step's `takes` and a step's `work`, each said so that the builder can
-// act on it. Each names the cards that said it, or has `"source": "request"` and none when the person gave it in the
+// `mix`, a move's `share`, a person's `handles`, `meets` and `people`, who gave a step's `takes`, and a step's `work`, each
+// said so that the builder can act on it. Each names the cards that said it, or has `"source": "request"` and none when the person gave it in the
 // request, and one with neither is a guess. A flow with none of them reads exactly as it did before, with none of their
 // keys. Pure.
 
@@ -220,7 +220,7 @@ export function withLimit(p: Person, limit: Capacity): Person {
 const LIMITS = ['handles', 'meets', 'people'] as const;
 
 /** What a person can take on, `handles`, `meets` or `people`, of a flow.json object, left out when it has none, and what is
- *  wrong with it by `say`. A person has one of the three or none, and one that gives two has neither read. */
+ *  wrong with it by `say`. A person has one of the three or none, and of one that gives two none is read. */
 export function readCapacity(raw: Raw, at: string, say: Say, cards: Cards): Capacity {
   const given = LIMITS.filter(k => raw[k] !== undefined);
   if (given.length > 1) {
