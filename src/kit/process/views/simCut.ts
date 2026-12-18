@@ -15,20 +15,20 @@ const shareText = (share: number): string => (share < 0.1 ? `${Math.round(share 
 
 export type CutSay = { count: string; warning?: string };
 
-/** The line that counts the cases cut off in the middle run, with the range 8 in 10 runs fall in, and the warning when more
- *  than `CUT_WARNING` of every case made were. None when no run cut a case off. */
+/** The line that counts the cases cut off: the range 8 in 10 runs fall in, then the middle run's count, and the warning when
+ *  more than `CUT_WARNING` of every case made were. None when no run cut a case off. */
 export function cutSay({ flow, results, over }: Done): CutSay | undefined {
   const { count, runs, share, step } = over.cut;
   if (runs === 0) return undefined;
   const { many } = namesOf(flow);
   const made = results[0]?.cases.length ?? 0;
-  const how =
+  const why = `cut off for reaching one step more than ${MAX_VISITS} times`;
+  const said =
     count.high === 0
-      ? `some ${many} in ${runs} of ${results.length} runs`
+      ? `Some ${many} were ${why}, in ${runs} of ${results.length} runs.`
       : count.low === count.high
-        ? `${count.middle} of ${made} ${many}`
-        : `${count.middle} of ${made} ${many}, 8 in 10 runs: ${count.low} to ${count.high}`;
-  const said = `Cut off for reaching one step more than ${MAX_VISITS} times: ${how}`;
+        ? `${count.middle} of ${made} ${many} ${count.middle === 1 ? 'was' : 'were'} ${why}.`
+        : `${count.low} to ${count.high} of ${made} ${many} were ${why}, ${count.middle} in the middle run.`;
   if (share <= CUT_WARNING || step === undefined) return { count: said };
   return {
     count: said,

@@ -67,7 +67,7 @@ await c.check(
       'the ideas that go straight there are counted at that end, and no fewer reach it',
     );
     const own = all.judged.filter(j => j.variant.kind === 'own' && j.typical !== undefined);
-    const quickest = own.toSorted((a, b) => (a.typical ?? 0) - (b.typical ?? 0))[0];
+    const quickest = own.toSorted((a, b) => (a.typical?.middle ?? 0) - (b.typical?.middle ?? 0))[0];
     assert.equal(quickest?.variant.name, 'Low risk route');
     assert.equal(all.headline.best, 'try-2');
   },

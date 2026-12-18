@@ -1,3 +1,4 @@
+import { assumptions } from './assumptions.ts';
 import { hoursText, show } from './cond.ts';
 import type { Field, Flow, Handles, Meets, Mix, Move, Source, Step, Volume } from './flow.ts';
 import { isSaid } from './volume.ts';
@@ -64,7 +65,7 @@ const sharing = (flow: Flow): Move[] => {
 };
 
 /** Each number the flow says, in a line, in the order of the volume, the fields, the choices and then the people. Nothing
- *  for a number that isn't there. */
+ *  for a number that isn't there, but no limit for someone on the main path is a guess (assumptions.ts), so it has a line. */
 export function numberLines(flow: Flow): string[] {
   const volume = flow.volume ? [said(flow.volume, volumeText(flow.volume))] : [];
   const fields = flow.fields.flatMap(f => (f.mix ? [said(f.mix, mixText(flow, f, f.mix))] : []));
@@ -73,9 +74,11 @@ export function numberLines(flow: Flow): string[] {
       ? [said(m.share, `${shareText(m.choice, m.share.of)}, after ${stepName(flow, m.from)}`)]
       : [],
   );
+  const free = new Set(assumptions(flow).flatMap(a => (a.kind === 'nolimit' && a.guess ? [a.id] : [])));
   const people = flow.people.flatMap(p => [
     ...(p.handles ? [said(p.handles, handlesText(p.name, p.handles))] : []),
     ...(p.meets ? [said(p.meets, meetsText(p.name, p.meets))] : []),
+    ...(free.has(p.id) ? [said({ cards: [] }, `${p.name} has no limit`)] : []),
   ]);
   return [...volume, ...fields, ...choices, ...people].map(line => `${line}.`);
 }

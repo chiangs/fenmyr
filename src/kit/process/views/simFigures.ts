@@ -1,12 +1,12 @@
-import type { Over } from '../engine/overRuns.ts';
+import type { Over, Spread } from '../engine/overRuns.ts';
 import { endName } from '../engine/words.ts';
 import { mostSentBack } from './simBack.ts';
 import { type Done, namesOf } from './simDone.ts';
 import { percentRange, percentText, rangeText, timeText, type Unit, unitFor } from './simTime.ts';
 
 // The figures at the top of Simulate: which end of the process they are for, and the four cards (half are done within, the
-// slowest tenth take over, meet the target, and what sends cases back most), each a middle run with the range 8 in 10 runs
-// fall in. Pure, so Node can read them.
+// slowest tenth take over, meet the target, and what sends cases back most), each the range 8 in 10 runs fall in first, so no
+// one figure is read as the answer, and the middle run's under it. Pure, so Node can read them.
 
 type Times = Over['finished'];
 
@@ -37,19 +37,21 @@ export function defaultEnd({ over }: Done): string | null {
 export const timesFor = ({ over }: Done, end: string | null): Times =>
   (end === null ? undefined : over.ends.find(e => e.end === end)?.times) ?? over.finished;
 
-/** What a card says: its label, the figure, a line under it (which is the one place a figure over the target says so in words)
- *  and the range 8 in 10 runs fall in. `red` is a figure over the target. */
+/** What a card says: its label, the range 8 in 10 runs fall in, a line under it (which is the one place a figure over the
+ *  target says so in words) and the middle run's figure, none when the range is that one figure. `red` is a middle figure over
+ *  the target. */
 export type Card = {
   id: 'typical' | 'slow' | 'target' | 'back';
   label: string;
-  value: string;
+  range: string;
   note: string;
   red: boolean;
-  range: string;
+  middle: string;
 };
 export type Figures = { unit: Unit; cards: Card[] };
 
-const eightInTen = (range: string): string => `8 in 10 runs: ${range}`;
+// the middle run's figure, as the line under the range says it; nothing when the range is that figure alone
+const middleOf = (range: string, middle: string): string => (range === middle ? '' : `${middle} in the middle run`);
 
 /** The cards for the cases that reach `end` (every case when none), the time in one unit, the one the middle figure reads best
  *  in. None when no case reaches an end in any run, which leaves no time to give. */
@@ -62,51 +64,47 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
   const target = flow.target?.hours;
   const aim = target === undefined ? '' : timeText(target);
   const late = target !== undefined && typical.middle > target;
+  const time = (id: 'typical' | 'slow', label: string, t: Spread, note: string, red: boolean): Card => {
+    const range = rangeText(t.low, t.high, unit);
+    return { id, label, range, note, red, middle: middleOf(range, timeText(t.middle, unit)) };
+  };
   const cards: Card[] = [
-    {
-      id: 'typical',
-      label: 'Half are done within',
-      value: timeText(typical.middle, unit),
-      note: target === undefined ? '' : `${late ? 'Over' : 'Within'} the target of ${aim}`,
-      red: late,
-      range: eightInTen(rangeText(typical.low, typical.high, unit)),
-    },
-    {
-      id: 'slow',
-      label: 'The slowest tenth take over',
-      value: timeText(slowTenth.middle, unit),
-      note: '',
-      red: false,
-      range: eightInTen(rangeText(slowTenth.low, slowTenth.high, unit)),
-    },
+    time(
+      'typical',
+      'Half are done within',
+      typical,
+      target === undefined ? '' : `${late ? 'Over' : 'Within'} the target of ${aim}`,
+      late,
+    ),
+    time('slow', 'The slowest tenth take over', slowTenth, '', false),
   ];
   if (target !== undefined && within) {
     const few = within.middle < 0.5;
+    const range = percentRange(within.low, within.high);
     cards.push({
       id: 'target',
       label: 'Meet the target',
-      value: percentText(within.middle),
+      range,
       note: few ? `Fewer than half meet the target of ${aim}` : `Target of ${aim}`,
       red: few,
-      range: eightInTen(percentRange(within.low, within.high)),
+      middle: middleOf(range, percentText(within.middle)),
     });
   }
   const back = mostSentBack(flow, results);
   const made = results[0]?.cases.length ?? 0;
   const { one, many } = namesOf(flow);
-  if (back)
+  if (back) {
+    const { low, middle, high } = back.cases;
+    const range = low === high ? `${low} ${low === 1 ? one : many}` : `${low} to ${high} ${many}`;
     cards.push({
       id: 'back',
       label: `Sent back by “${back.choice}”`,
-      value: `${back.cases.middle} ${back.cases.middle === 1 ? one : many}`,
+      range,
       note: `Of ${made}, at least once`,
       red: false,
-      range: eightInTen(
-        back.cases.low === back.cases.high
-          ? `${back.cases.low} ${back.cases.low === 1 ? one : many}`
-          : `${back.cases.low} to ${back.cases.high} ${many}`,
-      ),
+      middle: middleOf(range, `${middle} ${middle === 1 ? one : many}`),
     });
+  }
   return { unit, cards };
 }
 

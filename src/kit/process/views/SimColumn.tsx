@@ -5,10 +5,10 @@ import type { Line } from './simLines.ts';
 import type { Sure } from './simPaired.ts';
 
 // One column of the side by side: what it is and what it does to the queue, how long a typical case takes and how sure that is
-// against the process as it is now, the share that meet the target, the slowest tenth, how many reach the end, the waiting
-// lines on the scale every column shares, and, for a change on its own, a button that puts that one on the board. Every column
-// has the same seven parts in the same rows of its list, so the figures line up across a row of columns however many words each
-// has.
+// against the process as it is now, the share that meet the target, the slowest tenth, how many reach the end and how many
+// were cut off, the waiting lines on the scale every column shares, and, for a change on its own, a button that puts that one
+// on the board. Every column has the same seven parts in the same rows of its list, so the figures line up across a row of
+// columns however many words each has.
 export type ColumnProps = {
   name: string;
   said: string;
@@ -21,6 +21,8 @@ export type ColumnProps = {
   // what to say when there are no times: no case reaches the end, the runs are being made, or there is nothing to run
   nothing: string;
   sure: Sure | undefined;
+  // the cases cut off for reaching one step too often, as the tab with nothing tried counts them; empty when none was
+  cut: string;
   lines: Line[];
   top: number;
   ticks: number[];
@@ -71,7 +73,10 @@ export function SimColumn(c: ColumnProps) {
       </div>
       <Row label={figures?.target?.label} value={figures?.target?.value} />
       <Row label={figures?.times && 'Slowest tenth take over'} value={figures?.times?.slow} />
-      <p className={`m-0 text-xs ${muted}`}>{figures?.reach}</p>
+      <div className="grid content-start gap-0.5">
+        <p className={`m-0 text-xs ${muted}`}>{figures?.reach}</p>
+        {c.cut && <p className={`m-0 text-xs ${muted}`}>{c.cut}</p>}
+      </div>
       <div className="grid content-start gap-1">
         {c.lines.length > 0 && figures && (
           <>

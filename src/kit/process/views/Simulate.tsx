@@ -17,7 +17,7 @@ import { emptyOf, sayOf } from './simWords.ts';
 import type { Trying } from './tryRun.ts';
 import { useSimulation } from './useSimulation.ts';
 
-// Where cases will pile up, how long they will take and how sure that is, from many runs of the flow with different luck. It
+// Where cases pile up in this model, how long they take and how far luck moves that, from many runs of the flow. It
 // makes the runs a few at a time while the tab is open and keeps the last result on the page, marked as being worked out
 // again, until the new one is ready. The figures are for the cases that reach one end, the one that takes longest unless the
 // person picks another. Under the figures a line says what the model leaves out (leftOut.ts), so a limit of the model is not
@@ -127,9 +127,9 @@ function Cards({ cards }: { cards: Card[] }) {
       className={`grid content-start gap-0.5 rounded-[10px] border p-3 ${c.red ? 'border-red-200 bg-red-50' : 'border-slate-300'}`}
     >
       <span className={`text-xs ${c.red ? 'text-red-900' : muted}`}>{c.label}</span>
-      <span className="text-[22px] font-bold leading-7">{c.value}</span>
+      <span className="text-[22px] font-bold leading-7">{c.range}</span>
       {c.note && <span className={`text-xs ${c.red ? 'font-semibold text-red-900' : muted}`}>{c.note}</span>}
-      <span className={`text-xs ${muted}`}>{c.range}</span>
+      {c.middle && <span className={`text-xs ${muted}`}>{c.middle}</span>}
     </li>
   ));
   return (

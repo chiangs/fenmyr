@@ -1,4 +1,5 @@
 import type { Flow } from '../engine/flow.ts';
+import type { Spread } from '../engine/overRuns.ts';
 import { applyTries } from '../engine/tries.ts';
 import type { Done } from './simDone.ts';
 import { timesFor } from './simFigures.ts';
@@ -84,13 +85,13 @@ export function variantsOf({ trial, built }: Pick<Trying, 'trial' | 'built'>): V
 }
 
 /** A column once its runs are done: how sure it is against the process as it is now, what it does to the queue and the time a
- *  typical case takes, for the end the figures are for. */
+ *  typical case takes over its runs, for the end the figures are for. */
 export type Judged = {
   variant: Variant;
   done: Done;
   sure: Sure;
   effect: Effect;
-  typical: number | undefined;
+  typical: Spread | undefined;
 };
 
 /** Each column that has its runs, judged against the first, which is the process as it is now; none until that has its runs. */
@@ -106,7 +107,7 @@ export function judge(variants: Variant[], dones: (Done | undefined)[], end: str
         done,
         sure: sureOf(pairOf(now, done, end)),
         effect: effectOf(now, done),
-        typical: timesFor(done, end).typical?.middle,
+        typical: timesFor(done, end).typical,
       },
     ];
   });
