@@ -23,10 +23,10 @@ await c.check('a line for each person whose queue grows, from the middle run, in
     ['Legal', 'Governance board'],
   );
   assert.equal(lines[0]?.values.length, 27, 'weeks 0 to 26');
-  assert.deepEqual(lines[0]?.values.slice(0, 6), [0, 1, 2, 2, 2, 3]);
+  assert.deepEqual(lines[0]?.values.slice(0, 6), [0, 1, 4, 2, 4, 5]);
   assert.deepEqual(
     lines.map(l => l.values.at(-1)),
-    [19, 15],
+    [14, 17],
   );
   assert.equal(new Set(lines.map(l => l.colour)).size, lines.length, 'each in a colour of its own');
   assert.equal(
@@ -104,7 +104,7 @@ await c.check(
 await c.check('a week is read as each line’s number', () => {
   const lines = linesOf(pilotsDone());
   assert.equal(reading(lines, 0), 'Week 0: Legal 0, Governance board 0');
-  assert.equal(reading(lines, 26), 'Week 26: Legal 19, Governance board 15');
+  assert.equal(reading(lines, 26), 'Week 26: Legal 14, Governance board 17');
 });
 
 const expenseDone = () => need(doneAll(readFlow(busyExpense())));
@@ -119,8 +119,8 @@ await c.check(
     assert.deepEqual(
       ruleRows(expenseDone()).map(r => r.words),
       [
-        'Over £1,000 is paid only after finance approves: broken in 4 of 50 cases',
-        'Every rejection tells Sam why: broken in 15 of 50 cases',
+        'Over £1,000 is paid only after finance approves: broken in 1 of 47 cases',
+        'Every rejection tells Sam why: broken in 15 of 47 cases',
       ],
     );
     const stops = readFlow(
@@ -131,7 +131,7 @@ await c.check(
     );
     assert.deepEqual(
       ruleRows(need(doneAll(stops))).map(r => r.words),
-      ['Never reach an end: 10 of 10 cases'],
+      ['Never reach an end: 11 of 11 cases'],
     );
     assert.deepEqual(ruleRows(pilotsDone()), [], 'nothing when there are none');
   },
@@ -142,16 +142,16 @@ await c.check('Show one opens a made case: what it was, where it went and when, 
   const row = ruleRows(done)[0];
   assert.ok(row);
   const shown = shownCase(done.flow, middleOf(done), row.first);
-  assert.equal(shown.title, 'Case 13, started in week 3');
+  assert.equal(shown.title, 'Case 28, started in week 6');
   assert.equal(shown.facts, 'Amount £1,001, Purpose Taxi and hotel, Receipt yes');
   assert.deepEqual(
     shown.steps.map(s => [s.text, s.when, s.broke]),
     [
-      ['Submit expense, Sam', 'after 3.8 weeks', false],
-      ['Manager approves, Priya', 'after 3.8 weeks', false],
-      ['Pay, Jo', 'after 4 weeks', false],
-      ['Reached Paid', 'after 4.3 weeks', false],
-      ['Broke the rule: Over £1,000 is paid only after finance approves', 'after 4.3 weeks', true],
+      ['Submit expense, Sam', 'after 8.3 weeks', false],
+      ['Manager approves, Priya', 'after 8.3 weeks', false],
+      ['Pay, Jo', 'after 8.4 weeks', false],
+      ['Reached Paid', 'after 8.7 weeks', false],
+      ['Broke the rule: Over £1,000 is paid only after finance approves', 'after 8.7 weeks', true],
     ],
   );
   const stops = readFlow(

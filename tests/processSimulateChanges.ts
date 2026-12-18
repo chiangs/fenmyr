@@ -127,7 +127,7 @@ try {
       assert.strictEqual(await text(headline.first()), three.headline.text);
       assert.strictEqual(
         three.headline.text,
-        '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. “Low risk route” is the fastest of 3 changes tried. It saves 5 to 7.6 weeks in 8 in 10 runs.',
+        '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. “Low risk route” is the fastest of 3 changes tried. It saves 4.3 to 8.2 weeks in 8 in 10 runs.',
       );
       const edged = await cols.evaluateAll(all =>
         all.filter(li => li.className.includes('border-blue-600')).map(li => li.querySelector('h3')?.textContent),
@@ -251,7 +251,7 @@ try {
     assert.doesNotMatch(column1, /Working it out/);
     await compareWith(label, JSON.stringify({ ...without, volume: { ...volume, perWeek: 3 } }));
     await until(
-      async () => (await text(headline.first().locator('..'))).includes('78 in “Before the build”'),
+      async () => /\d+ to \d+ in “Before the build”/.test(await text(headline.first().locator('..'))),
       'the two are not the same ideas',
     );
     await settled();

@@ -2,7 +2,7 @@ import type { Over, Spread } from '../engine/overRuns.ts';
 import { endName } from '../engine/words.ts';
 import { hasWork, workIn } from '../engine/work.ts';
 import { mostSentBack } from './simBack.ts';
-import { type Done, namesOf } from './simDone.ts';
+import { type Done, madeOf, namesOf } from './simDone.ts';
 import { percentRange, percentText, rangeText, timeText, type Unit, unitFor } from './simTime.ts';
 
 // The figures at the top of Simulate: which end of the process they are for, and the cards (half are done within, the
@@ -96,7 +96,7 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
   const working = workingCard(done, end);
   if (working) cards.push(working);
   const back = mostSentBack(flow, results);
-  const made = results[0]?.cases.length ?? 0;
+  const made = madeOf(done).of;
   const { one, many } = namesOf(flow);
   if (back) {
     const { low, middle, high } = back.cases;
@@ -141,9 +141,9 @@ function workingCard(done: Done, end: string | null): Card | undefined {
 /** The line that says which cases the figures are for: "90 of 156 ideas end at Pilot approved", or "130 of 156 ideas reach an
  *  end" for every case that does. */
 export function reachLine(done: Done, end: string | null): string {
-  const { flow, results } = done;
+  const { flow } = done;
   const { many } = namesOf(flow);
-  const made = results[0]?.cases.length ?? 0;
+  const made = madeOf(done).of;
   const n = timesFor(done, end).count.middle;
   return `${n} of ${made} ${many} ${end === null ? 'reach an end' : `end at ${endName(flow, end)}`}`;
 }

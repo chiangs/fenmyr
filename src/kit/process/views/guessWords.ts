@@ -1,6 +1,6 @@
 import type { Assumption } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
-import { peopleText, percent } from '../engine/numberWords.ts';
+import { busyWeeks, peopleText, percent } from '../engine/numberWords.ts';
 import { personName, stepName } from '../engine/words.ts';
 import { type Effect, type Guessed, type Look, mostMoved, type Tried } from './guessMoves.ts';
 import type { Queue } from './headQueue.ts';
@@ -24,6 +24,15 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
     case 'volume': {
       const now = `${value} a week`;
       return { lead: `${namesOf(flow).many} came in`, now, was: String(a.value.perWeek), at: now };
+    }
+    case 'busy': {
+      const now = `${value} a week`;
+      return {
+        lead: `${namesOf(flow).many} came in during ${busyWeeks(a.value)}`,
+        now,
+        was: String(a.value.perWeek),
+        at: now,
+      };
     }
     case 'takes': {
       const now = timeText(value);

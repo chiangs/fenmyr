@@ -1,9 +1,9 @@
+import { arrivals, weekRates } from './arrivals.ts';
 import type { Case, Field, Flow, Hours, Mix, Value, Volume } from './flow.ts';
 import { draw } from './luck.ts';
 import { reaches } from './reach.ts';
 import { MAX_VISITS } from './run.ts';
 import { type ChoiceShare, sharesAt } from './shares.ts';
-import { startedBy } from './volume.ts';
 
 // The cases a run of a simulation is made of, from the flow's `volume`, its fields' `mix` and its choices' shares (flow.ts
 // says what each is). Every case is a plain Case that runCase takes as it is, and every number about it is drawn from luck.ts
@@ -11,10 +11,6 @@ import { startedBy } from './volume.ts';
 // draws that use it. Pure.
 
 export type Made = { at: Hours; kase: Case };
-
-const WEEK = 168;
-// the quarter hours from Monday 09:00 to the end of Friday, the hours a case may start in, on the engine's clock
-const QUARTERS = 4 * 111;
 
 type Pick = { step: string; shares: ChoiceShare[]; visits: number; free: boolean };
 
@@ -72,11 +68,10 @@ function caseOf(flow: Flow, volume: Volume, picks: Pick[], run: number, n: numbe
 }
 
 /** The cases of run number `run` of `flow`, each with the hour it starts, in the order they start; none when the flow has no
- *  volume. Cases are numbered across the weeks with a fraction carried over (2.5 a week is 2 cases, then 3), and each starts
- *  at some quarter hour from Monday 09:00 to the end of Friday of its week, the clock being the engine's. A field with a mix
- *  draws its value, and the others take those of one of the flow's own cases, picked for the case. Each step with choices
- *  draws one for every visit, from the shares sharesAt says: 50 visits for a step that can come round to itself, since the
- *  last choice is used again for any visit after, and one for any other. */
+ *  volume. They come in as arrivals.ts says, a varying number each week, and are numbered in the order they come. A field
+ *  with a mix draws its value, and the others take those of one of the flow's own cases, picked for the case. Each step with
+ *  choices draws one for every visit, from the shares sharesAt says: 50 visits for a step that can come round to itself,
+ *  since the last choice is used again for any visit after, and one for any other. */
 export function madeCases(flow: Flow, run: number): Made[] {
   const volume = flow.volume;
   if (volume === undefined) return [];
@@ -87,12 +82,5 @@ export function madeCases(flow: Flow, run: number): Made[] {
       ? []
       : [{ step: s.id, shares, visits: reaches(flow, s.id, s.id) ? MAX_VISITS : 1, free }];
   });
-  const made: Made[] = [];
-  for (let week = 0, n = 0; week < volume.weeks; week++)
-    while (n < startedBy(volume.perWeek, week + 1)) {
-      n++;
-      const at = week * WEEK + Math.floor(draw(run, n, 'start') * QUARTERS) / 4;
-      made.push({ at, kase: caseOf(flow, volume, picks, run, n) });
-    }
-  return made.toSorted((a, b) => a.at - b.at);
+  return arrivals(weekRates(volume), run).map((at, i) => ({ at, kase: caseOf(flow, volume, picks, run, i + 1) }));
 }

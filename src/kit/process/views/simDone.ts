@@ -30,3 +30,13 @@ export const namesOf = (flow: Flow): { one: string; many: string } => ({
 });
 
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** How many cases the runs made, which varies from run to run: `range` is the range 8 in 10 runs fall in ("141 to 170"), or
+ *  one number when that is all, and `of` the count a figure of the middle run is out of ("about 156", or "156"). `plural` is
+ *  whether to call them by the word for several. */
+export function madeOf({ over }: Done): { range: string; of: string; plural: boolean } {
+  const { low, middle, high } = over.made;
+  return low === high
+    ? { range: String(middle), of: String(middle), plural: middle !== 1 }
+    : { range: `${low} to ${high}`, of: `about ${middle}`, plural: true };
+}

@@ -1,6 +1,6 @@
 import { MAX_VISITS } from '../engine/run.ts';
 import { stepName } from '../engine/words.ts';
-import { type Done, namesOf } from './simDone.ts';
+import { type Done, madeOf, namesOf } from './simDone.ts';
 import { percentText } from './simTime.ts';
 
 // What Simulate says of the cases cut off for reaching one step too often, which no figure of time can hold: how many, and
@@ -17,11 +17,12 @@ export type CutSay = { count: string; warning?: string };
 
 /** The line that counts the cases cut off: the range 8 in 10 runs fall in, then the middle run's count, and the warning when
  *  more than `CUT_WARNING` of every case made were. None when no run cut a case off. */
-export function cutSay({ flow, results, over }: Done): CutSay | undefined {
+export function cutSay(done: Done): CutSay | undefined {
+  const { flow, results, over } = done;
   const { count, runs, share, step } = over.cut;
   if (runs === 0) return undefined;
   const { many } = namesOf(flow);
-  const made = results[0]?.cases.length ?? 0;
+  const made = madeOf(done).of;
   const why = `cut off for reaching one step more than ${MAX_VISITS} times`;
   const said =
     count.high === 0

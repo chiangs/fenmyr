@@ -213,20 +213,20 @@ await c.check(
     assert.deepEqual(
       figuresOf(done, 'approved')?.cards.map(x => [x.label, x.range, x.note, x.middle]),
       [
-        ['Half are done within', '5.9 to 8.6 weeks', 'Over the target of 6 weeks', '7.5 weeks in the middle run'],
-        ['The slowest tenth take over', '9.6 to 14 weeks', '', '11.6 weeks in the middle run'],
-        ['Meet the target', '27% to 51%', 'Fewer than half meet the target of 6 weeks', '38% in the middle run'],
+        ['Half are done within', '5.5 to 9.6 weeks', 'Over the target of 6 weeks', '7.4 weeks in the middle run'],
+        ['The slowest tenth take over', '8.5 to 15 weeks', '', '11.4 weeks in the middle run'],
+        ['Meet the target', '23% to 61%', 'Fewer than half meet the target of 6 weeks', '38% in the middle run'],
         [
           'Sent back by “Send back for detail”',
-          '47 to 62 ideas',
-          'Of 156, at least once',
-          '54 ideas in the middle run',
+          '45 to 63 ideas',
+          'Of about 155, at least once',
+          '55 ideas in the middle run',
         ],
       ],
     );
     assert.equal(
       figuresOf(done, 'declined')?.cards[0]?.middle,
-      '14 hours in the middle run',
+      '18 hours in the middle run',
       'a quick way out is told in its own unit',
     );
   },
@@ -242,10 +242,10 @@ await c.check('the bars’ shares add up to 1, are as wide as a round number, an
   assert.deepEqual(
     chart.bars.slice(0, 2).map(b => [b.from, b.to]),
     [
-      [0, 1],
-      [1, 2],
+      [0, 2],
+      [2, 4],
     ],
-    'a week wide',
+    'two weeks wide',
   );
   assert.deepEqual(chart.aim, { at: 6, label: 'Target, 6 weeks' });
   assert.ok(
@@ -254,7 +254,7 @@ await c.check('the bars’ shares add up to 1, are as wide as a round number, an
   );
   assert.equal(chart.ticks[0]?.label, '0 weeks');
   assert.equal(chart.said, 'The ideas that end at Pilot approved, in all 100 runs together.');
-  assert.match(chart.bars[0]?.words ?? '', /^0 to 1 weeks: .+% of ideas$/);
+  assert.match(chart.bars[0]?.words ?? '', /^0 to 2 weeks: .+% of ideas$/);
 });
 
 await c.check(
@@ -327,7 +327,7 @@ await c.check('what sent a case back is the last decision between its visits, wh
   assert.deepEqual(sentBackBy(plain, ['triage', 'detail', 'triage']), [], 'a way with no words is no choice');
   const back = mostSentBack(f, pilotsDone().results);
   assert.equal(back?.choice, 'Send back for detail');
-  assert.deepEqual(back?.cases, { middle: 54, low: 47, high: 62 });
+  assert.deepEqual(back?.cases, { middle: 55, low: 45, high: 63 });
   assert.equal(
     mostSentBack(
       f,

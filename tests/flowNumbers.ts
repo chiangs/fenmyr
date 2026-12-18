@@ -116,12 +116,12 @@ await c.check('a volume of more than 2000 cases, or of a number nobody could mea
   for (const bad of ['six', -1, true, Number.NaN]) refused({ 'flow.volume.perWeek': bad }, need);
   refused(
     { 'flow.volume.perWeek': 100 },
-    '26 weeks of 100 a week make 2600 cases, and at most 2000 are made: lower it',
+    '26 weeks of 100 a week make 2600 cases on average, and at most 2000 are made: lower it',
   );
   const busy = read({ ...NUMBERED, volume: { perWeek: 30, weeks: 26, cards: ['intake'] } });
   refused(
     { 'flow.volume.weeks': 104 },
-    '104 weeks of 30 a week make 3120 cases, and at most 2000 are made: lower it',
+    '104 weeks of 30 a week make 3120 cases on average, and at most 2000 are made: lower it',
     busy,
   );
   for (const bad of ['six', 2.5, 105, -3]) {

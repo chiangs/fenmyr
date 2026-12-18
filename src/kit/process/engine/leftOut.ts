@@ -10,7 +10,7 @@ export const LEFT_OUT: readonly LeftOut[] = [
   { id: 'busy', words: 'people’s other work' },
   // a step begins only on its role's days, but once begun its time runs through nights and weekends
   { id: 'hours', words: 'working hours' },
-  // a step's time and the cases coming in are the same in every run
+  // a step's time is the same in every run, though the cases coming in vary
   { id: 'varies', words: 'how times vary' },
 ];
 

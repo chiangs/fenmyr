@@ -1,12 +1,13 @@
 import { hoursText } from './cond.ts';
 import { same } from './diff.ts';
 import type { Flow, Source } from './flow.ts';
-import { handlesWords, meetsWords, mixValues, peopleText, percent, volumeText } from './numberWords.ts';
+import { busyText, handlesWords, meetsWords, mixValues, peopleText, percent, volumeText } from './numberWords.ts';
 import { hasFigure, hasRate, hasShare, hasTime, numbersIn, timesIn } from './requestNumbers.ts';
+import { isSaid } from './volume.ts';
 import { personName, stepName } from './words.ts';
 
-// What a change build did to the numbers of a flow (flow.ts: the volume, a step's time and its work, a field's mix, a move's
-// share, a person's handles, meets and people) that nothing asked for, so that a number nobody said is never passed off as
+// What a change build did to the numbers of a flow (flow.ts: the volume and its busy weeks, a step's time and its work, a
+// field's mix, a move's share, a person's handles, meets and people) that nothing asked for, so that a number nobody said is never passed off as
 // said. Two things go back to what the version before had, or off the file when it had none:
 //   - a number that changed or went while every card that said it, before and after, is as it was, unless the request
 //     speaks of it: it names the person, the field or the step, or says the new figure, as a target is kept;
@@ -34,7 +35,10 @@ export const NUMBER_KEYS: Record<string, string[]> = {
   people: ['handles', 'meets', 'people'],
 };
 
-type Key = 'volume' | 'takes' | 'work' | 'mix' | 'share' | 'handles' | 'meets' | 'people';
+type Key = 'volume' | 'busy' | 'takes' | 'work' | 'mix' | 'share' | 'handles' | 'meets' | 'people';
+// the keys that live in the volume, and not in a list of parts
+type InVolume = 'volume' | 'busy';
+const inVolume = (key: Key): key is InVolume => key === 'volume' || key === 'busy';
 type Slot = { key: Key; id: string };
 // the number of a slot as one version has it: who said it, the figures it holds (`rate` is so many a day or a week, `hours` a
 // step's time or its work, which `said` doesn't hold) and how it reads. `owners` are the cards a change of which could ask
@@ -61,7 +65,7 @@ function withKey(o: Raw, key: string, value: unknown): Raw {
 }
 
 // where a slot lives in flow.json, and the part it is of
-const LIST: Record<Exclude<Key, 'volume'>, 'steps' | 'fields' | 'moves' | 'people'> = {
+const LIST: Record<Exclude<Key, InVolume>, 'steps' | 'fields' | 'moves' | 'people'> = {
   takes: 'steps',
   work: 'steps',
   mix: 'fields',
@@ -74,8 +78,11 @@ const LIST: Record<Exclude<Key, 'volume'>, 'steps' | 'fields' | 'moves' | 'peopl
 // a step's time is the pair of its `takes` and its `takesSaid`, and its work the pair of its `work` and its `workSaid`
 const PAIRS: Partial<Record<Key, [string, string]>> = { takes: ['takes', 'takesSaid'], work: ['work', 'workSaid'] };
 
-const itemIn = (raw: unknown, slot: Slot): unknown =>
-  slot.key === 'volume' ? raw : listIn(raw, LIST[slot.key]).find(x => idOf(x) === slot.id);
+const itemIn = (raw: unknown, { key, id }: Slot): unknown => {
+  if (key === 'volume') return raw;
+  if (key === 'busy') return isRecord(raw) ? raw.volume : undefined;
+  return listIn(raw, LIST[key]).find(x => idOf(x) === id);
+};
 
 const rawValue = (raw: unknown, slot: Slot): unknown => {
   const item = itemIn(raw, slot);
@@ -92,8 +99,11 @@ function withPair(step: Raw, [number, said]: [string, string], value: unknown): 
 }
 
 function putRaw(flow: Raw, slot: Slot, value: unknown): Raw {
-  if (slot.key === 'volume') return withKey(flow, 'volume', value);
   const { key } = slot;
+  const volume = isRecord(flow.volume) ? flow.volume : undefined;
+  // the volume and its busy weeks are judged apart, so each goes back without the other
+  if (key === 'volume') return withKey(flow, 'volume', isRecord(value) ? withKey(value, 'busy', volume?.busy) : value);
+  if (key === 'busy') return volume ? withKey(flow, 'volume', withKey(volume, 'busy', value)) : flow;
   const list = LIST[key];
   const pair = PAIRS[key];
   const put = (x: Raw) => (pair ? withPair(x, pair, value) : withKey(x, key, value));
@@ -118,16 +128,34 @@ export function keepNumbers(part: string, items: unknown[], now: unknown[], ids:
 // each way a slot reads in a flow: who said it, the figures it holds and how it is told
 function read(f: Flow, { key, id }: Slot): Read | undefined {
   switch (key) {
-    case 'volume':
-      return (
-        f.volume && {
-          said: f.volume,
-          plain: [],
-          rate: f.volume.perWeek,
-          shares: [],
-          words: `how many ${f.volume.many} come in, ${volumeText(f.volume)}`,
-        }
-      );
+    case 'volume': {
+      if (!f.volume) return undefined;
+      const { busy: _apart, ...volume } = f.volume;
+      return {
+        said: volume,
+        plain: [],
+        rate: f.volume.perWeek,
+        shares: [],
+        words: `how many ${f.volume.many} come in, ${volumeText(f.volume)}`,
+      };
+    }
+    case 'busy': {
+      const { volume } = f;
+      const busy = volume?.busy;
+      if (!volume || !busy) return undefined;
+      // the busy weeks are one number, said when each period is, and any change to one of them changes it
+      const source = busy.find(b => b.source !== undefined)?.source;
+      const told = busy.every(isSaid)
+        ? { cards: busy.flatMap(b => b.cards), ...(source ? { source } : {}) }
+        : { cards: [] };
+      const said = { ...told, busy };
+      return {
+        said,
+        plain: busy.flatMap(b => [b.fromWeek, b.toWeek, b.perWeek]),
+        shares: [],
+        words: `how many ${volume.many} come in, ${busy.map(b => busyText(volume, b)).join(', and ')}`,
+      };
+    }
     case 'takes': {
       const step = f.steps.find(x => x.id === id);
       return (
@@ -213,8 +241,11 @@ function read(f: Flow, { key, id }: Slot): Read | undefined {
 
 // every slot either version has, the volume first, then each step, field, move and person in the order the flow lists them
 function slotsOf(...flows: Flow[]): Slot[] {
-  const slots: Slot[] = [{ key: 'volume', id: '' }];
-  const add = (key: Exclude<Key, 'volume'>, ids: string[]) => {
+  const slots: Slot[] = [
+    { key: 'volume', id: '' },
+    { key: 'busy', id: '' },
+  ];
+  const add = (key: Exclude<Key, InVolume>, ids: string[]) => {
     for (const id of ids) if (!slots.some(s => s.key === key && s.id === id)) slots.push({ key, id });
   };
   for (const key of ['takes', 'work'] as const)
@@ -239,7 +270,7 @@ function slotsOf(...flows: Flow[]): Slot[] {
 }
 
 const hasItem = (f: Flow, { key, id }: Slot): boolean =>
-  key === 'volume' ||
+  inVolume(key) ||
   ((key === 'takes' || key === 'work') && f.steps.some(x => x.id === id)) ||
   (key === 'mix' && f.fields.some(x => x.id === id)) ||
   (key === 'share' && f.moves.some(x => x.id === id)) ||
@@ -292,14 +323,14 @@ export function numbersUnasked(
     if (slot.key === 'takes' && has?.hours === had?.hours && (has?.said.cards.length ?? 0) > 0) continue;
     const said = [...(had?.said.cards ?? []), ...(has?.said.cards ?? [])];
     const cards = said.length > 0 ? said : [...(had?.owners ?? []), ...(has?.owners ?? [])];
-    const part = slot.key === 'volume' ? undefined : LIST[slot.key];
+    const part = inVolume(slot.key) ? undefined : LIST[slot.key];
     // a work of 0 is said as a wait, of the step the request names
     const says =
       asksFor(has, asked) ||
       (slot.key === 'work' && has?.hours === 0 && WAIT_WORDS.test(c.request) && c.named('steps', slot.id));
     const spoken =
       says ||
-      (slot.key === 'volume'
+      (inVolume(slot.key)
         ? VOLUME_WORDS.test(c.request) ||
           [was?.volume, now.volume].some(v =>
             [v?.one, v?.many].some(n => n && n.length > 2 && c.request.toLowerCase().includes(n.toLowerCase())),

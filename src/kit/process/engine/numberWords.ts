@@ -1,11 +1,11 @@
 import { assumptions } from './assumptions.ts';
 import { hoursText, show } from './cond.ts';
-import type { Field, Flow, Handles, Meets, Mix, Move, People, Source, Step, Volume } from './flow.ts';
+import type { Busy, Field, Flow, Handles, Meets, Mix, Move, People, Source, Step, Volume } from './flow.ts';
 import { isSaid } from './volume.ts';
 import { stepName } from './words.ts';
 
 // The numbers a simulation is made from, in the words a person would use to check them, as the spec and the comparison say
-// them: "6 ideas a week for 26 weeks", "Sent back 35% of the time", "Legal handles 3 a week", "The board meets every 4
+// them: "6 ideas a week for 26 weeks", "12 ideas a week in weeks 10 to 14", "Sent back 35% of the time", "Legal handles 3 a week", "The board meets every 4
 // weeks and takes up to 10", "Legal has 2 people", "Triage is 2 hours of work". A number nobody said, no card, request or
 // control, says it is a guess. Pure.
 
@@ -18,6 +18,20 @@ export const percent = (of: number): string => `${Math.round(of * 1000) / 10}%`;
 /** How many cases come in, by what the board calls one and several: "6 ideas a week for 26 weeks". */
 export const volumeText = (v: Volume): string =>
   `${v.perWeek} ${v.perWeek === 1 ? v.one : v.many} a week for ${v.weeks} ${v.weeks === 1 ? 'week' : 'weeks'}`;
+
+/** The weeks of a busy period: "weeks 10 to 14", and "week 10" for one. */
+export const busyWeeks = (b: Busy): string =>
+  b.fromWeek === b.toWeek ? `week ${b.fromWeek}` : `weeks ${b.fromWeek} to ${b.toWeek}`;
+
+/** How many come in in a busy period: "12 ideas a week". */
+export const busyRate = (v: Volume, b: Busy): string => `${b.perWeek} ${b.perWeek === 1 ? v.one : v.many} a week`;
+
+/** A busy period as a whole: "12 ideas a week in weeks 10 to 14". */
+export const busyText = (v: Volume, b: Busy): string => `${busyRate(v, b)} in ${busyWeeks(b)}`;
+
+/** The volume with its busy periods: "6 ideas a week for 26 weeks, and 12 ideas a week in weeks 10 to 14". */
+export const volumeWhole = (v: Volume): string =>
+  [volumeText(v), ...(v.busy ?? []).map(b => busyText(v, b))].join(', and ');
 
 /** How often a choice is made, in the wire's own words for it: "Sent back 35% of the time". */
 const shareText = (choice: string, of: number): string => `${choice} ${percent(of)} of the time`;
@@ -78,7 +92,8 @@ const sharing = (flow: Flow): Move[] => {
  *  steps. Nothing for a number that isn't there, but no limit for someone on the main path and all of a step's time as work
  *  for someone with people are guesses (assumptions.ts), so each has a line. */
 export function numberLines(flow: Flow): string[] {
-  const volume = flow.volume ? [said(flow.volume, volumeText(flow.volume))] : [];
+  const { volume: v } = flow;
+  const volume = v ? [said(v, volumeText(v)), ...(v.busy ?? []).map(b => said(b, busyText(v, b)))] : [];
   const fields = flow.fields.flatMap(f => (f.mix ? [said(f.mix, mixText(flow, f, f.mix))] : []));
   const choices = sharing(flow).flatMap(m =>
     m.share && m.choice !== undefined

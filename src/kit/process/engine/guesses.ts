@@ -1,8 +1,8 @@
 import { type Assumption, assumptions, keyOf } from './assumptions.ts';
-import type { Flow } from './flow.ts';
+import type { Flow, Volume } from './flow.ts';
 import { withNumber } from './numberControls.ts';
 import type { SimResult } from './simulate.ts';
-import { MOST_CASES, startedBy, withLimit } from './volume.ts';
+import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 
 // The guesses a simulation rests on, each with the flow as it is when the guess is lower and when it is higher, to see which
 // ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, a number of cases,
@@ -37,6 +37,14 @@ const withPerson = (flow: Flow, id: string, change: (p: Flow['people'][number]) 
 
 const WEEK = 168;
 
+// the flow with its volume changed, when that makes at least one case on average and no more than are ever made
+function withVolume(flow: Flow, change: (v: Volume) => Volume): Flow | undefined {
+  const volume = flow.volume && change(flow.volume);
+  if (!volume) return undefined;
+  const made = casesOf(volume);
+  return made >= 1 && made <= MOST_CASES ? { ...flow, volume } : undefined;
+}
+
 /** For each person with no limit, the most times in one week that cases reached a step of theirs in `results`, counting each
  *  visit in the week its case started, at least 1. Someone no case reached has none. */
 export function busiestWeeks(flow: Flow, results: readonly SimResult[]): Map<string, number> {
@@ -61,13 +69,17 @@ export function busiestWeeks(flow: Flow, results: readonly SimResult[]): Map<str
 function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>): Pick<Tryable, 'lower' | 'higher'> {
   switch (a.kind) {
     case 'volume': {
-      const { perWeek, weeks } = a.value;
-      const make = (to: number): Flow | undefined => {
-        const made = startedBy(to, weeks);
-        return flow.volume && made >= 1 && made <= MOST_CASES
-          ? { ...flow, volume: { ...flow.volume, perWeek: to } }
-          : undefined;
-      };
+      const { perWeek } = a.value;
+      const make = (to: number): Flow | undefined => withVolume(flow, v => ({ ...v, perWeek: to }));
+      return sides(perWeek, round(perWeek / 2), perWeek * 2, make);
+    }
+    case 'busy': {
+      const { fromWeek, perWeek } = a.value;
+      const make = (to: number): Flow | undefined =>
+        withVolume(flow, v => ({
+          ...v,
+          busy: (v.busy ?? []).map(b => (b.fromWeek === fromWeek ? { ...b, perWeek: to } : b)),
+        }));
       return sides(perWeek, round(perWeek / 2), perWeek * 2, make);
     }
     case 'takes': {

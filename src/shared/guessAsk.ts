@@ -10,6 +10,7 @@ import { lengthText } from './timeGap.ts';
 /** One guess. `who` is the person to ask where a step or a person names one. */
 export type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
+  | { kind: 'busy'; fromWeek: number; toWeek: number; perWeek: number }
   | { kind: 'takes'; step: string; who?: string; hours: number }
   | { kind: 'work'; step: string; who?: string; hours: number; takes: number }
   | { kind: 'share'; step: string; who?: string; choice: string; share: number }
@@ -49,6 +50,13 @@ function readGuess(x: unknown): Guess | null {
       return amount(x.perWeek) && count(x.weeks, 1, 104)
         ? { kind: 'volume', perWeek: x.perWeek, weeks: x.weeks }
         : null;
+    case 'busy': {
+      const { fromWeek, toWeek, perWeek } = x;
+      const rate = typeof perWeek === 'number' && perWeek >= 0 && perWeek <= MOST_NUMBER;
+      return count(fromWeek, 1, 104) && count(toWeek, fromWeek, 104) && rate
+        ? { kind: 'busy', fromWeek, toWeek, perWeek }
+        : null;
+    }
     case 'takes': {
       const step = word(x.step);
       const who = x.who === undefined ? undefined : word(x.who);
@@ -157,6 +165,13 @@ export function guessItem(set: GuessSet, g: Guess): string {
         undefined,
         `how many ${set.many} come in each week, and for how many weeks? Simulate guesses ${g.perWeek} ${g.perWeek === 1 ? set.one : set.many} a week for ${plural(g.weeks, 'week', 'weeks')}.`,
       );
+    case 'busy': {
+      const weeks = g.fromWeek === g.toWeek ? `week ${g.fromWeek}` : `weeks ${g.fromWeek} to ${g.toWeek}`;
+      return ask(
+        undefined,
+        `how many ${set.many} come in a week during ${weeks}? Simulate guesses ${g.perWeek} ${g.perWeek === 1 ? set.one : set.many} a week.`,
+      );
+    }
     case 'takes':
       return ask(g.who, `how long does “${g.step}” take? Simulate guesses ${lengthText(g.hours)}.`);
     case 'work': {

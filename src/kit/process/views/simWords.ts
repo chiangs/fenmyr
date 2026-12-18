@@ -1,11 +1,11 @@
 import type { Flow } from '../engine/flow.ts';
 import type { Over } from '../engine/overRuns.ts';
 import type { Queue } from '../engine/simulate.ts';
-import { startedBy } from '../engine/volume.ts';
+import { casesOf } from '../engine/volume.ts';
 import { personName } from '../engine/words.ts';
 import { waitsFor } from './headQueue.ts';
 import { andList } from './roleWords.ts';
-import { capital, type Done, namesOf } from './simDone.ts';
+import { capital, type Done, madeOf, namesOf } from './simDone.ts';
 import { growing } from './simLines.ts';
 import { percentText, quantity, timeText } from './simTime.ts';
 
@@ -37,8 +37,8 @@ export const LUCK = 'Each range is where 8 in 10 of these runs fall, so it shows
 export function sayOf(done: Done): Say {
   const { flow, results, over } = done;
   const { one, many } = namesOf(flow);
-  const made = results[0]?.cases.length ?? 0;
-  const count = `${made} made-up ${made === 1 ? one : many} over ${weeksOf(flow)}, run ${results.length} times ${MODEL} with different luck. ${LUCK}`;
+  const made = madeOf(done);
+  const count = `${made.range} made-up ${made.plural ? many : one} over ${weeksOf(flow)}, run ${results.length} times ${MODEL} with different luck. ${LUCK}`;
   const grows = growing(flow, over);
   const run = results[over.middleRun ?? 0];
   if (grows.length > 0) {
@@ -87,14 +87,14 @@ function growsWords(flow: Flow, over: Over, q: Queue, many: string): string {
  *  range is. */
 export function countAgainst(now: Done, columns: { name: string; done: Done | undefined }[]): string {
   const { one, many } = namesOf(now.flow);
-  const madeIn = (d: Done | undefined) => d?.results[0]?.cases.length ?? 0;
-  const made = madeIn(now);
-  const cases = `${made} made-up ${made === 1 ? one : many} over ${weeksOf(now.flow)}`;
+  const made = madeOf(now);
+  const cases = `${made.range} made-up ${made.plural ? many : one} over ${weeksOf(now.flow)}`;
   const runs = now.results.length;
   // an earlier version can have another number of cases, and then the two don't meet the same ones
+  const counts = (d: Done) => d.results.map(r => r.cases.length).join();
   const others = columns.flatMap(c => {
-    const n = madeIn(c.done);
-    return n > 0 && n !== made ? [`${n} in “${c.name}”`] : [];
+    const d = c.done;
+    return d && d.over.made.high > 0 && counts(d) !== counts(now) ? [`${madeOf(d).range} in “${c.name}”`] : [];
   });
   return others.length === 0
     ? `Every column meets the same ${cases}, run ${runs} times ${MODEL} with the same luck, so the difference is the change. ${LUCK}`
@@ -111,10 +111,10 @@ export function emptyOf(flow: Flow): Empty | undefined {
       headline: 'Simulate needs to know how many come in',
       line: 'Write it on a card, such as 6 cases a week, and build again.',
     };
-  if (startedBy(volume.perWeek, volume.weeks) > 0) return undefined;
-  const { many } = namesOf(flow);
+  if (casesOf(volume) > 0) return undefined;
+  const { one, many } = namesOf(flow);
   return {
-    headline: `No ${many} would come in`,
-    line: `${volume.perWeek} ${many} a week for ${weeksOf(flow)} makes none. Write a bigger number on a card, such as 6 ${many} a week, and build again.`,
+    headline: `Fewer than one ${one} comes in`,
+    line: `${volume.perWeek} ${many} a week for ${weeksOf(flow)} makes fewer than one on average. Write a bigger number on a card, such as 6 ${many} a week, and build again.`,
   };
 }

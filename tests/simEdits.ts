@@ -228,7 +228,7 @@ await c.check('what the flow would not take is said before it is set, with the e
   assert.equal(refusal(start, volumeUpdate('weeks', 104)), undefined, 'a volume the flow can take is taken');
   assert.equal(
     refusal(start, volumeUpdate('perWeek', 100)),
-    '26 weeks of 100 a week make 2600 cases, and at most 2000 are made: lower it',
+    '26 weeks of 100 a week make 2600 cases on average, and at most 2000 are made: lower it',
   );
   assert.equal(
     refusal(start, limitUpdate('board', 'handles', 2, 'week')),

@@ -83,7 +83,7 @@ try {
         bars.said,
       ]);
       assert.strictEqual(
-        await text(frame.locator('span', { hasText: /^90 of 156 ideas end at/ })),
+        await text(frame.locator('span', { hasText: /^\d+ of (about )?\d+ ideas end at/ })),
         reachLine(given, end),
       );
       assert.deepStrictEqual(await texts(choose.locator('option')), [...ends, EVERY]);

@@ -2,8 +2,8 @@
 // the Governance board and is no clear difference in time; sending fewer ideas back makes the wait longer, since 10 more ideas
 // get through; half of the passed-on ideas going straight to Pilot approved removes the queue and is faster in every run;
 // starting Legal right after the assessment is no clear difference and leaves the queues alone, so it goes in the line under the
-// columns (and the headline then says no change makes a clear difference); a limit on the Idea owner wins 70 of 100 pairs, by
-// too little to be clearly faster. Every column meets the same ideas at the same hours, which is what makes the difference the
+// columns (and the headline then says no change makes a clear difference); the Governance board meeting every 5 weeks for up
+// to 13 wins 70 of 100 pairs, by too little to be clearly faster. Every column meets the same ideas at the same hours, which is what makes the difference the
 // change.
 import assert from 'node:assert';
 import type { Try } from '../src/kit/process/engine/tries.ts';
@@ -16,8 +16,8 @@ import { type Columns, columns, LEGAL, LOW, SENT_BACK, SOONER } from './support/
 
 const c = checks();
 const need = (d: Done | undefined): Done => d ?? assert.fail('no runs');
-// a limit on the Idea owner, who has none: it holds a few ideas back before they come round again
-const OWNER: Try = { kind: 'limit', person: 'owner', limit: { kind: 'handles', cases: 3, per: 'week' } };
+// the board meeting a little more often for a little less, which takes in 2.6 a week and not 2.5
+const BOARD: Try = { kind: 'limit', person: 'board', limit: { kind: 'meets', everyWeeks: 5, upTo: 13 } };
 const all = columns([LEGAL, SENT_BACK, LOW]);
 const column = (name: string, from: Columns = all) => {
   const i = from.variants.findIndex(v => v.name === name);
@@ -27,12 +27,12 @@ const column = (name: string, from: Columns = all) => {
   return { j, done, figures: columnFigures(done, from.end, from.now), queue: queueWords(j.effect, done.flow) };
 };
 
-await c.check('the page starts on the end that takes longest, and the process as it is now is 7.5 weeks', () => {
+await c.check('the page starts on the end that takes longest, and the process as it is now is 7.4 weeks', () => {
   assert.equal(all.end, 'approved');
   assert.deepEqual(columnFigures(all.now, all.end).times, {
-    range: '5.9 to 8.6 weeks',
-    middle: '7.5 weeks in the middle run',
-    slow: '11.6 weeks',
+    range: '5.5 to 9.6 weeks',
+    middle: '7.4 weeks in the middle run',
+    slow: '11.4 weeks',
   });
   assert.deepEqual(
     all.variants.map(v => v.name),
@@ -51,17 +51,17 @@ await c.check('Legal handling 6 a week moves the queue to the Governance board, 
   assert.deepEqual(legal.j.effect, { kind: 'moved', from: ['legal'], to: ['board'] });
   assert.equal(legal.queue, 'The queue moves from Legal to Governance board.');
   assert.equal(legal.j.sure.words, 'No clear difference');
-  assert.equal(legal.figures.times?.range, '5.7 to 8.5 weeks');
+  assert.equal(legal.figures.times?.range, '4.8 to 9.4 weeks');
   assert.equal(legal.figures.times?.middle, '7.4 weeks in the middle run');
-  assert.equal(legal.figures.reach, '90 of 156 ideas end at Pilot approved, the same number as now');
+  assert.equal(legal.figures.reach, '88 of about 155 ideas end at Pilot approved, the same number as now');
 });
 
-await c.check('sending fewer back makes it worse: slower, with 10 more ideas getting through', () => {
+await c.check('sending fewer back makes it worse: slower, with 12 more ideas getting through', () => {
   const back = column('Send back for detail 15% of the time');
   assert.equal(back.j.sure.words, 'Slower in 90 of 100 runs');
-  assert.equal(back.figures.times?.range, '7.8 to 10.9 weeks');
-  assert.equal(back.figures.times?.middle, '9.4 weeks in the middle run');
-  assert.equal(back.figures.reach, '100 of 156 ideas end at Pilot approved, 10 more than now');
+  assert.equal(back.figures.times?.range, '6.5 to 12.5 weeks');
+  assert.equal(back.figures.times?.middle, '9 weeks in the middle run');
+  assert.equal(back.figures.reach, '100 of about 155 ideas end at Pilot approved, 12 more than now');
   assert.deepEqual(back.j.effect, { kind: 'worse', to: ['legal'] });
   assert.equal(back.queue, 'The queue in front of Legal is longer.');
 });
@@ -73,12 +73,12 @@ await c.check(
     assert.equal(low.j.sure.words, 'Faster in 100 of 100 runs');
     assert.deepEqual(low.j.effect, { kind: 'gone', from: ['legal', 'board'] });
     assert.equal(low.queue, 'Ideas no longer pile up in front of Legal and Governance board.');
-    assert.equal(low.figures.times?.range, '4.7 to 10.7 days');
-    assert.equal(low.figures.times?.middle, '6.6 days in the middle run');
+    assert.equal(low.figures.times?.range, '4.9 to 11.3 days');
+    assert.equal(low.figures.times?.middle, '7.2 days in the middle run');
     assert.equal(low.figures.target?.value, '100%');
     assert.equal(
       low.figures.reach,
-      '90 of 156 ideas end at Pilot approved, the same number as now',
+      '88 of about 155 ideas end at Pilot approved, the same number as now',
       'the ideas that go straight there are counted at that end, and no fewer reach it',
     );
     const own = all.judged.filter(j => j.variant.kind === 'own' && j.typical !== undefined);
@@ -108,11 +108,11 @@ await c.check(
   () => {
     const together = column('All of them together');
     assert.equal(together.j.sure.words, 'Faster in 100 of 100 runs');
-    assert.equal(together.figures.times?.range, '2.9 to 9.9 days');
-    assert.equal(together.figures.reach, '100 of 156 ideas end at Pilot approved, 10 more than now');
+    assert.equal(together.figures.times?.range, '3.1 to 10.3 days');
+    assert.equal(together.figures.reach, '100 of about 155 ideas end at Pilot approved, 12 more than now');
     assert.equal(
       all.headline.text,
-      '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. “Low risk route” is the fastest of 3 changes tried. It saves 5 to 7.6 weeks in 8 in 10 runs.',
+      '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. “Low risk route” is the fastest of 3 changes tried. It saves 4.3 to 8.2 weeks in 8 in 10 runs.',
     );
   },
 );
@@ -127,19 +127,19 @@ await c.check('with only Legal handling 6 a week the headline says the queue mov
 });
 
 await c.check(
-  'the Idea owner handling 3 a week wins 70 of 100 pairs by too little to be clearly faster, so it changes nothing said',
+  'the Governance board meeting every 5 weeks for up to 13 wins 70 of 100 pairs by too little to be clearly faster',
   () => {
-    const owner = columns([OWNER]);
-    const j = owner.judged[0] ?? assert.fail('no column');
-    const p = pairOf(owner.now, need(owner.dones[1]), owner.end);
-    assert.deepEqual([p.faster, p.slower, p.runs], [70, 19, 100], 'it wins more than 6 in 10');
+    const board = columns([BOARD]);
+    const j = board.judged[0] ?? assert.fail('no column');
+    const p = pairOf(board.now, need(board.dones[1]), board.end);
+    assert.deepEqual([p.faster, p.slower, p.runs], [70, 28, 100], 'it wins more than 6 in 10');
     const share = (p.saved?.middle ?? 0) / (p.middleWas ?? 1);
     assert.ok(share > 0 && share < CLEAR_SAVING, `but the middle pair saves ${share}`);
     assert.equal(j.sure.words, 'No clear difference');
     assert.equal(
-      owner.headline.text,
-      '“Idea owner handles 3 a week” makes no clear difference to how long ideas take.',
-      'it no longer shortens the queue',
+      board.headline.text,
+      '“Governance board meets every 5 weeks and takes up to 13” makes no clear difference to how long ideas take.',
+      'it does not say it shortens the queue',
     );
   },
 );
