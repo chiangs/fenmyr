@@ -1205,7 +1205,7 @@
     "tests/putBackWords.ts": "Tests with no app that a build that put files back says so in its block and in Myra's line, that a record and an event keep the files, and that other builds read as before.",
     "tests/processReading.ts": "Checks, in Node, what Myra is told on a process board: how to read its cards, what to sum up and ask about before a first build, that a spec card is a snapshot, and that other boards are told none.",
     "tests/processMarkdown.ts": "Tests with no app that the spec reader gives back what specOf wrote, with a name holding a pipe, a tag or a backslash still one cell, and every table row as wide as its head.",
-    "tests/processViews.ts": "Tests a process prototype's tabs and its Cases, Roles and Spec views in the preview, on the expense and clearance flows, and what a flow that doesn't read shows.",
+    "tests/processViews.ts": "Tests a process prototype's tabs and its Cases, Roles and Spec views on the expense and clearance flows, every view of a flow with people and work, and a flow that doesn't read.",
     "tests/processTweaks.ts": "Tests a process prototype's controls in the preview: one moved in Fenmyr changes which case breaks a rule, one naming nothing is listed, a case is added or removed, and Keep these values saves them.",
     "tests/processWalk.ts": "Tests a process's Walk through view in the preview: the clock, who the case waits on, a choice made and undone, the end, the rule that breaks as it does, and the adjudicator held for 3 checks.",
     "tests/processTry.ts": "Tests a process prototype's Try a change panel in the preview: two number changes break a rule, the scorecard, the rule box, Undo, Drop this change, a path turned off, and Roles.",
