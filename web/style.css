@@ -3740,7 +3740,8 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 
   /* Unsorted: the items are small raised rows in a well */
   .tray-list:not(:empty) { padding: var(--well-pad); gap: 9px; border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
-  .tray-item { min-height: 38px; padding: 10px 14px; border-radius: var(--row-r); font-weight: 500; }
+  /* a floor of its own lets a flex item shrink to it, so an idea keeps the height of its words and the list scrolls instead */
+  .tray-item { flex-shrink: 0; min-height: 38px; padding: 10px 14px; border-radius: var(--row-r); font-weight: 500; }
 
   /* Board colours: the swatches are in a well, each a raised disc round its colour */
   .palette:has(> .pal) { padding: var(--well-pad); gap: 4px; border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
