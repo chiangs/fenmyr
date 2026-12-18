@@ -65,7 +65,7 @@ function ghBody(gh: GhState, cmd: string | null) {
       if (cmd) return found + install(cmd, 'copyGh');
       const check = button('check', 'Check again'),
         how = note('Install a newer gh from GitHub’s own packages, at cli.github.com, then check again.');
-      return found + how + check;
+      return `${found}${how}<div class="gs-btns">${check}</div>`;
     }
     default: {
       const unhandled: never = gh;
