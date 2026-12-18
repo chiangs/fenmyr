@@ -107,6 +107,10 @@ const SHAPES = [
   '--row-r: calc(var(--well-r) - var(--well-pad))',
   '--cell-r: 12px',
   '--panel-gap: 18px',
+  // the window is a well: a rim of the board's own colour this wide runs round it, and what rests at the window's edges (the
+  // columns, the toolbar, the title, the hints, her pill) moves in by --frame-in so it rests inside the well, not on the rim
+  '--frame: 10px',
+  '--frame-in: 8px',
 ];
 // The raised look's scrollbar is one pattern for everything that scrolls (DESIGN.md's Raised patterns): a thin pill in a gutter as wide
 // as a well's padding, with no arrows and no track. The thumb is the soft ink at three strengths, faint at rest, clearer under the

@@ -189,7 +189,9 @@ try {
   ] as const) {
     await page.evaluate(
       v => {
-        Object.assign(window.__fenmyr.view, v);
+        // the scene keeps its place beside the left column, which the raised look moves inside the window's rim
+        const inset = parseFloat(getComputedStyle(document.body).getPropertyValue('--frame-in')) || 0;
+        Object.assign(window.__fenmyr.view, { ...v, x: v.x + inset });
         window.__fenmyr.applyView();
       },
       { x, y, z },

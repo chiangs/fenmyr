@@ -106,6 +106,8 @@ body {
   --row-r: calc(var(--well-r) - var(--well-pad));
   --cell-r: 12px;
   --panel-gap: 18px;
+  --frame: 10px;
+  --frame-in: 8px;
   --scroll-w: var(--well-pad);
   --scroll-pill: 4px;
   --scroll-ink: var(--ink);
@@ -188,6 +190,8 @@ body.dark {
   --row-r: calc(var(--well-r) - var(--well-pad));
   --cell-r: 12px;
   --panel-gap: 18px;
+  --frame: 10px;
+  --frame-in: 8px;
   --scroll-w: var(--well-pad);
   --scroll-pill: 4px;
   --scroll-ink: var(--ink);
@@ -317,6 +321,8 @@ body.theme-fog {
   --row-r: calc(var(--well-r) - var(--well-pad));
   --cell-r: 12px;
   --panel-gap: 18px;
+  --frame: 10px;
+  --frame-in: 8px;
   --scroll-w: var(--well-pad);
   --scroll-pill: 4px;
   --scroll-ink: var(--ink);
@@ -446,6 +452,8 @@ body.dark.theme-fog {
   --row-r: calc(var(--well-r) - var(--well-pad));
   --cell-r: 12px;
   --panel-gap: 18px;
+  --frame: 10px;
+  --frame-in: 8px;
   --scroll-w: var(--well-pad);
   --scroll-pill: 4px;
   --scroll-ink: var(--ink);
@@ -575,6 +583,8 @@ body.theme-midsummer {
   --row-r: calc(var(--well-r) - var(--well-pad));
   --cell-r: 12px;
   --panel-gap: 18px;
+  --frame: 10px;
+  --frame-in: 8px;
   --scroll-w: var(--well-pad);
   --scroll-pill: 4px;
   --scroll-ink: var(--ink);
@@ -704,6 +714,8 @@ body.theme-clear {
   --row-r: initial;
   --cell-r: initial;
   --panel-gap: initial;
+  --frame: initial;
+  --frame-in: initial;
   --scroll-w: initial;
   --scroll-pill: initial;
   --scroll-ink: initial;
@@ -834,6 +846,8 @@ body.dark.theme-polar-night {
   --row-r: calc(var(--well-r) - var(--well-pad));
   --cell-r: 12px;
   --panel-gap: 18px;
+  --frame: 10px;
+  --frame-in: 8px;
   --scroll-w: var(--well-pad);
   --scroll-pill: 4px;
   --scroll-ink: var(--ink);
@@ -963,6 +977,8 @@ body.dark.theme-lantern {
   --row-r: initial;
   --cell-r: initial;
   --panel-gap: initial;
+  --frame: initial;
+  --frame-in: initial;
   --scroll-w: initial;
   --scroll-pill: initial;
   --scroll-ink: initial;
@@ -1646,6 +1662,8 @@ body:not(.dark):not(.theme-fog):not(.theme-midsummer):not(.theme-clear).glass-pa
   --row-r: initial;
   --cell-r: initial;
   --panel-gap: initial;
+  --frame: initial;
+  --frame-in: initial;
   --scroll-w: initial;
   --scroll-pill: initial;
   --scroll-ink: initial;
@@ -1687,6 +1705,8 @@ body.dark:not(.theme-fog):not(.theme-polar-night):not(.theme-lantern).glass-pane
   --row-r: initial;
   --cell-r: initial;
   --panel-gap: initial;
+  --frame: initial;
+  --frame-in: initial;
   --scroll-w: initial;
   --scroll-pill: initial;
   --scroll-ink: initial;
@@ -1728,6 +1748,8 @@ body.theme-fog.glass-panels {
   --row-r: initial;
   --cell-r: initial;
   --panel-gap: initial;
+  --frame: initial;
+  --frame-in: initial;
   --scroll-w: initial;
   --scroll-pill: initial;
   --scroll-ink: initial;
@@ -1769,6 +1791,8 @@ body.dark.theme-fog.glass-panels {
   --row-r: initial;
   --cell-r: initial;
   --panel-gap: initial;
+  --frame: initial;
+  --frame-in: initial;
   --scroll-w: initial;
   --scroll-pill: initial;
   --scroll-ink: initial;
@@ -1810,6 +1834,8 @@ body.theme-midsummer.glass-panels {
   --row-r: initial;
   --cell-r: initial;
   --panel-gap: initial;
+  --frame: initial;
+  --frame-in: initial;
   --scroll-w: initial;
   --scroll-pill: initial;
   --scroll-ink: initial;
@@ -1854,6 +1880,8 @@ body.dark.theme-polar-night.glass-panels {
   --row-r: initial;
   --cell-r: initial;
   --panel-gap: initial;
+  --frame: initial;
+  --frame-in: initial;
   --scroll-w: initial;
   --scroll-pill: initial;
   --scroll-ink: initial;

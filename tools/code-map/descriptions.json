@@ -1773,6 +1773,7 @@
     "tests/caelestiaSkin.ts": "Under a Caelestia scheme a raised theme draws the lists and Settings as without one, while Clear and Lantern keep the scheme's ring and panel colour.",
     "tests/caelestiaRaised.ts": "Follow Caelestia on a raised theme in the running app: near-black and near-white schemes give the board and panel, light and shade from the board, and the accent mark and glow, field edge and dots.",
     "tests/defaultBoard.ts": "Default's board is the colour the app starts on: the window's first colour, the page's own first colour and the first colour presets all read it.",
+    "tests/softFrame.ts": "Checks that a raised look draws a rim round the window, with the panels, the toolbar, the title and Myra's pill clear of it, and that Clear and glass panels have none.",
     "tests/softTray.ts": "Checks that Unsorted's ideas keep the height of their words and the list scrolls, in a raised look as with glass panels."
   }
 }

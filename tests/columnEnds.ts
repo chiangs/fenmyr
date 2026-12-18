@@ -28,6 +28,7 @@ type Seen = {
   bar: string;
   boxBottom: number;
   vh: number;
+  frameIn: number;
   // with the column scrolled to its end: how far the last panel's bottom and its shade reach, and with it scrolled to its start the first
   last: { bottom: number; shade: number };
   first: { top: number; shade: number };
@@ -90,6 +91,7 @@ async function seen(page: Page, id: string): Promise<Seen> {
       bar: s.scrollbarWidth,
       boxBottom: rect(col).bottom,
       vh: innerHeight,
+      frameIn: parseFloat(getComputedStyle(document.body).getPropertyValue('--frame-in')) || 0,
       last: { bottom: rect(last).bottom, shade: reach(last, 'bottom') },
       first: { top: firstTop, shade: reach(first, 'top') },
       box: { top: boxTop, bottom: rect(col).bottom },
@@ -209,7 +211,7 @@ for (const [name, layout, pick, reaches] of [
             assert.ok(!s.keys.inside, 'they are not in the column, so they do not move with it');
             assert.deepStrictEqual(
               [s.keys.left, s.vh - s.keys.bottom],
-              [22, 14],
+              [22 + s.frameIn, 14 + s.frameIn],
               'they sit at the bottom left of the window, where they always have',
             );
             // the column runs to the window's bottom (the first check), so a panel that reaches the hints is drawn over them

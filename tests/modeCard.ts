@@ -5,7 +5,7 @@
 // a time; and that clean mode and an open doc hide the card.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
-import { type Edges, near, openBar } from './support/bar.ts';
+import { between, type Edges, near, openBar } from './support/bar.ts';
 import { eventually } from './support/eventually.ts';
 import { type Launched, launch } from './support/launch.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
@@ -33,6 +33,7 @@ const geo = (page: Page) =>
       find: at(byId('findBar')),
       dock: at(byId('dock')),
       tray: at(byId('tray')),
+      side: at(byId('side')?.firstElementChild),
       hint: at(byId('placeHint')),
       head: [at(document.querySelector('.top')), at(byId('saved'))].filter(e => e !== null),
       chat: byId('myra')?.classList.contains('chat') ? at(byId('mChat')) : null,
@@ -47,7 +48,6 @@ const geo = (page: Page) =>
 const overlaps = (a: Edges | null, b: Edges | null) => !!a && !!b && a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 const middle = (e: Edges) => (e.l + e.r) / 2;
 const show = (e: Edges | null) => JSON.stringify(e);
-
 // beside the panel: 12 px left of it, level with its top unless its column would cover the header or the hint, then
 // 12 px under them; no wider than 200 px, inside the window, and clear of the panel, Unsorted, the header and the hint
 function besidePanel(g: Geo, card: Edges | null, what: string) {
@@ -151,8 +151,7 @@ for (const w of [1920, 1440, 1100, 1000]) {
       await openFind();
       const g = await geo(page);
       assert.ok(g.find && g.dock, 'find’s bar and the bottom bar are up');
-      const room = Math.min(g.panel?.l ?? g.w, g.tray?.l ?? g.w) - 12 - (g.find.r - g.find.l) / 2;
-      near(middle(g.find), Math.min(middle(g.dock), room), 'its middle, or as near as the right column allows');
+      near(middle(g.find), between(g, g.find, middle(g.dock)), 'its middle, or as near as the columns allow');
       near(g.find.b, g.dock.t - 12, 'its bottom');
       assert.strictEqual(g.modeH, `${g.find.b - g.find.t + 12}px`, '--mode-h');
       // the field's clear button is placed as the field takes focus, so it lands in the field only if the bar is there
@@ -208,7 +207,7 @@ await check(
     const g = await geo(page);
     assert.ok(g.draw && g.find && g.dock, 'both are up');
     besidePanel(g, g.draw, 'drawing’s card');
-    near(middle(g.find), middle(g.dock), 'find’s middle');
+    near(middle(g.find), between(g, g.find, middle(g.dock)), 'find’s middle, or as near as the columns allow');
     near(g.find.b, g.dock.t - 12, 'find’s bottom');
     assert.strictEqual(g.modeH, `${g.find.b - g.find.t + 12}px`, '--mode-h is find’s lift');
   },

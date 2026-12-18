@@ -173,14 +173,14 @@ body.no-colour-names .card.note > .card-paper::after { display: none; }   /* Set
 .card.colour .hex span { font: 500 10px/1 var(--font); letter-spacing: .06em; color: var(--ink-soft); }
 
 /* ---------- toolbar, top, zoom ---------- */
-.top { position: absolute; left: calc(var(--side) + 34px); top: 22px; display: flex; align-items: baseline; gap: 10px; z-index: 10; }
+.top { position: absolute; left: calc(var(--side) + 34px + var(--frame-in, 0px)); top: calc(22px + var(--frame-in, 0px)); display: flex; align-items: baseline; gap: 10px; z-index: 10; }
 .board-name { border: 0; background: none; font: 800 22px/1 var(--font); letter-spacing: -.03em; color: var(--ink); outline: none; width: 420px; user-select: text; -webkit-user-select: text; }
 .saved { font: 600 10.5px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
 /* The tools: a panel at the top right, over Unsorted and as wide as its content (.side-r's right and padding), or at
    the top right of a prototype's board. A grid of the buttons, as many columns as fit; toolbarConfig.ts marks the first
    button of each group .tb-start, which starts a row under a hairline, and writes the panel's height to --tools-h, which
    starts the right widgets under it. */
-.tools { --tb-w: 40px; --tb-h: 38px; --tools-w: var(--side); position: fixed; top: var(--tools-t); right: 34px; width: var(--tools-w); display: grid; grid-template-columns: repeat(auto-fill, var(--tb-w)); justify-content: space-between; align-items: end; gap: 2px; padding: 8px 6px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised); box-shadow: var(--raised-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)))); z-index: 21; }
+.tools { --tb-w: 40px; --tb-h: 38px; --tools-w: var(--side); position: fixed; top: calc(var(--tools-t) + var(--frame-in, 0px)); right: 34px; width: var(--tools-w); display: grid; grid-template-columns: repeat(auto-fill, var(--tb-w)); justify-content: space-between; align-items: end; gap: 2px; padding: 8px 6px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised); box-shadow: var(--raised-shadow, 0 8px 26px rgba(var(--sh), calc(.14 * var(--sh-k)))); z-index: 21; }
 .tools button { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: none; font-size: 13px; font-weight: 500; cursor: pointer; }
 .tools button:hover { background: var(--blush); }
 .tools .ic { flex: none; color: var(--ink-soft); }
@@ -276,7 +276,7 @@ button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabul
 .tray-item:active { cursor: grabbing; }
 
 /* ---------- Myra ---------- */
-.myra { position: absolute; left: calc(50% + 8px); bottom: 22px; transform: translateX(-50%); z-index: 15; display: flex; flex-direction: column; align-items: center; }
+.myra { position: absolute; left: calc(50% + 8px); bottom: calc(22px + var(--frame-in, 0px)); transform: translateX(-50%); z-index: 15; display: flex; flex-direction: column; align-items: center; }
 /* the colours left in Myra's chat and bubble, the builder dock and prototype board and the phone hub, named by area and job; #251 turns these into per-theme tokens */
 :root {
   --chat-ink: #222222;
@@ -308,7 +308,7 @@ button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabul
 /* inside the desktop app: room for the window buttons at the top of the sidebar */
 html.native .side { top: 38px; }   /* below the window buttons */
 html.native { --tools-t: 38px; }
-html.native .top { top: 18px; }
+html.native .top { top: calc(18px + var(--frame-in, 0px)); }
 
 /* the Linux app's window buttons and drag strip, where the Mac's sit (the window has no title bar) */
 .win-ctl, .win-drag { display: none; }
@@ -540,7 +540,7 @@ body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-da
 .tray-list { flex: 0 1 auto; min-height: 0; overflow: auto; }
 /* the shortcut hints sit in one quiet line at the far bottom left, under the floating boxes */
 .side { bottom: 50px; }
-.keys { left: 22px; bottom: 16px; max-width: none; flex-wrap: nowrap; white-space: nowrap; gap: 10px; font-size: 11px; }
+.keys { left: calc(22px + var(--frame-in, 0px)); bottom: calc(16px + var(--frame-in, 0px)); max-width: none; flex-wrap: nowrap; white-space: nowrap; gap: 10px; font-size: 11px; }
 
 
 /* One tooltip for every control with data-tip: its text floats up on hover or keyboard focus, after --tip-delay.
@@ -608,7 +608,7 @@ body { --bar-b: 18px; }
 .selbar .sb-label { font: 600 12px/1 var(--font); color: var(--ink-soft); padding: 0 8px 0 10px; }
 .top { max-width: calc(100% - var(--side) - 340px); }
 .side { bottom: 84px; }
-.keys { left: 22px; bottom: 14px; width: var(--side); flex-wrap: wrap; white-space: normal; gap: 4px 10px; }
+.keys { left: calc(22px + var(--frame-in, 0px)); bottom: calc(14px + var(--frame-in, 0px)); width: var(--side); flex-wrap: wrap; white-space: normal; gap: 4px 10px; }
 /* placing: the new thing rides on the cursor until you click */
 .stage.placing, .stage.placing * { cursor: copy !important; }
 .ghost { position: fixed; z-index: 22; pointer-events: none; display: none; border-radius: 22px; corner-shape: var(--corner, squircle); background: rgb(from var(--hilite) r g b / .85); box-shadow: 0 14px 34px rgba(var(--sh), calc(.22 * var(--sh-k))), 0 0 0 1.5px var(--select); transform-origin: 0 0; }
@@ -1877,9 +1877,9 @@ body.phone .dock .selbar .sb-morebody .sb-popw.open > .sb-pop { bottom: 0; }
 /* a column scrolls, and scrolling clips shadows into hard edges: it keeps --room of invisible space on every side, more than the
    widest shadow reaches (tests/shadowRoom.ts reads the shadow and holds it to this), and the margin pulls the box out by what the
    room adds to the 20 px it was built with, so the panels sit exactly where they did and their shadows fade out softly */
-.side { --room: 32px; left: -6px; top: -6px; bottom: -6px; width: calc(var(--side) + 2 * var(--room)); padding: var(--room); scroll-padding: var(--room); margin: calc(20px - var(--room)); }
-html.native .side { top: 18px; }
-@media (max-height: 760px) { .side { bottom: -4px; } }
+.side { --room: 32px; left: calc(-6px + var(--frame-in, 0px)); top: calc(-6px + var(--frame-in, 0px)); bottom: calc(-6px + var(--frame-in, 0px)); width: calc(var(--side) + 2 * var(--room)); padding: var(--room); scroll-padding: var(--room); margin: calc(20px - var(--room)); }
+html.native .side { top: calc(18px + var(--frame-in, 0px)); }
+@media (max-height: 760px) { .side { bottom: calc(-4px + var(--frame-in, 0px)); } }
 
 /* ---------- docs: a real page you write on, with a slim formatting bar ---------- */
 .docview { --paper: var(--card-white); --paper-ink: var(--card-white-ink); --paper-soft: var(--card-white-soft); --paper-link: var(--card-white-link); }
@@ -2285,7 +2285,7 @@ body.dark .dev-sel { background-color: rgb(from var(--hilite) r g b / .07); }
 /* the right sidebar: widgets stack like the left one (Unsorted by default) */
 .side-r { left: auto; right: 14px; }
 /* the column's first panel is the tools' --panel-gap below them: .side's margin and padding add 20 px to its top, which comes off here */
-#sideR { top: calc(var(--tools-t) + var(--tools-h, 0px) + var(--panel-gap, 10px) - 20px); }
+#sideR { top: calc(var(--tools-t) + var(--tools-h, 0px) + var(--panel-gap, 10px) - 20px + var(--frame-in, 0px)); }
 .side > * { pointer-events: auto; flex: none; }
 .side > .tray { position: relative; inset: auto; width: auto; z-index: auto; transform: none; }
 .side > .tray { flex: 0 1 auto; min-height: 150px; max-height: none; }   /* Unsorted shrinks (and scrolls inside) so every widget in the column fits on screen */
@@ -3978,6 +3978,16 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   /* A column of panels scrolls by the wheel or the touchpad when they do not fit, and draws no bar: the column lets a press through
      to the board between its panels, so a bar on it could not be dragged */
   .side { scrollbar-width: none; }
+  /* The window is a well. A rim of the board's own colour, --frame wide, runs round it and the board is pressed in from the rim's inner
+     edge, the corners round; what rests at its top, its bottom and its left edge sits --frame-in inside it (the right column
+     already stands 34 px from the window's edge). The rim is drawn over the board and over the
+     columns, whose panels scroll under it as under the window's edge, and under the toolbar, her pill and every popup. A prototype board's panes, the phone's layout and a picture of the board have no rim */
+  body:not(.proto, .phone, .exporting)::after {
+    content: ""; position: fixed; inset: var(--frame); z-index: 20; pointer-events: none; border-radius: var(--well-r); corner-shape: round;
+    box-shadow: 0 0 0 calc(var(--frame) + var(--well-r)) var(--board), inset 10px 10px 22px var(--sink-lo), inset 4px 4px 6px var(--sink-lo),
+      inset -10px -10px 22px var(--sink-hi);
+  }
+  body:is(.proto, .phone) :is(.side, .tools, .top, .keys, .myra) { --frame-in: 0px; }
 
   /* The shortcut hints stay at the bottom left of the window, under the left column, which runs to the window's bottom like the
      right one: a panel that reaches them is drawn over them. The × is the hints' own soft ink, so it can be seen */
