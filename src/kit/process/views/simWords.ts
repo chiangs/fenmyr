@@ -2,12 +2,14 @@ import type { Flow } from '../engine/flow.ts';
 import { startedBy } from '../engine/volume.ts';
 import { personName } from '../engine/words.ts';
 import { waitsFor } from './headQueue.ts';
+import { andList } from './roleWords.ts';
 import { capital, type Done, namesOf } from './simDone.ts';
 import { growing } from './simLines.ts';
 import { quantity, timeText } from './simTime.ts';
 
 // What Simulate says first: the headline and the line under it, in the flow's own words for a case and its people's names,
-// the count of cases and runs, and what it says instead when there is nothing to run. Pure, so Node can read it.
+// the count of cases and runs in this model with what a range is, alone or with columns side by side, and what it says instead
+// when there is nothing to run. Pure, so Node can read it.
 
 // a whole number or one place of decimals: 3, and 3.9
 const figure = (n: number): number => Math.round(n * 10) / 10;
@@ -15,6 +17,14 @@ const withArticle = (word: string): string => `${/^[aeiou]/i.test(word) ? 'an' :
 const weeksOf = (flow: Flow): string => quantity(flow.volume?.weeks ?? 0, 'weeks');
 
 export type Say = { headline: string; line: string; count: string };
+
+/** Where each view says once that its runs are of this model, so that every count of runs in it ("Faster in 96 of 100 runs")
+ *  is of them and not a forecast of the process. */
+const MODEL = 'in this model';
+
+/** What a range on the page is, said once in each view after the count of runs: luck between them, and not how sure the
+ *  numbers are, which the line on guesses says. */
+export const LUCK = 'Each range is where 8 in 10 of these runs fall, so it shows luck, not how sure the numbers are.';
 
 /** The headline and the line under it, from what the runs say together:
  *  - someone's line keeps growing: that first, one person or several in the order a case meets them, with how many reach each
@@ -25,7 +35,7 @@ export function sayOf(done: Done): Say {
   const { flow, results, over } = done;
   const { one, many } = namesOf(flow);
   const made = results[0]?.cases.length ?? 0;
-  const count = `${made} made-up ${made === 1 ? one : many} over ${weeksOf(flow)}, run ${results.length} times with different luck.`;
+  const count = `${made} made-up ${made === 1 ? one : many} over ${weeksOf(flow)}, run ${results.length} times ${MODEL} with different luck. ${LUCK}`;
   const grows = growing(flow, over);
   const run = results[over.middleRun ?? 0];
   if (grows.length > 0) {
@@ -60,6 +70,25 @@ export function sayOf(done: Done): Say {
         : `No line keeps growing, and no one holds up a typical ${one} for a tenth of its time.`,
     count,
   };
+}
+
+/** The line under the headline while columns are set side by side (`columns`, the first the process as it is now, `now`):
+ *  the made-up cases every column meets, or how many each meets when an earlier version makes another number, and what a
+ *  range is. */
+export function countAgainst(now: Done, columns: { name: string; done: Done | undefined }[]): string {
+  const { one, many } = namesOf(now.flow);
+  const madeIn = (d: Done | undefined) => d?.results[0]?.cases.length ?? 0;
+  const made = madeIn(now);
+  const cases = `${made} made-up ${made === 1 ? one : many} over ${weeksOf(now.flow)}`;
+  const runs = now.results.length;
+  // an earlier version can have another number of cases, and then the two don't meet the same ones
+  const others = columns.flatMap(c => {
+    const n = madeIn(c.done);
+    return n > 0 && n !== made ? [`${n} in “${c.name}”`] : [];
+  });
+  return others.length === 0
+    ? `Every column meets the same ${cases}, run ${runs} times ${MODEL} with the same luck, so the difference is the change. ${LUCK}`
+    : `${cases}, and ${andList(others)}, each run ${runs} times ${MODEL}. Some of the difference is how many come in. ${LUCK}`;
 }
 
 export type Empty = { headline: string; line: string };

@@ -1,0 +1,181 @@
+// Every sentence Simulate makes about a result claims no more than the model knows, with no app. The words of each view are
+// made from the pilots, expense and requests flows and from changes tried on them side by side: the headline, the line under
+// it, the count of runs, the guesses and what trying them does, the figures for every end, the bars, the rules broken and the
+// cases cut off; and for each column, how sure it is, what it does to the queue, how many reach the end and how many were cut
+// off. None says "will", "chance" or "likely", since a run of the model is not a forecast of the process. A count of runs ("96
+// of 100 runs", "8 in 10 runs") says "in this model", in its own sentence or in the one line of its view that says it for all
+// of them, which is the count of runs. And each view says how many of its numbers are guesses, of how many, as What this
+// assumes counts them.
+import assert from 'node:assert';
+import fs from 'node:fs';
+import type { Flow } from '../src/kit/process/engine/flow.ts';
+import type { Try } from '../src/kit/process/engine/tries.ts';
+import { guessAll } from '../src/kit/process/views/guessRuns.ts';
+import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
+import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
+import { barsOf } from '../src/kit/process/views/simBars.ts';
+import { columnFigures } from '../src/kit/process/views/simColumnFigures.ts';
+import { cutSay } from '../src/kit/process/views/simCut.ts';
+import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
+import { endOptions, figuresOf, reachLine } from '../src/kit/process/views/simFigures.ts';
+import { queueWords } from '../src/kit/process/views/simQueue.ts';
+import { ruleRows } from '../src/kit/process/views/simRules.ts';
+import { countAgainst, sayOf } from '../src/kit/process/views/simWords.ts';
+import { checks } from './support/checks.ts';
+import { readFlow } from './support/readFlow.ts';
+import { type Columns, columns, LEGAL, LOW, SENT_BACK } from './support/simChanges.ts';
+import { edit, sim } from './support/simFlow.ts';
+import { noLimits, pilots } from './support/simPilots.ts';
+
+const c = checks();
+
+/** What one view says: each line it shows, and the one that says once for the whole view that its runs are of the model. */
+type View = { name: string; flow: Flow; lines: string[]; carrier: string };
+
+const need = (done: Done | undefined): Done => done ?? assert.fail('no runs');
+const some = (...lines: (string | undefined)[]): string[] =>
+  lines.flatMap(l => (l === undefined || l === '' ? [] : [l]));
+
+// Simulate with nothing tried: everything it says of the result, for every end the figures can be for
+function single(name: string, done: Done, tryGuesses = false): View {
+  const { flow } = done;
+  const say = sayOf(done);
+  const guessed = tryGuesses ? guessAll(done) : undefined;
+  const ifs = guessed
+    ? some(matterLine(flow, guessed), ...guessed.effects.map(e => effectLine(flow, guessed.base, e)))
+    : [];
+  const ends = [...endOptions(done).map(o => o.id), null];
+  const figures = ends.flatMap(end => {
+    const f = figuresOf(done, end);
+    const cards = f?.cards.flatMap(k => some(`${k.label}: ${k.range}`, k.note, k.middle)) ?? [];
+    return [reachLine(done, end), ...cards, ...some(f && barsOf(done, end, f.unit)?.said)];
+  });
+  const cut = cutSay(done);
+  return {
+    name,
+    flow,
+    lines: [
+      say.headline,
+      say.line,
+      say.count,
+      ...some(guessLine(flow), assumedOf(flow).top, cut?.count, cut?.warning),
+      ...ifs,
+      ...figures,
+      ...ruleRows(done).map(r => r.words),
+    ],
+    carrier: say.count,
+  };
+}
+
+// Simulate with changes tried side by side: the headline, the line under it, and what each column says
+function compared(name: string, cols: Columns): View {
+  const carrier = countAgainst(
+    cols.now,
+    cols.variants.map((v, i) => ({ name: v.name, done: cols.dones[i] })),
+  );
+  const judged = cols.judged.flatMap(j => [j.sure.words, queueWords(j.effect, j.done.flow)]);
+  const each = cols.dones.flatMap((d, i) =>
+    some(columnFigures(d, cols.end, i === 0 ? undefined : cols.now).reach, cutSay(d)?.count),
+  );
+  return {
+    name,
+    flow: cols.after,
+    lines: [cols.headline.text, carrier, ...some(guessLine(cols.after)), ...judged, ...each],
+    carrier,
+  };
+}
+
+const expense = (): Flow =>
+  readFlow({
+    volume: { perWeek: 5, weeks: 20, cards: ['x'] },
+    ...JSON.parse(fs.readFileSync('tests/fixtures/flow/expense.flow.json', 'utf8')),
+  });
+// the requests flow with Review sending a case back to Check this often, so that some go round until they are cut off
+const looping = (share: number): Flow =>
+  readFlow(
+    edit(sim({ volume: { perWeek: 5, weeks: 20, cards: ['x'] } }), 'moves', 'review-check', {
+      share: { of: share, cards: ['x'] },
+    }),
+  );
+const fewerBack: Try = { kind: 'share', step: 'review', choice: 'Send back', of: 0.5 };
+
+const views: View[] = [
+  single('pilots', need(doneAll(pilots())), true),
+  single('expense', need(doneAll(expense())), true),
+  single('requests that loop', need(doneAll(looping(0.95)))),
+  compared('pilots with three changes', columns([LEGAL, SENT_BACK, LOW])),
+  compared('pilots against an earlier version', columns([], pilots(), { label: 'Before', flow: pilots(noLimits) })),
+  compared('requests that loop, with fewer sent back', columns([fewerBack], looping(0.95))),
+];
+
+// a sentence ends at a full stop, a question or an exclamation followed by a space; a decimal point has none after it
+const sentences = (line: string): string[] => line.split(/(?<=[.!?])\s+/).filter(s => s !== '');
+const FORECAST = /\b(will|chance|chances|likely|likelihood|probably|probability)\b/i;
+const RUN_COUNT = /\b\d+ (?:of|in) \d+ runs?\b/;
+const MODEL = 'in this model';
+
+/** What breaks the rules in a view's words: a forecast word anywhere, and a count of runs said as a fact about runs with no
+ *  "in this model" in its sentence or in the view's carrier. */
+const broken = (v: View): string[] =>
+  v.lines.flatMap(sentences).flatMap(s => {
+    if (FORECAST.test(s)) return [`${v.name}: a forecast: ${s}`];
+    if (RUN_COUNT.test(s) && !s.includes(MODEL) && !v.carrier.includes(MODEL))
+      return [`${v.name}: runs not of this model: ${s}`];
+    return [];
+  });
+
+await c.check(
+  'no sentence about a result says will, chance or likely, and every count of runs is of this model',
+  () => {
+    assert.deepEqual(views.flatMap(broken), []);
+  },
+);
+
+await c.check(
+  'each view says its runs are of this model once, in the line that counts them, and has counts to say it of',
+  () => {
+    for (const v of views) {
+      assert.ok(v.lines.includes(v.carrier), `${v.name}: the carrier is one of its lines`);
+      assert.equal(v.carrier.split(MODEL).length - 1, 1, `${v.name}: said once: ${v.carrier}`);
+      assert.ok(
+        v.lines.filter(l => l !== v.carrier).every(l => !l.includes(MODEL)),
+        `${v.name}: and only there`,
+      );
+    }
+    const counted = (v: View) => v.lines.flatMap(sentences).filter(s => RUN_COUNT.test(s) && s !== v.carrier).length;
+    const three = views.find(v => v.name === 'pilots with three changes') ?? assert.fail('no columns');
+    assert.ok(counted(three) > 0, 'the columns count the runs a change is faster or slower in');
+  },
+);
+
+await c.check(
+  'each view says how many of its numbers are guesses, of how many, as What this assumes counts them',
+  () => {
+    for (const v of views) {
+      const { rows } = assumedOf(v.flow);
+      const guesses = rows.filter(r => r.guess).length;
+      const said =
+        guesses === 0
+          ? `None of the ${rows.length} numbers this rests on is a guess.`
+          : `This rests on ${guesses} ${guesses === 1 ? 'guess' : 'guesses'} of ${rows.length} numbers`;
+      assert.ok(
+        v.lines.some(l => l.startsWith(said)),
+        `${v.name}: ${said}`,
+      );
+    }
+  },
+);
+
+await c.check('the rules find what they are for', () => {
+  const view = (lines: string[], carrier = 'x'): View => ({ name: 't', flow: pilots(), lines, carrier });
+  assert.equal(broken(view(['Faster in 96 of 100 runs'])).length, 1, 'a count of runs with nothing to say whose');
+  assert.equal(broken(view(['8 in 10 runs: 4 to 11'])).length, 1);
+  assert.equal(broken(view(['Faster in 96 of 100 runs in this model'])).length, 0, 'in its own sentence');
+  assert.equal(broken(view(['Faster in 96 of 100 runs'], 'Runs in this model.')).length, 0, 'or the view’s');
+  assert.equal(broken(view(['Ideas will pile up.'])).length, 1);
+  assert.equal(broken(view(['A 96% chance it is faster.'])).length, 1);
+  assert.equal(broken(view(['It is likely to be faster.'])).length, 1);
+  assert.equal(broken(view(['Run 100 times with different luck.', 'Willow handles 3 a week.'])).length, 0);
+});
+
+c.done();

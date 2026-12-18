@@ -319,7 +319,7 @@ export async function simWorld() {
 
   // what the page should say of a result, once it is done: its headline, line, count, figures and the bars' words
   const figureTexts = (f: typeof figures) =>
-    f.cards.map(card => [card.label, card.value, card.note, card.range].filter(t => t !== '').join(' '));
+    f.cards.map(card => [card.label, card.range, card.note, card.middle].filter(t => t !== '').join(' '));
   const expectPage = async (d: typeof given, why: string) => {
     const e = defaultEnd(d);
     const f = need(figuresOf(d, e));

@@ -1,5 +1,5 @@
 // The figures Simulate gives, with no app: how a time is told (hours, days or weeks, one unit for a figure and its range),
-// which end the figures are for and the choice, the four cards with the middle run and the range 8 in 10 runs fall in, the
+// which end the figures are for and the choice, the four cards with the range 8 in 10 runs fall in and then the middle run, the
 // bars of how long cases take (their shares add up to 1, the target on the axis, a bar that holds cases both sides of it), and
 // the choice that sends cases back most. On the pilots flow, and on runs made by hand.
 import assert from 'node:assert';
@@ -100,32 +100,35 @@ await c.check('the figures are for the end that takes longest among those a tent
   assert.equal(figuresOf(none, null), undefined, 'and there is no time to give');
 });
 
-await c.check('the cards are a middle run and the range 8 in 10 runs fall in, in the unit of the middle figure', () => {
-  const f = flow();
-  // the runs differ by an hour each, so the middle is the 5th and the range the 1st to the 9th
-  const done = made(
-    f,
-    many(i => Array.from({ length: 10 }, (_, n) => kase(n, 'done', 20 + 24 * i + n))),
-  );
-  const got = figuresOf(done, 'done');
-  assert.equal(got?.unit, 'days');
-  assert.deepEqual(
-    got?.cards.map(x => [x.label, x.value, x.range]),
-    [
-      ['Half are done within', '5 days', '8 in 10 runs: 1 to 9 days'],
-      ['The slowest tenth take over', '5.2 days', '8 in 10 runs: 1.2 to 9.2 days'],
-    ],
-  );
-  const hours = made(
-    f,
-    many(() => [kase(1, 'done', 10), kase(2, 'done', 100)]),
-  );
-  assert.deepEqual(
-    figuresOf(hours, 'done')?.cards.map(x => x.value),
-    ['10 hours', '100 hours'],
-    'the same unit for each figure',
-  );
-});
+await c.check(
+  'the cards are the range 8 in 10 runs fall in, then the middle run, in the unit of the middle figure',
+  () => {
+    const f = flow();
+    // the runs differ by an hour each, so the middle is the 5th and the range the 1st to the 9th
+    const done = made(
+      f,
+      many(i => Array.from({ length: 10 }, (_, n) => kase(n, 'done', 20 + 24 * i + n))),
+    );
+    const got = figuresOf(done, 'done');
+    assert.equal(got?.unit, 'days');
+    assert.deepEqual(
+      got?.cards.map(x => [x.label, x.range, x.middle]),
+      [
+        ['Half are done within', '1 to 9 days', '5 days in the middle run'],
+        ['The slowest tenth take over', '1.2 to 9.2 days', '5.2 days in the middle run'],
+      ],
+    );
+    const hours = made(
+      f,
+      many(() => [kase(1, 'done', 10), kase(2, 'done', 100)]),
+    );
+    assert.deepEqual(
+      figuresOf(hours, 'done')?.cards.map(x => x.range),
+      ['10 hours', '100 hours'],
+      'the same unit for each figure',
+    );
+  },
+);
 
 await c.check('a range whose two ends read the same says it once, not 100% to 100%', () => {
   const f = flow({ target: { hours: 168, cards: ['t'] } });
@@ -137,8 +140,8 @@ await c.check('a range whose two ends read the same says it once, not 100% to 10
     ),
     'done',
   )?.cards;
-  assert.equal(every?.[2]?.value, '100%');
-  assert.equal(every?.[2]?.range, '8 in 10 runs: 100%');
+  assert.equal(every?.[2]?.range, '100%');
+  assert.equal(every?.[2]?.middle, '', 'and with no middle run under it, which is the same');
   assert.equal(percentRange(0.3, 0.45), '30% to 45%', 'two that differ are a range');
   assert.equal(percentRange(0.304, 0.296), '30%', 'and two that round alike are one');
   // the same when the choice that sends cases back sends as many in every run
@@ -150,7 +153,7 @@ await c.check('a range whose two ends read the same says it once, not 100% to 10
     ),
     'done',
   )?.cards.find(x => x.id === 'back');
-  assert.equal(back?.range, '8 in 10 runs: 2 cases', 'a count that is the same in every run is said once');
+  assert.equal(back?.range, '2 cases', 'a count that is the same in every run is said once');
 });
 
 await c.check(
@@ -172,7 +175,7 @@ await c.check(
     );
     assert.equal(cards?.[0]?.note, 'Over the target of 7 days');
     assert.deepEqual(
-      [cards?.[2]?.label, cards?.[2]?.value, cards?.[2]?.note],
+      [cards?.[2]?.label, cards?.[2]?.range, cards?.[2]?.note],
       ['Meet the target', '33%', 'Fewer than half meet the target of 7 days'],
     );
     const early = made(
@@ -185,7 +188,7 @@ await c.check(
       [false, false, false],
     );
     assert.equal(fine?.[0]?.note, 'Within the target of 7 days');
-    assert.equal(fine?.[2]?.value, '67%');
+    assert.equal(fine?.[2]?.range, '67%');
     const bare = figuresOf(
       made(
         flow(),
@@ -208,15 +211,24 @@ await c.check(
     const done = pilotsDone();
     assert.equal(defaultEnd(done), 'approved');
     assert.deepEqual(
-      figuresOf(done, 'approved')?.cards.map(x => [x.label, x.value, x.note, x.range]),
+      figuresOf(done, 'approved')?.cards.map(x => [x.label, x.range, x.note, x.middle]),
       [
-        ['Half are done within', '7.5 weeks', 'Over the target of 6 weeks', '8 in 10 runs: 5.9 to 8.6 weeks'],
-        ['The slowest tenth take over', '11.6 weeks', '', '8 in 10 runs: 9.6 to 14 weeks'],
-        ['Meet the target', '38%', 'Fewer than half meet the target of 6 weeks', '8 in 10 runs: 27% to 51%'],
-        ['Sent back by “Send back for detail”', '54 ideas', 'Of 156, at least once', '8 in 10 runs: 47 to 62 ideas'],
+        ['Half are done within', '5.9 to 8.6 weeks', 'Over the target of 6 weeks', '7.5 weeks in the middle run'],
+        ['The slowest tenth take over', '9.6 to 14 weeks', '', '11.6 weeks in the middle run'],
+        ['Meet the target', '27% to 51%', 'Fewer than half meet the target of 6 weeks', '38% in the middle run'],
+        [
+          'Sent back by “Send back for detail”',
+          '47 to 62 ideas',
+          'Of 156, at least once',
+          '54 ideas in the middle run',
+        ],
       ],
     );
-    assert.equal(figuresOf(done, 'declined')?.cards[0]?.value, '14 hours', 'a quick way out is told in its own unit');
+    assert.equal(
+      figuresOf(done, 'declined')?.cards[0]?.middle,
+      '14 hours in the middle run',
+      'a quick way out is told in its own unit',
+    );
   },
 );
 

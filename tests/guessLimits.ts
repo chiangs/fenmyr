@@ -90,10 +90,14 @@ await c.check(
     assert.strictEqual(counted.nolimit, 'No limit: Idea owner', 'who is off it is listed at the end, as before');
     assert.strictEqual(
       guessLine(requests()),
-      'This rests on a guess: what Ana can take on (no limit). A different number could change it.',
+      'This rests on 1 guess of 5 numbers: what Ana can take on (no limit). A different number could change it.',
     );
     const given = requests({ people: [{ id: 'ana', name: 'Ana', handles: { cases: 5, per: 'week', cards: ['h'] } }] });
-    assert.strictEqual(guessLine(given), undefined, 'a limit a card gives is none');
+    assert.strictEqual(
+      guessLine(given),
+      'None of the 5 numbers this rests on is a guess.',
+      'a limit a card gives is none',
+    );
   },
 );
 

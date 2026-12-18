@@ -191,7 +191,7 @@ export function assumedOf(flow: Flow, context: Context = {}): Assumed {
     const told = written && set ? wasLine(written, before, names) : undefined;
     return [{ ...row, ...(told ? { was: told } : {}) }];
   });
-  const guesses = rows.filter(r => r.guess).length;
+  const { guesses } = countOf(rows);
   const free = list.flatMap(a => {
     if (a.kind !== 'nolimit' || a.guess) return [];
     const before = was.get(keyOf(a));
@@ -234,11 +234,19 @@ function guessOf(flow: Flow, a: Assumption): string {
   }
 }
 
-/** The line beside the headline when any number is a guess: how many, and the first one a case meets. None when none is. */
+/** How many of the numbers are guesses, of how many: what Assumptions counts at its top, and every result says beside it. */
+const countOf = (rows: readonly Row[]): { guesses: number; numbers: number } => ({
+  guesses: rows.filter(r => r.guess).length,
+  numbers: rows.length,
+});
+
+/** The line beside the headline: how many of the numbers are guesses, of how many, and the first guess a case meets; or that
+ *  none is. This is how sure the numbers are, which the ranges, being luck between runs, don't say. None with no numbers. */
 export function guessLine(flow: Flow): string | undefined {
-  const guessed = assumptions(flow).filter(a => a.guess);
-  const first = guessed[0];
-  if (!first) return undefined;
-  const rests = guessed.length === 1 ? 'a guess:' : `${guessed.length} guesses, such as`;
+  const { guesses, numbers } = countOf(assumedOf(flow).rows);
+  if (numbers === 0) return undefined;
+  const first = assumptions(flow).find(a => a.guess);
+  if (guesses === 0 || !first) return `None of the ${numbers} numbers this rests on is a guess.`;
+  const rests = guesses === 1 ? `1 guess of ${numbers} numbers:` : `${guesses} guesses of ${numbers} numbers, such as`;
   return `This rests on ${rests} ${guessOf(flow, first)}. A different number could change it.`;
 }
