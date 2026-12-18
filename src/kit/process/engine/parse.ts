@@ -22,7 +22,7 @@ import {
 import { readHowLong } from './howLong.ts';
 import { optionalProblems } from './optionalMoves.ts';
 import { shareProblems } from './shares.ts';
-import { readCapacity, readMix, readShare, readVolume } from './volume.ts';
+import { readCapacity, readMix, readShare, readStepTime, readVolume } from './volume.ts';
 
 // flow.json comes from the builder, so it is read once here and every reference checked: a person, field, step, end,
 // reminder or message named anywhere must exist. Each problem is reported with where it is, in words the builder and
@@ -253,7 +253,7 @@ export function parseFlow(x: unknown): Parsed {
       ...(needs ? { needs } : {}),
       uses: refs(raw, at, 'uses', ids.fields, 'a field'),
       days,
-      takes: r.hours(raw, 'takes', at) ?? 0,
+      ...readStepTime(r.hours(raw, 'takes', at) ?? 0, raw, at, say, r.list),
       join: raw.join === 'all',
       sets: values(raw, 'sets', at),
       cards: r.list(raw, 'cards', at),

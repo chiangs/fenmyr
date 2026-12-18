@@ -116,9 +116,9 @@ export function readTimeGap(x: unknown): GapRead {
 /** The ids of the cards the steps were made from, each once, in the order met. */
 export const gapCards = (gap: TimeGap): string[] => [...new Set(gap.steps.flatMap(s => s.cards))];
 
-// A length of time as the views say it: hours under two days, days to a tenth from then on.
 const figure = (n: number) => String(Math.round(n * 10) / 10);
-const length = (h: number): string => {
+/** A length of time as the views say it: hours under two days, days to a tenth from then on. */
+export const lengthText = (h: number): string => {
   if (h >= 48) return `${figure(h / 24)} days`;
   return figure(h) === '1' ? '1 hour' : `${figure(h)} hours`;
 };
@@ -126,7 +126,7 @@ const length = (h: number): string => {
 // two times as a range, with the unit said once when both are in it: "14 to 21 days", "20 to 30 hours"
 const range = (from: number, to: number): string => {
   if (from >= 48) return `${figure(from / 24)} to ${figure(to / 24)} days`;
-  return to < 48 ? `${figure(from)} to ${figure(to)} hours` : `${length(from)} to ${length(to)}`;
+  return to < 48 ? `${figure(from)} to ${figure(to)} hours` : `${lengthText(from)} to ${lengthText(to)}`;
 };
 
 /** The person's own line in the chat, which the question that has Myra answer it starts with. */
@@ -142,7 +142,7 @@ const DATA =
 const ranText = (s: GapStep, known: ReadonlySet<string>): string => {
   const cards = s.cards.filter(c => known.has(c));
   const parts = [
-    `${s.name}. Done by ${s.who}. Took ${length(s.hours)}.`,
+    `${s.name}. Done by ${s.who}. Took ${lengthText(s.hours)}.`,
     ...(s.again ? ['Ran again.'] : []),
     ...(s.back
       ? [
@@ -160,16 +160,16 @@ const ranText = (s: GapStep, known: ReadonlySet<string>): string => {
  *  out of what she is told. */
 export function gapQuestion(gap: TimeGap, known: ReadonlySet<string>): { shown: string; sent: string } {
   const { target, actual, slowest } = gap,
-    said = actual.from === actual.to ? length(actual.to) : range(actual.from, actual.to),
+    said = actual.from === actual.to ? lengthText(actual.to) : range(actual.from, actual.to),
     missing =
       gap.gap.least === 0
-        ? `up to ${length(gap.gap.most)}`
-        : `at least ${length(gap.gap.least)} and up to ${length(gap.gap.most)}`,
+        ? `up to ${lengthText(gap.gap.most)}`
+        : `at least ${lengthText(gap.gap.least)} and up to ${lengthText(gap.gap.most)}`,
     facts = [
       `Process: ${gap.process}`,
-      ...(target === undefined ? [] : [`It should take at most: ${length(target)}`]),
+      ...(target === undefined ? [] : [`It should take at most: ${lengthText(target)}`]),
       `People say it takes: ${said}`,
-      `The slowest case on the map: ${slowest.name}, ${length(slowest.hours)}`,
+      `The slowest case on the map: ${slowest.name}, ${lengthText(slowest.hours)}`,
       `Not on any card: ${missing}`,
       'The steps of that case, in the order it reached them:',
       ...gap.steps.map((s, i) => `${i + 1}. ${ranText(s, known)}`),

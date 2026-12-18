@@ -5,11 +5,11 @@ import { MOST_CASES, startedBy } from './volume.ts';
 
 // The guesses a simulation rests on, each with the flow as it is when the guess is lower and when it is higher, to see which
 // ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, and a number of
-// cases at half and at double. A way that would change nothing, or that the flow can't take, is left out. The shares at its
+// cases and a step's time at half and at double. A way that would change nothing, or that the flow can't take, is left out. The shares at its
 // step follow a share as they do for a control (numberControls.ts), and the flow it is given is changed in the numbers and
 // nowhere else, so the same cases are made. A guess about how a field varies has no number to try. Pure.
 
-/** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1 or a number of cases. */
+/** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours. */
 export type Side = { flow: Flow; value: number };
 
 /** A guess and what is tried of it. `key` is the key of the row that shows it. */
@@ -42,6 +42,13 @@ function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
           : undefined;
       };
       return sides(perWeek, round(perWeek / 2), perWeek * 2, make);
+    }
+    case 'takes': {
+      const make = (to: number): Flow => ({
+        ...flow,
+        steps: flow.steps.map(s => (s.id === a.id ? { ...s, takes: to } : s)),
+      });
+      return sides(a.value, round(a.value / 2), a.value * 2, make);
     }
     case 'choice': {
       const move = flow.moves.find(m => m.from === a.id && m.choice === a.choice);

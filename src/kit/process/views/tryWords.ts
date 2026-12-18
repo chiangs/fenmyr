@@ -2,7 +2,7 @@ import { hoursText } from '../engine/cond.ts';
 import type { Flow } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
 import { type Score, scoreOf } from '../engine/score.ts';
-import { personName, stepName } from '../engine/words.ts';
+import { OVER_CAP, personName, stepName } from '../engine/words.ts';
 import { outcomeText, waitOf } from './caseWords.ts';
 import { andList, roleRows } from './roleWords.ts';
 import { within } from './targetWords.ts';
@@ -109,7 +109,7 @@ function checkLines(trial: Trial, c: Trial['changes'][number]): string[] {
       return quoted(c.rules).map(r => `No longer breaks ${r}`);
     case 'stops': {
       if (!stop) return ['Stops short of an end'];
-      const why = stop.kind === 'loop' ? 'reached too often' : 'no way on';
+      const why = stop.kind === 'loop' ? OVER_CAP : 'no way on';
       return [`Stops at ${stepName(flow, stop.step)}: ${why}`];
     }
     default: {

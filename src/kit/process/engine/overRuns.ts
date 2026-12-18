@@ -4,7 +4,8 @@ import type { CaseResult, SimResult } from './simulate.ts';
 // What many runs of a simulation say together, as data for a view to word. Each figure is worked out in every run and then
 // given as the run in the middle and the range 8 in 10 runs fall in, so that a person sees how far luck moves it. A run with
 // nothing to measure (no case of its kind finished) leaves that figure out of the runs it is given for, and when no run has
-// one the figure is none, never 0 or NaN. Pure.
+// one the figure is none, never 0 or NaN. A case cut off for reaching one step too often finished nothing, so it is in no
+// figure of time and is counted on its own. Pure.
 
 /** A figure over runs: that of the middle run, and the range 8 in 10 runs fall in (the 10th to the 90th of them). */
 export type Spread = { middle: number; low: number; high: number };
@@ -22,6 +23,9 @@ export type Over = {
   rules: { rule: string; share?: Spread }[];
   // how many cases are open when the clock stops
   open: Spread;
+  // the cases cut off for reaching one step too often: how many in each run, how many runs had any, their share of all the
+  // cases of every run, and the step most of them were cut off at (none when no case was)
+  cut: { count: Spread; runs: number; share: number; step?: string };
   // the run whose typical time is the middle one, which a view may draw; none when no run has a finished case
   middleRun?: number;
   // for each person with a limit: the hours a case that reached them waited on average, how many wait as the last case starts,
@@ -84,6 +88,31 @@ function meanWait(r: SimResult, person: string): number | undefined {
   return n === 0 ? undefined : sum / n;
 }
 
+function cutOf(results: readonly SimResult[]): Over['cut'] {
+  const at = new Map<string, number>();
+  let [all, cut] = [0, 0];
+  const counts = results.map(r => {
+    let n = 0;
+    for (const c of r.cases)
+      if (c.cut) {
+        n++;
+        at.set(c.cut.step, (at.get(c.cut.step) ?? 0) + 1);
+      }
+    all += r.cases.length;
+    cut += n;
+    return n;
+  });
+  // the first step met wins a tie, so the same runs always name the same step
+  let most: { step: string; n: number } | undefined;
+  for (const [step, n] of at) if (most === undefined || n > most.n) most = { step, n };
+  return {
+    count: always(counts),
+    runs: counts.filter(n => n > 0).length,
+    share: all === 0 ? 0 : cut / all,
+    ...(most ? { step: most.step } : {}),
+  };
+}
+
 /** What `results`, the results of many runs, say together, with the time a case should take at most when there is one; none
  *  when there are no runs. */
 export function overRuns(results: readonly SimResult[], target?: Hours): Over | undefined {
@@ -122,6 +151,7 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
       return { rule, ...(share ? { share } : {}) };
     }),
     open: always(results.map(r => r.cases.filter(c => !closed(c)).length)),
+    cut: cutOf(results),
     ...(middle ? { middleRun: middle.run } : {}),
     people: unique(results.map(r => r.queues.map(q => q.person))).map(person => {
       const queues = results.map(r => r.queues.find(q => q.person === person));

@@ -2,7 +2,7 @@ import type { Flow, Hours } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases } from './madeCases.ts';
 import { type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
-import { type Event, letGo, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
+import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 
 // A simulation: all the cases a run of the flow is made of, on one clock, with each person who has a limit taking them from a
 // line as flow.ts says. Every case runs by run.ts, the same rules as a case alone, so what a limit changes is only when a
@@ -14,9 +14,14 @@ const WEEK = 168;
 // Hours are given to the millionth, as the engine keeps them, so that a case that starts later takes the hours it would earlier
 const micro = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
 
+/** Why a case was cut off before it reached an end: it reached `step` once more than `cap`, the most visits to one step the
+ *  engine lets a case make. Such a case is neither finished nor open, so a figure of finished cases leaves it out and a view
+ *  counts it on its own. */
+type Cut = { kind: 'visits'; step: string; cap: number };
+
 /** What happened to one case: its number and name, the hour it started, the end it reached (none when it stopped, or is open),
  *  its hours from start to the hour it closed (none while it is open at the end of the 10 years), the hours it waited for each
- *  person with a limit it reached, the steps it started, in order, and the rules it broke. */
+ *  person with a limit it reached, the steps it started, in order, the rules it broke, and why it was cut off, when it was. */
 export type CaseResult = {
   n: number;
   name: string;
@@ -26,6 +31,7 @@ export type CaseResult = {
   waited: Record<string, Hours>;
   path: string[];
   broke: string[];
+  cut?: Cut;
 };
 
 /** The line in front of one person with a limit: how many wait at the end of each week from week 0 to the last week cases
@@ -139,6 +145,7 @@ function caseOf({ i, made, w, items }: Run): CaseResult {
   for (const x of items) waited[x.step.by] = (waited[x.step.by] ?? 0) + ((x.began ?? TEN_YEARS) - x.since);
   for (const [person, hours] of Object.entries(waited)) waited[person] = micro(hours);
   const end = w.ended.at(-1);
+  const loop = w.events.findLast(e => e.kind === 'loop');
   return {
     n: Number(/\d+$/.exec(made.kase.id)?.[0] ?? i + 1),
     name: made.kase.name,
@@ -148,6 +155,7 @@ function caseOf({ i, made, w, items }: Run): CaseResult {
     waited,
     path: w.events.flatMap(e => (e.kind === 'start' ? [e.step] : [])),
     broke: w.events.flatMap(e => (e.kind === 'broke' ? [e.rule] : [])),
+    ...(loop?.kind === 'loop' ? { cut: { kind: 'visits', step: loop.step, cap: MAX_VISITS } } : {}),
   };
 }
 

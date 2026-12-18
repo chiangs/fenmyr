@@ -2,7 +2,8 @@
 // exactly what runCase gives, for every fixture given a volume. With limits, in every run of every fixture the people who
 // begin cases and the people who wait add up, nobody begins more than their limit in a day or a week or on a day they don't
 // work, and a meeting takes no more than it can. The same run twice is the same result, and raising one role's limit leaves
-// every case with the choices it had. The clock ends after 10 years, and a run is quick. No app runs.
+// every case with the choices it had. The clock ends after 10 years, leaving a case open, a case that goes round one step too
+// often is cut off there, and a run is quick. No app runs.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { DAYS, type Flow } from '../src/kit/process/engine/flow.ts';
@@ -12,7 +13,7 @@ import { type SimResult, simulate, simulateCases } from '../src/kit/process/engi
 import { checks } from './support/checks.ts';
 import { madeAt, queueFlow } from './support/queueFlow.ts';
 import { readFlow as read } from './support/readFlow.ts';
-import { edit, type Raw } from './support/simFlow.ts';
+import { edit, type Raw, sim } from './support/simFlow.ts';
 
 const c = checks();
 
@@ -204,7 +205,30 @@ await c.check('the clock stops after 10 years: what is still waiting is open, an
     [169, undefined],
   );
   assert.equal(s.cases[1]?.waited.board, 87600);
+  assert.equal(s.cases[1]?.cut, undefined, 'a case the clock stopped is open, not cut off');
 });
+
+await c.check(
+  'a case that reaches a step for the 51st time is cut off there, and no case of a flow with no loop is',
+  () => {
+    // Review sends every case back to Check, so Check is the step reached once too often
+    const loops = read(edit(sim({ volume }), 'moves', 'review-check', { share: { of: 1, cards: ['x'] } }));
+    const r = simulate(loops, 1);
+    assert.equal(r.cases.length, 100);
+    for (const k of r.cases) {
+      assert.deepEqual(k.cut, { kind: 'visits', step: 'check', cap: 50 }, k.name);
+      assert.equal(k.end, undefined, `${k.name} reached no end`);
+      assert.equal(k.path.filter(s => s === 'check').length, 50, `${k.name} began Check 50 times`);
+    }
+    for (const name of [...FIXTURES, 'pilots'])
+      for (const run of [1, 2, 3])
+        assert.deepEqual(
+          simulate(read({ ...fixture(name), volume }), run).cases.filter(k => k.cut !== undefined),
+          [],
+          `${name}, run ${run}`,
+        );
+  },
+);
 
 await c.check('a run is quick: the pilots in a few milliseconds, and 2000 cases in well under a second', () => {
   const pilots = read(fixture('pilots'));

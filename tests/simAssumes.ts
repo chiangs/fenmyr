@@ -1,13 +1,14 @@
 // What Simulate says it assumes, with no app: a row for every number the runs are made from with its value in words and where it
 // came from (the card's own title when a part of the flow was made from that card alone, else that a card said it, never a
-// made-up name), a number nobody said marked as a guess with why, what someone said in a request or set with a control, who has
-// no limit in one line at the end, and the line at the top that counts the guesses. On the pilots flow.
+// made-up name), a number nobody said marked as a guess with why, a step's time among them, what someone said in a request or
+// set with a control, who has no limit in one line at the end, and the line at the top that counts the guesses. On the pilots
+// flow.
 import assert from 'node:assert';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
-import { part, personOf, pilots, pilotsRaw } from './support/simPilots.ts';
+import { part, personOf, pilots, pilotsRaw, stepOf } from './support/simPilots.ts';
 
 const c = checks();
 
@@ -15,20 +16,26 @@ await c.check(
   'every number is a row with its value in words, the guesses marked with why, and the top counts them',
   () => {
     const { top, rows, nolimit } = assumedOf(pilots());
-    assert.equal(top, '2 of these 11 are guesses. The results are only as good as they are.');
+    assert.equal(top, '3 of these 17 are guesses. The results are only as good as they are.');
     assert.deepEqual(
       rows.map(r => [r.label, r.value, r.guess, r.where]),
       [
         ['How many come in', '6 ideas a week for 26 weeks', false, 'From a card on the board'],
+        ['Triage the idea', 'takes 2 hours', false, 'From “Triage the idea”'],
         ['Send back for detail, after Triage the idea', '35%', false, 'From a card on the board'],
         ['Decline, after Triage the idea', '20%', true, 'No card says how often'],
         ['Pass on, after Triage the idea', '45%', false, 'What the other choices leave'],
         ['Triage team', 'handles 3 a day', false, 'From a card on the board'],
+        ['Add the missing detail', 'takes 2 days', true, 'No card says how long it takes'],
+        ['Assess the pilot', 'takes 8 hours', false, 'From “Assess the pilot”'],
         ['Decline, after Assess the pilot', '15%', true, 'No card says how often'],
         ['Pass on, after Assess the pilot', '85%', false, 'What the other choices leave'],
         ['Assessment team', 'handles 8 a week', false, 'From a card on the board'],
+        ['Review its security', 'takes 16 hours', false, 'From “Review its security”'],
         ['Security', 'handles 6 a week', false, 'From a card on the board'],
+        ['Review it for legal', 'takes 24 hours', false, 'From “Review it for legal”'],
         ['Legal', 'handles 3 a week', false, 'From a card on the board'],
+        ['Decide at the board', 'takes 2 hours', false, 'From “Decide at the board”'],
         ['Governance board', 'meets every 4 weeks and takes up to 10', false, 'From a card on the board'],
       ],
     );
@@ -54,8 +61,12 @@ await c.check('a number the person gave in a request, or set with a control, is 
   Object.assign(part(raw, 'volume'), { cards: [], source: 'request' });
   const asked = assumedOf(readFlow(raw));
   assert.deepEqual([asked.rows[0]?.guess, asked.rows[0]?.where], [false, 'You gave this in a request']);
-  assert.equal(asked.top, '2 of these 11 are guesses. The results are only as good as they are.');
-  const set = withTweaks(pilots(), { 'flow.volume.perWeek': 3, 'flow.moves.triage-decline.share': 0.1 });
+  assert.equal(asked.top, '3 of these 17 are guesses. The results are only as good as they are.');
+  const set = withTweaks(pilots(), {
+    'flow.volume.perWeek': 3,
+    'flow.moves.triage-decline.share': 0.1,
+    'flow.steps.detail.takes': 24,
+  });
   assert.deepEqual(set.ignored, []);
   const got = assumedOf(set.flow);
   assert.deepEqual(
@@ -64,7 +75,13 @@ await c.check('a number the person gave in a request, or set with a control, is 
   );
   const declined = got.rows.find(r => r.label === 'Decline, after Triage the idea');
   assert.deepEqual([declined?.value, declined?.guess, declined?.where], ['10%', false, 'You set this']);
-  assert.equal(got.top, '1 of these 11 is a guess. The results are only as good as it is.');
+  const detail = got.rows.find(r => r.label === 'Add the missing detail');
+  assert.deepEqual([detail?.value, detail?.guess, detail?.where], ['takes 24 hours', false, 'You set this']);
+  assert.equal(got.top, '1 of these 17 is a guess. The results are only as good as it is.');
+  const timed = pilotsRaw();
+  Object.assign(stepOf(timed, 'detail'), { takesSaid: { cards: [], source: 'request' } });
+  const told = assumedOf(readFlow(timed)).rows.find(r => r.label === 'Add the missing detail');
+  assert.deepEqual([told?.guess, told?.where], [false, 'You gave this in a request'], 'a step time too');
 });
 
 await c.check('with nothing guessed the top says so, and people with no limit are listed together', () => {
@@ -72,11 +89,12 @@ await c.check('with nothing guessed the top says so, and people with no limit ar
   const moves = raw.moves;
   assert.ok(Array.isArray(moves));
   for (const m of moves) if (m.share) m.share = { of: m.share.of, cards: ['said'] };
-  assert.equal(assumedOf(readFlow(raw)).top, 'None of these 11 is a guess.');
+  Object.assign(stepOf(raw, 'detail'), { takesSaid: { cards: ['said'] } });
+  assert.equal(assumedOf(readFlow(raw)).top, 'None of these 17 is a guess.');
   delete personOf(raw, 'legal').handles;
   const got = assumedOf(readFlow(raw));
   assert.equal(got.nolimit, 'No limit: Idea owner, Legal');
-  assert.equal(got.rows.length, 10, 'a person with no limit is no row');
+  assert.equal(got.rows.length, 16, 'a person with no limit is no row');
 });
 
 await c.check('a flow with no volume has no rows and no one without a limit', () => {

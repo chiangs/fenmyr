@@ -10,11 +10,12 @@ import type { Raw } from './simFlow.ts';
 /** The flow.json of the pilots flow, as a new object each time so a test can change it. */
 export const pilotsRaw = (): Raw => JSON.parse(fs.readFileSync('tests/fixtures/flow/pilots.flow.json', 'utf8'));
 
-const peopleOf = (raw: Raw): Raw[] => {
-  const people = raw.people;
-  if (!Array.isArray(people)) throw new Error('the flow has no people');
-  return people;
+const listOf = (raw: Raw, key: string): Raw[] => {
+  const list = raw[key];
+  if (!Array.isArray(list)) throw new Error(`the flow has no ${key}`);
+  return list;
 };
+const peopleOf = (raw: Raw): Raw[] => listOf(raw, 'people');
 
 const isRaw = (x: unknown): x is Raw => typeof x === 'object' && x !== null && !Array.isArray(x);
 
@@ -30,6 +31,13 @@ export function personOf(raw: Raw, id: string): Raw {
   const person = peopleOf(raw).find(p => p.id === id);
   if (!person) throw new Error(`no person ${id}`);
   return person;
+}
+
+/** The step `id` of a raw flow, to change in place. */
+export function stepOf(raw: Raw, id: string): Raw {
+  const step = listOf(raw, 'steps').find(p => p.id === id);
+  if (!step) throw new Error(`no step ${id}`);
+  return step;
 }
 
 /** The pilots flow after `change`, read as the page reads it. */

@@ -1,14 +1,21 @@
 // What Simulate says first, with no app: the headline for each case (one person's line keeps growing, two in the order a case
 // meets them, none but a person waited on for a tenth of the time, and nothing piles up), the line under it with the numbers,
 // the count of cases and runs, the line about guesses, and what it says when there is no volume, a volume that makes no case
-// and nobody has a limit. On the pilots flow, run 100 times, and a few changes of it.
+// and nobody has a limit. On the pilots flow, run 100 times, and a few changes of it. Then the cases cut off for going round one
+// step too often: counted, with a warning above 1% of them, and nothing said and no figure changed for a flow with no loop.
 import assert from 'node:assert';
+import fs from 'node:fs';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
+import type { CaseResult } from '../src/kit/process/engine/simulate.ts';
 import { guessLine } from '../src/kit/process/views/simAssume.ts';
+import { cutSay } from '../src/kit/process/views/simCut.ts';
+import { type Done, doneAll, doneOf } from '../src/kit/process/views/simDone.ts';
+import { defaultEnd, figuresOf, reachLine } from '../src/kit/process/views/simFigures.ts';
 import { emptyOf, sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
-import { looseLimits, noLimits, part, personOf, pilots, pilotsDone, pilotsRaw } from './support/simPilots.ts';
+import { edit, sim } from './support/simFlow.ts';
+import { looseLimits, noLimits, part, personOf, pilots, pilotsDone, pilotsRaw, stepOf } from './support/simPilots.ts';
 
 const c = checks();
 const COUNT = '156 made-up ideas over 26 weeks, run 100 times with different luck.';
@@ -95,13 +102,19 @@ await c.check('a volume that makes no case says so, with the numbers it was give
 await c.check('the line about guesses counts them and names the first a case meets, and says nothing with none', () => {
   assert.equal(
     guessLine(pilots()),
-    'This rests on 2 guesses, such as how often Triage the idea leads to Decline (20%). A different number could change it.',
+    'This rests on 3 guesses, such as how often Triage the idea leads to Decline (20%). A different number could change it.',
   );
   const raw = pilotsRaw();
   const moves = raw.moves;
   assert.ok(Array.isArray(moves));
   for (const m of moves)
     if (m.id === 'triage-decline' || m.id === 'assess-decline') m.share = { of: m.share.of, cards: ['said'] };
+  assert.equal(
+    guessLine(readFlow(raw)),
+    'This rests on a guess: how long Add the missing detail takes (2 days). A different number could change it.',
+    'a step time nobody gave is one',
+  );
+  stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
   assert.equal(guessLine(readFlow(raw)), undefined);
   assert.equal(
     assumptions(readFlow(raw)).some(a => a.guess),
@@ -114,10 +127,92 @@ await c.check('one guess says so as one and not as a number of them', () => {
   const moves = raw.moves;
   assert.ok(Array.isArray(moves));
   for (const m of moves) if (m.id === 'triage-decline') m.share = { of: m.share.of, cards: ['said'] };
+  stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
   assert.equal(
     guessLine(readFlow(raw)),
     'This rests on a guess: how often Assess the pilot leads to Decline (15%). A different number could change it.',
   );
+});
+
+const volume = { perWeek: 5, weeks: 20, cards: ['x'] };
+const need = (done: Done | undefined): Done => done ?? assert.fail('no runs');
+// the requests flow with Review sending a case back to Check this often
+const sentBack = (share: number) =>
+  need(doneAll(readFlow(edit(sim({ volume }), 'moves', 'review-check', { share: { of: share, cards: ['x'] } }))));
+const CUT = 'Cut off for reaching one step more than 50 times';
+
+await c.check('cases cut off are counted, and above 1% of them a warning names the step most were cut off at', () => {
+  assert.deepEqual(cutSay(sentBack(0.95)), {
+    count: `${CUT}: 8 of 100 cases, 8 in 10 runs: 4 to 11`,
+    warning:
+      'The figures leave out the 7.5% of cases that were cut off, most of them at Check. The process may loop more than the cards say, so cases may take longer than these figures show.',
+  });
+  assert.deepEqual(
+    cutSay(sentBack(0.9)),
+    { count: `${CUT}: 0 of 100 cases, 8 in 10 runs: 0 to 2` },
+    '0.6%, no warning',
+  );
+  // by hand: one run of 100 cases with `n` cut off, and runs with a cut case too few to reach the range
+  const kase = (i: number, cut: boolean): CaseResult => ({
+    n: i,
+    name: `Case ${i}`,
+    start: 0,
+    ...(cut ? { hours: 9, cut: { kind: 'visits', step: 'review', cap: 50 } } : { end: 'done', hours: 9 }),
+    waited: {},
+    path: [],
+    broke: [],
+  });
+  const runs = (cut: number[]) =>
+    need(
+      doneOf(
+        readFlow(sim({ volume })),
+        cut.map(n => ({
+          weeks: 20,
+          ends: ['done'],
+          rules: [],
+          cases: Array.from({ length: 100 }, (_, i) => kase(i + 1, i < n)),
+          queues: [],
+        })),
+      ),
+    );
+  assert.deepEqual(cutSay(runs([1])), { count: `${CUT}: 1 of 100 cases` }, 'exactly 1% has no warning');
+  assert.match(
+    cutSay(runs([2]))?.warning ?? '',
+    /^The figures leave out the 2% of cases that were cut off, most of them at Review\./,
+  );
+  assert.deepEqual(cutSay(runs([1, ...Array<number>(19).fill(0)])), { count: `${CUT}: some cases in 1 of 20 runs` });
+  assert.equal(cutSay(runs([0, 0])), undefined, 'none cut off, nothing said');
+});
+
+await c.check('a flow with no loop says nothing of cases cut off, and its figures are those it had before', () => {
+  const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/expense.flow.json', 'utf8'));
+  const done = need(doneAll(readFlow({ volume, ...raw })));
+  assert.equal(cutSay(done), undefined);
+  const end = defaultEnd(done);
+  assert.equal(end, 'paid');
+  assert.equal(reachLine(done, end), '55 of 100 cases end at Paid');
+  // as Simulate gave them before cases cut off were counted
+  assert.deepEqual(figuresOf(done, end), {
+    unit: 'days',
+    cards: [
+      {
+        id: 'typical',
+        label: 'Half are done within',
+        value: '3 days',
+        note: '',
+        red: false,
+        range: '8 in 10 runs: 3 days',
+      },
+      {
+        id: 'slow',
+        label: 'The slowest tenth take over',
+        value: '3 days',
+        note: '',
+        red: false,
+        range: '8 in 10 runs: 3 to 4 days',
+      },
+    ],
+  });
 });
 
 c.done();

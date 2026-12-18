@@ -148,9 +148,9 @@ await c.check('a case that stops short of an end says where, and has a timeline 
     lunch.lanes.map(l => l.name),
     ['Submit expense'],
   );
-  // a case stopped for going round too often says that
+  // a case cut off for going round too often says where, and the cap
   const loops = tiny({ steps: [step('a', 1), step('b', 1000)], moves: [move('a', ['a', 'b'])] });
-  assert.equal(timeOf(loops, 'K').headline, 'Stops short of an end: a was reached too often');
+  assert.equal(timeOf(loops, 'K').headline, 'Stops short of an end: a was reached more than 50 times');
   assert.deepEqual(timeOf(loops, 'K').savings, []);
 });
 

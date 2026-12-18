@@ -1,7 +1,7 @@
 import { hoursText } from './cond.ts';
 import { DAYS, type Day, type Flow, type Message } from './flow.ts';
 import { actualText, targetText } from './howLong.ts';
-import { numberLines } from './numberWords.ts';
+import { numberLines, takesText } from './numberWords.ts';
 import type { Outcome } from './run.ts';
 import {
   choiceWords,
@@ -9,6 +9,7 @@ import {
   endName,
   fieldLabel,
   orgName,
+  overCap,
   personName,
   stepName,
   targetName,
@@ -138,7 +139,7 @@ export function specOf(flow: Flow, runs: Outcome[]): string {
     flow.steps.map(s => [
       s.join ? `${s.name} (waits for every branch)` : s.name,
       personName(flow, s.by),
-      hoursText(s.takes),
+      takesText(s),
       daysText(s.days),
       s.needs ?? '',
       Object.entries(s.sets)
@@ -163,7 +164,7 @@ export function specOf(flow: Flow, runs: Outcome[]): string {
       name,
       o.path.map(id => stepName(flow, id)).join(' → '),
       o.loop !== undefined
-        ? `Stopped: ${stepName(flow, o.loop)} was reached too often`
+        ? `Cut off: ${overCap(flow, o.loop)}`
         : o.end !== undefined
           ? endName(flow, o.end)
           : 'No end reached',

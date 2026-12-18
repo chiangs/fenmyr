@@ -124,7 +124,10 @@ git('commit', '-qm', 'Expenses');
 try {
   await c.check('a prototype at the app’s kit is current, and not a process is none', async () => {
     assert.deepStrictEqual(await kitStateOf(repo, dir, kit), { kind: 'current' });
-    assert.deepStrictEqual(await kitStateOf(repo, dir, { ...kit, [KIT_FILE]: '{"v":0}' }), { kind: 'current' });
+    // an app kit.json that does not read is version 1, which the prototype is newer than once the kit has moved past it
+    assert.deepStrictEqual(await kitStateOf(repo, dir, { ...kit, [KIT_FILE]: '{"v":0}' }), {
+      kind: ready === 1 ? 'current' : 'newer',
+    });
     const screens = await create(repo, 'Screens', 'react');
     assert.deepStrictEqual(await kitStateOf(repo, screens.dir, kit), { kind: 'none' });
     fs.rmSync(path.join(repo, screens.dir), { recursive: true });

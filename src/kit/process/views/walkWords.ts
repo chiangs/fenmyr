@@ -3,7 +3,7 @@ import type { Flow, Hours, Org, Person, Step } from '../engine/flow.ts';
 import { canCarryOn, isOptionalChoice } from '../engine/optionalMoves.ts';
 import { reaches } from '../engine/reach.ts';
 import type { State } from '../engine/run.ts';
-import { endName, fieldLabel, personName, stepName, valueText } from '../engine/words.ts';
+import { endName, fieldLabel, overCap, personName, stepName, valueText } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
 
 // What the Walk through view says about a case partway through, worked out from the engine's State as pure functions so Node can
@@ -70,7 +70,7 @@ export function endText(s: State): { outcome: string; took: string } | undefined
   if (!s.done) return undefined;
   const took = `Took ${hoursText(s.at)}`;
   const loop = s.events.find(e => e.kind === 'loop');
-  if (loop) return { outcome: `Stopped: ${stepName(s.flow, loop.step)} was reached too often`, took };
+  if (loop) return { outcome: `Cut off: ${overCap(s.flow, loop.step)}`, took };
   const end = s.ended.at(-1);
   if (end !== undefined) return { outcome: endName(s.flow, end), took };
   // a case with nowhere to go stops at the step it last finished, which says more than that no end came

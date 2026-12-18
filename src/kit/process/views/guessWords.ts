@@ -25,6 +25,10 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
       const now = `${value} a week`;
       return { lead: `${namesOf(flow).many} came in`, now, was: String(a.value.perWeek), at: now };
     }
+    case 'takes': {
+      const now = timeText(value);
+      return { lead: `“${stepName(flow, a.id)}” took`, now, was: timeText(a.value), at: now };
+    }
     case 'choice':
       return {
         lead: `“${stepName(flow, a.id)}” led to “${a.choice}”`,

@@ -1,17 +1,18 @@
-import type { Cond, Flow, Handles, Meets, Mix, Source, Step, Volume } from './flow.ts';
+import type { Cond, Flow, Handles, Hours, Meets, Mix, Source, Step, Volume } from './flow.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
 import { isSaid } from './volume.ts';
 
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
 
-/** What an assumption is of, by `kind` and `id`: the flow's volume, a field's mix (null when it has none, so its value comes
+/** What an assumption is of, by `kind` and `id`: the flow's volume, how long the step `id` takes, a field's mix (null when it has none, so its value comes
  *  from the flow's own cases), a choice at the step `id` and how often it is made, and for the person `id` what they handle,
  *  when they meet or that they have no limit. `cards` are the board cards that said it, `source` is who said it when no card
  *  did (the person in a request, or with a control they moved), and `guess` is that nobody did: a number with no cards and
  *  no source, or an even share of what is left. A person with no limit is no guess. */
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
+  | { kind: 'takes'; id: string; value: Hours }
   | { kind: 'field'; id: string; value: Mix | null }
   | { kind: 'choice'; id: string; choice: string; value: number; from: ShareFrom }
   | { kind: 'handles'; id: string; value: Handles }
@@ -54,8 +55,8 @@ const fieldsRead = (c: Cond): string[] => {
   }
 };
 
-/** The numbers a simulation of `flow` uses, each once: its volume, then step by step as a case meets them the mix of each
- *  field the conditions of the step's moves read, how often each of its choices is made, and what its person handles or when
+/** The numbers a simulation of `flow` uses, each once: its volume, then step by step as a case meets them how long the
+ *  step takes, the mix of each field the conditions of the step's moves read, how often each of its choices is made, and what its person handles or when
  *  they meet. A flow with no volume has no simulation, so none. */
 export function assumptions(flow: Flow): Assumption[] {
   const { volume } = flow;
@@ -66,6 +67,15 @@ export function assumptions(flow: Flow): Assumption[] {
   const fields = new Set<string>();
   const people = new Set<string>();
   for (const step of metInOrder(flow)) {
+    const said = step.takesSaid ?? { cards: [] };
+    out.push({
+      kind: 'takes',
+      id: step.id,
+      value: step.takes,
+      cards: said.cards,
+      ...sourceOf(said),
+      guess: !isSaid(said),
+    });
     for (const m of flow.moves.filter(x => x.from === step.id && x.if !== undefined))
       for (const id of m.if ? fieldsRead(m.if) : []) {
         const mix = flow.fields.find(f => f.id === id)?.mix;
@@ -123,6 +133,8 @@ export const keyOf = (a: Assumption): string => {
   switch (a.kind) {
     case 'volume':
       return 'volume';
+    case 'takes':
+      return `takes:${a.id}`;
     case 'field':
       return `field:${a.id}`;
     case 'choice':
