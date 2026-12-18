@@ -107,17 +107,21 @@ await c.check(
     const flow = requests();
     const done = must(doneAll(flow));
     const busiest = busiestWeeks(flow, done.results.slice(0, 20));
-    assert.deepStrictEqual([...busiest], [['ana', 3]], 'three requests start each week, and each reaches Ana once');
+    assert.deepStrictEqual(
+      [...busiest],
+      [['ana', 7]],
+      'at 3 a week, the busiest of the 20 runs’ 200 weeks brings Ana 7',
+    );
     assert.deepStrictEqual(
       guessesOf(flow).map(t => [t.key, t.lower, t.higher]),
       [['limit:ana', undefined, undefined]],
       'with no runs to read it has nothing to be tried at',
     );
     const [tried] = guessesOf(flow, busiest);
-    assert.deepStrictEqual([tried?.lower?.value, tried?.higher], [3, undefined]);
+    assert.deepStrictEqual([tried?.lower?.value, tried?.higher], [7, undefined]);
     assert.deepStrictEqual(must(tried?.lower).flow, {
       ...flow,
-      people: [{ ...must(flow.people[0]), handles: { cases: 3, per: 'week', cards: [] } }],
+      people: [{ ...must(flow.people[0]), handles: { cases: 7, per: 'week', cards: [] } }],
     });
     const off = pilots(noLimits);
     assert.ok(
@@ -132,15 +136,15 @@ await c.check('when it moves the result it is marked, said, and sent with who to
   const got = must(guessAll(must(doneAll(flow))));
   assert.deepStrictEqual(
     got.effects.map(e => [e.key, e.matters, e.tried.map(t => [t.dir, t.value])]),
-    [['limit:ana', true, [['lower', 3]]]],
+    [['limit:ana', true, [['lower', 7]]]],
   );
   assert.strictEqual(
     matterLine(flow, got),
-    'If Ana handled at most 3 a week and not as many as came, requests would pile up in front of Ana.',
+    'If Ana handled at most 7 a week and not as many as came, requests would wait longest for Ana.',
   );
   assert.strictEqual(
     effectLine(flow, got.base, must(got.effects[0])),
-    'At 3 a week, requests would pile up in front of Ana.',
+    'At 7 a week, requests would wait longest for Ana.',
   );
   const facts = must(guessFacts(flow, got.effects));
   assert.deepStrictEqual(facts.guesses, [{ kind: 'nolimit', who: 'Ana', steps: ['Check'] }]);

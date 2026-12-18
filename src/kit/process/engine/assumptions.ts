@@ -1,4 +1,4 @@
-import type { Cond, Flow, Handles, Hours, Meets, Mix, People, Person, Source, Step, Volume } from './flow.ts';
+import type { Busy, Cond, Flow, Handles, Hours, Meets, Mix, People, Person, Source, Step, Volume } from './flow.ts';
 import { mainPath } from './mainPath.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
 import { isSaid } from './volume.ts';
@@ -6,8 +6,8 @@ import { isSaid } from './volume.ts';
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
 
-/** What an assumption is of, by `kind` and `id`: the flow's volume, how long the step `id` takes and how much of that someone
- *  is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
+/** What an assumption is of, by `kind` and `id`: the flow's volume and each of its busy periods, how long the step `id`
+ *  takes and how much of that someone is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
  *  and how often it is made, and for the person `id` what they handle, when they meet, how many people they are or that they
  *  have no limit. A step's work is listed where it has one, and where its person has people and it has none and takes some
  *  time, when one of them is taken to be busy for all of it (`whole`), which is a guess. `cards` are the board cards that
@@ -17,6 +17,7 @@ import { isSaid } from './volume.ts';
  *  only off it, a system and a step that takes no time leave nothing waiting that a typical case would meet. */
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
+  | { kind: 'busy'; value: Busy }
   | { kind: 'takes'; id: string; value: Hours }
   | { kind: 'work'; id: string; value: Hours; whole: boolean }
   | { kind: 'field'; id: string; value: Mix | null }
@@ -74,8 +75,8 @@ const fieldsRead = (c: Cond): string[] => {
   }
 };
 
-/** The numbers a simulation of `flow` uses, each once: its volume, then step by step as a case meets them how long the
- *  step takes and its work, the mix of each field the conditions of the step's moves read, how often each of its choices is
+/** The numbers a simulation of `flow` uses, each once: its volume and its busy periods, then step by step as a case meets
+ *  them how long the step takes and its work, the mix of each field the conditions of the step's moves read, how often each of its choices is
  *  made, and what its person handles, when they meet or how many people they are. A flow with no volume has no simulation,
  *  so none. */
 export function assumptions(flow: Flow): Assumption[] {
@@ -83,6 +84,9 @@ export function assumptions(flow: Flow): Assumption[] {
   if (volume === undefined) return [];
   const out: Assumption[] = [
     { kind: 'volume', value: volume, cards: volume.cards, ...sourceOf(volume), guess: !isSaid(volume) },
+    ...(volume.busy ?? []).map(
+      (b): Assumption => ({ kind: 'busy', value: b, cards: b.cards, ...sourceOf(b), guess: !isSaid(b) }),
+    ),
   ];
   const fields = new Set<string>();
   const people = new Set<string>();
@@ -171,6 +175,8 @@ export const keyOf = (a: Assumption): string => {
   switch (a.kind) {
     case 'volume':
       return 'volume';
+    case 'busy':
+      return `busy:${a.value.fromWeek}`;
     case 'takes':
       return `takes:${a.id}`;
     case 'work':

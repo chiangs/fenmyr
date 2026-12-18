@@ -1,12 +1,14 @@
 // The cases a simulation is made of, from a flow's volume, mixes and shares: each a plain case that runCase takes as it is,
 // starting on a weekday, with luck that stays the same, so the same run is always the same cases, two runs differ, and
-// changing one number moves only the draws that use it. Each share and mix is met over many draws, the fraction of a week
-// carries over, and the cases of every fixture given a volume reach an end. No app runs.
+// changing one number moves only the draws that use it. Each share and mix is met over many draws, cases are numbered in the
+// order they come in, about as many as the volume says, and the cases of every fixture given a volume reach an end. How
+// many come in and when is tests/flowArrivals.ts. No app runs.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { type Made, madeCases } from '../src/kit/process/engine/madeCases.ts';
 import { runCase } from '../src/kit/process/engine/run.ts';
+import { casesOf } from '../src/kit/process/engine/volume.ts';
 import { checks } from './support/checks.ts';
 import { readFlow as read } from './support/readFlow.ts';
 import { add, drop, edit, type Raw, said, sim } from './support/simFlow.ts';
@@ -44,7 +46,6 @@ await c.check('the same run twice is the same cases, and two runs are different'
   const flow = requests();
   assert.deepEqual(madeCases(flow, 1), madeCases(flow, 1));
   const [one, two] = [madeCases(flow, 1), madeCases(flow, 2)];
-  assert.equal(one.length, two.length);
   assert.ok(one.filter((m, i) => m.at === two[i]?.at).length < one.length / 20, 'the starts differ');
   assert.notDeepEqual(valuesOf(one, 'amount'), valuesOf(two, 'amount'));
   assert.notDeepEqual(picks(one, 'sign'), picks(two, 'sign'));
@@ -96,7 +97,8 @@ await c.check('a number changed at one step or field moves only the draws that u
   assert.equal(names[0]?.kase.name, `Ask ${names[0]?.kase.id.slice(5)}`);
   const slower = madeCases(requests(volume(10, 100)), 1);
   const byId = new Map(was.map(m => [m.kase.id, m.kase]));
-  assert.equal(slower.length, 1000);
+  // a Poisson count of mean 1000 has a standard deviation of about 32
+  assert.ok(Math.abs(slower.length - 1000) < 130, `${slower.length} cases at 10 a week for 100 weeks`);
   for (const m of slower)
     assert.deepEqual(m.kase, byId.get(m.kase.id), `${m.kase.id} is the same case at half the volume`);
 });
@@ -197,45 +199,20 @@ await c.check('a field with no mix takes the values of one of the flow’s cases
   assert.equal(madeCases({ ...flow, cases: [] }, 1)[0]?.kase.values.amount, undefined, 'with no example there is none');
 });
 
-await c.check(
-  'cases are numbered across the weeks, a fraction carries over, and they come in the order they start',
-  () => {
-    const week = (perWeek: number, weeks: number) => {
-      const made = madeCases(read(sim({ volume: volume(perWeek, weeks) })), 1);
-      return [0, ...weeksOf(made)].map((w, i, all) => (i === 0 ? 0 : w - (all[i - 1] ?? 0)));
-    };
-    const counts = (perWeek: number, weeks: number) => {
-      const made = madeCases(read(sim({ volume: volume(perWeek, weeks) })), 1);
-      return Array.from({ length: weeks }, (_, w) => weeksOf(made).filter(x => x === w).length);
-    };
-    assert.ok(week);
-    assert.deepEqual(counts(2.5, 6), [2, 3, 2, 3, 2, 3]);
-    assert.deepEqual(counts(0.5, 6), [0, 1, 0, 1, 0, 1]);
-    assert.deepEqual(counts(6, 3), [6, 6, 6]);
-    assert.deepEqual(
-      counts(0.1, 20).reduce((a, b) => a + b, 0),
-      2,
-      '0.1 a week for 20 weeks is 2 cases',
-    );
-    assert.deepEqual(
-      counts(1.1, 10).reduce((a, b) => a + b, 0),
-      11,
-    );
-    const made = madeCases(read(sim({ volume: volume(2.5, 4) })), 1);
-    assert.deepEqual(
-      made.map(m => m.kase.id).toSorted(),
-      Array.from({ length: 10 }, (_, i) => `made-${i + 1}`).toSorted(),
-    );
-    assert.ok(
-      made.every((m, i) => i === 0 || (made[i - 1]?.at ?? 0) <= m.at),
-      'sorted by the hour they start',
-    );
-  },
-);
+await c.check('cases are numbered from made-1 in the order they come in', () => {
+  const made = madeCases(read(sim({ volume: volume(2.5, 4) })), 1);
+  assert.deepEqual(
+    made.map(m => m.kase.id),
+    Array.from({ length: made.length }, (_, i) => `made-${i + 1}`),
+  );
+  assert.ok(
+    made.every((m, i) => i === 0 || (made[i - 1]?.at ?? 0) <= m.at),
+    'sorted by the hour they start',
+  );
+});
 
 await c.check('every case starts on a weekday, in its week, on a quarter hour from Monday 09:00', () => {
   const made = madeCases(requests(), 1);
-  assert.equal(made.length, 2000);
   const days = new Set<number>();
   for (const { at } of made) {
     days.add(weekday(at));
@@ -254,11 +231,10 @@ await c.check(
   'a case is a plain case: made-n, named from the volume, with nothing of its own set, and none without a volume',
   () => {
     const made = madeCases(requests(volume(2, 2, { one: 'idea', many: 'ideas' })), 1);
-    assert.deepEqual(made.map(m => m.kase.id).toSorted(), ['made-1', 'made-2', 'made-3', 'made-4']);
-    const four = made.find(m => m.kase.id === 'made-4');
-    assert.equal(four?.kase.name, 'Idea 4');
-    assert.deepEqual([four?.kase.takes, four?.kase.cards], [{}, []]);
-    assert.equal(madeCases(read(sim({ volume: volume(1, 1) })), 1)[0]?.kase.name, 'Case 1');
+    const last = made.at(-1);
+    assert.equal(last?.kase.name, `Idea ${made.length}`);
+    assert.deepEqual([last?.kase.takes, last?.kase.cards], [{}, []]);
+    assert.equal(madeCases(read(sim({ volume: volume(5, 2) })), 1)[0]?.kase.name, 'Case 1');
     assert.deepEqual(madeCases(read(sim()), 1), []);
   },
 );
@@ -331,7 +307,7 @@ await c.check('every case made from a fixture given a volume runs to an end', ()
   for (const [name, raw] of [...FIXTURES.map(n => [n, fixture(n)] as const), ['pilots', pilots()] as const]) {
     const flow = read({ ...raw, volume: volume(5, 20) });
     const made = madeCases(flow, 3);
-    assert.equal(made.length, 100, name);
+    assert.ok(made.length > 60, `${name}: ${made.length} cases`);
     for (const m of made) {
       const o = runCase(flow, m.kase);
       assert.ok(
@@ -342,10 +318,13 @@ await c.check('every case made from a fixture given a volume runs to an end', ()
   }
 });
 
-await c.check('the pilots flow makes its 156 ideas, of which about a fifth are declined at triage', () => {
+await c.check('the pilots flow makes about 156 ideas a run, of which about a fifth are declined at triage', () => {
   const flow = read(pilots());
   const made = madeCases(flow, 1);
-  assert.equal(made.length, 156);
+  // a Poisson count of mean 6 × 26 = 156 has a standard deviation of about 12.5, and 100 runs' mean one of 1.25
+  const counts = Array.from({ length: 100 }, (_, run) => madeCases(flow, run).length);
+  const mean = counts.reduce((a, b) => a + b, 0) / counts.length;
+  assert.ok(Math.abs(mean - 156) < 5, `${mean} ideas a run`);
   assert.equal(made[0]?.kase.name.startsWith('Idea '), true);
   const ends = made.map(m => runCase(flow, m.kase).end);
   assert.ok(ends.every(e => e === 'approved' || e === 'declined'));
@@ -353,9 +332,13 @@ await c.check('the pilots flow makes its 156 ideas, of which about a fifth are d
   assert.ok(declined > 0.3 && declined < 0.55, `${declined} of the ideas are declined`);
 });
 
-await c.check('a volume of 2000 cases makes them all', () => {
-  assert.equal(madeCases(read(sim({ volume: volume(20, 100) })), 1).length, 2000);
-  assert.equal(madeCases(read(sim({ volume: volume(19.2, 104) })), 1).length, 1996);
+await c.check('a volume of 2000 cases on average makes about that many, and its fraction is dropped', () => {
+  const flow = read(sim({ volume: volume(20, 100) }));
+  // a standard deviation of about 45 a run, and 20 runs' mean one of 10
+  const counts = Array.from({ length: 20 }, (_, run) => madeCases(flow, run).length);
+  const mean = counts.reduce((a, b) => a + b, 0) / counts.length;
+  assert.ok(Math.abs(mean - 2000) < 40, `${mean} cases a run`);
+  assert.equal(casesOf({ perWeek: 19.2, weeks: 104 }), 1996);
 });
 
 c.done();

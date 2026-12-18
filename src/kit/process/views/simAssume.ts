@@ -2,6 +2,8 @@ import { type Assumption, assumptions, keyOf } from '../engine/assumptions.ts';
 import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
 import {
+  busyRate,
+  busyWeeks,
   handlesWords,
   meetsWords,
   mixValues,
@@ -59,6 +61,8 @@ function guessWhy(a: Assumption): string {
   switch (a.kind) {
     case 'volume':
       return 'No card says how many come in';
+    case 'busy':
+      return 'No card says how many come in then';
     case 'takes':
       return 'No card says how long it takes';
     case 'work':
@@ -104,6 +108,8 @@ function wasWords(a: Assumption | undefined): string {
   switch (a.kind) {
     case 'volume':
       return volumeText(a.value);
+    case 'busy':
+      return `${a.value.perWeek} a week`;
     case 'takes':
     case 'work':
       return timeText(a.value);
@@ -145,6 +151,8 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       const { one, many, perWeek, weeks } = a.value;
       return row('How many come in', volumeText(a.value), { kind: 'volume', one, many, perWeek, weeks });
     }
+    case 'busy':
+      return flow.volume && row(`How many come in, ${busyWeeks(a.value)}`, busyRate(flow.volume, a.value));
     case 'takes': {
       const name = stepName(flow, a.id);
       return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
@@ -250,6 +258,8 @@ function guessOf(flow: Flow, a: Assumption): string {
   switch (a.kind) {
     case 'volume':
       return `how many ${many} come in (${a.value.perWeek} a week)`;
+    case 'busy':
+      return `how many ${many} come in during ${busyWeeks(a.value)} (${a.value.perWeek} a week)`;
     case 'takes':
       return `how long ${stepName(flow, a.id)} takes (${timeText(a.value)})`;
     case 'work':

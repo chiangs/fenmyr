@@ -158,7 +158,7 @@ await c.check('a line of people that keeps growing says how busy they are, not w
   assert.equal(two.headline, 'Repairs pile up in front of Repairs desk, then Manager');
   assert.match(
     two.line,
-    /^Repairs desk’s 2 people are busy 9\d% of the time: about 72.1 repairs a week reach them, and they get through about 60\. Manager gets about [\d.]+ repairs a week and handles 40\. /,
+    /^Repairs desk’s 2 people are busy 9\d% of the time: about 70.9 repairs a week reach them, and they get through about 60\. Manager gets about [\d.]+ repairs a week and handles 40\. /,
   );
 });
 

@@ -17,6 +17,8 @@ type Times = { count: Spread; typical?: Spread; slowTenth?: Spread; within?: Spr
 
 export type Over = {
   runs: number;
+  // how many cases each run made, which varies as arrivals do (arrivals.ts)
+  made: Spread;
   // the cases that reached an end, and those that reached each end of the flow
   finished: Times;
   ends: { end: string; times: Times }[];
@@ -138,6 +140,7 @@ export function overRuns(results: readonly SimResult[], target?: Hours): Over | 
   const middle = nearest(byValue(typicals.flatMap((value, run) => (value === undefined ? [] : [{ value, run }]))), 50);
   return {
     runs: results.length,
+    made: always(results.map(r => r.cases.length)),
     finished: timesOf(
       results.map(r => finished(r)),
       target,

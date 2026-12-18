@@ -2,7 +2,7 @@ import { hoursText } from '../engine/cond.ts';
 import { type Change, diffFlows } from '../engine/diff.ts';
 import type { Flow } from '../engine/flow.ts';
 import { actualText, targetText } from '../engine/howLong.ts';
-import { handlesWords, meetsWords, mixValues, peopleWords, percent, volumeText } from '../engine/numberWords.ts';
+import { handlesWords, meetsWords, mixValues, peopleWords, percent, volumeWhole } from '../engine/numberWords.ts';
 import { condText, endName, fieldLabel, orgName, personName, stepName, targetName } from '../engine/words.ts';
 import { moveWords } from './caseWords.ts';
 import { andList } from './roleWords.ts';
@@ -169,7 +169,7 @@ function ownLine(was: Flow, now: Flow, fields: string[]): string[] {
         changed: (t, before) => `The target is now ${t} (was ${before}).`,
       });
     if (k === 'volume')
-      return timeLine(was.volume && volumeText(was.volume), now.volume && volumeText(now.volume), {
+      return timeLine(was.volume && volumeWhole(was.volume), now.volume && volumeWhole(now.volume), {
         added: t => `There is now a volume of ${t}.`,
         gone: t => `The volume of ${t} is gone.`,
         changed: (t, before) => `The volume is now ${t} (was ${before}).`,

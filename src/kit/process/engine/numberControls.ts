@@ -1,7 +1,7 @@
 import type { Flow, Handles, Meets, Move, Person, Volume } from './flow.ts';
 import { isFull, settle } from './shareMoves.ts';
 import { saidFor } from './shares.ts';
-import { DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_PEOPLE, MOST_WEEKS, startedBy, withLimit } from './volume.ts';
+import { casesOf, DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_PEOPLE, MOST_WEEKS, withLimit } from './volume.ts';
 
 // The controls of the numbers a simulation is made from (flow.ts), which tweaks.ts hands each key that is not one of its
 // own. A key written after `flow.` as
@@ -31,10 +31,10 @@ function withoutVolume(flow: Flow): Flow {
   return rest;
 }
 
-const tooMany = (perWeek: number, weeks: number): string | undefined => {
-  const made = startedBy(perWeek, weeks);
+const tooMany = (v: Pick<Volume, 'perWeek' | 'weeks' | 'busy'>): string | undefined => {
+  const made = casesOf(v);
   return made > MOST_CASES
-    ? `${weeks} weeks of ${perWeek} a week make ${made} cases, and at most ${MOST_CASES} are made: lower it`
+    ? `${v.weeks} weeks of ${v.perWeek} a week make ${made} cases on average, and at most ${MOST_CASES} are made: lower it`
     : undefined;
 };
 
@@ -46,7 +46,7 @@ function volume(flow: Flow, was: Flow, field: string, v: unknown): Made {
       return 'needs a number above 0, how many cases start in a week, or null to take it away';
     if (was.volume?.perWeek === v) return flow;
     const next: Volume = { perWeek: v, weeks: DEFAULT_WEEKS, one: 'case', many: 'cases', cards: [], ...have };
-    return tooMany(v, next.weeks) ?? { ...flow, volume: { ...next, perWeek: v, source: 'control' } };
+    return tooMany({ ...next, perWeek: v }) ?? { ...flow, volume: { ...next, perWeek: v, source: 'control' } };
   }
   if (field === 'weeks') {
     if (!away(v) && !whole(v, 1, MOST_WEEKS))
@@ -54,7 +54,7 @@ function volume(flow: Flow, was: Flow, field: string, v: unknown): Made {
     const weeks = away(v) ? DEFAULT_WEEKS : Number(v);
     if (was.volume?.weeks === weeks) return flow;
     if (have === undefined) return 'has no volume to give weeks to: set flow.volume.perWeek first';
-    return tooMany(have.perWeek, weeks) ?? { ...flow, volume: { ...have, weeks, source: 'control' } };
+    return tooMany({ ...have, weeks }) ?? { ...flow, volume: { ...have, weeks, source: 'control' } };
   }
   return `names nothing a control can change (volume.${field})`;
 }

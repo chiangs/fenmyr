@@ -19,7 +19,8 @@ import { edit, sim } from './support/simFlow.ts';
 import { looseLimits, noLimits, part, personOf, pilots, pilotsDone, pilotsRaw, stepOf } from './support/simPilots.ts';
 
 const c = checks();
-const COUNT = `156 made-up ideas over 26 weeks, run 100 times in this model with different luck. ${LUCK}`;
+const need = (done: Done | undefined): Done => done ?? assert.fail('no runs');
+const COUNT = `139 to 172 made-up ideas over 26 weeks, run 100 times in this model with different luck. ${LUCK}`;
 const AGAIN = 'The longer ideas keep coming, the longer they wait, so these times are for 26 weeks of them.';
 
 await c.check('two lines that keep growing are named in the order a case meets them, with how many reach each', () => {
@@ -27,7 +28,7 @@ await c.check('two lines that keep growing are named in the order a case meets t
   assert.equal(say.headline, 'Ideas pile up in front of Legal, then Governance board');
   assert.equal(
     say.line,
-    `Legal gets about 3.7 ideas a week and handles 3. Governance board gets about 2.9 ideas a week and handles 2.5. ${AGAIN}`,
+    `Legal gets about 3.6 ideas a week and handles 3. Governance board gets about 3 ideas a week and handles 2.5. ${AGAIN}`,
   );
   assert.equal(say.count, COUNT);
 });
@@ -41,7 +42,7 @@ await c.check('one line that keeps growing is the headline alone', () => {
     }),
   );
   assert.equal(say.headline, 'Ideas pile up in front of Legal');
-  assert.equal(say.line, `Legal gets about 3.4 ideas a week and handles 3. ${AGAIN}`);
+  assert.equal(say.line, `Legal gets about 3.3 ideas a week and handles 3. ${AGAIN}`);
 });
 
 await c.check('with no line growing, the person waited for a tenth of the time or more is named with how long', () => {
@@ -74,11 +75,24 @@ await c.check('with nobody having a limit it says so and what to write on the bo
 });
 
 await c.check('a case is told in the flow’s own words, and one case is not many', () => {
-  const one = sayOf(pilotsDone(raw => Object.assign(part(raw, 'volume'), { perWeek: 0.04, weeks: 26 })));
-  assert.equal(one.count, `1 made-up idea over 26 weeks, run 100 times in this model with different luck. ${LUCK}`);
+  // about one a run makes none in some runs and two in others, so the count is a range
+  const few = sayOf(pilotsDone(raw => Object.assign(part(raw, 'volume'), { perWeek: 0.04, weeks: 26 })));
+  assert.equal(
+    few.count,
+    `0 to 2 made-up ideas over 26 weeks, run 100 times in this model with different luck. ${LUCK}`,
+  );
+  // runs that each make the one case, by hand
+  const done = pilotsDone();
+  const one = need(
+    doneOf(
+      done.flow,
+      done.results.map(r => ({ ...r, cases: r.cases.slice(0, 1) })),
+    ),
+  );
+  assert.match(sayOf(one).count, /^1 made-up idea over 26 weeks, run 100 times/);
   const said = sayOf(pilotsDone(raw => Object.assign(part(raw, 'volume'), { one: 'claim', many: 'claims' })));
   assert.match(said.headline, /^Claims pile up in front of Legal/);
-  assert.match(said.count, /^156 made-up claims over 26 weeks/);
+  assert.match(said.count, /^139 to 172 made-up claims over 26 weeks/);
 });
 
 await c.check('a flow with no volume says what is missing and what to write', () => {
@@ -91,12 +105,12 @@ await c.check('a flow with no volume says what is missing and what to write', ()
   assert.equal(emptyOf(pilots()), undefined, 'a flow with a volume has none');
 });
 
-await c.check('a volume that makes no case says so, with the numbers it was given', () => {
+await c.check('a volume that makes fewer than one case on average says so, with the numbers it was given', () => {
   const raw = pilotsRaw();
   Object.assign(part(raw, 'volume'), { perWeek: 0.001, weeks: 1 });
   assert.deepEqual(emptyOf(readFlow(raw)), {
-    headline: 'No ideas would come in',
-    line: '0.001 ideas a week for 1 week makes none. Write a bigger number on a card, such as 6 ideas a week, and build again.',
+    headline: 'Fewer than one idea comes in',
+    line: '0.001 ideas a week for 1 week makes fewer than one on average. Write a bigger number on a card, such as 6 ideas a week, and build again.',
   });
 });
 
@@ -147,7 +161,6 @@ await c.check('one guess says so as one and not as a number of them', () => {
 });
 
 const volume = { perWeek: 5, weeks: 20, cards: ['x'] };
-const need = (done: Done | undefined): Done => done ?? assert.fail('no runs');
 // the requests flow with Review sending a case back to Check this often
 const sentBack = (share: number) =>
   need(doneAll(readFlow(edit(sim({ volume }), 'moves', 'review-check', { share: { of: share, cards: ['x'] } }))));
@@ -155,13 +168,13 @@ const CUT = 'cut off for reaching one step more than 50 times';
 
 await c.check('cases cut off are counted, and above 1% of them a warning names the step most were cut off at', () => {
   assert.deepEqual(cutSay(sentBack(0.95)), {
-    count: `4 to 11 of 100 cases were ${CUT}, 8 in the middle run.`,
+    count: `4 to 11 of about 98 cases were ${CUT}, 8 in the middle run.`,
     warning:
-      'The figures leave out the 7.5% of cases that were cut off, most of them at Check. The process may loop more than the cards say, so cases may take longer than these figures show.',
+      'The figures leave out the 7.6% of cases that were cut off, most of them at Check. The process may loop more than the cards say, so cases may take longer than these figures show.',
   });
   assert.deepEqual(
     cutSay(sentBack(0.9)),
-    { count: `0 to 2 of 100 cases were ${CUT}, 0 in the middle run.` },
+    { count: `0 to 2 of about 98 cases were ${CUT}, 0 in the middle run.` },
     '0.6%, no warning',
   );
   // by hand: one run of 100 cases with `n` cut off, and runs with a cut case too few to reach the range
@@ -205,7 +218,7 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
   assert.equal(cutSay(done), undefined);
   const end = defaultEnd(done);
   assert.equal(end, 'paid');
-  assert.equal(reachLine(done, end), '55 of 100 cases end at Paid');
+  assert.equal(reachLine(done, end), '54 of about 98 cases end at Paid');
   // as Simulate gave them before cases cut off were counted
   assert.deepEqual(figuresOf(done, end), {
     unit: 'days',

@@ -1,4 +1,5 @@
-import type { Capacity, Field, Hours, Mix, Person, Said, Share, Source, Volume } from './flow.ts';
+import { expectedCases } from './arrivals.ts';
+import type { Busy, Capacity, Field, Hours, Mix, Person, Said, Share, Source, Volume } from './flow.ts';
 
 // The numbers a simulation of many cases is made from, as flow.ts says them: what parseFlow refuses of `volume`, a field's
 // `mix`, a move's `share`, a person's `handles`, `meets` and `people`, who gave a step's `takes`, and a step's `work`, each
@@ -46,9 +47,43 @@ function readSource(o: Raw, at: string, say: Say): { source?: 'request' } {
   return {};
 }
 
-/** How many cases have started by the end of the `weeks`th week at `perWeek` a week. A fraction carries over from week to
- *  week, so 2.5 a week is 2 cases in the first and 3 in the second. */
-export const startedBy = (perWeek: number, weeks: number): number => Math.floor(perWeek * weeks + 1e-9);
+/** How many cases `volume` makes in a run on average, rounded down, which is at most `MOST_CASES`; a run makes more or fewer. */
+export const casesOf = (volume: Pick<Volume, 'perWeek' | 'weeks' | 'busy'>): number =>
+  Math.floor(expectedCases(volume) + 1e-9);
+
+// the busy periods of a volume's flow.json object, in order, and what is wrong with them by `say`
+function readBusy(v: Raw, weeks: number, say: Say, cards: Cards): { busy?: Busy[] } | undefined {
+  const { busy } = v;
+  if (busy === undefined) return {};
+  if (!Array.isArray(busy)) {
+    say(
+      'volume',
+      'busy must be a list of periods, such as [{"fromWeek": 10, "toWeek": 14, "perWeek": 6}], or left out',
+    );
+    return undefined;
+  }
+  const out: Busy[] = [];
+  for (const [i, b] of busy.entries()) {
+    const at = `volume.busy[${i}]`;
+    const { fromWeek, toWeek, perWeek } = isRecord(b) ? b : {};
+    if (!isRecord(b)) say(at, 'must be an object with fromWeek, toWeek and perWeek');
+    else if (!wholeFrom(fromWeek, 1, weeks))
+      say(at, `fromWeek must be a whole number from 1 to ${weeks}, the volume's weeks: the first week it is busy`);
+    else if (!wholeFrom(toWeek, fromWeek, MOST_WEEKS))
+      say(at, `toWeek must be a whole number from fromWeek to ${MOST_WEEKS}: the last week it is busy`);
+    else if (!isNumber(perWeek) || perWeek < 0)
+      say(at, 'perWeek must be a number from 0: how many cases start in a week in those weeks');
+    else out.push({ fromWeek, toWeek, perWeek, cards: cards(b, 'cards', at), ...readSource(b, at, say) });
+  }
+  if (out.length < busy.length) return undefined;
+  const sorted = out.toSorted((a, b) => a.fromWeek - b.fromWeek);
+  const clash = sorted.find((b, i) => i > 0 && b.fromWeek <= (sorted[i - 1]?.toWeek ?? 0));
+  if (clash) {
+    say('volume', `busy periods overlap at week ${clash.fromWeek}: give each week one number`);
+    return undefined;
+  }
+  return sorted.length === 0 ? {} : { busy: sorted };
+}
 
 /** The volume of a flow.json object, left out when it has none, and what is wrong with it by `say`. */
 export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } {
@@ -80,11 +115,13 @@ export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } 
     fine = false;
   }
   if (!fine || !isNumber(perWeek) || !wholeFrom(weeks, 1)) return {};
-  const made = startedBy(perWeek, weeks);
+  const busy = readBusy(v, weeks, say, cards);
+  if (busy === undefined) return {};
+  const made = casesOf({ perWeek, weeks, ...busy });
   if (made > MOST_CASES) {
     say(
       'volume',
-      `${weeks} weeks of ${perWeek} a week make ${made} cases, and at most ${MOST_CASES} are made: lower perWeek or weeks`,
+      `${weeks} weeks of ${perWeek} a week${busy.busy ? ' with its busy weeks' : ''} make ${made} cases on average, and at most ${MOST_CASES} are made: lower perWeek or weeks`,
     );
     return {};
   }
@@ -96,6 +133,7 @@ export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } 
       many: text(many) ? many.trim() : 'cases',
       cards: cards(v, 'cards', 'volume'),
       ...readSource(v, 'volume', say),
+      ...busy,
     },
   };
 }

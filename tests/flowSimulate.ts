@@ -41,7 +41,7 @@ await c.check(
     for (const name of [...FIXTURES, 'pilots']) {
       const flow = read({ ...unlimited(fixture(name)), volume });
       const made = madeCases(flow, 3);
-      assert.equal(made.length, 100, name);
+      assert.ok(made.length > 60, `${name}: ${made.length} cases`);
       for (const shift of [0, 168 * 7]) {
         const r = simulateCases(
           flow,
@@ -170,13 +170,14 @@ await c.check('the clock stops after 10 years: what is still waiting is open, an
     { volume: { perWeek: 250, weeks: 8 } },
   );
   const r = simulate(week, 1);
-  assert.equal(r.cases.length, 2000);
+  const made = r.cases.length;
+  assert.ok(Math.abs(made - 2000) < 180, `${made} cases`);
   const [begun] = r.queues.map(q => q.begunAt);
   const closed = r.cases.filter(k => k.hours !== undefined);
   assert.ok(begun && begun.length > 500 && begun.length < 530, `${begun?.length} begun in 10 years at 1 a week`);
   assert.equal(closed.length, begun.filter(t => t + 1 <= 87600).length, 'a case closes 1 hour after it begins');
   const open = r.cases.filter(k => k.hours === undefined);
-  assert.equal(open.length, 2000 - closed.length);
+  assert.equal(open.length, made - closed.length);
   assert.ok(open.every(k => k.end === undefined));
   const last = open.at(-1);
   assert.equal(last?.waited.desk, 87600 - (last?.start ?? 0), 'a case never let go waited until the end');
@@ -239,8 +240,9 @@ await c.check('a run is quick: the pilots in a few milliseconds, and 2000 cases 
   assert.ok(each < 100, `${each} ms a run of the pilots flow`);
   const big = read({ ...fixture('pilots'), volume: { perWeek: 20, weeks: 100 } });
   const t2 = performance.now();
-  assert.equal(simulate(big, 1).cases.length, 2000);
-  assert.ok(performance.now() - t2 < 3000, `${performance.now() - t2} ms for 2000 cases`);
+  const made = simulate(big, 1).cases.length;
+  assert.ok(made > 1800, `${made} cases`);
+  assert.ok(performance.now() - t2 < 3000, `${performance.now() - t2} ms for ${made} cases`);
 });
 
 c.done();

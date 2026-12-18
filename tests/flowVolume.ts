@@ -61,16 +61,55 @@ await c.check('what is wrong with a volume is said so the builder can write it r
 await c.check('a volume of more than 2000 cases is refused with the number it makes, and 2000 is not', () => {
   refuses(
     volume({ perWeek: 100, weeks: 26 }),
-    'volume: 26 weeks of 100 a week make 2600 cases, and at most 2000 are made: lower perWeek or weeks',
+    'volume: 26 weeks of 100 a week make 2600 cases on average, and at most 2000 are made: lower perWeek or weeks',
   );
   refuses(
     volume({ perWeek: 19.5, weeks: 104 }),
-    'volume: 104 weeks of 19.5 a week make 2028 cases, and at most 2000 are made: lower perWeek or weeks',
+    'volume: 104 weeks of 19.5 a week make 2028 cases on average, and at most 2000 are made: lower perWeek or weeks',
   );
   assert.equal(read(volume({ perWeek: 20, weeks: 100 })).volume?.weeks, 100);
   refuses(
     volume({ perWeek: 20.01, weeks: 100 }),
-    'volume: 100 weeks of 20.01 a week make 2001 cases, and at most 2000 are made: lower perWeek or weeks',
+    'volume: 100 weeks of 20.01 a week make 2001 cases on average, and at most 2000 are made: lower perWeek or weeks',
+  );
+});
+
+await c.check('a volume’s busy periods read in order with their own cards, and what is wrong with them is said', () => {
+  const busy = [
+    { fromWeek: 20, toWeek: 30, perWeek: 0, source: 'request', cards: [] },
+    { fromWeek: 10, toWeek: 14, perWeek: 12, cards: ['march'] },
+  ];
+  assert.deepEqual(read(volume({ perWeek: 6, weeks: 26, busy })).volume?.busy, [
+    { fromWeek: 10, toWeek: 14, perWeek: 12, cards: ['march'] },
+    { fromWeek: 20, toWeek: 30, perWeek: 0, cards: [], source: 'request' },
+  ]);
+  assert.equal(read(volume({ perWeek: 6, busy: [] })).volume?.busy, undefined, 'an empty list is none');
+  const at = (b: unknown) => volume({ perWeek: 6, weeks: 26, busy: [b] });
+  refuses(
+    volume({ perWeek: 6, busy: { fromWeek: 1 } }),
+    'volume: busy must be a list of periods, such as [{"fromWeek": 10, "toWeek": 14, "perWeek": 6}], or left out',
+  );
+  refuses(at('march'), 'volume.busy[0]: must be an object with fromWeek, toWeek and perWeek');
+  const from =
+    "volume.busy[0]: fromWeek must be a whole number from 1 to 26, the volume's weeks: the first week it is busy";
+  for (const bad of [0, 27, 1.5, '3']) refuses(at({ fromWeek: bad, toWeek: 30, perWeek: 6 }), from);
+  const to = 'volume.busy[0]: toWeek must be a whole number from fromWeek to 104: the last week it is busy';
+  for (const bad of [9, 105, undefined]) refuses(at({ fromWeek: 10, toWeek: bad, perWeek: 6 }), to);
+  const rate = 'volume.busy[0]: perWeek must be a number from 0: how many cases start in a week in those weeks';
+  for (const bad of [-1, '6', null]) refuses(at({ fromWeek: 10, toWeek: 12, perWeek: bad }), rate);
+  refuses(
+    volume({
+      perWeek: 6,
+      busy: [
+        { fromWeek: 10, toWeek: 14, perWeek: 12 },
+        { fromWeek: 14, toWeek: 16, perWeek: 2 },
+      ],
+    }),
+    'volume: busy periods overlap at week 14: give each week one number',
+  );
+  refuses(
+    volume({ perWeek: 19, weeks: 100, busy: [{ fromWeek: 1, toWeek: 10, perWeek: 30 }] }),
+    'volume: 100 weeks of 19 a week with its busy weeks make 2010 cases on average, and at most 2000 are made: lower perWeek or weeks',
   );
 });
 
