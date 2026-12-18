@@ -2006,6 +2006,7 @@ html.native .side { top: calc(18px + var(--frame-in, 0px)); }
 .dp-ic svg { width: 19px; height: 19px; } .dp-ic:hover { background: var(--blush); color: var(--m-dv-hover-ink); } .dp-ic.on { background: var(--lit-bg); color: var(--ink); }
 /* link and Myra */
 .dp-link { display: flex; gap: 6px; margin: 2px; } .dp-link input { flex: 1; min-width: 0; }
+#dpAsk .mc-send { display: none; }   /* Myra's ask button is the ✦; a raised look shows the chat's send button in its place */
 .dp-go { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--action-paint); color: var(--action-ink); font: 700 13px/1 var(--font); cursor: pointer; }
 .dp-go:hover { background: var(--action-hover-paint); }
 .dp-linkacts { display: flex; gap: 4px; } .dp-linkacts .dp-row { justify-content: center; }
@@ -3712,6 +3713,11 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   .conn button:hover, .home-close:hover, .set-btn:hover { border-color: transparent; }
   .mc-send { background: var(--action-paint); color: var(--action-ink); }
   .mc-send:hover { background: var(--action-hover-paint); }
+  /* The ✦ under "Myra, make this…" could not be seen on the orange, so the chat's send button, its arrow, size and colours, sends
+     the doc's ask in its place, centred on the field, which is taller */
+  #dpAsk { align-items: center; }
+  #dpAsk .dp-go { display: none; }
+  #dpAsk .mc-send { display: grid; }
 
   /* The tilt popup's Reset is a raised pill like the other one-line buttons: a wash over the lifted popup is too near the hover under it */
   .tp-reset { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }

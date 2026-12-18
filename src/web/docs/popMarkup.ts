@@ -154,5 +154,5 @@ export function myraMarkup(has: boolean) {
     return `<button type="button" class="dp-row" data-how="${ask}">${l}</button>`;
   }).join('');
   return `<div class="dp-h">Myra, make this…</div>${rows}
-        <form class="dp-link" id="dpAsk"><input id="dpAskIn" placeholder="Or tell Myra what to do…" autocomplete="off"><button class="dp-go" type="submit">✦</button></form>`;
+        <form class="dp-link" id="dpAsk"><input id="dpAskIn" placeholder="Or tell Myra what to do…" autocomplete="off"><button class="dp-go" type="submit">✦</button><button class="mc-send" type="submit" aria-label="Send"><span class="ms-go" aria-hidden="true">↑</span></button></form>`;
 }
