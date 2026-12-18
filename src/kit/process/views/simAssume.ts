@@ -1,7 +1,15 @@
 import { type Assumption, assumptions, keyOf } from '../engine/assumptions.ts';
 import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
-import { handlesWords, meetsWords, mixValues, percent, volumeText } from '../engine/numberWords.ts';
+import {
+  handlesWords,
+  meetsWords,
+  mixValues,
+  peopleText,
+  peopleWords,
+  percent,
+  volumeText,
+} from '../engine/numberWords.ts';
 import { sharesAt } from '../engine/shares.ts';
 import { personName, stepName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
@@ -51,6 +59,10 @@ function guessWhy(a: Assumption): string {
       return 'No card says how many come in';
     case 'takes':
       return 'No card says how long it takes';
+    case 'work':
+      return a.whole
+        ? 'No card says how much of it is work, so someone is busy for all of it'
+        : 'No card says how much of it is work';
     case 'field':
       return 'No card says how it varies, so the example cases are used';
     case 'choice':
@@ -59,6 +71,8 @@ function guessWhy(a: Assumption): string {
       return 'No card says what they can take on';
     case 'meets':
       return 'No card says when they meet';
+    case 'people':
+      return 'No card says how many people they are';
     case 'nolimit':
       return 'No card says what they can take on, so nothing waits for them';
     default: {
@@ -89,6 +103,7 @@ function wasWords(a: Assumption | undefined): string {
     case 'volume':
       return volumeText(a.value);
     case 'takes':
+    case 'work':
       return timeText(a.value);
     case 'field':
       return 'the example cases';
@@ -98,6 +113,8 @@ function wasWords(a: Assumption | undefined): string {
       return `${a.value.cases} a ${a.value.per}`;
     case 'meets':
       return `every ${a.value.everyWeeks} weeks, up to ${a.value.upTo}`;
+    case 'people':
+      return peopleText(a.value.count);
     default: {
       const unhandled: never = a;
       return unhandled;
@@ -130,6 +147,8 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       const name = stepName(flow, a.id);
       return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
     }
+    case 'work':
+      return row(stepName(flow, a.id), a.value === 0 ? 'no work' : `${timeText(a.value)} of work`);
     case 'field': {
       const field = flow.fields.find(f => f.id === a.id);
       return row(field?.label ?? a.id, field && a.value ? mixValues(flow, field, a.value) : 'The example cases');
@@ -158,6 +177,8 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
         everyWeeks: a.value.everyWeeks,
         upTo: a.value.upTo,
       });
+    case 'people':
+      return row(personName(flow, a.id), peopleWords(a.value));
     case 'nolimit': {
       const name = personName(flow, a.id);
       return a.guess ? row(name, 'No limit', { kind: 'nolimit', person: a.id, name }) : undefined;
@@ -224,6 +245,8 @@ function guessOf(flow: Flow, a: Assumption): string {
       return `how many ${many} come in (${a.value.perWeek} a week)`;
     case 'takes':
       return `how long ${stepName(flow, a.id)} takes (${timeText(a.value)})`;
+    case 'work':
+      return `how much of ${stepName(flow, a.id)} is work (${timeText(a.value)})`;
     case 'field':
       return `how ${flow.fields.find(f => f.id === a.id)?.label ?? a.id} varies`;
     case 'choice':
@@ -232,6 +255,8 @@ function guessOf(flow: Flow, a: Assumption): string {
       return `what ${personName(flow, a.id)} can handle (${a.value.cases} a ${a.value.per})`;
     case 'meets':
       return `when ${personName(flow, a.id)} meets (every ${a.value.everyWeeks} weeks, up to ${a.value.upTo})`;
+    case 'people':
+      return `how many people ${personName(flow, a.id)} are (${a.value.count})`;
     case 'nolimit':
       return `what ${personName(flow, a.id)} can take on (no limit)`;
     default: {

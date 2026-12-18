@@ -1,7 +1,7 @@
 import type { Flow, Handles, Meets, Move, Person, Volume } from './flow.ts';
 import { isFull, settle } from './shareMoves.ts';
 import { saidFor } from './shares.ts';
-import { DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_WEEKS, startedBy } from './volume.ts';
+import { DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_WEEKS, startedBy, withLimit } from './volume.ts';
 
 // The controls of the numbers a simulation is made from (flow.ts), which tweaks.ts hands each key that is not one of its
 // own. A key written after `flow.` as
@@ -105,7 +105,11 @@ const edit = (flow: Flow, id: string, change: (p: Person) => Person): Flow => ({
   people: flow.people.map(p => (p.id === id ? change(p) : p)),
 });
 
-const HANDLES_OR_MEETS = (other: 'handles' | 'meets', own: 'handles' | 'meets') =>
+type LimitKey = 'handles' | 'meets' | 'people';
+// the limit other than `own` that a person has, which a role can't have beside it
+const otherLimit = (p: Person, own: LimitKey): LimitKey | undefined =>
+  (['handles', 'meets', 'people'] as const).find(k => k !== own && p[k] !== undefined);
+const ONE_LIMIT = (other: LimitKey, own: LimitKey) =>
   `has ${other}, and a role has ${own} or ${other}, not both: take ${other} away first`;
 
 function handles(flow: Flow, was: Flow, id: string, field: string, v: unknown): Made {
@@ -122,10 +126,11 @@ function handles(flow: Flow, was: Flow, id: string, field: string, v: unknown): 
       return 'needs a whole number above 0, how many cases the role begins at most, or null to take it away';
     if (field === 'per' && v !== 'day' && v !== 'week') return 'needs "day" or "week", or null to take it away';
     if (before?.[field] === v) return flow;
-    if (p.meets) return HANDLES_OR_MEETS('meets', 'handles');
+    const other = otherLimit(p, 'handles');
+    if (other) return ONE_LIMIT(other, 'handles');
     const next: Handles =
       field === 'cases' ? { ...ones, cases: Number(v) } : { ...ones, per: v === 'day' ? 'day' : 'week' };
-    return edit(flow, id, x => ({ ...x, handles: { ...next, source: 'control' } }));
+    return edit(flow, id, x => withLimit(x, { handles: { ...next, source: 'control' } }));
   }
   return `names nothing a control can change (people.handles.${field})`;
 }
@@ -145,9 +150,10 @@ function meets(flow: Flow, was: Flow, id: string, field: string, v: unknown): Ma
     if (field === 'upTo' && !whole(v, 1))
       return 'needs a whole number above 0, how many cases they take at a meeting, or null to take it away';
     if (before?.[field] === v) return flow;
-    if (p.handles) return HANDLES_OR_MEETS('handles', 'meets');
+    const other = otherLimit(p, 'meets');
+    if (other) return ONE_LIMIT(other, 'meets');
     const next: Meets = field === 'everyWeeks' ? { ...ones, everyWeeks: Number(v) } : { ...ones, upTo: Number(v) };
-    return edit(flow, id, x => ({ ...x, meets: { ...next, source: 'control' } }));
+    return edit(flow, id, x => withLimit(x, { meets: { ...next, source: 'control' } }));
   }
   return `names nothing a control can change (people.meets.${field})`;
 }

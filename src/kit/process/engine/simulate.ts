@@ -1,7 +1,7 @@
 import type { Flow, Hours } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases } from './madeCases.ts';
-import { type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
+import { busyFor, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 
 // A simulation: all the cases a run of the flow is made of, on one clock, with each person who has a limit taking them from a
@@ -36,8 +36,10 @@ export type CaseResult = {
 
 /** The line in front of one person with a limit: how many wait at the end of each week from week 0 to the last week cases
  *  start in (week 0 is before any), how many reached them in a week from the hour the first did to the hour the last case
- *  started, how many they can take in a week (meetings count as their share of one), how many still wait as the last case
- *  starts, and the hours each case reached them and began, in order. */
+ *  started, how many they can take in a week (meetings count as their share of one, and people the hours they have over the
+ *  work a case brought them), how many still wait as the last case starts, and the hours each case reached them and began, in
+ *  order. A role with `people` also has how many, and the hours one of them was free again after each case, in order, so
+ *  that between a case beginning and its `doneAt` one person was busy with it. */
 export type Queue = {
   person: string;
   waiting: number[];
@@ -46,6 +48,8 @@ export type Queue = {
   waitingAtLast: number;
   reachedAt: Hours[];
   begunAt: Hours[];
+  people?: number;
+  doneAt?: Hours[];
 };
 
 /** A run's result: the ends and rules the flow has, each case, and the line of each person with a limit. `events` are what
@@ -88,15 +92,26 @@ export function simulateCases(
   const heap = new Heap<Wake>((a, b) => a.at < b.at || (a.at === b.at && a.run.i < b.run.i));
   // lines up what the case has newly come to wait for, and says when it next does something
   const wake = (r: Run) => {
-    for (const q of waitingFor(r.w)) {
-      const key = `${q.step}#${q.visit}`;
-      const step = flow.steps.find(s => s.id === q.step);
-      const role = roles.find(x => x.person === step?.by);
-      if (r.seen.has(key) || !step || !role) continue;
-      r.seen.add(key);
-      const item: Item = { run: r.i, start: r.made.at, step, visit: q.visit, since: q.since };
-      r.items.push(item);
-      join(role, item);
+    for (let fresh = true; fresh; ) {
+      fresh = false;
+      for (const q of waitingFor(r.w)) {
+        const key = `${q.step}#${q.visit}`;
+        const step = flow.steps.find(s => s.id === q.step);
+        const role = roles.find(x => x.person === step?.by);
+        if (r.seen.has(key) || !step || !role) continue;
+        r.seen.add(key);
+        const work = busyFor(step, r.made.kase.takes[step.id] ?? step.takes);
+        // a step that keeps none of a role's people busy needs none of them, so it goes at once, and what that lets
+        // happen may queue another
+        if (role.limit.kind === 'people' && work === 0) {
+          letGo(r.w, q.step, q.visit, q.since);
+          fresh = true;
+          break;
+        }
+        const item: Item = { run: r.i, start: r.made.at, step, visit: q.visit, work, since: q.since };
+        r.items.push(item);
+        join(role, item);
+      }
     }
     r.stamp++;
     const at = nextAt(r.w);
@@ -176,15 +191,24 @@ function queueOf(role: Role, made: readonly Made[], weeks: number): Queue {
   const waitingAt = (at: Hours) => upTo(reachedAt, at) - upTo(begunAt, at);
   const last = Math.max(0, ...made.map(m => m.at));
   const first = reachedAt[0];
+  const { limit } = role;
+  const people =
+    limit.kind === 'people'
+      ? {
+          people: limit.free.length,
+          doneAt: role.all.flatMap(x => (x.done === undefined ? [] : [x.done])).toSorted((a, b) => a - b),
+        }
+      : {};
   return {
     person: role.person,
     // the end of week k is the Sunday midnight before hour 168k, the clock starting on a Monday
     waiting: Array.from({ length: weeks + 1 }, (_, k) => waitingAt(k * WEEK - 9)),
     // a week at least, so that a few reaching a person late don't read as a flood
     reachedPerWeek: first === undefined ? 0 : upTo(reachedAt, last) / Math.max(1, (last - first) / WEEK),
-    canTakePerWeek: role.perWeek,
+    canTakePerWeek: canTake(role),
     waitingAtLast: waitingAt(last),
     reachedAt,
     begunAt,
+    ...people,
   };
 }

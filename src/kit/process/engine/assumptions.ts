@@ -1,4 +1,4 @@
-import type { Cond, Flow, Handles, Hours, Meets, Mix, Source, Step, Volume } from './flow.ts';
+import type { Cond, Flow, Handles, Hours, Meets, Mix, People, Person, Source, Step, Volume } from './flow.ts';
 import { mainPath } from './mainPath.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
 import { isSaid } from './volume.ts';
@@ -6,24 +6,40 @@ import { isSaid } from './volume.ts';
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
 
-/** What an assumption is of, by `kind` and `id`: the flow's volume, how long the step `id` takes, a field's mix (null when it
- *  has none, so its value comes from the flow's own cases), a choice at the step `id` and how often it is made, and for the
- *  person `id` what they handle, when they meet or that they have no limit. `cards` are the board cards that said it,
- *  `source` is who said it when no card did (the person in a request, or with a control they moved), and `guess` is that
+/** What an assumption is of, by `kind` and `id`: the flow's volume, how long the step `id` takes and how much of that someone
+ *  is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
+ *  and how often it is made, and for the person `id` what they handle, when they meet, how many people they are or that they
+ *  have no limit. A step's work is listed where it has one, and where its person has people and it has none and takes some
+ *  time, when one of them is taken to be busy for all of it (`whole`), which is a guess. `cards` are the board cards that
+ *  said it, `source` is who said it when no card did (the person in a request, or with a control they moved), and `guess` is that
  *  nobody did: a number with no cards and no source, or an even share of what is left. No limit is a guess for someone who
  *  does a step on the main path that takes time (mainPath.ts), and `steps` are those steps; nobody else's is, since a person
  *  only off it, a system and a step that takes no time leave nothing waiting that a typical case would meet. */
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
   | { kind: 'takes'; id: string; value: Hours }
+  | { kind: 'work'; id: string; value: Hours; whole: boolean }
   | { kind: 'field'; id: string; value: Mix | null }
   | { kind: 'choice'; id: string; choice: string; value: number; from: ShareFrom }
   | { kind: 'handles'; id: string; value: Handles }
   | { kind: 'meets'; id: string; value: Meets }
+  | { kind: 'people'; id: string; value: People }
   | { kind: 'nolimit'; id: string; value: null; steps: string[] }
 );
 
 const sourceOf = (n: { source?: Source }): { source?: Source } => (n.source === undefined ? {} : { source: n.source });
+
+// The work of a step: its own, said or a guess, or for a person with people when it has none, all of its time, which is a
+// guess (flow.ts). None for a step with no work whose person has no people, or that takes no time, since nobody is kept busy.
+function workOf(step: Step, by: Person | undefined): Assumption | undefined {
+  if (step.work !== undefined) {
+    const said = step.workSaid ?? { cards: [] };
+    const { work: value, id } = step;
+    return { kind: 'work', id, value, whole: false, cards: said.cards, ...sourceOf(said), guess: !isSaid(said) };
+  }
+  if (!by?.people || step.takes === 0) return undefined;
+  return { kind: 'work', id: step.id, value: step.takes, whole: true, cards: [], guess: true };
+}
 
 // the steps in the order a case meets them: the first, then those it can go to from each in the order of the moves
 function metInOrder(flow: Flow): Step[] {
@@ -59,8 +75,9 @@ const fieldsRead = (c: Cond): string[] => {
 };
 
 /** The numbers a simulation of `flow` uses, each once: its volume, then step by step as a case meets them how long the
- *  step takes, the mix of each field the conditions of the step's moves read, how often each of its choices is made, and what its person handles or when
- *  they meet. A flow with no volume has no simulation, so none. */
+ *  step takes and its work, the mix of each field the conditions of the step's moves read, how often each of its choices is
+ *  made, and what its person handles, when they meet or how many people they are. A flow with no volume has no simulation,
+ *  so none. */
 export function assumptions(flow: Flow): Assumption[] {
   const { volume } = flow;
   if (volume === undefined) return [];
@@ -80,6 +97,9 @@ export function assumptions(flow: Flow): Assumption[] {
       ...sourceOf(said),
       guess: !isSaid(said),
     });
+    const by = flow.people.find(p => p.id === step.by);
+    const work = workOf(step, by);
+    if (work) out.push(work);
     for (const m of flow.moves.filter(x => x.from === step.id && x.if !== undefined))
       for (const id of m.if ? fieldsRead(m.if) : []) {
         const mix = flow.fields.find(f => f.id === id)?.mix;
@@ -105,7 +125,7 @@ export function assumptions(flow: Flow): Assumption[] {
         ...(s.from === 'control' || s.from === 'request' || s.from === 'moved' ? { source: s.from } : {}),
         guess: s.from === 'guess' || s.from === 'even',
       });
-    const person = flow.people.find(p => p.id === step.by);
+    const person = by;
     if (!person || people.has(person.id)) continue;
     people.add(person.id);
     const { handles, meets } = person;
@@ -127,6 +147,15 @@ export function assumptions(flow: Flow): Assumption[] {
         ...sourceOf(meets),
         guess: !isSaid(meets),
       });
+    else if (person.people)
+      out.push({
+        kind: 'people',
+        id: person.id,
+        value: person.people,
+        cards: person.people.cards,
+        ...sourceOf(person.people),
+        guess: !isSaid(person.people),
+      });
     else {
       const steps = person.system
         ? []
@@ -144,12 +173,15 @@ export const keyOf = (a: Assumption): string => {
       return 'volume';
     case 'takes':
       return `takes:${a.id}`;
+    case 'work':
+      return `work:${a.id}`;
     case 'field':
       return `field:${a.id}`;
     case 'choice':
       return `choice:${a.id}:${a.choice}`;
     case 'handles':
     case 'meets':
+    case 'people':
     case 'nolimit':
       return `limit:${a.id}`;
     default: {

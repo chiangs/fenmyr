@@ -1,8 +1,8 @@
-import type { Field, Handles, Hours, Meets, Mix, Said, Share, Source, Volume } from './flow.ts';
+import type { Capacity, Field, Hours, Mix, Person, Said, Share, Source, Volume } from './flow.ts';
 
 // The numbers a simulation of many cases is made from, as flow.ts says them: what parseFlow refuses of `volume`, a field's
-// `mix`, a move's `share`, a person's `handles` and `meets` and who gave a step's `takes`, each said so that the builder can
-// act on it. Each names the cards that said it, or has `"source": "request"` and none when the person gave it in the
+// `mix`, a move's `share`, a person's `handles`, `meets` and `people`, who gave a step's `takes`, and a step's `work`, each
+// said so that the builder can act on it. Each names the cards that said it, or has `"source": "request"` and none when the person gave it in the
 // request, and one with neither is a guess. A flow with none of them reads exactly as it did before, with none of their
 // keys. Pure.
 
@@ -21,6 +21,7 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.trim() !== 
 export const MOST_CASES = 2000;
 export const MOST_WEEKS = 104;
 export const MOST_EVERY = 52;
+const MOST_PEOPLE = 1000;
 export const DEFAULT_WEEKS = 26;
 // Shares that say how often are allowed to be a hundredth out from adding up to 1 (and a little more for the sums that
 // don't come out exactly), and none of them past it.
@@ -168,44 +169,80 @@ export function readShare(raw: Raw, choice: string | undefined, at: string, say:
   return { share: { of: s.of, cards: cards(s, 'cards', `${at}.share`), ...readSource(s, `${at}.share`, say) } };
 }
 
-/** A step's time, `takes`, with who gave it, `takesSaid`, left out when nobody did, and what is wrong with that by `say`. */
+// who gave a number of a step, `takesSaid` for its time or `workSaid` for its work, left out when nobody did
+function readSaid(raw: Raw, key: 'takesSaid' | 'workSaid', at: string, say: Say, cards: Cards): Said | undefined {
+  const t = raw[key];
+  if (t === undefined) return undefined;
+  if (isRecord(t)) return { cards: cards(t, 'cards', `${at}.${key}`), ...readSource(t, `${at}.${key}`, say) };
+  const what = key === 'takesSaid' ? 'time' : 'work';
+  say(at, `${key} must be an object, such as {"cards": ["n7"]}, or left out when no card or request gives the ${what}`);
+  return undefined;
+}
+
+/** A step's time, `takes`, with who gave it, `takesSaid`, and the part of it someone is busy for, `work`, with who gave that,
+ *  `workSaid`; each left out when the step has none, and what is wrong with them by `say`. */
 export function readStepTime(
   takes: Hours,
   raw: Raw,
   at: string,
   say: Say,
   cards: Cards,
-): { takes: Hours; takesSaid?: Said } {
-  const t = raw.takesSaid;
-  if (t === undefined) return { takes };
-  if (!isRecord(t)) {
+): { takes: Hours; takesSaid?: Said; work?: Hours; workSaid?: Said } {
+  const takesSaid = readSaid(raw, 'takesSaid', at, say, cards);
+  const workSaid = readSaid(raw, 'workSaid', at, say, cards);
+  const { work } = raw;
+  const time = { takes, ...(takesSaid ? { takesSaid } : {}) };
+  if (work === undefined) {
+    if (workSaid)
+      say(at, 'workSaid says who gave the work, and the step has no "work": give it one, or take workSaid off');
+    return time;
+  }
+  if (!isNumber(work) || work < 0) {
+    say(at, 'work must be a number of hours from 0: how much of the step someone is busy for (0 for a wait)');
+    return time;
+  }
+  if (work > takes) {
     say(
       at,
-      'takesSaid must be an object, such as {"cards": ["n7"]}, or left out when no card or request gives the time',
+      `work is ${work} hours and takes is ${takes}: work is the part of takes someone is busy for, so at most takes`,
     );
-    return { takes };
+    return time;
   }
-  return {
-    takes,
-    takesSaid: { cards: cards(t, 'cards', `${at}.takesSaid`), ...readSource(t, `${at}.takesSaid`, say) },
-  };
+  return { ...time, work, ...(workSaid ? { workSaid } : {}) };
 }
 
-/** What a person can take on, `handles` or `meets`, of a flow.json object, each left out when it has none, and what is wrong
- *  with either by `say`. A person has one or the other. */
-export function readCapacity(raw: Raw, at: string, say: Say, cards: Cards): { handles?: Handles; meets?: Meets } {
-  const out: { handles?: Handles; meets?: Meets } = {};
-  const { handles: h, meets: m } = raw;
+/** `p` with this limit and no other, since a role has one of `handles`, `meets` and `people`, or none. */
+export function withLimit(p: Person, limit: Capacity): Person {
+  const { handles: _handles, meets: _meets, people: _people, ...rest } = p;
+  return { ...rest, ...limit };
+}
+
+const LIMITS = ['handles', 'meets', 'people'] as const;
+
+/** What a person can take on, `handles`, `meets` or `people`, of a flow.json object, left out when it has none, and what is
+ *  wrong with it by `say`. A person has one of the three or none, and of one that gives two none is read. */
+export function readCapacity(raw: Raw, at: string, say: Say, cards: Cards): Capacity {
+  const given = LIMITS.filter(k => raw[k] !== undefined);
+  if (given.length > 1) {
+    say(
+      at,
+      `${given.join(' and ')} are ${given.length === 2 ? 'both' : 'all'} set: a role takes so many cases a day or a week (handles), meets now and then (meets) or has so many people (people), so keep one`,
+    );
+    return {};
+  }
+  const { handles: h, meets: m, people: n } = raw;
   if (isRecord(h)) {
     if (!wholeFrom(h.cases, 1))
       say(at, 'handles.cases must be a whole number above 0: how many cases the role begins at most');
     else if (h.per !== 'day' && h.per !== 'week') say(at, 'handles.per must be "day" or "week"');
     else
-      out.handles = {
-        cases: h.cases,
-        per: h.per,
-        cards: cards(h, 'cards', `${at}.handles`),
-        ...readSource(h, `${at}.handles`, say),
+      return {
+        handles: {
+          cases: h.cases,
+          per: h.per,
+          cards: cards(h, 'cards', `${at}.handles`),
+          ...readSource(h, `${at}.handles`, say),
+        },
       };
   } else if (h !== undefined)
     say(at, 'handles must be an object, such as {"cases": 3, "per": "day"}, or left out when nobody said');
@@ -215,18 +252,27 @@ export function readCapacity(raw: Raw, at: string, say: Say, cards: Cards): { ha
     else if (!wholeFrom(m.upTo, 1))
       say(at, 'meets.upTo must be a whole number above 0: how many cases they take at a meeting');
     else
-      out.meets = {
-        everyWeeks: m.everyWeeks,
-        upTo: m.upTo,
-        cards: cards(m, 'cards', `${at}.meets`),
-        ...readSource(m, `${at}.meets`, say),
+      return {
+        meets: {
+          everyWeeks: m.everyWeeks,
+          upTo: m.upTo,
+          cards: cards(m, 'cards', `${at}.meets`),
+          ...readSource(m, `${at}.meets`, say),
+        },
       };
   } else if (m !== undefined)
     say(at, 'meets must be an object, such as {"everyWeeks": 4, "upTo": 10}, or left out when nobody said');
-  if (h !== undefined && m !== undefined)
+  if (isRecord(n)) {
+    if (!wholeFrom(n.count, 1, MOST_PEOPLE))
+      say(at, `people.count must be a whole number from 1 to ${MOST_PEOPLE}: how many people the role has`);
+    else
+      return {
+        people: { count: n.count, cards: cards(n, 'cards', `${at}.people`), ...readSource(n, `${at}.people`, say) },
+      };
+  } else if (n !== undefined)
     say(
       at,
-      'handles and meets are both set: a role either takes so many cases a day or a week or meets now and then, so take one off',
+      'people must be an object, such as {"count": 2}, or left out when nobody said how many people the role has',
     );
-  return out;
+  return {};
 }

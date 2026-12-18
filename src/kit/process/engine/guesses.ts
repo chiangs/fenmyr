@@ -2,11 +2,12 @@ import { type Assumption, assumptions, keyOf } from './assumptions.ts';
 import type { Flow } from './flow.ts';
 import { withNumber } from './numberControls.ts';
 import type { SimResult } from './simulate.ts';
-import { MOST_CASES, startedBy } from './volume.ts';
+import { MOST_CASES, startedBy, withLimit } from './volume.ts';
 
 // The guesses a simulation rests on, each with the flow as it is when the guess is lower and when it is higher, to see which
-// ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, and a number of
-// cases and a step's time at half and at double. Someone with no limit is tried with one, lower only: what they could take on
+// ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, a number of cases,
+// a step's time and its work at half and at double (work no more than the step's time), and how many people a role has at
+// half, at least 1, and double. Someone with no limit is tried with one, lower only: what they could take on
 // in the busiest week the runs show (busiestWeeks), so that it asks whether a limit they would only just keep up with moves
 // the result. A way that would change nothing, or that the flow can't take, is left out. The shares at its step follow a
 // share as they do for a control (numberControls.ts), and the flow it is given is changed in the numbers and nowhere else, so
@@ -39,7 +40,7 @@ const WEEK = 168;
 /** For each person with no limit, the most times in one week that cases reached a step of theirs in `results`, counting each
  *  visit in the week its case started, at least 1. Someone no case reached has none. */
 export function busiestWeeks(flow: Flow, results: readonly SimResult[]): Map<string, number> {
-  const free = new Set(flow.people.filter(p => !p.handles && !p.meets).map(p => p.id));
+  const free = new Set(flow.people.filter(p => !p.handles && !p.meets && !p.people).map(p => p.id));
   const by = new Map(flow.steps.flatMap(s => (free.has(s.by) ? [[s.id, s.by] as const] : [])));
   const most = new Map<string, number>();
   for (const result of results) {
@@ -76,6 +77,17 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
       });
       return sides(a.value, round(a.value / 2), a.value * 2, make);
     }
+    case 'work': {
+      // work keeps nobody busy, and so moves nothing, but for someone with people
+      const step = flow.steps.find(s => s.id === a.id);
+      if (!flow.people.find(p => p.id === step?.by)?.people) return {};
+      const takes = step?.takes ?? a.value;
+      const make = (to: number): Flow => ({
+        ...flow,
+        steps: flow.steps.map(s => (s.id === a.id ? { ...s, work: to } : s)),
+      });
+      return sides(a.value, round(a.value / 2), Math.min(takes, a.value * 2), make);
+    }
     case 'choice': {
       const move = flow.moves.find(m => m.from === a.id && m.choice === a.choice);
       const make = (to: number): Flow | undefined => {
@@ -87,21 +99,27 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
     case 'handles': {
       const { cases, per } = a.value;
       const make = (to: number): Flow | undefined =>
-        to > 0 ? withPerson(flow, a.id, p => ({ ...p, handles: { ...a.value, cases: to, per } })) : undefined;
+        to > 0 ? withPerson(flow, a.id, p => withLimit(p, { handles: { ...a.value, cases: to, per } })) : undefined;
       return sides(cases, round(cases / 2), cases * 2, make);
     }
     case 'meets': {
       const { upTo } = a.value;
       const make = (to: number): Flow | undefined =>
-        withPerson(flow, a.id, p => ({ ...p, meets: { ...a.value, upTo: to } }));
+        withPerson(flow, a.id, p => withLimit(p, { meets: { ...a.value, upTo: to } }));
       return sides(upTo, Math.max(1, Math.round(upTo / 2)), upTo * 2, make);
+    }
+    case 'people': {
+      const { count } = a.value;
+      const make = (to: number): Flow =>
+        withPerson(flow, a.id, p => withLimit(p, { people: { ...a.value, count: to } }));
+      return sides(count, Math.max(1, Math.round(count / 2)), count * 2, make);
     }
     case 'nolimit': {
       const cases = busiest.get(a.id);
       if (cases === undefined) return {};
       return {
         lower: {
-          flow: withPerson(flow, a.id, p => ({ ...p, handles: { cases, per: 'week', cards: [] } })),
+          flow: withPerson(flow, a.id, p => withLimit(p, { handles: { cases, per: 'week', cards: [] } })),
           value: cases,
         },
       };

@@ -8,6 +8,7 @@ import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { readTries } from '../src/kit/process/engine/readTries.ts';
 import { applyTries, type Try, tryText } from '../src/kit/process/engine/tries.ts';
 import { triesMade } from '../src/kit/process/engine/triesMade.ts';
+import { withLimit } from '../src/kit/process/engine/volume.ts';
 import { checks } from './support/checks.ts';
 import { pilots } from './support/simPilots.ts';
 
@@ -135,7 +136,7 @@ await c.check('a build made the limit when the person has it as the try says, fo
   const written: Flow = {
     ...flow,
     people: flow.people.map(p =>
-      p.id === 'legal' ? { ...p, handles: { cases: 6, per: 'week', cards: ['legal-load'] } } : p,
+      p.id === 'legal' ? withLimit(p, { handles: { cases: 6, per: 'week', cards: ['legal-load'] } }) : p,
     ),
   };
   assert.deepEqual(triesMade(flow, tries, written), { made: tries, missed: [] });
