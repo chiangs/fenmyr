@@ -8,18 +8,17 @@ export type LeftOut = { id: string; words: string };
 export const LEFT_OUT: readonly LeftOut[] = [
   // a role with people is busy with this process's work and with nothing else, and other roles are never busy at all
   { id: 'busy', words: 'people’s other work' },
-  // the clock runs through nights and weekends, so a step's time does too
-  { id: 'hours', words: 'nights and weekends' },
+  // a step begins only on its role's days, but once begun its time runs through nights and weekends
+  { id: 'hours', words: 'working hours' },
   // a step's time and the cases coming in are the same in every run
   { id: 'varies', words: 'how times vary' },
 ];
 
-/** "This model leaves out people’s other work, nights and weekends, and how times vary", or nothing when it leaves out
- *  nothing. The last item always takes ", and", since an item can hold an "and" of its own. */
+/** "This model leaves out people’s other work, working hours and how times vary", or nothing when it leaves out nothing. */
 export function leftOutLine(items: readonly LeftOut[] = LEFT_OUT): string | undefined {
   const words = items.map(i => i.words);
   const last = words.at(-1);
   if (last === undefined) return undefined;
-  const list = words.length === 1 ? last : `${words.slice(0, -1).join(', ')}, and ${last}`;
+  const list = words.length === 1 ? last : `${words.slice(0, -1).join(', ')} and ${last}`;
   return `This model leaves out ${list}.`;
 }
