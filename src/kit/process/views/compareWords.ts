@@ -126,8 +126,8 @@ const SAYS: Record<PartName, (key: string) => Sayer | undefined> = {
   }),
 };
 
-// the keys a person never wrote about: which board cards a part came from
-const HIDDEN = new Set(['cards']);
+// the keys a person never wrote about: which board cards a part came from, and who gave a step's time
+const HIDDEN = new Set(['cards', 'takesSaid']);
 // a number a part holds: the same words say the same number, whichever cards or person said it
 const NUMBERS = new Set(['share', 'mix', 'handles', 'meets']);
 

@@ -1,7 +1,7 @@
 // How often each choice at a step is made, as a simulation draws it: the share a person said, and what sharesAt makes of the
 // choices nobody gave one to (what is left for the only one, an equal part for each of several, nothing for an optional path),
-// what parseFlow refuses of a step's shares, and the list of every number a simulation of a flow uses with whether each was
-// said or guessed. No app runs.
+// what parseFlow refuses of a step's shares, and the list of every number a simulation of a flow uses, step times among them,
+// with whether each was said or guessed. No app runs.
 import assert from 'node:assert';
 import { type Assumption, assumptions } from '../src/kit/process/engine/assumptions.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
@@ -142,9 +142,13 @@ await c.check('shares are allowed to be out by a hundredth, and a way on with no
   assert.equal(parseFlow(withFree).kind, 'ok', 'the way on with no choice takes the other 0.8');
 });
 
-// a flow with a volume, the amount read by a condition and a person for each step
+// a flow with a volume, the amount read by a condition, a person for each step and each step's time given by a card or the
+// request
 const full = (): Raw => {
   let flow: Raw = sim({ volume: { perWeek: 4, weeks: 10, cards: ['intake'] } });
+  flow = edit(flow, 'steps', 'check', { takesSaid: { cards: ['check-time'] } });
+  flow = edit(flow, 'steps', 'review', { takesSaid: { cards: ['review-time'] } });
+  flow = edit(flow, 'steps', 'sign', { takesSaid: { cards: [], source: 'request' } });
   flow = edit(flow, 'fields', 'amount', { mix: { from: 20, to: 9000, cards: ['spend'] } });
   flow = edit(flow, 'moves', 'review-done', { share: said(0.5) });
   flow = edit(flow, 'moves', 'review-refused', { share: said(0.2) });
@@ -164,12 +168,15 @@ await c.check(
     const list = assumptions(read(full()));
     assert.deepEqual(kinds(list), [
       ['volume', '', '', '', false],
+      ['takes', 'check', '', '', false],
       ['handles', 'clerk', '', '', false],
+      ['takes', 'review', '', '', false],
       ['field', 'amount', '', '', false],
       ['choice', 'review', 'Pass', 'cards', false],
       ['choice', 'review', 'Refuse', 'cards', false],
       ['choice', 'review', 'Send back', 'rest', false],
       ['handles', 'lead', '', '', false],
+      ['takes', 'sign', '', '', false],
       ['choice', 'sign', 'Sign', 'cards', false],
       ['choice', 'sign', 'Hold', 'cards', false],
       ['meets', 'boss', '', '', false],
@@ -180,14 +187,24 @@ await c.check(
       cards: ['intake'],
       guess: false,
     });
-    assert.deepEqual(list[2], {
+    assert.deepEqual(
+      list[1],
+      { kind: 'takes', id: 'check', value: 4, cards: ['check-time'], guess: false },
+      'a step time a card gave names that card',
+    );
+    assert.deepEqual(
+      list[9],
+      { kind: 'takes', id: 'sign', value: 2, cards: [], source: 'request', guess: false },
+      'and one the request gave says so',
+    );
+    assert.deepEqual(list[4], {
       kind: 'field',
       id: 'amount',
       value: { from: 20, to: 9000, cards: ['spend'] },
       cards: ['spend'],
       guess: false,
     });
-    assert.deepEqual(list[5], {
+    assert.deepEqual(list[7], {
       kind: 'choice',
       id: 'review',
       choice: 'Send back',
@@ -200,26 +217,35 @@ await c.check(
 );
 
 await c.check('with nothing said every number is a guess, and a person with no limit is listed as having none', () => {
+  // as a flow written before a step's time could say who gave it: every step time in it is a guess
   const none = sim({ volume: { perWeek: 4 } });
   const list = assumptions(read(none));
   assert.deepEqual(kinds(list), [
     ['volume', '', '', '', true],
+    ['takes', 'check', '', '', true],
     ['nolimit', 'clerk', '', '', false],
+    ['takes', 'review', '', '', true],
     ['field', 'amount', '', '', true],
     ['choice', 'review', 'Pass', 'even', true],
     ['choice', 'review', 'Refuse', 'even', true],
     ['choice', 'review', 'Send back', 'even', true],
     ['nolimit', 'lead', '', '', false],
+    ['takes', 'sign', '', '', true],
     ['choice', 'sign', 'Sign', 'even', true],
     ['choice', 'sign', 'Hold', 'even', true],
     ['nolimit', 'boss', '', '', false],
   ]);
   assert.deepEqual(
-    list[2],
+    list[1],
+    { kind: 'takes', id: 'check', value: 4, cards: [], guess: true },
+    'a step time nobody gave',
+  );
+  assert.deepEqual(
+    list[4],
     { kind: 'field', id: 'amount', value: null, cards: [], guess: true },
     'from the example cases',
   );
-  assert.deepEqual(list[1], { kind: 'nolimit', id: 'clerk', value: null, cards: [], guess: false });
+  assert.deepEqual(list[2], { kind: 'nolimit', id: 'clerk', value: null, cards: [], guess: false });
   assert.deepEqual(
     list.filter(a => a.kind === 'choice').map(a => a.kind === 'choice' && a.value),
     [1 / 3, 1 / 3, 1 / 3, 0.5, 0.5],
@@ -232,14 +258,20 @@ await c.check('with half said, the guesses are the numbers no card said and the 
   flow = edit(flow, 'moves', 'review-refused', { share: { of: 0.1 } });
   flow = edit(flow, 'people', 'clerk', { handles: { cases: 3, per: 'day', cards: ['load'] } });
   flow = edit(flow, 'people', 'lead', { handles: { cases: 8, per: 'week' } });
+  flow = edit(flow, 'steps', 'review', { takesSaid: { cards: ['review-time'] } });
+  // a step time with no cards and no source is as much a guess as one with nothing beside it
+  flow = edit(flow, 'steps', 'sign', { takesSaid: { cards: [] } });
   assert.deepEqual(kinds(assumptions(read(flow))), [
     ['volume', '', '', '', false],
+    ['takes', 'check', '', '', true],
     ['handles', 'clerk', '', '', false],
+    ['takes', 'review', '', '', false],
     ['field', 'amount', '', '', true],
     ['choice', 'review', 'Pass', 'cards', false],
     ['choice', 'review', 'Refuse', 'guess', true],
     ['choice', 'review', 'Send back', 'rest', false],
     ['handles', 'lead', '', '', true],
+    ['takes', 'sign', '', '', true],
     ['choice', 'sign', 'Sign', 'even', true],
     ['choice', 'sign', 'Hold', 'even', true],
     ['nolimit', 'boss', '', '', false],

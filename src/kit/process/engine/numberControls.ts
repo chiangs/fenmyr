@@ -6,6 +6,7 @@ import { DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_WEEKS, startedBy } from './
 // The controls of the numbers a simulation is made from (flow.ts), which tweaks.ts hands each key that is not one of its
 // own. A key written after `flow.` as
 //   volume.perWeek, volume.weeks                        how many cases start in a week, and for how many weeks
+//   steps.<id>.takes                                    the hours a step takes, 0 or more
 //   moves.<id>.share                                    how often the move's choice is made, 0 to 1
 //   people.<id>.handles.cases, people.<id>.handles.per  what a role begins at most, and in a "day" or a "week"
 //   people.<id>.meets.everyWeeks, ...meets.upTo         how often a role meets, and how many cases it takes
@@ -90,6 +91,15 @@ function share(flow: Flow, was: Flow, id: string, v: unknown): Made {
   );
 }
 
+function takes(flow: Flow, was: Flow, id: string, v: unknown): Made {
+  const step = flow.steps.find(s => s.id === id);
+  if (!step) return `names no step ${id}`;
+  if (!isNumber(v) || v < 0) return 'needs a number of hours';
+  if (was.steps.find(s => s.id === id)?.takes === v) return flow;
+  const said = { cards: step.takesSaid?.cards ?? [], source: 'control' as const };
+  return { ...flow, steps: flow.steps.map(s => (s === step ? { ...s, takes: v, takesSaid: said } : s)) };
+}
+
 const edit = (flow: Flow, id: string, change: (p: Person) => Person): Flow => ({
   ...flow,
   people: flow.people.map(p => (p.id === id ? change(p) : p)),
@@ -148,6 +158,7 @@ export function withNumber(flow: Flow, was: Flow, path: readonly string[], v: un
   const [part, a = '', b = '', c = '', ...more] = path;
   if (more.length > 0) return undefined;
   if (part === 'volume' && path.length === 2) return volume(flow, was, a, v);
+  if (part === 'steps' && path.length === 3 && b === 'takes') return takes(flow, was, a, v);
   if (part === 'moves' && path.length === 3 && b === 'share') return share(flow, was, a, v);
   if (part === 'people' && path.length === 4 && b === 'handles') return handles(flow, was, a, c, v);
   if (part === 'people' && path.length === 4 && b === 'meets') return meets(flow, was, a, c, v);

@@ -1,5 +1,5 @@
-import { show } from './cond.ts';
-import type { Field, Flow, Handles, Meets, Mix, Move, Source, Volume } from './flow.ts';
+import { hoursText, show } from './cond.ts';
+import type { Field, Flow, Handles, Meets, Mix, Move, Source, Step, Volume } from './flow.ts';
 import { isSaid } from './volume.ts';
 import { stepName } from './words.ts';
 
@@ -48,6 +48,9 @@ const mixText = (flow: Flow, field: Field, mix: Mix): string => `${field.label} 
 /** `text` as it is said: left as it is when somebody said it, and marked when nobody did. */
 const said = (n: { cards: string[]; source?: Source }, text: string): string =>
   isSaid(n) ? text : `${text} (a guess)`;
+
+/** How long a step takes, as the spec says it: "2 days", and "2 days (a guess)" when nobody gave it. */
+export const takesText = (step: Step): string => said(step.takesSaid ?? { cards: [] }, hoursText(step.takes));
 
 // the move that carries the share of each choice at each step, the first that has one, in the order the flow lists them
 const sharing = (flow: Flow): Move[] => {

@@ -161,18 +161,24 @@ try {
       shown.map(r => r.boxes),
       [
         ['6', '26'],
+        [],
         ['35'],
         ['20'],
         ['45'],
         ['3', 'day'],
+        [],
+        [],
         ['15'],
         ['85'],
         ['8', 'week'],
+        [],
         ['6', 'week'],
+        [],
         ['3', 'week'],
+        [],
         ['4', '10'],
       ],
-      'each number is in a box, as the flow has it',
+      'each number is in a box, as the flow has it, but for how long each step takes, which has none yet',
     );
     assert.strictEqual(held.rows[0]?.where, 'From a card no longer on the board');
     assert.strictEqual(await text(assumes.locator('p').last()), held.nolimit);

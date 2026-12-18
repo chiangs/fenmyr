@@ -7,6 +7,7 @@ import { personName, stepName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
 import { namesOf } from './simDone.ts';
 import { fromWords } from './simFrom.ts';
+import { timeText } from './simTime.ts';
 
 // What Simulate assumes, in words: each number the runs are made from, its value, where it came from (the card by the name the
 // board gives it when Fenmyr has said, or else that a card said it, never a made-up name) and, for a number nobody said, why
@@ -45,6 +46,8 @@ function guessWhy(a: Assumption): string {
   switch (a.kind) {
     case 'volume':
       return 'No card says how many come in';
+    case 'takes':
+      return 'No card says how long it takes';
     case 'field':
       return 'No card says how it varies, so the example cases are used';
     case 'choice':
@@ -82,6 +85,8 @@ function wasWords(a: Assumption | undefined): string {
   switch (a.kind) {
     case 'volume':
       return volumeText(a.value);
+    case 'takes':
+      return timeText(a.value);
     case 'field':
       return 'the example cases';
     case 'choice':
@@ -118,6 +123,8 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       const { one, many, perWeek, weeks } = a.value;
       return row('How many come in', volumeText(a.value), { kind: 'volume', one, many, perWeek, weeks });
     }
+    case 'takes':
+      return row(stepName(flow, a.id), `takes ${timeText(a.value)}`);
     case 'field': {
       const field = flow.fields.find(f => f.id === a.id);
       return row(field?.label ?? a.id, field && a.value ? mixValues(flow, field, a.value) : 'The example cases');
@@ -199,6 +206,8 @@ function guessOf(flow: Flow, a: Assumption): string {
   switch (a.kind) {
     case 'volume':
       return `how many ${many} come in (${a.value.perWeek} a week)`;
+    case 'takes':
+      return `how long ${stepName(flow, a.id)} takes (${timeText(a.value)})`;
     case 'field':
       return `how ${flow.fields.find(f => f.id === a.id)?.label ?? a.id} varies`;
     case 'choice':
