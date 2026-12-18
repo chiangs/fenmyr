@@ -4044,6 +4044,7 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   .rail .rl-brand .ico { width: 26px; height: 26px; }
   .rail .rl-sep { flex: none; width: calc(var(--tb-w) - 12px); height: 1px; margin: 5px 0; background: rgb(from var(--ink) r g b / .1); }
   .rail .rl-zoom { color: var(--accent-text); font: 700 11.5px/1 var(--font); font-variant-numeric: tabular-nums; }
+  .rail .rl-zoom:is(:hover, :focus-visible) { color: color-mix(in oklab, var(--accent-text) 70%, var(--ink)); }   /* as #zoom: the plain accent text is under 4.5:1 on the hover fill */
   .rail .rl-zoom[aria-expanded="true"] { background: var(--lit-bg); box-shadow: var(--inset-shadow); }   /* chosen while its menu is open */
   .rail .rl-zoom[aria-expanded="true"]::after { display: none; }
   .rail .rl-count { position: absolute; top: 1px; right: 0; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-full); background: var(--action-paint); color: var(--action-ink); font: 800 10px/1 var(--font); pointer-events: none; }
