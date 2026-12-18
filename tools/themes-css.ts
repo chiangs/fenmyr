@@ -60,6 +60,24 @@ const CHIP_SHADOW = [
 // A round handle that moves along a track (a switch's knob, a slider's thumb) keeps a chip's shade and none of its light: the
 // track it sits in is its own colour, so a light at the top left only bleeds into it, and the shade alone draws the disc.
 const KNOB_SHADOW = ['2px 2px 5px var(--lift-lo)'];
+// A surface that opens on top of other raised surfaces (a menu, Settings, a dialog, a popover) draws the shade alone, a little
+// further down than across and wider, so it throws no light over the panel or the card under it. tests/floatRules.ts holds which
+// surfaces rest on the board and may draw PANEL_SHADOW, and tests/floatPopups.ts that the popups draw this.
+const FLOAT_SHADOW = ['2px 3px 8px var(--lift-lo)', '10px 16px 36px var(--lift-lo-soft)'];
+// ...and is filled one step lighter than the panel under it (0.025 of OKLCH lightness), so it reads as above it in both modes. What
+// rests on it is a step lighter with it: its chips, rows and wells and a chosen control, so each is as far from the popup as it
+// is from a panel. The quiet hover (--blush) is not moved: it is a tint of the panel with the accent in it, so on a lighter
+// popup it stands further from the fill in a light look and, in a dark one, still well clear of it. The floating rule that
+// follows puts the lighter ones in place of the originals inside every popup, which is why each is a token of its own: a token
+// that reads another is worked out where it is declared, not where it is used.
+const lighter = (token: string) => `oklch(from var(--${token}) calc(l + .025) c h)`;
+const FLOAT = [
+  `--float-shadow: ${FLOAT_SHADOW.join(', ')}`,
+  `--float-fill: ${lighter('raised-fill')}`,
+  `--float-surface-2: ${lighter('surface-2')}`,
+  `--float-inset: ${lighter('inset')}`,
+  '--float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away))',
+];
 
 // A raised theme's surfaces are opaque, in the panel colour (--panel is the one a person chose, --surface the theme's), lit
 // from the top left: --lift-hi and --lift-lo are the light and the shade (derived.ts). style.css reads the shadows with each
@@ -110,6 +128,7 @@ const RAISED = [
   `--raised-shadow: ${PANEL_SHADOW.join(', ')}`,
   `--raised-shadow-sm: ${CHIP_SHADOW.join(', ')}`,
   `--knob-shadow: ${KNOB_SHADOW.join(', ')}`,
+  ...FLOAT,
   '--raised-fill: var(--panel, var(--surface))',
   '--inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash)',
   '--accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark))',
@@ -124,6 +143,7 @@ const NOT_RAISED = [
   '--raised-shadow: initial',
   '--raised-shadow-sm: initial',
   '--knob-shadow: initial',
+  ...FLOAT.map(l => `${l.slice(0, l.indexOf(':'))}: initial`),
   '--raised-fill: initial',
   '--inset-shadow: initial',
   '--accent-fill: initial',
@@ -274,6 +294,39 @@ const edgeBlock = () => {
     : '';
 };
 
+// What opens over a panel (every popup in style.css that reads --float-shadow) and what is inside it: the panel's own fill, the
+// rows and wells and the hover colour are each a step lighter there, as far from the popup as they are from a panel. Written here,
+// from the table, because they are the theme's own colours, which style.css never defines.
+const FLOATING = [
+  '.row-menu',
+  '.cover-menu',
+  '.cpop',
+  '.set-panel',
+  '.ob-panel',
+  '.tdlg',
+  '.coach-card',
+  '.clash-review',
+  '.capture',
+  '.docview',
+  '.dv-bubble',
+  '.dv-pop',
+  '.sb-pop',
+  '.tilt-pop',
+  '.tag-pop',
+  '.slash-menu',
+];
+const floatBlock = () => {
+  const lines = [
+    '--raised-fill: var(--float-fill)',
+    '--surface-2: var(--float-surface-2)',
+    '--inset: var(--float-inset)',
+    '--lit-bg: var(--float-fill)',
+    '--lit-hover: var(--float-lit-hover)',
+    '--lit-hover-bg: var(--float-lit-hover)',
+  ];
+  return `@container style(--surface-kind: raised) {\n${FLOATING.map(name => `  ${name}`).join(',\n')} {\n${lines.map(l => `    ${l};`).join('\n')}\n  }\n}`;
+};
+
 const themesCss = () => {
   const blocks = [
     ...THEMES.flatMap(t => [blockOf(t), rootRaised(t)]),
@@ -283,6 +336,7 @@ const themesCss = () => {
     straightBlock(),
     solidBlock(),
     glassBlock(),
+    floatBlock(),
     edgeBlock(),
   ];
   return `/* Written by tools/themes-css.ts from src/web/settings/themes.ts. Change the table, not this file. */\n${blocks.filter(Boolean).join('\n')}\n`;

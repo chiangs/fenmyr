@@ -1,7 +1,7 @@
 // The doc viewer's menus take the look's own panel colour, and their words stay readable on it (#623). In each of the six
 // looks a doc full of text is opened, its words are selected and "Myra, make this…" is opened. The menu must then paint the
-// same fill as the toolbar's flyouts (--raised), and every word and number in it must meet the look's target over
-// that fill: 4.5:1, or 7:1 in Clear and Lantern. The formatting bar and the selection bubble sit on the doc's glass, so
+// same fill as the other popups (--float-fill in a raised look, --raised in the others), and every word and number in it must
+// meet the look's target over that fill: 4.5:1, or 7:1 in Clear and Lantern. The formatting bar and the selection bubble sit on the doc's glass, so
 // tests/glassContrast.ts holds their words to the glass. Every failure is collected and reported once, with the look, the
 // element and the numbers.
 // Then the paper (#623): in each look, with the page colour on Auto, Light and Dark, the title, the body, soft text, a link,
@@ -213,7 +213,8 @@ for (const look of LOOKS) {
 
     const flyout = await page.evaluate(() => {
       const probe = document.createElement('div');
-      probe.style.backgroundColor = 'rgb(from var(--raised) r g b / 1)';
+      // a raised look fills a popup a step lighter than a panel (--float-fill); the other looks use --raised
+      probe.style.backgroundColor = 'rgb(from var(--float-fill, var(--raised)) r g b / 1)';
       document.body.append(probe);
       const colour = window.__paint(getComputedStyle(probe).backgroundColor);
       probe.remove();
@@ -244,7 +245,7 @@ for (const look of LOOKS) {
       }
       if (!same(panel.fill, flyout))
         failed.push(
-          `${look.name}: ${panel.name} paints ${show(panel.fill)}, and the toolbar's flyouts paint ${show(flyout)}`,
+          `${look.name}: ${panel.name} paints ${show(panel.fill)}, and the other popups paint ${show(flyout)}`,
         );
       table.push(
         `${look.name.padEnd(13)} ${panel.name.padEnd(24)} fill ${show(panel.fill)} flyouts ${show(flyout)} ${String(panel.inks.length).padStart(2)} words, least ${worst.toFixed(2)}:1 (${worstInk})`,

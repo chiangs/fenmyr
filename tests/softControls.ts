@@ -56,6 +56,8 @@ async function drawn(page: Page) {
       chosen = one('#setTabs button[aria-selected="true"]'),
       other = one('#setTabs button[aria-selected="false"]');
     return {
+      // Settings is a popup, which a raised look fills a step lighter than a panel, and what rests on it takes that fill
+      popup: window.__paint(css(one('#settings .set-panel')).backgroundColor),
       panel: window.__paint(
         css(document.body).getPropertyValue('--raised-fill') || css(document.body).getPropertyValue('--surface'),
       ),
@@ -242,7 +244,11 @@ for (const [name, settings, id] of [
           'one layer, below and to the right, with no light at the top left and no bevel',
         );
         assert.strictEqual(d.switchOn.handle.size, 28);
-        assert.strictEqual(hexOfPixel(d.switchOn.handle.fill), tokens.panel, "in the panel's colour");
+        assert.strictEqual(
+          hexOfPixel(d.switchOn.handle.fill),
+          hexOfPixel(d.popup),
+          'in the colour of what it rests on',
+        );
         assert.match(d.switchOn.fill.image, /^linear-gradient\(135deg/, 'the fill is the accent fill, in the track');
         assert.ok(
           Math.abs(widthOf(d.switchOn.fill.size) - 50) < 0.1,
@@ -283,7 +289,7 @@ for (const [name, settings, id] of [
       assert.strictEqual(insets(d.seg.shadow), WELL);
       assert.strictEqual(insets(d.seg.pill.shadow), 1, 'the bevel');
       assert.match(d.seg.pill.shadow, /-2px -2px 3px/);
-      assert.strictEqual(hexOfPixel(d.seg.pill.fill), tokens.panel, "in the panel's colour");
+      assert.strictEqual(hexOfPixel(d.seg.pill.fill), hexOfPixel(d.popup), 'in the colour of what it rests on');
       assert.strictEqual(hexOfPixel(d.accentText), tokens.accentText, 'the chosen label is the accent text');
       assert.deepStrictEqual(d.seg.chosen, { colour: d.accentText, weight: '700' });
       assert.strictEqual(d.seg.other.weight, '600');

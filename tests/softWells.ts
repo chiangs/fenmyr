@@ -73,6 +73,7 @@ async function drawn(page: Page) {
       tray: of('#trayList'),
       item: of('.tray-item'),
       field: of('#setName'),
+      popup: of('#settings .set-panel'),
       chat: of('#mcForm'),
       saved: of('#saved'),
       frame: of('.card.collection .collection-paper'),
@@ -128,7 +129,8 @@ for (const [name, settings, id] of [
       const [edge] = d.field.shadow.split(/\)\s*,/);
       assert.match(edge ?? '', /0px 0px 0px 1px inset/, 'the edge comes first, 1 px wide');
       assert.strictEqual(d.field.border, '0px', 'and is not a border');
-      assert.strictEqual(hex(d.field.bg), tokens.panel);
+      // Settings is a popup, which a raised look fills a step lighter than a panel, and a field in it is that colour pressed in
+      assert.strictEqual(hex(d.field.bg), hex(d.popup.bg));
     });
     await c.check(`${name}: the Saved mark is a 28 px inset pill in the soft ink, which holds 3:1 on it`, () => {
       assert.strictEqual(d.saved.height, 28);

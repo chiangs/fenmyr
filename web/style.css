@@ -248,8 +248,8 @@ body:not(.phone) .drawbar.vitre { --vitre-fill: var(--raised-fill, var(--raised)
 .m-pill.vitre { --vitre-fill: var(--raised-fill, var(--m-m-pill-bg)); position: relative; }   /* her box is not positioned, and its glass layers need a positioned host */
 .m-chat.vitre { --vitre-fill: var(--raised-fill, var(--m-m-chat-bg)); }   /* proto/layout.ts takes .vitre off her chat while it is docked on a prototype board, where it has a panel of its own */
 .top.vitre { --vitre-fill: var(--raised-fill, var(--m-top-covered-bg)); }
-.docview.vitre { --vitre-fill: var(--raised-fill, var(--dv-desk)); }   /* the doc's desk; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
-.dv-bubble.vitre { --vitre-fill: var(--raised-fill, var(--raised)); }
+.docview.vitre { --vitre-fill: var(--float-fill, var(--dv-desk)); }   /* the doc's desk; the paper and the menus stay solid, and the formatting bar is a clear pill on the desk */
+.dv-bubble.vitre { --vitre-fill: var(--float-fill, var(--raised)); }
 /* a panel colour chosen in Settings paints these surfaces with !important, which would leave them opaque: the glass takes that colour as its fill instead. The Pieces panel is not one of them: it keeps its own fill under a panel colour, as it did before the glass. Nor is the board heading, which only Follow Caelestia ever gave the panel colour, nor the doc viewer and its bubble, which never took it */
 body.tint-panels:not(.phone) .vitre:not(.piece-pick, .top, .docview, .dv-bubble),
 body.following-caelestia:not(.phone) .top.vitre { --vitre-fill: var(--panel); background: none !important; }
@@ -296,7 +296,7 @@ button.zoom { font-family: inherit; font-size: 12px; font-variant-numeric: tabul
 .m-bubble p { margin: 0; white-space: pre-wrap; }
 
 /* ---------- quick capture, marquee, focus ---------- */
-.capture { position: absolute; left: 50%; top: 22%; transform: translateX(-50%) scale(.96); width: 560px; padding: 8px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 24px 60px rgba(var(--sh), calc(.25 * var(--sh-k)))); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.2, .8, .3, 1); }
+.capture { position: absolute; left: 50%; top: 22%; transform: translateX(-50%) scale(.96); width: 560px; padding: 8px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, 0 24px 60px rgba(var(--sh), calc(.25 * var(--sh-k)))); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.2, .8, .3, 1); }
 .capture.on { opacity: 1; pointer-events: auto; transform: translateX(-50%); }
 .capture input { width: 100%; padding: 14px 16px; border: 0; font: 17px/1 var(--font); outline: none; border-radius: 19px; corner-shape: var(--corner, squircle); background: var(--blush); }
 .marquee { position: absolute; border: 1.5px solid var(--select); background: rgb(from var(--select) r g b / .08); border-radius: 6px; display: none; pointer-events: none; z-index: 9; }
@@ -369,7 +369,7 @@ html.mac .win-drag { display: block; position: fixed; left: 76px; top: 0; width:
 .pal:hover small { color: var(--ink-soft); }   /* the hex stays when the row is pointed at: nothing takes its place, and it must read on the row's fill */
 .palette-empty { padding: 4px 8px 6px; font-size: 12px; line-height: 1.45; color: var(--ink-soft); }
 /* the color editor: a wheel of hues fading to white in the middle, a brightness slider, the hex and the name */
-.cpop { position: absolute; z-index: 40; width: 252px; padding: 16px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); display: none; }
+.cpop { position: absolute; z-index: 40; width: 252px; padding: 16px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); display: none; }
 .cpop.on { display: block; animation: pop .3s cubic-bezier(.2, .9, .3, 1.3) both; }
 .wheel { position: relative; width: 220px; height: 220px; margin: 0 auto; border-radius: 50%; cursor: crosshair; touch-action: none; }
 .wheel canvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
@@ -532,7 +532,7 @@ body.dark .home-back:hover { background: var(--pn-light-ink); color: var(--pn-da
 .tile.project .tile-art .chips { position: absolute; left: 12px; bottom: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 5px; }
 .tile .cover-btn { position: absolute; top: 18px; right: 18px; z-index: 3; display: none; padding: 7px 11px; border: 0; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--m-tile-cover-btn-bg); box-shadow: var(--m-tile-cover-btn-shadow); font: 600 11.5px/1 var(--font); color: var(--ink); cursor: pointer; }
 .tile:hover .cover-btn { display: block; }
-.cover-menu { position: absolute; top: 50px; right: 18px; z-index: 4; display: flex; flex-direction: column; padding: 5px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 12px 30px rgba(var(--sh), calc(.22 * var(--sh-k)))); }
+.cover-menu { position: absolute; top: 50px; right: 18px; z-index: 4; display: flex; flex-direction: column; padding: 5px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, 0 12px 30px rgba(var(--sh), calc(.22 * var(--sh-k)))); }
 .cover-menu button { padding: 9px 12px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: none; text-align: left; font: 600 12px/1 var(--font); color: var(--ink); cursor: pointer; white-space: nowrap; }
 .cover-menu button:hover { background: var(--blush); }
 /* Unsorted hugs its ideas: small when empty, grows as ideas come in, scrolls once it reaches the bottom */
@@ -693,7 +693,7 @@ body.dark .kb-n { background: color-mix(in srgb, var(--chead) 40%, var(--kb-bg))
 .ghost.shape { background: rgb(from color-mix(in oklab, var(--on-accent) 12%, var(--snow)) r g b / .8); }
 .ghost.doc span, .ghost.link span { top: 50%; transform: translateY(-50%); }
 /* the doc viewer: half the window beside the board, or the full page */
-.docview { position: absolute; top: 0; right: 0; bottom: 0; width: 50%; z-index: 22; display: flex; flex-direction: column; background: var(--dv-desk); box-shadow: var(--raised-shadow, -18px 0 50px rgba(var(--sh), calc(.14 * var(--sh-k)))); transform: translateX(104%); transition: transform .35s cubic-bezier(.2, .8, .3, 1), width .35s cubic-bezier(.2, .8, .3, 1); }
+.docview { position: absolute; top: 0; right: 0; bottom: 0; width: 50%; z-index: 22; display: flex; flex-direction: column; background: var(--dv-desk); box-shadow: var(--float-shadow, -18px 0 50px rgba(var(--sh), calc(.14 * var(--sh-k)))); transform: translateX(104%); transition: transform .35s cubic-bezier(.2, .8, .3, 1), width .35s cubic-bezier(.2, .8, .3, 1); }
 .docview.on { transform: none; }
 .docview.wide { width: 100%; }
 .dv-bar { display: flex; align-items: center; gap: 8px; padding: 14px 16px; }
@@ -726,7 +726,7 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 .docview.drop .dv-page { box-shadow: inset 0 0 0 3px var(--select); background: var(--snow); }
 
 /* right-click menu in the left box */
-.row-menu { position: fixed; z-index: 100; min-width: 150px; max-width: 240px; padding: 5px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 14px 36px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); display: flex; flex-direction: column; }
+.row-menu { position: fixed; z-index: 100; min-width: 150px; max-width: 240px; padding: 5px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, 0 14px 36px rgba(var(--sh), calc(.24 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); display: flex; flex-direction: column; }
 .row-menu button { padding: 9px 12px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: none; text-align: left; font: 600 12.5px/1 var(--font); color: var(--ink); cursor: pointer; }
 .row-menu button:hover { background: var(--blush); }
 .row-menu button:disabled { opacity: .45; cursor: default; }
@@ -841,7 +841,7 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 .settings.on { opacity: 1; pointer-events: auto; }
 /* a closed overlay takes no focus, so Tab never lands on something that isn't shown */
 :is(.home, .docview, .wheel-stamps, .stamp-pick, .tplpick, .shapepick, .capture, .onboard, .settings):not(.on) { interactivity: inert; }
-.set-panel { width: min(580px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 30px 80px rgba(var(--sh), calc(.3 * var(--sh-k)))); transform: translateY(10px) scale(.98); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
+.set-panel { width: min(580px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, 0 30px 80px rgba(var(--sh), calc(.3 * var(--sh-k)))); transform: translateY(10px) scale(.98); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
 .settings.on .set-panel { transform: none; }
 .set-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px 6px 32px; }
 .set-head h2 { margin: 0; font: 800 24px/1 var(--font); letter-spacing: -.03em; }
@@ -853,7 +853,7 @@ body:has(.stage.at-home) .tools, .stage.at-home .selbar, body:has(.stage.at-home
 /* sticky, with an opaque band around the pill, so rows scrolling under it don't show at its corners or between it and the rows.
    A window too narrow for the tabs scrolls this band, not the strip. The band reaches 8 px past the strip on each side, so the
    pill's overshoot at the first and last tab lands in that room instead of making anything scrollable for a few frames. */
-.set-tabs-band { position: sticky; top: 0; z-index: 3; padding: 0 8px 10px; margin-inline: -8px; overflow-x: auto; background: var(--raised-fill, var(--raised)); }
+.set-tabs-band { position: sticky; top: 0; z-index: 3; padding: 0 8px 10px; margin-inline: -8px; overflow-x: auto; background: var(--float-fill, var(--raised)); }
 .set-tabs { min-width: max-content; }
 .seg.set-tabs button { flex: 1 1 auto; }
 .set-body section.tab-off { display: none !important; }
@@ -1387,7 +1387,7 @@ body.dark .card.box { background: none !important; }
 /* ---------- setup with Myra ---------- */
 .onboard { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: var(--m-onboard-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; pointer-events: none; transition: opacity .25s; }
 .onboard.on { opacity: 1; pointer-events: auto; }
-.ob-panel { position: relative; width: min(520px, calc(100vw - 40px)); max-height: calc(100vh - 60px); overflow: auto; padding: 34px 34px 22px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 30px 80px rgba(var(--sh), calc(.28 * var(--sh-k)))); transform: translateY(12px) scale(.98); transition: transform .35s cubic-bezier(.2, .9, .3, 1.2); }
+.ob-panel { position: relative; width: min(520px, calc(100vw - 40px)); max-height: calc(100vh - 60px); overflow: auto; padding: 34px 34px 22px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, 0 30px 80px rgba(var(--sh), calc(.28 * var(--sh-k)))); transform: translateY(12px) scale(.98); transition: transform .35s cubic-bezier(.2, .9, .3, 1.2); }
 .onboard.on .ob-panel { transform: none; }
 .ob-step { display: none; animation: ob-in .35s cubic-bezier(.2, .9, .3, 1.1) both; }
 .ob-step.on { display: block; }
@@ -1457,7 +1457,7 @@ body.dark .ob-dots i { background: var(--ob-line); }
 @keyframes coach-pulse { 50% { box-shadow: 0 0 0 6px rgb(from var(--accent-tint) r g b / .6), 0 0 0 9999px rgb(from var(--on-pastel) r g b / .16); } }
 /* away: the ring holds still, as the stamps do */
 body.away .coach-ring { animation-iteration-count: 0; animation-fill-mode: forwards; }
-.coach-card { position: fixed; width: 320px; padding: 16px 18px 14px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised-fill, var(--raised)); box-shadow: var(--raised-shadow, 0 20px 50px rgba(var(--sh), calc(.28 * var(--sh-k)))); pointer-events: auto; transition: left .4s cubic-bezier(.2, .9, .3, 1.1), top .4s cubic-bezier(.2, .9, .3, 1.1); }
+.coach-card { position: fixed; width: 320px; padding: 16px 18px 14px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, 0 20px 50px rgba(var(--sh), calc(.28 * var(--sh-k)))); pointer-events: auto; transition: left .4s cubic-bezier(.2, .9, .3, 1.1), top .4s cubic-bezier(.2, .9, .3, 1.1); }
 .coach-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .coach-top canvas { width: 30px; height: 27px; image-rendering: pixelated; margin-top: -4px; }
 .coach-top b { font: 800 14px/1 var(--font); color: var(--ink); }
@@ -1611,6 +1611,7 @@ html, body { background: var(--board, var(--html-bg)); }
 body.dark, body.dark .stage { background: var(--board, var(--body-bg)); }
 body.tint-panels .box, body.tint-panels .tools, body.tint-panels .tray, body.tint-panels .selbar, body.tint-panels .find-bar, body.tint-panels .drawbar, body.tint-panels .capture,
 body.tint-panels .shapepick, body.tint-panels .tplpick, body.tint-panels .wheel-stamps, body.tint-panels .stamp-pick, body.tint-panels .row-menu, body.tint-panels .m-pill, body.tint-panels .m-chat { background: var(--panel) !important; }
+body.tint-panels :is(.capture, .row-menu) { background: var(--float-fill, var(--panel)) !important; }   /* in a raised look a popup is a step lighter than the panel colour, which the rule above would give it */
 body.tint-panels.panel-dark .box, body.tint-panels.panel-dark .tools, body.tint-panels.panel-dark .tray, body.tint-panels.panel-dark .find-bar, body.tint-panels.panel-dark .m-pill { color: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); }
 /* a dark board in light mode (or a light one in dark mode): the words that sit right on the board follow it */
 body.board-dark #boardName, body.board-dark .card.bigTitle .text, body.board-dark .crumbs, body.board-dark .saved { color: color-mix(in oklab, var(--ink-faint) 12%, var(--snow)); }
@@ -1972,11 +1973,11 @@ html.native .side { top: 18px; }
 .dt-myra:hover, .dt-myra.open { background: var(--pink-deep); color: var(--on-accent); }
 
 /* the floating bar over selected words */
-.dv-bubble { position: fixed; z-index: 60; display: none; align-items: center; gap: 2px; padding: 4px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised); color: var(--m-dv-panel-ink); box-shadow: var(--raised-shadow, var(--m-dv-bubble-shadow)); }
+.dv-bubble { position: fixed; z-index: 60; display: none; align-items: center; gap: 2px; padding: 4px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised); color: var(--m-dv-panel-ink); box-shadow: var(--float-shadow, var(--m-dv-bubble-shadow)); }
 .dv-bubble .dt-myra { margin-left: 4px; height: 30px; }
 
 /* the dropdowns */
-.dv-pop { position: absolute; z-index: 35; display: grid; gap: 2px; padding: 8px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised); box-shadow: var(--m-dv-pop-shadow); font: 500 13.5px/1.2 var(--font); color: var(--m-dv-panel-ink); }
+.dv-pop { position: absolute; z-index: 35; display: grid; gap: 2px; padding: 8px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, var(--m-dv-pop-shadow)); font: 500 13.5px/1.2 var(--font); color: var(--m-dv-panel-ink); }
 .dv-pop[hidden] { display: none; }
 .pop-style { width: 230px; } .pop-font { width: 270px; } .pop-color, .pop-hl { width: 228px; } .pop-link { width: 320px; } .pop-more { width: 250px; } .pop-myra { width: 270px; } .pop-align { width: auto; }
 .dp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
@@ -2115,7 +2116,7 @@ html.native .upbar.low { top: 80px; }
 
 /* what the other computer changed on this board too: a bar under the board's name, and the review that opens under it */
 .upbar.clashbar { top: 68px; animation: none; }
-.clash-review { position: absolute; z-index: 12; top: 118px; left: 50%; translate: -50% 0; width: min(460px, calc(100% - 32px)); padding: 14px 16px 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--raised-fill, var(--raised)); color: var(--ink); box-shadow: var(--raised-shadow, 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); font: 500 13px/1.4 var(--font); }
+.clash-review { position: absolute; z-index: 12; top: 118px; left: 50%; translate: -50% 0; width: min(460px, calc(100% - 32px)); padding: 14px 16px 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--raised)); color: var(--ink); box-shadow: var(--float-shadow, 0 18px 50px rgba(var(--sh), calc(.26 * var(--sh-k))), 0 0 0 1px rgba(var(--sh), calc(.06 * var(--sh-k)))); font: 500 13px/1.4 var(--font); }
 .clash-review[hidden] { display: none; }
 .cr-top { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
 .cr-count { margin-right: auto; }
@@ -2407,7 +2408,7 @@ body.exporting .card .rot-h { display: none !important; }
 .sb-tilt svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .sb-tilt:hover { background: var(--blush); }
 /* the tilt popover: type an angle, or tap a quick pick */
-.tilt-pop { position: fixed; z-index: 9998; width: 262px; padding: 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--m-tilt-pop-bg); box-shadow: var(--m-tilt-pop-shadow);
+.tilt-pop { position: fixed; z-index: 9998; width: 262px; padding: 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--m-tilt-pop-bg)); box-shadow: var(--float-shadow, var(--m-tilt-pop-shadow));
   opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .15s, transform .2s cubic-bezier(.3, 1.4, .5, 1); }
 .tilt-pop.on { opacity: 1; visibility: visible; transform: none; }
 .tp-in { display: flex; align-items: center; gap: 8px; padding: 4px 6px 10px; font: 700 13px/1 var(--font); color: var(--ink); }
@@ -2461,8 +2462,8 @@ body.exporting .card .rot-h { display: none !important; }
 .sb-caret { width: 10px; height: 10px; fill: none; stroke: var(--ink-soft); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sb-cur { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(from var(--shade) r g b / .12); }
 .sb-popw.open > .sb-poptrig { background: var(--lit-bg); }
-.sb-pop { position: absolute; left: 50%; bottom: calc(100% + 14px); translate: -50% 0; z-index: 30; display: none; padding: 8px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--m-sb-pop-bg);
-  box-shadow: var(--m-sb-pop-shadow); white-space: nowrap; }
+.sb-pop { position: absolute; left: 50%; bottom: calc(100% + 14px); translate: -50% 0; z-index: 30; display: none; padding: 8px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--m-sb-pop-bg));
+  box-shadow: var(--float-shadow, var(--m-sb-pop-shadow)); white-space: nowrap; }
 .sb-popw.open > .sb-pop { display: flex; animation: sbPop .18s cubic-bezier(.3, 1.4, .5, 1); }
 .sb-popw.down > .sb-pop { bottom: auto; top: calc(100% + 14px); }   /* no room above: it drops below the bar */
 @keyframes sbPop { from { opacity: 0; transform: translateY(6px) scale(.97); } }
@@ -2935,7 +2936,7 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 
 /* the template form */
 .tdlg-wrap { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgb(from var(--tdlg-bg) r g b / .28); }
-.tdlg { width: min(420px, calc(100vw - 32px)); padding: 22px; border-radius: 26px; corner-shape: var(--corner, squircle); background: var(--m-popup-bg); box-shadow: 0 18px 50px rgb(from var(--tdlg-bg) r g b / .28); display: grid; gap: 14px; color: var(--ink); }
+.tdlg { width: min(420px, calc(100vw - 32px)); padding: 22px; border-radius: 26px; corner-shape: var(--corner, squircle); background: var(--float-fill, var(--m-popup-bg)); box-shadow: var(--float-shadow, 0 18px 50px rgb(from var(--tdlg-bg) r g b / .28)); display: grid; gap: 14px; color: var(--ink); }
 .tdlg h3 { margin: 0; font: 700 16px/1.2 var(--font); }
 .tdlg label { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .tdlg input:where(:not(.tgl)) { padding: 10px 12px; border-radius: 12px; corner-shape: var(--corner, squircle); border: 1.5px solid rgb(from var(--accent-deep) r g b / .25); background: transparent; font: 500 14px/1.2 var(--font); color: var(--ink); outline: none; }   /* :where keeps the weight of .tdlg input, so .gs-form and .vr-f inputs after it still win */
@@ -3165,7 +3166,7 @@ button.mcs-chip.guide:is(:hover, :focus-visible) { background: var(--blush); }
 /* tags on notes: small #chips under the words, and their suggestions */
 .card.note .ntags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .card.note .ntags i { font: 600 calc(10.5px * var(--fs, 1))/1 var(--font); font-style: normal; padding: 3px 7px; border-radius: 8px; corner-shape: var(--corner, squircle); background: rgb(from var(--card-ink) r g b / .1); color: var(--card-ink); }
-.tag-pop { position: fixed; z-index: 10050; display: none; min-width: 150px; max-width: 260px; padding: 5px; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--m-tag-pop-bg); box-shadow: 0 12px 30px rgb(from var(--tdlg-bg) r g b / .22), 0 0 0 1px rgb(from var(--shade) r g b / .05); }
+.tag-pop { position: fixed; z-index: 10050; display: none; min-width: 150px; max-width: 260px; padding: 5px; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--float-fill, var(--m-tag-pop-bg)); box-shadow: var(--float-shadow, 0 12px 30px rgb(from var(--tdlg-bg) r g b / .22), 0 0 0 1px rgb(from var(--shade) r g b / .05)); }
 .tag-pop.on { display: grid; gap: 1px; }
 .tag-pop button { text-align: left; padding: 7px 10px; border: 0; border-radius: 9px; background: none; font: 500 13px/1.2 var(--font); color: var(--ink); cursor: pointer; }
 .tag-pop button:hover { background: var(--blush); }
@@ -3199,7 +3200,7 @@ body.tint-panels .place-hint { color: var(--panel); }
 body.dz-dragging, body.dz-dragging * { cursor: grabbing !important; }
 
 /* slash commands: the little list above Myra's box */
-.slash-menu { position: fixed; z-index: 9100; display: flex; flex-direction: column; padding: 6px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--m-popup-bg); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 16px 40px rgb(from color-mix(in oklab, var(--accent-text) 8%, var(--on-pastel)) r g b / .2), 0 0 0 1px rgb(from var(--shade) r g b / .05); }
+.slash-menu { position: fixed; z-index: 9100; display: flex; flex-direction: column; padding: 6px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--m-popup-bg)); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; box-shadow: var(--float-shadow, 0 16px 40px rgb(from color-mix(in oklab, var(--accent-text) 8%, var(--on-pastel)) r g b / .2), 0 0 0 1px rgb(from var(--shade) r g b / .05)); }
 .slash-menu[hidden] { display: none; }
 .slash-menu .slash-group { padding: 8px 10px 3px; font: 600 11px/1.2 var(--font); color: var(--ink-soft); }
 .slash-menu .slash-group:first-child { padding-top: 3px; }
@@ -3531,7 +3532,7 @@ body.proto #mcInput { height: var(--input-h, 140px); max-height: none; field-siz
 .sp-list .set-btn small { font-weight: 500; color: var(--ink-soft); }
 /* the New project dialog: a name, a search, and one list of ways to start the project's first board */
 /* --surface, not .tdlg's --snow, which is a note colour and stays light in dark mode */
-.tdlg.np { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); grid-template-rows: auto auto auto minmax(0, 1fr) auto; background: var(--panel, var(--surface)); }
+.tdlg.np { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); grid-template-rows: auto auto auto minmax(0, 1fr) auto; background: var(--float-fill, var(--panel, var(--surface))); }
 .np-list { display: grid; gap: 2px; align-content: start; min-height: 0; height: min(340px, 42vh); margin: 0 -8px; padding: 0 8px; overflow: hidden auto; }
 .np-list [hidden] { display: none; }
 .np-row { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border: 0; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: none; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
@@ -3708,6 +3709,10 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   .conn button:hover, .home-close:hover, .set-btn:hover { border-color: transparent; }
   .mc-send { background: var(--action-paint); color: var(--action-ink); }
   .mc-send:hover { background: var(--action-hover-paint); }
+
+  /* The tilt popup's Reset is a raised pill like the other one-line buttons: a wash over the lifted popup is too near the hover under it */
+  .tp-reset { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  .tp-reset.on { box-shadow: none; }
 
   /* Icon buttons in a panel's header are raised circles */
   .mini { width: 30px; height: 30px; border-radius: var(--r-full); corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }

@@ -116,6 +116,11 @@ body {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
+  --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
+  --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
+  --float-inset: oklch(from var(--inset) calc(l + .025) c h);
+  --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -193,6 +198,11 @@ body.dark {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
+  --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
+  --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
+  --float-inset: oklch(from var(--inset) calc(l + .025) c h);
+  --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -317,6 +327,11 @@ body.theme-fog {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
+  --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
+  --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
+  --float-inset: oklch(from var(--inset) calc(l + .025) c h);
+  --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -441,6 +456,11 @@ body.dark.theme-fog {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
+  --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
+  --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
+  --float-inset: oklch(from var(--inset) calc(l + .025) c h);
+  --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -565,6 +585,11 @@ body.theme-midsummer {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
+  --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
+  --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
+  --float-inset: oklch(from var(--inset) calc(l + .025) c h);
+  --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -689,6 +714,11 @@ body.theme-clear {
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
+  --float-shadow: initial;
+  --float-fill: initial;
+  --float-surface-2: initial;
+  --float-inset: initial;
+  --float-lit-hover: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -814,6 +844,11 @@ body.dark.theme-polar-night {
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
+  --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
+  --float-fill: oklch(from var(--raised-fill) calc(l + .025) c h);
+  --float-surface-2: oklch(from var(--surface-2) calc(l + .025) c h);
+  --float-inset: oklch(from var(--inset) calc(l + .025) c h);
+  --float-lit-hover: color-mix(in oklab, var(--float-fill) 60%, var(--lit-away));
   --raised-fill: var(--panel, var(--surface));
   --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
   --accent-fill: linear-gradient(135deg, var(--pink-deep), var(--accent-mark));
@@ -938,6 +973,11 @@ body.dark.theme-lantern {
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
+  --float-shadow: initial;
+  --float-fill: initial;
+  --float-surface-2: initial;
+  --float-inset: initial;
+  --float-lit-hover: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1616,6 +1656,11 @@ body:not(.dark):not(.theme-fog):not(.theme-midsummer):not(.theme-clear).glass-pa
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
+  --float-shadow: initial;
+  --float-fill: initial;
+  --float-surface-2: initial;
+  --float-inset: initial;
+  --float-lit-hover: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1652,6 +1697,11 @@ body.dark:not(.theme-fog):not(.theme-polar-night):not(.theme-lantern).glass-pane
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
+  --float-shadow: initial;
+  --float-fill: initial;
+  --float-surface-2: initial;
+  --float-inset: initial;
+  --float-lit-hover: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1688,6 +1738,11 @@ body.theme-fog.glass-panels {
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
+  --float-shadow: initial;
+  --float-fill: initial;
+  --float-surface-2: initial;
+  --float-inset: initial;
+  --float-lit-hover: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1724,6 +1779,11 @@ body.dark.theme-fog.glass-panels {
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
+  --float-shadow: initial;
+  --float-fill: initial;
+  --float-surface-2: initial;
+  --float-inset: initial;
+  --float-lit-hover: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1760,6 +1820,11 @@ body.theme-midsummer.glass-panels {
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
+  --float-shadow: initial;
+  --float-fill: initial;
+  --float-surface-2: initial;
+  --float-inset: initial;
+  --float-lit-hover: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1799,6 +1864,11 @@ body.dark.theme-polar-night.glass-panels {
   --raised-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
+  --float-shadow: initial;
+  --float-fill: initial;
+  --float-surface-2: initial;
+  --float-inset: initial;
+  --float-lit-hover: initial;
   --raised-fill: initial;
   --inset-shadow: initial;
   --accent-fill: initial;
@@ -1816,6 +1886,31 @@ body.dark.theme-polar-night.glass-panels {
 }
 body.dark.theme-lantern.glass-panels {
   --surface-kind: glass;
+}
+@container style(--surface-kind: raised) {
+  .row-menu,
+  .cover-menu,
+  .cpop,
+  .set-panel,
+  .ob-panel,
+  .tdlg,
+  .coach-card,
+  .clash-review,
+  .capture,
+  .docview,
+  .dv-bubble,
+  .dv-pop,
+  .sb-pop,
+  .tilt-pop,
+  .tag-pop,
+  .slash-menu {
+    --raised-fill: var(--float-fill);
+    --surface-2: var(--float-surface-2);
+    --inset: var(--float-inset);
+    --lit-bg: var(--float-fill);
+    --lit-hover: var(--float-lit-hover);
+    --lit-hover-bg: var(--float-lit-hover);
+  }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
 body:not(.dark):not(.theme-clear):not(.glass-panels):not(.phone) .vitre::after,

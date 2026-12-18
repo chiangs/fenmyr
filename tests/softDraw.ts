@@ -213,7 +213,8 @@ for (const look of LOOKS) {
           }));
         return {
           rings,
-          panel: window.__paint(body.getPropertyValue('--raised-fill')),
+          // read where the colour sits: in Settings, a popup, the panel's colour is a step lighter
+          panel: window.__paint(getComputedStyle(el).getPropertyValue('--raised-fill')),
           mark: window.__paint(body.getPropertyValue('--accent-mark')),
         };
       });
