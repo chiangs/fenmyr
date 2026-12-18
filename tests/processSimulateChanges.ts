@@ -127,7 +127,7 @@ try {
       assert.strictEqual(await text(headline.first()), three.headline.text);
       assert.strictEqual(
         three.headline.text,
-        '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it.',
+        '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. It is the fastest of 3 changes tried. It saves 5 to 7.6 weeks in 8 in 10 runs.',
       );
       const edged = await cols.evaluateAll(all =>
         all.filter(li => li.className.includes('border-blue-600')).map(li => li.querySelector('h3')?.textContent),
@@ -255,7 +255,10 @@ try {
       'the two are not the same ideas',
     );
     await settled();
-    assert.match(await text(headline.first()), /^Slower now than in “Before the build”\. A typical idea takes /);
+    assert.match(
+      await text(headline.first()),
+      /^Slower now than in “Before the build”\. The process as it is now adds [\d.]+ to [\d.]+ weeks in 8 in 10 runs\. A typical idea takes /,
+    );
     await compareWith(label, null);
     await w.expectPage(need(doneAll(pilots)), 'compared with nothing');
   });

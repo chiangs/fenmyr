@@ -157,7 +157,8 @@ export function changesPage(w: Awaited<ReturnType<typeof simWorld>>) {
       const parts = [
         v.said,
         v.was,
-        fig.times?.typical,
+        fig.times?.range,
+        fig.times?.middle,
         fig.times && `Slowest tenth take over ${fig.times.slow}`,
         fig.target && `${fig.target.label} ${fig.target.value}`,
         fig.reach,
@@ -210,6 +211,14 @@ export function changesPage(w: Awaited<ReturnType<typeof simWorld>>) {
       [],
       `${why}: no column lies over another`,
     );
+    // the range a typical case's time falls in is the big figure of a column, and one line of it even in the narrowest
+    const wrapped = await cols.evaluateAll(all =>
+      all.flatMap(li => {
+        const big = li.querySelector('.text-\\[22px\\]');
+        return big && big.getBoundingClientRect().height > 30 ? [li.querySelector('h3')?.textContent] : [];
+      }),
+    );
+    assert.deepStrictEqual(wrapped, [], `${why}: each column's range is on one line`);
     const { results, rail, under } = await placesNow();
     assert.ok(results && rail && under, `${why}: the results and both panels are on the page`);
     if (wide) {

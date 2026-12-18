@@ -4,11 +4,11 @@ import type { ColumnFigures } from './simColumnFigures.ts';
 import type { Line } from './simLines.ts';
 import type { Sure } from './simPaired.ts';
 
-// One column of the side by side: what it is and what it does to the queue, how long a typical case takes and how sure that is
-// against the process as it is now, the share that meet the target, the slowest tenth, how many reach the end and how many
-// were cut off, the waiting lines on the scale every column shares, and, for a change on its own, a button that puts that one
-// on the board. Every column has the same seven parts in the same rows of its list, so the figures line up across a row of
-// columns however many words each has.
+// One column of the side by side: what it is and what it does to the queue, how long a typical case takes (the range 8 in 10
+// runs fall in, then the middle run's) and how sure that is against the process as it is now, the share that meet the target,
+// the slowest tenth, how many reach the end and how many were cut off, the waiting lines on the scale every column shares,
+// and, for a change on its own, a button that puts that one on the board. Every column has the same seven parts in the same
+// rows of its list, so the figures line up across a row of columns however many words each has.
 export type ColumnProps = {
   name: string;
   said: string;
@@ -62,10 +62,12 @@ export function SimColumn(c: ColumnProps) {
       </div>
       <div className="grid content-start gap-0.5">
         {figures?.times ? (
-          <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[26px] font-bold leading-8">{figures.times.typical}</span>
-            <span className={`text-[13px] ${muted}`}>typically</span>
-          </p>
+          <>
+            <span className={`text-xs ${muted}`}>Typically</span>
+            {/* the size of the figures with nothing tried, so a range in weeks stays on one line in a column 220 px wide */}
+            <span className="text-[22px] font-bold leading-7">{figures.times.range}</span>
+            {figures.times.middle && <span className={`text-xs ${muted}`}>{figures.times.middle}</span>}
+          </>
         ) : (
           <p className={`m-0 text-[13px] ${muted}`}>{c.nothing}</p>
         )}

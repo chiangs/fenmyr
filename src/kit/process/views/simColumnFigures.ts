@@ -1,14 +1,16 @@
 import type { Done } from './simDone.ts';
-import { reachLine, timesFor } from './simFigures.ts';
-import { percentText, timeText, unitFor } from './simTime.ts';
+import { middleOf, reachLine, timesFor } from './simFigures.ts';
+import { percentText, rangeText, timeText, unitFor } from './simTime.ts';
 
-// What a column says of its runs, for the end the figures are for: how long a typical case takes, how long the slowest tenth
-// take, the share that meet the target, and how many reach that end, with how many more or fewer than the process as it is now
-// (a change that sends fewer cases away lets more get through, which the times alone would hide). Pure, so Node can read it.
+// What a column says of its runs, for the end the figures are for: how long a typical case takes, the range 8 in 10 runs fall
+// in first, as the cards with nothing tried say it, and the middle run's under it; how long the slowest tenth take, the share
+// that meet the target, and how many reach that end, with how many more or fewer than the process as it is now (a change that
+// sends fewer cases away lets more get through, which the times alone would hide). Pure, so Node can read it.
 
 export type ColumnFigures = {
-  // the time in the unit it reads best in, for a typical case and for the slowest tenth; none when no case reaches the end
-  times?: { typical: string; slow: string };
+  // the times in the unit the typical one reads best in: the range a typical case's time falls in, the middle run's under it
+  // (empty when the range is that one figure) and the slowest tenth's; none when no case reaches the end
+  times?: { range: string; middle: string; slow: string };
   // the target and the share within it; none with no target
   target?: { label: string; value: string };
   reach: string;
@@ -27,9 +29,16 @@ export function columnFigures(done: Done, end: string | null, now?: Done): Colum
       : more === 0
         ? ', the same number as now'
         : `, ${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} than now`;
+  const range = typical && unit ? rangeText(typical.low, typical.high, unit) : '';
   return {
     ...(typical && slowTenth && unit
-      ? { times: { typical: timeText(typical.middle, unit), slow: timeText(slowTenth.middle, unit) } }
+      ? {
+          times: {
+            range,
+            middle: middleOf(range, timeText(typical.middle, unit)),
+            slow: timeText(slowTenth.middle, unit),
+          },
+        }
       : {}),
     ...(aim !== undefined && within
       ? { target: { label: `Meet the target of ${timeText(aim)}`, value: percentText(within.middle) } }

@@ -76,12 +76,15 @@ function queueClause(flow: Flow, q: Queue): string {
   }
 }
 
-// what a way of trying a guess does, as a clause: where the queue goes, or else how long half of them take
+// what a way of trying a guess does, as a clause: where the queue goes, or else how long half of them take, and that it makes
+// no clear difference when the two times read the same, rather than "within 7.4 weeks and not 7.4 weeks"
 function does(flow: Flow, base: Look, t: Tried): string {
   if (t.queueMoved) return queueClause(flow, t.look.queue);
   const { many } = namesOf(flow);
   if (base.typical === undefined || t.look.typical === undefined) return 'it would not move the queue';
-  return `half of the ${many} would be done within ${timeText(t.look.typical)} and not ${timeText(base.typical)}`;
+  const [is, was] = [timeText(t.look.typical), timeText(base.typical)];
+  if (is === was) return `it would make no clear difference to how long ${many} take`;
+  return `half of the ${many} would be done within ${is} and not ${was}`;
 }
 
 /** What the way that moves `effect` most does, with what the guess is tried at: "At 7.5% of the time, ideas would pile up in

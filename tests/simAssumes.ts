@@ -1,9 +1,13 @@
 // What Simulate says it assumes, with no app: a row for every number the runs are made from with its value in words and where it
 // came from (the card's own title when a part of the flow was made from that card alone, else that a card said it, never a
 // made-up name), a number nobody said marked as a guess with why, a step's time among them, what someone said in a request or
-// set with a control, no limit as a guess for someone on the main path, who else has no limit in one line at the end, and the
-// line at the top that counts the guesses. On the pilots flow.
+// set with a control, no limit as a guess for someone on the main path, who else has no limit in one line at the end, the
+// line at the top that counts the guesses, and while a change is tried, which numbers it sets and which are still guesses. On
+// the pilots flow, and the clearance flow, whose choices nobody gave a share.
 import assert from 'node:assert';
+import fs from 'node:fs';
+import type { Flow } from '../src/kit/process/engine/flow.ts';
+import { applyTries } from '../src/kit/process/engine/tries.ts';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { assumedOf } from '../src/kit/process/views/simAssume.ts';
 import { checks } from './support/checks.ts';
@@ -129,5 +133,53 @@ await c.check('a flow with no volume has no rows and no one without a limit', ()
   const got = assumedOf(readFlow(raw));
   assert.deepEqual([got.rows, got.nolimit], [[], null]);
 });
+
+await c.check(
+  'a number a change being tried sets is no guess, and a guess it moves or brings in is not said to be set',
+  () => {
+    const SET = 'Set by a change you are trying';
+    const clearance = readFlow({
+      volume: { perWeek: 5, weeks: 20, cards: ['x'] },
+      ...JSON.parse(fs.readFileSync('tests/fixtures/flow/clearance.flow.json', 'utf8')),
+    });
+    // the adjudicator's three choices share evenly, and the change sets one of them, so the other two share what it leaves
+    const grant = applyTries(clearance, [{ kind: 'share', step: 'adjudicate', choice: 'Grant', of: 0.1 }]).flow;
+    const rows = assumedOf(grant, { base: clearance }).rows.filter(r => r.label.endsWith('after Adjudicator decides'));
+    assert.deepEqual(
+      rows.map(r => [r.label, r.value, r.guess, r.where, r.edit]),
+      [
+        ['Grant, after Adjudicator decides', '10%', false, SET, undefined],
+        [
+          'Refuse, after Adjudicator decides',
+          '45%',
+          true,
+          'No card says how often, so the choices share evenly, and a change you are trying moves it',
+          undefined,
+        ],
+        [
+          'Ask for more, after Adjudicator decides',
+          '45%',
+          true,
+          'No card says how often, so the choices share evenly, and a change you are trying moves it',
+          undefined,
+        ],
+      ],
+    );
+    // fewer ideas passed on puts the Idea owner's step on the main path, so their no limit becomes a guess the change didn't set
+    const flow = pilots();
+    const fewer = applyTries(flow, [{ kind: 'share', step: 'triage', choice: 'Pass on', of: 0.1 }]).flow;
+    const owner = assumedOf(fewer, { base: flow }).rows.find(r => r.label === 'Idea owner');
+    assert.deepEqual(
+      [owner?.value, owner?.guess, owner?.where, owner?.edit?.kind],
+      ['No limit', true, 'No card says what they can take on, so nothing waits for them', 'nolimit'],
+    );
+    const both = (tried: Flow, base: Flow) => assumedOf(tried, { base }).rows.filter(r => r.guess && r.where === SET);
+    assert.deepEqual(
+      [both(grant, clearance), both(fewer, flow)],
+      [[], []],
+      'no row is both set by the change and a guess',
+    );
+  },
+);
 
 c.done();

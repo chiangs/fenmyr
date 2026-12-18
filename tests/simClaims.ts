@@ -1,11 +1,12 @@
 // Every sentence Simulate makes about a result claims no more than the model knows, with no app. The words of each view are
 // made from the pilots, expense and requests flows and from changes tried on them side by side: the headline, the line under
 // it, the count of runs, the guesses and what trying them does, the figures for every end, the bars, the rules broken and the
-// cases cut off; and for each column, how sure it is, what it does to the queue, how many reach the end and how many were cut
-// off. None says "will", "chance" or "likely", since a run of the model is not a forecast of the process. A count of runs ("96
-// of 100 runs", "8 in 10 runs") says "in this model", in its own sentence or in the one line of its view that says it for all
-// of them, which is the count of runs. And each view says how many of its numbers are guesses, of how many, as What this
-// assumes counts them.
+// cases cut off; and for each column, how sure it is, what it does to the queue, how long a typical case takes, how many reach
+// the end and how many were cut off. None says "will", "chance" or "likely", since a run of the model is not a forecast of the
+// process. A count of runs ("96 of 100 runs", "8 in 10 runs") says "in this model", in its own sentence or in the one line of
+// its view that says it for all of them, which is the count of runs. No sentence sets a time against itself ("7.4 weeks and
+// not 7.4 weeks"). Each view says how many of its numbers are guesses, of how many, as What this assumes counts them. And a
+// headline that names a clearly faster change says what it saves in 8 in 10 runs, and how many changes it was picked from.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
@@ -74,9 +75,10 @@ function compared(name: string, cols: Columns): View {
     cols.variants.map((v, i) => ({ name: v.name, done: cols.dones[i] })),
   );
   const judged = cols.judged.flatMap(j => [j.sure.words, queueWords(j.effect, j.done.flow)]);
-  const each = cols.dones.flatMap((d, i) =>
-    some(columnFigures(d, cols.end, i === 0 ? undefined : cols.now).reach, cutSay(d)?.count),
-  );
+  const each = cols.dones.flatMap((d, i) => {
+    const f = columnFigures(d, cols.end, i === 0 ? undefined : cols.now);
+    return some(f.times?.range, f.times?.middle, f.reach, cutSay(d)?.count);
+  });
   return {
     name,
     flow: cols.after,
@@ -113,12 +115,15 @@ const sentences = (line: string): string[] => line.split(/(?<=[.!?])\s+/).filter
 const FORECAST = /\b(will|chance|chances|likely|likelihood|probably|probability)\b/i;
 const RUN_COUNT = /\b\d+ (?:of|in) \d+ runs?\b/;
 const MODEL = 'in this model';
+// a time, or a range of them, said against the same time: "7.4 weeks, not 7.4 weeks", "within 3 days and not 3 days"
+const SAME = /(?<![\d.])(\d+(?:\.\d+)?(?: to \d+(?:\.\d+)?)? (?:hours?|days?|weeks?))(?:,| and) not \1(?!\w)/;
 
 /** What breaks the rules in a view's words: a forecast word anywhere, and a count of runs said as a fact about runs with no
  *  "in this model" in its sentence or in the view's carrier. */
 const broken = (v: View): string[] =>
   v.lines.flatMap(sentences).flatMap(s => {
     if (FORECAST.test(s)) return [`${v.name}: a forecast: ${s}`];
+    if (SAME.test(s)) return [`${v.name}: a time against itself: ${s}`];
     if (RUN_COUNT.test(s) && !s.includes(MODEL) && !v.carrier.includes(MODEL))
       return [`${v.name}: runs not of this model: ${s}`];
     return [];
@@ -176,6 +181,28 @@ await c.check('the rules find what they are for', () => {
   assert.equal(broken(view(['A 96% chance it is faster.'])).length, 1);
   assert.equal(broken(view(['It is likely to be faster.'])).length, 1);
   assert.equal(broken(view(['Run 100 times with different luck.', 'Willow handles 3 a week.'])).length, 0);
+  assert.equal(broken(view(['At 25%, half of the cases would be done within 3 days and not 3 days.'])).length, 1);
+  assert.equal(broken(view(['A typical idea takes 5.9 to 8.6 weeks, not 5.9 to 8.6 weeks.'])).length, 1);
+  assert.equal(broken(view(['Half would be done within 7.4 weeks and not 17.4 weeks.'])).length, 0);
+  assert.equal(broken(view(['Half would be done within 7.4 weeks and not 7.45 weeks.'])).length, 0);
 });
+
+await c.check(
+  'a headline that names a clearly faster change says what it saves in 8 in 10 runs, and of how many',
+  () => {
+    const head = (name: string): string =>
+      (views.find(v => v.name === name) ?? assert.fail(`no view ${name}`)).lines[0] ?? '';
+    assert.match(
+      head('pilots with three changes'),
+      /“Low risk route” removes it\. It is the fastest of 3 changes tried\. It saves [\d.]+ to [\d.]+ weeks in 8 in 10 runs\.$/,
+    );
+    assert.match(
+      head('pilots against an earlier version'),
+      /^Slower now than in “Before”\. The process as it is now adds [\d.]+ to [\d.]+ weeks in 8 in 10 runs\. A typical/,
+    );
+    assert.match(head('requests that loop, with fewer sent back'), / in 8 in 10 runs\./);
+    assert.doesNotMatch(head('requests that loop, with fewer sent back'), /changes tried/, 'one change is no pick');
+  },
+);
 
 c.done();
