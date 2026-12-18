@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { leftOutLine } from '../engine/leftOut.ts';
 import { endName } from '../engine/words.ts';
 import { button, caption, input, muted } from './look.ts';
 import { andList } from './roleWords.ts';
@@ -75,6 +76,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
   const told = working ? '' : headline.text;
   if (ready) stood.current = headline.text;
   const again = working && stood.current !== '';
+  const leftOut = leftOutLine();
 
   const plot = plotOf(shown.map(v => dones[variants.indexOf(v)]));
   const judgedBy = new Map<string, Judged>(judged.map(j => [j.variant.id, j]));
@@ -176,6 +178,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
       >
         {columns}
       </ul>
+      {leftOut && <p className={`m-0 text-xs ${muted}`}>{leftOut}</p>}
       {aside.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] bg-slate-50 px-3.5 py-3 text-[13px]">
           <p className="m-0 min-w-0 flex-1">

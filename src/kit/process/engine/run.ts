@@ -11,7 +11,7 @@ import {
   type Value,
 } from './flow.ts';
 import { isOptionalChoice } from './optionalMoves.ts';
-import { reaches } from './reach.ts';
+import { heldFor } from './reach.ts';
 
 // Runs one case of a flow over time, as pure functions: each takes a State and returns a new one, never changing the one
 // it was given, so a view can keep every state it has shown. How a case runs is written at the top of flow.ts.
@@ -313,13 +313,12 @@ function launch(w: State, a: Active, step: Step) {
   if (a.starts === w.at) begin(w, a);
 }
 
-// A held step goes once no other step that is active can reach it. Steps held for each other, which no real flow has,
-// would wait for ever, so then the first goes.
+// A held step goes once no other step that is active can reach it (heldFor). Steps held for each other, which no real flow
+// has, would wait for ever, so then the first goes.
 function release(w: State) {
-  const blocked = (a: Active) => w.active.some(x => x.step !== a.step && reaches(w.flow, x.step, a.step));
   for (;;) {
     const stuck = w.active.length > 0 && w.active.every(a => a.held);
-    const a = w.active.find(x => x.held && !blocked(x)) ?? (stuck ? w.active[0] : undefined);
+    const a = w.active.find(x => x.held && heldFor(w, x.step).length === 0) ?? (stuck ? w.active[0] : undefined);
     const step = a && stepOf(w, a.step);
     if (!a || !step) return;
     a.held = false;

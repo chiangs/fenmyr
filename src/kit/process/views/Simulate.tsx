@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { Flow } from '../engine/flow.ts';
+import { leftOutLine } from '../engine/leftOut.ts';
 import { VolumeStart } from './AssumeBoxes.tsx';
 import { GuessLine } from './Guesses.tsx';
 import { caption, input, muted } from './look.ts';
@@ -19,9 +20,10 @@ import { useSimulation } from './useSimulation.ts';
 // Where cases will pile up, how long they will take and how sure that is, from many runs of the flow with different luck. It
 // makes the runs a few at a time while the tab is open and keeps the last result on the page, marked as being worked out
 // again, until the new one is ready. The figures are for the cases that reach one end, the one that takes longest unless the
-// person picks another. What it assumes is the panel beside it (SimAssumes), and the line beside the headline that says how
-// much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared with, it is those
-// side by side instead (SimChanges).
+// person picks another. Under the figures a line says what the model leaves out (leftOut.ts), so a limit of the model is not
+// read as a fact about the process. What it assumes is the panel beside it (SimAssumes), and the line beside the headline
+// that says how much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared
+// with, it is those side by side instead (SimChanges), with the same line under them.
 export function Simulate({ flow, edits, trying }: { flow: Flow; edits: Edits; trying: Trying | undefined }) {
   return trying && !emptyOf(trying.built.flow) ? <SimChanges trying={trying} /> : <Single flow={flow} edits={edits} />;
 }
@@ -55,6 +57,7 @@ function Result({ done, working }: { done: Done; working: boolean }) {
   const say = sayOf(done);
   const figures = figuresOf(done, which);
   const cut = cutSay(done);
+  const leftOut = leftOutLine();
   const told = working ? '' : `${say.headline}. ${say.count}`;
   const every = `Every ${namesOf(done.flow).one} that reaches an end`;
   const choices = options.map(o => (
@@ -108,6 +111,7 @@ function Result({ done, working }: { done: Done; working: boolean }) {
             No {namesOf(done.flow).one} reaches an end in these runs, so there is no time to give.
           </p>
         )}
+        {leftOut && <p className={`m-0 text-xs ${muted}`}>{leftOut}</p>}
         <SimWaiting done={done} />
         {figures && <SimHow done={done} end={which} unit={figures.unit} />}
         <SimRules done={done} />

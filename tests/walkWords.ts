@@ -1,7 +1,7 @@
 // What the Walk view says as a case is walked, with no app: the clock in the first week and in the fifth, who the case is
-// waiting on with one wait and with several, what a person is doing (the adjudicator held for three checks names all
-// three), what reached each person and what they did in order, which rule broke and what broke it, and how a case ends,
-// including one cut off for going round too often, as Cases says it too.
+// waiting on with one wait and with several, what a person is doing (the adjudicator held for three checks names the steps
+// that can still reach it), what reached each person and what they did in order, which rule broke and what broke it, and
+// how a case ends, including one cut off for going round too often, as Cases says it too.
 // How it is drawn is in processWalk.ts.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -81,11 +81,11 @@ await c.check('what steps have set is told as Now, and only once they have', () 
   assert.equal(nowText(begin(expense, 'taxi')), undefined, 'a flow whose steps set nothing says nothing');
 });
 
-await c.check('a person held for three checks names all three and which are back', () => {
+await c.check('a person held for three checks says which steps can still reach theirs, and which are back', () => {
   const held = until(begin(clearance, 'smooth'), s => s.active.some(a => a.held));
   assert.deepEqual(doingOf(held, 'kim'), [
     {
-      text: 'Adjudicator decides, once every one of these is done',
+      text: 'Adjudicator decides, held until Records checks and Referee 2 replies can no longer reach it',
       checks: [
         { who: 'Records checks', done: false },
         { who: 'Referee 1', done: true },
@@ -94,6 +94,12 @@ await c.check('a person held for three checks names all three and which are back
     },
   ]);
   assert.deepEqual(runningOf(held, 'kim'), [], 'nothing to choose until it starts');
+  const last = until(held, s => s.active.length === 2);
+  assert.equal(
+    doingOf(last, 'kim')[0]?.text,
+    'Adjudicator decides, held until Records checks can no longer reach it',
+    'one step left, named alone',
+  );
   const decides = finished(held);
   assert.equal(decides.done, true);
   const ready = until(held, s => s.active.every(a => !a.held));

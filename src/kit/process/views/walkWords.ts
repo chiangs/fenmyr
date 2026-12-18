@@ -1,7 +1,7 @@
 import { hoursText } from '../engine/cond.ts';
 import type { Flow, Hours, Org, Person, Step } from '../engine/flow.ts';
 import { canCarryOn, isOptionalChoice } from '../engine/optionalMoves.ts';
-import { reaches } from '../engine/reach.ts';
+import { heldFor } from '../engine/reach.ts';
 import type { State } from '../engine/run.ts';
 import { endName, fieldLabel, overCap, personName, stepName, valueText } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
@@ -81,10 +81,11 @@ export function endText(s: State): { outcome: string; took: string } | undefined
 type Check = { who: string; done: boolean };
 export type Doing = { text: string; checks: Check[] };
 
-// What a held step is waiting for: each step still running that can lead to it, and each step that leads straight into it
-// and has been. A person who does two of them is named by the step instead, so the names stay apart.
+// What a held step is waiting for: each step still active that can lead to it, as the engine says (heldFor), and each step
+// that leads straight into it and has been. A person who does two of them is named by the step instead, so the names stay
+// apart.
 function checksFor(s: State, held: string): Check[] {
-  const waiting = s.active.filter(x => x.step !== held && !x.held && reaches(s.flow, x.step, held)).map(x => x.step);
+  const waiting = heldFor(s, held);
   const into = s.flow.moves.filter(m => m.to.includes(held)).map(m => m.from);
   const rows = [...new Set([...into, ...waiting])].flatMap(id => {
     const by = stepBy(s.flow, id);
@@ -98,13 +99,20 @@ function checksFor(s: State, held: string): Check[] {
   }));
 }
 
+// "Adjudicator decides, held until Records checks and Referee 2 replies can no longer reach it": why a step that waits for
+// every branch (`join`) has not started, by the steps the engine holds it for
+function heldText(s: State, step: Step): string {
+  const by = heldFor(s, step.id).map(id => stepName(s.flow, id));
+  return by.length > 0 ? `${step.name}, held until ${andList(by)} can no longer reach it` : `${step.name}, held`;
+}
+
 // What a person is doing now, a line for each step of theirs that is active: one they have, one that starts when its days
-// allow, and one held until the steps before it are done, which names them.
+// allow, and one held until the steps that can still reach it are done, which names them.
 export function doingOf(s: State, person: string): Doing[] {
   return s.active.flatMap(a => {
     const step = stepOf(s.flow, a.step);
     if (step?.by !== person) return [];
-    if (a.held) return [{ text: `${step.name}, once every one of these is done`, checks: checksFor(s, a.step) }];
+    if (a.held) return [{ text: heldText(s, step), checks: checksFor(s, a.step) }];
     if (!a.started) return [{ text: `${step.name}, starts ${clockText(a.starts)}`, checks: [] }];
     const so = s.at - a.reached;
     return [{ text: `${step.name}, ${so > 0 ? `${hoursText(so)} so far` : 'just started'}`, checks: [] }];
