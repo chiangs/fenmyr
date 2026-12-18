@@ -51,8 +51,32 @@ function nameStep(s: GitSetup) {
   );
 }
 
+// An old gh names the one Fenmyr found, as a second gh earlier on the path is the one an update can miss.
+function ghBody(gh: GhState, cmd: string | null) {
+  switch (gh.kind) {
+    case 'ready':
+      return note('Installed.');
+    case 'missing':
+      return install(cmd, 'copyGh');
+    case 'old': {
+      const said = esc(`This gh is version ${gh.version}. Fenmyr needs ${gh.needs} or later.`),
+        where = esc(gh.path),
+        found = `<small>${said} It’s at <span class="rl-path">${where}</span>.</small>`;
+      if (cmd) return found + install(cmd, 'copyGh');
+      const check = button('check', 'Check again'),
+        how = note('Install a newer gh from GitHub’s own packages, at cli.github.com, then check again.');
+      return found + how + check;
+    }
+    default: {
+      const unhandled: never = gh;
+      return unhandled;
+    }
+  }
+}
+
 function signInStep(gh: GhState) {
   if (gh.kind === 'missing') return step(4, false, 'Sign in to GitHub', note('Install gh first.'));
+  if (gh.kind === 'old') return step(4, false, 'Sign in to GitHub', note('Update gh first.'));
   if (signing) {
     const code = esc(signing.code),
       buttons = button('openGitHub', 'Copy code and open GitHub', 'hot') + button('cancelSignIn', 'Cancel');
@@ -95,12 +119,7 @@ function render() {
   const { setup, gh, gitCmd, ghCmd } = found;
   const said = esc(problem),
     gitStep = step(1, setup.git, 'Git', setup.git ? note('Installed.') : install(gitCmd, 'copyGit')),
-    ghStep = step(
-      3,
-      gh.kind === 'ready',
-      'GitHub’s gh tool',
-      gh.kind === 'ready' ? note('Installed.') : install(ghCmd, 'copyGh'),
-    ),
+    ghStep = step(3, gh.kind === 'ready', 'GitHub’s gh tool', ghBody(gh, ghCmd)),
     signedIn = gh.kind === 'ready' && gh.accounts.length > 0,
     setUpButton = button('setupGit', 'Set it up'),
     setUp = signedIn ? `<div class="gs-btns">${setUpButton}</div>` : '',
@@ -126,12 +145,9 @@ function show(message: string) {
 export async function renderGitSetup() {
   render();
   try {
-    const [setup, gh, gitCmd, ghCmd] = await Promise.all([
-      Fenmyr.gitSetup(),
-      Fenmyr.ghStatus(),
-      installCommand('git'),
-      installCommand('gh'),
-    ]);
+    const [setup, gh, gitCmd] = await Promise.all([Fenmyr.gitSetup(), Fenmyr.ghStatus(), installCommand('git')]);
+    // an old gh is brought up to date, not installed again
+    const ghCmd = await installCommand(gh.kind === 'old' ? 'ghUpdate' : 'gh');
     found = { setup, gh, gitCmd, ghCmd };
   } catch (e) {
     problem = `Couldn't check just now: ${e instanceof Error ? e.message : String(e)}`;

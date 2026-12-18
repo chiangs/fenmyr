@@ -118,7 +118,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   repoReadIn: after(GIT),
   gitCommit: after(STATUS + 2 * GIT + STATUS),
   gitPush: after(GH + STATUS + REMOTE + STATUS),
-  ghStatus: after(GH),
+  ghStatus: after(2 * GH), // the sign-ins, then gh's version when it lists none
   ghLogin: after(20), // the sign-in itself ends with an event; this answers once gh has shown its code, in 20 s
   ghLoginCancel: LOCAL,
   ghSetupGit: after(GH),

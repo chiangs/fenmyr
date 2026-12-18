@@ -1,7 +1,7 @@
 import type { PackageManager } from '../../shared/ops.ts';
 
 // The one command that installs each tool here, where there is one. On a Mac, git comes with Apple's command line tools.
-const COMMANDS: Record<'git' | 'gh' | 'whisper', Record<PackageManager, string | null>> = {
+const COMMANDS: Record<'git' | 'gh' | 'ghUpdate' | 'whisper', Record<PackageManager, string | null>> = {
   git: {
     pacman: 'sudo pacman -S git',
     apt: 'sudo apt install git',
@@ -15,6 +15,14 @@ const COMMANDS: Record<'git' | 'gh' | 'whisper', Record<PackageManager, string |
     dnf: 'sudo dnf install gh',
     zypper: 'sudo zypper install gh',
     brew: 'brew install gh',
+  },
+  // Debian's and Ubuntu's own gh lags far behind, so apt has no command that brings it up to date
+  ghUpdate: {
+    pacman: 'sudo pacman -Syu github-cli',
+    apt: null,
+    dnf: 'sudo dnf upgrade gh',
+    zypper: 'sudo zypper update gh',
+    brew: 'brew upgrade gh',
   },
   // apt has whisper.cpp only on newer releases, Fedora's package has no program and openSUSE's main repository has none
   whisper: {
