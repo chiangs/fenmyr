@@ -231,7 +231,7 @@ await c.check('a case that goes round for ever, or ends nowhere, says so in plac
     moves: [{ id: 'm', from: 'a', to: 'a' }],
     cases: [{ id: 'k', name: 'Forever' }],
   };
-  assert.equal(rowOf(specFor(read(rounds)), 'Cases', 'Forever')[2], 'Stopped: Check was reached too often');
+  assert.equal(rowOf(specFor(read(rounds)), 'Cases', 'Forever')[2], 'Cut off: Check was reached more than 50 times');
   assert.equal(rowOf(specFor(read({ ...rounds, moves: [] })), 'Cases', 'Forever')[2], 'No end reached');
 });
 

@@ -1,7 +1,7 @@
 // What many runs of a simulation say together: the typical time is the middle case's and the slowest tenth's is the nearest
 // rank, each figure is its middle run's with the range 8 in 10 runs fall in, a figure nobody has is none and never 0 or NaN,
-// the share that broke a rule counts the cases that closed, and a line keeps growing when more reach it than it can take in
-// 9 of 10 runs. Then the pilots flow over 200 runs: the lines in front of Legal and the board grow, Legal's keeps growing,
+// the share that broke a rule counts the cases that closed, a line keeps growing when more reach it than it can take in
+// 9 of 10 runs, and a case cut off at a step is counted on its own and in no figure of time. Then the pilots flow over 200 runs: the lines in front of Legal and the board grow, Legal's keeps growing,
 // and doubling Legal clears Legal's and lengthens the board's. No app runs.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -170,6 +170,31 @@ await c.check(
       overRuns([run([kase(1, 'a', 1)], [queue('legal')])])?.people[0]?.wait,
       undefined,
       'nobody reached them',
+    );
+  },
+);
+
+await c.check(
+  'a case cut off at a step is counted on its own, with the runs that had one, its share and the step most were cut at',
+  () => {
+    const cut = (n: number, step: string, hours = 99) =>
+      kase(n, undefined, hours, { cut: { kind: 'visits', step, cap: 50 } });
+    const ended = all(8, i => kase(i + 1, 'a', 10 * (i + 1)));
+    const runs = [
+      run([...ended, cut(20, 'b'), cut(21, 'a')]),
+      run([...ended, cut(20, 'b'), kase(21, 'b', 500)]),
+      run([...ended, kase(20, 'b', 500), kase(21, 'b', 500)]),
+    ];
+    const o = overRuns(runs);
+    assert.deepEqual(o?.cut, { count: spread(1, 0, 2), runs: 2, share: 3 / 30, step: 'b' });
+    assert.deepEqual(o?.open, spread(0, 0, 0), 'a case cut off is not open');
+    // the figures of the cases that finished are those of the same runs with the cut cases left out altogether
+    const without = overRuns(runs.map(r => run(r.cases.filter(k => k.cut === undefined))));
+    assert.deepEqual([o?.finished, o?.ends], [without?.finished, without?.ends]);
+    assert.deepEqual(
+      overRuns([run(ended)])?.cut,
+      { count: spread(0, 0, 0), runs: 0, share: 0 },
+      'no case cut off, no step',
     );
   },
 );

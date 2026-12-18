@@ -134,7 +134,7 @@ await c.check('a rule that stops being broken is said, and is good', () => {
   assert.deepEqual(noteOf(stuck, 'taxi').check, { lines: ['Stops at Finance checks: no way on'], tone: 'bad' });
 });
 
-await c.check('a case sent round and round says which step it was reached too often at', () => {
+await c.check('a case sent round and round says which step it was cut off at, and the cap', () => {
   const read = readFlow({
     v: 1,
     name: 'Loop',
@@ -153,7 +153,7 @@ await c.check('a case sent round and round says which step it was reached too of
     cases: [{ id: 'k', name: 'K', values: { n: 3 } }],
   });
   const trial = tryOut(runAll(read), list(number('bd', 5)));
-  assert.deepEqual(noteOf(trial, 'k').check, { lines: ['Stops at A: reached too often'], tone: 'bad' });
+  assert.deepEqual(noteOf(trial, 'k').check, { lines: ['Stops at A: reached more than 50 times'], tone: 'bad' });
   assert.equal(noteOf(trial, 'k').outcome, 'Done');
 });
 
