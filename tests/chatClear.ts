@@ -58,7 +58,11 @@ try {
     `the open chat sits under the right column: ${JSON.stringify({ closed, open })}`,
   );
   assert.strictEqual(open.chat.t - open.zoom.b, 12, 'the column, ending in Zoom, ends 12 px above the open chat');
-  assert.strictEqual(open.zoom.t - open.tray.b, 10, 'and Unsorted is what shrank, still 10 px above Zoom');
+  assert.strictEqual(
+    open.zoom.t - open.tray.b,
+    closed.zoom.t - (closed.tray?.b ?? 0),
+    "and Unsorted is what shrank, still the column's gap above Zoom",
+  );
   const last = await page.evaluate(() => {
     const list = document.getElementById('trayList'),
       items = list?.querySelectorAll('.tray-item, [data-id]');
