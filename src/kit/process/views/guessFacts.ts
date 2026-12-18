@@ -17,6 +17,7 @@ type Guess =
   | { kind: 'share'; step: string; who?: string; choice: string; share: number }
   | { kind: 'handles'; who: string; cases: number; per: 'day' | 'week' }
   | { kind: 'meets'; who: string; everyWeeks: number; upTo: number }
+  | { kind: 'nolimit'; who: string; steps: string[] }
   | { kind: 'field'; label: string };
 
 export type GuessFacts = { process: string; one: string; many: string; guesses: Guess[]; more: number };
@@ -27,7 +28,7 @@ function whoDoes(flow: Flow, step: string): string | undefined {
   return person && !person.system && person.name.trim() !== '' ? person.name : undefined;
 }
 
-function factOf(flow: Flow, a: Assumption): Guess | undefined {
+function factOf(flow: Flow, a: Assumption): Guess {
   switch (a.kind) {
     case 'volume':
       return { kind: 'volume', perWeek: a.value.perWeek, weeks: a.value.weeks };
@@ -46,7 +47,7 @@ function factOf(flow: Flow, a: Assumption): Guess | undefined {
     case 'field':
       return { kind: 'field', label: fieldLabel(flow, a.id) };
     case 'nolimit':
-      return undefined;
+      return { kind: 'nolimit', who: personName(flow, a.id), steps: a.steps.map(s => stepName(flow, s)) };
     default: {
       const unhandled: never = a;
       return unhandled;
@@ -57,7 +58,7 @@ function factOf(flow: Flow, a: Assumption): Guess | undefined {
 /** The guesses in `ordered`, which is the order of how far each moves the result, as facts; the 12 that move it most when there
  *  are more, with how many were left out. None when there is no guess. */
 export function guessFacts(flow: Flow, ordered: readonly Effect[]): GuessFacts | null {
-  const all = ordered.flatMap(e => factOf(flow, e.guess) ?? []);
+  const all = ordered.map(e => factOf(flow, e.guess));
   const { one, many } = namesOf(flow);
   return all.length === 0
     ? null

@@ -92,6 +92,18 @@ export async function simWorld() {
       async () => Math.abs((await inside()) - target) <= 1,
       `the page inside the preview is not ${target} px wide`,
     );
+    // a chart is drawn at the width it is given a frame after the page is narrowed
+    await until(
+      () =>
+        frame
+          .locator('body')
+          .evaluate(() =>
+            [...document.querySelectorAll('svg[role="img"]')].every(
+              svg => svg.getBoundingClientRect().width <= (svg.parentElement?.clientWidth ?? 0) + 0.5,
+            ),
+          ),
+      `the charts are not drawn at ${target} px`,
+    );
   };
 
   // For looking at: the preview over the whole of a tall window, where 1100 px is not scaled down to fit its pane, cut to the

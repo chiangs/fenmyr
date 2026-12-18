@@ -44,8 +44,11 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
       const now = `up to ${value} at a meeting`;
       return { lead: `${personName(flow, a.id)} took`, now, was: String(a.value.upTo), at: now };
     }
+    case 'nolimit': {
+      const now = `${value} a week`;
+      return { lead: `${personName(flow, a.id)} handled`, now: `at most ${now}`, was: 'as many as came', at: now };
+    }
     case 'field':
-    case 'nolimit':
       return undefined;
     default: {
       const unhandled: never = a;

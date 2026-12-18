@@ -1,13 +1,16 @@
 import { type Assumption, assumptions, keyOf } from './assumptions.ts';
 import type { Flow } from './flow.ts';
 import { withNumber } from './numberControls.ts';
+import type { SimResult } from './simulate.ts';
 import { MOST_CASES, startedBy } from './volume.ts';
 
 // The guesses a simulation rests on, each with the flow as it is when the guess is lower and when it is higher, to see which
 // ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, and a number of
-// cases and a step's time at half and at double. A way that would change nothing, or that the flow can't take, is left out. The shares at its
-// step follow a share as they do for a control (numberControls.ts), and the flow it is given is changed in the numbers and
-// nowhere else, so the same cases are made. A guess about how a field varies has no number to try. Pure.
+// cases and a step's time at half and at double. Someone with no limit is tried with one, lower only: what they could take on
+// in the busiest week the runs show (busiestWeeks), so that it asks whether a limit they would only just keep up with moves
+// the result. A way that would change nothing, or that the flow can't take, is left out. The shares at its step follow a
+// share as they do for a control (numberControls.ts), and the flow it is given is changed in the numbers and nowhere else, so
+// the same cases are made. A guess about how a field varies has no number to try. Pure.
 
 /** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours. */
 export type Side = { flow: Flow; value: number };
@@ -31,7 +34,30 @@ const withPerson = (flow: Flow, id: string, change: (p: Flow['people'][number]) 
   people: flow.people.map(p => (p.id === id ? change(p) : p)),
 });
 
-function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
+const WEEK = 168;
+
+/** For each person with no limit, the most times in one week that cases reached a step of theirs in `results`, counting each
+ *  visit in the week its case started, at least 1. Someone no case reached has none. */
+export function busiestWeeks(flow: Flow, results: readonly SimResult[]): Map<string, number> {
+  const free = new Set(flow.people.filter(p => !p.handles && !p.meets).map(p => p.id));
+  const by = new Map(flow.steps.flatMap(s => (free.has(s.by) ? [[s.id, s.by] as const] : [])));
+  const most = new Map<string, number>();
+  for (const result of results) {
+    const counts = new Map<string, number>();
+    for (const c of result.cases)
+      for (const step of c.path) {
+        const person = by.get(step);
+        if (person === undefined) continue;
+        const key = `${person}\n${Math.floor(c.start / WEEK)}`;
+        const n = (counts.get(key) ?? 0) + 1;
+        counts.set(key, n);
+        most.set(person, Math.max(most.get(person) ?? 0, n));
+      }
+  }
+  return most;
+}
+
+function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>): Pick<Tryable, 'lower' | 'higher'> {
   switch (a.kind) {
     case 'volume': {
       const { perWeek, weeks } = a.value;
@@ -70,8 +96,17 @@ function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
         withPerson(flow, a.id, p => ({ ...p, meets: { ...a.value, upTo: to } }));
       return sides(upTo, Math.max(1, Math.round(upTo / 2)), upTo * 2, make);
     }
+    case 'nolimit': {
+      const cases = busiest.get(a.id);
+      if (cases === undefined) return {};
+      return {
+        lower: {
+          flow: withPerson(flow, a.id, p => ({ ...p, handles: { cases, per: 'week', cards: [] } })),
+          value: cases,
+        },
+      };
+    }
     case 'field':
-    case 'nolimit':
       return {};
     default: {
       const unhandled: never = a;
@@ -80,8 +115,9 @@ function tryOne(flow: Flow, a: Assumption): Pick<Tryable, 'lower' | 'higher'> {
   }
 }
 
-/** Every guess of `flow` in the order a case meets them, each with the ways it can be tried. None when it has no volume. */
-export const guessesOf = (flow: Flow): Tryable[] =>
+/** Every guess of `flow` in the order a case meets them, each with the ways it can be tried, `busiest` being what busiestWeeks
+ *  found: someone with no limit who is not in it is not tried. None when it has no volume. */
+export const guessesOf = (flow: Flow, busiest: ReadonlyMap<string, number> = new Map()): Tryable[] =>
   assumptions(flow)
     .filter(a => a.guess)
-    .map(a => ({ key: keyOf(a), guess: a, ...tryOne(flow, a) }));
+    .map(a => ({ key: keyOf(a), guess: a, ...tryOne(flow, a, busiest) }));

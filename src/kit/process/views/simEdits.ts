@@ -4,6 +4,7 @@ import { sharesAt } from '../engine/shares.ts';
 import { withTweaks } from '../engine/tweaks.ts';
 import { MOST_EVERY, MOST_WEEKS } from '../engine/volume.ts';
 import type { Edit } from './simAssume.ts';
+import { hoursIn, inUnit, type Unit, unitFor } from './simTime.ts';
 
 // What a number typed into Simulate's panel does: the words read as a number or refused with why, the controls it sets (one
 // control for a number, a pair for what a person handles or when they meet, and the others at a step that moves with a share),
@@ -16,7 +17,7 @@ export type Update = Record<string, unknown>;
  *  with nothing being tried, the controls, and what they changed nothing of. */
 export type Edits = { written: Flow; base: Flow; controls: Record<string, unknown>; ignored: string[] };
 
-type Kind = 'perWeek' | 'weeks' | 'percent' | 'cases' | 'everyWeeks' | 'upTo';
+type Kind = 'perWeek' | 'weeks' | 'percent' | 'cases' | 'everyWeeks' | 'upTo' | 'time';
 const WHOLE = /^\d+$/;
 const DECIMAL = /^\d+(\.\d+)?$|^\.\d+$/;
 
@@ -40,6 +41,10 @@ export function readNumber(text: string, kind: Kind): number | string {
       const v = WHOLE.test(t) ? Number(t) : Number.NaN;
       return v >= 1 && v <= MOST_EVERY ? v : `Use a whole number of weeks from 1 to ${MOST_EVERY}.`;
     }
+    case 'time': {
+      const v = DECIMAL.test(t) ? Number(t) : Number.NaN;
+      return v >= 0 ? v : 'Use a number of 0 or more, such as 2 or 1.5.';
+    }
     case 'cases':
     case 'upTo': {
       const v = WHOLE.test(t) ? Number(t) : Number.NaN;
@@ -53,6 +58,19 @@ export function readNumber(text: string, kind: Kind): number | string {
 }
 
 const people = (id: string, field: string): string => `flow.people.${id}.${field}`;
+
+/** How a step's time is shown in its box: in the unit the person chose while it reads exactly in it to a tenth, and else in
+ *  the one it reads best in, so a time put back is never shown rounded into a unit it doesn't fit. */
+export function timeShown(hours: number, chosen?: Unit): { figure: number; unit: Unit } {
+  const fits = (u: Unit) => Math.abs(inUnit(hours, u) * hoursIn(u) - hours) < 1e-6;
+  const unit = chosen !== undefined && fits(chosen) ? chosen : unitFor(hours);
+  return { figure: inUnit(hours, unit), unit };
+}
+
+/** The control that sets how long a step takes, `figure` of `unit`. */
+export const takesUpdate = (step: string, figure: number, unit: Unit): Update => ({
+  [`flow.steps.${step}.takes`]: Math.round(figure * hoursIn(unit) * 1e6) / 1e6,
+});
 
 /** The controls that set how many start in a week, or for how many weeks. */
 export const volumeUpdate = (field: 'perWeek' | 'weeks', v: number): Update => ({ [`flow.volume.${field}`]: v });
@@ -121,6 +139,10 @@ export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person
       const was = written.volume;
       return was ? { ...volumeUpdate('perWeek', was.perWeek), ...volumeUpdate('weeks', was.weeks) } : {};
     }
+    case 'takes': {
+      const was = written.steps.find(s => s.id === edit.step);
+      return was ? { [`flow.steps.${edit.step}.takes`]: was.takes } : {};
+    }
     case 'share': {
       const keys = shareKeys(written, edit.step);
       const all = isFull(written.moves, edit.step);
@@ -133,6 +155,7 @@ export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person
     }
     case 'handles':
     case 'meets':
+    case 'nolimit':
     case 'limit': {
       const was = written.people.find(p => p.id === edit.person);
       const want: [string, unknown][] = [

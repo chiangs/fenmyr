@@ -1,8 +1,8 @@
 // What Simulate says it assumes, with no app: a row for every number the runs are made from with its value in words and where it
 // came from (the card's own title when a part of the flow was made from that card alone, else that a card said it, never a
 // made-up name), a number nobody said marked as a guess with why, a step's time among them, what someone said in a request or
-// set with a control, who has no limit in one line at the end, and the line at the top that counts the guesses. On the pilots
-// flow.
+// set with a control, no limit as a guess for someone on the main path, who else has no limit in one line at the end, and the
+// line at the top that counts the guesses. On the pilots flow.
 import assert from 'node:assert';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { assumedOf } from '../src/kit/process/views/simAssume.ts';
@@ -84,18 +84,44 @@ await c.check('a number the person gave in a request, or set with a control, is 
   assert.deepEqual([told?.guess, told?.where], [false, 'You gave this in a request'], 'a step time too');
 });
 
-await c.check('with nothing guessed the top says so, and people with no limit are listed together', () => {
-  const raw = pilotsRaw();
-  const moves = raw.moves;
-  assert.ok(Array.isArray(moves));
-  for (const m of moves) if (m.share) m.share = { of: m.share.of, cards: ['said'] };
-  Object.assign(stepOf(raw, 'detail'), { takesSaid: { cards: ['said'] } });
-  assert.equal(assumedOf(readFlow(raw)).top, 'None of these 17 is a guess.');
-  delete personOf(raw, 'legal').handles;
-  const got = assumedOf(readFlow(raw));
-  assert.equal(got.nolimit, 'No limit: Idea owner, Legal');
-  assert.equal(got.rows.length, 16, 'a person with no limit is no row');
-});
+await c.check(
+  'with nothing guessed the top says so, and no limit is a guess on the main path and listed off it',
+  () => {
+    const raw = pilotsRaw();
+    const moves = raw.moves;
+    assert.ok(Array.isArray(moves));
+    for (const m of moves) if (m.share) m.share = { of: m.share.of, cards: ['said'] };
+    Object.assign(stepOf(raw, 'detail'), { takesSaid: { cards: ['said'] } });
+    assert.equal(assumedOf(readFlow(raw)).top, 'None of these 17 is a guess.');
+    delete personOf(raw, 'legal').handles;
+    const got = assumedOf(readFlow(raw));
+    assert.equal(got.top, '1 of these 17 is a guess. The results are only as good as it is.');
+    const legal = got.rows.find(r => r.key === 'limit:legal');
+    assert.deepEqual(
+      [legal?.label, legal?.value, legal?.guess, legal?.where, legal?.edit],
+      [
+        'Legal',
+        'No limit',
+        true,
+        'No card says what they can take on, so nothing waits for them',
+        { kind: 'nolimit', person: 'legal', name: 'Legal' },
+      ],
+      'most ideas reach Legal, so no limit there is a guess, in its row with a way to give one',
+    );
+    assert.equal(
+      got.nolimit,
+      'No limit: Idea owner',
+      'most are never sent back to the idea owner, who is listed at the end',
+    );
+    personOf(raw, 'legal').system = true;
+    const system = assumedOf(readFlow(raw));
+    assert.deepEqual(
+      [system.top, system.nolimit],
+      ['None of these 16 is a guess.', 'No limit: Idea owner, Legal'],
+      'a system',
+    );
+  },
+);
 
 await c.check('a flow with no volume has no rows and no one without a limit', () => {
   const raw = pilotsRaw();

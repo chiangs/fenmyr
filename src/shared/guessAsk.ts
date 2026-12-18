@@ -14,6 +14,7 @@ export type Guess =
   | { kind: 'share'; step: string; who?: string; choice: string; share: number }
   | { kind: 'handles'; who: string; cases: number; per: 'day' | 'week' }
   | { kind: 'meets'; who: string; everyWeeks: number; upTo: number }
+  | { kind: 'nolimit'; who: string; steps: string[] }
   | { kind: 'field'; label: string };
 
 /** The guesses of one process, at most `MAX_GUESSES`, and how many more there were than that. `one` and `many` are what the
@@ -26,6 +27,8 @@ export const MAX_GUESS_JSON = 8000;
 const NAME = 120;
 const MOST_MORE = 100_000;
 const MOST_NUMBER = 1_000_000;
+// the most steps a question about someone with no limit names
+const MOST_STEPS = 12;
 
 // not model.ts's, which sits in the cycle build.ts is in; this module is read by the page's preview
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -71,6 +74,12 @@ function readGuess(x: unknown): Guess | null {
       return who && count(x.everyWeeks, 1, 52) && count(x.upTo, 1, MOST_NUMBER)
         ? { kind: 'meets', who, everyWeeks: x.everyWeeks, upTo: x.upTo }
         : null;
+    }
+    case 'nolimit': {
+      const who = word(x.who);
+      const steps = Array.isArray(x.steps) && x.steps.length <= MOST_STEPS ? x.steps.map(word) : [];
+      const named = steps.flatMap(s => (s ? [s] : []));
+      return who && named.length > 0 && named.length === steps.length ? { kind: 'nolimit', who, steps: named } : null;
     }
     case 'field': {
       const label = word(x.label);
@@ -119,6 +128,11 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 const percent = (of: number): string => `${Math.round(of * 1000) / 10}%`;
 const ask = (who: string | undefined, question: string): string => (who ? `${who}: ${question}` : capital(question));
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+// names in quotes, the last two joined by "and"
+const quoted = (names: readonly string[]): string => {
+  const q = names.map(n => `“${n}”`);
+  return q.length < 2 ? q.join('') : `${q.slice(0, -1).join(', ')} and ${q.at(-1)}`;
+};
 
 /** The question for one guess: who to ask where that is known, what to ask and what Simulate guesses. */
 export function guessItem(set: GuessSet, g: Guess): string {
@@ -138,6 +152,11 @@ export function guessItem(set: GuessSet, g: Guess): string {
       return ask(
         g.who,
         `how often are meetings held, and how many ${set.many} can be taken at one? Simulate guesses ${g.everyWeeks === 1 ? 'every week' : `every ${g.everyWeeks} weeks`}, up to ${g.upTo}.`,
+      );
+    case 'nolimit':
+      return ask(
+        g.who,
+        `how many ${set.many} can be taken on in a week, or how many people do ${quoted(g.steps)}? Simulate guesses no limit.`,
       );
     case 'field':
       return ask(

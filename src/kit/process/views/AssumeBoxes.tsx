@@ -2,7 +2,17 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { setControl } from '../controls.ts';
 import { withTweaks } from '../engine/tweaks.ts';
 import { input } from './look.ts';
-import { type Edits, limitUpdate, readNumber, refusal, type Update, volumeUpdate } from './simEdits.ts';
+import {
+  type Edits,
+  limitUpdate,
+  readNumber,
+  refusal,
+  takesUpdate,
+  timeShown,
+  type Update,
+  volumeUpdate,
+} from './simEdits.ts';
+import type { Unit } from './simTime.ts';
 
 // The boxes that change what Simulate assumes, where it says it. A number is typed into a box and read on leaving the box or
 // pressing Enter, as Planned against actual's are; a number that is no number, or that the flow would not take, is said not to
@@ -73,13 +83,14 @@ function Box(props: { label: string; shown: string; width: string; read: (text: 
   );
 }
 
-/** Day or week, chosen from a list: a change is taken at once. */
-export function PerSelect(props: {
+/** A unit, such as a day or a week, chosen from a list: a change is taken at once. */
+export function UnitSelect<T extends string>(props: {
   label: string;
-  value: 'day' | 'week';
-  change: (to: 'day' | 'week') => string | undefined;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  change: (to: T) => string | undefined;
 }) {
-  const { label, value, change } = props;
+  const { label, value, options, change } = props;
   const [bad, setBad] = useState<string | undefined>();
   const message = useId();
   return (
@@ -89,11 +100,17 @@ export function PerSelect(props: {
         value={value}
         aria-invalid={bad !== undefined}
         aria-describedby={bad === undefined ? undefined : message}
-        onChange={e => setBad(change(e.target.value === 'day' ? 'day' : 'week'))}
+        onChange={e => {
+          const to = options.find(o => o.value === e.target.value);
+          if (to) setBad(change(to.value));
+        }}
         className={`${input} px-1.5 py-1 text-[12px] font-semibold`}
       >
-        <option value="week">week</option>
-        <option value="day">day</option>
+        {options.map(o => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
       </select>
       {bad !== undefined && (
         <span id={message} role="alert" className="order-last basis-full text-xs text-red-700">
@@ -121,6 +138,40 @@ export function NumberBox(props: {
 }
 
 const words = 'text-[12px] text-slate-700';
+
+/** A day or a week, as what a person handles is said in. */
+export const PER: readonly { value: 'day' | 'week'; label: string }[] = [
+  { value: 'week', label: 'week' },
+  { value: 'day', label: 'day' },
+];
+
+const UNITS: readonly Unit[] = ['hours', 'days', 'weeks'];
+
+/** How long a step takes, typed as a number of hours, days or weeks. The unit chosen stays while the time reads in it, and a
+ *  new one keeps the number and changes the time, as a day or a week does for what a person handles. */
+export function TakesBoxes(props: { edits: Edits; step: string; name: string; hours: number }) {
+  const { edits, step, name, hours } = props;
+  const [chosen, setChosen] = useState<Unit | undefined>();
+  const { figure, unit } = timeShown(hours, chosen);
+  const options = UNITS.map(u => ({ value: u, label: figure === 1 ? u.slice(0, -1) : u }));
+  const take = (n: number, u: Unit) => {
+    const said = applyTo(edits, takesUpdate(step, n, u));
+    if (said === undefined) setChosen(u);
+    return said;
+  };
+  return (
+    <>
+      <span className={words}>takes</span>
+      <NumberBox label={`${name} takes`} shown={String(figure)} kind="time" take={n => take(n, unit)} />
+      <UnitSelect
+        label={`${name} takes, in hours, days or weeks`}
+        value={unit}
+        options={options}
+        change={u => take(figure, u)}
+      />
+    </>
+  );
+}
 
 /** What someone with no limit is given: handles so many a day or a week, or meets every so many weeks and takes up to so many.
  *  Both numbers are set at once, when the person presses Set the limit. */
