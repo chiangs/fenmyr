@@ -3,8 +3,9 @@
 // widget beside the rail as a popup with a shade and no light, its button chosen; the same button, Escape and a press on
 // the board close it, and only one is open at a time; Unsorted's button counts its ideas and Zoom's shows the percentage
 // and opens the zoom menu; the toolbar is one column as wide as the rail and level with it; a new card lands just right
-// of the rail; and switching to Clear closes the popup and brings the column back as it was. In Clear on a prototype
-// board, and on a normal board, there is no rail.
+// of the rail; the title's pill sits 12 px right of the rail, level with its top, under a popup open from it and clear
+// of the selection bar and Find; and switching to Clear closes the popup and brings the column back as it was. In Clear
+// on a prototype board, and on a normal board, there is no rail.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -96,6 +97,8 @@ const surface = (page: Page, sel: string) =>
 
 // closes what a check left open, whether it passed or not, so the next starts from a closed rail
 let putBack = async () => {};
+// the note a check put under the title, which the checks after it select
+let covering = '';
 const c = checks({ after: () => putBack() });
 for (const [look, settings] of [
   ['Default light', { theme: 'light' }],
@@ -252,6 +255,63 @@ for (const [look, settings] of [
         card.l > rail.r && card.l < rail.r + 200,
         `it starts at ${card.l}, just right of the rail at ${rail.r}`,
       );
+    });
+
+    await c.check(`${look}: the title's pill sits 12 px right of the rail, level with its top`, async () => {
+      // a note dragged under the title draws its pill: the first lands in the middle, the second where the title is
+      const first = await page.evaluate(() => window.__fenmyr.newNote());
+      await page.keyboard.press('Escape');
+      await still(page);
+      const at = await box(page, `#cards [data-id="${first}"]`),
+        title = await box(page, '.top'),
+        z = Number.parseFloat((await page.$eval('#zoom', el => el.textContent)) ?? '') / 100;
+      assert.ok(at && title && z);
+      covering = await page.evaluate(
+        ([x, y]) => window.__fenmyr.newNote(x, y),
+        [(title.l - at.l) / z, (title.t - at.t) / z],
+      );
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.top.covered');
+      await still(page);
+      const pill = await box(page, '.top'),
+        rail = await box(page, '#rail');
+      assert.ok(pill && rail);
+      assert.ok(Math.abs(pill.l - rail.r - 12) < 1, `12 px right of the rail (${pill.l} against ${rail.r})`);
+      assert.ok(Math.abs(pill.t - rail.t) < 1, `level with its top (${pill.t} against ${rail.t})`);
+    });
+
+    await c.check(`${look}: a popup open from the rail is drawn over the title`, async () => {
+      await page.click('#rail [data-rail="boards"]');
+      await still(page);
+      const over = await page.evaluate(() => {
+        const r = document.querySelector('.top')?.getBoundingClientRect();
+        if (!r) return null;
+        return !!document.elementFromPoint(r.left + 30, r.top + 20)?.closest('#side > .rail-pop');
+      });
+      assert.strictEqual(over, true, 'the popup is on top where the two meet');
+    });
+
+    await c.check(`${look}: the selection bar and Find keep clear of the title`, async () => {
+      await page.evaluate(id => window.__fenmyr.selectOnly([id]), covering);
+      await page.waitForFunction(() => document.getElementById('selbar')?.checkVisibility());
+      await still(page);
+      const title = await box(page, '.top'),
+        bar = await box(page, '#selbar');
+      assert.ok(title && bar);
+      assert.ok(bar.t >= title.b || bar.l >= title.r, `the selection bar (${bar.l}, ${bar.t}) is clear of it`);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Control+f');
+      await page.waitForFunction(() => document.getElementById('mChat')?.checkVisibility({ visibilityProperty: true }));
+      await still(page);
+      await page.fill('#mcInput', '/find note');
+      await page.press('#mcInput', 'Enter');
+      await page.waitForFunction(() => document.getElementById('findBar')?.checkVisibility());
+      await still(page);
+      const find = await box(page, '#findBar');
+      assert.ok(find);
+      assert.ok(find.t >= title.b || find.l >= title.r, `Find's bar (${find.l}, ${find.t}) is clear of it`);
+      await page.keyboard.press('Escape');
+      await still(page);
     });
 
     await c.check(`${look}: switching to Clear closes it and brings the column back as it was`, async () => {

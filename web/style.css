@@ -2710,7 +2710,7 @@ body.dark .sb-fsrow { border-color: rgb(from var(--hilite) r g b / .1); }
 .sb-spacing { box-sizing: border-box; width: 300px; } .sb-spacing .sb-spchips { width: 100%; box-sizing: border-box; }
 .sb-spacing .sb-spchips button { min-width: 0; }
 /* Settings → Layout → Toolbar → Icon size: Small here, Default in the rules for .tools and .side */
-body[data-tb="s"] :is(.tools, .side) { --tb-w: 34px; --tb-h: 32px; }
+body[data-tb="s"] :is(.tools, .side, .top) { --tb-w: 34px; --tb-h: 32px; }
 body[data-tb="s"] #tools svg[viewBox="0 0 24 24"], body[data-tb="s"] :is(.tools, .rail) .ic { width: 17px !important; height: 17px !important; }
 /* Myra's box is as tall as the tool buttons at both icon sizes: Small 46, Default 50 */
 body[data-tb="s"] .m-pill { height: 46px; }
@@ -4032,13 +4032,13 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
    toolbar, with a shade and no light as every popup has, and whole even when it is minimised in the column, so its minimise
    button hides. #side shrinks to the rail, so new cards land right of it and the bars keep clear of it and of the popup.
    Clear, Lantern, Glass and every other board keep the column. */
-.side { --tb-w: 40px; --tb-h: 38px; }
+:is(.side, .top) { --tb-w: 40px; --tb-h: 38px; }
 .rail { display: none; }
 .side:has(> [data-box="layers"].wg-off) [data-rail="layers"], .side:has(> [data-box="colors"].wg-off) [data-rail="colors"],
 .side:has(> [data-box="zoom"].wg-off) [data-rail="zoom"], .side:has(> #tray.wg-off) [data-rail="tray"] { display: none; }
 @container style(--surface-kind: raised) {
+  body.proto:not(.phone) :is(.side, .top) { --tools-pad: 8px; --rail-w: calc(var(--tb-w) + 2 * var(--tools-pad)); }
   body.proto:not(.phone) .side {
-    --tools-pad: 8px; --rail-w: calc(var(--tb-w) + 2 * var(--tools-pad));
     left: calc(var(--slot-l) + 14px); top: calc(var(--slot-t) + 14px); bottom: auto; width: auto; padding: 0; margin: 0; overflow: visible; z-index: 22;
   }
   body.proto:not(.phone) .tools { --tools-w: calc(var(--tb-w) + 2 * var(--tools-pad)); }
@@ -4051,6 +4051,11 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   .rail .rl-zoom[aria-expanded="true"]::after { display: none; }
   .rail .rl-count { position: absolute; top: 1px; right: 0; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-full); background: var(--action-paint); color: var(--action-ink); font: 800 10px/1 var(--font); pointer-events: none; }
   .rail .rl-count[hidden] { display: none; }
+  /* The title sits right of the rail, its pill (drawn when it is over a card, and reaching 14 px left of the words and 8 px
+     above them) 12 px from the rail as the popups are and level with its top. A popup open from the rail is drawn over it */
+  body.proto:not(.phone) .top {
+    left: calc(14px + var(--rail-w) + 12px + 14px); top: 22px; max-width: calc(100% - 2 * (var(--rail-w) + 40px));
+  }
 
   body.proto:not(.phone) .side > :is(.box, .tray):not(.rail-pop) { display: none; }
   body.proto:not(.phone) .side > .rail-pop {
