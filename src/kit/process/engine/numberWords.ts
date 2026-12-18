@@ -1,12 +1,13 @@
 import { assumptions } from './assumptions.ts';
 import { hoursText, show } from './cond.ts';
-import type { Field, Flow, Handles, Meets, Mix, Move, Source, Step, Volume } from './flow.ts';
+import type { Field, Flow, Handles, Meets, Mix, Move, People, Source, Step, Volume } from './flow.ts';
 import { isSaid } from './volume.ts';
 import { stepName } from './words.ts';
 
 // The numbers a simulation is made from, in the words a person would use to check them, as the spec and the comparison say
 // them: "6 ideas a week for 26 weeks", "Sent back 35% of the time", "Legal handles 3 a week", "The board meets every 4
-// weeks and takes up to 10". A number nobody said, no card, request or control, says it is a guess. Pure.
+// weeks and takes up to 10", "Legal has 2 people", "Triage is 2 hours of work". A number nobody said, no card, request or
+// control, says it is a guess. Pure.
 
 const andList = (items: string[]): string =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
@@ -29,6 +30,11 @@ const handlesText = (name: string, h: Handles): string => `${name} ${handlesWord
 export const meetsWords = (m: Meets): string =>
   `meets ${m.everyWeeks === 1 ? 'every week' : `every ${m.everyWeeks} weeks`} and takes up to ${m.upTo}`;
 const meetsText = (name: string, m: Meets): string => `${name} ${meetsWords(m)}`;
+
+/** How many people a role has: "1 person", "2 people". */
+export const peopleText = (n: number): string => (n === 1 ? '1 person' : `${n} people`);
+/** How many people a role has, said of whoever it is: "has 2 people". */
+export const peopleWords = (p: People): string => `has ${peopleText(p.count)}`;
 
 /** How a field varies: a range for money and numbers ("£20 to £900"), and for a choice or a yes or no each value with how
  *  often it comes, in the order of its options ("Basic 50%, Plus 30% and Gold 20%"). */
@@ -53,6 +59,10 @@ const said = (n: { cards: string[]; source?: Source }, text: string): string =>
 /** How long a step takes, as the spec says it: "2 days", and "2 days (a guess)" when nobody gave it. */
 export const takesText = (step: Step): string => said(step.takesSaid ?? { cards: [] }, hoursText(step.takes));
 
+// how much of a step is work, where it says: "Triage is 2 hours of work", and a pure wait "Wait for parts is no work"
+const workText = (step: Step, work: number): string =>
+  said(step.workSaid ?? { cards: [] }, `${step.name} is ${work === 0 ? 'no work' : `${hoursText(work)} of work`}`);
+
 // the move that carries the share of each choice at each step, the first that has one, in the order the flow lists them
 const sharing = (flow: Flow): Move[] => {
   const seen = new Set<string>();
@@ -64,8 +74,9 @@ const sharing = (flow: Flow): Move[] => {
   });
 };
 
-/** Each number the flow says, in a line, in the order of the volume, the fields, the choices and then the people. Nothing
- *  for a number that isn't there, but no limit for someone on the main path is a guess (assumptions.ts), so it has a line. */
+/** Each number the flow says, in a line, in the order of the volume, the fields, the choices, the people and the work of
+ *  steps. Nothing for a number that isn't there, but no limit for someone on the main path and all of a step's time as work
+ *  for someone with people are guesses (assumptions.ts), so each has a line. */
 export function numberLines(flow: Flow): string[] {
   const volume = flow.volume ? [said(flow.volume, volumeText(flow.volume))] : [];
   const fields = flow.fields.flatMap(f => (f.mix ? [said(f.mix, mixText(flow, f, f.mix))] : []));
@@ -74,11 +85,18 @@ export function numberLines(flow: Flow): string[] {
       ? [said(m.share, `${shareText(m.choice, m.share.of)}, after ${stepName(flow, m.from)}`)]
       : [],
   );
-  const free = new Set(assumptions(flow).flatMap(a => (a.kind === 'nolimit' && a.guess ? [a.id] : [])));
+  const assumed = assumptions(flow);
+  const free = new Set(assumed.flatMap(a => (a.kind === 'nolimit' && a.guess ? [a.id] : [])));
+  const whole = new Set(assumed.flatMap(a => (a.kind === 'work' && a.whole ? [a.id] : [])));
   const people = flow.people.flatMap(p => [
     ...(p.handles ? [said(p.handles, handlesText(p.name, p.handles))] : []),
     ...(p.meets ? [said(p.meets, meetsText(p.name, p.meets))] : []),
+    ...(p.people ? [said(p.people, `${p.name} ${peopleWords(p.people)}`)] : []),
     ...(free.has(p.id) ? [said({ cards: [] }, `${p.name} has no limit`)] : []),
   ]);
-  return [...volume, ...fields, ...choices, ...people].map(line => `${line}.`);
+  const work = flow.steps.flatMap(s => {
+    if (s.work !== undefined) return [workText(s, s.work)];
+    return whole.has(s.id) ? [workText(s, s.takes)] : [];
+  });
+  return [...volume, ...fields, ...choices, ...people, ...work].map(line => `${line}.`);
 }

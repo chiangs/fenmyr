@@ -11,9 +11,11 @@ import { lengthText } from './timeGap.ts';
 export type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
   | { kind: 'takes'; step: string; who?: string; hours: number }
+  | { kind: 'work'; step: string; who?: string; hours: number; takes: number }
   | { kind: 'share'; step: string; who?: string; choice: string; share: number }
   | { kind: 'handles'; who: string; cases: number; per: 'day' | 'week' }
   | { kind: 'meets'; who: string; everyWeeks: number; upTo: number }
+  | { kind: 'people'; who: string; count: number }
   | { kind: 'nolimit'; who: string; steps: string[] }
   | { kind: 'field'; label: string };
 
@@ -55,6 +57,15 @@ function readGuess(x: unknown): Guess | null {
         ? { kind: 'takes', step, ...(who ? { who } : {}), hours }
         : null;
     }
+    case 'work': {
+      const step = word(x.step);
+      const who = x.who === undefined ? undefined : word(x.who);
+      const { hours, takes } = x;
+      const fits = typeof hours === 'number' && typeof takes === 'number' && hours >= 0 && hours <= takes;
+      return step && who !== null && fits && takes <= MOST_NUMBER
+        ? { kind: 'work', step, ...(who ? { who } : {}), hours, takes }
+        : null;
+    }
     case 'share': {
       const [step, choice] = [word(x.step), word(x.choice)];
       const who = x.who === undefined ? undefined : word(x.who);
@@ -74,6 +85,10 @@ function readGuess(x: unknown): Guess | null {
       return who && count(x.everyWeeks, 1, 52) && count(x.upTo, 1, MOST_NUMBER)
         ? { kind: 'meets', who, everyWeeks: x.everyWeeks, upTo: x.upTo }
         : null;
+    }
+    case 'people': {
+      const who = word(x.who);
+      return who && count(x.count, 1, MOST_NUMBER) ? { kind: 'people', who, count: x.count } : null;
     }
     case 'nolimit': {
       const who = word(x.who);
@@ -144,6 +159,13 @@ export function guessItem(set: GuessSet, g: Guess): string {
       );
     case 'takes':
       return ask(g.who, `how long does “${g.step}” take? Simulate guesses ${lengthText(g.hours)}.`);
+    case 'work': {
+      const guess =
+        g.hours === g.takes
+          ? `all of its ${lengthText(g.takes)}`
+          : `${lengthText(g.hours)} of its ${lengthText(g.takes)}`;
+      return ask(g.who, `how much of “${g.step}” is work someone is busy for? Simulate guesses ${guess}.`);
+    }
     case 'share':
       return ask(g.who, `how often does “${g.step}” lead to “${g.choice}”? Simulate guesses ${percent(g.share)}.`);
     case 'handles':
@@ -153,6 +175,8 @@ export function guessItem(set: GuessSet, g: Guess): string {
         g.who,
         `how often are meetings held, and how many ${set.many} can be taken at one? Simulate guesses ${g.everyWeeks === 1 ? 'every week' : `every ${g.everyWeeks} weeks`}, up to ${g.upTo}.`,
       );
+    case 'people':
+      return ask(g.who, `how many people take ${set.many} on, each one at a time? Simulate guesses ${g.count}.`);
     case 'nolimit':
       return ask(
         g.who,

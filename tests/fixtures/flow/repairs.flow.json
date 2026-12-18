@@ -1,0 +1,89 @@
+{
+  "v": 1,
+  "name": "Home repairs",
+  "people": [
+    { "id": "tenant", "name": "Tenant", "role": "Tenant", "cards": ["tenant"] },
+    {
+      "id": "desk",
+      "name": "Repairs desk",
+      "role": "Desk",
+      "people": { "count": 2, "cards": ["desk-size"] },
+      "cards": ["desk"]
+    },
+    { "id": "fixer", "name": "Fixer", "role": "Fixer", "people": { "count": 1 }, "cards": ["fixer"] },
+    {
+      "id": "manager",
+      "name": "Manager",
+      "role": "Manager",
+      "handles": { "cases": 40, "per": "week", "cards": ["manager-load"] },
+      "cards": ["manager"]
+    }
+  ],
+  "steps": [
+    {
+      "id": "report",
+      "name": "Report the repair",
+      "by": "tenant",
+      "takes": 0,
+      "takesSaid": { "cards": ["start"] },
+      "cards": ["start"]
+    },
+    {
+      "id": "triage",
+      "name": "Triage the repair",
+      "by": "desk",
+      "takes": 4,
+      "takesSaid": { "cards": ["triage-step"] },
+      "work": 1,
+      "workSaid": { "cards": ["triage-step"] },
+      "cards": ["triage-step"]
+    },
+    {
+      "id": "visit",
+      "name": "Visit and fix",
+      "by": "fixer",
+      "takes": 6,
+      "takesSaid": { "cards": ["visit-step"] },
+      "cards": ["visit-step"]
+    },
+    {
+      "id": "parts",
+      "name": "Wait for parts",
+      "by": "fixer",
+      "takes": 48,
+      "takesSaid": { "cards": ["parts-step"] },
+      "work": 0,
+      "workSaid": { "cards": ["parts-step"] },
+      "cards": ["parts-step"]
+    },
+    {
+      "id": "sign",
+      "name": "Sign the repair off",
+      "by": "manager",
+      "takes": 1,
+      "takesSaid": { "cards": ["sign-step"] },
+      "cards": ["sign-step"]
+    }
+  ],
+  "moves": [
+    { "id": "report-triage", "from": "report", "to": "triage", "cards": ["w1"] },
+    { "id": "triage-visit", "from": "triage", "to": "visit", "cards": ["w2"] },
+    {
+      "id": "visit-parts",
+      "from": "visit",
+      "to": "parts",
+      "choice": "Needs parts",
+      "share": { "of": 0.3, "cards": ["parts-share"] },
+      "cards": ["w3"]
+    },
+    { "id": "visit-sign", "from": "visit", "to": "sign", "choice": "Fixed", "cards": ["w4"] },
+    { "id": "parts-visit", "from": "parts", "to": "visit", "cards": ["w5"] },
+    { "id": "sign-done", "from": "sign", "to": "done", "cards": ["w6"] }
+  ],
+  "ends": [{ "id": "done", "name": "Fixed", "cards": ["end"] }],
+  "cases": [
+    { "id": "tap", "name": "A dripping tap", "choices": { "visit": ["Fixed"] } },
+    { "id": "boiler", "name": "A boiler that needs a part", "choices": { "visit": ["Needs parts", "Fixed"] } }
+  ],
+  "volume": { "perWeek": 12, "weeks": 12, "one": "repair", "many": "repairs", "cards": ["intake"] }
+}

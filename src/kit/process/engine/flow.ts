@@ -47,7 +47,14 @@
 //   card or another), or a `source`. A step with no `takesSaid`, or one with no cards and no source, has a time nobody
 //   gave: a guess, which the views call one and ask the people who know about. So a flow written before `takesSaid` reads
 //   as it did, with every step time a guess. The card titled Start, where every case begins, says its step takes 0.
-// - `volume` and the numbers on parts, `mix`, `share`, `handles` and `meets`, are what a simulation makes many cases from.
+// - A step's `takes` is the time it takes from start to finish, waiting included. Its `work`, when it has one, is the part of
+//   that someone is busy for, in hours from 0 to `takes`: "triage takes 2 hours of work" is `work: 2`, and "waits two days
+//   for the supplier" is `takes: 48` with `work: 0`, a wait that keeps nobody busy. `workSaid` says who gave it, as
+//   `takesSaid` does for `takes`, and a `work` with no `workSaid`, or one with no cards and no source, is a guess. Leave
+//   both out when no card or request says how much is work. `work` keeps someone busy only when the step's person has
+//   `people` (below); a step of theirs with no `work` keeps one of them busy for all of its `takes`, which is a guess, and
+//   the views ask how much of the step is work. A case's own `takes` for a step caps its work at that.
+// - `volume` and the numbers on parts, `mix`, `share`, `handles`, `meets` and `people`, are what a simulation makes many cases from.
 //   Each is left out when nobody said it, names the board cards it came from in `cards`, and is never used to run a case
 //   (the cases made from them are, by madeCases.ts). A number with no `cards` is a guess: nobody said it. `volume` is how
 //   many cases start in a week (`perWeek`, above 0 and may be a fraction) for `weeks` (whole, 1 to 104, 26 when left out),
@@ -56,16 +63,18 @@
 //   `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
 //   belongs to the choice, so the moves of a step that have one choice carry the one number, whichever of them says it.
 //   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
-//   wait for a meeting every `everyWeeks` weeks and the role takes `upTo` of them at it; a person has one or the other,
-//   and with neither has no limit. "Takes a day" is a step's `takes`, how long it waits, and never one of these limits.
+//   wait for a meeting every `everyWeeks` weeks and the role takes `upTo` of them at it. `people` is how many people the
+//   role has (`count`, a whole number above 0: "Legal is two people" is `{"count": 2}`), each working on one case at a time.
+//   A person has one of the three or none, never two, and with none has no limit. "Takes a day" is a step's `takes`, how
+//   long it waits, and never one of these limits.
 //   No limit is a guess too when the person does a step on the main path that takes time (mainPath.ts: the steps at least
 //   half of a run's cases start), since nobody said that nothing waits for them there, and the views ask how many they can
 //   take a week or how many people do it. A system, and someone only off the main path, has no limit and no guess. Leave
-//   both keys out all the same when no card says either.
+//   all three keys out all the same when no card says any.
 // - A number no card says can still be one the person said: `source` is `request` for one the person gave in the words of
 //   a build's request (flow.json writes it with empty `cards`), and `control` for one a control they moved set, which only
 //   the flow the controls give has (tweaks.ts). A number with `cards` or a `source` was said; one with neither is a guess.
-//   A step's `takesSaid` holds the same `cards` and `source` for its `takes`.
+//   A step's `takesSaid` and `workSaid` hold the same `cards` and `source` for its `takes` and its `work`.
 //   `moved` is a share that moved with one the person set so that the choices of its step still add up to 1 (shareMoves.ts),
 //   which also only that flow has, and which keeps the cards that said what it was.
 // - A person with a limit has a queue when many cases share one clock (simulate.ts; a case run alone has none). A step of
@@ -80,6 +89,12 @@
 //   - `meets`: the role takes cases only at its meetings, at 09:00 on the first day of the week its steps allow (Monday
 //     when they name none), every `everyWeeks` weeks, the first `everyWeeks` weeks in. A meeting takes the first `upTo`
 //     waiting that its day allows, and the rest wait for the next.
+//   - `people`: a step waits until one of the role's people is free, and the one free longest takes it, on a day the role
+//     works and the step allows. From then that person is busy for the step's work, and the step finishes its `takes`
+//     after it began, as any step does: the work comes first, and the rest of `takes` is waiting that keeps nobody busy.
+//     So a step of 2 hours' work that takes 2 days holds a person for 2 hours and the case for 2 days. One with `work: 0`
+//     needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with no limit
+//     does. Work runs on the clock as `takes` does.
 
 export type Hours = number;
 export type Value = string | number | boolean;
@@ -112,9 +127,7 @@ export type Person = Part & {
   system: boolean;
   authority: string[];
   sees: string[];
-  handles?: Handles;
-  meets?: Meets;
-};
+} & Capacity;
 export type Field = Part & { label: string; type: FieldType; options: string[]; mix?: Mix };
 export type Step = Part & {
   name: string;
@@ -125,6 +138,9 @@ export type Step = Part & {
   takes: Hours;
   // who gave `takes`: none when nobody did, and it is a guess
   takesSaid?: Said;
+  // the hours of `takes` that someone is busy for, at most `takes`, and who gave them
+  work?: Hours;
+  workSaid?: Said;
   join: boolean;
   sets: Record<string, Value>;
 };
@@ -161,6 +177,14 @@ export type Mix = Said & ({ shares: Record<string, number> } | { from: number; t
 export type Share = Said & { of: number };
 export type Handles = Said & { cases: number; per: 'day' | 'week' };
 export type Meets = Said & { everyWeeks: number; upTo: number };
+export type People = Said & { count: number };
+/** What a role can take on: so many begun a day or a week, so many at a meeting, or so many people each on one case at a
+ *  time. One of them or none, never two. */
+export type Capacity =
+  | { handles?: never; meets?: never; people?: never }
+  | { handles: Handles; meets?: never; people?: never }
+  | { handles?: never; meets: Meets; people?: never }
+  | { handles?: never; meets?: never; people: People };
 
 export type Flow = {
   v: 1;
