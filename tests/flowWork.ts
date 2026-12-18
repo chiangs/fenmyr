@@ -25,13 +25,24 @@ const must = <T>(x: T | undefined | null): T => {
 };
 
 type Raw = Record<string, unknown>;
-// requests that one person checks and accepts or refuses, how many come in said by a card; `desk` and `check` are what the
-// test gives the person and the step
+// requests that one person checks and accepts or refuses, how many come in said by a card, and the check always 8 hours, as
+// its card says, so that nothing but the work and the people is a guess; `desk` and `check` are what the test gives the
+// person and the step
 const raw = (desk: Raw, check: Raw): Raw => ({
   v: 1,
   name: 'Requests',
   people: [{ id: 'ana', name: 'Ana', ...desk }],
-  steps: [{ id: 'check', name: 'Check', by: 'ana', takes: 8, takesSaid: { cards: ['t'] }, ...check }],
+  steps: [
+    {
+      id: 'check',
+      name: 'Check',
+      by: 'ana',
+      takes: 8,
+      takesSaid: { cards: ['t'] },
+      takesRange: { from: 8, to: 8, cards: ['t'] },
+      ...check,
+    },
+  ],
   ends: [
     { id: 'yes', name: 'Yes' },
     { id: 'no', name: 'No' },
@@ -146,10 +157,10 @@ await c.check('Assumptions has a row for each, counted among the guesses, and th
       ['Ana', 'has 2 people', 'No card says how many people they are', true],
     ],
   );
-  assert.strictEqual(top, '2 of these 6 are guesses. The results are only as good as they are.');
+  assert.strictEqual(top, '2 of these 7 are guesses. The results are only as good as they are.');
   assert.strictEqual(
     guessLine(flow),
-    'This rests on 2 guesses of 6 numbers, such as how much of Check is work (8 hours). A different number could change it.',
+    'This rests on 2 guesses of 7 numbers, such as how much of Check is work (8 hours). A different number could change it.',
   );
   const wait = requests(one, { work: 0, workSaid: { cards: ['w'] } });
   assert.deepStrictEqual(

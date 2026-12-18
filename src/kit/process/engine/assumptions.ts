@@ -1,13 +1,15 @@
 import type { Busy, Cond, Flow, Handles, Hours, Meets, Mix, People, Person, Source, Step, Volume } from './flow.ts';
 import { mainPath } from './mainPath.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
+import { DEFAULT_SIGMA, rangeAt } from './timeRange.ts';
 import { isSaid } from './volume.ts';
 
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
 
 /** What an assumption is of, by `kind` and `id`: the flow's volume and each of its busy periods, how long the step `id`
- *  takes and how much of that someone is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
+ *  takes, how far that varies (the times 8 in 10 visits take, from its own range, `given`, or else the spread every step with
+ *  a single figure has, which is a guess; none for a step that takes no time) and how much of it someone is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
  *  and how often it is made, and for the person `id` what they handle, when they meet, how many people they are or that they
  *  have no limit. A step's work is listed where it has one, and where its person has people and it has none and takes some
  *  time, when one of them is taken to be busy for all of it (`whole`), which is a guess. `cards` are the board cards that
@@ -19,6 +21,7 @@ export type Assumption = { cards: string[]; source?: Source; guess: boolean } & 
   | { kind: 'volume'; value: Volume }
   | { kind: 'busy'; value: Busy }
   | { kind: 'takes'; id: string; value: Hours }
+  | { kind: 'spread'; id: string; value: { from: Hours; to: Hours }; given: boolean }
   | { kind: 'work'; id: string; value: Hours; whole: boolean }
   | { kind: 'field'; id: string; value: Mix | null }
   | { kind: 'choice'; id: string; choice: string; value: number; from: ShareFrom }
@@ -40,6 +43,23 @@ function workOf(step: Step, by: Person | undefined): Assumption | undefined {
   }
   if (!by?.people || step.takes === 0) return undefined;
   return { kind: 'work', id: step.id, value: step.takes, whole: true, cards: [], guess: true };
+}
+
+// how far a step's time varies: its own range, or the spread a single figure is given, which nobody said
+function spreadOf(step: Step): Assumption | undefined {
+  if (step.takes <= 0) return undefined;
+  const r = step.takesRange;
+  if (!r)
+    return {
+      kind: 'spread',
+      id: step.id,
+      value: rangeAt(step.takes, DEFAULT_SIGMA),
+      given: false,
+      cards: [],
+      guess: true,
+    };
+  const value = { from: r.from, to: r.to };
+  return { kind: 'spread', id: step.id, value, given: true, cards: r.cards, ...sourceOf(r), guess: !isSaid(r) };
 }
 
 // the steps in the order a case meets them: the first, then those it can go to from each in the order of the moves
@@ -76,7 +96,7 @@ const fieldsRead = (c: Cond): string[] => {
 };
 
 /** The numbers a simulation of `flow` uses, each once: its volume and its busy periods, then step by step as a case meets
- *  them how long the step takes and its work, the mix of each field the conditions of the step's moves read, how often each of its choices is
+ *  them how long the step takes, how far that varies and its work, the mix of each field the conditions of the step's moves read, how often each of its choices is
  *  made, and what its person handles, when they meet or how many people they are. A flow with no volume has no simulation,
  *  so none. */
 export function assumptions(flow: Flow): Assumption[] {
@@ -101,6 +121,8 @@ export function assumptions(flow: Flow): Assumption[] {
       ...sourceOf(said),
       guess: !isSaid(said),
     });
+    const spread = spreadOf(step);
+    if (spread) out.push(spread);
     const by = flow.people.find(p => p.id === step.by);
     const work = workOf(step, by);
     if (work) out.push(work);
@@ -179,6 +201,8 @@ export const keyOf = (a: Assumption): string => {
       return `busy:${a.value.fromWeek}`;
     case 'takes':
       return `takes:${a.id}`;
+    case 'spread':
+      return `spread:${a.id}`;
     case 'work':
       return `work:${a.id}`;
     case 'field':

@@ -71,6 +71,15 @@ export const looseLimits = (raw: Raw) => {
   for (const step of steps) step.takes *= 20;
 };
 
+/** Every step of a flow that takes time taking it on every visit, as a card says, so that a test about the other numbers sees
+ *  only them: how far each step varies is then said and never moves it (tests/guessSpread.ts tries that guess). */
+export const fixedTimes = (raw: Raw): Raw => {
+  for (const step of listOf(raw, 'steps'))
+    if (typeof step.takes === 'number' && step.takes > 0)
+      step.takesRange = { from: step.takes, to: step.takes, cards: ['fixed'] };
+  return raw;
+};
+
 /** The expense flow of tests/fixtures/flow with 5 cases a week for 10 weeks and a limit of 2 a week on its first two people,
  *  so that many of the cases it makes break a rule. */
 export function busyExpense(): Raw {

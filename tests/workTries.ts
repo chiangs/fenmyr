@@ -161,7 +161,9 @@ await c.check('a Fixer over 85% busy is under it with one person more, and repai
   const one = fixerOf(busy);
   const two = fixerOf(tried({ kind: 'limit', person: 'fixer', limit: { kind: 'people', count: 2 } }, busy).flow);
   assert.ok(one.busy > BUSY, `one Fixer is busy ${one.busy}`);
-  assert.ok(two.busy < BUSY && two.busy < one.busy * 0.6, `two are busy ${two.busy}`);
+  // one Fixer can't be busier than all the time, so two share more than one could do: a visit's time varies, which takes its
+  // mean above the time the cards give, and two are busy about two thirds as long as one
+  assert.ok(two.busy < BUSY && two.busy < one.busy * 0.7, `two are busy ${two.busy}`);
   assert.ok(two.hours < one.hours, `${two.hours} < ${one.hours}`);
 });
 

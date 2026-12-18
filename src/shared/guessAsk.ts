@@ -1,5 +1,5 @@
 import type { Card } from './model.ts';
-import { lengthText } from './timeGap.ts';
+import { lengthRange, lengthText } from './timeGap.ts';
 
 // The numbers a process prototype's Simulate tab can only guess, as the frame sends them when the person asks to take them to the
 // people who know (the kit's views/guessFacts.ts), and the checklist of questions they become on the board. The frame sends
@@ -12,6 +12,7 @@ export type Guess =
   | { kind: 'volume'; perWeek: number; weeks: number }
   | { kind: 'busy'; fromWeek: number; toWeek: number; perWeek: number }
   | { kind: 'takes'; step: string; who?: string; hours: number }
+  | { kind: 'spread'; step: string; who?: string; from: number; to: number }
   | { kind: 'work'; step: string; who?: string; hours: number; takes: number }
   | { kind: 'share'; step: string; who?: string; choice: string; share: number }
   | { kind: 'handles'; who: string; cases: number; per: 'day' | 'week' }
@@ -63,6 +64,14 @@ function readGuess(x: unknown): Guess | null {
       const hours = x.hours;
       return step && who !== null && typeof hours === 'number' && hours >= 0 && hours <= MOST_NUMBER
         ? { kind: 'takes', step, ...(who ? { who } : {}), hours }
+        : null;
+    }
+    case 'spread': {
+      const step = word(x.step);
+      const who = x.who === undefined ? undefined : word(x.who);
+      const { from, to } = x;
+      return step && who !== null && amount(from) && amount(to) && from <= to
+        ? { kind: 'spread', step, ...(who ? { who } : {}), from, to }
         : null;
     }
     case 'work': {
@@ -174,6 +183,11 @@ export function guessItem(set: GuessSet, g: Guess): string {
     }
     case 'takes':
       return ask(g.who, `how long does “${g.step}” take? Simulate guesses ${lengthText(g.hours)}.`);
+    case 'spread': {
+      // in the unit of its middle, as What this assumes says it, the hundredth taking up what rounding the facts left
+      const span = lengthRange(g.from, g.to, Math.round(Math.sqrt(g.from * g.to) * 100) / 100);
+      return ask(g.who, `how long does “${g.step}” take at the quickest and the slowest? Simulate guesses ${span}.`);
+    }
     case 'work': {
       const guess =
         g.hours === g.takes

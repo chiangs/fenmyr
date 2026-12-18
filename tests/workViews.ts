@@ -123,7 +123,8 @@ await c.check('Simulate: where a repair’s time goes, step by step, on average 
 });
 
 await c.check('Simulate: how busy each role with people is, and the one busier than 85% is named', () => {
-  const calm = busyOf(need(doneAll(repairs()))) ?? assert.fail('no rows');
+  // each repair's time varies a little around what its cards say, which keeps the fixer 90% busy at the fixture's 12 a week
+  const calm = busyOf(need(doneAll(repairs(10)))) ?? assert.fail('no rows');
   assert.deepEqual(
     calm.rows.map(r => [r.name, r.people]),
     [
@@ -132,7 +133,7 @@ await c.check('Simulate: how busy each role with people is, and the one busier t
     ],
     'the manager handles so many a week, and keeps its own words',
   );
-  assert.deepEqual(calm.named, [], 'nobody is busier than 85% at 12 a week');
+  assert.deepEqual(calm.named, [], 'nobody is busier than 85% at 10 a week');
   const busy = busyOf(need(doneAll(repairs(14)))) ?? assert.fail('no rows');
   const fixer = busy.rows.find(r => r.person === 'fixer') ?? assert.fail('no fixer');
   assert.ok(fixer.busy.middle > 0.85, `${fixer.busy.middle}`);
@@ -149,16 +150,17 @@ await c.check('a line of people that keeps growing says how busy they are, not w
     say.line,
     /^Fixer is busy 9\d% of the time: about [\d.]+ repairs a week reach them, and they get through about [\d.]+\. /,
   );
-  // the desk works all 4 hours of triage, and the fixer has people enough that the desk falls behind, and the manager, who
+  // the desk works all 4 hours of triage, every time, and the fixer has people enough that the desk falls behind, and the manager, who
   // handles so many a week, keeps the words for that
   const raw = repairsRaw(70);
   raw.steps[1].work = 4;
+  raw.steps[1].takesRange = { from: 4, to: 4, cards: ['triage-step'] };
   raw.people[2].people.count = 20;
   const two = sayOf(need(doneAll(readFlow(raw))));
   assert.equal(two.headline, 'Repairs pile up in front of Repairs desk, then Manager');
   assert.match(
     two.line,
-    /^Repairs desk’s 2 people are busy 9\d% of the time: about 70.9 repairs a week reach them, and they get through about 60\. Manager gets about [\d.]+ repairs a week and handles 40\. /,
+    /^Repairs desk’s 2 people are busy 9\d% of the time: about 72 repairs a week reach them, and they get through about 60\. Manager gets about [\d.]+ repairs a week and handles 40\. /,
   );
 });
 

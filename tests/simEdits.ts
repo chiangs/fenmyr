@@ -312,8 +312,12 @@ await c.check('a number a change being tried sets is shown, said so, and has no 
     ['handles 6 a week', 'Set by a change you are trying', undefined],
   );
   assert.ok(
-    got.rows.filter(r => r.label !== 'Legal').every(r => r.edit !== undefined),
+    got.rows.filter(r => r.label !== 'Legal' && !r.key.startsWith('spread:')).every(r => r.edit !== undefined),
     'the others still have theirs, the steps’ times among them',
+  );
+  assert.ok(
+    got.rows.filter(r => r.key.startsWith('spread:')).every(r => r.edit === undefined),
+    'how far a step’s time varies has no box',
   );
 });
 
@@ -340,7 +344,7 @@ await c.check(
     assert.equal(fromWords(open, ['intake'], null), 'From a card on the board');
     assert.equal(fromWords(open, ['triage-step'], null), 'From “Triage the idea”');
     assert.equal(fromWords(open, ['triage-step', 'somewhere'], null), 'From 2 cards on the board');
-    const row = assumedOf(open, { names }).rows;
+    const row = assumedOf(open, { names }).rows.filter(r => !r.key.startsWith('spread:'));
     assert.deepEqual(row.map(r => r.where).slice(0, 6), [
       'From “Ideas come in”',
       'From a card no longer on the board',

@@ -60,13 +60,14 @@ await c.check('one that moves the result is marked and said first, and sent with
   const timed = requests({});
   const got = must(guessAll(must(doneAll(timed))));
   assert.deepStrictEqual(
-    got.effects.map(e => [e.key, e.matters, e.tried.map(t => t.value)]),
+    got.effects.map(e => [e.key, e.matters, e.tried.map(t => Math.round(t.value * 100) / 100)]),
     [
       ['takes:check', true, [1, 4]],
       ['choice:check:Accept', false, [0.25, 0.75]],
       ['choice:check:Reject', false, [0.25, 0.75]],
+      ['spread:check', false, [1.83, 11.26]],
     ],
-    'the check is all a request waits for, so its time decides how long one takes',
+    'the check is all a request waits for, so its time decides how long one takes, and nobody waits, so how far it varies doesn’t',
   );
   assert.strictEqual(
     matterLine(timed, got),

@@ -16,7 +16,17 @@ import { emptyOf, LUCK, sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import { edit, sim } from './support/simFlow.ts';
-import { looseLimits, noLimits, part, personOf, pilots, pilotsDone, pilotsRaw, stepOf } from './support/simPilots.ts';
+import {
+  fixedTimes,
+  looseLimits,
+  noLimits,
+  part,
+  personOf,
+  pilots,
+  pilotsDone,
+  pilotsRaw,
+  stepOf,
+} from './support/simPilots.ts';
 
 const c = checks();
 const need = (done: Done | undefined): Done => done ?? assert.fail('no runs');
@@ -28,7 +38,7 @@ await c.check('two lines that keep growing are named in the order a case meets t
   assert.equal(say.headline, 'Ideas pile up in front of Legal, then Governance board');
   assert.equal(
     say.line,
-    `Legal gets about 3.6 ideas a week and handles 3. Governance board gets about 3 ideas a week and handles 2.5. ${AGAIN}`,
+    `Legal gets about 3.1 ideas a week and handles 3. Governance board gets about 3 ideas a week and handles 2.5. ${AGAIN}`,
   );
   assert.equal(say.count, COUNT);
 });
@@ -119,25 +129,27 @@ await c.check(
   () => {
     assert.equal(
       guessLine(pilots()),
-      'This rests on 3 guesses of 17 numbers, such as how often Triage the idea leads to Decline (20%). A different number could change it.',
+      'This rests on 9 guesses of 23 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
     );
     assert.equal(
       assumedOf(pilots()).top,
-      '3 of these 17 are guesses. The results are only as good as they are.',
+      '9 of these 23 are guesses. The results are only as good as they are.',
       'as What this assumes counts them',
     );
+    // with every step's time said to be the same on each visit, how far it varies is no guess
     const raw = pilotsRaw();
+    fixedTimes(raw);
     const moves = raw.moves;
     assert.ok(Array.isArray(moves));
     for (const m of moves)
       if (m.id === 'triage-decline' || m.id === 'assess-decline') m.share = { of: m.share.of, cards: ['said'] };
     assert.equal(
       guessLine(readFlow(raw)),
-      'This rests on 1 guess of 17 numbers: how long Add the missing detail takes (2 days). A different number could change it.',
+      'This rests on 1 guess of 23 numbers: how long Add the missing detail takes (2 days). A different number could change it.',
       'a step time nobody gave is one',
     );
     stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
-    assert.equal(guessLine(readFlow(raw)), 'None of the 17 numbers this rests on is a guess.');
+    assert.equal(guessLine(readFlow(raw)), 'None of the 23 numbers this rests on is a guess.');
     const empty = pilotsRaw();
     delete empty.volume;
     assert.equal(guessLine(readFlow(empty)), undefined, 'and nothing with no numbers to run');
@@ -150,13 +162,14 @@ await c.check(
 
 await c.check('one guess says so as one and not as a number of them', () => {
   const raw = pilotsRaw();
+  fixedTimes(raw);
   const moves = raw.moves;
   assert.ok(Array.isArray(moves));
   for (const m of moves) if (m.id === 'triage-decline') m.share = { of: m.share.of, cards: ['said'] };
   stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
   assert.equal(
     guessLine(readFlow(raw)),
-    'This rests on 1 guess of 17 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
+    'This rests on 1 guess of 23 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
   );
 });
 
@@ -214,12 +227,13 @@ await c.check('cases cut off are counted, and above 1% of them a warning names t
 
 await c.check('a flow with no loop says nothing of cases cut off, and its figures are those it had before', () => {
   const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/expense.flow.json', 'utf8'));
+  fixedTimes(raw);
   const done = need(doneAll(readFlow({ volume, ...raw })));
   assert.equal(cutSay(done), undefined);
   const end = defaultEnd(done);
   assert.equal(end, 'paid');
   assert.equal(reachLine(done, end), '54 of about 98 cases end at Paid');
-  // as Simulate gave them before cases cut off were counted
+  // as Simulate gave them before cases cut off were counted, with each step taking its one time as it then did
   assert.deepEqual(figuresOf(done, end), {
     unit: 'days',
     cards: [

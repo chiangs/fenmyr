@@ -1,11 +1,12 @@
 import type { Assumption } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
 import { busyWeeks, peopleText, percent } from '../engine/numberWords.ts';
+import { rangeAt, sigmaFor } from '../engine/timeRange.ts';
 import { personName, stepName } from '../engine/words.ts';
 import { type Effect, type Guessed, type Look, mostMoved, type Tried } from './guessMoves.ts';
 import type { Queue } from './headQueue.ts';
 import { namesOf } from './simDone.ts';
-import { timeText } from './simTime.ts';
+import { spanText, timeText } from './simTime.ts';
 
 // What trying the guesses of a flow says, in words: the mark on one that could change the result, the line beside the headline
 // that names the one that moves it most and what it does ("If Assess the pilot led to Decline 7.5% of the time and not 15%,
@@ -37,6 +38,12 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
     case 'takes': {
       const now = timeText(value);
       return { lead: `“${stepName(flow, a.id)}” took`, now, was: timeText(a.value), at: now };
+    }
+    case 'spread': {
+      // tried at `value`, the slowest of 8 in 10 visits over the quickest, around the step's time
+      const { from, to } = rangeAt(flow.steps.find(s => s.id === a.id)?.takes ?? 0, sigmaFor(value));
+      const now = spanText(from, to);
+      return { lead: `“${stepName(flow, a.id)}” took`, now, was: spanText(a.value.from, a.value.to), at: now };
     }
     case 'work': {
       const now = timeText(value);

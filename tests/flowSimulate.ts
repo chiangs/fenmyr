@@ -1,5 +1,5 @@
 // A simulation runs every case by the engine that runs one: with no limits and every case starting at hour 0, each gives
-// exactly what runCase gives, for every fixture given a volume. With limits, in every run of every fixture the people who
+// exactly what runCase gives, for every fixture given a volume, once the luck each visit's time is drawn by is left off. With limits, in every run of every fixture the people who
 // begin cases and the people who wait add up, nobody begins more than their limit in a day or a week or on a day they don't
 // work, and a meeting takes no more than it can. The same run twice is the same result, and raising one role's limit leaves
 // every case with the choices it had. The clock ends after 10 years, leaving a case open, a case that goes round one step too
@@ -45,7 +45,7 @@ await c.check(
       for (const shift of [0, 168 * 7]) {
         const r = simulateCases(
           flow,
-          made.map(m => ({ ...m, at: shift })),
+          made.map(({ luck: _, ...m }) => ({ ...m, at: shift })),
           20,
         );
         assert.deepEqual(r.queues, [], `${name}: nobody has a limit`);

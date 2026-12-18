@@ -89,6 +89,10 @@ const SAYS: Record<PartName, (key: string) => Sayer | undefined> = {
   steps: sayer(f => f.steps, {
     name: (_, s) => `called ${s.name}`,
     takes: (_, s) => `takes ${hoursText(s.takes)}`,
+    takesRange: (_, s) =>
+      s.takesRange === undefined
+        ? 'has no range of its own'
+        : `varies from ${hoursText(s.takesRange.from)} to ${hoursText(s.takesRange.to)}`,
     work: (_, s) => (s.work === undefined ? 'has no set work' : `is ${hoursText(s.work)} of work`),
     by: (f, s) => `done by ${personName(f, s.by)}`,
     days: (_, s) => (s.days.length === 0 ? 'works on any day' : `works on ${s.days.join(', ')}`),
@@ -131,7 +135,7 @@ const SAYS: Record<PartName, (key: string) => Sayer | undefined> = {
 // the keys a person never wrote about: which board cards a part came from, and who gave a step's time and its work
 const HIDDEN = new Set(['cards', 'takesSaid', 'workSaid']);
 // a number a part holds: the same words say the same number, whichever cards or person said it
-const NUMBERS = new Set(['share', 'mix', 'handles', 'meets', 'people']);
+const NUMBERS = new Set(['share', 'mix', 'handles', 'meets', 'people', 'takesRange']);
 
 function changed(was: Flow, now: Flow, part: PartName, id: string, fields: string[]): string | undefined {
   const bits = fields

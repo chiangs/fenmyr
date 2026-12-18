@@ -6,9 +6,9 @@ import { hasFigure, hasRate, hasShare, hasTime, numbersIn, timesIn } from './req
 import { isSaid } from './volume.ts';
 import { personName, stepName } from './words.ts';
 
-// What a change build did to the numbers of a flow (flow.ts: the volume and its busy weeks, a step's time and its work, a
-// field's mix, a move's share, a person's handles, meets and people) that nothing asked for, so that a number nobody said is never passed off as
-// said. Two things go back to what the version before had, or off the file when it had none:
+// What a change build did to the numbers of a flow (flow.ts: the volume and its busy weeks, a step's time, its range and its
+// work, a field's mix, a move's share, a person's handles, meets and people) that nothing asked for, so that a number nobody
+// said is never passed off as said. Two things go back to what the version before had, or off the file when it had none:
 //   - a number that changed or went while every card that said it, before and after, is as it was, unless the request
 //     speaks of it: it names the person, the field or the step, or says the new figure, as a target is kept;
 //   - a number that came to be or changed and has no card, when the request doesn't say its figure: a number the builder
@@ -17,8 +17,9 @@ import { personName, stepName } from './words.ts';
 // always has a time, so one nobody gave is never taken off: it stays without `takesSaid`, which makes it a guess, and one
 // nobody gave that changed while no card said it, and the step's own cards are as they were, goes back. A step's work is
 // not needed, so one nobody gave comes off with who was said to give it, and a work of 0 too: a wait nobody said is a guess,
-// as the work that is left then is. Pure, over the parsed flows and the raw JSON of the file, which keeps the builder's own
-// shape.
+// as the work that is left then is. A step's range is not needed either, and one nobody gave comes off, as a mix does, so the
+// step varies as a single figure does, which is a guess. Pure, over the parsed flows and the raw JSON of the file, which
+// keeps the builder's own shape.
 
 type Raw = Record<string, unknown>;
 type Said = { cards: string[]; source?: Source };
@@ -29,25 +30,26 @@ export type Found = { part: string; id: string; kind: 'changed' | 'removed' | 'm
 
 /** The keys of each part that hold a number, as flow.json has them. */
 export const NUMBER_KEYS: Record<string, string[]> = {
-  steps: ['takes', 'takesSaid', 'work', 'workSaid'],
+  steps: ['takes', 'takesSaid', 'takesRange', 'work', 'workSaid'],
   fields: ['mix'],
   moves: ['share'],
   people: ['handles', 'meets', 'people'],
 };
 
-type Key = 'volume' | 'busy' | 'takes' | 'work' | 'mix' | 'share' | 'handles' | 'meets' | 'people';
+type Key = 'volume' | 'busy' | 'takes' | 'takesRange' | 'work' | 'mix' | 'share' | 'handles' | 'meets' | 'people';
 // the keys that live in the volume, and not in a list of parts
 type InVolume = 'volume' | 'busy';
 const inVolume = (key: Key): key is InVolume => key === 'volume' || key === 'busy';
 type Slot = { key: Key; id: string };
 // the number of a slot as one version has it: who said it, the figures it holds (`rate` is so many a day or a week, `hours` a
-// step's time or its work, which `said` doesn't hold) and how it reads. `owners` are the cards a change of which could ask
+// step's time or its work, which `said` doesn't hold, and `span` the ends of a step's range) and how it reads. `owners` are the cards a change of which could ask
 // for it when no card said it: a step's own, for its time and its work.
 type Read = {
   said: Said;
   plain: number[];
   rate?: number;
   hours?: number;
+  span?: number[];
   shares: number[];
   words: string;
   owners?: string[];
@@ -67,6 +69,7 @@ function withKey(o: Raw, key: string, value: unknown): Raw {
 // where a slot lives in flow.json, and the part it is of
 const LIST: Record<Exclude<Key, InVolume>, 'steps' | 'fields' | 'moves' | 'people'> = {
   takes: 'steps',
+  takesRange: 'steps',
   work: 'steps',
   mix: 'fields',
   share: 'moves',
@@ -169,6 +172,13 @@ function read(f: Flow, { key, id }: Slot): Read | undefined {
         }
       );
     }
+    case 'takesRange': {
+      const step = f.steps.find(x => x.id === id);
+      const r = step?.takesRange;
+      if (!step || !r) return undefined;
+      const words = `how much ${step.name} varies, ${hoursText(r.from)} to ${hoursText(r.to)}`;
+      return { said: r, plain: [], span: [r.from, r.to], shares: [], words, owners: step.cards };
+    }
     case 'work': {
       const step = f.steps.find(x => x.id === id);
       if (step?.work === undefined) return undefined;
@@ -248,7 +258,7 @@ function slotsOf(...flows: Flow[]): Slot[] {
   const add = (key: Exclude<Key, InVolume>, ids: string[]) => {
     for (const id of ids) if (!slots.some(s => s.key === key && s.id === id)) slots.push({ key, id });
   };
-  for (const key of ['takes', 'work'] as const)
+  for (const key of ['takes', 'takesRange', 'work'] as const)
     add(
       key,
       flows.flatMap(f => f.steps.map(x => x.id)),
@@ -271,7 +281,7 @@ function slotsOf(...flows: Flow[]): Slot[] {
 
 const hasItem = (f: Flow, { key, id }: Slot): boolean =>
   inVolume(key) ||
-  ((key === 'takes' || key === 'work') && f.steps.some(x => x.id === id)) ||
+  ((key === 'takes' || key === 'takesRange' || key === 'work') && f.steps.some(x => x.id === id)) ||
   (key === 'mix' && f.fields.some(x => x.id === id)) ||
   (key === 'share' && f.moves.some(x => x.id === id)) ||
   ((key === 'handles' || key === 'meets' || key === 'people') && f.people.some(x => x.id === id));
@@ -299,6 +309,7 @@ const asksFor = (r: Read | undefined, { nums, times }: Asked): boolean =>
   r.plain.every(n => hasFigure(nums, n)) &&
   (r.rate === undefined || hasRate(nums, r.rate)) &&
   (r.hours === undefined || hasTime(times, r.hours)) &&
+  (r.span ?? []).every(h => hasTime(times, h)) &&
   r.shares.every(n => hasShare(nums, n));
 
 /** What of the numbers in `now` the build left that nothing asked for, with `raw` (the file as it was written, parsed) as it

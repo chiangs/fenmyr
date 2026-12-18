@@ -82,7 +82,7 @@ await c.check(
       'Leave both out when no card or the request says how much is work, as "people" when none says how many',
       '("assume 6 a week", "triage takes 2 hours", "2 hours of work")',
       '("takesSaid": {"cards": [], "source": "request"} for a step\'s time, and "workSaid" the same for its work)',
-      'a number that no card and nothing in the request gave is taken off the file, a "work" of 0 too',
+      'a number that no card and nothing in the request gave is taken off the file, a "work" of 0 and a "takesRange" too',
     ])
       assert.ok(prompt.includes(says), `the builder is told: ${says}`);
     assert.ok(!prompt.includes('waits two days" are how long a step waits'), 'a wait is no longer only a time');
@@ -107,7 +107,7 @@ await c.check(
 await c.check('a change build keeps the numbers in place, and the controls that set them are named', () => {
   assert.ok(
     prompt.includes(
-      'The numbers are parts here too ("volume", every step\'s "takes", "takesSaid", "work" and "workSaid", every "mix", "share", "handles", "meets" and "people")',
+      'The numbers are parts here too ("volume", every step\'s "takes", "takesSaid", "takesRange", "work" and "workSaid", every "mix", "share", "handles", "meets" and "people")',
     ),
   );
   for (const key of [

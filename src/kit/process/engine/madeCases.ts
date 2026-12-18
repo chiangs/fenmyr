@@ -1,6 +1,6 @@
 import { arrivals, weekRates } from './arrivals.ts';
 import type { Case, Field, Flow, Hours, Mix, Value, Volume } from './flow.ts';
-import { draw } from './luck.ts';
+import { draw, type Luck } from './luck.ts';
 import { reaches } from './reach.ts';
 import { MAX_VISITS } from './run.ts';
 import { type ChoiceShare, sharesAt } from './shares.ts';
@@ -10,7 +10,8 @@ import { type ChoiceShare, sharesAt } from './shares.ts';
 // by the run, the case and what is drawn, so the same run is always the same cases, and changing one number moves only the
 // draws that use it. Pure.
 
-export type Made = { at: Hours; kase: Case };
+/** A case to run, the hour it starts and, for one made from luck, whose luck it has, which each visit's time is drawn by. */
+export type Made = { at: Hours; kase: Case; luck?: Luck };
 
 type Pick = { step: string; shares: ChoiceShare[]; visits: number; free: boolean };
 
@@ -82,5 +83,9 @@ export function madeCases(flow: Flow, run: number): Made[] {
       ? []
       : [{ step: s.id, shares, visits: reaches(flow, s.id, s.id) ? MAX_VISITS : 1, free }];
   });
-  return arrivals(weekRates(volume), run).map((at, i) => ({ at, kase: caseOf(flow, volume, picks, run, i + 1) }));
+  return arrivals(weekRates(volume), run).map((at, i) => ({
+    at,
+    kase: caseOf(flow, volume, picks, run, i + 1),
+    luck: { run, n: i + 1 },
+  }));
 }

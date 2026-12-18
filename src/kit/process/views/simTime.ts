@@ -30,6 +30,11 @@ export function rangeText(low: Hours, high: Hours, unit: Unit): string {
   return a === b ? quantity(a, unit) : `${a} to ${quantity(b, unit)}`;
 }
 
+/** The times most visits to a step take, from the quickest to the slowest, in the unit their middle reads best in: "1.1 to 3.7
+ *  hours", "2 to 5 days". */
+export const spanText = (from: Hours, to: Hours): string =>
+  rangeText(from, to, unitFor(Math.round(Math.sqrt(from * to) * 1e6) / 1e6));
+
 /** A share as a whole percentage: "38%". */
 export const percentText = (share: number): string => `${Math.round(share * 100)}%`;
 

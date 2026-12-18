@@ -1,9 +1,9 @@
 // A process prototype's Simulate tab says which of its guesses could change the result, and takes them to the people who know as
 // questions on the board. On the AI pilot ideas flow at 1100 px and at a phone's 375: the guesses are tried lower and higher once
 // the result is shown and never while it is worked out again, a few runs at a time so the page is held up for a small part of
-// them; the panel marks Triage's and the assessment's share of Decline, the biggest first, and the line by the headline names the
-// one that moves the result most. The button puts them on the board, and after them the step time no card gives, as one
-// checklist, "Questions about the numbers", marked as questions so a build is sent none of it, in one Undo, and a second press makes no second card even when the person has added
+// them; the panel marks Triage's and the assessment's share of Decline, the detail step's time and how far it and the assessment
+// vary, the biggest first, and the line by the headline names the one that moves the result most. The button puts them on the
+// board, and after them how far each other step's time varies, as one checklist, "Questions about the numbers", marked as questions so a build is sent none of it, in one Undo, and a second press makes no second card even when the person has added
 // answers to it. Frames that send guesses Fenmyr can't read, too many or too long ones, put nothing on the board and say why in
 // the preview's log, and more than 12 put the first 12 and say so. SIM_SHOTS names a folder for screenshots.
 import assert from 'node:assert';
@@ -29,14 +29,25 @@ const GROUP = frame.getByRole('list', { name: 'Guesses that could change the res
 const HEADING = frame.getByRole('heading', { name: `${MARKED}, biggest first` });
 const TRYING = frame.getByText('Trying each guess lower and higher…');
 const button = frame.getByRole('button', { name: 'Put the guesses on the board' });
-const LINE = 'I’ve put 3 questions about the numbers on the board, the guesses that could change the result first.';
-// the step time no card gives is a guess too, and is asked of who does the step, after the two that move the result
+const LINE = 'I’ve put 9 questions about the numbers on the board, the guesses that could change the result first.';
+// a step time and how far each step varies, which no card gives, are guesses too, asked of who does the step
 const TIME = 'Idea owner: how long does “Add the missing detail” take? Simulate guesses 2 days.';
+const ENDS = 'take at the quickest and the slowest? Simulate guesses';
+const SPREADS = [
+  ['Idea owner', 'Add the missing detail', '1.1 to 3.7 days'],
+  ['Assessment team', 'Assess the pilot', '4.4 to 14.7 hours'],
+  ['Security', 'Review its security', '8.7 to 29.3 hours'],
+  ['Governance board', 'Decide at the board', '1.1 to 3.7 hours'],
+  ['Triage team', 'Triage the idea', '1.1 to 3.7 hours'],
+  ['Legal', 'Review it for legal', '13.1 to 44 hours'],
+].map(([who, step, span]) => `${who}: how long does “${step}” ${ENDS} ${span}.`);
 const ITEMS = [
   'Triage team: how often does “Triage the idea” lead to “Decline”? Simulate guesses 20%.',
   'Assessment team: how often does “Assess the pilot” lead to “Decline”? Simulate guesses 15%.',
   TIME,
+  ...SPREADS,
 ];
+const LEFT_OFF = `I’ve put 12 questions about the numbers on the board, the guesses that could change the result first. 3 more guesses aren’t on it, as they move the result least.`;
 const NOTE = 'An answer goes on the step’s card or the wire, and the next build reads it.';
 
 // the engine's own answer for the flow as it is, to say what the page should show
@@ -61,12 +72,19 @@ try {
   await w.expectPage(w.given, 'pilots');
 
   await c.check(
-    'the engine says the assessment’s share and triage’s could change the result, triage first, and the step time could not',
+    'the engine says triage’s share, the assessment’s, the detail step’s time and how far it and the assessment vary could change the result, triage first',
     () => {
-      assert.deepStrictEqual(keys, ['choice:triage:Decline', 'choice:assessment:Decline', 'takes:detail']);
+      assert.deepStrictEqual(keys.slice(0, 5), [
+        'choice:triage:Decline',
+        'choice:assessment:Decline',
+        'takes:detail',
+        'spread:detail',
+        'spread:assessment',
+      ]);
+      const matters = found.effects.map(e => e.matters);
       assert.deepStrictEqual(
-        found.effects.map(e => e.matters),
-        [true, true, false],
+        matters,
+        keys.map((_, i) => i < 5),
       );
     },
   );
@@ -76,8 +94,11 @@ try {
     async () => {
       assert.strictEqual(await text(HEADING), `${MARKED}, biggest first`);
       assert.deepStrictEqual(await texts(GROUP.locator('> li')), [
-        'Decline, after Triage the idea: 20% At 10%, ideas would pile up in front of Legal, then Governance board.',
-        'Decline, after Assess the pilot: 15% At 7.5%, ideas would pile up in front of Legal, then Governance board.',
+        'Decline, after Triage the idea: 20% At 30%, ideas would wait longest for Governance board.',
+        'Decline, after Assess the pilot: 15% At 22.5%, ideas would pile up in front of Governance board.',
+        'Add the missing detail: takes 2 days At 4 days, ideas would pile up in front of Governance board.',
+        'Add the missing detail: 8 in 10 visits take 1.1 to 3.7 days At 0.6 to 6.7 days, ideas would pile up in front of Governance board.',
+        'Assess the pilot: 8 in 10 visits take 4.4 to 14.7 hours At 5.9 to 10.8 hours, ideas would pile up in front of Governance board.',
       ]);
       assert.deepStrictEqual(
         await texts(GROUP.locator('> li > span:last-child')),
@@ -89,6 +110,9 @@ try {
         (await texts(marked)).map(t => t.slice(0, t.indexOf(MARKED) + MARKED.length)),
         [
           'Decline, after Triage the idea Guess Could change the result',
+          'Add the missing detail Guess Could change the result',
+          'Add the missing detail Guess Could change the result',
+          'Assess the pilot Guess Could change the result',
           'Decline, after Assess the pilot Guess Could change the result',
         ],
         'the rows say Guess and then the mark, and no other row has it',
@@ -102,7 +126,7 @@ try {
     const line = matterLine(w.pilots, found);
     assert.strictEqual(
       line,
-      'If “Triage the idea” led to “Decline” 10% of the time and not 20%, ideas would pile up in front of Legal, then Governance board.',
+      'If “Triage the idea” led to “Decline” 30% of the time and not 20%, ideas would wait longest for Governance board.',
     );
     assert.strictEqual(await text(panel.getByText(line, { exact: true })), line);
     // the headline is what it was, and the main figures are the engine's
@@ -292,29 +316,15 @@ try {
   );
 
   await c.check('12 guesses are put on the board, and she says when there were more that were left off', async () => {
-    const steps = Array.from({ length: 12 }, (_, i) => ({
-      kind: 'share',
-      step: `Step ${i + 1}`,
-      choice: 'Yes',
-      share: (i + 1) / 20,
-    }));
-    await frameSays({
-      type: 'guesses',
-      guesses: { process: 'P', one: 'idea', many: 'ideas', guesses: steps, more: 3 },
-    });
+    const step = (i: number) => ({ kind: 'share', step: `Step ${i + 1}`, choice: 'Yes', share: (i + 1) / 20 });
+    const steps = Array.from({ length: 12 }, (_, i) => step(i));
+    const guesses = { process: 'P', one: 'idea', many: 'ideas', guesses: steps, more: 3 };
+    await frameSays({ type: 'guesses', guesses });
     await until(async () => (await made()).length === 2, 'the checklist lands');
     const twelve = (await made()).find(x => x.items.length === 12);
     assert.ok(twelve, 'a checklist of 12');
     assert.strictEqual(twelve?.items[0], 'How often does “Step 1” lead to “Yes”? Simulate guesses 5%.');
-    await until(
-      async () =>
-        (await chat()).some(
-          m =>
-            m.text ===
-            'I’ve put 12 questions about the numbers on the board, the guesses that could change the result first. 3 more guesses aren’t on it, as they move the result least.',
-        ),
-      'her line says three were left off',
-    );
+    await until(async () => (await chat()).some(m => m.text === LEFT_OFF), 'her line says three were left off');
     await undo();
     await until(async () => (await made()).length === 1, 'Undo takes it away');
   });
@@ -336,7 +346,7 @@ try {
       assert.deepStrictEqual(await w.outside(), [], 'nothing sticks out');
       assert.deepStrictEqual(await w.apartOnPage(), [], 'nothing lies over another');
       assert.ok(await button.isVisible(), 'the button');
-      assert.strictEqual((await texts(GROUP.locator('> li'))).length, 2);
+      assert.strictEqual((await texts(GROUP.locator('> li'))).length, 5);
       await frame.locator('body').evaluate(() => window.scrollTo(0, 0));
       await w.shot('guesses-375-top');
       await button.scrollIntoViewIfNeeded();
@@ -372,11 +382,12 @@ try {
       await button.focus();
       await button.press('Enter');
       await until(async () => (await made()).length === 1, 'the checklist lands on this board');
-      assert.deepStrictEqual((await made())[0]?.items, [
+      assert.deepStrictEqual((await made())[0]?.items.slice(0, 3), [
         'Assessment team: how often does “Assess the pilot” lead to “Decline”? Simulate guesses 50%.',
         'Triage team: how often does “Triage the idea” lead to “Decline”? Simulate guesses 20%.',
         TIME,
       ]);
+      assert.deepStrictEqual((await made())[0]?.items.slice(3).toSorted(), SPREADS.toSorted());
     },
   );
 

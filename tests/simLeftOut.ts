@@ -8,18 +8,25 @@ const without = (...ids: string[]) => LEFT_OUT.filter(i => !ids.includes(i.id));
 const c = checks();
 
 await c.check('every item left out is on the line', () => {
-  assert.equal(leftOutLine(), 'This model leaves out people’s other work, working hours and how times vary.');
+  assert.equal(leftOutLine(), 'This model leaves out people’s other work and working hours.');
   assert.equal(leftOutLine(LEFT_OUT), leftOutLine());
 });
 
 await c.check('an item that comes off the table comes off the line', () => {
-  assert.equal(leftOutLine(without('busy')), 'This model leaves out working hours and how times vary.');
-  assert.equal(leftOutLine(without('varies')), 'This model leaves out people’s other work and working hours.');
-  assert.equal(leftOutLine(without('busy', 'varies')), 'This model leaves out working hours.');
+  assert.equal(leftOutLine(without('busy')), 'This model leaves out working hours.');
+  assert.equal(leftOutLine(without('hours')), 'This model leaves out people’s other work.');
+  assert.equal(
+    leftOutLine([...LEFT_OUT, { id: 'more', words: 'priorities' }]),
+    'This model leaves out people’s other work, working hours and priorities.',
+  );
 });
 
 await c.check('with nothing left out there is no line', () => {
   assert.equal(leftOutLine([]), undefined);
+});
+
+await c.check('a step’s time varies now, so the line no longer says times are left out', () => {
+  assert.ok(!(leftOutLine() ?? '').includes('vary'));
 });
 
 await c.check('each item has an id of its own and words', () => {
