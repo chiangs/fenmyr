@@ -66,7 +66,8 @@ A part merges into `feat/<name>` (`gh pr merge <n> --squash`) only when every ch
   `tools/visual-expected.json` and `tools/test-times.json`. Each part adds only its own lines. Resolve a clash by keeping
   both sides; in `tools/budget.json`, keep every key from both and the lower limit on each, then run `npm run budget`.
 - **The process kit's stamp.** Two parts that change `src/kit/process/` both raise `v` in `src/kit/process/kit.json`
-  and clash there. Take either side, then run `node tools/kit-stamp.ts`, which raises `v` past both for the merged code.
+  and clash there when the second is rebased. Take either side, then run `node tools/kit-stamp.ts`: it sets `v` to the
+  feature branch's plus one, however often the part was stamped before, so `v` is never set by hand.
 
 ## The final pull request
 
