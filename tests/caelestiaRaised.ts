@@ -68,7 +68,16 @@ const read_ = async (page: Page, expect: Record<string, string>) => {
       };
     },
     [
-      ['--board', '--panel', '--accent-mark', '--accent-glow', '--field-edge', '--dot-butter', '--dot-mint'],
+      [
+        '--board',
+        '--panel',
+        '--accent-mark',
+        '--accent-glow',
+        '--field-edge',
+        '--dot-butter',
+        '--dot-mint',
+        '--lift-hi',
+      ],
       expect,
     ] as const,
   );
@@ -110,13 +119,9 @@ for (const look of LOOKS) {
       assert.deepStrictEqual(got.fill, got.expected.panel, 'the toolbar is filled with the panel, opaque');
     });
     await c.check(`${look.name}: the light and the shade come from the scheme's board, not the theme's`, () => {
-      // the light, a tight edge of it, the shade close in, its wide soft layer, and the bevel: the light and the shade are the
-      // first and the third
-      assert.deepStrictEqual(
-        [got.shadows[0], got.shadows[1], got.shadows[2]],
-        [got.expected.hi, got.expected.hi, got.expected.lo],
-        'the toolbar is lit from the scheme board',
-      );
+      // the toolbar rests in the window's well and draws the shade alone, first; the light is the one its raised controls draw
+      assert.deepStrictEqual(got.shadows[0], got.expected.lo, 'the toolbar is shaded from the scheme board');
+      assert.deepStrictEqual(got.tokens['--lift-hi'], got.expected.hi, 'and the light is worked out from it');
       assert.notDeepStrictEqual(got.expected.hi, got.expected.ownHi, 'which is not the light the theme draws');
       assert.notDeepStrictEqual(got.expected.lo, got.expected.ownLo, 'nor the shade');
     });

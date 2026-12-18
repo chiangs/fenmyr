@@ -26,8 +26,7 @@ const geo = (page: Page) =>
     return {
       w: innerWidth,
       h: innerHeight,
-      native: document.documentElement.classList.contains('native'),
-      frameIn: parseFloat(getComputedStyle(document.body).getPropertyValue('--frame-in')) || 0,
+      widgets: document.querySelector('#side > *')?.getBoundingClientRect().top,
       tools: at(document.getElementById('tools')),
       dock: at(document.getElementById('dock')),
       zoom: at(document.getElementById('zoom')),
@@ -125,7 +124,7 @@ await check('the panel sits over Unsorted, as wide as its content, at the widget
   assert.ok(g.tools && g.tray, 'the panel and Unsorted are up');
   near(g.tools.r, g.tray.r, 'the panel’s right edge');
   near(g.tools.w, g.tray.w, 'the panel’s width');
-  near(g.tools.t, (g.native ? 38 : 14) + g.frameIn, 'the panel’s top');
+  near(g.tools.t, g.widgets ?? -1, 'the panel’s top, level with the left column’s');
   assert.ok(g.tray.t >= g.tools.b + 10, `Unsorted starts at ${g.tray.t}, under the panel ending at ${g.tools.b}`);
 });
 

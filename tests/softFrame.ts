@@ -1,7 +1,8 @@
 // In a raised look the window is a well: a rim of the board's colour runs round its edge, and the panels, the toolbar, the
-// title and Myra's pill rest inside it, clear of the rim. Clear and the glass panels have no rim and keep their places.
+// title and Myra's pill rest inside it, clear of the rim, the columns as far from it on each side and at the top. Clear and the glass panels have no rim and keep their places.
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
+import { eventually } from './support/eventually.ts';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
 
@@ -20,7 +21,7 @@ for (const [name, settings, raised] of [
       {
         id: 'b',
         name: 'Rim',
-        cards: [{ id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, color: 'white', text: 'a note' }],
+        cards: [{ id: 'n', type: 'note', x: 0, y: 0, w: 900, h: 140, r: 0, color: 'white', text: 'a note' }],
         links: [],
         tray: [],
         view: { x: 300, y: 200, z: 1 },
@@ -32,14 +33,16 @@ for (const [name, settings, raised] of [
   try {
     await still(l.page);
     const seen = await l.page.evaluate(() => {
-      const rim = getComputedStyle(document.body, '::after');
+      // the band in the board's colour, and the well's shade under the columns
+      const rim = getComputedStyle(document.body, '::after'),
+        shade = getComputedStyle(document.body, '::before');
       const box = (el: Element | null) => {
         const r = el?.getBoundingClientRect();
         return r ? { l: r.left, t: r.top, r: innerWidth - r.right, b: innerHeight - r.bottom } : null;
       };
       return {
         native: document.documentElement.classList.contains('native'),
-        rim: rim.content !== 'none' && rim.boxShadow.includes('inset') ? parseFloat(rim.top) : null,
+        rim: rim.content !== 'none' && shade.boxShadow.includes('inset') ? parseFloat(rim.top) : null,
         left: box(document.querySelector('#side > .box')),
         tools: box(document.getElementById('tools')),
         title: box(document.querySelector('.top')),
@@ -64,6 +67,31 @@ for (const [name, settings, raised] of [
         };
         const onRim = Object.entries(near).filter(([, at]) => at < inner);
         assert.deepStrictEqual(onRim, [], `each sits ${inner} px or more from the window's edge`);
+      });
+      await c.check(
+        `${name}: the columns sit as far inside the rim on the right as on the left, and as far from the top`,
+        () => {
+          const { left, tools } = seen;
+          assert.ok(left && tools, 'both columns are up');
+          assert.deepStrictEqual([tools.r, left.t, tools.t], [left.l, left.l, left.l], JSON.stringify(seen));
+        },
+      );
+      await c.check(`${name}: the title's pill, drawn over a card, is level with the columns' tops`, async () => {
+        await l.page.evaluate(() => {
+          window.__fenmyr.view.y = -40;
+          window.__fenmyr.applyView();
+        });
+        // the title checks what is under it as the board is drawn, so the pointer moving over the board draws it again
+        await eventually(
+          async () => {
+            await l.page.mouse.move(700 + Math.random() * 20, 500);
+            return l.page.evaluate(() => {
+              const t = document.querySelector('.top');
+              return { covered: !!t?.classList.contains('covered'), top: t?.getBoundingClientRect().top };
+            });
+          },
+          { covered: true, top: seen.left?.t },
+        );
       });
     } else {
       await c.check(`${name}: no rim, and the left column and the toolbar keep their places`, () => {

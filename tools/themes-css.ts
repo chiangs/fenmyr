@@ -50,6 +50,10 @@ const PANEL_SHADOW = [
   '8px 8px 21px var(--lift-lo-soft)',
   'inset 1px 1px 1px var(--lift-rim)',
 ];
+// What rests at the window's edges, in the well (the column widgets, the toolbar and its pickers, the selection, find and drawing
+// bars), draws the panel's shade and its bevel without its light, so no glow spreads over the cards a pointer moves to under it;
+// the raised controls inside them keep theirs
+const REST_SHADOW = PANEL_SHADOW.filter(l => !l.includes('--lift-hi'));
 // A chip's light reaches no further than its shade, so a small round button sits in the middle of its own glow
 const CHIP_SHADOW = [
   '-2px -2px 3px var(--lift-hi)',
@@ -130,6 +134,7 @@ const RAISED = [
   ...SHAPES,
   ...SCROLL,
   `--raised-shadow: ${PANEL_SHADOW.join(', ')}`,
+  `--rest-shadow: ${REST_SHADOW.join(', ')}`,
   `--raised-shadow-sm: ${CHIP_SHADOW.join(', ')}`,
   `--knob-shadow: ${KNOB_SHADOW.join(', ')}`,
   ...FLOAT,
@@ -145,6 +150,7 @@ const RAISED = [
 const NOT_RAISED = [
   ...[...SHAPES, ...SCROLL].map(l => `${l.slice(0, l.indexOf(':'))}: initial`),
   '--raised-shadow: initial',
+  '--rest-shadow: initial',
   '--raised-shadow-sm: initial',
   '--knob-shadow: initial',
   ...FLOAT.map(l => `${l.slice(0, l.indexOf(':'))}: initial`),

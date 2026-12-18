@@ -26,12 +26,10 @@ const LOOKS = [
 // wells they were 26 and 9 in a light look and 14 and 5 in a dark one
 const SHADE = 28;
 const LIGHT = 3;
-// in a dark look, how far above the board the light may be just outside the toolbar's top left edge, in grey levels, how far
-// below it the shade has to be at the bottom right, and how many times the light the shade is at least. The references have the
-// shade about twice the light and the light 7 to 9 levels; the recipe before the dark one was refitted lit the edge by 15 or
-// more and shaded it by about 1.4 times that, so a halo was a stronger light than any of these allows
-const DARK_SHADE_OVER_LIGHT = 1.5;
-const DARK_LIGHT = { min: 3, max: 12 };
+// in a dark look, how far below the board the shade has to be just outside the toolbar's bottom right edge, in grey levels, and
+// how far above it the board may be just outside its top left edge: the toolbar rests in the window's well and throws no light,
+// which as a halo over the cards under it was too strong in a dark look
+const DARK_NO_LIGHT = 1.5;
 const DARK_SHADE = 15;
 // a colour with less chroma than this has no hue worth comparing
 const GREY = 0.008;
@@ -128,32 +126,25 @@ for (const l of LOOKS) {
     );
 
     if (l.dark)
-      await c.check(`${l.name}: the shade carries a panel's edge and the light is a faint lift`, async () => {
+      await c.check(`${l.name}: the shade carries the toolbar's edge, and it throws no light`, async () => {
         const tools = await rect(page, '#tools');
         const px = await look(page, {
           x: tools.x - 12,
           y: tools.y - 12,
-          width: tools.width + 12 + 30,
+          width: tools.width + 24,
           height: tools.height + 24,
         });
         const mid = tools.y + tools.height / 2;
         const along = [-30, -15, 0, 15, 30].map(d => mid + d);
-        // pixels just outside the left edge, where the light is strongest, and just outside the right edge for the shade
+        // pixels just outside the left edge, where a light would be, and just outside the right edge for the shade
         const mean = (xs: number[]) =>
           xs.flatMap(x => along.map(y => grey(pixelAt(px, x, y)))).reduce((a, b) => a + b, 0) /
           (xs.length * along.length);
         const ground = grey(rgb('--board'));
         const lit = mean([tools.x - 3, tools.x - 2, tools.x - 1]) - ground;
         const shade = ground - mean([tools.x + tools.width + 1, tools.x + tools.width + 2, tools.x + tools.width + 3]);
-        assert.ok(
-          lit >= DARK_LIGHT.min && lit <= DARK_LIGHT.max,
-          `the light is ${lit.toFixed(1)} grey levels above the board, not ${DARK_LIGHT.min} to ${DARK_LIGHT.max}`,
-        );
+        assert.ok(lit <= DARK_NO_LIGHT, `the board is ${lit.toFixed(1)} grey levels lighter at its top left edge`);
         assert.ok(shade >= DARK_SHADE, `the shade is ${shade.toFixed(1)} levels below the board, not ${DARK_SHADE}`);
-        assert.ok(
-          shade >= lit * DARK_SHADE_OVER_LIGHT,
-          `the shade (${shade.toFixed(1)}) is not ${DARK_SHADE_OVER_LIGHT} times the light (${lit.toFixed(1)})`,
-        );
       });
 
     await c.check(

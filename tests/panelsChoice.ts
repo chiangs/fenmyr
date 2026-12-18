@@ -78,10 +78,10 @@ await c.check('Default light offers Raised and Glass, with Raised chosen, and dr
     assert.deepStrictEqual(await words(page), ['Raised', 'Glass'], 'with Raised and Glass to choose');
     assert.deepStrictEqual(await chosen(page), ['Raised'], 'Raised is chosen');
     const { offsets, blur } = await toolbar(page);
-    assert.strictEqual(offsets.length, 5, 'the toolbar has five shadows: two lights, two shades and a bevel');
-    const [[lightX = 0, lightY = 0] = [], , [shadeX = 0, shadeY = 0] = []] = offsets;
-    assert.ok(lightX < 0 && lightY < 0, `the first falls from the top left (${lightX} ${lightY})`);
-    assert.ok(shadeX > 0 && shadeY > 0, `and the third to the bottom right (${shadeX} ${shadeY})`);
+    // it rests in the window's well, so it has no light
+    assert.strictEqual(offsets.length, 3, 'the toolbar has three shadows: two shades and a bevel');
+    const [[shadeX = 0, shadeY = 0] = []] = offsets;
+    assert.ok(shadeX > 0 && shadeY > 0, `the first falls to the bottom right (${shadeX} ${shadeY})`);
     assert.strictEqual(blur, 'none', 'nothing is blurred behind it');
     assert.strictEqual((await saved(page)).glassPanels, false, 'and the setting is off');
     assert.deepStrictEqual(l.errors, [], 'no page errors');
@@ -105,7 +105,7 @@ await c.check('Glass gives Default light the toolbar it had before it was raised
 
     await pick(page, 'own');
     assert.deepStrictEqual(await chosen(page), ['Raised'], 'Raised brings it back');
-    assert.strictEqual((await toolbar(page)).offsets.length, 5, 'and its five shadows with it');
+    assert.strictEqual((await toolbar(page)).offsets.length, 3, 'and its three shadows with it');
     assert.strictEqual((await saved(page)).glassPanels, false, 'and that is kept');
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {

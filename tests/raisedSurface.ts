@@ -1,5 +1,5 @@
-// A raised theme (Default, Midsummer, Polar Night and Fog) draws its surfaces opaque, in the panel colour, lit from the top left
-// by two shadows worked out from the board's own colour, so a board with a background of its own moves them. Every other
+// A raised theme (Default, Midsummer, Polar Night and Fog) draws its surfaces opaque, in the panel colour, with a shade worked
+// out from the board's own colour (the toolbar rests in the window's well, so it has no light), so a board with a background of its own moves them. Every other
 // theme draws them as it did before, which Clear and Lantern pin to the values the toolbar had without the raised look. Where
 // transparency is reduced or more contrast is asked for, a raised surface also gets a 1 px edge on its fill layer, which
 // fades with it.
@@ -78,22 +78,21 @@ const open = async (settings: Record<string, unknown>, board: Board = plain) => 
   await installPaint(l.page);
   return l;
 };
-// the light and then the shade, one each side of the board's colour
-const litFrom = (shadows: Awaited<ReturnType<typeof toolbar>>['shadows'], board: Pixel, why: string) => {
+// the shade alone, darker than the board's colour, and the bevel: the toolbar rests in the window's well, so it throws no light
+// over the cards under it (its raised buttons keep theirs)
+const shadedFrom = (shadows: Awaited<ReturnType<typeof toolbar>>['shadows'], board: Pixel, why: string) => {
   assert.deepStrictEqual(
     shadows.map(s => s.size),
-    ['-10px -10px 16px 0px', '-1px -1px 3px 0px', '1px 1px 6px 0px', '8px 8px 21px 0px', '1px 1px 1px 0px inset'],
-    `${why}: the light falls from the top left, the shade to the bottom right, and a faint bevel lines the edge`,
+    ['1px 1px 6px 0px', '8px 8px 21px 0px', '1px 1px 1px 0px inset'],
+    `${why}: the shade falls to the bottom right, with no light at the top left, and a faint bevel lines the edge`,
   );
-  const [hi, , lo, soft, rim] = shadows;
-  assert.ok(hi && lo && soft && rim, `${why}: all of them are there`);
+  const [lo, soft, rim] = shadows;
+  assert.ok(lo && soft && rim, `${why}: all of them are there`);
   assert.ok(
     (soft.colour[3] ?? 1) < 1 && (rim.colour[3] ?? 1) < 1,
     `${why}: the wide shade and the bevel let the panel through`,
   );
-  assert.notDeepStrictEqual(hi.colour, board, `${why}: the light is not the board's colour`);
-  assert.notDeepStrictEqual(lo.colour, board, `${why}: nor is the shade`);
-  assert.ok(lightness(hi.colour) > lightness(board), `${why}: the light is lighter than the board`);
+  assert.notDeepStrictEqual(lo.colour, board, `${why}: the shade is not the board's colour`);
   assert.ok(lightness(lo.colour) < lightness(board), `${why}: the shade is darker than the board`);
 };
 
@@ -114,7 +113,7 @@ for (const [name, settings, id] of RAISED) {
   try {
     await c.check(`${name} raises the toolbar in its panel colour`, async () => {
       const t = await toolbar(l.page);
-      litFrom(t.shadows, pixelOf(id, 'bg'), name);
+      shadedFrom(t.shadows, pixelOf(id, 'bg'), name);
       assert.deepStrictEqual(t.fill, pixelOf(id, 'panel'), 'its fill layer is the panel colour, opaque');
       if (id === 'fog-light') lastLight = t.shadows.map(s => s.colour);
     });
@@ -143,7 +142,7 @@ const own = await open({ theme: 'light', lightTheme: 'fog' }, tinted);
 try {
   await c.check("a board's own background moves the light and the shade", async () => {
     const t = await toolbar(own.page);
-    litFrom(t.shadows, BOARD_OWN, 'Fog light on a board with a background of its own');
+    shadedFrom(t.shadows, BOARD_OWN, 'Fog light on a board with a background of its own');
     assert.notDeepStrictEqual(
       t.shadows.map(s => s.colour),
       lastLight,
@@ -158,7 +157,7 @@ try {
 const ownDefault = await open({ theme: 'light' }, tinted);
 try {
   await c.check("Default's light and shade follow a board's own background too", async () => {
-    litFrom(
+    shadedFrom(
       (await toolbar(ownDefault.page)).shadows,
       BOARD_OWN,
       'Default light on a board with a background of its own',

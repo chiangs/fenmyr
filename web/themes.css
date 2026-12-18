@@ -116,6 +116,7 @@ body {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
+  --rest-shadow: 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
@@ -200,6 +201,7 @@ body.dark {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
+  --rest-shadow: 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
@@ -331,6 +333,7 @@ body.theme-fog {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
+  --rest-shadow: 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
@@ -462,6 +465,7 @@ body.dark.theme-fog {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
+  --rest-shadow: 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
@@ -593,6 +597,7 @@ body.theme-midsummer {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
+  --rest-shadow: 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
@@ -724,6 +729,7 @@ body.theme-clear {
   --scroll-thumb-drag: initial;
   --scroll-end: initial;
   --raised-shadow: initial;
+  --rest-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
@@ -856,6 +862,7 @@ body.dark.theme-polar-night {
   --scroll-thumb-drag: color-mix(in oklab, var(--scroll-ink) 80%, transparent);
   --scroll-end: 12px;
   --raised-shadow: -10px -10px 16px var(--lift-hi), -1px -1px 3px var(--lift-hi), 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
+  --rest-shadow: 1px 1px 6px var(--lift-lo), 8px 8px 21px var(--lift-lo-soft), inset 1px 1px 1px var(--lift-rim);
   --raised-shadow-sm: -2px -2px 3px var(--lift-hi), -1px -1px 1px var(--lift-hi), 2px 2px 5px var(--lift-lo), inset 1px 1px 1px var(--chip-rim);
   --knob-shadow: 2px 2px 5px var(--lift-lo);
   --float-shadow: 2px 3px 8px var(--lift-lo), 10px 16px 36px var(--lift-lo-soft);
@@ -987,6 +994,7 @@ body.dark.theme-lantern {
   --scroll-thumb-drag: initial;
   --scroll-end: initial;
   --raised-shadow: initial;
+  --rest-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
@@ -1672,6 +1680,7 @@ body:not(.dark):not(.theme-fog):not(.theme-midsummer):not(.theme-clear).glass-pa
   --scroll-thumb-drag: initial;
   --scroll-end: initial;
   --raised-shadow: initial;
+  --rest-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
@@ -1715,6 +1724,7 @@ body.dark:not(.theme-fog):not(.theme-polar-night):not(.theme-lantern).glass-pane
   --scroll-thumb-drag: initial;
   --scroll-end: initial;
   --raised-shadow: initial;
+  --rest-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
@@ -1758,6 +1768,7 @@ body.theme-fog.glass-panels {
   --scroll-thumb-drag: initial;
   --scroll-end: initial;
   --raised-shadow: initial;
+  --rest-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
@@ -1801,6 +1812,7 @@ body.dark.theme-fog.glass-panels {
   --scroll-thumb-drag: initial;
   --scroll-end: initial;
   --raised-shadow: initial;
+  --rest-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
@@ -1844,6 +1856,7 @@ body.theme-midsummer.glass-panels {
   --scroll-thumb-drag: initial;
   --scroll-end: initial;
   --raised-shadow: initial;
+  --rest-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
@@ -1890,6 +1903,7 @@ body.dark.theme-polar-night.glass-panels {
   --scroll-thumb-drag: initial;
   --scroll-end: initial;
   --raised-shadow: initial;
+  --rest-shadow: initial;
   --raised-shadow-sm: initial;
   --knob-shadow: initial;
   --float-shadow: initial;
