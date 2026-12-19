@@ -91,14 +91,14 @@ const STEPS: Step[] = [
       await page.locator('#selbar .sb-tilt').first().click();
     },
     probes: [
-      { name: 'angle field', selector: '.tp-in input', props: [...BG, 'color'] },
-      { name: 'chip', selector: '.tp-chips button', props: [...BG, 'color'] },
+      { name: 'angle field', selector: '.tilt-in input', props: [...BG, 'color'] },
+      { name: 'chip', selector: '.tilt-chips button', props: [...BG, 'color'] },
     ],
   },
   {
     name: 'tilt popover, hovering a chip',
-    run: hover('.tp-chips button'),
-    probes: [{ name: 'chip', selector: '.tp-chips button', props: [...BG, 'color'] }],
+    run: hover('.tilt-chips button'),
+    probes: [{ name: 'chip', selector: '.tilt-chips button', props: [...BG, 'color'] }],
   },
   {
     name: 'templates',

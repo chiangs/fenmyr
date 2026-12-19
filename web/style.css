@@ -2412,29 +2412,30 @@ body.exporting .card .rot-h { display: none !important; }
 .tilt-pop { position: fixed; z-index: 9998; width: 262px; padding: 12px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--float-fill, var(--m-tilt-pop-bg)); box-shadow: var(--float-shadow, var(--m-tilt-pop-shadow));
   opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .15s, transform .2s cubic-bezier(.3, 1.4, .5, 1); }
 .tilt-pop.on { opacity: 1; visibility: visible; transform: none; }
-.tp-in { display: flex; align-items: center; gap: 8px; padding: 4px 6px 10px; font: 700 13px/1 var(--font); color: var(--ink); }
-.tp-in span { margin-right: auto; }
-.tp-in input { width: 70px; padding: 8px 10px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--m-tp-in-input-bg); font: 700 15px/1 var(--font); color: var(--ink); text-align: right; outline: none; }
-.tp-in input:focus { box-shadow: inset 0 0 0 2px var(--select); }
-.tp-in b { margin-left: -4px; color: var(--ink-soft); }
-.tp-chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.tp-chips button { padding: 7px 0; border: 0; border-radius: 8px; background: var(--m-tp-chips-button-bg); font: 600 11px/1 var(--font); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
-.tp-chips button:hover { background: var(--blush); } .tp-chips button.on { background: var(--select); color: var(--on-select); }
-.tp-chips button.on:hover { background: var(--blush); color: var(--ink); }
-.tp-chips button.on { color: var(--m-tp-chips-button-on-ink); }
-.tp-chips button[data-deg^="-"] { color: var(--ink-soft); }
+.tilt-in { display: flex; align-items: center; gap: 8px; padding: 4px 6px 10px; font: 700 13px/1 var(--font); color: var(--ink); }
+.tilt-in span { margin-right: auto; }
+.tilt-in input { width: 70px; padding: 8px 10px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--m-tp-in-input-bg); font: 700 15px/1 var(--font); color: var(--ink); text-align: right; outline: none; }
+.tilt-in input:focus { box-shadow: inset 0 0 0 2px var(--select); }
+.tilt-in b { margin-left: -4px; color: var(--ink-soft); }
+.tilt-chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.tilt-chips button { padding: 7px 0; border: 0; border-radius: 8px; background: var(--m-tp-chips-button-bg); font: 600 11px/1 var(--font); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.tilt-chips button:hover { background: var(--blush); } .tilt-chips button.on { background: var(--select); color: var(--on-select); }
+.tilt-chips button.on:hover { background: var(--blush); color: var(--ink); }
+.tilt-chips button.on { color: var(--m-tp-chips-button-on-ink); }
+.tilt-chips button[data-deg^="-"] { color: var(--ink-soft); }
 /* the angle keeps one width (so the bar doesn't change size as you turn things) */
 .sb-tilt .sb-deg { display: inline-block; min-width: 3.6ch; text-align: right; }
-.tp-in input::-webkit-outer-spin-button, .tp-in input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.tp-in input { -moz-appearance: textfield; }
+.tilt-in input::-webkit-outer-spin-button, .tilt-in input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.tilt-in input { -moz-appearance: textfield; }
 .card.section .sec-name { cursor: grab; }   /* the name tab is the handle for moving a section */
 .card.section .sec-glass { cursor: crosshair; } .card.section.sel .sec-glass { cursor: move; }
-.tp-row { display: flex; align-items: center; gap: 8px; padding: 0 0 10px; }
-.tp-row .tp-in { flex: 1; padding: 4px 0 0 6px; }
-.tp-reset { display: inline-flex; align-items: center; gap: 5px; padding: 8px 11px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--m-tp-in-input-bg); font: 700 12px/1 var(--font); color: var(--ink); cursor: pointer; }
-.tp-reset svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tp-reset:hover { background: var(--blush); }
-.tp-reset.on { background: rgb(from var(--shade) r g b / .05); color: var(--ink-soft); }   /* already straight */
+/* the top row is spaced as Corners' is: the label, then the field with its sign, then Reset, 10 px apart */
+.tilt-row { display: flex; align-items: center; gap: 10px; padding: 0 0 10px; }
+.tilt-row .tilt-in { flex: 1; gap: 10px; padding: 0 0 0 4px; font-size: 12.5px; }
+.tilt-reset { display: inline-flex; align-items: center; gap: 5px; padding: 8px 11px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--m-tp-in-input-bg); font: 700 12px/1 var(--font); color: var(--ink); cursor: pointer; }
+.tilt-reset svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tilt-reset:hover { background: var(--blush); }
+.tilt-reset.on { background: rgb(from var(--shade) r g b / .05); color: var(--ink-soft); }   /* already straight */
 /* video controls grow with the video: everything is sized from the card's width (cqi), with a comfortable minimum */
 .card.video .card-content { container-type: inline-size; }
 .card.video .vd-bar { height: clamp(50px, 15cqi, 104px); gap: clamp(8px, 2.6cqi, 18px); padding: 0 clamp(10px, 3cqi, 22px); }
@@ -3732,8 +3733,8 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   #dpAsk .mc-send { display: grid; }
 
   /* The tilt popup's Reset is a raised pill like the other one-line buttons: a wash over the lifted popup is too near the hover under it */
-  .tp-reset { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
-  .tp-reset.on { box-shadow: none; }
+  .tilt-reset { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  .tilt-reset.on { box-shadow: none; }
 
   /* Icon buttons in a panel's header are raised circles */
   .mini { width: 30px; height: 30px; border-radius: var(--r-full); corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
@@ -3815,7 +3816,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
      the wrapper round its textarea, which has never had a ring of its own, and a well big enough to read as one without the edge */
   body :is(
     .set-input, .ob-field input, .tdlg input:not([type="checkbox"], [type="radio"], .tgl), .gs-form input, .vr-f input, .te-in, .ta-in,
-    .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tp-in input, .sbc-top input[type="number"],
+    .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tilt-in input, .sbc-top input[type="number"],
     .sbz-f input, .sb-due input
   ), body :is(.find-bar .fb-field, .tplpick .tp-search, .piece-pick .pk-search) {
     border-color: transparent; border-radius: var(--row-r); background: var(--raised-fill); box-shadow: inset 0 0 0 1px var(--field-edge), var(--inset-shadow);
@@ -3833,7 +3834,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   .mc-sees { max-height: none; overflow: visible; }
   body :is(
     .set-input, .ob-field input, .tdlg input:not([type="checkbox"], [type="radio"], .tgl), .gs-form input, .vr-f input, .te-in, .ta-in,
-    .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tp-in input, .sbc-top input[type="number"],
+    .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tilt-in input, .sbc-top input[type="number"],
     .sbz-f input, .sb-due input
   ):focus, body :is(.tplpick .tp-search, .piece-pick .pk-search):focus-within { box-shadow: inset 0 0 0 2px var(--select), var(--inset-shadow); }
 }
@@ -3932,7 +3933,7 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
 
   /* Icon buttons are circles, and one line of words is a pill */
   .selbar > button, .selbar > .sb-popw > button, .selbar > .sb-sizes, .selbar .sb-sizes > button, .set-btn, .pal i,
-  .dt-b, .dp-go, .dp-ic, .pv-btn, .sb-fsstep, .bd-clear, .tp-reset { border-radius: var(--r-full); }
+  .dt-b, .dp-go, .dp-ic, .pv-btn, .sb-fsstep, .bd-clear, .tilt-reset { border-radius: var(--r-full); }
   /* and a group of icon toggles is a row of the same circles, chosen or not: B I U S were narrower than they were tall, a doc's
      toolbar buttons too, and the doc's alignment choices wider, so a chosen one's fill was an oval beside a round one. The bars'
      buttons come down to about their width rather than grow, so a bar folds nothing it kept before */
