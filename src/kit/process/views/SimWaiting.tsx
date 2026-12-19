@@ -105,7 +105,7 @@ function Chart({ lines, title, warm }: { lines: Line[]; title: string; warm: num
     </g>
   ));
   // the last label ends at the end of the line, so that it is not cut off
-  const along = xTicks(weeks).map((n, i, all) => (
+  const along = xTicks(weeks, w).map((n, i, all) => (
     <text
       key={n}
       x={x(n)}

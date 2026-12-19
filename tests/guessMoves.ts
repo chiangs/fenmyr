@@ -283,14 +283,14 @@ await c.check('every kind of guess says what it is of, and each kind of result s
     personOf(raw, 'board').meets = { everyWeeks: 4, upTo: 10, cards: [] };
   });
   const headline: Queue = { kind: 'grows', people: ['legal'] };
-  const same = { started: [], stopped: [], queue: headline, queueMoved: false };
+  const same = { runs: 100, started: [], stopped: [], queue: headline, queueMoved: false };
   const effectAt = (key: string, value: number, tried: Tried) => {
     const t = guess(many, key);
     const e: Effect = { key, guess: t.guess, tried: [{ dir: 'higher', value, tried }], matters: true };
     return { e, g: { end: null, headline, effects: [e], together: [] } satisfies Guessed };
   };
   const moved = (started: string[], stopped: string[], queue: Queue): Tried => ({
-    ...{ started, stopped, queue },
+    ...{ runs: 100, started, stopped, queue },
     ...{ queueMoved: true, sure: 'same' },
   });
   const gone = moved([], ['legal'], { kind: 'none', people: [] });

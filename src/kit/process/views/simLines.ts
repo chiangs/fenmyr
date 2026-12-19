@@ -89,14 +89,25 @@ export function yAxis(most: number): { top: number; ticks: number[] } {
   return { top, ticks: Array.from({ length: top / step + 1 }, (_, i) => i * step) };
 }
 
-/** The weeks that carry a label along the bottom: week 0, every so many weeks, and the last week, which takes the place of the
- *  one before it when that is too close. */
-export function xTicks(weeks: number): number[] {
-  const every = [1, 2, 4, 5, 13, 26, 52].find(n => weeks / n <= 6) ?? 52;
+// about how wide a character of a label along the bottom is at 11 px, and the least room between two labels
+const CHAR_PX = 6.5;
+const LABEL_GAP = 6;
+
+/** The weeks that carry a label along the bottom of a chart whose weeks span `width` px: week 0, every so many weeks with
+ *  room for their labels, and the last week, which takes the place of the one before it when that is too close. Each label
+ *  is the week's number centred on it, but the first and last say "Week" too, and the last ends at its week, so it takes the
+ *  place of any before it that its label would reach. */
+export function xTicks(weeks: number, width = Number.POSITIVE_INFINITY): number[] {
+  const at = (n: number) => (weeks === 0 ? 0 : (n / weeks) * width);
+  const wide = (n: number, named: boolean) => (named ? `Week ${n}` : String(n)).length * CHAR_PX;
+  const every =
+    [1, 2, 4, 5, 13, 26, 52].find(n => weeks / n <= 6 && at(n) >= (wide(0, true) + wide(n, false)) / 2 + LABEL_GAP) ??
+    52;
   const ticks = Array.from({ length: Math.floor(weeks / every) + 1 }, (_, i) => i * every);
   const last = ticks.at(-1) ?? 0;
-  if (last === weeks) return ticks;
-  return weeks - last < every / 2 ? [...ticks.slice(0, -1), weeks] : [...ticks, weeks];
+  const all = last === weeks || weeks - last < every / 2 ? [...ticks.slice(0, -1), weeks] : [...ticks, weeks];
+  const clear = (n: number) => n === 0 || at(n) + wide(n, false) / 2 + LABEL_GAP <= at(weeks) - wide(weeks, true);
+  return all.filter(n => n === weeks || clear(n));
 }
 
 /** What each line says of week `week`, as one line of words: "Week 12: Legal 15, Governance board 12". */

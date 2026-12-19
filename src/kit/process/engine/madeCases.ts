@@ -1,6 +1,6 @@
 import { arrivals, weekRates } from './arrivals.ts';
 import type { Case, Field, Flow, Hours, Mix, Value, Volume } from './flow.ts';
-import { draw, type Luck } from './luck.ts';
+import { draw, draws, type Luck } from './luck.ts';
 import { reaches } from './reach.ts';
 import { MAX_VISITS } from './run.ts';
 import { type ChoiceShare, sharesAt } from './shares.ts';
@@ -64,7 +64,8 @@ function caseOf(flow: Flow, volume: Volume, picks: Pick[], run: number, n: numbe
   const choices: Record<string, string[]> = {};
   for (const p of picks) {
     // a visit that makes no choice is written '', as the case editor writes it, and a step none of whose visits do is left out
-    const made = Array.from({ length: p.visits }, (_, i) => choiceOf(p, draw(run, n, `choice:${p.step}:${i + 1}`)));
+    const luck = draws(run, n, `choice:${p.step}:`);
+    const made = Array.from({ length: p.visits }, (_, i) => choiceOf(p, luck(String(i + 1))));
     if (made.some(c => c !== undefined)) choices[p.step] = made.map(c => c ?? '');
   }
   const [id, name] =

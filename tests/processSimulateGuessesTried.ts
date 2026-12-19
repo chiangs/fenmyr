@@ -39,7 +39,7 @@ const saysLines = (perWeek: number, why: string) =>
   until(
     async () => (await texts(LIST.locator('> li > span:last-child'))).join('\n') === linesAt(perWeek).join('\n'),
     why,
-    180000,
+    60000,
   );
 
 try {

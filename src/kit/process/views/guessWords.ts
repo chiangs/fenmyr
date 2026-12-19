@@ -147,6 +147,21 @@ export function jointLine(flow: Flow, joint: Joint): string {
   return `If ${andList(set)}, ${does(flow, joint.tried)}.`;
 }
 
+/** What the list says of a flow with more guesses than are tried on all the runs: "Only the 12 guesses that moved the result
+ *  most in the first 20 runs were tried on all 100." None when every guess was. */
+export const capLine = ({ cap }: Guessed): string | undefined =>
+  cap &&
+  `Only the ${cap.kept} guesses that moved the result most in the first ${cap.firstRuns} runs were tried on all ${cap.allRuns}.`;
+
+// the guesses none of which changed the result: all of them, or the biggest of a flow with more than are tried on all runs
+const noneOf = ({ cap }: Guessed): string => (cap ? `None of the ${cap.kept} biggest guesses` : 'None of the guesses');
+
+/** That none of the guesses changed the result much, alone, or alone or together when the biggest were tried together. */
+export const noneLine = (g: Guessed): string =>
+  g.together.length > 0
+    ? `${noneOf(g)} changed the result much when tried lower and higher, alone or the biggest together.`
+    : `${noneOf(g)} changed the result much when tried lower and higher.`;
+
 /** The line beside the headline: the guess that moves the result most and what it does; else, when only the biggest together
  *  could change it, that; or that none moved it. None while they are not tried, and when none could be. */
 export function matterLine(flow: Flow, guessed: Guessed): string | undefined {
@@ -157,7 +172,5 @@ export function matterLine(flow: Flow, guessed: Guessed): string | undefined {
   if (w && said) return `If ${said.lead} ${said.now} and not ${said.was}, ${does(flow, w.tried)}.`;
   const joint = guessed.together.find(j => j.matters);
   if (joint) return `No guess alone changed the result much, but together they could. ${jointLine(flow, joint)}`;
-  return guessed.together.length > 0
-    ? 'None of the guesses changed the result much when tried lower and higher, alone or the biggest together.'
-    : 'None of the guesses changed the result much when tried lower and higher.';
+  return noneLine(guessed);
 }

@@ -26,8 +26,10 @@ export type Base = { end: string | null; headline: Queue; runs: Done };
 /** What a way of trying a guess, or of several together, did against the base: the people whose line would start or stop
  *  growing, clearly, with the queue it leaves and whether that moved it, what the pairs say of the typical time
  *  (simPaired.ts), and the hours the middle pair saves (less when it takes longer) of the hours the flow as it is took in that
- *  pair (`was`), none with no pair. */
+ *  pair (`was`), none with no pair; and how many runs it was judged on, fewer than the base's when the rest could not have
+ *  changed what it does (guessStop.ts). */
 export type Tried = {
+  runs: number;
   started: string[];
   stopped: string[];
   queue: Queue;
@@ -40,7 +42,9 @@ export type Tried = {
 /** One way a guess was tried: which way, what it was set to, and what it did. */
 export type Way = { dir: Dir; value: number; tried: Tried };
 
-export type Effect = { key: string; guess: Assumption; tried: Way[]; matters: boolean };
+/** What was tried of a guess. `firstOnly` marks one of a flow with many guesses that moved the result too little in the first
+ *  runs to be tried on the rest (guessRuns.ts), which is never said to change the result. */
+export type Effect = { key: string; guess: Assumption; tried: Way[]; matters: boolean; firstOnly?: true };
 
 /** The guesses that move the result most, tried together: each set the way that made a typical case take longest when tried
  *  alone (`slower`), or the way that made it quickest (`quicker`). */
@@ -51,8 +55,16 @@ export type Joint = {
   matters: boolean;
 };
 
-/** The guesses of a flow as they were tried, in the order of how far they move the result, and the biggest together. */
-export type Guessed = { end: string | null; headline: Queue; effects: Effect[]; together: Joint[] };
+/** The guesses of a flow as they were tried, in the order of how far they move the result, and the biggest together. A flow
+ *  with many guesses has `cap`: only the `kept` that moved the result most in the first `firstRuns` runs were tried on all
+ *  `allRuns`. */
+export type Guessed = {
+  end: string | null;
+  headline: Queue;
+  effects: Effect[];
+  together: Joint[];
+  cap?: { kept: number; firstRuns: number; allRuns: number };
+};
 
 /** Whether what a way did could change the result. */
 export const changes = (t: Tried): boolean => t.queueMoved || t.sure === 'faster' || t.sure === 'slower';
@@ -60,8 +72,8 @@ export const changes = (t: Tried): boolean => t.queueMoved || t.sure === 'faster
 /** The share of the middle pair's typical time a way saves, less when it adds; 0 with no pair. */
 export const shiftOf = (t: Tried): number => (t.saved !== undefined && t.was ? t.saved / t.was : 0);
 
-// the load of each person with a line in a run: what reached them a week over what they can take
-function loadOf(r: SimResult, person: string): number | undefined {
+/** The load of a person with a line in a run: what reached them a week over what they can take. */
+export function loadOf(r: SimResult, person: string): number | undefined {
   const q = r.queues.find(x => x.person === person);
   return q && q.canTakePerWeek > 0 ? q.reachedPerWeek / q.canTakePerWeek : undefined;
 }
@@ -113,6 +125,7 @@ export function triedOf(base: Base, trial: Done): Tried {
   const after = queueAfter(base, trial);
   const paired = pairOf(base.runs, trial, base.end);
   return {
+    runs: trial.results.length,
     ...after,
     queueMoved: !sameQueue(base.headline, after.queue),
     sure: sureOf(paired).kind,
@@ -131,21 +144,20 @@ const further = (a: Tried, b: Tried): number =>
 export const mostMoved = (effect: Effect): Way | undefined =>
   effect.tried.toSorted((a, b) => further(a.tried, b.tried))[0];
 
-/** What was tried of a guess, `ways` being each way it was tried. */
-export const effectOf = (key: string, guess: Assumption, ways: Way[]): Effect => ({
-  key,
-  guess,
-  tried: ways,
-  matters: ways.some(w => changes(w.tried)),
-});
+/** What was tried of a guess, `ways` being each way it was tried, on all the runs or on the first only. */
+export const effectOf = (key: string, guess: Assumption, ways: Way[], firstOnly = false): Effect =>
+  firstOnly
+    ? { key, guess, tried: ways, matters: false, firstOnly }
+    : { key, guess, tried: ways, matters: ways.some(w => changes(w.tried)) };
 
-/** The effects in the order of how far each moves the result, those not tried last, and each group in the order the guesses
- *  were in. */
+/** The effects in the order of how far each moves the result, those tried on the first runs only after the rest and those
+ *  not tried last, and each group in the order the guesses were in. */
 export function ranked(effects: readonly Effect[]): Effect[] {
   const at = new Map(effects.map((e, i) => [e, i]));
   return effects.toSorted((a, b) => {
     const [x, y] = [mostMoved(a), mostMoved(b)];
-    if (x && y) return further(x.tried, y.tried) || (at.get(a) ?? 0) - (at.get(b) ?? 0);
+    const first = Number(a.firstOnly === true) - Number(b.firstOnly === true);
+    if (x && y) return first || further(x.tried, y.tried) || (at.get(a) ?? 0) - (at.get(b) ?? 0);
     return Number(x === undefined) - Number(y === undefined) || (at.get(a) ?? 0) - (at.get(b) ?? 0);
   });
 }

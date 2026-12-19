@@ -187,10 +187,11 @@
     "src/kit/process/views/WalkPerson.tsx": "One person in the Walk through view: what they are doing, know and were last told, what reached them and what they did in order, and while a step of theirs runs, its choices as buttons.",
     "src/kit/process/views/guessFacts.ts": "What Put the guesses on the board sends Fenmyr: each guess as facts, not words, the ones that could change the result first, at most 12 with how many were left out, only from inside Fenmyr's preview.",
     "src/kit/process/views/guessMoves.ts": "What a guess does to the result: the runs with it lower and higher set against the flow as it is on the same luck, whether the queue or the typical time moved, and the guesses ranked by how far.",
-    "src/kit/process/views/guessRuns.ts": "What there is to run to see which guesses a result depends on, a job for each way of trying a guess on the first runs of the same luck, what the runs say, and all of them at once for a test.",
+    "src/kit/process/views/guessRuns.ts": "What to run to see which guesses a result depends on: each way of a guess on the result's own runs, stopped once the rest can't change it, and only the biggest 12 of more.",
+    "src/kit/process/views/guessStop.ts": "When a way of trying a guess can stop before all the result's runs: once no runs still to come, whatever they did, could make it change the result, so it says what all the runs would.",
     "src/kit/process/views/guessWords.ts": "What trying the guesses says in words: the mark on a guess that could change the result, the line beside the headline naming the one that moves it most, and what each does.",
     "src/kit/process/views/headQueue.ts": "The queue the headline is about, as the one rule for what the headline says and what a guess changes: lines that keep growing, else the longest wait, else none.",
-    "src/kit/process/views/useGuesses.ts": "Tries each guess of the result shown a few runs at a time once it is up, without holding the page up, and keeps what it found by flow for Simulate's line and the panel to read.",
+    "src/kit/process/views/useGuesses.ts": "Tries each guess of the result shown a few runs at a time once it is up, without holding the page up, and keeps what it found by flow for Simulate's lines and panel.",
     "src/kit/process/views/walkSides.ts": "What Walk through keeps to show one case in two versions of a process: the steps taken, which any version can take again, and one layout of the people for both.",
     "src/kit/process/views/look.ts": "The classes the process views share, so every table and heading in Cases, Roles and Spec looks the same.",
     "src/kit/process/views/markdown.tsx": "Draws the blocks readMarkdown reads as React elements, so the text of a flow can never become markup.",
@@ -1779,6 +1780,7 @@
     "tests/simWarmUp.ts": "Tests with no app how a run starts: the first quarter of the weeks left out of the figures, or a count already in progress at the first step, both longer than an empty start, and the count line.",
     "tests/flowInProgress.ts": "Tests with no app a volume's count in progress as a run starts: parse, an Assumptions row, a guess tried at half and double, asked, in the spec, taken off when made up, and the builder's line.",
     "tests/guessPaired.ts": "Tests with no app that guesses are judged pair by pair on the result's own 100 runs: the same marks on another 100 runs, a nudge stops no line, and runs whose queue differs start or stop none.",
+    "tests/guessStop.ts": "Tests with no app that a guess's way stops early only where all the runs say it changes nothing, so Simulate says what they all say with fewer, and caps at 12 guesses.",
     "tests/guessHeadline.ts": "Tests with no app that what Simulate says of its guesses never contradicts its headline, on the pilots, expense, repairs and clearance flows.",
     "tests/guessTogether.ts": "Tests with no app that the biggest guesses are tried together: two shares that only make a line grow together are said to in the line beside the headline."
   }

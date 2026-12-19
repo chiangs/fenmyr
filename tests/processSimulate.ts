@@ -2,12 +2,14 @@
 // phone's 375: what it says (headline, line, count, figures, what the model leaves out, bars) is what the engine gives for
 // the same 100 runs, the arrow keys reach the tab, the weeks of the chart are read by keyboard and as a table, the end the
 // figures are for can be chosen, nothing is wider than the page or lies over another, and the line about guesses takes the
-// keyboard to what it assumes.
+// keyboard to what it assumes. With more than 12 guesses the list says only the 12 biggest were tried on all the runs.
 // A flow with no volume says what is missing. (tests/processSimulateRuns.ts has the runs: a control changed while they go, the
 // tab left, how long the page is held up and a change being tried.) Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import type { Locator } from 'playwright';
 import { leftOutLine } from '../src/kit/process/engine/leftOut.ts';
+import { guessAll } from '../src/kit/process/views/guessRuns.ts';
+import { capLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
 import { barsOf } from '../src/kit/process/views/simBars.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
@@ -73,10 +75,12 @@ try {
   await c.check(
     'the words on the page are what the engine gives, and the end is the one that takes longest',
     async () => {
+      // the line that counts the guesses names one that could change the result once they are tried
+      await frame.getByText('Trying each guess lower and higher…').waitFor({ state: 'detached', timeout: 60000 });
       assert.deepStrictEqual(await texts(prose), [
         said.line,
         said.count,
-        `${guessLine(pilots)} See what it assumes`,
+        `${guessLine(pilots, need(guessAll(given)))} See what it assumes`,
         leftOutLine(),
         'Point at the chart, or use the arrow keys, to read a week.',
         `The middle one of the ${given.results.length} runs, by how long its ideas take. The first 6 weeks, shaded, are left out of the figures while the queues fill.`,
@@ -261,6 +265,7 @@ try {
         lines.map(line => line.name),
         'the names are in a legend when they do not fit at the ends of the lines',
       );
+      assert.deepStrictEqual(await w.overlapping(await w.boxes(waiting.locator('svg text'))), []);
       await chart.focus();
       await chart.press('End');
       assert.strictEqual(await text(readout), reading(lines, 26));
@@ -268,6 +273,41 @@ try {
       await w.widthTo(WIDE);
     },
   );
+
+  await c.check('on a phone, the labels along the bottom of a chart of 12 weeks each have room', async () => {
+    await w.open(raw('repairs'), 'Home repairs');
+    await click(tab('Simulate'));
+    await w.widthTo(PHONE);
+    const repairs = frame.locator('section[aria-label="Repairs waiting, week by week"]');
+    await repairs.locator('svg text', { hasText: 'Week 12' }).waitFor({ timeout: 30000 });
+    const boxes = await w.boxes(repairs.locator('svg text'));
+    assert.deepStrictEqual(w.overlapping(boxes), []);
+    // the labels along the bottom are the lowest, and a space's width apart at least
+    const low = Math.max(...boxes.map(b => b.top));
+    const along = boxes.filter(b => b.top > low - 1).toSorted((a, b) => a.left - b.left);
+    const gaps = along
+      .slice(1)
+      .map((b, i) => `${along[i]?.id} ${b.id}: ${Math.round(b.left - (along[i]?.right ?? 0))}`);
+    assert.ok(along.length >= 4, `the weeks along the bottom: ${gaps}`);
+    assert.ok(
+      along.slice(1).every((b, i) => b.left - (along[i]?.right ?? 0) >= 4),
+      `room between the weeks along the bottom: ${gaps}`,
+    );
+    await w.shot('phone-weeks');
+    await w.widthTo(WIDE);
+  });
+
+  await c.check('with more than 12 guesses, the list says only the 12 biggest were tried on all the runs', async () => {
+    const flow = { ...raw('expense'), volume: { perWeek: 5, weeks: 26, cards: ['x'] } };
+    await w.open(flow, 'Expense approval');
+    await click(tab('Simulate'));
+    const words = capLine(need(guessAll(need(doneAll(readFlow(flow))))));
+    assert.strictEqual(
+      words,
+      'Only the 12 guesses that moved the result most in the first 20 runs were tried on all 100.',
+    );
+    await assumes.getByText(words, { exact: true }).waitFor({ timeout: 60000 });
+  });
 
   await c.check(
     'a rule broken is a line with how many cases, and Show one opens a case that broke it, in place',

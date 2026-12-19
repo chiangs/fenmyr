@@ -1,4 +1,4 @@
-import { fill, filled, holds, named } from './cond.ts';
+import { fill, filled, holds, told } from './cond.ts';
 import {
   type Case,
   DAYS,
@@ -369,7 +369,7 @@ function remind(w: State, a: Active, r: Reminder) {
 function send(w: State, m: Message, waited?: Hours) {
   const subject = fill(m.subject, w, waited);
   w.events.push({ kind: 'message', at: w.at, message: m.id, to: m.to, subject, text: fill(m.text, w, waited) });
-  learn(w, m.to, named(`${m.subject} ${m.text}`, w));
+  learn(w, m.to, told(m, w));
 }
 
 function learn(w: State, person: string, fields: string[]) {
