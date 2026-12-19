@@ -4211,6 +4211,16 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
 }
 .vd-dev .dd-caret, .memo-dev .dd-caret { background: currentColor; opacity: .7; }
 
+/* ---------- a key chip in a raised look (#1041) ----------
+   A key is a small raised key of the panel's colour with a chip's light and shade and no outline, its letters in the ink:
+   Settings' tool list and shortcut list, Theme's and Card style's keys, the hints at the bottom left, Show panels' key and a
+   piece's key in the Pieces picker. Tooltips name their keys in their words and draw no chip. Clear, Lantern and Glass keep
+   their outlined keys. tests/softKeys.ts holds the letters to 4.5:1 on the key in every raised look. */
+@container style(--surface-kind: raised) {
+  kbd, .keycap, .clean-back kbd, .piece-pick .pk-n kbd { border: 0; border-radius: var(--r-full); background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); color: var(--ink); }
+  .keycap { padding: 3px 7px; }
+}
+
 /* ---------- Settings in the raised look (#1041) ----------
    Settings is a popup of the panel's colour, so what it holds follows the raised patterns: a secondary button is a raised pill of
    that colour beside the main actions in the accent's gradient, with the quiet hover under the pointer and pressed in while it is
