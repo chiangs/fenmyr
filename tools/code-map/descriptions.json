@@ -1720,6 +1720,7 @@
     "tests/replyKeys.ts": "Tests with no app that a key on an add names a card for connect in the same reply, an existing id beats a key, an unknown key drops its wire alone, and one Undo takes the cards and wires back.",
     "tests/replyCharts.ts": "Tests with no app that Myra’s charts lay their cards out evenly in a section, keep a tree’s solid parent and branch order, start from the first card she lists and tidy cards where they were.",
     "tests/replyChartsApply.ts": "Tests with no app that a chart on a process board is named in a Big title and leaves lanes alone, a chart naming no card does nothing, and its cards count toward a plan and undo in one step.",
+    "tests/replyChartsPaint.ts": "Tests in the app that a chart which tidies cards on the board draws every one of them at its new place, gliding there, though the reply never named them in a move.",
     "tests/processHowLong.ts": "Tests with no app that a build’s changed target or actual goes back when no card or request asked for it, and that the builder and Myra are told what each is and how to ask.",
     "tests/flowNumbers.ts": "Tests with no app that a number the request gave or a control set is no guess, each control key sets, removes or is refused with why, and the spec and the comparison say the numbers.",
     "tests/flowNumberWords.ts": "Tests with no app that the spec has a Numbers section saying each number a simulation uses in plain words, a guess as one, and the comparison says each that changed and not which card said it.",

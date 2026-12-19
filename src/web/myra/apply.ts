@@ -7,6 +7,7 @@ import {
   landedTouched,
   listsOf,
   recordOf,
+  same,
 } from '../../shared/changes.ts';
 import { storedSet } from '../../shared/chat.ts';
 import type { Card } from '../../shared/model.ts';
@@ -278,7 +279,12 @@ function paint(held: HeldReply, before: BoardLists, skipped: ReadonlySet<string>
     named = (ids: { id: string }[] = []) =>
       b.cards.filter(c => had.has(c.id) && !skipped.has(c.id) && ids.some(o => o.id === c.id));
   for (const id of had) if (!has.has(id)) cardEl(id)?.remove();
-  for (const c of named(r.move?.filter(o => o.x != null))) {
+  // a chart moves and reframes cards she never named in `move`, so every card the reply left different glides too
+  const was = new Map(before.cards.map(c => [c.id, c])),
+    laidOut = r.charts?.length
+      ? b.cards.filter(c => had.has(c.id) && !skipped.has(c.id) && !same(was.get(c.id), c))
+      : [];
+  for (const c of new Set([...named(r.move?.filter(o => o.x != null)), ...laidOut])) {
     const el = cardEl(c.id);
     if (!el) continue;
     el.style.transition = 'left .6s cubic-bezier(.2,.8,.3,1), top .6s cubic-bezier(.2,.8,.3,1)';
