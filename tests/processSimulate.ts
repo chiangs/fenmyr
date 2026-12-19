@@ -24,7 +24,7 @@ import { need, PHONE, raw, simWorld, WIDE } from './support/simWorld.ts';
 
 const w = await simWorld();
 const { frame, text, texts, tab, click, until, given, pilots, said, figures, bars, lines, end } = w;
-const { panel, headline, prose, cards, waiting, how, assumes } = w;
+const { panel, headline, prose, cards, cardTexts, waiting, how, assumes } = w;
 const c = checks();
 
 const chart = waiting.locator('[role="application"]');
@@ -98,7 +98,7 @@ try {
   await c.check(
     'the figures say in words when over the target and are red, and the bars match the engine',
     async () => {
-      assert.deepStrictEqual(await texts(cards), w.figureTexts(figures));
+      assert.deepStrictEqual(await cardTexts(), w.figureTexts(figures));
       const red = await cards.evaluateAll(all => all.map(li => li.className.includes('bg-red-50')));
       assert.deepStrictEqual(
         red,
@@ -238,15 +238,15 @@ try {
     const id = need(endOptions(given).find(o => o.name === other)).id;
     const picked = need(figuresOf(given, id));
     await choose.selectOption({ label: other });
-    await until(async () => (await texts(cards))[0] === w.figureTexts(picked)[0], 'the figures follow the end picked');
-    assert.deepStrictEqual(await texts(cards), w.figureTexts(picked));
+    await until(async () => (await cardTexts())[0] === w.figureTexts(picked)[0], 'the figures follow the end picked');
+    assert.deepStrictEqual(await cardTexts(), w.figureTexts(picked));
     assert.strictEqual(await text(how.locator('p').last()), need(barsOf(given, id, picked.unit)).said);
     const every = need(figuresOf(given, null));
     await choose.selectOption({ label: EVERY });
-    await until(async () => (await texts(cards))[0] === w.figureTexts(every)[0], 'and every end');
-    assert.deepStrictEqual(await texts(cards), w.figureTexts(every));
+    await until(async () => (await cardTexts())[0] === w.figureTexts(every)[0], 'and every end');
+    assert.deepStrictEqual(await cardTexts(), w.figureTexts(every));
     await choose.selectOption({ label: ends[0] });
-    await until(async () => (await texts(cards))[0] === w.figureTexts(figures)[0], 'and back');
+    await until(async () => (await cardTexts())[0] === w.figureTexts(figures)[0], 'and back');
   });
 
   await c.check(

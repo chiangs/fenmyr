@@ -3,6 +3,7 @@ import { endName } from '../engine/words.ts';
 import { hasWork, workIn } from '../engine/work.ts';
 import { mostSentBack } from './simBack.ts';
 import { type Done, madeOf, namesOf } from './simDone.ts';
+import { type Dots, dotsOf } from './simDots.ts';
 import { percentRange, percentText, rangeText, timeText, type Unit, unitFor } from './simTime.ts';
 
 // The figures at the top of Simulate: which end of the process they are for, and the cards (half are done within, the
@@ -41,7 +42,7 @@ export const timesFor = ({ over }: Done, end: string | null): Times =>
 
 /** What a card says: its label, the range 8 in 10 runs fall in, a line under it (which is the one place a figure over the
  *  target says so in words) and the middle run's figure, none when the range is that one figure. `red` is a middle figure over
- *  the target. */
+ *  the target. The typical time also has the runs one by one, as a strip of dots over the middle run's figure. */
 export type Card = {
   id: 'typical' | 'slow' | 'target' | 'working' | 'back';
   label: string;
@@ -49,6 +50,7 @@ export type Card = {
   note: string;
   red: boolean;
   middle: string;
+  dots?: Dots;
 };
 export type Figures = { unit: Unit; cards: Card[] };
 
@@ -71,14 +73,18 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
     const range = rangeText(t.low, t.high, unit);
     return { id, label, range, note, red, middle: middleOf(range, timeText(t.middle, unit)) };
   };
+  const dots = dotsOf(times, unit, done.over.runs, target);
   const cards: Card[] = [
-    time(
-      'typical',
-      'Half are done within',
-      typical,
-      target === undefined ? '' : `${late ? 'Over' : 'Within'} the target of ${aim}`,
-      late,
-    ),
+    {
+      ...time(
+        'typical',
+        'Half are done within',
+        typical,
+        target === undefined ? '' : `${late ? 'Over' : 'Within'} the target of ${aim}`,
+        late,
+      ),
+      ...(dots ? { dots } : {}),
+    },
     time('slow', 'The slowest tenth take over', slowTenth, '', false),
   ];
   if (target !== undefined && within) {

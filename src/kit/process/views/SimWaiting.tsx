@@ -1,8 +1,9 @@
-import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useMemo, useState } from 'react';
 import { warmWeeks } from '../engine/arrivals.ts';
 import { button, heading, muted, rowHead, table, tableBox, td, th } from './look.ts';
 import { capital, type Done, namesOf } from './simDone.ts';
 import { apart, type Line, linesOf, reading, xTicks, yAxis } from './simLines.ts';
+import { useWidth } from './useWidth.ts';
 
 // what a screen reader gets of the drawing: where each line ends
 const ending = (lines: Line[], weeks: number): string => `${reading(lines, weeks)}, the last week`;
@@ -43,19 +44,9 @@ const NAMES_FIT = 460;
 const LONGEST_NAME = 22;
 
 function Chart({ lines, title, warm }: { lines: Line[]; title: string; warm: number }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [box, width] = useWidth();
   const [week, setWeek] = useState<number | null>(null);
   const [said, setSaid] = useState('');
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () => setWidth(el.clientWidth);
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
   const weeks = (lines[0]?.values.length ?? 1) - 1;
   const most = lines.reduce((m, l) => Math.max(m, ...l.values), 0);
   const { top, ticks } = yAxis(most);

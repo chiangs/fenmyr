@@ -1,12 +1,14 @@
 // Every sentence Simulate makes about a result claims no more than the model knows, with no app. The words of each view are
 // made from the pilots, expense, requests and repairs flows and from changes tried on them side by side: the headline, the line
-// under it, the count of runs, the guesses and what trying them does, the figures for every end, the bars, where a case's time
-// goes and how busy people are, the rules broken and the cases cut off; and for each column, how sure it is, what it does to the queue, how long a typical case takes, how many reach
+// under it, the count of runs, the guesses and what trying them does, the figures for every end with the words of the strip
+// of dots, the bars, where a case's time goes and how busy people are, the rules broken and the cases cut off; and for each
+// column, how sure it is, what it does to the queue, how long a typical case takes, its strip of dots, how many reach
 // the end and how many were cut off. None says "will", "chance" or "likely", since a run of the model is not a forecast of the
-// process. A count of runs ("96 of 100 runs", "8 in 10 runs") says "in this model", in its own sentence or in the one line of
-// its view that says it for all of them, which is the count of runs. No sentence sets a time against itself ("7.4 weeks and
-// not 7.4 weeks"). Each view says how many of its numbers are guesses, of how many, as What this assumes counts them. And a
-// headline that names a clearly faster change says what it saves in 8 in 10 runs, and how many changes it was picked from.
+// process. A count of runs ("96 of 100 runs", "8 in 10 runs", "20 of the 87 runs") says "in this model", in its own sentence
+// or in the one line of its view that says it for all of them, which is the count of runs. No sentence sets a time against
+// itself ("7.4 weeks and not 7.4 weeks"). Each view says how many of its numbers are guesses, of how many, as What this
+// assumes counts them. And a headline that names a clearly faster change says what it saves in 8 in 10 runs, and how many
+// changes it was picked from.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
@@ -54,7 +56,7 @@ function single(name: string, done: Done, tryGuesses = false): View {
   const ends = [...endOptions(done).map(o => o.id), null];
   const figures = ends.flatMap(end => {
     const f = figuresOf(done, end);
-    const cards = f?.cards.flatMap(k => some(`${k.label}: ${k.range}`, k.note, k.middle)) ?? [];
+    const cards = f?.cards.flatMap(k => some(`${k.label}: ${k.range}`, k.note, k.dots?.words, k.middle)) ?? [];
     const split = splitOf(done, end);
     const steps = split ? [split.title, split.line, ...split.rows.map(r => `${r.name}: ${r.parts}`)] : [];
     return [reachLine(done, end), ...cards, ...some(f && barsOf(done, end, f.unit)?.said), ...steps];
@@ -90,7 +92,7 @@ function compared(name: string, cols: Columns): View {
   const judged = cols.judged.flatMap(j => [j.sure.words, queueWords(j.effect, j.done.flow)]);
   const each = cols.dones.flatMap((d, i) => {
     const f = columnFigures(d, cols.end, i === 0 ? undefined : cols.now);
-    return some(f.times?.range, f.times?.middle, f.reach, cutSay(d)?.count);
+    return some(f.times?.range, f.times?.dots?.words, f.times?.middle, f.reach, cutSay(d)?.count);
   });
   return {
     name,
@@ -133,7 +135,7 @@ const views: View[] = [
 // a sentence ends at a full stop, a question or an exclamation followed by a space; a decimal point has none after it
 const sentences = (line: string): string[] => line.split(/(?<=[.!?])\s+/).filter(s => s !== '');
 const FORECAST = /\b(will|chance|chances|likely|likelihood|probably|probability)\b/i;
-const RUN_COUNT = /\b\d+ (?:of|in) \d+ runs?\b/;
+const RUN_COUNT = /\b\d+ (?:of|in) (?:the )?\d+ runs?\b/;
 const MODEL = 'in this model';
 // a time, or a range of them, said against the same time: "7.4 weeks, not 7.4 weeks", "within 3 days and not 3 days"
 const SAME = /(?<![\d.])(\d+(?:\.\d+)?(?: to \d+(?:\.\d+)?)? (?:hours?|days?|weeks?))(?:,| and) not \1(?!\w)/;
@@ -210,6 +212,7 @@ await c.check('the rules find what they are for', () => {
   const view = (lines: string[], carrier = 'x'): View => ({ name: 't', flow: pilots(), lines, carrier });
   assert.equal(broken(view(['Faster in 96 of 100 runs'])).length, 1, 'a count of runs with nothing to say whose');
   assert.equal(broken(view(['8 in 10 runs: 4 to 11'])).length, 1);
+  assert.equal(broken(view(['20 of the 87 runs that have a time to give, one dot each: from 2 to 9 days.'])).length, 1);
   assert.equal(broken(view(['Faster in 96 of 100 runs in this model'])).length, 0, 'in its own sentence');
   assert.equal(broken(view(['Faster in 96 of 100 runs'], 'Runs in this model.')).length, 0, 'or the view’s');
   assert.equal(broken(view(['Ideas will pile up.'])).length, 1);

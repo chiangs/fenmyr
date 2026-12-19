@@ -29,11 +29,16 @@ const column = (name: string, from: Columns = all) => {
 
 await c.check('the page starts on the end that takes longest, and the process as it is now is 8.6 weeks', () => {
   assert.equal(all.end, 'approved');
-  assert.deepEqual(columnFigures(all.now, all.end).times, {
+  const times = columnFigures(all.now, all.end).times;
+  assert.deepEqual(times && { range: times.range, middle: times.middle, slow: times.slow }, {
     range: '6.4 to 11.6 weeks',
     middle: '8.6 weeks in the middle run',
     slow: '11.8 weeks',
   });
+  assert.equal(
+    times?.dots?.words,
+    '20 of 100 runs, one dot each: from 4.7 to 14.4 weeks, half of them within 8.6 weeks, against a target of 6 weeks.',
+  );
   assert.deepEqual(
     all.variants.map(v => v.name),
     [
