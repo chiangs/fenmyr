@@ -96,14 +96,34 @@ export function turnFor(axis: Axis, p0: Point, p2: Point, line: number): number 
   return Math.round(Math.max(0, Math.min(1, (line - from) / run)) * 1000) / 1000;
 }
 
+/** A segment of a route: its middle and length, and a key for which segment it is, the same for the one that two wires
+ *  leaving the same card at the same point share, or that a wire coming back along it has. */
+export type Leg = { x: number; y: number; len: number; key: string };
+
+/** The segments of a route that have any length, longest first, the first of equals first. */
+export function legsOf(pts: Point[]): Leg[] {
+  const whole = (p: Point) => `${Math.round(p.x)},${Math.round(p.y)}`;
+  return pts
+    .flatMap((p, i) => {
+      const q = pts[i + 1];
+      return q && length(p, q) > 0
+        ? [{ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, len: length(p, q), key: [whole(p), whole(q)].sort().join('|') }]
+        : [];
+    })
+    .toSorted((a, b) => b.len - a.len);
+}
+
 /** The middle of the longest segment of a route, and how long it is. The first of equals wins. */
 export function longestLeg(pts: Point[]): { x: number; y: number; len: number } {
-  let best = { x: pts[0]?.x ?? 0, y: pts[0]?.y ?? 0, len: 0 };
-  pts.forEach((p, i) => {
-    const q = pts[i + 1];
-    if (q && length(p, q) > best.len) best = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, len: length(p, q) };
-  });
-  return best;
+  const [best] = legsOf(pts);
+  return best ? { x: best.x, y: best.y, len: best.len } : { x: pts[0]?.x ?? 0, y: pts[0]?.y ?? 0, len: 0 };
+}
+
+/** The longest segment of a route that no key in `taken` names, or the longest when all are taken. Wires that leave one
+ *  card at one point share their first segment, so words on it would sit on each other's. */
+export function freeLeg(pts: Point[], taken: ReadonlySet<string>): Leg | undefined {
+  const legs = legsOf(pts);
+  return legs.find(l => !taken.has(l.key)) ?? legs[0];
 }
 
 /** The first point of a path that isn't its tip: where an arrowhead at the tip comes from. A turn of 0 or 1 puts a corner

@@ -3,7 +3,7 @@
 // words sit, for a turn that puts a corner on an end.
 import assert from 'node:assert';
 import { readWires } from '../src/shared/readWires.ts';
-import { angledRoute, awayFrom, longestLeg, turnFor } from '../src/web/canvas/wireRoute.ts';
+import { angledRoute, awayFrom, freeLeg, legsOf, longestLeg, turnFor } from '../src/web/canvas/wireRoute.ts';
 import { checks } from './support/checks.ts';
 
 const box = (x: number, y: number, w = 200, h = 100) => ({ x, y, w, h });
@@ -200,6 +200,26 @@ await c.check('the longest segment is where the words sit', () => {
   assert.deepStrictEqual(longestLeg(low.pts), { x: 400, y: 176.5, len: 141 }, 'a leg, when the bar is shorter');
   const lined = angledRoute(parent, box(300, 300), undefined, undefined, 0.5);
   assert.deepStrictEqual(longestLeg(lined.pts), { x: 400, y: 153, len: 94 }, 'the first of equals');
+});
+
+await c.check('words keep off the segment that other words sit on, and take the longest of the rest', () => {
+  // two children well below their parent, at one level: their wires leave one point and share the bar, so the first segment
+  const a = angledRoute(parent, box(350, 700), undefined, undefined, 0.5).pts,
+    b = angledRoute(parent, box(450, 700), undefined, undefined, 0.5).pts;
+  const first = freeLeg(a, new Set());
+  assert.ok(first);
+  assert.deepStrictEqual(
+    { x: first.x, y: first.y, len: first.len },
+    longestLeg(a),
+    'with nothing taken it is the longest segment',
+  );
+  assert.strictEqual(freeLeg(b, new Set())?.key, first.key, 'and the other wire has the same one, by its key');
+  const next = freeLeg(b, new Set([first.key]));
+  assert.ok(next && next.key !== first.key, 'with it taken, the other wire’s words go elsewhere');
+  assert.strictEqual(next.len, 294, 'on the longest of the rest, here the last segment, as long as the first');
+  assert.notDeepStrictEqual([next.x, next.y], [first.x, first.y], 'so they do not sit on each other');
+  const all = new Set(legsOf(b).map(l => l.key));
+  assert.strictEqual(freeLeg(b, all)?.key, first.key, 'and when every segment is taken, the longest');
 });
 
 await c.check('a file’s wire keeps angled only when it is true, and turn only from 0 to 1', () => {

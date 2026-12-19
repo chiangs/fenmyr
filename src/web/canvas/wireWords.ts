@@ -4,22 +4,24 @@ import { find } from '../core/base.ts';
 import { wireLabels } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { byId, session, wireById } from '../core/state.ts';
-import { longestLeg } from './wireRoute.ts';
+import { freeLeg } from './wireRoute.ts';
 import { renderWires, wireGeom } from './wires.ts';
 
 /** Where a wire's words sit: the point of its curve halfway along (t = ½), so they follow its bend, or the middle of the
  *  longest segment of an angled one, and how long the wire (or that segment) is, which is as wide as they may be before
- *  they are cut short. Null when a card it joins is gone. */
-export function wordsAt(l: Wire) {
+ *  they are cut short. `taken`: the segments that other wires' words sit on already, which an angled wire's words keep
+ *  off for the longest of the rest, as the segment they sit on is named in `key`. Null when a card it joins is gone. */
+export function wordsAt(l: Wire, taken: ReadonlySet<string> = new Set()) {
   const a = byId(l.a),
     b = byId(l.b);
   if (!a || !b) return null;
   const { p0, c1, p2, pts } = wireGeom(l, a, b);
-  if (pts) return longestLeg(pts);
+  if (pts) return freeLeg(pts, taken) ?? { x: pts[0]?.x ?? 0, y: pts[0]?.y ?? 0, len: 0, key: '' };
   return {
     x: 0.25 * p0.x + 0.5 * c1.x + 0.25 * p2.x,
     y: 0.25 * p0.y + 0.5 * c1.y + 0.25 * p2.y,
     len: Math.hypot(p2.x - p0.x, p2.y - p0.y),
+    key: '',
   };
 }
 
@@ -56,11 +58,14 @@ export function drawWireWords() {
   if (typing && !wireById(typing.id)) typing = null;
   const had = new Map<string, HTMLElement>();
   for (const e of wireLabels.children) if (e instanceof HTMLElement) had.set(e.dataset.wire ?? '', e);
+  // the segments the words drawn so far sit on, so the words of two wires that share one go on the longest of the rest
+  const taken = new Set<string>();
   for (const l of session.board.wires) {
-    const at = wordsAt(l),
-      words = cleanLabel(l.label),
-      editing = typing?.id === l.id;
-    if (!at || !(words || editing)) continue;
+    const words = cleanLabel(l.label),
+      editing = typing?.id === l.id,
+      at = words || editing ? wordsAt(l, taken) : null;
+    if (!at) continue;
+    if (at.key) taken.add(at.key);
     let box = had.get(l.id);
     had.delete(l.id);
     if (!box) {

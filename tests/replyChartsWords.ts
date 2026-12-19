@@ -1,0 +1,94 @@
+// The words on the wires of a chart Myra draws (#464), measured in the app where they are drawn: two wires that leave one card
+// keep their words apart, and a tree's words show whole. The layout that makes room for them is in tests/replyCharts.ts.
+import assert from 'node:assert';
+import type { Page } from 'playwright';
+import type { MyraReply } from '../src/shared/myraReply.ts';
+import { checks } from './support/checks.ts';
+import { launch } from './support/launch.ts';
+import { quiet, still } from './support/settled.ts';
+
+const blank = (id: string) => ({
+  id,
+  name: id,
+  color: 'sky',
+  tray: [],
+  cards: [],
+  wires: [],
+  view: { x: 0, y: 0, z: 0.6 },
+});
+const seed = {
+  ...blank('seed'),
+  cards: [{ id: 'seed', type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, title: 'seed', color: 'white' }],
+};
+const scenes = ['angled-angled', 'angled-curved', 'curved-curved'];
+
+const l = await launch({ boards: [seed, ...scenes.map(blank)], open: 'seed', claude: true });
+const { page } = l;
+const c = checks();
+
+// the words each wire of the open board shows, with where and whether cut short
+const drawn = (p: Page) =>
+  p.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('#wireLabels .wire-label')].map(e => {
+      const { left, top, right, bottom } = e.getBoundingClientRect();
+      return { text: e.textContent ?? '', box: { left, top, right, bottom }, cut: e.scrollWidth > e.clientWidth };
+    }),
+  );
+type Shown = Awaited<ReturnType<typeof drawn>>;
+
+const draw = async (board: string, reply: MyraReply) => {
+  await page.evaluate(id => window.__fenmyr.openBoard(id), board);
+  await quiet(page);
+  await page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), reply);
+  await quiet(page);
+  await still(page);
+  return drawn(page);
+};
+
+const overlapping = (shown: Shown) =>
+  shown.flatMap((p, i) =>
+    shown
+      .slice(i + 1)
+      .filter(
+        q =>
+          p.box.left < q.box.right && q.box.left < p.box.right && p.box.top < q.box.bottom && q.box.top < p.box.bottom,
+      )
+      .map(q => `${p.text} on ${q.text}`),
+  );
+
+const LONG = 'no cover, so ask someone to step in';
+const LONGER = 'approved by the manager, then sent on to payroll';
+// a card with two wires leaving it to two cards that stack beside it, one wire of each look, both with long words
+const forked = (first: boolean, second: boolean): MyraReply => ({
+  say: 'Drawn.',
+  add: ['Check', 'Approved', 'Declined'].map(title => ({ type: 'note', title, key: title })),
+  connect: [
+    { a: 'Check', b: 'Approved', kind: 'flow', ...(first ? { angled: true } : {}), label: LONG },
+    { a: 'Check', b: 'Declined', kind: 'flow', ...(second ? { angled: true } : {}), label: LONGER },
+  ],
+  charts: [{ shape: 'flow', cards: ['Check', 'Approved', 'Declined'] }],
+});
+
+await c.check(
+  'the words of two wires that leave one card do not sit on each other, whichever way they are drawn',
+  async () => {
+    for (const [board, first, second] of [
+      ['angled-angled', true, true],
+      ['angled-curved', true, false],
+      ['curved-curved', false, false],
+    ] as const) {
+      const shown = await draw(board, forked(first, second));
+      assert.deepStrictEqual(shown.map(s => s.text).toSorted(), [LONG, LONGER].toSorted(), `${board}: a box for each`);
+      assert.deepStrictEqual(overlapping(shown), [], `${board}: the words are apart`);
+      assert.deepStrictEqual(
+        shown.filter(s => s.cut).map(s => s.text),
+        [],
+        `${board}: and neither is cut short`,
+      );
+    }
+  },
+);
+
+c.done();
+await l.close();
+console.log('REPLY CHARTS WORDS OK');
