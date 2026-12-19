@@ -30,9 +30,13 @@ export const run = (flow: Raw, controls: Record<string, unknown>) =>
 export function panelOf(w: Awaited<ReturnType<typeof simWorld>>) {
   const { page, frame, text, until, assumes, tweaksOf } = w;
   const rows = assumes.locator('ul[aria-label="Numbers"] > li');
-  // a step's row for how far its time varies starts with the step's name too, and has no box, so it is never the one meant
+  // a step's row for how far its time varies starts with the step's name too, as the row for when people work can start
+  // with a person's, and neither has a box, so neither is ever the one meant
   const row = (label: string) =>
-    rows.filter({ hasText: new RegExp(`^${label}`) }).filter({ hasNotText: '8 in 10 visits take' });
+    rows
+      .filter({ hasText: new RegExp(`^${label}`) })
+      .filter({ hasNotText: '8 in 10 visits take' })
+      .filter({ hasNotText: /works? (\d\d:\d\d to \d\d:\d\d|round the clock)/ });
   const rowText = (label: string) => text(row(label));
   return {
     row,

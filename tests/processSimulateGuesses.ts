@@ -12,7 +12,7 @@ import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { effectLine, jointLine, matterLine } from '../src/kit/process/views/guessWords.ts';
 import { aboutOf, buildBriefs } from '../src/web/proto/brief.ts';
 import { checks } from './support/checks.ts';
-import { guessWorld, TITLE } from './support/guessWorld.ts';
+import { guessWorld, HOURS, ITEMS, SPREADS, TIME, TITLE } from './support/guessWorld.ts';
 import { quiet } from './support/settled.ts';
 import { pilotCards } from './support/simCards.ts';
 import { panelOf } from './support/simPanel.ts';
@@ -30,25 +30,7 @@ const GROUP = frame.getByRole('list', { name: 'Guesses that could change the res
 const HEADING = frame.getByRole('heading', { name: `${MARKED}, biggest first` });
 const TRYING = frame.getByText('Trying each guess lower and higher…');
 const button = frame.getByRole('button', { name: 'Put the guesses on the board' });
-const LINE = 'I’ve put 9 questions about the numbers on the board, the guesses that could change the result first.';
-const TIME = 'Idea owner: how long does “Add the missing detail” take? Simulate guesses 2 days.';
-const ENDS = 'take at the quickest and the slowest? Simulate guesses';
-const SPREADS = [
-  ['Idea owner', 'Add the missing detail', '1.1 to 3.7 days'],
-  ['Assessment team', 'Assess the pilot', '4.4 to 14.7 hours'],
-  ['Security', 'Review its security', '8.7 to 29.3 hours'],
-  ['Governance board', 'Decide at the board', '1.1 to 3.7 hours'],
-  ['Triage team', 'Triage the idea', '1.1 to 3.7 hours'],
-  ['Legal', 'Review it for legal', '13.1 to 44 hours'],
-].map(([who, step, span]) => `${who}: how long does “${step}” ${ENDS} ${span}.`);
-const spread = (step: string) => SPREADS.find(x => x.includes(`“${step}”`)) ?? '';
-const ITEMS = [
-  'Triage team: how often does “Triage the idea” lead to “Decline”? Simulate guesses 20%.',
-  'Assessment team: how often does “Assess the pilot” lead to “Decline”? Simulate guesses 15%.',
-  ...['Decide at the board', 'Triage the idea'].map(spread),
-  TIME,
-  ...['Add the missing detail', 'Assess the pilot', 'Review its security', 'Review it for legal'].map(spread),
-];
+const LINE = 'I’ve put 10 questions about the numbers on the board, the guesses that could change the result first.';
 const LEFT_OFF = `I’ve put 12 questions about the numbers on the board, the guesses that could change the result first. 3 more guesses aren’t on it, as they move the result least.`;
 const NOTE = 'An answer goes on the step’s card or the wire, and the next build reads it.';
 const TRIED = 60000; // each way of each guess is tried on up to all 100 of the result's runs: about 6 s here, 10 s at 12 a week
@@ -97,8 +79,8 @@ try {
       assert.deepStrictEqual(await texts(GROUP.locator('> li')), [
         'Decline, after Triage the idea: 20% At 30%, ideas would no longer pile up in front of Legal or Governance board.',
         'Decline, after Assess the pilot: 15% At 22.5%, ideas would no longer pile up in front of Legal.',
-        'The three biggest guesses together, at their slower ends If “Triage the idea” led to “Decline” 10% of the time, “Assess the pilot” led to “Decline” 7.5% of the time and “Decide at the board” took 0.6 to 6.7 hours, a typical idea would take 7.2 weeks longer.',
-        'The three biggest guesses together, at their quicker ends If “Triage the idea” led to “Decline” 30% of the time, “Assess the pilot” led to “Decline” 22.5% of the time and “Decide at the board” took 1.5 to 2.7 hours, ideas would no longer pile up in front of Legal or Governance board.',
+        'The three biggest guesses together, at their slower ends If “Triage the idea” led to “Decline” 10% of the time, “Assess the pilot” led to “Decline” 7.5% of the time and people worked 6 hours a day, a typical idea would take 7.2 weeks longer.',
+        'The three biggest guesses together, at their quicker ends If “Triage the idea” led to “Decline” 30% of the time, “Assess the pilot” led to “Decline” 22.5% of the time and people worked 10 hours a day, ideas would no longer pile up in front of Legal or Governance board.',
       ]);
       assert.deepStrictEqual(
         await texts(GROUP.locator('> li > span:last-child')),
@@ -387,7 +369,7 @@ try {
         'Triage team: how often does “Triage the idea” lead to “Decline”? Simulate guesses 20%.',
         TIME,
       ]);
-      assert.deepStrictEqual((await made())[0]?.items.slice(3).toSorted(), SPREADS.toSorted());
+      assert.deepStrictEqual((await made())[0]?.items.slice(3).toSorted(), [...SPREADS, HOURS].toSorted());
     },
   );
 

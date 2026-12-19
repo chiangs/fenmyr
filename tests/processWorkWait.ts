@@ -185,6 +185,10 @@ try {
     await w.shot('pilots-simulate-1100');
     await w.widthTo(PHONE);
     await w.shot('pilots-simulate-375');
+    await click(tab('Time'));
+    await headline.first().waitFor();
+    assert.deepStrictEqual(await w.outside(), []);
+    await w.shot('pilots-time-375');
   });
 } finally {
   await w.close();
