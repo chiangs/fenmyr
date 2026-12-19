@@ -21,8 +21,36 @@ const seed = {
   cards: [{ id: 'seed', type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, title: 'seed', color: 'white' }],
 };
 const scenes = ['angled-angled', 'angled-curved', 'curved-curved', 'tree', 'meter-few', 'meter-many'];
+// a straight angled wire to a card two steps on, and a bent one to a card a little above in between, both leaving one card
+const note = (id: string, x: number, y: number) => ({
+  id,
+  type: 'note',
+  x,
+  y,
+  w: 220,
+  h: 140,
+  r: 0,
+  title: id,
+  color: 'white',
+});
+const along = {
+  ...blank('along'),
+  cards: [note('X', 0, 200), note('Y', 800, 100), note('W', 1600, 200)],
+  wires: [
+    {
+      id: 'w1',
+      a: 'X',
+      b: 'W',
+      kind: 'flow',
+      arrow: true,
+      angled: true,
+      label: 'approved by the manager, then sent on to payroll',
+    },
+    { id: 'w2', a: 'X', b: 'Y', kind: 'flow', arrow: true, angled: true, label: 'no cover, so ask someone to step in' },
+  ],
+};
 
-const l = await launch({ boards: [seed, ...scenes.map(blank)], open: 'seed', claude: true });
+const l = await launch({ boards: [seed, along, ...scenes.map(blank)], open: 'seed', claude: true });
 const { page } = l;
 const c = checks();
 
@@ -87,6 +115,26 @@ await c.check(
         `${board}: and neither is cut short`,
       );
     }
+  },
+);
+
+await c.check(
+  'the words of an angled wire keep off those of a straight one it runs along from the same card',
+  async () => {
+    await page.evaluate(() => window.__fenmyr.openBoard('along'));
+    await quiet(page);
+    await still(page);
+    const shown = await drawn(page);
+    assert.deepStrictEqual(shown.map(s => s.text).toSorted(), [
+      'approved by the manager, then sent on to payroll',
+      'no cover, so ask someone to step in',
+    ]);
+    assert.deepStrictEqual(overlapping(shown), [], 'the words are apart');
+    assert.deepStrictEqual(
+      shown.filter(s => s.cut),
+      [],
+      'and not cut short',
+    );
   },
 );
 

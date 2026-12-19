@@ -206,20 +206,33 @@ await c.check('words keep off the segment that other words sit on, and take the 
   // two children well below their parent, at one level: their wires leave one point and share the bar, so the first segment
   const a = angledRoute(parent, box(350, 700), undefined, undefined, 0.5).pts,
     b = angledRoute(parent, box(450, 700), undefined, undefined, 0.5).pts;
-  const first = freeLeg(a, new Set());
+  const first = freeLeg(a, []);
   assert.ok(first);
   assert.deepStrictEqual(
     { x: first.x, y: first.y, len: first.len },
     longestLeg(a),
     'with nothing taken it is the longest segment',
   );
-  assert.strictEqual(freeLeg(b, new Set())?.key, first.key, 'and the other wire has the same one, by its key');
-  const next = freeLeg(b, new Set([first.key]));
-  assert.ok(next && next.key !== first.key, 'with it taken, the other wire’s words go elsewhere');
+  assert.deepStrictEqual(freeLeg(b, []), first, 'and the other wire has the same one');
+  const next = freeLeg(b, [first]);
+  assert.ok(next && next.len < first.len + 1, 'with it taken, the other wire’s words go elsewhere');
   assert.strictEqual(next.len, 294, 'on the longest of the rest, here the last segment, as long as the first');
   assert.notDeepStrictEqual([next.x, next.y], [first.x, first.y], 'so they do not sit on each other');
-  const all = new Set(legsOf(b).map(l => l.key));
-  assert.strictEqual(freeLeg(b, all)?.key, first.key, 'and when every segment is taken, the longest');
+  assert.deepStrictEqual(freeLeg(b, legsOf(b)), first, 'and when every segment is taken, the longest');
+  // a segment that lies along only some of a taken one's line is taken too: a straight wire and a bent one leaving a card
+  // at one point have first segments of different lengths on one line
+  const straight = angledRoute(parent, box(1100, 0), undefined, undefined, 0.5).pts,
+    bent = angledRoute(parent, box(900, -100), undefined, undefined, 0.5).pts;
+  const along = freeLeg(straight, []);
+  assert.ok(along);
+  assert.deepStrictEqual(
+    [freeLeg(bent, [])?.from, freeLeg(bent, [])?.len],
+    [{ x: 506, y: 50 }, 194],
+    'the bent wire’s longest segment is its first',
+  );
+  assert.notStrictEqual(along.len, 194, 'which is shorter than the straight wire’s, along the same line');
+  const apart = freeLeg(bent, [along]);
+  assert.deepStrictEqual([apart?.from.y, apart?.len], [-50, 194], 'so its words go on its last, on a line of its own');
 });
 
 await c.check('a file’s wire keeps angled only when it is true, and turn only from 0 to 1', () => {

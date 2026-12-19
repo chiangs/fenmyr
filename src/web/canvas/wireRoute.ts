@@ -96,18 +96,16 @@ export function turnFor(axis: Axis, p0: Point, p2: Point, line: number): number 
   return Math.round(Math.max(0, Math.min(1, (line - from) / run)) * 1000) / 1000;
 }
 
-/** A segment of a route: its middle and length, and a key for which segment it is, the same for the one that two wires
- *  leaving the same card at the same point share, or that a wire coming back along it has. */
-export type Leg = { x: number; y: number; len: number; key: string };
+/** A segment of a route: its middle and length, and its two ends. */
+export type Leg = { x: number; y: number; len: number; from: Point; to: Point };
 
 /** The segments of a route that have any length, longest first, the first of equals first. */
 export function legsOf(pts: Point[]): Leg[] {
-  const whole = (p: Point) => `${Math.round(p.x)},${Math.round(p.y)}`;
   return pts
     .flatMap((p, i) => {
       const q = pts[i + 1];
       return q && length(p, q) > 0
-        ? [{ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, len: length(p, q), key: [whole(p), whole(q)].sort().join('|') }]
+        ? [{ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, len: length(p, q), from: p, to: q }]
         : [];
     })
     .toSorted((a, b) => b.len - a.len);
@@ -119,11 +117,27 @@ export function longestLeg(pts: Point[]): { x: number; y: number; len: number } 
   return best ? { x: best.x, y: best.y, len: best.len } : { x: pts[0]?.x ?? 0, y: pts[0]?.y ?? 0, len: 0 };
 }
 
-/** The longest segment of a route that no key in `taken` names, or the longest when all are taken. Wires that leave one
- *  card at one point share their first segment, so words on it would sit on each other's. */
-export function freeLeg(pts: Point[], taken: ReadonlySet<string>): Leg | undefined {
+// whether two segments run along one line and share some of it, within a pixel: words on one are on the other's
+function sharesLine(a: Leg, b: Leg): boolean {
+  const along = (leg: Leg, axis: 'x' | 'y') => Math.abs(leg.from[axis] - leg.to[axis]) <= 1,
+    span = (leg: Leg, axis: 'x' | 'y') =>
+      [Math.min(leg.from[axis], leg.to[axis]), Math.max(leg.from[axis], leg.to[axis])] as const;
+  return (['x', 'y'] as const).some(fixed => {
+    const free = fixed === 'x' ? 'y' : 'x',
+      [lo, hi] = span(a, free),
+      [from, to] = span(b, free);
+    return (
+      along(a, fixed) && along(b, fixed) && Math.abs(a.from[fixed] - b.from[fixed]) <= 1 && lo < to - 1 && from < hi - 1
+    );
+  });
+}
+
+/** The longest segment of a route that none of the `taken` segments shares any of its line with, or the longest when every
+ *  one is shared. Wires that leave one card at one point share the start of their first segment, so words on it would sit
+ *  on each other's, and a straight wire's first segment lies along the start of an angled wire's. */
+export function freeLeg(pts: Point[], taken: readonly Leg[]): Leg | undefined {
   const legs = legsOf(pts);
-  return legs.find(l => !taken.has(l.key)) ?? legs[0];
+  return legs.find(l => !taken.some(t => sharesLine(l, t))) ?? legs[0];
 }
 
 /** The first point of a path that isn't its tip: where an arrowhead at the tip comes from. A turn of 0 or 1 puts a corner
