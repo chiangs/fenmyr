@@ -1,0 +1,86 @@
+import { useEffect } from 'react';
+import { type Spread, spreadOf } from '../engine/overRuns.ts';
+import { inFenmyr } from './gapFacts.ts';
+import type { Done } from './simDone.ts';
+
+// What Simulate tells Fenmyr after each simulation of the process as it is, so the board shows where cases pile up on the
+// cards they were drawn on: for each step, how long a case that went through it waited in line for its person before it
+// began, and for each person with a limit, how long a case waited for them in all, each over the runs (the middle run's and
+// the range 8 in 10 runs fall in), with the step's or the person's cards and whether that person's line keeps growing. A
+// part with no card, or with no wait worth a mark, is left out. Facts and no words: Fenmyr reads them where they enter
+// (src/shared/simWaits.ts), which holds the same limits, and words them. Pure, but for the hook that sends them.
+const MOST_STEPS = 60;
+const MOST_PEOPLE = 30;
+const MOST_CARDS = 12;
+// under three minutes, which is no wait at all, as Where the time goes leaves it out
+const NONE = 0.05;
+
+type Part = { cards: string[]; wait: Spread; growing: boolean };
+export type WaitFacts = { steps: Part[]; people: Part[] };
+
+// Hours are kept to the millionth, as the engine keeps them.
+const tick = (h: number): number => Math.round(h * 1e6) / 1e6;
+const ticked = (s: Spread): Spread => ({ middle: tick(s.middle), low: tick(s.low), high: tick(s.high) });
+
+// For each step, the mean wait in line of the cases of one run that finished and went through it: the run's waits there,
+// which are of those cases (simulate.ts's StepTime), over how many of them it was. A run of a flow that says nothing of work
+// has no StepTime, and then a step has the wait of its person when that person does no other step, as the line in front of
+// them is the step's alone, and none otherwise: its person's card says the wait in all.
+function stepWaits({ flow, results, over }: Done): Map<string, Spread> {
+  if (results.some(r => !r.steps)) {
+    const only = flow.steps.filter(s => flow.steps.filter(t => t.by === s.by).length === 1);
+    return new Map(
+      only.flatMap(s => {
+        const wait = over.people.find(p => p.person === s.by)?.wait;
+        return wait ? [[s.id, ticked(wait)]] : [];
+      }),
+    );
+  }
+  const each = new Map<string, number[]>(flow.steps.map(s => [s.id, []]));
+  for (const r of results) {
+    const through = new Map<string, number>();
+    for (const c of r.cases)
+      if (c.end !== undefined && c.hours !== undefined && !c.cut)
+        for (const step of new Set(c.path)) through.set(step, (through.get(step) ?? 0) + 1);
+    const line = new Map<string, number>();
+    for (const t of r.steps ?? []) line.set(t.step, (line.get(t.step) ?? 0) + t.line);
+    for (const [step, n] of through) each.get(step)?.push((line.get(step) ?? 0) / n);
+  }
+  return new Map(
+    [...each].flatMap(([step, waits]) => {
+      const s = spreadOf(waits);
+      return s ? [[step, ticked(s)]] : [];
+    }),
+  );
+}
+
+/** The waits of `done`'s runs, the steps in the flow's order and the people in the order the runs list them. */
+export function waitFacts(done: Done): WaitFacts {
+  const { flow, over } = done;
+  const grows = new Set(over.people.filter(p => p.growing).map(p => p.person));
+  const worth = (wait: Spread, growing: boolean) => growing || wait.middle > NONE;
+  const people = over.people.flatMap((p): Part[] => {
+    const cards = flow.people.find(x => x.id === p.person)?.cards.slice(0, MOST_CARDS) ?? [];
+    return p.wait && cards.length > 0 && worth(p.wait, p.growing)
+      ? [{ cards, wait: ticked(p.wait), growing: p.growing }]
+      : [];
+  });
+  const waits = stepWaits(done);
+  const steps = flow.steps.flatMap((step): Part[] => {
+    const wait = waits.get(step.id),
+      cards = step.cards.slice(0, MOST_CARDS),
+      growing = grows.has(step.by);
+    // a step its person's growing line holds nothing up, such as a wait for a supplier, has no mark
+    return wait && cards.length > 0 && wait.high > NONE && worth(wait, growing) ? [{ cards, wait, growing }] : [];
+  });
+  return { steps: steps.slice(0, MOST_STEPS), people: people.slice(0, MOST_PEOPLE) };
+}
+
+/** Tells Fenmyr, which holds the preview, the waits of each result once it is worked out, and not while it is worked out
+ *  again. Nothing is sent from a page that isn't in it. */
+export function useWaitsSent(done: Done | undefined, working: boolean) {
+  useEffect(() => {
+    if (!done || working || !inFenmyr()) return;
+    parent.postMessage({ fenmyrPreview: true, type: 'waits', waits: waitFacts(done) }, '*');
+  }, [done, working]);
+}

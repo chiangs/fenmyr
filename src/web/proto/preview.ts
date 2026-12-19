@@ -1,7 +1,6 @@
 import { type PreviewCheck, ranCheck, unbuiltCheck } from '../../shared/build.ts';
 import type { Board } from '../../shared/model.ts';
 import type { Capture, Proto } from '../../shared/repos.ts';
-import { readTriedChanges } from '../../shared/triedChanges.ts';
 import { $ } from '../core/dom.ts';
 import { setChatText } from '../myra/chatInput.ts';
 import { say } from '../myra/say.ts';
@@ -17,11 +16,11 @@ import { sendCardNames } from './cardNames.ts';
 import { renderCode, showSource } from './code.ts';
 import { compareHtml, lockCompare, lookAgain, sendBaseline, wireCompare } from './compare.ts';
 import { fitPage } from './fit.ts';
-import { questionsFromFrame } from './frameQuestions.ts';
 import { wireKitOffer } from './kitOffer.ts';
 import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
+import { processFromFrame } from './processFrame.ts';
 import { askForSpec, SPEC_MAX, specReply } from './specAsk.ts';
-import { sendTries } from './triesAsk.ts';
+import { clearWaits, toggleWaits, waitsButton } from './waits.ts';
 
 // The preview pane: the prototype running in a frame that may run scripts and submit forms, and nothing else, at a
 // device's width or any width dragged to, scaled down to fit when the pane is narrower. What happens inside comes back
@@ -67,6 +66,7 @@ let overtaken = new Promise<void>(done => {
 });
 function nextRender() {
   overtake();
+  clearWaits();
   overtaken = new Promise<void>(done => {
     overtake = done;
   });
@@ -256,16 +256,9 @@ function fromFrame(e: MessageEvent) {
   // only one that a press of Put spec on board is waiting for is taken; one nobody asked for, or a second, is ignored
   if (d.type === 'spec' && specReply(text, d.blank === true) && text.length > SPEC_MAX)
     logged({ kind: 'warn', text: 'The spec is over 200 KB, which is too long to put on the board.' });
-  // The changes tried on a process, to put on the board: only a process's frame, and not one showing a capture, whose
-  // changes aren't to this board
-  if (d.type === 'tries' && board?.proto.kind === 'process' && !viewing) {
-    const got = readTriedChanges(d.tries);
-    if (got.kind === 'refused') logged({ kind: 'warn', text: got.why });
-    else sendTries(board, got.tries);
-  }
-  // Facts to put questions on the board, about the time no card explains or the guesses Simulate makes: only a process's frame,
-  // and not one showing a capture
-  const refused = board?.proto.kind === 'process' && !viewing ? questionsFromFrame(board, d) : undefined;
+  // What a process's frame says of it, the changes tried, the facts to put questions on the board and the waits to draw on its
+  // cards: only a process's frame, and not one showing a capture, which isn't this board as it is
+  const refused = board?.proto.kind === 'process' && !viewing ? processFromFrame(board, d) : undefined;
   if (refused) logged({ kind: 'warn', text: refused });
   // only while pointing, which only a Point button turns on, so a process's frame, which has none, can't fill the input
   if (d.type === 'point' && pointing) {
@@ -360,8 +353,9 @@ export async function renderPreview(b: Board) {
   // Pointing names an element of the page's own code, which a process's builder doesn't change: its view is the kit's
   const point =
     b.proto.kind === 'process' ? '' : `<button class="pv-btn" data-pv="point" title="${POINT_TIP}">Point</button>`;
-  const compare = compareHtml(b);
-  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span>${compare}<button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button>${point}${spec}<button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
+  const compare = compareHtml(b),
+    waits = waitsButton(b);
+  el.innerHTML = `<div class="pv-bar">${devices}<span class="pv-w"></span>${compare}<button class="pv-btn pv-ic" data-pv="capture" title="Put a capture of the preview on the board">${camera}</button>${point}${spec}${waits}<button class="pv-btn" data-pv="refresh">Refresh</button><button class="pv-btn" data-pv="open">Open in browser</button></div><div class="pv-then" hidden><span></span><button class="pv-btn" data-pv="latest">Back to latest</button></div><div class="pv-knobs" hidden></div><div class="pv-stage"><div class="pv-frame"><iframe sandbox="allow-scripts allow-forms" title="Prototype preview"></iframe><div class="pv-handle" title="Drag to any width"></div></div><p class="pv-error" hidden></p></div><div class="pv-log"></div>`;
   el.onclick = e => {
     const dev = closestTo(e.target, '[data-pv-dev] [data-v]')?.dataset.v,
       act = closestTo(e.target, '[data-pv]')?.dataset.pv;
@@ -372,6 +366,7 @@ export async function renderPreview(b: Board) {
     }
     if (act === 'point') setPointing(!pointing);
     if (act === 'capture') void takeCapture(b);
+    if (act === 'waits') toggleWaits(b.id);
     if (act === 'spec') void askForSpec(b, frame()?.contentWindow);
     // back on the live preview, a newest build left unchecked while a capture showed is checked
     if (act === 'latest') {

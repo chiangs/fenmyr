@@ -931,7 +931,7 @@ body.away :is(.card.stamp .st img, .sp-grid img, .ws-ring img, .card.note .nmyra
 /* while exporting: just the cards, no app around them */
 body.exporting .side, body.exporting .tools, body.exporting .dock, body.exporting .selbar, body.exporting .modebar, body.exporting .tray, body.exporting .top, body.exporting .keys, body.exporting .ghost, body.exporting .grid,
 body.exporting .marquee, body.exporting .shapepick, body.exporting .wheel-stamps, body.exporting .stamp-pick, body.exporting .screen-hints, body.exporting .sketch-nudge, body.exporting .piece-pick { visibility: hidden !important; }
-body.exporting .card .handle, body.exporting .card .knob, body.exporting .card .chip { display: none !important; }
+body.exporting .card .handle, body.exporting .card .knob, body.exporting .card .chip, body.exporting .card .wait-mark { display: none !important; }
 body.exporting .card.sel::after { display: none; }
 
 /* ---------- drawing ---------- */
@@ -3253,6 +3253,12 @@ body.tint-panels.panel-dark .bd-pick select option { background: var(--panel); c
 /* due date: a chip on the bottom edge of a note in the note's own colour (quiet), amber within a day, red once it has passed */
 .card .due { position: absolute; right: 14px; bottom: -12px; display: flex; align-items: center; gap: 4px; padding: 2px 9px 3px 7px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--fill, var(--snow)); color: var(--ink-soft); font: 700 11.5px/1.2 var(--font); white-space: nowrap; rotate: 2deg; box-shadow: 0 3px 8px rgba(var(--sh), calc(.12 * var(--sh-k))), inset 0 0 0 1px rgb(from var(--shade) r g b / .06); pointer-events: none; }
 .card .due .ico { width: 12px; height: 12px; flex: none; }
+/* How long a process's cases wait at a step or for a person, from its preview's last simulation: drawn, never saved
+   (canvas/waitMarks.ts). It takes no pointer, so the card under it gets every press. */
+.card > .wait-mark { position: absolute; top: -12px; right: 14px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; padding: 2px 9px 3px; border-radius: var(--pill-r); corner-shape: squircle; background: var(--raised); color: var(--ink); font: 700 11.5px/1.2 var(--font); white-space: nowrap; box-shadow: 0 0 0 1px rgb(from var(--ink) r g b / .14), 0 3px 8px rgb(from var(--shade) r g b / .16); pointer-events: none; }
+.card > .wait-mark.grows { background: var(--danger-fill); color: var(--on-danger); }
+.wait-mark .wm-more { display: none; font-weight: 500; }
+.card:hover > .wait-mark .wm-more:not([hidden]), .card.sel > .wait-mark .wm-more:not([hidden]) { display: block; }
 body.dark .card .due { color: var(--card-ink); }
 .card .due.soon { background: var(--due-soon); color: var(--due-soon-ink); }
 body.dark .card .due.soon { background: var(--due-soon); color: var(--due-soon-ink); } .card .due.over { background: var(--due-over); color: var(--due-over-ink); }
