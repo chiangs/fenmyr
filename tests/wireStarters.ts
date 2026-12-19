@@ -61,7 +61,7 @@ const wireBetween = (name: Name, from: string, to: string) => {
   return found;
 };
 
-await c.check('the picker lists both under Map, between Plan and Look back, with icons that exist', () => {
+await c.check('the picker lists all three under Map, between Plan and Look back, with icons that exist', () => {
   const entries = templateEntries(),
     groups = [...new Set(entries.map(e => e.group))];
   assert.deepStrictEqual(
@@ -75,8 +75,9 @@ await c.check('the picker lists both under Map, between Plan and Look back, with
     [
       ['Org chart', 'starter', 'new'],
       ['Flow chart', 'starter', 'new'],
+      ['Swim lanes', 'starter', 'new'],
     ],
-    'both are starters that open a new board',
+    'all are starters that open a new board',
   );
   const known: unknown = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/host/icon-names.json'), 'utf8'));
   assert.ok(Array.isArray(known), 'icon-names.json lists the icons');

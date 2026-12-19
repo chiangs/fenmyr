@@ -8,15 +8,15 @@ import { applyKind, type Kind } from '../../shared/wireKind.ts';
 import { setLabel } from '../../shared/wireLabel.ts';
 import type { card as makeCard } from './boards.ts';
 
-type Make = typeof makeCard;
-type Mint = () => string;
-type Note = Partial<CardOf<'note'>>;
+export type Make = typeof makeCard;
+export type Mint = () => string;
+export type Note = Partial<CardOf<'note'>>;
 
 // a note's example words, then the move to try on the wires beside it
 const words = (example: string, tryThis: string) => `${example}\n\n${tryThis}`;
 
 // the notes by key, and the wires between them by key, so a board reads as its layout and then its links
-function kit(card: Make, mint: Mint) {
+export function kit(card: Make, mint: Mint) {
   const C: Record<string, Card> = {};
   const note = (key: string, o: Note) => (C[key] = card('note', { w: 240, ...o }));
   const idOf = (key: string) => C[key]?.id ?? '';

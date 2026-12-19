@@ -258,6 +258,7 @@ try {
       ['/template moodboard', 'Moodboard'],
       ['/template org chart', 'Org chart'],
       ['/template flow chart', 'Flow chart'],
+      ['/template swim lanes', 'Swim lanes'],
     ]) {
       const mark = await saidMark(page);
       await typed(text ?? '');
