@@ -46,7 +46,9 @@ for (const has of [
   '"label": "the little handwritten label above a card ("" removes it)"',
   '"sample": "a short line in their product\'s voice", "label": "why it fits, 2 to 4 words"',
   '"wires" are the lines between cards: a pair [a, b] has no arrowhead and no words, and {"a", "b", "arrow", "label"} has an "arrow"',
-  '"connect": [["card id", "card id"], {"a": "card id", "b": "card id", "arrow"',
+  '"connect": [["card id or key", "card id or key"], {"a": "a card id, or the key of a card you add in this reply", "b": "a card id, or the key of a card you add in this reply", "arrow"',
+  '"key": "optional: your name for this card, so connect can join it in this same reply"',
+  'A card you add has no id yet: give it a "key" and use the key in "connect" to wire it up in the same reply.',
 ])
   assert.ok(prompt.includes(has), `her reply format keeps ${has}`);
 assert.ok(
