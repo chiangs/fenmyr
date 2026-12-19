@@ -1,7 +1,7 @@
 import { officeOf } from './clock.ts';
 import type { Flow, Hours, Person, Step, WorkingHours } from './flow.ts';
 import { hourText } from './hours.ts';
-import { DEFAULT_SIGMA, rangeAt } from './timeRange.ts';
+import { DEFAULT_SIGMA, evenly, rangeAt } from './timeRange.ts';
 
 // The controls of the numbers a simulation is made from that come as a pair of ends, which numberControls.ts hands on. A key
 // written after `flow.` as
@@ -49,7 +49,7 @@ function range(flow: Flow, was: Flow, id: string, end: string, v: unknown): Made
   }
   if (!isNumber(v) || v < 0) return 'needs a number of hours, or null to take it away';
   if (was.steps.find(s => s.id === id)?.takesRange?.[end] === v) return flow;
-  const had = step.takesRange ?? { ...rangeAt(step.takes, DEFAULT_SIGMA), cards: [] };
+  const had = step.takesRange ?? { ...rangeAt(step.takes, evenly(DEFAULT_SIGMA)), cards: [] };
   const next = { ...had, [end]: v };
   const why = rangeRefusal(step.takes, next);
   return why ?? withStep(flow, step, { takesRange: { ...next, source: 'control' } });

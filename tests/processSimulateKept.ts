@@ -8,7 +8,7 @@
 // the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import fs from 'node:fs';
-import { DEFAULT_SIGMA, rangeAt } from '../src/kit/process/engine/timeRange.ts';
+import { DEFAULT_SIGMA, evenly, rangeAt } from '../src/kit/process/engine/timeRange.ts';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { checks } from './support/checks.ts';
@@ -176,7 +176,7 @@ try {
       assert.ok(!(await text(hours(OFFICE))).includes('Guess'), 'the person’s day is no guess');
       // the slowest of 8 in 10 visits to Triage, the quickest staying as it was to the hour
       await setBox(slowest(TRIAGE), '6');
-      const from = Math.round(rangeAt(2, DEFAULT_SIGMA).from * 1e6) / 1e6;
+      const from = Math.round(rangeAt(2, evenly(DEFAULT_SIGMA)).from * 1e6) / 1e6;
       const both = { ...office, 'flow.steps.triage.takesRange.from': from, 'flow.steps.triage.takesRange.to': 6 };
       await w.expectPage(run(pilotsRaw(), both), 'triage varies more');
       assert.deepStrictEqual(await range(), ['1.1', '6']);

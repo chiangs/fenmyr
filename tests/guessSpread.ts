@@ -1,12 +1,13 @@
 // How far a step's time varies is one of the numbers a Simulate result rests on, with no app: a step with a single figure is
 // given a modest spread nobody said, which is a guess, counted with the others, shown in Assumptions, tried narrower and
 // wider on the same cases, said in words and put on the board as a question with who to ask. A range a card or the request
-// gave is no guess, one nobody gave is, and a step that takes no time has none.
+// gave is no guess, one nobody gave is, and a step that takes no time has none. A range skewed around the usual time is
+// tried with each side scaled alike, and a step's time tried at half and at double takes its range with it.
 import assert from 'node:assert';
 import { assumptions } from '../src/kit/process/engine/assumptions.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
-import { DEFAULT_SIGMA, rangeAt, ratioOf, sigmaOf } from '../src/kit/process/engine/timeRange.ts';
+import { DEFAULT_SIGMA, evenly, rangeAt, ratioOf, sigmaOf } from '../src/kit/process/engine/timeRange.ts';
 import { guessFacts } from '../src/kit/process/views/guessFacts.ts';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
 import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
@@ -91,17 +92,58 @@ await c.check('Assumptions shows it and counts it with the guesses', () => {
 await c.check('it is tried narrower and wider, and nothing else of the flow changes', () => {
   const flow = requests();
   const t = must(guessesOf(flow).find(g => g.key === 'spread:check'));
-  const ratio = ratioOf(DEFAULT_SIGMA);
+  const ratio = ratioOf(evenly(DEFAULT_SIGMA));
   const [low, high] = [must(t.lower), must(t.higher)];
   assert.ok(Math.abs(low.value - Math.sqrt(ratio)) < 1e-5 && Math.abs(high.value - ratio ** 2) < 1e-4);
   const check = (f: Flow) => must(f.steps.find(s => s.id === 'check'));
-  assert.ok(Math.abs(sigmaOf(check(low.flow)) - DEFAULT_SIGMA / 2) < 1e-6, 'half the spread');
-  assert.ok(Math.abs(sigmaOf(check(high.flow)) - DEFAULT_SIGMA * 2) < 1e-6, 'twice the spread');
+  for (const [side, by] of [
+    [low, 1 / 2],
+    [high, 2],
+  ] as const) {
+    const { below, above } = sigmaOf(check(side.flow));
+    assert.ok(
+      Math.abs(below - DEFAULT_SIGMA * by) < 1e-6 && Math.abs(above - DEFAULT_SIGMA * by) < 1e-6,
+      `${by} the σs`,
+    );
+  }
   const { takesRange: _, ...same } = check(high.flow);
   assert.deepStrictEqual(same, check(flow), 'only the range is new');
   assert.deepStrictEqual(high.flow.steps[0], flow.steps[0]);
   const fixed = requests({ takesRange: { from: 2, to: 2, cards: [] } });
   assert.deepStrictEqual(Object.keys(must(guessesOf(fixed).find(g => g.key === 'spread:check'))), ['key', 'guess']);
+});
+
+await c.check('a skewed range is tried narrower and wider at both ends, and keeps its skew', () => {
+  // usually 2 hours, 8 in 10 between 1.5 and 6, a range nobody gave: each σ is halved and doubled, which is the ratio of
+  // each end to the usual time at its square root and at its square
+  const flow = requests({ takesRange: { from: 1.5, to: 6, cards: [] } });
+  const t = must(guessesOf(flow).find(g => g.key === 'spread:check'));
+  const range = (f: Flow) => must(must(f.steps.find(s => s.id === 'check')).takesRange);
+  const near = (got: number, want: number, what: string) => assert.ok(Math.abs(got - want) < 1e-4, `${what}: ${got}`);
+  const [low, high] = [range(must(t.lower).flow), range(must(t.higher).flow)];
+  near(low.from, 2 * Math.sqrt(1.5 / 2), 'narrower, the quickest');
+  near(low.to, 2 * Math.sqrt(6 / 2), 'narrower, the slowest');
+  near(high.from, 2 * (1.5 / 2) ** 2, 'wider, the quickest');
+  near(high.to, 2 * (6 / 2) ** 2, 'wider, the slowest');
+  // and it is said as it is tried, both ends moved, where one σ from the ratio of the ends would say 0.5 to 8 hours
+  const effect = must(must(guessAll(must(doneAll(flow)))).effects.find(e => e.key === 'spread:check'));
+  assert.match(must(effectLine(flow, effect)), /^At 1\.1 to 18 hours, /);
+});
+
+await c.check('a step’s time tried at half and at double takes its range with it', () => {
+  const flow = requests({ takesSaid: { cards: [] }, takesRange: { from: 1.5, to: 6, cards: ['r'] } });
+  const t = must(guessesOf(flow).find(g => g.key === 'takes:check'));
+  const check = (f: Flow) => must(f.steps.find(s => s.id === 'check'));
+  assert.deepStrictEqual(
+    [check(must(t.lower).flow).takes, check(must(t.lower).flow).takesRange],
+    [1, { from: 0.75, to: 3, cards: ['r'] }],
+  );
+  assert.deepStrictEqual(check(must(t.higher).flow).takesRange, { from: 3, to: 12, cards: ['r'] });
+  const sigmas = sigmaOf(check(flow));
+  for (const side of [must(t.lower), must(t.higher)]) {
+    const got = sigmaOf(check(side.flow));
+    assert.ok(Math.abs(got.below - sigmas.below) < 1e-12 && Math.abs(got.above - sigmas.above) < 1e-12, 'the same σs');
+  }
 });
 
 await c.check('a busy step’s spread moves the wait, and is said and sent like the other guesses', () => {
@@ -121,7 +163,7 @@ await c.check('a busy step’s spread moves the wait, and is said and sent like 
     'Ana: how long does “Check” take at the quickest and the slowest? Simulate guesses 1.1 to 3.7 hours.',
   );
   // a step that usually takes 2 days is asked about in days, as What this assumes says it, and not from hours to days
-  const [from, to] = Object.values(rangeAt(48, DEFAULT_SIGMA)).map(h => Math.round(h * 1000) / 1000);
+  const [from, to] = Object.values(rangeAt(48, evenly(DEFAULT_SIGMA))).map(h => Math.round(h * 1000) / 1000);
   const days = readGuesses({ ...facts, guesses: [{ kind: 'spread', step: 'Fix', from, to }] });
   assert.ok(days.kind === 'ok');
   assert.strictEqual(
