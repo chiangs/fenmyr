@@ -1,13 +1,13 @@
 // Tests with no app where the words of angled wires are put when other wires' words are on their line (#464): where the
-// words are drawn is where Find brings the board to, and words still being typed, with none yet, take no place from the
-// wires after them.
+// words are drawn is where Find brings the board to, words still being typed, with none yet, take no place from the wires
+// after them, and the places of a thousand wires' words are worked out in the time a move of a drag can spare.
 import './support/nodePage.ts';
 import assert from 'node:assert';
 import { Event as PageEvent } from 'linkedom';
 import type { Card, Wire } from '../src/shared/model.ts';
 import { longestLeg } from '../src/web/canvas/wireRoute.ts';
 import { wireGeom } from '../src/web/canvas/wires.ts';
-import { drawWireWords, editWireWords, wordsAt } from '../src/web/canvas/wireWords.ts';
+import { drawWireWords, editWireWords, placeWords, wordsAt } from '../src/web/canvas/wireWords.ts';
 import { wireLabels } from '../src/web/core/dom.ts';
 import { session } from '../src/web/core/state.ts';
 import { checks } from './support/checks.ts';
@@ -87,6 +87,43 @@ await c.check('words still being typed, with none yet, take no place from the wi
   Reflect.apply(input.dispatchEvent, input, [Object.assign(new PageEvent('keydown'), { key: 'Escape' })]);
   drawWireWords();
   assert.deepStrictEqual(place('w2'), alone, 'and when the edit ends');
+});
+
+// the least of a few runs, so a busy machine does not fail what is fast when it is left alone
+function fastest(run: () => void, tries = 5) {
+  let best = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < tries; i++) {
+    const t = performance.now();
+    run();
+    best = Math.min(best, performance.now() - t);
+  }
+  return best;
+}
+
+// Cards in a grid, each wired to the one beside it and the one below, every wire angled and with words: every wire's first
+// segment lies along the line of others, and the words of each must keep off those before it. The places are worked out on
+// each move of a drag, so what they cost grows with the number of wires, not its square.
+const msFor = (wires: number) => {
+  const side = Math.ceil(Math.sqrt(wires / 2)),
+    cards: Card[] = [],
+    list: Wire[] = [];
+  for (let i = 0; i <= side + 1; i++)
+    for (let j = 0; j <= side + 1; j++) cards.push(note(`c${i}-${j}`, i * 300, j * 200));
+  for (let i = 0; i < side; i++)
+    for (let j = 0; j < side; j++) {
+      list.push(flow(`r${i}-${j}`, `c${i}-${j}`, `c${i + 1}-${j + (j % 2)}`, `then wait for ${i}`));
+      list.push(flow(`d${i}-${j}`, `c${i}-${j}`, `c${i + (i % 2)}-${j + 1}`, `or ask ${j}`));
+    }
+  open(cards, list.slice(0, wires));
+  return fastest(placeWords);
+};
+// about 1 ms here for a thousand: the limit is well over that, and under the 100 ms that looking at every wire before it
+// took, with a closure and two lists made for each look
+const LIMIT_MS = 10;
+
+await c.check('the places of the words of a thousand labelled angled wires take a few milliseconds', () => {
+  const ms = msFor(1000);
+  assert.ok(ms < LIMIT_MS, `placing the words of ${session.board.wires.length} wires took ${ms.toFixed(1)} ms`);
 });
 
 c.done();

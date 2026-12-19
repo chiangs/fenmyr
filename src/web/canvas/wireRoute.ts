@@ -117,27 +117,53 @@ export function longestLeg(pts: Point[]): { x: number; y: number; len: number } 
   return best ? { x: best.x, y: best.y, len: best.len } : { x: pts[0]?.x ?? 0, y: pts[0]?.y ?? 0, len: 0 };
 }
 
-// whether two segments run along one line and share some of it, within a pixel: words on one are on the other's
-function sharesLine(a: Leg, b: Leg): boolean {
-  const along = (leg: Leg, axis: 'x' | 'y') => Math.abs(leg.from[axis] - leg.to[axis]) <= 1,
-    span = (leg: Leg, axis: 'x' | 'y') =>
-      [Math.min(leg.from[axis], leg.to[axis]), Math.max(leg.from[axis], leg.to[axis])] as const;
-  return (['x', 'y'] as const).some(fixed => {
-    const free = fixed === 'x' ? 'y' : 'x',
-      [lo, hi] = span(a, free),
-      [from, to] = span(b, free);
-    return (
-      along(a, fixed) && along(b, fixed) && Math.abs(a.from[fixed] - b.from[fixed]) <= 1 && lo < to - 1 && from < hi - 1
-    );
-  });
+// A segment runs along a level line (a y) or an upright one (an x), whichever way it goes the most
+const isLevel = (leg: Leg) => Math.abs(leg.to.x - leg.from.x) >= Math.abs(leg.to.y - leg.from.y);
+
+/** The segments that words are on, kept by the line each lies along, so the next wire's words need look only at those on its
+ *  own line and not at every segment before it. A line is kept under its whole number, and one within a pixel is under the
+ *  number before or after. */
+export type Taken = { level: Map<number, Span[]>; upright: Map<number, Span[]> };
+type Span = { line: number; lo: number; hi: number };
+
+export const newTaken = (): Taken => ({ level: new Map(), upright: new Map() });
+
+// the line a segment lies along and the stretch of it, as lo to hi
+function spanOf(leg: Leg): Span & { level: boolean } {
+  const level = isLevel(leg);
+  return level
+    ? { level, line: leg.y, lo: Math.min(leg.from.x, leg.to.x), hi: Math.max(leg.from.x, leg.to.x) }
+    : { level, line: leg.x, lo: Math.min(leg.from.y, leg.to.y), hi: Math.max(leg.from.y, leg.to.y) };
+}
+
+/** Marks a segment as one that words are on. */
+export function takeLeg(taken: Taken, leg: Leg) {
+  const { level, ...span } = spanOf(leg),
+    lines = level ? taken.level : taken.upright,
+    key = Math.round(span.line),
+    here = lines.get(key);
+  if (here) here.push(span);
+  else lines.set(key, [span]);
+}
+
+// whether a segment runs along one line with a taken one and shares some of it, within a pixel: words on it are on theirs
+function sharesLine(taken: Taken, leg: Leg): boolean {
+  const { level, line, lo, hi } = spanOf(leg),
+    lines = level ? taken.level : taken.upright,
+    key = Math.round(line);
+  for (let near = key - 1; near <= key + 1; near++) {
+    const here = lines.get(near);
+    if (here) for (const t of here) if (Math.abs(t.line - line) <= 1 && lo < t.hi - 1 && t.lo < hi - 1) return true;
+  }
+  return false;
 }
 
 /** The longest segment of a route that none of the `taken` segments shares any of its line with, or the longest when every
  *  one is shared. Wires that leave one card at one point share the start of their first segment, so words on it would sit
  *  on each other's, and a straight wire's first segment lies along the start of an angled wire's. */
-export function freeLeg(pts: Point[], taken: readonly Leg[]): Leg | undefined {
+export function freeLeg(pts: Point[], taken: Taken = newTaken()): Leg | undefined {
   const legs = legsOf(pts);
-  return legs.find(l => !taken.some(t => sharesLine(l, t))) ?? legs[0];
+  return legs.find(l => !sharesLine(taken, l)) ?? legs[0];
 }
 
 /** The first point of a path that isn't its tip: where an arrowhead at the tip comes from. A turn of 0 or 1 puts a corner

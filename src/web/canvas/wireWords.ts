@@ -4,7 +4,7 @@ import { find } from '../core/base.ts';
 import { wireLabels } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { byId, session, wireById } from '../core/state.ts';
-import { freeLeg, type Leg } from './wireRoute.ts';
+import { freeLeg, type Leg, newTaken, type Taken, takeLeg } from './wireRoute.ts';
 import { renderWires, wireGeom } from './wires.ts';
 
 type Spot = { x: number; y: number; len: number };
@@ -17,7 +17,7 @@ const spots = new Map<string, Placed>();
 // The point of a curve halfway along (t = ½), so the words follow its bend, or the middle of the longest segment of an
 // angled wire that the words in `taken` are not on, and how long the wire (or that segment) is, which is as wide as the
 // words may be before they are cut short.
-function placed(l: Wire, a: Card, b: Card, taken: readonly Leg[]): Placed {
+function placed(l: Wire, a: Card, b: Card, taken: Taken): Placed {
   const { p0, c1, p2, pts } = wireGeom(l, a, b);
   if (pts) {
     const leg = freeLeg(pts, taken);
@@ -34,15 +34,20 @@ function placed(l: Wire, a: Card, b: Card, taken: readonly Leg[]): Placed {
  *  words of an angled wire go on the longest segment that those of the wires before it are not on. */
 export function placeWords() {
   spots.clear();
-  const taken: Leg[] = [];
+  const taken = newTaken();
+  // the cards by id, made when the first wire with words needs them, as finding each by looking down the list is as slow
+  // as the number of cards times the number of wires
+  let cards: Map<string, Card> | undefined;
   for (const l of session.board.wires) {
-    const a = byId(l.a),
-      b = byId(l.b);
     const words = cleanLabel(l.label);
-    if (!a || !b || !(words || typing?.id === l.id)) continue;
+    if (!words && typing?.id !== l.id) continue;
+    cards ??= new Map(session.board.cards.map(k => [k.id, k]));
+    const a = cards.get(l.a),
+      b = cards.get(l.b);
+    if (!a || !b) continue;
     const at = placed(l, a, b, taken);
     // words being typed, with none yet, are a box to type in and keep nothing off a wire after them
-    if (words && at.leg) taken.push(at.leg);
+    if (words && at.leg) takeLeg(taken, at.leg);
     spots.set(l.id, at);
   }
 }
@@ -53,7 +58,7 @@ export function wordsAt(l: Wire): Spot | null {
   const drawn = spots.get(l.id),
     a = byId(l.a),
     b = byId(l.b);
-  return drawn ?? (a && b ? placed(l, a, b, []) : null);
+  return drawn ?? (a && b ? placed(l, a, b, newTaken()) : null);
 }
 
 let ruler: CanvasRenderingContext2D | null | undefined;
