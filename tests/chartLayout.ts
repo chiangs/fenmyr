@@ -196,7 +196,7 @@ await c.check('a card sits in the column after its longest path, not its shortes
 });
 
 await c.check(
-  'a flow stacks its columns on one centre line, and a tree sets its levels in rows, as the starters do',
+  'a flow centres a card between the cards that lead to it, and a tree sets its levels in rows, as the starters do',
   () => {
     const split = layoutChart(boxes('A B C'), edges('A>B A>C'), 'flow');
     assert.deepStrictEqual(Object.fromEntries(split), {
@@ -206,7 +206,7 @@ await c.check(
     });
     const mixed = layoutChart(boxes('A B:100x300 C'), edges('A>B A>C'), 'flow');
     assert.deepStrictEqual(Object.fromEntries(mixed), {
-      A: { x: 0, y: 180 },
+      A: { x: 0, y: 220 },
       B: { x: 410, y: 0 }, // 100 wide in a column as wide as C, so centred in it
       C: { x: 340, y: 360 },
     });
@@ -218,6 +218,56 @@ await c.check(
     });
   },
 );
+
+// the middle of a card, down the page
+const middleOf = (chart: Chart, spots: ReturnType<typeof layout>, id: string) =>
+  spot(spots, id).y + size(chart, id).h / 2;
+
+await c.check('a chain after a split stays on one line, and a card is centred on the cards that lead to it', () => {
+  const split = CHARTS.find(x => x.name === 'a chain after a split');
+  assert.ok(split);
+  const spots = layout(split, 'flow');
+  const line = ['Y', 'T1', 'T2', 'T3', 'T4'].map(id => middleOf(split, spots, id));
+  assert.deepStrictEqual([...new Set(line)], [line[0]], 'Y and the cards after it share a middle');
+
+  const branch = CHARTS.find(x => x.name === 'a branch that splits again');
+  assert.ok(branch);
+  const then = layout(branch, 'flow');
+  const kids = (middleOf(branch, then, 'A1') + middleOf(branch, then, 'A2')) / 2;
+  assert.ok(Math.abs(kids - middleOf(branch, then, 'A')) <= 1, 'A is level with the middle of A1 and A2');
+
+  const joins = CHARTS.find(x => x.name === 'a flow that splits and joins');
+  assert.ok(joins);
+  const meet = layout(joins, 'flow');
+  const mean = (middleOf(joins, meet, 'B') + middleOf(joins, meet, 'C')) / 2;
+  assert.ok(
+    Math.abs(middleOf(joins, meet, 'E') - mean) <= 1,
+    'E is level with the middle of B and C, which lead to it',
+  );
+});
+
+await c.check('a card alone in its column with one wire into it shares the middle of the card it leads from', () => {
+  let seen = 0;
+  for (const chart of [...CHARTS, ...FORWARD]) {
+    const spots = layout(chart, 'flow');
+    const column = (id: string) => spot(spots, id).x + size(chart, id).w / 2;
+    const { wires } = ranks(chart);
+    for (const id of byId(chart.boxes).keys()) {
+      const into = wires.filter(e => e.b === id);
+      // the middles of a column's cards are within a pixel of each other, since each is on whole pixels
+      const alone = [...byId(chart.boxes).keys()].filter(o => Math.abs(column(o) - column(id)) <= 1).length === 1;
+      const passed = known(chart).some(
+        e => Math.min(column(e.a), column(e.b)) + 1 < column(id) && column(id) < Math.max(column(e.a), column(e.b)) - 1,
+      );
+      const only = into[0];
+      if (into.length !== 1 || !only || !alone || passed) continue;
+      seen++;
+      const off = middleOf(chart, spots, id) - middleOf(chart, spots, only.a);
+      assert.ok(Math.abs(off) <= 1, `${chart.name}: ${id} is ${off} px off ${only.a}, the one card that leads to it`);
+    }
+  }
+  assert.ok(seen > 50, `only ${seen} cards were alone in a column`);
+});
 
 await c.check('a column is ordered by the wires into it, then by the wires out of it, to cut crossings', () => {
   // without the sweep over the wires into a column, or without the one back over the wires out of it, a wire crosses

@@ -41,7 +41,30 @@ function graph(boxes: readonly Box[], edges: readonly Edge[]): Node[] {
   return [...byId.values()];
 }
 
-/** Columns from left to right, each stacked evenly on one centre line, in the order `order()` gives them. */
+/** The middles of the cards of one column, top to bottom, nearest their aims with `GAP.card` kept between cards. Cards that
+ *  would run into each other become one block that takes the shift moving them least (pool adjacent violators, on each
+ *  aim less how far its card must stand below the first). */
+function settle(column: Node[], aim: number[]): number[] {
+  const stand: number[] = [];
+  for (const [i, n] of column.entries()) {
+    const above = column[i - 1];
+    stand.push(above ? (stand[i - 1] ?? 0) + (above.h + n.h) / 2 + GAP.card : 0);
+  }
+  const blocks: { at: number; cards: number }[] = [];
+  for (const [i, want] of aim.entries()) {
+    let block = { at: want - (stand[i] ?? 0), cards: 1 };
+    for (let last = blocks.at(-1); last && last.at > block.at; last = blocks.at(-1)) {
+      blocks.pop();
+      const cards = last.cards + block.cards;
+      block = { at: (last.at * last.cards + block.at * block.cards) / cards, cards };
+    }
+    blocks.push(block);
+  }
+  return blocks.flatMap(b => Array.from({ length: b.cards }, () => b.at)).map((at, i) => at + (stand[i] ?? 0));
+}
+
+/** Columns from left to right, in the order `order()` gives them. A card aims at the mean middle of the cards that lead
+ *  into it, so a chain after a split runs straight on, and the cards of a column are kept apart by the least movement. */
 function flow(nodes: Node[]): Map<Node, Spot> {
   const { rank: depth, ahead, behind } = rank(nodes);
   const columns: Node[][] = [];
@@ -51,15 +74,20 @@ function flow(nodes: Node[]): Map<Node, Spot> {
   }
   order(columns, ahead, behind, GAP.card);
 
+  const middle = new Map<Node, number>();
+  for (const column of columns) {
+    const aim = column.map(n => {
+      const back = behind.get(n) ?? [];
+      return back.reduce((sum, m) => sum + (middle.get(m) ?? 0), 0) / (back.length || 1);
+    });
+    const at = settle(column, aim);
+    for (const [i, n] of column.entries()) middle.set(n, at[i] ?? 0);
+  }
   const spots = new Map<Node, Spot>();
   let x = 0;
   for (const column of columns) {
     const width = Math.max(...column.map(n => n.w));
-    let top = -(column.reduce((sum, n) => sum + n.h, 0) + GAP.card * (column.length - 1)) / 2;
-    for (const n of column) {
-      spots.set(n, { x: x + (width - n.w) / 2, y: top });
-      top += n.h + GAP.card;
-    }
+    for (const n of column) spots.set(n, { x: x + (width - n.w) / 2, y: (middle.get(n) ?? 0) - n.h / 2 });
     x += width + GAP.column;
   }
   return spots;
