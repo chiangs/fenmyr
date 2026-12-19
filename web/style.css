@@ -4257,4 +4257,10 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   #settings .set-update.ready { background: var(--m-set-update-ready-bg); }
   #settings :is(.rl-cmd, .gs-code) { border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   #settings .su-icon { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  /* Git's setup steps: a done step's mark is a ✓ on the accent's fill, not the selection's blue; a step still to do has its
+     number pressed into the panel in the soft ink; and the step to do now, the first of those, is lit as a chosen control among
+     quiet ones is (Lit, soft): a raised disc with its number in the accent's text colour */
+  .git-setup .gs-n { border: 0; background: var(--raised-fill); box-shadow: var(--inset-shadow); color: var(--ink-soft); }
+  .git-setup .gs-step.done .gs-n { background: var(--action-paint); box-shadow: none; color: var(--action-ink); }
+  .git-setup .gs-step.todo:not(.gs-step.todo ~ .gs-step) .gs-n { box-shadow: var(--raised-shadow-sm); color: var(--accent-text); }
 }

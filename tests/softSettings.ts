@@ -113,6 +113,51 @@ for (const lk of LOOKS) {
         }
       }
     });
+
+    await c.check(`${lk.name}: git's setup steps`, async () => {
+      await tab(page, 'connections');
+      // three steps as src/web/repo/setup.ts writes them, one done and two to do, beside Git and GitHub's own
+      const marks = await page.evaluate(() => {
+        const at = document.getElementById('gitSetup')?.parentElement;
+        if (!at) throw new Error('no Git and GitHub');
+        const steps = (['done', 'todo', 'todo'] as const)
+          .map(
+            st =>
+              `<div class="gs-step ${st}"><span class="gs-n">1</span><div class="gs-body"><b>A step</b></div></div>`,
+          )
+          .join('');
+        at.insertAdjacentHTML('beforeend', `<div class="git-setup" id="gsProbe">${steps}</div>`);
+        const css = getComputedStyle(document.body),
+          paint = (c: string) => window.__paint(c).join();
+        return {
+          accent: paint(css.getPropertyValue('--accent-text')),
+          select: paint(css.getPropertyValue('--select')),
+          soft: paint(css.getPropertyValue('--ink-soft')),
+          steps: [...document.querySelectorAll('#gsProbe .gs-n')].map(n => {
+            const s = getComputedStyle(n);
+            return {
+              fill: paint(s.backgroundColor),
+              image: s.backgroundImage,
+              shadow: s.boxShadow,
+              ink: paint(s.color),
+            };
+          }),
+        };
+      });
+      const [done, now, later] = marks.steps;
+      assert.ok(done && now && later);
+      if (!lk.raised) {
+        assert.strictEqual(done.fill, marks.select, "a done step's mark keeps the selection's blue");
+        return;
+      }
+      assert.notStrictEqual(done.fill, marks.select, "a done step's mark is not the selection's blue");
+      assert.match(done.image, /gradient/, "a done step's mark is the accent's fill");
+      assert.strictEqual(now.ink, marks.accent, "the step to do now has its number in the accent's text colour");
+      assert.notStrictEqual(now.shadow, later.shadow, 'the step to do now is raised out of the panel');
+      assert.notStrictEqual(now.shadow, 'none', 'the step to do now is raised out of the panel');
+      assert.match(later.shadow, /inset/, 'a step to do later is pressed in');
+      assert.strictEqual(later.ink, marks.soft, 'a step to do later is in the soft ink');
+    });
   } finally {
     await l.close();
   }
