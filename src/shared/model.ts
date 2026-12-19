@@ -375,7 +375,10 @@ function readProject(x: unknown): Project[] {
 function readFolder(x: unknown): Folder[] {
   if (!isNamed<Folder>(x)) return [];
   // a folder's tick for the repo came and went before any release, so a library written between holds one
-  const { repo: _tick, ...rest } = setAside(x, { kind: { ok: k => k === 'prototyping' || k === 'notSynced' } });
+  const known = { kind: { ok: (k: unknown) => k === 'prototyping' || k === 'notSynced' } },
+    { repo: _tick, notSynced: stays, ...rest } = setAside(x, known);
+  // beta.4 and earlier keep a folder's fields but drop a kind they don't know, so storedLibrary writes the mark twice
+  if (x.kind === undefined && stays === true) rest.kind = 'notSynced';
   return [{ ...rest, id: x.id, name: x.name }];
 }
 

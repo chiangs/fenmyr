@@ -1,12 +1,15 @@
-import type { Over } from '../engine/overRuns.ts';
+import type { Over, Spread } from '../engine/overRuns.ts';
 import { endName } from '../engine/words.ts';
+import { hasWork, workIn } from '../engine/work.ts';
 import { mostSentBack } from './simBack.ts';
-import { type Done, namesOf } from './simDone.ts';
+import { type Done, madeOf, namesOf } from './simDone.ts';
+import { type Dots, dotsOf } from './simDots.ts';
 import { percentRange, percentText, rangeText, timeText, type Unit, unitFor } from './simTime.ts';
 
-// The figures at the top of Simulate: which end of the process they are for, and the four cards (half are done within, the
-// slowest tenth take over, meet the target, and what sends cases back most), each a middle run with the range 8 in 10 runs
-// fall in. Pure, so Node can read them.
+// The figures at the top of Simulate: which end of the process they are for, and the cards (half are done within, the
+// slowest tenth take over, meet the target, how much of a typical case's time someone is working on it in a flow that says
+// something of work, and what sends cases back most), each the range 8 in 10 runs fall in first, so no
+// one figure is read as the answer, and the middle run's under it. Pure, so Node can read them.
 
 type Times = Over['finished'];
 
@@ -37,19 +40,23 @@ export function defaultEnd({ over }: Done): string | null {
 export const timesFor = ({ over }: Done, end: string | null): Times =>
   (end === null ? undefined : over.ends.find(e => e.end === end)?.times) ?? over.finished;
 
-/** What a card says: its label, the figure, a line under it (which is the one place a figure over the target says so in words)
- *  and the range 8 in 10 runs fall in. `red` is a figure over the target. */
+/** What a card says: its label, the range 8 in 10 runs fall in, a line under it (which is the one place a figure over the
+ *  target says so in words) and the middle run's figure, none when the range is that one figure. `red` is a middle figure over
+ *  the target. The typical time also has the runs one by one, as a strip of dots over the middle run's figure. */
 export type Card = {
-  id: 'typical' | 'slow' | 'target' | 'back';
+  id: 'typical' | 'slow' | 'target' | 'working' | 'back';
   label: string;
-  value: string;
+  range: string;
   note: string;
   red: boolean;
-  range: string;
+  middle: string;
+  dots?: Dots;
 };
 export type Figures = { unit: Unit; cards: Card[] };
 
-const eightInTen = (range: string): string => `8 in 10 runs: ${range}`;
+/** The middle run's figure, as the line under the range says it; nothing when the range is that figure alone. */
+export const middleOf = (range: string, middle: string): string =>
+  range === middle ? '' : `${middle} in the middle run`;
 
 /** The cards for the cases that reach `end` (every case when none), the time in one unit, the one the middle figure reads best
  *  in. None when no case reaches an end in any run, which leaves no time to give. */
@@ -62,60 +69,87 @@ export function figuresOf(done: Done, end: string | null): Figures | undefined {
   const target = flow.target?.hours;
   const aim = target === undefined ? '' : timeText(target);
   const late = target !== undefined && typical.middle > target;
+  const time = (id: 'typical' | 'slow', label: string, t: Spread, note: string, red: boolean): Card => {
+    const range = rangeText(t.low, t.high, unit);
+    return { id, label, range, note, red, middle: middleOf(range, timeText(t.middle, unit)) };
+  };
+  const dots = dotsOf(times, unit, done.over.runs, target);
   const cards: Card[] = [
     {
-      id: 'typical',
-      label: 'Half are done within',
-      value: timeText(typical.middle, unit),
-      note: target === undefined ? '' : `${late ? 'Over' : 'Within'} the target of ${aim}`,
-      red: late,
-      range: eightInTen(rangeText(typical.low, typical.high, unit)),
+      ...time(
+        'typical',
+        'Half are done within',
+        typical,
+        target === undefined ? '' : `${late ? 'Over' : 'Within'} the target of ${aim}`,
+        late,
+      ),
+      ...(dots ? { dots } : {}),
     },
-    {
-      id: 'slow',
-      label: 'The slowest tenth take over',
-      value: timeText(slowTenth.middle, unit),
-      note: '',
-      red: false,
-      range: eightInTen(rangeText(slowTenth.low, slowTenth.high, unit)),
-    },
+    time('slow', 'The slowest tenth take over', slowTenth, '', false),
   ];
   if (target !== undefined && within) {
     const few = within.middle < 0.5;
+    const range = percentRange(within.low, within.high);
     cards.push({
       id: 'target',
       label: 'Meet the target',
-      value: percentText(within.middle),
+      range,
       note: few ? `Fewer than half meet the target of ${aim}` : `Target of ${aim}`,
       red: few,
-      range: eightInTen(percentRange(within.low, within.high)),
+      middle: middleOf(range, percentText(within.middle)),
     });
   }
+  const working = workingCard(done, end);
+  if (working) cards.push(working);
   const back = mostSentBack(flow, results);
-  const made = results[0]?.cases.length ?? 0;
+  const made = madeOf(done).of;
   const { one, many } = namesOf(flow);
-  if (back)
+  if (back) {
+    const { low, middle, high } = back.cases;
+    const range = low === high ? `${low} ${low === 1 ? one : many}` : `${low} to ${high} ${many}`;
     cards.push({
       id: 'back',
       label: `Sent back by “${back.choice}”`,
-      value: `${back.cases.middle} ${back.cases.middle === 1 ? one : many}`,
+      range,
       note: `Of ${made}, at least once`,
       red: false,
-      range: eightInTen(
-        back.cases.low === back.cases.high
-          ? `${back.cases.low} ${back.cases.low === 1 ? one : many}`
-          : `${back.cases.low} to ${back.cases.high} ${many}`,
-      ),
+      middle: middleOf(range, `${middle} ${middle === 1 ? one : many}`),
     });
+  }
   return { unit, cards };
+}
+
+/** How much of a typical case's time someone is working on it, the case in the middle by that share: in a flow that says
+ *  something of work (engine/work.ts), with whether steps the cases go through don't say how much is work, which then counts as
+ *  waiting, and whether some of the work is a guess. */
+function workingCard(done: Done, end: string | null): Card | undefined {
+  const { flow, results } = done;
+  const share = timesFor(done, end).working;
+  if (!share || !hasWork(flow)) return undefined;
+  const steps = results.flatMap(r => (r.steps ?? []).filter(t => end === null || t.end === end));
+  const untold = steps.some(t => t.untold > 0);
+  const guess = steps.some(t => {
+    const step = flow.steps.find(x => x.id === t.step);
+    return t.work > 0 && step !== undefined && workIn(flow, step, step.takes)?.guess === true;
+  });
+  const range = percentRange(share.low, share.high);
+  const counted = untold ? 'of its time, counting only the steps that say how much is work.' : 'of its time.';
+  return {
+    id: 'working',
+    label: 'Someone is working on it for',
+    range,
+    note: guess ? `${counted} Some of that work is a guess.` : counted,
+    red: false,
+    middle: middleOf(range, percentText(share.middle)),
+  };
 }
 
 /** The line that says which cases the figures are for: "90 of 156 ideas end at Pilot approved", or "130 of 156 ideas reach an
  *  end" for every case that does. */
 export function reachLine(done: Done, end: string | null): string {
-  const { flow, results } = done;
+  const { flow } = done;
   const { many } = namesOf(flow);
-  const made = results[0]?.cases.length ?? 0;
+  const made = madeOf(done).of;
   const n = timesFor(done, end).count.middle;
   return `${n} of ${made} ${many} ${end === null ? 'reach an end' : `end at ${endName(flow, end)}`}`;
 }

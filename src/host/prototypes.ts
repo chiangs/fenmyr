@@ -104,7 +104,7 @@ export async function find(root: string) {
   });
 }
 
-const inRepo = async (root: string, dir: string) => {
+export const inRepo = async (root: string, dir: string) => {
   if (!PROTO_DIR.test(dir)) throw new HostError('bad-args', "That isn't a prototype's folder.");
   return repoRoot(root);
 };

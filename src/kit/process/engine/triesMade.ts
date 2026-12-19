@@ -4,6 +4,7 @@ import { routeMade } from './routeTry.ts';
 import { shareMade } from './shareTry.ts';
 import { startedBy } from './sooner.ts';
 import { applyTries, type Try } from './tries.ts';
+import { workMade } from './workTry.ts';
 
 // A part of a flow and the cards it came from. A build may replace a part under an id of its own, so one that is not there
 // by its id stands in the part's place when it was made from the same cards.
@@ -90,6 +91,11 @@ function isMade(before: Flow, t: Try, want: Flow, after: Flow): boolean {
       const person = find(before.people, t.person);
       return person !== undefined && standing(after.people, person).some(authority);
     }
+    case 'work':
+    case 'wait': {
+      const step = find(before.steps, t.step);
+      return step !== undefined && workMade(t, want, standing(after.steps, step));
+    }
     case 'limit': {
       const person = find(before.people, t.person);
       return person !== undefined && limitMade(t, standing(after.people, person));
@@ -110,7 +116,8 @@ function isMade(before: Flow, t: Try, want: Flow, after: Flow): boolean {
  *  the value the tries leave there, a skipped step has no move into it, a step started sooner has each way on from the step
  *  it starts after, by choice and condition, going to it as well and each step it leads to holding for it (`join`), a given
  *  step is done by that person, a path turned off has no move from the same step to the same places on the same choice and
- *  condition, a message goes to the person it is told to, and the person holds the authority. A part is found by its id, or
+ *  condition, a message goes to the person it is told to, the person holds the authority, and a step's work or waiting cut
+ *  leaves it with the work and the time the tries do. A part is found by its id, or
  *  when the build replaced it under another, by the same cards. A try that does nothing to the flow before (it names
  *  nothing there, or changes nothing) was nothing for the build to make and is in neither list. */
 export function triesMade(before: Flow, tries: Try[], after: Flow): { made: Try[]; missed: Try[] } {

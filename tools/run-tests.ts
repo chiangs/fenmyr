@@ -241,7 +241,18 @@ async function affectedTests(ref: string, withNode: boolean, all: string[]) {
   const left = picks.unmatched.length
     ? `; no test is linked to ${picks.unmatched.slice(0, 6).join(', ')}${picks.unmatched.length > 6 ? ` and ${picks.unmatched.length - 6} more` : ''}`
     : '';
-  return { tests, reasons: picks.reasons, note: `${tests.length} of ${all.length} test files${left}` };
+  return { tests, reasons: picks.reasons, note: `${tests.length} of ${all.length} test files${left}${uncommitted()}` };
+}
+
+// The pick reads commits only, so that `--affected HEAD` is empty whatever the checkout holds; a change not yet committed
+// is left out of it, which is said, since a pick made before committing silently misses what the change can break
+function uncommitted(): string {
+  const r = spawnSync('git', ['status', '--porcelain', '--untracked-files=all', '--', 'src', 'tests', 'tools', 'web'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  const files = r.status === 0 ? r.stdout.split('\n').filter(Boolean).length : 0;
+  return files ? `; ${files} files with changes not committed are left out, so commit them first` : '';
 }
 
 // Names choose among the files the other options took, so `--changed` with a name that did not change runs nothing.

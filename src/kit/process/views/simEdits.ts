@@ -4,6 +4,7 @@ import { sharesAt } from '../engine/shares.ts';
 import { withTweaks } from '../engine/tweaks.ts';
 import { MOST_EVERY, MOST_WEEKS } from '../engine/volume.ts';
 import type { Edit } from './simAssume.ts';
+import { hoursIn, inUnit, type Unit, unitFor } from './simTime.ts';
 
 // What a number typed into Simulate's panel does: the words read as a number or refused with why, the controls it sets (one
 // control for a number, a pair for what a person handles or when they meet, and the others at a step that moves with a share),
@@ -16,9 +17,19 @@ export type Update = Record<string, unknown>;
  *  with nothing being tried, the controls, and what they changed nothing of. */
 export type Edits = { written: Flow; base: Flow; controls: Record<string, unknown>; ignored: string[] };
 
-type Kind = 'perWeek' | 'weeks' | 'percent' | 'cases' | 'everyWeeks' | 'upTo';
+type Kind = 'perWeek' | 'weeks' | 'percent' | 'cases' | 'everyWeeks' | 'upTo' | 'time' | 'hour';
 const WHOLE = /^\d+$/;
 const DECIMAL = /^\d+(\.\d+)?$|^\.\d+$/;
+// an hour of the day as a clock says it, 9, 09:00 or 17:30
+const CLOCK = /^(\d{1,2})(?:[:.](\d{2}))?$/;
+
+// `t` as an hour of the day from 0 to 24, 17:30 being 17.5, or nothing when it is none
+function hourOf(t: string): number | undefined {
+  const m = CLOCK.exec(t);
+  if (!m) return undefined;
+  const [h, min] = [Number(m[1]), Number(m[2] ?? 0)];
+  return min < 60 && h * 60 + min <= 24 * 60 ? Math.round((h + min / 60) * 1e6) / 1e6 : undefined;
+}
 
 /** `text` as the number a box of this kind holds, or why it isn't one. A percentage takes its sign or not. */
 export function readNumber(text: string, kind: Kind): number | string {
@@ -40,6 +51,12 @@ export function readNumber(text: string, kind: Kind): number | string {
       const v = WHOLE.test(t) ? Number(t) : Number.NaN;
       return v >= 1 && v <= MOST_EVERY ? v : `Use a whole number of weeks from 1 to ${MOST_EVERY}.`;
     }
+    case 'time': {
+      const v = DECIMAL.test(t) ? Number(t) : Number.NaN;
+      return v >= 0 ? v : 'Use a number of 0 or more, such as 2 or 1.5.';
+    }
+    case 'hour':
+      return hourOf(t) ?? 'Use an hour of the day from 00:00 to 24:00, such as 9, 08:30 or 17:00.';
     case 'cases':
     case 'upTo': {
       const v = WHOLE.test(t) ? Number(t) : Number.NaN;
@@ -53,6 +70,39 @@ export function readNumber(text: string, kind: Kind): number | string {
 }
 
 const people = (id: string, field: string): string => `flow.people.${id}.${field}`;
+
+/** How a step's time is shown in its box: in the unit the person chose while it reads exactly in it to a tenth, and else in
+ *  the one it reads best in, so a time put back is never shown rounded into a unit it doesn't fit. */
+export function timeShown(hours: number, chosen?: Unit): { figure: number; unit: Unit } {
+  const fits = (u: Unit) => Math.abs(inUnit(hours, u) * hoursIn(u) - hours) < 1e-6;
+  const unit = chosen !== undefined && fits(chosen) ? chosen : unitFor(hours);
+  return { figure: inUnit(hours, unit), unit };
+}
+
+/** The control that sets how long a step takes, `figure` of `unit`. */
+export const takesUpdate = (step: string, figure: number, unit: Unit): Update => ({
+  [`flow.steps.${step}.takes`]: Math.round(figure * hoursIn(unit) * 1e6) / 1e6,
+});
+
+/** The control that sets how much of a step's time is work, `figure` of `unit`. */
+export const workUpdate = (step: string, figure: number, unit: Unit): Update => ({
+  [`flow.steps.${step}.work`]: Math.round(figure * hoursIn(unit) * 1e6) / 1e6,
+});
+
+/** The controls that set the hours 8 in 10 visits to a step take, from the quickest to the slowest, as `figure`s of `unit`. */
+export const rangeUpdate = (step: string, from: number, to: number, unit: Unit): Update => ({
+  [`flow.steps.${step}.takesRange.from`]: Math.round(from * hoursIn(unit) * 1e6) / 1e6,
+  [`flow.steps.${step}.takesRange.to`]: Math.round(to * hoursIn(unit) * 1e6) / 1e6,
+});
+
+/** The controls that set the hours of the day a role works, or with no role (''), everyone with no hours of their own. */
+export const dayUpdate = (person: string, from: number, to: number): Update =>
+  person === ''
+    ? { 'flow.office.from': from, 'flow.office.to': to }
+    : { [people(person, 'hours.from')]: from, [people(person, 'hours.to')]: to };
+
+/** The control that sets how many people a role has. */
+export const peopleUpdate = (person: string, count: number): Update => ({ [people(person, 'people.count')]: count });
 
 /** The controls that set how many start in a week, or for how many weeks. */
 export const volumeUpdate = (field: 'perWeek' | 'weeks', v: number): Update => ({ [`flow.volume.${field}`]: v });
@@ -70,10 +120,12 @@ export const limitUpdate = (
     : { [people(person, 'meets.everyWeeks')]: a, [people(person, 'meets.upTo')]: b };
 
 /** The controls that take a role's limit away. */
-export const awayUpdate = (person: string, kind: 'handles' | 'meets'): Update =>
+export const awayUpdate = (person: string, kind: 'handles' | 'meets' | 'people'): Update =>
   kind === 'handles'
     ? { [people(person, 'handles.cases')]: null, [people(person, 'handles.per')]: null }
-    : { [people(person, 'meets.everyWeeks')]: null, [people(person, 'meets.upTo')]: null };
+    : kind === 'meets'
+      ? { [people(person, 'meets.everyWeeks')]: null, [people(person, 'meets.upTo')]: null }
+      : { [people(person, 'people.count')]: null };
 
 const shareKeys = (flow: Flow, step: string): Record<string, string> =>
   Object.fromEntries(
@@ -112,14 +164,34 @@ export function shareUpdate(edits: Edits, edit: Extract<Edit, { kind: 'share' }>
   return update;
 }
 
+// the same controls, each taking its number away
+const nulls = (update: Update): Update => Object.fromEntries(Object.keys(update).map(key => [key, null]));
+
 /** The controls that put a number back to what the flow said. A share takes the others at its step with it, since they only
- *  moved with it; a role's limit goes back to the whole of what it was, handles or meets or none. */
+ *  moved with it; a role's limit goes back to the whole of what it was, handles, meets, people or none. */
 export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person: string }): Update {
   const { written, controls } = edits;
   switch (edit.kind) {
     case 'volume': {
       const was = written.volume;
       return was ? { ...volumeUpdate('perWeek', was.perWeek), ...volumeUpdate('weeks', was.weeks) } : {};
+    }
+    case 'takes': {
+      const was = written.steps.find(s => s.id === edit.step);
+      return was ? { [`flow.steps.${edit.step}.takes`]: was.takes } : {};
+    }
+    case 'work': {
+      const was = written.steps.find(s => s.id === edit.step);
+      return was ? { [`flow.steps.${edit.step}.work`]: was.work ?? null } : {};
+    }
+    case 'spread': {
+      const was = written.steps.find(s => s.id === edit.step)?.takesRange;
+      const [from, to] = [`flow.steps.${edit.step}.takesRange.from`, `flow.steps.${edit.step}.takesRange.to`];
+      return { [from]: was?.from ?? null, [to]: was?.to ?? null };
+    }
+    case 'hours': {
+      const was = edit.person === '' ? written.office : written.people.find(p => p.id === edit.person)?.hours;
+      return was ? dayUpdate(edit.person, was.from, was.to) : nulls(dayUpdate(edit.person, 0, 0));
     }
     case 'share': {
       const keys = shareKeys(written, edit.step);
@@ -133,6 +205,8 @@ export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person
     }
     case 'handles':
     case 'meets':
+    case 'people':
+    case 'nolimit':
     case 'limit': {
       const was = written.people.find(p => p.id === edit.person);
       const want: [string, unknown][] = [
@@ -140,6 +214,7 @@ export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person
         ['handles.per', was?.handles?.per],
         ['meets.everyWeeks', was?.meets?.everyWeeks],
         ['meets.upTo', was?.meets?.upTo],
+        ['people.count', was?.people?.count],
       ];
       return Object.fromEntries(
         want.flatMap(([field, value]) => {

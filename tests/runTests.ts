@@ -180,6 +180,59 @@ assert.deepStrictEqual(
   'and each pick says why',
 );
 
+// The process kit reaches an Electron test only as the copy a process prototype is made with, so a change to it picks
+// every Electron test that makes one, by its own words or a helper's, and no screens prototype's test
+const kitProject: Facts = {
+  ...project,
+  tests: [...project.tests, 'tests/processSimulate.ts', 'tests/processKitUpdate.ts', 'tests/screensProto.ts'],
+  graph: {
+    ...project.graph,
+    edges: [
+      ...project.graph.edges,
+      edge('tests/processSimulate.ts', 'tests/support/simWorld.ts'),
+      edge('tests/support/simWorld.ts', 'tests/support/launch.ts'),
+      edge('tests/support/simWorld.ts', 'src/kit/process/views/simBars.ts'),
+      edge('tests/processKitUpdate.ts', 'tests/support/launch.ts'),
+      edge('tests/screensProto.ts', 'tests/support/prototype.ts'),
+      edge('tests/support/prototype.ts', 'tests/support/launch.ts'),
+      edge('tests/plain.ts', 'src/kit/process/engine/flow.ts'),
+    ],
+  },
+  sources: {
+    ...project.sources,
+    'tests/plain.ts': "const proto = { kind: 'process' };",
+    'tests/support/simWorld.ts': "await window.Fenmyr.protoCreate({ root, name, stack: 'react', kind: 'process' });",
+    'tests/processKitUpdate.ts': "await openPrototype(page, repo, { kind: 'process' });",
+    'tests/screensProto.ts': 'await openPrototype(page, repo);',
+    'tests/support/prototype.ts':
+      "type Made = { kind?: 'process' };\nfs.writeFileSync(path.join(repo, dir, 'src/flow.json'), flow);",
+  },
+};
+const kitPicks = pick(['src/kit/process/views/simBars.ts'], kitProject);
+assert.deepStrictEqual(
+  kitPicks.kind === 'some' ? [...kitPicks.reasons] : null,
+  [
+    ['tests/processKitUpdate.ts', ['runs a process prototype, whose kit changed']],
+    ['tests/processSimulate.ts', ['runs a process prototype, whose kit changed']],
+  ],
+  'a kit file picks the Electron tests that make a process prototype, and not a screens one or a Node test not importing it',
+);
+assert.deepStrictEqual(
+  picked(['src/kit/process/kit.json'], kitProject),
+  ['tests/processKitUpdate.ts', 'tests/processSimulate.ts'],
+  'and so does a kit file no code imports',
+);
+assert.deepStrictEqual(
+  picked(['src/kit/process/engine/flow.ts'], kitProject),
+  ['tests/plain.ts', 'tests/processKitUpdate.ts', 'tests/processSimulate.ts'],
+  'a Node test is still picked by the kit file it imports',
+);
+assert.deepStrictEqual(
+  picked(['src/shared/rule.ts', 'src/kit/other/view.ts'], kitProject),
+  ['tests/plain.ts'],
+  'a change outside the process kit picks no process test by it',
+);
+
 assert.deepStrictEqual(
   picked([], { ...project, withNode: true }),
   ['tests/chain.ts', 'tests/plain.ts', 'tests/spawns.ts', 'tests/typesOnly.ts'],

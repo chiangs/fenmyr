@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { leftOutLine } from '../engine/leftOut.ts';
 import { endName } from '../engine/words.ts';
 import { button, caption, input, muted } from './look.ts';
 import { andList } from './roleWords.ts';
@@ -6,13 +7,15 @@ import { SimColumn } from './SimColumn.tsx';
 import { SimGuess } from './SimGuess.tsx';
 import { columnFigures } from './simColumnFigures.ts';
 import { type Judged, judge, variantsOf } from './simColumns.ts';
-import { capital, type Done, namesOf } from './simDone.ts';
+import { cutSay } from './simCut.ts';
+import { capital, namesOf } from './simDone.ts';
+import { scaleOf } from './simDots.ts';
 import { defaultEnd, endOptions, timesFor } from './simFigures.ts';
 import { headlineOf } from './simHeadline.ts';
 import { plotOf } from './simPlot.ts';
 import { queueWords } from './simQueue.ts';
-import { quantity, timeText } from './simTime.ts';
-import { emptyOf, sayOf } from './simWords.ts';
+import { timeText } from './simTime.ts';
+import { countAgainst, emptyOf, sayOf } from './simWords.ts';
 import { putOnBoard } from './tryBoard.ts';
 import { type Trying, tryOut } from './tryRun.ts';
 import { useGuessRuns } from './useGuesses.ts';
@@ -61,23 +64,28 @@ export function SimChanges({ trying }: { trying: Trying }) {
   const ready = sims.every(s => s.done !== undefined || !s.working);
   const working = sims.some(s => s.working);
   const { one, many } = namesOf(now.flow);
-  const nowTypical = timesFor(now, which).typical?.middle;
+  const nowTypical = timesFor(now, which).typical;
   const headline =
     judged.length > 0 ? headlineOf(now.flow, nowTypical, judged) : { text: sayOf(now).headline, best: undefined };
-  const madeIn = (d: Done | undefined) => d?.results[0]?.cases.length ?? 0;
-  const made = madeIn(now);
-  // an earlier version can have another number of cases, and then the two don't meet the same ones
-  const others = variants.flatMap((v, i) => {
-    const n = madeIn(dones[i]);
-    return n > 0 && n !== made ? [`${n} in “${v.name}”`] : [];
-  });
-  const weeks = quantity(now.flow.volume?.weeks ?? 0, 'weeks');
+  const count = countAgainst(
+    now,
+    variants.map((v, i) => ({ name: v.name, done: dones[i] })),
+  );
   const told = working ? '' : headline.text;
   if (ready) stood.current = headline.text;
   const again = working && stood.current !== '';
+  const leftOut = leftOutLine();
 
   const plot = plotOf(shown.map(v => dones[variants.indexOf(v)]));
   const judgedBy = new Map<string, Judged>(judged.map(j => [j.variant.id, j]));
+  const figuresBy = shown.map(v => {
+    const i = variants.indexOf(v);
+    const done = dones[i];
+    return done && columnFigures(done, which, i === 0 ? undefined : now);
+  });
+  // the strips of dots of every column are on one scale, which reaches the target, as the waiting lines share one height
+  const strips = figuresBy.flatMap(f => (f?.times?.dots ? [f.times.dots.values] : []));
+  const scale = scaleOf(strips, now.flow.target?.hours);
   const columns = shown.map((v, at) => {
     const i = variants.indexOf(v);
     const sim = sims[i];
@@ -92,7 +100,9 @@ export function SimChanges({ trying }: { trying: Trying }) {
         was={v.was}
         queue={done ? (j ? queueWords(j.effect, done.flow) : `${sayOf(done).headline}.`) : ''}
         apart={v.apart}
-        figures={done ? columnFigures(done, which, i === 0 ? undefined : now) : undefined}
+        figures={figuresBy[at]}
+        scale={scale}
+        strips={strips}
         nothing={
           done
             ? `No ${one} reaches ${which === null ? 'an end' : endName(now.flow, which)} in these runs, so there is no time to give.`
@@ -101,6 +111,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
               : 'It doesn’t say how many come in, so there is nothing to run.'
         }
         sure={j?.sure}
+        cut={(done && cutSay(done)?.count) ?? ''}
         lines={plot.columns[at] ?? []}
         top={plot.top}
         ticks={plot.ticks}
@@ -114,7 +125,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
 
   const aside = judged.filter(j => quiet.has(j.variant.id));
   const apartLine = andList(
-    aside.map(j => `${j.variant.name}${j.typical === undefined ? '' : ` (${timeText(j.typical)})`}`),
+    aside.map(j => `${j.variant.name}${j.typical === undefined ? '' : ` (${timeText(j.typical.middle)})`}`),
   );
   const choices = listed.map(o => (
     <option key={o.id} value={o.id}>
@@ -136,12 +147,9 @@ export function SimChanges({ trying }: { trying: Trying }) {
         <h2 className="m-0 text-xl font-bold leading-7">
           {ready ? headline.text : stood.current || 'Working out the changes…'}
         </h2>
-        <p className={`m-0 text-[13px] ${muted}`}>
-          {others.length === 0
-            ? `Every column meets the same ${made} made-up ${made === 1 ? one : many} over ${weeks}, run ${now.results.length} times with the same luck, so the difference is the change.`
-            : `${made} made-up ${made === 1 ? one : many} over ${weeks}, and ${andList(others)}, each run ${now.results.length} times. Some of the difference is how many come in.`}
-        </p>
-        <SimGuess flow={now.flow} />
+        <p className={`m-0 text-[13px] ${muted}`}>{count}</p>
+        {/* counted as What this assumes counts the numbers beside it, with every change made */}
+        <SimGuess flow={trial.after.flow} />
         {again && <p className={`m-0 text-[13px] font-semibold ${muted}`}>Working it out again…</p>}
         <p role="status" className="sr-only">
           {told}
@@ -176,6 +184,7 @@ export function SimChanges({ trying }: { trying: Trying }) {
       >
         {columns}
       </ul>
+      {leftOut && <p className={`m-0 text-xs ${muted}`}>{leftOut}</p>}
       {aside.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] bg-slate-50 px-3.5 py-3 text-[13px]">
           <p className="m-0 min-w-0 flex-1">

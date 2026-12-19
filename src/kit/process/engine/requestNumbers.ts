@@ -1,8 +1,9 @@
-// The numbers a build's request says, in digits or in words, so that a number no card says can be told from one the person
-// gave in the request. Generous on purpose, as unasked.ts is: a number kept that was read from a loose phrase costs less than
+// The numbers a build's request says, in digits or in words, and the lengths of time it says, so that a number no card says
+// can be told from one the person gave in the request. Generous on purpose, as unasked.ts is: a number kept that was read from a loose phrase costs less than
 // one the person gave and had taken away. Pure.
 
-const WORDS: Record<string, number> = {
+// the counts said in words, which a length of time is said in too (timesIn)
+const COUNTS: Record<string, number> = {
   zero: 0,
   one: 1,
   two: 2,
@@ -33,6 +34,10 @@ const WORDS: Record<string, number> = {
   ninety: 90,
   hundred: 100,
   dozen: 12,
+};
+
+const WORDS: Record<string, number> = {
+  ...COUNTS,
   weekly: 1,
   once: 1,
   twice: 2,
@@ -94,3 +99,57 @@ export const hasRate = (nums: readonly number[], figure: number): boolean =>
 
 /** Whether the numbers say the share `of`, from 0 to 1, as 0.35, as a percentage or as a part of the whole ("a third"). */
 export const hasShare = (nums: readonly number[], of: number): boolean => nums.some(n => Math.abs(n - of) <= SLACK);
+
+// the hours in each unit a length of time is said in: a month as four weeks, 30 days or a twelfth of a year
+const UNIT_HOURS: [RegExp, number[]][] = [
+  [/^min/, [1 / 60]],
+  [/^(?:h|hr|hour)/, [1]],
+  [/^day/, [24]],
+  [/^week/, [168]],
+  [/^fortnight/, [336]],
+  [/^month/, [672, 720, 730]],
+];
+const COUNT = `\\d[\\d,]*(?:\\.\\d+)?|half an?|an?|${Object.keys(COUNTS).join('|')}`;
+const SPAN = new RegExp(
+  `\\b(?:(${COUNT})\\s*(?:to|or|-|–)\\s*)?(${COUNT})\\s*(working |business )?(minutes?|mins?|hours?|hrs?|h|days?|weeks?|fortnights?|months?)\\b`,
+  'g',
+);
+
+const countOf = (said: string): number => {
+  if (said.startsWith('half')) return 0.5;
+  if (said === 'a' || said === 'an') return 1;
+  return COUNTS[said] ?? Number(said.replaceAll(',', ''));
+};
+
+/** Every length of time the text says, in hours, each way it could be meant: "2 days" is 48, "half an hour" 0.5, "two to
+ *  three weeks" both 336 and 504, and a number of working days is also that many days with the weekends the clock runs
+ *  through, so "5 working days" is 120 and 168 hours. */
+export function timesIn(text: string): number[] {
+  return [...text.toLowerCase().matchAll(SPAN)].flatMap(m => {
+    const hours = UNIT_HOURS.find(([unit]) => unit.test(m[4] ?? ''))?.[1] ?? [];
+    const counts = [m[1], m[2]].flatMap(c => (c === undefined ? [] : [countOf(c)]));
+    const days = m[3] === undefined ? [1] : [1, 7 / 5];
+    return counts.flatMap(n => hours.flatMap(h => days.map(d => n * h * d)));
+  });
+}
+
+/** Whether the lengths of time say `hours`, to within a hundredth of it. */
+export const hasTime = (times: readonly number[], hours: number): boolean =>
+  times.some(t => Math.abs(t - hours) <= hours / 100 + 1e-9);
+
+/** The hours of the day a request says: "08:30" is 8.5, "4pm" and "16:00" are 16, "8am" is 8, and a bare whole number from 0
+ *  to 24 is that hour ("works 8 to 16"). */
+export function clockHoursIn(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\b/gi)) {
+    const [, h, min, half] = m;
+    let hour = Number(h) + Number(min ?? 0) / 60;
+    if (half?.toLowerCase() === 'pm' && hour < 12) hour += 12;
+    if (half?.toLowerCase() === 'am' && hour >= 12) hour -= 12;
+    if (hour <= 24) out.push(hour);
+  }
+  return out;
+}
+
+/** Whether a request says the hour of the day `hour`, as clockHoursIn reads it. */
+export const hasHour = (hours: readonly number[], hour: number): boolean => hours.some(h => Math.abs(h - hour) < 1e-6);

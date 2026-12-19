@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
+import { READ_BACK_FILE } from '../../src/host/processFiles.ts';
+import { parseFlow } from '../../src/kit/process/engine/parse.ts';
+import { readBackOf } from '../../src/kit/process/views/readBack.ts';
 
 // a fresh git repo named acme, the name the git bar shows
 export function freshRepo(prefix: string) {
@@ -59,8 +62,34 @@ export const waitForBlank = (page: Page) =>
 
 /** What a build does for a new process prototype: puts `flow` in its src/flow.json, has the preview built again, and
  *  waits for it to show the process by its `name`. It starts from the blank preview, so the page is up to be refreshed. */
-export async function buildFlow(page: Page, repo: string, dir: string, flow: string | Buffer, name: string) {
+/** Says every reading of `flow` is right, in the prototype's own file of them, as a person who has checked how the board was
+ *  read, so Simulate runs at once in the preview loaded next. A flow that doesn't read has none to say. */
+export function sayAllRight(repo: string, dir: string, flow: string | Buffer) {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(flow));
+  } catch {
+    return;
+  }
+  const p = parseFlow(raw);
+  if (p.kind !== 'ok') return;
+  const file = path.join(repo, dir, READ_BACK_FILE);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const yes = readBackOf(p.flow).map(r => r.key);
+  fs.writeFileSync(file, `${JSON.stringify({ yes: [...new Set(yes)].sort() }, null, 2)}\n`);
+}
+
+// `said`: every reading of the flow is said to be right first, as sayAllRight does
+export async function buildFlow(
+  page: Page,
+  repo: string,
+  dir: string,
+  flow: string | Buffer,
+  name: string,
+  said = false,
+) {
   await waitForBlank(page);
+  if (said) sayAllRight(repo, dir, flow);
   fs.writeFileSync(path.join(repo, dir, 'src/flow.json'), flow);
   await page.click('[data-pv="refresh"]');
   await previewOf(page).getByRole('heading', { level: 1, name }).waitFor({ timeout: 20000 });

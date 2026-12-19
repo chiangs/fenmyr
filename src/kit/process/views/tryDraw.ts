@@ -121,6 +121,8 @@ export function drawn(flow: Flow, t: Try): string {
     case 'give':
     case 'tell':
     case 'grant':
+    case 'work':
+    case 'wait':
     case 'limit':
       return '';
     default: {

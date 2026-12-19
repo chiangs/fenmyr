@@ -100,7 +100,11 @@ await c.check('the words of an error are logged only for a code whose words are 
   const withWords = ERROR_CODES.filter(
     code => 'message' in (opFields('x', 0, { err: new HostError(code, secret) }) ?? {}),
   );
-  assert.deepStrictEqual(withWords, ['missing', 'bad-args', 'timeout', 'no-claude'], 'which codes keep their words');
+  assert.deepStrictEqual(
+    withWords,
+    ['missing', 'bad-args', 'timeout', 'no-claude', 'refused'],
+    'which codes keep their words',
+  );
 });
 
 await c.check('an error from Node is logged by its class, code and place, and not its words', () => {

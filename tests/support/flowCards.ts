@@ -2,10 +2,19 @@ import fs from 'node:fs';
 import type { Card, Wire } from '../../src/shared/model.ts';
 
 // A flow of tests/fixtures/flow with the cards its parts would come from, as a builder writes them: a step or an end the
-// card of its own id, a move the two cards its wire joins, and a person the card `lane-<id>`. A raw flow, as src/flow.json
+// card of its own id, which also says the step's time where the fixture has someone say it, a move the two cards its wire
+// joins, and a person the card `lane-<id>`. A raw flow, as src/flow.json
 // holds it, and the board that goes with it: a note for each step and end, in rows of four, and a Flow wire for each move
 // (the choice its words, a dash for an optional one), so Myra can be sent a board whose cards the flow's parts name.
-type Item = { id: string; name?: string; from?: string; to?: string | string[]; choice?: string; optional?: boolean };
+type Item = {
+  id: string;
+  name?: string;
+  from?: string;
+  to?: string | string[];
+  choice?: string;
+  optional?: boolean;
+  takesSaid?: object;
+};
 const items = (x: unknown): Item[] => (Array.isArray(x) ? x : []);
 
 export function flowCards(name: string) {
@@ -13,7 +22,11 @@ export function flowCards(name: string) {
   const flow = {
     ...raw,
     people: items(raw.people).map(p => ({ ...p, cards: [`lane-${p.id}`] })),
-    steps: items(raw.steps).map(s => ({ ...s, cards: [s.id] })),
+    steps: items(raw.steps).map(s => ({
+      ...s,
+      ...(s.takesSaid ? { takesSaid: { ...s.takesSaid, cards: [s.id] } } : {}),
+      cards: [s.id],
+    })),
     moves: items(raw.moves).map(m => ({ ...m, cards: [m.from, ...[m.to].flat()] })),
     ends: items(raw.ends).map(e => ({ ...e, cards: [e.id] })),
   };

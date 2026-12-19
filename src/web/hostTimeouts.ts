@@ -118,7 +118,7 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   repoReadIn: after(GIT),
   gitCommit: after(STATUS + 2 * GIT + STATUS),
   gitPush: after(GH + STATUS + REMOTE + STATUS),
-  ghStatus: after(GH),
+  ghStatus: after(2 * GH), // the sign-ins, then gh's version when it lists none
   ghLogin: after(20), // the sign-in itself ends with an event; this answers once gh has shown its code, in 20 s
   ghLoginCancel: LOCAL,
   ghSetupGit: after(GH),
@@ -150,6 +150,12 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   protoModule: after(GIT),
   protoInstall: after(GIT + 300), // npm install
   protoWriteTweaks: after(GIT),
+  protoReadBack: after(GIT),
+  protoWriteReadBack: after(GIT),
+  protoOwnCases: after(GIT),
+  protoWriteOwnCases: after(GIT),
+  protoKitState: after(2 * GIT), // the repo, then what git says of it
+  protoKitUpdate: after(2 * GIT), // the same, then the kit's files written
   previewOpen: OPENER,
   previewPage: LOCAL,
   captureArea: secs(30), // a window nobody can see may never paint the frame it is asked for

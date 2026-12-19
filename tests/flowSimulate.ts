@@ -1,8 +1,9 @@
 // A simulation runs every case by the engine that runs one: with no limits and every case starting at hour 0, each gives
-// exactly what runCase gives, for every fixture given a volume. With limits, in every run of every fixture the people who
+// exactly what runCase gives, for every fixture given a volume, once the luck each visit's time is drawn by is left off. With limits, in every run of every fixture the people who
 // begin cases and the people who wait add up, nobody begins more than their limit in a day or a week or on a day they don't
 // work, and a meeting takes no more than it can. The same run twice is the same result, and raising one role's limit leaves
-// every case with the choices it had. The clock ends after 10 years, and a run is quick. No app runs.
+// every case with the choices it had. The clock ends after 10 years, leaving a case open, a case that goes round one step too
+// often is cut off there, and a run is quick. No app runs.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { DAYS, type Flow } from '../src/kit/process/engine/flow.ts';
@@ -12,7 +13,7 @@ import { type SimResult, simulate, simulateCases } from '../src/kit/process/engi
 import { checks } from './support/checks.ts';
 import { madeAt, queueFlow } from './support/queueFlow.ts';
 import { readFlow as read } from './support/readFlow.ts';
-import { edit, type Raw } from './support/simFlow.ts';
+import { edit, type Raw, sim } from './support/simFlow.ts';
 
 const c = checks();
 
@@ -40,11 +41,11 @@ await c.check(
     for (const name of [...FIXTURES, 'pilots']) {
       const flow = read({ ...unlimited(fixture(name)), volume });
       const made = madeCases(flow, 3);
-      assert.equal(made.length, 100, name);
+      assert.ok(made.length > 60, `${name}: ${made.length} cases`);
       for (const shift of [0, 168 * 7]) {
         const r = simulateCases(
           flow,
-          made.map(m => ({ ...m, at: shift })),
+          made.map(({ luck: _, ...m }) => ({ ...m, at: shift })),
           20,
         );
         assert.deepEqual(r.queues, [], `${name}: nobody has a limit`);
@@ -61,14 +62,20 @@ await c.check(
   },
 );
 
+// every case of a run, those the figures leave out while the queues fill first, as the engine ran them
+const all = (r: SimResult) => [...(r.leftOut ?? []), ...r.cases];
 // who begins what, from the steps each case started, which is the engine's own account and not the queue's
 const beganBy = (flow: Flow, r: SimResult, person: string): number => {
   const steps = new Set(flow.steps.filter(s => s.by === person).map(s => s.id));
-  return r.cases.reduce((n, k) => n + k.path.filter(s => steps.has(s)).length, 0);
+  return all(r).reduce((n, k) => n + k.path.filter(s => steps.has(s)).length, 0);
 };
 // the days a person's steps are done on: those they name when all of them do, and else Monday to Friday and those
+// the days a role works: Monday to Friday and the days its steps name, or only those when they all name some, and every day
+// for a system whose steps name none
 const worksOn = (flow: Flow, person: string): number[] => {
   const steps = flow.steps.filter(s => s.by === person);
+  if (steps.every(s => s.days.length === 0) && flow.people.find(p => p.id === person)?.system)
+    return [0, 1, 2, 3, 4, 5, 6];
   const open = steps.some(s => s.days.length === 0);
   return DAYS.flatMap((d, i) => ((open && i < 5) || steps.some(s => s.days.includes(d)) ? [i] : []));
 };
@@ -84,7 +91,7 @@ await c.check(
         const r = simulate(flow, run);
         const at = `${name} run ${run}`;
         assert.ok(
-          r.cases.every(k => k.hours !== undefined),
+          all(r).every(k => k.hours !== undefined),
           `${at}: every case closes`,
         );
         assert.deepEqual(
@@ -103,7 +110,7 @@ await c.check(
             q.begunAt.length,
             `${at}, ${q.person}: every case that reached them began, none is waiting`,
           );
-          const total = sum(r.cases.flatMap(k => k.waited[q.person] ?? []));
+          const total = sum(all(r).flatMap(k => k.waited[q.person] ?? []));
           assert.ok(Math.abs(total - (sum(q.begunAt) - sum(q.reachedAt))) < 1e-6, `${at}, ${q.person}: hours waited`);
           q.waiting.forEach((n, week) => {
             const hour = week * 168 - 9;
@@ -169,13 +176,14 @@ await c.check('the clock stops after 10 years: what is still waiting is open, an
     { volume: { perWeek: 250, weeks: 8 } },
   );
   const r = simulate(week, 1);
-  assert.equal(r.cases.length, 2000);
+  const made = all(r).length;
+  assert.ok(Math.abs(made - 2000) < 180, `${made} cases`);
   const [begun] = r.queues.map(q => q.begunAt);
-  const closed = r.cases.filter(k => k.hours !== undefined);
+  const closed = all(r).filter(k => k.hours !== undefined);
   assert.ok(begun && begun.length > 500 && begun.length < 530, `${begun?.length} begun in 10 years at 1 a week`);
   assert.equal(closed.length, begun.filter(t => t + 1 <= 87600).length, 'a case closes 1 hour after it begins');
-  const open = r.cases.filter(k => k.hours === undefined);
-  assert.equal(open.length, 2000 - closed.length);
+  const open = all(r).filter(k => k.hours === undefined);
+  assert.equal(open.length, made - closed.length);
   assert.ok(open.every(k => k.end === undefined));
   const last = open.at(-1);
   assert.equal(last?.waited.desk, 87600 - (last?.start ?? 0), 'a case never let go waited until the end');
@@ -183,7 +191,8 @@ await c.check('the clock stops after 10 years: what is still waiting is open, an
   const board = queueFlow(
     [
       { id: 'p', name: 'P' },
-      { id: 'board', name: 'Board', meets: { everyWeeks: 1, upTo: 5 } },
+      // an office day, so it meets at 09:00 as a role does when nobody says its hours
+      { id: 'board', name: 'Board', meets: { everyWeeks: 1, upTo: 5 }, hours: { from: 9, to: 17, cards: ['h'] } },
     ],
     [
       { id: 'in', name: 'In', by: 'p', takes: 0 },
@@ -204,7 +213,30 @@ await c.check('the clock stops after 10 years: what is still waiting is open, an
     [169, undefined],
   );
   assert.equal(s.cases[1]?.waited.board, 87600);
+  assert.equal(s.cases[1]?.cut, undefined, 'a case the clock stopped is open, not cut off');
 });
+
+await c.check(
+  'a case that reaches a step for the 51st time is cut off there, and no case of a flow with no loop is',
+  () => {
+    // Review sends every case back to Check, so Check is the step reached once too often
+    const loops = read(edit(sim({ volume }), 'moves', 'review-check', { share: { of: 1, cards: ['x'] } }));
+    const r = simulate(loops, 1);
+    assert.equal(all(r).length, 100);
+    for (const k of all(r)) {
+      assert.deepEqual(k.cut, { kind: 'visits', step: 'check', cap: 50 }, k.name);
+      assert.equal(k.end, undefined, `${k.name} reached no end`);
+      assert.equal(k.path.filter(s => s === 'check').length, 50, `${k.name} began Check 50 times`);
+    }
+    for (const name of [...FIXTURES, 'pilots'])
+      for (const run of [1, 2, 3])
+        assert.deepEqual(
+          all(simulate(read({ ...fixture(name), volume }), run)).filter(k => k.cut !== undefined),
+          [],
+          `${name}, run ${run}`,
+        );
+  },
+);
 
 await c.check('a run is quick: the pilots in a few milliseconds, and 2000 cases in well under a second', () => {
   const pilots = read(fixture('pilots'));
@@ -215,8 +247,9 @@ await c.check('a run is quick: the pilots in a few milliseconds, and 2000 cases 
   assert.ok(each < 100, `${each} ms a run of the pilots flow`);
   const big = read({ ...fixture('pilots'), volume: { perWeek: 20, weeks: 100 } });
   const t2 = performance.now();
-  assert.equal(simulate(big, 1).cases.length, 2000);
-  assert.ok(performance.now() - t2 < 3000, `${performance.now() - t2} ms for 2000 cases`);
+  const made = all(simulate(big, 1)).length;
+  assert.ok(made > 1800, `${made} cases`);
+  assert.ok(performance.now() - t2 < 3000, `${performance.now() - t2} ms for ${made} cases`);
 });
 
 c.done();

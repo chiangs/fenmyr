@@ -1,14 +1,19 @@
 import type { Flow, Handles, Meets, Move, Person, Volume } from './flow.ts';
 import { isFull, settle } from './shareMoves.ts';
 import { saidFor } from './shares.ts';
-import { DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_WEEKS, startedBy } from './volume.ts';
+import { hoursText, withSpan } from './spanControls.ts';
+import { casesOf, DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_PEOPLE, MOST_WEEKS, withLimit } from './volume.ts';
 
 // The controls of the numbers a simulation is made from (flow.ts), which tweaks.ts hands each key that is not one of its
 // own. A key written after `flow.` as
 //   volume.perWeek, volume.weeks                        how many cases start in a week, and for how many weeks
+//   steps.<id>.takes                                    the hours a step takes, 0 or more, and within its range when it has one
+//   steps.<id>.work                                     the hours of it someone is busy for, 0 up to what it takes
 //   moves.<id>.share                                    how often the move's choice is made, 0 to 1
 //   people.<id>.handles.cases, people.<id>.handles.per  what a role begins at most, and in a "day" or a "week"
 //   people.<id>.meets.everyWeeks, ...meets.upTo         how often a role meets, and how many cases it takes
+//   people.<id>.people.count                            how many people a role has, each on one case at a time
+// (and the pairs of ends spanControls.ts sets)
 // sets that one number, where the flow has none too; null takes it away (0 as well where 0 is no number it could be, since
 // a control of the kind number can't hold null), and a number that would make the shares at a step pass 1 is refused with why.
 // What a control sets is the person's own, so it is no guess: it has `source: 'control'`, and its cards stay the ones that
@@ -28,10 +33,10 @@ function withoutVolume(flow: Flow): Flow {
   return rest;
 }
 
-const tooMany = (perWeek: number, weeks: number): string | undefined => {
-  const made = startedBy(perWeek, weeks);
+const tooMany = (v: Pick<Volume, 'perWeek' | 'weeks' | 'busy'>): string | undefined => {
+  const made = casesOf(v);
   return made > MOST_CASES
-    ? `${weeks} weeks of ${perWeek} a week make ${made} cases, and at most ${MOST_CASES} are made: lower it`
+    ? `${v.weeks} weeks of ${v.perWeek} a week make ${made} cases on average, and at most ${MOST_CASES} are made: lower it`
     : undefined;
 };
 
@@ -43,7 +48,7 @@ function volume(flow: Flow, was: Flow, field: string, v: unknown): Made {
       return 'needs a number above 0, how many cases start in a week, or null to take it away';
     if (was.volume?.perWeek === v) return flow;
     const next: Volume = { perWeek: v, weeks: DEFAULT_WEEKS, one: 'case', many: 'cases', cards: [], ...have };
-    return tooMany(v, next.weeks) ?? { ...flow, volume: { ...next, perWeek: v, source: 'control' } };
+    return tooMany({ ...next, perWeek: v }) ?? { ...flow, volume: { ...next, perWeek: v, source: 'control' } };
   }
   if (field === 'weeks') {
     if (!away(v) && !whole(v, 1, MOST_WEEKS))
@@ -51,7 +56,7 @@ function volume(flow: Flow, was: Flow, field: string, v: unknown): Made {
     const weeks = away(v) ? DEFAULT_WEEKS : Number(v);
     if (was.volume?.weeks === weeks) return flow;
     if (have === undefined) return 'has no volume to give weeks to: set flow.volume.perWeek first';
-    return tooMany(have.perWeek, weeks) ?? { ...flow, volume: { ...have, weeks, source: 'control' } };
+    return tooMany({ ...have, weeks }) ?? { ...flow, volume: { ...have, weeks, source: 'control' } };
   }
   return `names nothing a control can change (volume.${field})`;
 }
@@ -90,12 +95,42 @@ function share(flow: Flow, was: Flow, id: string, v: unknown): Made {
   );
 }
 
+function takes(flow: Flow, was: Flow, id: string, v: unknown): Made {
+  const step = flow.steps.find(s => s.id === id);
+  if (!step) return `names no step ${id}`;
+  if (!isNumber(v) || v < 0) return 'needs a number of hours';
+  if (was.steps.find(s => s.id === id)?.takes === v) return flow;
+  const r = step.takesRange;
+  if (r && (v < r.from || v > r.to))
+    return `${hoursText(v)} is outside the ${Math.round(r.from * 10) / 10} to ${hoursText(r.to)} that 8 in 10 visits take: change those first`;
+  const said = { cards: step.takesSaid?.cards ?? [], source: 'control' as const };
+  return { ...flow, steps: flow.steps.map(s => (s === step ? { ...s, takes: v, takesSaid: said } : s)) };
+}
+
+function work(flow: Flow, was: Flow, id: string, v: unknown): Made {
+  const step = flow.steps.find(s => s.id === id);
+  if (!step) return `names no step ${id}`;
+  if (v === null) {
+    const { work: _gone, workSaid: _said, ...rest } = step;
+    return { ...flow, steps: flow.steps.map(s => (s === step ? rest : s)) };
+  }
+  if (!isNumber(v) || v < 0) return 'needs a number of hours, or null to take it away';
+  if (v > step.takes) return `is more than the ${step.takes} hours the step takes: work is part of its time`;
+  if (was.steps.find(s => s.id === id)?.work === v) return flow;
+  const said = { cards: step.workSaid?.cards ?? [], source: 'control' as const };
+  return { ...flow, steps: flow.steps.map(s => (s === step ? { ...s, work: v, workSaid: said } : s)) };
+}
+
 const edit = (flow: Flow, id: string, change: (p: Person) => Person): Flow => ({
   ...flow,
   people: flow.people.map(p => (p.id === id ? change(p) : p)),
 });
 
-const HANDLES_OR_MEETS = (other: 'handles' | 'meets', own: 'handles' | 'meets') =>
+type LimitKey = 'handles' | 'meets' | 'people';
+// the limit other than `own` that a person has, which a role can't have beside it
+const otherLimit = (p: Person, own: LimitKey): LimitKey | undefined =>
+  (['handles', 'meets', 'people'] as const).find(k => k !== own && p[k] !== undefined);
+const ONE_LIMIT = (other: LimitKey, own: LimitKey) =>
   `has ${other}, and a role has ${own} or ${other}, not both: take ${other} away first`;
 
 function handles(flow: Flow, was: Flow, id: string, field: string, v: unknown): Made {
@@ -112,10 +147,11 @@ function handles(flow: Flow, was: Flow, id: string, field: string, v: unknown): 
       return 'needs a whole number above 0, how many cases the role begins at most, or null to take it away';
     if (field === 'per' && v !== 'day' && v !== 'week') return 'needs "day" or "week", or null to take it away';
     if (before?.[field] === v) return flow;
-    if (p.meets) return HANDLES_OR_MEETS('meets', 'handles');
+    const other = otherLimit(p, 'handles');
+    if (other) return ONE_LIMIT(other, 'handles');
     const next: Handles =
       field === 'cases' ? { ...ones, cases: Number(v) } : { ...ones, per: v === 'day' ? 'day' : 'week' };
-    return edit(flow, id, x => ({ ...x, handles: { ...next, source: 'control' } }));
+    return edit(flow, id, x => withLimit(x, { handles: { ...next, source: 'control' } }));
   }
   return `names nothing a control can change (people.handles.${field})`;
 }
@@ -135,11 +171,28 @@ function meets(flow: Flow, was: Flow, id: string, field: string, v: unknown): Ma
     if (field === 'upTo' && !whole(v, 1))
       return 'needs a whole number above 0, how many cases they take at a meeting, or null to take it away';
     if (before?.[field] === v) return flow;
-    if (p.handles) return HANDLES_OR_MEETS('handles', 'meets');
+    const other = otherLimit(p, 'meets');
+    if (other) return ONE_LIMIT(other, 'meets');
     const next: Meets = field === 'everyWeeks' ? { ...ones, everyWeeks: Number(v) } : { ...ones, upTo: Number(v) };
-    return edit(flow, id, x => ({ ...x, meets: { ...next, source: 'control' } }));
+    return edit(flow, id, x => withLimit(x, { meets: { ...next, source: 'control' } }));
   }
   return `names nothing a control can change (people.meets.${field})`;
+}
+
+function count(flow: Flow, was: Flow, id: string, field: string, v: unknown): Made {
+  const p = flow.people.find(x => x.id === id);
+  if (!p) return `names no person ${id}`;
+  if (field !== 'count') return `names nothing a control can change (people.people.${field})`;
+  if (away(v)) {
+    const { people: _gone, ...rest } = p;
+    return edit(flow, id, () => rest);
+  }
+  if (!whole(v, 1, MOST_PEOPLE))
+    return `needs a whole number of people from 1 to ${MOST_PEOPLE}, how many the role has, or null to take it away`;
+  if (was.people.find(x => x.id === id)?.people?.count === v) return flow;
+  const other = otherLimit(p, 'people');
+  if (other) return ONE_LIMIT(other, 'people');
+  return edit(flow, id, x => withLimit(x, { people: { cards: [], ...p.people, count: v, source: 'control' } }));
 }
 
 /** `flow` with the control `path` (the key after `flow.`, split at its dots) set to `v`, or why it can't be, and nothing at
@@ -148,8 +201,11 @@ export function withNumber(flow: Flow, was: Flow, path: readonly string[], v: un
   const [part, a = '', b = '', c = '', ...more] = path;
   if (more.length > 0) return undefined;
   if (part === 'volume' && path.length === 2) return volume(flow, was, a, v);
+  if (part === 'steps' && path.length === 3 && b === 'takes') return takes(flow, was, a, v);
+  if (part === 'steps' && path.length === 3 && b === 'work') return work(flow, was, a, v);
   if (part === 'moves' && path.length === 3 && b === 'share') return share(flow, was, a, v);
   if (part === 'people' && path.length === 4 && b === 'handles') return handles(flow, was, a, c, v);
   if (part === 'people' && path.length === 4 && b === 'meets') return meets(flow, was, a, c, v);
-  return undefined;
+  if (part === 'people' && path.length === 4 && b === 'people') return count(flow, was, a, c, v);
+  return withSpan(flow, was, path, v);
 }

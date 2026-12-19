@@ -3,6 +3,7 @@ import type { Field, Flow, Step } from '../engine/flow.ts';
 import { certain, soonerFlow, startedBy } from '../engine/sooner.ts';
 import type { Try } from '../engine/tries.ts';
 import { personName, stepName, targetName } from '../engine/words.ts';
+import { partsOf } from '../engine/workTry.ts';
 import { moveWords } from './caseWords.ts';
 import { andList } from './roleWords.ts';
 
@@ -89,6 +90,19 @@ export function hoursFrom(days: string, hours: string): number | undefined {
 export function amountFrom(text: string): number | undefined {
   const n = Number(text);
   return text.trim() === '' || !Number.isFinite(n) ? undefined : n;
+}
+
+/** A part of a step's time a try can cut: its work, or the waiting after it. */
+export type Part = 'work' | 'wait';
+
+/** The steps with some of `part`, in the flow's order, each with how long that part is now and its hours for the boxes. */
+export function partSteps(flow: Flow, part: Part): (Pick & { hours: number })[] {
+  return flow.steps.flatMap(s => {
+    const hours = partsOf(flow, s)?.[part] ?? 0;
+    if (hours <= 0) return [];
+    const now = part === 'work' ? `${hoursText(hours)} of work` : `waits ${hoursText(hours)}`;
+    return [{ value: s.id, label: `${s.name}, now ${now}`, hours }];
+  });
 }
 
 export const peopleOf = (flow: Flow): Pick[] => flow.people.map(p => ({ value: p.id, label: `${p.name} · ${p.role}` }));

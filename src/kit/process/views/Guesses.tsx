@@ -2,7 +2,7 @@ import type { Flow } from '../engine/flow.ts';
 import { inFenmyr } from './gapFacts.ts';
 import { askAbout, guessFacts } from './guessFacts.ts';
 import type { Guessed } from './guessMoves.ts';
-import { effectLine, MARK, matterLine } from './guessWords.ts';
+import { capLine, effectLine, jointLine, jointName, MARK, matterLine, noneLine } from './guessWords.ts';
 import { button, muted } from './look.ts';
 import type { Row } from './simAssume.ts';
 import type { Done } from './simDone.ts';
@@ -10,8 +10,8 @@ import { useGuessed, useGuessRuns } from './useGuesses.ts';
 
 // What trying the guesses found, in the three places a person looks for it: the line beside the headline that says which guess
 // moves the result most and what it does, the list in What this assumes of the guesses that could change the result, the
-// biggest first, and the button under it that puts the guesses on the board as questions, in Fenmyr's preview. The runs that
-// find it start once the result is shown (useGuesses.ts).
+// biggest first, then the biggest tried together when that could, and the button under it that puts the guesses on the
+// board as questions, in Fenmyr's preview. The runs that find it start once the result is shown (useGuesses.ts).
 
 /** The line beside the headline: the guess that moves the result most, and what it does. */
 export function GuessLine({ done, working }: { done: Done; working: boolean }) {
@@ -40,26 +40,34 @@ export function GuessList(props: {
   if (working) return <div className={`text-xs ${muted}`}>Trying each guess lower and higher…</div>;
   if (!guessed?.effects.some(e => e.tried.length > 0)) return null;
   const could = guessed.effects.filter(e => e.matters);
-  if (could.length === 0)
-    return (
-      <div className={`text-xs ${muted}`}>None of the guesses changed the result much when tried lower and higher.</div>
-    );
+  const joints = guessed.together.filter(j => j.matters);
+  const cap = capLine(guessed);
+  if (could.length === 0 && joints.length === 0)
+    return <div className={`text-xs ${muted}`}>{cap ? `${noneLine(guessed)} ${cap}` : noneLine(guessed)}</div>;
   const items = could.map(e => {
     const row = rows.find(r => r.key === e.key);
     return (
       <li key={e.key}>
         <span className="block font-semibold">{row ? `${row.label}: ${row.value}` : e.key}</span>
-        <span className={`block ${muted}`}>{effectLine(flow, guessed.base, e)}</span>
+        <span className={`block ${muted}`}>{effectLine(flow, e)}</span>
       </li>
     );
   });
+  const together = joints.map(j => (
+    <li key={j.side}>
+      <span className="block font-semibold">{jointName(j)}</span>
+      <span className={`block ${muted}`}>{jointLine(flow, j)}</span>
+    </li>
+  ));
   return (
     <div className="grid gap-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[12px] leading-[17px]">
       <h3 className="m-0 text-[13px] font-bold text-amber-950">{MARK}, biggest first</h3>
       {trying && <div className={muted}>For the process as it is now, without the changes.</div>}
       <ol aria-label="Guesses that could change the result" className="m-0 grid list-decimal gap-1.5 pl-5">
         {items}
+        {together}
       </ol>
+      {cap && <div className={muted}>{cap}</div>}
     </div>
   );
 }

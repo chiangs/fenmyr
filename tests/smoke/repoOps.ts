@@ -50,6 +50,19 @@ export async function repoOps(t: Smoke) {
         json: '{"size":{"kind":"number","label":"Size","value":3}}',
       });
       const tweaks = await F.protoRead({ root: repo, dir: proto.dir, file: 'src/tweaks.json' });
+      // the readings of a process's board said to be right, kept where no build writes them
+      const readBackWritten = await F.protoWriteReadBack({ root: repo, dir: proto.dir, yes: ['b2', 'a1'] });
+      const readBack = await F.protoReadBack({ root: repo, dir: proto.dir });
+      // and the person's own cases with the ends they expect, beside them
+      const ownWritten = await F.protoWriteOwnCases({
+        root: repo,
+        dir: proto.dir,
+        json: '[{"id":"own-1","name":"Small","expect":{"end":"paid","name":"Paid"}}]',
+      });
+      const own = await F.protoOwnCases({ root: repo, dir: proto.dir });
+      // a screens prototype has no process kit, so there is nothing to bring up to date
+      const kitState = await F.protoKitState({ root: repo, dir: proto.dir });
+      const kitUpdate = await refused(F.protoKitUpdate({ root: repo, dir: proto.dir }));
       const found = await F.protoFind({ root: repo });
       const exists = await F.protoExists({ root: repo, dir: proto.dir });
       const noModule = await F.protoModule({ root: repo, file: 'left-pad/index.js' });
@@ -145,6 +158,10 @@ export async function repoOps(t: Smoke) {
         app: /export function App/.test(app),
         outside,
         tweaks: JSON.parse(tweaks).size.value,
+        readBack: readBackWritten.kind === 'written' ? readBack.join() : '',
+        own: ownWritten.kind === 'written' ? JSON.stringify(own) : '',
+        kitState: kitState.kind,
+        kitUpdate,
         found,
         exists,
         noModule,
@@ -207,6 +224,12 @@ export async function repoOps(t: Smoke) {
     created: r.dir === 'prototypes/smoke-flow' && r.files.includes('src/App.tsx') && r.app,
     readStaysInside: /isn't part of this prototype/.test(r.outside),
     tweaksWritten: r.tweaks === 3,
+    readBackKept: r.readBack === 'a1,b2',
+    ownCasesKept:
+      r.own ===
+      '[{"id":"own-1","name":"Small","values":{},"choices":{},"takes":{},"cards":[],"expect":{"end":"paid","name":"Paid"},"keepsRules":false}]',
+    kitNoneForScreens: r.kitState === 'none',
+    kitUpdateRefused: /isn’t a process/.test(r.kitUpdate),
     found: r.found.some(f => f.dir === 'prototypes/smoke-flow' && f.name === 'Smoke flow'),
     exists: r.exists,
     noModule: r.noModule === null,

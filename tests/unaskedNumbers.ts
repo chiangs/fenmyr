@@ -1,7 +1,8 @@
 // What a build does to the numbers a simulation is made from (src/kit/process/engine/unaskedNumbers.ts). A number that changed
 // or went whose cards are as they were, and that the request doesn't speak of, goes back as it was; one whose card changed
 // stays, and so does one the request says, which a builder may mark `source: "request"` and no card; one with no card and no
-// word of the request behind it is made up and comes off the file, in a first build too. In Node, with no app.
+// word of the request behind it is made up and comes off the file, in a first build too, but for a step's time, which every
+// step needs: it stays, and who was said to give it comes off. In Node, with no app.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { BoardBrief } from '../src/kit/process/engine/board.ts';
@@ -232,6 +233,61 @@ await c.check('a first build is checked too, with no flow and no board before it
     ],
   );
 });
+
+await c.check(
+  'a step always keeps its time: one nobody gave stays as a guess, and only an unasked change goes back',
+  () => {
+    const empty = { v: 1 as const, cards: [] };
+    const first = { v: 1, name: 'Process', people: [], steps: [], ends: [], moves: [] };
+    const step = (f: Raw, id: string) => nameOf(f, 'steps', id);
+    // a first build that says a card gave a time no card or request did: the time stays, and who gave it comes off
+    const claimed = change(clone(), 'steps', 'detail', { takesSaid: { cards: [] } });
+    const r = unasked({ board: empty, flow: first }, { board: BOARD, flow: claimed });
+    assert.deepEqual(
+      lines(r).filter(l => l[0] === 'steps'),
+      [
+        [
+          'steps',
+          'detail',
+          'made up',
+          'a number no card or request gave: how long Add the missing detail takes, 2 days, which is now a guess',
+        ],
+      ],
+    );
+    assert.ok(isRecord(r.flow));
+    assert.deepEqual(step(r.flow, 'detail'), step(PILOTS, 'detail'), 'its takes kept, and no takesSaid');
+    assert.equal(parseFlow(r.flow).kind, 'ok');
+    // the request said it, so it is the person's
+    const asked = change(clone(), 'steps', 'detail', { takes: 36, takesSaid: { cards: [], source: 'request' } });
+    assert.deepEqual(back(asked, BOARD, 'The idea owner takes a day and a half, 36 hours').parts, []);
+    assert.deepEqual(back(asked, BOARD, 'Adding the detail takes 1.5 days').parts, [], 'in days');
+    // the request names the step and gives no figure: the build's time stays, as a guess
+    const lie = back(asked, BOARD, 'Make Add the missing detail quicker');
+    assert.deepEqual(
+      lines(lie).map(l => l.slice(0, 3)),
+      [['steps', 'detail', 'made up']],
+    );
+    assert.ok(isRecord(lie.flow));
+    assert.deepEqual([step(lie.flow, 'detail').takes, step(lie.flow, 'detail').takesSaid], [36, undefined]);
+    // a guess that changed while its step's card did not, and that the request says nothing of, goes back
+    const quicker = change(clone(), 'steps', 'detail', { takes: 24 });
+    const q = back(quicker);
+    assert.deepEqual(lines(q), [['steps', 'detail', 'changed', 'how long Add the missing detail takes, 2 days']]);
+    assert.deepEqual(q.flow, PILOTS);
+    const moved: BoardBrief = { v: 1, cards: [...CARDS, note('detail-step', 'Add the missing detail, by Friday')] };
+    const was: BoardBrief = { v: 1, cards: [...CARDS, note('detail-step', 'Add the missing detail')] };
+    const ok = unasked({ board: was, flow: PILOTS }, { board: moved, flow: quicker });
+    assert.deepEqual(ok.parts, [], 'its step’s card changed, so the new guess stays');
+    assert.deepEqual(back(quicker, BOARD, 'Change Add the missing detail').parts, [], 'and the request names it');
+    // one a card gave goes back by that card, not the step's own
+    const sped = change(clone(), 'steps', 'triage', { takes: 1 });
+    assert.deepEqual(lines(back(sped)), [['steps', 'triage', 'changed', 'how long Triage the idea takes, 2 h']]);
+    assert.deepEqual(back(sped, reworded('triage-step')).parts, []);
+    // and a time kept that gains the card that gave it changes no figure, as the first build on a newer kit gives
+    const sourced = change(clone(), 'steps', 'detail', { takesSaid: { cards: ['detail-step'] } });
+    assert.deepEqual(back(sourced).parts, []);
+  },
+);
 
 await c.check(
   'a part that goes back keeps the numbers that stay, and a number with its part gone comes back with it',

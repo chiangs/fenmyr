@@ -1,0 +1,57 @@
+import { hoursText } from './cond.ts';
+import type { Flow, Hours, Step } from './flow.ts';
+import { byTry } from './volume.ts';
+import { stepName } from './words.ts';
+import { workIn } from './work.ts';
+
+// The `work` and `wait` tries (tries.ts): a step's work done in so many hours, or the rest of its time, the waiting that keeps
+// nobody busy, cut to so many, the other part left as it is. Both change the step's time by as much as they change their part,
+// since its work comes first and the waiting after it (flow.ts). A step that doesn't say how much of it is work (work.ts) has
+// neither part to change. A try is a proposal, so what it sets reads as the person's own (`source: 'control'`). Pure, and
+// never changes the flow it is given.
+
+export type WorkTry = { kind: 'work'; step: string; hours: Hours };
+export type WaitTry = { kind: 'wait'; step: string; hours: Hours };
+
+const tick = (h: Hours): Hours => Math.round(h * 1e6) / 1e6;
+
+/** A step's work and the rest of its time, when it says how much of it is work. */
+export function partsOf(flow: Flow, step: Step): { work: Hours; wait: Hours } | undefined {
+  const work = workIn(flow, step, step.takes);
+  return work && { work: work.hours, wait: tick(step.takes - work.hours) };
+}
+
+/** The flow in which the step's work or its waiting takes `hours`, or why it can't: no such step, a step that doesn't say how
+ *  much of it is work, or hours below 0. The flow itself when the part takes that long already. */
+export function workFlow(flow: Flow, t: WorkTry | WaitTry): Flow | string {
+  const step = flow.steps.find(s => s.id === t.step);
+  if (!step) return `names no step ${t.step}`;
+  const parts = partsOf(flow, step);
+  if (!parts) return 'doesn’t say how much of it is work';
+  if (!Number.isFinite(t.hours) || t.hours < 0) return 'needs a number of hours of 0 or more';
+  const [work, wait] = t.kind === 'work' ? [t.hours, parts.wait] : [parts.work, t.hours];
+  if (work === parts.work && wait === parts.wait) return flow;
+  // the work is written out, so a step of a role with people that had none keeps it when its time changes; a work nobody
+  // gave keeps saying so
+  const workSaid = t.kind === 'work' ? { workSaid: byTry() } : step.workSaid ? { workSaid: step.workSaid } : {};
+  const changed: Step = { ...step, takes: tick(work + wait), takesSaid: byTry(), work, ...workSaid };
+  return { ...flow, steps: flow.steps.map(s => (s === step ? changed : s)) };
+}
+
+/** The try in words, with what the part was before: "Triage is 30 min of work", "Was 1 h"; "Triage waits 1 h after its
+ *  work", "Was 3 h". */
+export function workText(t: WorkTry | WaitTry, flow: Flow): { what: string; was: string } {
+  const step = flow.steps.find(s => s.id === t.step);
+  const parts = step && partsOf(flow, step);
+  const name = stepName(flow, t.step);
+  const was = parts ? `Was ${hoursText(t.kind === 'work' ? parts.work : parts.wait)}` : '';
+  return t.kind === 'work'
+    ? { what: `${name} is ${hoursText(t.hours)} of work`, was }
+    : { what: `${name} waits ${hoursText(t.hours)} after its work`, was };
+}
+
+/** Whether the step that `after` has for it (found by the caller, by id or by the cards) has the work and the time `want` has. */
+export const workMade = (t: WorkTry | WaitTry, want: Flow, after: Step[]): boolean => {
+  const wanted = want.steps.find(s => s.id === t.step);
+  return wanted !== undefined && after.some(s => s.takes === wanted.takes && s.work === wanted.work);
+};

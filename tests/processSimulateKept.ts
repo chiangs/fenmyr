@@ -2,10 +2,13 @@
 // share: on the AI pilot ideas flow at 1100 px, what was set is kept and says so, it is there after the preview is built again,
 // and a later build that changes the same number on its card is run by the person's number until they put it back; a step
 // where every choice has a share moves the others in proportion and is put back with them; and a flow with no volume has a box
-// for the first number, which starts the simulation, at 1100 px and at a phone's 375. (tests/processSimulateEdit.ts has each kind
-// of number set, refused and put back.) Screenshots go in the folder SIM_SHOTS names.
+// for the first number, which starts the simulation, at 1100 px and at a phone's 375. The office day and how far a step's
+// time varies are typed as two ends, move the figures, are kept and are there when the board is opened again, at 1100 px
+// and at a phone's 375. (tests/processSimulateEdit.ts has each kind of number set, refused and put back.) Screenshots go in
+// the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import fs from 'node:fs';
+import { DEFAULT_SIGMA, evenly, rangeAt } from '../src/kit/process/engine/timeRange.ts';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
 import { checks } from './support/checks.ts';
@@ -19,7 +22,10 @@ const w = await simWorld();
 const { frame, text, texts, tab, click, until, assumes, headline, prose, setBox, tweaksOf } = w;
 const c = checks();
 const { rowText, perWeek, alert, keep, percent, kept, youSet, notSet } = panelOf(w);
+const { spread, hours, quickest, slowest, dayFrom, dayTo } = panelOf(w);
 const SENT = 'Send back for detail';
+const OFFICE = 'Triage team, Assessment team, Security, Legal and Governance board';
+const TRIAGE = 'Triage the idea';
 
 try {
   await w.start();
@@ -140,6 +146,81 @@ try {
       await notSet('Decline, after Triage the idea');
       await notSet('Pass on, after Triage the idea');
       await until(async () => (await keep.count()) === 0, 'nothing is set, so nothing to keep');
+    },
+  );
+
+  await c.check(
+    'the office day and how far a step varies are typed as two ends, move the figures, and are kept for a reopen',
+    async () => {
+      const mine = await w.open(pilotsRaw(), 'AI pilot ideas', pilotCards());
+      await w.widthTo(WIDE);
+      await w.watch();
+      await click(tab('Simulate'));
+      await w.expectPage(run(pilotsRaw(), {}), 'as written');
+      const day = () => Promise.all([dayFrom(OFFICE).inputValue(), dayTo(OFFICE).inputValue()]);
+      const range = () => Promise.all([quickest(TRIAGE).inputValue(), slowest(TRIAGE).inputValue()]);
+      assert.deepStrictEqual(await day(), ['09:00', '17:00']);
+      assert.deepStrictEqual(await range(), ['1.1', '3.7']);
+      assert.match(await text(hours(OFFICE)), /^Triage team.* Guess .*No card says when they work, so an office day$/);
+      const before = await texts(w.cards);
+      await setBox(dayFrom(OFFICE), '8');
+      await setBox(dayTo(OFFICE), '18:30', 'Tab');
+      const office = { 'flow.office.from': 8, 'flow.office.to': 18.5 };
+      await w.expectPage(run(pilotsRaw(), office), 'an office day of 08:00 to 18:30');
+      assert.notDeepStrictEqual(await texts(w.cards), before, 'the figures move');
+      assert.deepStrictEqual(await day(), ['08:00', '18:30']);
+      assert.match(
+        await text(hours(OFFICE)),
+        /^Triage team.* You set this Was 09:00 to 17:00\. No card says when they work, so an office day Put back$/,
+      );
+      assert.ok(!(await text(hours(OFFICE))).includes('Guess'), 'the person’s day is no guess');
+      // the slowest of 8 in 10 visits to Triage, the quickest staying as it was to the hour
+      await setBox(slowest(TRIAGE), '6');
+      const from = Math.round(rangeAt(2, evenly(DEFAULT_SIGMA)).from * 1e6) / 1e6;
+      const both = { ...office, 'flow.steps.triage.takesRange.from': from, 'flow.steps.triage.takesRange.to': 6 };
+      await w.expectPage(run(pilotsRaw(), both), 'triage varies more');
+      assert.deepStrictEqual(await range(), ['1.1', '6']);
+      assert.match(await text(spread(TRIAGE)), /You set this Was 1\.1 to 3\.7 hours\. No card says how much it varies/);
+      // a quickest above the time it usually takes is refused, and says why
+      await setBox(quickest(TRIAGE), '2.5');
+      assert.strictEqual(
+        await text(alert),
+        'Not taken: 8 in 10 visits would take 2.5 to 6 hours, which leaves out the 2 hours it usually takes: change that first.',
+      );
+      await quickest(TRIAGE).press('Escape');
+      await w.shot('edit-spans-1100');
+      // the column runs past the window's foot at 1100 px, so for looking at the office day's row the rows above it are
+      // folded away for a moment
+      const fold = (away: boolean) =>
+        assumes.locator('ul[aria-label="Numbers"] > li').evaluateAll((rows, away) => {
+          const office = rows.findIndex(r => r.querySelector('input[aria-label$=" work from"]'));
+          for (const [i, r] of rows.entries()) if (i < office - 1 && r instanceof HTMLElement) r.hidden = away;
+        }, away);
+      await fold(true);
+      await w.shot('edit-office-1100');
+      await fold(false);
+      await until(async () => (await keep.count()) === 1, 'there is something to keep');
+      await keep.click();
+      await until(async () => 'flow.office.from' in kept(mine.tweaks), 'Keep these values writes it');
+      assert.deepStrictEqual(
+        Object.fromEntries(Object.entries(kept(mine.tweaks)).filter(([k]) => k.startsWith('flow.'))),
+        both,
+      );
+      await w.reopen(board.board, 'AI pilot ideas');
+      await w.reopen(mine.board, 'AI pilot ideas');
+      await click(tab('Simulate'));
+      await w.expectPage(run(pilotsRaw(), both), 'kept across a reopen');
+      assert.deepStrictEqual([...(await day()), ...(await range())], ['08:00', '18:30', '1.1', '6']);
+      assert.match(await text(spread(TRIAGE)), /You set this/);
+      assert.match(await text(hours(OFFICE)), /You set this/);
+      await w.widthTo(PHONE);
+      await click(tab('Simulate'));
+      await dayFrom(OFFICE).waitFor();
+      assert.strictEqual(await w.sideways(), false);
+      assert.deepStrictEqual(await w.outside(), []);
+      await w.shot('edit-spans-375');
+      await w.widthTo(WIDE);
+      await click(tab('Simulate'));
     },
   );
 

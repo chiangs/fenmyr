@@ -1,5 +1,6 @@
 import { show } from './cond.ts';
 import type { Cond, Flow, Move, Value } from './flow.ts';
+import { MAX_VISITS } from './run.ts';
 
 // A flow's conditions, and what they and its steps name, in the words a person would use to check the process: field
 // labels, step and end names, people's names and money with its currency, never an id. Pure, so the written spec and the
@@ -14,6 +15,11 @@ export const stepName = (flow: Flow, id: string): string => nameOf(flow.steps, i
 export const endName = (flow: Flow, id: string): string => nameOf(flow.ends, id);
 export const personName = (flow: Flow, id: string): string => nameOf(flow.people, id);
 export const orgName = (flow: Flow, id: string): string => nameOf(flow.orgs, id);
+
+/** Why a case was cut off, with nothing before it: "reached more than 50 times". */
+export const OVER_CAP = `reached more than ${MAX_VISITS} times`;
+/** Why a case was cut off at `step`: "Check was reached more than 50 times". */
+export const overCap = (flow: Flow, step: string): string => `${stepName(flow, step)} was ${OVER_CAP}`;
 
 // where a move goes: a step or an end
 export const targetName = (flow: Flow, id: string): string =>

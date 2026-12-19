@@ -1,6 +1,7 @@
 // Simulate's changes side by side, with no app, on runs made by hand: each run of a change is paired with the same run of the
-// process as it is now (more than 6 in 10 pairs say faster or slower, and between 4 and 6 in 10 is no clear difference
-// whatever the middle figures say), what a change does to the queue (gone, shorter, moved to someone, worse, none, and not
+// process as it is now (more than 6 in 10 pairs say faster or slower when the middle pair saves or adds at least 5% of its
+// typical time, and between 4 and 6 in 10, or a smaller saving, is no clear difference whatever the middle figures say), what
+// each pair saves, what a change does to the queue (gone, shorter, moved to someone, worse, none, and not
 // moved by a difference that is luck) and the words for where it went, the columns a trial makes (a change that can't be made
 // on its own is only in the last, an earlier version is a column named by its label, a change that did nothing is in none),
 // and the lines of every column on one scale. (tests/simHeadline.ts has the headline.)
@@ -8,7 +9,7 @@ import assert from 'node:assert';
 import type { Queue } from '../src/kit/process/engine/simulate.ts';
 import { variantsOf } from '../src/kit/process/views/simColumns.ts';
 import type { Done } from '../src/kit/process/views/simDone.ts';
-import { pairOf, sureOf } from '../src/kit/process/views/simPaired.ts';
+import { CLEAR_SAVING, pairOf, sureOf } from '../src/kit/process/views/simPaired.ts';
 import { plotOf } from '../src/kit/process/views/simPlot.ts';
 import { type Effect, effectOf, queueWords } from '../src/kit/process/views/simQueue.ts';
 import { checks } from './support/checks.ts';
@@ -50,6 +51,56 @@ await c.check(
   },
 );
 
+await c.check(
+  'winning more than 6 in 10 pairs is not enough: the middle pair saves or adds at least 5% of its typical time',
+  () => {
+    assert.equal(CLEAR_SAVING, 0.05);
+    const now = hundred(() => 100);
+    // 70 of 100 pairs won, and the other 30 lost, by the same hours each way
+    const by = (hours: number) => hundred(i => (i < 70 ? 100 - hours : 100 + hours));
+    assert.equal(words(now, by(1)), 'No clear difference', 'winning 7 in 10 by 1% is not clearly faster');
+    assert.equal(words(now, by(6)), 'Faster in 70 of 100 runs', 'by 6% it is');
+    assert.equal(words(now, by(5)), 'Faster in 70 of 100 runs', 'and by 5% exactly');
+    assert.equal(words(now, by(4.9)), 'No clear difference', 'but not by 4.9%');
+    assert.equal(words(now, by(-1)), 'No clear difference', 'losing 7 in 10 by 1% is not clearly slower');
+    assert.equal(words(now, by(-6)), 'Slower in 70 of 100 runs', 'by 6% it is');
+    // the share is of the typical time in the middle pair, so the same hours count for less in a longer process
+    const long = hundred(() => 1000);
+    assert.equal(
+      words(
+        long,
+        hundred(i => (i < 70 ? 940 : 1060)),
+      ),
+      'Faster in 70 of 100 runs',
+    );
+    assert.equal(
+      words(
+        long,
+        hundred(i => (i < 70 ? 994 : 1006)),
+      ),
+      'No clear difference',
+    );
+  },
+);
+
+await c.check('what each pair saves: the middle pair’s hours and the range 8 in 10 pairs fall in', () => {
+  const now = hundred(() => 100);
+  // the change saves 0 to 9 hours, each in ten of the pairs
+  const p = pairOf(
+    now,
+    hundred(i => 100 - (i % 10)),
+    'done',
+  );
+  assert.deepEqual(p.saved, { low: 0, middle: 4, high: 8 });
+  assert.equal(p.middleWas, 100);
+  const slower = pairOf(
+    now,
+    hundred(i => 100 + (i % 10)),
+    'done',
+  );
+  assert.deepEqual(slower.saved, { low: -9, middle: -5, high: -1 }, 'less when it takes longer');
+});
+
 await c.check('the middle figures do not decide it, the pairs do', () => {
   const now = hundred(() => 100);
   // faster in 60 runs by a hair and slower in 40: the middle run of the change is the faster one
@@ -71,12 +122,19 @@ await c.check(
   () => {
     const now = made([result(100), result(100), result(100)]);
     const some = made([result(90), { ...result(0), cases: [{ ...kase(0), end: 'refused' }] }, result(90)]);
-    assert.deepEqual(pairOf(now, some, 'done'), { faster: 2, slower: 0, runs: 2 });
+    assert.deepEqual(pairOf(now, some, 'done'), {
+      faster: 2,
+      slower: 0,
+      runs: 2,
+      saved: { low: 10, middle: 10, high: 10 },
+      middleWas: 100,
+    });
     assert.equal(sureOf(pairOf(now, some, 'done')).words, 'Faster in 2 of 2 runs');
     const none = made([{ ...result(0), cases: [] }]);
     assert.equal(sureOf(pairOf(now, none, 'done')).words, 'Nothing to compare');
+    assert.equal(pairOf(now, none, 'done').saved, undefined, 'and no saving');
     assert.equal(
-      sureOf({ faster: 1, slower: 0, runs: 1 }).words,
+      sureOf({ faster: 1, slower: 0, runs: 1, saved: { low: 10, middle: 10, high: 10 }, middleWas: 100 }).words,
       'Faster in 1 of 1 run',
       'a run, said in the singular',
     );

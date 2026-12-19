@@ -103,7 +103,7 @@ try {
   await c.check('Not synced with boards in it stays, as an ordinary folder with its mark', async () => {
     assert.deepStrictEqual(
       library().folders.find(f => f.id === 'ans'),
-      { id: 'ans', name: 'Not synced', project: 'pa', kind: 'notSynced', open: true },
+      { id: 'ans', name: 'Not synced', project: 'pa', kind: 'notSynced', notSynced: true, open: true },
     );
     await page.evaluate(() => window.__fenmyr.openHome('project:pa'));
     const row = page.locator('#boards .node.folder:not(.not-synced)', {

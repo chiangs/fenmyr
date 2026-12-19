@@ -19,10 +19,11 @@ import {
   type Value,
   VIAS,
 } from './flow.ts';
+import { readHours } from './hours.ts';
 import { readHowLong } from './howLong.ts';
 import { optionalProblems } from './optionalMoves.ts';
 import { shareProblems } from './shares.ts';
-import { readCapacity, readMix, readShare, readVolume } from './volume.ts';
+import { readCapacity, readMix, readShare, readStepTime, readVolume } from './volume.ts';
 
 // flow.json comes from the builder, so it is read once here and every reference checked: a person, field, step, end,
 // reminder or message named anywhere must exist. Each problem is reported with where it is, in words the builder and
@@ -157,6 +158,7 @@ export function parseFlow(x: unknown): Parsed {
       authority: r.list(raw, 'authority', at),
       sees: refs(raw, at, 'sees', ids.fields, 'a field'),
       ...readCapacity(raw, at, say, r.list),
+      ...readHours(raw, at, say, r.list),
       cards: r.list(raw, 'cards', at),
     };
   });
@@ -253,7 +255,7 @@ export function parseFlow(x: unknown): Parsed {
       ...(needs ? { needs } : {}),
       uses: refs(raw, at, 'uses', ids.fields, 'a field'),
       days,
-      takes: r.hours(raw, 'takes', at) ?? 0,
+      ...readStepTime(r.hours(raw, 'takes', at) ?? 0, raw, at, say, r.list),
       join: raw.join === 'all',
       sets: values(raw, 'sets', at),
       cards: r.list(raw, 'cards', at),
@@ -367,10 +369,7 @@ export function parseFlow(x: unknown): Parsed {
   const lists = { orgs, people, fields, steps, moves, ends, reminders, messages, rules, cases };
   if (errors.length) return { kind: 'bad', errors };
   if (blank) return { kind: 'empty' };
-  return {
-    kind: 'ok',
-    flow: { v: 1, name, currency, ...lists, ...howLong },
-  };
+  return { kind: 'ok', flow: { v: 1, name, currency, ...lists, ...howLong } };
 }
 
 // the readers for one flow, each reporting what it can't read through `say`
