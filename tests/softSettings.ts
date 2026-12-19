@@ -28,10 +28,7 @@ const MAIN = ['#usLimits', '#redoTour', '#sendFeedback'];
 // [the tab, the info boxes on it], each a well in a raised look
 const WELLS: [string, string[]][] = [
   ['connections', ['#usageCard']],
-  [
-    'about',
-    ['#setUpdate', '.set-start:not(.set-feedback, .set-credit, .set-lic)', '.set-feedback', '.set-maker', '.set-lic'],
-  ],
+  ['about', ['#setUpdate', '.set-start:not(.set-feedback, .set-credit, .set-lic)', '.set-thanks', '.set-lic']],
 ];
 
 type Look = { fill: string; edge: string; edgeWidth: number; shadow: string; ink: string; radius: string };
@@ -112,6 +109,15 @@ for (const lk of LOOKS) {
           assert.strictEqual(b.fill, panel, `${sel} is the popup's colour`);
           assert.strictEqual(b.radius, wellR, `${sel} has a well's corners`);
         }
+      }
+    });
+
+    await c.check(`${lk.name}: the feedback and the maker share one box only in a raised look`, async () => {
+      await tab(page, 'about');
+      const inner = await Promise.all(['.set-feedback', '.set-maker'].map(s => look(page, `#settings ${s}`)));
+      for (const b of inner) {
+        if (lk.raised) assert.doesNotMatch(b.shadow, /inset/, 'a box inside the shared well is flat');
+        else assert.notStrictEqual(b.fill, panel, 'each stands apart as its own tinted card');
       }
     });
 
