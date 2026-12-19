@@ -106,7 +106,10 @@ export function estimateNext(sel: readonly string[], added: readonly Added[], pi
     drawn = chatSketches(session.board.cards, selected, session.board.wires),
     shots = pictures ? pictureCards(session.board.cards, selected) : [],
     count = drawn.length + Math.min(shots.length, MAX_PICTURES),
-    { use } = fitBoard(selected, window, { count, tokens: sketchTokens(drawn) + pictureCardTokens(shots) }),
+    { use } = fitBoard(selected, window, {
+      count,
+      tokens: sketchTokens(drawn, session.board.cards) + pictureCardTokens(shots),
+    }),
     files = added.filter(a => a.kind !== 'note'),
     tokens = added.reduce((n, a) => n + addedTokens(a), 0),
     fileParts: Part[] = files.length ? [{ kind: 'files', tokens, count: files.length }] : [],

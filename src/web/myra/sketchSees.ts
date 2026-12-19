@@ -1,7 +1,7 @@
 import { type AskFile, MAX_CHAT_SKETCHES } from '../../shared/askFiles.ts';
 import { pictureTokens } from '../../shared/contextFit.ts';
 import type { Card, Wire } from '../../shared/model.ts';
-import { aboutSelection, type Box, type Sketch, sketchesOf, union } from '../../shared/sketches.ts';
+import { aboutSelection, type Box, type Sketch, sketchesOf, union, wholeSketch } from '../../shared/sketches.ts';
 import { strokesPicture } from '../proto/pictures.ts';
 import { sketchPictureSize } from '../proto/sketchSvg.ts';
 
@@ -100,23 +100,34 @@ export function chatSketches(board: readonly Card[], selected: ReadonlySet<strin
   return newest ? [newest] : [];
 }
 
-/** What the pictures of `sketches` cost the model, each by the size `strokesPicture` draws it at. A sketch's box is the one
- *  its picture shows: the strokes' boxes joined, as `sketchSvg` joins them. */
-export const sketchTokens = (sketches: readonly Sketch[]) =>
-  sketches.reduce((n, s) => n + pictureTokens(...sketchPictureSize(s.box.w, s.box.h)), 0);
-
-/** The pictures of `sketches` as files to send with a message, each named after its sketch: its container's name, or its
- *  first stroke's id, the same ids the board lists. One that can't be drawn is left out. */
-export async function sketchPictures(sketches: readonly Sketch[], board: readonly Card[]): Promise<AskFile[]> {
-  const cards = new Map(board.map(c => [c.id, c])),
-    pictures: AskFile[] = [];
-  for (const s of sketches) {
-    const strokes = s.strokes.flatMap(id => {
+/** What each picture of `sketches` draws, in their order: the name it goes by (its container's name, or its first stroke's
+ *  id, the same ids the board lists), its strokes in the board's order, and their joined box. A sketch drawn in a container
+ *  is drawn with the strokes of every part under it too (`wholeSketch`), so a layout is seen whole, and that is settled
+ *  here and not in the choice of sketches, so the parts take no place from the sketches the person asked about. */
+export function seenOf(sketches: readonly Sketch[], board: readonly Card[]) {
+  const cards = new Map(board.map(c => [c.id, c]));
+  return sketches.map(s => {
+    const whole = wholeSketch(s, board),
+      strokes = whole.strokes.flatMap(id => {
         const c = cards.get(id);
         return c?.type === 'drawing' ? [c] : [];
-      }),
-      data = await strokesPicture(strokes).catch(() => null);
-    if (data) pictures.push({ name: `${s.in?.name || (s.strokes[0] ?? s.id)}.png`, data });
+      });
+    return { name: s.in?.name || (s.strokes[0] ?? s.id), strokes, box: whole.box };
+  });
+}
+
+/** What the pictures of `sketches` cost the model, each by the size `strokesPicture` draws it at. A picture's box is the one
+ *  its strokes join to, as `sketchSvg` joins them. */
+export const sketchTokens = (sketches: readonly Sketch[], board: readonly Card[]) =>
+  seenOf(sketches, board).reduce((n, s) => n + pictureTokens(...sketchPictureSize(s.box.w, s.box.h)), 0);
+
+/** The pictures of `sketches` as files to send with a message, each named after its sketch. One that can't be drawn is
+ *  left out. */
+export async function sketchPictures(sketches: readonly Sketch[], board: readonly Card[]): Promise<AskFile[]> {
+  const pictures: AskFile[] = [];
+  for (const { name, strokes } of seenOf(sketches, board)) {
+    const data = await strokesPicture(strokes).catch(() => null);
+    if (data) pictures.push({ name: `${name}.png`, data });
   }
   return pictures;
 }

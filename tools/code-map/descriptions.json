@@ -1293,6 +1293,7 @@
     "tests/howToHeight.ts": "Myra’s how-to note comes out as tall when her picture hasn’t loaded as when it has, so the first one a page places matches the rest.",
     "tests/popupContrast.ts": "The slash menu and the shared dialog read in every look: their names, titles, labels and fields against their own background, in light and dark, in Default and each theme.",
     "tests/skipPlans.ts": "Checks Myra’s Skip plans lasts until Fenmyr closes without turning on the setting, and that Bring plans back, on her line or in Settings, ends it.",
+    "tests/sketchWhole.ts": "Tests with no app which strokes each sketch picture is drawn from: a layout’s frame and every part’s, in board order, a part’s own with its parts, a loose sketch unchanged, and the estimate agrees.",
     "tests/sketchParts.ts": "Tests with no app that a layout’s parts find their parent and place by geometry whatever the cards’ order, a hidden container is skipped, and the strokes under one match sketchesOf.",
     "tests/sketchBuild.ts": "Checks a build is sent a picture and an entry per sketch, not per stroke: 3 pictures and 2 sketch entries for a scribble, a screen with strokes and a section’s, and the chip’s estimate agrees.",
     "tests/sketchAsk.ts": "Checks Myra says once, in one line, that a question or a build includes sketches with no names, with a Show me button that steps through them, cycling, and mentions each sketch only once.",
