@@ -83,6 +83,21 @@ const apart = async (page: Page, groups: string[], what: string) => {
   for (const g of gaps) assert.ok(g.gap >= TOGGLE_GAP, `${what}: ${g.names} are ${g.gap} px apart, not ${TOGGLE_GAP}`);
 };
 
+// the room between a group's round ends and its first and last circles
+const inset = async (page: Page, group: string, what: string) => {
+  const ends = await page.evaluate(sel => {
+    const g = [...document.querySelectorAll(sel)].find(e => e.checkVisibility());
+    const bs = [...(g?.querySelectorAll(':scope > button') ?? [])].filter(b => b.checkVisibility());
+    const r = g?.getBoundingClientRect(),
+      first = bs[0]?.getBoundingClientRect(),
+      last = bs.at(-1)?.getBoundingClientRect();
+    return r && first && last ? [first.left - r.left, r.right - last.right].map(v => Math.round(v * 10) / 10) : [];
+  }, group);
+  assert.strictEqual(ends.length, 2, `${what}: there is a group to measure`);
+  for (const e of ends)
+    assert.ok(e >= TOGGLE_GAP, `${what}: its end circles stand ${e} px in from its ends, not ${TOGGLE_GAP}`);
+};
+
 // the same, then again with the pointer on a button that is not chosen
 const holds = async (page: Page, groups: string, what: string) => {
   evenCircles(await groupsIn(page, groups), what);
@@ -106,6 +121,7 @@ try {
       await quiet(page);
       await holds(page, '#selbar .sb-sizes.sb-style', what);
       await apart(page, ['#selbar .sb-sizes.sb-style:not(.sb-arrange) > button'], what);
+      await inset(page, '#selbar .sb-sizes.sb-style:not(.sb-arrange)', what);
     });
 
   await c.check("a note's list formats, while typing in it, stand apart as B I U S do", async () => {

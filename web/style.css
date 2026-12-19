@@ -3946,7 +3946,7 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
      toolbar buttons too, and the doc's alignment choices wider, so a chosen one's fill was an oval beside a round one. The bars'
      buttons come down to about their width rather than grow, so a bar folds nothing it kept before */
   .selbar .sb-sizes.sb-style button { width: auto; min-width: 0; padding: 0; aspect-ratio: 1; }
-  body:not(.phone) .selbar .sb-sizes.sb-style button { height: 32px; }
+  body:not(.phone) .selbar .sb-sizes.sb-style button { height: 30px; }
   .dt-b:not(.dt-style, .dt-font, .dt-size .dt-b) { width: 30px; min-width: 0; height: 30px; padding: 0; }
   .dp-ic { height: 38px; }
 
@@ -4172,8 +4172,8 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   .dt-b.on:hover { background: var(--lit-hover-bg); }
   /* two pressed circles that touch read as one sunken shape, so the circles of a group of toggles stand 4 px apart: B I U S,
      the list formats beside them, and the doc toolbar's styles and lists (the toolbar's own gap is 1 px, the bubble's 2). The
-     group's end circles sit flush in its round ends instead of 3 px in, so a note's bar is only 6 px wider and folds nothing
-     more into ··· */
-  #selbar .sb-sizes.sb-style:not(.sb-arrange) { gap: 4px; padding: 0; }
+     end circles stand as far in from the group's round ends, and the circles are 30 px, as the doc toolbar's are, so a note's
+     bar is only 6 px wider and folds nothing more into ··· */
+  #selbar .sb-sizes.sb-style:not(.sb-arrange) { gap: 4px; padding: 0 4px; }
   :is(.dv-tools, .dv-bubble) :is(.dt-t + .dt-t, [data-c="bullet"] + [data-c="ordered"], [data-c="ordered"] + [data-c="task"]) { margin-left: 3px; }
 }
