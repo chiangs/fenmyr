@@ -4177,3 +4177,15 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   #selbar .sb-sizes.sb-style:not(.sb-arrange) { gap: 4px; padding: 0 4px; }
   :is(.dv-tools, .dv-bubble) :is(.dt-t + .dt-t, [data-c="bullet"] + [data-c="ordered"], [data-c="ordered"] + [data-c="task"]) { margin-left: 3px; }
 }
+
+/* ---------- Settings in the raised look (#1041) ----------
+   Settings is a popup of the panel's colour, so what it holds follows the raised patterns: a secondary button is a raised pill of
+   that colour beside the main actions in the accent's gradient, with the quiet hover under the pointer and pressed in while it is
+   pressed, and a destructive one keeps its red label and its red fill when pointed at. Clear, Lantern and Glass keep the outlined
+   buttons. tests/softSettings.ts holds it. */
+@container style(--surface-kind: raised) {
+  .set-btn:not(.hot, .solid, .sure), .conn button { border-color: transparent; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); color: var(--ink); }
+  .set-btn.danger:not(.solid, .sure) { color: var(--danger); }
+  :is(.set-btn:not(.hot, .solid, .sure, .danger), .conn button):not(:disabled):hover { background: var(--blush); color: var(--ink); }
+  :is(.set-btn:not(.hot, .solid, .sure), .conn button):not(:disabled):active { box-shadow: var(--inset-shadow); }
+}
