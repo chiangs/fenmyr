@@ -4,6 +4,7 @@
 import { nameOf } from './cardTypes.ts';
 import type { Card } from './model.ts';
 import { penW } from './pen.ts';
+import { sitsIn } from './processSeed.ts';
 
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -155,4 +156,86 @@ export function aboutSelection(sketches: readonly Sketch[], selected: ReadonlySe
   return tiered(sketches, selected, wires)
     .filter(e => e.tier < 2)
     .map(e => e.s);
+}
+
+/** A section or a screen that is part of a drawn layout: one a sketch is drawn in, one that holds such a container, or
+ *  one that sits inside either. `parent` is the smallest bigger visible container that holds its middle (as `sitsIn`
+ *  says) and `at` is its box from that parent's top left. Both are null for an outermost container. */
+export type Part = {
+  id: string;
+  kind: 'section' | 'screen';
+  name: string;
+  parent: NonNullable<Sketch['in']> | null;
+  at: Box | null;
+};
+
+type Held = NonNullable<Sketch['in']> & { card: Card };
+
+// the smallest bigger container holding each one's middle. A container as big as another never holds it, and between
+// two parents of the same size the lower id wins, so nothing here follows the order of the cards.
+function parentsOf(containers: readonly Held[]) {
+  const parents = new Map<string, Held>();
+  for (const c of containers) {
+    let best: Held | null = null;
+    for (const p of containers) {
+      if (!sitsIn(p.card, c.card) || area(p.card) <= area(c.card)) continue;
+      if (!best || area(p.card) < area(best.card) || (area(p.card) === area(best.card) && p.id < best.id)) best = p;
+    }
+    if (best) parents.set(c.id, best);
+  }
+  return parents;
+}
+
+function layoutOf(cards: readonly Card[]) {
+  const containers: Held[] = [];
+  for (const c of cards)
+    if ((c.type === 'section' || c.type === 'screen') && !c.hidden)
+      containers.push({ kind: c.type, id: c.id, name: nameOf(c) ?? '', card: c });
+  const parents = parentsOf(containers);
+  const above = (id: string) => {
+    const ids: string[] = [];
+    for (let p = parents.get(id); p; p = parents.get(p.id)) ids.push(p.id);
+    return ids;
+  };
+  // the strokes each container holds itself, as sketchesOf gives them, so the two never disagree on where one belongs
+  const own = new Map<string, string[]>();
+  for (const s of sketchesOf(cards)) if (s.in) own.set(s.in.id, s.strokes);
+  // a container with a stroke in it, or in something it holds, holds a sketch
+  const holders = new Set<string>(own.keys());
+  for (const id of own.keys()) for (const up of above(id)) holders.add(up);
+  const reading = (a: Held, b: Held) => a.card.y - b.card.y || a.card.x - b.card.x || (a.id < b.id ? -1 : 1);
+  const parts = new Map<string, Part>();
+  for (const c of containers.filter(c => holders.has(c.id) || above(c.id).some(id => holders.has(id))).sort(reading)) {
+    const up = parents.get(c.id);
+    parts.set(c.id, {
+      id: c.id,
+      kind: c.kind,
+      name: c.name,
+      parent: up ? { kind: up.kind, id: up.id, name: up.name } : null,
+      at: up ? { x: c.card.x - up.card.x, y: c.card.y - up.card.y, w: c.card.w, h: c.card.h } : null,
+    });
+  }
+  return { parts, own };
+}
+
+/** The parts of the board's drawn layouts by container id, in reading order (top to bottom, then left to right, then by
+ *  id) so the order does not follow the cards'. A container is left out when it is hidden, or when no stroke is drawn in
+ *  it, in anything it holds or in anything that holds it. `cards` is in board order. */
+export function partsOf(cards: readonly Card[]): Map<string, Part> {
+  return layoutOf(cards).parts;
+}
+
+/** The ids of the strokes that belong to a container or to any part inside it, depth first: its own in board order, then
+ *  those of each part in reading order. Empty for a container that is not a part. */
+export function strokesUnder(container: string, cards: readonly Card[]): string[] {
+  const { parts, own } = layoutOf(cards);
+  const within = new Map<string, string[]>();
+  for (const p of parts.values()) if (p.parent) within.set(p.parent.id, [...(within.get(p.parent.id) ?? []), p.id]);
+  const out: string[] = [];
+  const walk = (id: string) => {
+    out.push(...(own.get(id) ?? []));
+    for (const inner of within.get(id) ?? []) walk(inner);
+  };
+  if (parts.has(container)) walk(container);
+  return out;
 }
