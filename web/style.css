@@ -4188,4 +4188,15 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   .set-btn.danger:not(.solid, .sure) { color: var(--danger); }
   :is(.set-btn:not(.hot, .solid, .sure, .danger), .conn button):not(:disabled):hover { background: var(--blush); color: var(--ink); }
   :is(.set-btn:not(.hot, .solid, .sure), .conn button):not(:disabled):active { box-shadow: var(--inset-shadow); }
+  /* The theme lists are wells, each row flat in it, and the chosen theme rises out of it as a raised row with its name in the
+     accent's text colour, as the chosen board does in the board list: no ring round it. The row keeps its radio role, and the
+     drawn circle goes, since a row that rises out of a well among others already reads as one of several, as the segmented
+     control's options do */
+  #themePick .tp-grp > div { gap: 4px; padding: var(--well-pad); border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  #themePick .tp-row { border: 0; border-radius: var(--row-r); background: none; }
+  #themePick .tp-row:hover { background: var(--inset); }
+  #themePick .tp-row[aria-checked="true"] { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  #themePick .tp-row[aria-checked="true"]:hover { background: var(--lit-hover-bg); }
+  #themePick .tp-row[aria-checked="true"] .tp-name { color: var(--accent-text); font-weight: 700; }
+  #themePick .tp-radio { display: none; }
 }
