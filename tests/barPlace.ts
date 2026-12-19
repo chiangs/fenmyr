@@ -130,4 +130,31 @@ assert.deepStrictEqual(
   'sheet',
   'a free view one pixel short of two pickers and a gap gets the sheet, even where the picker would fit beside',
 );
+// a sheet takes only the width its longest row of pieces needs, centred under its screen and kept inside the free view
+const WIDE = box(258, 100, 859, 700);
+assert.deepStrictEqual(
+  dockBeside(WIDE, FRAME, PICKER, BOARD, 500),
+  { x: 308.5, y: 439.5, w: 500, h: 380.5, side: 'sheet' },
+  'a sheet whose pieces need 500 px: 500 wide, under the middle of its screen',
+);
+assert.deepStrictEqual(
+  dockBeside(box(600, 100, 1400, 700), FRAME, PICKER, BOARD, 500),
+  { x: 662, y: 439.5, w: 500, h: 380.5, side: 'sheet' },
+  'a screen running off the right of the view: the sheet stops at the free view’s right edge',
+);
+assert.deepStrictEqual(
+  dockBeside(box(-900, 100, 300, 700), FRAME, PICKER, BOARD, 500),
+  { x: 258, y: 439.5, w: 500, h: 380.5, side: 'sheet' },
+  'and one running off the left: at the free view’s left edge, not over the widgets',
+);
+assert.deepStrictEqual(
+  dockBeside(WIDE, FRAME, PICKER, BOARD, 2000),
+  { x: 258, y: 439.5, w: 904, h: 380.5, side: 'sheet' },
+  'pieces that need more than the free view: the sheet spans it',
+);
+assert.deepStrictEqual(
+  dockBeside(WIDE, FRAME, PICKER, BOARD, 200),
+  { x: 412.5, y: 439.5, w: 292, h: 380.5, side: 'sheet' },
+  'pieces that need less than the picker: the sheet keeps the picker’s width',
+);
 console.log('BAR PLACE OK');

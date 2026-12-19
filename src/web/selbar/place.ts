@@ -73,19 +73,24 @@ export function place({ box, prefer, whole }: Anchor, frame: Box, size: Size): P
  *  screens are built left to right and the next one goes on the right, else 12 px right, else against the free view's
  *  edge on the side with more room, covering part of the screen, top-aligned with the screen and kept inside. Otherwise
  *  it is a sheet across the free view's bottom, at most half its height, as on a phone: a piece is as wide as its screen,
- *  so beside a screen wider than the room left, a new piece would land under the picker. A sheet is never narrower than
- *  the picker while the board has room: it then reaches over the widgets beside the free view. */
+ *  so beside a screen wider than the room left, a new piece would land under the picker. A sheet is as wide as `fit`,
+ *  the width its widest row of pieces needs, up to the free view, and centred under its screen's middle, kept inside
+ *  the free view, so the pieces are under where they land. It is never narrower than the picker while the board has
+ *  room: it then reaches over the widgets beside the free view. */
 export function dockBeside(
   screen: Box,
   frame: Box,
   size: Size,
   board: { l: number; r: number },
+  fit = Number.POSITIVE_INFINITY,
 ): { x: number; y: number; w: number; h: number; side: 'right' | 'left' | 'edge' | 'sheet' } {
   const fw = frame.r - frame.l;
   if (fw < size.w * 2 + GAP || screen.r - screen.l > fw - size.w - GAP) {
-    const w = Math.min(Math.max(fw, size.w), board.r - board.l),
-      h = Math.min(size.h, (frame.b - frame.t) / 2);
-    return { x: slide(frame.l, board.l, board.r - w), y: frame.b - h, w, h, side: 'sheet' };
+    const w = Math.min(Math.max(Math.min(fw, fit), size.w), board.r - board.l),
+      h = Math.min(size.h, (frame.b - frame.t) / 2),
+      x =
+        w <= fw ? slide((screen.l + screen.r) / 2 - w / 2, frame.l, frame.r - w) : slide(frame.l, board.l, board.r - w);
+    return { x, y: frame.b - h, w, h, side: 'sheet' };
   }
   const y = slide(screen.t, frame.t, frame.b - size.h),
     inside = (x: number) => x >= frame.l && x + size.w <= frame.r,

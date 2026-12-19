@@ -20,7 +20,7 @@ import { closestTo, oneIn, textField } from '../ui/dom.ts';
 import { dragLoop } from '../ui/dragLoop.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 import { setSeg } from '../ui/seg.ts';
-import { fillGrid, filterGrid, rove, stepCell, type View, visibleCells } from './pieceGrid.ts';
+import { fillGrid, filterGrid, rove, rowWidth, stepCell, type View, visibleCells } from './pieceGrid.ts';
 import { addToScreen } from './placePiece.ts';
 import { screenOf } from './screenScope.ts';
 
@@ -182,6 +182,7 @@ function dock(s: Bounds) {
       frame,
       { w: p.offsetWidth, h: Math.min(MAX_H, frame.b - frame.t) },
       { l: GAP, r: st.width - GAP },
+      rowWidth(p, grid()),
     );
   Object.assign(p.style, {
     left: `${st.left + at.x}px`,

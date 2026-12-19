@@ -3616,7 +3616,9 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
 .piece-pick .pk-grid { flex: 1; min-height: 0; overflow: auto; padding: 0 2px 4px; }
 .piece-pick .pk-group[hidden], .piece-pick .pk-grid [hidden] { display: none; }
 .piece-pick .pk-h { margin: 0; padding: 10px 4px 6px; font: 600 10.5px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
-.piece-pick .pk-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; }
+/* the least a cell takes and the gap between cells, which a sheet reads to take only the width its longest row needs */
+.piece-pick { --pk-cell: 84px; --pk-gap: 4px; }
+.piece-pick .pk-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--pk-cell), 1fr)); gap: var(--pk-gap); }
 .piece-pick .pk-cells.pk-icons { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); padding-top: 4px; }
 .piece-pick .pk-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 4px 7px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--m-piece-pick-pk-cell-bg); color: var(--ink-soft); font: 600 10.5px/1.1 var(--font); cursor: pointer; }
 .piece-pick .pk-cell:hover, .piece-pick .pk-icon:hover { background: var(--blush); color: var(--ink); }
