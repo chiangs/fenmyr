@@ -123,6 +123,15 @@ export type ProtoOps = {
     args: { root: string; dir: string; yes: string[] };
     result: { kind: 'written' } | { kind: 'busy' };
   };
+  // the cases the person wrote for a process with the ends they expect, kept where no build writes them, each as the kit's
+  // engine/ownCases.ts reads one and any that doesn't read left out; none when they have written none
+  protoOwnCases: { args: { root: string; dir: string }; result: unknown[] };
+  // keeps `json`, a JSON list of those cases, as the whole list, refused when any of them doesn't read; busy, with nothing
+  // written, while a build runs in the repo, since it would put the file back
+  protoWriteOwnCases: {
+    args: { root: string; dir: string; json: string };
+    result: { kind: 'written' } | { kind: 'busy' };
+  };
   protoKitState: { args: { root: string; dir: string }; result: KitState };
   // A process prototype brought up to the app's kit: every kit file but its flow and controls written, and the files under
   // src/engine/ and src/views/ the kit no longer has removed. Its board.json and the starter's files stay as they are,

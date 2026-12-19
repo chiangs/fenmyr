@@ -2,11 +2,14 @@ import { useId, useMemo, useState } from 'react';
 import { useSaid } from '../checked.ts';
 import type { Flow, Hours } from '../engine/flow.ts';
 import { leftOutLine } from '../engine/leftOut.ts';
+import { checkOwn, doubtOf } from '../engine/ownCases.ts';
 import type { Try } from '../engine/tries.ts';
+import { useOwnCases } from '../ownCasesStore.ts';
 import { VolumeStart } from './AssumeBoxes.tsx';
 import { GuessLine } from './Guesses.tsx';
 import { inFenmyr } from './gapFacts.ts';
 import { caption, input, muted } from './look.ts';
+import { doubtLine } from './ownWords.ts';
 import { ReadBack, Unchecked } from './ReadBack.tsx';
 import { gateOf, readBackOf } from './readBack.ts';
 import { SimBusy } from './SimBusy.tsx';
@@ -36,29 +39,49 @@ import { useWaitsSent } from './waitFacts.ts';
 // that says how much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared
 // with, it is those side by side instead (SimChanges), with the same line under them. Each result of the process as it is
 // tells Fenmyr its waits, which the board shows on its cards (waitFacts.ts). Before any of it runs, how the board was read is
-// put to the person (ReadBack), from the flow as built: what the controls set and what is tried are the person's own.
-type Props = { flow: Flow; edits: Edits; trying: Trying | undefined; onTry: (t: Try) => void };
+// put to the person (ReadBack), from the flow as built: what the controls set and what is tried are the person's own. While
+// any of the person's own cases doesn't go as they expect on that flow, a line above the figures says so, with the way to
+// them in Cases (`toCases`).
+type Props = { flow: Flow; edits: Edits; trying: Trying | undefined; onTry: (t: Try) => void; toCases: () => void };
 
-export function Simulate({ flow, edits, trying, onTry }: Props) {
+export function Simulate({ flow, edits, trying, onTry, toCases }: Props) {
   const readings = useMemo(() => readBackOf(edits.written), [edits.written]);
   const said = useSaid();
+  const own = useOwnCases();
+  const doubt = useMemo(() => doubtOf(checkOwn(edits.base, own)), [edits.base, own]);
   const changes = trying && !emptyOf(trying.built.flow);
   // nothing is asked of a flow that has no runs to make, which says what it lacks instead
   const runs = changes || !emptyOf(flow);
   const gate = gateOf(readings, said, inFenmyr());
   if (runs && gate.kind === 'ask') return <ReadBack flow={edits.written} readings={readings} said={said} />;
   const view = changes ? <SimChanges trying={trying} /> : <Single flow={flow} edits={edits} onTry={onTry} />;
-  return runs && gate.kind === 'run' && gate.unchecked > 0 ? (
+  const doubted = doubtLine(doubt.off, doubt.of);
+  return (
     <>
-      <Unchecked unchecked={gate.unchecked} of={gate.of} />
+      {runs && gate.kind === 'run' && gate.unchecked > 0 && <Unchecked unchecked={gate.unchecked} of={gate.of} />}
+      {runs && doubted && <Doubt line={doubted} toCases={toCases} />}
       {view}
     </>
-  ) : (
-    view
   );
 }
 
-function Single({ flow, edits, onTry }: Omit<Props, 'trying'>) {
+// above the figures while one of the person's own cases doesn't go as they expect
+function Doubt({ line, toCases }: { line: string; toCases: () => void }) {
+  return (
+    <p className="m-0 rounded-lg border border-red-200 bg-red-50 p-2.5 text-[13px] text-red-900">
+      {line}{' '}
+      <button
+        type="button"
+        onClick={toCases}
+        className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-red-900 underline"
+      >
+        See your cases
+      </button>
+    </p>
+  );
+}
+
+function Single({ flow, edits, onTry }: Omit<Props, 'trying' | 'toCases'>) {
   const { done, working } = useSimulation(flow);
   useWaitsSent(done, working);
   const empty = emptyOf(flow);
