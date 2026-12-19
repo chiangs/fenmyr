@@ -6,12 +6,12 @@ import { IGNORE_TAG } from '../../shared/ignoreTag.ts';
 import { setLabel } from '../../shared/wireLabel.ts';
 import { kit, type Make, type Mint, type Note } from './wireStarters.ts';
 
-// Each lane is as wide as its 6 columns, and one is stacked under the next. A section keeps its name in its
+// Each lane is as wide as its 7 columns, and one is stacked under the next. A section keeps its name in its
 // top 58 px, so the steps hang below that and every lane's steps are centred on one line.
 const STEP_W = 190,
   PITCH = 235,
   INSET = 36,
-  COLUMNS = 6,
+  COLUMNS = 7,
   LANE_W = INSET * 2 + (COLUMNS - 1) * PITCH + STEP_W,
   LANE_H = 250,
   GAP = 30,
@@ -26,8 +26,10 @@ const LANES = [
   { name: 'Finance', color: 'mint' },
 ] as const;
 
-// a column's left edge
 const colX = (col: number) => INSET + col * PITCH;
+
+// enough for the wire that skips the payment note to clear it, which stands taller than the two steps it joins
+const SKIP_BEND = 80;
 
 // the side notes sit under the lanes, in no lane
 const TIPS_Y = laneTop(LANES.length) - GAP + 60;
@@ -71,7 +73,7 @@ export function swimLanes(card: Make, mint: Mint) {
     step(2, 5, 165, 'Send a payment note', 'Emails the employee what was paid and when, takes 10 minutes.', {
       color: 'lilac',
     }),
-    step(0, 5, 140, 'End', 'The employee has the money and the claim is closed.', { color: 'mint' }),
+    step(2, 6, 140, 'End', 'The employee is paid and the claim is closed.', { color: 'mint' }),
     tip(
       0,
       -0.5,
@@ -88,7 +90,7 @@ export function swimLanes(card: Make, mint: Mint) {
       2,
       -0.5,
       'Words where the way splits',
-      'Approve the claim has two ways on, so each wire says which. One way on needs no words. Select a wire and press Label, or double-click it, to type your own.',
+      'Approve the claim has two ways on, so each wire says which. A step that can be skipped is shown by a dashed wire instead. Select a wire and press Label, or double-click it, to type your own.',
     ),
     tip(
       3,
@@ -103,7 +105,8 @@ export function swimLanes(card: Make, mint: Mint) {
       'Select the three lanes and press Prototype this. It makes a process you can run, case by case, from the steps and wires here.',
     ),
   ];
-  // every wire is straight, as the Flow chart's are, so a handoff is a line from one lane to the next
+  // the way on is straight, so a handoff is a line from one lane to the next, and skipping the payment note is the one
+  // curve, over the note from the top of Pay the claim to the top of End, so its arrowhead is clear of the note's own
   const on = (l: { bend?: number }) => {
     l.bend = 0;
   };
@@ -123,7 +126,11 @@ export function swimLanes(card: Make, mint: Mint) {
       on(l);
       l.dash = true;
     }),
-    wire('Pay the claim', 'End', 'flow', on),
+    wire('Pay the claim', 'End', 'flow', l => {
+      l.pa = { u: 0.5, v: 0 };
+      l.pb = { u: 0.5, v: 0 };
+      l.bend = -SKIP_BEND;
+    }),
     wire('Send a payment note', 'End', 'flow', on),
   ];
   return { cards, wires, tray: [] };

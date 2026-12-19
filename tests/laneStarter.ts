@@ -6,8 +6,8 @@
 // as a handoff, the way splits once and its two wires alone carry words, and one wire is dashed to a step that can be
 // skipped. Each side note teaches one idea, and the controls they name are on the wire bar or the selection bar. In Node:
 // the board is built by the page's own `TEMPLATES`, on a page from tests/support/nodePage.ts, and the picker's rows come
-// from `templateEntries`. tests/starterNotes.ts shows every note whole in the app, and tests/wireStarters.ts holds the
-// picker's other two rows.
+// from `templateEntries`. tests/laneStarterWires.ts holds where its wires run, tests/starterNotes.ts shows every note whole
+// in the app, and tests/wireStarters.ts holds the picker's other two rows.
 import './support/nodePage.ts';
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -17,8 +17,6 @@ import type { Card, CardOf } from '../src/shared/model.ts';
 import { looksLikeProcess, sitsIn } from '../src/shared/processSeed.ts';
 import { arrowOf } from '../src/shared/wireArrow.ts';
 import { kindOf } from '../src/shared/wireKind.ts';
-import { wireGeom } from '../src/web/canvas/wires.ts';
-import { wordsAt } from '../src/web/canvas/wireWords.ts';
 import { session } from '../src/web/core/state.ts';
 import { iconOf, templateEntries } from '../src/web/features/templateList.ts';
 import { TEMPLATES } from '../src/web/model/boards.ts';
@@ -122,22 +120,27 @@ await c.check('every step sits in exactly one lane, and each lane holds at least
       ['Check the receipts', 'Finance'],
       ['Pay the claim', 'Finance'],
       ['Send a payment note', 'Finance'],
-      ['End', 'Employee'],
+      ['End', 'Finance'],
     ],
-    'each step is in the lane of whoever does it',
+    'each step is in the lane of whoever does it, and End is in the lane of the last step, Finance',
   );
-  // the steps are in columns by their order, so no wire runs back to the left, and the one that goes straight up is
-  // the payment note's, which shares End's column
+  const employee = lanes.find(s => s.name === 'Employee');
+  assert.deepStrictEqual(
+    steps.filter(k => employee && sitsIn(employee, k)).map(title),
+    ['Start', 'Submit the claim'],
+    'the Employee lane has the claim’s start and the employee’s own step, Submit the claim',
+  );
+  // the steps are in columns by their order, so every wire moves on to the right of the step it leaves, and a step sits
+  // in a column of its own in its lane
   for (const l of wires) {
     const a = cards.find(k => k.id === l.a),
       b = cards.find(k => k.id === l.b);
-    assert.ok(a && b && b.x >= a.x, `${a ? title(a) : ''} to ${b ? title(b) : ''} does not run back`);
+    assert.ok(a && b && b.x > a.x, `${a ? title(a) : ''} to ${b ? title(b) : ''} moves on to the right`);
   }
-  assert.deepStrictEqual(
-    wires.filter(l => cards.find(k => k.id === l.a)?.x === cards.find(k => k.id === l.b)?.x).map(l => l.id),
-    [wireBetween('Send a payment note', 'End').id],
-    'only the payment note’s wire to End does not move on to the right',
-  );
+  for (const s of lanes) {
+    const xs = steps.filter(k => sitsIn(s, k)).map(k => k.x);
+    assert.strictEqual(new Set(xs).size, xs.length, `${s.name} has one step to a column`);
+  }
 });
 
 await c.check('the side notes are tagged #ignore and sit in no lane, and no step is tagged', () => {
@@ -283,45 +286,6 @@ await c.check(
     for (const k of tips) assert.ok(!all.includes(body(k)), `${title(k)} is not sent`);
   },
 );
-
-await c.check('no card overlaps another, and no wire runs under a card it does not join', () => {
-  const held = cards.filter(k => !isSection(k));
-  held.forEach((a, i) => {
-    for (const b of held.slice(i + 1))
-      assert.ok(
-        a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h,
-        `${title(a) || a.type} and ${title(b) || b.type} overlap`,
-      );
-  });
-  for (const k of held.filter(k => k.type === 'bigTitle' || isIgnored(k)))
-    for (const s of lanes)
-      assert.ok(k.y + k.h <= s.y || k.y >= s.y + s.h, `${title(k) || k.type} sits clear of ${s.name}`);
-  session.board = { id: 'lanes', name: 'Swim lanes', cards, wires, tray: [] };
-  const inside = (k: Card, p: { x: number; y: number }, pad = 0) =>
-    p.x > k.x - pad && p.x < k.x + k.w + pad && p.y > k.y - pad && p.y < k.y + k.h + pad;
-  for (const l of wires) {
-    const a = cards.find(k => k.id === l.a),
-      b = cards.find(k => k.id === l.b);
-    assert.ok(a && b);
-    const { p0, c1, p2 } = wireGeom(l, a, b),
-      along = Array.from({ length: 81 }, (_, i) => i / 80).map(t => ({
-        x: (1 - t) ** 2 * p0.x + 2 * (1 - t) * t * c1.x + t ** 2 * p2.x,
-        y: (1 - t) ** 2 * p0.y + 2 * (1 - t) * t * c1.y + t ** 2 * p2.y,
-      }));
-    for (const k of held.filter(x => x.id !== l.a && x.id !== l.b))
-      assert.ok(!along.some(p => inside(k, p)), `${title(a)} to ${title(b)} runs under ${title(k) || k.type}`);
-    const at = l.label ? wordsAt(l) : null;
-    if (at) {
-      // the words are a pill about 100 px wide and 24 tall round their middle
-      const words = { x: at.x - 50, y: at.y - 12, w: 100, h: 24 };
-      for (const k of held)
-        assert.ok(
-          words.x >= k.x + k.w || k.x >= words.x + words.w || words.y >= k.y + k.h || k.y >= words.y + words.h,
-          `the words ${l.label} sit on ${title(k) || k.type}`,
-        );
-    }
-  }
-});
 
 // The controls the bars have, as their sources spell them: the wire bar's buttons, and the selection bar's text buttons,
 // which is where Prototype this is.
