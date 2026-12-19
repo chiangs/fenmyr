@@ -156,6 +156,15 @@ try {
 
   await c.check('on a phone each column is full width, its strip with it, and nothing sticks out', async () => {
     await w.widthTo(PHONE);
+    // a strip is drawn again at its new width a frame after the page narrows, so its marks are read once they have moved
+    await w.until(
+      () =>
+        sameScale('375 px').then(
+          () => true,
+          () => false,
+        ),
+      'the strips are drawn at 375 px',
+    );
     await sameScale('375 px');
     assert.deepStrictEqual(await w.outside(), []);
     assert.strictEqual(await w.sideways(), false);
