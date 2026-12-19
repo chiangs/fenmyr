@@ -1,6 +1,7 @@
 import { type Assumption, assumptions, keyOf } from '../engine/assumptions.ts';
 import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
+import { spanOfDay } from '../engine/hours.ts';
 import {
   busyRate,
   busyWeeks,
@@ -87,6 +88,8 @@ function guessWhy(a: Assumption): string {
       return 'No card says how many people they are';
     case 'nolimit':
       return 'No card says what they can take on, so nothing waits for them';
+    case 'hours':
+      return 'No card says when they work, so an office day';
     default: {
       const unhandled: never = a;
       return unhandled;
@@ -133,6 +136,8 @@ function wasWords(a: Assumption | undefined): string {
       return `every ${a.value.everyWeeks} weeks, up to ${a.value.upTo}`;
     case 'people':
       return peopleText(a.value.count);
+    case 'hours':
+      return spanOfDay(a.value);
     default: {
       const unhandled: never = a;
       return unhandled;
@@ -211,6 +216,10 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
     case 'nolimit': {
       const name = personName(flow, a.id);
       return a.guess ? row(name, 'No limit', { kind: 'nolimit', person: a.id, name }) : undefined;
+    }
+    case 'hours': {
+      const who = andList(a.people.map(p => personName(flow, p)));
+      return a.id === '' ? row(who, `work ${spanOfDay(a.value)}`) : row(who, `works ${spanOfDay(a.value)}`);
     }
     default: {
       const unhandled: never = a;
@@ -294,6 +303,8 @@ function guessOf(flow: Flow, a: Assumption): string {
       return `how many people ${personName(flow, a.id)} are (${a.value.count})`;
     case 'nolimit':
       return `what ${personName(flow, a.id)} can take on (no limit)`;
+    case 'hours':
+      return `when people work (${spanOfDay(a.value)})`;
     default: {
       const unhandled: never = a;
       return unhandled;

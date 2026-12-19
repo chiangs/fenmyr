@@ -2,13 +2,14 @@ import { hoursText } from '../engine/cond.ts';
 import type { Flow, Hours } from '../engine/flow.ts';
 import type { Span } from '../engine/time.ts';
 import { stepName } from '../engine/words.ts';
-import { covered, hasWork, type Work, workIn } from '../engine/work.ts';
+import { covered, hasWork, type Work, workIn, workSpans } from '../engine/work.ts';
 import { andList } from './roleWords.ts';
 import { percentText } from './simTime.ts';
 
 // What the Time view says of work and waiting in one case: how each visit's time splits, and how much of the case's time
-// someone is working on it. A flow that says nothing of work (engine/work.ts) has none of it, so its view reads as it did.
-// Pure, so Node can read it.
+// someone is working on it. A step's own work is done in its person's working hours, so a visit can pause outside them
+// (engine/clock.ts). A flow that says nothing of work (engine/work.ts) has none of it, so its view reads as it did. Pure, so
+// Node can read it.
 
 /** The work of one visit to a step in a case run alone, which takes from its start to its end; none when the step doesn't say. */
 export function spanWork(flow: Flow, s: Span): Work | undefined {
@@ -16,15 +17,31 @@ export function spanWork(flow: Flow, s: Span): Work | undefined {
   return step && workIn(flow, step, s.end - s.start);
 }
 
+/** When the work of one visit is done, as pieces from an hour to a later one, and the hours before the last piece ends that
+ *  are no work: the time it is paused outside its person's working hours. */
+export function spanPieces(flow: Flow, s: Span): { pieces: [Hours, Hours][]; paused: Hours } {
+  const step = flow.steps.find(x => x.id === s.step);
+  const work = step && spanWork(flow, s);
+  const pieces = step ? workSpans(flow, step, s.start, work) : [];
+  const last = pieces.at(-1)?.[1] ?? s.start;
+  return { pieces, paused: Math.max(0, Math.round((last - s.start - (work?.hours ?? 0)) * 1e6) / 1e6) };
+}
+
 const guessed = (w: Work): string => (w.guess ? ', a guess' : '');
 
-/** How a visit's time splits, said after how long it takes: "1 h of work, then 3 h waiting", "all of it work, a guess", "all
- *  of it waiting", and nothing for a step that doesn't say or takes no time. */
-export function splitWords(work: Work | undefined, took: Hours): string {
+/** How a visit's time splits, said after how long it takes: "1 h of work, then 3 h waiting", "8 h of work, paused 16 h
+ *  outside working hours", "all of it work, a guess", "all of it waiting", and nothing for a step that doesn't say or takes
+ *  no time. `paused` is the time the work stops outside its person's hours. */
+export function splitWords(work: Work | undefined, took: Hours, paused = 0): string {
   if (!work || took <= 0) return '';
   if (work.hours >= took) return `all of it work${guessed(work)}`;
   if (work.hours <= 0) return `all of it waiting${guessed(work)}`;
-  return `${hoursText(work.hours)} of work${guessed(work)}, then ${hoursText(took - work.hours)} waiting`;
+  const rest = took - work.hours - paused;
+  return [
+    `${hoursText(work.hours)} of work${guessed(work)}`,
+    ...(paused > 0 ? [`paused ${hoursText(paused)} outside working hours`] : []),
+    ...(rest > 1e-6 ? [`then ${hoursText(rest)} waiting`] : []),
+  ].join(', ');
 }
 
 /** The work of a visit as a cell of the table: "1 h", "All, a guess", "None", and "Not said" for a step that doesn't say. */
@@ -40,9 +57,7 @@ export function workCell(work: Work | undefined, took: Hours): string {
 export function workingLine(flow: Flow, spans: readonly Span[], hours: Hours): string | undefined {
   if (!hasWork(flow) || hours <= 0) return undefined;
   const works = spans.map(s => ({ s, work: spanWork(flow, s) }));
-  const worked = covered(
-    works.flatMap(({ s, work }) => (work && work.hours > 0 ? [[s.start, s.start + work.hours]] : [])),
-  );
+  const worked = covered(works.flatMap(({ s }) => spanPieces(flow, s).pieces));
   const guess = works.some(({ work }) => work?.guess && work.hours > 0);
   const untold = [
     ...new Set(works.flatMap(({ s, work }) => (work === undefined && s.end > s.start ? [stepName(flow, s.step)] : []))),

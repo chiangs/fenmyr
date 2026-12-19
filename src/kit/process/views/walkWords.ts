@@ -1,3 +1,4 @@
+import { clockOf, openAt, workEnd } from '../engine/clock.ts';
 import { hoursText } from '../engine/cond.ts';
 import type { Flow, Hours, Org, Person, Step } from '../engine/flow.ts';
 import { canCarryOn, isOptionalChoice } from '../engine/optionalMoves.ts';
@@ -106,8 +107,19 @@ function heldText(s: State, step: Step): string {
   return by.length > 0 ? `${step.name}, held until ${andList(by)} can no longer reach it` : `${step.name}, held`;
 }
 
-// What a person is doing now, a line for each step of theirs that is active: one they have, one that starts when its days
-// allow, and one held until the steps that can still reach it are done, which names them.
+// ", paused until Tue 09:00": a step whose work is done in its person's hours (engine/clock.ts), now outside them with some
+// of its work still to do
+function pausedText(s: State, step: Step, starts: Hours): string {
+  if (step.work === undefined) return '';
+  const clock = clockOf(s.flow, step.by);
+  const open = openAt(clock, s.at);
+  const work = Math.min(step.work, s.kase.takes[step.id] ?? step.takes);
+  return open > s.at && workEnd(clock, starts, work) > s.at ? `, paused until ${clockText(open)}` : '';
+}
+
+// What a person is doing now, a line for each step of theirs that is active: one they have, paused outside their hours
+// while its work waits for them, one that starts when its days allow, and one held until the steps that can still reach
+// it are done, which names them.
 export function doingOf(s: State, person: string): Doing[] {
   return s.active.flatMap(a => {
     const step = stepOf(s.flow, a.step);
@@ -115,7 +127,8 @@ export function doingOf(s: State, person: string): Doing[] {
     if (a.held) return [{ text: heldText(s, step), checks: checksFor(s, a.step) }];
     if (!a.started) return [{ text: `${step.name}, starts ${clockText(a.starts)}`, checks: [] }];
     const so = s.at - a.reached;
-    return [{ text: `${step.name}, ${so > 0 ? `${hoursText(so)} so far` : 'just started'}`, checks: [] }];
+    const paused = pausedText(s, step, a.starts);
+    return [{ text: `${step.name}, ${so > 0 ? `${hoursText(so)} so far` : 'just started'}${paused}`, checks: [] }];
   });
 }
 

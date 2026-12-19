@@ -20,8 +20,9 @@ await c.check(
   'every number is a row with its value in words, the guesses marked with why, and the top counts them',
   () => {
     const { top, rows, nolimit } = assumedOf(pilots());
-    // each step that takes time varies a little around it, as no card says how much: six guesses of the nine
-    assert.equal(top, '9 of these 23 are guesses. The results are only as good as they are.');
+    // each step that takes time varies a little around it, as no card says how much: six guesses of the ten; and no card says
+    // when the people with a limit work, which is one more
+    assert.equal(top, '10 of these 24 are guesses. The results are only as good as they are.');
     const varies = (from: string): [string, boolean, string] => [
       `8 in 10 visits take ${from}`,
       true,
@@ -53,6 +54,12 @@ await c.check(
         ['Decide at the board', 'takes 2 hours', false, 'From “Decide at the board”'],
         ['Decide at the board', ...varies('1.1 to 3.7 hours')],
         ['Governance board', 'meets every 4 weeks and takes up to 10', false, 'From a card on the board'],
+        [
+          'Triage team, Assessment team, Security, Legal and Governance board',
+          'work 09:00 to 17:00',
+          true,
+          'No card says when they work, so an office day',
+        ],
       ],
     );
     assert.equal(nolimit, 'No limit: Idea owner');
@@ -77,7 +84,7 @@ await c.check('a number the person gave in a request, or set with a control, is 
   Object.assign(part(raw, 'volume'), { cards: [], source: 'request' });
   const asked = assumedOf(readFlow(raw));
   assert.deepEqual([asked.rows[0]?.guess, asked.rows[0]?.where], [false, 'You gave this in a request']);
-  assert.equal(asked.top, '9 of these 23 are guesses. The results are only as good as they are.');
+  assert.equal(asked.top, '10 of these 24 are guesses. The results are only as good as they are.');
   const set = withTweaks(pilots(), {
     'flow.volume.perWeek': 3,
     'flow.moves.triage-decline.share': 0.1,
@@ -95,7 +102,7 @@ await c.check('a number the person gave in a request, or set with a control, is 
   assert.deepEqual([detail?.value, detail?.guess, detail?.where], ['takes 24 hours', false, 'You set this']);
   assert.equal(
     got.top,
-    '7 of these 23 are guesses. The results are only as good as they are.',
+    '8 of these 24 are guesses. The results are only as good as they are.',
     'how far each step varies',
   );
   const timed = pilotsRaw();
@@ -115,10 +122,13 @@ await c.check(
     const steps = raw.steps;
     assert.ok(Array.isArray(steps));
     for (const s of steps) if (s.takes > 0) s.takesRange = { from: s.takes / 2, to: s.takes * 2, cards: ['said'] };
-    assert.equal(assumedOf(readFlow(raw)).top, 'None of these 23 is a guess.');
+    for (const id of ['triage', 'assessors', 'security', 'legal', 'board'])
+      personOf(raw, id).hours = { from: 9, to: 17, cards: ['said'] };
+    assert.equal(assumedOf(readFlow(raw)).top, 'None of these 28 is a guess.');
+    // with no limit, and no step of theirs that says it is work, the hours Legal works change nothing, and go
     delete personOf(raw, 'legal').handles;
     const got = assumedOf(readFlow(raw));
-    assert.equal(got.top, '1 of these 23 is a guess. The results are only as good as it is.');
+    assert.equal(got.top, '1 of these 27 is a guess. The results are only as good as it is.');
     const legal = got.rows.find(r => r.key === 'limit:legal');
     assert.deepEqual(
       [legal?.label, legal?.value, legal?.guess, legal?.where, legal?.edit],
@@ -140,7 +150,7 @@ await c.check(
     const system = assumedOf(readFlow(raw));
     assert.deepEqual(
       [system.top, system.nolimit],
-      ['None of these 22 is a guess.', 'No limit: Idea owner, Legal'],
+      ['None of these 26 is a guess.', 'No limit: Idea owner, Legal'],
       'a system',
     );
   },

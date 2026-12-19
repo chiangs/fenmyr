@@ -18,12 +18,19 @@ const must = <T>(x: T | undefined | null): T => {
 };
 
 // a request that one person checks in 2 hours and accepts or refuses, how many come in and what she can take on said by a
-// card, loose enough that nobody waits
+// card, loose enough that nobody waits; she works round the clock, as a card says, so that no request waits for the morning
 const requests = (check: Record<string, unknown>): Flow =>
   readFlow({
     v: 1,
     name: 'Requests',
-    people: [{ id: 'ana', name: 'Ana', handles: { cases: 10, per: 'day', cards: ['h'] } }],
+    people: [
+      {
+        id: 'ana',
+        name: 'Ana',
+        handles: { cases: 10, per: 'day', cards: ['h'] },
+        hours: { from: 0, to: 24, cards: ['h'] },
+      },
+    ],
     steps: [{ id: 'check', name: 'Check', by: 'ana', takes: 2, ...check }],
     ends: [
       { id: 'yes', name: 'Yes' },

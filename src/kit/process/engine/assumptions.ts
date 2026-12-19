@@ -1,3 +1,4 @@
+import { OFFICE_HOURS } from './clock.ts';
 import type {
   Busy,
   Cond,
@@ -31,7 +32,11 @@ import { isSaid } from './volume.ts';
  *  said it, `source` is who said it when no card did (the person in a request, or with a control they moved), and `guess` is that
  *  nobody did: a number with no cards and no source, or an even share of what is left. No limit is a guess for someone who
  *  does a step on the main path that takes time (mainPath.ts), and `steps` are those steps; nobody else's is, since a person
- *  only off it, a system and a step that takes no time leave nothing waiting that a typical case would meet. */
+ *  only off it, a system and a step that takes no time leave nothing waiting that a typical case would meet. The hours a
+ *  person works are listed for those whose hours change the result: someone with a limit, who lets cases go only in them, or
+ *  with a step that says it is some work, done in them (clock.ts). Their own `hours` are listed with them, `people` being
+ *  them alone, and an office day for all those nobody said hours of, a system aside, is one guess, listed last, whose
+ *  `people` are those it is for, with an empty `id`: one question asked once, of the hours a place keeps. */
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
   | { kind: 'busy'; value: Busy }
@@ -45,9 +50,18 @@ export type Assumption = { cards: string[]; source?: Source; guess: boolean } & 
   | { kind: 'meets'; id: string; value: Meets }
   | { kind: 'people'; id: string; value: People }
   | { kind: 'nolimit'; id: string; value: null; steps: string[] }
+  | { kind: 'hours'; id: string; value: { from: Hours; to: Hours }; people: string[] }
 );
 
 const sourceOf = (n: { source?: Source }): { source?: Source } => (n.source === undefined ? {} : { source: n.source });
+
+/** Whether the hours `p` works change what a simulation of `flow` gives: they have a limit, and let cases go only in them, or
+ *  a step of theirs says it is some work, which is done in them (clock.ts). */
+const hoursMatter = (flow: Flow, p: Person): boolean =>
+  p.handles !== undefined ||
+  p.meets !== undefined ||
+  p.people !== undefined ||
+  flow.steps.some(s => s.by === p.id && (s.work ?? 0) > 0);
 
 // The work of a step: its own, said or a guess, or for a person with people when it has none, all of its time, which is a
 // guess (flow.ts). None for a step with no work whose person has no people, or that takes no time, since nobody is kept busy.
@@ -213,7 +227,23 @@ export function assumptions(flow: Flow): Assumption[] {
         : flow.steps.flatMap(s => (s.by === person.id && s.takes > 0 && main.has(s.id) ? [s.id] : []));
       out.push({ kind: 'nolimit', id: person.id, value: null, steps, cards: [], guess: steps.length > 0 });
     }
+    const { hours } = person;
+    if (hours && hoursMatter(flow, person))
+      out.push({
+        kind: 'hours',
+        id: person.id,
+        value: { from: hours.from, to: hours.to },
+        people: [person.id],
+        cards: hours.cards,
+        ...sourceOf(hours),
+        guess: !isSaid(hours),
+      });
   }
+  const office = flow.people.flatMap(p =>
+    people.has(p.id) && !p.hours && !p.system && hoursMatter(flow, p) ? [p.id] : [],
+  );
+  if (office.length > 0)
+    out.push({ kind: 'hours', id: '', value: { ...OFFICE_HOURS }, people: office, cards: [], guess: true });
   return out;
 }
 
@@ -241,6 +271,8 @@ export const keyOf = (a: Assumption): string => {
     case 'people':
     case 'nolimit':
       return `limit:${a.id}`;
+    case 'hours':
+      return `hours:${a.id}`;
     default: {
       const unhandled: never = a;
       return unhandled;

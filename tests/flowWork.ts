@@ -157,21 +157,26 @@ await c.check('Assumptions has a row for each, counted among the guesses, and th
       ['Ana', 'has 2 people', 'No card says how many people they are', true],
     ],
   );
-  assert.strictEqual(top, '2 of these 7 are guesses. The results are only as good as they are.');
+  assert.strictEqual(top, '3 of these 8 are guesses. The results are only as good as they are.');
   assert.strictEqual(
     guessLine(flow),
-    'This rests on 2 guesses of 7 numbers, such as how much of Check is work (8 hours). A different number could change it.',
+    'This rests on 3 guesses of 8 numbers, such as how much of Check is work (8 hours). A different number could change it.',
   );
   const wait = requests(one, { work: 0, workSaid: { cards: ['w'] } });
   assert.deepStrictEqual(
     assumedOf(wait).rows.flatMap(r => (r.key === 'work:check' ? [[r.value, r.guess]] : [])),
     [['no work', false]],
   );
-  assert.deepStrictEqual(numberLines(flow).slice(-2), [
+  assert.deepStrictEqual(numberLines(flow).slice(-3), [
     'Ana has 2 people (a guess).',
     'Check is 8 h of work (a guess).',
+    'Ana works 09:00 to 17:00 (a guess).',
   ]);
-  assert.deepStrictEqual(numberLines(wait).slice(-2), ['Ana has 1 person.', 'Check is no work.']);
+  assert.deepStrictEqual(numberLines(wait).slice(-3), [
+    'Ana has 1 person.',
+    'Check is no work.',
+    'Ana works 09:00 to 17:00 (a guess).',
+  ]);
 });
 
 await c.check('the guesses are tried: work at half and no more than the time, people at half and double', () => {
@@ -180,6 +185,7 @@ await c.check('the guesses are tried: work at half and no more than the time, pe
   assert.deepStrictEqual(tried, [
     ['work:check', 1.5, 6],
     ['limit:ana', 1, 4],
+    ['hours:', 6, 10],
   ]);
   const whole = guessesOf(requests(one)).find(t => t.key === 'work:check');
   assert.deepStrictEqual([whole?.lower?.value, whole?.higher], [4, undefined], 'all of its time can only be less');
@@ -191,9 +197,9 @@ await c.check('the guesses are tried: work at half and no more than the time, pe
   const nobody = requests({ handles: { cases: 10, per: 'day', cards: ['h'] } }, { work: 2 });
   const idle = must(guessesOf(nobody).find(t => t.key === 'work:check'));
   assert.deepStrictEqual(
-    [idle.lower, idle.higher],
-    [undefined, undefined],
-    'work that keeps nobody busy moves nothing, so it is a guess that is not tried',
+    [idle.lower?.value, idle.higher?.value],
+    [1, 4],
+    'work keeps nobody busy here, but it is done in working hours, so it can make the step end later and is tried',
   );
 });
 

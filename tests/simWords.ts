@@ -15,7 +15,7 @@ import { defaultEnd, figuresOf, reachLine } from '../src/kit/process/views/simFi
 import { emptyOf, LUCK, sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
-import { edit, sim } from './support/simFlow.ts';
+import { edit, type Raw, sim } from './support/simFlow.ts';
 import {
   fixedTimes,
   looseLimits,
@@ -38,7 +38,7 @@ await c.check('two lines that keep growing are named in the order a case meets t
   assert.equal(say.headline, 'Ideas pile up in front of Legal, then Governance board');
   assert.equal(
     say.line,
-    `Legal gets about 3.2 ideas a week and handles 3. Governance board gets about 2.9 ideas a week and handles 2.5. ${AGAIN}`,
+    `Legal gets about 3.7 ideas a week and handles 3. Governance board gets about 2.9 ideas a week and handles 2.5. ${AGAIN}`,
   );
   assert.equal(say.count, COUNT);
 });
@@ -52,7 +52,7 @@ await c.check('one line that keeps growing is the headline alone', () => {
     }),
   );
   assert.equal(say.headline, 'Ideas pile up in front of Legal');
-  assert.equal(say.line, `Legal gets about 3.2 ideas a week and handles 3. ${AGAIN}`);
+  assert.equal(say.line, `Legal gets about 3.3 ideas a week and handles 3. ${AGAIN}`);
 });
 
 await c.check('with no line growing, the person waited for a tenth of the time or more is named with how long', () => {
@@ -135,16 +135,22 @@ await c.check('a volume that makes fewer than one case on average says so, with 
   });
 });
 
+// the pilots flow with a card saying each person with a limit works 09:00 to 17:00
+const saidHours = (raw: Raw) => {
+  for (const id of ['triage', 'assessors', 'security', 'legal', 'board'])
+    personOf(raw, id).hours = { from: 9, to: 17, cards: ['said'] };
+};
+
 await c.check(
   'the line about guesses counts them of all the numbers, names the first a case meets, and says when none is',
   () => {
     assert.equal(
       guessLine(pilots()),
-      'This rests on 9 guesses of 23 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
+      'This rests on 10 guesses of 24 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
     );
     assert.equal(
       assumedOf(pilots()).top,
-      '9 of these 23 are guesses. The results are only as good as they are.',
+      '10 of these 24 are guesses. The results are only as good as they are.',
       'as What this assumes counts them',
     );
     // with every step's time said to be the same on each visit, how far it varies is no guess
@@ -156,11 +162,21 @@ await c.check(
       if (m.id === 'triage-decline' || m.id === 'assess-decline') m.share = { of: m.share.of, cards: ['said'] };
     assert.equal(
       guessLine(readFlow(raw)),
-      'This rests on 1 guess of 23 numbers: how long Add the missing detail takes (2 days). A different number could change it.',
+      'This rests on 2 guesses of 24 numbers, such as how long Add the missing detail takes (2 days). A different number could change it.',
       'a step time nobody gave is one',
     );
     stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
-    assert.equal(guessLine(readFlow(raw)), 'None of the 23 numbers this rests on is a guess.');
+    assert.equal(
+      guessLine(readFlow(raw)),
+      'This rests on 1 guess of 24 numbers: when people work (09:00 to 17:00). A different number could change it.',
+      'and the hours of the people with a limit, as one',
+    );
+    saidHours(raw);
+    assert.equal(
+      guessLine(readFlow(raw)),
+      'None of the 28 numbers this rests on is a guess.',
+      'said, each is a number',
+    );
     const empty = pilotsRaw();
     delete empty.volume;
     assert.equal(guessLine(readFlow(empty)), undefined, 'and nothing with no numbers to run');
@@ -178,9 +194,10 @@ await c.check('one guess says so as one and not as a number of them', () => {
   assert.ok(Array.isArray(moves));
   for (const m of moves) if (m.id === 'triage-decline') m.share = { of: m.share.of, cards: ['said'] };
   stepOf(raw, 'detail').takesSaid = { cards: ['said'] };
+  saidHours(raw);
   assert.equal(
     guessLine(readFlow(raw)),
-    'This rests on 1 guess of 23 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
+    'This rests on 1 guess of 28 numbers: how often Assess the pilot leads to Decline (15%). A different number could change it.',
   );
 });
 

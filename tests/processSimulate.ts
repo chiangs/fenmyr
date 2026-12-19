@@ -190,8 +190,9 @@ try {
         ['2', 'hours'],
         [],
         ['4', '10'],
+        [],
       ],
-      'each number is in a box, as the flow has it, how long each step takes among them, and how far it varies in none',
+      'each number is in a box, as the flow has it, how long each step takes among them, and how far it varies and the hours people work in none',
     );
     assert.strictEqual(held.rows[0]?.where, 'From a card no longer on the board');
     assert.strictEqual(await text(assumes.locator('p').last()), held.nolimit);

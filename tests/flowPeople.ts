@@ -82,10 +82,10 @@ await c.check('a case’s own time for a step caps the work in it', () => {
 });
 
 await c.check('the people work the role’s days: a case reached on a Saturday begins on Monday', () => {
-  // hour 130 is Saturday 19:00, and Monday 09:00 is hour 168
+  // hour 130 is Saturday 19:00, and the desk works round the clock on its days, so from Monday 00:00, hour 159
   const r = simulateCases(oneStep(1, 3, 3), [madeAt(1, 130)], 1);
-  assert.deepEqual(queue(r).begunAt, [168]);
-  assert.deepEqual(waited(r), [38]);
+  assert.deepEqual(queue(r).begunAt, [159]);
+  assert.deepEqual(waited(r), [29]);
 });
 
 await c.check(

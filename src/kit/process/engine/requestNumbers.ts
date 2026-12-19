@@ -136,3 +136,20 @@ export function timesIn(text: string): number[] {
 /** Whether the lengths of time say `hours`, to within a hundredth of it. */
 export const hasTime = (times: readonly number[], hours: number): boolean =>
   times.some(t => Math.abs(t - hours) <= hours / 100 + 1e-9);
+
+/** The hours of the day a request says: "08:30" is 8.5, "4pm" and "16:00" are 16, "8am" is 8, and a bare whole number from 0
+ *  to 24 is that hour ("works 8 to 16"). */
+export function clockHoursIn(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\b/gi)) {
+    const [, h, min, half] = m;
+    let hour = Number(h) + Number(min ?? 0) / 60;
+    if (half?.toLowerCase() === 'pm' && hour < 12) hour += 12;
+    if (half?.toLowerCase() === 'am' && hour >= 12) hour -= 12;
+    if (hour <= 24) out.push(hour);
+  }
+  return out;
+}
+
+/** Whether a request says the hour of the day `hour`, as clockHoursIn reads it. */
+export const hasHour = (hours: readonly number[], hour: number): boolean => hours.some(h => Math.abs(h - hour) < 1e-6);

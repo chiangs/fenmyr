@@ -113,7 +113,7 @@ const looping = (share: number): Flow =>
     }),
   );
 const fewerBack: Try = { kind: 'share', step: 'review', choice: 'Send back', of: 0.5 };
-// the repairs flow, whose roles have people and whose steps have work, at 16 a week the fixer can't keep up
+// the repairs flow, whose roles have people and whose steps have work; at 8 a week the fixer, on an office day, can't keep up
 const repairs = (perWeek: number): Flow => {
   const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
   return readFlow({ ...raw, volume: { ...raw.volume, perWeek } });
@@ -123,8 +123,8 @@ const views: View[] = [
   single('pilots', need(doneAll(pilots())), true),
   single('expense', need(doneAll(expense())), true),
   single('requests that loop', need(doneAll(looping(0.95)))),
-  single('repairs', need(doneAll(repairs(12))), true),
-  single('busy repairs', need(doneAll(repairs(16)))),
+  single('repairs', need(doneAll(repairs(4))), true),
+  single('busy repairs', need(doneAll(repairs(8)))),
   compared('pilots with three changes', columns([LEGAL, SENT_BACK, LOW])),
   compared('pilots against an earlier version', columns([], pilots(), { label: 'Before', flow: pilots(noLimits) })),
   compared('requests that loop, with fewer sent back', columns([fewerBack], looping(0.95))),

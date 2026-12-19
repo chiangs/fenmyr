@@ -85,6 +85,12 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
       const now = `${value} a week`;
       return { lead: `${personName(flow, a.id)} handled`, now: `at most ${now}`, was: 'as many as came', at: now };
     }
+    case 'hours': {
+      const [one] = a.people;
+      const now = `${value} hours a day`;
+      const who = a.people.length === 1 && one !== undefined ? personName(flow, one) : 'people';
+      return { lead: `${who} worked`, now, was: String(a.value.to - a.value.from), at: now };
+    }
     case 'field':
       return undefined;
     default: {

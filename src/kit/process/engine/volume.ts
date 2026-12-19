@@ -53,7 +53,7 @@ export const isSaid = (n: { cards: string[]; source?: Source }): boolean =>
   n.cards.length > 0 || n.source !== undefined;
 
 // the `source` of a flow.json number: only `request` is written there, since a control's is the flow the controls give
-function readSource(o: Raw, at: string, say: Say): { source?: 'request' } {
+export function readSource(o: Raw, at: string, say: Say): { source?: 'request' } {
   if (o.source === undefined) return {};
   if (o.source === 'request') return { source: 'request' };
   say(at, 'source must be "request", for a number the person gave in the request and no card says, or left out');

@@ -20,6 +20,7 @@ export type Guess =
   | { kind: 'meets'; who: string; everyWeeks: number; upTo: number }
   | { kind: 'people'; who: string; count: number }
   | { kind: 'nolimit'; who: string; steps: string[] }
+  | { kind: 'hours'; who: string[]; from: number; to: number }
   | { kind: 'field'; label: string };
 
 /** The guesses of one process, at most `MAX_GUESSES`, and how many more there were than that. `one` and `many` are what the
@@ -116,6 +117,15 @@ function readGuess(x: unknown): Guess | null {
       const named = steps.flatMap(s => (s ? [s] : []));
       return who && named.length > 0 && named.length === steps.length ? { kind: 'nolimit', who, steps: named } : null;
     }
+    case 'hours': {
+      const names = Array.isArray(x.who) && x.who.length <= MOST_STEPS ? x.who.map(word) : [];
+      const who = names.flatMap(n => (n ? [n] : []));
+      const { from, to } = x;
+      const hour = (h: unknown): h is number => typeof h === 'number' && h >= 0 && h <= 24;
+      return who.length > 0 && who.length === names.length && hour(from) && hour(to) && from < to
+        ? { kind: 'hours', who, from, to }
+        : null;
+    }
     case 'field': {
       const label = word(x.label);
       return label ? { kind: 'field', label } : null;
@@ -163,10 +173,14 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 const percent = (of: number): string => `${Math.round(of * 1000) / 10}%`;
 const ask = (who: string | undefined, question: string): string => (who ? `${who}: ${question}` : capital(question));
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-// names in quotes, the last two joined by "and"
-const quoted = (names: readonly string[]): string => {
-  const q = names.map(n => `“${n}”`);
-  return q.length < 2 ? q.join('') : `${q.slice(0, -1).join(', ')} and ${q.at(-1)}`;
+// names, the last two joined by "and"
+const listed = (names: readonly string[]): string =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+const quoted = (names: readonly string[]): string => listed(names.map(n => `“${n}”`));
+// an hour of the day as a clock says it, 8.5 as 08:30
+const clock = (h: number): string => {
+  const minutes = Math.round(h * 60);
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 };
 
 /** The question for one guess: who to ask where that is known, what to ask and what Simulate guesses. */
@@ -218,6 +232,11 @@ export function guessItem(set: GuessSet, g: Guess): string {
       return ask(
         g.who,
         `how many ${set.many} can be taken on in a week, or how many people do ${quoted(g.steps)}? Simulate guesses no limit.`,
+      );
+    case 'hours':
+      return ask(
+        undefined,
+        `what hours do ${listed(g.who)} work, on the days they work? Simulate guesses ${clock(g.from)} to ${clock(g.to)}.`,
       );
     case 'field':
       return ask(

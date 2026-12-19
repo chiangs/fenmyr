@@ -4,8 +4,9 @@
 // How a case runs, which the engine follows (run.ts):
 // - The clock is hours since Monday 09:00 of the case's first week, so the weekday of hour h is floor((h + 9) / 24) % 7
 //   with Monday 0, and a day turns over at midnight. A step with `days` reached on one of those days starts when it is
-//   reached, and on another at 09:00 of the next of them; until then it waits and does nothing. Its `takes` (the case's
-//   own where it has one) counts from when it starts, and the step finishes then.
+//   reached, and on another at the start of its person's hours (below) on the next of them; until then it waits and does
+//   nothing. Its `takes` (the case's own where it has one) counts from when it starts, round the clock, and the step
+//   finishes then, or later when its work is not yet done (below).
 // - A case starts at the first step and holds a set of active steps. When a step starts, messages sent on entering it go
 //   out and its person comes to know every field they can see (`sees`) that has a value. When it finishes, its `sets`
 //   are applied and the first of its moves, in order, whose `choice` is the case's choice there (or has none) and whose
@@ -61,6 +62,14 @@
 //   both out when no card or request says how much is work. `work` keeps someone busy only when the step's person has
 //   `people` (below); a step of theirs with no `work` keeps one of them busy for all of its `takes`, which is a guess, and
 //   the views ask how much of the step is work. A case's own `takes` for a step caps its work at that.
+// - People work their `hours` on the days their role works (below): 09:00 to 17:00 unless a card says otherwise, and round
+//   the clock, every day, for a system. `hours` is `from` and `to` in hours of the day, 0 to 24 with `from` before `to`
+//   ("works 08:00 to 16:00" is {"from": 8, "to": 16}, "part-time, mornings only" {"from": 9, "to": 13}, 0 to 24 round the
+//   clock), with who said it as a limit has; a day off is the step's `days`. A step's `work` is done only in its person's
+//   hours, and waiting runs round the clock, so a step ends once its `takes` has gone by and its work is done: 8 hours of
+//   work begun Monday 15:00 end Tuesday 15:00, after the night; one that takes 48 hours with 2 of work ends 48 hours on; a
+//   wait (`work: 0`) or a step with no `work` counts its `takes` round the clock. Hours nobody said are one guess, for
+//   all the people whose hours change the result: those with a limit, and those with a step that says it is some work.
 // - `volume` and the numbers on parts, `mix`, `share`, `handles`, `meets` and `people`, are what a simulation makes many cases from.
 //   Each is left out when nobody said it, names the board cards it came from in `cards`, and is never used to run a case
 //   (the cases made from them are, by madeCases.ts). A number with no `cards` is a guess: nobody said it. `volume` is how
@@ -99,20 +108,23 @@
 //   theirs waits in it from the hour it is reached, or a join lets it go, and has not started: no messages, reminders or
 //   `takes` until it does. The first in the queue goes first, by the hour the step was reached and at one hour the case that
 //   started first, and a step that may not begin that day doesn't hold up the person's others. A role works the days its
-//   steps name when every one of them names days, and otherwise Monday to Friday and any day a step names.
+//   steps name when every one of them names days, and otherwise Monday to Friday and any day a step names. A role with a
+//   limit begins a case only in its people's hours, on such a day, since someone has to be there to take it.
 //   - `handles`: the role begins at most that many cases a day or a week, all its steps together, and a case that comes
-//     back counts again. Begins are spread over the days the role works and never come in a burst: 3 a week is one every
-//     1 and 2/3 working days, and a role that has been idle that long begins at once. A step's own `takes` runs after it
-//     begins.
-//   - `meets`: the role takes cases only at its meetings, at 09:00 on the first day of the week its steps allow (Monday
-//     when they name none), every `everyWeeks` weeks, the first `everyWeeks` weeks in. A meeting takes the first `upTo`
-//     waiting that its day allows, and the rest wait for the next.
-//   - `people`: a step waits until one of the role's people is free, and the one free longest takes it, on a day the role
-//     works and the step allows. From then that person is busy for the step's work, and the step finishes its `takes`
-//     after it began, as any step does: the work comes first, and the rest of `takes` is waiting that keeps nobody busy.
-//     So a step of 2 hours' work that takes 2 days holds a person for 2 hours and the case for 2 days. One with `work: 0`
+//     back counts again. Begins are spread over the working hours of the days the role works and never come in a burst:
+//     3 a week, on an office day, is one every 13 1/3 working hours, and a role that has been idle that long begins at
+//     once. A step's own `takes` runs after it begins.
+//   - `meets`: the role takes cases only at its meetings, at the start of its hours on the first day of the week its steps
+//     allow (Monday when they name none), every `everyWeeks` weeks, the first `everyWeeks` weeks in. A meeting takes the
+//     first `upTo` waiting that its day allows, and the rest wait for the next.
+//   - `people`: a step waits until one of the role's people is free, and the one free longest takes it, in their hours on
+//     a day the role works and the step allows. From then that person is busy for the step's work, done in their hours,
+//     and the step finishes as any step does: the work comes first, and the rest of `takes` is waiting that keeps nobody
+//     busy. So a step of 2 hours' work that takes 2 days holds a person for 2 working hours and the case for 2 days, and
+//     one of 8 hours' work begun at 15:00 holds them until 15:00 the next working day. A step with no `work` holds them for
+//     its `takes` round the clock, as long as it holds the case, though only their hours count as busy. One with `work: 0`
 //     needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with no limit
-//     does. Work runs on the clock as `takes` does.
+//     does.
 
 export type Hours = number;
 export type Value = string | number | boolean;
@@ -145,6 +157,8 @@ export type Person = Part & {
   system: boolean;
   authority: string[];
   sees: string[];
+  // the hours of the day they work, when a card says; 09:00 to 17:00 when none does (clock.ts)
+  hours?: WorkingHours;
 } & Capacity;
 export type Field = Part & { label: string; type: FieldType; options: string[]; mix?: Mix };
 export type Step = Part & {
@@ -210,6 +224,9 @@ export type Handles = Said & { cases: number; per: 'day' | 'week' };
 export type Meets = Said & { everyWeeks: number; upTo: number };
 export type People = Said & { count: number };
 export type TimeRange = Said & { from: Hours; to: Hours };
+/** The hours of the day a person works, on the days their role works: from `from` to `to`, hours of the day from 0 to 24, as
+ *  a card says ("works 08:00 to 16:00" is {"from": 8, "to": 16}). */
+export type WorkingHours = Said & { from: Hours; to: Hours };
 /** What a role can take on: so many begun a day or a week, so many at a meeting, or so many people each on one case at a
  *  time. One of them or none, never two. */
 export type Capacity =

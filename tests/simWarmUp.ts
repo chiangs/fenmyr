@@ -71,8 +71,8 @@ await c.check('leaving them out makes the typical time and Legal’s wait longer
   const done = need(doneAll(pilots));
   const empty = emptyStart(done);
   const [now, was] = [done, empty].map(d => [days(d.over.finished.typical?.middle), days(legal(d))]);
-  assert.deepEqual(was, [24.5, 16.2], 'an empty start: what the figures said before');
-  assert.deepEqual(now, [37.9, 19.7], 'with the first 6 weeks left out');
+  assert.deepEqual(was, [25.2, 16.2], 'an empty start: what the figures said before');
+  assert.deepEqual(now, [37.9, 19.3], 'with the first 6 weeks left out');
 });
 
 await c.check(
@@ -110,9 +110,9 @@ await c.check('the more in progress as it starts, the longer the typical time an
   assert.deepEqual(
     [none, ten, twenty],
     [
-      [24.5, 16.2],
-      [38.3, 24.8],
-      [52.5, 37.2],
+      [25.2, 16.2],
+      [38.4, 24.2],
+      [52.6, 36.8],
     ],
   );
 });
