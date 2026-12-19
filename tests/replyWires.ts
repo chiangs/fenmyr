@@ -8,6 +8,7 @@ import type { Card, Wire } from '../src/shared/model.ts';
 import type { MyraReply } from '../src/shared/myraReply.ts';
 import { parseReply } from '../src/shared/myraReply.ts';
 import { planBoard } from '../src/web/myra/plan.ts';
+import { viewOf } from './support/chartPlan.ts';
 import { checks } from './support/checks.ts';
 
 const note = (id: string): Card => ({ id, type: 'note', x: 0, y: 0, w: 220, h: 140, title: id });
@@ -20,7 +21,7 @@ const lists = () => {
   return { cards: [note('a'), note('b'), note('c')], tray: [], wires };
 };
 const sees = { sel: [], pictures: false, vaults: [], web: false, added: [] };
-const view = { center: { x: 0, y: 0 }, open: { x: 0, y: 0 }, editing: null, centreShowing: () => ({ x: 0, y: 0 }) };
+const view = viewOf();
 const plan = (reply: MyraReply) => {
   const b = lists();
   planBoard(b, { reply, q: '', ctx: { asked: false, used: [], sees }, pictures: [], template: null, notes: [] }, view);

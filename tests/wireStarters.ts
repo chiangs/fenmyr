@@ -18,7 +18,7 @@ import { looksLikeProcess } from '../src/shared/processSeed.ts';
 import { arrowOf } from '../src/shared/wireArrow.ts';
 import { kindOf } from '../src/shared/wireKind.ts';
 import { wireGeom } from '../src/web/canvas/wires.ts';
-import { wordsAt } from '../src/web/canvas/wireWords.ts';
+import { placeWords, wordsAt } from '../src/web/canvas/wireWords.ts';
 import { session } from '../src/web/core/state.ts';
 import { iconOf, templateEntries } from '../src/web/features/templateList.ts';
 import { TEMPLATES } from '../src/web/model/boards.ts';
@@ -201,6 +201,7 @@ await c.check('no wire runs under a card it does not join, and no wire’s words
   for (const name of NAMES) {
     const { cards, wires } = BOARDS[name];
     session.board = { id: name, name, cards, wires, tray: [] };
+    placeWords();
     const inside = (k: Card, p: { x: number; y: number }) =>
       p.x > k.x && p.x < k.x + k.w && p.y > k.y && p.y < k.y + heightOf(k);
     for (const l of wires) {

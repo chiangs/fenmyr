@@ -6,7 +6,7 @@ import assert from 'node:assert';
 import { isIgnored } from '../src/shared/ignoreTag.ts';
 import type { Card, CardOf, Wire } from '../src/shared/model.ts';
 import { wireGeom } from '../src/web/canvas/wires.ts';
-import { wordsAt } from '../src/web/canvas/wireWords.ts';
+import { placeWords, wordsAt } from '../src/web/canvas/wireWords.ts';
 import { session } from '../src/web/core/state.ts';
 import { TEMPLATES } from '../src/web/model/boards.ts';
 import { checks } from './support/checks.ts';
@@ -33,6 +33,8 @@ const wireBetween = (from: string, to: string) => {
   return found;
 };
 session.board = { id: 'lanes', name: 'Swim lanes', cards, wires, tray: [] };
+// the words sit where the page draws them, which keeps those of one wire off another's
+placeWords();
 const ends = (l: Wire) => {
   const a = cards.find(k => k.id === l.a),
     b = cards.find(k => k.id === l.b);

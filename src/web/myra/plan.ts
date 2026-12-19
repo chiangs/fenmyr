@@ -19,23 +19,33 @@ import { FS } from '../selbar/textSize.ts';
 import { snapTo } from '../settings/licenses.ts';
 import { buildScreen } from '../wireframe/screen.ts';
 import { type HeldReply, MYRA_ADDS } from './applyTypes.ts';
+import { drawCharts } from './chart.ts';
 import { roomForQuestions } from './questionRoom.ts';
 
 type Point = { x: number; y: number };
 type Collection = CardOf<'collection'>;
 type Box = Point & { w: number; h: number };
 // read from the screen before the board changes: the middle of the view and of its open part, the card being typed
-// in, and where the middle of the view will be once cards placed in a box are shown
+// in, whether the board is a process, where the middle of the view will be once cards placed in a box are shown, and how
+// wide the words on a wire are drawn
 export type ViewAt = {
   center: Point;
   open: Point;
   editing: string | null;
+  process: boolean;
   centreShowing: (made: Card[], box: Box) => Point;
+  measure: (words: string) => number;
 };
 type Edit = NonNullable<MyraReply['edit']>[number];
 
-// the ids a reply names to move or edit, so a shift it asked for counts as a move rather than a re-layout
-export const namedIn = (r: MyraReply) => new Set([...(r.move ?? []), ...(r.edit ?? [])].map(o => o.id));
+// the ids a reply names to move or edit, so a shift it asked for counts as a move rather than a re-layout; the cards of a
+// chart are named too, since the chart moves them (a key that is no card's id names nothing)
+export const namedIn = (r: MyraReply) =>
+  new Set([
+    ...(r.move ?? []).map(o => o.id),
+    ...(r.edit ?? []).map(o => o.id),
+    ...(r.charts ?? []).flatMap(c => c.cards),
+  ]);
 
 // The board part of a reply, in the order its steps have always run. It changes only `b`: no drawing, no saving and
 // no waiting, so it plans on a copy for a preview as well as on the open board. Ids it can’t find are skipped, and so
@@ -43,6 +53,7 @@ export const namedIn = (r: MyraReply) => new Set([...(r.move ?? []), ...(r.edit 
 // so, whether or not that changed the card.
 export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipped: string[]; touched: string[] } {
   const r = held.reply,
+    was = new Set(b.cards.map(c => c.id)),
     skipped = new Set<string>(),
     touched = new Set<string>(),
     add = (...cs: Card[]) => {
@@ -205,6 +216,17 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     if (!Array.isArray(p) && p.kind) applyKind(wire, p.kind);
     b.wires.push(wire);
   }
+  // her charts come last of what changes cards and wires, once the wires among their cards are drawn
+  drawCharts(r.charts ?? [], {
+    b,
+    endOf,
+    was,
+    free: c => !typedIn(c.id) && !c.onFrame && !parentOf(c.id),
+    open: view.open,
+    process: view.process,
+    measure: view.measure,
+    touch: id => touched.add(id),
+  });
   // wireframes: real screens built from the pieces, left to right, with arrows for the flow
   if (r.screens?.length) {
     let sx = b.cards.length ? Math.max(...b.cards.map(c => c.x + c.w)) + 160 : center.x - 200,

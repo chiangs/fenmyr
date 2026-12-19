@@ -102,6 +102,26 @@ const vibe = z.object({
   lyricThemes,
 });
 
+// How a chart's cards are laid out. A chart is a union on its shape, so a shape with more to say, such as lanes, is one
+// more member here and one more case where charts are drawn. A bad entry drops alone, so one odd chart doesn't cost her
+// the others.
+const laidOut = z.looseObject({ shape: z.enum(['flow', 'tree']), name: txt, cards: z.array(z.string()) });
+const chart = z.discriminatedUnion('shape', [laidOut]);
+const charts = z.catch(
+  z.optional(
+    z.pipe(
+      z.array(z.unknown()),
+      z.transform(entries =>
+        entries.flatMap(e => {
+          const c = z.safeParse(chart, e);
+          return c.success ? [c.data] : [];
+        }),
+      ),
+    ),
+  ),
+  undefined,
+);
+
 const reply = z.looseObject({
   say: txt,
   confirm: txt,
@@ -202,6 +222,9 @@ const reply = z.looseObject({
       }),
     ]),
   ),
+  // charts: the cards, by id or by key, that the app lays out evenly, a flow left to right or a tree top down, framed with
+  // a name when she gives one. She gives such cards no x and y, and the wires among them are those she connects
+  charts,
   // a wire taken off, found by the two cards it joins, the one from the first to the second before one the other way; both cards stay
   disconnect: list(z.tuple([z.string(), z.string()])),
   // the words on a wire that is already there, found by the two cards it joins, in either order; none takes them off
@@ -215,6 +238,7 @@ const reply = z.looseObject({
 });
 
 export type MyraReply = z.infer<typeof reply>;
+export type Chart = NonNullable<MyraReply['charts']>[number];
 
 export function parseReply(json: unknown): MyraReply {
   const parsed = z.safeParse(reply, json);
