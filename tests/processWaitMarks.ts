@@ -1,7 +1,7 @@
 // After Simulate, the cards a process was drawn on say how long its cases wait there. On the AI pilot ideas board, drawn as a
-// lane (a section) for each team with its step inside, each lane and step that waits shows a pill with the words the engine's
-// runs give, Legal's and the Governance board's standing out as their lines keep growing, and the middle run's wait shows when
-// the card is pointed at. The pills sit on their cards' top edges at any pan and zoom and through a redraw, take no press, hide
+// lane (a section) for each team with its one step inside, each step that waits shows a pill with the words the engine's
+// runs give, its lane saying nothing more, since the wait is the same, but that its line piles up where it does: Legal's and
+// the Governance board's, standing out as their lines keep growing. The middle run's wait shows when the card is pointed at. The pills sit on their cards' top edges at any pan and zoom and through a redraw, take no press, hide
 // and come back from the preview bar's button, and go when the preview is built again. They are drawn and never saved: the
 // board's file and its count of changes are the same after them, and they are nowhere in the board. Waits the frame sends that
 // Fenmyr can't read are refused with a line in the preview's log. WAIT_SHOTS names a folder for screenshots of the board.
@@ -139,7 +139,15 @@ try {
         }),
       );
       const got = new Map((await drawn()).map(m => [m.id, m]));
-      assert.strictEqual(got.get('legal-team')?.shown, 'Piles up: waits 1.4 to 4.8 weeks in all');
+      // each lane holds one step, whose wait is the lane's: said once, on the step
+      for (const lane of ['triage-team', 'assessment-team', 'security-team']) assert.ok(!got.has(lane), lane);
+      assert.match(got.get('triage-step')?.shown ?? '', /^Waits \S+ to \S+ hours$/);
+      assert.deepStrictEqual(
+        [got.get('legal-team')?.shown, got.get('legal-team')?.more, got.get('legal-step')?.shown],
+        ['Piles up', '', 'Piles up: waits 1.4 to 4.8 weeks'],
+        'a lane whose line grows still says so',
+      );
+      assert.strictEqual(got.get('governance-board')?.shown, 'Piles up');
       assert.strictEqual(got.get('legal-step')?.growing, true);
       assert.strictEqual(got.get('triage-step')?.growing, false);
       assert.ok(!got.has('detail-step') && !got.has('legal-load'), 'a card nothing waits at has none');

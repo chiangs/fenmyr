@@ -5,7 +5,9 @@
 // line before it, and a step that waits for nobody (the parts that come from a supplier) has no mark though its person's line
 // grows. Fenmyr reads what the frame sent all or none: malformed, too many, too long or a range that isn't one is refused
 // with a line. The words lead with the range in the unit Simulate uses, and each mark goes on the first of its cards that is
-// on the board, a person's before a step's.
+// on the board, a person's before a step's. A person whose wait is the one marked step of theirs names that step, and the
+// board says that wait once, on the step, the person's card saying only that their line piles up when it does; a lane with
+// two steps that wait still says its wait in all beside theirs.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
@@ -138,6 +140,8 @@ await c.check('what isn’t waits, or is too many or too long, is refused as a w
     ['a range the wrong way round', sent({ steps: [part({ wait: { middle: 2, low: 3, high: 1 } })] })],
     ['a middle outside its range', sent({ steps: [part({ wait: { middle: 5, low: 1, high: 3 } })] })],
     ['growing that isn’t yes or no', sent({ steps: [part({ growing: 'yes' })] })],
+    ['a step that isn’t a place', sent({ people: [part({ inStep: 0.5 })] })],
+    ['a step that isn’t sent', sent({ people: [part({ inStep: 1 })] })],
     ['too many steps', sent({ steps: Array.from({ length: MAX_WAIT_STEPS + 1 }, () => part()) })],
     ['too many people', sent({ people: Array.from({ length: MAX_WAIT_PEOPLE + 1 }, () => part()) })],
     ['too long', sent({ steps: [part({ cards: ['x'.repeat(60)] })], pad: 'x'.repeat(MAX_WAITS_JSON) })],
@@ -148,6 +152,7 @@ await c.check('what isn’t waits, or is too many or too long, is refused as a w
     if (got.kind === 'refused') assert.match(got.why, /none are shown on the board|so none are\./, what);
   }
   assert.strictEqual(readSimWaits(sent({ steps: [], people: [] })).kind, 'ok', 'a process with no waits is read');
+  assert.strictEqual(readSimWaits(sent({ people: [part({ inStep: 0 })] })).kind, 'ok', 'a step that is sent is read');
 });
 
 const hours = (middle: number, low: number, high: number, growing = false): WaitPart => ({
@@ -190,24 +195,62 @@ await c.check('a mark goes on the first of its cards on the board, a person’s 
   assert.strictEqual(marks.get('step')?.shown, 'Waits 2 to 6 hours');
 });
 
-await c.check('the pilots board marks every lane and step that waits, with the lines that grow standing out', () => {
+await c.check('a person whose wait is their one marked step’s names it, and one with two such steps doesn’t', () => {
+  assert.deepStrictEqual(
+    waitFacts(pilots).people.map(p => p.inStep),
+    [0, 1, 2, 3, 4],
+    'every team of the pilots does one step, whose wait is theirs',
+  );
+  const fixer = waitFacts(repairs).people.find(p => p.cards.includes('fixer'));
+  assert.strictEqual(fixer?.inStep, 1, 'the fixer’s other step waits for nobody, so the visit says their wait');
+  // the desk triages and signs off as well, and waits in line for both
+  const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
+  raw.steps.find((s: { id: string }) => s.id === 'sign').by = 'desk';
+  const f = waitFacts(need(doneAll(readFlow(raw))));
+  const desk = f.people.find(p => p.cards.includes('desk'));
+  assert.ok(desk && !('inStep' in desk), 'the desk’s wait in all is neither step’s');
+  const cards = ['desk', 'triage-step', 'sign-step'].map(card);
+  const marks = waitMarks(cards, read(JSON.parse(JSON.stringify(f))));
+  assert.deepStrictEqual([...marks.keys()], ['desk', 'triage-step', 'sign-step'], 'a two-step lane shows all three');
+  assert.match(marks.get('desk')?.shown ?? '', /^Waits .* in all$/);
+});
+
+await c.check('a wait a person’s one step says is said once, on the step, and a growing line still piles up', () => {
+  const lane = { ...hours(10, 5, 20), cards: ['lane'], inStep: 0 };
+  const step = { ...hours(10, 5, 20), cards: ['step'] };
+  const one = waitMarks([card('lane'), card('step')], { people: [lane], steps: [step] });
+  assert.deepStrictEqual([...one.keys()], ['step'], 'the lane has no pill of its own');
+  assert.strictEqual(one.get('step')?.shown, 'Waits 5 to 20 hours');
+  const grows = waitMarks([card('lane'), card('step')], {
+    people: [{ ...lane, growing: true }],
+    steps: [{ ...step, growing: true }],
+  });
+  assert.deepStrictEqual(grows.get('lane'), { shown: 'Piles up', more: '', growing: true });
+  assert.strictEqual(grows.get('step')?.shown, 'Piles up: waits 5 to 20 hours');
+  // with the step's card off the board, or the step on the lane's own card, the lane says it all
+  const off = waitMarks([card('lane')], { people: [lane], steps: [step] });
+  assert.strictEqual(off.get('lane')?.shown, 'Waits 5 to 20 hours in all');
+  const shared = waitMarks([card('lane')], { people: [lane], steps: [{ ...step, cards: ['lane'] }] });
+  assert.deepStrictEqual(
+    [...shared.values()].map(m => m.shown),
+    ['Waits 5 to 20 hours in all'],
+  );
+});
+
+await c.check('the pilots board marks every step that waits, and a lane only where its line grows', () => {
   const marks = waitMarks(pilotCards(), read(JSON.parse(JSON.stringify(waitFacts(pilots)))));
   assert.deepStrictEqual(
-    [...marks].map(([id, m]) => [id, m.growing]),
+    [...marks].map(([id, m]) => [id, m.shown, m.growing]),
     [
-      ['triage-team', false],
-      ['assessment-team', false],
-      ['security-team', false],
-      ['legal-team', true],
-      ['governance-board', true],
-      ['triage-step', false],
-      ['assessment-step', false],
-      ['security-step', false],
-      ['legal-step', true],
-      ['board-step', true],
+      ['legal-team', 'Piles up', true],
+      ['governance-board', 'Piles up', true],
+      ['triage-step', 'Waits 22.2 to 39.7 hours', false],
+      ['assessment-step', 'Waits 5.9 to 14.3 hours', false],
+      ['security-step', 'Waits 18.5 to 29.9 hours', false],
+      ['legal-step', 'Piles up: waits 1.4 to 4.8 weeks', true],
+      ['board-step', 'Piles up: waits 3.7 to 5.6 weeks', true],
     ],
   );
-  assert.strictEqual(marks.get('legal-team')?.shown, 'Piles up: waits 1.4 to 4.8 weeks in all');
 });
 
 c.done();
