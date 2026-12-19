@@ -1,6 +1,7 @@
 // Where each card of a chart goes, from the cards' sizes and the wires between them: a flow left to right or a tree top
 // down, evenly spaced with nothing overlapping, so Myra never guesses pixels (#464). It reads no board and draws
 // nothing, and the same input always gives the same positions, so Node tests it.
+import { type Node, order, rank } from './chartRank.ts';
 
 export type Box = { id: string; w: number; h: number };
 /** `a` comes before `b` in a flow, and sits above it in a tree. */
@@ -19,8 +20,6 @@ const GAP = {
   loose: 120, // between a chart and the row of cards nothing joins
 };
 
-type Node = { box: Box; w: number; h: number; to: Node[]; from: Node[] };
-
 // a size that is no number or below nothing counts as none, so one bad card cannot turn every position into NaN
 const size = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
 
@@ -30,7 +29,7 @@ const size = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
 function graph(boxes: readonly Box[], edges: readonly Edge[]): Node[] {
   const byId = new Map<string, Node>();
   for (const box of boxes) {
-    if (!byId.has(box.id)) byId.set(box.id, { box, w: size(box.w), h: size(box.h), to: [], from: [] });
+    if (!byId.has(box.id)) byId.set(box.id, { id: box.id, w: size(box.w), h: size(box.h), to: [], from: [] });
   }
   for (const { a, b } of edges) {
     const head = byId.get(a),
@@ -42,81 +41,25 @@ function graph(boxes: readonly Box[], edges: readonly Edge[]): Node[] {
   return [...byId.values()];
 }
 
-/** Columns from left to right: a card's column is its longest path from a start, a wire that closes a loop ("try
- *  again") left out of the count. Each column is stacked evenly on one centre line, its cards ordered by the mean
- *  height of the cards that lead to them and then of the ones they lead to, to cut crossings. */
+/** Columns from left to right, each stacked evenly on one centre line, in the order `order()` gives them. */
 function flow(nodes: Node[]): Map<Node, Spot> {
-  // Depth first from the cards nothing leads to, in input order, or from the first card when every card has a wire in.
-  // A wire to a card still being walked closes a loop and is not followed again. A card still unwalked after that is in
-  // a loop nothing leads into, so each such card in input order is walked from too.
-  const state = new Map<Node, 'open' | 'done'>();
-  const finished: Node[] = [];
-  const ahead = new Map<Node, Node[]>(),
-    behind = new Map<Node, Node[]>();
-  const walk = (start: Node) => {
-    const path = [{ node: start, next: 0 }];
-    state.set(start, 'open');
-    for (let top = path.at(-1); top; top = path.at(-1)) {
-      const next = top.node.to[top.next++];
-      if (!next) {
-        state.set(top.node, 'done');
-        finished.push(top.node);
-        path.pop();
-        continue;
-      }
-      const seen = state.get(next);
-      if (seen === 'open') continue;
-      ahead.set(top.node, [...(ahead.get(top.node) ?? []), next]);
-      behind.set(next, [...(behind.get(next) ?? []), top.node]);
-      if (!seen) {
-        state.set(next, 'open');
-        path.push({ node: next, next: 0 });
-      }
-    }
-  };
-  const starts = nodes.filter(n => !n.from.length);
-  for (const n of [...(starts.length ? starts : nodes.slice(0, 1)), ...nodes]) if (!state.has(n)) walk(n);
-
-  // the finishing order, reversed, puts every card after the ones that lead to it
-  const rank = new Map(nodes.map(n => [n, 0]));
-  for (const n of finished.toReversed()) {
-    for (const m of ahead.get(n) ?? []) rank.set(m, Math.max(rank.get(m) ?? 0, (rank.get(n) ?? 0) + 1));
-  }
+  const { rank: depth, ahead, behind } = rank(nodes);
   const columns: Node[][] = [];
   for (const n of nodes) {
-    const r = rank.get(n) ?? 0;
+    const r = depth.get(n) ?? 0;
     columns[r] = [...(columns[r] ?? []), n];
   }
-
-  const middle = new Map<Node, number>();
-  const stack = (column: Node[]) => {
-    let top = -(column.reduce((sum, n) => sum + n.h, 0) + GAP.card * (column.length - 1)) / 2;
-    for (const n of column) {
-      middle.set(n, top + n.h / 2);
-      top += n.h + GAP.card;
-    }
-  };
-  columns.forEach(stack);
-  // a card with no card on the far side stays where it stands among those that have one
-  const sweep = (column: Node[], links: Map<Node, Node[]>) => {
-    const key = new Map(
-      column.map(n => {
-        const linked = links.get(n) ?? [];
-        if (!linked.length) return [n, middle.get(n) ?? 0];
-        return [n, linked.reduce((sum, m) => sum + (middle.get(m) ?? 0), 0) / linked.length];
-      }),
-    );
-    column.sort((p, q) => (key.get(p) ?? 0) - (key.get(q) ?? 0));
-    stack(column);
-  };
-  for (const column of columns.slice(1)) sweep(column, behind);
-  for (const column of columns.slice(0, -1).toReversed()) sweep(column, ahead);
+  order(columns, ahead, behind, GAP.card);
 
   const spots = new Map<Node, Spot>();
   let x = 0;
   for (const column of columns) {
     const width = Math.max(...column.map(n => n.w));
-    for (const n of column) spots.set(n, { x: x + (width - n.w) / 2, y: (middle.get(n) ?? 0) - n.h / 2 });
+    let top = -(column.reduce((sum, n) => sum + n.h, 0) + GAP.card * (column.length - 1)) / 2;
+    for (const n of column) {
+      spots.set(n, { x: x + (width - n.w) / 2, y: top });
+      top += n.h + GAP.card;
+    }
     x += width + GAP.column;
   }
   return spots;
@@ -251,7 +194,7 @@ export function layoutChart(boxes: readonly Box[], edges: readonly Edge[], shape
   return new Map(
     nodes.map(n => {
       const s = spots.get(n) ?? { x: left, y: top };
-      return [n.box.id, { x: Math.round(s.x - left), y: Math.round(s.y - top) }];
+      return [n.id, { x: Math.round(s.x - left), y: Math.round(s.y - top) }];
     }),
   );
 }
