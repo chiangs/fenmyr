@@ -34,6 +34,9 @@ type Kept = { kind: 'readBack'; yes: string[] } | { kind: 'cases'; cases: unknow
 
 // what a frame said while a build held its repo, by repo, folder and file
 const held = new Map<string, Kept>();
+// the files being written now: a list sent meanwhile waits in `held` for that write to end, so an older list never lands
+// after a newer one, and a name typed a letter at a time costs a write per answer, not one per letter
+const writing = new Set<string>();
 const placeOf = (root: string, dir: string, kind: Kept['kind']) => `${root}\n${dir}\n${kind}`;
 // the repo of the board whose frame loaded last, for what that frame sends
 let shown: { board: string; root: string } | null = null;
@@ -46,10 +49,18 @@ const written = (root: string, dir: string, k: Kept) =>
 async function keep(root: string, dir: string, k: Kept) {
   const place = placeOf(root, dir, k.kind);
   held.set(place, k);
-  const r = await written(root, dir, k);
-  if (r.kind === 'busy' || held.get(place) !== k) return;
-  held.delete(place);
-  hooks.kept(root);
+  if (writing.has(place)) return;
+  writing.add(place);
+  try {
+    for (let next = held.get(place); next !== undefined; next = held.get(place)) {
+      const r = await written(root, dir, next);
+      if (r.kind === 'busy') return;
+      if (held.get(place) === next) held.delete(place);
+    }
+    hooks.kept(root);
+  } finally {
+    writing.delete(place);
+  }
 }
 
 // what a build held of one file, written now, and what it was
