@@ -1,17 +1,21 @@
 // Tests with no app where the words of angled wires are put when other wires' words are on their line (#464): where the
-// words are drawn is where Find brings the board to.
+// words are drawn is where Find brings the board to, and words still being typed, with none yet, take no place from the
+// wires after them.
 import './support/nodePage.ts';
 import assert from 'node:assert';
+import { Event as PageEvent } from 'linkedom';
 import type { Card, Wire } from '../src/shared/model.ts';
 import { longestLeg } from '../src/web/canvas/wireRoute.ts';
 import { wireGeom } from '../src/web/canvas/wires.ts';
-import { drawWireWords, wordsAt } from '../src/web/canvas/wireWords.ts';
+import { drawWireWords, editWireWords, wordsAt } from '../src/web/canvas/wireWords.ts';
 import { wireLabels } from '../src/web/core/dom.ts';
 import { session } from '../src/web/core/state.ts';
 import { checks } from './support/checks.ts';
 import { startPage } from './support/nodePage.ts';
 
 await startPage();
+// linkedom's inputs cannot select their text, which typing a wire's words asks of one
+Reflect.set(HTMLInputElement.prototype, 'select', () => undefined);
 const c = checks();
 
 const note = (id: string, x: number, y: number): Card => ({ id, type: 'note', x, y, w: 220, h: 140, title: id });
@@ -65,6 +69,24 @@ await c.check('Find goes where the words are drawn, not to the longest segment t
       boxOf(id),
       `Find takes the board to the words of ${id}, where they are drawn`,
     );
+});
+
+await c.check('words still being typed, with none yet, take no place from the wires after them', () => {
+  const place = (id: string) => ({ x: wordsAt(wireOf(id))?.x, y: wordsAt(wireOf(id))?.y });
+  along();
+  session.board.wires[0] = flow('w1', 'X', 'W');
+  drawWireWords();
+  const alone = place('w2');
+  editWireWords('w1');
+  drawWireWords();
+  assert.deepStrictEqual(place('w2'), alone, 'the words after them stay where they were');
+  assert.deepStrictEqual(boxOf('w2'), alone, 'and are drawn there');
+  const input = wireLabels.querySelector('input');
+  assert.ok(input, 'the words are being typed');
+  // linkedom's events are not the DOM's type, though its elements take them
+  Reflect.apply(input.dispatchEvent, input, [Object.assign(new PageEvent('keydown'), { key: 'Escape' })]);
+  drawWireWords();
+  assert.deepStrictEqual(place('w2'), alone, 'and when the edit ends');
 });
 
 c.done();

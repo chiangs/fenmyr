@@ -38,9 +38,11 @@ export function placeWords() {
   for (const l of session.board.wires) {
     const a = byId(l.a),
       b = byId(l.b);
-    if (!a || !b || !(cleanLabel(l.label) || typing?.id === l.id)) continue;
+    const words = cleanLabel(l.label);
+    if (!a || !b || !(words || typing?.id === l.id)) continue;
     const at = placed(l, a, b, taken);
-    if (at.leg) taken.push(at.leg);
+    // words being typed, with none yet, are a box to type in and keep nothing off a wire after them
+    if (words && at.leg) taken.push(at.leg);
     spots.set(l.id, at);
   }
 }
