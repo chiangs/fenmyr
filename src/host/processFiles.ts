@@ -11,6 +11,12 @@ export const TWEAKS_FILE = 'src/tweaks.json';
 export const BOARD_FILE = 'src/board.json';
 export const PROCESS_FILES = [FLOW_FILE, TWEAKS_FILE, BOARD_FILE];
 
+/** What the person checks the process against, which no build writes: it is outside PROCESS_FILES, so a build's change to it
+ *  is put back, and outside src/, so the kit never brings one and the preview never bundles it. The readings of the board
+ *  they said are right (processChecks.ts) are kept here, and the cases they write with the ends they expect go beside them. */
+export const CHECKS_DIR = 'checks';
+export const READ_BACK_FILE = `${CHECKS_DIR}/read-back.json`;
+
 /** Parsed JSON, or undefined where there is none or it doesn't parse: a check then has nothing to compare. */
 export const parsedJson = (text: string | undefined): unknown => {
   try {

@@ -150,6 +150,8 @@ export const TIMEOUTS: Record<keyof Ops, number | 'none'> = {
   protoModule: after(GIT),
   protoInstall: after(GIT + 300), // npm install
   protoWriteTweaks: after(GIT),
+  protoReadBack: after(GIT),
+  protoWriteReadBack: after(GIT),
   protoKitState: after(2 * GIT), // the repo, then what git says of it
   protoKitUpdate: after(2 * GIT), // the same, then the kit's files written
   previewOpen: OPENER,

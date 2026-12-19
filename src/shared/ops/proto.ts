@@ -114,6 +114,15 @@ export type ProtoOps = {
   protoModule: { args: { root: string; file: string }; result: string | null };
   protoInstall: { args: { root: string; packages: string[] }; result: string[] };
   protoWriteTweaks: { args: { root: string; dir: string; json: string }; result: true };
+  // the keys of the readings of a process's board the person said are right before Simulate ran it, kept where no build
+  // writes them; none when they have said none is
+  protoReadBack: { args: { root: string; dir: string }; result: string[] };
+  // keeps `yes` as those keys, the whole list for the flow the page shows; busy, with nothing written, while a build runs in
+  // the repo, since it would put the file back
+  protoWriteReadBack: {
+    args: { root: string; dir: string; yes: string[] };
+    result: { kind: 'written' } | { kind: 'busy' };
+  };
   protoKitState: { args: { root: string; dir: string }; result: KitState };
   // A process prototype brought up to the app's kit: every kit file but its flow and controls written, and the files under
   // src/engine/ and src/views/ the kit no longer has removed. Its board.json and the starter's files stay as they are,
