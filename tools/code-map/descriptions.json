@@ -1314,6 +1314,7 @@
     "tests/settingsTabScroll.ts": "Checks the Settings tab strip: the pill's overshoot onto the last tab makes nothing scroll sideways in any frame, and a narrow window scrolls the band with the track covering every tab.",
     "tests/seg.ts": "Checks the segmented control as drawn: the pill on the chosen option after clicks, arrows and resizes, one move in the preview, none in Calm or off a device, and the Settings tablist.",
     "tests/segDialogs.ts": "Checks the segmented control in the vault, new-prototype and template dialogs, the colour picker and a doc's menus: the pill is the chosen button's box.",
+    "tests/segSelbar.ts": "Checks the segmented control on the selection bar: a wire's shape, whose pill slides in the bar it keeps, and the spacing presets, which follow the card.",
     "tests/slashMakeProto.ts": "Checks /board where + Board asks for a prototype: the form opens with the name, nothing is made, and she says no more than the button does when there is no repo.",
     "tests/slashTemplate.ts": "Checks /template in Myra’s chat: its menu against the picker, matching by name and key, each kind doing what the picker does, no ask with thinking off, and one undo.",
     "tests/vibeRead.ts": "Tests with no app which cards a /vibe reads (nothing, one piece or a reading, prose near mood cards, a selection, every card type placed) and how many mood pieces a board holds.",

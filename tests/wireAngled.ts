@@ -42,7 +42,10 @@ const drawn = (id: string) => drawnAngled(page, id);
 const len = (p: Pt, q: Pt) => Math.hypot(q.x - p.x, q.y - p.y);
 // the dot of the selected wire, which bends a curve and moves an angled wire's turn
 const dots = page.locator('#wireHandles .w-bend');
-const bar = (name: string) => page.locator(`#selbar [data-wb="${name}"]`);
+// Curved, Straight and Angled are the options of the bar's wire shape control, and the others its own buttons
+const SHAPES = ['curve', 'straight', 'angled'];
+const bar = (name: string) =>
+  page.locator(SHAPES.includes(name) ? `#selbar [data-wshape] [data-v="${name}"]` : `#selbar [data-wb="${name}"]`);
 const on = async (name: string) => (await bar(name).getAttribute('class'))?.split(' ').includes('on') ?? false;
 const press = async (name: string) => {
   await bar(name).click();

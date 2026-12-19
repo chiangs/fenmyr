@@ -4,6 +4,7 @@ import { $ } from '../core/dom.ts';
 import { syncScreenBar } from '../tools/screenTool.ts';
 import { initSketchNudge } from '../tools/sketchNudge.ts';
 import { whileLooking } from '../ui/away.ts';
+import { placeSegs } from '../ui/seg.ts';
 import { syncMore } from '../ui/toolbarConfig.ts';
 import { autoPieces } from '../wireframe/pieceAuto.ts';
 import { initPiecePick, syncPicker } from '../wireframe/piecePick.ts';
@@ -155,17 +156,19 @@ function drawCards(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'selection
   keepFocus(bar, () => {
     bar.innerHTML = barHtml(ctx);
     foldSelbar(bar, barRoom(bar, ctx));
+    placeSegs(bar);
   });
   snapSoon();
 }
 
 function drawWire(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'wire' }>) {
-  const key = wireKey(ctx.wire) + Math.round(innerWidth / 30);
+  const key = wireKey(ctx.wire);
   if (bar.dataset.key === key) return;
   bar.dataset.key = key;
   keepFocus(bar, () => {
     bar.innerHTML = barHtml(ctx);
     foldSelbar(bar, barRoom(bar, ctx));
+    placeSegs(bar);
   });
 }
 

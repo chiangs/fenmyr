@@ -6,7 +6,8 @@ import { $ } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { formatOn, isFormat, runFormat } from '../edit/noteKeys.ts';
 import { fitText } from '../edit/text.ts';
-import { closestTo, htmlIn } from '../ui/dom.ts';
+import { closestTo, htmlIn, oneIn } from '../ui/dom.ts';
+import { segHtml, setSeg } from '../ui/seg.ts';
 import { setSlider, sliderHtml } from '../ui/slider.ts';
 import { caret, closeSbPops, G, markOnce, marks, pop, rebuildBar, redraw, syncPair } from './barKit.ts';
 import { fontButton, fontTargets } from './fontPop.ts';
@@ -76,24 +77,52 @@ const spRow = (k: string, label: string, v: number, min: number, max: number, st
     slide = sliderHtml({ label, min, max, step, value: v, unit, attrs });
   return `<div class="sbc-top"><span>${label}</span>${slide}<input type="number" min="${min}" max="${max}" step="${step}" value="${v}" data-spn="${k}" aria-label="${label}"><b class="sb-unit">${unit}</b></div>`;
 };
-const spChips = (k: string, list: [string, number | string][]) => {
-  const chips = list.map(([t, v]) => `<button data-spq="${k}:${v}">${t}</button>`).join('');
-  return `<div class="sbc-chips sb-spchips">${chips}</div>`;
+type Spacing = 'lh' | 'ls';
+// Tight, Normal and Airy (or Wide): Normal is the card's own default, the others a value of their own
+const PRESETS: Record<Spacing, { label: string; options: [string, number | 'normal'][] }> = {
+  lh: {
+    label: 'Line height',
+    options: [
+      ['Tight', 1.1],
+      ['Normal', 'normal'],
+      ['Airy', 1.8],
+    ],
+  },
+  ls: {
+    label: 'Letter spacing',
+    options: [
+      ['Tight', -3],
+      ['Normal', 'normal'],
+      ['Wide', 8],
+    ],
+  },
+};
+// the preset a card's spacing is at: Normal when it has none of its own, and none of them at any other value
+const presetOf = (k: Spacing, c: Card) => {
+  const own = c[k] ?? 'normal',
+    at = PRESETS[k].options.find(([, v]) => v === own);
+  return at ? String(at[1]) : null;
+};
+const spChips = (k: Spacing, c: Card) =>
+  segHtml({
+    label: PRESETS[k].label,
+    options: PRESETS[k].options.map(([text, v]) => ({ value: String(v), text })),
+    value: presetOf(k, c),
+    small: true,
+    fill: true,
+    attrs: `data-spq="${k}"`,
+  });
+const syncPreset = (k: Spacing) => {
+  const group = oneIn($('selbar'), `[data-spq="${k}"]`),
+    c = sizedCards()[0];
+  if (group && c) setSeg(group, presetOf(k, c));
 };
 
 function spacingHtml(f: Card) {
   const lh = spRow('lh', 'Line height', lhOf(f), 0.8, 3, 0.05, '×'),
-    lhChips = spChips('lh', [
-      ['Tight', 1.1],
-      ['Normal', 'normal'],
-      ['Airy', 1.8],
-    ]),
+    lhChips = spChips('lh', f),
     ls = spRow('ls', 'Letters', lsOf(f), -10, 30, 0.5, '%'),
-    lsChips = spChips('ls', [
-      ['Tight', -3],
-      ['Normal', 'normal'],
-      ['Wide', 8],
-    ]),
+    lsChips = spChips('ls', f),
     cases = CASES.map(([k, g, t]) => {
       const cls = (f.tcase || '') === k ? 'on' : '';
       return `<button data-tcase="${k}" title="${t}" class="${cls}"><b>${g}</b><small>${t}</small></button>`;
@@ -189,6 +218,7 @@ function initTextBar(place: () => void) {
     if (!p || (p.key !== 'lh' && p.key !== 'ls')) return;
     markOnce('sp');
     setSpacing(p.key, p.r.value);
+    syncPreset(p.key);
   });
 
   $('selbar').addEventListener(
@@ -217,13 +247,15 @@ function initTextBar(place: () => void) {
   $('selbar').addEventListener(
     'click',
     e => {
-      const q = closestTo(e.target, '[data-spq]')?.dataset.spq;
-      if (!q) return;
+      const b = closestTo(e.target, '[data-spq] button'),
+        k = b?.closest<HTMLElement>('[data-spq]')?.dataset.spq,
+        v = b?.dataset.v;
+      if (!b) return;
       e.stopImmediatePropagation();
-      remember();
-      const [k, v] = q.split(':');
       if ((k !== 'lh' && k !== 'ls') || v === undefined) return;
+      remember();
       setSpacing(k, v);
+      syncPreset(k);
       const f = sizedCards()[0],
         rg = $('selbar').querySelector(`[data-sp="${k}"]`),
         nb = rg?.closest('.sbc-top')?.querySelector('[data-spn]');
