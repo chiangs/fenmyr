@@ -3933,6 +3933,13 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
   /* Icon buttons are circles, and one line of words is a pill */
   .selbar > button, .selbar > .sb-popw > button, .selbar > .sb-sizes, .selbar .sb-sizes > button, .set-btn, .pal i,
   .dt-b, .dp-go, .dp-ic, .pv-btn, .sb-fsstep, .bd-clear, .tp-reset { border-radius: var(--r-full); }
+  /* and a group of icon toggles is a row of the same circles, chosen or not: B I U S were narrower than they were tall, a doc's
+     toolbar buttons too, and the doc's alignment choices wider, so a chosen one's fill was an oval beside a round one. The bars'
+     buttons come down to about their width rather than grow, so a bar folds nothing it kept before */
+  .selbar .sb-sizes.sb-style button { width: auto; min-width: 0; padding: 0; aspect-ratio: 1; }
+  body:not(.phone) .selbar .sb-sizes.sb-style button { height: 32px; }
+  .dt-b:not(.dt-style, .dt-font, .dt-size .dt-b) { width: 30px; min-width: 0; height: 30px; padding: 0; }
+  .dp-ic { height: 38px; }
 
   /* A row of small actions is flat text that rises to a raised piece when it is pointed at, and sinks when it is pressed, so a row
      of them has no shadows to run into each other: + Project, + Folder and + Board, and Home's Import and Back to board */

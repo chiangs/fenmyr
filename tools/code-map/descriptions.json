@@ -754,6 +754,7 @@
     "tests/settingsEsc.ts": "Tests in the app that Esc closes Settings from the name field and the birthday menus, and that typing a name triggers no shortcut.",
     "tests/sketchAskRedraw.ts": "Tests in the app that Myra's line about unnamed sketches keeps its Show me button when her chat is drawn again, and drops it once no sketch is left unnamed.",
     "tests/tabStops.ts": "Tests in the app that Tab lands only on what is shown: closed dialogs, pickers, Home, the doc viewer and setup take no focus, and an open dialog still does.",
+    "tests/toggleShapes.ts": "Checks that a group of icon toggles in the raised look is a row of circles of one size, chosen or not: the text bar's B I U S and alignment, and a doc's toolbar and alignment.",
     "tests/tokenCheck.ts": "What tools/token-check.ts finds, with no app: an unread token, a var() of an undefined name, a name built at run time with no allowance, and a stale allowance.",
     "tests/nestTogether.ts": "Tests that two boards dropped into one other board at once both land there, whether it is closed or open.",
     "tests/netBounds.ts": "Checks, against a local server, that network reads are bounded: a body that never ends, a huge page or picture and a download that stalls or grows too big all stop, leaving no .part.",
