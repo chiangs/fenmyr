@@ -164,7 +164,6 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
     '0 16px 40px rgb(from var(--sb-shadow-2) r g b / .2), 0 0 0 1px rgb(from var(--shade) r g b / .05)',
     '0 16px 40px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .1)',
   ],
-  '--m-sb-sizes-button-on-i-bg': ['transparent', 'var(--sb-ink-2)'],
   '--m-sb-sprule-bg': ['rgb(from var(--shade) r g b / .06)', 'rgb(from var(--hilite) r g b / .1)'],
   '--m-sb-squig-sbc-chips-button-on-bg': ['var(--blush)', 'rgb(from var(--hilite) r g b / .14)'],
   '--m-sb-stroke-sbc-chips-button-on-bg': ['var(--blush)', 'rgb(from var(--hilite) r g b / .14)'],

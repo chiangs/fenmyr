@@ -758,6 +758,7 @@
     "tests/tabStops.ts": "Tests in the app that Tab lands only on what is shown: closed dialogs, pickers, Home, the doc viewer and setup take no focus, and an open dialog still does.",
     "tests/tiltPop.ts": "Checks Tilt's popover in every look: its quick picks lie inside it, its top row has no border or fill of its own, and the label, field, sign and Reset stand apart.",
     "tests/toggleShapes.ts": "Checks that a group of icon toggles in the raised look is a row of circles of one size, chosen or not: the text bar's B I U S and alignment, and a doc's toolbar and alignment.",
+    "tests/chosenStyles.ts": "Checks that Bold, Italic, Underline and Strikethrough, all chosen, each draw their letter on the button's fill with no block of its own, light and dark.",
     "tests/tokenCheck.ts": "What tools/token-check.ts finds, with no app: an unread token, a var() of an undefined name, a name built at run time with no allowance, and a stale allowance.",
     "tests/nestTogether.ts": "Tests that two boards dropped into one other board at once both land there, whether it is closed or open.",
     "tests/netBounds.ts": "Checks, against a local server, that network reads are bounded: a body that never ends, a huge page or picture and a download that stalls or grows too big all stop, leaving no .part.",

@@ -1290,7 +1290,6 @@ body.following-caelestia:where(.phone) .top.covered { background: color-mix(in s
 .memo-count.soft { display: flex; gap: 5px; align-items: center; justify-content: center; }
 .memo-count.soft i { width: 7px; height: 7px; border-radius: 50%; background: var(--pink-deep); animation: mc-dot 1s ease-in-out infinite; }
 .memo-count.soft i:nth-child(2) { animation-delay: .15s; } .memo-count.soft i:nth-child(3) { animation-delay: .3s; }
-.sb-sizes button.on i { background: var(--m-sb-sizes-button-on-i-bg); }
 /* ---------- wireframes ---------- */
 /* wireframe things sit straight and crisp: no tilt */
 .card.wf { rotate: 0deg !important; }

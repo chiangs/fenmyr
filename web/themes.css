@@ -1145,7 +1145,6 @@ body {
   --m-sb-due-sd-chips-button-bg: rgb(from var(--shade) r g b / .05);
   --m-sb-pop-bg: var(--panel, var(--snow));
   --m-sb-pop-shadow: 0 16px 40px rgb(from var(--sb-shadow-2) r g b / .2), 0 0 0 1px rgb(from var(--shade) r g b / .05);
-  --m-sb-sizes-button-on-i-bg: transparent;
   --m-sb-sprule-bg: rgb(from var(--shade) r g b / .06);
   --m-sb-squig-sbc-chips-button-on-bg: var(--blush);
   --m-sb-stroke-sbc-chips-button-on-bg: var(--blush);
@@ -1477,7 +1476,6 @@ body.dark {
   --m-sb-due-sd-chips-button-bg: rgb(from var(--hilite) r g b / .08);
   --m-sb-pop-bg: var(--sb-bg-8);
   --m-sb-pop-shadow: 0 16px 40px rgb(from var(--shade) r g b / .5), 0 0 0 1px rgb(from var(--hilite) r g b / .1);
-  --m-sb-sizes-button-on-i-bg: var(--sb-ink-2);
   --m-sb-sprule-bg: rgb(from var(--hilite) r g b / .1);
   --m-sb-squig-sbc-chips-button-on-bg: rgb(from var(--hilite) r g b / .14);
   --m-sb-stroke-sbc-chips-button-on-bg: rgb(from var(--hilite) r g b / .14);
