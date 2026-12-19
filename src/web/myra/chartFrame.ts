@@ -94,16 +94,20 @@ const SCATTERED = 2;
  *  the board. A section that holds a card of the chart frames it or groups it, so it is not in the way. Cards spread over
  *  more than twice the chart both across and down have a top left that is an empty corner of the board, with no card of
  *  theirs near it, so the chart goes on the middle of where they were instead. One spread in a single direction has the
- *  corner on its own cards, as a row of steps tidied or a staircase of them does, and keeps it. */
+ *  corner on its own cards, as a row of steps tidied or a staircase of them does, and keeps it. A chart that makes its own
+ *  sections names them in `ownSections`, and then only those are out of the way: a section of a person's that holds one of
+ *  its cards, a step it moves out of, is as much in the way as any other. */
 export function topLeft(
   cards: readonly Card[],
   block: { w: number; h: number },
   { frame, title }: Framing,
   room: ChartRoom,
+  ownSections?: ReadonlySet<string>,
 ): Point {
   const ids = new Set([...cards.map(c => c.id), ...(title ? [title.id] : [])]),
     old = cards.filter(c => room.was.has(c.id)),
-    around = room.b.cards.filter(c => !ids.has(c.id) && !(c.type === 'section' && old.some(o => sitsIn(c, o)))),
+    out = (c: Card) => (ownSections ? ownSections.has(c.id) : c.type === 'section' && old.some(o => sitsIn(c, o))),
+    around = room.b.cards.filter(c => !ids.has(c.id) && !out(c)),
     size = { w: block.w + frame.side * 2, h: block.h + frame.title + frame.top + frame.side };
   let near = room.open;
   if (old.length) {

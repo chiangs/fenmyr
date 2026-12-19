@@ -113,7 +113,8 @@ export function drawLanes(chart: Lanes, room: ChartRoom, drawn: ReadonlySet<stri
       ),
     ),
     stale = leftBehind(homes, was, ids, room),
-    origin = topLeft(cards, block, framing, room);
+    // the sections out of the way of the lanes are the ones that become them and the ones that go, not a person's own
+    origin = topLeft(cards, block, framing, room, new Set([...homes, ...stale].flatMap(s => (s ? [s.id] : []))));
   const moved = new Set<string>();
   for (const c of cards) {
     const x = origin.x + at(c).x,

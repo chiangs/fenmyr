@@ -1,7 +1,7 @@
 // What swim lanes leave behind, and where they go (#464): sections that framed or grouped a chart's cards before and are none
 // of its lanes now (a flow's section, a lane that was renamed or dropped) go in the same plan, so the process kit reads
-// exactly the lanes' people and each step in one section, and one Undo brings them back. In Node: the plan works on a
-// copy of the board's lists.
+// exactly the lanes' people and each step in one section, and one Undo brings them back; and new lanes never land over a
+// person's own section. In Node: the plan works on a copy of the board's lists.
 import './support/nodePage.ts';
 import assert from 'node:assert';
 import { readBoardBrief } from '../src/kit/process/engine/board.ts';
@@ -11,7 +11,7 @@ import { planDo, planUndo } from '../src/shared/replyUndo.ts';
 import { session } from '../src/web/core/state.ts';
 import { namedIn } from '../src/web/myra/plan.ts';
 import { buildBriefs } from '../src/web/proto/brief.ts';
-import { byTitle, type Lists, lane, note, planned, sections, wire } from './support/chartPlan.ts';
+import { apart, byTitle, type Lists, lane, note, planned, sections, wire } from './support/chartPlan.ts';
 import { checks } from './support/checks.ts';
 import { EMPTY, inLanes, LEAVE, lanesOf, WHO } from './support/laneChart.ts';
 
@@ -160,6 +160,45 @@ await c.check(
     assert.ok(asksFirst(weigh(record, set)), 'so it waits for Do it');
   },
 );
+
+await c.check('new lanes never land over a person’s own section, even one a step is moved out of', () => {
+  const board: Lists = {
+    cards: [lane('Finance', 300, 0, 600, 400), note('paid', 350, 100), note('audit', 620, 100), note('claim', 0, 0)],
+    tray: [],
+    wires: [wire('w1', 'claim', 'paid'), wire('w2', 'paid', 'audit')],
+  };
+  const { b } = planned(
+    board,
+    {
+      charts: [
+        {
+          shape: 'lanes',
+          name: 'Claims',
+          lanes: [
+            { name: 'Employee', cards: ['claim'] },
+            { name: 'Payroll', cards: ['paid'] },
+          ],
+        },
+      ],
+    },
+    { process: true },
+  );
+  const finance = b.cards.find(k => k.id === 'Finance');
+  assert.ok(finance, 'Finance is still there');
+  assert.deepStrictEqual([finance.x, finance.y, finance.w, finance.h], [300, 0, 600, 400], 'where it was');
+  for (const s of lanesOf(b).filter(k => k.id !== 'Finance'))
+    assert.ok(apart(s, finance), `the ${s.name} lane is clear of Finance`);
+  assert.deepStrictEqual(
+    inLanes(b, 'paid').map(s => s.name),
+    ['Payroll'],
+    'and the step is in Payroll’s lane alone',
+  );
+  assert.deepStrictEqual(
+    b.cards.filter(k => k.id === 'audit').map(k => [k.x, k.y]),
+    [[620, 100]],
+    'the step that stayed in Finance has not moved',
+  );
+});
 
 c.done();
 console.log('REPLY LANES LEFT OK');
