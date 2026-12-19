@@ -38,6 +38,9 @@ export function draws(run: number, kase: number, what: string): (more: string) =
   return more => folded(mixed(more, a, b)) / TWO_53;
 }
 
+/** The hash the draws use, of `text` alone, as letters and digits, for a key that changes whenever the text does. */
+export const textKey = (text: string): string => folded(mixed(text)).toString(36);
+
 /** Whose luck a made case has: the run it is in and its number in that run. A case with none, such as one the flow gives, is
  *  run as it is written. */
 export type Luck = { run: number; n: number };

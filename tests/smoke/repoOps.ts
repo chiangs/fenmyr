@@ -50,6 +50,9 @@ export async function repoOps(t: Smoke) {
         json: '{"size":{"kind":"number","label":"Size","value":3}}',
       });
       const tweaks = await F.protoRead({ root: repo, dir: proto.dir, file: 'src/tweaks.json' });
+      // the readings of a process's board said to be right, kept where no build writes them
+      const readBackWritten = await F.protoWriteReadBack({ root: repo, dir: proto.dir, yes: ['b2', 'a1'] });
+      const readBack = await F.protoReadBack({ root: repo, dir: proto.dir });
       // a screens prototype has no process kit, so there is nothing to bring up to date
       const kitState = await F.protoKitState({ root: repo, dir: proto.dir });
       const kitUpdate = await refused(F.protoKitUpdate({ root: repo, dir: proto.dir }));
@@ -148,6 +151,7 @@ export async function repoOps(t: Smoke) {
         app: /export function App/.test(app),
         outside,
         tweaks: JSON.parse(tweaks).size.value,
+        readBack: readBackWritten.kind === 'written' ? readBack.join() : '',
         kitState: kitState.kind,
         kitUpdate,
         found,
@@ -212,6 +216,7 @@ export async function repoOps(t: Smoke) {
     created: r.dir === 'prototypes/smoke-flow' && r.files.includes('src/App.tsx') && r.app,
     readStaysInside: /isn't part of this prototype/.test(r.outside),
     tweaksWritten: r.tweaks === 3,
+    readBackKept: r.readBack === 'a1,b2',
     kitNoneForScreens: r.kitState === 'none',
     kitUpdateRefused: /isn’t a process/.test(r.kitUpdate),
     found: r.found.some(f => f.dir === 'prototypes/smoke-flow' && f.name === 'Smoke flow'),

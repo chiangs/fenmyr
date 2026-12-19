@@ -15,7 +15,7 @@ import { linesOf } from '../../src/kit/process/views/simLines.ts';
 import { sayOf } from '../../src/kit/process/views/simWords.ts';
 import type { Card } from '../../src/shared/model.ts';
 import { launch } from './launch.ts';
-import { buildFlow } from './prototype.ts';
+import { buildFlow, sayAllRight } from './prototype.ts';
 import { readFlow } from './readFlow.ts';
 import { quiet } from './settled.ts';
 
@@ -145,9 +145,11 @@ export async function simWorld() {
     await quiet(page, { motion: false });
   };
 
-  // a board for a process prototype, opened and given the flow as a build would write it
+  // a board for a process prototype, opened and given the flow as a build would write it, with every reading of it said to be
+  // right unless `asks`, so Simulate runs at once, and said again of a flow the test writes there before `rebuild`
   let made = 0;
-  const open = async (flow: unknown, heading: string, cards: Card[] = []) => {
+  const saidRight = new Set<string>();
+  const open = async (flow: unknown, heading: string, cards: Card[] = [], asks = false) => {
     const name = `Pilots ${++made}`;
     const dir = await page.evaluate(
       async ({ repo, name, cards }) => {
@@ -168,7 +170,8 @@ export async function simWorld() {
       { repo, name, cards },
     );
     await page.evaluate(id => window.__fenmyr.openBoard(id), name);
-    await buildFlow(page, repo, dir, `${JSON.stringify(flow, null, 2)}\n`, heading);
+    if (!asks) saidRight.add(dir);
+    await buildFlow(page, repo, dir, `${JSON.stringify(flow, null, 2)}\n`, heading, !asks);
     return {
       board: name,
       flowFile: path.join(repo, dir, 'src', 'flow.json'),
@@ -177,6 +180,7 @@ export async function simWorld() {
   };
   // the preview built again, as the refresh button does, and shown once the new page is up: the old one still has the words
   const rebuild = async (heading: string) => {
+    for (const dir of saidRight) sayAllRight(repo, dir, fs.readFileSync(path.join(repo, dir, 'src', 'flow.json')));
     const loaded = page.waitForEvent('framenavigated', f => f.url().startsWith('fenmyrpreview:'));
     await page.click('[data-pv="refresh"]');
     await loaded;

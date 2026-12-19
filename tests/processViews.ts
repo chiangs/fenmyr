@@ -56,7 +56,8 @@ const open = async (name: string, flow: string, heading: string) => {
     { repo, name },
   );
   await page.evaluate(id => window.__fenmyr.openBoard(id), name);
-  await buildFlow(page, repo, dir, flow, heading);
+  // as a person who has checked how the board was read, so Simulate runs at once
+  await buildFlow(page, repo, dir, flow, heading, true);
 };
 
 try {

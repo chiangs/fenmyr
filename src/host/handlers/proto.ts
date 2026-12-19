@@ -4,6 +4,7 @@ import { startBuild, stopBuild } from '../build.ts';
 import { explainCode } from '../explain.ts';
 import { kitStateOf, updateKit } from '../kitUpdate.ts';
 import { keepPage } from '../previewPages.ts';
+import { readBackYes, writeReadBackYes } from '../processChecks.ts';
 import { PROCESS_FILES } from '../processFiles.ts';
 import { kitFiles } from '../protoKit.ts';
 import { removeProto } from '../protoRemove.ts';
@@ -92,6 +93,8 @@ export const protoHandlers = {
   protoModule: a => prototypes.moduleFile(root(a), need.rel(a.file, 'file')),
   protoInstall: a => prototypes.install(root(a), need.strings(a.packages, 'packages')),
   protoWriteTweaks: a => prototypes.writeTweaks(root(a), dir(a), need.text(a.json, 'json')),
+  protoReadBack: a => readBackYes(root(a), dir(a)),
+  protoWriteReadBack: a => writeReadBackYes(root(a), dir(a), need.strings(a.yes, 'yes')),
   protoKitState: a => kitStateOf(root(a), dir(a), kitFiles()),
   protoKitUpdate: a => updateKit(root(a), dir(a), kitFiles()),
 } satisfies Partial<Handlers>;

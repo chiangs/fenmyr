@@ -1,10 +1,14 @@
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { useSaid } from '../checked.ts';
 import type { Flow, Hours } from '../engine/flow.ts';
 import { leftOutLine } from '../engine/leftOut.ts';
 import type { Try } from '../engine/tries.ts';
 import { VolumeStart } from './AssumeBoxes.tsx';
 import { GuessLine } from './Guesses.tsx';
+import { inFenmyr } from './gapFacts.ts';
 import { caption, input, muted } from './look.ts';
+import { ReadBack, Unchecked } from './ReadBack.tsx';
+import { gateOf, readBackOf } from './readBack.ts';
 import { SimBusy } from './SimBusy.tsx';
 import { SimChanges } from './SimChanges.tsx';
 import { SimDots } from './SimDots.tsx';
@@ -31,14 +35,26 @@ import { useWaitsSent } from './waitFacts.ts';
 // for the same end, and then how busy each role with people is, each with a button that tries one person more (`onTry`). What it assumes is the panel beside it (SimAssumes), and the line beside the headline
 // that says how much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared
 // with, it is those side by side instead (SimChanges), with the same line under them. Each result of the process as it is
-// tells Fenmyr its waits, which the board shows on its cards (waitFacts.ts).
+// tells Fenmyr its waits, which the board shows on its cards (waitFacts.ts). Before any of it runs, how the board was read is
+// put to the person (ReadBack), from the flow as built: what the controls set and what is tried are the person's own.
 type Props = { flow: Flow; edits: Edits; trying: Trying | undefined; onTry: (t: Try) => void };
 
 export function Simulate({ flow, edits, trying, onTry }: Props) {
-  return trying && !emptyOf(trying.built.flow) ? (
-    <SimChanges trying={trying} />
+  const readings = useMemo(() => readBackOf(edits.written), [edits.written]);
+  const said = useSaid();
+  const changes = trying && !emptyOf(trying.built.flow);
+  // nothing is asked of a flow that has no runs to make, which says what it lacks instead
+  const runs = changes || !emptyOf(flow);
+  const gate = gateOf(readings, said, inFenmyr());
+  if (runs && gate.kind === 'ask') return <ReadBack flow={edits.written} readings={readings} said={said} />;
+  const view = changes ? <SimChanges trying={trying} /> : <Single flow={flow} edits={edits} onTry={onTry} />;
+  return runs && gate.kind === 'run' && gate.unchecked > 0 ? (
+    <>
+      <Unchecked unchecked={gate.unchecked} of={gate.of} />
+      {view}
+    </>
   ) : (
-    <Single flow={flow} edits={edits} onTry={onTry} />
+    view
   );
 }
 

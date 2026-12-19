@@ -66,6 +66,7 @@ import { initWindowButtons } from './platform/windowButtons.ts';
 import { initCardNames } from './proto/cardNames.ts';
 import { initGapPut } from './proto/gapPut.ts';
 import { initGuessPut } from './proto/guessPut.ts';
+import { initReadBack } from './proto/readBackPut.ts';
 import { initSpecCard } from './proto/specCard.ts';
 import { initTriesPut } from './proto/triesPut.ts';
 import { initClashReview } from './repo/clashReview.ts';
@@ -193,6 +194,7 @@ const STEPS: Step[] = [
   ['tries on the board', initTriesPut],
   ['questions about the time', initGapPut],
   ['questions about the numbers', initGuessPut],
+  ['read-back in the preview', initReadBack],
   ['card names in the preview', initCardNames],
   ['selection bar', initSelbar],
   ['colour picker', initColourPicker],

@@ -12,13 +12,12 @@ import { segHtml, setSeg } from '../ui/seg.ts';
 import { checkNewest } from './buildCheck.ts';
 import { type Built, buildPreview } from './bundle.ts';
 import { takeCapture } from './capture.ts';
-import { sendCardNames } from './cardNames.ts';
 import { renderCode, showSource } from './code.ts';
 import { compareHtml, lockCompare, lookAgain, sendBaseline, wireCompare } from './compare.ts';
 import { fitPage } from './fit.ts';
 import { wireKitOffer } from './kitOffer.ts';
 import { loadKnobs, sendTweaks, showCaptured, tweakFromFrame } from './knobs.ts';
-import { processFromFrame } from './processFrame.ts';
+import { processFromFrame, tellProcessFrame } from './processFrame.ts';
 import { askForSpec, SPEC_MAX, specReply } from './specAsk.ts';
 import { clearWaits, toggleWaits, waitsButton } from './waits.ts';
 
@@ -201,7 +200,7 @@ async function draw(gen: number): Promise<Drawn | null> {
       : () => {
           sendTweaks(f);
           sendBaseline(f);
-          if (board) void sendCardNames(board, root, f);
+          if (board) void tellProcessFrame(board, root, f);
         };
     f.src = built.url;
   });
