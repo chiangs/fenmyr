@@ -120,7 +120,7 @@ for (const says of [
   'Put words on a wire only where the way splits, and make the wire to a step that can be skipped "dash": true',
   'A lanes chart\'s "name" is a title above the lanes, with no section round them',
   'A flow of steps nobody in particular does stays "flow"',
-  'To redraw or add to lanes that are on the board, list a lane for each of its sections, named as it is, with the ids of its steps and the keys of the new ones',
+  'To redraw or add to lanes that are on the board, list a lane for each of its sections, named as it is, with the ids of every card in it, its steps and the parts hung from them, and the keys of the new ones, so no card is left outside the lane that held it, and the app moves each card into the lane you list it in',
   "a list, a plan or a moodboard is no chart, and nor are an app's screens, which are WIREFRAMES",
   'Draw only notes and wires, which they can change',
 ])
