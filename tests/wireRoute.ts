@@ -213,9 +213,10 @@ await c.check('the longest segment is where the words sit', () => {
 });
 
 // the segments words are on, as the page keeps them
+const WORDS = { w: 400, h: 20 };
 const taking = (...legs: Leg[]) => {
   const taken = newTaken();
-  for (const leg of legs) takeLeg(taken, leg);
+  for (const leg of legs) takeLeg(taken, leg, WORDS);
   return taken;
 };
 
@@ -223,33 +224,71 @@ await c.check('words keep off the segment that other words sit on, and take the 
   // two children well below their parent, at one level: their wires leave one point and share the bar, so the first segment
   const a = angledRoute(parent, box(350, 700), undefined, undefined, 0.5).pts,
     b = angledRoute(parent, box(450, 700), undefined, undefined, 0.5).pts;
-  const first = freeLeg(a);
+  const first = freeLeg(a, WORDS);
   assert.ok(first);
   assert.deepStrictEqual(
     { x: first.x, y: first.y, len: first.len },
     longestLeg(a),
     'with nothing taken it is the longest segment',
   );
-  assert.deepStrictEqual(freeLeg(b), first, 'and the other wire has the same one');
-  const next = freeLeg(b, taking(first));
+  assert.deepStrictEqual(freeLeg(b, WORDS), first, 'and the other wire has the same one');
+  const next = freeLeg(b, WORDS, taking(first));
   assert.ok(next && next.len < first.len + 1, 'with it taken, the other wire’s words go elsewhere');
   assert.strictEqual(next.len, 294, 'on the longest of the rest, here the last segment, as long as the first');
   assert.notDeepStrictEqual([next.x, next.y], [first.x, first.y], 'so they do not sit on each other');
-  assert.deepStrictEqual(freeLeg(b, taking(...legsOf(b))), first, 'and when every segment is taken, the longest');
+  assert.deepStrictEqual(
+    freeLeg(b, WORDS, taking(...legsOf(b))),
+    first,
+    'and when every segment is taken, the longest',
+  );
   // a segment that lies along only some of a taken one's line is taken too: a straight wire and a bent one leaving a card
   // at one point have first segments of different lengths on one line
   const straight = angledRoute(parent, box(1100, 0), undefined, undefined, 0.5).pts,
     bent = angledRoute(parent, box(900, -100), undefined, undefined, 0.5).pts;
-  const along = freeLeg(straight);
+  const along = freeLeg(straight, WORDS);
   assert.ok(along);
   assert.deepStrictEqual(
-    [freeLeg(bent)?.from, freeLeg(bent)?.len],
+    [freeLeg(bent, WORDS)?.from, freeLeg(bent, WORDS)?.len],
     [{ x: 506, y: 50 }, 194],
     'the bent wire’s longest segment is its first',
   );
   assert.notStrictEqual(along.len, 194, 'which is shorter than the straight wire’s, along the same line');
-  const apart = freeLeg(bent, taking(along));
+  const apart = freeLeg(bent, WORDS, taking(along));
   assert.deepStrictEqual([apart?.from.y, apart?.len], [-50, 194], 'so its words go on its last, on a line of its own');
+});
+
+await c.check('words keep off each other where their boxes would touch, not wherever segments share a line', () => {
+  const at = (x: number, y: number) => ({ x, y });
+  // 400 wide and 20 tall, on a segment 1000 long on y = 0, so with their middle at x = 500 and 200 each way
+  const level = taking(...legsOf([at(0, 0), at(1000, 0)]));
+  // a segment of this route is chosen for its words when it is the longest that is not crowded: the one along y, then the
+  // 300 long one that drops from its end
+  const goesOn = (from: number, to: number, y = 0) =>
+    freeLeg([at(from, y), at(to, y), at(to, y + 300)], WORDS, level)?.len;
+  assert.strictEqual(
+    goesOn(300, 1100),
+    300,
+    'a segment 200 off, its box on the first, is crowded and its words go elsewhere',
+  );
+  assert.strictEqual(
+    goesOn(600, 1500),
+    900,
+    'one 550 off shares 400 of the line, but its words are well clear of them',
+  );
+  assert.strictEqual(goesOn(500, 1300), 800, 'boxes that only touch are clear');
+  assert.strictEqual(goesOn(499, 1299), 300, 'and 1 px closer they are not');
+  assert.strictEqual(goesOn(300, 1100, 1), 300, 'a segment a pixel off is on the line');
+  assert.strictEqual(goesOn(300, 1100, 2), 800, 'and one 2 px off is on a line of its own');
+  // along an upright line the boxes are as tall as the words, 20, so words 20 off are clear and 15 off are not
+  const upright = taking(...legsOf([at(0, 0), at(0, 1000)]));
+  const goesDown = (from: number, to: number) => freeLeg([at(0, from), at(0, to), at(100, to)], WORDS, upright)?.len;
+  assert.strictEqual(goesDown(300, 700), 100, 'words at the same height go on the 100 long segment instead');
+  assert.strictEqual(goesDown(315, 715), 100, 'and 15 off');
+  assert.strictEqual(
+    goesDown(325, 725),
+    400,
+    'but 25 off they are clear, though the segments share 400 of their length',
+  );
 });
 
 await c.check('a file’s wire keeps angled only when it is true, and turn only from 0 to 1', () => {

@@ -4,8 +4,17 @@ import { find } from '../core/base.ts';
 import { wireLabels } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { byId, session, wireById } from '../core/state.ts';
-import { freeLeg, type Leg, newTaken, type Taken, takeLeg } from './wireRoute.ts';
+import { freeLeg, type Leg, newTaken, type Taken, takeLeg, type Words } from './wireRoute.ts';
 import { renderWires, wireGeom } from './wires.ts';
+
+// How big words are as their box draws them, for placing them, worked out from their length and not measured: placing is
+// done on every move of a drag, and asking the page for a width would make it lay the wires' boxes out for each. A character
+// is a little more than the 7 px that the font takes on average, so words judged to be apart are apart. The box keeps
+// 8 px each side and is 20 tall (`.wire-label` in web/style.css).
+const GLYPH = 8;
+const PILL_PADDING = 16;
+const PILL_HEIGHT = 20;
+const pillOf = (words: string): Words => ({ w: words.length * GLYPH + PILL_PADDING, h: PILL_HEIGHT });
 
 type Spot = { x: number; y: number; len: number };
 type Placed = Spot & { leg?: Leg };
@@ -17,10 +26,10 @@ const spots = new Map<string, Placed>();
 // The point of a curve halfway along (t = ½), so the words follow its bend, or the middle of the longest segment of an
 // angled wire that the words in `taken` are not on, and how long the wire (or that segment) is, which is as wide as the
 // words may be before they are cut short.
-function placed(l: Wire, a: Card, b: Card, taken: Taken): Placed {
+function placed(l: Wire, a: Card, b: Card, taken: Taken, words: Words): Placed {
   const { p0, c1, p2, pts } = wireGeom(l, a, b);
   if (pts) {
-    const leg = freeLeg(pts, taken);
+    const leg = freeLeg(pts, words, taken);
     return { x: leg?.x ?? pts[0]?.x ?? 0, y: leg?.y ?? pts[0]?.y ?? 0, len: leg?.len ?? 0, leg };
   }
   return {
@@ -45,9 +54,10 @@ export function placeWords() {
     const a = cards.get(l.a),
       b = cards.get(l.b);
     if (!a || !b) continue;
-    const at = placed(l, a, b, taken);
+    const pill = pillOf(words),
+      at = placed(l, a, b, taken, pill);
     // words being typed, with none yet, are a box to type in and keep nothing off a wire after them
-    if (words && at.leg) takeLeg(taken, at.leg);
+    if (words && at.leg) takeLeg(taken, at.leg, pill);
     spots.set(l.id, at);
   }
 }
@@ -58,7 +68,7 @@ export function wordsAt(l: Wire): Spot | null {
   const drawn = spots.get(l.id),
     a = byId(l.a),
     b = byId(l.b);
-  return drawn ?? (a && b ? placed(l, a, b, newTaken()) : null);
+  return drawn ?? (a && b ? placed(l, a, b, newTaken(), pillOf(cleanLabel(l.label))) : null);
 }
 
 let ruler: CanvasRenderingContext2D | null | undefined;

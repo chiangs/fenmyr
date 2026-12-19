@@ -18,7 +18,15 @@ await startPage();
 Reflect.set(HTMLInputElement.prototype, 'select', () => undefined);
 const c = checks();
 
-const note = (id: string, x: number, y: number): Card => ({ id, type: 'note', x, y, w: 220, h: 140, title: id });
+const note = (id: string, x: number, y: number, w = 220, h = 140): Card => ({
+  id,
+  type: 'note',
+  x,
+  y,
+  w,
+  h,
+  title: id,
+});
 const flow = (id: string, a: string, b: string, label?: string): Wire => ({
   id,
   a,
@@ -99,6 +107,33 @@ function fastest(run: () => void, tries = 5) {
   }
   return best;
 }
+
+// A wire along a long row and another from a card above it to one below, whose last segment lies along the row's line a long
+// way from where the row's words sit. Dragging the second wire's card a pixel used to swap its words from one segment to
+// another and back, as the segments came to share a little of the row's line or did not.
+await c.check('words stay where they are when a card moves a pixel and no words would sit on them', () => {
+  const cards = (dx: number) => [
+    note('A', 0, 0, 200, 100),
+    note('B', 1161, 270, 200, 100),
+    note('C', 298, -31, 200, 100),
+    note('D', 408 + dx, 299, 200, 100),
+  ];
+  const spot = (dx: number, first: string | undefined) => {
+    open(cards(dx), [flow('w1', 'A', 'B', first), flow('w2', 'C', 'D', 'no')]);
+    placeWords();
+    return wordsAt(wireOf('w2'));
+  };
+  for (let dx = -3; dx <= 3; dx++) {
+    const crowded = spot(dx, 'yes'),
+      alone = spot(dx, undefined);
+    assert.ok(crowded && alone);
+    assert.ok(
+      Math.hypot(crowded.x - 680.5, crowded.y - 185) > 150,
+      `dx ${dx}: the words of w2 are far from those of w1`,
+    );
+    assert.deepStrictEqual([crowded.x, crowded.y], [alone.x, alone.y], `dx ${dx}: w1 does not move them`);
+  }
+});
 
 // Cards in a grid, each wired to the one beside it and the one below, every wire angled and with words: every wire's first
 // segment lies along the line of others, and the words of each must keep off those before it. The places are worked out on
