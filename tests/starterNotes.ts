@@ -1,5 +1,6 @@
 // Every starter board in the template picker shows each of its notes whole: a note keeps the height it is given and cuts
-// off what does not fit, so one made too short loses the end of its words or the tag chip under them.
+// off what does not fit, so one made too short loses the end of its words or the tag chip under them, or squeezes its
+// title onto its body.
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
@@ -8,11 +9,12 @@ import { still } from './support/settled.ts';
 const l = await launch();
 const { page } = l;
 const c = checks();
-// the titles of the notes whose words and chip are taller than the note
+// The titles of the notes whose words and chip are taller than the note. A note's parts shrink before its words spill, so
+// a title that is squeezed into less than its own lines, and drawn over the body under it, counts as cut off too.
 const cutOff = () =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('#cards .card.note .card-content')]
-      .filter(n => n.scrollHeight > n.clientHeight)
+      .filter(n => n.scrollHeight > n.clientHeight || [...n.children].some(p => p.scrollHeight > p.clientHeight + 1))
       .map(n => `${n.innerText.split('\n')[0]} by ${n.scrollHeight - n.clientHeight} px`),
   );
 try {
