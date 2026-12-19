@@ -1703,6 +1703,7 @@
     "tests/processPutOnBoard.ts": "Checks in the app that Put these on the board asks Myra once to change the cards the tried changes came from, builds with them, says which the build missed, and that Try again asks for only those.",
     "tests/replyWires.ts": "Tests with no app that Myra’s wires list is read where it enters, and that planning it finds a wire by its two cards in either order, sets its words, takes them off, and makes no wire.",
     "tests/replyDisconnect.ts": "Myra's disconnect list takes the wire between two cards off in either order and leaves both cards (plain Node test).",
+    "tests/replyKeys.ts": "Tests with no app that a key on an add names a card for connect in the same reply, an existing id beats a key, an unknown key drops its wire alone, and one Undo takes the cards and wires back.",
     "tests/processHowLong.ts": "Tests with no app that a build’s changed target or actual goes back when no card or request asked for it, and that the builder and Myra are told what each is and how to ask.",
     "tests/flowNumbers.ts": "Tests with no app that a number the request gave or a control set is no guess, each control key sets, removes or is refused with why, and the spec and the comparison say the numbers.",
     "tests/flowNumberWords.ts": "Tests with no app that the spec has a Numbers section saying each number a simulation uses in plain words, a guess as one, and the comparison says each that changed and not which card said it.",

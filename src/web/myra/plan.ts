@@ -117,6 +117,10 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     s.kids.push(c.id);
     placeInColumn(s, c.id, column);
   };
+  // The ends of a wire: a card already on the board by its id, which always wins so a key can't take over a card, or else
+  // the card made in this reply under that key, the first one to use it.
+  const keys = new Map<string, string>();
+  const endOf = (end: string) => byId(end)?.id ?? keys.get(end);
   for (const o of r.add ?? []) {
     const type = MYRA_ADDS.find(t => t === o.type) ?? 'note',
       items = o.items?.map(t => (typeof t === 'string' ? { t, done: false } : { t: t.t, done: t.done === true })),
@@ -143,6 +147,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     if (c.type === 'note' && cleanTags(o.tags).length) c.tags = cleanTags(o.tags).map(existingTag);
     if (hasDue(c) && o.due && dueDate(o.due)) c.due = o.due;
     add(c);
+    if (o.key && !keys.has(o.key)) keys.set(o.key, c.id);
     if (o.in) file(c, o.in, o.column);
   }
   for (const o of r.titles ?? []) add(card('bigTitle', { ...place(o), text: o.text }));
@@ -186,8 +191,10 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     b.wires = b.wires.filter(w => w !== gone);
   }
   for (const p of r.connect ?? []) {
-    const [a, z] = Array.isArray(p) ? p : [p.a, p.b];
-    if (!byId(a) || !byId(z)) continue;
+    const [from, to] = Array.isArray(p) ? p : [p.a, p.b],
+      a = endOf(from),
+      z = endOf(to);
+    if (a === undefined || z === undefined) continue;
     const wire: Wire = { id: uid(), a, b: z };
     if (!Array.isArray(p) && p.arrow) setArrow(wire, p.arrow);
     if (!Array.isArray(p) && p.label) setLabel(wire, p.label);
