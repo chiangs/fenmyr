@@ -4170,4 +4170,10 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   .dt-b.on { background: var(--raised-fill); box-shadow: var(--inset-shadow); color: var(--accent-text); }
   #selbar :is([data-sb="head"], [data-sb="count"], [data-sb="hidename"], [data-sb="hidehex"], [data-sb="label"], [data-wb="dash"], [data-wb="label"], .sb-style button).on:hover,
   .dt-b.on:hover { background: var(--lit-hover-bg); }
+  /* two pressed circles that touch read as one sunken shape, so the circles of a group of toggles stand 4 px apart: B I U S,
+     the list formats beside them, and the doc toolbar's styles and lists (the toolbar's own gap is 1 px, the bubble's 2). The
+     group's end circles sit flush in its round ends instead of 3 px in, so a note's bar is only 6 px wider and folds nothing
+     more into ··· */
+  #selbar .sb-sizes.sb-style:not(.sb-arrange) { gap: 4px; padding: 0; }
+  :is(.dv-tools, .dv-bubble) :is(.dt-t + .dt-t, [data-c="bullet"] + [data-c="ordered"], [data-c="ordered"] + [data-c="task"]) { margin-left: 3px; }
 }

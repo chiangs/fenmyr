@@ -1,7 +1,8 @@
 // A group of icon toggles in the raised look (#1041) is a row of the same circles, chosen or not, pointed at or not: Bold,
 // Italic, Underline and Strikethrough on the bar of a note, a checklist and a title, and a doc's toolbar. B I U S were
-// once narrower than they were tall, so a chosen one's accent was an oval beside a round one. Alignment, one choice of a
-// few, is the segmented control, which tests/segSelbar.ts holds.
+// once narrower than they were tall, so a chosen one's accent was an oval beside a round one. Two chosen ones are pressed in,
+// and circles that touched read as one sunken shape, so neighbours stand at least TOGGLE_GAP apart, the list formats beside
+// B I U S and a doc's lists too. Alignment, one choice of a few, is the segmented control, which tests/segSelbar.ts holds.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -15,6 +16,9 @@ const cards = [
   { id: 'doc', type: 'doc', x: 400, y: 0, w: 240, h: 52, r: 0, title: 'Plan', body: '<p>Words</p>' },
 ];
 const board = { id: 'b', name: 'B', cards, links: [], wires: [], tray: [], view: { x: 300, y: 200, z: 1 } };
+
+// the room between two neighbouring circles of a group of toggles
+const TOGGLE_GAP = 4;
 
 type Box = { name: string; w: number; h: number; r: number };
 // every visible button in each group, with its box and its corner's radius
@@ -57,6 +61,28 @@ const evenCircles = (boxes: Box[][], what: string) => {
   }
 };
 
+// the room between each visible button of each group and the next, in pixels
+const gapsIn = (page: Page, groups: string[]) =>
+  page.evaluate(
+    groups =>
+      groups.map(sel => {
+        const rs = [...document.querySelectorAll(sel)]
+          .filter(b => b.checkVisibility())
+          .map(b => ({ name: b.getAttribute('aria-label') ?? '', r: b.getBoundingClientRect() }));
+        return rs.slice(1).map((b, i) => ({
+          names: `${rs[i]?.name} and ${b.name}`,
+          gap: Math.round((b.r.left - (rs[i]?.r.right ?? 0)) * 10) / 10,
+        }));
+      }),
+    groups,
+  );
+
+const apart = async (page: Page, groups: string[], what: string) => {
+  const gaps = (await gapsIn(page, groups)).flat();
+  assert.ok(gaps.length > 0, `${what}: there are neighbours to measure`);
+  for (const g of gaps) assert.ok(g.gap >= TOGGLE_GAP, `${what}: ${g.names} are ${g.gap} px apart, not ${TOGGLE_GAP}`);
+};
+
 // the same, then again with the pointer on a button that is not chosen
 const holds = async (page: Page, groups: string, what: string) => {
   evenCircles(await groupsIn(page, groups), what);
@@ -79,7 +105,18 @@ try {
       await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
       await quiet(page);
       await holds(page, '#selbar .sb-sizes.sb-style', what);
+      await apart(page, ['#selbar .sb-sizes.sb-style:not(.sb-arrange) > button'], what);
     });
+
+  await c.check("a note's list formats, while typing in it, stand apart as B I U S do", async () => {
+    await page.evaluate(() => window.__fenmyr.selectOnly([]));
+    await page.locator('#cards [data-id="n"] .note-body').dblclick();
+    await page.waitForSelector('#selbar .sb-typing .sb-style button');
+    await still(page);
+    await apart(page, ['#selbar .sb-typing .sb-style > button'], "a note's list formats");
+    await page.keyboard.press('Escape');
+    await quiet(page);
+  });
 
   await c.check("a doc's toolbar buttons are circles of one size", async () => {
     await page.evaluate(() => window.__fenmyr.selectOnly([]));
@@ -95,6 +132,11 @@ try {
     const tools = await groupsIn(page, '#dvTools', ':scope > .dt-b');
     const icons = tools.map(g => g.filter(b => !['Text style', 'Font', 'Smaller', 'Bigger'].includes(b.name)));
     evenCircles(icons, "the doc's toolbar");
+    await apart(
+      page,
+      ['#dvTools .dt-t', '#dvTools :is([data-c="bullet"], [data-c="ordered"], [data-c="task"])', '.dv-bubble .dt-t'],
+      "the doc toolbar's styles and lists",
+    );
   });
 } finally {
   await l.close();
