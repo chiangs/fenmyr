@@ -1,4 +1,4 @@
-import type { Wire } from '../../shared/model.ts';
+import type { Card, Wire } from '../../shared/model.ts';
 import { cleanLabel, setLabel } from '../../shared/wireLabel.ts';
 import { find } from '../core/base.ts';
 import { wireLabels } from '../core/dom.ts';
@@ -7,23 +7,51 @@ import { byId, session, wireById } from '../core/state.ts';
 import { freeLeg, type Leg } from './wireRoute.ts';
 import { renderWires, wireGeom } from './wires.ts';
 
-/** Where a wire's words sit: the point of its curve halfway along (t = ½), so they follow its bend, or the middle of the
- *  longest segment of an angled one, and how long the wire (or that segment) is, which is as wide as they may be before
- *  they are cut short. `taken`: the segments that other wires' words sit on already, which an angled wire's words keep
- *  off for the longest of the rest, as the segment they sit on is returned in `leg`. Null when a card it joins is gone. */
-export function wordsAt(l: Wire, taken: readonly Leg[] = []) {
-  const a = byId(l.a),
-    b = byId(l.b);
-  if (!a || !b) return null;
+type Spot = { x: number; y: number; len: number };
+type Placed = Spot & { leg?: Leg };
+
+// Where the words of each wire were put when they were last drawn, for Find to take the board to. An angled wire's words
+// keep off those of the wires before it, so where they sit is known only from drawing them in order.
+const spots = new Map<string, Placed>();
+
+// The point of a curve halfway along (t = ½), so the words follow its bend, or the middle of the longest segment of an
+// angled wire that the words in `taken` are not on, and how long the wire (or that segment) is, which is as wide as the
+// words may be before they are cut short.
+function placed(l: Wire, a: Card, b: Card, taken: readonly Leg[]): Placed {
   const { p0, c1, p2, pts } = wireGeom(l, a, b);
-  const leg = pts ? freeLeg(pts, taken) : undefined;
-  if (pts) return { x: leg?.x ?? pts[0]?.x ?? 0, y: leg?.y ?? pts[0]?.y ?? 0, len: leg?.len ?? 0, leg };
+  if (pts) {
+    const leg = freeLeg(pts, taken);
+    return { x: leg?.x ?? pts[0]?.x ?? 0, y: leg?.y ?? pts[0]?.y ?? 0, len: leg?.len ?? 0, leg };
+  }
   return {
     x: 0.25 * p0.x + 0.5 * c1.x + 0.25 * p2.x,
     y: 0.25 * p0.y + 0.5 * c1.y + 0.25 * p2.y,
     len: Math.hypot(p2.x - p0.x, p2.y - p0.y),
-    leg,
   };
+}
+
+/** Where the words of every wire that has any go, and are drawn by `drawWireWords`, in the order the wires are drawn: the
+ *  words of an angled wire go on the longest segment that those of the wires before it are not on. */
+export function placeWords() {
+  spots.clear();
+  const taken: Leg[] = [];
+  for (const l of session.board.wires) {
+    const a = byId(l.a),
+      b = byId(l.b);
+    if (!a || !b || !(cleanLabel(l.label) || typing?.id === l.id)) continue;
+    const at = placed(l, a, b, taken);
+    if (at.leg) taken.push(at.leg);
+    spots.set(l.id, at);
+  }
+}
+
+/** Where a wire's words sit, as they were last drawn, so that Find brings into view the place the words are in. A wire not
+ *  drawn yet has them where they would sit with no other words on the board. Null when a card it joins is gone. */
+export function wordsAt(l: Wire): Spot | null {
+  const drawn = spots.get(l.id),
+    a = byId(l.a),
+    b = byId(l.b);
+  return drawn ?? (a && b ? placed(l, a, b, []) : null);
 }
 
 let ruler: CanvasRenderingContext2D | null | undefined;
@@ -65,14 +93,12 @@ export function drawWireWords() {
   if (typing && !wireById(typing.id)) typing = null;
   const had = new Map<string, HTMLElement>();
   for (const e of wireLabels.children) if (e instanceof HTMLElement) had.set(e.dataset.wire ?? '', e);
-  // the segments the words drawn so far sit on, so the words of two wires that share a line go on the longest of the rest
-  const taken: Leg[] = [];
+  placeWords();
   for (const l of session.board.wires) {
-    const words = cleanLabel(l.label),
-      editing = typing?.id === l.id,
-      at = words || editing ? wordsAt(l, taken) : null;
+    const at = spots.get(l.id);
     if (!at) continue;
-    if (at.leg) taken.push(at.leg);
+    const words = cleanLabel(l.label),
+      editing = typing?.id === l.id;
     let box = had.get(l.id);
     had.delete(l.id);
     if (!box) {
