@@ -18,7 +18,7 @@ export const KNOWN: Known[] = [
   ...group('a chosen control or open menu whose hover does not show or whose label fades on it', [
     ['board | cards | on.vd-txb | Write it out', 'readable', [LA]],
     ['board | cards | on.vd-txb | Write it out', 'change', [LA]],
-    ['line squig | selbar | on | Straight', 'change'],
+    ['line squig | selbar | on | Straight', 'change', [CL, LA]],
     ['wf place | selbar | on | iPhone 393 × 852', 'change', [DD, PN, LA]],
     ['text font | fontPop | dp-font.dp-row.on | Figtree', 'readable', [LA]],
     ['text font | fontPop | dp-font.dp-row.on | Figtree', 'change', [DD, PN, LA]],

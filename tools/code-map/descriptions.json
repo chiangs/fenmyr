@@ -754,6 +754,7 @@
     "tests/kitAlone.ts": "Tests with no app that the process kit imports only its own files and React, since it is copied into prototypes as it is.",
     "tests/settingsEsc.ts": "Tests in the app that Esc closes Settings from the name field and the birthday menus, and that typing a name triggers no shortcut.",
     "tests/sketchAskRedraw.ts": "Tests in the app that Myra's line about unnamed sketches keeps its Show me button when her chat is drawn again, and drops it once no sketch is left unnamed.",
+    "tests/softChosen.ts": "Checks that a chosen option in a picker rises out of its well in the raised look, with no accent or select fill: Corners, Tilt, dashes, line style, Case, weight, alignment, and the Label button.",
     "tests/tabStops.ts": "Tests in the app that Tab lands only on what is shown: closed dialogs, pickers, Home, the doc viewer and setup take no focus, and an open dialog still does.",
     "tests/tiltPop.ts": "Checks Tilt's popover in every look: its quick picks lie inside it, its top row has no border or fill of its own, and the label, field, sign and Reset stand apart.",
     "tests/toggleShapes.ts": "Checks that a group of icon toggles in the raised look is a row of circles of one size, chosen or not: the text bar's B I U S and alignment, and a doc's toolbar and alignment.",

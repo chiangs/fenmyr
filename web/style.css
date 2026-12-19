@@ -4117,3 +4117,25 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   body.proto:not(.phone) .side > .rail-pop.closed .tray-hint { display: block; }
   body.proto:not(.phone) .side > .rail-pop.closed .tray-list { display: flex; }
 }
+
+/* ---------- a chosen option in a picker rises out of its well (#1041) ----------
+   As in the segmented control: a picker whose options are a grid or a row of chips with one chosen lays them flat in a well sunk
+   into the popover, and the chosen one is a raised piece of the popover's colour with its words in the accent's text colour,
+   a step deeper when it is pointed at, as a chosen row is.
+   Corners, Tilt's quick picks, a stroke's dashes, a line's style, Case, and a text's weight and alignment. No chip is filled with
+   the accent or the selection's colour, which the chips' own rules above give them with !important in every look. */
+@container style(--surface-kind: raised) {
+  #selbar .sbc-chips, #tiltPop .tilt-chips { padding: 5px; border-radius: 16px; corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  #selbar .sbc-chips button, #tiltPop .tilt-chips button { background: transparent !important; box-shadow: none; color: var(--ink) !important; }
+  #selbar .sbc-chips button:not(.on):hover, #tiltPop .tilt-chips button:not(.on):hover { background: color-mix(in oklab, transparent, var(--m-tgl-lift) 6%) !important; }
+  #selbar .sbc-chips button.on, #tiltPop .tilt-chips button.on {
+    background: var(--raised-fill) !important; box-shadow: var(--raised-shadow-sm); color: var(--accent-text) !important; font-weight: 700;
+  }
+  #selbar .sbc-chips button.on:hover, #tiltPop .tilt-chips button.on:hover { background: var(--lit-hover-bg) !important; }   /* as a chosen row's */
+  #selbar .sb-cases button.on :is(b, small) { color: var(--accent-text) !important; }
+  #tiltPop .tilt-chips button[data-deg^="-"]:not(.on) { color: var(--ink-soft) !important; }
+  /* A note's Label button holds a value (the card has one) rather than a state, so it is drawn as the triggers beside it are:
+     the bar's resting pill, and its tooltip says it takes the label off */
+  #selbar [data-sb="label"].on { background: var(--pill); box-shadow: none; color: var(--sb-ink); }
+  #selbar [data-sb="label"].on:hover { background: var(--blush); color: var(--sb-on); }
+}
