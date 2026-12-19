@@ -2,8 +2,10 @@
 import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { HostError } from '../shared/hostError.ts';
 import type { GhAccount, GhRepo, GhState, HostEvents } from '../shared/ops.ts';
 import { GH_OWNER, type GitHubRepo, githubOf, REPO_NAME } from '../shared/repos.ts';
+import { compareVersions } from '../shared/version.ts';
 import { scrub } from './callLog.ts';
 import { httpsOf, remoteHead, setOrigin } from './ghUse.ts';
 import { status as gitStatus, runGit } from './git.ts';
@@ -14,25 +16,48 @@ import { env, isRecord, pathDirs, type RunResult, run, spawnTracked, stopGroup, 
 // Looked up on every call: it's a few file checks, and installing gh while Fenmyr is open then just works.
 const ghPath = () => which('gh', pathDirs());
 
+// `gh auth status --json` came in gh 2.81.0. An older gh refuses the flag and lists nothing.
+const GH_NEEDS = '2.81.0';
+
 export async function status(): Promise<GhState> {
   const gh = ghPath();
   if (!gh) return { kind: 'missing' };
   // with --json it lists every account and never prints a token
   const r = await run(gh, ['auth', 'status', '--json', 'hosts'], 30);
-  let hosts: unknown;
-  try {
-    hosts = JSON.parse(r.out.toString('utf8')).hosts;
-  } catch {
-    throw new Error('This gh is too old for Fenmyr. Update it, then try again.');
-  }
-  const accounts: GhAccount[] = isRecord(hosts)
-    ? Object.values(hosts)
-        .flatMap(list => (Array.isArray(list) ? list : []))
-        .filter(isRecord)
-        .map(a => ({ host: text(a.host), login: text(a.login), active: a.active === true, ok: a.state === 'success' }))
-        .filter(a => a.host && a.login)
-    : [];
+  const hosts = hostsIn(r.out);
+  if (!hosts) return notListed(gh, r);
+  const accounts: GhAccount[] = Object.values(hosts)
+    .flatMap(list => (Array.isArray(list) ? list : []))
+    .filter(isRecord)
+    .map(a => ({ host: text(a.host), login: text(a.login), active: a.active === true, ok: a.state === 'success' }))
+    .filter(a => a.host && a.login);
   return { kind: 'ready', accounts };
+}
+
+function hostsIn(out: Buffer) {
+  try {
+    const said: unknown = JSON.parse(out.toString('utf8'));
+    return isRecord(said) && isRecord(said.hosts) ? said.hosts : null;
+  } catch {
+    return null;
+  }
+}
+
+// Why gh listed no sign-ins: it's older than the list, it was stopped or never started, or it said why itself.
+async function notListed(gh: string, r: RunResult): Promise<GhState> {
+  if (r.code === null)
+    throw new HostError('timeout', 'gh took more than 30 seconds to check your GitHub sign-ins. Try again.');
+  if (r.code === -1) throw new Error(`Fenmyr couldn't start gh at ${gh}: ${lastLine(r.err)}`);
+  const version = await versionOf(gh);
+  if (version && compareVersions(version, GH_NEEDS) < 0) return { kind: 'old', version, needs: GH_NEEDS, path: gh };
+  const said = lastLine(r.err);
+  throw new Error(said ? `gh couldn't check your GitHub sign-ins: ${said}` : "gh couldn't check your GitHub sign-ins.");
+}
+
+// "gh version 2.45.0 (2024-01-04)": only the numbers, as a build from source adds more after them
+async function versionOf(gh: string) {
+  const r = await run(gh, ['--version'], 30);
+  return r.out.toString('utf8').match(/^gh version (\d+\.\d+\.\d+)/)?.[1] ?? null;
 }
 
 const DEVICE_PAGE = 'https://github.com/login/device';
