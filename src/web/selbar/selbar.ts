@@ -29,19 +29,19 @@ import { size, syncSize } from './pieceSize.ts';
 import { pieces } from './pieces.ts';
 import { font, syncType, type } from './pieceType.ts';
 import { stroke } from './stroke.ts';
-import { syncTypingFormats, text } from './textBar.ts';
+import { syncAlign, syncTypingFormats, text } from './textBar.ts';
 import { initTypingFocus } from './typingFocus.ts';
 import { wire, wireKey } from './wireBar.ts';
 
 // the bar is rebuilt only when one of these changes on a selected card: moving and resizing don't count (the size
-// fields follow them without a rebuild), but dropping into a screen does, since the bar then offers Align ▾
+// fields follow them without a rebuild), nor does alignment (its pill slides in the bar it keeps), but dropping into a
+// screen does, since the bar then offers Align ▾
 const KEY_FIELDS = [
   'id',
   'tcase',
   'tc',
   'fill',
   'squig',
-  'align',
   'lh',
   'ls',
   'stroke',
@@ -150,6 +150,7 @@ function drawCards(bar: HTMLElement, ctx: Extract<BarContext, { kind: 'selection
   if (bar.dataset.key === key || bar.querySelector('.sb-popw.open')) {
     syncSize(bar, cs);
     syncType(bar);
+    syncAlign(bar);
     return;
   }
   bar.dataset.key = key;

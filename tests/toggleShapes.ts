@@ -1,7 +1,7 @@
 // A group of icon toggles in the raised look (#1041) is a row of the same circles, chosen or not, pointed at or not: Bold,
-// Italic, Underline and Strikethrough and the alignment on the bar of a note, a checklist and a title, and a doc's toolbar
-// and its alignment choices. B I U S were once narrower than they were tall, so a chosen one's accent was an oval beside
-// a round one.
+// Italic, Underline and Strikethrough on the bar of a note, a checklist and a title, and a doc's toolbar. B I U S were
+// once narrower than they were tall, so a chosen one's accent was an oval beside a round one. Alignment, one choice of a
+// few, is the segmented control, which tests/segSelbar.ts holds.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -10,7 +10,7 @@ import { quiet, still } from './support/settled.ts';
 
 const cards = [
   { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'butter', text: 'A note', bold: true },
-  { id: 'k', type: 'checklist', x: 0, y: 200, w: 220, h: 120, r: 0, title: 'List', items: [], align: 'center' },
+  { id: 'k', type: 'checklist', x: 0, y: 200, w: 220, h: 120, r: 0, title: 'List', items: [], italic: true },
   { id: 't', type: 'bigTitle', x: 0, y: 400, w: 220, h: 60, r: 0, text: 'Title', align: 'right' },
   { id: 'doc', type: 'doc', x: 400, y: 0, w: 240, h: 52, r: 0, title: 'Plan', body: '<p>Words</p>' },
 ];
@@ -75,13 +75,13 @@ try {
     ['k', 'a checklist'],
     ['t', 'a title'],
   ] as const)
-    await c.check(`${what}'s B I U S and alignment are circles of one size`, async () => {
+    await c.check(`${what}'s B I U S are circles of one size`, async () => {
       await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
       await quiet(page);
       await holds(page, '#selbar .sb-sizes.sb-style', what);
     });
 
-  await c.check("a doc's toolbar buttons and its alignment choices are circles of one size", async () => {
+  await c.check("a doc's toolbar buttons are circles of one size", async () => {
     await page.evaluate(() => window.__fenmyr.selectOnly([]));
     await page.locator('#cards [data-id="doc"]').dblclick({ position: { x: 12, y: 15 } });
     await page.waitForSelector('#docview.on .dv-prose p');
@@ -95,9 +95,6 @@ try {
     const tools = await groupsIn(page, '#dvTools', ':scope > .dt-b');
     const icons = tools.map(g => g.filter(b => !['Text style', 'Font', 'Smaller', 'Bigger'].includes(b.name)));
     evenCircles(icons, "the doc's toolbar");
-    await page.click('#dvTools [data-pop="align"]');
-    await page.waitForFunction(() => document.querySelector('#dvPop')?.checkVisibility() === true);
-    await holds(page, '#dvPop .dp-icons', "the doc's alignment");
   });
 } finally {
   await l.close();

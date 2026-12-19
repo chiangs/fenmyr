@@ -32,7 +32,7 @@ const ALIGNS = [
   ['left', 'Align left'],
   ['center', 'Centre'],
   ['right', 'Align right'],
-];
+] as const;
 const SZ: Record<string, string> = { s: 'Small', m: 'Medium', l: 'Large', xl: 'Extra large' };
 const CASES = [
   ['', 'Aa', 'As typed'],
@@ -158,6 +158,24 @@ function typingFormatsHtml(typing: boolean) {
   return `<span class="sb-g sb-typing" data-fold="1"><div class="sb-sizes sb-style sb-align">${buttons}</div></span>`;
 }
 
+// left, centre or right: one choice of three, so the segmented control, its pill sliding in the bar it keeps
+const alignOf = (cs: Card[]) => shared(cs, c => c.align || 'left') || null;
+const alignHtml = (sized: Card[]) =>
+  segHtml({
+    label: 'Alignment',
+    options: ALIGNS.map(([value, text]) => ({ value, text, icon: Icon(`text-${value}`) })),
+    value: alignOf(sized),
+    attrs: 'data-al',
+  });
+
+/** Keeps the alignment on the cards' own through an undo or Myra's edits, as a new alignment no longer draws the bar
+ *  again. */
+export function syncAlign(bar: HTMLElement) {
+  const group = oneIn(bar, '[data-al]'),
+    al = alignOf(sizedCards());
+  if (group && group.querySelector<HTMLElement>('button.on')?.dataset.v !== (al ?? undefined)) setSeg(group, al);
+}
+
 // the text controls for notes, titles, checklists, shapes and collections
 function textBarHtml({ sized, all }: { sized: [Card, ...Card[]]; all: Card[] }) {
   const first = sized[0],
@@ -168,18 +186,13 @@ function textBarHtml({ sized, all }: { sized: [Card, ...Card[]]; all: Card[] }) 
         name = nameOf(t);
       return `<button data-ts="${k}" title="${t}" aria-label="${name}" aria-pressed="${on}" class="${cls}">${l}</button>`;
     }).join(''),
-    al = shared(sized, c => c.align || 'left'),
-    aligns = ALIGNS.map(([k, t]) => {
-      const cls = al === k ? 'on' : '',
-        icon = Icon(`text-${k}`);
-      return `<button data-al="${k}" title="${t}" class="${cls}">${icon}</button>`;
-    }).join(''),
+    aligns = alignHtml(sized),
     font = fontButton(fontTargets(all)),
     sep = `<span class="sb-sep"></span>`;
   return (
     G(1, `${sep}<div class="sb-sizes sb-style">${styles}</div>`) + // B I U S stay together
     (sized.length === 1 && first.type === 'note' ? typingFormatsHtml(!!typing) : '') +
-    G(1, `<div class="sb-sizes sb-style sb-align">${aligns}</div>`) +
+    G(1, aligns) +
     G(5, sep + font) +
     G(4, sep + sizeHtml(sized, first)) +
     G(6, spacingHtml(first))
@@ -322,8 +335,9 @@ function initTextBar(place: () => void) {
   $('selbar').addEventListener(
     'click',
     e => {
-      const al = closestTo(e.target, '[data-al]')?.dataset.al;
-      if (!al) return;
+      const b = closestTo(e.target, '[data-al] button'),
+        al = b?.dataset.v;
+      if (!b || !al) return;
       e.stopImmediatePropagation();
       remember();
       sizedCards().forEach(c => {
@@ -332,7 +346,7 @@ function initTextBar(place: () => void) {
         renderCard(c);
       });
       selectOnly(selCards().map(c => c.id));
-      rebuildBar();
+      syncAlign($('selbar'));
       save();
     },
     true,

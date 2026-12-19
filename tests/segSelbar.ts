@@ -1,7 +1,9 @@
-// The segmented control's groups on the selection bar and in its popovers: a wire's Curved, Straight and Angled, and the
-// spacing popover's Line height and Letters presets. Each is the shared control, its pill on the chosen option. A new shape
-// keeps the bar, so the pill slides to it in the same group, and the arrow keys choose as on every group. A preset is chosen
-// while the card is at it, and none is when the slider takes the card anywhere else.
+// The segmented control's groups on the selection bar and in its popovers: a wire's Curved, Straight and Angled, the
+// spacing popover's Line height and Letters presets, and alignment on a note's bar, in a wireframe text's Type dropdown and
+// in a doc's toolbar. Each is the shared control, its pill on the chosen option. A new shape or alignment keeps the bar, so
+// the pill slides to it in the same group, and the arrow keys choose as on every group. A preset is chosen while the card
+// is at it, and none is when the slider takes the card anywhere else. Alignment's options are icons, each named for a
+// screen reader.
 import assert from 'node:assert';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
@@ -11,6 +13,8 @@ import { quiet, still } from './support/settled.ts';
 const cards = [
   { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'butter', text: 'A note' },
   { id: 'm', type: 'note', x: 420, y: 0, w: 220, h: 120, r: 0, color: 'butter', text: 'Other' },
+  { id: 'tx', type: 'text', x: 0, y: 260, w: 220, h: 24, r: 0, text: 'Words', align: 'right' },
+  { id: 'doc', type: 'doc', x: 420, y: 260, w: 240, h: 52, r: 0, title: 'Plan', body: '<p>Words</p>' },
 ];
 const board = {
   id: 'b',
@@ -102,6 +106,90 @@ try {
     await still(page);
     assert.strictEqual(await lh(), undefined, 'Normal takes the card back to its own');
     assert.strictEqual(await chosenIn(page, '#selbar [data-spq="lh"]'), 'normal');
+  });
+  // each option of an alignment group: what a screen reader says, and whether it shows an icon and no words
+  const optionsOf = (sel: string) =>
+    page.$$eval(`${sel} button`, bs =>
+      bs.map(
+        b => `${b.getAttribute('aria-label')}: ${b.querySelector('svg') && !b.textContent?.trim() ? 'icon' : 'words'}`,
+      ),
+    );
+  const cardNow = (id: string) => page.evaluate(id => window.__fenmyr.curBoard().cards.find(x => x.id === id), id);
+
+  await c.check(
+    "a note's alignment is the segmented control, of icons, and a new one slides its pill in the bar it keeps",
+    async () => {
+      const AL = '#selbar [data-al]';
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => window.__fenmyr.selectOnly(['n']));
+      await quiet(page);
+      assert.strictEqual(await page.getAttribute(AL, 'role'), 'radiogroup', 'the alignments are one radio group');
+      assert.deepStrictEqual(await optionsOf(AL), ['Align left: icon', 'Centre: icon', 'Align right: icon']);
+      assert.strictEqual(await chosenIn(page, AL), 'left', 'a note with no alignment of its own is on the left');
+      await pillsIn(page, AL, "a note's alignment");
+      await page.evaluate(sel => document.querySelector(sel)?.setAttribute('data-kept', ''), AL);
+      await page.click(`${AL} [data-v="center"]`);
+      await quiet(page);
+      assert.strictEqual((await cardNow('n'))?.align, 'center', 'Centre centred the note');
+      assert.strictEqual(await chosenIn(page, AL), 'center');
+      assert.ok(await page.$(`${AL}[data-kept]`), 'the bar was not drawn again, so the pill could slide');
+      await pillsIn(page, AL, 'after Centre');
+      // an edit from elsewhere, such as Myra's, keeps the bar too, and the group follows the card
+      await page.evaluate(() => {
+        const n = window.__fenmyr.curBoard().cards.find(x => x.id === 'n');
+        if (n) n.align = 'right';
+        window.__fenmyr.placeSelbar();
+      });
+      await quiet(page);
+      assert.strictEqual(await chosenIn(page, AL), 'right', 'the group followed an alignment set elsewhere');
+      assert.ok(await page.$(`${AL}[data-kept]`), 'in the bar it kept');
+    },
+  );
+
+  await c.check("a wireframe text's alignment in its Type dropdown is the segmented control", async () => {
+    const AL = '#selbar [data-ty-align]';
+    await page.mouse.move(5, 5);
+    await page.evaluate(() => window.__fenmyr.selectOnly(['tx']));
+    await quiet(page);
+    await page.click('#selbar [data-pop="type"]');
+    await still(page);
+    assert.strictEqual(await page.getAttribute(AL, 'role'), 'radiogroup');
+    assert.deepStrictEqual(await optionsOf(AL), ['Align left: icon', 'Centre: icon', 'Align right: icon']);
+    assert.strictEqual(await chosenIn(page, AL), 'right');
+    await pillsIn(page, AL, "a text's alignment");
+    await page.click(`${AL} [data-v="left"]`);
+    await still(page);
+    assert.strictEqual((await cardNow('tx'))?.align, undefined, 'Left took the text back to its own alignment');
+    assert.strictEqual(await chosenIn(page, AL), 'left');
+    await pillsIn(page, AL, 'after Left');
+  });
+
+  await c.check("a doc's alignment is the segmented control, of icons", async () => {
+    const AL = '#dvPop [data-dp="align"]';
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__fenmyr.selectOnly([]));
+    await page.locator('#cards [data-id="doc"]').dblclick({ position: { x: 12, y: 15 } });
+    await page.waitForSelector('#docview.on .dv-prose p');
+    await page.click('#docview .dv-prose p');
+    await page.click('#dvTools [data-pop="align"]');
+    await page.waitForFunction(() => document.querySelector('#dvPop')?.checkVisibility() === true);
+    assert.strictEqual(await page.getAttribute(AL, 'role'), 'radiogroup');
+    assert.deepStrictEqual(await optionsOf(AL), ['Left: icon', 'Centre: icon', 'Right: icon', 'Justify: icon']);
+    assert.strictEqual(await chosenIn(page, AL), 'left');
+    await pillsIn(page, AL, "a doc's alignment");
+    await page.click(`${AL} [data-v="justify"]`);
+    await page.waitForFunction(() => document.querySelector('#dvPop')?.checkVisibility() === false);
+    assert.strictEqual(
+      await page.evaluate(
+        () => getComputedStyle(document.querySelector('#docview .dv-prose p') ?? document.body).textAlign,
+      ),
+      'justify',
+      'Justify justified the paragraph',
+    );
+    await page.click('#dvTools [data-pop="align"]');
+    await page.waitForFunction(() => document.querySelector('#dvPop')?.checkVisibility() === true);
+    assert.strictEqual(await chosenIn(page, AL), 'justify', 'and it is chosen when the menu opens again');
   });
 } finally {
   await l.close();

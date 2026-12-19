@@ -7,6 +7,7 @@ import { $ } from '../core/dom.ts';
 import { save } from '../core/history.ts';
 import { byId, session } from '../core/state.ts';
 import { cardEl, closestTo, htmlIn, oneIn } from '../ui/dom.ts';
+import { segHtml, setSeg } from '../ui/seg.ts';
 import { setSlider, sliderHtml } from '../ui/slider.ts';
 import { caret, closeSbPops, FOLD_PIECE, focusBar, G, inVisit, pop, SLIDER_KEYS, syncPair } from './barKit.ts';
 import { fontButton, fontTargets } from './fontPop.ts';
@@ -106,15 +107,15 @@ function weightsHtml(ts: Texts) {
   }).join('');
 }
 
-function alignsHtml(ts: Texts) {
-  const cur = shared(ts, alignOf);
-  return ALIGNS.map(([a, name]) => {
-    const on = cur === a,
-      cls = on ? 'on' : '',
-      icon = Icon(`text-${a}`);
-    return `<button data-ty-align="${a}" class="${cls}" aria-pressed="${on}" title="${name}" aria-label="${name}">${icon}</button>`;
-  }).join('');
-}
+// one choice of three, so the segmented control, as on a note's bar
+const alignsHtml = (ts: Texts) =>
+  segHtml({
+    label: 'Alignment',
+    options: ALIGNS.map(([value, text]) => ({ value, text, icon: Icon(`text-${value}`) })),
+    value: shared(ts, alignOf),
+    fill: true,
+    attrs: 'data-ty-align',
+  });
 
 // the size and line height shown on the trigger and in the fields: the shared one, or blank when the texts differ
 const sizeShown = (ts: Texts) => String(shared(ts, sizeOf) ?? '');
@@ -151,7 +152,7 @@ function typeHtml(ts: Texts) {
     pop(
       'type',
       `<b>${trig}</b>${CARET}`,
-      `<div class="sb-corners sb-spacing sb-type" data-type-for="${ids}">${sizeRow}<div class="sbc-chips sb-weights" role="group" aria-label="Weight">${weights}</div>${lhRow}<div class="sbc-chips sb-talign" role="group" aria-label="Alignment">${aligns}</div></div>`,
+      `<div class="sb-corners sb-spacing sb-type" data-type-for="${ids}">${sizeRow}<div class="sbc-chips sb-weights" role="group" aria-label="Weight">${weights}</div>${lhRow}${aligns}</div>`,
       'Size, weight, line height and alignment',
       read,
     ),
@@ -206,13 +207,16 @@ export function syncType(bar: HTMLElement) {
     if (range && (stale || (i.parentElement?.dataset.state === 'mixed') !== !lh))
       setSlider(i, lh ? Number(v) : 'mixed');
   }
-  for (const btn of htmlIn(box, '[data-ty-weight], [data-ty-align]')) {
-    const on = btn.dataset.tyWeight === weight || btn.dataset.tyAlign === align;
+  for (const btn of htmlIn(box, '[data-ty-weight]')) {
+    const on = btn.dataset.tyWeight === weight;
     if (btn.classList.contains('on') !== on) {
       btn.classList.toggle('on', on);
       btn.ariaPressed = String(on);
     }
   }
+  const aligns = oneIn(box, '[data-ty-align]');
+  if (aligns && aligns.querySelector<HTMLElement>('button.on')?.dataset.v !== (align ?? undefined))
+    setSeg(aligns, align);
 }
 
 // A typed number lands once, when the field is left or Enter pressed, so 60 never sets 6 first. A blank or broken
@@ -246,7 +250,7 @@ function initType() {
   bar.addEventListener('click', e => {
     const step = closestTo(e.target, '[data-ty-step]'),
       weight = closestTo(e.target, '[data-ty-weight]'),
-      align = closestTo(e.target, '[data-ty-align]');
+      align = closestTo(e.target, '[data-ty-align] button');
     if (step) {
       const field = step.parentElement?.querySelector('[data-ty-size]'),
         ts = ownersOf(step);
@@ -258,7 +262,7 @@ function initType() {
     }
     const w = Number(weight?.dataset.tyWeight);
     if (weight && isWeight(w)) apply(weight, { k: 'weight', v: w });
-    const a = align?.dataset.tyAlign;
+    const a = align?.dataset.v;
     if (align && isAlign(a)) apply(align, { k: 'align', v: a });
   });
   // Enter in a field lands its number and closes the dropdown, with the keyboard back on its button, or on ··· when

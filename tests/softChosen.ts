@@ -1,6 +1,6 @@
 // A chosen option in a picker rises out of its well in the raised look (#1041, DESIGN.md's Raised patterns), as in the
 // segmented control: the chips of Corners, Tilt's quick picks, a stroke's dashes, a line's style, Case, and a text's
-// weight and alignment lie flat in a well sunk into the popover, and the chosen one is a raised piece of the popover's own
+// weight lie flat in a well sunk into the popover, and the chosen one is a raised piece of the popover's own
 // colour with its words in the accent's text colour. No chosen chip is filled with the accent or the selection's colour
 // (Corners' was blue with orange words, which could not be read). A note's Label button, which holds a value rather than a
 // state, is drawn as the triggers beside it are. Clear keeps its chosen chips as they were.
@@ -44,7 +44,6 @@ const PICKERS: [string, string, string, string][] = [
   ["a line's style", 'ln', '#selbar [data-pop="squig"]', '.sb-sqstyles'],
   ['Case', 'n', '#selbar [data-pop="spacing"]', '.sb-cases'],
   ["a text's weight", 't', '#selbar [data-pop="type"]', '.sb-weights'],
-  ["a text's alignment", 't', '#selbar [data-pop="type"]', '.sb-talign'],
   ["Tilt's quick picks", 'n', '#selbar [data-sb="tiltpop"]', '#tiltPop > div:last-child'],
 ];
 

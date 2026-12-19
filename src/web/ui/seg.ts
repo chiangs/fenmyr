@@ -3,7 +3,8 @@ import { closestTo, esc } from './dom.ts';
 // The one segmented control every part of the app draws: a row of buttons in a `.seg` group, with the chosen one marked
 // by a pill that slides to it. The pill is the group's ::before, placed by --_x and --_w, and CSS moves it, so Calm and
 // reduced motion turn it off in the stylesheet. Script works out where the pill goes and how far it may overshoot.
-type SegOption = { value: string; text: string; title?: string };
+// An option with an icon shows only the icon, its text being what a screen reader says and the tooltip shows
+type SegOption = { value: string; text: string; title?: string; icon?: string };
 
 export type SegOpts = {
   label: string;
@@ -28,15 +29,19 @@ export function segHtml(o: SegOpts): string {
           tab = on || (!chosen && i === 0) ? 0 : -1,
           value = esc(opt.value),
           text = esc(opt.text),
-          title = opt.title ? ` title="${esc(opt.title)}"` : '';
-        return `<button type="button" role="radio" aria-checked="${on}" tabindex="${tab}" data-v="${value}"${lit}${title}${dis}>${text}</button>`;
+          shown = opt.icon ?? text,
+          named = opt.icon ? ` aria-label="${text}"` : '',
+          tip = opt.title ?? (opt.icon ? opt.text : undefined),
+          title = tip ? ` title="${esc(tip)}"` : '';
+        return `<button type="button" role="radio" aria-checked="${on}" tabindex="${tab}" data-v="${value}"${lit}${named}${title}${dis}>${shown}</button>`;
       })
       .join(''),
+    icons = o.options.some(opt => opt.icon) ? ' icons' : '',
     size = o.small ? ' sm' : '',
     fill = o.fill ? ' fill' : '',
     label = esc(o.label),
     hooks = o.attrs ? ` ${o.attrs}` : '';
-  return `<div class="seg${size}${fill}" role="radiogroup" aria-label="${label}"${hooks}>${buttons}</div>`;
+  return `<div class="seg${icons}${size}${fill}" role="radiogroup" aria-label="${label}"${hooks}>${buttons}</div>`;
 }
 
 // A damped spring's step response as a CSS linear() curve, the one the switch's --tgl-ease was drawn from. The peak sets

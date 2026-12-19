@@ -2538,6 +2538,11 @@ body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop
 .selbar .seg button:not(.on):not(:disabled):hover { background: color-mix(in oklab, transparent, var(--m-tgl-lift) 6%); color: var(--seg-ink); }
 :is(.selbar, .sb-morebody) > .sb-g > .seg { box-sizing: border-box; height: var(--sb-h); }
 :is(.selbar, .sb-morebody) > .sb-g > .seg button { font: var(--sb-text); }
+/* A choice drawn as icons (alignment) is a row of squares, on the bar as tall as the bar's other controls */
+.seg.icons button, .selbar .seg.icons button { display: grid; place-items: center; width: 34px; height: 30px; padding: 0; }
+.seg.icons.fill button, .selbar .seg.icons.fill button { width: auto; }
+.seg.icons button svg.ico { width: 19px; height: 19px; }
+:is(.selbar, .sb-morebody) > .sb-g > .seg.icons button { width: auto; height: auto; aspect-ratio: 1; }
 .sb-tipbub.on { opacity: 1; transform: none; }/* Corners: a slider + number, and quick picks with a little corner preview */
 .sb-corners { display: grid; gap: 10px; width: 300px; padding: 4px; }
 .sb-pop-corners > .sb-corners { width: min(340px, calc(100vw - 48px)); }   /* room for Reset beside the slider */
@@ -2671,8 +2676,7 @@ body.calm .slider::before, body.calm .slider::after, body.calm .slider > input::
 .sb-sizelist button em { margin-left: auto; font: 600 11.5px/1 var(--font); font-style: normal; color: var(--ink-faint); }
 body.dark .sb-fsrow { border-color: rgb(from var(--hilite) r g b / .1); }
 .sb-type .sb-fsrow { margin-bottom: 0; }
-.sb-weights, .sb-talign { grid-template-columns: repeat(3, 1fr); } .sb-weights button, .sb-talign button { justify-content: center; }
-.sb-talign button svg { width: 16px; height: 16px; }
+.sb-weights { grid-template-columns: repeat(3, 1fr); } .sb-weights button { justify-content: center; }
 .sb-fillbox { display: grid; gap: 10px; } .sb-oprow > span:not(.slider) { margin-right: auto; }
 .sbz-fontrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px !important; border-radius: 9px !important; background: var(--m-sbz-fontrow-bg) !important; font: 700 12px/1 var(--font); color: var(--ink-soft); }
 .sbz-fontrow b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 13px; color: var(--ink); }
