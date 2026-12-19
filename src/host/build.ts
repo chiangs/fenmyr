@@ -119,6 +119,7 @@ const BUILD_LOCKS = {
   protoInstall: { root: 'root', answersBusy: false },
   protoWriteTweaks: { root: 'root', answersBusy: false },
   protoWriteReadBack: { root: 'root', answersBusy: true },
+  protoWriteOwnCases: { root: 'root', answersBusy: true },
   protoKitUpdate: { root: 'root', answersBusy: false },
 } satisfies { [K in keyof Ops]?: Lock<K> };
 
