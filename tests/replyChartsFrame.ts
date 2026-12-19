@@ -108,6 +108,26 @@ await c.check(
   },
 );
 
+await c.check('a card the person added beside a framed chart joins it in the section it has, not a second one', () => {
+  const first = planned({ cards: [], tray: [], wires: [] }, leave).b;
+  const ids = steps.map(s => byTitle(first, s.title).id);
+  const [was] = sections(first);
+  assert.ok(was);
+  // their own note, well below the section, wired on from the last step
+  const board = { ...first, cards: [...first.cards, note('mine', was.x, was.y + was.h + 400)] };
+  board.wires = [...first.wires, wire('w-mine', byTitle(first, 'Done').id, 'mine')];
+  for (const name of [undefined, 'Leave request']) {
+    const { b } = planned(board, { charts: [{ shape: 'flow', ...(name ? { name } : {}), cards: [...ids, 'mine'] }] });
+    const [section, ...more] = sections(b);
+    assert.ok(section && !more.length, `${name ?? 'unnamed'}: still one section, not a second`);
+    assert.strictEqual(section.id, was.id, 'the one it had');
+    assert.ok(
+      [...steps.map(s => s.title), 'mine'].every(t => sitsIn(section, byTitle(b, t))),
+      'it holds every card of the chart, theirs too',
+    );
+  }
+});
+
 await c.check('a section that holds more than the chart is left as the person sized it', () => {
   const big = lane('Mine', -100, -100, 1400, 800);
   const board = {

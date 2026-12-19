@@ -26,16 +26,22 @@ export type Framing = {
   title: Title | undefined;
 };
 
-// The one section the chart's old cards all sit in, the smallest if there are several, once it holds nothing else: a section
-// that frames only the chart is hers to size, and one that holds more than the chart is the person's own.
+// The section that frames the chart already: the smallest that holds two or more of its old cards (the one, when only one
+// was on the board) and nothing else. A card the person added beside it and asked her to put in the chart sits outside it,
+// so it doesn't need all of them. One that holds more than the chart is the person's own.
 function homeOf(old: readonly Card[], ids: ReadonlySet<string>, room: ChartRoom): Section | undefined {
-  if (!old.length) return undefined;
-  const [home] = room.b.cards
+  const least = Math.min(2, old.length);
+  if (!least) return undefined;
+  return room.b.cards
     .filter(
-      (s): s is Section => s.type === 'section' && s.look !== 'sketch' && room.free(s) && old.every(c => sitsIn(s, c)),
+      (s): s is Section =>
+        s.type === 'section' &&
+        s.look !== 'sketch' &&
+        room.free(s) &&
+        old.filter(c => sitsIn(s, c)).length >= least &&
+        !room.b.cards.some(c => c !== s && !ids.has(c.id) && sitsIn(s, c)),
     )
-    .toSorted((p, q) => p.w * p.h - q.w * q.h);
-  return home && !room.b.cards.some(c => !ids.has(c.id) && sitsIn(home, c)) ? home : undefined;
+    .toSorted((p, q) => p.w * p.h - q.w * q.h)[0];
 }
 
 // The Big title of that name nearest where this chart's title would go, which an earlier drawing of the chart made

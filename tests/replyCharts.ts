@@ -282,15 +282,14 @@ await c.check(
       byTitle(square, 'Approve').x - (byTitle(square, 'Check').x + 220) >= ('under 5 days'.length * 9 + 40) * 2,
       'an angled wire gets twice as much',
     );
-    const long = {
-      ...leave,
-      connect: leave.connect.map(w => (w.label === 'under 5 days' ? { ...w, label: 'x'.repeat(60) } : w)),
+    const gap = (label: string) => {
+      const json = { ...leave, connect: leave.connect.map(w => (w.label === 'under 5 days' ? { ...w, label } : w)) };
+      const b = planned({ cards: [], tray: [], wires: [] }, json).b;
+      return byTitle(b, 'Approve').x - (byTitle(b, 'Check').x + 220);
     };
-    const wide = planned({ cards: [], tray: [], wires: [] }, long).b;
-    assert.ok(
-      byTitle(wide, 'Approve').x - (byTitle(wide, 'Check').x + 220) >= 60 * 9 + 40,
-      'a long one gets what it needs',
-    );
+    assert.ok(gap('x'.repeat(30)) >= 30 * 9 + 40, 'a long one gets what it needs');
+    // past 360 the words are cut and shown whole on hover, as on any wire, rather than spreading the chart
+    assert.strictEqual(gap('x'.repeat(104)), 360, 'a very long one gets no more than 360');
   },
 );
 

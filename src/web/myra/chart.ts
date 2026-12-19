@@ -60,9 +60,12 @@ function cardsOf(chart: Chart, room: ChartRoom, drawn: ReadonlySet<string>): Car
 // room, whatever the turn.
 const WORDS_PADDING = 16;
 const WORDS_ENDS = 24;
+// Past this, long words are cut with an ellipsis and shown whole on hover, as on any wire, rather than spreading the chart
+const WORDS_MOST = 360;
 const roomFor = (w: Wire, measure: ChartRoom['measure']): { room?: number } => {
   const words = cleanLabel(w.label);
-  return words ? { room: (Math.ceil(measure(words)) + WORDS_PADDING + WORDS_ENDS) * (w.angled ? 2 : 1) } : {};
+  if (!words) return {};
+  return { room: Math.min(Math.ceil(measure(words)) + WORDS_PADDING + WORDS_ENDS, WORDS_MOST) * (w.angled ? 2 : 1) };
 };
 
 // The wires among a chart's cards as the layout reads them: from the card that comes first or sits above. A tree reads a
