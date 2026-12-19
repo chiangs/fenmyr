@@ -227,6 +227,16 @@ for (const [name, settings, dark] of [
     await page.mouse.move(700, 120);
     await still(page);
 
+    await c.check(
+      `${name}: docked, the git bar has no rule above it, since the messages' well is its edge`,
+      async () => {
+        const rule = await page.evaluate(
+          () => getComputedStyle(document.getElementById('prGit') ?? document.body).borderTopWidth,
+        );
+        assert.strictEqual(rule, '0px');
+      },
+    );
+
     if (dark)
       await c.check(
         `${name}: docked, the bottom and right edges of her message box show as the folder list's do`,

@@ -808,7 +808,7 @@
     "tests/softStates.ts": "In a raised look a row is flat at rest, takes a fill every word reads on when pointed at, is raised when chosen and sunk when pressed, and the + row and Home's buttons are flat text that rises.",
     "tests/softLight.ts": "A raised look's light takes the board's hue, strong in a light look and a faint lift under a strong shade in a dark one, and its wells are deep, read off the painted pixels.",
     "tests/softFind.ts": "Find's clear button shows level with its field once the bar has risen into place, and in a raised look the focused field stays a well with its edge and no coloured ring; Clear keeps its ring.",
-    "tests/softChatWell.ts": "Myra's chat in a raised look: her message box and messages are wells, their edges show in dark, bubbles take a popup's shade, and Myra sees grows instead of scrolling.",
+    "tests/softChatWell.ts": "Myra's chat in a raised look: her message box and messages are wells, their edges show in dark, bubbles take a popup's shade, Myra sees grows, no rule over the git bar.",
     "tests/softWells.ts": "A raised theme draws the board list, Unsorted, a kanban (flat columns) and text fields as wells with raised rows or an edge; Clear and Default with Glass draw them as before.",
     "tests/shadowRoom.ts": "A column of widgets keeps room past every panel for the shadow the panel draws, scrolled to its top and to its bottom, in the left column and the right.",
     "tests/columnEnds.ts": "A column of panels runs to the window's bottom and scrolls when they do not fit, so none is cut off, and the key hints end the left column one gap under its last panel; Clear keeps its floating hints.",
