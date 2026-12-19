@@ -224,31 +224,46 @@ function tree(nodes: Node[]): Map<Node, Spot> {
   return spots;
 }
 
+// how many cards go in a row of those no wire joins, when there is no chart to set its width
+const LOOSE_ROW = 4;
+
 /** The top left of each box, whole pixels, with the block's smallest x and y at 0. Boxes no wire joins, when others
- *  have one, go in a row below the chart; with no wires at all every box is in one row. A wire to an id that is not in
- *  `boxes` and a wire from a box to itself are ignored. */
+ *  have one, go in rows below the chart, each wrapping where the next box would run past the chart's width; with no
+ *  wires at all they go in rows of 4. A wire to an id that is not in `boxes` and a wire from a box to itself are
+ *  ignored. */
 export function layoutChart(boxes: readonly Box[], edges: readonly Edge[], shape: Shape): Map<string, Spot> {
   const nodes = graph(boxes, edges);
   if (!nodes.length) return new Map();
   const joined = nodes.filter(n => n.from.length || n.to.length);
   const spots = joined.length ? (shape === 'flow' ? flow(joined) : tree(joined)) : new Map<Node, Spot>();
 
-  const chart = [...spots].map(([n, s]) => ({ left: s.x, bottom: s.y + n.h }));
-  let x = chart.length ? Math.min(...chart.map(c => c.left)) : 0;
-  const y = chart.length ? Math.max(...chart.map(c => c.bottom)) + GAP.loose : 0;
+  const chart = [...spots].map(([n, s]) => ({ left: s.x, right: s.x + n.w, bottom: s.y + n.h }));
+  const left = chart.length ? Math.min(...chart.map(c => c.left)) : 0;
+  const right = chart.length ? Math.max(...chart.map(c => c.right)) : 0;
+  let x = left,
+    y = chart.length ? Math.max(...chart.map(c => c.bottom)) + GAP.loose : 0,
+    tall = 0,
+    count = 0;
   for (const n of nodes) {
     if (spots.has(n)) continue;
+    if (count && (chart.length ? x + n.w > right : count === LOOSE_ROW)) {
+      x = left;
+      y += tall + GAP.sibling;
+      tall = 0;
+      count = 0;
+    }
     spots.set(n, { x, y });
     x += n.w + GAP.sibling;
+    tall = Math.max(tall, n.h);
+    count++;
   }
 
   const all = [...spots.values()];
-  const left = Math.min(...all.map(s => s.x)),
-    top = Math.min(...all.map(s => s.y));
+  const origin = { x: Math.min(...all.map(s => s.x)), y: Math.min(...all.map(s => s.y)) };
   return new Map(
     nodes.map(n => {
-      const s = spots.get(n) ?? { x: left, y: top };
-      return [n.id, { x: Math.round(s.x - left), y: Math.round(s.y - top) }];
+      const s = spots.get(n) ?? origin;
+      return [n.id, { x: Math.round(s.x - origin.x), y: Math.round(s.y - origin.y) }];
     }),
   );
 }

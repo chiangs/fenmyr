@@ -287,10 +287,40 @@ await c.check('cards no wire joins sit in a row under the chart after a gap, and
     B: { x: 340, y: 0 },
     C: { x: 0, y: 260 },
     D: { x: 280, y: 260 },
-    E: { x: 560, y: 260 },
+    E: { x: 0, y: 440 }, // 100 wide would run past the chart's 580, so it starts the next row
   });
-  const row = layoutChart(boxes('A B:100x300 C'), [], 'tree');
-  assert.deepStrictEqual(Object.fromEntries(row), { A: { x: 0, y: 0 }, B: { x: 280, y: 0 }, C: { x: 420, y: 0 } });
+  const row = layoutChart(boxes('A B:100x300 C D'), [], 'tree');
+  assert.deepStrictEqual(Object.fromEntries(row), {
+    A: { x: 0, y: 0 },
+    B: { x: 280, y: 0 },
+    C: { x: 420, y: 0 },
+    D: { x: 700, y: 0 },
+  });
+});
+
+await c.check('cards no wire joins wrap at the chart’s width, or after 4 cards when there is no chart', () => {
+  const six = layoutChart(boxes('A B:100x300 C D E F'), [], 'flow');
+  assert.deepStrictEqual(Object.fromEntries(six), {
+    A: { x: 0, y: 0 },
+    B: { x: 280, y: 0 },
+    C: { x: 420, y: 0 },
+    D: { x: 700, y: 0 },
+    E: { x: 0, y: 340 }, // under the tallest card of the row above, 300 high, and a gap
+    F: { x: 280, y: 340 },
+  });
+  const list = `A B ${Array.from({ length: 20 }, (_, i) => `L${i}`).join(' ')}`;
+  const chart = { name: 'twenty loose cards beside a chart', boxes: boxes(list), edges: edges('A>B') };
+  for (const shape of SHAPES) {
+    const spots = layout(chart, shape);
+    const right = Math.max(...['A', 'B'].map(id => spot(spots, id).x + size(chart, id).w));
+    for (const [id, s] of spots) {
+      if (!id.startsWith('L') || s.x === 0) continue;
+      assert.ok(
+        s.x + size(chart, id).w <= right,
+        `as a ${shape}: ${id} runs past the chart, to ${s.x + size(chart, id).w}`,
+      );
+    }
+  }
 });
 
 await c.check('a wire to a card that is not there, from a card to itself or given twice changes nothing', () => {
