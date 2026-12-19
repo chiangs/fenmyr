@@ -1,0 +1,108 @@
+// How long a process's cases wait, as the preview's frame sends it after each simulation of the process as it is (the kit's
+// views/waitFacts.ts), and the marks Fenmyr draws from it on the board's cards: for each step, the wait in line for its person
+// before it begins, and for each person with a limit, the wait for them in all, with the cards each was drawn from. The frame
+// runs code the builder wrote, so what it sends is read where it enters: all of it or none, every field checked, and the counts
+// and the length capped. It sends numbers and ids and no words, so the words are Fenmyr's. The marks are drawn, never saved
+// (canvas/waitMarks.ts).
+import type { Card } from './model.ts';
+
+/** A wait over the runs, in hours: the middle run's, and the range 8 in 10 runs fall in. */
+type WaitSpread = { middle: number; low: number; high: number };
+/** One step or person: the ids of the cards it was drawn from, its wait, and whether its person's line keeps growing. */
+export type WaitPart = { cards: string[]; wait: WaitSpread; growing: boolean };
+/** The waits of one process. */
+export type SimWaits = { steps: WaitPart[]; people: WaitPart[] };
+
+/** The most steps, people and cards to a part that are read at once, and the most their JSON may be. The preview holds to
+ *  the same. */
+export const MAX_WAIT_STEPS = 60;
+export const MAX_WAIT_PEOPLE = 30;
+export const MAX_WAIT_CARDS = 12;
+export const MAX_WAITS_JSON = 30_000;
+const ID = 64;
+// ten years, the longest a simulation runs
+const MOST_HOURS = 24 * 3660;
+
+// not model.ts's, which sits in the cycle build.ts is in; this module is read by the page's preview
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const hours = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= MOST_HOURS;
+const id = (x: unknown): string | null => (typeof x === 'string' && x !== '' && x.length <= ID ? x : null);
+
+function list<T>(x: unknown, most: number, one: (v: unknown) => T | null): T[] | null {
+  if (!Array.isArray(x) || x.length > most) return null;
+  const got = x.map(one);
+  return got.every(v => v !== null) ? got.flatMap(v => (v === null ? [] : [v])) : null;
+}
+
+function readSpread(x: unknown): WaitSpread | null {
+  if (!isRecord(x)) return null;
+  const { middle, low, high } = x;
+  return hours(middle) && hours(low) && hours(high) && low <= middle && middle <= high ? { middle, low, high } : null;
+}
+
+function readPart(x: unknown): WaitPart | null {
+  if (!isRecord(x)) return null;
+  const cards = list(x.cards, MAX_WAIT_CARDS, id),
+    wait = readSpread(x.wait);
+  return cards && wait && typeof x.growing === 'boolean' ? { cards, wait, growing: x.growing } : null;
+}
+
+export type WaitsRead = { kind: 'ok'; waits: SimWaits } | { kind: 'refused'; why: string };
+
+const UNREADABLE = 'The preview sent waits that Fenmyr couldn’t read, so none are shown on the board.';
+
+/** What a frame sent, read where it enters. Refused as a whole, with why in words for the preview's log, when it isn't the
+ *  waits of a process, has more steps or people than the most, or is longer than `MAX_WAITS_JSON`: half of them on the board
+ *  would read as all. */
+export function readSimWaits(x: unknown): WaitsRead {
+  if (!isRecord(x)) return { kind: 'refused', why: UNREADABLE };
+  if (JSON.stringify(x).length > MAX_WAITS_JSON)
+    return { kind: 'refused', why: 'Those waits are too long to show on the board, so none are.' };
+  const steps = list(x.steps, MAX_WAIT_STEPS, readPart),
+    people = list(x.people, MAX_WAIT_PEOPLE, readPart);
+  if (!steps || !people) return { kind: 'refused', why: UNREADABLE };
+  return { kind: 'ok', waits: { steps, people } };
+}
+
+// A time as Simulate tells it: hours up to two days, days up to two weeks and weeks after that, to a tenth, and a range in
+// the unit its middle reads best in, so the board and the Simulate tab say the same.
+type Unit = 'hours' | 'days' | 'weeks';
+const HOURS_IN: Record<Unit, number> = { hours: 1, days: 24, weeks: 168 };
+const unitFor = (h: number): Unit => (h < 48 ? 'hours' : h < 336 ? 'days' : 'weeks');
+const inUnit = (h: number, unit: Unit): number => {
+  const n = Math.round((h / HOURS_IN[unit]) * 10) / 10;
+  return h > 0 ? Math.max(0.1, n) : n;
+};
+const quantity = (n: number, unit: Unit): string => `${n} ${n === 1 ? unit.slice(0, -1) : unit}`;
+
+/** What a card says of a wait, kept short so it reads on a card at the board's zoom. The range leads, as Simulate's figures
+ *  do, so a single figure isn't read as the answer. `shown` is always on the card and `more`, the middle run's wait, shows
+ *  when the card is pointed at or chosen. A lane's wait, a person's in all, says so. A line that keeps growing says that
+ *  first. */
+export function waitWords(part: WaitPart, lane: boolean): { shown: string; more: string } {
+  const { middle, low, high } = part.wait;
+  const unit = unitFor(middle),
+    [a, b] = [inUnit(low, unit), inUnit(high, unit)];
+  const range = a === b ? quantity(a, unit) : `${a} to ${quantity(b, unit)}`;
+  const waits = `waits ${range}${lane ? ' in all' : ''}`;
+  const shown = part.growing ? `Piles up: ${waits}` : `${waits.charAt(0).toUpperCase()}${waits.slice(1)}`;
+  return { shown, more: a === b ? '' : `${quantity(inUnit(middle, unit), unit)} in the middle run` };
+}
+
+/** One card's mark: its words, and whether a line that keeps growing has it stand out. */
+export type WaitMark = { shown: string; more: string; growing: boolean };
+
+/** The mark for each card of `cards` that a step or person of `waits` was drawn from, by id: each on the first of its cards
+ *  that is on the board. A person's goes first, since a lane's wait takes in its steps', and a card has one mark. */
+export function waitMarks(cards: readonly Card[], waits: SimWaits): Map<string, WaitMark> {
+  const on = new Set(cards.map(c => c.id)),
+    marks = new Map<string, WaitMark>();
+  const put = (part: WaitPart, lane: boolean) => {
+    const card = part.cards.find(c => on.has(c));
+    if (card === undefined || marks.has(card)) return;
+    marks.set(card, { ...waitWords(part, lane), growing: part.growing });
+  };
+  for (const p of waits.people) put(p, true);
+  for (const s of waits.steps) put(s, false);
+  return marks;
+}

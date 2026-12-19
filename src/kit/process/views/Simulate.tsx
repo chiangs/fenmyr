@@ -21,6 +21,7 @@ import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFi
 import { emptyOf, sayOf } from './simWords.ts';
 import type { Trying } from './tryRun.ts';
 import { useSimulation } from './useSimulation.ts';
+import { useWaitsSent } from './waitFacts.ts';
 
 // Where cases pile up in this model, how long they take and how far luck moves that, from many runs of the flow. It
 // makes the runs a few at a time while the tab is open and keeps the last result on the page, marked as being worked out
@@ -29,7 +30,8 @@ import { useSimulation } from './useSimulation.ts';
 // read as a fact about the process. In a flow that says something of work, where a case's time goes step by step follows,
 // for the same end, and then how busy each role with people is, each with a button that tries one person more (`onTry`). What it assumes is the panel beside it (SimAssumes), and the line beside the headline
 // that says how much rests on guesses takes the keyboard there. While changes are tried or an earlier version is compared
-// with, it is those side by side instead (SimChanges), with the same line under them.
+// with, it is those side by side instead (SimChanges), with the same line under them. Each result of the process as it is
+// tells Fenmyr its waits, which the board shows on its cards (waitFacts.ts).
 type Props = { flow: Flow; edits: Edits; trying: Trying | undefined; onTry: (t: Try) => void };
 
 export function Simulate({ flow, edits, trying, onTry }: Props) {
@@ -42,6 +44,7 @@ export function Simulate({ flow, edits, trying, onTry }: Props) {
 
 function Single({ flow, edits, onTry }: Omit<Props, 'trying'>) {
   const { done, working } = useSimulation(flow);
+  useWaitsSent(done, working);
   const empty = emptyOf(flow);
   if (empty)
     return (
