@@ -1,7 +1,7 @@
 // Where each card of a chart goes, from the cards' sizes and the wires between them: a flow left to right or a tree top
 // down, evenly spaced with nothing overlapping, so Myra never guesses pixels (#464). It reads no board and draws
 // nothing, and the same input always gives the same positions, so Node tests it.
-import { type Node, order, rank } from './chartRank.ts';
+import { type Links, type Node, order, type Ranked, rank } from './chartRank.ts';
 
 export type Box = { id: string; w: number; h: number };
 /** `a` comes before `b` in a flow, and sits above it in a tree. */
@@ -41,53 +41,114 @@ function graph(boxes: readonly Box[], edges: readonly Edge[]): Node[] {
   return [...byId.values()];
 }
 
+// How much more a lane counts than a card, and a card that a lane leads to, where the cards of a column are kept apart
+// and where a card aims. A lane holds a straight wire's place, and the cards move round it.
+const LANE = 100;
+// The most lanes a card brings to a chart. Past that a wire runs straight, since a chart of cards that all lead to each
+// other cannot be read whatever is done, and the time stays in step with the number of cards.
+const LANES_PER_CARD = 40;
+
 /** The middles of the cards of one column, top to bottom, nearest their aims with `GAP.card` kept between cards. Cards that
- *  would run into each other become one block that takes the shift moving them least (pool adjacent violators, on each
- *  aim less how far its card must stand below the first). */
-function settle(column: Node[], aim: number[]): number[] {
+ *  would run into each other become one block that takes the shift moving them least, each weighted by `weight` (pool
+ *  adjacent violators, on each aim less how far its card must stand below the first). */
+function settle(column: Node[], aim: number[], weight: number[]): number[] {
   const stand: number[] = [];
   for (const [i, n] of column.entries()) {
     const above = column[i - 1];
     stand.push(above ? (stand[i - 1] ?? 0) + (above.h + n.h) / 2 + GAP.card : 0);
   }
-  const blocks: { at: number; cards: number }[] = [];
+  const blocks: { at: number; weight: number; cards: number }[] = [];
   for (const [i, want] of aim.entries()) {
-    let block = { at: want - (stand[i] ?? 0), cards: 1 };
+    let block = { at: want - (stand[i] ?? 0), weight: weight[i] ?? 1, cards: 1 };
     for (let last = blocks.at(-1); last && last.at > block.at; last = blocks.at(-1)) {
       blocks.pop();
-      const cards = last.cards + block.cards;
-      block = { at: (last.at * last.cards + block.at * block.cards) / cards, cards };
+      const total = last.weight + block.weight;
+      block = {
+        at: (last.at * last.weight + block.at * block.weight) / total,
+        weight: total,
+        cards: last.cards + block.cards,
+      };
     }
     blocks.push(block);
   }
   return blocks.flatMap(b => Array.from({ length: b.cards }, () => b.at)).map((at, i) => at + (stand[i] ?? 0));
 }
 
-/** Columns from left to right, in the order `order()` gives them. A card aims at the mean middle of the cards that lead
- *  into it, so a chain after a split runs straight on, and the cards of a column are kept apart by the least movement. */
+type Wired = { lanes: Set<Node>; out: Links; into: Links };
+
+/** The wires of a flow as links, each from a card to a card or a lane. A wire that skips columns, and a wire that closes
+ *  a loop, read as one from the card it returns to, pass through a lane: a card with no size in each column in between,
+ *  put in `columns`, so the cards of that column are ordered and kept clear of it. A card's wires share its lanes. */
+function wire(nodes: Node[], ranked: Ranked, columns: Node[][]): Wired {
+  const { rank: depth, ahead, loops } = ranked;
+  const wired: Wired = { lanes: new Set(), out: new Map(), into: new Map() };
+  const add = (links: Links, key: Node, value: Node) => {
+    const list = links.get(key);
+    if (list) list.push(value);
+    else links.set(key, [value]);
+  };
+  const trunk = new Map<Node, Node[]>();
+  const run = (a: Node, b: Node) => {
+    const own = trunk.get(a) ?? [];
+    trunk.set(a, own);
+    const first = (depth.get(a) ?? 0) + 1;
+    const last = (depth.get(b) ?? 0) - 1;
+    let from = a;
+    for (let d = first; d <= last; d++) {
+      let lane = own[d - first];
+      if (!lane) {
+        if (wired.lanes.size >= LANES_PER_CARD * nodes.length) break;
+        lane = { id: '', w: 0, h: 0, to: [], from: [] };
+        own.push(lane);
+        wired.lanes.add(lane);
+        columns[d]?.push(lane);
+        add(wired.out, from, lane);
+        add(wired.into, lane, from);
+      }
+      from = lane;
+    }
+    add(wired.out, from, b);
+    add(wired.into, b, from);
+  };
+  for (const [a, list] of ahead) for (const b of list) run(a, b);
+  for (const [tail, head] of loops) if (!ahead.get(head)?.includes(tail)) run(head, tail);
+  return wired;
+}
+
+/** Columns from left to right, in the order `order()` gives them. A card aims at the mean middle of the cards and lanes
+ *  that lead into it, a lane counting for more, so a chain after a split runs straight on and a wire that skips cards
+ *  keeps its line. The cards of a column are kept apart by the least movement, those on a lane's wire moving least. */
 function flow(nodes: Node[]): Map<Node, Spot> {
-  const { rank: depth, ahead, behind } = rank(nodes);
+  const ranked = rank(nodes);
   const columns: Node[][] = [];
   for (const n of nodes) {
-    const r = depth.get(n) ?? 0;
-    columns[r] = [...(columns[r] ?? []), n];
+    const r = ranked.rank.get(n) ?? 0;
+    const column = columns[r];
+    if (column) column.push(n);
+    else columns[r] = [n];
   }
-  order(columns, ahead, behind, GAP.card);
+  const { lanes, out, into } = wire(nodes, ranked, columns);
+  order(columns, out, into, GAP.card);
 
   const middle = new Map<Node, number>();
+  const count = (n: Node) => (lanes.has(n) ? LANE : 1);
+  const holds = (n: Node) => (lanes.has(n) || (into.get(n) ?? []).some(m => lanes.has(m)) ? LANE : 1);
   for (const column of columns) {
     const aim = column.map(n => {
-      const back = behind.get(n) ?? [];
-      return back.reduce((sum, m) => sum + (middle.get(m) ?? 0), 0) / (back.length || 1);
+      const back = into.get(n) ?? [];
+      const weight = back.reduce((sum, m) => sum + count(m), 0);
+      return back.reduce((sum, m) => sum + count(m) * (middle.get(m) ?? 0), 0) / (weight || 1);
     });
-    const at = settle(column, aim);
+    const at = settle(column, aim, column.map(holds));
     for (const [i, n] of column.entries()) middle.set(n, at[i] ?? 0);
   }
   const spots = new Map<Node, Spot>();
   let x = 0;
   for (const column of columns) {
-    const width = Math.max(...column.map(n => n.w));
-    for (const n of column) spots.set(n, { x: x + (width - n.w) / 2, y: (middle.get(n) ?? 0) - n.h / 2 });
+    const width = column.reduce((most, n) => Math.max(most, n.w), 0);
+    for (const n of column) {
+      if (!lanes.has(n)) spots.set(n, { x: x + (width - n.w) / 2, y: (middle.get(n) ?? 0) - n.h / 2 });
+    }
     x += width + GAP.column;
   }
   return spots;

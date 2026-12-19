@@ -64,6 +64,9 @@ export const CHARTS: Chart[] = [
   chart('mixed sizes in a flow', MIXED, 'A>B A>C A>D B>E B>F C>G D>G'),
   chart('a card with two parents', 'A B C D', 'A>C B>C C>D'),
   chart('a card with a second parent deeper down', 'R A X Y B', 'R>A A>X X>Y R>B Y>B'),
+  chart('a wire that skips three cards', 'S A B C J', 'S>A A>B B>C C>J S>J'),
+  chart('a split that rejoins after an uneven way', 'S A B C D J', 'S>A A>B B>C C>J S>D D>J'),
+  chart('a loop back over three cards', 'S A B C D E', 'S>A A>B B>C C>D D>E E>A', { loops: ['E>A'] }),
   chart('a chain after a split', 'S Q Y N T1 T2 T3 T4', 'S>Q Q>Y Q>N Y>T1 T1>T2 T2>T3 T3>T4'),
   chart('a branch that splits again', 'R A B C A1 A2', 'R>A R>B R>C A>A1 A>A2'),
   chart(

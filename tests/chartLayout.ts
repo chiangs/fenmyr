@@ -259,8 +259,9 @@ await c.check('a card alone in its column with one wire into it shares the middl
       const passed = known(chart).some(
         e => Math.min(column(e.a), column(e.b)) + 1 < column(id) && column(id) < Math.max(column(e.a), column(e.b)) - 1,
       );
+      const looped = (chart.loops ?? []).some(key => key.split('>').includes(id));
       const only = into[0];
-      if (into.length !== 1 || !only || !alone || passed) continue;
+      if (into.length !== 1 || !only || !alone || passed || looped) continue;
       seen++;
       const off = middleOf(chart, spots, id) - middleOf(chart, spots, only.a);
       assert.ok(Math.abs(off) <= 1, `${chart.name}: ${id} is ${off} px off ${only.a}, the one card that leads to it`);
