@@ -20,7 +20,7 @@ const seed = {
   ...blank('seed'),
   cards: [{ id: 'seed', type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, title: 'seed', color: 'white' }],
 };
-const scenes = ['angled-angled', 'angled-curved', 'curved-curved'];
+const scenes = ['angled-angled', 'angled-curved', 'curved-curved', 'tree'];
 
 const l = await launch({ boards: [seed, ...scenes.map(blank)], open: 'seed', claude: true });
 const { page } = l;
@@ -58,6 +58,7 @@ const overlapping = (shown: Shown) =>
 
 const LONG = 'no cover, so ask someone to step in';
 const LONGER = 'approved by the manager, then sent on to payroll';
+const DOTTED = 'a dotted line to the regional lead, for now';
 // a card with two wires leaving it to two cards that stack beside it, one wire of each look, both with long words
 const forked = (first: boolean, second: boolean): MyraReply => ({
   say: 'Drawn.',
@@ -86,6 +87,33 @@ await c.check(
         `${board}: and neither is cut short`,
       );
     }
+  },
+);
+
+// an org chart: two reports with words on their wires, and a dotted line from one manager to the other's report
+const org: MyraReply = {
+  say: 'Drawn.',
+  add: ['Director', 'Head of Sales', 'Head of Ops', 'Analyst'].map(title => ({ type: 'note', title, key: title })),
+  connect: [
+    { a: 'Director', b: 'Head of Sales', kind: 'hierarchy', label: LONG },
+    { a: 'Director', b: 'Head of Ops', kind: 'hierarchy', label: LONGER },
+    { a: 'Head of Ops', b: 'Analyst', kind: 'hierarchy' },
+    { a: 'Head of Sales', b: 'Analyst', kind: 'hierarchy', dash: true, label: DOTTED },
+  ],
+  charts: [{ shape: 'tree', name: 'Org', cards: ['Director', 'Head of Sales', 'Head of Ops', 'Analyst'] }],
+};
+
+await c.check(
+  'the words on the wires of a tree show whole, and apart, up to the room a wire’s words are given',
+  async () => {
+    const shown = await draw('tree', org);
+    assert.deepStrictEqual(shown.map(s => s.text).toSorted(), [DOTTED, LONG, LONGER].toSorted(), 'a box each');
+    assert.deepStrictEqual(
+      shown.filter(s => s.cut).map(s => s.text),
+      [],
+      'none is cut short with an ellipsis',
+    );
+    assert.deepStrictEqual(overlapping(shown), [], 'and none sits on another');
   },
 );
 

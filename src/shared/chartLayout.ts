@@ -5,8 +5,10 @@ import { type Links, type Node, order, type Ranked, rank } from './chartRank.ts'
 
 export type Box = { id: string; w: number; h: number };
 /** `a` comes before `b` in a flow, and sits above it in a tree. `room`: how much of a wire the words on it need, in px, which
- *  a flow gives it between the near edges of the two cards, or more where the wire skips a column. */
-export type Edge = { a: string; b: string; room?: number | undefined };
+ *  a flow gives it between the near edges of the two cards, and a tree between its levels, or more where the wire skips a
+ *  column or a level. `loose`: a wire that places no card, such as a dotted line in a tree to a card that has a parent
+ *  already, whose words still need their room. */
+export type Edge = { a: string; b: string; room?: number | undefined; loose?: true | undefined };
 export type Shape = 'flow' | 'tree';
 type Spot = { x: number; y: number };
 
@@ -35,14 +37,17 @@ function graph(boxes: readonly Box[], edges: readonly Edge[]): { nodes: Node[]; 
   for (const box of boxes) {
     if (!byId.has(box.id)) byId.set(box.id, { id: box.id, w: size(box.w), h: size(box.h), to: [], from: [] });
   }
-  for (const { a, b, room } of edges) {
+  for (const { a, b, room, loose } of edges) {
     const head = byId.get(a),
       tail = byId.get(b);
-    if (!head || !tail || head === tail || head.to.includes(tail)) continue;
-    head.to.push(tail);
-    tail.from.push(head);
-    const need = size(room ?? 0);
-    if (need) rooms.set(head, (rooms.get(head) ?? new Map()).set(tail, need));
+    if (!head || !tail || head === tail || (!loose && head.to.includes(tail))) continue;
+    if (!loose) {
+      head.to.push(tail);
+      tail.from.push(head);
+    }
+    const need = size(room ?? 0),
+      had = rooms.get(head)?.get(tail) ?? 0;
+    if (need > had) rooms.set(head, (rooms.get(head) ?? new Map()).set(tail, need));
   }
   return { nodes: [...byId.values()], rooms };
 }
@@ -121,20 +126,22 @@ function wire(nodes: Node[], ranked: Ranked, columns: Node[][]): Wired {
   return wired;
 }
 
-/** The gap after each column: `GAP.column`, or more where the words on a wire need it. A wire between neighbouring columns
- *  needs its room across the gap, and one that skips columns, or returns to an earlier one, across every gap it spans and
- *  the columns between, so each of those gaps grows by an equal share of what is short. A gap only grows, so a wire
- *  that had enough still has. */
-function gapsFor(widths: number[], rank: Map<Node, number>, rooms: Rooms): number[] {
-  const gaps = widths.map(() => GAP.column),
+/** The gap after each column of a flow or level of a tree, `base` or more where the words on a wire need it. `extents`: the
+ *  width of each column or the height of each level. A wire between neighbours needs its room across the gap, and one that
+ *  skips some, or returns to an earlier one, across every gap it spans and the columns between, so each of those gaps
+ *  grows by an equal share of what is short. A gap only grows, so a wire that had enough still has. A wire to a card that
+ *  is in no column, one that nothing else is wired to, has no gap to widen. */
+function gapsFor(extents: number[], rank: Map<Node, number>, rooms: Rooms, base: number): number[] {
+  const gaps = extents.map(() => base),
     sum = (list: number[]) => list.reduce((total, n) => total + n, 0);
   for (const [head, tails] of rooms) {
     for (const [tail, room] of tails) {
-      const from = rank.get(head) ?? 0,
-        to = rank.get(tail) ?? 0,
-        lo = Math.min(from, to),
+      const from = rank.get(head),
+        to = rank.get(tail);
+      if (from === undefined || to === undefined) continue;
+      const lo = Math.min(from, to),
         hi = Math.max(from, to),
-        short = room - sum(gaps.slice(lo, hi)) - sum(widths.slice(lo + 1, hi));
+        short = room - sum(gaps.slice(lo, hi)) - sum(extents.slice(lo + 1, hi));
       if (hi > lo && short > 0) for (let c = lo; c < hi; c++) gaps[c] = (gaps[c] ?? 0) + Math.ceil(short / (hi - lo));
     }
   }
@@ -171,7 +178,7 @@ function flow(nodes: Node[], rooms: Rooms): Map<Node, Spot> {
     for (const [i, n] of column.entries()) middle.set(n, at[i] ?? 0);
   }
   const widths = columns.map(column => column.reduce((most, n) => Math.max(most, n.w), 0)),
-    gaps = gapsFor(widths, ranked.rank, rooms);
+    gaps = gapsFor(widths, ranked.rank, rooms, GAP.column);
   const spots = new Map<Node, Spot>();
   let x = 0;
   for (const [c, column] of columns.entries()) {
@@ -188,8 +195,9 @@ type Row = { l: number; r: number };
 
 /** Levels from the top, a card's level its rank: its parent is the first wire into it from the deepest card, so every
  *  wire that is not a loop goes down, and its children are in wire order. A card with only loop wires into it is a
- *  root. Each parent sits centred over its children, and a subtree that would run into the one to its left moves right. */
-function tree(nodes: Node[]): Map<Node, Spot> {
+ *  root. Each parent sits centred over its children, and a subtree that would run into the one to its left moves right.
+ *  A level is as far below the one above as `GAP.level`, or as the words on the wires between them need. */
+function tree(nodes: Node[], rooms: Rooms): Map<Node, Spot> {
   const { rank: depth } = rank(nodes);
   const level = (n: Node) => depth.get(n) ?? 0;
   const parent = new Map<Node, Node>();
@@ -239,10 +247,11 @@ function tree(nodes: Node[]): Map<Node, Spot> {
 
   const tall: number[] = [];
   for (const n of downward) tall[level(n)] = Math.max(tall[level(n)] ?? 0, n.h);
+  const gaps = gapsFor(tall, depth, rooms, GAP.level);
   let top = 0;
-  const tops = tall.map(h => {
+  const tops = tall.map((h, d) => {
     const here = top;
-    top += h + GAP.level;
+    top += h + (gaps[d] ?? GAP.level);
     return here;
   });
   const spots = new Map<Node, Spot>();
@@ -265,7 +274,7 @@ export function layoutChart(boxes: readonly Box[], edges: readonly Edge[], shape
   const { nodes, rooms } = graph(boxes, edges);
   if (!nodes.length) return new Map();
   const joined = nodes.filter(n => n.from.length || n.to.length);
-  const spots = joined.length ? (shape === 'flow' ? flow(joined, rooms) : tree(joined)) : new Map<Node, Spot>();
+  const spots = joined.length ? (shape === 'flow' ? flow(joined, rooms) : tree(joined, rooms)) : new Map<Node, Spot>();
 
   const chart = [...spots].map(([n, s]) => ({ left: s.x, right: s.x + n.w, bottom: s.y + n.h }));
   const left = chart.length ? Math.min(...chart.map(c => c.left)) : 0;

@@ -70,21 +70,28 @@ const roomFor = (w: Wire, measure: ChartRoom['measure']): { room?: number } => {
 
 // The wires among a chart's cards as the layout reads them: from the card that comes first or sits above. A tree reads a
 // Hierarchy wire from its parent, as she does, and leaves a dashed wire out where its card has a solid one, since a dotted
-// line to a manager deeper than the real one would otherwise make that the parent. A card whose only wire is dashed, a
-// role not filled yet, still hangs from it. A card's branches keep the order they sit in.
+// line to a manager deeper than the real one would otherwise make that the parent, though the room for its words is kept.
+// A card whose only wire is dashed, a role not filled yet, still hangs from it. A card's branches keep the order they sit in.
 function edgesOf(
   wires: readonly Wire[],
   shape: Chart['shape'],
   room: ChartRoom,
   placeOf: (id: string) => Point | undefined,
 ): Edge[] {
-  const listed = wires.map(w => parentFirst(w, placeOf)),
+  const listed = wires.map(w => ({ ...parentFirst(w, placeOf), ...roomFor(w, room.measure) })),
     hasSolid = new Set(listed.filter(l => !l.wire.dash).map(l => l.b)),
-    kept = shape === 'tree' ? listed.filter(l => !l.wire.dash || !hasSolid.has(l.b)) : listed;
-  return inBranchOrder(
-    kept.map(l => ({ a: l.a, b: l.b, ...roomFor(l.wire, room.measure) })),
-    placeOf,
-  );
+    kept = shape === 'tree' ? listed.filter(l => !l.wire.dash || !hasSolid.has(l.b)) : listed,
+    // the dotted lines left out place no card, but their words still need room
+    loose = listed.flatMap(l =>
+      kept.includes(l) || !l.room ? [] : [{ a: l.a, b: l.b, room: l.room, loose: true as const }],
+    );
+  return [
+    ...inBranchOrder(
+      kept.map(l => ({ a: l.a, b: l.b, ...(l.room ? { room: l.room } : {}) })),
+      placeOf,
+    ),
+    ...loose,
+  ];
 }
 
 // A wire between cards that moved is drawn between their new places: the curve she bent, the points she pinned and the

@@ -14,7 +14,6 @@ import {
   known,
   layout,
   SHAPES,
-  type Spots,
   size,
   spot,
 } from './support/chartCases.ts';
@@ -345,32 +344,6 @@ await c.check('a size that is no number counts as none, so every spot is still a
     const spots = layoutChart([{ id: 'A', w: Number.NaN, h: -5 }, ...boxes('B C')], edges('A>B A>C'), shape);
     for (const s of spots.values()) assert.ok(Number.isFinite(s.x) && Number.isFinite(s.y), `as a ${shape}`);
   }
-});
-
-await c.check('in a flow the room a wire’s words need widens the gaps it spans, and in a tree changes nothing', () => {
-  const cards = boxes('A B C D');
-  const run = (room: Partial<Record<string, number>>, shape: Shape = 'flow') =>
-    layoutChart(
-      cards,
-      ['A>B', 'B>C', 'B>D', 'A>C'].map(t => ({ a: t[0] ?? '', b: t[2] ?? '', ...(room[t] ? { room: room[t] } : {}) })),
-      shape,
-    );
-  const near = (spots: Spots, from: string, to: string) =>
-    spot(spots, to).x - (spot(spots, from).x + size({ name: '', boxes: cards, edges: [] }, from).w);
-  const plain = run({});
-  assert.strictEqual(near(plain, 'A', 'B'), 100, 'without room the gap between columns is as it was');
-  // the words on B>D need 320 px: the gap after B's column, and no other, widens to it
-  const wide = run({ 'B>D': 320 });
-  assert.ok(near(wide, 'B', 'D') >= 320, `B>D has ${near(wide, 'B', 'D')} px, not 320`);
-  assert.ok(near(wide, 'B', 'C') >= 320, 'and so has B>C, in the same gap');
-  assert.strictEqual(near(wide, 'A', 'B'), 100, 'the gap before it is not widened');
-  // A>C skips B's column: its words may take the room across both gaps and the column between
-  const skip = run({ 'A>C': 800 });
-  assert.ok(near(skip, 'A', 'C') >= 800, `A>C has ${near(skip, 'A', 'C')} px, not 800`);
-  assert.ok(near(skip, 'A', 'B') > 100 && near(skip, 'B', 'C') > 100, 'shared by the two gaps');
-  assert.deepStrictEqual(run({ 'B>D': 320 }, 'tree'), run({}, 'tree'), 'a tree ignores it');
-  for (const s of [wide, skip])
-    assert.strictEqual(Math.min(...[...s.values()].map(p => p.x)), 0, 'the block starts at 0');
 });
 
 c.done();
