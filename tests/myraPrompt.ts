@@ -108,9 +108,27 @@ for (const says of [
   'Then list the cards in "charts" with their shape and a name',
   'Give the cards of a chart no "x" and "y": the app lays them out evenly and puts a section with the name round them',
   'To tidy a chart that is already on the board, list its cards\' ids in "charts" with no "name", and move nothing yourself',
+  'To add to a chart that is already on the board, give the new notes a "key", join each to the card it follows in "connect" (the key and the card\'s id), and list every card of the chart in "charts": the ids of the ones that are there and the keys of the new ones',
+  'so the app lays all of them out again and its section grows to hold them',
+  "a list, a plan or a moodboard is no chart, and nor are an app's screens, which are WIREFRAMES",
   'Draw only notes and wires, which they can change',
 ])
   assert.ok(chart.includes(says), `for a chart she is told: ${says}`);
+
+// the two lines either side of it say what a chart is not: "screens" is for an app's screens and how a person moves between
+// them, not for any flow, and "steps" are a chart's, so no collection is offered for them
+assert.ok(
+  prompt.includes(
+    'when they ask for wireframes, screens, mockups, an app\'s screens and how a person moves from one to the next, or an app layout, ALWAYS use "screens"',
+  ),
+  "screens are for an app's screens",
+);
+assert.ok(!prompt.includes('mockups, a flow or an app layout'), 'a flow is no longer a wireframe');
+assert.ok(
+  prompt.includes('Prefer collections for grouping (screen states, themes)'),
+  'collections group states and themes',
+);
+assert.ok(!prompt.includes('themes, steps'), 'and no longer steps');
 
 const library = prompt.slice(prompt.indexOf('"library" is their whole Fenmyr'));
 for (const says of [
