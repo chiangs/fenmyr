@@ -48,6 +48,8 @@ const framed = {
   view: { x: 0, y: 0, z: 0.6 },
 };
 
+const reframed = (id: string) => ({ ...framed, id, name: id });
+
 const empty = {
   id: 'words',
   name: 'Words',
@@ -67,7 +69,11 @@ const prototype = {
   proto: { dir: 'prototypes/leave', stack: 'react', kind: 'process' },
 };
 
-const l = await launch({ boards: [board, framed, empty, prototype], open: 'tidy', claude: true });
+const l = await launch({
+  boards: [board, framed, reframed('reframe'), reframed('reframeCalm'), reframed('reframeReduced'), empty, prototype],
+  open: 'tidy',
+  claude: true,
+});
 const { page } = l;
 const c = checks();
 
@@ -117,9 +123,12 @@ await c.check('a tidied chart’s cards are drawn where the tidy put them, and g
     'the board starts as written',
   );
   const tidy: MyraReply = { say: 'Tidied.', charts: [{ shape: 'flow', cards: ['a', 'b', 'c', 'd'] }] };
+  // the tests run with motion off, which has a card jump; the glide is what this looks for
+  await page.evaluate(() => document.body.classList.remove('calm'));
   await page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), tidy);
   await quiet(page);
   await still(page);
+  await page.evaluate(() => document.body.classList.add('calm'));
   const after = await drawn(page);
   assert.ok(
     after.some((d, i) => d.data.join() !== before[i]?.data.join()),
@@ -188,6 +197,87 @@ await c.check('a chart drawn again draws its section at the size it was given, a
     );
   }
 });
+
+// a chart that stacks two more steps under the framed two: its section grows across and down
+const grow: MyraReply = {
+  say: 'Added.',
+  add: [
+    { type: 'note', title: 'One', key: 'one' },
+    { type: 'note', title: 'Two', key: 'two' },
+  ],
+  connect: [
+    ['b', 'one'],
+    ['b', 'two'],
+  ],
+  charts: [{ shape: 'flow', cards: ['a', 'b', 'one', 'two'] }],
+};
+
+// what the section's element was given to move with, and where it ended up beside its data
+const reframe = async (id: string, calm: boolean) => {
+  await page.evaluate(i => window.__fenmyr.openBoard(i), id);
+  await quiet(page);
+  await page.evaluate(off => {
+    document.body.classList.toggle('calm', off);
+    const given: string[] = [];
+    Reflect.set(window, 'given', given);
+    new MutationObserver(() => {
+      const t = document.querySelector<HTMLElement>('#cards .card[data-id="sec"]')?.style.transition;
+      if (t) given.push(t);
+    }).observe(document.getElementById('cards') ?? document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style'],
+    });
+  }, calm);
+  const before = await page.evaluate(() => {
+    const e = document.querySelector<HTMLElement>('#cards .card[data-id="sec"]');
+    return [e?.style.width, e?.style.height];
+  });
+  await page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), grow);
+  await quiet(page);
+  await still(page);
+  const end = await page.evaluate(() => {
+    const e = document.querySelector<HTMLElement>('#cards .card[data-id="sec"]'),
+      d = window.__fenmyr.curBoard().cards.find(x => x.id === 'sec'),
+      given = Reflect.get(window, 'given');
+    return {
+      given: Array.isArray(given) ? given.map(String) : [],
+      style: [e?.style.width, e?.style.height],
+      data: [d?.w, d?.h],
+    };
+  });
+  await page.evaluate(() => document.body.classList.add('calm'));
+  return { before, ...end };
+};
+
+await c.check(
+  'a section a chart reframes glides to its size as well as its place, and jumps when motion is off',
+  async () => {
+    const moved = await reframe('reframe', false);
+    assert.notDeepStrictEqual(moved.style, moved.before, 'the section changed size');
+    assert.deepStrictEqual(
+      moved.style,
+      moved.data.map(n => `${n}px`),
+      'and ends at the size it was given',
+    );
+    const names = (list: string[]) => list.flatMap(t => t.split(/, (?![^(]*\))/).map(p => p.split(' ')[0]));
+    assert.ok(
+      ['left', 'top', 'width', 'height'].every(p => names(moved.given).includes(p)),
+      `it moves with ${moved.given.join(' | ')}`,
+    );
+    const calm = await reframe('reframeCalm', true);
+    assert.deepStrictEqual(calm.given, [], 'with motion off it was given nothing to move with');
+    assert.deepStrictEqual(
+      calm.style,
+      calm.data.map(n => `${n}px`),
+      'and has its size at once',
+    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reduced = await reframe('reframeReduced', false);
+    await page.emulateMedia({ reducedMotion: null });
+    assert.deepStrictEqual(reduced.given, [], 'and so with reduced motion');
+  },
+);
 
 await c.check('the words on a wire of a chart are drawn whole, measured in the page’s own font', async () => {
   await page.evaluate(() => window.__fenmyr.openBoard('words'));

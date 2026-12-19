@@ -31,6 +31,7 @@ import { keptSrc } from '../media/keep.ts';
 import { centerWorld } from '../panels/zoomMenu.ts';
 import { stopPlacing } from '../tools/place.ts';
 import { cardEl } from '../ui/dom.ts';
+import { motionOff } from '../ui/motion.ts';
 import type { HeldReply, NoteUsed, Picked, Picture } from './applyTypes.ts';
 import { renderChat } from './chatLog.ts';
 import { effectsOf, runEffects } from './effects.ts';
@@ -273,6 +274,10 @@ function putOnBoard(b: BoardLists, lists: BoardLists) {
   else delete b.trayWires;
 }
 
+// A card glides to where the reply put it, and to the size it gave it, which a chart does to a section it frames again.
+// Motion off and reduced motion have it jump.
+const GLIDE = ['left', 'top', 'width', 'height'].map(p => `${p} .6s cubic-bezier(.2,.8,.3,1)`).join(', ');
+
 function paint(held: HeldReply, before: BoardLists, skipped: ReadonlySet<string>) {
   const r = held.reply,
     b = session.board,
@@ -289,7 +294,7 @@ function paint(held: HeldReply, before: BoardLists, skipped: ReadonlySet<string>
   for (const c of new Set([...named(r.move?.filter(o => o.x != null)), ...laidOut])) {
     const el = cardEl(c.id);
     if (!el) continue;
-    el.style.transition = 'left .6s cubic-bezier(.2,.8,.3,1), top .6s cubic-bezier(.2,.8,.3,1)';
+    if (!motionOff()) el.style.transition = GLIDE;
     renderCard(c);
     setTimeout(() => {
       el.style.transition = '';
