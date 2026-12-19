@@ -50,6 +50,7 @@ export const namedIn = (r: MyraReply) =>
 export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipped: string[]; touched: string[] } {
   const r = held.reply,
     was = new Set(b.cards.map(c => c.id)),
+    wasWires = new Set(b.wires.map(w => w.id)),
     skipped = new Set<string>(),
     touched = new Set<string>(),
     add = (...cs: Card[]) => {
@@ -217,6 +218,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     b,
     endOf,
     was,
+    wasWires,
     free: c => !typedIn(c.id) && !c.onFrame && !parentOf(c.id),
     open: view.open,
     process: view.process,

@@ -20,6 +20,8 @@ export type ChartRoom = {
   endOf: (end: string) => string | undefined;
   /** The cards that were on the board before the reply changed anything. */
   was: ReadonlySet<string>;
+  /** The wires that were on the board before it did, so a wire it drew is told from one the person had. */
+  wasWires: ReadonlySet<string>;
   /** Whether a card may be moved: not the one being typed in, and not one a collection lays out. */
   free: (c: Card) => boolean;
   /** The middle of the open part of the view, which a new chart goes nearest to. */
