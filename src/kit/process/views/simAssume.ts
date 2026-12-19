@@ -29,11 +29,14 @@ import { spanText, timeText } from './simTime.ts';
 
 /** What a row can be changed with, by the boxes the panel draws for it. A share is changed through the control of one of
  *  the moves that make its choice (`key`), and the others at its step follow (engine/shareMoves.ts). Someone with no limit
- *  is given one. A step's work is set in hours, and a role's people by how many. */
+ *  is given one. A step's work is set in hours, and a role's people by how many. How far a step's time varies is set by its
+ *  two ends in hours, and the hours a role works, or with no `person` ('') the office day, by the hours of the day. */
 export type Edit =
   | { kind: 'volume'; one: string; many: string; perWeek: number; weeks: number }
   | { kind: 'takes'; step: string; name: string; hours: number }
   | { kind: 'work'; step: string; name: string; hours: number }
+  | { kind: 'spread'; step: string; name: string; from: number; to: number }
+  | { kind: 'hours'; person: string; name: string; from: number; to: number }
   | { kind: 'people'; person: string; name: string; count: number }
   | { kind: 'share'; key: string; step: string; choice: string; of: number }
   | { kind: 'nolimit'; person: string; name: string }
@@ -174,8 +177,11 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
       const name = stepName(flow, a.id);
       return row(name, `takes ${timeText(a.value)}`, { kind: 'takes', step: a.id, name, hours: a.value });
     }
-    case 'spread':
-      return row(stepName(flow, a.id), `8 in 10 visits take ${spanText(a.value.from, a.value.to)}`);
+    case 'spread': {
+      const name = stepName(flow, a.id);
+      const { from, to } = a.value;
+      return row(name, `8 in 10 visits take ${spanText(from, to)}`, { kind: 'spread', step: a.id, name, from, to });
+    }
     case 'work': {
       const name = stepName(flow, a.id);
       const value = a.value === 0 ? 'no work' : `${timeText(a.value)} of work`;
@@ -219,7 +225,8 @@ function rowOf(flow: Flow, a: Assumption, names: CardNames | null): Row | undefi
     }
     case 'hours': {
       const who = andList(a.people.map(p => personName(flow, p)));
-      return a.id === '' ? row(who, `work ${spanOfDay(a.value)}`) : row(who, `works ${spanOfDay(a.value)}`);
+      const edit: Edit = { kind: 'hours', person: a.id, name: who, ...a.value };
+      return row(who, `${a.id === '' ? 'work' : 'works'} ${spanOfDay(a.value)}`, edit);
     }
     default: {
       const unhandled: never = a;

@@ -1,17 +1,19 @@
 import type { Flow, Handles, Meets, Move, Person, Volume } from './flow.ts';
 import { isFull, settle } from './shareMoves.ts';
 import { saidFor } from './shares.ts';
+import { hoursText, withSpan } from './spanControls.ts';
 import { casesOf, DEFAULT_WEEKS, MOST_CASES, MOST_EVERY, MOST_PEOPLE, MOST_WEEKS, withLimit } from './volume.ts';
 
 // The controls of the numbers a simulation is made from (flow.ts), which tweaks.ts hands each key that is not one of its
 // own. A key written after `flow.` as
 //   volume.perWeek, volume.weeks                        how many cases start in a week, and for how many weeks
-//   steps.<id>.takes                                    the hours a step takes, 0 or more
+//   steps.<id>.takes                                    the hours a step takes, 0 or more, and within its range when it has one
 //   steps.<id>.work                                     the hours of it someone is busy for, 0 up to what it takes
 //   moves.<id>.share                                    how often the move's choice is made, 0 to 1
 //   people.<id>.handles.cases, people.<id>.handles.per  what a role begins at most, and in a "day" or a "week"
 //   people.<id>.meets.everyWeeks, ...meets.upTo         how often a role meets, and how many cases it takes
 //   people.<id>.people.count                            how many people a role has, each on one case at a time
+// (and the pairs of ends spanControls.ts sets)
 // sets that one number, where the flow has none too; null takes it away (0 as well where 0 is no number it could be, since
 // a control of the kind number can't hold null), and a number that would make the shares at a step pass 1 is refused with why.
 // What a control sets is the person's own, so it is no guess: it has `source: 'control'`, and its cards stay the ones that
@@ -98,6 +100,9 @@ function takes(flow: Flow, was: Flow, id: string, v: unknown): Made {
   if (!step) return `names no step ${id}`;
   if (!isNumber(v) || v < 0) return 'needs a number of hours';
   if (was.steps.find(s => s.id === id)?.takes === v) return flow;
+  const r = step.takesRange;
+  if (r && (v < r.from || v > r.to))
+    return `${hoursText(v)} is outside the ${Math.round(r.from * 10) / 10} to ${hoursText(r.to)} that 8 in 10 visits take: change those first`;
   const said = { cards: step.takesSaid?.cards ?? [], source: 'control' as const };
   return { ...flow, steps: flow.steps.map(s => (s === step ? { ...s, takes: v, takesSaid: said } : s)) };
 }
@@ -202,5 +207,5 @@ export function withNumber(flow: Flow, was: Flow, path: readonly string[], v: un
   if (part === 'people' && path.length === 4 && b === 'handles') return handles(flow, was, a, c, v);
   if (part === 'people' && path.length === 4 && b === 'meets') return meets(flow, was, a, c, v);
   if (part === 'people' && path.length === 4 && b === 'people') return count(flow, was, a, c, v);
-  return undefined;
+  return withSpan(flow, was, path, v);
 }

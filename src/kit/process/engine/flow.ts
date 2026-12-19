@@ -70,6 +70,8 @@
 //   work begun Monday 15:00 end Tuesday 15:00, after the night; one that takes 48 hours with 2 of work ends 48 hours on; a
 //   wait (`work: 0`) or a step with no `work` counts its `takes` round the clock. Hours nobody said are one guess, for
 //   all the people whose hours change the result: those with a limit, and those with a step that says it is some work.
+//   The flow's `office` is that office day when a person sets another in What this assumes (tweaks.ts): flow.json never
+//   writes it, and with none it is 09:00 to 17:00.
 // - `volume` and the numbers on parts, `mix`, `share`, `handles`, `meets` and `people`, are what a simulation makes many cases from.
 //   Each is left out when nobody said it, names the board cards it came from in `cards`, and is never used to run a case
 //   (the cases made from them are, by madeCases.ts). A number with no `cards` is a guess: nobody said it. `volume` is how
@@ -253,6 +255,8 @@ export type Flow = {
   target?: Target;
   actual?: Actual;
   volume?: Volume;
+  // the hours of the day those with no `hours` of their own work, a system aside, when a control sets them (clock.ts)
+  office?: WorkingHours;
 };
 
 export const DAYS: readonly Day[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];

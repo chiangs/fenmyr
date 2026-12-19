@@ -20,6 +20,9 @@ import { tidy } from './shareMoves.ts';
 //   flow.people.<id>.handles.cases, ...handles.per       what a role begins at most, in a "day" or a "week"
 //   flow.people.<id>.meets.everyWeeks, ...meets.upTo     how often a role meets and how many cases it takes then
 //   flow.people.<id>.people.count                        how many people a role has
+//   flow.steps.<id>.takesRange.from, ...takesRange.to    the hours 8 in 10 visits to a step take (spanControls.ts)
+//   flow.people.<id>.hours.from, ...hours.to             the hours of the day a person works
+//   flow.office.from, flow.office.to                     the same for all with no hours of their own, the office day
 // (a number a control sets has `source: 'control'`, so it reads as the person's and no guess), and `cases` holds the
 // person's own cases, in the shape flow.json has them, which take the place of the flow's. A control that names no such
 // part, or whose value doesn't fit what it sets, changes nothing and is listed in `ignored` with why; any other control is
