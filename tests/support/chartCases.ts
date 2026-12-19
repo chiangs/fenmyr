@@ -86,7 +86,7 @@ export const CHARTS: Chart[] = [
 ];
 
 // the same random numbers on every run, since a test that changes with the day cannot be repeated
-function random(seed: number) {
+export function random(seed: number) {
   let s = seed;
   return () => {
     s = (s + 0x6d2b79f5) | 0;

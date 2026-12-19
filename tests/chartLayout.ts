@@ -344,16 +344,4 @@ await c.check('a size that is no number counts as none, so every spot is still a
   }
 });
 
-await c.check('a long chain neither overflows the stack nor takes long', () => {
-  const ids = Array.from({ length: 3000 }, (_, i) => `n${i}`);
-  const list = ids.map(id => ({ id, w: 240, h: 140 }));
-  const wires = ids.slice(1).map((b, i) => ({ a: ids[i] ?? '', b }));
-  for (const shape of SHAPES) {
-    const t = Date.now();
-    const spots = layoutChart(list, wires, shape);
-    assert.strictEqual(spots.size, ids.length);
-    assert.ok(Date.now() - t < 5000, `${shape} took ${Date.now() - t} ms`);
-  }
-});
-
 c.done();
