@@ -145,7 +145,7 @@ try {
       assert.ok(scales[0] && scales.every(s => s === scales[0]), `one scale: ${JSON.stringify(scales)}`);
       const drawn = await cols.evaluateAll(all =>
         all.map(li =>
-          (li.querySelector('svg')?.getAttribute('aria-label') ?? '')
+          (li.querySelector('svg[aria-label*="At the end"]')?.getAttribute('aria-label') ?? '')
             .replace(/[0-9]+/g, '')
             .replace(/^.*At the end, /, ''),
         ),

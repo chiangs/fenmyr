@@ -224,6 +224,15 @@ export async function simWorld() {
   // the note that says changes are being tried is not Simulate's own words
   const prose = panel.locator('p:not([role="status"]):not(.sr-only):not(.bg-blue-50)');
   const cards = frame.locator('ul[aria-label="Figures"] > li');
+  // the words of each card, without the numbers along its strip of dots, whose words are its text alternative
+  const cardTexts = () =>
+    cards.evaluateAll(all =>
+      all.map(li =>
+        [...li.children]
+          .flatMap(k => (k instanceof HTMLElement && !k.querySelector('svg') ? [k.innerText] : []))
+          .join(' '),
+      ),
+    );
   const waiting = frame.locator('section[aria-label="Ideas waiting, week by week"]');
   const how = frame.locator('section[aria-label="How long it takes"]');
   const assumes = frame.locator('aside[aria-label="What this assumes"]');
@@ -330,7 +339,7 @@ export async function simWorld() {
     const got = await texts(prose);
     assert.strictEqual(got[0], w.line, `${why}: the line under it`);
     assert.strictEqual(got[1], w.count, `${why}: the count`);
-    assert.deepStrictEqual(await texts(cards), figureTexts(f), `${why}: the figures`);
+    assert.deepStrictEqual(await cardTexts(), figureTexts(f), `${why}: the figures`);
     assert.strictEqual(await text(how.locator('p').last()), need(barsOf(d, e, f.unit)).said, `${why}: the bars said`);
   };
 
@@ -366,6 +375,7 @@ export async function simWorld() {
     headline,
     prose,
     cards,
+    cardTexts,
     waiting,
     how,
     assumes,

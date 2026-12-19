@@ -261,8 +261,15 @@ await c.check('a flow with no loop says nothing of cases cut off, and its figure
   const end = defaultEnd(done);
   assert.equal(end, 'paid');
   assert.equal(reachLine(done, end), '40 of about 75 cases end at Paid');
-  // as Simulate gave them before cases cut off were counted, with each step taking its one time as it then did
-  assert.deepEqual(figuresOf(done, end), {
+  // as Simulate gave them before cases cut off were counted, with each step taking its one time as it then did, and the runs
+  // one by one under the typical time, which came later
+  const figures = figuresOf(done, end);
+  assert.equal(figures?.cards[0]?.dots?.words, '20 of 100 runs, one dot each: all 3 days.');
+  const before = figures && {
+    unit: figures.unit,
+    cards: figures.cards.map(({ id, label, range, note, red, middle }) => ({ id, label, range, note, red, middle })),
+  };
+  assert.deepEqual(before, {
     unit: 'days',
     cards: [
       {

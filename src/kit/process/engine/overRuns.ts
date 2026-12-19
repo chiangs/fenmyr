@@ -12,8 +12,16 @@ export type Spread = { middle: number; low: number; high: number };
 
 /** The cases of one kind that finished: how many, the middle case's time, the time the slowest tenth take over, the share
  *  within the target, and the share of its time someone was working on the middle case by that share (`working`), each from
- *  the runs that had any. */
-type Times = { count: Spread; typical?: Spread; slowTenth?: Spread; within?: Spread; working?: Spread };
+ *  the runs that had any. `typicals` is the middle case's time of each of those runs, from the quickest, for a view that
+ *  draws the runs one by one. */
+type Times = {
+  count: Spread;
+  typical?: Spread;
+  typicals?: Hours[];
+  slowTenth?: Spread;
+  within?: Spread;
+  working?: Spread;
+};
 
 export type Over = {
   runs: number;
@@ -73,12 +81,15 @@ function timesOf(runs: readonly CaseResult[][], target: Hours | undefined): Time
   const each = (figure: (hours: Hours[]) => number | undefined) =>
     over(sorted.map(hours => (hours.length === 0 ? undefined : figure(hours))));
   const typical = each(h => nearest(h, 50));
+  const typicals = Array.from(
+    Float64Array.from(sorted.flatMap(h => (h.length === 0 ? [] : [nearest(h, 50) ?? 0]))).sort(),
+  );
   const slowTenth = each(h => nearest(h, 90));
   const within = target === undefined ? undefined : each(h => h.filter(x => x <= target).length / h.length);
   const working = over(runs.map(cases => nearest(Array.from(Float64Array.from(workShares(cases)).sort()), 50)));
   return {
     count: always(sorted.map(h => h.length)),
-    ...(typical ? { typical } : {}),
+    ...(typical ? { typical, typicals } : {}),
     ...(slowTenth ? { slowTenth } : {}),
     ...(within ? { within } : {}),
     ...(working ? { working } : {}),

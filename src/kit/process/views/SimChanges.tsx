@@ -9,6 +9,7 @@ import { columnFigures } from './simColumnFigures.ts';
 import { type Judged, judge, variantsOf } from './simColumns.ts';
 import { cutSay } from './simCut.ts';
 import { capital, namesOf } from './simDone.ts';
+import { scaleOf } from './simDots.ts';
 import { defaultEnd, endOptions, timesFor } from './simFigures.ts';
 import { headlineOf } from './simHeadline.ts';
 import { plotOf } from './simPlot.ts';
@@ -77,6 +78,14 @@ export function SimChanges({ trying }: { trying: Trying }) {
 
   const plot = plotOf(shown.map(v => dones[variants.indexOf(v)]));
   const judgedBy = new Map<string, Judged>(judged.map(j => [j.variant.id, j]));
+  const figuresBy = shown.map(v => {
+    const i = variants.indexOf(v);
+    const done = dones[i];
+    return done && columnFigures(done, which, i === 0 ? undefined : now);
+  });
+  // the strips of dots of every column are on one scale, which reaches the target, as the waiting lines share one height
+  const strips = figuresBy.flatMap(f => (f?.times?.dots ? [f.times.dots.values] : []));
+  const scale = scaleOf(strips, now.flow.target?.hours);
   const columns = shown.map((v, at) => {
     const i = variants.indexOf(v);
     const sim = sims[i];
@@ -91,7 +100,9 @@ export function SimChanges({ trying }: { trying: Trying }) {
         was={v.was}
         queue={done ? (j ? queueWords(j.effect, done.flow) : `${sayOf(done).headline}.`) : ''}
         apart={v.apart}
-        figures={done ? columnFigures(done, which, i === 0 ? undefined : now) : undefined}
+        figures={figuresBy[at]}
+        scale={scale}
+        strips={strips}
         nothing={
           done
             ? `No ${one} reaches ${which === null ? 'an end' : endName(now.flow, which)} in these runs, so there is no time to give.`

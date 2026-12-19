@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { Flow } from '../engine/flow.ts';
+import type { Flow, Hours } from '../engine/flow.ts';
 import { leftOutLine } from '../engine/leftOut.ts';
 import type { Try } from '../engine/tries.ts';
 import { VolumeStart } from './AssumeBoxes.tsx';
@@ -7,6 +7,7 @@ import { GuessLine } from './Guesses.tsx';
 import { caption, input, muted } from './look.ts';
 import { SimBusy } from './SimBusy.tsx';
 import { SimChanges } from './SimChanges.tsx';
+import { SimDots } from './SimDots.tsx';
 import { SimGuess } from './SimGuess.tsx';
 import { SimHow } from './SimHow.tsx';
 import { SimRules } from './SimRules.tsx';
@@ -14,6 +15,7 @@ import { SimSplit } from './SimSplit.tsx';
 import { SimWaiting } from './SimWaiting.tsx';
 import { cutSay } from './simCut.ts';
 import { type Done, namesOf } from './simDone.ts';
+import { scaleOf } from './simDots.ts';
 import type { Edits } from './simEdits.ts';
 import { type Card, defaultEnd, endOptions, figuresOf, reachLine } from './simFigures.ts';
 import { emptyOf, sayOf } from './simWords.ts';
@@ -115,7 +117,7 @@ function Result({ done, working, onTry }: { done: Done; working: boolean; onTry:
           </p>
         )}
         {figures ? (
-          <Cards cards={figures.cards} />
+          <Cards cards={figures.cards} target={done.flow.target?.hours} />
         ) : (
           <p className={`m-0 text-[13px] ${muted}`}>
             No {namesOf(done.flow).one} reaches an end in these runs, so there is no time to give.
@@ -132,7 +134,8 @@ function Result({ done, working, onTry }: { done: Done; working: boolean; onTry:
   );
 }
 
-function Cards({ cards }: { cards: Card[] }) {
+// the typical time has the runs one by one over the middle run's figure, on a scale of its own that reaches the target
+function Cards({ cards, target }: { cards: Card[]; target: Hours | undefined }) {
   const items = cards.map(c => (
     <li
       key={c.id}
@@ -141,6 +144,11 @@ function Cards({ cards }: { cards: Card[] }) {
       <span className={`text-xs ${c.red ? 'text-red-900' : muted}`}>{c.label}</span>
       <span className="text-[22px] font-bold leading-7">{c.range}</span>
       {c.note && <span className={`text-xs ${c.red ? 'font-semibold text-red-900' : muted}`}>{c.note}</span>}
+      {c.dots && (
+        <div className="min-w-0 pt-1.5">
+          <SimDots dots={c.dots} scale={scaleOf([c.dots.values], target)} strips={[c.dots.values]} />
+        </div>
+      )}
       {c.middle && <span className={`text-xs ${muted}`}>{c.middle}</span>}
     </li>
   ));

@@ -1,11 +1,14 @@
+import type { Hours } from '../engine/flow.ts';
 import { button, caption, muted } from './look.ts';
 import { SimColumnChart } from './SimColumnChart.tsx';
+import { SimDots } from './SimDots.tsx';
 import type { ColumnFigures } from './simColumnFigures.ts';
+import type { Scale } from './simDots.ts';
 import type { Line } from './simLines.ts';
 import type { Sure } from './simPaired.ts';
 
 // One column of the side by side: what it is and what it does to the queue, how long a typical case takes (the range 8 in 10
-// runs fall in, then the middle run's) and how sure that is against the process as it is now, the share that meet the target,
+// runs fall in, the runs one by one as dots on the scale every column shares, then the middle run's) and how sure that is against the process as it is now, the share that meet the target,
 // the slowest tenth, how many reach the end and how many were cut off, the waiting lines on the scale every column shares,
 // and, for a change on its own, a button that puts that one on the board. Every column has the same seven parts in the same
 // rows of its list, so the figures line up across a row of columns however many words each has.
@@ -18,6 +21,9 @@ export type ColumnProps = {
   apart: { what: string; why: string }[];
   // none while its first runs are being made
   figures: ColumnFigures | undefined;
+  // the scale the strips of dots of every column share, which marks the target, and those strips
+  scale: Scale;
+  strips: Hours[][];
   // what to say when there are no times: no case reaches the end, the runs are being made, or there is nothing to run
   nothing: string;
   sure: Sure | undefined;
@@ -87,6 +93,11 @@ export function SimColumn(c: ColumnProps) {
           <>
             <span className={`text-xs ${muted}`}>Typically</span>
             <Range text={figures.times.range} />
+            {figures.times.dots && (
+              <div className="min-w-0 pt-1.5">
+                <SimDots dots={figures.times.dots} scale={c.scale} strips={c.strips} />
+              </div>
+            )}
             {figures.times.middle && <span className={`text-xs ${muted}`}>{figures.times.middle}</span>}
           </>
         ) : (
