@@ -13,6 +13,7 @@ import { card } from '../model/boards.ts';
 import { GLASS_PAD } from '../wireframe/sectionPad.ts';
 
 type Point = { x: number; y: number };
+type Box = Point & { w: number; h: number };
 
 /** What a chart is drawn on: the board's lists, and what the plan knows about the reply around it. */
 export type ChartRoom = {
@@ -68,20 +69,26 @@ function edgesOf(wires: readonly Wire[], shape: Chart['shape'], placeOf: (id: st
 
 type Frame = { side: number; top: number; title: number };
 
-// Where the chart's top left goes: where its cards were when some already were on the board, or else the empty spot nearest
-// the view with room for the frame round it.
+const overlaps = (p: Box, q: Box) => p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
+
+// Where the chart's top left goes: where its cards were when some already were on the board and the chart with its frame
+// (the section's room round it, or the Big title above it) is clear of every other card there, or else the empty spot nearest
+// there, or nearest the view when none of its cards were on the board. A section that holds a card of the chart frames it or
+// groups it, so it is not in the way.
 function topLeft(cards: readonly Card[], block: { w: number; h: number }, frame: Frame, room: ChartRoom): Point {
-  const old = cards.filter(c => room.was.has(c.id));
-  if (old.length) {
-    const { x, y } = boxOf(old);
-    return { x: Math.round(x), y: Math.round(y) };
-  }
   const ids = new Set(cards.map(c => c.id)),
-    spot = nearestEmptySpot(
-      { w: block.w + frame.side * 2, h: block.h + frame.title + frame.top + frame.side },
-      room.open,
-      room.b.cards.filter(c => !ids.has(c.id)),
-    );
+    old = cards.filter(c => room.was.has(c.id)),
+    around = room.b.cards.filter(c => !ids.has(c.id) && !(c.type === 'section' && old.some(o => sitsIn(c, o)))),
+    size = { w: block.w + frame.side * 2, h: block.h + frame.title + frame.top + frame.side };
+  let near = room.open;
+  if (old.length) {
+    const { x, y } = boxOf(old),
+      at = { x: Math.round(x), y: Math.round(y) },
+      framed = { x: at.x - frame.side, y: at.y - frame.title - frame.top, ...size };
+    if (!around.some(o => overlaps(framed, o))) return at;
+    near = { x: framed.x + size.w / 2, y: framed.y + size.h / 2 };
+  }
+  const spot = nearestEmptySpot(size, near, around);
   return { x: Math.round(spot.x + frame.side), y: Math.round(spot.y + frame.title + frame.top) };
 }
 

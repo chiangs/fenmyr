@@ -8,6 +8,7 @@ import { changeSet, listsOf, recordOf } from '../src/shared/changes.ts';
 import { planDo, planUndo } from '../src/shared/replyUndo.ts';
 import { namedIn } from '../src/web/myra/plan.ts';
 import {
+  apart,
   byTitle,
   keys,
   type Lists,
@@ -39,6 +40,26 @@ await c.check('on a process board no section is made, and the name is a Big titl
     sections(planned({ cards: [], tray: [], wires: [] }, leave).b).length,
     1,
     'on another board it is a section',
+  );
+});
+
+await c.check('on a process board the Big title above a chart counts as part of it when finding room', () => {
+  const board = {
+    cards: [note('a', 0, 0), note('b', 320, 0), note('above', 0, -150)],
+    tray: [],
+    wires: [wire('w', 'a', 'b')],
+  };
+  const { b } = planned(board, { charts: [{ shape: 'flow', name: 'Review', cards: ['a', 'b'] }] }, { process: true });
+  const title = b.cards.find(x => x.type === 'bigTitle');
+  assert.ok(title, 'the name is a Big title');
+  const others = b.cards.filter(x => x !== title);
+  assert.ok(
+    others.every(o => apart(title, o)),
+    'clear of every card, the one above included',
+  );
+  assert.ok(
+    byTitle(b, 'a').y !== 0 || byTitle(b, 'a').x !== 0,
+    'so the chart moved, since the title would have run into the card above',
   );
 });
 

@@ -5,6 +5,7 @@
 // In Node: the plan works on a copy of the board's lists. tests/replyChartsApply.ts has the rest: process boards, plans, Undo.
 import './support/nodePage.ts';
 import assert from 'node:assert';
+import type { Card } from '../src/shared/model.ts';
 import { parseReply } from '../src/shared/myraReply.ts';
 import { sitsIn } from '../src/shared/processSeed.ts';
 import {
@@ -231,6 +232,59 @@ await c.check('new cards joined to cards on the board lay out with them from whe
   assert.ok(section && mine.every(m => sitsIn(section, m)), 'and the section goes round all three');
   assert.deepStrictEqual([section?.x, section?.y], [400 - 36, 300 - 58], 'with the room makeSection leaves');
 });
+
+await c.check(
+  'a chart of cards on the board moves to the nearest empty spot when it would run into another card',
+  () => {
+    const step = (title: string, key: string) => ({ type: 'note', title, key });
+    const grow = {
+      add: [step('N1', 'n1'), step('N2', 'n2')],
+      connect: [
+        ['e2', 'n1'],
+        ['n1', 'n2'],
+      ],
+      charts: [{ shape: 'flow', name: 'Steps', cards: ['e1', 'e2', 'n1', 'n2'] }],
+    };
+    const board = (extra: Card[]) => ({
+      cards: [note('e1', 0, 0), note('e2', 320, 0), ...extra],
+      tray: [],
+      wires: [wire('w', 'e1', 'e2')],
+    });
+    const clear = (b: ReturnType<typeof planned>['b'], others: string[]) => {
+      const mine = ['e1', 'e2', 'N1', 'N2'].map(t => byTitle(b, t)),
+        [section] = sections(b);
+      assert.ok(section && mine.every(m => sitsIn(section, m)), 'the section goes round all four');
+      for (const o of others) {
+        const other = byTitle(b, o);
+        assert.ok(apart(section, other), `the section is clear of ${o}`);
+        assert.ok(
+          mine.every(m => apart(m, other)),
+          `and so is each card`,
+        );
+      }
+      noOverlaps(mine);
+      return section;
+    };
+    // the third step would land on the card beside them
+    const wall = planned(board([note('wall', 640, 0)]), grow).b;
+    const walled = clear(wall, ['wall']);
+    assert.deepStrictEqual([byTitle(wall, 'wall').x, byTitle(wall, 'wall').y], [640, 0], 'the card in the way stays');
+    assert.notDeepStrictEqual([walled.x, walled.y], [-36, -58], 'and the chart is not where it was');
+    // nothing in the way: it stays where it was
+    const free = clear(planned(board([note('wall', 2000, 0)]), grow).b, ['wall']);
+    assert.deepStrictEqual([free.x, free.y], [-36, -58], 'with room it stays');
+    // a card that only the section's room above would touch
+    const above = note('above', 0, -150);
+    const framed = clear(planned(board([above]), grow).b, ['above']);
+    assert.notDeepStrictEqual([framed.x, framed.y], [-36, -58], 'the room round the cards counts');
+    const bare = planned(board([above]), { ...grow, charts: [{ shape: 'flow', cards: ['e1', 'e2', 'n1', 'n2'] }] }).b;
+    assert.deepStrictEqual(
+      [byTitle(bare, 'e1').x, byTitle(bare, 'e1').y],
+      [0, 0],
+      'with no section there is no room to keep',
+    );
+  },
+);
 
 c.done();
 console.log('REPLY CHARTS OK');
