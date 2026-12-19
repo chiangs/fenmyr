@@ -129,6 +129,7 @@ const viewAt = (): ViewAt => ({
   center: centerWorld(),
   open: openCentre(),
   editing: session.editing,
+  process: session.board.kind === 'prototype' && session.board.proto.kind === 'process',
   centreShowing: (made, box) => centerWorld(viewShowing(made, box)),
 });
 
@@ -153,7 +154,8 @@ export function planNewBoard(held: HeldReply, t: Template): Pick<Planned, 'recor
     { skipped } = planBoard(
       lists,
       { ...held, template: { mode: 'add', name: t.name, ...instantiate(t, 0, 0) } },
-      viewAt(),
+      // a template opens a board of its own, which is never a process
+      { ...viewAt(), process: false },
     ),
     record = recordOf(none, lists);
   return { record, changes: changeSet(record, { named: namedIn(held.reply), skipped }) };
