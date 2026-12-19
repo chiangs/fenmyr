@@ -1,5 +1,5 @@
 import type { Card, CardOf } from '../../shared/model.ts';
-import { sitsIn } from '../../shared/processSeed.ts';
+import { heldIn } from '../../shared/sectionHolds.ts';
 import { sketchesOf } from '../../shared/sketches.ts';
 import { renderCard } from '../canvas/render.ts';
 import { parentOf } from '../cards/collection.ts';
@@ -17,8 +17,7 @@ import { cardEl, oneIn } from '../ui/dom.ts';
 export const SKETCH_PAD = 14;
 const PADS = { glass: { side: 36, top: 58 }, sketch: { side: SKETCH_PAD, top: SKETCH_PAD } };
 
-// the cheap test first, since parentOf looks through every card and the selection bar asks for each section it holds
-export const inSection = (s: Card) => session.board.cards.filter(c => sitsIn(s, c) && !parentOf(c.id));
+export const inSection = (s: Card) => heldIn(s, session.board.cards);
 
 export function makeSection(cs: Card[], look?: CardOf<'section'>['look']) {
   cs = cs.filter(c => !parentOf(c.id));
