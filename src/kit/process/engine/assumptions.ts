@@ -1,25 +1,97 @@
-import type { Cond, Flow, Handles, Meets, Mix, Source, Step, Volume } from './flow.ts';
+import { officeOf } from './clock.ts';
+import type {
+  Busy,
+  Cond,
+  Flow,
+  Handles,
+  Hours,
+  InProgress,
+  Meets,
+  Mix,
+  People,
+  Person,
+  Source,
+  Step,
+  Volume,
+} from './flow.ts';
+import { mainPath } from './mainPath.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
+import { DEFAULT_SIGMA, evenly, rangeAt } from './timeRange.ts';
 import { isSaid } from './volume.ts';
 
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
 // were guessed. Data only: a view words it. Pure.
 
-/** What an assumption is of, by `kind` and `id`: the flow's volume, a field's mix (null when it has none, so its value comes
- *  from the flow's own cases), a choice at the step `id` and how often it is made, and for the person `id` what they handle,
- *  when they meet or that they have no limit. `cards` are the board cards that said it, `source` is who said it when no card
- *  did (the person in a request, or with a control they moved), and `guess` is that nobody did: a number with no cards and
- *  no source, or an even share of what is left. A person with no limit is no guess. */
+/** What an assumption is of, by `kind` and `id`: the flow's volume, each of its busy periods and how many are in progress as
+ *  a run begins, how long the step `id`
+ *  takes, how far that varies (the times 8 in 10 visits take, from its own range, `given`, or else the spread every step with
+ *  a single figure has, which is a guess; none for a step that takes no time) and how much of it someone is busy for, a field's mix (null when it has none, so its value comes from the flow's own cases), a choice at the step `id`
+ *  and how often it is made, and for the person `id` what they handle, when they meet, how many people they are or that they
+ *  have no limit. A step's work is listed where it has one, and where its person has people and it has none and takes some
+ *  time, when one of them is taken to be busy for all of it (`whole`), which is a guess. `cards` are the board cards that
+ *  said it, `source` is who said it when no card did (the person in a request, or with a control they moved), and `guess` is that
+ *  nobody did: a number with no cards and no source, or an even share of what is left. No limit is a guess for someone who
+ *  does a step on the main path that takes time (mainPath.ts), and `steps` are those steps; nobody else's is, since a person
+ *  only off it, a system and a step that takes no time leave nothing waiting that a typical case would meet. The hours a
+ *  person works are listed for those whose hours change the result: someone with a limit, who lets cases go only in them, or
+ *  with a step that says it is some work, done in them (clock.ts). Their own `hours` are listed with them, `people` being
+ *  them alone, and an office day for all those nobody said hours of, a system aside, is one guess, listed last, whose
+ *  `people` are those it is for, with an empty `id`: one question asked once, of the hours a place keeps. It is no guess
+ *  once a control sets it (the flow's `office`). */
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
+  | { kind: 'busy'; value: Busy }
+  | { kind: 'inProgress'; value: InProgress }
+  | { kind: 'takes'; id: string; value: Hours }
+  | { kind: 'spread'; id: string; value: { from: Hours; to: Hours }; given: boolean }
+  | { kind: 'work'; id: string; value: Hours; whole: boolean }
   | { kind: 'field'; id: string; value: Mix | null }
   | { kind: 'choice'; id: string; choice: string; value: number; from: ShareFrom }
   | { kind: 'handles'; id: string; value: Handles }
   | { kind: 'meets'; id: string; value: Meets }
-  | { kind: 'nolimit'; id: string; value: null }
+  | { kind: 'people'; id: string; value: People }
+  | { kind: 'nolimit'; id: string; value: null; steps: string[] }
+  | { kind: 'hours'; id: string; value: { from: Hours; to: Hours }; people: string[] }
 );
 
 const sourceOf = (n: { source?: Source }): { source?: Source } => (n.source === undefined ? {} : { source: n.source });
+
+/** Whether the hours `p` works change what a simulation of `flow` gives: they have a limit, and let cases go only in them, or
+ *  a step of theirs says it is some work, which is done in them (clock.ts). */
+const hoursMatter = (flow: Flow, p: Person): boolean =>
+  p.handles !== undefined ||
+  p.meets !== undefined ||
+  p.people !== undefined ||
+  flow.steps.some(s => s.by === p.id && (s.work ?? 0) > 0);
+
+// The work of a step: its own, said or a guess, or for a person with people when it has none, all of its time, which is a
+// guess (flow.ts). None for a step with no work whose person has no people, or that takes no time, since nobody is kept busy.
+function workOf(step: Step, by: Person | undefined): Assumption | undefined {
+  if (step.work !== undefined) {
+    const said = step.workSaid ?? { cards: [] };
+    const { work: value, id } = step;
+    return { kind: 'work', id, value, whole: false, cards: said.cards, ...sourceOf(said), guess: !isSaid(said) };
+  }
+  if (!by?.people || step.takes === 0) return undefined;
+  return { kind: 'work', id: step.id, value: step.takes, whole: true, cards: [], guess: true };
+}
+
+// how far a step's time varies: its own range, or the spread a single figure is given, which nobody said
+function spreadOf(step: Step): Assumption | undefined {
+  if (step.takes <= 0) return undefined;
+  const r = step.takesRange;
+  if (!r)
+    return {
+      kind: 'spread',
+      id: step.id,
+      value: rangeAt(step.takes, evenly(DEFAULT_SIGMA)),
+      given: false,
+      cards: [],
+      guess: true,
+    };
+  const value = { from: r.from, to: r.to };
+  return { kind: 'spread', id: step.id, value, given: true, cards: r.cards, ...sourceOf(r), guess: !isSaid(r) };
+}
 
 // the steps in the order a case meets them: the first, then those it can go to from each in the order of the moves
 function metInOrder(flow: Flow): Step[] {
@@ -54,18 +126,46 @@ const fieldsRead = (c: Cond): string[] => {
   }
 };
 
-/** The numbers a simulation of `flow` uses, each once: its volume, then step by step as a case meets them the mix of each
- *  field the conditions of the step's moves read, how often each of its choices is made, and what its person handles or when
- *  they meet. A flow with no volume has no simulation, so none. */
+const going = (g: InProgress): Assumption => ({
+  kind: 'inProgress',
+  value: g,
+  cards: g.cards,
+  ...sourceOf(g),
+  guess: !isSaid(g),
+});
+
+/** The numbers a simulation of `flow` uses, each once: its volume and its busy periods, then step by step as a case meets
+ *  them how long the step takes, how far that varies and its work, the mix of each field the conditions of the step's moves read, how often each of its choices is
+ *  made, and what its person handles, when they meet or how many people they are. A flow with no volume has no simulation,
+ *  so none. */
 export function assumptions(flow: Flow): Assumption[] {
   const { volume } = flow;
   if (volume === undefined) return [];
   const out: Assumption[] = [
     { kind: 'volume', value: volume, cards: volume.cards, ...sourceOf(volume), guess: !isSaid(volume) },
+    ...(volume.busy ?? []).map(
+      (b): Assumption => ({ kind: 'busy', value: b, cards: b.cards, ...sourceOf(b), guess: !isSaid(b) }),
+    ),
+    ...(volume.inProgress ? [going(volume.inProgress)] : []),
   ];
   const fields = new Set<string>();
   const people = new Set<string>();
+  const main = mainPath(flow);
   for (const step of metInOrder(flow)) {
+    const said = step.takesSaid ?? { cards: [] };
+    out.push({
+      kind: 'takes',
+      id: step.id,
+      value: step.takes,
+      cards: said.cards,
+      ...sourceOf(said),
+      guess: !isSaid(said),
+    });
+    const spread = spreadOf(step);
+    if (spread) out.push(spread);
+    const by = flow.people.find(p => p.id === step.by);
+    const work = workOf(step, by);
+    if (work) out.push(work);
     for (const m of flow.moves.filter(x => x.from === step.id && x.if !== undefined))
       for (const id of m.if ? fieldsRead(m.if) : []) {
         const mix = flow.fields.find(f => f.id === id)?.mix;
@@ -91,7 +191,7 @@ export function assumptions(flow: Flow): Assumption[] {
         ...(s.from === 'control' || s.from === 'request' || s.from === 'moved' ? { source: s.from } : {}),
         guess: s.from === 'guess' || s.from === 'even',
       });
-    const person = flow.people.find(p => p.id === step.by);
+    const person = by;
     if (!person || people.has(person.id)) continue;
     people.add(person.id);
     const { handles, meets } = person;
@@ -113,8 +213,47 @@ export function assumptions(flow: Flow): Assumption[] {
         ...sourceOf(meets),
         guess: !isSaid(meets),
       });
-    else out.push({ kind: 'nolimit', id: person.id, value: null, cards: [], guess: false });
+    else if (person.people)
+      out.push({
+        kind: 'people',
+        id: person.id,
+        value: person.people,
+        cards: person.people.cards,
+        ...sourceOf(person.people),
+        guess: !isSaid(person.people),
+      });
+    else {
+      const steps = person.system
+        ? []
+        : flow.steps.flatMap(s => (s.by === person.id && s.takes > 0 && main.has(s.id) ? [s.id] : []));
+      out.push({ kind: 'nolimit', id: person.id, value: null, steps, cards: [], guess: steps.length > 0 });
+    }
+    const { hours } = person;
+    if (hours && hoursMatter(flow, person))
+      out.push({
+        kind: 'hours',
+        id: person.id,
+        value: { from: hours.from, to: hours.to },
+        people: [person.id],
+        cards: hours.cards,
+        ...sourceOf(hours),
+        guess: !isSaid(hours),
+      });
   }
+  const office = flow.people.flatMap(p =>
+    people.has(p.id) && !p.hours && !p.system && hoursMatter(flow, p) ? [p.id] : [],
+  );
+  const set = flow.office;
+  if (office.length > 0)
+    out.push({
+      kind: 'hours',
+      id: '',
+      value: { ...officeOf(flow) },
+      people: office,
+      cards: set?.cards ?? [],
+      ...(set ? sourceOf(set) : {}),
+      guess: !set || !isSaid(set),
+    });
   return out;
 }
 
@@ -123,14 +262,27 @@ export const keyOf = (a: Assumption): string => {
   switch (a.kind) {
     case 'volume':
       return 'volume';
+    case 'busy':
+      return `busy:${a.value.fromWeek}`;
+    case 'inProgress':
+      return 'inProgress';
+    case 'takes':
+      return `takes:${a.id}`;
+    case 'spread':
+      return `spread:${a.id}`;
+    case 'work':
+      return `work:${a.id}`;
     case 'field':
       return `field:${a.id}`;
     case 'choice':
       return `choice:${a.id}:${a.choice}`;
     case 'handles':
     case 'meets':
+    case 'people':
     case 'nolimit':
       return `limit:${a.id}`;
+    case 'hours':
+      return `hours:${a.id}`;
     default: {
       const unhandled: never = a;
       return unhandled;

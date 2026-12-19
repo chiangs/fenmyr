@@ -1,0 +1,87 @@
+import type { Hours } from '../engine/flow.ts';
+import { endName, personName, stepName } from '../engine/words.ts';
+import { hasWork, workIn } from '../engine/work.ts';
+import { type Done, namesOf } from './simDone.ts';
+import { timeText } from './simTime.ts';
+
+// Where a case's time goes in Simulate, step by step: what each step adds to a case that reaches the end the figures are for,
+// on average over every such case of every run, split into its work, the wait in line for its person, the rest of its time,
+// which keeps nobody busy, and the time of a step that doesn't say how much of it is work. Only for a flow that says
+// something of work (engine/work.ts), so a flow that says nothing reads as it did. Pure, so Node can read it.
+
+/** One step: what each part adds on average, whether its work is a guess, and the parts in words. */
+export type SplitRow = {
+  step: string;
+  name: string;
+  who: string;
+  work: Hours;
+  line: Hours;
+  rest: Hours;
+  untold: Hours;
+  guess: boolean;
+  parts: string;
+};
+/** The rows in the flow's order of steps, the longest row's hours for a common scale, and the heading and the line under it. */
+export type Split = { title: string; line: string; rows: SplitRow[]; most: Hours };
+
+const withArticle = (word: string): string => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
+// under three minutes, which a row leaves out as no time at all
+const NONE = 0.05;
+const some = (h: Hours): Hours => (h > NONE ? h : 0);
+
+function partsOf(r: Omit<SplitRow, 'parts'>): string {
+  const parts = [
+    r.work > 0 ? `${timeText(r.work)} of work${r.guess ? ', a guess' : ''}` : '',
+    r.line > 0 ? `${timeText(r.line)} waiting for ${r.who}` : '',
+    r.rest > 0 ? `${timeText(r.rest)} waiting, nobody busy` : '',
+    r.untold > 0 ? `${timeText(r.untold)}, work not said` : '',
+  ].filter(p => p !== '');
+  return parts.join(', ');
+}
+
+/** The split for the cases that reach `end`, or every case that finished when it is none; none when the flow says nothing of
+ *  work or no such case finished. */
+export function splitOf(done: Done, end: string | null): Split | undefined {
+  const { flow, results } = done;
+  if (!hasWork(flow)) return undefined;
+  const of = (e: string) => end === null || e === end;
+  let cases = 0;
+  const sums = new Map<string, { work: Hours; line: Hours; rest: Hours; untold: Hours }>();
+  for (const r of results) {
+    for (const c of r.cases) if (c.end !== undefined && c.hours !== undefined && !c.cut && of(c.end)) cases++;
+    for (const t of r.steps ?? []) {
+      if (!of(t.end)) continue;
+      const s = sums.get(t.step) ?? { work: 0, line: 0, rest: 0, untold: 0 };
+      sums.set(t.step, {
+        work: s.work + t.work,
+        line: s.line + t.line,
+        rest: s.rest + t.rest,
+        untold: s.untold + t.untold,
+      });
+    }
+  }
+  if (cases === 0) return undefined;
+  const rows = flow.steps.flatMap((step): SplitRow[] => {
+    const s = sums.get(step.id);
+    if (!s) return [];
+    const row = {
+      step: step.id,
+      name: stepName(flow, step.id),
+      who: personName(flow, step.by),
+      work: some(s.work / cases),
+      line: some(s.line / cases),
+      rest: some(s.rest / cases),
+      untold: some(s.untold / cases),
+      guess: workIn(flow, step, step.takes)?.guess ?? false,
+    };
+    return row.work + row.line + row.rest + row.untold > 0 ? [{ ...row, parts: partsOf(row) }] : [];
+  });
+  const { one, many } = namesOf(flow);
+  const which = end === null ? `that reaches an end` : `that ends at ${endName(flow, end)}`;
+  return {
+    title: `Where ${withArticle(one)}’s time goes`,
+    line: `What each step adds to ${withArticle(one)} ${which}, on average over all such ${many} of every run.`,
+    rows,
+    most: Math.max(0, ...rows.map(r => r.work + r.line + r.rest + r.untold)),
+  };
+}

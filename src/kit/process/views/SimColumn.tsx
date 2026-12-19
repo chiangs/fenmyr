@@ -1,14 +1,17 @@
+import type { Hours } from '../engine/flow.ts';
 import { button, caption, muted } from './look.ts';
 import { SimColumnChart } from './SimColumnChart.tsx';
+import { SimDots } from './SimDots.tsx';
 import type { ColumnFigures } from './simColumnFigures.ts';
+import type { Scale } from './simDots.ts';
 import type { Line } from './simLines.ts';
 import type { Sure } from './simPaired.ts';
 
-// One column of the side by side: what it is and what it does to the queue, how long a typical case takes and how sure that is
-// against the process as it is now, the share that meet the target, the slowest tenth, how many reach the end, the waiting
-// lines on the scale every column shares, and, for a change on its own, a button that puts that one on the board. Every column
-// has the same seven parts in the same rows of its list, so the figures line up across a row of columns however many words each
-// has.
+// One column of the side by side: what it is and what it does to the queue, how long a typical case takes (the range 8 in 10
+// runs fall in, the runs one by one as dots on the scale every column shares, then the middle run's) and how sure that is against the process as it is now, the share that meet the target,
+// the slowest tenth, how many reach the end and how many were cut off, the waiting lines on the scale every column shares,
+// and, for a change on its own, a button that puts that one on the board. Every column has the same seven parts in the same
+// rows of its list, so the figures line up across a row of columns however many words each has.
 export type ColumnProps = {
   name: string;
   said: string;
@@ -18,9 +21,14 @@ export type ColumnProps = {
   apart: { what: string; why: string }[];
   // none while its first runs are being made
   figures: ColumnFigures | undefined;
+  // the scale the strips of dots of every column share, which marks the target, and those strips
+  scale: Scale;
+  strips: Hours[][];
   // what to say when there are no times: no case reaches the end, the runs are being made, or there is nothing to run
   nothing: string;
   sure: Sure | undefined;
+  // the cases cut off for reaching one step too often, as the tab with nothing tried counts them; empty when none was
+  cut: string;
   lines: Line[];
   top: number;
   ticks: number[];
@@ -30,6 +38,28 @@ export type ColumnProps = {
   working: boolean;
   put: (() => void) | undefined;
 };
+
+// The big figure of a column, the size of the figures with nothing tried. A column is about 220 px wide and the page is in the
+// system's own font, so in a wide one "7.8 to 10.9 weeks" may not fit: it then breaks between its two figures, never inside one.
+function Range({ text }: { text: string }) {
+  const [from, to] = text.split(' to ');
+  return (
+    <span className="text-[22px] font-bold leading-7">
+      {to === undefined ? (
+        text
+      ) : (
+        <>
+          <span data-figure="" style={{ whiteSpace: 'nowrap' }}>
+            {from} to
+          </span>{' '}
+          <span data-figure="" style={{ whiteSpace: 'nowrap' }}>
+            {to}
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
 
 const sureLook: Record<Sure['kind'], string> = {
   faster: 'font-semibold text-green-800',
@@ -60,10 +90,16 @@ export function SimColumn(c: ColumnProps) {
       </div>
       <div className="grid content-start gap-0.5">
         {figures?.times ? (
-          <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[26px] font-bold leading-8">{figures.times.typical}</span>
-            <span className={`text-[13px] ${muted}`}>typically</span>
-          </p>
+          <>
+            <span className={`text-xs ${muted}`}>Typically</span>
+            <Range text={figures.times.range} />
+            {figures.times.dots && (
+              <div className="min-w-0 pt-1.5">
+                <SimDots dots={figures.times.dots} scale={c.scale} strips={c.strips} />
+              </div>
+            )}
+            {figures.times.middle && <span className={`text-xs ${muted}`}>{figures.times.middle}</span>}
+          </>
         ) : (
           <p className={`m-0 text-[13px] ${muted}`}>{c.nothing}</p>
         )}
@@ -71,7 +107,10 @@ export function SimColumn(c: ColumnProps) {
       </div>
       <Row label={figures?.target?.label} value={figures?.target?.value} />
       <Row label={figures?.times && 'Slowest tenth take over'} value={figures?.times?.slow} />
-      <p className={`m-0 text-xs ${muted}`}>{figures?.reach}</p>
+      <div className="grid content-start gap-0.5">
+        <p className={`m-0 text-xs ${muted}`}>{figures?.reach}</p>
+        {c.cut && <p className={`m-0 text-xs ${muted}`}>{c.cut}</p>}
+      </div>
       <div className="grid content-start gap-1">
         {c.lines.length > 0 && figures && (
           <>

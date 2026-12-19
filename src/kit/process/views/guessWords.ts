@@ -1,11 +1,12 @@
 import type { Assumption } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
-import { percent } from '../engine/numberWords.ts';
+import { busyWeeks, peopleText, percent } from '../engine/numberWords.ts';
+import { rangeAt, sigmaOf, widened } from '../engine/timeRange.ts';
 import { personName, stepName } from '../engine/words.ts';
-import { type Effect, type Guessed, type Look, mostMoved, type Tried } from './guessMoves.ts';
-import type { Queue } from './headQueue.ts';
+import { type Effect, type Guessed, type Joint, mostMoved, type Tried } from './guessMoves.ts';
+import { andList } from './roleWords.ts';
 import { namesOf } from './simDone.ts';
-import { timeText } from './simTime.ts';
+import { spanText, timeText } from './simTime.ts';
 
 // What trying the guesses of a flow says, in words: the mark on one that could change the result, the line beside the headline
 // that names the one that moves it most and what it does ("If Assess the pilot led to Decline 7.5% of the time and not 15%,
@@ -25,6 +26,43 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
       const now = `${value} a week`;
       return { lead: `${namesOf(flow).many} came in`, now, was: String(a.value.perWeek), at: now };
     }
+    case 'busy': {
+      const now = `${value} a week`;
+      return {
+        lead: `${namesOf(flow).many} came in during ${busyWeeks(a.value)}`,
+        now,
+        was: String(a.value.perWeek),
+        at: now,
+      };
+    }
+    case 'inProgress':
+      return {
+        lead: `${namesOf(flow).many} in progress as it starts numbered`,
+        now: String(value),
+        was: String(a.value.count),
+        at: `${value} in progress`,
+      };
+    case 'takes': {
+      const now = timeText(value);
+      return { lead: `“${stepName(flow, a.id)}” took`, now, was: timeText(a.value), at: now };
+    }
+    case 'spread': {
+      // tried at `value`, the slowest of 8 in 10 visits over the quickest, both sides of the step's time scaled alike
+      const step = flow.steps.find(s => s.id === a.id);
+      const { from, to } = step ? rangeAt(step.takes, widened(sigmaOf(step), value)) : { from: 0, to: 0 };
+      const now = spanText(from, to);
+      return { lead: `“${stepName(flow, a.id)}” took`, now, was: spanText(a.value.from, a.value.to), at: now };
+    }
+    case 'work': {
+      const now = timeText(value);
+      const who = personName(flow, flow.steps.find(s => s.id === a.id)?.by ?? '');
+      return {
+        lead: `“${stepName(flow, a.id)}” kept ${who} busy for`,
+        now,
+        was: timeText(a.value),
+        at: `${now} of work`,
+      };
+    }
     case 'choice':
       return {
         lead: `“${stepName(flow, a.id)}” led to “${a.choice}”`,
@@ -40,8 +78,21 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
       const now = `up to ${value} at a meeting`;
       return { lead: `${personName(flow, a.id)} took`, now, was: String(a.value.upTo), at: now };
     }
+    case 'people': {
+      const now = peopleText(value);
+      return { lead: `${personName(flow, a.id)} had`, now, was: String(a.value.count), at: now };
+    }
+    case 'nolimit': {
+      const now = `${value} a week`;
+      return { lead: `${personName(flow, a.id)} handled`, now: `at most ${now}`, was: 'as many as came', at: now };
+    }
+    case 'hours': {
+      const [one] = a.people;
+      const now = `${value} hours a day`;
+      const who = a.people.length === 1 && one !== undefined ? personName(flow, one) : 'people';
+      return { lead: `${who} worked`, now, was: String(a.value.to - a.value.from), at: now };
+    }
     case 'field':
-    case 'nolimit':
       return undefined;
     default: {
       const unhandled: never = a;
@@ -50,48 +101,83 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
   }
 }
 
-const names = (flow: Flow, q: Queue): string => q.people.map(p => personName(flow, p)).join(', then ');
+// people by name, "Legal and Governance board", or with `or`
+const named = (flow: Flow, people: string[], or = false): string => {
+  const all = people.map(p => personName(flow, p));
+  return or && all.length > 1 ? `${all.slice(0, -1).join(', ')} or ${all.at(-1)}` : andList(all);
+};
 
-// what the queue would be, as a clause
-function queueClause(flow: Flow, q: Queue): string {
+// what a way does to the lines that keep growing, as a clause: those it would start and those it would stop
+function linesClause(flow: Flow, t: Tried): string {
   const { many } = namesOf(flow);
-  switch (q.kind) {
-    case 'grows':
-      return `${many} would pile up in front of ${names(flow, q)}`;
-    case 'waits':
-      return `${many} would wait longest for ${names(flow, q)}`;
-    case 'none':
-      return 'nothing would pile up';
-    default: {
-      const unhandled: never = q;
-      return unhandled;
-    }
+  const [started, stopped] = [named(flow, t.started), named(flow, t.stopped, true)];
+  if (t.stopped.length === 0) {
+    const also = t.queue.people.length > t.started.length ? 'also ' : '';
+    return `${many} would ${also}pile up in front of ${started}`;
   }
+  if (t.started.length === 0) return `${many} would no longer pile up in front of ${stopped}`;
+  return `${many} would pile up in front of ${started}, and no longer in front of ${stopped}`;
 }
 
-// what a way of trying a guess does, as a clause: where the queue goes, or else how long half of them take
-function does(flow: Flow, base: Look, t: Tried): string {
-  if (t.queueMoved) return queueClause(flow, t.look.queue);
-  const { many } = namesOf(flow);
-  if (base.typical === undefined || t.look.typical === undefined) return 'it would not move the queue';
-  return `half of the ${many} would be done within ${timeText(t.look.typical)} and not ${timeText(base.typical)}`;
+// what a way of trying a guess does, as a clause: the lines it starts or stops growing, or else how much longer or less a
+// typical case takes in the middle pair of runs when the pairs say it is clearly slower or faster, or that it makes no clear
+// difference
+function does(flow: Flow, t: Tried): string {
+  if (t.queueMoved) return linesClause(flow, t);
+  const { one, many } = namesOf(flow);
+  if (t.saved === undefined || (t.sure !== 'faster' && t.sure !== 'slower'))
+    return `it would make no clear difference to how long ${many} take`;
+  return `a typical ${one} would take ${timeText(Math.abs(t.saved))} ${t.saved > 0 ? 'less' : 'longer'}`;
 }
 
 /** What the way that moves `effect` most does, with what the guess is tried at: "At 7.5% of the time, ideas would pile up in
  *  front of Legal." None when it was not tried, or the guess has no number. */
-export function effectLine(flow: Flow, base: Look, effect: Effect): string | undefined {
-  const t = mostMoved(effect);
-  const said = t && saying(flow, effect.guess, t.value);
-  return t && said ? `At ${said.at}, ${does(flow, base, t)}.` : undefined;
+export function effectLine(flow: Flow, effect: Effect): string | undefined {
+  const w = mostMoved(effect);
+  const said = w && saying(flow, effect.guess, w.value);
+  return w && said ? `At ${said.at}, ${does(flow, w.tried)}.` : undefined;
 }
 
-/** The line beside the headline: the guess that moves the result most and what it does, or that none moved it when each was
- *  tried lower and higher. None while they are not tried, and when none could be. */
+const COUNT = ['', 'one', 'two', 'three', 'four', 'five'];
+
+/** What the biggest guesses tried together are called: "The three biggest guesses together, at their slower ends". */
+export const jointName = (joint: Joint): string =>
+  `The ${COUNT[joint.ways.length] ?? joint.ways.length} biggest guesses together, at their ${joint.side} ends`;
+
+/** What trying the biggest guesses together did, with what each was set to: "If “Detail” took 4 days and Legal handled 1 a
+ *  week, a typical idea would take 2.4 weeks longer." */
+export function jointLine(flow: Flow, joint: Joint): string {
+  const set = joint.ways.flatMap(w => {
+    const said = saying(flow, w.guess, w.value);
+    return said ? [`${said.lead} ${said.now}`] : [];
+  });
+  return `If ${andList(set)}, ${does(flow, joint.tried)}.`;
+}
+
+/** What the list says of a flow with more guesses than are tried on all the runs: "Only the 12 guesses that moved the result
+ *  most in the first 20 runs were tried on all 100." None when every guess was. */
+export const capLine = ({ cap }: Guessed): string | undefined =>
+  cap &&
+  `Only the ${cap.kept} guesses that moved the result most in the first ${cap.firstRuns} runs were tried on all ${cap.allRuns}.`;
+
+// the guesses none of which changed the result: all of them, or the biggest of a flow with more than are tried on all runs
+const noneOf = ({ cap }: Guessed): string => (cap ? `None of the ${cap.kept} biggest guesses` : 'None of the guesses');
+
+/** That none of the guesses changed the result much, alone, or alone or together when the biggest were tried together. */
+export const noneLine = (g: Guessed): string =>
+  g.together.length > 0
+    ? `${noneOf(g)} changed the result much when tried lower and higher, alone or the biggest together.`
+    : `${noneOf(g)} changed the result much when tried lower and higher.`;
+
+/** The line beside the headline: the guess that moves the result most and what it does; else, when only the biggest together
+ *  could change it, that; or that none moved it. None while they are not tried, and when none could be. */
 export function matterLine(flow: Flow, guessed: Guessed): string | undefined {
   const [first] = guessed.effects;
   if (!guessed.effects.some(e => e.tried.length > 0)) return undefined;
-  const t = first?.matters ? mostMoved(first) : undefined;
-  const said = first && t && saying(flow, first.guess, t.value);
-  if (!t || !said || !first) return 'None of the guesses changed the result much when tried lower and higher.';
-  return `If ${said.lead} ${said.now} and not ${said.was}, ${does(flow, guessed.base, t)}.`;
+  const w = first?.matters ? mostMoved(first) : undefined;
+  const said = first && w && saying(flow, first.guess, w.value);
+  if (w && said) return `If ${said.lead} ${said.now} and not ${said.was}, ${does(flow, w.tried)}.`;
+  const joint = guessed.together.find(j => j.matters);
+  if (joint) return `No guess alone changed the result much, but together they could. ${jointLine(flow, joint)}`;
+  return noneLine(guessed);
 }

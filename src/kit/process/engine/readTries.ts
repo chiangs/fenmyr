@@ -27,6 +27,7 @@ function readNumber(x: Raw): Try | null {
 function readLimit(x: unknown): Limit | null {
   if (!isRecord(x)) return null;
   if (x.kind === 'none') return { kind: 'none' };
+  if (x.kind === 'people') return isNumber(x.count) ? { kind: 'people', count: x.count } : null;
   if (x.kind === 'handles')
     return isNumber(x.cases) && (x.per === 'day' || x.per === 'week')
       ? { kind: 'handles', cases: x.cases, per: x.per }
@@ -56,6 +57,9 @@ function readTry(x: unknown): Try | null {
       return isText(x.person) && isText(x.authority)
         ? { kind: 'grant', person: x.person, authority: x.authority }
         : null;
+    case 'work':
+    case 'wait':
+      return isText(x.step) && isNumber(x.hours) ? { kind: x.kind, step: x.step, hours: x.hours } : null;
     case 'limit': {
       const limit = readLimit(x.limit);
       return isText(x.person) && limit ? { kind: 'limit', person: x.person, limit } : null;

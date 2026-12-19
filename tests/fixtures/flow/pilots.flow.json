@@ -51,6 +51,7 @@
       "name": "Triage the idea",
       "by": "triage",
       "takes": 2,
+      "takesSaid": { "cards": ["triage-step"] },
       "days": ["mon", "tue", "wed", "thu", "fri"],
       "cards": ["triage-step"]
     },
@@ -66,6 +67,7 @@
       "name": "Assess the pilot",
       "by": "assessors",
       "takes": 8,
+      "takesSaid": { "cards": ["assessment-step"] },
       "days": ["mon", "tue", "wed", "thu", "fri"],
       "cards": ["assessment-step"]
     },
@@ -74,6 +76,7 @@
       "name": "Review its security",
       "by": "security",
       "takes": 16,
+      "takesSaid": { "cards": ["security-step"] },
       "days": ["mon", "tue", "wed", "thu", "fri"],
       "cards": ["security-step"]
     },
@@ -82,6 +85,7 @@
       "name": "Review it for legal",
       "by": "legal",
       "takes": 24,
+      "takesSaid": { "cards": ["legal-step"] },
       "days": ["mon", "tue", "wed", "thu", "fri"],
       "cards": ["legal-step"]
     },
@@ -90,6 +94,7 @@
       "name": "Decide at the board",
       "by": "board",
       "takes": 2,
+      "takesSaid": { "cards": ["board-step"] },
       "days": ["mon", "tue", "wed", "thu", "fri"],
       "cards": ["board-step"]
     }

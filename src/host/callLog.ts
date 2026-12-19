@@ -23,6 +23,7 @@ const OUR_WORDS: Record<ErrorCode, boolean> = {
   'not-sent': false,
   'no-claude': true,
   signin: false,
+  refused: true,
 };
 
 // Called many times a second, or once for every board or card on screen, so a line for each would bury the others: they

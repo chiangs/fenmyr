@@ -1,9 +1,24 @@
-import type { Field, Handles, Meets, Mix, Share, Source, Volume } from './flow.ts';
+import { expectedCases } from './arrivals.ts';
+import type {
+  Busy,
+  Capacity,
+  Field,
+  Hours,
+  InProgress,
+  Mix,
+  Person,
+  Said,
+  Share,
+  Source,
+  TimeRange,
+  Volume,
+} from './flow.ts';
 
 // The numbers a simulation of many cases is made from, as flow.ts says them: what parseFlow refuses of `volume`, a field's
-// `mix`, a move's `share` and a person's `handles` and `meets`, each said so that the builder can act on it. Each names the
-// cards that said it, or has `"source": "request"` and none when the person gave it in the request, and one with neither is
-// a guess. A flow with none of them reads exactly as it did before, with none of their keys. Pure.
+// `mix`, a move's `share`, a person's `handles`, `meets` and `people`, who gave a step's `takes` and how far it varies, and a
+// step's `work`, each said so that the builder can act on it. Each names the cards that said it, or has `"source": "request"`
+// and none when the person gave it in the request, and one with neither is a guess. A flow with none of them reads exactly as
+// it did before, with none of their keys. Pure.
 
 type Raw = Record<string, unknown>;
 type Say = (at: string, what: string) => void;
@@ -20,6 +35,7 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.trim() !== 
 export const MOST_CASES = 2000;
 export const MOST_WEEKS = 104;
 export const MOST_EVERY = 52;
+export const MOST_PEOPLE = 1000;
 export const DEFAULT_WEEKS = 26;
 // Shares that say how often are allowed to be a hundredth out from adding up to 1 (and a little more for the sums that
 // don't come out exactly), and none of them past it.
@@ -37,16 +53,65 @@ export const isSaid = (n: { cards: string[]; source?: Source }): boolean =>
   n.cards.length > 0 || n.source !== undefined;
 
 // the `source` of a flow.json number: only `request` is written there, since a control's is the flow the controls give
-function readSource(o: Raw, at: string, say: Say): { source?: 'request' } {
+export function readSource(o: Raw, at: string, say: Say): { source?: 'request' } {
   if (o.source === undefined) return {};
   if (o.source === 'request') return { source: 'request' };
   say(at, 'source must be "request", for a number the person gave in the request and no card says, or left out');
   return {};
 }
 
-/** How many cases have started by the end of the `weeks`th week at `perWeek` a week. A fraction carries over from week to
- *  week, so 2.5 a week is 2 cases in the first and 3 in the second. */
-export const startedBy = (perWeek: number, weeks: number): number => Math.floor(perWeek * weeks + 1e-9);
+/** How many cases `volume` makes in a run on average, rounded down, which is at most `MOST_CASES`; a run makes more or fewer. */
+export const casesOf = (volume: Pick<Volume, 'perWeek' | 'weeks' | 'busy'>): number =>
+  Math.floor(expectedCases(volume) + 1e-9);
+
+// the busy periods of a volume's flow.json object, in order, and what is wrong with them by `say`
+function readBusy(v: Raw, weeks: number, say: Say, cards: Cards): { busy?: Busy[] } | undefined {
+  const { busy } = v;
+  if (busy === undefined) return {};
+  if (!Array.isArray(busy)) {
+    say(
+      'volume',
+      'busy must be a list of periods, such as [{"fromWeek": 10, "toWeek": 14, "perWeek": 6}], or left out',
+    );
+    return undefined;
+  }
+  const out: Busy[] = [];
+  for (const [i, b] of busy.entries()) {
+    const at = `volume.busy[${i}]`;
+    const { fromWeek, toWeek, perWeek } = isRecord(b) ? b : {};
+    if (!isRecord(b)) say(at, 'must be an object with fromWeek, toWeek and perWeek');
+    else if (!wholeFrom(fromWeek, 1, weeks))
+      say(at, `fromWeek must be a whole number from 1 to ${weeks}, the volume's weeks: the first week it is busy`);
+    else if (!wholeFrom(toWeek, fromWeek, MOST_WEEKS))
+      say(at, `toWeek must be a whole number from fromWeek to ${MOST_WEEKS}: the last week it is busy`);
+    else if (!isNumber(perWeek) || perWeek < 0)
+      say(at, 'perWeek must be a number from 0: how many cases start in a week in those weeks');
+    else out.push({ fromWeek, toWeek, perWeek, cards: cards(b, 'cards', at), ...readSource(b, at, say) });
+  }
+  if (out.length < busy.length) return undefined;
+  const sorted = out.toSorted((a, b) => a.fromWeek - b.fromWeek);
+  const clash = sorted.find((b, i) => i > 0 && b.fromWeek <= (sorted[i - 1]?.toWeek ?? 0));
+  if (clash) {
+    say('volume', `busy periods overlap at week ${clash.fromWeek}: give each week one number`);
+    return undefined;
+  }
+  return sorted.length === 0 ? {} : { busy: sorted };
+}
+
+// how many cases a volume's flow.json object says are in progress as a run begins, and what is wrong with it by `say`
+function readInProgress(v: Raw, say: Say, cards: Cards): { inProgress?: InProgress } | undefined {
+  const { inProgress: g } = v;
+  if (g === undefined) return {};
+  const at = 'volume.inProgress';
+  if (!isRecord(g) || !wholeFrom(g.count, 1, MOST_CASES)) {
+    say(
+      at,
+      `must be {"count": n} with n a whole number from 1 to ${MOST_CASES}: how many are in progress as it starts`,
+    );
+    return undefined;
+  }
+  return { inProgress: { count: g.count, cards: cards(g, 'cards', at), ...readSource(g, at, say) } };
+}
 
 /** The volume of a flow.json object, left out when it has none, and what is wrong with it by `say`. */
 export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } {
@@ -78,11 +143,14 @@ export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } 
     fine = false;
   }
   if (!fine || !isNumber(perWeek) || !wholeFrom(weeks, 1)) return {};
-  const made = startedBy(perWeek, weeks);
+  const busy = readBusy(v, weeks, say, cards);
+  const going = readInProgress(v, say, cards);
+  if (busy === undefined || going === undefined) return {};
+  const made = casesOf({ perWeek, weeks, ...busy }) + (going.inProgress?.count ?? 0);
   if (made > MOST_CASES) {
     say(
       'volume',
-      `${weeks} weeks of ${perWeek} a week make ${made} cases, and at most ${MOST_CASES} are made: lower perWeek or weeks`,
+      `${weeks} weeks of ${perWeek} a week${busy.busy ? ' with its busy weeks' : ''} make ${made} cases on average, and at most ${MOST_CASES} are made: lower perWeek or weeks`,
     );
     return {};
   }
@@ -94,6 +162,8 @@ export function readVolume(x: Raw, say: Say, cards: Cards): { volume?: Volume } 
       many: text(many) ? many.trim() : 'cases',
       cards: cards(v, 'cards', 'volume'),
       ...readSource(v, 'volume', say),
+      ...busy,
+      ...going,
     },
   };
 }
@@ -167,21 +237,95 @@ export function readShare(raw: Raw, choice: string | undefined, at: string, say:
   return { share: { of: s.of, cards: cards(s, 'cards', `${at}.share`), ...readSource(s, `${at}.share`, say) } };
 }
 
-/** What a person can take on, `handles` or `meets`, of a flow.json object, each left out when it has none, and what is wrong
- *  with either by `say`. A person has one or the other. */
-export function readCapacity(raw: Raw, at: string, say: Say, cards: Cards): { handles?: Handles; meets?: Meets } {
-  const out: { handles?: Handles; meets?: Meets } = {};
-  const { handles: h, meets: m } = raw;
+// who gave a number of a step, `takesSaid` for its time or `workSaid` for its work, left out when nobody did
+function readSaid(raw: Raw, key: 'takesSaid' | 'workSaid', at: string, say: Say, cards: Cards): Said | undefined {
+  const t = raw[key];
+  if (t === undefined) return undefined;
+  if (isRecord(t)) return { cards: cards(t, 'cards', `${at}.${key}`), ...readSource(t, `${at}.${key}`, say) };
+  const what = key === 'takesSaid' ? 'time' : 'work';
+  say(at, `${key} must be an object, such as {"cards": ["n7"]}, or left out when no card or request gives the ${what}`);
+  return undefined;
+}
+
+// how far a step's time varies, `takesRange`, left out when nobody said
+function readRange(raw: Raw, at: string, say: Say, cards: Cards): { takesRange?: TimeRange } {
+  const r = raw.takesRange;
+  if (r === undefined) return {};
+  if (!isRecord(r) || !isNumber(r.from) || !isNumber(r.to) || r.from <= 0 || r.to < r.from) {
+    say(
+      at,
+      'takesRange must be an object with "from" and "to", the hours the quickest and the slowest of most visits take, from above 0 to at least from ("2 to 5 days" is {"from": 48, "to": 120}), or left out',
+    );
+    return {};
+  }
+  const about = `${at}.takesRange`;
+  return { takesRange: { from: r.from, to: r.to, cards: cards(r, 'cards', about), ...readSource(r, about, say) } };
+}
+
+/** A step's time, `takes`, with who gave it, `takesSaid`, how far it varies, `takesRange`, and the part of it someone is busy
+ *  for, `work`, with who gave that, `workSaid`; each left out when the step has none, and what is wrong with them by `say`. */
+export function readStepTime(
+  takes: Hours,
+  raw: Raw,
+  at: string,
+  say: Say,
+  cards: Cards,
+): { takes: Hours; takesSaid?: Said; takesRange?: TimeRange; work?: Hours; workSaid?: Said } {
+  const takesSaid = readSaid(raw, 'takesSaid', at, say, cards);
+  const workSaid = readSaid(raw, 'workSaid', at, say, cards);
+  const { work } = raw;
+  const time = { takes, ...(takesSaid ? { takesSaid } : {}), ...readRange(raw, at, say, cards) };
+  if (work === undefined) {
+    if (workSaid)
+      say(at, 'workSaid says who gave the work, and the step has no "work": give it one, or take workSaid off');
+    return time;
+  }
+  if (!isNumber(work) || work < 0) {
+    say(at, 'work must be a number of hours from 0: how much of the step someone is busy for (0 for a wait)');
+    return time;
+  }
+  if (work > takes) {
+    say(
+      at,
+      `work is ${work} hours and takes is ${takes}: work is the part of takes someone is busy for, so at most takes`,
+    );
+    return time;
+  }
+  return { ...time, work, ...(workSaid ? { workSaid } : {}) };
+}
+
+/** `p` with this limit and no other, since a role has one of `handles`, `meets` and `people`, or none. */
+export function withLimit(p: Person, limit: Capacity): Person {
+  const { handles: _handles, meets: _meets, people: _people, ...rest } = p;
+  return { ...rest, ...limit };
+}
+
+const LIMITS = ['handles', 'meets', 'people'] as const;
+
+/** What a person can take on, `handles`, `meets` or `people`, of a flow.json object, left out when it has none, and what is
+ *  wrong with it by `say`. A person has one of the three or none, and of one that gives two none is read. */
+export function readCapacity(raw: Raw, at: string, say: Say, cards: Cards): Capacity {
+  const given = LIMITS.filter(k => raw[k] !== undefined);
+  if (given.length > 1) {
+    say(
+      at,
+      `${given.join(' and ')} are ${given.length === 2 ? 'both' : 'all'} set: a role takes so many cases a day or a week (handles), meets now and then (meets) or has so many people (people), so keep one`,
+    );
+    return {};
+  }
+  const { handles: h, meets: m, people: n } = raw;
   if (isRecord(h)) {
     if (!wholeFrom(h.cases, 1))
       say(at, 'handles.cases must be a whole number above 0: how many cases the role begins at most');
     else if (h.per !== 'day' && h.per !== 'week') say(at, 'handles.per must be "day" or "week"');
     else
-      out.handles = {
-        cases: h.cases,
-        per: h.per,
-        cards: cards(h, 'cards', `${at}.handles`),
-        ...readSource(h, `${at}.handles`, say),
+      return {
+        handles: {
+          cases: h.cases,
+          per: h.per,
+          cards: cards(h, 'cards', `${at}.handles`),
+          ...readSource(h, `${at}.handles`, say),
+        },
       };
   } else if (h !== undefined)
     say(at, 'handles must be an object, such as {"cases": 3, "per": "day"}, or left out when nobody said');
@@ -191,18 +335,27 @@ export function readCapacity(raw: Raw, at: string, say: Say, cards: Cards): { ha
     else if (!wholeFrom(m.upTo, 1))
       say(at, 'meets.upTo must be a whole number above 0: how many cases they take at a meeting');
     else
-      out.meets = {
-        everyWeeks: m.everyWeeks,
-        upTo: m.upTo,
-        cards: cards(m, 'cards', `${at}.meets`),
-        ...readSource(m, `${at}.meets`, say),
+      return {
+        meets: {
+          everyWeeks: m.everyWeeks,
+          upTo: m.upTo,
+          cards: cards(m, 'cards', `${at}.meets`),
+          ...readSource(m, `${at}.meets`, say),
+        },
       };
   } else if (m !== undefined)
     say(at, 'meets must be an object, such as {"everyWeeks": 4, "upTo": 10}, or left out when nobody said');
-  if (h !== undefined && m !== undefined)
+  if (isRecord(n)) {
+    if (!wholeFrom(n.count, 1, MOST_PEOPLE))
+      say(at, `people.count must be a whole number from 1 to ${MOST_PEOPLE}: how many people the role has`);
+    else
+      return {
+        people: { count: n.count, cards: cards(n, 'cards', `${at}.people`), ...readSource(n, `${at}.people`, say) },
+      };
+  } else if (n !== undefined)
     say(
       at,
-      'handles and meets are both set: a role either takes so many cases a day or a week or meets now and then, so take one off',
+      'people must be an object, such as {"count": 2}, or left out when nobody said how many people the role has',
     );
-  return out;
+  return {};
 }

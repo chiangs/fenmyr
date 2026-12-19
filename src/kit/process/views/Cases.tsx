@@ -6,6 +6,7 @@ import { newCase } from './caseEdits.ts';
 import { caseRows, type Part, type Row, readFields, summaryParts } from './caseWords.ts';
 import { type Place, placeLike } from './compareWords.ts';
 import { button, heading, muted, rowHead, table, tableBox, td, th } from './look.ts';
+import { OwnCases } from './OwnCases.tsx';
 import { Scorecard } from './TryScore.tsx';
 import { caseStandings, type Standing, standingPhrase, standingText, targetLabel } from './targetWords.ts';
 import type { Trying } from './tryRun.ts';
@@ -42,9 +43,16 @@ function listed(flow: Flow, rows: Row[], was: Trying['trial']['before'] | undefi
 // Every case of the flow, run once: where it went, how it ended, and whether it kept the board's rules. Choosing one shows
 // what it did that broke a rule, with each move it took and the condition that let it through, and lets the person change
 // it, or remove it; a new one is added from here too. `onCases` takes the flow's cases as the person now has them. While the
-// person is trying changes (`trying`) the flow and runs are with them, and each case says what they did to it.
-export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Case[]) => void; trying?: Trying }) {
-  const { flow, runs, onCases, trying } = props;
+// person is trying changes (`trying`) the flow and runs are with them, and each case says what they did to it. Under them
+// are the person's own cases, run on the flow as built (`built`).
+export function Cases(props: {
+  flow: Flow;
+  built: Flow;
+  runs: Outcome[];
+  onCases: (cases: Case[]) => void;
+  trying?: Trying;
+}) {
+  const { flow, built, runs, onCases, trying } = props;
   const [picked, setPicked] = useState<string | null>(null);
   // the case just added, whose name is ready to be typed over
   const [fresh, setFresh] = useState<string | null>(null);
@@ -74,13 +82,17 @@ export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Cas
   const kept = (
     <span className="text-xs text-slate-600">Cases you add or change here are kept with Keep these values.</span>
   );
+  const yours = <OwnCases flow={built} trying={trying !== undefined} />;
   if (rows.length === 0)
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <p className={`m-0 mr-auto ${muted}`}>This process has no cases yet.</p>
-        {kept}
-        {adder}
-      </div>
+      <>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className={`m-0 mr-auto ${muted}`}>This process has no cases yet.</p>
+          {kept}
+          {adder}
+        </div>
+        {yours}
+      </>
     );
 
   const summary = summaryParts(rows).map((p, i) => (
@@ -167,6 +179,7 @@ export function Cases(props: { flow: Flow; runs: Outcome[]; onCases: (cases: Cas
       </div>
       {detail}
       {editor}
+      {yours}
     </>
   );
 }

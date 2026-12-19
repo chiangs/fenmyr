@@ -3,16 +3,19 @@ import type { Case, Flow, Hours } from '../engine/flow.ts';
 import type { Outcome } from '../engine/run.ts';
 import { type Holdup, holdups, longest, type Span, spansOf } from '../engine/time.ts';
 import type { Try } from '../engine/tries.ts';
-import { personName, stepName, targetName } from '../engine/words.ts';
+import { overCap, personName, stepName, targetName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
+import { spanPieces, spanWork, splitWords, workCell, workingLine } from './workWords.ts';
 
 // What the Time view says of one case: its headline, its steps as rows of bars with the words each bar carries, and the
 // hold-ups it would save the most by leaving out. Pure, so Node can read it without drawing anything.
 
-type Bar = Span & { words: string };
+// `work` is the hours of the visit someone works on, and none for a step that doesn't say (workWords.ts); `pieces` are when
+// that work is done, from an hour to a later one, so that the time between them, outside working hours, reads as a pause
+type Bar = Span & { words: string; work?: Hours; pieces?: [Hours, Hours][] };
 export type Lane = { step: string; name: string; who: string; bars: Bar[] };
 // one visit to a step, as a row of the table that has the chart's facts
-type Fact = { name: string; who: string; time: string; starts: string; finishes: string; took: string };
+type Fact = { name: string; who: string; time: string; starts: string; finishes: string; took: string; work: string };
 // `fix` is the very change the saving was worked out with, so trying it takes off what the row says (a slow step has none),
 // with the words on its button and the name a screen reader gives it, which starts with those words, so voice control finds
 // the button by them, and says which step or path
@@ -25,6 +28,9 @@ export type CaseTime = {
   took: string;
   // the hours the timeline runs to
   hours: Hours;
+  // how much of its time someone is working on it, and none when the flow says nothing of work, whose bars and table then
+  // read as they always did
+  working?: string;
   lanes: Lane[];
   facts: Fact[];
   // at most five, most saved first; none when the case has none or stops short of an end
@@ -65,7 +71,7 @@ const sentBackTo = (flow: Flow, move: string, spans: Span[]): string => stepName
 
 // where a case that reached no end stopped
 function stoppedText(flow: Flow, o: Outcome): string {
-  if (o.loop !== undefined) return `Stops short of an end: ${stepName(flow, o.loop)} was reached too often`;
+  if (o.loop !== undefined) return `Stops short of an end: ${overCap(flow, o.loop)}`;
   const at = [...new Set(o.events.flatMap(e => (e.kind === 'stopped' ? [stepName(flow, e.step)] : [])))];
   return at.length > 0 ? `Stops short of an end: nothing leads on from ${andList(at)}` : 'Stops short of an end';
 }
@@ -155,8 +161,11 @@ function lanesOf(flow: Flow, spans: Span[]): Lane[] {
     const name = stepName(flow, s.step);
     const who = whoDoes(flow, s.step);
     const lane = lanes.get(s.step) ?? { step: s.step, name, who, bars: [] };
-    const words = `${name}, ${who}, ${timeOf(s).toLowerCase()}: starts ${into(s.start)}, finishes ${into(s.end)}, takes ${hoursText(s.end - s.start)}`;
-    lane.bars.push({ ...s, words });
+    const work = spanWork(flow, s);
+    const { pieces, paused } = spanPieces(flow, s);
+    const split = splitWords(work, s.end - s.start, paused);
+    const words = `${name}, ${who}, ${timeOf(s).toLowerCase()}: starts ${into(s.start)}, finishes ${into(s.end)}, takes ${hoursText(s.end - s.start)}${split === '' ? '' : `, ${split}`}`;
+    lane.bars.push({ ...s, words, ...(work ? { work: work.hours, pieces } : {}) });
     lanes.set(s.step, lane);
   }
   return [...lanes.values()];
@@ -169,6 +178,7 @@ const factOf = (flow: Flow, s: Span): Fact => ({
   starts: hoursText(s.start),
   finishes: hoursText(s.end),
   took: hoursText(s.end - s.start),
+  work: workCell(spanWork(flow, s), s.end - s.start),
 });
 
 function tookText(run: Outcome, was: Outcome | undefined, unit: Unit): string {
@@ -189,10 +199,12 @@ export function caseTime(flow: Flow, kase: Case, run: Outcome, was?: Outcome): C
   const total = quantity(figure(hours, unit), unit);
   const found = holdups(flow, kase);
   const lanes = lanesOf(flow, spans);
+  const working = workingLine(flow, spans, run.hours);
   return {
     headline: headlineOf(flow, run, spans, found, unit, total),
     took: tookText(run, was, unit),
     hours,
+    ...(working ? { working } : {}),
     lanes,
     facts: spans.map(s => factOf(flow, s)),
     savings: found.slice(0, MOST).flatMap(h => savingOf(flow, h, spans, unit)),

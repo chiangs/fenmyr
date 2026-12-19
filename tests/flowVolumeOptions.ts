@@ -42,10 +42,38 @@ await c.check('a limit is offered to the people who do a step, and starts from t
     ['owner', 'triage', 'assessors', 'security', 'legal', 'board'],
   );
   assert.equal(limitPeople(flow).find(p => p.value === 'legal')?.label, 'Legal · Legal review');
-  assert.deepEqual(limitBoxes(flow, 'legal'), { kind: 'handles', cases: '3', per: 'week', everyWeeks: '', upTo: '' });
-  assert.deepEqual(limitBoxes(flow, 'triage'), { kind: 'handles', cases: '3', per: 'day', everyWeeks: '', upTo: '' });
-  assert.deepEqual(limitBoxes(flow, 'board'), { kind: 'meets', cases: '', per: 'week', everyWeeks: '4', upTo: '10' });
-  assert.deepEqual(limitBoxes(flow, 'owner'), { kind: 'handles', cases: '', per: 'week', everyWeeks: '', upTo: '' });
+  assert.deepEqual(limitBoxes(flow, 'legal'), {
+    kind: 'handles',
+    cases: '3',
+    per: 'week',
+    everyWeeks: '',
+    upTo: '',
+    count: '',
+  });
+  assert.deepEqual(limitBoxes(flow, 'triage'), {
+    kind: 'handles',
+    cases: '3',
+    per: 'day',
+    everyWeeks: '',
+    upTo: '',
+    count: '',
+  });
+  assert.deepEqual(limitBoxes(flow, 'board'), {
+    kind: 'meets',
+    cases: '',
+    per: 'week',
+    everyWeeks: '4',
+    upTo: '10',
+    count: '',
+  });
+  assert.deepEqual(limitBoxes(flow, 'owner'), {
+    kind: 'handles',
+    cases: '',
+    per: 'week',
+    everyWeeks: '',
+    upTo: '',
+    count: '',
+  });
 });
 
 await c.check('what is typed for a limit reads as one only when each number is a whole number above 0', () => {

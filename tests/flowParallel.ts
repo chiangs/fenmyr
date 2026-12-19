@@ -5,6 +5,7 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
+import { heldFor } from '../src/kit/process/engine/reach.ts';
 import {
   act,
   advance,
@@ -104,6 +105,22 @@ await c.check(
     );
   },
 );
+
+await c.check('a held step is held for the active steps that can still reach it, and for none once it goes', () => {
+  const held = (s: State) => heldFor(s, 'adjudicate');
+  // Referee 1 is back, and Records checks and Referee 2 are not
+  const open = advance(begin('smooth'), 340);
+  assert.deepEqual(held(open), ['records-check', 'reference-2'], 'in the order they were reached');
+  const mid = advance(open, 400);
+  assert.deepEqual(held(mid), ['records-check']);
+  const released = advance(mid, 912);
+  assert.equal(released.active.find(a => a.step === 'adjudicate')?.held, false);
+  assert.deepEqual(held(released), [], 'nothing can reach it once it goes, and it does not hold itself');
+  // interim access runs beside the agency opening the case but leads nowhere near the adjudicator
+  const both = advance(begin('smooth'), 200);
+  assert.ok(both.active.some(a => a.step === 'interim'));
+  assert.deepEqual(held(both), ['open'], 'a branch that can’t reach it is not one it waits for');
+});
 
 await c.check('access is interim once interim access is granted and full once the candidate is briefed', () => {
   const s = begin('smooth');

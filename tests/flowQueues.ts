@@ -15,7 +15,10 @@ const waited = (r: SimResult, person: string) => r.cases.map(k => k.waited[perso
 const begun = (r: SimResult, person: string) => r.queues.find(q => q.person === person)?.begunAt;
 const hours = (r: SimResult) => r.cases.map(k => k.hours);
 const nobody = { id: 'p', name: 'P' };
-const desk = (handles: object) => ({ id: 'desk', name: 'Desk', handles });
+const desk = (handles: object, more: object = {}) => ({ id: 'desk', name: 'Desk', handles, ...more });
+// queueFlow's people work round the clock; these work an office day, as a person does when nobody says, so that the days
+// and the 09:00 they begin at are what is tested
+const office = { hours: { from: 9, to: 17, cards: ['hours'] } };
 const cases = (...at: number[]) => at.map((h, i) => madeAt(i + 1, h));
 
 await c.check('a role that begins 2 a week with 5 cases at once begins one every 2 and a half working days', () => {
@@ -70,11 +73,11 @@ await c.check('a role begins 3 a day 8 hours apart, and the limit is the role’
 
 await c.check('a weekend in the middle takes none of a role’s time, and a step reached on one begins on Monday', () => {
   const flow = queueFlow(
-    [desk({ cases: 1, per: 'day' })],
+    [desk({ cases: 1, per: 'day' }, office)],
     [{ id: 'do', name: 'Do', by: 'desk', takes: 1 }],
     [done('do')],
   );
-  // hour 100 is Friday 13:00: the next begin is 24 working hours on, Monday 13:00, and the next Tuesday 13:00
+  // hour 100 is Friday 13:00: the next begin is 8 working hours on, Monday 13:00, and the next Tuesday 13:00
   assert.deepEqual(begun(simulateCases(flow, cases(100, 100, 100), 1), 'desk'), [100, 172, 196]);
   // hour 130 is Saturday 19:00
   assert.deepEqual(begun(simulateCases(flow, cases(130), 1), 'desk'), [168]);
@@ -83,7 +86,7 @@ await c.check('a weekend in the middle takes none of a role’s time, and a step
 await c.check('a meeting every 2 weeks takes up to 2 waiting at 09:00, the first 2 weeks in, and the rest wait', () => {
   const board = (days: string[] = [], meets: object = { everyWeeks: 2, upTo: 2 }) =>
     queueFlow(
-      [{ id: 'board', name: 'Board', meets }],
+      [{ id: 'board', name: 'Board', meets, ...office }],
       [{ id: 'decide', name: 'Decide', by: 'board', takes: 1, days }],
       [done('decide')],
     );
@@ -135,7 +138,7 @@ await c.check(
   'a step that may not begin that day doesn’t hold up the others, and a role works the days its steps name',
   () => {
     const flow = queueFlow(
-      [nobody, desk({ cases: 2, per: 'day' })],
+      [nobody, desk({ cases: 2, per: 'day' }, office)],
       [
         { id: 'in', name: 'In', by: 'p', takes: 0 },
         { id: 's1', name: 'S1', by: 'desk', takes: 1, days: ['mon'] },

@@ -8,7 +8,8 @@ import { button, caption, input, muted } from './look.ts';
 type Change = (next: Case) => void;
 
 // Changing one case: its name, a value for each field the flow's conditions read, and what is chosen at each step that has a
-// choice to make. Each change goes up as it is made, so the table above reruns as the person types.
+// choice to make, and any more the caller gives (`children`). Each change goes up as it is made, so the table above reruns
+// as the person types.
 export function CaseEditor(props: {
   flow: Flow;
   kase: Case;
@@ -16,8 +17,9 @@ export function CaseEditor(props: {
   change: Change;
   remove: () => void;
   close: () => void;
+  children?: ReactNode;
 }) {
-  const { flow, kase, fresh, change, remove, close } = props;
+  const { flow, kase, fresh, change, remove, close, children } = props;
   const values = conditionFields(flow).map(f => (
     <ValueField key={f.id} flow={flow} field={f} kase={kase} change={change} />
   ));
@@ -41,6 +43,7 @@ export function CaseEditor(props: {
         <NameField name={kase.name} fresh={fresh} change={name => change({ ...kase, name })} />
         {values}
       </div>
+      {children}
       {steps.length > 0 && (
         <div className="grid gap-2">
           <span className={caption}>What people choose</span>

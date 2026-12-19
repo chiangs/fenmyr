@@ -118,6 +118,14 @@ function Process({ flow: written }: { flow: Flow }) {
     <TryPanel ref={el => arrive(el, 'in')} trying={trying} close={() => ask(false)} onSimulate={tab === 'simulate'} />
   );
 
+  // Simulate's way to the person's own cases opens Cases with the keyboard on their heading, which brings it into view: Cases'
+  // tab is drawn after the heading is, so its ref is where it is known to be there
+  const toCasesTab = useRef(false);
+  const toCases = () => {
+    toCasesTab.current = true;
+    setTab('cases');
+  };
+
   // the arrow keys move between the tabs, and only the open one is in the tab order
   const move = (e: KeyboardEvent<HTMLElement>) => {
     const step = ARROWS[e.key];
@@ -135,6 +143,11 @@ function Process({ flow: written }: { flow: Flow }) {
     return (
       <button
         key={t.id}
+        ref={el => {
+          if (!el || t.id !== 'cases' || !toCasesTab.current) return;
+          toCasesTab.current = false;
+          document.getElementById('own-cases')?.focus();
+        }}
         type="button"
         role="tab"
         id={`tab-${t.id}`}
@@ -176,6 +189,7 @@ function Process({ flow: written }: { flow: Flow }) {
             trying={shown ? trying : undefined}
             onTry={trying.add}
             edits={edits}
+            toCases={toCases}
           />
         </div>
         {tab === 'simulate' ? (
@@ -199,8 +213,9 @@ function View(props: {
   trying: Trying | undefined;
   onTry: (t: Try) => void;
   edits: Edits;
+  toCases: () => void;
 }) {
-  const { tab, flow, runs, trying, onTry, edits } = props;
+  const { tab, flow, runs, trying, onTry, edits, toCases } = props;
   switch (tab) {
     case 'walk': {
       const compared = trying?.trial.compared;
@@ -208,11 +223,19 @@ function View(props: {
       return <Walk flow={flow} runs={runs} against={compared && was ? { label: compared.label, ...was } : undefined} />;
     }
     case 'cases':
-      return <Cases flow={flow} runs={runs} onCases={(cases: Case[]) => setControl('cases', cases)} trying={trying} />;
+      return (
+        <Cases
+          flow={flow}
+          built={edits.base}
+          runs={runs}
+          onCases={(cases: Case[]) => setControl('cases', cases)}
+          trying={trying}
+        />
+      );
     case 'time':
       return <Time flow={flow} runs={runs} trying={trying} onTry={onTry} />;
     case 'simulate':
-      return <Simulate flow={flow} edits={edits} trying={trying} />;
+      return <Simulate flow={flow} edits={edits} trying={trying} onTry={onTry} toCases={toCases} />;
     case 'roles':
       return <Roles flow={flow} runs={runs} trying={trying} />;
     case 'spec':

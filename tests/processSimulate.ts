@@ -1,11 +1,15 @@
 // A process prototype's Simulate tab in the preview, between Time and Roles, on the AI pilot ideas flow at 1100 px and at a
-// phone's 375: what it says (headline, line, count, figures, bars) is what the engine gives for the same 100 runs, the
-// arrow keys reach the tab, the weeks of the chart are read by keyboard and as a table, the end the figures are for can be
-// chosen, nothing is wider than the page or lies over another, and the line about guesses takes the keyboard to what it assumes.
+// phone's 375: what it says (headline, line, count, figures, what the model leaves out, bars) is what the engine gives for
+// the same 100 runs, the arrow keys reach the tab, the weeks of the chart are read by keyboard and as a table, the end the
+// figures are for can be chosen, nothing is wider than the page or lies over another, and the line about guesses takes the
+// keyboard to what it assumes. With more than 12 guesses the list says only the 12 biggest were tried on all the runs.
 // A flow with no volume says what is missing. (tests/processSimulateRuns.ts has the runs: a control changed while they go, the
 // tab left, how long the page is held up and a change being tried.) Screenshots go in the folder SIM_SHOTS names.
 import assert from 'node:assert';
 import type { Locator } from 'playwright';
+import { leftOutLine } from '../src/kit/process/engine/leftOut.ts';
+import { guessAll } from '../src/kit/process/views/guessRuns.ts';
+import { capLine } from '../src/kit/process/views/guessWords.ts';
 import { assumedOf, guessLine } from '../src/kit/process/views/simAssume.ts';
 import { barsOf } from '../src/kit/process/views/simBars.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
@@ -20,7 +24,7 @@ import { need, PHONE, raw, simWorld, WIDE } from './support/simWorld.ts';
 
 const w = await simWorld();
 const { frame, text, texts, tab, click, until, given, pilots, said, figures, bars, lines, end } = w;
-const { panel, headline, prose, cards, waiting, how, assumes } = w;
+const { panel, headline, prose, cards, cardTexts, waiting, how, assumes } = w;
 const c = checks();
 
 const chart = waiting.locator('[role="application"]');
@@ -71,16 +75,19 @@ try {
   await c.check(
     'the words on the page are what the engine gives, and the end is the one that takes longest',
     async () => {
+      // the line that counts the guesses names one that could change the result once they are tried
+      await frame.getByText('Trying each guess lower and higher…').waitFor({ state: 'detached', timeout: 60000 });
       assert.deepStrictEqual(await texts(prose), [
         said.line,
         said.count,
-        `${guessLine(pilots)} See what it assumes`,
+        `${guessLine(pilots, need(guessAll(given)))} See what it assumes`,
+        leftOutLine(),
         'Point at the chart, or use the arrow keys, to read a week.',
-        `The middle one of the ${given.results.length} runs, by how long its ideas take.`,
+        `The middle one of the ${given.results.length} runs, by how long its ideas take. The first 6 weeks, shaded, are left out of the figures while the queues fill.`,
         bars.said,
       ]);
       assert.strictEqual(
-        await text(frame.locator('span', { hasText: /^90 of 156 ideas end at/ })),
+        await text(frame.locator('span', { hasText: /^\d+ of (about )?\d+ ideas end at/ })),
         reachLine(given, end),
       );
       assert.deepStrictEqual(await texts(choose.locator('option')), [...ends, EVERY]);
@@ -91,7 +98,7 @@ try {
   await c.check(
     'the figures say in words when over the target and are red, and the bars match the engine',
     async () => {
-      assert.deepStrictEqual(await texts(cards), w.figureTexts(figures));
+      assert.deepStrictEqual(await cardTexts(), w.figureTexts(figures));
       const red = await cards.evaluateAll(all => all.map(li => li.className.includes('bg-red-50')));
       assert.deepStrictEqual(
         red,
@@ -161,18 +168,31 @@ try {
       shown.map(r => r.boxes),
       [
         ['6', '26'],
+        ['2', 'hours'],
+        ['1.1', '3.7'],
         ['35'],
         ['20'],
         ['45'],
         ['3', 'day'],
+        ['2', 'days'],
+        ['1.1', '3.7'],
+        ['8', 'hours'],
+        ['4.4', '14.7'],
         ['15'],
         ['85'],
         ['8', 'week'],
+        ['16', 'hours'],
+        ['8.7', '29.3'],
         ['6', 'week'],
+        ['24', 'hours'],
+        ['13.1', '44'],
         ['3', 'week'],
+        ['2', 'hours'],
+        ['1.1', '3.7'],
         ['4', '10'],
+        ['09:00', '17:00'],
       ],
-      'each number is in a box, as the flow has it',
+      'each number is in a box, as the flow has it: how long each step takes and how far it varies, and the hours people work',
     );
     assert.strictEqual(held.rows[0]?.where, 'From a card no longer on the board');
     assert.strictEqual(await text(assumes.locator('p').last()), held.nolimit);
@@ -218,15 +238,15 @@ try {
     const id = need(endOptions(given).find(o => o.name === other)).id;
     const picked = need(figuresOf(given, id));
     await choose.selectOption({ label: other });
-    await until(async () => (await texts(cards))[0] === w.figureTexts(picked)[0], 'the figures follow the end picked');
-    assert.deepStrictEqual(await texts(cards), w.figureTexts(picked));
+    await until(async () => (await cardTexts())[0] === w.figureTexts(picked)[0], 'the figures follow the end picked');
+    assert.deepStrictEqual(await cardTexts(), w.figureTexts(picked));
     assert.strictEqual(await text(how.locator('p').last()), need(barsOf(given, id, picked.unit)).said);
     const every = need(figuresOf(given, null));
     await choose.selectOption({ label: EVERY });
-    await until(async () => (await texts(cards))[0] === w.figureTexts(every)[0], 'and every end');
-    assert.deepStrictEqual(await texts(cards), w.figureTexts(every));
+    await until(async () => (await cardTexts())[0] === w.figureTexts(every)[0], 'and every end');
+    assert.deepStrictEqual(await cardTexts(), w.figureTexts(every));
     await choose.selectOption({ label: ends[0] });
-    await until(async () => (await texts(cards))[0] === w.figureTexts(figures)[0], 'and back');
+    await until(async () => (await cardTexts())[0] === w.figureTexts(figures)[0], 'and back');
   });
 
   await c.check(
@@ -234,14 +254,6 @@ try {
     async () => {
       await w.widthTo(PHONE);
       await w.expectPage(given, 'phone');
-      // the chart is drawn at the width it is given a frame after the page is narrowed
-      await until(
-        () =>
-          waiting
-            .locator('svg[role="img"]')
-            .evaluate(svg => svg.getBoundingClientRect().width <= (svg.parentElement?.clientWidth ?? 0) + 0.5),
-        'the chart is drawn at the width of the page',
-      );
       assert.strictEqual(await w.sideways(), false);
       assert.deepStrictEqual(await w.outside(), []);
       assert.deepStrictEqual(await w.apartOnPage(), []);
@@ -254,6 +266,7 @@ try {
         lines.map(line => line.name),
         'the names are in a legend when they do not fit at the ends of the lines',
       );
+      assert.deepStrictEqual(await w.overlapping(await w.boxes(waiting.locator('svg text'))), []);
       await chart.focus();
       await chart.press('End');
       assert.strictEqual(await text(readout), reading(lines, 26));
@@ -261,6 +274,41 @@ try {
       await w.widthTo(WIDE);
     },
   );
+
+  await c.check('on a phone, the labels along the bottom of a chart of 12 weeks each have room', async () => {
+    await w.open(raw('repairs'), 'Home repairs');
+    await click(tab('Simulate'));
+    await w.widthTo(PHONE);
+    const repairs = frame.locator('section[aria-label="Repairs waiting, week by week"]');
+    await repairs.locator('svg text', { hasText: 'Week 12' }).waitFor({ timeout: 30000 });
+    const boxes = await w.boxes(repairs.locator('svg text'));
+    assert.deepStrictEqual(w.overlapping(boxes), []);
+    // the labels along the bottom are the lowest, and a space's width apart at least
+    const low = Math.max(...boxes.map(b => b.top));
+    const along = boxes.filter(b => b.top > low - 1).toSorted((a, b) => a.left - b.left);
+    const gaps = along
+      .slice(1)
+      .map((b, i) => `${along[i]?.id} ${b.id}: ${Math.round(b.left - (along[i]?.right ?? 0))}`);
+    assert.ok(along.length >= 4, `the weeks along the bottom: ${gaps}`);
+    assert.ok(
+      along.slice(1).every((b, i) => b.left - (along[i]?.right ?? 0) >= 4),
+      `room between the weeks along the bottom: ${gaps}`,
+    );
+    await w.shot('phone-weeks');
+    await w.widthTo(WIDE);
+  });
+
+  await c.check('with more than 12 guesses, the list says only the 12 biggest were tried on all the runs', async () => {
+    const flow = { ...raw('expense'), volume: { perWeek: 5, weeks: 26, cards: ['x'] } };
+    await w.open(flow, 'Expense approval');
+    await click(tab('Simulate'));
+    const words = capLine(need(guessAll(need(doneAll(readFlow(flow))))));
+    assert.strictEqual(
+      words,
+      'Only the 12 guesses that moved the result most in the first 20 runs were tried on all 100.',
+    );
+    await assumes.getByText(words, { exact: true }).waitFor({ timeout: 60000 });
+  });
 
   await c.check(
     'a rule broken is a line with how many cases, and Show one opens a case that broke it, in place',

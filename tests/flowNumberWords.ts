@@ -1,5 +1,6 @@
 // The numbers a simulation is made from, said in plain words: the spec has a section of its own for them, with a guess marked as
-// one, and the comparison says each that changed and nothing of which card said it. No app runs.
+// one (no limit for someone on the main path among them), and the comparison says each that changed and nothing of which card
+// said it. No app runs.
 import assert from 'node:assert';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { runCase } from '../src/kit/process/engine/run.ts';
@@ -21,16 +22,21 @@ await c.check('the spec says each in plain words, a guess as one, and nothing wh
   const lines = spec(flow).split('\n');
   const from = lines.indexOf('## Numbers');
   assert.ok(from > lines.indexOf('## Paths') && from < lines.indexOf('## Messages'), 'a section of its own');
-  assert.deepEqual(lines.slice(from + 2, from + 9), [
+  assert.deepEqual(lines.slice(from + 2, from + 10), [
     '- 6 requests a week for 26 weeks.',
     '- Amount is £20 to £900.',
     '- Tier is Basic 50%, Plus 30% and Gold 20%.',
     '- Pass 50% of the time, after Review.',
     '- Send back 20% of the time, after Review.',
+    '- Clerk has no limit (a guess).',
     '- Lead handles 3 a week.',
     '- Boss meets every 4 weeks and takes up to 10.',
   ]);
   assert.ok(!spec(plain).includes('Numbers'), 'nothing for a flow with none');
+  const sure = read(edit(NUMBERED, 'people', 'clerk', { handles: { cases: 9, per: 'week', cards: ['c'] } }));
+  assert.ok(!spec(sure).includes('no limit'), 'no line of no limit when everyone on the main path has one');
+  const off = read(edit(NUMBERED, 'steps', 'check', { takes: 0 }));
+  assert.ok(!spec(off).includes('Clerk has no limit'), 'nor for someone whose steps take no time');
   const guessed = read({ ...NUMBERED, volume: { perWeek: 1, weeks: 1 } });
   assert.ok(spec(guessed).includes('- 1 case a week for 1 week (a guess).'), 'one of nobody’s is marked');
   const asked = read({ ...NUMBERED, volume: { perWeek: 2.5, source: 'request' } });
@@ -63,6 +69,13 @@ await c.check('the comparison says each number that changed and says nothing of 
   const cards = read(edit(NUMBERED, 'people', 'lead', { handles: { cases: 3, per: 'week', cards: ['another'] } }));
   assert.deepEqual(lines(flow, cards), [], 'which card said it is no change a person needs told');
   assert.deepEqual(lines(flow, ok({ 'flow.people.lead.handles.cases': 3 })), []);
+  assert.deepEqual(
+    lines(flow, ok({ 'flow.steps.review.takes': 4 })),
+    ['Changed the step Review: takes 4 h (was takes 8 h).'],
+    'a step time the person set says the time, and nothing of who gave it',
+  );
+  const timed = read(edit(NUMBERED, 'steps', 'review', { takesSaid: { cards: ['review-time'] } }));
+  assert.deepEqual(lines(flow, timed), [], 'nor does a card coming to give it');
 });
 
 c.done();

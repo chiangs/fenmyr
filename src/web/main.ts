@@ -64,6 +64,7 @@ import { initOsWords } from './platform/osWords.ts';
 import { initPhone } from './platform/phone.ts';
 import { initWindowButtons } from './platform/windowButtons.ts';
 import { initCardNames } from './proto/cardNames.ts';
+import { initChecks } from './proto/checksPut.ts';
 import { initGapPut } from './proto/gapPut.ts';
 import { initGuessPut } from './proto/guessPut.ts';
 import { initSpecCard } from './proto/specCard.ts';
@@ -193,6 +194,7 @@ const STEPS: Step[] = [
   ['tries on the board', initTriesPut],
   ['questions about the time', initGapPut],
   ['questions about the numbers', initGuessPut],
+  ['checks in the preview', initChecks],
   ['card names in the preview', initCardNames],
   ['selection bar', initSelbar],
   ['colour picker', initColourPicker],

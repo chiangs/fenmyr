@@ -2,7 +2,7 @@ import { show } from '../engine/cond.ts';
 import type { Flow, Hours } from '../engine/flow.ts';
 import { madeCases } from '../engine/madeCases.ts';
 import { simulateCases } from '../engine/simulate.ts';
-import { endName, personName, stepName } from '../engine/words.ts';
+import { endName, overCap, personName, stepName } from '../engine/words.ts';
 import type { Done } from './simDone.ts';
 import { namesOf } from './simDone.ts';
 import { timeText } from './simTime.ts';
@@ -15,7 +15,8 @@ const NONE = 'no-end';
 // a rule's words without the full stop it ends with, so a line can go on after it
 const plain = (text: string): string => text.replace(/\.$/, '');
 
-/** A line under the charts: what it says, and the place in the middle run of the first case it says it of. */
+/** A line under the charts: what it says, and the place among the cases made for the middle run of the first case it says it
+ *  of, counting those the figures leave out, as shownCase counts them. */
 export type RuleRow = { id: string; words: string; first: number };
 
 /** The run that stands for the rest: the one whose typical time is in the middle. */
@@ -25,13 +26,15 @@ export const middleOf = ({ over }: Done): number => over.middleRun ?? 0;
  *  for a rule nobody broke. */
 export function ruleRows(done: Done): RuleRow[] {
   const { flow, results } = done;
-  const cases = results[middleOf(done)]?.cases ?? [];
+  const run = results[middleOf(done)];
+  const cases = run?.cases ?? [];
+  const before = run?.leftOut?.length ?? 0;
   const { many } = namesOf(flow);
   const of = (n: number) => `${n} of ${cases.length} ${many}`;
   const row = (id: string, say: (of: string) => string, found: number[]): RuleRow[] =>
     found[0] === undefined ? [] : [{ id, words: say(of(found.length)), first: found[0] }];
   const where = (test: (c: { broke: string[]; end?: string }) => boolean) =>
-    cases.flatMap((c, i) => (test(c) ? [i] : []));
+    cases.flatMap((c, i) => (test(c) ? [before + i] : []));
   return [
     ...flow.rules.flatMap(rule =>
       row(
@@ -75,7 +78,7 @@ export function shownCase(flow: Flow, run: number, index: number): Shown {
       say(when, `Nothing leads on from ${stepName(flow, e.step)}`);
     } else if (e.kind === 'loop') {
       stopped = true;
-      say(when, `${stepName(flow, e.step)} was reached too often, so it stopped`);
+      say(when, `${overCap(flow, e.step)}, so it was cut off`);
     }
   }
   if (result.cases[index]?.end === undefined && !stopped) say('', 'Was still open when the simulation stopped');

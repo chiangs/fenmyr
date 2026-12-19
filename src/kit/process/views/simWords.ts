@@ -1,13 +1,17 @@
 import type { Flow } from '../engine/flow.ts';
-import { startedBy } from '../engine/volume.ts';
+import type { Over } from '../engine/overRuns.ts';
+import type { Queue } from '../engine/simulate.ts';
+import { casesOf } from '../engine/volume.ts';
 import { personName } from '../engine/words.ts';
 import { waitsFor } from './headQueue.ts';
-import { capital, type Done, namesOf } from './simDone.ts';
+import { andList } from './roleWords.ts';
+import { capital, type Done, leftOutWords, madeOf, namesOf } from './simDone.ts';
 import { growing } from './simLines.ts';
-import { quantity, timeText } from './simTime.ts';
+import { percentText, quantity, timeText } from './simTime.ts';
 
 // What Simulate says first: the headline and the line under it, in the flow's own words for a case and its people's names,
-// the count of cases and runs, and what it says instead when there is nothing to run. Pure, so Node can read it.
+// the count of cases and runs in this model with what a range is, alone or with columns side by side, and what it says instead
+// when there is nothing to run. Pure, so Node can read it.
 
 // a whole number or one place of decimals: 3, and 3.9
 const figure = (n: number): number => Math.round(n * 10) / 10;
@@ -16,27 +20,32 @@ const weeksOf = (flow: Flow): string => quantity(flow.volume?.weeks ?? 0, 'weeks
 
 export type Say = { headline: string; line: string; count: string };
 
+/** Where each view says once that its runs are of this model, so that every count of runs in it ("Faster in 96 of 100 runs")
+ *  is of them and not a forecast of the process. */
+const MODEL = 'in this model';
+
+/** What a range on the page is, said once in each view after the count of runs: luck between them, and not how sure the
+ *  numbers are, which the line on guesses says. */
+export const LUCK = 'Each range is where 8 in 10 of these runs fall, so it shows luck, not how sure the numbers are.';
+
 /** The headline and the line under it, from what the runs say together:
  *  - someone's line keeps growing: that first, one person or several in the order a case meets them, with how many reach each
- *    and how many they handle, and that these times are for the weeks of cases there are
+ *    and how many they handle, or for a role with people how busy they are and how many they get through, and that these
+ *    times are for the weeks of cases there are
  *  - none does, but a typical case spends a tenth of its time or more waiting for one person: who, and how long
  *  - otherwise nothing piles up, and with nobody having a limit it says what to write on the board. */
 export function sayOf(done: Done): Say {
   const { flow, results, over } = done;
   const { one, many } = namesOf(flow);
-  const made = results[0]?.cases.length ?? 0;
-  const count = `${made} made-up ${made === 1 ? one : many} over ${weeksOf(flow)}, run ${results.length} times with different luck.`;
+  const made = madeOf(done);
+  const count = `${made.range} made-up ${made.plural ? many : one} over ${weeksOf(flow)}, run ${results.length} times ${MODEL} with different luck${leftOutWords(done)}. ${LUCK}`;
   const grows = growing(flow, over);
   const run = results[over.middleRun ?? 0];
   if (grows.length > 0) {
     const names = grows.map(p => personName(flow, p));
     const sentences = grows.flatMap(person => {
       const q = run?.queues.find(x => x.person === person);
-      return q
-        ? [
-            `${personName(flow, person)} gets about ${figure(q.reachedPerWeek)} ${many} a week and handles ${figure(q.canTakePerWeek)}.`,
-          ]
-        : [];
+      return q ? [growsWords(flow, over, q, many)] : [];
     });
     return {
       headline: `${capital(many)} pile up in front of ${names.join(', then ')}`,
@@ -62,6 +71,36 @@ export function sayOf(done: Done): Say {
   };
 }
 
+// what a role whose line keeps growing gets and can take, in words that fit what limits it
+function growsWords(flow: Flow, over: Over, q: Queue, many: string): string {
+  const name = personName(flow, q.person);
+  const [reach, take] = [figure(q.reachedPerWeek), figure(q.canTakePerWeek)];
+  if (q.people === undefined) return `${name} gets about ${reach} ${many} a week and handles ${take}.`;
+  const busy = over.people.find(p => p.person === q.person)?.busy?.middle;
+  const how = busy === undefined ? 'busy' : `busy ${percentText(busy)} of the time`;
+  const who = q.people === 1 ? `${name} is` : `${name}’s ${q.people} people are`;
+  return `${who} ${how}: about ${reach} ${many} a week reach them, and they get through about ${take}.`;
+}
+
+/** The line under the headline while columns are set side by side (`columns`, the first the process as it is now, `now`):
+ *  the made-up cases every column meets, or how many each meets when an earlier version makes another number, and what a
+ *  range is. */
+export function countAgainst(now: Done, columns: { name: string; done: Done | undefined }[]): string {
+  const { one, many } = namesOf(now.flow);
+  const made = madeOf(now);
+  const cases = `${made.range} made-up ${made.plural ? many : one} over ${weeksOf(now.flow)}`;
+  const runs = now.results.length;
+  // an earlier version can have another number of cases, and then the two don't meet the same ones
+  const counts = (d: Done) => d.results.map(r => `${r.leftOut?.length ?? 0}+${r.cases.length}`).join();
+  const others = columns.flatMap(c => {
+    const d = c.done;
+    return d && d.over.made.high > 0 && counts(d) !== counts(now) ? [`${madeOf(d).range} in “${c.name}”`] : [];
+  });
+  return others.length === 0
+    ? `Every column meets the same ${cases}, run ${runs} times ${MODEL} with the same luck, so the difference is the change${leftOutWords(now)}. ${LUCK}`
+    : `${cases}, and ${andList(others)}, each run ${runs} times ${MODEL}${leftOutWords(now)}. Some of the difference is how many come in. ${LUCK}`;
+}
+
 export type Empty = { headline: string; line: string };
 
 /** What Simulate says when there is nothing to run: no volume, or a volume that makes no case. None when there are cases. */
@@ -72,10 +111,10 @@ export function emptyOf(flow: Flow): Empty | undefined {
       headline: 'Simulate needs to know how many come in',
       line: 'Write it on a card, such as 6 cases a week, and build again.',
     };
-  if (startedBy(volume.perWeek, volume.weeks) > 0) return undefined;
-  const { many } = namesOf(flow);
+  if (casesOf(volume) > 0) return undefined;
+  const { one, many } = namesOf(flow);
   return {
-    headline: `No ${many} would come in`,
-    line: `${volume.perWeek} ${many} a week for ${weeksOf(flow)} makes none. Write a bigger number on a card, such as 6 ${many} a week, and build again.`,
+    headline: `Fewer than one ${one} comes in`,
+    line: `${volume.perWeek} ${many} a week for ${weeksOf(flow)} makes fewer than one on average. Write a bigger number on a card, such as 6 ${many} a week, and build again.`,
   };
 }

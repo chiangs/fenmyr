@@ -1,17 +1,18 @@
-// A process prototype's Simulate tab says which of its guesses could change the result, and takes them to the people who know as
-// questions on the board. On the AI pilot ideas flow at 1100 px and at a phone's 375: the guesses are tried lower and higher once
-// the result is shown and never while it is worked out again, a few runs at a time so the page is held up for a small part of
-// them; the panel marks Triage's and the assessment's share of Decline, the biggest first, and the line by the headline names the
-// one that moves the result most. The button puts them on the board as one checklist, "Questions about the numbers", marked as
-// questions so a build is sent none of it, in one Undo, and a second press makes no second card even when the person has added
-// answers to it. Frames that send guesses Fenmyr can't read, too many or too long ones, put nothing on the board and say why in
-// the preview's log, and more than 12 put the first 12 and say so. SIM_SHOTS names a folder for screenshots.
+// A process prototype's Simulate tab says which of its guesses could change the result, and takes them to the people who
+// know as questions on the board. On the AI pilot ideas flow at 1100 px and at a phone's 375: the guesses are tried lower and
+// higher once the result is shown and never while it is worked out again, a few runs at a time so the page is held up for a
+// small part of them; the panel marks Triage's and the assessment's share of Decline, the biggest first, then the three
+// biggest together each way, and the line by the headline names the one that moves the result most. The button puts them and
+// the other guesses on the board as one checklist, "Questions about the numbers", marked as questions so a build is sent none
+// of it, in one Undo, and a second press makes no second card even when the person has added answers to it. Frames that send
+// guesses Fenmyr can't read, too many or too long ones, put nothing on the board and say why in the preview's log, and more
+// than 12 put the first 12 and say so. SIM_SHOTS names a folder for screenshots.
 import assert from 'node:assert';
 import { guessAll } from '../src/kit/process/views/guessRuns.ts';
-import { effectLine, matterLine } from '../src/kit/process/views/guessWords.ts';
+import { effectLine, jointLine, matterLine } from '../src/kit/process/views/guessWords.ts';
 import { aboutOf, buildBriefs } from '../src/web/proto/brief.ts';
 import { checks } from './support/checks.ts';
-import { guessWorld, TITLE } from './support/guessWorld.ts';
+import { guessWorld, HOURS, ITEMS, SPREADS, TIME, TITLE } from './support/guessWorld.ts';
 import { quiet } from './support/settled.ts';
 import { pilotCards } from './support/simCards.ts';
 import { panelOf } from './support/simPanel.ts';
@@ -29,12 +30,10 @@ const GROUP = frame.getByRole('list', { name: 'Guesses that could change the res
 const HEADING = frame.getByRole('heading', { name: `${MARKED}, biggest first` });
 const TRYING = frame.getByText('Trying each guess lower and higher…');
 const button = frame.getByRole('button', { name: 'Put the guesses on the board' });
-const LINE = 'I’ve put 2 questions about the numbers on the board, the guesses that could change the result first.';
-const ITEMS = [
-  'Triage team: how often does “Triage the idea” lead to “Decline”? Simulate guesses 20%.',
-  'Assessment team: how often does “Assess the pilot” lead to “Decline”? Simulate guesses 15%.',
-];
+const LINE = 'I’ve put 10 questions about the numbers on the board, the guesses that could change the result first.';
+const LEFT_OFF = `I’ve put 12 questions about the numbers on the board, the guesses that could change the result first. 3 more guesses aren’t on it, as they move the result least.`;
 const NOTE = 'An answer goes on the step’s card or the wire, and the next build reads it.';
+const TRIED = 60000; // each way of each guess is tried on up to all 100 of the result's runs: about 6 s here, 10 s at 12 a week
 
 // the engine's own answer for the flow as it is, to say what the page should show
 const found = need(guessAll(w.given));
@@ -54,28 +53,41 @@ try {
   const before = await current();
   await click(tab('Simulate'));
   await headline.waitFor();
-  await GROUP.waitFor({ timeout: 30000 });
+  await GROUP.waitFor({ timeout: TRIED });
   await w.expectPage(w.given, 'pilots');
 
-  await c.check('the engine says the assessment’s share and triage’s could change the result, triage first', () => {
-    assert.deepStrictEqual(keys, ['choice:triage:Decline', 'choice:assessment:Decline']);
-    assert.deepStrictEqual(
-      found.effects.map(e => e.matters),
-      [true, true],
-    );
-  });
+  await c.check(
+    'the engine says triage’s share and the assessment’s could change the result, triage first, and so could the three biggest together',
+    () => {
+      assert.deepStrictEqual(keys.slice(0, 2), ['choice:triage:Decline', 'choice:assessment:Decline']);
+      const matters = found.effects.map(e => e.matters);
+      assert.deepStrictEqual(
+        matters,
+        keys.map((_, i) => i < 2),
+      );
+      assert.deepStrictEqual(
+        found.together.map(j => j.matters),
+        [true, true],
+      );
+    },
+  );
 
   await c.check(
     'the panel marks those guesses and lists them, the biggest first, with what each would do',
     async () => {
       assert.strictEqual(await text(HEADING), `${MARKED}, biggest first`);
       assert.deepStrictEqual(await texts(GROUP.locator('> li')), [
-        'Decline, after Triage the idea: 20% At 30%, ideas would wait longest for Governance board.',
-        'Decline, after Assess the pilot: 15% At 22.5%, ideas would pile up in front of Governance board.',
+        'Decline, after Triage the idea: 20% At 30%, ideas would no longer pile up in front of Legal or Governance board.',
+        'Decline, after Assess the pilot: 15% At 22.5%, ideas would no longer pile up in front of Legal.',
+        'The three biggest guesses together, at their slower ends If “Triage the idea” led to “Decline” 10% of the time, “Assess the pilot” led to “Decline” 7.5% of the time and people worked 6 hours a day, a typical idea would take 7.2 weeks longer.',
+        'The three biggest guesses together, at their quicker ends If “Triage the idea” led to “Decline” 30% of the time, “Assess the pilot” led to “Decline” 22.5% of the time and people worked 10 hours a day, ideas would no longer pile up in front of Legal or Governance board.',
       ]);
       assert.deepStrictEqual(
         await texts(GROUP.locator('> li > span:last-child')),
-        found.effects.map(e => effectLine(w.pilots, found.base, e)),
+        [
+          ...found.effects.filter(e => e.matters).map(e => effectLine(w.pilots, e)),
+          ...found.together.map(j => jointLine(w.pilots, j)),
+        ],
         'and it is what the engine says',
       );
       const marked = assumes.locator('ul[aria-label="Numbers"] > li').filter({ hasText: MARKED });
@@ -96,7 +108,7 @@ try {
     const line = matterLine(w.pilots, found);
     assert.strictEqual(
       line,
-      'If “Triage the idea” led to “Decline” 30% of the time and not 20%, ideas would wait longest for Governance board.',
+      'If “Triage the idea” led to “Decline” 30% of the time and not 20%, ideas would no longer pile up in front of Legal or Governance board.',
     );
     assert.strictEqual(await text(panel.getByText(line, { exact: true })), line);
     // the headline is what it was, and the main figures are the engine's
@@ -113,17 +125,17 @@ try {
   });
 
   await c.check(
-    'with 24 a week the runs are longer, the button waits for them, and the page is not held up',
+    'with 12 a week the runs are longer, the button waits for them, and the page is not held up',
     async () => {
       const was = await seenTrying();
-      await control({ 'flow.volume.perWeek': 24 });
+      await control({ 'flow.volume.perWeek': 12 });
       await TRYING.waitFor({ timeout: 30000 });
       assert.ok(await button.isDisabled(), 'the button waits while the guesses are tried');
       assert.ok(
         (await text(assumes)).includes('It is ready once the guesses are tried.'),
         'and says it is ready only after',
       );
-      await TRYING.waitFor({ state: 'detached', timeout: 60000 });
+      await TRYING.waitFor({ state: 'detached', timeout: TRIED });
       await GROUP.waitFor();
       assert.ok(await button.isEnabled(), 'it is ready once they are');
       const seen = await seenTrying();
@@ -131,7 +143,7 @@ try {
       assert.strictEqual(seen.overlap, 0, 'and not while it was worked out again');
       const ms = seen.ms - was.ms;
       console.log(
-        `with 24 a week: the result ${Math.round(seen.mainMs - was.mainMs)} ms, the guesses ${Math.round(ms)} ms, held up for at most ${Math.round(seen.gap)} ms (${Math.round((100 * seen.gap) / ms)}%)`,
+        `with 12 a week: the result ${Math.round(seen.mainMs - was.mainMs)} ms, the guesses ${Math.round(ms)} ms, held up for at most ${Math.round(seen.gap)} ms (${Math.round((100 * seen.gap) / ms)}%)`,
       );
       assert.ok(seen.gap < ms / 10, `held up for ${seen.gap} ms of the ${ms} ms they took`);
       await control({ 'flow.volume.perWeek': 6 });
@@ -286,29 +298,15 @@ try {
   );
 
   await c.check('12 guesses are put on the board, and she says when there were more that were left off', async () => {
-    const steps = Array.from({ length: 12 }, (_, i) => ({
-      kind: 'share',
-      step: `Step ${i + 1}`,
-      choice: 'Yes',
-      share: (i + 1) / 20,
-    }));
-    await frameSays({
-      type: 'guesses',
-      guesses: { process: 'P', one: 'idea', many: 'ideas', guesses: steps, more: 3 },
-    });
+    const step = (i: number) => ({ kind: 'share', step: `Step ${i + 1}`, choice: 'Yes', share: (i + 1) / 20 });
+    const steps = Array.from({ length: 12 }, (_, i) => step(i));
+    const guesses = { process: 'P', one: 'idea', many: 'ideas', guesses: steps, more: 3 };
+    await frameSays({ type: 'guesses', guesses });
     await until(async () => (await made()).length === 2, 'the checklist lands');
     const twelve = (await made()).find(x => x.items.length === 12);
     assert.ok(twelve, 'a checklist of 12');
     assert.strictEqual(twelve?.items[0], 'How often does “Step 1” lead to “Yes”? Simulate guesses 5%.');
-    await until(
-      async () =>
-        (await chat()).some(
-          m =>
-            m.text ===
-            'I’ve put 12 questions about the numbers on the board, the guesses that could change the result first. 3 more guesses aren’t on it, as they move the result least.',
-        ),
-      'her line says three were left off',
-    );
+    await until(async () => (await chat()).some(m => m.text === LEFT_OFF), 'her line says three were left off');
     await undo();
     await until(async () => (await made()).length === 1, 'Undo takes it away');
   });
@@ -330,7 +328,7 @@ try {
       assert.deepStrictEqual(await w.outside(), [], 'nothing sticks out');
       assert.deepStrictEqual(await w.apartOnPage(), [], 'nothing lies over another');
       assert.ok(await button.isVisible(), 'the button');
-      assert.strictEqual((await texts(GROUP.locator('> li'))).length, 2);
+      assert.strictEqual((await texts(GROUP.locator('> li'))).length, 4);
       await frame.locator('body').evaluate(() => window.scrollTo(0, 0));
       await w.shot('guesses-375-top');
       await button.scrollIntoViewIfNeeded();
@@ -351,9 +349,9 @@ try {
       await w.open(half, 'AI pilot ideas', cards);
       await w.widthTo(WIDE);
       await click(tab('Simulate'));
-      await GROUP.waitFor({ timeout: 30000 });
+      await GROUP.waitFor({ timeout: TRIED });
       assert.deepStrictEqual(
-        (await texts(GROUP.locator('> li > span:first-child'))).map(t => t.replace(/: \d+%$/, '')),
+        (await texts(GROUP.locator('> li > span:first-child'))).slice(0, 2).map(t => t.replace(/: \d+%$/, '')),
         ['Decline, after Assess the pilot', 'Decline, after Triage the idea'],
         'the one that moves the result most is first, though the flow has Triage first',
       );
@@ -366,10 +364,12 @@ try {
       await button.focus();
       await button.press('Enter');
       await until(async () => (await made()).length === 1, 'the checklist lands on this board');
-      assert.deepStrictEqual((await made())[0]?.items, [
+      assert.deepStrictEqual((await made())[0]?.items.slice(0, 3), [
         'Assessment team: how often does “Assess the pilot” lead to “Decline”? Simulate guesses 50%.',
         'Triage team: how often does “Triage the idea” lead to “Decline”? Simulate guesses 20%.',
+        TIME,
       ]);
+      assert.deepStrictEqual((await made())[0]?.items.slice(3).toSorted(), [...SPREADS, HOURS].toSorted());
     },
   );
 

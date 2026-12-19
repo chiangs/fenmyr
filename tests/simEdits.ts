@@ -15,6 +15,8 @@ import {
   readNumber,
   refusal,
   shareUpdate,
+  takesUpdate,
+  timeShown,
   volumeUpdate,
 } from '../src/kit/process/views/simEdits.ts';
 import { fromWords } from '../src/kit/process/views/simFrom.ts';
@@ -180,6 +182,42 @@ await c.check('a number is put back to what the flow said: a share with the othe
   );
 });
 
+await c.check('a step’s time is typed in hours, days or weeks, is the person’s own once set, and is put back', () => {
+  assert.deepEqual(
+    ['2', ' 1.5 ', '0', '-1', 'two', ''].map(t => readNumber(t, 'time')),
+    [2, 1.5, 0, ...Array(3).fill('Use a number of 0 or more, such as 2 or 1.5.')],
+  );
+  assert.deepEqual(
+    [timeShown(48), timeShown(24), timeShown(24, 'days'), timeShown(2, 'weeks'), timeShown(504, 'days')],
+    [
+      { figure: 2, unit: 'days' },
+      { figure: 24, unit: 'hours' },
+      { figure: 1, unit: 'days' },
+      { figure: 2, unit: 'hours' },
+      { figure: 21, unit: 'days' },
+    ],
+    'in the unit chosen while the time reads in it, and else in the one it reads best in',
+  );
+  assert.deepEqual(takesUpdate('detail', 1, 'days'), { 'flow.steps.detail.takes': 24 });
+  assert.deepEqual(takesUpdate('detail', 1.5, 'weeks'), { 'flow.steps.detail.takes': 252 });
+  const row = (e: Edits) => assumedOf(e.base, { written: open }).rows.find(r => r.key === 'takes:detail');
+  const edit = row(edits(open))?.edit;
+  assert.deepEqual(edit, { kind: 'takes', step: 'detail', name: 'Add the missing detail', hours: 48 });
+  const set = edits(open, takesUpdate('detail', 1, 'days'));
+  assert.deepEqual(set.ignored, []);
+  assert.deepEqual(set.base.steps.find(s => s.id === 'detail')?.takesSaid, { cards: [], source: 'control' });
+  const changed = row(set);
+  assert.deepEqual(
+    [changed?.value, changed?.guess, changed?.where, changed?.was],
+    ['takes 24 hours', false, 'You set this', 'Was 2 days. No card says how long it takes'],
+  );
+  assert.ok(edit);
+  const back = putBackUpdate(set, edit);
+  assert.deepEqual(back, { 'flow.steps.detail.takes': 48 });
+  assert.deepEqual(withTweaks(open, { ...set.controls, ...back }).flow, open, 'and the flow is as it was written');
+  assert.equal(refusal(edits(open), { 'flow.steps.detail.takes': -1 }), 'needs a number of hours');
+});
+
 await c.check('what the flow would not take is said before it is set, with the engine’s own why', () => {
   const start = edits(open);
   assert.equal(refusal(start, { [DECLINE]: 0.3 }), undefined);
@@ -190,7 +228,7 @@ await c.check('what the flow would not take is said before it is set, with the e
   assert.equal(refusal(start, volumeUpdate('weeks', 104)), undefined, 'a volume the flow can take is taken');
   assert.equal(
     refusal(start, volumeUpdate('perWeek', 100)),
-    '26 weeks of 100 a week make 2600 cases, and at most 2000 are made: lower it',
+    '26 weeks of 100 a week make 2600 cases on average, and at most 2000 are made: lower it',
   );
   assert.equal(
     refusal(start, limitUpdate('board', 'handles', 2, 'week')),
@@ -234,29 +272,36 @@ await c.check(
   },
 );
 
-await c.check(
-  'a limit taken away is listed with what it was, one given says it was none, and a volume says what it was',
-  () => {
-    const away = edits(open, awayUpdate('legal', 'handles'));
-    const got = assumedOf(away.base, { written: open });
-    assert.deepEqual(
-      got.free.map(f => [f.id, f.was]),
-      [
-        ['owner', undefined],
-        ['legal', 'Legal had a limit: 3 a week. From a card on the board'],
-      ],
-    );
-    assert.equal(got.nolimit, 'No limit: Idea owner, Legal');
-    const given = edits(open, limitUpdate('owner', 'handles', 2, 'day'));
-    const row = assumedOf(given.base, { written: open }).rows.find(r => r.label === 'Idea owner');
-    assert.deepEqual([row?.value, row?.where, row?.was], ['handles 2 a day', 'You set this', 'Was no limit']);
-    const volume = assumedOf(edits(open, { 'flow.volume.perWeek': 4 }).base, { written: open }).rows[0];
-    assert.deepEqual(
-      [volume?.value, volume?.where, volume?.was],
-      ['4 ideas a week for 26 weeks', 'You set this', 'Was 6 ideas a week for 26 weeks. From a card on the board'],
-    );
-  },
-);
+await c.check('a limit taken away says what it was, one given says it was none, and a volume says what it was', () => {
+  const away = edits(open, awayUpdate('legal', 'handles'));
+  const got = assumedOf(away.base, { written: open });
+  const legal = got.rows.find(r => r.label === 'Legal');
+  assert.deepEqual(
+    [legal?.value, legal?.guess, legal?.was, legal?.edit?.kind],
+    ['No limit', true, 'Was 3 a week. From a card on the board', 'nolimit'],
+    'Legal is on the main path, so no limit is a guess there, with what it was and a way to give one',
+  );
+  assert.ok(legal?.edit);
+  assert.deepEqual(
+    putBackUpdate(away, legal.edit),
+    { 'flow.people.legal.handles.cases': 3, 'flow.people.legal.handles.per': 'week' },
+    'and putting it back gives the limit back',
+  );
+  assert.deepEqual(
+    got.free.map(f => [f.id, f.was]),
+    [['owner', undefined]],
+    'the idea owner is off it, and listed at the end as before',
+  );
+  assert.equal(got.nolimit, 'No limit: Idea owner');
+  const given = edits(open, limitUpdate('owner', 'handles', 2, 'day'));
+  const row = assumedOf(given.base, { written: open }).rows.find(r => r.label === 'Idea owner');
+  assert.deepEqual([row?.value, row?.where, row?.was], ['handles 2 a day', 'You set this', 'Was no limit']);
+  const volume = assumedOf(edits(open, { 'flow.volume.perWeek': 4 }).base, { written: open }).rows[0];
+  assert.deepEqual(
+    [volume?.value, volume?.where, volume?.was],
+    ['4 ideas a week for 26 weeks', 'You set this', 'Was 6 ideas a week for 26 weeks. From a card on the board'],
+  );
+});
 
 await c.check('a number a change being tried sets is shown, said so, and has no box here', () => {
   const tried = withTweaks(open, { 'flow.people.legal.handles.cases': 6 }).flow;
@@ -268,7 +313,7 @@ await c.check('a number a change being tried sets is shown, said so, and has no 
   );
   assert.ok(
     got.rows.filter(r => r.label !== 'Legal').every(r => r.edit !== undefined),
-    'the others still have theirs',
+    'the others still have theirs, the steps’ times, how far they vary and the office day among them',
   );
 });
 
@@ -295,9 +340,10 @@ await c.check(
     assert.equal(fromWords(open, ['intake'], null), 'From a card on the board');
     assert.equal(fromWords(open, ['triage-step'], null), 'From “Triage the idea”');
     assert.equal(fromWords(open, ['triage-step', 'somewhere'], null), 'From 2 cards on the board');
-    const row = assumedOf(open, { names }).rows;
-    assert.deepEqual(row.map(r => r.where).slice(0, 5), [
+    const row = assumedOf(open, { names }).rows.filter(r => !r.key.startsWith('spread:'));
+    assert.deepEqual(row.map(r => r.where).slice(0, 6), [
       'From “Ideas come in”',
+      'From a card no longer on the board',
       'From a card no longer on the board',
       'No card says how often',
       'What the other choices leave',

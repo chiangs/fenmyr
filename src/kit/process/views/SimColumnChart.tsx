@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import { apart, type Line, xTicks } from './simLines.ts';
 import { endsOf } from './simPlot.ts';
+import { useWidth } from './useWidth.ts';
 
 // The waiting lines of one column, on the height every column shares. Each line ends in a dot and its number, and the lines are
 // told apart by a dash pattern too, which the legend above the columns shows, so colour is never all there is. It is drawn as
@@ -21,17 +21,7 @@ export function SimColumnChart({
   ticks: number[];
   title: string;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () => setWidth(el.clientWidth);
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
+  const [box, width] = useWidth();
   const weeks = (lines[0]?.values.length ?? 1) - 1;
   const [w, h] = [Math.max(0, width - MARGIN.left - MARGIN.right), HEIGHT - MARGIN.top - MARGIN.bottom];
   const x = (n: number) => MARGIN.left + (weeks === 0 ? 0 : (n / weeks) * w);
@@ -51,7 +41,7 @@ export function SimColumnChart({
     </g>
   ));
   // the labels along the bottom: the first, the middle and the last week where the chart is narrow
-  const marks = w < NARROW ? [...new Set([0, Math.round(weeks / 2), weeks])] : xTicks(weeks);
+  const marks = w < NARROW ? [...new Set([0, Math.round(weeks / 2), weeks])] : xTicks(weeks, w);
   const along = marks.map((n, i, all) => (
     <text
       key={n}

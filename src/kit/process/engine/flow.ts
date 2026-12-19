@@ -4,8 +4,9 @@
 // How a case runs, which the engine follows (run.ts):
 // - The clock is hours since Monday 09:00 of the case's first week, so the weekday of hour h is floor((h + 9) / 24) % 7
 //   with Monday 0, and a day turns over at midnight. A step with `days` reached on one of those days starts when it is
-//   reached, and on another at 09:00 of the next of them; until then it waits and does nothing. Its `takes` (the case's
-//   own where it has one) counts from when it starts, and the step finishes then.
+//   reached, and on another at the start of its person's hours (below) on the next of them; until then it waits and does
+//   nothing. Its `takes` (the case's own where it has one) counts from when it starts, round the clock, and the step
+//   finishes then, or later when its work is not yet done (below).
 // - A case starts at the first step and holds a set of active steps. When a step starts, messages sent on entering it go
 //   out and its person comes to know every field they can see (`sees`) that has a value. When it finishes, its `sets`
 //   are applied and the first of its moves, in order, whose `choice` is the case's choice there (or has none) and whose
@@ -42,34 +43,91 @@
 //   time here, so 5 working days is 7 days, since the clock runs through weekends. The engine never uses either to run
 //   a case: they are what the views set a case's time against. A time said of one step is that step's `takes`, and is
 //   neither.
-// - `volume` and the numbers on parts, `mix`, `share`, `handles` and `meets`, are what a simulation makes many cases from.
+// - Every step has a `takes`, since no case runs without it, and `takesSaid` says who gave it, as the numbers below say
+//   who gave them: the board cards that said how long the step takes in `cards` ("Triage takes 2 hours", on the step's own
+//   card or another), or a `source`. A step with no `takesSaid`, or one with no cards and no source, has a time nobody
+//   gave: a guess, which the views call one and ask the people who know about. So a flow written before `takesSaid` reads
+//   as it did, with every step time a guess. The card titled Start, where every case begins, says its step takes 0.
+// - A step's time can vary from one visit to the next, and `takesRange` says how far: `from` is the hours the quickest tenth
+//   of its visits take and `to` the hours the slowest tenth take, with who said it as `takesSaid` has. "2 to 5 days" is a
+//   range, {"from": 48, "to": 120}, and `takes` is then the usual time within it, the one a card gives or else √(from × to)
+//   (76 hours); a single figure is not a range, so leave it out. In a simulation each visit draws its time from a lognormal
+//   whose median is `takes` and whose 10th and 90th percentiles are from and to, split at `takes` so that a range skewed
+//   around it keeps both its ends (timeRange.ts). A step with no range varies a little all the same, a guess the views ask
+//   about, and one that takes 0 takes 0. A visit's work keeps its share of the time drawn. A case run on its own, as Walk
+//   through and Time run the flow's cases, takes each `takes`.
+// - A step's `takes` is the time it takes from start to finish, waiting included. Its `work`, when it has one, is the part of
+//   that someone is busy for, in hours from 0 to `takes`: "triage takes 2 hours of work" is `work: 2`, and "waits two days
+//   for the supplier" is `takes: 48` with `work: 0`, a wait that keeps nobody busy. `workSaid` says who gave it, as
+//   `takesSaid` does for `takes`, and a `work` with no `workSaid`, or one with no cards and no source, is a guess. Leave
+//   both out when no card or request says how much is work. `work` keeps someone busy only when the step's person has
+//   `people` (below); a step of theirs with no `work` keeps one of them busy for all of its `takes`, which is a guess, and
+//   the views ask how much of the step is work. A case's own `takes` for a step caps its work at that.
+// - People work their `hours` on the days their role works (below): 09:00 to 17:00 unless a card says otherwise, and round
+//   the clock, every day, for a system. `hours` is `from` and `to` in hours of the day, 0 to 24 with `from` before `to`
+//   ("works 08:00 to 16:00" is {"from": 8, "to": 16}, "part-time, mornings only" {"from": 9, "to": 13}, 0 to 24 round the
+//   clock), with who said it as a limit has; a day off is the step's `days`. A step's `work` is done only in its person's
+//   hours, and waiting runs round the clock, so a step ends once its `takes` has gone by and its work is done: 8 hours of
+//   work begun Monday 15:00 end Tuesday 15:00, after the night; one that takes 48 hours with 2 of work ends 48 hours on; a
+//   wait (`work: 0`) or a step with no `work` counts its `takes` round the clock. Hours nobody said are one guess, for
+//   all the people whose hours change the result: those with a limit, and those with a step that says it is some work.
+//   The flow's `office` is that office day when a person sets another in What this assumes (tweaks.ts): flow.json never
+//   writes it, and with none it is 09:00 to 17:00.
+// - `volume` and the numbers on parts, `mix`, `share`, `handles`, `meets` and `people`, are what a simulation makes many cases from.
 //   Each is left out when nobody said it, names the board cards it came from in `cards`, and is never used to run a case
 //   (the cases made from them are, by madeCases.ts). A number with no `cards` is a guess: nobody said it. `volume` is how
 //   many cases start in a week (`perWeek`, above 0 and may be a fraction) for `weeks` (whole, 1 to 104, 26 when left out),
-//   and what `one` and `many` are called ("case" and "cases" when left out), at most 2000 cases in all. A field's `mix` is
-//   how its value varies: `shares` of the values of a choice or a yes or no (`true` and `false`) that add up to 1, or
-//   `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
+//   and what `one` and `many` are called ("case" and "cases" when left out), at most 2000 cases in all on average. Cases come
+//   in as a Poisson process at that rate (arrivals.ts), from Monday 09:00 to the end of Friday, so the count in a week varies
+//   and a run makes more or fewer than `perWeek` × `weeks`. A volume's `busy` lists the weeks when another number comes in,
+//   each `fromWeek` to `toWeek` (whole, counted from 1, in order, never overlapping, each starting by week `weeks`) at its
+//   own `perWeek` (0 or above), with its own `cards` or `source`: "busy weeks 10 to 14 at 6 a week" is
+//   {"fromWeek": 10, "toWeek": 14, "perWeek": 6}, and "twice as many in March" counts week 1 as the first of January, so
+//   weeks 9 to 13 at twice `perWeek`; one that runs past `weeks` stops there. Leave it out when no card says a period is
+//   busier or quieter. A run starts empty, so its first weeks are quieter than the rest while the queues fill, and the
+//   figures leave out the cases that start in the first quarter of the weeks (rounded down: 6 of 26). A volume's
+//   `inProgress` is how many cases are already under way when a run begins, `count` whole and above 0 with its own `cards`
+//   or `source`: "about 20 in progress at any time" is {"count": 20}. They all start at the first step at hour 0 and the
+//   flow carries them on as it does any case, the figures leave them out, and then no weeks are left out. Leave it out when
+//   no card says how many are in progress. A field's `mix` is how its value varies: `shares` of the values of a choice or a yes or no (`true`
+//   and `false`) that add up to 1, or `from` and `to` for money and a number. A move's `share` is how often its `choice` is made at its step, 0 to 1; it
 //   belongs to the choice, so the moves of a step that have one choice carry the one number, whichever of them says it.
 //   A person's `handles` are how many cases the whole role begins at most in a day or a week, and `meets` is that cases
-//   wait for a meeting every `everyWeeks` weeks and the role takes `upTo` of them at it; a person has one or the other,
-//   and with neither has no limit. "Takes a day" is a step's `takes`, how long it waits, and never one of these limits.
+//   wait for a meeting every `everyWeeks` weeks and the role takes `upTo` of them at it. `people` is how many people the
+//   role has (`count`, a whole number above 0: "Legal is two people" is `{"count": 2}`), each working on one case at a time.
+//   A person has one of the three or none, never two, and with none has no limit. "Takes a day" is a step's `takes`, with
+//   no `work`, and never one of these limits.
+//   No limit is a guess too when the person does a step on the main path that takes time (mainPath.ts: the steps at least
+//   half of a run's cases start), since nobody said that nothing waits for them there, and the views ask how many they can
+//   take a week or how many people do it. A system, and someone only off the main path, has no limit and no guess. Leave
+//   all three keys out all the same when no card says any.
 // - A number no card says can still be one the person said: `source` is `request` for one the person gave in the words of
 //   a build's request (flow.json writes it with empty `cards`), and `control` for one a control they moved set, which only
 //   the flow the controls give has (tweaks.ts). A number with `cards` or a `source` was said; one with neither is a guess.
+//   A step's `takesSaid` and `workSaid` hold the same `cards` and `source` for its `takes` and its `work`.
 //   `moved` is a share that moved with one the person set so that the choices of its step still add up to 1 (shareMoves.ts),
 //   which also only that flow has, and which keeps the cards that said what it was.
 // - A person with a limit has a queue when many cases share one clock (simulate.ts; a case run alone has none). A step of
 //   theirs waits in it from the hour it is reached, or a join lets it go, and has not started: no messages, reminders or
 //   `takes` until it does. The first in the queue goes first, by the hour the step was reached and at one hour the case that
 //   started first, and a step that may not begin that day doesn't hold up the person's others. A role works the days its
-//   steps name when every one of them names days, and otherwise Monday to Friday and any day a step names.
+//   steps name when every one of them names days, and otherwise Monday to Friday and any day a step names. A role with a
+//   limit begins a case only in its people's hours, on such a day, since someone has to be there to take it.
 //   - `handles`: the role begins at most that many cases a day or a week, all its steps together, and a case that comes
-//     back counts again. Begins are spread over the days the role works and never come in a burst: 3 a week is one every
-//     1 and 2/3 working days, and a role that has been idle that long begins at once. A step's own `takes` runs after it
-//     begins.
-//   - `meets`: the role takes cases only at its meetings, at 09:00 on the first day of the week its steps allow (Monday
-//     when they name none), every `everyWeeks` weeks, the first `everyWeeks` weeks in. A meeting takes the first `upTo`
-//     waiting that its day allows, and the rest wait for the next.
+//     back counts again. Begins are spread over the working hours of the days the role works and never come in a burst:
+//     3 a week, on an office day, is one every 13 1/3 working hours, and a role that has been idle that long begins at
+//     once. A step's own `takes` runs after it begins.
+//   - `meets`: the role takes cases only at its meetings, at the start of its hours on the first day of the week its steps
+//     allow (Monday when they name none), every `everyWeeks` weeks, the first `everyWeeks` weeks in. A meeting takes the
+//     first `upTo` waiting that its day allows, and the rest wait for the next.
+//   - `people`: a step waits until one of the role's people is free, and the one free longest takes it, in their hours on
+//     a day the role works and the step allows. From then that person is busy for the step's work, done in their hours,
+//     and the step finishes as any step does: the work comes first, and the rest of `takes` is waiting that keeps nobody
+//     busy. So a step of 2 hours' work that takes 2 days holds a person for 2 working hours and the case for 2 days, and
+//     one of 8 hours' work begun at 15:00 holds them until 15:00 the next working day. A step with no `work` holds them for
+//     its `takes` round the clock, as long as it holds the case, though only their hours count as busy. One with `work: 0`
+//     needs none of them, so it doesn't wait for one: it starts when it is reached, as a step of someone with no limit
+//     does.
 
 export type Hours = number;
 export type Value = string | number | boolean;
@@ -102,9 +160,9 @@ export type Person = Part & {
   system: boolean;
   authority: string[];
   sees: string[];
-  handles?: Handles;
-  meets?: Meets;
-};
+  // the hours of the day they work, when a card says; 09:00 to 17:00 when none does (clock.ts)
+  hours?: WorkingHours;
+} & Capacity;
 export type Field = Part & { label: string; type: FieldType; options: string[]; mix?: Mix };
 export type Step = Part & {
   name: string;
@@ -113,6 +171,13 @@ export type Step = Part & {
   uses: string[];
   days: Day[];
   takes: Hours;
+  // who gave `takes`: none when nobody did, and it is a guess
+  takesSaid?: Said;
+  // how far `takes` varies from one visit to the next, from the quickest tenth of visits to the slowest, and who gave it
+  takesRange?: TimeRange;
+  // the hours of `takes` that someone is busy for, at most `takes`, and who gave them
+  work?: Hours;
+  workSaid?: Said;
   join: boolean;
   sets: Record<string, Value>;
 };
@@ -141,14 +206,37 @@ export type Target = { hours: Hours; cards: string[] };
 export type Actual = { from: Hours; to: Hours; cards: string[] };
 
 export type Source = 'request' | 'control' | 'moved';
-type Said = { cards: string[]; source?: Source };
+export type Said = { cards: string[]; source?: Source };
 
-export type Volume = Said & { perWeek: number; weeks: number; one: string; many: string };
+/** Weeks `fromWeek` to `toWeek` of a volume, counted from 1, when `perWeek` come in and not the volume's own. */
+export type Busy = Said & { fromWeek: number; toWeek: number; perWeek: number };
+/** How many cases are already in progress when a run begins, as a card says ("about 20 in progress at any time"). */
+export type InProgress = Said & { count: number };
+export type Volume = Said & {
+  perWeek: number;
+  weeks: number;
+  one: string;
+  many: string;
+  busy?: Busy[];
+  inProgress?: InProgress;
+};
 // the values of a choice or a yes or no ("true", "false") with how often each comes, or the range of money or a number
 export type Mix = Said & ({ shares: Record<string, number> } | { from: number; to: number });
 export type Share = Said & { of: number };
 export type Handles = Said & { cases: number; per: 'day' | 'week' };
 export type Meets = Said & { everyWeeks: number; upTo: number };
+export type People = Said & { count: number };
+export type TimeRange = Said & { from: Hours; to: Hours };
+/** The hours of the day a person works, on the days their role works: from `from` to `to`, hours of the day from 0 to 24, as
+ *  a card says ("works 08:00 to 16:00" is {"from": 8, "to": 16}). */
+export type WorkingHours = Said & { from: Hours; to: Hours };
+/** What a role can take on: so many begun a day or a week, so many at a meeting, or so many people each on one case at a
+ *  time. One of them or none, never two. */
+export type Capacity =
+  | { handles?: never; meets?: never; people?: never }
+  | { handles: Handles; meets?: never; people?: never }
+  | { handles?: never; meets: Meets; people?: never }
+  | { handles?: never; meets?: never; people: People };
 
 export type Flow = {
   v: 1;
@@ -168,6 +256,8 @@ export type Flow = {
   target?: Target;
   actual?: Actual;
   volume?: Volume;
+  // the hours of the day those with no `hours` of their own work, a system aside, when a control sets them (clock.ts)
+  office?: WorkingHours;
 };
 
 export const DAYS: readonly Day[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];

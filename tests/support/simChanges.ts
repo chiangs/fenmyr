@@ -52,11 +52,14 @@ export type Columns = {
   end: string | null;
   judged: Judged[];
   headline: Headline;
+  // the flow with every change made, which What this assumes lists beside the columns
+  after: Flow;
 };
 
 /** The columns these changes make on the pilots flow with their 100 runs, judged for the end the page starts on. */
 export function columns(tries: Try[], flow?: Flow, earlier?: Earlier): Columns {
-  const variants = variantsOf(trying(tries, flow, earlier));
+  const tried = trying(tries, flow, earlier);
+  const variants = variantsOf(tried);
   const dones = variants.map(v => need(doneAll(v.flow)));
   const now = need(dones[0]);
   const end = defaultEnd(now);
@@ -67,6 +70,7 @@ export function columns(tries: Try[], flow?: Flow, earlier?: Earlier): Columns {
     now,
     end,
     judged,
-    headline: headlineOf(now.flow, timesFor(now, end).typical?.middle, judged),
+    headline: headlineOf(now.flow, timesFor(now, end).typical, judged),
+    after: tried.trial.after.flow,
   };
 }

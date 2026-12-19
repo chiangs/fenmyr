@@ -27,6 +27,7 @@ import { cardDrawn, forgetCards } from './offView.ts';
 import { renderTray } from './tray.ts';
 import { unknownCard } from './unknownCard.ts';
 import { applyView } from './view.ts';
+import { waitMark } from './waitMarks.ts';
 import { renderWires } from './wires.ts';
 
 // ---------- rendering ----------
@@ -216,7 +217,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
       if (t) t.textContent = c.title || 'Spotify';
       const labelEl = el.querySelector(':scope > .card-label');
       if (labelEl) labelEl.textContent = c.label || '';
-      if (!!labelEl === !!c.label) return lockMark(el, c);
+      if (!!labelEl === !!c.label) return waitMark(lockMark(el, c), c.id);
     }
   }
   const body = c.type === 'unknown' ? unknownCard(c) : inner(c),
@@ -231,7 +232,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
     styleWF(c, el); // after the insides exist
   else applyStroke(c, el);
   if (c.type === 'image') el.style.setProperty('--img-r', `${c.radius ?? 12}px`);
-  return lockMark(el, c);
+  return waitMark(lockMark(el, c), c.id);
 }
 
 // the small lock a locked card shows when it's hovered or selected, so people see why it won't move; it sits outside the

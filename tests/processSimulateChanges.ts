@@ -127,7 +127,7 @@ try {
       assert.strictEqual(await text(headline.first()), three.headline.text);
       assert.strictEqual(
         three.headline.text,
-        '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it.',
+        '“Legal handles 6 a week” moves the queue to Governance board. “Low risk route” removes it. “Low risk route” is the fastest of 3 changes tried. It saves 5 to 10.1 weeks in 8 in 10 runs.',
       );
       const edged = await cols.evaluateAll(all =>
         all.filter(li => li.className.includes('border-blue-600')).map(li => li.querySelector('h3')?.textContent),
@@ -145,7 +145,7 @@ try {
       assert.ok(scales[0] && scales.every(s => s === scales[0]), `one scale: ${JSON.stringify(scales)}`);
       const drawn = await cols.evaluateAll(all =>
         all.map(li =>
-          (li.querySelector('svg')?.getAttribute('aria-label') ?? '')
+          (li.querySelector('svg[aria-label*="At the end"]')?.getAttribute('aria-label') ?? '')
             .replace(/[0-9]+/g, '')
             .replace(/^.*At the end, /, ''),
         ),
@@ -251,11 +251,14 @@ try {
     assert.doesNotMatch(column1, /Working it out/);
     await compareWith(label, JSON.stringify({ ...without, volume: { ...volume, perWeek: 3 } }));
     await until(
-      async () => (await text(headline.first().locator('..'))).includes('78 in “Before the build”'),
+      async () => /\d+ to \d+ in “Before the build”/.test(await text(headline.first().locator('..'))),
       'the two are not the same ideas',
     );
     await settled();
-    assert.match(await text(headline.first()), /^Slower now than in “Before the build”\. A typical idea takes /);
+    assert.match(
+      await text(headline.first()),
+      /^Slower now than in “Before the build”\. The process as it is now adds [\d.]+ to [\d.]+ weeks in 8 in 10 runs\. A typical idea takes /,
+    );
     await compareWith(label, null);
     await w.expectPage(need(doneAll(pilots)), 'compared with nothing');
   });
@@ -268,7 +271,7 @@ try {
     await expectColumns(only, [name], 'no clear difference');
     assert.strictEqual(await text(headline.first()), `“${name}” makes no clear difference to how long ideas take.`);
     const line = frame.getByText('Also tried, with no clear difference:');
-    assert.strictEqual(await text(line.locator('..')), `Also tried, with no clear difference: ${name} (7.4 weeks).`);
+    assert.strictEqual(await text(line.locator('..')), `Also tried, with no clear difference: ${name} (8.5 weeks).`);
     await layout('no clear difference', true);
     await w.shot(`4-same-${WIDE}`);
     await atPhone('4-same', 'no clear difference');

@@ -1,4 +1,5 @@
 import type { Flow } from '../engine/flow.ts';
+import type { Spread } from '../engine/overRuns.ts';
 import { applyTries } from '../engine/tries.ts';
 import type { Done } from './simDone.ts';
 import { timesFor } from './simFigures.ts';
@@ -83,14 +84,16 @@ export function variantsOf({ trial, built }: Pick<Trying, 'trial' | 'built'>): V
   return out;
 }
 
-/** A column once its runs are done: how sure it is against the process as it is now, what it does to the queue and the time a
- *  typical case takes, for the end the figures are for. */
+/** A column once its runs are done: how sure it is against the process as it is now, what it does to the queue, the time a
+ *  typical case takes over its runs and the hours it saves a typical case over the pairs of runs (less when it takes longer),
+ *  for the end the figures are for. */
 export type Judged = {
   variant: Variant;
   done: Done;
   sure: Sure;
   effect: Effect;
-  typical: number | undefined;
+  typical: Spread | undefined;
+  saved?: Spread;
 };
 
 /** Each column that has its runs, judged against the first, which is the process as it is now; none until that has its runs. */
@@ -100,13 +103,15 @@ export function judge(variants: Variant[], dones: (Done | undefined)[], end: str
   return variants.flatMap((variant, i): Judged[] => {
     const done = dones[i];
     if (!done || i === 0) return [];
+    const paired = pairOf(now, done, end);
     return [
       {
         variant,
         done,
-        sure: sureOf(pairOf(now, done, end)),
+        sure: sureOf(paired),
         effect: effectOf(now, done),
-        typical: timesFor(done, end).typical?.middle,
+        typical: timesFor(done, end).typical,
+        ...(paired.saved ? { saved: paired.saved } : {}),
       },
     ];
   });

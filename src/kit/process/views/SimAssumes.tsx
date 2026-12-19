@@ -1,15 +1,24 @@
 import type { ReactNode, Ref } from 'react';
 import type { CardNames } from '../engine/cardNames.ts';
 import type { Flow } from '../engine/flow.ts';
-import { applyTo, GiveLimit, link, NumberBox, PerSelect } from './AssumeBoxes.tsx';
+import { applyTo, GiveLimit, link, NumberBox, PER, TimeBoxes, UnitSelect } from './AssumeBoxes.tsx';
 import { GuessBoard, GuessList, Mark } from './Guesses.tsx';
 import { muted } from './look.ts';
+import { DayBoxes, RangeBoxes } from './SpanBoxes.tsx';
 import { assumedOf, type Edit, type Row } from './simAssume.ts';
-import { awayUpdate, type Edits, limitUpdate, putBackUpdate, shareUpdate, volumeUpdate } from './simEdits.ts';
+import {
+  awayUpdate,
+  type Edits,
+  limitUpdate,
+  peopleUpdate,
+  putBackUpdate,
+  shareUpdate,
+  volumeUpdate,
+} from './simEdits.ts';
 import { useGuessed } from './useGuesses.ts';
 
 // What Simulate assumes: each number the runs are made from with its value, where it came from, a number nobody said marked as
-// a guess with why, and who has no limit in one line at the end. It is the column beside Simulate, which the line about guesses
+// a guess with why, and who has no limit that is no guess in one line at the end. It is the column beside Simulate, which the line about guesses
 // takes the keyboard to. Each number can be changed where it is shown, and a number the person set says so, what it was and
 // has a way back; someone with no limit can be given one, and a limit can be taken away. What is set is kept with Keep these
 // values. A number a change being tried sets is shown and left to that change.
@@ -40,6 +49,28 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
         </>
       );
     }
+    case 'takes':
+    case 'work':
+      return <TimeBoxes edits={edits} step={edit.step} name={edit.name} hours={edit.hours} part={edit.kind} />;
+    case 'spread':
+      return <RangeBoxes edits={edits} step={edit.step} name={edit.name} from={edit.from} to={edit.to} />;
+    case 'hours':
+      return <DayBoxes edits={edits} person={edit.person} name={edit.name} from={edit.from} to={edit.to} />;
+    case 'people':
+      return (
+        <>
+          <span className={words}>has</span>
+          <NumberBox
+            label={`${edit.name}, how many people`}
+            shown={String(edit.count)}
+            kind="cases"
+            take={v => applyTo(edits, peopleUpdate(edit.person, v))}
+          />
+          <span className={words}>{edit.count === 1 ? 'person' : 'people'}</span>
+        </>
+      );
+    case 'nolimit':
+      return <GiveLimit edits={edits} person={edit.person} name={edit.name} />;
     case 'share':
       return (
         <>
@@ -63,9 +94,10 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
             take={v => applyTo(edits, limitUpdate(edit.person, 'handles', v, edit.per))}
           />
           <span className={words}>a</span>
-          <PerSelect
+          <UnitSelect
             label={`${edit.name} handles, a day or a week`}
             value={edit.per}
+            options={PER}
             change={per => applyTo(edits, limitUpdate(edit.person, 'handles', edit.cases, per))}
           />
         </>
@@ -96,9 +128,17 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
   }
 }
 
+// what Put back is called, so that two rows of one step, or of one role, are told apart
+function putBackLabel(label: string, edit: Edit): string {
+  if (edit.kind === 'work') return `Put back the work of ${label}`;
+  if (edit.kind === 'spread') return `Put back how much ${label} varies`;
+  if (edit.kind === 'hours') return `Put back when ${label} ${edit.person === '' ? 'work' : 'works'}`;
+  return `Put back ${label}`;
+}
+
 function RowItem({ row, edits, could }: { row: Row; edits: Edits; could: boolean }) {
   const { edit } = row;
-  const away = edit && (edit.kind === 'handles' || edit.kind === 'meets') ? edit : undefined;
+  const away = edit && (edit.kind === 'handles' || edit.kind === 'meets' || edit.kind === 'people') ? edit : undefined;
   const control: ReactNode = edit ? (
     <Controls row={row} edit={edit} edits={edits} />
   ) : (
@@ -139,7 +179,7 @@ function RowItem({ row, edits, could }: { row: Row; edits: Edits; could: boolean
           {edit && (
             <button
               type="button"
-              aria-label={`Put back ${row.label}`}
+              aria-label={putBackLabel(row.label, edit)}
               onClick={() => applyTo(edits, putBackUpdate(edits, edit))}
               className={link}
             >

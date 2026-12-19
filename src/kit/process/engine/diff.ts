@@ -6,7 +6,7 @@ import type { Flow } from './flow.ts';
 // change with `part: 'flow'`, whose `fields` name the keys. Which place a part holds in its list is not compared: it does
 // not say what a person changed, though the first step and the order of the moves from one step do decide what a case does.
 
-type PartName = Exclude<keyof Flow, 'v' | 'name' | 'currency' | 'target' | 'actual' | 'volume'>;
+type PartName = Exclude<keyof Flow, 'v' | 'name' | 'currency' | 'target' | 'actual' | 'volume' | 'office'>;
 
 export type Change =
   | { part: PartName; id: string; kind: 'added' | 'removed' | 'changed'; fields: string[] }
