@@ -2431,10 +2431,12 @@ body.exporting .card .rot-h { display: none !important; }
 /* the top row is spaced as Corners' is: the label, then the field with its sign, then Reset, 10 px apart */
 .tilt-row { display: flex; align-items: center; gap: 10px; padding: 0 0 10px; }
 .tilt-row .tilt-in { flex: 1; gap: 10px; padding: 0 0 0 4px; font-size: 12.5px; }
-.tilt-reset { display: inline-flex; align-items: center; gap: 5px; padding: 8px 11px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--m-tp-in-input-bg); font: 700 12px/1 var(--font); color: var(--ink); cursor: pointer; }
-.tilt-reset svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tilt-reset:hover { background: var(--blush); }
-.tilt-reset.on { background: rgb(from var(--shade) r g b / .05); color: var(--ink-soft); }   /* already straight */
+/* Reset in Tilt's popover and in Corners': on the bar, over the bar's own button rules */
+:is(.pop-reset, .selbar button.pop-reset) { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 8px 11px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--m-tp-in-input-bg); font: 700 12px/1 var(--font); color: var(--ink); cursor: pointer; }
+.pop-reset svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#selbar .pop-reset svg.ico { width: 1em !important; height: 1em !important; }   /* as in Tilt's popover, not the bar's icon size */
+:is(.pop-reset, .selbar button.pop-reset).on { background: rgb(from var(--shade) r g b / .05); color: var(--ink-soft); }   /* already straight, or at its own corners */
+:is(.pop-reset, .selbar button.pop-reset):hover { background: var(--blush); color: var(--ink); }   /* after .on, so a pointed-at one reads in full */
 /* video controls grow with the video: everything is sized from the card's width (cqi), with a comfortable minimum */
 .card.video .card-content { container-type: inline-size; }
 .card.video .vd-bar { height: clamp(50px, 15cqi, 104px); gap: clamp(8px, 2.6cqi, 18px); padding: 0 clamp(10px, 3cqi, 22px); }
@@ -2538,6 +2540,7 @@ body.phone .selbar { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop
 :is(.selbar, .sb-morebody) > .sb-g > .seg button { font: var(--sb-text); }
 .sb-tipbub.on { opacity: 1; transform: none; }/* Corners: a slider + number, and quick picks with a little corner preview */
 .sb-corners { display: grid; gap: 10px; width: 300px; padding: 4px; }
+.sb-pop-corners > .sb-corners { width: min(340px, calc(100vw - 48px)); }   /* room for Reset beside the slider */
 .sbc-top { display: flex; align-items: center; gap: 10px; font: 700 12.5px/1 var(--font); color: var(--ink); }
 /* The shared slider. A native range input sits over a wrapper that draws the two halves of the track itself, because a
    native track can't leave a gap round the handle. A caller sets the colours and sizes it wants on the wrapper or an
@@ -3706,7 +3709,7 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
      accent's text colour at weight 700. The selection bar's strong chips (text, sizes, styles) are filled with the accent instead,
      and its popover lists and the board font's list keep their dark wash in the dark looks (#853), so they are lifted in the light
      ones only */
-  .board-row.on, .selbar button.on:not(.sb-txt, .sb-sizes button, .sb-style button, .sb-sizelist button, .sb-cases button, .seg button),
+  .board-row.on, .selbar button.on:not(.sb-txt, .sb-sizes button, .sb-style button, .sb-sizelist button, .sb-cases button, .seg button, .pop-reset),
   .shapepick button.on, .sc-dev.on, .db-tool.on, .hub button.on, .selbar .sb-ic.on,
   .dt-b.on, .dp-row.on:not(.board-font .dp-row), .dp-ic.on, .cr-choice, .clash-mark, .selbar [data-sb="hidename"].on, .selbar [data-sb="hidehex"].on, .np-row.on,
   #mcHist.on, .tag-pop button.on, .pc-menu button.on,
@@ -3733,9 +3736,10 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
   #dpAsk .dp-go { display: none; }
   #dpAsk .mc-send { display: grid; }
 
-  /* The tilt popup's Reset is a raised pill like the other one-line buttons: a wash over the lifted popup is too near the hover under it */
-  .tilt-reset { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
-  .tilt-reset.on { box-shadow: none; }
+  /* Reset in Tilt's and Corners' popovers is a raised pill like the other one-line buttons: a wash over the lifted popup is too near
+     the hover under it */
+  :is(.pop-reset, .selbar button.pop-reset) { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  :is(.pop-reset, .selbar button.pop-reset).on { box-shadow: none; }
 
   /* Icon buttons in a panel's header are raised circles */
   .mini { width: 30px; height: 30px; border-radius: var(--r-full); corner-shape: round; background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
@@ -3934,7 +3938,7 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
 
   /* Icon buttons are circles, and one line of words is a pill */
   .selbar > button, .selbar > .sb-popw > button, .selbar > .sb-sizes, .selbar .sb-sizes > button, .set-btn, .pal i,
-  .dt-b, .dp-go, .dp-ic, .pv-btn, .sb-fsstep, .bd-clear, .tilt-reset { border-radius: var(--r-full); }
+  .dt-b, .dp-go, .dp-ic, .pv-btn, .sb-fsstep, .bd-clear, .pop-reset { border-radius: var(--r-full); }
   /* and a group of icon toggles is a row of the same circles, chosen or not: B I U S were narrower than they were tall, a doc's
      toolbar buttons too, and the doc's alignment choices wider, so a chosen one's fill was an oval beside a round one. The bars'
      buttons come down to about their width rather than grow, so a bar folds nothing it kept before */
