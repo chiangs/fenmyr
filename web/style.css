@@ -3496,9 +3496,11 @@ body .git-setup .set-btn.hot, body .rl-body .set-btn.hot, body #npOk, body .pv-b
 body .git-setup .set-btn.hot:hover, body .rl-body .set-btn.hot:hover, body #npOk:hover, body .pv-btn.hot:hover { filter: brightness(1.08); }
 .kb-acts { display: flex; gap: 6px; margin-left: auto; }
 .kb-acts:empty { display: none; }
-/* In a raised look the git bar needs no rule above it, since the edge of the messages' well is there */
+/* In a raised look the git bar needs no rule above it, since the edge of the messages' well is there, and the preview's flat
+   buttons, its menu and the git bar's take the quiet hover's fill, as the chat's own small buttons do */
 @container style(--surface-kind: raised) {
   .pr-git.on { border-top: 0; }
+  .pv-btn:not(.on, .hot, :disabled):hover, .pv-bar .pv-cmp .dev-sel:not(:disabled):hover { background-color: var(--blush); color: var(--ink); }
 }
 /* a prototype board: Myra lives in the docked chat, so her toolbar button and bubble are hidden, and her pixel-art self
    sits in the chat's header where the chat icon was */

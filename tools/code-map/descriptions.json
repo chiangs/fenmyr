@@ -996,6 +996,7 @@
     "tests/codemap.ts": "Tests the code map: import extraction, cycles, descriptions check, JSON and Markdown output and the lookup command.",
     "tests/colourCompare.ts": "The colour comparison passes true pairs and fails false ones in the running app, naming the declaration.",
     "tools/dark-danger-scenes.ts": "The scenes of the dark sweep and the button hover test that show the confirm step of a delete: a board's row menu asking, and Settings, Connections with Disconnect asking again.",
+    "tools/dark-proto-scenes.ts": "The scenes of the dark sweep and the button hover test on a prototype board: a screens prototype, then a process one with Put spec on board and the Compare with menu, and the Escape the scenes press.",
     "tools/dark-update-scenes.ts": "The scenes of the dark sweep and the button hover test that show an update waiting: Settings, About, and the update bar asking, then with Update now.",
     "tests/buttonHover.ts": "Every visible button in the scenes of tools/dark-scenes.ts, in all six looks: its hovered label is readable on its hovered fill and the hover shows, except the known failures.",
     "tests/support/buttonHoverKnown.ts": "The buttons whose hover fails today, grouped by the colour role a later part gives them, each with the rule it breaks and the looks.",

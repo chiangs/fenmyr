@@ -38,7 +38,8 @@ declare global {
   }
 }
 
-const BUTTONS = 'button, [role=button], a.set-btn';
+// the preview's Compare with menu is a select that sits in a row of buttons and is drawn as one
+const BUTTONS = 'button, [role=button], a.set-btn, .pv-cmp select';
 
 export const installHoverProbe = (page: Page) =>
   page.evaluate(selector => {
