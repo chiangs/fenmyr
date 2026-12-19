@@ -63,6 +63,33 @@ await c.check('on a process board the Big title above a chart counts as part of 
   );
 });
 
+await c.check('on a process board a chart drawn again keeps its Big title, moved above it, and adds none', () => {
+  const first = planned({ cards: [], tray: [], wires: [] }, leave, { process: true }).b;
+  const ids = steps.map(s => byTitle(first, s.title).id);
+  const grow = (name: string) => ({
+    add: [{ type: 'note', title: 'Archive', key: 'arc' }],
+    connect: [[byTitle(first, 'Done').id, 'arc']],
+    charts: [{ shape: 'flow', name, cards: [...ids, 'arc'] }],
+  });
+  const [was] = first.cards.filter(x => x.type === 'bigTitle');
+  assert.ok(was);
+  for (const name of ['Leave request', 'leave REQUEST']) {
+    const { b } = planned(first, grow(name), { process: true });
+    const titles = b.cards.filter(x => x.type === 'bigTitle');
+    assert.strictEqual(titles.length, 1, `${name}: the title it has is the only one`);
+    assert.strictEqual(titles[0]?.id, was.id);
+    const mine = [...steps.map(s => s.title), 'Archive'].map(t => byTitle(b, t));
+    assert.strictEqual(titles[0]?.x, Math.min(...mine.map(m => m.x)), 'level with the chart');
+    assert.strictEqual(
+      (titles[0]?.y ?? 0) + 100,
+      Math.min(...mine.map(m => m.y)),
+      'the distance above it it always keeps',
+    );
+  }
+  const other = planned(first, grow('Another chart'), { process: true }).b;
+  assert.strictEqual(other.cards.filter(x => x.type === 'bigTitle').length, 2, 'a name it has no title for is added');
+});
+
 await c.check('on a process board a step in a lane stays where it is', () => {
   const board = {
     cards: [lane('Finance', 1000, 0, 400, 300), note('paid', 1050, 100), note('claim', 100, 500)],

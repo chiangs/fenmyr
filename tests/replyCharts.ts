@@ -12,6 +12,7 @@ import {
   apart,
   byTitle,
   keys,
+  lane,
   leave,
   noOverlaps,
   note,
@@ -285,6 +286,54 @@ await c.check(
     );
   },
 );
+
+await c.check(
+  'a chart drawn again keeps the section it has, sized for the new layout, and is renamed when named',
+  () => {
+    const first = planned({ cards: [], tray: [], wires: [] }, leave).b;
+    const ids = steps.map(s => byTitle(first, s.title).id);
+    const grow = (name?: string) => ({
+      add: [{ type: 'note', title: 'Archive', key: 'arc' }],
+      connect: [[byTitle(first, 'Done').id, 'arc']],
+      charts: [{ shape: 'flow', ...(name ? { name } : {}), cards: [...ids, 'arc'] }],
+    });
+    const [was] = sections(first);
+    assert.ok(was);
+    for (const name of [undefined, 'Leave requests']) {
+      const { b } = planned(first, grow(name));
+      const [section, ...more] = sections(b);
+      assert.ok(section && !more.length, `${name ?? 'unnamed'}: still one section, not a second`);
+      assert.strictEqual(section.id, was.id, 'the one it had');
+      assert.strictEqual(section.name, name ?? 'Leave request', 'renamed when named, kept when not');
+      const mine = [...steps.map(s => s.title), 'Archive'].map(t => byTitle(b, t));
+      assert.ok(
+        mine.every(m => sitsIn(section, m)),
+        'it holds the cards, the new one too',
+      );
+      const at = topLeft(mine);
+      assert.deepStrictEqual([section.x, section.y], [at.x - 36, at.y - 58], 'with the room makeSection leaves');
+      assert.strictEqual(section.w, Math.max(...mine.map(m => m.x + m.w)) - at.x + 72);
+      assert.strictEqual(b.cards.length, first.cards.length + 1, 'only the new card was added');
+    }
+  },
+);
+
+await c.check('a section that holds more than the chart is left as the person sized it', () => {
+  const big = lane('Mine', -100, -100, 1400, 800);
+  const board = {
+    cards: [big, note('a', 0, 0), note('b', 400, 300), note('other', 800, 500)],
+    tray: [],
+    wires: [wire('w', 'a', 'b')],
+  };
+  const { b } = planned(board, { charts: [{ shape: 'flow', cards: ['a', 'b'] }] });
+  assert.deepStrictEqual(
+    b.cards.find(x => x.id === 'Mine'),
+    big,
+    'the section is as it was',
+  );
+  assert.strictEqual(sections(b).length, 1);
+  assert.notDeepStrictEqual([byTitle(b, 'b').x, byTitle(b, 'b').y], [400, 300], 'the cards are laid out');
+});
 
 c.done();
 console.log('REPLY CHARTS OK');

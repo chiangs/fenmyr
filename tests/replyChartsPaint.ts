@@ -33,7 +33,22 @@ const board = {
   view: { x: 0, y: 0, z: 0.6 },
 };
 
-const l = await launch({ boards: [board], open: 'tidy', claude: true });
+// a chart Myra drew earlier: two steps in the section that frames them
+const framed = {
+  id: 'framed',
+  name: 'Framed',
+  color: 'sky',
+  tray: [],
+  cards: [
+    { id: 'sec', type: 'section', x: -36, y: -58, w: 592, h: 234, r: 0, name: 'Leave', color: 'white' },
+    note('a', 0, 0),
+    note('b', 320, 0),
+  ],
+  wires: [{ id: 'w1', a: 'a', b: 'b', kind: 'flow', arrow: true }],
+  view: { x: 0, y: 0, z: 0.6 },
+};
+
+const l = await launch({ boards: [board, framed], open: 'tidy', claude: true });
 const { page } = l;
 const c = checks();
 
@@ -109,6 +124,50 @@ await c.check('a tidied chart’s cards are drawn where the tidy put them, and g
     moved,
     'the cards that moved glided, and no other',
   );
+});
+
+await c.check('a chart drawn again draws its section at the size it was given, and renamed', async () => {
+  await page.evaluate(() => window.__fenmyr.openBoard('framed'));
+  await quiet(page);
+  const grow: MyraReply = {
+    say: 'Added.',
+    add: [{ type: 'note', title: 'Archive', key: 'arc' }],
+    connect: [['b', 'arc']],
+    charts: [{ shape: 'flow', name: 'Leave requests', cards: ['a', 'b', 'arc'] }],
+  };
+  await page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), grow);
+  await quiet(page);
+  await still(page);
+  const shown = await page.evaluate(() =>
+    window.__fenmyr.curBoard().cards.map(card => {
+      const el = document.querySelector<HTMLElement>(`#cards .card[data-id="${card.id}"]`),
+        r = el?.getBoundingClientRect();
+      return {
+        id: card.id,
+        name: card.type === 'section' ? card.name : undefined,
+        data: [card.x, card.y, card.w, card.h],
+        box: [r?.x, r?.y, r?.width, r?.height],
+      };
+    }),
+  );
+  const section = shown.find(d => d.id === 'sec');
+  assert.strictEqual(shown.length, 4, 'a section and three notes, the section the one it had');
+  assert.strictEqual(section?.name, 'Leave requests');
+  const ref = shown.find(d => d.id === 'a');
+  assert.ok(ref);
+  const scale = (ref.box[2] ?? 0) / (ref.data[2] ?? 1);
+  for (const d of shown) {
+    const want: number[] = [
+      (ref.box[0] ?? 0) + ((d.data[0] ?? 0) - (ref.data[0] ?? 0)) * scale,
+      (ref.box[1] ?? 0) + ((d.data[1] ?? 0) - (ref.data[1] ?? 0)) * scale,
+      (d.data[2] ?? 0) * scale,
+      (d.data[3] ?? 0) * scale,
+    ];
+    assert.ok(
+      want.every((n, i) => Math.abs(n - (d.box[i] ?? NaN)) < 1.5),
+      `${d.id} is drawn at ${want.map(Math.round)} and not ${d.box.map(n => Math.round(n ?? NaN))}`,
+    );
+  }
 });
 
 c.done();

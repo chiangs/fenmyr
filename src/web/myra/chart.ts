@@ -8,12 +8,9 @@ import type { Chart } from '../../shared/myraReply.ts';
 import { sitsIn } from '../../shared/processSeed.ts';
 import { parentFirst } from '../../shared/wireKind.ts';
 import { inBranchOrder } from '../../shared/wireOrder.ts';
-import { boxOf, nearestEmptySpot } from '../canvas/emptySpot.ts';
-import { card } from '../model/boards.ts';
-import { GLASS_PAD } from '../wireframe/sectionPad.ts';
+import { framingOf, putFrame, topLeft } from './chartFrame.ts';
 
 type Point = { x: number; y: number };
-type Box = Point & { w: number; h: number };
 
 /** What a chart is drawn on: the board's lists, and what the plan knows about the reply around it. */
 export type ChartRoom = {
@@ -31,9 +28,6 @@ export type ChartRoom = {
   /** Records that the reply made or moved a card. */
   touch: (id: string) => void;
 };
-
-// From the top of a Big title to the top of the chart under it: the distance the starter boards keep.
-const TITLE_ABOVE = 100;
 
 export function drawCharts(charts: readonly Chart[], room: ChartRoom) {
   for (const chart of charts) drawChart(chart, room);
@@ -67,31 +61,6 @@ function edgesOf(wires: readonly Wire[], shape: Chart['shape'], placeOf: (id: st
   );
 }
 
-type Frame = { side: number; top: number; title: number };
-
-const overlaps = (p: Box, q: Box) => p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
-
-// Where the chart's top left goes: where its cards were when some already were on the board and the chart with its frame
-// (the section's room round it, or the Big title above it) is clear of every other card there, or else the empty spot nearest
-// there, or nearest the view when none of its cards were on the board. A section that holds a card of the chart frames it or
-// groups it, so it is not in the way.
-function topLeft(cards: readonly Card[], block: { w: number; h: number }, frame: Frame, room: ChartRoom): Point {
-  const ids = new Set(cards.map(c => c.id)),
-    old = cards.filter(c => room.was.has(c.id)),
-    around = room.b.cards.filter(c => !ids.has(c.id) && !(c.type === 'section' && old.some(o => sitsIn(c, o)))),
-    size = { w: block.w + frame.side * 2, h: block.h + frame.title + frame.top + frame.side };
-  let near = room.open;
-  if (old.length) {
-    const { x, y } = boxOf(old),
-      at = { x: Math.round(x), y: Math.round(y) },
-      framed = { x: at.x - frame.side, y: at.y - frame.title - frame.top, ...size };
-    if (!around.some(o => overlaps(framed, o))) return at;
-    near = { x: framed.x + size.w / 2, y: framed.y + size.h / 2 };
-  }
-  const spot = nearestEmptySpot(size, near, around);
-  return { x: Math.round(spot.x + frame.side), y: Math.round(spot.y + frame.title + frame.top) };
-}
-
 // A wire between cards that moved is drawn between their new places: the curve she bent, the points she pinned and the
 // bar she turned were set for the old ones, and kept they loop, cross a card or squeeze an angled wire. Its kind, words,
 // dash, arrowheads and square corners are what the wire is, and stay.
@@ -112,13 +81,9 @@ function drawChart(chart: Chart, room: ChartRoom) {
     spots = layoutChart(cards, edgesOf(wires, chart.shape, placeOf), chart.shape),
     at = (c: Card) => spots.get(c.id) ?? { x: 0, y: 0 },
     block = { w: Math.max(...cards.map(c => at(c).x + c.w)), h: Math.max(...cards.map(c => at(c).y + c.h)) };
-  const name = chart.name?.trim(),
-    frame: Frame = {
-      side: name && !room.process ? GLASS_PAD.side : 0,
-      top: name && !room.process ? GLASS_PAD.top : 0,
-      title: name && room.process ? TITLE_ABOVE : 0,
-    },
-    origin = topLeft(cards, block, frame, room);
+  const was = cards.filter(c => room.was.has(c.id)),
+    framing = framingOf(chart.name?.trim(), was, new Set(byId.keys()), room),
+    origin = topLeft(cards, block, framing, room);
   const moved = new Set<string>();
   for (const c of cards) {
     const x = origin.x + at(c).x,
@@ -130,23 +95,5 @@ function drawChart(chart: Chart, room: ChartRoom) {
   }
   for (const w of wires)
     if (room.was.has(w.a) && room.was.has(w.b) && (moved.has(w.a) || moved.has(w.b))) straighten(w);
-  if (!name) return;
-  if (room.process) {
-    const title = card('bigTitle', { x: origin.x, y: origin.y - TITLE_ABOVE, text: name });
-    b.cards.push(title);
-    room.touch(title.id);
-    return;
-  }
-  // first in the stack, so it is behind everything it holds
-  const section = card('section', {
-    x: origin.x - frame.side,
-    y: origin.y - frame.top,
-    w: block.w + frame.side * 2,
-    h: block.h + frame.top + frame.side,
-    r: 0,
-    name,
-    color: 'white',
-  });
-  b.cards.unshift(section);
-  room.touch(section.id);
+  putFrame(framing, origin, block, room);
 }

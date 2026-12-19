@@ -1,0 +1,136 @@
+// What frames a chart of hers (#464) and where the chart goes: the section round it, or on a process board the Big title above
+// it, the one it already has when its cards were drawn as a chart before, and the room for it clear of the other cards.
+import type { Card, CardOf } from '../../shared/model.ts';
+import { sitsIn } from '../../shared/processSeed.ts';
+import { boxOf, nearestEmptySpot } from '../canvas/emptySpot.ts';
+import { card } from '../model/boards.ts';
+import { GLASS_PAD } from '../wireframe/sectionPad.ts';
+import type { ChartRoom } from './chart.ts';
+
+type Point = { x: number; y: number };
+type Box = Point & { w: number; h: number };
+type Section = CardOf<'section'>;
+type Title = CardOf<'bigTitle'>;
+
+// From the top of a Big title to the top of the chart under it: the distance the starter boards keep.
+const TITLE_ABOVE = 100;
+
+/** The room a chart keeps round its cards: a section's sides and the tab on top, or the Big title above. */
+type Frame = { side: number; top: number; title: number };
+
+/** `home`: the section, or `title`: the Big title, that frames the chart already and is moved with it, not added again. */
+export type Framing = {
+  name: string | undefined;
+  frame: Frame;
+  home: Section | undefined;
+  title: Title | undefined;
+};
+
+// The one section the chart's old cards all sit in, the smallest if there are several, once it holds nothing else: a section
+// that frames only the chart is hers to size, and one that holds more than the chart is the person's own.
+function homeOf(old: readonly Card[], ids: ReadonlySet<string>, room: ChartRoom): Section | undefined {
+  if (!old.length) return undefined;
+  const [home] = room.b.cards
+    .filter(
+      (s): s is Section => s.type === 'section' && s.look !== 'sketch' && room.free(s) && old.every(c => sitsIn(s, c)),
+    )
+    .toSorted((p, q) => p.w * p.h - q.w * q.h);
+  return home && !room.b.cards.some(c => !ids.has(c.id) && sitsIn(home, c)) ? home : undefined;
+}
+
+// The Big title of that name nearest where this chart's title would go, which an earlier drawing of the chart made
+function titleOf(name: string, old: readonly Card[], room: ChartRoom): Title | undefined {
+  const { x, y } = boxOf(old),
+    away = (t: Title) => Math.hypot(t.x - x, t.y - (y - TITLE_ABOVE));
+  return room.b.cards
+    .filter(
+      (c): c is Title =>
+        c.type === 'bigTitle' && (c.text ?? '').trim().toLowerCase() === name.toLowerCase() && room.free(c),
+    )
+    .toSorted((p, q) => away(p) - away(q))[0];
+}
+
+/** What a chart of these cards is framed with. Cards that were on the board and sit in a section of their own keep it, and a
+ *  name given to a chart on a process board is the Big title that is there already, if one has it. */
+export function framingOf(
+  name: string | undefined,
+  old: readonly Card[],
+  ids: ReadonlySet<string>,
+  room: ChartRoom,
+): Framing {
+  const home = room.process ? undefined : homeOf(old, ids, room),
+    title = room.process && name && old.length ? titleOf(name, old, room) : undefined,
+    glass = !room.process && (!!name || !!home);
+  return {
+    name,
+    home,
+    title,
+    frame: {
+      side: glass ? GLASS_PAD.side : 0,
+      top: glass ? GLASS_PAD.top : 0,
+      title: room.process && name ? TITLE_ABOVE : 0,
+    },
+  };
+}
+
+const overlaps = (p: Box, q: Box) => p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
+
+/** Where the chart's top left goes: where its cards were when some already were on the board and the chart with its frame is
+ *  clear of every other card there, or else the empty spot nearest there, or nearest the view when none of its cards were on
+ *  the board. A section that holds a card of the chart frames it or groups it, so it is not in the way. */
+export function topLeft(
+  cards: readonly Card[],
+  block: { w: number; h: number },
+  { frame, title }: Framing,
+  room: ChartRoom,
+): Point {
+  const ids = new Set([...cards.map(c => c.id), ...(title ? [title.id] : [])]),
+    old = cards.filter(c => room.was.has(c.id)),
+    around = room.b.cards.filter(c => !ids.has(c.id) && !(c.type === 'section' && old.some(o => sitsIn(c, o)))),
+    size = { w: block.w + frame.side * 2, h: block.h + frame.title + frame.top + frame.side };
+  let near = room.open;
+  if (old.length) {
+    const { x, y } = boxOf(old),
+      at = { x: Math.round(x), y: Math.round(y) },
+      framed = { x: at.x - frame.side, y: at.y - frame.title - frame.top, ...size };
+    if (!around.some(o => overlaps(framed, o))) return at;
+    near = { x: framed.x + size.w / 2, y: framed.y + size.h / 2 };
+  }
+  const spot = nearestEmptySpot(size, near, around);
+  return { x: Math.round(spot.x + frame.side), y: Math.round(spot.y + frame.title + frame.top) };
+}
+
+/** Puts the frame round a chart whose top left is `origin`: its section or Big title, moved and sized for the chart (and
+ *  named, when it is given a name) if it has one, and made when it has none and has a name. */
+export function putFrame(
+  { name, frame, home, title }: Framing,
+  origin: Point,
+  block: { w: number; h: number },
+  room: ChartRoom,
+) {
+  if (room.process) {
+    if (!name) return;
+    const at = { x: origin.x, y: origin.y - TITLE_ABOVE },
+      made = title ?? card('bigTitle', { ...at, text: name });
+    if (title) Object.assign(title, at);
+    else room.b.cards.push(made);
+    room.touch(made.id);
+    return;
+  }
+  const rect = {
+    x: origin.x - frame.side,
+    y: origin.y - frame.top,
+    w: block.w + frame.side * 2,
+    h: block.h + frame.top + frame.side,
+  };
+  if (home) {
+    Object.assign(home, rect);
+    if (name) home.name = name;
+    room.touch(home.id);
+  } else if (name) {
+    // first in the stack, so it is behind everything it holds
+    const section = card('section', { ...rect, r: 0, name, color: 'white' });
+    room.b.cards.unshift(section);
+    room.touch(section.id);
+  }
+}
