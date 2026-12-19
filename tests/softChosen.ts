@@ -2,8 +2,8 @@
 // segmented control: the chips of Corners, Tilt's quick picks, a stroke's dashes, a line's style, Case, and a text's
 // weight lie flat in a well sunk into the popover, and the chosen one is a raised piece of the popover's own
 // colour with its words in the accent's text colour. No chosen chip is filled with the accent or the selection's colour
-// (Corners' was blue with orange words, which could not be read). A note's Label button, which holds a value rather than a
-// state, is drawn as the triggers beside it are. Clear keeps its chosen chips as they were.
+// (Corners' was blue with orange words, which could not be read). Clear keeps its chosen chips as they were. The bar's own
+// on and off buttons, a note's Label among them, are tests/softToggles.ts's.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -27,10 +27,8 @@ const cards = [
     r: 0,
     color: 'butter',
     text: 'A note',
-    label: 'HR',
     tcase: 'upper',
   },
-  { id: 'm', type: 'note', x: 0, y: 160, w: 220, h: 120, r: 0, color: 'butter', text: 'No label' },
   { id: 'bx', type: 'box', x: 400, y: 0, w: 160, h: 100, r: 0, sw: 2, sdash: 'dash', radius: 12 },
   { id: 'ln', type: 'shape', shape: 'line', x: 0, y: 340, w: 200, h: 20, r: 0, squig: 'wavy' },
   { id: 't', type: 'text', x: 400, y: 300, w: 220, h: 24, r: 0, text: 'Words', weight: 600 },
@@ -117,29 +115,6 @@ for (const look of LOOKS) {
           'the others lie flat in the well, with no fill of their own',
         );
       });
-
-    await c.check(`${look.name}: a note's Label button is drawn as the triggers beside it`, async () => {
-      const button = async (id: string) => {
-        await select(id);
-        await page.mouse.move(5, 5);
-        await still(page);
-        return page.evaluate(() => {
-          const b = document.querySelector('#selbar [data-sb="label"]');
-          if (!b) throw new Error('no Label button');
-          const s = getComputedStyle(b);
-          return { fill: s.backgroundColor, shadow: s.boxShadow, on: b.classList.contains('on') };
-        });
-      };
-      const labelled = await button('n'),
-        without = await button('m');
-      assert.deepStrictEqual([labelled.on, without.on], [true, false], 'one note has a label and the other none');
-      if (!look.raised) return;
-      assert.deepStrictEqual(
-        { fill: labelled.fill, shadow: labelled.shadow },
-        { fill: without.fill, shadow: without.shadow },
-        'with a label it looks as it does with none',
-      );
-    });
   } finally {
     await l.close();
   }

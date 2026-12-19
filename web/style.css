@@ -3710,17 +3710,16 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
    theme sets in themes-css.ts and every other look keeps as it was. */
 @container style(--surface-kind: raised) {
   /* Lit, soft: a chosen or open control among quiet ones is a raised piece of the panel (--lit-bg is its colour here), its label the
-     accent's text colour at weight 700. The selection bar's strong chips (text, sizes, styles) are filled with the accent instead,
-     and its popover lists and the board font's list keep their dark wash in the dark looks (#853), so they are lifted in the light
-     ones only */
-  .board-row.on, .selbar button.on:not(.sb-txt, .sb-sizes button, .sb-style button, .sb-sizelist button, .sb-cases button, .seg button, .pop-reset),
-  .shapepick button.on, .sc-dev.on, .db-tool.on, .hub button.on, .selbar .sb-ic.on,
-  .dt-b.on, .dp-row.on:not(.board-font .dp-row), .dp-ic.on, .cr-choice, .clash-mark, .selbar [data-sb="hidename"].on, .selbar [data-sb="hidehex"].on, .np-row.on,
+     accent's text colour at weight 700. The selection bar's sizes are filled with the accent instead, its on and off buttons
+     are pressed in (the block on them below), and its popover lists and the board font's list keep their dark wash in the dark
+     looks (#853), so they are lifted in the light ones only */
+  .board-row.on, .selbar button.on:not(.sb-ic, .sb-txt, .sb-sizes button, .sb-style button, .sb-sizelist button, .sb-cases button, .seg button, .pop-reset),
+  .shapepick button.on, .sc-dev.on, .db-tool.on, .hub button.on,
+  .dp-row.on:not(.board-font .dp-row), .dp-ic.on, .cr-choice, .clash-mark, .np-row.on,
   #mcHist.on, .tag-pop button.on, .pc-menu button.on,
   body:not(.dark) .sb-popw.open > .sb-poptrig, body:not(.dark) .sb-sizelist button.on, body:not(.dark) .sb-cases button.on,
   body:not(.dark) .board-font .dp-row.on,
   body:not(.dark) :is(.sb-pop-wwt, .sb-pop-warr) .sb-sizelist button.on { box-shadow: var(--raised-shadow-sm); color: var(--accent-text); font-weight: 700; }
-  #selbar .sb-ic.on { color: var(--accent-text); }
   .selbar .seg button.on, .selbar .seg button.on:hover { color: var(--accent-text); font-weight: 700; }
 
   /* The tool in hand sinks into the toolbar instead, its icon in the accent's text colour, and the others stay flat */
@@ -4141,8 +4140,34 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   #selbar .sbc-chips button.on:hover, #tiltPop .tilt-chips button.on:hover { background: var(--lit-hover-bg) !important; }   /* as a chosen row's */
   #selbar .sb-cases button.on :is(b, small) { color: var(--accent-text) !important; }
   #tiltPop .tilt-chips button[data-deg^="-"]:not(.on) { color: var(--ink-soft) !important; }
-  /* A note's Label button holds a value (the card has one) rather than a state, so it is drawn as the triggers beside it are:
-     the bar's resting pill, and its tooltip says it takes the label off */
-  #selbar [data-sb="label"].on { background: var(--pill); box-shadow: none; color: var(--sb-ink); }
-  #selbar [data-sb="label"].on:hover { background: var(--blush); color: var(--sb-on); }
+}
+
+/* ---------- on or off on the selection bar (#1041) ----------
+   A button that is on or off (Dashed, a collection's Header and Count, a colour card's name and hex, B I U S and the list
+   formats beside them, a card's or a wire's Label while it holds one, and the doc toolbar's styles and lists) lies flat and bare
+   when off, as the toolbar's tools do at rest, and when on is pressed into the bar with its glyph or word in the accent's text
+   colour. The accent's fill is a call to action's (Crop's Done), so an on button never takes it. A button that acts (Delete,
+   Crop, Rename, Prototype this, Name sketch) is flat and bare too; both take the quiet hover fill, and an on one a step deeper.
+   The triggers keep the bar's resting pill, and a group (B I U S) keeps its own. tests/softToggles.ts holds it. */
+@container style(--surface-kind: raised) {
+  #selbar :is(
+    [data-sb="head"], [data-sb="count"], [data-sb="hidename"], [data-sb="hidehex"], [data-sb="label"], [data-wb="dash"], [data-wb="label"],
+    .sb-style button,
+    [data-sb="del"], [data-wb="del"], [data-sb="pick"], [data-sb="crop"], [data-sb="open"], [data-sb="vnflip"], [data-sb="vnopen"],
+    [data-sb="visit"], [data-sb="relink"], [data-sb="section"], [data-sb="sketch"], [data-sb="prototype"], [data-sb="group"],
+    [data-sb="ungroup"], [data-sb="rensection"], [data-sb="unsection"], [data-fill], [data-wb="flip"], [data-wb="auto"],
+    [data-wb="reset"], [data-crop]:not(.on)
+  ) { background: none; box-shadow: none; color: var(--sb-ink); }
+  #selbar :is(
+    [data-sb="head"], [data-sb="count"], [data-sb="hidename"], [data-sb="hidehex"], [data-sb="label"], [data-wb="dash"], [data-wb="label"],
+    .sb-style button,
+    [data-sb="del"], [data-wb="del"], [data-sb="pick"], [data-sb="crop"], [data-sb="open"], [data-sb="vnflip"], [data-sb="vnopen"],
+    [data-sb="visit"], [data-sb="relink"], [data-sb="section"], [data-sb="sketch"], [data-sb="prototype"], [data-sb="group"],
+    [data-sb="ungroup"], [data-sb="rensection"], [data-sb="unsection"], [data-fill], [data-wb="flip"], [data-wb="auto"],
+    [data-wb="reset"], [data-crop]:not(.on)
+  ):not(.on, :disabled):hover { background: var(--blush); color: var(--sb-on); }
+  #selbar :is([data-sb="head"], [data-sb="count"], [data-sb="hidename"], [data-sb="hidehex"], [data-sb="label"], [data-wb="dash"], [data-wb="label"], .sb-style button).on,
+  .dt-b.on { background: var(--raised-fill); box-shadow: var(--inset-shadow); color: var(--accent-text); }
+  #selbar :is([data-sb="head"], [data-sb="count"], [data-sb="hidename"], [data-sb="hidehex"], [data-sb="label"], [data-wb="dash"], [data-wb="label"], .sb-style button).on:hover,
+  .dt-b.on:hover { background: var(--lit-hover-bg); }
 }
