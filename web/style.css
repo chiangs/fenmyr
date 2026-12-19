@@ -1958,7 +1958,6 @@ html.native .side { top: calc(18px + var(--frame-in, 0px)); }
 .dt-drop { display: inline-flex; gap: 6px; padding: 0 9px; }
 .dt-lbl { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--action-bg); font-weight: 600; }
 .dt-style .dt-lbl { width: 78px; text-align: left; } .dt-font .dt-lbl { width: 104px; text-align: left; font-size: 13.5px; }
-.dt-car { width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; rotate: 45deg; translate: 0 -2px; opacity: .6; }
 .dt-size { flex: none; display: inline-flex; align-items: center; margin: 0 2px; border-radius: 14px; corner-shape: var(--corner, squircle); box-shadow: var(--m-dv-size-ring); }
 .dt-size .dt-b { min-width: 26px; font-size: 16px; }
 .dt-size input { width: 34px; height: 28px; border: 0; padding: 0; background: none; text-align: center; font: 600 13px/1 var(--font); color: var(--action-bg); font-variant-numeric: tabular-nums; outline: none; }
@@ -2268,10 +2267,8 @@ body.exporting .sp-frame { visibility: hidden; }
 .row-menu .dm-ck { display: inline-block; width: 16px; color: var(--accent-text); font-weight: 700; }
 
 /* Settings → Camera & microphone */
-.dev-sel { max-width: 230px; height: 34px; padding: 0 30px 0 12px; border: 0; border-radius: 14px; corner-shape: var(--corner, squircle); background: var(--dp-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238d8595' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center / 11px;
+.dev-sel { max-width: 230px; height: 34px; font: 600 13px/1 var(--font); text-overflow: ellipsis; }
   font: 600 13px/1 var(--font); color: var(--ink); appearance: none; -webkit-appearance: none; cursor: pointer; text-overflow: ellipsis; }
-.dev-sel:focus { outline: none; box-shadow: 0 0 0 2px var(--accent, var(--dt-shadow)); }
-body.dark .dev-sel { background-color: rgb(from var(--hilite) r g b / .07); }
 #devAllow { margin-top: 4px; }
 
 /* Option/Alt-drag makes a copy: the cursor says so */
@@ -2951,8 +2948,7 @@ svg.ico .ico-d { color: var(--m-svg-ico-ico-d-ink); }
 .tdlg label { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .tdlg input:where(:not(.tgl)) { padding: 10px 12px; border-radius: 12px; corner-shape: var(--corner, squircle); border: 1.5px solid rgb(from var(--accent-deep) r g b / .25); background: transparent; font: 500 14px/1.2 var(--font); color: var(--ink); outline: none; }   /* :where keeps the weight of .tdlg input, so .gs-form and .vr-f inputs after it still win */
 .tdlg input:focus { border-color: var(--select); }
-.tdlg select.dev-sel { max-width: none; height: auto; padding: 10px 34px 10px 12px; border: 1.5px solid rgb(from var(--accent-deep) r g b / .25); border-radius: 12px; background-color: transparent; font: 500 14px/1.2 var(--font); }   /* a choice in a dialog looks like the fields beside it, with Settings' arrow */
-.tdlg select.dev-sel:focus { box-shadow: none; border-color: var(--select); }
+.tdlg select.dev-sel { max-width: none; height: auto; padding-block: 10px; font: 500 14px/1.2 var(--font); }   /* a choice in a dialog is as tall as the fields beside it */
 .tdlg-row { display: grid; gap: 6px; font: 600 12px/1 var(--font); color: var(--ink-soft); }
 .tdlg-row .seg { justify-self: start; }
 .tdlg-row[hidden] { display: none; }   /* the display above would otherwise show a hidden row */
@@ -3292,21 +3288,14 @@ body.tint-panels .timer-chip { background: var(--panel) !important; } body.tint-
 
 /* birthday inputs: month and day, nothing else */
 .bd-pick { display: inline-flex; align-items: center; gap: 6px; }
-.bd-pick select { font: 500 13px/1.2 var(--font); padding: 7px 9px; border: 0; border-radius: 11px; corner-shape: var(--corner, squircle); background: var(--m-bd-select-bg); color: var(--ink); cursor: pointer; }
+.bd-pick select { font: 500 13px/1.2 var(--font); }
 .bd-clear { width: 26px; height: 26px; border: 0; border-radius: 9px; background: none; color: var(--ink-soft); cursor: pointer; font: 600 16px/1 var(--font); }
 .bd-clear:hover { background: var(--blush); color: var(--ink); }
-body.tint-panels .bd-pick select { background: rgb(from var(--hilite) r g b / .08); color: inherit; }
 .ob-field small { color: var(--ink-faint); font-weight: 500; }
 
 /* the birthday note's Myra spins (her moving party stamp) */
 .card.note .nmyra.mv-spin { animation: mv-spin 1.6s cubic-bezier(.5, 0, .5, 1) infinite; }
 @media (prefers-reduced-motion: reduce) { .card.note .nmyra.mv-spin { animation: none; } }
-/* the month and day lists follow the theme (the open list is the system's, so it needs its own colours in dark and Caelestia) */
-.bd-pick select { color-scheme: light; }
-body.dark .bd-pick select, body.tint-panels.panel-dark .bd-pick select { color-scheme: dark; }
-.bd-pick select option { background: var(--m-bd-pick-select-option-bg); color: var(--m-bd-pick-select-option-ink); }
-body.tint-panels .bd-pick select option { background: var(--panel); color: color-mix(in oklab, var(--on-accent) 28%, var(--on-pastel)); }
-body.tint-panels.panel-dark .bd-pick select option { background: var(--panel); color: color-mix(in oklab, var(--on-accent) 8%, var(--snow)); }
 
 /* Unsorted keeps the height you drag it to, with one scrollbar (the list's own) */
 .side > .tray.sized { flex: none; max-height: none; }
@@ -3467,7 +3456,7 @@ body.proto .tools { --tools-w: min(clamp(48px, var(--slot-w) - var(--side) - 62p
 .pv-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-bottom: 1px solid rgb(from var(--accent-deep) r g b / .1); font: 500 12px/1 var(--font); }
 .pv-w { color: var(--ink-soft); font: 500 11.5px/1 ui-monospace, monospace; margin-right: auto; }
 .pv-cmp { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font: 500 11.5px/1 var(--font); }
-.pv-bar .pv-cmp .dev-sel { height: 26px; max-width: 190px; padding: 0 24px 0 9px; border-radius: 9px; font: 600 11.5px/1 var(--font); background-position: right 8px center; }
+.pv-bar .pv-cmp .dev-sel { height: 26px; max-width: 190px; padding-inline: 9px 8px; font: 600 11.5px/1 var(--font); }
 .pv-bar .pv-cmp .dev-sel:disabled { opacity: .45; cursor: default; }
 .pv-btn { padding: 5px 9px; border: 1px solid rgb(from var(--accent-deep) r g b / .2); border-radius: 9px; background: none; cursor: pointer; font: 600 11.5px/1 var(--font); color: var(--ink); }
 .pv-btn.on { background: var(--select); border-color: var(--select); color: var(--on-select); }
@@ -3512,7 +3501,7 @@ body .git-setup .set-btn.hot:hover, body .rl-body .set-btn.hot:hover, body #npOk
    buttons, its menu and the git bar's take the quiet hover's fill, as the chat's own small buttons do */
 @container style(--surface-kind: raised) {
   .pr-git.on { border-top: 0; }
-  .pv-btn:not(.on, .hot, :disabled):hover, .pv-bar .pv-cmp .dev-sel:not(:disabled):hover { background-color: var(--blush); color: var(--ink); }
+  .pv-btn:not(.on, .hot, :disabled):hover { background-color: var(--blush); color: var(--ink); }
 }
 /* a prototype board: Myra lives in the docked chat, so her toolbar button and bubble are hidden, and her pixel-art self
    sits in the chat's header where the chat icon was */
@@ -4177,6 +4166,50 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   #selbar .sb-sizes.sb-style:not(.sb-arrange) { gap: 4px; padding: 0 4px; }
   :is(.dv-tools, .dv-bubble) :is(.dt-t + .dt-t, [data-c="bullet"] + [data-c="ordered"], [data-c="ordered"] + [data-c="task"]) { margin-left: 3px; }
 }
+
+/* ---------- one dropdown (#1041) ----------
+   Every select, and every button that opens a list of options and shows a caret, is drawn as one dropdown in every look, the
+   camera's: the dropdown's fill (--m-dropdown-bg), fully round in a raised look and 14 px elsewhere, one caret in the soft ink
+   (.dd-caret, src/web/ui/dropdown.ts, and a select's own icon drawn the same), its fill a step deeper under the pointer
+   (--m-dropdown-hover; the quiet hover's blush is too near the fill in Clear), a lit fill while its list is open, a step
+   deeper again under the pointer, and the selection's ring while the keyboard is on it. Each keeps its place's height: 34 px in Settings and setup, a field's in
+   a dialog, the bar's --sb-h, the doc toolbar's 32 px, 24 px under Myra's box and 26 px in a prototype's bar. A select's list is
+   the app's own menu, not the system's. The device buttons on a video or voice memo card keep the wash of the card under them
+   and take the caret. tests/dropdowns.ts holds it. */
+select, ::picker(select) { appearance: base-select; }
+:is(select, .selbar .sb-popw > .sb-poptrig:has(> .dd-caret), .selbar .sb-font, .selbar .sb-chicon, .dv-tools .dt-drop:has(> .dd-caret), #mcModel, .pc-pick) {
+  border: 0; border-radius: var(--r-full, 14px); corner-shape: var(--corner, squircle); background: var(--m-dropdown-bg); cursor: pointer;
+}
+select { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 12px; color: var(--ink); }
+:is(select, .selbar .sb-popw > .sb-poptrig:has(> .dd-caret), .selbar .sb-font, .selbar .sb-chicon, .dv-tools .dt-drop:has(> .dd-caret), #mcModel, .pc-pick):not(:disabled):hover { background: var(--m-dropdown-hover); }
+:is(select:open, .selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), .selbar .sb-font.open, .selbar .sb-chicon[aria-expanded="true"], .dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"], .pc-pick[aria-expanded="true"]) { background: var(--m-dropdown-open); }
+:is(select:open, .selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), .selbar .sb-font.open, .selbar .sb-chicon[aria-expanded="true"], .dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"], .pc-pick[aria-expanded="true"]):not(:disabled):hover { background: var(--m-dropdown-open-hover); }
+body:not(.dark) :is(select:open, .selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), .selbar .sb-font.open, .selbar .sb-chicon[aria-expanded="true"], .dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"], .pc-pick[aria-expanded="true"]) { background: var(--lit-bg); }
+body:not(.dark) :is(select:open, .selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), .selbar .sb-font.open, .selbar .sb-chicon[aria-expanded="true"], .dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"], .pc-pick[aria-expanded="true"]):not(:disabled):hover { background: var(--lit-hover-bg); }
+:is(select, .selbar .sb-popw > .sb-poptrig:has(> .dd-caret), .selbar .sb-font, .selbar .sb-chicon, .dv-tools .dt-drop:has(> .dd-caret), #mcModel, .pc-pick):focus-visible { outline: 2px solid var(--select); outline-offset: 2px; box-shadow: none; }
+.dd-caret, select::picker-icon {
+  content: ""; flex: none; display: inline-block; width: 10px; height: 10px; background: var(--ink-soft);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.25l3.5 3.5 3.5-3.5' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.25l3.5 3.5 3.5-3.5' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#mcModel .dd-caret { rotate: 180deg; }   /* her model's list opens above her box */
+select::picker-icon { transition: none; }
+/* a select's list: a popup like a row's menu, its options rows with the quiet hover and the chosen one lit */
+::picker(select) {
+  margin-block: 6px; padding: 5px; border: 0; border-radius: var(--menu-r, 14px); corner-shape: var(--corner, squircle);
+  background: var(--float-fill, var(--raised)); box-shadow: var(--float-shadow, var(--m-sb-pop-shadow)); color: var(--ink);
+}
+select option { padding: 8px 12px; border-radius: var(--row-r, 10px); corner-shape: var(--corner, squircle); font: 500 13px/1.2 var(--font); color: var(--ink); }
+select option::checkmark { display: none; }
+select option:is(:hover, :focus-visible) { background: var(--blush); outline: none; }
+select option:checked { background: var(--lit-bg); font-weight: 700; }
+@container style(--surface-kind: raised) {
+  /* in a raised look an open dropdown is lit as a chosen control is: a raised piece with its words in the accent's text colour.
+     The dark looks keep the wash above, as the selection bar's popover lists do (#853) */
+  body:not(.dark) :is(select:open, .selbar .sb-popw.open > .sb-poptrig:has(> .dd-caret), .selbar .sb-font.open, .selbar .sb-chicon[aria-expanded="true"], .dv-tools .dt-drop.open:has(> .dd-caret), #mcModel[aria-expanded="true"], .pc-pick[aria-expanded="true"]) { box-shadow: var(--raised-shadow-sm); color: var(--accent-text); }
+  select option:checked { color: var(--accent-text); }
+}
+.vd-dev .dd-caret, .memo-dev .dd-caret { background: currentColor; opacity: .7; }
 
 /* ---------- Settings in the raised look (#1041) ----------
    Settings is a popup of the panel's colour, so what it holds follows the raised patterns: a secondary button is a raised pill of

@@ -5,6 +5,7 @@ import { $ } from '../core/dom.ts';
 import { remember, save, visitChange } from '../core/history.ts';
 import { openColor } from '../ui/colorPicker.ts';
 import { closestTo, htmlIn, oneIn } from '../ui/dom.ts';
+import { CARET } from '../ui/dropdown.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 import { setSlider } from '../ui/slider.ts';
 import { opensUp } from './float.ts';
@@ -74,7 +75,7 @@ export const btn = (a: string, icon: string, tip: string, on?: boolean, disabled
   return `<button class="sb-ic ${cls}" data-sb="${a}" title="${tip}"${off}>${svg}</button>`;
 };
 
-export const caret = () => Icon('caret-down', { cls: 'sb-caret' });
+export const caret = () => CARET;
 
 // Fill, Colour and Stroke all show a dot of their colour, so a glyph before it says which one this is. It takes the
 // caret's place: with both, the wider triggers fold Fill off a phone's strip.

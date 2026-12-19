@@ -42,8 +42,6 @@ export const KNOWN: Known[] = [
     ['wf place | piecePick | on | Pieces', 'change'],
     ['chat slash |  | on | /find <words>Find cards ', 'change'],
     ['phone sheet | shTabs | on | Basics', 'change'],
-    ['doc style | dvTools | dt-b.dt-drop.dt-style.open | Text style', 'change'],
-    ['doc font | dvTools | dt-b.dt-drop.dt-font.open | Font', 'change'],
     ['doc color | dvTools | dt-b.dt-drop.open | Text colour', 'change'],
     ['doc hl | dvTools | dt-b.dt-drop.dt-hl.open | Highlight', 'change'],
     ['doc align | dvTools | dt-b.dt-drop.dt-fold.f6.open | Alignment', 'change'],
@@ -141,8 +139,6 @@ export const KNOWN: Known[] = [
     ['prototype | prGit | pg-commit.pv-btn | Commit', 'change', [CL, LA]],
     ['prototype | prGit | pg-more.pv-btn | More git actions', 'change', [CL, LA]],
     ['process prototype | pr-preview | pv-btn | Put a snapshot of this p', 'change', [CL, LA]],
-    ['process prototype | pr-preview | dev-sel | Compare with', 'change', [CL, LA]],
-    ['process prototype | pr-code | pc-pick.pv-btn | App.tsx', 'change', [CL, LA]],
   ]),
   // raised surface
   ...group('a button on glass or a raised surface, whose hover does not show', [

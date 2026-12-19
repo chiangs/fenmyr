@@ -262,7 +262,15 @@ await using(fresh, async page => {
   await page.locator('#obBdMonth').focus();
   await page.keyboard.press('ArrowRight');
   await expectStep(page, 0);
-  assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'obBdMonth', 'the birthday menu has focus');
+  // the arrow opens the menu's list, which the page draws, and the focus is on its options
+  assert.strictEqual(
+    await page.evaluate(() => document.activeElement?.closest('select')?.id),
+    'obBdMonth',
+    'the birthday menu has focus',
+  );
+  // Esc in the list closes the list alone, and the next one skips setup
+  await page.keyboard.press('Escape');
+  await expectStep(page, 0);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.getElementById('onboard')?.classList.contains('on'));
 

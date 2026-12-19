@@ -94,6 +94,7 @@ import { initAway } from './ui/away.ts';
 import { initBoxes } from './ui/boxes.ts';
 import { initClearButton } from './ui/clearButton.ts';
 import { initColourPicker } from './ui/colorPicker.ts';
+import { initDropdowns } from './ui/dropdown.ts';
 import { initFixedTips } from './ui/fixedTips.ts';
 import { initMenuKeys } from './ui/menuKeys.ts';
 import { startSegs } from './ui/seg.ts';
@@ -117,6 +118,7 @@ const STEPS: Step[] = [
   ['icons', initIcons],
   ['Goo', initGoo],
   ['menu keys', initMenuKeys],
+  ['dropdowns', initDropdowns],
   // before every other step: start-up code looks the tool buttons up by their data-add, and binds every switch it finds
   ['toolbar buttons', renderTools],
   ['helper rows', startHelperRows],

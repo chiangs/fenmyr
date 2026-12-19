@@ -18,6 +18,7 @@ import { inkPath } from '../tools/ink.ts';
 import { pathD } from '../tools/pen.ts';
 import { pxSrc } from '../tools/stamps.ts';
 import { esc } from '../ui/dom.ts';
+import { CARET } from '../ui/dropdown.ts';
 import { vaultNoteFull, vaultNoteMarkdown } from '../vault/notes.ts';
 import { isLocalFont, useFont } from '../wireframe/tilt.ts';
 import { docPill } from './docPill.ts';
@@ -105,7 +106,7 @@ function videoCamera(c: CardOf<'video'>) {
     camName = esc(devName(cam?.stream.getVideoTracks()[0], 'Camera')),
     device = when(
       idle && cam,
-      `<button class="vd-dev" data-act="vd-dev">${camIcon}<span>${camName}</span><i>▾</i></button>`,
+      `<button class="vd-dev" data-act="vd-dev">${camIcon}<span>${camName}</span>${CARET}</button>`,
     ),
     flipOn = settings.camFlip === false ? '' : 'on',
     flipIcon = Icon('flip'),
@@ -143,7 +144,7 @@ function video(c: CardOf<'video'>) {
 function voiceMemoReady(c: CardOf<'voiceMemo'>) {
   const title = esc(c.title || 'Voice memo'),
     mic = esc(devName(appState.warm?.getAudioTracks?.()[0], 'Microphone'));
-  return `<div class="memo-top"><span class="memo-mic">${MIC}</span><span class="text">${title}</span></div><button class="memo-start" data-act="memo-start"><span class="rec-dot"></span>Start recording</button><button class="memo-dev" data-act="memo-dev">${MIC}<span>${mic}</span><i>▾</i></button>`;
+  return `<div class="memo-top"><span class="memo-mic">${MIC}</span><span class="text">${title}</span></div><button class="memo-start" data-act="memo-start"><span class="rec-dot"></span>Start recording</button><button class="memo-dev" data-act="memo-dev">${MIC}<span>${mic}</span>${CARET}</button>`;
 }
 
 function voiceMemoRecording(c: CardOf<'voiceMemo'>) {

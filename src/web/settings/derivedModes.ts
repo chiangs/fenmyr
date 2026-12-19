@@ -22,9 +22,19 @@ export const MODE_DERIVED: Record<string, [light: string, dark: string]> = {
   // the well. A dark look washes a well with the shade at a share, and over the popup's fill that wash paints a lighter, greyer
   // inside than every well in a panel has, so the well is the panel's fill and its inside is the same as theirs
   '--float-well': ['var(--float-fill)', 'var(--raised-fill)'],
-  '--m-bd-pick-select-option-bg': ['var(--snow)', 'var(--bd-bg)'],
-  '--m-bd-pick-select-option-ink': ['var(--ink)', 'var(--bd-ink-2)'],
-  '--m-bd-select-bg': ['color-mix(in oklab, var(--on-accent) 4%, var(--snow))', 'rgb(from var(--hilite) r g b / .08)'],
+  // every dropdown's fill, a select's and a button's that opens a list (DESIGN.md's Dropdown): the camera's, in each mode
+  '--m-dropdown-bg': ['var(--dp-bg)', 'rgb(from var(--hilite) r g b / .07)'],
+  // and under the pointer, a step toward the ink in a light look and toward the shade in a dark one, where a lighter fill
+  // would take the light label below Lantern's 7:1
+  '--m-dropdown-hover': [
+    'color-mix(in oklab, var(--m-dropdown-bg), var(--ink) 8%)',
+    'color-mix(in oklab, var(--m-dropdown-bg), var(--shade) 20%)',
+  ],
+  // and open, and open under the pointer: lit in a light look, where a body:not(.dark) rule reads the lit fill where it is
+  // drawn (a popup's is a step lighter than the body's), and a wash of the light in a dark one, as the selection bar's lists
+  // keep (#853)
+  '--m-dropdown-open': ['var(--lit-bg)', 'rgb(from var(--hilite) r g b / .12)'],
+  '--m-dropdown-open-hover': ['var(--lit-hover-bg)', 'rgb(from var(--hilite) r g b / .18)'],
   '--m-box-bg': ['rgb(from var(--hilite) r g b / .9)', 'rgb(from var(--pn-dark-box) r g b / .96)'],
   '--m-card-chip-bg': [
     'color-mix(in srgb, var(--panel, var(--snow)) 72%, var(--pink-deep) 28%)',
