@@ -900,7 +900,7 @@ body.calm .tgl, body.calm .tgl::before, body.calm .tgl::after { transition: none
 .myra-colors button { width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 -3px 0 rgb(from var(--shade) r g b / .15); }
 .myra-colors button.on { box-shadow: 0 0 0 2px var(--snow), 0 0 0 4px var(--ink); }
 .set-note { margin-top: 6px; font: 400 12.5px/1.5 var(--font); color: var(--ink-soft); }
-.set-link { border: 0; background: none; padding: 0; font: inherit; color: var(--select); text-decoration: underline; cursor: pointer; }
+.set-link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent-text); text-decoration: underline; cursor: pointer; }
 .set-btn { flex: none; padding: 9px 15px; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); border: 1.5px solid var(--ink); background: none; font: 600 12.5px/1 var(--font); cursor: pointer; }
 .set-btn:hover { background: var(--action-paint); color: var(--action-ink); border-color: var(--action-bg); }
 .set-about { display: flex; gap: 12px; align-items: center; }

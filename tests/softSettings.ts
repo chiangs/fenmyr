@@ -1,6 +1,6 @@
 // Settings in the raised look (#1041, DESIGN.md's Raised patterns): a secondary button is a raised pill of the popup's colour
 // with no ring, beside the main actions, which keep the accent's gradient, and an info box is a well of the popup's colour,
-// as the board list is. Clear keeps every one of them as it was.
+// as the board list is. Clear keeps every one of them as it was. In every look a link is in the accent's text colour.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -157,6 +157,24 @@ for (const lk of LOOKS) {
       assert.notStrictEqual(now.shadow, 'none', 'the step to do now is raised out of the panel');
       assert.match(later.shadow, /inset/, 'a step to do later is pressed in');
       assert.strictEqual(later.ink, marks.soft, 'a step to do later is in the soft ink');
+    });
+
+    await c.check(`${lk.name}: links are in the accent`, async () => {
+      await tab(page, 'about');
+      for (const sel of ['#aboutRelease', '#copyDetails']) {
+        const ink = await page.evaluate(s => {
+          const el = document.querySelector(s);
+          if (!el) throw new Error(`no ${s}`);
+          const css = getComputedStyle(document.body);
+          return {
+            link: window.__paint(getComputedStyle(el).color).join(),
+            accent: window.__paint(css.getPropertyValue('--accent-text')).join(),
+            select: window.__paint(css.getPropertyValue('--select')).join(),
+          };
+        }, sel);
+        assert.notStrictEqual(ink.link, ink.select, `${sel} is not the selection's blue`);
+        assert.strictEqual(ink.link, ink.accent, `${sel} is in the accent's text colour`);
+      }
     });
   } finally {
     await l.close();
