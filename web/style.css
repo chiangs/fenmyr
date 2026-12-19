@@ -3817,6 +3817,8 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
      her chat window's fill is a step lighter and as light as that light, so both edges faded into it: a line of the wash just
      outside them steps down from the light as a panel does round its wells. A light look has no wash, so nothing is drawn there */
   body .m-chat :is(.mc-list, .mc-form) { box-shadow: var(--inset-shadow), 1px 1px 0 color-mix(in oklab, var(--sink-wash) 60%, transparent); }
+  /* "Myra sees" grows a line at a time as its chips wrap, and the messages' well gives it the room, so no chip is out of sight */
+  .mc-sees { max-height: none; overflow: visible; }
   body :is(
     .set-input, .ob-field input, .tdlg input:not([type="checkbox"], [type="radio"], .tgl), .gs-form input, .vr-f input, .te-in, .ta-in,
     .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tp-in input, .sbc-top input[type="number"],

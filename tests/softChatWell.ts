@@ -3,8 +3,8 @@
 // lighter, greyer inside than a panel's wells have, so both are pressed into the panel's fill there and their inside is the same
 // pixels as the folder list's. A light look has no wash and keeps them in the chat window's own fill. The chat window's fill is
 // as light as the light inside a well's bottom and right edges, so in a dark look those edges faded into it: a line outside them
-// steps down from the light as the panel does round the folder list. The bubbles are lifted off the well by a popup's shade. Read
-// off the painted pixels, since the colours only differ once the layers add up.
+// steps down from the light as the panel does round the folder list. The bubbles are lifted off the well by a popup's shade, and
+// "Myra sees" grows instead of scrolling. Read off the painted pixels, since the colours only differ once the layers add up.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { contrast, hexOf } from '../src/web/ui/color.ts';
@@ -81,6 +81,37 @@ const shadows = (page: Page) =>
       s => getComputedStyle(document.querySelector(s) ?? document.body).boxShadow,
     ),
   );
+
+// enough chips in "Myra sees" to wrap onto three lines or more, as cards, the repo's rules and design and pictures would
+const CHIPS = [
+  'Note · “Checkout form”',
+  'Repo rules',
+  'Repo design',
+  '3 pictures',
+  'Web',
+  'Note · “Pay now”',
+  'Brand.pdf',
+  'Receipt',
+];
+const strip = (page: Page) =>
+  page.evaluate(() => {
+    const s = document.getElementById('mcSees'),
+      list = document.getElementById('mcList');
+    if (!s || !list) throw new Error('no strip');
+    const tops = new Set([...s.children].map(c => Math.round(c.getBoundingClientRect().top)));
+    return { height: s.clientHeight, scroll: s.scrollHeight, lines: tops.size, list: list.clientHeight };
+  });
+const growStrip = (page: Page) =>
+  page.evaluate(words => {
+    const s = document.getElementById('mcSees');
+    const add = s?.querySelector('.mcs-add') ?? null;
+    for (const w of words) {
+      const chip = document.createElement('span');
+      chip.className = 'mcs-chip added';
+      chip.innerHTML = `<span class="mcs-t">${w}</span><button type="button" class="mcs-x">×</button>`;
+      s?.insertBefore(chip, add);
+    }
+  }, CHIPS);
 
 const c = checks();
 for (const [name, settings, dark] of [
@@ -180,6 +211,16 @@ for (const [name, settings, dark] of [
       assert.strictEqual(bare, 'none', "a build's block");
     });
 
+    await c.check(`${name}: "Myra sees" grows down as its chips wrap, and the messages give it the room`, async () => {
+      const before = await strip(page);
+      await growStrip(page);
+      await still(page);
+      const after = await strip(page);
+      assert.ok(after.lines >= 3, `three lines of chips or more (${after.lines})`);
+      assert.ok(after.scroll <= after.height, `it shows them all: ${after.scroll} px of chips in ${after.height}`);
+      assert.ok(after.list < before.list, 'the messages are shorter for them');
+    });
+
     await page.keyboard.press('Escape');
     await openPrototype(page, freshRepo('fenmyr-chatwell-').repo);
     await page.waitForSelector('#prGit', { state: 'visible', timeout: 8000 });
@@ -202,6 +243,17 @@ for (const [name, settings, dark] of [
         },
       );
 
+    await c.check(`${name}: docked at its narrowest, "Myra sees" shows every chip`, async () => {
+      await page.evaluate(() =>
+        document.querySelector<HTMLElement>('.pr-root')?.style.setProperty('--chat-w', '280px'),
+      );
+      await growStrip(page);
+      await still(page);
+      const after = await strip(page);
+      assert.ok(after.lines >= 3, `three lines of chips or more (${after.lines})`);
+      assert.ok(after.scroll <= after.height, `${after.scroll} px of chips in ${after.height}`);
+      assert.ok(after.list > 0, 'and the messages keep some room');
+    });
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
     await l.close();
