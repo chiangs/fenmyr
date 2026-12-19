@@ -198,7 +198,7 @@ await c.check('the words on a wire of a chart are drawn whole, measured in the p
     add: ['Check', 'Approved', 'Declined', 'Calendar'].map(title => ({ type: 'note', title, key: title })),
     connect: [
       { a: 'Check', b: 'Approved', kind: 'flow', label: words[0] },
-      { a: 'Check', b: 'Declined', kind: 'flow', label: words[1] },
+      { a: 'Check', b: 'Declined', kind: 'flow', angled: true, label: words[1] },
       { a: 'Approved', b: 'Calendar', kind: 'flow', label: words[2] },
     ],
     charts: [{ shape: 'flow', cards: ['Check', 'Approved', 'Declined', 'Calendar'] }],

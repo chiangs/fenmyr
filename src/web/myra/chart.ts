@@ -55,12 +55,14 @@ function cardsOf(chart: Chart, room: ChartRoom, drawn: ReadonlySet<string>): Car
 
 // The room the words on a wire need between its cards to show whole, from their width: the 8 px a wire's words keep each
 // side (web/style.css) and some more for the line to show past them and the arrowhead. A wire's words are cut at the wire's
-// length, which a flow's gap between columns would otherwise leave too short.
+// length, or at its longest leg when it has square corners, and a flow's gap between columns would otherwise leave both too
+// short. An angled wire's horizontal legs are shared by the bar's turn, so the longest is at least half the gap: twice the
+// room, whatever the turn.
 const WORDS_PADDING = 16;
 const WORDS_ENDS = 24;
 const roomFor = (w: Wire, measure: ChartRoom['measure']): { room?: number } => {
   const words = cleanLabel(w.label);
-  return words ? { room: Math.ceil(measure(words)) + WORDS_PADDING + WORDS_ENDS } : {};
+  return words ? { room: (Math.ceil(measure(words)) + WORDS_PADDING + WORDS_ENDS) * (w.angled ? 2 : 1) } : {};
 };
 
 // The wires among a chart's cards as the layout reads them: from the card that comes first or sits above. A tree reads a
