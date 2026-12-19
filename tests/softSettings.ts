@@ -1,6 +1,7 @@
 // Settings in the raised look (#1041, DESIGN.md's Raised patterns): a secondary button is a raised pill of the popup's colour
 // with no ring, beside the main actions, which keep the accent's gradient, and an info box is a well of the popup's colour,
-// as the board list is. Clear keeps every one of them as it was. In every look a link is in the accent's text colour.
+// as the board list is, the Colours tiles are raised buttons and git's steps are marked in the accent. Clear keeps every one of
+// them as it was. In every look a link is in the accent's text colour.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -174,6 +175,22 @@ for (const lk of LOOKS) {
         }, sel);
         assert.notStrictEqual(ink.link, ink.select, `${sel} is not the selection's blue`);
         assert.strictEqual(ink.link, ink.accent, `${sel} is in the accent's text colour`);
+      }
+    });
+
+    await c.check(`${lk.name}: the Colours tiles`, async () => {
+      await tab(page, 'appearance');
+      for (const col of ['bg', 'dot', 'panel', 'accent']) {
+        const sel = `.col-chip[data-col="${col}"]`,
+          b = await look(page, sel),
+          parts = await page.locator(`${sel} > i, ${sel} > span`).count();
+        assert.strictEqual(parts, 2, `${sel} keeps its colour's dot and its name`);
+        if (!lk.raised) {
+          assert.strictEqual(b.shadow, 'none', `${sel} stays a flat tile`);
+          continue;
+        }
+        assert.strictEqual(b.fill, panel, `${sel} is the popup's colour`);
+        assert.notStrictEqual(b.shadow, 'none', `${sel} is raised`);
       }
     });
   } finally {

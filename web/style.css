@@ -4263,4 +4263,8 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   .git-setup .gs-n { border: 0; background: var(--raised-fill); box-shadow: var(--inset-shadow); color: var(--ink-soft); }
   .git-setup .gs-step.done .gs-n { background: var(--action-paint); box-shadow: none; color: var(--action-ink); }
   .git-setup .gs-step.todo:not(.gs-step.todo ~ .gs-step) .gs-n { box-shadow: var(--raised-shadow-sm); color: var(--accent-text); }
+  /* The Colours tiles are raised buttons as the secondary buttons are, each keeping its colour's dot and its name */
+  .col-chip { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  .col-chip:hover { transform: none; background: var(--blush); }
+  .col-chip:active { box-shadow: var(--inset-shadow); }
 }

@@ -820,7 +820,7 @@
     "tests/softChatWell.ts": "Myra's chat in a raised look: her message box and messages are wells, their edges show in dark, bubbles take a popup's shade, Myra sees grows, no rule over the git bar.",
     "tests/dropdowns.ts": "Every select and caret trigger (Settings, the selection bar, a doc's toolbar, Myra's model) has one radius, fill and caret in three looks, none is the system's, and Esc in a list leaves Settings open.",
     "tests/softKeys.ts": "In every raised look a key chip (Settings' tool and shortcut lists, Theme and Card style, the corner hints) is a raised key with no outline whose letters hold 4.5:1; Clear keeps its outline.",
-    "tests/softSettings.ts": "Settings in a raised look: raised secondary buttons beside the gradient main actions, and info boxes as wells; Clear keeps its rings and tinted cards.",
+    "tests/softSettings.ts": "Settings in a raised look: raised secondary buttons and Colours tiles, info boxes as wells, git's steps in the accent; Clear keeps them; links are in the accent in every look.",
     "tests/softWells.ts": "A raised theme draws the board list, Unsorted, a kanban (flat columns) and text fields as wells with raised rows or an edge; Clear and Default with Glass draw them as before.",
     "tests/shadowRoom.ts": "A column of widgets keeps room past every panel for the shadow the panel draws, scrolled to its top and to its bottom, in the left column and the right.",
     "tests/columnEnds.ts": "A column of panels runs to the window's bottom and scrolls when they do not fit, so none is cut off, and the key hints end the left column one gap under its last panel; Clear keeps its floating hints.",
