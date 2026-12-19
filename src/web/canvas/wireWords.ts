@@ -23,6 +23,23 @@ export function wordsAt(l: Wire) {
   };
 }
 
+let ruler: CanvasRenderingContext2D | null | undefined;
+
+/** How wide words are as a wire draws them, without the room its box keeps round them: in the box's own font, read from a
+ *  box of the page, so a font change in the style sheet is the one place it changes. */
+export function wordsWidth(words: string): number {
+  ruler ??= document.createElement('canvas').getContext('2d');
+  const probe = document.createElement('div');
+  probe.className = 'wire-label';
+  wireLabels.append(probe);
+  const css = getComputedStyle(probe),
+    font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+  probe.remove();
+  if (!ruler) return words.length * 9;
+  ruler.font = font;
+  return ruler.measureText(words).width;
+}
+
 // The wire whose words are being typed, and what they were. They are typed in the box where they are drawn, and are kept
 // when the edit ends or put back by Escape.
 let typing: { id: string; was: string; input: HTMLInputElement } | null = null;

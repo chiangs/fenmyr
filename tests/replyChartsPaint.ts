@@ -48,7 +48,17 @@ const framed = {
   view: { x: 0, y: 0, z: 0.6 },
 };
 
-const l = await launch({ boards: [board, framed], open: 'tidy', claude: true });
+const empty = {
+  id: 'words',
+  name: 'Words',
+  color: 'sky',
+  tray: [],
+  cards: [],
+  wires: [],
+  view: { x: 0, y: 0, z: 0.6 },
+};
+
+const l = await launch({ boards: [board, framed, empty], open: 'tidy', claude: true });
 const { page } = l;
 const c = checks();
 
@@ -168,6 +178,37 @@ await c.check('a chart drawn again draws its section at the size it was given, a
       `${d.id} is drawn at ${want.map(Math.round)} and not ${d.box.map(n => Math.round(n ?? NaN))}`,
     );
   }
+});
+
+await c.check('the words on a wire of a chart are drawn whole, measured in the page’s own font', async () => {
+  await page.evaluate(() => window.__fenmyr.openBoard('words'));
+  await quiet(page);
+  const words = ['cover is fine', 'no cover, so ask someone to step in', 'back to the start'];
+  const flow: MyraReply = {
+    say: 'Drawn.',
+    add: ['Check', 'Approved', 'Declined', 'Calendar'].map(title => ({ type: 'note', title, key: title })),
+    connect: [
+      { a: 'Check', b: 'Approved', kind: 'flow', label: words[0] },
+      { a: 'Check', b: 'Declined', kind: 'flow', label: words[1] },
+      { a: 'Approved', b: 'Calendar', kind: 'flow', label: words[2] },
+    ],
+    charts: [{ shape: 'flow', cards: ['Check', 'Approved', 'Declined', 'Calendar'] }],
+  };
+  await page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), flow);
+  await quiet(page);
+  await still(page);
+  const drawn = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('#wireLabels .wire-label')].map(e => ({
+      text: e.textContent,
+      cut: e.scrollWidth > e.clientWidth,
+    })),
+  );
+  assert.deepStrictEqual(drawn.map(d => d.text).toSorted(), words.toSorted(), 'a box for each wire');
+  assert.deepStrictEqual(
+    drawn.filter(d => d.cut).map(d => d.text),
+    [],
+    'none is cut short with an ellipsis',
+  );
 });
 
 c.done();

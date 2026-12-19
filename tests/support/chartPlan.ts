@@ -19,11 +19,13 @@ export const lane = (id: string, x: number, y: number, w: number, h: number): Ca
 });
 export const wire = (id: string, a: string, b: string, more: Partial<Wire> = {}): Wire => ({ id, a, b, ...more });
 const sees = { sel: [], pictures: false, vaults: [], web: false, added: [] };
+// the page measures a wire's words on a canvas, in its font; Node has no page, so a character is nine pixels
 export const viewOf = (more: { process?: boolean; editing?: string | null } = {}) => ({
   center: { x: 0, y: 0 },
   open: { x: 0, y: 0 },
   editing: null,
   centreShowing: () => ({ x: 0, y: 0 }),
+  measure: (words: string) => words.length * 9,
   ...more,
 });
 const planOn = (b: Lists, json: unknown, more: Parameters<typeof viewOf>[0] = {}) => {

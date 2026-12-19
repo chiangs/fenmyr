@@ -365,5 +365,27 @@ await c.check('two charts that name one card: the first keeps it and the second 
   noOverlaps(['a', 'b', 'c', 'd', 'e'].map(id => byTitle(both, id)));
 });
 
+await c.check(
+  'a flow leaves room for the words on a wire, and no more than the gap it had where there are none',
+  () => {
+    const { b } = planned({ cards: [], tray: [], wires: [] }, leave);
+    const between = (from: string, to: string) => byTitle(b, to).x - (byTitle(b, from).x + byTitle(b, from).w);
+    // `viewOf` measures nine pixels a character; the box keeps 16 and the line and arrowhead 24
+    assert.ok(between('Check', 'Approve') >= 'under 5 days'.length * 9 + 40, 'under 5 days shows whole');
+    assert.ok(between('Check', 'Reject') >= 'over 5 days'.length * 9 + 40);
+    assert.strictEqual(between('Request', 'Check'), 100, 'a wire with no words keeps the usual gap');
+    assert.strictEqual(between('Approve', 'Done'), 100);
+    const long = {
+      ...leave,
+      connect: leave.connect.map(w => (w.label === 'under 5 days' ? { ...w, label: 'x'.repeat(60) } : w)),
+    };
+    const wide = planned({ cards: [], tray: [], wires: [] }, long).b;
+    assert.ok(
+      byTitle(wide, 'Approve').x - (byTitle(wide, 'Check').x + 220) >= 60 * 9 + 40,
+      'a long one gets what it needs',
+    );
+  },
+);
+
 c.done();
 console.log('REPLY CHARTS OK');

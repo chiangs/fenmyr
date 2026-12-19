@@ -7,6 +7,7 @@ import type { Card, Wire } from '../../shared/model.ts';
 import type { Chart } from '../../shared/myraReply.ts';
 import { sitsIn } from '../../shared/processSeed.ts';
 import { parentFirst } from '../../shared/wireKind.ts';
+import { cleanLabel } from '../../shared/wireLabel.ts';
 import { inBranchOrder } from '../../shared/wireOrder.ts';
 import { framingOf, putFrame, topLeft } from './chartFrame.ts';
 
@@ -25,6 +26,8 @@ export type ChartRoom = {
   open: Point;
   /** A process board, where a section is a person, so a chart is named in a Big title above it instead. */
   process: boolean;
+  /** How wide words are as a wire draws them. */
+  measure: (words: string) => number;
   /** Records that the reply made or moved a card. */
   touch: (id: string) => void;
 };
@@ -50,16 +53,31 @@ function cardsOf(chart: Chart, room: ChartRoom, drawn: ReadonlySet<string>): Car
   });
 }
 
+// The room the words on a wire need between its cards to show whole, from their width: the 8 px a wire's words keep each
+// side (web/style.css) and some more for the line to show past them and the arrowhead. A wire's words are cut at the wire's
+// length, which a flow's gap between columns would otherwise leave too short.
+const WORDS_PADDING = 16;
+const WORDS_ENDS = 24;
+const roomFor = (w: Wire, measure: ChartRoom['measure']): { room?: number } => {
+  const words = cleanLabel(w.label);
+  return words ? { room: Math.ceil(measure(words)) + WORDS_PADDING + WORDS_ENDS } : {};
+};
+
 // The wires among a chart's cards as the layout reads them: from the card that comes first or sits above. A tree reads a
 // Hierarchy wire from its parent, as she does, and leaves a dashed wire out where its card has a solid one, since a dotted
 // line to a manager deeper than the real one would otherwise make that the parent. A card whose only wire is dashed, a
 // role not filled yet, still hangs from it. A card's branches keep the order they sit in.
-function edgesOf(wires: readonly Wire[], shape: Chart['shape'], placeOf: (id: string) => Point | undefined): Edge[] {
+function edgesOf(
+  wires: readonly Wire[],
+  shape: Chart['shape'],
+  room: ChartRoom,
+  placeOf: (id: string) => Point | undefined,
+): Edge[] {
   const listed = wires.map(w => parentFirst(w, placeOf)),
     hasSolid = new Set(listed.filter(l => !l.wire.dash).map(l => l.b)),
     kept = shape === 'tree' ? listed.filter(l => !l.wire.dash || !hasSolid.has(l.b)) : listed;
   return inBranchOrder(
-    kept.map(l => ({ a: l.a, b: l.b })),
+    kept.map(l => ({ a: l.a, b: l.b, ...roomFor(l.wire, room.measure) })),
     placeOf,
   );
 }
@@ -82,7 +100,7 @@ function drawChart(chart: Chart, room: ChartRoom, drawn: ReadonlySet<string>): s
   const byId = new Map(cards.map(c => [c.id, c])),
     placeOf = (id: string) => (room.was.has(id) ? byId.get(id) : undefined),
     wires = b.wires.filter(w => byId.has(w.a) && byId.has(w.b)),
-    spots = layoutChart(cards, edgesOf(wires, chart.shape, placeOf), chart.shape),
+    spots = layoutChart(cards, edgesOf(wires, chart.shape, room, placeOf), chart.shape),
     at = (c: Card) => spots.get(c.id) ?? { x: 0, y: 0 },
     block = { w: Math.max(...cards.map(c => at(c).x + c.w)), h: Math.max(...cards.map(c => at(c).y + c.h)) };
   const was = cards.filter(c => room.was.has(c.id)),

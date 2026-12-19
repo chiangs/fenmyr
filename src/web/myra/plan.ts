@@ -26,13 +26,15 @@ type Point = { x: number; y: number };
 type Collection = CardOf<'collection'>;
 type Box = Point & { w: number; h: number };
 // read from the screen before the board changes: the middle of the view and of its open part, the card being typed
-// in, whether the board is a process, and where the middle of the view will be once cards placed in a box are shown
+// in, whether the board is a process, where the middle of the view will be once cards placed in a box are shown, and how
+// wide the words on a wire are drawn
 export type ViewAt = {
   center: Point;
   open: Point;
   editing: string | null;
   process?: boolean;
   centreShowing: (made: Card[], box: Box) => Point;
+  measure: (words: string) => number;
 };
 type Edit = NonNullable<MyraReply['edit']>[number];
 
@@ -222,6 +224,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     free: c => !typedIn(c.id) && !c.onFrame && !parentOf(c.id),
     open: view.open,
     process: view.process === true,
+    measure: view.measure,
     touch: id => touched.add(id),
   });
   // wireframes: real screens built from the pieces, left to right, with arrows for the flow
