@@ -6,7 +6,7 @@ import { parseBoard } from '../src/shared/model.ts';
 import { keepOrder } from '../src/shared/orderOnBoard.ts';
 import { storedBoard } from '../src/shared/stored.ts';
 
-assert.strictEqual(BOARD_FORMAT, 12);
+assert.ok(BOARD_FORMAT >= 12, 'the format this build writes is after the order step');
 const was = {
   id: 'b',
   v: 11,
@@ -23,7 +23,7 @@ assert(read);
 assert.deepStrictEqual(read.cards, was.cards, 'a format 11 board reads as it was');
 keepOrder(read);
 const written = storedBoard(read);
-assert.strictEqual(written.v, 12);
+assert.strictEqual(written.v, BOARD_FORMAT);
 assert(
   written.cards?.every(c => typeof c.ord === 'string'),
   'and is written with its keys',

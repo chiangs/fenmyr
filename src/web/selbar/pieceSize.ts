@@ -227,7 +227,11 @@ function setDevice(d: string, el: HTMLElement) {
   const s = ownerOf(el);
   if (s?.kind !== 'screen' || s.c.locked || !(isDevice(d) || d === 'Custom')) return;
   inVisit(el, () => {
-    if (isDevice(d)) [s.c.w, s.c.h, s.c.radius] = DEVICES[d];
+    // a screen given a device is made anew as one, so Reset goes back to that device's corners
+    if (isDevice(d)) {
+      [s.c.w, s.c.h, s.c.radius] = DEVICES[d];
+      s.c.startRadius = s.c.radius;
+    }
     s.c.device = d;
     changed(s.c, [s.c]);
   });

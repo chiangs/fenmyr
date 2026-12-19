@@ -356,6 +356,8 @@ export function card<T extends CardType>(type: T, o: Partial<CardOf<T>> = {}): C
       color: 'white',
       ...(type === 'collection' ? { kids: [] } : {}),
       ...(type === 'colour' ? { hex: '#ffffff' } : {}),
+      // a card made with corners remembers them, so Reset can give them back; a copy passes its own
+      ...(typeof o.radius === 'number' ? { startRadius: o.radius } : {}),
       // a field passed as undefined leaves the default alone, as it would when not passed at all
       ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)),
     };

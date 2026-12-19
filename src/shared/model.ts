@@ -178,6 +178,8 @@ type CardBase = Newer & {
   dg?: number;
   cap?: string;
   radius?: number;
+  // the corners it was made with, which Reset in the selection bar's Corners goes back to
+  startRadius?: number;
   tc?: string;
   locked?: boolean;
   txNote?: string;

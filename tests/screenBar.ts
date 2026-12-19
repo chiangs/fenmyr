@@ -1,5 +1,5 @@
 // A selected screen's bar shows its device after Pieces, as a dropdown with Name, the devices with their sizes, and X,
-// Y, W and H. A device sets the size and corners as one undo step, a typed W or H makes it Custom, and X moves the
+// Y, W and H. A device sets the size and corners, and the corners Reset goes back to, as one undo step, a typed W or H makes it Custom, and X moves the
 // screen with what sits on it. The trigger and the fields follow a resize by its handle, and a screen resized alone
 // or with another card reads Custom.
 import assert from 'node:assert';
@@ -107,8 +107,12 @@ try {
     { x: 0, y: 0, w: 834, h: 1194, radius: 20, device: 'iPad', name: 'Log in' },
     'iPad sets 834 × 1194 and corners 20',
   );
+  const startOf = () =>
+    page.evaluate(() => window.__fenmyr.curBoard()?.cards.find(k => k.id === 'signin')?.startRadius);
+  assert.strictEqual(await startOf(), 20, "and Corners' Reset goes back to the iPad's 20");
   assert.strictEqual(await trigger(), 'iPad', 'and the trigger says iPad');
   await undo();
+  assert.strictEqual(await startOf(), undefined, 'one undo takes that back too');
   assert.deepStrictEqual(
     await card('signin'),
     { x: 0, y: 0, w: 393, h: 852, radius: 44, device: 'iPhone', name: 'Log in' },

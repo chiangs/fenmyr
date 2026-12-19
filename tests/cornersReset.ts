@@ -1,6 +1,7 @@
 // Corners has a Reset, as Tilt has: the last thing in the dropdown's top row, drawn as Tilt's in every look. It puts the
-// selected cards' corners back to the corners a new one of its kind is made with (a screen its device's, a picture a
-// little round, a box the Box tool's 6), shows that in the open dropdown and on its button, and undoes in one step.
+// selected cards' corners back to the corners each was made with (a piece's box its own, a web screen 12, the Box tool's
+// box 6), shows that in the open dropdown and on its button, and undoes in one step. A card made before cards remembered
+// their corners gets what a new one of its kind is made with (a screen its device's, a picture a little round, a box 6).
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -119,6 +120,95 @@ for (const look of LOOKS) {
         'each undoes in one step',
       );
     });
+  } finally {
+    await l.close();
+  }
+}
+
+// what each card is made with is the same in every look, so one look proves it
+{
+  const l = await launch({ boards: [board], open: 'b', settings: { keys: false, theme: 'light' } });
+  const { page } = l;
+  const openCorners = async (id: string) => {
+    await page.keyboard.press('Escape');
+    await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
+    await quiet(page);
+    await page.evaluate(() => document.querySelector<HTMLElement>('#piecePick:not([hidden]) [data-pk-close]')?.click());
+    await quiet(page);
+    await page.click('#selbar [data-pop="corners"]');
+    await still(page);
+  };
+  // square its corners with the dropdown's 0, then Reset: what it ends at, and whether Reset then shows it at home
+  const squareThenReset = async (id: string) => {
+    await openCorners(id);
+    await page.click('#selbar [data-corners="0"]');
+    await quiet(page);
+    const squared = await radiusOf(page, id);
+    await openCorners(id);
+    await page.click('#selbar [data-corners-reset]');
+    await still(page);
+    return { squared, reset: await radiusOf(page, id), home: (await shown(page)).home };
+  };
+  try {
+    await c.check("Reset gives a piece's box the corners the piece made it with, and copies keep them", async () => {
+      const id = await page.evaluate(() => {
+        const made = window.__fenmyr.placePiece('Search', { x: -500, y: 0 });
+        return made.find(c => c.type === 'box')?.id;
+      });
+      assert.ok(id, 'the Search piece has a box');
+      assert.strictEqual(await radiusOf(page, id), 22);
+      assert.deepStrictEqual(await squareThenReset(id), { squared: 0, reset: 22, home: true });
+      await page.keyboard.press('Escape');
+      await page.evaluate(id => window.__fenmyr.selectOnly([id]), id);
+      await quiet(page);
+      await page.keyboard.press('Control+c');
+      await page.keyboard.press('Control+v');
+      await quiet(page);
+      // the box comes with the rest of its piece, as a copy of a grouped card does
+      const copy = await page.evaluate(id => {
+        const boxes = window.__fenmyr.curBoard().cards.filter(c => c.type === 'box' && c.id !== id);
+        return boxes.at(-1)?.startRadius;
+      }, id);
+      assert.strictEqual(copy, 22, 'a pasted copy keeps them');
+    });
+
+    await c.check("Reset gives a web screen of Myra's the 12 it was made with, not its device's", async () => {
+      await page.keyboard.press('Escape');
+      await page.evaluate(() =>
+        window.__fenmyr.applyMyra({
+          say: 'A page.',
+          screens: [{ name: 'Web', device: 'Desktop', items: [{ piece: 'Header' }] }],
+        }),
+      );
+      await quiet(page);
+      const id = await page.evaluate(
+        () => window.__fenmyr.curBoard().cards.find(c => c.type === 'screen' && c.name === 'Web')?.id,
+      );
+      assert.ok(id, 'the screen is made');
+      assert.strictEqual(await radiusOf(page, id), 12);
+      assert.deepStrictEqual(await squareThenReset(id), { squared: 0, reset: 12, home: true });
+    });
+
+    await c.check(
+      'Reset gives a box from the Box tool the 6 it was made with, and an older box falls back',
+      async () => {
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => window.__fenmyr.selectOnly([]));
+        await page.keyboard.press('r');
+        await still(page);
+        await page.mouse.click(1000, 620);
+        await quiet(page);
+        const id = await page.evaluate(() => {
+          const c = window.__fenmyr.curBoard().cards.at(-1);
+          return c?.type === 'box' ? c.id : undefined;
+        });
+        assert.ok(id, 'a click with R makes a box');
+        assert.strictEqual(await radiusOf(page, id), 6);
+        assert.deepStrictEqual(await squareThenReset(id), { squared: 0, reset: 6, home: true });
+        // the board's own box was written before cards remembered their corners
+        assert.deepStrictEqual(await squareThenReset('bx'), { squared: 0, reset: 6, home: true });
+      },
+    );
   } finally {
     await l.close();
   }

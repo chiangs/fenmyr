@@ -20,9 +20,11 @@ const roundable = (c: Card) =>
 
 // a picture is drawn a little round without a radius of its own; any other card is square
 const radiusOf = (c: Card) => c.radius ?? (c.type === 'image' ? (cornersOf('image') ?? 0) : 0);
-// Reset gives a card the corners a new one of its kind is made with: a screen its device's, a box and a picture the
-// table's. Anything else loses a radius of its own, which leaves a rectangle shape rounded in proportion to its size.
-const ownRadius = (c: Card) => (c.type === 'screen' && isDevice(c.device) ? DEVICES[c.device][2] : cornersOf(c.type));
+// Reset gives a card the corners it was made with (a piece's box its own, a web screen 12). One made before cards
+// remembered them gets what a new one of its kind is made with: a screen its device's, a box and a picture the table's.
+// Anything else loses a radius of its own, which leaves a rectangle shape rounded in proportion to its size.
+const ownRadius = (c: Card) =>
+  c.startRadius ?? (c.type === 'screen' && isDevice(c.device) ? DEVICES[c.device][2] : cornersOf(c.type));
 const atDefault = (cs: Card[]) => cs.every(c => radiusOf(c) === (ownRadius(c) ?? 0));
 function resetRadius(c: Card) {
   const own = ownRadius(c);
