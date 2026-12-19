@@ -1,11 +1,12 @@
-// Myra's message box is a well like the others in a raised look. In a dark one a well is washed with the shade at a share, and
-// over her chat window's lighter fill that wash painted a lighter, greyer inside than a panel's wells have, so the box is pressed
-// into the panel's fill there and its inside is the same pixels as the folder list's. A light look has no wash and keeps the
-// box in the chat window's own fill. Read off the painted pixels, since the colours only differ once the layers add up.
+// Myra's chat in a raised look. Her message box and her messages are wells like the others. In a dark look a well is washed with
+// the shade at a share, and over her chat window's lighter fill that wash painted a lighter, greyer inside than a panel's wells
+// have, so both are pressed into the panel's fill there and their inside is the same pixels as the folder list's. A light look has
+// no wash and keeps them in the chat window's own fill. The bubbles are lifted off the well by a popup's shade. Read off the
+// painted pixels, since the colours only differ once the layers add up.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
-import { open } from './support/patternKit.ts';
+import { open, tokens } from './support/patternKit.ts';
 import { still } from './support/settled.ts';
 import { look, pixelAt } from './support/sliderProbe.ts';
 
@@ -27,7 +28,32 @@ async function inside(page: Page, selector: string): Promise<Colour> {
   const [r = 0, g = 0, b = 0] = most.split(',').map(Number);
   return [r, g, b];
 }
-const near = (a: Colour, b: Colour) => a.every((v, i) => Math.abs(v - (b[i] ?? 0)) <= 1);
+const near = (a: readonly number[], b: readonly number[], by = 1) => a.every((v, i) => Math.abs(v - (b[i] ?? 0)) <= by);
+
+// her messages, as a thread draws them: one of the person's, one of hers, and a build's block
+const fillThread = (page: Page) =>
+  page.evaluate(() => {
+    const list = document.getElementById('mcList');
+    if (!list) throw new Error('no list');
+    list.innerHTML =
+      '<div class="mc-msg me">Make the checkout form</div><div class="mc-msg myra">Writing it now.</div><div class="mc-msg myra bare">Built in 48 s</div>';
+  });
+// a popup's shade as the page resolves it inside her chat, to hold the bubbles to
+const floatShadow = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.createElement('div');
+    el.style.boxShadow = 'var(--float-shadow)';
+    document.getElementById('mChat')?.append(el);
+    const v = getComputedStyle(el).boxShadow;
+    el.remove();
+    return v;
+  });
+const shadows = (page: Page) =>
+  page.evaluate(() =>
+    ['.mc-msg.me', '.mc-msg.myra:not(.bare)', '.mc-msg.bare'].map(
+      s => getComputedStyle(document.querySelector(s) ?? document.body).boxShadow,
+    ),
+  );
 
 const c = checks();
 for (const [name, settings, dark] of [
@@ -37,24 +63,73 @@ for (const [name, settings, dark] of [
   ['Fog dark', { theme: 'dark', darkTheme: 'fog' }, true],
 ] as const) {
   const l = await open(settings);
+  const { page } = l;
   try {
-    await l.page.click('#mPill');
-    await l.page.waitForSelector('#mcForm');
-    await l.page.mouse.move(700, 120);
-    await still(l.page);
-    const folders = await inside(l.page, '#boards'),
-      box = await inside(l.page, '#mcForm'),
-      // the chat window's own fill, in the middle of its empty messages
-      chat = await inside(l.page, '#mcList');
+    const t = await tokens(page);
+    await page.click('#mPill');
+    await page.waitForSelector('#mcForm');
+    await page.mouse.move(700, 120);
+    await still(page);
+    const folders = await inside(page, '#boards'),
+      box = await inside(page, '#mcForm'),
+      list = await inside(page, '#mcList'),
+      // the chat window's own fill, between the list and the message box
+      chat = await (async () => {
+        const f = await page.locator('#mcForm').boundingBox();
+        if (!f) throw new Error('no form');
+        const px = await look(page, { x: f.x + 40, y: f.y - 4, width: 1, height: 1 });
+        return pixelAt(px, f.x + 40, f.y - 4);
+      })();
     if (dark)
-      await c.check(`${name}: her message box's inside is painted as the folder list's is`, () => {
+      await c.check(`${name}: her message box and her messages are painted inside as the folder list is`, () => {
         assert.ok(near(box, folders), `the message box ${box} and the folder list ${folders}`);
+        assert.ok(near(list, folders), `the messages ${list} and the folder list ${folders}`);
       });
     else
-      await c.check(`${name}: her message box is the chat window's own fill, with no wash`, () => {
+      await c.check(`${name}: her message box and her messages are the chat window's own fill, with no wash`, () => {
         assert.ok(near(box, chat), `the message box ${box} and the chat window ${chat}`);
+        assert.ok(near(list, chat), `the messages ${list} and the chat window ${chat}`);
         assert.ok(!near(box, folders), 'which is lighter than a panel, as a popup is');
       });
+
+    await c.check(`${name}: her messages are a well, inset from the chat's sides as her message box is`, async () => {
+      const g = await page.evaluate(() => {
+        const rect = (id: string) => document.getElementById(id)?.getBoundingClientRect() ?? new DOMRect();
+        const s = getComputedStyle(document.getElementById('mcList') ?? document.body);
+        return {
+          chat: rect('mChat'),
+          list: rect('mcList'),
+          form: rect('mcForm'),
+          radius: Number.parseFloat(s.borderTopLeftRadius),
+          shadow: s.boxShadow,
+        };
+      });
+      assert.strictEqual(g.radius, t.well, 'a well is round by --well-r');
+      assert.ok(g.shadow.includes('inset'), `and pressed in (${g.shadow})`);
+      assert.ok(g.list.left - g.chat.left > 4, 'it stands in from the left');
+      assert.strictEqual(
+        Math.round(g.list.left - g.chat.left),
+        Math.round(g.form.left - g.chat.left),
+        'as far as the box',
+      );
+      assert.strictEqual(
+        Math.round(g.chat.right - g.list.right),
+        Math.round(g.chat.right - g.form.right),
+        'on both sides',
+      );
+    });
+
+    await c.check(`${name}: the bubbles are lifted by a popup's shade, and a build's block lies flat`, async () => {
+      await fillThread(page);
+      await still(page);
+      const want = await floatShadow(page),
+        [me, myra, bare] = await shadows(page);
+      assert.ok(want && want !== 'none', 'the popup shade resolves');
+      assert.strictEqual(me, want, 'yours');
+      assert.strictEqual(myra, want, 'hers');
+      assert.strictEqual(bare, 'none', "a build's block");
+    });
+
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {
     await l.close();
