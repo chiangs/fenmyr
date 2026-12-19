@@ -85,6 +85,16 @@ function topLeft(cards: readonly Card[], block: { w: number; h: number }, frame:
   return { x: Math.round(spot.x + frame.side), y: Math.round(spot.y + frame.title + frame.top) };
 }
 
+// A wire between cards that moved is drawn between their new places: the curve she bent, the points she pinned and the
+// bar she turned were set for the old ones, and kept they loop, cross a card or squeeze an angled wire. Its kind, words,
+// dash, arrowheads and square corners are what the wire is, and stay.
+function straighten(w: Wire) {
+  delete w.pa;
+  delete w.pb;
+  delete w.bend;
+  delete w.turn;
+}
+
 function drawChart(chart: Chart, room: ChartRoom) {
   const { b } = room,
     cards = cardsOf(chart, room);
@@ -102,11 +112,17 @@ function drawChart(chart: Chart, room: ChartRoom) {
       title: name && room.process ? TITLE_ABOVE : 0,
     },
     origin = topLeft(cards, block, frame, room);
+  const moved = new Set<string>();
   for (const c of cards) {
-    c.x = origin.x + at(c).x;
-    c.y = origin.y + at(c).y;
+    const x = origin.x + at(c).x,
+      y = origin.y + at(c).y;
+    if (room.was.has(c.id) && (c.x !== x || c.y !== y)) moved.add(c.id);
+    c.x = x;
+    c.y = y;
     room.touch(c.id);
   }
+  for (const w of wires)
+    if (room.was.has(w.a) && room.was.has(w.b) && (moved.has(w.a) || moved.has(w.b))) straighten(w);
   if (!name) return;
   if (room.process) {
     const title = card('bigTitle', { x: origin.x, y: origin.y - TITLE_ABOVE, text: name });

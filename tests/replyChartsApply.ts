@@ -154,5 +154,43 @@ await c.check('one Undo takes the cards, the section, the moves and the wires ba
   assert.deepStrictEqual(back.skipped, []);
 });
 
+await c.check(
+  'a tidy clears the curve, pins and bar of a wire between cards it moves, keeps the rest, and Undo restores it',
+  () => {
+    const pin = { u: 0.5, v: 1 };
+    const board: Lists = {
+      cards: [note('a', 0, 0), note('b', 0, 400), note('c', 400, 800), note('out', 3000, 3000)],
+      tray: [],
+      wires: [
+        wire('bent', 'a', 'b', { kind: 'flow', arrow: true, bend: 160 }),
+        wire('pinned', 'b', 'c', {
+          kind: 'flow',
+          arrow: true,
+          pa: pin,
+          pb: { u: 0.5, v: 0 },
+          label: 'cover',
+          dash: true,
+        }),
+        wire('turned', 'a', 'c', { kind: 'hierarchy', angled: true, turn: 0.9 }),
+        wire('outside', 'b', 'out', { bend: 90, pa: pin }),
+      ],
+    };
+    const plan = planned(board, { charts: [{ shape: 'flow', cards: ['a', 'b', 'c'] }] });
+    const wireOf = (id: string) => plan.b.wires.find(w => w.id === id);
+    assert.deepStrictEqual(wireOf('bent'), wire('bent', 'a', 'b', { kind: 'flow', arrow: true }));
+    assert.deepStrictEqual(
+      wireOf('pinned'),
+      wire('pinned', 'b', 'c', { kind: 'flow', arrow: true, label: 'cover', dash: true }),
+      'its words, dash, kind and arrowhead stay',
+    );
+    assert.deepStrictEqual(wireOf('turned'), wire('turned', 'a', 'c', { kind: 'hierarchy', angled: true }));
+    assert.deepStrictEqual(wireOf('outside'), board.wires[3], 'a wire to a card that did not move is as it was');
+    const record = recordOf(listsOf(board), plan.b);
+    assert.strictEqual(record.wires.length, 3, 'the three wires it changed are in the record');
+    const back = planUndo(record, planDo(record, board, new Set()).lists, new Set());
+    assert.deepStrictEqual(back.lists.wires, board.wires, 'Undo puts the shapes back');
+  },
+);
+
 c.done();
 console.log('REPLY CHARTS APPLY OK');
