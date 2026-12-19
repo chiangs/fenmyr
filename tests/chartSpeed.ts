@@ -1,5 +1,5 @@
 // Tests with no app that a long chain, a star and a graph of 400 cards and 4000 wires are laid out in a flow and a tree
-// in the time a screen can wait: the walk, the lanes and the ordering all grow with the size of the chart, not its square.
+// in the time a screen can wait: the walk, the waypoints and the ordering all grow with the size of the chart, not its square.
 import assert from 'node:assert';
 import { layoutChart } from '../src/shared/chartLayout.ts';
 import { random, SHAPES } from './support/chartCases.ts';
@@ -17,7 +17,7 @@ function fastest(run: () => void, tries = 5) {
   }
   return best;
 }
-// well over what each takes (about 20 ms for the busiest), and under what a lane for every wire to every column costs
+// well over what each takes (about 20 ms for the busiest), and under what a waypoint for every wire to every column costs
 const LIMIT_MS = 60;
 
 await c.check('a long chain neither overflows the stack nor takes long', () => {

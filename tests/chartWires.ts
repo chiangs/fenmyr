@@ -1,5 +1,5 @@
 // Tests with no app that in a flow no wire that skips a column or closes a loop passes through a card on its way: each is a
-// straight line between the middles of its two cards, and the cards between are cleared out of its way by a lane.
+// straight line between the middles of its two cards, and the cards between are cleared out of its way by a waypoint.
 import assert from 'node:assert';
 import type { Box } from '../src/shared/chartLayout.ts';
 import { byId, CHARTS, type Chart, known, layout, size, spot } from './support/chartCases.ts';

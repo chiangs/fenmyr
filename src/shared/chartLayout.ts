@@ -41,12 +41,12 @@ function graph(boxes: readonly Box[], edges: readonly Edge[]): Node[] {
   return [...byId.values()];
 }
 
-// How much more a lane counts than a card, and a card that a lane leads to, where the cards of a column are kept apart
-// and where a card aims. A lane holds a straight wire's place, and the cards move round it.
-const LANE = 100;
-// The most lanes a card brings to a chart. Past that a wire runs straight, since a chart of cards that all lead to each
+// How much more a waypoint counts than a card, and a card that a waypoint leads to, where the cards of a column are kept apart
+// and where a card aims. A waypoint holds a straight wire's place, and the cards move round it.
+const WAYPOINT = 100;
+// The most waypoints a card brings to a chart. Past that a wire runs straight, since a chart of cards that all lead to each
 // other cannot be read whatever is done, and the time stays in step with the number of cards.
-const LANES_PER_CARD = 40;
+const WAYPOINTS_PER_CARD = 40;
 
 /** The middles of the cards of one column, top to bottom, nearest their aims with `GAP.card` kept between cards. Cards that
  *  would run into each other become one block that takes the shift moving them least, each weighted by `weight` (pool
@@ -74,14 +74,14 @@ function settle(column: Node[], aim: number[], weight: number[]): number[] {
   return blocks.flatMap(b => Array.from({ length: b.cards }, () => b.at)).map((at, i) => at + (stand[i] ?? 0));
 }
 
-type Wired = { lanes: Set<Node>; out: Links; into: Links };
+type Wired = { waypoints: Set<Node>; out: Links; into: Links };
 
-/** The wires of a flow as links, each from a card to a card or a lane. A wire that skips columns, and a wire that closes
- *  a loop, read as one from the card it returns to, pass through a lane: a card with no size in each column in between,
- *  put in `columns`, so the cards of that column are ordered and kept clear of it. A card's wires share its lanes. */
+/** The wires of a flow as links, each from a card to a card or a waypoint. A wire that skips columns, and a wire that closes
+ *  a loop, read as one from the card it returns to, pass through a waypoint: a card with no size in each column in between,
+ *  put in `columns`, so the cards of that column are ordered and kept clear of it. A card's wires share its waypoints. */
 function wire(nodes: Node[], ranked: Ranked, columns: Node[][]): Wired {
   const { rank: depth, ahead, loops } = ranked;
-  const wired: Wired = { lanes: new Set(), out: new Map(), into: new Map() };
+  const wired: Wired = { waypoints: new Set(), out: new Map(), into: new Map() };
   const add = (links: Links, key: Node, value: Node) => {
     const list = links.get(key);
     if (list) list.push(value);
@@ -95,17 +95,17 @@ function wire(nodes: Node[], ranked: Ranked, columns: Node[][]): Wired {
     const last = (depth.get(b) ?? 0) - 1;
     let from = a;
     for (let d = first; d <= last; d++) {
-      let lane = own[d - first];
-      if (!lane) {
-        if (wired.lanes.size >= LANES_PER_CARD * nodes.length) break;
-        lane = { id: '', w: 0, h: 0, to: [], from: [] };
-        own.push(lane);
-        wired.lanes.add(lane);
-        columns[d]?.push(lane);
-        add(wired.out, from, lane);
-        add(wired.into, lane, from);
+      let waypoint = own[d - first];
+      if (!waypoint) {
+        if (wired.waypoints.size >= WAYPOINTS_PER_CARD * nodes.length) break;
+        waypoint = { id: '', w: 0, h: 0, to: [], from: [] };
+        own.push(waypoint);
+        wired.waypoints.add(waypoint);
+        columns[d]?.push(waypoint);
+        add(wired.out, from, waypoint);
+        add(wired.into, waypoint, from);
       }
-      from = lane;
+      from = waypoint;
     }
     add(wired.out, from, b);
     add(wired.into, b, from);
@@ -115,9 +115,9 @@ function wire(nodes: Node[], ranked: Ranked, columns: Node[][]): Wired {
   return wired;
 }
 
-/** Columns from left to right, in the order `order()` gives them. A card aims at the mean middle of the cards and lanes
- *  that lead into it, a lane counting for more, so a chain after a split runs straight on and a wire that skips cards
- *  keeps its line. The cards of a column are kept apart by the least movement, those on a lane's wire moving least. */
+/** Columns from left to right, in the order `order()` gives them. A card aims at the mean middle of the cards and waypoints
+ *  that lead into it, a waypoint counting for more, so a chain after a split runs straight on and a wire that skips cards
+ *  keeps its line. The cards of a column are kept apart by the least movement, those on a waypoint's wire moving least. */
 function flow(nodes: Node[]): Map<Node, Spot> {
   const ranked = rank(nodes);
   const columns: Node[][] = [];
@@ -127,12 +127,14 @@ function flow(nodes: Node[]): Map<Node, Spot> {
     if (column) column.push(n);
     else columns[r] = [n];
   }
-  const { lanes, out, into } = wire(nodes, ranked, columns);
+  const { waypoints, out, into } = wire(nodes, ranked, columns);
   order(columns, out, into, GAP.card);
 
   const middle = new Map<Node, number>();
-  const count = (n: Node) => (lanes.has(n) ? LANE : 1);
-  const holds = (n: Node) => (lanes.has(n) || (into.get(n) ?? []).some(m => lanes.has(m)) ? LANE : 1);
+  // count: how much a card or waypoint pulls on where the next card aims; holds: how hard it keeps its own place when a
+  // column is spread. A waypoint does both strongly, so a card moves round a wire's line rather than the line bending.
+  const count = (n: Node) => (waypoints.has(n) ? WAYPOINT : 1);
+  const holds = (n: Node) => (waypoints.has(n) || (into.get(n) ?? []).some(m => waypoints.has(m)) ? WAYPOINT : 1);
   for (const column of columns) {
     const aim = column.map(n => {
       const back = into.get(n) ?? [];
@@ -147,7 +149,7 @@ function flow(nodes: Node[]): Map<Node, Spot> {
   for (const column of columns) {
     const width = column.reduce((most, n) => Math.max(most, n.w), 0);
     for (const n of column) {
-      if (!lanes.has(n)) spots.set(n, { x: x + (width - n.w) / 2, y: (middle.get(n) ?? 0) - n.h / 2 });
+      if (!waypoints.has(n)) spots.set(n, { x: x + (width - n.w) / 2, y: (middle.get(n) ?? 0) - n.h / 2 });
     }
     x += width + GAP.column;
   }
@@ -246,7 +248,8 @@ export function layoutChart(boxes: readonly Box[], edges: readonly Edge[], shape
     count = 0;
   for (const n of nodes) {
     if (spots.has(n)) continue;
-    if (count && (chart.length ? x + n.w > right : count === LOOSE_ROW)) {
+    // a row is as wide as the chart, and holds at least a few cards, so a narrow chart doesn't stack them in a column
+    if (count >= LOOSE_ROW && x + n.w > right) {
       x = left;
       y += tall + GAP.sibling;
       tall = 0;

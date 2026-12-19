@@ -287,7 +287,7 @@ await c.check('cards no wire joins sit in a row under the chart after a gap, and
     B: { x: 340, y: 0 },
     C: { x: 0, y: 260 },
     D: { x: 280, y: 260 },
-    E: { x: 0, y: 440 }, // 100 wide would run past the chart's 580, so it starts the next row
+    E: { x: 560, y: 260 }, // past the chart's 580, but a row holds at least 4 cards
   });
   const row = layoutChart(boxes('A B:100x300 C D'), [], 'tree');
   assert.deepStrictEqual(Object.fromEntries(row), {
@@ -298,7 +298,7 @@ await c.check('cards no wire joins sit in a row under the chart after a gap, and
   });
 });
 
-await c.check('cards no wire joins wrap at the chart’s width, or after 4 cards when there is no chart', () => {
+await c.check('cards no wire joins wrap at the chart’s width, but never fewer than 4 to a row', () => {
   const six = layoutChart(boxes('A B:100x300 C D E F'), [], 'flow');
   assert.deepStrictEqual(Object.fromEntries(six), {
     A: { x: 0, y: 0 },
@@ -313,13 +313,15 @@ await c.check('cards no wire joins wrap at the chart’s width, or after 4 cards
   for (const shape of SHAPES) {
     const spots = layout(chart, shape);
     const right = Math.max(...['A', 'B'].map(id => spot(spots, id).x + size(chart, id).w));
-    for (const [id, s] of spots) {
-      if (!id.startsWith('L') || s.x === 0) continue;
-      assert.ok(
-        s.x + size(chart, id).w <= right,
-        `as a ${shape}: ${id} runs past the chart, to ${s.x + size(chart, id).w}`,
-      );
-    }
+    const rows = new Map<number, string[]>();
+    for (const [id, s] of spots) if (id.startsWith('L')) rows.set(s.y, [...(rows.get(s.y) ?? []), id]);
+    const list = [...rows.values()];
+    list.forEach((row, i) => {
+      if (i < list.length - 1) assert.ok(row.length >= 4, `as a ${shape}: a row of ${row.length} before the last`);
+      if (row.length <= 4) return;
+      for (const id of row)
+        assert.ok(spot(spots, id).x + size(chart, id).w <= right, `as a ${shape}: ${id} runs past the chart`);
+    });
   }
 });
 
