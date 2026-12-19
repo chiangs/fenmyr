@@ -105,6 +105,11 @@ await c.check('an unknown key drops its wire alone and the others stay', () => {
   assert.strictEqual(b.wires[0]?.label, 'kept');
 });
 
+await c.check('a wire from a card to itself is never drawn, by key or by id', () => {
+  const b = plan({ add: three, connect: [['req', 'req'], ['x', 'x'], { a: 'req', b: 'ok' }] });
+  assert.deepStrictEqual(joins(b), [['Request', 'Approve']]);
+});
+
 await c.check('an existing id beats a key of the same name', () => {
   const b = plan({
     add: [

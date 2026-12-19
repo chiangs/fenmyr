@@ -194,7 +194,8 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     const [from, to] = Array.isArray(p) ? p : [p.a, p.b],
       a = endOf(from),
       z = endOf(to);
-    if (a === undefined || z === undefined) continue;
+    // a wire from a card to itself joins nothing
+    if (a === undefined || z === undefined || a === z) continue;
     const wire: Wire = { id: uid(), a, b: z };
     if (!Array.isArray(p) && p.arrow) setArrow(wire, p.arrow);
     if (!Array.isArray(p) && p.label) setLabel(wire, p.label);
