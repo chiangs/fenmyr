@@ -2,8 +2,8 @@
 // round them appears with a chip, Name this sketch, and a small × for Not now. It is not there while a stroke is being
 // drawn, a click on the chip makes a sketch section round exactly those strokes and opens its name, and × or Escape
 // takes it down, as does any change to the board or going to another board. A sketch is offered once, even after a
-// restart, and never when its strokes sit in a section already. Name sketch on strokes in a sketch section opens that
-// section's name, not a second section. tests/sketchIdleOffer.ts covers the offer after the Pen rests.
+// restart, and never when its strokes sit in a section already. Name sketch on all the strokes of a sketch section opens
+// that section's name, not a second section. tests/sketchIdleOffer.ts covers the offer after the Pen rests.
 import assert from 'node:assert';
 import { sketchesOf } from '../src/shared/sketches.ts';
 import { launch } from './support/launch.ts';
@@ -279,9 +279,12 @@ await check('strokes drawn inside a named sketch section are not offered', async
   assert.strictEqual(await nudgeShown(), false, 'the section is its container');
 });
 
-await check('Name sketch on strokes in a sketch section opens its name and adds no section', async () => {
+await check('Name sketch on all the strokes of a sketch section opens its name and adds no section', async () => {
   const had = await sectionIds();
-  await page.evaluate(() => window.__fenmyr.selectOnly(['in1', 'in2']));
+  // the two it began with and the one drawn into it since: some of them would make a sketch inside it (tests/sketchNest.ts)
+  const held = sketchesOf(await page.evaluate(() => window.__fenmyr.board.cards)).find(s => s.in?.id === 'named');
+  assert.strictEqual(held?.strokes.length, 3, 'three strokes are in the section');
+  await page.evaluate(ids => window.__fenmyr.selectOnly(ids), held?.strokes ?? []);
   await page.waitForSelector('#selbar [data-sb="sketch"]');
   await still(page);
   await page.click('#selbar [data-sb="sketch"]');
