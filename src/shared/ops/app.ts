@@ -33,6 +33,9 @@ export type AppOps = {
   // the text Settings → About → Copy diagnostics copies: the build, what it runs on and the last lines of the host's log,
   // with the home folder written as ~ (src/shared/diagnosticsText.ts). The channel is the page's, as in updateCheck
   diagnostics: { args: { channel: UpdateChannel }; result: string };
+  // where a Mac draws the window's own close, minimise and maximise buttons, in px from the window's top left. Elsewhere the
+  // host does nothing and answers true; a position that isn't two numbers from 0 to 200 is refused
+  placeWindowButtons: { args: { x: number; y: number }; result: true };
   linkPreview: { args: { url: string }; result: LinkPreview };
   // the card's own Spotify link, title, artist, album and length (seconds): the title, artist and length are what LRCLIB
   // matches lyrics by, and a link that isn't a Spotify song, album or artist gets an empty answer with no request made.

@@ -78,7 +78,8 @@ function createWindow() {
     // narrow enough to sit beside other apps; below 700 wide it switches to the phone layout
     minWidth: 380,
     minHeight: 520,
-    // Linux: no frame, and the page draws its own dots. Mac: the real traffic lights, where those dots would be.
+    // Linux: no frame, and the page draws its own dots. Mac: the real traffic lights, where those dots would be, which the page
+    // moves inside a raised look's rim (src/web/platform/windowButtons.ts)
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 14, y: 12 } }
       : { frame: false }),

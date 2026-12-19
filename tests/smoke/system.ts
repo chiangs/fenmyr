@@ -100,6 +100,25 @@ export async function system(t: Smoke) {
     log: /\nLog, [^\n]*newest last\n```\n\{"t":"/.test(text) && text.includes('"kind":"start"'),
     home: !text.includes(data),
   });
+  // where a Mac draws the window's own buttons: anywhere else the host does nothing and answers true, and a position that
+  // isn't one is refused before it reaches the window (tests/macButtons.ts has where the page asks for them)
+  const buttons = await page.evaluate(async () => {
+    const code = (p: Promise<unknown>) =>
+      p.then(
+        () => '',
+        (e: unknown) => String(Reflect.get(Object(e), 'code')),
+      );
+    return {
+      placed: await Fenmyr.placeWindowButtons(22, 20),
+      notANumber: await code(Fenmyr.placeWindowButtons(Number.NaN, 20)),
+      offTheWindow: await code(Fenmyr.placeWindowButtons(14, 9999)),
+    };
+  });
+  t.checkAll('placeWindowButtons', {
+    placed: buttons.placed === true,
+    notANumberRefused: buttons.notANumber === 'bad-args',
+    offTheWindowRefused: buttons.offTheWindow === 'bad-args',
+  });
   // whether assistive technology is on is what Electron says, as a plain true or false; the event is in tests/assistiveTech.ts
   const [said, electronSays] = await Promise.all([
     page.evaluate(() => Fenmyr.assistiveTech()),
