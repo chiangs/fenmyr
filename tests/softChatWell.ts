@@ -1,12 +1,16 @@
-// Myra's chat in a raised look. Her message box and her messages are wells like the others. In a dark look a well is washed with
-// the shade at a share, and over her chat window's lighter fill that wash painted a lighter, greyer inside than a panel's wells
-// have, so both are pressed into the panel's fill there and their inside is the same pixels as the folder list's. A light look has
-// no wash and keeps them in the chat window's own fill. The bubbles are lifted off the well by a popup's shade. Read off the
-// painted pixels, since the colours only differ once the layers add up.
+// Myra's chat in a raised look, floating on a board and docked on a prototype. Her message box and her messages are wells like the
+// others. In a dark look a well is washed with the shade at a share, and over her chat window's lighter fill that wash painted a
+// lighter, greyer inside than a panel's wells have, so both are pressed into the panel's fill there and their inside is the same
+// pixels as the folder list's. A light look has no wash and keeps them in the chat window's own fill. The chat window's fill is
+// as light as the light inside a well's bottom and right edges, so in a dark look those edges faded into it: a line outside them
+// steps down from the light as the panel does round the folder list. The bubbles are lifted off the well by a popup's shade. Read
+// off the painted pixels, since the colours only differ once the layers add up.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
+import { contrast, hexOf } from '../src/web/ui/color.ts';
 import { checks } from './support/checks.ts';
 import { open, tokens } from './support/patternKit.ts';
+import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 import { look, pixelAt } from './support/sliderProbe.ts';
 
@@ -29,6 +33,29 @@ async function inside(page: Page, selector: string): Promise<Colour> {
   return [r, g, b];
 }
 const near = (a: readonly number[], b: readonly number[], by = 1) => a.every((v, i) => Math.abs(v - (b[i] ?? 0)) <= by);
+
+// the last pixel inside a well's bottom edge and the first outside it, in the middle of the edge, and the same across its right
+// edge, with the pixel 4 px further out, which is the fill round it
+type Edge = { inner: Colour; outer: Colour; beyond: Colour };
+async function edges(page: Page, selector: string): Promise<{ bottom: Edge; right: Edge }> {
+  const r = await page.locator(selector).boundingBox();
+  if (!r) throw new Error(`no ${selector}`);
+  const bottom = Math.round(r.y + r.height),
+    right = Math.round(r.x + r.width),
+    midX = Math.round(r.x + r.width / 2),
+    midY = Math.round(r.y + r.height / 2);
+  const down = await look(page, { x: midX, y: bottom - 1, width: 1, height: 6 }),
+    across = await look(page, { x: right - 1, y: midY, width: 6, height: 1 });
+  const at = (px: Awaited<ReturnType<typeof look>>, x: number, y: number): Colour => {
+    const [a = 0, b = 0, c = 0] = pixelAt(px, x, y);
+    return [a, b, c];
+  };
+  return {
+    bottom: { inner: at(down, midX, bottom - 1), outer: at(down, midX, bottom), beyond: at(down, midX, bottom + 4) },
+    right: { inner: at(across, right - 1, midY), outer: at(across, right, midY), beyond: at(across, right + 4, midY) },
+  };
+}
+const across = (e: Edge) => contrast(hexOf(e.inner), hexOf(e.outer));
 
 // her messages, as a thread draws them: one of the person's, one of hers, and a build's block
 const fillThread = (page: Page) =>
@@ -71,6 +98,7 @@ for (const [name, settings, dark] of [
     await page.mouse.move(700, 120);
     await still(page);
     const folders = await inside(page, '#boards'),
+      folderEdges = await edges(page, '#boards'),
       box = await inside(page, '#mcForm'),
       list = await inside(page, '#mcList'),
       // the chat window's own fill, between the list and the message box
@@ -119,6 +147,28 @@ for (const [name, settings, dark] of [
       );
     });
 
+    for (const [what, selector] of [
+      ['her message box', '#mcForm'],
+      ['her messages', '#mcList'],
+    ] as const)
+      await c.check(`${name}: the bottom and right edges of ${what} show as the folder list's do`, async () => {
+        const e = await edges(page, selector);
+        for (const side of ['bottom', 'right'] as const)
+          if (dark) {
+            const mine = across(e[side]),
+              theirs = across(folderEdges[side]);
+            assert.ok(theirs > 1.04, `the folder list's ${side} edge steps down ${theirs.toFixed(3)}:1`);
+            assert.ok(
+              mine >= theirs - 0.02,
+              `${what}'s ${side} edge, ${e[side].inner} to ${e[side].outer}, is ${mine.toFixed(3)}:1 against the folder list's ${theirs.toFixed(3)}:1`,
+            );
+          } else
+            assert.ok(
+              near(e[side].outer, e[side].beyond),
+              `nothing is drawn outside ${what}'s ${side} edge in a light look: ${e[side].outer} and ${e[side].beyond}`,
+            );
+      });
+
     await c.check(`${name}: the bubbles are lifted by a popup's shade, and a build's block lies flat`, async () => {
       await fillThread(page);
       await still(page);
@@ -129,6 +179,28 @@ for (const [name, settings, dark] of [
       assert.strictEqual(myra, want, 'hers');
       assert.strictEqual(bare, 'none', "a build's block");
     });
+
+    await page.keyboard.press('Escape');
+    await openPrototype(page, freshRepo('fenmyr-chatwell-').repo);
+    await page.waitForSelector('#prGit', { state: 'visible', timeout: 8000 });
+    await page.mouse.move(700, 120);
+    await still(page);
+
+    if (dark)
+      await c.check(
+        `${name}: docked, the bottom and right edges of her message box show as the folder list's do`,
+        async () => {
+          const e = await edges(page, '#mcForm');
+          for (const side of ['bottom', 'right'] as const) {
+            const mine = across(e[side]),
+              theirs = across(folderEdges[side]);
+            assert.ok(
+              mine >= theirs - 0.02,
+              `${side}: ${mine.toFixed(3)}:1 against the folder list's ${theirs.toFixed(3)}:1`,
+            );
+          }
+        },
+      );
 
     assert.deepStrictEqual(l.errors, [], 'no page errors');
   } finally {

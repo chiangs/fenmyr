@@ -3813,7 +3813,10 @@ body:is(.calm, .myra-calm) .m-bar::after { animation: none; transform: translate
      popup's shade with no light. A build's block stays flat in it. */
   .mc-list { margin: 2px 10px 0; padding: 14px; border-radius: var(--well-r); corner-shape: var(--corner); background: var(--float-well); }
   .mc-msg.me, .mc-msg.myra:not(.bare) { box-shadow: var(--float-shadow); }
-  body .m-chat :is(.mc-list, .mc-form) { box-shadow: var(--inset-shadow); }
+  /* A well's light inside its bottom and right edges is what draws them, against a panel's fill, which is darker. In a dark look
+     her chat window's fill is a step lighter and as light as that light, so both edges faded into it: a line of the wash just
+     outside them steps down from the light as a panel does round its wells. A light look has no wash, so nothing is drawn there */
+  body .m-chat :is(.mc-list, .mc-form) { box-shadow: var(--inset-shadow), 1px 1px 0 color-mix(in oklab, var(--sink-wash) 60%, transparent); }
   body :is(
     .set-input, .ob-field input, .tdlg input:not([type="checkbox"], [type="radio"], .tgl), .gs-form input, .vr-f input, .te-in, .ta-in,
     .kb input[type="text"], .cp-fields input, .capture input, .dp-search, .dp-link input, .tp-in input, .sbc-top input[type="number"],
