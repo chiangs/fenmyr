@@ -335,5 +335,35 @@ await c.check('a section that holds more than the chart is left as the person si
   assert.notDeepStrictEqual([byTitle(b, 'b').x, byTitle(b, 'b').y], [400, 300], 'the cards are laid out');
 });
 
+await c.check('two charts that name one card: the first keeps it and the second goes on without it', () => {
+  const board = {
+    cards: [note('a', 0, 0), note('b', 900, 0), note('c', 300, 500), note('d', 1500, 400), note('e', 700, 900)],
+    tray: [],
+    wires: [wire('w1', 'a', 'b'), wire('w2', 'b', 'c'), wire('w3', 'c', 'd'), wire('w4', 'd', 'e')],
+  };
+  const both = planned(board, {
+    charts: [
+      { shape: 'flow', name: 'First', cards: ['a', 'b', 'c'] },
+      { shape: 'flow', name: 'Second', cards: ['c', 'd', 'e'] },
+    ],
+  }).b;
+  const alone = planned(board, { charts: [{ shape: 'flow', name: 'First', cards: ['a', 'b', 'c'] }] }).b;
+  const at = (b: typeof both, id: string) => [byTitle(b, id).x, byTitle(b, id).y];
+  assert.deepStrictEqual(at(both, 'c'), at(alone, 'c'), 'the first chart keeps c where it laid it');
+  const [first, second, ...more] = sections(both).toSorted((p, q) =>
+    p.name === 'First' ? -1 : q.name === 'First' ? 1 : 0,
+  );
+  assert.ok(first && second && !more.length, 'a section for each');
+  assert.ok(
+    ['a', 'b', 'c'].every(id => sitsIn(first, byTitle(both, id))),
+    'the first holds all three of its cards, c included',
+  );
+  assert.ok(
+    ['d', 'e'].every(id => sitsIn(second, byTitle(both, id))) && !sitsIn(second, byTitle(both, 'c')),
+    'the second holds only the two it laid out',
+  );
+  noOverlaps(['a', 'b', 'c', 'd', 'e'].map(id => byTitle(both, id)));
+});
+
 c.done();
 console.log('REPLY CHARTS OK');

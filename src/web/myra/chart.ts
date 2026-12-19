@@ -29,15 +29,18 @@ export type ChartRoom = {
   touch: (id: string) => void;
 };
 
+// A card is laid out by one chart: the first to name it keeps it, and a later chart that names it too goes on without it,
+// since drawing it again would pull it out of the first, leaving a hole in the chart and a section sized for it.
 export function drawCharts(charts: readonly Chart[], room: ChartRoom) {
-  for (const chart of charts) drawChart(chart, room);
+  const drawn = new Set<string>();
+  for (const chart of charts) for (const id of drawChart(chart, room, drawn)) drawn.add(id);
 }
 
 // The cards of a chart that exist and may be moved, once each, in her order. On a process board a step in a section is in
 // a person's lane, which a chart would take it out of, so it stays where it is.
-function cardsOf(chart: Chart, room: ChartRoom): Card[] {
+function cardsOf(chart: Chart, room: ChartRoom, drawn: ReadonlySet<string>): Card[] {
   const lanes = room.process ? room.b.cards.filter(c => c.type === 'section') : [],
-    seen = new Set<string>();
+    seen = new Set(drawn);
   return chart.cards.flatMap(end => {
     const id = room.endOf(end),
       c = id === undefined || seen.has(id) ? undefined : room.b.cards.find(x => x.id === id);
@@ -71,10 +74,11 @@ function straighten(w: Wire) {
   delete w.turn;
 }
 
-function drawChart(chart: Chart, room: ChartRoom) {
+// The ids of the cards it laid out: none when fewer than two are left to make a chart
+function drawChart(chart: Chart, room: ChartRoom, drawn: ReadonlySet<string>): string[] {
   const { b } = room,
-    cards = cardsOf(chart, room);
-  if (cards.length < 2) return;
+    cards = cardsOf(chart, room, drawn);
+  if (cards.length < 2) return [];
   const byId = new Map(cards.map(c => [c.id, c])),
     placeOf = (id: string) => (room.was.has(id) ? byId.get(id) : undefined),
     wires = b.wires.filter(w => byId.has(w.a) && byId.has(w.b)),
@@ -96,4 +100,5 @@ function drawChart(chart: Chart, room: ChartRoom) {
   for (const w of wires)
     if (room.was.has(w.a) && room.was.has(w.b) && (moved.has(w.a) || moved.has(w.b))) straighten(w);
   putFrame(framing, origin, block, room);
+  return cards.map(c => c.id);
 }
