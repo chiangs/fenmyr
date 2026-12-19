@@ -73,8 +73,9 @@ const RADIUS = 4;
 const MOST_HIGH = 12 * (2 * RADIUS + 1);
 const CHAR_PX = 6.5;
 const GAP = 4;
-// the rows of words over and under the dots
+// the rows of words over and under the dots, and how far the middle run's line rises over the highest stack
 const ROW = 14;
+const RISE = 8;
 
 /** Which bin of a strip `width` px wide each of `values` falls in, the bins being the strip cut into equal parts of `BIN` px
  *  or a little more. */
@@ -150,7 +151,7 @@ export function layoutOf(dots: Dots, scale: Scale, width: number, stack: number)
   const step = Math.min(2 * RADIUS + 1, MOST_HIGH / stack);
   const r = Math.min(RADIUS, (step - 1) / 2);
   const over = (target === undefined ? 0 : ROW) + 2;
-  const baseline = over + stack * step + 1;
+  const baseline = over + RISE + stack * step + 1;
   const { bins, count } = binsOf(dots.values, top, width);
   const binWidth = width / count;
   const held = new Map<number, number>();
@@ -170,7 +171,7 @@ export function layoutOf(dots: Dots, scale: Scale, width: number, stack: number)
     dots: placed,
     baseline,
     over,
-    middle: { x: at(dots.middle), top: baseline - Math.max(...held.values()) * step - 4, label: under.label },
+    middle: { x: at(dots.middle), top: baseline - Math.max(...held.values()) * step - RISE + 1, label: under.label },
     ...(target === undefined ? {} : { target: { x: at(target), label: centred('target', at(target), width) } }),
     ticks: scale.ticks.map(at),
     ends: under.ends,

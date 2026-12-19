@@ -4,9 +4,9 @@ import { useWidth } from './useWidth.ts';
 
 // The runs one by one as a strip of dots (simDots.ts), drawn as wide as its box on `scale`, as tall as the tallest stack of
 // any of `strips`, the strips set side by side with it, so that they line up. The middle run is a solid line and the target,
-// when the scale reaches it, a dashed one, each named in words, so neither is told by colour. The middle run's line is drawn
-// over the dots and edged in white, so it parts the quicker runs from the slower; the dots are edged in white too, so the
-// target's line behind them doesn't join them. A screen reader gets the strip in words.
+// when the scale reaches it, a dashed one, each named in words, so neither is told by colour. Both lines are behind the dots,
+// which are edged in white so a line doesn't join them, and the middle run's rises over the highest stack, so it shows where
+// a stack is on it. A screen reader gets the strip in words.
 export function SimDots({ dots, scale, strips }: { dots: Dots; scale: Scale; strips: readonly (readonly Hours[])[] }) {
   const [box, width] = useWidth();
   const at = width > 0 ? layoutOf(dots, scale, width, tallest(strips, scale, width)) : undefined;
@@ -50,8 +50,6 @@ export function SimDots({ dots, scale, strips }: { dots: Dots; scale: Scale; str
             </text>
           </>
         )}
-        {dotted}
-        <line x1={middle.x} x2={middle.x} y1={middle.top} y2={baseline + 4} strokeWidth={4} className="stroke-white" />
         <line
           data-mark="middle"
           x1={middle.x}
@@ -61,6 +59,7 @@ export function SimDots({ dots, scale, strips }: { dots: Dots; scale: Scale; str
           strokeWidth={2}
           className="stroke-slate-900"
         />
+        {dotted}
         <text
           x={middle.label.x}
           y={baseline + 14}

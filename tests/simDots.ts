@@ -2,7 +2,8 @@
 // in order, the middle run of each five, as a quantile dotplot takes them), that the middle run falls between the 10th dot
 // and the 11th, the words a screen reader gets, the scale strips share (from 0 to a round number, reaching the target unless
 // it is far past every dot), and where the dots and words go: no dot over another, none past either side, the same height
-// for strips set side by side, and the numbers at the ends of the scale kept clear of the words under the middle run.
+// for strips set side by side, the middle run's line over the stack it stands in, and the numbers at the ends of the scale
+// kept clear of the words under the middle run.
 import assert from 'node:assert';
 import { overRuns } from '../src/kit/process/engine/overRuns.ts';
 import type { CaseResult, SimResult } from '../src/kit/process/engine/simulate.ts';
@@ -150,24 +151,32 @@ await c.check('no dot lies over another or past either side, at a column’s wid
   }
 });
 
-await c.check('strips side by side are as tall as each other, and a tall stack draws its dots smaller', () => {
-  const scale = scaleOf([[1, 20 * WEEK]]);
-  const quick = strip(
-    Array.from({ length: 20 }, () => WEEK),
-    WEEK,
-  );
-  const spread = strip(
-    Array.from({ length: 20 }, (_, i) => i * WEEK),
-    10 * WEEK,
-  );
-  const both = [quick.values, spread.values];
-  const stack = tallest(both, scale, 200);
-  assert.equal(stack, 20, 'twenty dots in one bin');
-  const [a, b] = [layoutOf(quick, scale, 200, stack), layoutOf(spread, scale, 200, stack)];
-  assert.equal(a.height, b.height);
-  assert.deepEqual(overlapping(a.dots, a.r), [], 'a tower of 20 is drawn smaller, never on itself');
-  assert.ok(a.r < 4 && a.dots.every(d => d.y - a.r >= a.over));
-});
+await c.check(
+  'strips side by side are as tall as each other, a tall stack draws its dots smaller, and the middle run shows over it',
+  () => {
+    const scale = scaleOf([[1, 20 * WEEK]]);
+    const quick = strip(
+      Array.from({ length: 20 }, () => WEEK),
+      WEEK,
+    );
+    const spread = strip(
+      Array.from({ length: 20 }, (_, i) => i * WEEK),
+      10 * WEEK,
+    );
+    const both = [quick.values, spread.values];
+    const stack = tallest(both, scale, 200);
+    assert.equal(stack, 20, 'twenty dots in one bin');
+    const [a, b] = [layoutOf(quick, scale, 200, stack), layoutOf(spread, scale, 200, stack)];
+    assert.equal(a.height, b.height);
+    assert.deepEqual(overlapping(a.dots, a.r), [], 'a tower of 20 is drawn smaller, never on itself');
+    assert.ok(a.r < 4 && a.dots.every(d => d.y - a.r >= a.over));
+    // the middle run's line rises over the tower it stands in, and stays inside the strip
+    assert.ok(
+      a.middle.top >= a.over && a.dots.every(d => a.middle.top < d.y - a.r),
+      'the middle run shows over its stack',
+    );
+  },
+);
 
 await c.check('the numbers at the ends of the scale stay clear of the words under the middle run', () => {
   const scale = scaleOf([[0, 15 * WEEK]]);
