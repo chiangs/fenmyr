@@ -220,11 +220,13 @@ function hear(bar: HTMLElement) {
 const inUse = (bar: HTMLElement) =>
   (touched.has(bar) && bar.matches(':hover')) || !!bar.querySelector(':focus-visible');
 
-// where a held bar is, kept inside the free board as the selection scrolls away or the window narrows
+// Where a held bar is, kept inside the free board as the selection scrolls away or the window narrows. The frame is read
+// on the bar's own row, as it was placed: the Pieces picker docked beside a screen reaches only the rows beside it, and
+// a frame that counted it on every row pushed the bar under the screen sideways as soon as the pointer came onto it.
 function heldAt(bar: HTMLElement): { x: number; y: number } | null {
   const [x, y] = bar.style.translate.split(' ').map(v => Number.parseFloat(v));
   if (x === undefined || y === undefined || !Number.isFinite(x) || !Number.isFinite(y)) return null;
-  const f = readFrame(bar);
+  const f = readFrame(bar, { t: y, b: y + bar.offsetHeight });
   return {
     x: Math.max(f.l, Math.min(f.r - bar.offsetWidth, x)),
     y: Math.max(f.t, Math.min(f.b - bar.offsetHeight, y)),
