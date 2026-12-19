@@ -1,12 +1,13 @@
 import { assumptions } from './assumptions.ts';
 import { hoursText, show } from './cond.ts';
 import type { Busy, Field, Flow, Handles, InProgress, Meets, Mix, Move, People, Source, Step, Volume } from './flow.ts';
+import { spanOfDay } from './hours.ts';
 import { isSaid } from './volume.ts';
-import { stepName } from './words.ts';
+import { personName, stepName } from './words.ts';
 
 // The numbers a simulation is made from, in the words a person would use to check them, as the spec and the comparison say
 // them: "6 ideas a week for 26 weeks", "12 ideas a week in weeks 10 to 14", "Sent back 35% of the time", "Legal handles 3 a week", "The board meets every 4
-// weeks and takes up to 10", "Legal has 2 people", "Triage is 2 hours of work". A number nobody said, no card, request or
+// weeks and takes up to 10", "Legal has 2 people", "Legal works 08:00 to 16:00", "Triage is 2 hours of work". A number nobody said, no card, request or
 // control, says it is a guess. Pure.
 
 const andList = (items: string[]): string =>
@@ -96,9 +97,10 @@ const sharing = (flow: Flow): Move[] => {
   });
 };
 
-/** Each number the flow says, in a line, in the order of the volume, the fields, the choices, the people and the work of
- *  steps. Nothing for a number that isn't there, but no limit for someone on the main path and all of a step's time as work
- *  for someone with people are guesses (assumptions.ts), so each has a line. */
+/** Each number the flow says, in a line, in the order of the volume, the fields, the choices, the people, the work of steps
+ *  and the hours people work. Nothing for a number that isn't there, but no limit for someone on the main path, all of a
+ *  step's time as work for someone with people, and an office day for those whose hours matter are guesses
+ *  (assumptions.ts), so each has a line. */
 export function numberLines(flow: Flow): string[] {
   const { volume: v } = flow;
   const going = v?.inProgress
@@ -124,5 +126,14 @@ export function numberLines(flow: Flow): string[] {
     if (s.work !== undefined) return [workText(s, s.work)];
     return whole.has(s.id) ? [workText(s, s.takes)] : [];
   });
-  return [...volume, ...fields, ...choices, ...people, ...work].map(line => `${line}.`);
+  const hours = assumed.flatMap(a => {
+    if (a.kind !== 'hours') return [];
+    const names = a.people.map(id => personName(flow, id));
+    const [one] = names;
+    const last = names.length > 1 ? ` and ${names.at(-1)}` : '';
+    const who =
+      one !== undefined && names.length === 1 ? `${one} works` : `${names.slice(0, -1).join(', ')}${last} work`;
+    return [said(a, `${who} ${spanOfDay(a.value)}`)];
+  });
+  return [...volume, ...fields, ...choices, ...people, ...work, ...hours].map(line => `${line}.`);
 }

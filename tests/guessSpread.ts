@@ -22,12 +22,13 @@ const must = <T>(x: T | undefined | null): T => {
 };
 
 // a request that Ana, who is one person, checks in 2 hours and accepts or refuses, every number but how far the check varies
-// said by a card, and busy enough that how much it varies moves how long a request waits
+// said by a card, and busy enough that how much it varies moves how long a request waits; she works round the clock, as a
+// card says, so that the spread is all that is guessed
 const requests = (check: Record<string, unknown> = {}): Flow =>
   readFlow({
     v: 1,
     name: 'Requests',
-    people: [{ id: 'ana', name: 'Ana', people: { count: 1, cards: ['p'] } }],
+    people: [{ id: 'ana', name: 'Ana', people: { count: 1, cards: ['p'] }, hours: { from: 0, to: 24, cards: ['h'] } }],
     steps: [
       { id: 'start', name: 'Start', by: 'ana', takes: 0, takesSaid: { cards: ['s'] } },
       {
@@ -77,13 +78,13 @@ await c.check('Assumptions shows it and counts it with the guesses', () => {
     [row.label, row.value, row.where, row.guess],
     ['Check', '8 in 10 visits take 1.1 to 3.7 hours', 'No card says how much it varies, so it varies a little', true],
   );
-  assert.strictEqual(top, '1 of these 8 is a guess. The results are only as good as it is.');
+  assert.strictEqual(top, '1 of these 9 is a guess. The results are only as good as it is.');
   assert.strictEqual(
     guessLine(requests()),
-    'This rests on 1 guess of 8 numbers: how much Check varies (1.1 to 3.7 hours). A different number could change it.',
+    'This rests on 1 guess of 9 numbers: how much Check varies (1.1 to 3.7 hours). A different number could change it.',
   );
   const said = assumedOf(requests({ takesRange: { from: 1.5, to: 3, cards: ['r'] } }));
-  assert.strictEqual(said.top, 'None of these 8 is a guess.');
+  assert.strictEqual(said.top, 'None of these 9 is a guess.');
   assert.strictEqual(must(said.rows.find(r => r.key === 'spread:check')).value, '8 in 10 visits take 1.5 to 3 hours');
 });
 

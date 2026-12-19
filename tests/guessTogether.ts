@@ -26,7 +26,13 @@ const claims = (): Flow =>
     name: 'Claims',
     people: [
       { id: 'clerk', name: 'Clerk', system: true },
-      { id: 'rev', name: 'Reviewer', handles: { cases: 6, per: 'week', cards: ['h'] } },
+      // round the clock, as a card says, so that the two shares are all that is guessed
+      {
+        id: 'rev',
+        name: 'Reviewer',
+        handles: { cases: 6, per: 'week', cards: ['h'] },
+        hours: { from: 0, to: 24, cards: ['h'] },
+      },
     ],
     steps: [
       { id: 'prep', name: 'Gather the papers', by: 'clerk', ...fixed(1008) },

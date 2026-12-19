@@ -152,7 +152,7 @@ await c.check(
 );
 
 await c.check('a Fixer over 85% busy is under it with one person more, and repairs take less time', () => {
-  const busy = repairs(16);
+  const busy = repairs(6);
   const fixerOf = (f: Flow) => {
     const done = doneAll(f) ?? assert.fail('no runs');
     const row = busyOf(done)?.rows.find(r => r.person === 'fixer') ?? assert.fail('no Fixer');

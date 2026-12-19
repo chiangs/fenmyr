@@ -142,8 +142,8 @@ await c.check('shares are allowed to be out by a hundredth, and a way on with no
   assert.equal(parseFlow(withFree).kind, 'ok', 'the way on with no choice takes the other 0.8');
 });
 
-// a flow with a volume, the amount read by a condition, a person for each step and each step's time and how far it varies
-// given by a card or the request
+// a flow with a volume, the amount read by a condition, a person for each step with their limit and hours, and each step's
+// time and how far it varies given by a card or the request
 const full = (): Raw => {
   let flow: Raw = sim({ volume: { perWeek: 4, weeks: 10, cards: ['intake'] } });
   const range = (from: number, to: number, cards: string[]) => ({
@@ -166,9 +166,18 @@ const full = (): Raw => {
   flow = edit(flow, 'moves', 'review-refused', { share: said(0.2) });
   flow = edit(flow, 'moves', 'sign-done', { share: said(0.9) });
   flow = edit(flow, 'moves', 'sign-refused', { share: said(0.1) });
-  flow = edit(flow, 'people', 'clerk', { handles: { cases: 3, per: 'day', cards: ['clerk-load'] } });
-  flow = edit(flow, 'people', 'lead', { handles: { cases: 8, per: 'week', cards: ['lead-load'] } });
-  return edit(flow, 'people', 'boss', { meets: { everyWeeks: 4, upTo: 10, cards: ['board'] } });
+  flow = edit(flow, 'people', 'clerk', {
+    handles: { cases: 3, per: 'day', cards: ['clerk-load'] },
+    hours: { from: 8, to: 16, cards: ['clerk-hours'] },
+  });
+  flow = edit(flow, 'people', 'lead', {
+    handles: { cases: 8, per: 'week', cards: ['lead-load'] },
+    hours: { from: 9, to: 17, cards: ['lead-hours'] },
+  });
+  return edit(flow, 'people', 'boss', {
+    meets: { everyWeeks: 4, upTo: 10, cards: ['board'] },
+    hours: { from: 10, to: 14, cards: [], source: 'request' },
+  });
 };
 // each assumption as its kind, the part it is of, its choice and where the share is from, and whether it is a guess
 const kinds = (list: Assumption[]) =>
@@ -183,6 +192,7 @@ await c.check(
       ['takes', 'check', '', '', false],
       ['spread', 'check', '', '', false],
       ['handles', 'clerk', '', '', false],
+      ['hours', 'clerk', '', '', false],
       ['takes', 'review', '', '', false],
       ['spread', 'review', '', '', false],
       ['field', 'amount', '', '', false],
@@ -190,11 +200,13 @@ await c.check(
       ['choice', 'review', 'Refuse', 'cards', false],
       ['choice', 'review', 'Send back', 'rest', false],
       ['handles', 'lead', '', '', false],
+      ['hours', 'lead', '', '', false],
       ['takes', 'sign', '', '', false],
       ['spread', 'sign', '', '', false],
       ['choice', 'sign', 'Sign', 'cards', false],
       ['choice', 'sign', 'Hold', 'cards', false],
       ['meets', 'boss', '', '', false],
+      ['hours', 'boss', '', '', false],
     ]);
     assert.deepEqual(list[0], {
       kind: 'volume',
@@ -213,18 +225,27 @@ await c.check(
       'how far it varies, from the card that said it',
     );
     assert.deepEqual(
-      list[11],
+      list[13],
       { kind: 'takes', id: 'sign', value: 2, cards: [], source: 'request', guess: false },
       'and one the request gave says so',
     );
-    assert.deepEqual(list[6], {
+    assert.deepEqual(list[7], {
       kind: 'field',
       id: 'amount',
       value: { from: 20, to: 9000, cards: ['spend'] },
       cards: ['spend'],
       guess: false,
     });
-    assert.deepEqual(list[9], {
+    assert.deepEqual(list.at(-1), {
+      kind: 'hours',
+      id: 'boss',
+      value: { from: 10, to: 14 },
+      people: ['boss'],
+      cards: [],
+      source: 'request',
+      guess: false,
+    });
+    assert.deepEqual(list[10], {
       kind: 'choice',
       id: 'review',
       choice: 'Send back',
@@ -313,6 +334,8 @@ await c.check('with half said, the guesses are the numbers no card said and the 
     ['choice', 'sign', 'Sign', 'even', true],
     ['choice', 'sign', 'Hold', 'even', true],
     ['nolimit', 'boss', '', '', false],
+    // nobody says when the clerk and the lead work, whose limits let cases go only in their hours: an office day, once
+    ['hours', '', '', '', true],
   ]);
   const rest = assumptions(read(flow)).find(a => a.kind === 'choice' && a.choice === 'Send back');
   assert.equal(rest?.kind === 'choice' && rest.value, 0.3);

@@ -232,8 +232,12 @@ await c.check(
     }
     const middle = base[o?.middleRun ?? -1];
     assert.ok(middle, 'a middle run');
-    const legalLine = middle?.queues.find(q => q.person === 'legal')?.waiting ?? [];
-    assert.ok((legalLine.at(-1) ?? 0) > (legalLine[10] ?? 0), `the middle run's line for Legal grows: ${legalLine}`);
+    // one run's line wanders, the middle run's too, so it is the runs' middle line that grows from week 10 to the last
+    const lineAt = (week: number) =>
+      base.map(r => r.queues.find(q => q.person === 'legal')?.waiting.at(week) ?? 0).toSorted((x, y) => x - y)[
+        base.length / 2
+      ];
+    assert.ok((lineAt(-1) ?? 0) > 1.5 * (lineAt(10) ?? 99), `Legal's line grows: ${lineAt(10)} to ${lineAt(-1)}`);
     // the run in the middle by typical time is one whose typical time is the middle figure
     const own = base[o?.middleRun ?? -1]?.cases
       .flatMap(k => (k.end === undefined ? [] : [k.hours ?? 0]))

@@ -3,7 +3,8 @@
 // queue. The mean wait in the queue must match Pollaczek–Khinchine, Wq = λ·E[S²] / (2(1−ρ)), and with the range closed to one
 // time, the M/D/1 wait λ·S² / (2(1−ρ)), which a fixed time gives and a varying one must not. The lognormal can't be made
 // exponential, so M/M/1 is not tried here. The cases come in through the same arrivals as a run's (engine/arrivals.ts), with
-// every hour of the week open, as tests/queueTheory.ts has them. E[S] and E[S²] are worked out from the distribution the
+// every hour of the week open, as tests/queueTheory.ts has them, and the desk works round the clock, so the queue is tested
+// and not the clock a person works by. E[S] and E[S²] are worked out from the distribution the
 // engine draws from, its tails held at 1 in 1000. Each figure is the mean of 20 runs of about 4000 cases, the first 400 of
 // each left out as the line fills, and it must be within 3 standard errors of those 20 runs’ means, which is what luck alone
 // could move it by, and within 10% of the formula.
@@ -29,7 +30,15 @@ const desk = (takes: number, range: { from: number; to: number }): Flow =>
   readFlow({
     v: 1,
     name: 'Desk',
-    people: [{ id: 'desk', name: 'Desk', role: 'Desk', people: { count: 1, cards: ['p'] } }],
+    people: [
+      {
+        id: 'desk',
+        name: 'Desk',
+        role: 'Desk',
+        people: { count: 1, cards: ['p'] },
+        hours: { from: 0, to: 24, cards: ['h'] },
+      },
+    ],
     steps: [{ id: 'serve', name: 'Serve', by: 'desk', takes, days: ALL_DAYS, takesRange: { ...range, cards: ['r'] } }],
     moves: [{ id: 'm', from: 'serve', to: 'done' }],
     ends: [{ id: 'done', name: 'Done' }],

@@ -70,8 +70,12 @@ const beganBy = (flow: Flow, r: SimResult, person: string): number => {
   return all(r).reduce((n, k) => n + k.path.filter(s => steps.has(s)).length, 0);
 };
 // the days a person's steps are done on: those they name when all of them do, and else Monday to Friday and those
+// the days a role works: Monday to Friday and the days its steps name, or only those when they all name some, and every day
+// for a system whose steps name none
 const worksOn = (flow: Flow, person: string): number[] => {
   const steps = flow.steps.filter(s => s.by === person);
+  if (steps.every(s => s.days.length === 0) && flow.people.find(p => p.id === person)?.system)
+    return [0, 1, 2, 3, 4, 5, 6];
   const open = steps.some(s => s.days.length === 0);
   return DAYS.flatMap((d, i) => ((open && i < 5) || steps.some(s => s.days.includes(d)) ? [i] : []));
 };
@@ -187,7 +191,8 @@ await c.check('the clock stops after 10 years: what is still waiting is open, an
   const board = queueFlow(
     [
       { id: 'p', name: 'P' },
-      { id: 'board', name: 'Board', meets: { everyWeeks: 1, upTo: 5 } },
+      // an office day, so it meets at 09:00 as a role does when nobody says its hours
+      { id: 'board', name: 'Board', meets: { everyWeeks: 1, upTo: 5 }, hours: { from: 9, to: 17, cards: ['h'] } },
     ],
     [
       { id: 'in', name: 'In', by: 'p', takes: 0 },

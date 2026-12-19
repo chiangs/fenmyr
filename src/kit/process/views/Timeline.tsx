@@ -20,8 +20,9 @@ export type Aim = { hours: number; label: string; table: string };
 export const AIM_LINE = 'absolute inset-y-0 w-0 border-l border-dashed border-slate-900';
 
 // Where a case's time went, a row for each step in the order it was first reached with a bar for each visit, on a clock
-// that shades the weekends. In a flow that says how much of a step is work, a bar is solid for its work, which comes first,
-// and pale for the rest, the waiting, and the table has a column for the work. The bars carry their words for a screen reader and a tooltip, and a button shows the same
+// that shades the weekends. In a flow that says how much of a step is work, a bar is solid for its work, done in its
+// person's working hours, and pale for the rest: the waiting, and the nights and weekends its work pauses over. The table
+// has a column for the work. The bars carry their words for a screen reader and a tooltip, and a button shows the same
 // facts as a table. The names go beside the bars, or above them where there is no room for both. With a target (`aim`) a
 // dashed line runs down the chart at it and the axis runs on to it, and the table has a line above that says it; `why` is
 // what the Roles checks say about why the case goes round, under the chart.
@@ -138,7 +139,11 @@ function Row(props: { lane: Lane; behind: ReactNode; at: (h: number) => string; 
     const waits = b.work !== undefined && b.work < took;
     const solid = b.again ? AGAIN : FIRST;
     const look = waits ? (b.again ? AGAIN_WAIT : FIRST_WAIT) : solid;
-    const work = waits && b.work !== undefined && b.work > 0 ? { width: `${(b.work / took) * 100}%` } : undefined;
+    const pieces = waits ? (b.pieces ?? []) : [];
+    const work = pieces.map(([from, to]) => ({
+      left: `${((from - b.start) / took) * 100}%`,
+      width: `${((to - from) / took) * 100}%`,
+    }));
     return (
       <span
         key={b.visit}
@@ -148,7 +153,9 @@ function Row(props: { lane: Lane; behind: ReactNode; at: (h: number) => string; 
         className={`absolute top-1/2 -mt-2 h-4 min-w-[3px] overflow-hidden rounded ${look}`}
         style={{ left: at(b.start), width: `${percent(took, total)}%` }}
       >
-        {work && <span className={`absolute inset-y-0 left-0 min-w-[2px] ${solid}`} style={work} />}
+        {work.map(style => (
+          <span key={style.left} className={`absolute inset-y-0 min-w-[2px] ${solid}`} style={style} />
+        ))}
       </span>
     );
   });

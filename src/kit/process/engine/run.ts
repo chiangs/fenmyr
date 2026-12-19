@@ -1,15 +1,6 @@
+import { clockOf, startsAt, stepEnd } from './clock.ts';
 import { fill, filled, holds, told } from './cond.ts';
-import {
-  type Case,
-  DAYS,
-  type Flow,
-  type Hours,
-  type Message,
-  type Reminder,
-  type Rule,
-  type Step,
-  type Value,
-} from './flow.ts';
+import type { Case, Flow, Hours, Message, Reminder, Rule, Step, Value } from './flow.ts';
 import { isOptionalChoice } from './optionalMoves.ts';
 import { heldFor } from './reach.ts';
 import { visited } from './timeRange.ts';
@@ -258,18 +249,6 @@ function occur(w: State, d: Due) {
 
 const stepOf = (w: State, id: string): Step | undefined => w.flow.steps.find(s => s.id === id);
 
-/** Whether `step` may start on day number `day` of the clock (Monday 0 of the first week). */
-export const mayStartOn = (step: Step, day: number): boolean =>
-  step.days.length === 0 || step.days.some(d => d === DAYS[day % 7]);
-
-// the hour a step reached at `at` starts: at once, or at 09:00 of the next day it is allowed on
-function startsAt(step: Step, at: Hours): Hours {
-  const today = Math.floor((at + 9) / 24);
-  if (mayStartOn(step, today)) return at;
-  for (let day = today + 1; day <= today + 7; day++) if (mayStartOn(step, day)) return day * 24;
-  return at;
-}
-
 function go(w: State, id: string) {
   if (w.done) return; // the case stopped partway through a move to several steps
   const step = stepOf(w, id);
@@ -308,10 +287,13 @@ function schedule(w: State, a: Active, step: Step) {
   else launch(w, a, step);
 }
 
-// starts the step as its days allow, and finishes it its time after that: the case's own, or the step's drawn for this visit
+// starts the step as its days allow, and finishes it once its time has gone by (the case's own, or the step's drawn for this
+// visit) and its work is done in its person's working hours (clock.ts)
 function launch(w: State, a: Active, step: Step) {
-  a.starts = startsAt(step, w.at);
-  a.due = tick(a.starts + (w.kase.takes[step.id] ?? visited(step, w.kase, a.visit, w.luck).takes));
+  const clock = clockOf(w.flow, step.by);
+  const now = visited(step, w.kase, a.visit, w.luck);
+  a.starts = startsAt(step, clock, w.at);
+  a.due = stepEnd(clock, a.starts, w.kase.takes[step.id] ?? now.takes, now.work);
   if (a.starts === w.at) begin(w, a);
 }
 

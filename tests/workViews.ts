@@ -76,7 +76,8 @@ await c.check('Time on a flow that says nothing of work reads as it did: no line
 });
 
 await c.check('Simulate: a card says how much of a typical repair’s time someone is working on it', () => {
-  const done = need(doneAll(repairs()));
+  // at 6 a week, which keeps the one fixer busy most of an office day and lets them keep up
+  const done = need(doneAll(repairs(6)));
   const card = figuresOf(done, defaultEnd(done))?.cards.find(k => k.id === 'working');
   assert.ok(card, 'a card for it');
   assert.equal(card.label, 'Someone is working on it for');
@@ -108,23 +109,25 @@ await c.check('Simulate: where a repair’s time goes, step by step, on average 
     split.line,
     'What each step adds to a repair that ends at Fixed, on average over all such repairs of every run.',
   );
-  // triage: 1 h of work then 3 h each, and the second waits 1 h for the desk; visit: 6 h of work each, the second reaching
-  // the fixer at 5 and waiting until 10; sign: 1 h each, and the manager begins one every 3 working hours
+  // triage: 1 h of work then 3 h each, and the second waits 1 h for the desk; visit: 6 h of work each, the first from 13:00
+  // to 19:00 and the second reaching the fixer at 14:00 and waiting for Tuesday 09:00, 19 h; sign: 1 h each, the first
+  // reached at 19:00 and waiting for the manager's hours, 14 h, and the second reached Tuesday 15:00, when they are free
   assert.deepEqual(
     split.rows.map(r => [r.step, r.work, r.line, r.rest, r.untold, r.parts]),
     [
       ['triage', 1, 0.5, 3, 0, '1 hour of work, 0.5 hours waiting for Repairs desk, 3 hours waiting, nobody busy'],
-      ['visit', 6, 2.5, 0, 0, '6 hours of work, a guess, 2.5 hours waiting for Fixer'],
-      ['sign', 0, 0, 0, 1, '1 hour, work not said'],
+      ['visit', 6, 9.5, 0, 0, '6 hours of work, a guess, 9.5 hours waiting for Fixer'],
+      ['sign', 0, 7, 0, 1, '7 hours waiting for Manager, 1 hour, work not said'],
     ],
   );
-  assert.equal(split.most, 8.5);
+  assert.equal(split.most, 15.5);
   assert.equal(splitOf(need(doneAll(pilots())), null), undefined, 'pilots says nothing of work');
 });
 
 await c.check('Simulate: how busy each role with people is, and the one busier than 85% is named', () => {
-  // each repair's time varies a little around what its cards say, which keeps the fixer 90% busy at the fixture's 12 a week
-  const calm = busyOf(need(doneAll(repairs(10)))) ?? assert.fail('no rows');
+  // one fixer gets through some 10 visits in the hours of a week, so at the fixture's 12 repairs a week, which bring them
+  // about 19 visits, the fixer falls behind; at 4 they keep up
+  const calm = busyOf(need(doneAll(repairs(4)))) ?? assert.fail('no rows');
   assert.deepEqual(
     calm.rows.map(r => [r.name, r.people]),
     [
@@ -133,8 +136,8 @@ await c.check('Simulate: how busy each role with people is, and the one busier t
     ],
     'the manager handles so many a week, and keeps its own words',
   );
-  assert.deepEqual(calm.named, [], 'nobody is busier than 85% at 10 a week');
-  const busy = busyOf(need(doneAll(repairs(14)))) ?? assert.fail('no rows');
+  assert.deepEqual(calm.named, [], 'nobody is busier than 85% at 4 a week');
+  const busy = busyOf(need(doneAll(repairs(7)))) ?? assert.fail('no rows');
   const fixer = busy.rows.find(r => r.person === 'fixer') ?? assert.fail('no fixer');
   assert.ok(fixer.busy.middle > 0.85, `${fixer.busy.middle}`);
   assert.deepEqual(busy.named, [busyLine('Fixer', fixer.busy.middle, 'repairs')]);
@@ -148,19 +151,20 @@ await c.check('a line of people that keeps growing says how busy they are, not w
   assert.equal(say.headline, 'Repairs pile up in front of Fixer');
   assert.match(
     say.line,
-    /^Fixer is busy 9\d% of the time: about [\d.]+ repairs a week reach them, and they get through about [\d.]+\. /,
+    /^Fixer is busy (9\d|100)% of the time: about [\d.]+ repairs a week reach them, and they get through about [\d.]+\. /,
   );
-  // the desk works all 4 hours of triage, every time, and the fixer has people enough that the desk falls behind, and the manager, who
-  // handles so many a week, keeps the words for that
-  const raw = repairsRaw(70);
+  // the desk works all 4 hours of triage, every time, so its 2 people get through 20 in the 40 hours of their week, the fixer
+  // has people enough that the desk falls behind, and the manager, who handles so many a week, keeps the words for that
+  const raw = repairsRaw(24);
   raw.steps[1].work = 4;
   raw.steps[1].takesRange = { from: 4, to: 4, cards: ['triage-step'] };
   raw.people[2].people.count = 20;
+  raw.people[3].handles.cases = 10;
   const two = sayOf(need(doneAll(readFlow(raw))));
   assert.equal(two.headline, 'Repairs pile up in front of Repairs desk, then Manager');
   assert.match(
     two.line,
-    /^Repairs desk’s 2 people are busy 9\d% of the time: about 7[01](\.\d)? repairs a week reach them, and they get through about 60\. Manager gets about [\d.]+ repairs a week and handles 40\. /,
+    /^Repairs desk’s 2 people are busy (9\d|100)% of the time: about 2[345](\.\d)? repairs a week reach them, and they get through about 20\. Manager gets about [\d.]+ repairs a week and handles 10\. /,
   );
 });
 

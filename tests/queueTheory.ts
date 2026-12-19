@@ -2,7 +2,8 @@
 // The mean wait in the queue is then the Pollaczek–Khinchine one, Wq = ρ·S / (2(1 − ρ)), for a load ρ = λ·S of cases coming
 // in at λ an hour with S hours of work each, and it is checked at three loads.
 //
-// The formula is for a queue open round the clock, so here the role works every day (its step names all seven) and the cases
+// The formula is for a queue open round the clock, so here the role works every day (its step names all seven) at every
+// hour (its hours are 0 to 24, where a person works 09:00 to 17:00 when nobody says), and the cases
 // come in round the clock, through the same arrivals as a run's (engine/arrivals.ts) with every hour of the week open, where
 // a flow's cases come in only from Monday 09:00 to the end of Friday. The formula is also for a queue that has run a long
 // time: each run starts empty, which shortens the first waits, so the cases that come in in the first 8 weeks are left out
@@ -36,7 +37,14 @@ const desk = (): Flow =>
   readFlow({
     v: 1,
     name: 'Desk',
-    people: [{ id: 'desk', name: 'Desk', people: { count: 1, cards: ['desk-size'] } }],
+    people: [
+      {
+        id: 'desk',
+        name: 'Desk',
+        people: { count: 1, cards: ['desk-size'] },
+        hours: { from: 0, to: 24, cards: ['desk-hours'] },
+      },
+    ],
     fields: [],
     steps: [{ id: 'do', name: 'Do it', by: 'desk', takes: S, work: S, days: EVERY_DAY }],
     ends: [{ id: 'done', name: 'Done' }],

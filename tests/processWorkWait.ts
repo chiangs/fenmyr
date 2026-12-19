@@ -3,8 +3,10 @@
 // someone is working on it, draws each bar solid for its work and pale for the waiting after it, and has a column for the work
 // in its table. Simulate has a card for the share of a typical repair's time someone is working on it, where a repair's time
 // goes step by step, and how busy each role with people is, the one busier than 85% named; each says what the engine gives
-// for the same runs, and nothing sticks out of the page or lies over another. The pilots flow, which says nothing of work,
-// shows none of it. Screenshots go in the folder SIM_SHOTS names.
+// for the same runs, and nothing sticks out of the page or lies over another. With the visit's work said, a visit begun at
+// 13:00 stops at 17:00 and goes on the next morning: Time draws its work in two pieces with the night between, and says
+// how long it is paused. The pilots flow, which says nothing of work, shows none of it. Screenshots go in the folder
+// SIM_SHOTS names.
 import assert from 'node:assert';
 import { runCase } from '../src/kit/process/engine/run.ts';
 import { busyOf } from '../src/kit/process/views/simBusy.ts';
@@ -21,12 +23,22 @@ const w = await simWorld();
 const { frame, text, texts, tab, click, panel, headline, cards } = w;
 const c = checks();
 
-// the repairs flow at so many a week: at 14 the fixer is busier than 85%
+// the repairs flow at so many a week: at 6 the fixer, on an office day, is busier than 85%
 const repairsAt = (perWeek: number) => {
   const r = raw('repairs');
   return { ...r, volume: { ...r.volume, perWeek } };
 };
-const repairs = readFlow(repairsAt(14));
+const repairs = readFlow(repairsAt(6));
+// and with a card that says a visit is all work, 6 hours of it, done in the fixer's hours
+const worked = () => {
+  const r = repairsAt(6);
+  const steps = r.steps;
+  assert.ok(Array.isArray(steps));
+  return {
+    ...r,
+    steps: steps.map(s => (s.id === 'visit' ? { ...s, work: 6, workSaid: { cards: ['visit-step'] } } : s)),
+  };
+};
 const given = need(doneAll(repairs));
 const end = defaultEnd(given);
 const split = need(splitOf(given, end));
@@ -52,7 +64,7 @@ const simulated = async () => {
 
 try {
   await w.start();
-  await w.open(repairsAt(14), 'Home repairs');
+  await w.open(repairsAt(6), 'Home repairs');
   await w.widthTo(WIDE);
 
   await c.check(
@@ -134,6 +146,27 @@ try {
     assert.deepStrictEqual(await w.outside(), []);
     await w.shot('repairs-time-375');
   });
+
+  await c.check(
+    'Time: a visit whose work runs past 17:00 is in two pieces with the night between, and says so',
+    async () => {
+      const flow = readFlow(worked());
+      const kase = flow.cases.find(k => k.id === 'boiler') ?? assert.fail('no boiler');
+      const own = caseTime(flow, kase, runCase(flow, kase));
+      const visit = own.lanes.find(l => l.step === 'visit')?.bars[0] ?? assert.fail('no visit');
+      assert.match(visit.words, /, 6 h of work, paused 16 h outside working hours$/);
+      await w.open(worked(), 'Home repairs');
+      await w.widthTo(WIDE);
+      await click(tab('Time'));
+      await headline.filter({ hasText: own.headline }).waitFor();
+      assert.strictEqual(await bar('Visit and fix').getAttribute('aria-label'), visit.words);
+      assert.strictEqual(await bar('Visit and fix').locator('span').count(), 2, 'its work in two pieces');
+      await w.shot('repairs-pause-time-1100');
+      await w.widthTo(PHONE);
+      assert.deepStrictEqual(await w.outside(), []);
+      await w.shot('repairs-pause-time-375');
+    },
+  );
 
   await c.check('pilots, which says nothing of work, shows none of it in Time or Simulate', async () => {
     await w.open(raw('pilots'), 'AI pilot ideas');

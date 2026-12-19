@@ -24,6 +24,7 @@ type Guess =
   | { kind: 'meets'; who: string; everyWeeks: number; upTo: number }
   | { kind: 'people'; who: string; count: number }
   | { kind: 'nolimit'; who: string; steps: string[] }
+  | { kind: 'hours'; who: string[]; from: number; to: number }
   | { kind: 'field'; label: string };
 
 export type GuessFacts = { process: string; one: string; many: string; guesses: Guess[]; more: number };
@@ -72,6 +73,14 @@ function factOf(flow: Flow, a: Assumption): Guess {
       return { kind: 'field', label: fieldLabel(flow, a.id) };
     case 'nolimit':
       return { kind: 'nolimit', who: personName(flow, a.id), steps: a.steps.map(s => stepName(flow, s)) };
+    case 'hours':
+      // the first 12, as many names as Fenmyr reads in one question
+      return {
+        kind: 'hours',
+        who: a.people.slice(0, 12).map(p => personName(flow, p)),
+        from: a.value.from,
+        to: a.value.to,
+      };
     default: {
       const unhandled: never = a;
       return unhandled;

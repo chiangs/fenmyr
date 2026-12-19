@@ -1,11 +1,12 @@
 import { warmWeeks } from './arrivals.ts';
+import { clockOf, stepEnd, workedBetween } from './clock.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases } from './madeCases.ts';
 import { busyFor, canTake, type Item, join, type Role, release, releaseAt, rolesOf } from './queues.ts';
 import { type Event, letGo, MAX_VISITS, nextAt, occurNext, type State, start, waitingFor } from './run.ts';
 import { visited } from './timeRange.ts';
-import { covered, hasWork, type Work, workIn } from './work.ts';
+import { covered, hasWork, type Work, workIn, workSpans } from './work.ts';
 
 // A simulation: all the cases a run of the flow is made of, on one clock, with each person who has a limit taking them from a
 // line as flow.ts says. Every case runs by run.ts, the same rules as a case alone, so what a limit changes is only when a
@@ -42,11 +43,12 @@ export type CaseResult = {
 
 /** The line in front of one person with a limit: how many wait at the end of each week from week 0 to the last week cases
  *  start in (week 0 is before any), how many reached them in a week from the hour the first did to the hour the last case
- *  started, how many they can take in a week (meetings count as their share of one, and people the hours they have over the
- *  work a case brought them), how many still wait as the last case starts, and the hours each case reached them and began, in
- *  order. A role with `people` also has how many, the hours one of them was free again after each case, in order, so that
- *  between a case beginning and its `doneAt` one person was busy with it, and `busy`, the share of its people's hours on the
- *  days it works that one of them was busy, over the weeks cases start in, at most 1. */
+ *  started, how many they can take in a week (meetings count as their share of one, and people the working hours they have over
+ *  the working hours a case held one of them), how many still wait as the last case starts, and the hours each case reached
+ *  them and began, in order. A role with `people` also has how many, the hours one of them was free again after each case, in
+ *  order, so that between a case beginning and its `doneAt` one person was busy with it, and `busy`, the share of its people's
+ *  working hours (their `hours` on the days the role works, clock.ts) that one of them was busy, over the weeks cases start
+ *  in, at most 1: a person busy all day is busy all of the time. */
 export type Queue = {
   person: string;
   waiting: number[];
@@ -134,7 +136,8 @@ export function simulateCases(
           fresh = true;
           break;
         }
-        const item: Item = { run: r.i, start: r.made.at, step, visit: q.visit, work, since: q.since };
+        const clocked = now.work !== undefined;
+        const item: Item = { run: r.i, start: r.made.at, step, visit: q.visit, work, clocked, since: q.since };
         r.items.push(item);
         join(role, item);
       }
@@ -193,10 +196,10 @@ export function simulateCases(
   };
 }
 
-type Visit = { at: Hours; step: Step; takes: Hours; work: Work | undefined };
+type Visit = { at: Hours; step: Step; took: Hours; work: Work | undefined; spans: [Hours, Hours][] };
 
-// the visits a case started, with the hours each took in it and the work of them; a step's visits start in the order they
-// were reached, so the nth start of a step is its nth visit
+// the visits a case started, with the hours each took in it, the work of them and when that work was done; a step's visits
+// start in the order they were reached, so the nth start of a step is its nth visit
 function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run): Visit[] {
   const out: Visit[] = [];
   const visits = new Map<string, number>();
@@ -207,16 +210,16 @@ function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run
     visits.set(step.id, visit);
     const now = visited(step, made.kase, visit, made.luck);
     const takes = made.kase.takes[step.id] ?? now.takes;
-    out.push({ at: e.at, step, takes, work: workIn(flow, now, takes) });
+    const work = workIn(flow, now, takes);
+    const took = stepEnd(clockOf(flow, step.by), e.at, takes, now.work) - e.at;
+    out.push({ at: e.at, step, took, work, spans: workSpans(flow, now, e.at, work) });
   }
   return out;
 }
 
 function caseOf(r: Run, visits: readonly Visit[]): CaseResult {
   const { i, made, w, items } = r;
-  const worked = covered(
-    visits.flatMap(v => (v.work && v.work.hours > 0 ? [[v.at, v.at + v.work.hours] as const] : [])),
-  );
+  const worked = covered(visits.flatMap(v => v.spans));
   const waited: Record<string, Hours> = {};
   // a step still waiting when the 10 years end has waited all that time
   for (const x of items) waited[x.step.by] = (waited[x.step.by] ?? 0) + ((x.began ?? TEN_YEARS) - x.since);
@@ -253,8 +256,8 @@ function stepTimes(runs: readonly Run[], seen: readonly (readonly Visit[])[]): S
       const t = row(end, v.step.id);
       if (v.work) {
         t.work += v.work.hours;
-        t.rest += v.takes - v.work.hours;
-      } else t.untold += v.takes;
+        t.rest += v.took - v.work.hours;
+      } else t.untold += v.took;
     }
     for (const x of r.items) row(end, x.step.id).line += (x.began ?? x.since) - x.since;
   });
@@ -269,20 +272,18 @@ function stepTimes(runs: readonly Run[], seen: readonly (readonly Visit[])[]): S
   );
 }
 
-// the hours from `from` to `to` that the hours from `began` to `done` take up
-const overlap = (began: Hours, done: Hours, from: Hours, to: Hours): Hours =>
-  Math.max(0, Math.min(done, to) - Math.max(began, from));
-
-// the share of a role's people's hours on its days that one of them was busy, over the weeks cases start in after the first
-// `warm`; none with no weeks
+// the share of a role's people's working hours that one of them was busy, over the weeks cases start in after the first
+// `warm`; none with no weeks. A person busy past the end of their hours, for a step that doesn't say how much is work, counts
+// only the part in them.
 function busyShare(role: Role, weeks: number, warm: number): number | undefined {
-  if (role.limit.kind !== 'people' || weeks <= warm || role.days.length === 0) return undefined;
-  // the weeks from hour 0, when cases begin to come in: the hours a role works in them are the same as from the midnight before
+  const { clock } = role;
+  if (role.limit.kind !== 'people' || weeks <= warm || clock.days.length === 0) return undefined;
   const [from, to] = [warm * WEEK, weeks * WEEK];
   let busy = 0;
   for (const x of role.all)
-    if (x.began !== undefined && x.done !== undefined) busy += overlap(x.began, x.done, from, to);
-  const hours = role.limit.free.length * 24 * role.days.length * (weeks - warm);
+    if (x.began !== undefined && x.done !== undefined)
+      busy += workedBetween(clock, Math.max(x.began, from), Math.min(x.done, to));
+  const hours = role.limit.free.length * workedBetween(clock, from, to);
   return Math.min(1, busy / hours);
 }
 

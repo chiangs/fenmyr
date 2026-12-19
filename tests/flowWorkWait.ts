@@ -105,10 +105,11 @@ await c.check('two pieces of work at once count once', () => {
   assert.equal(covered([]), 0);
 });
 
-await c.check('the repairs boiler, alone: 13 of its 65 hours are work, by hand', () => {
+await c.check('the repairs boiler, alone: 13 of its 79 hours are work, by hand', () => {
   const flow = repairs();
   const r = simulateCases(flow, [madeAt(1, 0, { choices: { visit: ['Needs parts', 'Fixed'] } })], 1);
-  // triage 4 (1 work), visit 6 (all work, decision B), parts 48 (a wait), visit 6 again, sign 1 (not said)
+  // triage 4 (1 work) from Monday 09:00, visit 6 (all work, decision B) from 13:00 to 19:00, parts 48 (a wait) to Wednesday
+  // 19:00, after the fixer's hours, so the visit again waits for Thursday 09:00 (14 hours) and takes 6, and sign 1 (not said)
   const row = (step: string, line: number, work: number, rest: number, untold: number) => ({
     end: 'done',
     step,
@@ -120,13 +121,13 @@ await c.check('the repairs boiler, alone: 13 of its 65 hours are work, by hand',
   assert.deepEqual(steps(r), [
     row('report', 0, 0, 0, 0),
     row('triage', 0, 1, 3, 0),
-    row('visit', 0, 12, 0, 0),
+    row('visit', 14, 12, 0, 0),
     row('parts', 0, 0, 48, 0),
     row('sign', 0, 0, 0, 1),
   ]);
-  assert.deepEqual([r.cases[0]?.hours, r.cases[0]?.worked], [65, 13]);
+  assert.deepEqual([r.cases[0]?.hours, r.cases[0]?.worked], [79, 13]);
   const share = overRuns([r])?.finished.working;
-  assert.deepEqual(share, { middle: 0.2, low: 0.2, high: 0.2 });
+  assert.deepEqual(share, { middle: 13 / 79, low: 13 / 79, high: 13 / 79 });
 });
 
 await c.check('the share worked on is the middle case’s, by that share', () => {
@@ -144,12 +145,13 @@ await c.check('one person with 3 hours of work a weekday is busy 15 of their 120
 });
 
 await c.check('work past the last week counts only up to its end, and a role is never busier than always', () => {
-  // begun at 23:00 on the Friday, hour 110, 60 hours of work run on to hour 170, and the week ends at 168
-  assert.equal(busy(simulateCases(oneStep(1, 60, 60), at(110), 1)), 58 / 120);
+  // begun at 23:00 on the Friday, hour 110, 60 hours of work take the hour to midnight, then none of the weekend the role
+  // doesn't work, then Monday from 00:00, hour 159, to the week's end at 168
+  assert.equal(busy(simulateCases(oneStep(1, 60, 60), at(110), 1)), 10 / 120);
   // 200 hours of work run through the weekend, which the role doesn't work, and fill the whole week
   assert.equal(busy(simulateCases(oneStep(1, 200, 200), at(0), 1)), 1);
   const flood = busy(simulateCases(oneStep(1, 3, 3), at(...Array.from({ length: 100 }, (_, i) => i)), 1)) ?? 0;
-  assert.ok(flood > 0.9 && flood < 1, `a flooded role is busy nearly all of its hours: ${flood}`);
+  assert.equal(flood, 1, 'a flooded role is busy all of its hours, and no more');
 });
 
 await c.check('a role with no people has no busy share', () => {

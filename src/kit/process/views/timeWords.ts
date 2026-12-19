@@ -5,13 +5,14 @@ import { type Holdup, holdups, longest, type Span, spansOf } from '../engine/tim
 import type { Try } from '../engine/tries.ts';
 import { overCap, personName, stepName, targetName } from '../engine/words.ts';
 import { andList } from './roleWords.ts';
-import { spanWork, splitWords, workCell, workingLine } from './workWords.ts';
+import { spanPieces, spanWork, splitWords, workCell, workingLine } from './workWords.ts';
 
 // What the Time view says of one case: its headline, its steps as rows of bars with the words each bar carries, and the
 // hold-ups it would save the most by leaving out. Pure, so Node can read it without drawing anything.
 
-// `work` is the hours of the visit someone works on, which come first, and none for a step that doesn't say (workWords.ts)
-type Bar = Span & { words: string; work?: Hours };
+// `work` is the hours of the visit someone works on, and none for a step that doesn't say (workWords.ts); `pieces` are when
+// that work is done, from an hour to a later one, so that the time between them, outside working hours, reads as a pause
+type Bar = Span & { words: string; work?: Hours; pieces?: [Hours, Hours][] };
 export type Lane = { step: string; name: string; who: string; bars: Bar[] };
 // one visit to a step, as a row of the table that has the chart's facts
 type Fact = { name: string; who: string; time: string; starts: string; finishes: string; took: string; work: string };
@@ -161,9 +162,10 @@ function lanesOf(flow: Flow, spans: Span[]): Lane[] {
     const who = whoDoes(flow, s.step);
     const lane = lanes.get(s.step) ?? { step: s.step, name, who, bars: [] };
     const work = spanWork(flow, s);
-    const split = splitWords(work, s.end - s.start);
+    const { pieces, paused } = spanPieces(flow, s);
+    const split = splitWords(work, s.end - s.start, paused);
     const words = `${name}, ${who}, ${timeOf(s).toLowerCase()}: starts ${into(s.start)}, finishes ${into(s.end)}, takes ${hoursText(s.end - s.start)}${split === '' ? '' : `, ${split}`}`;
-    lane.bars.push({ ...s, words, ...(work ? { work: work.hours } : {}) });
+    lane.bars.push({ ...s, words, ...(work ? { work: work.hours, pieces } : {}) });
     lanes.set(s.step, lane);
   }
   return [...lanes.values()];

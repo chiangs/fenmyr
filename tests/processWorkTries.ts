@@ -1,4 +1,4 @@
-// A step's work, its waiting and a role's people changed from a process prototype's preview, on the repairs flow at 14 a week,
+// A step's work, its waiting and a role's people changed from a process prototype's preview, on the repairs flow at 6 a week,
 // where the Fixer is busier than 85%. Simulate's Add a person beside the Fixer tries the Fixer with one person more. Try a
 // change offers Do the work faster and Wait less, each on the steps that have that part, says what it does and adds it to the
 // list. What this assumes has a box for a step's work and one for a role's people, which set the number the runs are made from,
@@ -25,7 +25,7 @@ const setIn = (box: ReturnType<typeof frame.getByLabel>, yes: boolean) =>
 
 const repairsRaw = () => {
   const r = raw('repairs');
-  return { ...r, volume: { ...r.volume, perWeek: 14 } };
+  return { ...r, volume: { ...r.volume, perWeek: 6 } };
 };
 const repairs = readFlow(repairsRaw());
 const given = need(doneAll(repairs));

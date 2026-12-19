@@ -37,6 +37,8 @@ await c.check('the builder is told where each number is found and how it is writ
     '("handles 3 a week", "can do 3 a day", "has time for 8 a week"): the person\'s "handles": {"cases": 3, "per": "week", "cards": [the card\'s id]}',
     '"meets": {"everyWeeks": 4, "upTo": 10, "cards": [the card\'s id]}',
     '("Legal has 2 people", "two reviewers"): "people": {"count": 2, "cards": [the card\'s id]}',
+    '("works 08:00 to 16:00", "part-time, mornings only"): "hours": {"from": 8, "to": 16, "cards": [the card\'s id]}',
+    'leave it out when none says (the app takes 09:00 to 17:00 and marks it a guess), and a day off is the step\'s "days"',
     'A person has one of the three, never two, and says nothing of any when no card does',
     '("claims are £20 to £900", "a third are urgent"): the field\'s "mix"',
     '{"from": 20, "to": 900, "cards": [the card\'s id]}',
@@ -107,7 +109,7 @@ await c.check(
 await c.check('a change build keeps the numbers in place, and the controls that set them are named', () => {
   assert.ok(
     prompt.includes(
-      'The numbers are parts here too ("volume", every step\'s "takes", "takesSaid", "takesRange", "work" and "workSaid", every "mix", "share", "handles", "meets" and "people")',
+      'The numbers are parts here too ("volume", every step\'s "takes", "takesSaid", "takesRange", "work" and "workSaid", every "mix", "share", "handles", "meets", "people" and "hours")',
     ),
   );
   for (const key of [

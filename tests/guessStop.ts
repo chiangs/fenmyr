@@ -127,17 +127,14 @@ await c.check(
 );
 
 await c.check('a way on the edge of changing the result still uses all the runs', () => {
-  // on the repairs flow, a visit to triage that varies more is slower in 61 pairs of 100, one more than 6 in 10, so until
-  // the last run the runs to come could still tip it either way
-  const { ways } = need(found.get('repairs'));
+  // on the repairs flow with everyone at work round the clock, a visit to triage that varies more is slower in 66 pairs of
+  // 100, more than 6 in 10, but the middle pair only about 2 hours slower, short of a clear difference, so until the last run
+  // the runs to come could still tip it either way
+  const raw = JSON.parse(fs.readFileSync('tests/fixtures/flow/repairs.flow.json', 'utf8'));
+  for (const p of raw.people) p.hours = { from: 0, to: 24, cards: ['h'] };
+  const { ways } = waysOf(need(doneAll(readFlow(raw))), 100);
   const edge = need(ways.find(w => w.key === 'spread:triage' && w.dir === 'higher'));
-  assert.equal(changes(edge.all), true);
-  assert.equal(edge.stops, 100);
-  const got = guessedOf('repairs')
-    .effects.find(e => e.key === 'spread:triage')
-    ?.tried.find(w => w.dir === 'higher');
-  assert.equal(got?.tried.runs, 100);
-  assert.equal(got?.tried.sure, 'slower');
+  assert.deepEqual([changes(edge.all), edge.all.sure, edge.stops], [false, 'same', 100]);
 });
 
 await c.check(
@@ -154,7 +151,7 @@ await c.check(
       capLine(g),
       'Only the 12 guesses that moved the result most in the first 20 runs were tried on all 100.',
     );
-    assert.equal(guessedOf('pilots').cap, undefined, 'the pilots flow, with 9 guesses, tries all of them');
+    assert.equal(guessedOf('pilots').cap, undefined, 'the pilots flow, with 10 guesses, tries all of them');
   },
 );
 
@@ -162,11 +159,11 @@ await c.check('the count of guesses names one that could change the result, once
   const { done } = need(found.get('pilots'));
   assert.equal(
     guessLine(done.flow),
-    'This rests on 9 guesses of 23 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
+    'This rests on 10 guesses of 24 numbers, such as how much Triage the idea varies (1.1 to 3.7 hours). A different number could change it.',
   );
   assert.equal(
     guessLine(done.flow, guessedOf('pilots')),
-    'This rests on 9 guesses of 23 numbers, such as how often Triage the idea leads to Decline (20%). A different number could change it.',
+    'This rests on 10 guesses of 24 numbers, such as how often Triage the idea leads to Decline (20%). A different number could change it.',
   );
 });
 

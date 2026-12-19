@@ -8,11 +8,9 @@ export type LeftOut = { id: string; words: string };
 export const LEFT_OUT: readonly LeftOut[] = [
   // a role with people is busy with this process's work and with nothing else, and other roles are never busy at all
   { id: 'busy', words: 'people’s other work' },
-  // a step begins only on its role's days, but once begun its time runs through nights and weekends
-  { id: 'hours', words: 'working hours' },
 ];
 
-/** "This model leaves out people’s other work and working hours", or nothing when it leaves out nothing. */
+/** "This model leaves out people’s other work", or nothing when it leaves out nothing. */
 export function leftOutLine(items: readonly LeftOut[] = LEFT_OUT): string | undefined {
   const words = items.map(i => i.words);
   const last = words.at(-1);

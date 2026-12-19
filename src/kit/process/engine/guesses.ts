@@ -10,7 +10,8 @@ import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 // (how many in progress as a run begins whole, at least 1),
 // a step's time and its work at half and at double (work no more than the step's time), how far a step's time varies narrower
 // and wider (the slowest of 8 in 10 visits over the quickest at its square root and at its square, so half and twice the σ), and how many people a role has at
-// half, at least 1, and double. Someone with no limit is tried with one, lower only: what they could take on
+// half, at least 1, and double. The hours people work are tried an hour shorter and an hour longer at each end of the day,
+// at least 2 hours and within the day, all of those the guess is for at once. Someone with no limit is tried with one, lower only: what they could take on
 // in the busiest week the runs show (busiestWeeks), so that it asks whether a limit they would only just keep up with moves
 // the result. A way that would change nothing, or that the flow can't take, is left out. The shares at its step follow a
 // share as they do for a control (numberControls.ts), and the flow it is given is changed in the numbers and nowhere else, so
@@ -111,9 +112,8 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
       return ratio > 1 ? sides(ratio, round(Math.sqrt(ratio)), round(ratio ** 2), make) : {};
     }
     case 'work': {
-      // work keeps nobody busy, and so moves nothing, but for someone with people
+      // work is done in its person's hours, so it can make a step end later, whoever does it (clock.ts)
       const step = flow.steps.find(s => s.id === a.id);
-      if (!flow.people.find(p => p.id === step?.by)?.people) return {};
       const takes = step?.takes ?? a.value;
       const make = (to: number): Flow => ({
         ...flow,
@@ -156,6 +156,17 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
           value: cases,
         },
       };
+    }
+    case 'hours': {
+      const { from, to } = a.value;
+      const day = to - from;
+      // as much longer or shorter at each end, kept within the day
+      const make = (hours: number): Flow => {
+        const start = Math.min(24 - hours, Math.max(0, from - (hours - day) / 2));
+        const set = { from: start, to: start + hours, cards: [] };
+        return { ...flow, people: flow.people.map(p => (a.people.includes(p.id) ? { ...p, hours: set } : p)) };
+      };
+      return sides(day, Math.max(2, day - 2), Math.min(24, day + 2), make);
     }
     case 'field':
       return {};

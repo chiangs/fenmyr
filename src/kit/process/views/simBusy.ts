@@ -5,8 +5,8 @@ import { type Done, namesOf } from './simDone.ts';
 import { metOrder } from './simLines.ts';
 import { percentRange, percentText, quantity } from './simTime.ts';
 
-// How busy each role with people is in Simulate: the share of its people's hours on the days it works that one of them is busy
-// with this process's work, over the weeks cases come in (engine/simulate.ts), as the range 8 in 10 runs fall in. A role busier
+// How busy each role with people is in Simulate: the share of its people's working hours (their hours, on the days the role
+// works) that one of them is busy with this process's work, over the weeks cases come in (engine/simulate.ts), as the range 8 in 10 runs fall in. A role busier
 // than BUSY in the middle run is named in a line of its own, since cases wait for it. Roles with `handles` or `meets` have
 // no people to be busy and keep their own words. Pure, so Node can read it.
 
@@ -56,7 +56,7 @@ export function busyOf(done: Done): Busy | undefined {
   const weeks = quantity(flow.volume?.weeks ?? 0, 'weeks');
   return {
     title: 'How busy people are',
-    line: `The share of their hours, on the days they work, that someone is busy with this process’s ${many}, over the ${weeks} ${many} come in. The mark is at ${percentText(BUSY)}: busier than that, ${many} wait longer and longer for them.`,
+    line: `The share of their working hours, on the days they work, that someone is busy with this process’s ${many}, over the ${weeks} ${many} come in. The mark is at ${percentText(BUSY)}: busier than that, ${many} wait longer and longer for them.`,
     named: rows.flatMap(r => (r.over ? [busyLine(r.name, r.busy.middle, many)] : [])),
     rows,
   };

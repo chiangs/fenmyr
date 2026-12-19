@@ -24,12 +24,13 @@ const must = <T>(x: T | undefined | null): T => {
 };
 
 // a request that Ana checks in 8 hours, every time, and accepts or refuses half the time each, every number said by a card but
-// what she can take on
+// what she can take on; she works round the clock, as a card says, so that a limit tried is one of how many and not of when
+const ANA = { id: 'ana', name: 'Ana', hours: { from: 0, to: 24, cards: ['h'] } };
 const requests = (more: Raw = {}): Flow =>
   readFlow({
     v: 1,
     name: 'Requests',
-    people: [{ id: 'ana', name: 'Ana' }],
+    people: [ANA],
     steps: [
       {
         id: 'check',
@@ -102,10 +103,10 @@ await c.check(
       guessLine(requests()),
       'This rests on 1 guess of 6 numbers: what Ana can take on (no limit). A different number could change it.',
     );
-    const given = requests({ people: [{ id: 'ana', name: 'Ana', handles: { cases: 5, per: 'week', cards: ['h'] } }] });
+    const given = requests({ people: [{ ...ANA, handles: { cases: 5, per: 'week', cards: ['h'] } }] });
     assert.strictEqual(
       guessLine(given),
-      'None of the 6 numbers this rests on is a guess.',
+      'None of the 7 numbers this rests on is a guess.',
       'a limit a card gives is none',
     );
   },
