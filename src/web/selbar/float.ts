@@ -183,8 +183,57 @@ const writeData = (el: HTMLElement, key: 'side' | 'stuck', value: string) => {
   if (el.dataset[key] !== value) el.dataset[key] = value;
 };
 
-/** Puts the bar beside what it is for. It writes only what changed, and reads nothing while paused, when it fades out
- *  where it is. On a phone the bar is the strip in the bottom bar, so it is left where the dock puts it. */
+// what a bar was placed beside, so a bar held in place never stays put for something else: the crop bar is a bar of
+// its own, beside the picture's whole frame
+const placedFor = new WeakMap<HTMLElement, string>();
+const whatOf = (ctx: BarContext) => {
+  switch (ctx.kind) {
+    case 'selection':
+      return `${ctx.cards.map(c => c.id).join()}${ctx.crop ? ' crop' : ''}`;
+    case 'wire':
+      return `wire ${ctx.wire.id}`;
+    case 'find':
+      return 'find';
+    default: {
+      const unknown: never = ctx;
+      return unknown;
+    }
+  }
+};
+
+// The bars the pointer has moved on or pressed since they were last placed. One that appears under a pointer at rest is
+// not in use yet, so it still goes where the board around it sends it, as when the Pieces picker closes.
+const touched = new WeakSet<HTMLElement>();
+const heard = new WeakSet<HTMLElement>();
+function hear(bar: HTMLElement) {
+  if (heard.has(bar)) return;
+  heard.add(bar);
+  const touch = () => touched.add(bar);
+  bar.addEventListener('pointermove', touch);
+  bar.addEventListener('pointerdown', touch);
+}
+
+// A bar in use stays where it is, as an open popover does: with the pointer on it or on one of its dropdowns, or the
+// keyboard on one of its controls. A change it makes can move what it is for (a wire's new shape moves its middle, a
+// bigger font a card's top), and a bar that followed would jump from under the pointer. It goes to its new place once
+// the pointer leaves it.
+const inUse = (bar: HTMLElement) =>
+  (touched.has(bar) && bar.matches(':hover')) || !!bar.querySelector(':focus-visible');
+
+// where a held bar is, kept inside the free board as the selection scrolls away or the window narrows
+function heldAt(bar: HTMLElement): { x: number; y: number } | null {
+  const [x, y] = bar.style.translate.split(' ').map(v => Number.parseFloat(v));
+  if (x === undefined || y === undefined || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const f = readFrame(bar);
+  return {
+    x: Math.max(f.l, Math.min(f.r - bar.offsetWidth, x)),
+    y: Math.max(f.t, Math.min(f.b - bar.offsetHeight, y)),
+  };
+}
+
+/** Puts the bar beside what it is for, or holds it where it is while it is in use. It writes only what changed, and
+ *  reads nothing while paused, when it fades out where it is. On a phone the bar is the strip in the bottom bar, so it
+ *  is left where the dock puts it. */
 export function floatBar(bar: HTMLElement, ctx: BarContext | null, paused: boolean) {
   if (onPhone()) {
     if (bar.style.translate) bar.style.translate = '';
@@ -197,11 +246,22 @@ export function floatBar(bar: HTMLElement, ctx: BarContext | null, paused: boole
     bar.classList.add('paused');
     return;
   }
-  const anchor = ctx && anchorFor(ctx);
-  if (!anchor) return;
-  const p = place(anchor, readFrame(bar, barRow(bar, anchor)), { w: bar.offsetWidth, h: bar.offsetHeight }),
+  if (!ctx) return;
+  hear(bar);
+  const what = whatOf(ctx),
+    held = placedFor.get(bar) === what && inUse(bar) ? heldAt(bar) : null;
+  if (held) {
+    const at = `${snap(held.x)}px ${snap(held.y)}px`;
+    if (bar.style.translate !== at) bar.style.translate = at;
+    bar.classList.remove('paused');
+    return;
+  }
+  const anchor = anchorFor(ctx),
+    p = place(anchor, readFrame(bar, barRow(bar, anchor)), { w: bar.offsetWidth, h: bar.offsetHeight }),
     at = `${snap(p.x)}px ${snap(p.y)}px`;
   if (bar.style.translate !== at) bar.style.translate = at;
+  placedFor.set(bar, what);
+  touched.delete(bar);
   writeData(bar, 'side', p.side);
   writeData(bar, 'stuck', p.stuck ?? '');
   bar.classList.remove('paused');
