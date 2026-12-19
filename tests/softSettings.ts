@@ -28,7 +28,7 @@ const MAIN = ['#usLimits', '#redoTour', '#sendFeedback'];
 // [the tab, the info boxes on it], each a well in a raised look
 const WELLS: [string, string[]][] = [
   ['connections', ['#usageCard']],
-  ['about', ['#setUpdate', '.set-start:not(.set-feedback, .set-credit, .set-lic)', '.set-thanks', '.set-lic']],
+  ['about', ['#setUpdate', '.set-start:not(.set-feedback, .set-credit, .set-lic)', '.set-thanks', '.set-made']],
 ];
 
 type Look = { fill: string; edge: string; edgeWidth: number; shadow: string; ink: string; radius: string };
@@ -112,13 +112,30 @@ for (const lk of LOOKS) {
       }
     });
 
-    await c.check(`${lk.name}: the feedback and the maker share one box only in a raised look`, async () => {
+    await c.check(
+      `${lk.name}: the feedback and the maker, and the credit and the licences, share one box only in a raised look`,
+      async () => {
+        await tab(page, 'about');
+        const inner = await Promise.all(
+          ['.set-feedback', '.set-maker', '.set-credit', '.set-lic'].map(s => look(page, `#settings ${s}`)),
+        );
+        for (const b of inner) {
+          if (lk.raised) assert.doesNotMatch(b.shadow, /inset/, 'a box inside the shared well is flat');
+          else assert.notStrictEqual(b.fill, panel, 'each stands apart as its own tinted card');
+        }
+      },
+    );
+
+    await c.check(`${lk.name}: Mochiboard's credit ends About`, async () => {
       await tab(page, 'about');
-      const inner = await Promise.all(['.set-feedback', '.set-maker'].map(s => look(page, `#settings ${s}`)));
-      for (const b of inner) {
-        if (lk.raised) assert.doesNotMatch(b.shadow, /inset/, 'a box inside the shared well is flat');
-        else assert.notStrictEqual(b.fill, panel, 'each stands apart as its own tinted card');
-      }
+      const tops = await page.evaluate(() =>
+        ['.set-lic', '.set-credit'].map(
+          s => document.querySelector(`#settings ${s}`)?.getBoundingClientRect().top ?? 0,
+        ),
+      );
+      const [lic = 0, credit = 0] = tops;
+      if (lk.raised) assert.ok(lic < credit, `the licences (${lic}) sit above the credit (${credit})`);
+      else assert.ok(credit < lic, 'the credit stays above the licences');
     });
 
     await c.check(`${lk.name}: git's setup steps`, async () => {

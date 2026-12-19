@@ -1516,7 +1516,8 @@ body.web .conns { display: none; }
 .su-notes { margin: 12px 0 2px 46px; padding: 0; list-style: none; display: grid; gap: 6px; }
 .su-notes li { font: 500 13px/1.4 var(--font); color: var(--ink); } .su-notes li::before { content: "✦ "; color: var(--coach-ink); }
 .gear.has-update { position: relative; } .gear.has-update::before { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--gear-bg); box-shadow: 0 0 0 2px var(--snow); }/* the person who made it */
-/* only a raised look draws the feedback's and the maker's boxes as one; elsewhere they stand apart as before */
+/* only a raised look draws the feedback's and the maker's boxes as one, and Mochiboard's and the licences'; elsewhere they stand
+   apart as before */
 .set-thanks { display: contents; }
 .set-thanks:has(> .tab-off) { display: none; }
 .set-maker { text-align: center; padding: 22px 18px 20px !important; border-radius: var(--pill-r); corner-shape: var(--corner, squircle); background: var(--blush); border: 0 !important; margin: 6px 0; }
@@ -4261,6 +4262,10 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   #settings .set-thanks { display: block; margin-bottom: 6px; border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   #settings .set-thanks :is(.set-feedback, .set-maker) { margin: 0; border-radius: 0; background: none; box-shadow: none; }
   #settings .set-thanks .set-maker { padding-top: 4px !important; }
+  /* Mochiboard's credit and the licences share the last well too, the licences first, so the credit ends the tab */
+  #settings .set-made { display: flex; flex-direction: column; }
+  #settings .set-thanks :is(.set-credit, .set-lic) { margin: 0; border-radius: 0; background: none; box-shadow: none; }
+  #settings .set-made .set-lic { order: -1; }
   #settings .set-update.ready { background: var(--m-set-update-ready-bg); }
   #settings :is(.rl-cmd, .gs-code) { border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
   #settings .su-icon { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
