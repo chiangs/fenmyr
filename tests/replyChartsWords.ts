@@ -20,7 +20,7 @@ const seed = {
   ...blank('seed'),
   cards: [{ id: 'seed', type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, title: 'seed', color: 'white' }],
 };
-const scenes = ['angled-angled', 'angled-curved', 'curved-curved', 'tree'];
+const scenes = ['angled-angled', 'angled-curved', 'curved-curved', 'tree', 'meter-few', 'meter-many'];
 
 const l = await launch({ boards: [seed, ...scenes.map(blank)], open: 'seed', claude: true });
 const { page } = l;
@@ -116,6 +116,45 @@ await c.check(
     assert.deepStrictEqual(overlapping(shown), [], 'and none sits on another');
   },
 );
+
+// a chain of cards with words on every wire, drawn as one chart, and how many times the page made a box of its own to read the
+// words' font from: the box that measures has the wires' class and no wire, and the boxes it draws for each wire have one
+const probes = async (board: string, wires: number) => {
+  await page.evaluate(id => window.__fenmyr.openBoard(id), board);
+  await quiet(page);
+  await page.evaluate(() => {
+    const was = Reflect.get(window, 'watching');
+    if (was instanceof MutationObserver) was.disconnect();
+    Reflect.set(window, 'probes', 0);
+    const watching = new MutationObserver(list => {
+      for (const m of list)
+        for (const added of m.addedNodes)
+          if (
+            added instanceof HTMLElement &&
+            added.classList.contains('wire-label') &&
+            added.dataset.wire === undefined
+          )
+            Reflect.set(window, 'probes', Number(Reflect.get(window, 'probes')) + 1);
+    });
+    watching.observe(document.getElementById('wireLabels') ?? document.body, { childList: true });
+    Reflect.set(window, 'watching', watching);
+  });
+  const keys = Array.from({ length: wires + 1 }, (_, i) => `Step ${i + 1}`);
+  await draw(board, {
+    say: 'Drawn.',
+    add: keys.map(title => ({ type: 'note', title, key: title })),
+    connect: keys.slice(1).map((b, i) => ({ a: keys[i] ?? '', b, kind: 'flow', label: `after ${i + 1}` })),
+    charts: [{ shape: 'flow', cards: keys }],
+  });
+  return page.evaluate(() => Number(Reflect.get(window, 'probes')));
+};
+
+await c.check('a plan reads the words’ font once, however many wires have words', async () => {
+  const few = await probes('meter-few', 2),
+    many = await probes('meter-many', 6);
+  assert.ok(few >= 1, 'the font is read');
+  assert.strictEqual(many, few, `six wires read it ${many} times, and two ${few}`);
+});
 
 c.done();
 await l.close();

@@ -28,18 +28,24 @@ export function wordsAt(l: Wire, taken: ReadonlySet<string> = new Set()) {
 let ruler: CanvasRenderingContext2D | null | undefined;
 
 /** How wide words are as a wire draws them, without the room its box keeps round them: in the box's own font, read from a
- *  box of the page, so a font change in the style sheet is the one place it changes. */
-export function wordsWidth(words: string): number {
-  ruler ??= document.createElement('canvas').getContext('2d');
-  const probe = document.createElement('div');
-  probe.className = 'wire-label';
-  wireLabels.append(probe);
-  const css = getComputedStyle(probe),
-    font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
-  probe.remove();
-  if (!ruler) return words.length * 9;
-  ruler.font = font;
-  return ruler.measureText(words).width;
+ *  box of the page, so a font change in the style sheet is the one place it changes. The font is read the first time words
+ *  are measured and kept by the function this returns, so each plan makes its own and reads it once, not for each wire. */
+export function wordsMeter(): (words: string) => number {
+  let measure: ((words: string) => number) | undefined;
+  const read = () => {
+    ruler ??= document.createElement('canvas').getContext('2d');
+    const probe = document.createElement('div');
+    probe.className = 'wire-label';
+    wireLabels.append(probe);
+    const css = getComputedStyle(probe),
+      font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    probe.remove();
+    const canvas = ruler;
+    if (!canvas) return (words: string) => words.length * 9;
+    canvas.font = font;
+    return (words: string) => canvas.measureText(words).width;
+  };
+  return words => (measure ??= read())(words);
 }
 
 // The wire whose words are being typed, and what they were. They are typed in the box where they are drawn, and are kept

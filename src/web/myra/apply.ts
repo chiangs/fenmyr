@@ -19,7 +19,7 @@ import { openCentre, showPlaced, viewShowing } from '../canvas/handles.ts';
 import { renderAll, renderCard } from '../canvas/render.ts';
 import { renderTray } from '../canvas/tray.ts';
 import { renderWires } from '../canvas/wires.ts';
-import { wordsWidth } from '../canvas/wireWords.ts';
+import { wordsMeter } from '../canvas/wireWords.ts';
 import { uid } from '../core/base.ts';
 import { remember, save } from '../core/history.ts';
 import { appState, session, stillOn } from '../core/state.ts';
@@ -134,7 +134,7 @@ const viewAt = (): ViewAt => ({
   editing: session.editing,
   process: session.board.kind === 'prototype' && session.board.proto.kind === 'process',
   centreShowing: (made, box) => centerWorld(viewShowing(made, box)),
-  measure: wordsWidth,
+  measure: wordsMeter(),
 });
 
 // The board part of a held reply, planned on a copy of the open board. record: every card and connector it changes, as
