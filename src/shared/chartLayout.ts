@@ -67,53 +67,21 @@ function flow(nodes: Node[]): Map<Node, Spot> {
 
 type Row = { l: number; r: number };
 
-/** Levels from the top: a card's parent is the first wire into it, so the others do not shape the tree, and its
- *  children are in wire order. Each parent sits centred over its children, and a subtree that would run into the one
- *  to its left moves right. */
+/** Levels from the top, a card's level its rank: its parent is the first wire into it from the deepest card, so every
+ *  wire that is not a loop goes down, and its children are in wire order. A card with only loop wires into it is a
+ *  root. Each parent sits centred over its children, and a subtree that would run into the one to its left moves right. */
 function tree(nodes: Node[]): Map<Node, Spot> {
+  const { rank: depth } = rank(nodes);
+  const level = (n: Node) => depth.get(n) ?? 0;
   const parent = new Map<Node, Node>();
   for (const n of nodes) {
-    const first = n.from[0];
-    if (first) parent.set(n, first);
+    const above = n.from.find(m => level(m) === level(n) - 1);
+    if (above) parent.set(n, above);
   }
   const childrenOf = (p: Node) => p.to.filter(c => parent.get(c) === p);
-  const reached = new Set<Node>();
-  const mark = (root: Node) => {
-    const todo = [root];
-    for (let n = todo.pop(); n; n = todo.pop()) {
-      if (reached.has(n)) continue;
-      reached.add(n);
-      todo.push(...childrenOf(n));
-    }
-  };
-  for (const n of nodes) if (!parent.has(n)) mark(n);
-  // First wires that run in a ring give those cards a parent each and no root: the ring is cut at its first card in
-  // the input, which becomes a root.
-  const at = new Map(nodes.map((n, i) => [n, i]));
-  for (const n of nodes) {
-    if (reached.has(n)) continue;
-    const walked: Node[] = [];
-    let m: Node | undefined = n;
-    while (m && !walked.includes(m)) {
-      walked.push(m);
-      m = parent.get(m);
-    }
-    const ring = m ? walked.slice(walked.indexOf(m)) : [];
-    const cut = ring.toSorted((p, q) => (at.get(p) ?? 0) - (at.get(q) ?? 0))[0] ?? n;
-    parent.delete(cut);
-    mark(cut);
-  }
-
   const roots = nodes.filter(n => !parent.has(n));
-  // each card after its parent, with its level
-  const order = [...roots];
-  const level = new Map(roots.map(n => [n, 0]));
-  for (const n of order) {
-    for (const c of childrenOf(n)) {
-      level.set(c, (level.get(n) ?? 0) + 1);
-      order.push(c);
-    }
-  }
+  const downward = [...roots];
+  for (const n of downward) downward.push(...childrenOf(n));
 
   // Each subtree is measured by how far it reaches left and right on each of its levels, from its top card's left
   // edge, and a card's `offset` is where its left edge sits against its parent's (a root's against the first root's).
@@ -137,7 +105,7 @@ function tree(nodes: Node[]): Map<Node, Spot> {
     }
     return rows;
   };
-  for (const n of order.toReversed()) {
+  for (const n of downward.toReversed()) {
     const kids = childrenOf(n);
     const below = join(kids, GAP.sibling);
     const [span] = below;
@@ -151,10 +119,7 @@ function tree(nodes: Node[]): Map<Node, Spot> {
   join(roots, GAP.trees);
 
   const tall: number[] = [];
-  for (const n of order) {
-    const d = level.get(n) ?? 0;
-    tall[d] = Math.max(tall[d] ?? 0, n.h);
-  }
+  for (const n of downward) tall[level(n)] = Math.max(tall[level(n)] ?? 0, n.h);
   let top = 0;
   const tops = tall.map(h => {
     const here = top;
@@ -162,10 +127,10 @@ function tree(nodes: Node[]): Map<Node, Spot> {
     return here;
   });
   const spots = new Map<Node, Spot>();
-  for (const n of order) {
+  for (const n of downward) {
     const p = parent.get(n);
     const x = (p ? (spots.get(p)?.x ?? 0) : 0) + (offset.get(n) ?? 0);
-    spots.set(n, { x, y: tops[level.get(n) ?? 0] ?? 0 });
+    spots.set(n, { x, y: tops[level(n)] ?? 0 });
   }
   return spots;
 }

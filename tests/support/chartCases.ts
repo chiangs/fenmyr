@@ -10,8 +10,6 @@ export type Chart = {
   edges: Edge[];
   // the wires a flow leaves out of its count because they close a loop, as 'A>B'
   loops?: string[];
-  // the cards a tree has no parent for although a wire leads into them, because their wires ran in a ring
-  cuts?: string[];
 };
 
 // 'A B:300x80': a card by its id, 240 wide and 140 high unless it says otherwise
@@ -34,7 +32,7 @@ export const edges = (spec: string): Edge[] =>
       return { a, b };
     });
 
-const chart = (name: string, b: string, e: string, extra: Pick<Chart, 'loops' | 'cuts'> = {}): Chart => ({
+const chart = (name: string, b: string, e: string, extra: Pick<Chart, 'loops'> = {}): Chart => ({
   name,
   boxes: boxes(b),
   edges: edges(e),
@@ -52,10 +50,10 @@ export const CHARTS: Chart[] = [
     { loops: ['Wait>Tap'] },
   ),
   chart('a loop with a step before it', 'A B C D', 'A>B B>C C>B C>D', { loops: ['C>B'] }),
-  chart('a ring no card leads into', 'A B C', 'A>B B>C C>A', { loops: ['C>A'], cuts: ['A'] }),
-  chart('two cards that lead to each other', 'A B', 'A>B B>A', { loops: ['B>A'], cuts: ['A'] }),
-  chart('a ring apart from a chain that starts', 'P Q R S', 'P>Q R>S S>R', { loops: ['S>R'], cuts: ['R'] }),
-  chart('a ring with a tail, the tail first in the input', 'C A B', 'A>B B>A A>C', { loops: ['B>A'], cuts: ['A'] }),
+  chart('a ring no card leads into', 'A B C', 'A>B B>C C>A', { loops: ['C>A'] }),
+  chart('two cards that lead to each other', 'A B', 'A>B B>A', { loops: ['B>A'] }),
+  chart('a ring apart from a chain that starts', 'P Q R S', 'P>Q R>S S>R', { loops: ['S>R'] }),
+  chart('a ring with a tail, the tail first in the input', 'C A B', 'A>B B>A A>C', { loops: ['B>A'] }),
   chart(
     'a tree of depth 3 with uneven branches',
     'Root L M R L1 L2 L3 L1a M1 R1 R2 R2a R2b R2c',
@@ -65,6 +63,7 @@ export const CHARTS: Chart[] = [
   chart('mixed sizes in a tree', MIXED, 'A>B A>C A>D B>E B>F C>G'),
   chart('mixed sizes in a flow', MIXED, 'A>B A>C A>D B>E B>F C>G D>G'),
   chart('a card with two parents', 'A B C D', 'A>C B>C C>D'),
+  chart('a card with a second parent deeper down', 'R A X Y B', 'R>A A>X X>Y R>B Y>B'),
   chart('a single card', 'A', ''),
   chart('no cards', '', ''),
   chart('wires to missing cards and from a card to itself', 'A B C', 'A>B B>B A>Ghost Ghost>C B>C'),

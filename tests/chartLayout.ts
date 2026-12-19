@@ -19,10 +19,30 @@ import {
 } from './support/chartCases.ts';
 import { checks } from './support/checks.ts';
 
-// a tree's parents as the brief gives them: the first wire into a card, bar the cards a ring was cut at
+// the longest path from a start to each card, over the wires that do not close a loop
+function ranks(chart: Chart) {
+  const loops = new Set(chart.loops ?? []);
+  const wires = known(chart).filter(e => !loops.has(`${e.a}>${e.b}`));
+  const depth = new Map<string, number>();
+  const rank = (id: string): number => {
+    const seen = depth.get(id);
+    if (seen !== undefined) return seen;
+    const d = Math.max(-1, ...wires.filter(e => e.b === id).map(e => rank(e.a))) + 1;
+    depth.set(id, d);
+    return d;
+  };
+  for (const id of byId(chart.boxes).keys()) rank(id);
+  return { depth, wires };
+}
+
+// a tree's parents: of the wires into a card that do not close a loop, the first one from the deepest card
 function parents(chart: Chart) {
+  const { depth, wires } = ranks(chart);
   const out = new Map<string, string>();
-  for (const e of known(chart)) if (!out.has(e.b) && !chart.cuts?.includes(e.b)) out.set(e.b, e.a);
+  for (const e of wires) {
+    const now = out.get(e.b);
+    if (now === undefined || (depth.get(e.a) ?? 0) > (depth.get(now) ?? 0)) out.set(e.b, e.a);
+  }
   return out;
 }
 
@@ -125,13 +145,28 @@ await c.check('in a tree every card is below its parent, and each parent is over
   }
 });
 
-await c.check('a card with two wires into it hangs from the first and no other wire moves the tree', () => {
-  const chart = CHARTS.find(x => x.name === 'a card with two parents');
-  assert.ok(chart);
-  const spots = layout(chart, 'tree');
-  assert.strictEqual(spot(spots, 'C').y, spot(spots, 'A').y + 140 + 120, 'C is a level under A');
-  assert.strictEqual(spot(spots, 'B').y, spot(spots, 'A').y, 'B is a root beside A, not above C');
-  assert.strictEqual(spot(spots, 'C').x, spot(spots, 'A').x, 'A is over C');
+await c.check('in a tree every wire that is not a loop goes down, whatever deeper card it leads to', () => {
+  for (const chart of [...CHARTS, ...FORWARD]) goes(chart, 'tree', ranks(chart).wires);
+});
+
+await c.check('a card with two wires into it hangs from the deepest, or from the first when they are as deep', () => {
+  const same = CHARTS.find(x => x.name === 'a card with two parents');
+  assert.ok(same);
+  const level = layout(same, 'tree');
+  assert.strictEqual(spot(level, 'C').y, spot(level, 'A').y + 140 + 120, 'C is a level under A');
+  assert.strictEqual(spot(level, 'B').y, spot(level, 'A').y, 'B is a root beside A, not above C');
+  assert.strictEqual(spot(level, 'C').x, spot(level, 'A').x, 'A is over C');
+
+  const deeper = CHARTS.find(x => x.name === 'a card with a second parent deeper down');
+  assert.ok(deeper);
+  const spots = layout(deeper, 'tree');
+  const rows = ['R', 'A', 'X', 'Y', 'B'].map(id => spot(spots, id).y);
+  assert.deepStrictEqual(
+    rows,
+    [0, 260, 520, 780, 1040],
+    'B is a level under Y, the deepest card that leads to it, and not under R',
+  );
+  assert.strictEqual(spot(spots, 'B').x, spot(spots, 'Y').x, 'Y is over B');
 });
 
 await c.check('a loop neither throws nor puts two cards on the same spot, in a flow or a tree', () => {
@@ -143,16 +178,14 @@ await c.check('a loop neither throws nor puts two cards on the same spot, in a f
   }
 });
 
-await c.check(
-  'a ring is cut open at its first card in the input, and a card before it still comes first in a flow',
-  () => {
-    const chart = { name: 'ring', boxes: boxes('X A B C'), edges: edges('B>C C>A A>B X>A') };
-    const flow = layout(chart, 'flow');
-    assert.ok(spot(flow, 'X').x < spot(flow, 'A').x, 'a start comes before the ring');
-    const spots = layout(chart, 'tree');
-    assert.ok(spot(spots, 'B').y > spot(spots, 'A').y, 'cut at A, which is first in the input after X');
-  },
-);
+await c.check('a ring is cut at the wire that closes it, and a card before it still comes first', () => {
+  const chart = { name: 'ring', boxes: boxes('X A B C'), edges: edges('B>C C>A A>B X>A') };
+  const flow = layout(chart, 'flow');
+  assert.ok(spot(flow, 'X').x < spot(flow, 'A').x, 'a start comes before the ring');
+  const spots = layout(chart, 'tree');
+  const rows = ['X', 'A', 'B', 'C'].map(id => spot(spots, id).y);
+  assert.deepStrictEqual(rows, [0, 260, 520, 780], 'the ring hangs from X, cut at C>A');
+});
 
 await c.check('a card sits in the column after its longest path, not its shortest', () => {
   const spots = layoutChart(boxes('A B C D'), edges('A>B B>C C>D A>D'), 'flow');
