@@ -8,7 +8,7 @@ import assert from 'node:assert';
 import { clockOf } from '../src/kit/process/engine/clock.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import { guessesOf } from '../src/kit/process/engine/guesses.ts';
-import { sigmaOf, visited } from '../src/kit/process/engine/timeRange.ts';
+import { ratioOf, sigmaOf, visited } from '../src/kit/process/engine/timeRange.ts';
 import { withTweaks } from '../src/kit/process/engine/tweaks.ts';
 import { assumedOf, type Row } from '../src/kit/process/views/simAssume.ts';
 import { doneAll } from '../src/kit/process/views/simDone.ts';
@@ -197,7 +197,7 @@ await c.check('the visits drawn follow the range set, and so do the figures', ()
   const narrow = edits(rangeUpdate('triage', 1.8, 2.2, 'hours')).base;
   assert.ok(Math.abs(spread(wide) - 4) < 0.25, `wide: ${spread(wide)}`);
   assert.ok(Math.abs(spread(narrow) - 2.2 / 1.8) < 0.05, `narrow: ${spread(narrow)}`);
-  assert.ok(sigmaOf(step(wide)) > sigmaOf(step(edits().base)), 'wider than the guess');
+  assert.ok(ratioOf(sigmaOf(step(wide))) > ratioOf(sigmaOf(step(edits().base))), 'wider than the guess');
   assert.notEqual(finished(wide), finished(edits().base), 'the figures move');
 });
 

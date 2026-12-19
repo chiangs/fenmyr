@@ -1,21 +1,23 @@
 import { type Assumption, assumptions, keyOf } from './assumptions.ts';
-import type { Flow, Volume } from './flow.ts';
+import type { Flow, Step, Volume } from './flow.ts';
 import { withNumber } from './numberControls.ts';
 import type { SimResult } from './simulate.ts';
-import { rangeAt, ratioOf, sigmaFor, sigmaOf } from './timeRange.ts';
+import { rangeAt, ratioOf, sigmaOf, widened } from './timeRange.ts';
 import { casesOf, MOST_CASES, withLimit } from './volume.ts';
 
-// The guesses a simulation rests on, each with the flow as it is when the guess is lower and when it is higher, to see which
-// ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, a number of cases
-// (how many in progress as a run begins whole, at least 1),
-// a step's time and its work at half and at double (work no more than the step's time), how far a step's time varies narrower
-// and wider (the slowest of 8 in 10 visits over the quickest at its square root and at its square, so half and twice the σ), and how many people a role has at
-// half, at least 1, and double. The hours people work are tried an hour shorter and an hour longer at each end of the day,
-// at least 2 hours and within the day, all of those the guess is for at once. Someone with no limit is tried with one, lower only: what they could take on
-// in the busiest week the runs show (busiestWeeks), so that it asks whether a limit they would only just keep up with moves
-// the result. A way that would change nothing, or that the flow can't take, is left out. The shares at its step follow a
-// share as they do for a control (numberControls.ts), and the flow it is given is changed in the numbers and nowhere else, so
-// the same cases are made. A guess about how a field varies has no number to try. Pure.
+// The guesses a simulation rests on, each with the flow as it is when the guess is lower and when it is higher, to see
+// which ones the result depends on. A share is tried at half and at one and a half times, kept within 0 and 1, a number
+// of cases (how many in progress as a run begins whole, at least 1), a step's time and its work at half and at double
+// (work no more than the step's time; a step's range moves with its time), how far a step's time varies narrower and
+// wider (the slowest of 8 in 10 visits over the quickest at its square root and at its square, so half and twice each
+// of its σs, below the usual time and above it, which keeps a skewed range skewed), and how many people a role has at
+// half, at least 1, and double. The hours people work are tried an hour shorter and an hour longer at each end of the
+// day, at least 2 hours and within the day, all of those the guess is for at once. Someone with no limit is tried with
+// one, lower only: what they could take on in the busiest week the runs show (busiestWeeks), so that it asks whether a
+// limit they would only just keep up with moves the result. A way that would change nothing, or that the flow can't
+// take, is left out. The shares at its step follow a share as they do for a control (numberControls.ts), and the flow
+// it is given is changed in the numbers and nowhere else, so the same cases are made. A guess about how a field varies
+// has no number to try. Pure.
 
 /** One way of trying a guess: the flow with it set to `value`, a share from 0 to 1, a number of cases or of hours, or for how
  *  far a step's time varies, the slowest of 8 in 10 visits over the quickest. */
@@ -39,6 +41,18 @@ const withPerson = (flow: Flow, id: string, change: (p: Flow['people'][number]) 
   ...flow,
   people: flow.people.map(p => (p.id === id ? change(p) : p)),
 });
+
+// the step taking `to` usually, with its range moved in proportion, so that its visits are drawn as before at that scale and
+// the ends a card gave aren't left on one side of its time
+function withTakes(step: Step, to: number): Step {
+  const r = step.takesRange;
+  const k = to / step.takes;
+  return {
+    ...step,
+    takes: to,
+    ...(r && step.takes > 0 ? { takesRange: { ...r, from: r.from * k, to: r.to * k } } : {}),
+  };
+}
 
 const WEEK = 168;
 
@@ -96,7 +110,7 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
     case 'takes': {
       const make = (to: number): Flow => ({
         ...flow,
-        steps: flow.steps.map(s => (s.id === a.id ? { ...s, takes: to } : s)),
+        steps: flow.steps.map(s => (s.id === a.id ? withTakes(s, to) : s)),
       });
       return sides(a.value, round(a.value / 2), a.value * 2, make);
     }
@@ -104,7 +118,7 @@ function tryOne(flow: Flow, a: Assumption, busiest: ReadonlyMap<string, number>)
       const make = (to: number): Flow => ({
         ...flow,
         steps: flow.steps.map(s =>
-          s.id === a.id ? { ...s, takesRange: { ...rangeAt(s.takes, sigmaFor(to)), cards: [] } } : s,
+          s.id === a.id ? { ...s, takesRange: { ...rangeAt(s.takes, widened(sigmaOf(s), to)), cards: [] } } : s,
         ),
       });
       const step = flow.steps.find(s => s.id === a.id);

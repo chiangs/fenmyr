@@ -1,18 +1,21 @@
 // A step's time in a simulation varies from one visit to the next (src/kit/process/engine/timeRange.ts): each visit of a made
-// case draws its time from a lognormal whose median is the step's `takes`, its 10th and 90th percentiles as far apart as the
-// step's `takesRange`, or for a single figure a coefficient of variation of 0.5. A time is never below 0, a step that takes 0
+// case draws its time from a lognormal whose median is the step's `takes`, split there so that its 10th and 90th percentiles
+// are the ends of the step's `takesRange` even when they are skewed around it, or for a single figure a coefficient of
+// variation of 0.5. A range that is even around `takes`, and a single figure, draw the same times as one lognormal did. A time is never below 0, a step that takes 0
 // and a wait of no work stay 0, a visit's work keeps its share of the time, and a case run alone or with its own time for a
 // step takes that time. A draw has a new name in luck.ts, so a change that leaves a step alone draws the same time for it on
 // both sides of a pair. flow.json reads a range, refuses a wrong one, and a step with a key it doesn't know reads as before,
 // which is how a kit older than ranges reads a newer flow. In Node, with no app.
 import assert from 'node:assert';
 import type { Case, Flow, Step } from '../src/kit/process/engine/flow.ts';
+import { draw } from '../src/kit/process/engine/luck.ts';
 import { madeCases } from '../src/kit/process/engine/madeCases.ts';
 import { parseFlow } from '../src/kit/process/engine/parse.ts';
 import { runCase } from '../src/kit/process/engine/run.ts';
 import { simulateCases } from '../src/kit/process/engine/simulate.ts';
 import {
   DEFAULT_SIGMA,
+  evenly,
   normalAt,
   ratioOf,
   sigmaOf,
@@ -60,17 +63,71 @@ await c.check('a range’s ends are the 10th and the 90th percentile of the visi
   near(at(sorted, 0.5), typical, 0.03, 'the middle visit');
   near(at(sorted, 0.9), 120, 0.03, 'the slowest tenth');
   assert.ok((sorted.at(-1) ?? 0) - typical > typical - (sorted[0] ?? 0), 'it leans to the right');
-  // a takes off the range's middle keeps the range's spread around it
-  const off = step({ takes: 72, takesRange: { from: 48, to: 120, cards: ['n1'] } });
-  near(timeAt(72, sigmaOf(off), 0.9) / timeAt(72, sigmaOf(off), 0.1), 120 / 48, 1e-6, 'the ratio of its ends');
+});
+
+// how far the `p`th of 10,000 draws can stray by luck alone, as a share of its value: four standard errors of a sample
+// quantile, on the side of the median whose σ is `sigma`
+const stray = (p: number, sigma: number): number =>
+  Math.expm1(
+    (4 * sigma * Math.sqrt((p * (1 - p)) / 10000)) / (Math.exp(-(normalAt(p) ** 2) / 2) / Math.sqrt(2 * Math.PI)),
+  );
+
+await c.check('a range skewed around takes keeps both its ends: usually 2 hours, 8 in 10 between 1.5 and 6', () => {
+  const s = step({ takes: 2, takesRange: { from: 1.5, to: 6, cards: ['n1'] } });
+  const { below, above } = sigmaOf(s);
+  near(below, Math.log(2 / 1.5) / Z90, 1e-12, 'the σ below takes');
+  near(above, Math.log(6 / 2) / Z90, 1e-12, 'the σ above it');
+  near(timeAt(2, sigmaOf(s), 0.1), 1.5, 1e-6, 'the 10th percentile');
+  near(timeAt(2, sigmaOf(s), 0.5), 2, 1e-6, 'the median');
+  near(timeAt(2, sigmaOf(s), 0.9), 6, 1e-6, 'the 90th percentile');
+  // one lognormal with the ends' ratio would draw about 1 to 4 hours
+  const sorted = visits(s, 10000).toSorted((a, b) => a - b);
+  near(at(sorted, 0.1), 1.5, stray(0.1, below), 'the quickest tenth of 10,000 visits');
+  near(at(sorted, 0.5), 2, stray(0.5, above), 'the middle visit');
+  near(at(sorted, 0.9), 6, stray(0.9, above), 'the slowest tenth');
+  // an end on the wrong side of takes, which a flow.json can hold, gives that side no spread
+  assert.deepEqual(sigmaOf(step({ takes: 1, takesRange: { from: 1.5, to: 6, cards: [] } })).below, 0);
+  assert.ok(
+    visits(step({ takes: 1, takesRange: { from: 1.5, to: 6, cards: [] } }), 200).every(t => t >= 1),
+    'never quicker than takes',
+  );
+});
+
+await c.check('a single figure and a range even around takes draw the same times as one lognormal did', () => {
+  // the draw before the split: one σ from the ratio of the ends, the same each side, held at 1 in 1000
+  const before = (s: Step, n: number): number => {
+    const r = s.takesRange;
+    const sigma = r ? Math.log(r.to / r.from) / (2 * Z90) : DEFAULT_SIGMA;
+    const u = Math.min(0.999, Math.max(0.001, draw(1, n, `takes:${s.id}:1`)));
+    return Math.round(s.takes * Math.exp(sigma * normalAt(u)) * 1e6) / 1e6;
+  };
+  for (const s of [
+    step({ takes: 2 }),
+    step({ takes: 72 }),
+    step({ takes: 2, takesRange: { from: 1, to: 4, cards: [] } }),
+    step({ takes: Math.sqrt(48 * 120), takesRange: { from: 48, to: 120, cards: [] } }),
+    step({ takes: 10, takesRange: { from: 10 / 1.7, to: 17, cards: [] } }),
+  ]) {
+    const now = visits(s, 20000);
+    const was = now.map((_, i) => before(s, i + 1));
+    assert.deepStrictEqual(now, was, `${s.takes} hours, ${JSON.stringify(s.takesRange ?? 'no range')}`);
+  }
 });
 
 await c.check('a time is never below 0, a step that takes 0 takes 0, and a wait stays a wait', () => {
   for (const u of [0, 1e-12, 0.001, 0.5, 0.999, 1 - 2 ** -53]) {
-    const t = timeAt(10, 2, u);
+    const t = timeAt(10, evenly(2), u);
     assert.ok(Number.isFinite(t) && t > 0, `${t} at luck ${u}`);
   }
-  assert.equal(timeAt(10, DEFAULT_SIGMA, 0), timeAt(10, DEFAULT_SIGMA, 0.001), 'the tail is held at 1 in 1000');
+  const even = evenly(DEFAULT_SIGMA);
+  assert.equal(timeAt(10, even, 0), timeAt(10, even, 0.001), 'the tail is held at 1 in 1000');
+  // each side of a skewed range is held at its own 1 in 1000
+  const skewed = { below: 0.2, above: 0.9 };
+  const z = normalAt(0.999);
+  assert.equal(timeAt(10, skewed, 0), timeAt(10, skewed, 0.001));
+  assert.equal(timeAt(10, skewed, 1e-9), 10 * Math.exp(-0.2 * z), 'the quick side, with its σ');
+  assert.equal(timeAt(10, skewed, 1), timeAt(10, skewed, 0.999));
+  assert.equal(timeAt(10, skewed, 1 - 1e-9), 10 * Math.exp(0.9 * z), 'the slow side, with its σ');
   assert.ok(
     visits(step({ takes: 0 }), 50).every(t => t === 0),
     'a step that takes no time',
@@ -86,7 +143,7 @@ await c.check('a time is never below 0, a step that takes 0 takes 0, and a wait 
 
 await c.check('a single figure varies a little around it, and the spread is a coefficient of variation of 0.5', () => {
   const s = step({ takes: 2 });
-  assert.equal(sigmaOf(s), DEFAULT_SIGMA);
+  assert.deepEqual(sigmaOf(s), evenly(DEFAULT_SIGMA));
   const sorted = visits(s, 40000).toSorted((a, b) => a - b);
   near(at(sorted, 0.5), 2, 0.02, 'the middle visit is its time');
   near(at(sorted, 0.1), 2 * Math.exp(-Z90 * DEFAULT_SIGMA), 0.03, 'the quickest tenth');
@@ -94,7 +151,7 @@ await c.check('a single figure varies a little around it, and the spread is a co
   const mean = sorted.reduce((a, b) => a + b, 0) / sorted.length;
   const sd = Math.sqrt(sorted.reduce((a, b) => a + (b - mean) ** 2, 0) / sorted.length);
   near(sd / mean, 0.5, 0.06, 'the coefficient of variation');
-  near(ratioOf(DEFAULT_SIGMA), 3.356, 0.001, 'the slowest of 8 in 10 over the quickest');
+  near(ratioOf(evenly(DEFAULT_SIGMA)), 3.356, 0.001, 'the slowest of 8 in 10 over the quickest');
 });
 
 await c.check('a visit’s work keeps its share of the time drawn', () => {

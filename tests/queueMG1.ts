@@ -13,7 +13,7 @@ import { arrivals } from '../src/kit/process/engine/arrivals.ts';
 import type { Flow } from '../src/kit/process/engine/flow.ts';
 import type { Made } from '../src/kit/process/engine/madeCases.ts';
 import { simulateCases } from '../src/kit/process/engine/simulate.ts';
-import { sigmaOf, timeAt } from '../src/kit/process/engine/timeRange.ts';
+import { type Sigmas, sigmaOf, timeAt } from '../src/kit/process/engine/timeRange.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 
@@ -46,7 +46,7 @@ const desk = (takes: number, range: { from: number; to: number }): Flow =>
   });
 
 // E[S] and E[S²] of the time the engine draws, by the midpoint rule over its luck
-function moments(takes: number, sigma: number): { mean: number; square: number } {
+function moments(takes: number, sigma: Sigmas): { mean: number; square: number } {
   const n = 200000;
   let [mean, square] = [0, 0];
   for (let i = 0; i < n; i++) {

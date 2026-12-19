@@ -16,7 +16,7 @@ import type {
 } from './flow.ts';
 import { mainPath } from './mainPath.ts';
 import { type ShareFrom, sharesAt } from './shares.ts';
-import { DEFAULT_SIGMA, rangeAt } from './timeRange.ts';
+import { DEFAULT_SIGMA, evenly, rangeAt } from './timeRange.ts';
 import { isSaid } from './volume.ts';
 
 // Every number a simulation of a flow uses, with where it came from, so that a person can see which were said and which
@@ -84,7 +84,7 @@ function spreadOf(step: Step): Assumption | undefined {
     return {
       kind: 'spread',
       id: step.id,
-      value: rangeAt(step.takes, DEFAULT_SIGMA),
+      value: rangeAt(step.takes, evenly(DEFAULT_SIGMA)),
       given: false,
       cards: [],
       guess: true,

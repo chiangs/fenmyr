@@ -1,7 +1,7 @@
 import type { Assumption } from '../engine/assumptions.ts';
 import type { Flow } from '../engine/flow.ts';
 import { busyWeeks, peopleText, percent } from '../engine/numberWords.ts';
-import { rangeAt, sigmaFor } from '../engine/timeRange.ts';
+import { rangeAt, sigmaOf, widened } from '../engine/timeRange.ts';
 import { personName, stepName } from '../engine/words.ts';
 import { type Effect, type Guessed, type Joint, mostMoved, type Tried } from './guessMoves.ts';
 import { andList } from './roleWords.ts';
@@ -47,8 +47,9 @@ function saying(flow: Flow, a: Assumption, value: number): Said | undefined {
       return { lead: `“${stepName(flow, a.id)}” took`, now, was: timeText(a.value), at: now };
     }
     case 'spread': {
-      // tried at `value`, the slowest of 8 in 10 visits over the quickest, around the step's time
-      const { from, to } = rangeAt(flow.steps.find(s => s.id === a.id)?.takes ?? 0, sigmaFor(value));
+      // tried at `value`, the slowest of 8 in 10 visits over the quickest, both sides of the step's time scaled alike
+      const step = flow.steps.find(s => s.id === a.id);
+      const { from, to } = step ? rangeAt(step.takes, widened(sigmaOf(step), value)) : { from: 0, to: 0 };
       const now = spanText(from, to);
       return { lead: `“${stepName(flow, a.id)}” took`, now, was: spanText(a.value.from, a.value.to), at: now };
     }

@@ -52,9 +52,10 @@
 //   of its visits take and `to` the hours the slowest tenth take, with who said it as `takesSaid` has. "2 to 5 days" is a
 //   range, {"from": 48, "to": 120}, and `takes` is then the usual time within it, the one a card gives or else √(from × to)
 //   (76 hours); a single figure is not a range, so leave it out. In a simulation each visit draws its time from a lognormal
-//   whose median is `takes` and whose 10th and 90th percentiles are as far apart as from and to (timeRange.ts). A step with
-//   no range varies a little all the same, a guess the views ask about, and one that takes 0 takes 0. A visit's work keeps
-//   its share of the time drawn. A case run on its own, as Walk through and Time run the flow's cases, takes each `takes`.
+//   whose median is `takes` and whose 10th and 90th percentiles are from and to, split at `takes` so that a range skewed
+//   around it keeps both its ends (timeRange.ts). A step with no range varies a little all the same, a guess the views ask
+//   about, and one that takes 0 takes 0. A visit's work keeps its share of the time drawn. A case run on its own, as Walk
+//   through and Time run the flow's cases, takes each `takes`.
 // - A step's `takes` is the time it takes from start to finish, waiting included. Its `work`, when it has one, is the part of
 //   that someone is busy for, in hours from 0 to `takes`: "triage takes 2 hours of work" is `work: 2`, and "waits two days
 //   for the supplier" is `takes: 48` with `work: 0`, a wait that keeps nobody busy. `workSaid` says who gave it, as
