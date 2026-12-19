@@ -192,6 +192,8 @@ function flow(nodes: Node[], rooms: Rooms): Map<Node, Spot> {
   const { waypoints, out, into } = wired;
   order(columns, out, into, GAP.card);
 
+  // laneLayout.ts has this loop for each lane's cell of a column, so a change to how a card aims or a column settles is made
+  // in both
   const middle = new Map<Node, number>();
   const { count, holds } = pulls(wired);
   for (const column of columns) {
