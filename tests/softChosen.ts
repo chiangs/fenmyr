@@ -71,6 +71,7 @@ const drawn = (page: Page, well: string) =>
 const SETTINGS: [string, string, string, [string, 'color' | 'backgroundColor']][] = [
   ['the light theme list', '#themeLight', '[aria-checked="true"]', ['.tp-name', 'color']],
   ['the dark theme list', '#themeDark', '[aria-checked="true"]', ['.tp-name', 'color']],
+  ['Grid shape', '#gridShapes', '.on', ['i', 'backgroundColor']],
 ];
 const inSettings = (page: Page, well: string, chosen: string, [part, prop]: [string, 'color' | 'backgroundColor']) =>
   page.evaluate(

@@ -4199,4 +4199,12 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   #themePick .tp-row[aria-checked="true"]:hover { background: var(--lit-hover-bg); }
   #themePick .tp-row[aria-checked="true"] .tp-name { color: var(--accent-text); font-weight: 700; }
   #themePick .tp-radio { display: none; }
+  /* Grid shape is a picker too: the shapes lie flat in a well, and the chosen one is a raised cell of the panel's colour with its
+     shape in the accent's text colour */
+  #gridShapes { padding: 5px; gap: 2px; border-radius: 16px; corner-shape: round; background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  #gridShapes button { border-radius: var(--cell-r); background: transparent; box-shadow: none; }
+  #gridShapes button:not(.on):hover { transform: none; background: color-mix(in oklab, transparent, var(--m-tgl-lift) 6%); }
+  #gridShapes button.on { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
+  #gridShapes button.on:hover { transform: none; background: var(--lit-hover-bg); }
+  #gridShapes button.on i { background: var(--accent-text); }
 }
