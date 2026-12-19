@@ -4250,4 +4250,11 @@ select option:checked { background: var(--lit-bg); font-weight: 700; }
   #gridShapes button.on { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
   #gridShapes button.on:hover { transform: none; background: var(--lit-hover-bg); }
   #gridShapes button.on i { background: var(--accent-text); }
+  /* An info box is a well, the panel's colour pressed in, as the board list is: Claude usage, Updates, the tour's, the feedback's,
+     the maker's, Mochiboard's and the licences' boxes. A command to copy and GitHub's code are wells one row high, as a field is.
+     Update now's box keeps its tint, which says a new version is ready. The buttons in them keep their roles */
+  #settings :is(.usage, .set-update, .set-start, .set-maker) { border-radius: var(--well-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  #settings .set-update.ready { background: var(--m-set-update-ready-bg); }
+  #settings :is(.rl-cmd, .gs-code) { border-radius: var(--row-r); background: var(--raised-fill); box-shadow: var(--inset-shadow); }
+  #settings .su-icon { background: var(--raised-fill); box-shadow: var(--raised-shadow-sm); }
 }

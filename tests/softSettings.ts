@@ -1,5 +1,6 @@
 // Settings in the raised look (#1041, DESIGN.md's Raised patterns): a secondary button is a raised pill of the popup's colour
-// with no ring, beside the main actions, which keep the accent's gradient. Clear keeps every one of them as it was.
+// with no ring, beside the main actions, which keep the accent's gradient, and an info box is a well of the popup's colour,
+// as the board list is. Clear keeps every one of them as it was.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -23,8 +24,16 @@ const SECONDARY: [string, string[]][] = [
   ['about', ['#suCheck', '#redoSetup', '#addExample', '#copyDiagnostics']],
 ];
 const MAIN = ['#usLimits', '#redoTour', '#sendFeedback'];
+// [the tab, the info boxes on it], each a well in a raised look
+const WELLS: [string, string[]][] = [
+  ['connections', ['#usageCard']],
+  [
+    'about',
+    ['#setUpdate', '.set-start:not(.set-feedback, .set-credit, .set-lic)', '.set-feedback', '.set-maker', '.set-lic'],
+  ],
+];
 
-type Look = { fill: string; edge: string; edgeWidth: number; shadow: string; ink: string };
+type Look = { fill: string; edge: string; edgeWidth: number; shadow: string; ink: string; radius: string };
 const look = (page: Page, sel: string) =>
   page.evaluate((s): Look => {
     const el = document.querySelector(s);
@@ -36,6 +45,7 @@ const look = (page: Page, sel: string) =>
       edgeWidth: Number.parseFloat(css.borderTopWidth),
       shadow: css.boxShadow,
       ink: window.__paint(css.color).join(),
+      radius: css.borderTopLeftRadius,
     };
   }, sel);
 
@@ -84,6 +94,23 @@ for (const lk of LOOKS) {
           return getComputedStyle(el).backgroundImage;
         }, sel);
         if (lk.raised) assert.match(b, /gradient/, `${sel} is filled with the accent's gradient`);
+      }
+    });
+
+    await c.check(`${lk.name}: info boxes are wells`, async () => {
+      const wellR = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--well-r').trim());
+      for (const [name, boxes] of WELLS) {
+        await tab(page, name);
+        for (const sel of boxes) {
+          const b = await look(page, `#settings ${sel}`);
+          if (!lk.raised) {
+            assert.doesNotMatch(b.shadow, /inset/, `${sel} stays a tinted card`);
+            continue;
+          }
+          assert.match(b.shadow, /inset/, `${sel} is pressed in`);
+          assert.strictEqual(b.fill, panel, `${sel} is the popup's colour`);
+          assert.strictEqual(b.radius, wellR, `${sel} has a well's corners`);
+        }
       }
     });
   } finally {
