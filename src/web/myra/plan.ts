@@ -1,7 +1,7 @@
 import { hasName, hasPart, hasTitle, mainKeyOf, setMainWords } from '../../shared/cardTypes.ts';
 import type { BoardLists } from '../../shared/changes.ts';
 import type { Card, CardOf, Wire } from '../../shared/model.ts';
-import type { MyraReply } from '../../shared/myraReply.ts';
+import { cardsIn, type MyraReply } from '../../shared/myraReply.ts';
 import { removeCards } from '../../shared/removeCards.ts';
 import { setArrow } from '../../shared/wireArrow.ts';
 import { applyKind } from '../../shared/wireKind.ts';
@@ -41,11 +41,7 @@ type Edit = NonNullable<MyraReply['edit']>[number];
 // the ids a reply names to move or edit, so a shift it asked for counts as a move rather than a re-layout; the cards of a
 // chart are named too, since the chart moves them (a key that is no card's id names nothing)
 export const namedIn = (r: MyraReply) =>
-  new Set([
-    ...(r.move ?? []).map(o => o.id),
-    ...(r.edit ?? []).map(o => o.id),
-    ...(r.charts ?? []).flatMap(c => c.cards),
-  ]);
+  new Set([...(r.move ?? []).map(o => o.id), ...(r.edit ?? []).map(o => o.id), ...(r.charts ?? []).flatMap(cardsIn)]);
 
 // The board part of a reply, in the order its steps have always run. It changes only `b`: no drawing, no saving and
 // no waiting, so it plans on a copy for a preview as well as on the open board. Ids it can’t find are skipped, and so

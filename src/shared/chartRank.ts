@@ -66,8 +66,16 @@ export function rank(nodes: Node[]): Ranked {
 
 /** Sorts each column in place to cut crossings. The columns are first stacked evenly, `gap` apart, then ordered by the
  *  mean height of the cards that lead into each card, left to right, and then of the cards it leads to, right to left.
- *  A card with no card on the far side stays where it stands among those that have one. */
-export function order(columns: Node[][], ahead: Links, behind: Links, gap: number): void {
+ *  A card with no card on the far side stays where it stands among those that have one. With a `group`, such as a swim
+ *  lane, a card never leaves its group: they stay in the order the groups have, which the columns must already be in,
+ *  and the cards of each are ordered among themselves by where every card they are wired to is stacked. */
+export function order(
+  columns: Node[][],
+  ahead: Links,
+  behind: Links,
+  gap: number,
+  group: (n: Node) => number = () => 0,
+): void {
   const middle = new Map<Node, number>();
   const stack = (column: Node[]) => {
     let top = -(column.reduce((sum, n) => sum + n.h, 0) + gap * (column.length - 1)) / 2;
@@ -85,7 +93,7 @@ export function order(columns: Node[][], ahead: Links, behind: Links, gap: numbe
         return [n, linked.reduce((sum, m) => sum + (middle.get(m) ?? 0), 0) / linked.length];
       }),
     );
-    column.sort((p, q) => (key.get(p) ?? 0) - (key.get(q) ?? 0));
+    column.sort((p, q) => group(p) - group(q) || (key.get(p) ?? 0) - (key.get(q) ?? 0));
     stack(column);
   };
   for (const column of columns.slice(1)) sweep(column, behind);

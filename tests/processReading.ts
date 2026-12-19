@@ -195,6 +195,13 @@ assert.ok(
   'and gives each new step a key, so its wires are drawn in the same reply',
 );
 assert.ok(
+  reading.includes('draft it as swim lanes (see CHARTS)') &&
+    reading.includes(
+      'list the steps in a "lanes" chart, a lane for each person, named for them as the board\'s sections are',
+    ),
+  'and drafts the process as lanes, a lane for each person, so each step lands in its person’s lane',
+);
+assert.ok(
   reading.includes("a dashed wire that is a step's only way on"),
   "she asks before the first build when a dashed wire is a step's only way on",
 );

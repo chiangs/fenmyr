@@ -49,7 +49,7 @@ for (const has of [
   '"connect": [["card id or key", "card id or key"], {"a": "a card id, or the key of a card you add in this reply", "b": "a card id, or the key of a card you add in this reply", "arrow"',
   '"key": "optional: your name for this card, so connect can join it in this same reply"',
   'A card you add has no id yet: give it a "key" and use the key in "connect" to wire it up in the same reply.',
-  '"charts": [{"shape": "flow for steps, laid out left to right, or tree for parts, laid out top down", "name": "optional: what the chart is of, which names the section round it", "cards": ["a key from add, or the id of a card already on the board"]}]',
+  '"charts": [{"shape": "flow for steps, laid out left to right, or tree for parts, laid out top down", "name": "optional: what the chart is of, which names the section round it", "cards": ["a key from add, or the id of a card already on the board"]}, {"shape": "lanes, for a process of people or teams", "name": "optional: what the process is, a title above the lanes", "lanes": [{"name": "the person or team, which names the lane\'s section", "cards": ["a key from add, or the id of a card already on the board: their steps"]}]}]',
 ])
   assert.ok(prompt.includes(has), `her reply format keeps ${has}`);
 assert.ok(
@@ -110,6 +110,17 @@ for (const says of [
   'To tidy a chart that is already on the board, list its cards\' ids in "charts" with no "name", and move nothing yourself',
   'To add to a chart that is already on the board, give the new notes a "key", join each to the card it follows in "connect" (the key and the card\'s id), and list every card of the chart in "charts": the ids of the ones that are there and the keys of the new ones',
   'so the app lays all of them out again and its section grows to hold them',
+  // swim lanes: when, who each lane is, where a step goes, what a handoff is, where the words and the dash go, what the name is
+  'When it is a process, or work that passes between people or teams, draw it as swim lanes instead: "shape": "lanes"',
+  'a lane for each person or team, in the order the work first reaches them, a lane that only some cases go through, such as an escalation, last, each with the "name" of who it is and the "cards" that are their steps',
+  'The app draws each lane as a section named for them, all the same width',
+  'so a handoff runs from one lane into the next column of another',
+  'Put each step in the lane of whoever does it, once, a note titled Start first and one titled End last',
+  'join the steps by key with "kind": "flow", across lanes wherever the work is handed over',
+  'Put words on a wire only where the way splits, and make the wire to a step that can be skipped "dash": true',
+  'A lanes chart\'s "name" is a title above the lanes, with no section round them',
+  'A flow of steps nobody in particular does stays "flow"',
+  'To redraw or add to lanes that are on the board, list a lane for each of its sections, named as it is, with the ids of its steps and the keys of the new ones',
   "a list, a plan or a moodboard is no chart, and nor are an app's screens, which are WIREFRAMES",
   'Draw only notes and wires, which they can change',
 ])
