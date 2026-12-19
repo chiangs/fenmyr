@@ -32,7 +32,7 @@ export type ViewAt = {
   center: Point;
   open: Point;
   editing: string | null;
-  process?: boolean;
+  process: boolean;
   centreShowing: (made: Card[], box: Box) => Point;
   measure: (words: string) => number;
 };
@@ -223,7 +223,7 @@ export function planBoard(b: BoardLists, held: HeldReply, view: ViewAt): { skipp
     was,
     free: c => !typedIn(c.id) && !c.onFrame && !parentOf(c.id),
     open: view.open,
-    process: view.process === true,
+    process: view.process,
     measure: view.measure,
     touch: id => touched.add(id),
   });

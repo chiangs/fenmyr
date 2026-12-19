@@ -58,7 +58,16 @@ const empty = {
   view: { x: 0, y: 0, z: 0.6 },
 };
 
-const l = await launch({ boards: [board, framed, empty], open: 'tidy', claude: true });
+// a process prototype's board, which the page reads from the open board when it plans a reply
+const prototype = {
+  ...empty,
+  id: 'proc',
+  name: 'Process',
+  kind: 'prototype',
+  proto: { dir: 'prototypes/leave', stack: 'react', kind: 'process' },
+};
+
+const l = await launch({ boards: [board, framed, empty, prototype], open: 'tidy', claude: true });
 const { page } = l;
 const c = checks();
 
@@ -208,6 +217,31 @@ await c.check('the words on a wire of a chart are drawn whole, measured in the p
     drawn.filter(d => d.cut).map(d => d.text),
     [],
     'none is cut short with an ellipsis',
+  );
+});
+
+await c.check('on a process board the page names a chart in a Big title and makes no section', async () => {
+  await page.evaluate(() => window.__fenmyr.openBoard('proc'));
+  await quiet(page);
+  const steps: MyraReply = {
+    say: 'Drawn.',
+    add: ['Claim', 'Approve'].map(title => ({ type: 'note', title, key: title })),
+    connect: [{ a: 'Claim', b: 'Approve', kind: 'flow' }],
+    charts: [{ shape: 'flow', name: 'Expense claim', cards: ['Claim', 'Approve'] }],
+  };
+  await page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), steps);
+  await quiet(page);
+  const made = await page.evaluate(() =>
+    window.__fenmyr.curBoard().cards.map(card => [card.type, card.type === 'bigTitle' ? card.text : '']),
+  );
+  assert.deepStrictEqual(
+    made.filter(m => m[0] === 'section'),
+    [],
+    'a section there is a person',
+  );
+  assert.deepStrictEqual(
+    made.filter(m => m[0] === 'bigTitle'),
+    [['bigTitle', 'Expense claim']],
   );
 });
 

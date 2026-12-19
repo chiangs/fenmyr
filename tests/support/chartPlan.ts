@@ -24,6 +24,7 @@ export const viewOf = (more: { process?: boolean; editing?: string | null } = {}
   center: { x: 0, y: 0 },
   open: { x: 0, y: 0 },
   editing: null,
+  process: false,
   centreShowing: () => ({ x: 0, y: 0 }),
   measure: (words: string) => words.length * 9,
   ...more,
