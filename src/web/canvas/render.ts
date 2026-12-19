@@ -1,4 +1,4 @@
-import { labelOf, typesWith } from '../../shared/cardTypes.ts';
+import { cornersOf, labelOf, typesWith } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { COLLECTION_COLOURS, parentOf } from '../cards/collection.ts';
 import { layoutAll } from '../cards/kanban.ts';
@@ -235,7 +235,7 @@ export function paintCard(el: HTMLElement, c: Card, pop?: boolean) {
   if (WF.includes(c.type))
     styleWF(c, el); // after the insides exist
   else applyStroke(c, el);
-  if (c.type === 'image') el.style.setProperty('--img-r', `${c.radius ?? 12}px`);
+  if (c.type === 'image') el.style.setProperty('--img-r', `${c.radius ?? cornersOf('image') ?? 0}px`);
   return lockMark(el, c);
 }
 

@@ -1,6 +1,6 @@
 // Corners has a Reset, as Tilt has: the last thing in the dropdown's top row, drawn as Tilt's in every look. It puts the
-// selected cards' corners back to what each was made with (a screen its device's, a picture a little round, a box
-// square), shows that in the open dropdown and on its button, and undoes in one step.
+// selected cards' corners back to the corners a new one of its kind is made with (a screen its device's, a picture a
+// little round, a box the Box tool's 6), shows that in the open dropdown and on its button, and undoes in one step.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import { checks } from './support/checks.ts';
@@ -82,14 +82,14 @@ for (const look of LOOKS) {
     });
 
     await c.check(
-      `${look.name}: Reset squares a box, shows it, keeps the dropdown open and undoes in one step`,
+      `${look.name}: Reset gives a box the Box tool's corners, shows it, keeps the dropdown open and undoes in one step`,
       async () => {
         await openCorners('bx');
         assert.deepStrictEqual(await shown(page), { open: true, button: '24', field: '24', chip: '24', home: false });
         await page.click('#selbar [data-corners-reset]');
         await still(page);
-        assert.strictEqual(await radiusOf(page, 'bx'), undefined, 'the box has no corners of its own');
-        assert.deepStrictEqual(await shown(page), { open: true, button: '0', field: '0', chip: '0', home: true });
+        assert.strictEqual(await radiusOf(page, 'bx'), 6, 'the corners a new box is made with');
+        assert.deepStrictEqual(await shown(page), { open: true, button: '6', field: '6', chip: undefined, home: true });
         await page.keyboard.press('Escape');
         await page.keyboard.press('Control+z');
         await quiet(page);
@@ -106,7 +106,7 @@ for (const look of LOOKS) {
       await openCorners('img');
       await page.click('#selbar [data-corners-reset]');
       await still(page);
-      assert.strictEqual(await radiusOf(page, 'img'), undefined, 'the picture has no corners of its own');
+      assert.strictEqual(await radiusOf(page, 'img'), 12, 'the corners a new picture is made with');
       assert.deepStrictEqual(await shown(page), { open: true, button: '12', field: '12', chip: '12', home: true });
       await page.keyboard.press('Escape');
       await page.keyboard.press('Control+z');

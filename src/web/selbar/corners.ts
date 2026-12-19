@@ -1,4 +1,4 @@
-import { typesWith } from '../../shared/cardTypes.ts';
+import { cornersOf, typesWith } from '../../shared/cardTypes.ts';
 import type { Card } from '../../shared/model.ts';
 import { renderCard } from '../canvas/render.ts';
 import { selectOnly } from '../canvas/selection.ts';
@@ -18,12 +18,12 @@ const ROUNDABLE = typesWith('roundable');
 const roundable = (c: Card) =>
   ROUNDABLE.includes(c.type) && (c.type !== 'shape' || ['rect', 'tri', 'star'].includes(c.shape || 'rect'));
 
-// a picture is a little round unless you say otherwise
-const radiusOf = (c: Card) => c.radius ?? (c.type === 'image' ? 12 : 0);
-// Reset gives a screen its device's corners, as a new one has. Anything else loses a radius of its own, which leaves a
-// picture a little round and a rectangle shape rounded in proportion to its size, as each was made.
-const ownRadius = (c: Card) => (c.type === 'screen' && isDevice(c.device) ? DEVICES[c.device][2] : undefined);
-const atDefault = (cs: Card[]) => cs.every(c => c.radius === ownRadius(c));
+// a picture is drawn a little round without a radius of its own; any other card is square
+const radiusOf = (c: Card) => c.radius ?? (c.type === 'image' ? (cornersOf('image') ?? 0) : 0);
+// Reset gives a card the corners a new one of its kind is made with: a screen its device's, a box and a picture the
+// table's. Anything else loses a radius of its own, which leaves a rectangle shape rounded in proportion to its size.
+const ownRadius = (c: Card) => (c.type === 'screen' && isDevice(c.device) ? DEVICES[c.device][2] : cornersOf(c.type));
+const atDefault = (cs: Card[]) => cs.every(c => radiusOf(c) === (ownRadius(c) ?? 0));
 function resetRadius(c: Card) {
   const own = ownRadius(c);
   if (own === undefined) delete c.radius;
