@@ -145,5 +145,38 @@ await c.check('a section that holds more than the chart is left as the person si
   assert.notDeepStrictEqual([byTitle(b, 'b').x, byTitle(b, 'b').y], [400, 300], 'the cards are laid out');
 });
 
+await c.check(
+  'cards scattered across and down far more than the chart go on the middle of where they were, not their corner',
+  () => {
+    const ids = ['f1', 'f2', 'f3'];
+    const board = {
+      cards: [note('f1', -5000, 3000), note('f2', 4000, -2000), note('f3', 0, 0)],
+      tray: [],
+      wires: [wire('w1', 'f1', 'f2'), wire('w2', 'f2', 'f3')],
+    };
+    const middle = (cs: readonly Card[]) => {
+      const x = Math.min(...cs.map(m => m.x)),
+        y = Math.min(...cs.map(m => m.y));
+      return [x + (Math.max(...cs.map(m => m.x + m.w)) - x) / 2, y + (Math.max(...cs.map(m => m.y + m.h)) - y) / 2];
+    };
+    const { b } = planned(board, { charts: [{ shape: 'flow', cards: ids }] });
+    const [mx = NaN, my = NaN] = middle(board.cards),
+      [nx = NaN, ny = NaN] = middle(ids.map(i => byTitle(b, i)));
+    assert.ok(
+      Math.abs(nx - mx) <= 1 && Math.abs(ny - my) <= 1,
+      `the chart is centred on ${mx},${my}, where its cards were spread, and not on ${nx},${ny}`,
+    );
+    noOverlaps(ids.map(i => byTitle(b, i)));
+    // cards that sat close together, or far apart in one direction only, have their top left among them, so the chart stays
+    for (const cards of [
+      [note('f1', 0, 0), note('f2', 300, 100), note('f3', 600, 0)],
+      [note('f1', 0, 0), note('f2', 4000, 100), note('f3', 8000, 0)],
+    ]) {
+      const kept = planned({ ...board, cards }, { charts: [{ shape: 'flow', cards: ids }] }).b;
+      assert.deepStrictEqual([byTitle(kept, 'f1').x, byTitle(kept, 'f1').y], [0, 0], 'the chart keeps its top left');
+    }
+  },
+);
+
 c.done();
 console.log('REPLY CHARTS FRAME OK');

@@ -81,9 +81,15 @@ export function framingOf(
 
 const overlaps = (p: Box, q: Box) => p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
 
+// How many times the laid-out chart, across and down, the box round its old cards may be before the cards count as scattered
+const SCATTERED = 2;
+
 /** Where the chart's top left goes: where its cards were when some already were on the board and the chart with its frame is
  *  clear of every other card there, or else the empty spot nearest there, or nearest the view when none of its cards were on
- *  the board. A section that holds a card of the chart frames it or groups it, so it is not in the way. */
+ *  the board. A section that holds a card of the chart frames it or groups it, so it is not in the way. Cards spread over
+ *  more than twice the chart both across and down have a top left that is an empty corner of the board, with no card of
+ *  theirs near it, so the chart goes on the middle of where they were instead. One spread in a single direction has the
+ *  corner on its own cards, as a row of steps tidied or a staircase of them does, and keeps it. */
 export function topLeft(
   cards: readonly Card[],
   block: { w: number; h: number },
@@ -96,8 +102,12 @@ export function topLeft(
     size = { w: block.w + frame.side * 2, h: block.h + frame.title + frame.top + frame.side };
   let near = room.open;
   if (old.length) {
-    const { x, y } = boxOf(old),
-      at = { x: Math.round(x), y: Math.round(y) },
+    const was = boxOf(old),
+      scattered = was.w > block.w * SCATTERED && was.h > block.h * SCATTERED,
+      at = {
+        x: Math.round(was.x + (scattered ? (was.w - block.w) / 2 : 0)),
+        y: Math.round(was.y + (scattered ? (was.h - block.h) / 2 : 0)),
+      },
       framed = { x: at.x - frame.side, y: at.y - frame.title - frame.top, ...size };
     if (!around.some(o => overlaps(framed, o))) return at;
     near = { x: framed.x + size.w / 2, y: framed.y + size.h / 2 };
