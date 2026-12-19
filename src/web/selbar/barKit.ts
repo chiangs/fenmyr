@@ -207,7 +207,6 @@ export function initIcons() {
     tag: Icon('berry-label'),
     del: Icon('trash'),
     head: Icon('header'),
-    caption: Icon('captions'),
     color: Icon('palette'),
     name: Icon('name'),
     hex: Icon('hex'),
