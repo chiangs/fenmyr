@@ -88,11 +88,16 @@ const drawn: Step = async page => {
   await page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), CHARTS);
 };
 
+// A base from before lanes throws on a chart of a shape it does not know, reading the `cards` that a chart of lanes has not,
+// and its picture is then the board as it was. Any other throw is this branch failing, and must not draw the old board.
+const BASE_GAP = /reading 'flatMap'/;
+export function onlyBaseGap(e: unknown) {
+  if (!(e instanceof Error) || !BASE_GAP.test(e.message)) throw e;
+}
+
 const drawnLanes: Step = async page => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
-  // ignores on purpose: a base from before lanes throws on a chart of a shape it does not know, and its picture is then the
-  // board as it was
-  await page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), LANES).catch(() => undefined);
+  await page.evaluate(r => window.__fenmyr.applyMyra(r, 'q'), LANES).catch(onlyBaseGap);
 };
 
 export const CHART_GROUPS: Record<string, Group> = {

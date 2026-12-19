@@ -1729,6 +1729,7 @@
     "tests/replyLanes.ts": "Tests with no app that Myra’s leave request lands as four lanes, each step in its person’s lane under a Big title, reads as a process, and lands the same on a process board.",
     "tests/replyLanesAgain.ts": "Tests with no app that swim lanes drawn again reuse their sections and title, a bad lane drops alone, and a plan and Undo take the lanes and their steps as one.",
     "tests/replyLanesLeft.ts": "Tests with no app that lanes drawn over a flow, or a renamed or dropped lane, take the old sections off in one plan, and new lanes keep off a person’s own section.",
+    "tests/visualChart.ts": "Tests with no app that the swim lanes visual state passes only for the throw of a base from before lanes, and a branch that throws on her chart fails it.",
     "tests/replyCharts.ts": "Tests with no app that Myra’s charts lay cards out evenly in a section, start from the first card she lists, keep a tree’s parents and branch order, leave room for wire words, and are one chart each.",
     "tests/replyChartsFrame.ts": "Tests with no app that a chart of cards on the board moves to the nearest empty spot when it would hit another card, and a chart drawn again keeps its section, resized and renamed.",
     "tests/replyChartsApply.ts": "Tests with no app that a process board’s chart gets a kept Big title and leaves lanes alone, a chart naming no card does nothing, a tidy clears wire shapes, and a plan and Undo take its cards as one.",
