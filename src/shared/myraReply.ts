@@ -165,7 +165,9 @@ const reply = z.looseObject({
       columns: opt(z.array(z.string())),
     }),
   ),
-  add: list(z.looseObject(cardFields)),
+  // key: her name for a card she adds in this reply, so connect can join it before it has an id. Only an add has one; a
+  // key that is not a string drops alone and the card is still added
+  add: list(z.looseObject({ ...cardFields, key: txt })),
   titles: list(z.looseObject({ x: num, y: num, text: txt })),
   place: list(z.looseObject({ id: z.string(), x: num, y: num })),
   move: list(z.looseObject({ id: z.string(), x: num, y: num, color: txt })),
@@ -185,7 +187,7 @@ const reply = z.looseObject({
   // arrow: "end" for an arrowhead at b, "both" for one at each end; any other value leaves the wire without one. label:
   // the words on it. dash: true for a dashed wire, an optional path; anything but a boolean leaves it solid. angled: true
   // for square corners; anything but a boolean leaves it curved. kind: "flow", "hierarchy" or "plain", with the look the
-  // bar gives each; any other value leaves the wire plain
+  // bar gives each; any other value leaves the wire plain. a and b: a card's id, or the key of a card she adds in this reply
   connect: list(
     z.union([
       z.tuple([z.string(), z.string()]),
