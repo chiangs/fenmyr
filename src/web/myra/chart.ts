@@ -57,15 +57,17 @@ function cardsOf(chart: Chart, room: ChartRoom, drawn: ReadonlySet<string>): Car
 // side (web/style.css) and some more for the line to show past them and the arrowhead. A wire's words are cut at the wire's
 // length, or at its longest leg when it has square corners, and a flow's gap between columns would otherwise leave both too
 // short. An angled wire's horizontal legs are shared by the bar's turn, so the longest is at least half the gap: twice the
-// room, whatever the turn.
+// room, whatever the turn. A tree's gap is a level's height, and doubling it for one long label would open that level to
+// twice what any wire may have, so a tree keeps to the most for its angled wires too.
 const WORDS_PADDING = 16;
 const WORDS_ENDS = 24;
 // Past this, long words are cut with an ellipsis and shown whole on hover, as on any wire, rather than spreading the chart
 const WORDS_MOST = 360;
-const roomFor = (w: Wire, measure: ChartRoom['measure']): { room?: number } => {
+const roomFor = (w: Wire, measure: ChartRoom['measure'], shape: Chart['shape']): { room?: number } => {
   const words = cleanLabel(w.label);
   if (!words) return {};
-  return { room: Math.min(Math.ceil(measure(words)) + WORDS_PADDING + WORDS_ENDS, WORDS_MOST) * (w.angled ? 2 : 1) };
+  const room = Math.min(Math.ceil(measure(words)) + WORDS_PADDING + WORDS_ENDS, WORDS_MOST) * (w.angled ? 2 : 1);
+  return { room: shape === 'tree' ? Math.min(room, WORDS_MOST) : room };
 };
 
 // The wires among a chart's cards as the layout reads them: from the card that comes first or sits above. A tree reads a
@@ -78,7 +80,7 @@ function edgesOf(
   room: ChartRoom,
   placeOf: (id: string) => Point | undefined,
 ): Edge[] {
-  const listed = wires.map(w => ({ ...parentFirst(w, placeOf), ...roomFor(w, room.measure) })),
+  const listed = wires.map(w => ({ ...parentFirst(w, placeOf), ...roomFor(w, room.measure, shape) })),
     hasSolid = new Set(listed.filter(l => !l.wire.dash).map(l => l.b)),
     kept = shape === 'tree' ? listed.filter(l => !l.wire.dash || !hasSolid.has(l.b)) : listed,
     // the dotted lines left out place no card, but their words still need room

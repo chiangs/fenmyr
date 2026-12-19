@@ -1,5 +1,5 @@
 // The words on the wires of a chart Myra draws (#464), measured in the app where they are drawn: two wires that leave one card
-// keep their words apart, and a tree's words show whole. The layout that makes room for them is in tests/replyCharts.ts.
+// keep their words apart, and a tree's words show whole up to the room a level is given. The layout that makes room for them is in tests/replyCharts.ts.
 import assert from 'node:assert';
 import type { Page } from 'playwright';
 import type { MyraReply } from '../src/shared/myraReply.ts';
@@ -20,7 +20,7 @@ const seed = {
   ...blank('seed'),
   cards: [{ id: 'seed', type: 'note', x: 0, y: 0, w: 220, h: 140, r: 0, title: 'seed', color: 'white' }],
 };
-const scenes = ['angled-angled', 'angled-curved', 'curved-curved', 'tree', 'meter-few', 'meter-many'];
+const scenes = ['angled-angled', 'angled-curved', 'curved-curved', 'tree', 'tree-long', 'meter-few', 'meter-many'];
 // a straight angled wire to a card two steps on, and a bent one to a card a little above in between, both leaving one card
 const note = (id: string, x: number, y: number) => ({
   id,
@@ -139,27 +139,38 @@ await c.check(
 );
 
 // an org chart: two reports with words on their wires, and a dotted line from one manager to the other's report
-const org: MyraReply = {
+const orgWith = (words: [string, string, string]): MyraReply => ({
   say: 'Drawn.',
   add: ['Director', 'Head of Sales', 'Head of Ops', 'Analyst'].map(title => ({ type: 'note', title, key: title })),
   connect: [
-    { a: 'Director', b: 'Head of Sales', kind: 'hierarchy', label: LONG },
-    { a: 'Director', b: 'Head of Ops', kind: 'hierarchy', label: LONGER },
+    { a: 'Director', b: 'Head of Sales', kind: 'hierarchy', label: words[0] },
+    { a: 'Director', b: 'Head of Ops', kind: 'hierarchy', label: words[1] },
     { a: 'Head of Ops', b: 'Analyst', kind: 'hierarchy' },
-    { a: 'Head of Sales', b: 'Analyst', kind: 'hierarchy', dash: true, label: DOTTED },
+    { a: 'Head of Sales', b: 'Analyst', kind: 'hierarchy', dash: true, label: words[2] },
   ],
   charts: [{ shape: 'tree', name: 'Org', cards: ['Director', 'Head of Sales', 'Head of Ops', 'Analyst'] }],
-};
+});
+const SHORT: [string, string, string] = ['covers sales', 'covers ops', 'dotted line'];
+
+await c.check('the words on the wires of a tree show whole and apart, up to the room a level is given', async () => {
+  const shown = await draw('tree', orgWith(SHORT));
+  assert.deepStrictEqual(shown.map(s => s.text).toSorted(), SHORT.toSorted(), 'a box each');
+  assert.deepStrictEqual(
+    shown.filter(s => s.cut).map(s => s.text),
+    [],
+    'none is cut short with an ellipsis',
+  );
+  assert.deepStrictEqual(overlapping(shown), [], 'and none sits on another');
+});
 
 await c.check(
-  'the words on the wires of a tree show whole, and apart, up to the room a wire’s words are given',
+  'and longer words are cut where the room stops, still apart, rather than opening the level wider',
   async () => {
-    const shown = await draw('tree', org);
+    const shown = await draw('tree-long', orgWith([LONG, LONGER, DOTTED]));
     assert.deepStrictEqual(shown.map(s => s.text).toSorted(), [DOTTED, LONG, LONGER].toSorted(), 'a box each');
-    assert.deepStrictEqual(
-      shown.filter(s => s.cut).map(s => s.text),
-      [],
-      'none is cut short with an ellipsis',
+    assert.ok(
+      shown.some(s => s.cut && s.text === LONGER),
+      'the longest is cut with an ellipsis',
     );
     assert.deepStrictEqual(overlapping(shown), [], 'and none sits on another');
   },

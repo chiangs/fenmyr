@@ -293,5 +293,30 @@ await c.check(
   },
 );
 
+await c.check(
+  'a tree’s level gap for the words on an angled wire is no more than 360, where a flow’s is twice that',
+  () => {
+    const chart = (shape: 'tree' | 'flow', label: string) => {
+      const reply = {
+        add: ['Boss', 'Lead'].map(t => ({ type: 'note', title: t, key: t })),
+        connect: [{ a: 'Boss', b: 'Lead', kind: shape === 'tree' ? 'hierarchy' : 'flow', angled: true, label }],
+        charts: [{ shape, cards: ['Boss', 'Lead'] }],
+      };
+      return planned({ cards: [], tray: [], wires: [] }, reply).b;
+    };
+    const down = (b: ReturnType<typeof chart>) => byTitle(b, 'Lead').y - (byTitle(b, 'Boss').y + byTitle(b, 'Boss').h);
+    const across = (b: ReturnType<typeof chart>) =>
+      byTitle(b, 'Lead').x - (byTitle(b, 'Boss').x + byTitle(b, 'Boss').w);
+    const long = 'x'.repeat(40);
+    // 40 characters at 9 px, and the 40 the box and line keep, are 400 and the most is 360: twice that is 720
+    assert.strictEqual(down(chart('tree', long)), 360, 'the level under a long label is 360 tall, not 720');
+    assert.strictEqual(across(chart('flow', long)), 720, 'a flow keeps the doubled room for the same words');
+    const short = 'x'.repeat(10);
+    // 130 and so 260 doubled, under the cap
+    assert.strictEqual(down(chart('tree', short)), 260, 'short words keep the room they need, doubled');
+    assert.strictEqual(across(chart('flow', short)), 260);
+  },
+);
+
 c.done();
 console.log('REPLY CHARTS OK');
