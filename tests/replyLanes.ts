@@ -175,7 +175,12 @@ await c.check(
       );
     assert.strictEqual(same.cards.filter(k => k.type === 'bigTitle').length, 1, 'with a Big title');
     const board: Lists = {
-      cards: [lane('Finance', 1000, 0, 400, 300), note('paid', 1050, 100), note('claim', 100, 500)],
+      cards: [
+        lane('Finance', 1000, 0, 400, 300),
+        note('paid', 1050, 100),
+        note('audit', 1200, 100),
+        note('claim', 100, 500),
+      ],
       tray: [],
       wires: [wire('w1', 'claim', 'paid')],
     };
