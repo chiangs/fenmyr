@@ -1,6 +1,7 @@
 // How long a process's cases wait, as the preview's frame sends it after each simulation of the process as it is (the kit's
 // views/waitFacts.ts), and the marks Fenmyr draws from it on the board's cards: for each step, the wait in line for its person
-// before it begins, and for each person with a limit, the wait for them in all, with the cards each was drawn from. The frame
+// before it begins, and for each person with a limit, the wait for them in all, with the cards each was drawn from, and the
+// step that says the same wait when one does (its place in `steps`), so the board says it once, on the step. The frame
 // runs code the builder wrote, so what it sends is read where it enters: all of it or none, every field checked, and the counts
 // and the length capped. It sends numbers and ids and no words, so the words are Fenmyr's. The marks are drawn, never saved
 // (canvas/waitMarks.ts).
@@ -8,8 +9,9 @@ import type { Card } from './model.ts';
 
 /** A wait over the runs, in hours: the middle run's, and the range 8 in 10 runs fall in. */
 type WaitSpread = { middle: number; low: number; high: number };
-/** One step or person: the ids of the cards it was drawn from, its wait, and whether its person's line keeps growing. */
-export type WaitPart = { cards: string[]; wait: WaitSpread; growing: boolean };
+/** One step or person: the ids of the cards it was drawn from, its wait, and whether its person's line keeps growing; and for
+ *  a person whose wait in all is the wait of the one step of theirs that has a mark, that step's place in `steps`. */
+export type WaitPart = { cards: string[]; wait: WaitSpread; growing: boolean; inStep?: number };
 /** The waits of one process. */
 export type SimWaits = { steps: WaitPart[]; people: WaitPart[] };
 
@@ -43,8 +45,11 @@ function readSpread(x: unknown): WaitSpread | null {
 function readPart(x: unknown): WaitPart | null {
   if (!isRecord(x)) return null;
   const cards = list(x.cards, MAX_WAIT_CARDS, id),
-    wait = readSpread(x.wait);
-  return cards && wait && typeof x.growing === 'boolean' ? { cards, wait, growing: x.growing } : null;
+    wait = readSpread(x.wait),
+    { inStep } = x;
+  const step = inStep === undefined || (typeof inStep === 'number' && Number.isInteger(inStep) && inStep >= 0);
+  if (!cards || !wait || typeof x.growing !== 'boolean' || !step) return null;
+  return { cards, wait, growing: x.growing, ...(typeof inStep === 'number' ? { inStep } : {}) };
 }
 
 export type WaitsRead = { kind: 'ok'; waits: SimWaits } | { kind: 'refused'; why: string };
@@ -60,7 +65,9 @@ export function readSimWaits(x: unknown): WaitsRead {
     return { kind: 'refused', why: 'Those waits are too long to show on the board, so none are.' };
   const steps = list(x.steps, MAX_WAIT_STEPS, readPart),
     people = list(x.people, MAX_WAIT_PEOPLE, readPart);
-  if (!steps || !people) return { kind: 'refused', why: UNREADABLE };
+  // a step a person names is one of those sent
+  if (!steps || !people || people.some(p => p.inStep !== undefined && p.inStep >= steps.length))
+    return { kind: 'refused', why: UNREADABLE };
   return { kind: 'ok', waits: { steps, people } };
 }
 
@@ -93,16 +100,22 @@ export function waitWords(part: WaitPart, lane: boolean): { shown: string; more:
 export type WaitMark = { shown: string; more: string; growing: boolean };
 
 /** The mark for each card of `cards` that a step or person of `waits` was drawn from, by id: each on the first of its cards
- *  that is on the board. A person's goes first, since a lane's wait takes in its steps', and a card has one mark. */
+ *  that is on the board. A person's goes first, since a lane's wait takes in its steps', and a card has one mark. A person
+ *  whose wait is their one step's says it there, on the card a case waits at and that every lane's steps are read by, and
+ *  their own card says only that their line piles up, when it does: so a lane with one step doesn't say one wait twice. */
 export function waitMarks(cards: readonly Card[], waits: SimWaits): Map<string, WaitMark> {
   const on = new Set(cards.map(c => c.id)),
     marks = new Map<string, WaitMark>();
-  const put = (part: WaitPart, lane: boolean) => {
-    const card = part.cards.find(c => on.has(c));
-    if (card === undefined || marks.has(card)) return;
-    marks.set(card, { ...waitWords(part, lane), growing: part.growing });
+  const first = (part: WaitPart | undefined) => part?.cards.find(c => on.has(c));
+  const put = (part: WaitPart, mark: WaitMark) => {
+    const card = first(part);
+    if (card !== undefined && !marks.has(card)) marks.set(card, mark);
   };
-  for (const p of waits.people) put(p, true);
-  for (const s of waits.steps) put(s, false);
+  for (const p of waits.people) {
+    const step = first(p.inStep === undefined ? undefined : waits.steps[p.inStep]);
+    if (step === undefined || step === first(p)) put(p, { ...waitWords(p, true), growing: p.growing });
+    else if (p.growing) put(p, { shown: 'Piles up', more: '', growing: true });
+  }
+  for (const s of waits.steps) put(s, { ...waitWords(s, false), growing: s.growing });
   return marks;
 }

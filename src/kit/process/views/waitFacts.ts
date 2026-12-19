@@ -2,20 +2,23 @@ import { useEffect } from 'react';
 import { type Spread, spreadOf } from '../engine/overRuns.ts';
 import { inFenmyr } from './gapFacts.ts';
 import type { Done } from './simDone.ts';
+import { rangeText, unitFor } from './simTime.ts';
 
 // What Simulate tells Fenmyr after each simulation of the process as it is, so the board shows where cases pile up on the
 // cards they were drawn on: for each step, how long a case that went through it waited in line for its person before it
 // began, and for each person with a limit, how long a case waited for them in all, each over the runs (the middle run's and
 // the range 8 in 10 runs fall in), with the step's or the person's cards and whether that person's line keeps growing. A
-// part with no card, or with no wait worth a mark, is left out. Facts and no words: Fenmyr reads them where they enter
-// (src/shared/simWaits.ts), which holds the same limits, and words them. Pure, but for the hook that sends them.
+// part with no card, or with no wait worth a mark, is left out. A person whose wait in all is the wait of the one step of
+// theirs that has a mark, as Simulate tells them (one step to a lane, or the others waiting for nobody), names that step
+// (`inStep`), so the board says it once. Facts and no words: Fenmyr reads them where they enter (src/shared/simWaits.ts),
+// which holds the same limits, and words them. Pure, but for the hook that sends them.
 const MOST_STEPS = 60;
 const MOST_PEOPLE = 30;
 const MOST_CARDS = 12;
 // under three minutes, which is no wait at all, as Where the time goes leaves it out
 const NONE = 0.05;
 
-type Part = { cards: string[]; wait: Spread; growing: boolean };
+type Part = { cards: string[]; wait: Spread; growing: boolean; inStep?: number };
 export type WaitFacts = { steps: Part[]; people: Part[] };
 
 // Hours are kept to the millionth, as the engine keeps them.
@@ -54,26 +57,36 @@ function stepWaits({ flow, results, over }: Done): Map<string, Spread> {
   );
 }
 
+// a wait's range as Simulate tells it, which the board's words follow
+const saidAs = (s: Spread | undefined): string => (s ? rangeText(s.low, s.high, unitFor(s.middle)) : '');
+
 /** The waits of `done`'s runs, the steps in the flow's order and the people in the order the runs list them. */
 export function waitFacts(done: Done): WaitFacts {
   const { flow, over } = done;
   const grows = new Set(over.people.filter(p => p.growing).map(p => p.person));
   const worth = (wait: Spread, growing: boolean) => growing || wait.middle > NONE;
+  const waits = stepWaits(done);
+  const steps = flow.steps
+    .flatMap(step => {
+      const wait = waits.get(step.id),
+        cards = step.cards.slice(0, MOST_CARDS),
+        growing = grows.has(step.by);
+      // a step its person's growing line holds nothing up, such as a wait for a supplier, has no mark
+      return wait && cards.length > 0 && wait.high > NONE && worth(wait, growing)
+        ? [{ by: step.by, part: { cards, wait, growing } }]
+        : [];
+    })
+    .slice(0, MOST_STEPS);
   const people = over.people.flatMap((p): Part[] => {
     const cards = flow.people.find(x => x.id === p.person)?.cards.slice(0, MOST_CARDS) ?? [];
-    return p.wait && cards.length > 0 && worth(p.wait, p.growing)
-      ? [{ cards, wait: ticked(p.wait), growing: p.growing }]
-      : [];
+    if (!p.wait || cards.length === 0 || !worth(p.wait, p.growing)) return [];
+    const wait = ticked(p.wait);
+    const theirs = steps.flatMap((s, i) => (s.by === p.person ? [i] : []));
+    const [only] = theirs;
+    const same = theirs.length === 1 && only !== undefined && saidAs(steps[only]?.part.wait) === saidAs(wait);
+    return [{ cards, wait, growing: p.growing, ...(same ? { inStep: only } : {}) }];
   });
-  const waits = stepWaits(done);
-  const steps = flow.steps.flatMap((step): Part[] => {
-    const wait = waits.get(step.id),
-      cards = step.cards.slice(0, MOST_CARDS),
-      growing = grows.has(step.by);
-    // a step its person's growing line holds nothing up, such as a wait for a supplier, has no mark
-    return wait && cards.length > 0 && wait.high > NONE && worth(wait, growing) ? [{ cards, wait, growing }] : [];
-  });
-  return { steps: steps.slice(0, MOST_STEPS), people: people.slice(0, MOST_PEOPLE) };
+  return { steps: steps.map(s => s.part), people: people.slice(0, MOST_PEOPLE) };
 }
 
 /** Tells Fenmyr, which holds the preview, the waits of each result once it is worked out, and not while it is worked out

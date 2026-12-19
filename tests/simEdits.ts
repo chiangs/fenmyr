@@ -312,14 +312,8 @@ await c.check('a number a change being tried sets is shown, said so, and has no 
     ['handles 6 a week', 'Set by a change you are trying', undefined],
   );
   assert.ok(
-    got.rows
-      .filter(r => r.label !== 'Legal' && !r.key.startsWith('spread:') && !r.key.startsWith('hours:'))
-      .every(r => r.edit !== undefined),
-    'the others still have theirs, the steps’ times among them',
-  );
-  assert.ok(
-    got.rows.filter(r => r.key.startsWith('spread:')).every(r => r.edit === undefined),
-    'how far a step’s time varies has no box',
+    got.rows.filter(r => r.label !== 'Legal').every(r => r.edit !== undefined),
+    'the others still have theirs, the steps’ times, how far they vary and the office day among them',
   );
 });
 

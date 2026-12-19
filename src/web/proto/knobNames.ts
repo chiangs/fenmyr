@@ -9,6 +9,8 @@ const FIXED: Record<string, string> = {
   'flow.actual.to': 'What people say it takes, to, in hours',
   'flow.volume.perWeek': 'How many come in a week',
   'flow.volume.weeks': 'How many weeks they come in',
+  'flow.office.from': 'Office day starts, hour of the day',
+  'flow.office.to': 'Office day ends, hour of the day',
 };
 
 // an id as words: lane-hr is "hr", triage-detail is "triage detail"
@@ -24,6 +26,16 @@ const PEOPLE: Record<string, string> = {
   'handles.per': 'handled a day or a week',
   'meets.everyWeeks': 'weeks between meetings',
   'meets.upTo': 'cases taken at a meeting',
+  'people.count': 'how many people',
+  'hours.from': 'starts work, hour of the day',
+  'hours.to': 'stops work, hour of the day',
+};
+
+const STEPS: Record<string, string> = {
+  takes: 'hours it takes',
+  work: 'hours of work',
+  'takesRange.from': 'quickest of 8 in 10 visits, in hours',
+  'takesRange.to': 'slowest of 8 in 10 visits, in hours',
 };
 
 /** The name of a control the process kit may set that tweaks.json doesn't list, or nothing when `key` is not one. */
@@ -33,6 +45,8 @@ export function ownKnobLabel(key: string): string | undefined {
   const [flow, part, id, ...rest] = key.split('.');
   if (flow !== 'flow' || !id || !/^[\w-]+$/.test(id)) return undefined;
   if (part === 'moves' && rest.join('.') === 'share') return `How often ${words(id)} is chosen`;
-  const named = part === 'people' ? PEOPLE[rest.join('.')] : undefined;
+  const table = part === 'people' ? PEOPLE : part === 'steps' ? STEPS : undefined;
+  const field = rest.join('.');
+  const named = table && Object.hasOwn(table, field) ? table[field] : undefined;
   return named === undefined ? undefined : `${capital(words(id))}: ${named}`;
 }

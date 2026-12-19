@@ -29,7 +29,7 @@ export function readHours(raw: Raw, at: string, say: Say, cards: Cards): { hours
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 /** An hour of the day as a clock says it: 8.5 is "08:30", and 24 is "24:00". */
-function hourText(h: Hours): string {
+export function hourText(h: Hours): string {
   const minutes = Math.round(h * 60);
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 }

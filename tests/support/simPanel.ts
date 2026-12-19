@@ -31,16 +31,25 @@ export function panelOf(w: Awaited<ReturnType<typeof simWorld>>) {
   const { page, frame, text, until, assumes, tweaksOf } = w;
   const rows = assumes.locator('ul[aria-label="Numbers"] > li');
   // a step's row for how far its time varies starts with the step's name too, as the row for when people work can start
-  // with a person's, and neither has a box, so neither is ever the one meant
+  // with a person's, so each has its own: `spread` and `hours`
   const row = (label: string) =>
     rows
       .filter({ hasText: new RegExp(`^${label}`) })
-      .filter({ hasNotText: '8 in 10 visits take' })
-      .filter({ hasNotText: /works? (\d\d:\d\d to \d\d:\d\d|round the clock)/ });
+      .filter({ hasNot: frame.getByLabel(/, quickest of 8 in 10 visits$/) })
+      .filter({ hasNot: frame.getByLabel(/ works? from$/) });
+  const spread = (step: string) => rows.filter({ has: frame.getByLabel(`${step}, quickest of 8 in 10 visits`) });
+  const hours = (who: string) => rows.filter({ has: frame.getByLabel(new RegExp(`^${who} works? from$`)) });
   const rowText = (label: string) => text(row(label));
   return {
     row,
     rowText,
+    spread,
+    hours,
+    // the boxes of how far a step varies, and of when people work
+    quickest: (step: string) => frame.getByLabel(`${step}, quickest of 8 in 10 visits`),
+    slowest: (step: string) => frame.getByLabel(`${step}, slowest of 8 in 10 visits`),
+    dayFrom: (who: string) => frame.getByLabel(new RegExp(`^${who} works? from$`)),
+    dayTo: (who: string) => frame.getByLabel(new RegExp(`^${who} works? to$`)),
     noLimit: assumes.locator('ul[aria-label="Give a limit"]'),
     perWeek: frame.getByLabel('How many ideas a week'),
     weeks: frame.getByLabel('How many weeks'),

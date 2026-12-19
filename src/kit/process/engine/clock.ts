@@ -1,10 +1,10 @@
 import { DAYS, type Flow, type Hours, type Person, type Step } from './flow.ts';
 
-// The clock a person works by, as flow.ts says: the days their role works and the hours of each, 09:00 to 17:00 unless their
-// `hours` say otherwise, and round the clock for a system. The engine's clock is hours since Monday 09:00 of the first week,
-// so the day of hour h is floor((h + 9) / 24) with Monday 0. A step's work counts only in its person's working hours, and
-// waiting runs round the clock, so a step ends when its `takes` has gone by on the clock and its work is done on theirs
-// (stepEnd). Pure.
+// The clock a person works by, as flow.ts says: the days their role works and the hours of each, the flow's office day
+// (09:00 to 17:00 unless a control sets another) unless their `hours` say otherwise, and round the clock for a system. The
+// engine's clock is hours since Monday 09:00 of the first week, so the day of hour h is floor((h + 9) / 24) with Monday 0.
+// A step's work counts only in its person's working hours, and waiting runs round the clock, so a step ends when its
+// `takes` has gone by on the clock and its work is done on theirs (stepEnd). Pure.
 
 /** The weekdays a role works (Monday 0, in order) and the hours of the day it works on each, `from` to `to`. */
 export type Clock = { days: readonly number[]; from: Hours; to: Hours };
@@ -27,9 +27,12 @@ function workDays(steps: readonly Step[]): number[] {
   return DAYS.flatMap((d, i) => ((i < 5 && open) || steps.some(s => s.days.includes(d)) ? [i] : []));
 }
 
-/** The hours of the day a person works: their own, round the clock for a system, or else an office day. */
-const hoursOf = (p: Person | undefined): { from: Hours; to: Hours } =>
-  p?.hours ?? (p?.system ? ROUND_THE_CLOCK : OFFICE_HOURS);
+/** The office day of `flow`: the one a control set, or 09:00 to 17:00. */
+export const officeOf = (flow: Flow): { from: Hours; to: Hours } => flow.office ?? OFFICE_HOURS;
+
+/** The hours of the day a person works: their own, round the clock for a system, or else the flow's office day. */
+const hoursOf = (flow: Flow, p: Person | undefined): { from: Hours; to: Hours } =>
+  p?.hours ?? (p?.system ? ROUND_THE_CLOCK : officeOf(flow));
 
 // a flow is never changed once made, so each person's clock is worked out once for it
 const clocks = new WeakMap<Flow, Map<string, Clock>>();
@@ -41,7 +44,7 @@ export function clockOf(flow: Flow, id: string): Clock {
   const had = known.get(id);
   if (had) return had;
   const person = flow.people.find(p => p.id === id);
-  const { from, to } = hoursOf(person);
+  const { from, to } = hoursOf(flow, person);
   const steps = flow.steps.filter(s => s.by === id);
   // a system works every day too, unless every step of its names days
   const days = person?.system && steps.every(s => s.days.length === 0) ? [0, 1, 2, 3, 4, 5, 6] : workDays(steps);

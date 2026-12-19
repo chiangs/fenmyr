@@ -202,9 +202,21 @@ await c.check('the controls that set the numbers are named plainly, and a key th
   assert.equal(ownKnobLabel('flow.people.legal.handles.per'), 'Legal: handled a day or a week');
   assert.equal(ownKnobLabel('flow.people.lane-hr.meets.everyWeeks'), 'Hr: weeks between meetings');
   assert.equal(ownKnobLabel('flow.people.board.meets.upTo'), 'Board: cases taken at a meeting');
+  // and those What this assumes sets beside them
+  assert.equal(ownKnobLabel('flow.steps.triage.takes'), 'Triage: hours it takes');
+  assert.equal(ownKnobLabel('flow.steps.triage.work'), 'Triage: hours of work');
+  assert.equal(ownKnobLabel('flow.steps.triage.takesRange.from'), 'Triage: quickest of 8 in 10 visits, in hours');
+  assert.equal(ownKnobLabel('flow.steps.triage.takesRange.to'), 'Triage: slowest of 8 in 10 visits, in hours');
+  assert.equal(ownKnobLabel('flow.people.legal.people.count'), 'Legal: how many people');
+  assert.equal(ownKnobLabel('flow.people.legal.hours.from'), 'Legal: starts work, hour of the day');
+  assert.equal(ownKnobLabel('flow.people.legal.hours.to'), 'Legal: stops work, hour of the day');
+  assert.equal(ownKnobLabel('flow.office.from'), 'Office day starts, hour of the day');
+  assert.equal(ownKnobLabel('flow.office.to'), 'Office day ends, hour of the day');
   for (const key of [
     'flow.volume',
-    'flow.steps.a.takes',
+    'flow.steps.a.by',
+    'flow.steps.a.constructor',
+    'flow.office',
     'flow.people.a.handles',
     'flow.moves..share',
     'cases',

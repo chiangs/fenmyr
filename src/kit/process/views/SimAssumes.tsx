@@ -4,6 +4,7 @@ import type { Flow } from '../engine/flow.ts';
 import { applyTo, GiveLimit, link, NumberBox, PER, TimeBoxes, UnitSelect } from './AssumeBoxes.tsx';
 import { GuessBoard, GuessList, Mark } from './Guesses.tsx';
 import { muted } from './look.ts';
+import { DayBoxes, RangeBoxes } from './SpanBoxes.tsx';
 import { assumedOf, type Edit, type Row } from './simAssume.ts';
 import {
   awayUpdate,
@@ -51,6 +52,10 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
     case 'takes':
     case 'work':
       return <TimeBoxes edits={edits} step={edit.step} name={edit.name} hours={edit.hours} part={edit.kind} />;
+    case 'spread':
+      return <RangeBoxes edits={edits} step={edit.step} name={edit.name} from={edit.from} to={edit.to} />;
+    case 'hours':
+      return <DayBoxes edits={edits} person={edit.person} name={edit.name} from={edit.from} to={edit.to} />;
     case 'people':
       return (
         <>
@@ -123,6 +128,14 @@ function Controls({ row, edit, edits }: { row: Row; edit: Edit; edits: Edits }) 
   }
 }
 
+// what Put back is called, so that two rows of one step, or of one role, are told apart
+function putBackLabel(label: string, edit: Edit): string {
+  if (edit.kind === 'work') return `Put back the work of ${label}`;
+  if (edit.kind === 'spread') return `Put back how much ${label} varies`;
+  if (edit.kind === 'hours') return `Put back when ${label} ${edit.person === '' ? 'work' : 'works'}`;
+  return `Put back ${label}`;
+}
+
 function RowItem({ row, edits, could }: { row: Row; edits: Edits; could: boolean }) {
   const { edit } = row;
   const away = edit && (edit.kind === 'handles' || edit.kind === 'meets' || edit.kind === 'people') ? edit : undefined;
@@ -166,7 +179,7 @@ function RowItem({ row, edits, could }: { row: Row; edits: Edits; could: boolean
           {edit && (
             <button
               type="button"
-              aria-label={edit.kind === 'work' ? `Put back the work of ${row.label}` : `Put back ${row.label}`}
+              aria-label={putBackLabel(row.label, edit)}
               onClick={() => applyTo(edits, putBackUpdate(edits, edit))}
               className={link}
             >

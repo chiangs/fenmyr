@@ -1,4 +1,4 @@
-import { OFFICE_HOURS } from './clock.ts';
+import { officeOf } from './clock.ts';
 import type {
   Busy,
   Cond,
@@ -36,7 +36,8 @@ import { isSaid } from './volume.ts';
  *  person works are listed for those whose hours change the result: someone with a limit, who lets cases go only in them, or
  *  with a step that says it is some work, done in them (clock.ts). Their own `hours` are listed with them, `people` being
  *  them alone, and an office day for all those nobody said hours of, a system aside, is one guess, listed last, whose
- *  `people` are those it is for, with an empty `id`: one question asked once, of the hours a place keeps. */
+ *  `people` are those it is for, with an empty `id`: one question asked once, of the hours a place keeps. It is no guess
+ *  once a control sets it (the flow's `office`). */
 export type Assumption = { cards: string[]; source?: Source; guess: boolean } & (
   | { kind: 'volume'; value: Volume }
   | { kind: 'busy'; value: Busy }
@@ -242,8 +243,17 @@ export function assumptions(flow: Flow): Assumption[] {
   const office = flow.people.flatMap(p =>
     people.has(p.id) && !p.hours && !p.system && hoursMatter(flow, p) ? [p.id] : [],
   );
+  const set = flow.office;
   if (office.length > 0)
-    out.push({ kind: 'hours', id: '', value: { ...OFFICE_HOURS }, people: office, cards: [], guess: true });
+    out.push({
+      kind: 'hours',
+      id: '',
+      value: { ...officeOf(flow) },
+      people: office,
+      cards: set?.cards ?? [],
+      ...(set ? sourceOf(set) : {}),
+      guess: !set || !isSaid(set),
+    });
   return out;
 }
 

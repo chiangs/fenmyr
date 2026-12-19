@@ -17,9 +17,19 @@ export type Update = Record<string, unknown>;
  *  with nothing being tried, the controls, and what they changed nothing of. */
 export type Edits = { written: Flow; base: Flow; controls: Record<string, unknown>; ignored: string[] };
 
-type Kind = 'perWeek' | 'weeks' | 'percent' | 'cases' | 'everyWeeks' | 'upTo' | 'time';
+type Kind = 'perWeek' | 'weeks' | 'percent' | 'cases' | 'everyWeeks' | 'upTo' | 'time' | 'hour';
 const WHOLE = /^\d+$/;
 const DECIMAL = /^\d+(\.\d+)?$|^\.\d+$/;
+// an hour of the day as a clock says it, 9, 09:00 or 17:30
+const CLOCK = /^(\d{1,2})(?:[:.](\d{2}))?$/;
+
+// `t` as an hour of the day from 0 to 24, 17:30 being 17.5, or nothing when it is none
+function hourOf(t: string): number | undefined {
+  const m = CLOCK.exec(t);
+  if (!m) return undefined;
+  const [h, min] = [Number(m[1]), Number(m[2] ?? 0)];
+  return min < 60 && h * 60 + min <= 24 * 60 ? Math.round((h + min / 60) * 1e6) / 1e6 : undefined;
+}
 
 /** `text` as the number a box of this kind holds, or why it isn't one. A percentage takes its sign or not. */
 export function readNumber(text: string, kind: Kind): number | string {
@@ -45,6 +55,8 @@ export function readNumber(text: string, kind: Kind): number | string {
       const v = DECIMAL.test(t) ? Number(t) : Number.NaN;
       return v >= 0 ? v : 'Use a number of 0 or more, such as 2 or 1.5.';
     }
+    case 'hour':
+      return hourOf(t) ?? 'Use an hour of the day from 00:00 to 24:00, such as 9, 08:30 or 17:00.';
     case 'cases':
     case 'upTo': {
       const v = WHOLE.test(t) ? Number(t) : Number.NaN;
@@ -76,6 +88,18 @@ export const takesUpdate = (step: string, figure: number, unit: Unit): Update =>
 export const workUpdate = (step: string, figure: number, unit: Unit): Update => ({
   [`flow.steps.${step}.work`]: Math.round(figure * hoursIn(unit) * 1e6) / 1e6,
 });
+
+/** The controls that set the hours 8 in 10 visits to a step take, from the quickest to the slowest, as `figure`s of `unit`. */
+export const rangeUpdate = (step: string, from: number, to: number, unit: Unit): Update => ({
+  [`flow.steps.${step}.takesRange.from`]: Math.round(from * hoursIn(unit) * 1e6) / 1e6,
+  [`flow.steps.${step}.takesRange.to`]: Math.round(to * hoursIn(unit) * 1e6) / 1e6,
+});
+
+/** The controls that set the hours of the day a role works, or with no role (''), everyone with no hours of their own. */
+export const dayUpdate = (person: string, from: number, to: number): Update =>
+  person === ''
+    ? { 'flow.office.from': from, 'flow.office.to': to }
+    : { [people(person, 'hours.from')]: from, [people(person, 'hours.to')]: to };
 
 /** The control that sets how many people a role has. */
 export const peopleUpdate = (person: string, count: number): Update => ({ [people(person, 'people.count')]: count });
@@ -140,6 +164,9 @@ export function shareUpdate(edits: Edits, edit: Extract<Edit, { kind: 'share' }>
   return update;
 }
 
+// the same controls, each taking its number away
+const nulls = (update: Update): Update => Object.fromEntries(Object.keys(update).map(key => [key, null]));
+
 /** The controls that put a number back to what the flow said. A share takes the others at its step with it, since they only
  *  moved with it; a role's limit goes back to the whole of what it was, handles, meets, people or none. */
 export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person: string }): Update {
@@ -156,6 +183,15 @@ export function putBackUpdate(edits: Edits, edit: Edit | { kind: 'limit'; person
     case 'work': {
       const was = written.steps.find(s => s.id === edit.step);
       return was ? { [`flow.steps.${edit.step}.work`]: was.work ?? null } : {};
+    }
+    case 'spread': {
+      const was = written.steps.find(s => s.id === edit.step)?.takesRange;
+      const [from, to] = [`flow.steps.${edit.step}.takesRange.from`, `flow.steps.${edit.step}.takesRange.to`];
+      return { [from]: was?.from ?? null, [to]: was?.to ?? null };
+    }
+    case 'hours': {
+      const was = edit.person === '' ? written.office : written.people.find(p => p.id === edit.person)?.hours;
+      return was ? dayUpdate(edit.person, was.from, was.to) : nulls(dayUpdate(edit.person, 0, 0));
     }
     case 'share': {
       const keys = shareKeys(written, edit.step);
