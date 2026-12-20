@@ -169,6 +169,7 @@ for (const says of [
   'Never guess for a sketch you were not shown.',
   'Say in "say" what you guessed, as a guess',
   'the app offers one button that names them all',
+  'don\'t name it yourself with "edit" unless they ask.',
   'When you also build, say your guesses in "say" before you build.',
 ])
   assert.ok(names.includes(says), `for sketch names she is told: ${says}`);

@@ -215,7 +215,7 @@ try {
     assert.deepStrictEqual((await named()).sort(), ['Settings', 'Sign in'], 'the second names nothing more');
     assert.strictEqual((await sections()).length, before + 2, 'two sections, none made twice');
     assert(
-      (await said()).includes("I couldn't use those names: the sketches already have names, or are gone."),
+      (await said()).includes("I couldn't use those names: the sketches already have names, have changed or are gone."),
       'and she says why',
     );
   });
@@ -237,7 +237,9 @@ try {
     );
     assert(!secs.some(s => s.name === 'Help'), 'and not the one whose strokes are gone');
     assert(
-      (await said()).some(t => t === 'I named 1 sketch and left 1 alone, since it already has a name or is gone.'),
+      (await said()).some(
+        t => t === 'I named 1 sketch and left 1 alone, since it already has a name, has changed or is gone.',
+      ),
       'she says one was left',
     );
   });
@@ -249,13 +251,18 @@ try {
       await answer({ say: 'This looks like a dialog.', nameSketches: [guess(E, 'Dialog')] });
       await ask('And this one?');
       assert.strictEqual(await useNames('This looks like a dialog.').count(), 1, 'a button for one guess');
+      assert.strictEqual(
+        await useNames('This looks like a dialog.').getAttribute('title'),
+        'Name the sketch “Dialog”',
+        'its tooltip names one sketch as one',
+      );
       await remove(E);
       const before = await boardCards();
       await useNames('This looks like a dialog.').click();
       await quiet(page);
       assert.deepStrictEqual(await boardCards(), before, 'the board is as it was');
       assert(
-        (await said()).includes("I couldn't use that name: the sketch already has a name, or is gone."),
+        (await said()).includes("I couldn't use that name: the sketch already has a name, has changed or is gone."),
         'she says why',
       );
       await reopen();

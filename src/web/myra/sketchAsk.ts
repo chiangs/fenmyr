@@ -111,8 +111,8 @@ const guessedSketches = (guesses: readonly SketchGuess[], cards: readonly Card[]
 function leftLine(named: number, left: number) {
   const one = left === 1;
   if (!named)
-    return `I couldn't use ${one ? 'that name' : 'those names'}: ${one ? 'the sketch already has a name, or is' : 'the sketches already have names, or are'} gone.`;
-  const why = one ? 'it already has a name or is' : 'they already have names or are';
+    return `I couldn't use ${one ? 'that name' : 'those names'}: ${one ? 'the sketch already has a name, has changed or is' : 'the sketches already have names, have changed or are'} gone.`;
+  const why = one ? 'it already has a name, has changed or is' : 'they already have names, have changed or are';
   return `I named ${counted(named, 'sketch', 'sketches')} and left ${left} alone, since ${why} gone.`;
 }
 
@@ -141,9 +141,11 @@ export function namesButton(a: Guesses): Omit<Button, 'after'> | null {
   if (board?.id !== a.board) return null;
   const names = usable(a.guesses, board.cards).map(u => u.name);
   if (!names.length) return null;
+  const which = names.length === 1 ? 'sketch' : 'sketches',
+    quoted = names.map(n => `“${n}”`).join(', ');
   return {
     label: 'Use these names',
-    title: `Name the sketches ${names.map(n => `“${n}”`).join(', ')}`,
+    title: `Name the ${which} ${quoted}`,
     live: () => session.board?.id === a.board,
     run: () => useNames(a),
   };
