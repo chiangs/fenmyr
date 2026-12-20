@@ -16,6 +16,7 @@ import {
 } from '../../shared/contextFit.ts';
 import { guidesOf } from '../../shared/guides.ts';
 import { pictureCost } from '../../shared/pictureSize.ts';
+import { withHeld } from '../../shared/sectionHolds.ts';
 import { session } from '../core/state.ts';
 import { aboutOf, brief, screensOf, wiresOf } from '../proto/brief.ts';
 import { hasPicture, pictureEstimate } from '../proto/pictures.ts';
@@ -75,7 +76,8 @@ const PARTS: Record<GuideRole, { repo: PartKind; board: PartKind }> = {
 export function buildUse(sel: ReadonlySet<string>, window: number): ContextUse {
   const b = session.board,
     about = aboutOf(b),
-    picked = about.filter(c => sel.has(c.id)),
+    asked = withHeld(b.cards, sel),
+    picked = about.filter(c => asked.has(c.id)),
     items = sendList(picked.length ? picked : about, b.cards),
     screens = screensOf(b.cards),
     wires = wiresOf(items, b.wires),
