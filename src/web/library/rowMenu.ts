@@ -27,7 +27,7 @@ import { changeBoard } from './boardWrites.ts';
 import { renderCrumbs, where } from './crumbs.ts';
 import { duplicate } from './duplicate.ts';
 import { homeAt, renderHome } from './home.ts';
-import { dropZone, inlineRename, loadLib } from './nesting.ts';
+import { cardlessParent, dropZone, inlineRename, loadLib, putCardBack } from './nesting.ts';
 import { boardRow, folderNode, initRowIcons, projectNode } from './sidebarRows.ts';
 import {
   boardsUnder,
@@ -196,6 +196,7 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
   m.innerHTML = `${items}<button data-m="dup">Duplicate</button>${del}`;
   document.body.appendChild(m);
   keepOnScreen(m);
+  if (kind === 'board' && obj.parent) void offerCardBack(m, obj.id);
   m.onclick = async ev => {
     const a = ev.target instanceof Element ? ev.target.closest<HTMLElement>('[data-m]')?.dataset.m : undefined;
     if (!a) return;
@@ -228,10 +229,28 @@ export function rowMenu(e: MouseEvent, kind: Kind, obj: Thing, nameEl?: HTMLElem
       await refreshBoards();
       return chirp(`“${obj.name}” is its own board now ✦`, 3000);
     }
+    if (a === 'back') {
+      m.remove();
+      await putCardBack(obj.id);
+      return refreshBoards();
+    }
     if (a === 'del') return deleting?.ask(m, kind, obj, n);
   };
   removeOnOutsidePress(m);
 }
+
+// The parent's cards are on disk, so whether it has one for this canvas is known a moment after the menu opens.
+async function offerCardBack(m: HTMLElement, id: string) {
+  const parent = await cardlessParent(id);
+  const out = m.querySelector('[data-m="out"]');
+  if (!parent || !out) return;
+  const item = document.createElement('button');
+  item.dataset.m = 'back';
+  item.textContent = `Put its card back in “${parent.name}”`;
+  out.after(item);
+  keepOnScreen(m);
+}
+
 export function renameNewFolder(folder: { id: string; name: string }) {
   const row = [...document.querySelectorAll('#boards .node.folder')].find(
     n => child(n, '.fname').textContent === folder.name,

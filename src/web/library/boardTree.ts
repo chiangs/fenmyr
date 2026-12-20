@@ -2,7 +2,7 @@ import type { StoredBoard } from '../../shared/model.ts';
 import { uid } from '../core/base.ts';
 
 // The canvas cards of a board, in its Unsorted tray too, that point at a board.
-const canvases = (b: StoredBoard) =>
+export const canvases = (b: StoredBoard) =>
   [...(b.cards ?? []), ...(b.tray ?? [])].flatMap(c => (c.type === 'canvas' && c.board ? [c] : []));
 
 // A board and the boards inside it through canvas cards, each once however many cards point at it. A card whose board
