@@ -42,9 +42,9 @@ export type Over = {
   // the run whose typical time is the middle one, which a view may draw; none when no run has a finished case
   middleRun?: number;
   // for each person with a limit: the hours a case that reached them waited on average and the part of it from when they could
-  // have begun it (`inLine`, which more people would shorten; a case with no `closed` counts all it waited), how many wait as
-  // the last case starts, whether more reach them than they can take in at least 9 of 10 runs, so that their line keeps
-  // growing, and for a role with people the share of their hours they were busy (simulate.ts)
+  // have begun it (`inLine`, which more people would shorten; all of it for one who meets, and for a case with no `closed`),
+  // how many wait as the last case starts, whether more reach them than they can take in at least 9 of 10 runs, so that
+  // their line keeps growing, and for a role with people the share of their hours they were busy (simulate.ts)
   people: { person: string; wait?: Spread; inLine?: Spread; waitingAtLast: Spread; growing: boolean; busy?: Spread }[];
 };
 

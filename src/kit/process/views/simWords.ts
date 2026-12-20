@@ -60,7 +60,7 @@ export function sayOf(done: Done): Say {
     const name = personName(flow, waits.person);
     return {
       headline: `${capital(many)} wait longest for ${name}`,
-      line: `${capital(withArticle(one))} that reaches ${name} waits ${timeText(waits.wait)} on average once ${name} could begin, a tenth or more of what a typical ${one} takes.`,
+      line: `${capital(withArticle(one))} that reaches ${name} waits ${timeText(waits.wait)} on average ${waitFor(flow, waits.person, name)}, a tenth or more of what a typical ${one} takes.`,
       count,
     };
   }
@@ -73,6 +73,13 @@ export function sayOf(done: Done): Say {
         : `No line keeps growing, and no one holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}`,
     count,
   };
+}
+
+// what the hours a case waits for a person are counted from: for a role that meets they are all of them, since it begins a case
+// only at a meeting and meeting more often is what shortens them, and for any other they are from when the person could begin,
+// since the hours before are for their day, which more people wouldn't shorten
+function waitFor(flow: Flow, person: string, name: string): string {
+  return flow.people.find(p => p.id === person)?.meets === undefined ? `once ${name} could begin` : 'before it starts';
 }
 
 // a sentence for the hours a typical case waits for a person's day to begin, when they are a tenth or more of what it takes,

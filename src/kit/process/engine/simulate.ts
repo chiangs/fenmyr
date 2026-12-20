@@ -36,7 +36,9 @@ export type CaseResult = {
   hours?: Hours;
   worked?: Hours;
   waited: Record<string, Hours>;
-  // of each, the hours before that person could first have begun it, in their hours on a day the step may start
+  // of each person who has people or handles a number, the hours before they could first have begun it, in their hours on a
+  // day the step may start; none for one who meets, who begins a case only at a meeting, so that all they made it wait is for
+  // the next meeting, which meeting more often would shorten
   closed?: Record<string, Hours>;
   path: string[];
   broke: string[];
@@ -177,7 +179,8 @@ export function simulateCases(
   }
   const seen = runs.map(r => (working ? visitsOf(flow, byId, r) : []));
   const counted = runs.map(r => !r.made.going && r.made.at >= warm * WEEK);
-  const cases = runs.map((r, n) => caseOf(r, seen[n] ?? [], flow));
+  const meets = new Set(roles.filter(r => r.limit.kind === 'meets').map(r => r.person));
+  const cases = runs.map((r, n) => caseOf(r, seen[n] ?? [], flow, meets));
   const leftOut = cases.filter((_, n) => !counted[n]);
   return {
     weeks,
@@ -219,7 +222,7 @@ function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run
   return out;
 }
 
-function caseOf(r: Run, visits: readonly Visit[], flow: Flow): CaseResult {
+function caseOf(r: Run, visits: readonly Visit[], flow: Flow, meets: ReadonlySet<string>): CaseResult {
   const { i, made, w, items } = r;
   const worked = covered(visits.flatMap(v => v.spans));
   const waited: Record<string, Hours> = {};
@@ -228,8 +231,9 @@ function caseOf(r: Run, visits: readonly Visit[], flow: Flow): CaseResult {
   for (const [person, hours] of Object.entries(waited)) waited[person] = micro(hours);
   const closed: Record<string, Hours> = {};
   for (const x of items) {
-    const to = x.began ?? TEN_YEARS;
     const by = x.step.by;
+    if (meets.has(by)) continue;
+    const to = x.began ?? TEN_YEARS;
     closed[by] = micro((closed[by] ?? 0) + Math.min(to, firstAllowed(clockOf(flow, by), x.step, x.since)) - x.since);
   }
   const end = w.ended.at(-1);

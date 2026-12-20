@@ -1,7 +1,8 @@
 // What Simulate blames a person for, with no app: the hours a case waits for someone are split at the hour they could first have
 // begun it. The hours before that (their day not yet begun) do not move with how many people they are, so the headline names
 // a person only for the hours after it, which more people would shorten, and says the others apart. A contracts flow with Legal
-// as people reviewing, run 100 times, with 2 hours of work in a 2-day review and with 8, and the pilots flow.
+// as people reviewing, run 100 times, with 2 hours of work in a 2-day review and with 8, and the pilots flow. A role that meets has no
+// such hours: it begins a case only at its next meeting, and meeting more often is what shortens that wait.
 import assert from 'node:assert';
 import { queueOf } from '../src/kit/process/views/headQueue.ts';
 import { type Done, doneAll } from '../src/kit/process/views/simDone.ts';
@@ -9,7 +10,7 @@ import { sayOf } from '../src/kit/process/views/simWords.ts';
 import { checks } from './support/checks.ts';
 import { readFlow } from './support/readFlow.ts';
 import type { Raw } from './support/simFlow.ts';
-import { pilotsDone } from './support/simPilots.ts';
+import { part, personOf, pilotsDone } from './support/simPilots.ts';
 
 const c = checks();
 
@@ -90,6 +91,22 @@ await c.check('Legal is named when more people would shorten the wait, in the ho
   );
   assert.equal(sayOf(contracts(3, work(8))).headline, 'Nothing piles up');
   assert.match(sayOf(contracts(10, work(8))).line, /waits 8\.1 hours on average for Legal’s day to begin/);
+});
+
+await c.check('a role that meets is not split: its whole wait is for its next meeting, which it is named for', () => {
+  const done = pilotsDone(raw => {
+    Object.assign(part(personOf(raw, 'board'), 'meets'), { upTo: 20 });
+    Object.assign(part(personOf(raw, 'legal'), 'handles'), { cases: 6 });
+  });
+  const board = done.over.people.find(p => p.person === 'board');
+  assert.ok(board?.wait && board.inLine, 'the board has a wait');
+  assert.equal(board.inLine.middle, board.wait.middle, 'all of it is in line, as it was before the split');
+  for (const r of done.results)
+    for (const k of r.cases) assert.equal(k.closed?.board, undefined, 'no hours before it could begin are counted');
+  const say = sayOf(done);
+  assert.equal(say.headline, 'Ideas wait longest for Governance board');
+  assert.match(say.line, /^An idea that reaches Governance board waits 2\.1 weeks on average before it starts, /);
+  assert.doesNotMatch(say.line, /could begin/);
 });
 
 await c.check('the hours in line are never more than the hours waited, for each person and for each case', () => {
