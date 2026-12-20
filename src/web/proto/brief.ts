@@ -4,6 +4,7 @@ import { isIgnored } from '../../shared/ignoreTag.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { sitsIn } from '../../shared/processSeed.ts';
 import { withHeld } from '../../shared/sectionHolds.ts';
+import { type Box, partsOf } from '../../shared/sketches.ts';
 import { type Heads, kindOf, parentFirst } from '../../shared/wireKind.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { inBranchOrder } from '../../shared/wireOrder.ts';
@@ -85,11 +86,27 @@ function sectionsOf(cards: readonly Card[]) {
   return held;
 }
 
+/** The place of each part of a drawn layout inside the section its entry says it is `in`, by card id, in px and
+ *  rounded as a screen's pieces are. A section that is no part of a layout, or whose parent among the sent cards is
+ *  another container than the one `partsOf` measures from (a screen between them), gets none, so `at` never says a place
+ *  inside something `in` does not name. `held` is what `sectionsOf` gave. */
+function placesOf(cards: readonly Card[], held: ReadonlyMap<string, string>) {
+  const parts = partsOf(cards),
+    places = new Map<string, Box>();
+  for (const [id, parent] of held) {
+    const part = parts.get(id);
+    if (part?.at && part.parent?.id === parent)
+      places.set(id, { x: round(part.at.x), y: round(part.at.y), w: round(part.at.w), h: round(part.at.h) });
+  }
+  return places;
+}
+
 const cardBrief = (
   c: Card,
   screens: ReadonlyMap<string, Card>,
   wires: ReadonlyMap<string, WireTo[]>,
   held: ReadonlyMap<string, string> = new Map(),
+  places: ReadonlyMap<string, Box> = new Map(),
 ) => ({
   ...Object.fromEntries(
     Object.entries(c).filter(
@@ -99,6 +116,7 @@ const cardBrief = (
   ),
   ...layout(c, screens),
   ...(held.has(c.id) ? { in: held.get(c.id) } : {}),
+  ...(places.has(c.id) ? { at: places.get(c.id) } : {}),
   ...(wires.has(c.id) ? { wires: wires.get(c.id) } : {}),
 });
 
@@ -129,11 +147,12 @@ export function brief(
   screens: ReadonlyMap<string, Card>,
   wires: ReadonlyMap<string, WireTo[]>,
   held: ReadonlyMap<string, string> = new Map(),
+  places: ReadonlyMap<string, Box> = new Map(),
 ) {
   if (item.type === 'sketch') return sketchBrief(item, screens, wires);
   if (item.type === 'sketched')
-    return { ...cardBrief(item.container, screens, wires, held), sketched: item.strokes.length };
-  return cardBrief(item, screens, wires, held);
+    return { ...cardBrief(item.container, screens, wires, held, places), sketched: item.strokes.length };
+  return cardBrief(item, screens, wires, held, places);
 }
 
 // the cards a build is never sent, whatever their tags, so the tag is not what leaves them out
@@ -167,11 +186,12 @@ export function buildBriefs(
     screens = screensOf(board.cards),
     wires = wiresOf(items, board.wires),
     held = sectionsOf(items.flatMap(c => (c.type === 'sketch' ? [] : [c.type === 'sketched' ? c.container : c]))),
+    places = placesOf(board.cards, held),
     tagged = board.cards.filter(c => isIgnored(c) && !isApart(board, c)),
     skipped = (picked.length || brought ? tagged.filter(c => asked.has(c.id)) : tagged).length;
   return {
     skipped,
     items,
-    briefs: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires, held)) })),
+    briefs: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires, held, places)) })),
   };
 }
