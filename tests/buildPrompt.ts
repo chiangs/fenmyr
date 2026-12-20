@@ -1,7 +1,8 @@
 // What the builder is told about the repo's design and rules and a prototype's own: its own words come after each of the
 // repo's and win where they differ; with Ignore on, the repo's text is replaced by a line saying so and only the
 // prototype's own is there; with none of its own, each says none and the repo's text is as it was. A Spotify card is
-// described as a reference for mood. A section with "in" and "at" is a part of a layout, built in its place.
+// described as a reference for mood. A section with "in" and "at" is a part of a layout, built in its place. Sketches or
+// screens named alike before " · " are alternatives, and only the one named is built.
 import assert from 'node:assert';
 import { buildPrototype } from '../src/host/buildPrompt.ts';
 
@@ -116,6 +117,15 @@ assert(
     'a section with "in" is a part of the section with that id, and its "at" is its place and size in px inside it, so build it in that place within that part;',
   ),
   'the builder is told that a section with "in" is a part of that section, and where "at" puts it',
+);
+
+// sketches, sections or screens that share the part of their name before " · " are alternatives of one thing: the builder
+// builds the one the request or the selection names, or else the first, and says so
+assert(
+  adds.includes(
+    'Sketches, sections or screens whose names share the part before " · " ("Sign in · option A" and "Sign in · option B") are alternatives of one thing, never parts of it. Build only the one the request or the selection names; if none is named, build the first one listed and say so in your reply.',
+  ),
+  'the builder is told that names alike before " · " are alternatives, and which one to build',
 );
 
 // the cards' heading is one bracket, so nothing inside it may close a bracket of its own: a reader of it, a model or

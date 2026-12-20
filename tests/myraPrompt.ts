@@ -6,7 +6,8 @@
 // transcript, and her text is only the text of a big title, a shape and a wireframe Text. A Spotify card is a feel she
 // cannot hear, with what its page says of it. A Due is on notes and
 // checklists, and every part is called as the parts table calls it, not by a retired phrase. The lines between cards are
-// her wires, in the board she is shown, and she draws them with connect.
+// her wires, in the board she is shown, and she draws them with connect. Sketches or screens named alike before " · " are
+// alternatives she asks about before a build.
 import assert from 'node:assert';
 import { ask } from '../src/host/prompts.ts';
 import { MAX_MADE } from '../src/shared/myraReply.ts';
@@ -140,6 +141,17 @@ assert.ok(
   'collections group states and themes',
 );
 assert.ok(!prompt.includes('themes, steps'), 'and no longer steps');
+
+// two sketches, sections or screens that share the part of their name before " · " are alternatives: asked about before a
+// build, with a button for each, and a selection of one of them answers it
+const alternatives = prompt.slice(prompt.indexOf('\nALTERNATIVES:') + 1).split('\n')[0] ?? '';
+assert.ok(alternatives.startsWith('ALTERNATIVES:'), 'she is told of alternatives');
+for (const says of [
+  'sketches, sections or screens whose names share the part before " · " ("Sign in · option A" and "Sign in · option B") are alternatives of one thing',
+  'When they ask you to build or prototype and neither the request nor the selected cards say which one, don\'t build and don\'t guess: ask in "say" which one, with a "next" button for each',
+  'Selecting one of them answers it.',
+])
+  assert.ok(alternatives.includes(says), `for alternatives she is told: ${says}`);
 
 const library = prompt.slice(prompt.indexOf('"library" is their whole Fenmyr'));
 for (const says of [
