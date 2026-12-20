@@ -65,7 +65,7 @@ await c.check('with no line growing, the person waited for a tenth of the time o
   assert.equal(say.headline, 'Ideas wait longest for Governance board');
   assert.equal(
     say.line,
-    'An idea that reaches Governance board waits 2.1 weeks on average before it starts, a tenth or more of what a typical idea takes.',
+    'An idea that reaches Governance board waits 13.7 days on average once Governance board could begin, a tenth or more of what a typical idea takes.',
   );
 });
 

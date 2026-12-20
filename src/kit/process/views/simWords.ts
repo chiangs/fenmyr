@@ -3,7 +3,7 @@ import type { Over } from '../engine/overRuns.ts';
 import type { Queue } from '../engine/simulate.ts';
 import { casesOf } from '../engine/volume.ts';
 import { personName } from '../engine/words.ts';
-import { waitsFor } from './headQueue.ts';
+import { waitsFor, waitsForDay } from './headQueue.ts';
 import { andList } from './roleWords.ts';
 import { capital, type Done, leftOutWords, madeOf, namesOf } from './simDone.ts';
 import { growing } from './simLines.ts';
@@ -32,8 +32,10 @@ export const LUCK = 'Each range is where 8 in 10 of these runs fall, so it shows
  *  - someone's line keeps growing: that first, one person or several in the order a case meets them, with how many reach each
  *    and how many they handle, or for a role with people how busy they are and how many they get through, and that these
  *    times are for the weeks of cases there are
- *  - none does, but a typical case spends a tenth of its time or more waiting for one person: who, and how long
- *  - otherwise nothing piles up, and with nobody having a limit it says what to write on the board. */
+ *  - none does, but a typical case spends a tenth of its time or more waiting for one person once they could begin: who, and how
+ *    long
+ *  - otherwise nothing piles up, and with nobody having a limit it says what to write on the board; with someone's day to wait
+ *    for a tenth of a typical case's time or more, it says how long, which more people wouldn't shorten. */
 export function sayOf(done: Done): Say {
   const { flow, results, over } = done;
   const { one, many } = namesOf(flow);
@@ -54,21 +56,32 @@ export function sayOf(done: Done): Say {
     };
   }
   const waits = waitsFor(flow, over);
-  if (waits)
+  if (waits) {
+    const name = personName(flow, waits.person);
     return {
-      headline: `${capital(many)} wait longest for ${personName(flow, waits.person)}`,
-      line: `${capital(withArticle(one))} that reaches ${personName(flow, waits.person)} waits ${timeText(waits.wait)} on average before it starts, a tenth or more of what a typical ${one} takes.`,
+      headline: `${capital(many)} wait longest for ${name}`,
+      line: `${capital(withArticle(one))} that reaches ${name} waits ${timeText(waits.wait)} on average once ${name} could begin, a tenth or more of what a typical ${one} takes.`,
       count,
     };
+  }
   const who = flow.people.find(p => !p.system && flow.steps.some(s => s.by === p.id))?.name ?? 'Legal';
   return {
     headline: 'Nothing piles up',
     line:
       over.people.length === 0
         ? `Nobody has a limit, so nothing waits. Say what each person can handle, such as ${who} handles 3 a week.`
-        : `No line keeps growing, and no one holds up a typical ${one} for a tenth of its time.`,
+        : `No line keeps growing, and no one holds up a typical ${one} for a tenth of its time.${dayWords(flow, over, one)}`,
     count,
   };
+}
+
+// a sentence for the hours a typical case waits for a person's day to begin, when they are a tenth or more of what it takes,
+// since the headline names no one for them: more people wouldn't shorten them
+function dayWords(flow: Flow, over: Over, one: string): string {
+  const day = waitsForDay(flow, over);
+  if (!day) return '';
+  const name = personName(flow, day.person);
+  return ` ${capital(withArticle(one))} that reaches ${name} waits ${timeText(day.wait)} on average for ${name}’s day to begin, which more people wouldn’t shorten.`;
 }
 
 // what a role whose line keeps growing gets and can take, in words that fit what limits it

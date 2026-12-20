@@ -1818,6 +1818,7 @@
     "src/kit/process/views/SimSplit.tsx": "Simulate's Where a case's time goes: a row for each step with a bar of its work and waiting on one scale and the same in words, with a legend of the parts shown.",
     "src/kit/process/views/simBusy.ts": "How busy each role with people is in Simulate, over the weeks cases come in, as the range 8 in 10 runs fall in, with each role busier than 85% named.",
     "src/kit/process/views/SimBusy.tsx": "Simulate's How busy people are: a line naming each role busier than 85%, then a row for each role with people, a bar to the middle run's share with a mark at 85%, and the range.",
+    "tests/simWaitSplit.ts": "Tests with no app that a wait for a person is split at the hour they could first have begun, so the headline blames them only for the hours more people would shorten and says the rest apart.",
     "tests/simWords.ts": "Tests with no app what Simulate says: the headline for growing queues and long waits, the count and guess lines, no volume or no limit, and the count and warning for cases cut off.",
     "tests/simClaims.ts": "Tests with no app that no sentence Simulate makes about a result says will, chance or likely or sets a time against itself, that runs are of this model, and that each view counts its guesses.",
     "tests/readBackWords.ts": "Tests with no app the read-back of the pilots, expense, clearance and repairs flows, that every decision, join and rule is there, that a key changes only with its words, and when Simulate asks.",

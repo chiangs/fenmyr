@@ -1,5 +1,5 @@
 import { warmWeeks } from './arrivals.ts';
-import { clockOf, stepEnd, workedBetween } from './clock.ts';
+import { clockOf, firstAllowed, stepEnd, workedBetween } from './clock.ts';
 import type { Flow, Hours, Step } from './flow.ts';
 import { Heap } from './heap.ts';
 import { type Made, madeCases } from './madeCases.ts';
@@ -36,6 +36,8 @@ export type CaseResult = {
   hours?: Hours;
   worked?: Hours;
   waited: Record<string, Hours>;
+  // of each, the hours before that person could first have begun it, in their hours on a day the step may start
+  closed?: Record<string, Hours>;
   path: string[];
   broke: string[];
   cut?: Cut;
@@ -175,7 +177,7 @@ export function simulateCases(
   }
   const seen = runs.map(r => (working ? visitsOf(flow, byId, r) : []));
   const counted = runs.map(r => !r.made.going && r.made.at >= warm * WEEK);
-  const cases = runs.map((r, n) => caseOf(r, seen[n] ?? []));
+  const cases = runs.map((r, n) => caseOf(r, seen[n] ?? [], flow));
   const leftOut = cases.filter((_, n) => !counted[n]);
   return {
     weeks,
@@ -217,13 +219,19 @@ function visitsOf(flow: Flow, steps: ReadonlyMap<string, Step>, { made, w }: Run
   return out;
 }
 
-function caseOf(r: Run, visits: readonly Visit[]): CaseResult {
+function caseOf(r: Run, visits: readonly Visit[], flow: Flow): CaseResult {
   const { i, made, w, items } = r;
   const worked = covered(visits.flatMap(v => v.spans));
   const waited: Record<string, Hours> = {};
   // a step still waiting when the 10 years end has waited all that time
   for (const x of items) waited[x.step.by] = (waited[x.step.by] ?? 0) + ((x.began ?? TEN_YEARS) - x.since);
   for (const [person, hours] of Object.entries(waited)) waited[person] = micro(hours);
+  const closed: Record<string, Hours> = {};
+  for (const x of items) {
+    const to = x.began ?? TEN_YEARS;
+    const by = x.step.by;
+    closed[by] = micro((closed[by] ?? 0) + Math.min(to, firstAllowed(clockOf(flow, by), x.step, x.since)) - x.since);
+  }
   const end = w.ended.at(-1);
   const loop = w.events.findLast(e => e.kind === 'loop');
   return {
@@ -234,6 +242,7 @@ function caseOf(r: Run, visits: readonly Visit[]): CaseResult {
     ...(w.done ? { hours: micro(w.at - made.at) } : {}),
     ...(worked > 0 ? { worked } : {}),
     waited,
+    closed,
     path: w.events.flatMap(e => (e.kind === 'start' ? [e.step] : [])),
     broke: w.events.flatMap(e => (e.kind === 'broke' ? [e.rule] : [])),
     ...(loop?.kind === 'loop' ? { cut: { kind: 'visits', step: loop.step, cap: MAX_VISITS } } : {}),
