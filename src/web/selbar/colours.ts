@@ -19,7 +19,7 @@ export const colorPop = (cur: string, dots: string) => {
 export const colorDot = (attr: string, n: string, bg: string, on: boolean) => {
   const label = colorLabel(n),
     cls = on ? 'on' : '';
-  return `<button data-${attr}="${n}" title="${label}" style="background:${bg}" class="${cls}"></button>`;
+  return `<button data-${attr}="${n}" title="${label}" style="--sw:${bg};background:var(--sw)" class="${cls}"></button>`;
 };
 
 export const collectionColours = group({
