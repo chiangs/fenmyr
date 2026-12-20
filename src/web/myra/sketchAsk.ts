@@ -97,7 +97,8 @@ function useOf(g: SketchGuess, cards: readonly Card[], sketches: readonly Sketch
 }
 
 const usable = (guesses: readonly SketchGuess[], cards: readonly Card[]) => {
-  const sketches = sketchesOf(cards);
+  // most answers have no guesses, and then the board's sketches are not worked out for them
+  const sketches = guesses.length ? sketchesOf(cards) : [];
   return guesses.flatMap(g => useOf(g, cards, sketches) ?? []);
 };
 
