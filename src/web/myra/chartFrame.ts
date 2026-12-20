@@ -1,5 +1,6 @@
 // What frames a chart of hers (#464) and where the chart goes: the section round it, or on a process board the Big title above
-// it, the one it already has when its cards were drawn as a chart before, and the room for it clear of the other cards.
+// it, the one it already has when its cards were drawn as a chart before, and the room for it clear of the other cards. Swim
+// lanes are their own sections, so what frames them is the Big title above, on any board.
 import type { Card, CardOf } from '../../shared/model.ts';
 import { sitsIn } from '../../shared/processSeed.ts';
 import { boxOf, nearestEmptySpot } from '../canvas/emptySpot.ts';
@@ -57,16 +58,20 @@ function titleOf(name: string, old: readonly Card[], room: ChartRoom): Title | u
 }
 
 /** What a chart of these cards is framed with. Cards that were on the board and sit in a section of their own keep it, and a
- *  name given to a chart on a process board is the Big title that is there already, if one has it. */
+ *  name given to a chart on a process board is the Big title that is there already, if one has it. The lanes of a swim-lane
+ *  chart are sections whatever the board, each with the room a section keeps, and the name is a Big title above them all,
+ *  so `lanes` sets the title as a process board does and the room as another board does, and makes no section round them. */
 export function framingOf(
   name: string | undefined,
   old: readonly Card[],
   ids: ReadonlySet<string>,
   room: ChartRoom,
+  lanes = false,
 ): Framing {
-  const home = room.process ? undefined : homeOf(old, ids, room),
-    title = room.process && name && old.length ? titleOf(name, old, room) : undefined,
-    glass = !room.process && (!!name || !!home);
+  const titled = room.process || lanes,
+    home = titled ? undefined : homeOf(old, ids, room),
+    title = titled && name && old.length ? titleOf(name, old, room) : undefined,
+    glass = lanes || (!room.process && (!!name || !!home));
   return {
     name,
     home,
@@ -74,7 +79,7 @@ export function framingOf(
     frame: {
       side: glass ? GLASS_PAD.side : 0,
       top: glass ? GLASS_PAD.top : 0,
-      title: room.process && name ? TITLE_ABOVE : 0,
+      title: titled && name ? TITLE_ABOVE : 0,
     },
   };
 }
@@ -89,16 +94,20 @@ const SCATTERED = 2;
  *  the board. A section that holds a card of the chart frames it or groups it, so it is not in the way. Cards spread over
  *  more than twice the chart both across and down have a top left that is an empty corner of the board, with no card of
  *  theirs near it, so the chart goes on the middle of where they were instead. One spread in a single direction has the
- *  corner on its own cards, as a row of steps tidied or a staircase of them does, and keeps it. */
+ *  corner on its own cards, as a row of steps tidied or a staircase of them does, and keeps it. A chart that makes its own
+ *  sections names them in `ownSections`, and then only those are out of the way: a section of a person's that holds one of
+ *  its cards, a step it moves out of, is as much in the way as any other. */
 export function topLeft(
   cards: readonly Card[],
   block: { w: number; h: number },
   { frame, title }: Framing,
   room: ChartRoom,
+  ownSections?: ReadonlySet<string>,
 ): Point {
   const ids = new Set([...cards.map(c => c.id), ...(title ? [title.id] : [])]),
     old = cards.filter(c => room.was.has(c.id)),
-    around = room.b.cards.filter(c => !ids.has(c.id) && !(c.type === 'section' && old.some(o => sitsIn(c, o)))),
+    out = (c: Card) => (ownSections ? ownSections.has(c.id) : c.type === 'section' && old.some(o => sitsIn(c, o))),
+    around = room.b.cards.filter(c => !ids.has(c.id) && !out(c)),
     size = { w: block.w + frame.side * 2, h: block.h + frame.title + frame.top + frame.side };
   let near = room.open;
   if (old.length) {
@@ -116,21 +125,23 @@ export function topLeft(
   return { x: Math.round(spot.x + frame.side), y: Math.round(spot.y + frame.title + frame.top) };
 }
 
+/** Puts the Big title above a chart whose top left is `origin`, level with the left edge of what frames it: the one it has,
+ *  moved, or one made, when it has a name. */
+export function putTitle({ name, frame, title }: Framing, origin: Point, room: ChartRoom) {
+  if (!name) return;
+  const at = { x: origin.x - frame.side, y: origin.y - frame.top - TITLE_ABOVE },
+    made = title ?? card('bigTitle', { ...at, text: name });
+  if (title) Object.assign(title, at);
+  else room.b.cards.push(made);
+  room.touch(made.id);
+}
+
 /** Puts the frame round a chart whose top left is `origin`: its section or Big title, moved and sized for the chart (and
  *  named, when it is given a name) if it has one, and made when it has none and has a name. */
-export function putFrame(
-  { name, frame, home, title }: Framing,
-  origin: Point,
-  block: { w: number; h: number },
-  room: ChartRoom,
-) {
+export function putFrame(framing: Framing, origin: Point, block: { w: number; h: number }, room: ChartRoom) {
+  const { name, frame, home } = framing;
   if (room.process) {
-    if (!name) return;
-    const at = { x: origin.x, y: origin.y - TITLE_ABOVE },
-      made = title ?? card('bigTitle', { ...at, text: name });
-    if (title) Object.assign(title, at);
-    else room.b.cards.push(made);
-    room.touch(made.id);
+    putTitle(framing, origin, room);
     return;
   }
   const rect = {

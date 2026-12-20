@@ -5,5 +5,7 @@
   "project-git-home": "Nothing drawn here changes in this release. The Not synced card on Home is caught at different points of its move from run to run, on main too, so this state can differ by a few thousand pixels.",
   "template-menu": "Typing /template lists a new Swim lanes row under Map, after Flow chart. The list sits above the input and grows upwards, so it is one row taller and every row above the new one moves up by that row.",
   "chart-drawn": "New state. A stubbed reply with a flow and a tree: the base ignores its charts key and draws her notes in a grid, overlapping, with the wires across them; this lays them out evenly in a section each, clear of the card already there.",
-  "chart-dark-drawn": "New state, the same in dark."
+  "chart-dark-drawn": "New state, the same in dark.",
+  "chart-lanes-drawn": "New state. A stubbed reply that drafts a leave request as four swim lanes: the base does not know a chart of lanes and throws on it, so its picture is the board as it was; this draws a section for each person, one width, with the steps in columns across them and a Big title above.",
+  "chart-lanes-dark-drawn": "New state, the same in dark."
 }

@@ -53,6 +53,10 @@ const reworded = (a: Card, b: Card) =>
     .filter(k => !SHAPE.has(k) && JSON.stringify(Reflect.get(a, k)) !== JSON.stringify(Reflect.get(b, k)))
     .every(k => wordKeysOf(a.type).includes(k));
 
+// Sections go with a chart she draws over them without being asked to, so the line says which: by their names, when each has one
+const whichGo = (removed: readonly Card[]) =>
+  removed.every(c => c.type === 'section' && cardName(c) !== labelOf(c.type)) ? `, ${namedList(removed)}` : '';
+
 // Worded when the reply lands, from the cards as they were then, so a card deleted later still reads as added.
 export function summarySteps(record: BoardPatch, set: ChangeSet): Step[] {
   const deltas = new Map(record.cards.map(d => [d.id, d])),
@@ -87,7 +91,7 @@ export function summarySteps(record: BoardPatch, set: ChangeSet): Step[] {
           },
         ]
       : []),
-    ...(removed.length ? [{ line: `− ${counted(removed)} removed`, cards: ids(removed) }] : []),
+    ...(removed.length ? [{ line: `− ${counted(removed)} removed${whichGo(removed)}`, cards: ids(removed) }] : []),
   ];
 }
 

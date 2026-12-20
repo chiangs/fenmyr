@@ -155,4 +155,38 @@ await c.check('order keeps a card with no wire on the far side where it stands a
   assert.deepStrictEqual(columns.map(ids), [['B', 'A', 'D'], ['C']]);
 });
 
+await c.check(
+  'order with a group keeps every card in its group, in the order the groups stand, and sorts within each',
+  () => {
+    // A and C are in the first group and B in the second, in one column; X is in the first and Y in the second, in the next
+    const make = (grouped: boolean) => {
+      const { nodes, at } = spec('A C B X Y', 'A>Y C>Y B>X A>X');
+      const group = new Map([...'ACBXY'].map((id, i) => [at(id), i % 3 === 2 || id === 'Y' ? 1 : 0]));
+      const { ahead, behind } = rank(nodes);
+      const columns = [
+        [at('A'), at('C'), at('B')],
+        [at('X'), at('Y')],
+      ];
+      order(columns, ahead, behind, 60, grouped ? n => group.get(n) ?? 0 : undefined);
+      return columns.map(ids);
+    };
+    assert.deepStrictEqual(
+      make(false),
+      [
+        ['C', 'A', 'B'],
+        ['Y', 'X'],
+      ],
+      'by the wires alone, X leaves the first group',
+    );
+    assert.deepStrictEqual(
+      make(true),
+      [
+        ['A', 'C', 'B'],
+        ['X', 'Y'],
+      ],
+      'with its group, nothing does',
+    );
+  },
+);
+
 c.done();

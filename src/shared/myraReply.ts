@@ -106,7 +106,20 @@ const vibe = z.object({
 // more member here and one more case where charts are drawn. A bad entry drops alone, so one odd chart doesn't cost her
 // the others.
 const laidOut = z.looseObject({ shape: z.enum(['flow', 'tree']), name: txt, cards: z.array(z.string()) });
-const chart = z.discriminatedUnion('shape', [laidOut]);
+// swim lanes: one lane for each person or team, with the cards that are their steps. A lane with no name, or whose cards
+// are no list, drops alone and leaves the others.
+const lane = z.object({ name: z.string(), cards: z.array(z.string()) });
+const lanes = z.pipe(
+  z.array(z.unknown()),
+  z.transform(entries =>
+    entries.flatMap(e => {
+      const l = z.safeParse(lane, e);
+      return l.success && l.data.name.trim() ? [l.data] : [];
+    }),
+  ),
+);
+const laneChart = z.looseObject({ shape: z.literal('lanes'), name: txt, lanes });
+const chart = z.discriminatedUnion('shape', [laidOut, laneChart]);
 const charts = z.catch(
   z.optional(
     z.pipe(
@@ -223,7 +236,8 @@ const reply = z.looseObject({
     ]),
   ),
   // charts: the cards, by id or by key, that the app lays out evenly, a flow left to right or a tree top down, framed with
-  // a name when she gives one. She gives such cards no x and y, and the wires among them are those she connects
+  // a name when she gives one, or as swim lanes, each a person with their steps. She gives such cards no x and y, and the
+  // wires among them are those she connects
   charts,
   // a wire taken off, found by the two cards it joins, the one from the first to the second before one the other way; both cards stay
   disconnect: list(z.tuple([z.string(), z.string()])),
@@ -239,6 +253,9 @@ const reply = z.looseObject({
 
 export type MyraReply = z.infer<typeof reply>;
 export type Chart = NonNullable<MyraReply['charts']>[number];
+
+/** The cards a chart names, by id or key, in her order: a flow's or a tree's, or those of each lane in turn. */
+export const cardsIn = (c: Chart): string[] => (c.shape === 'lanes' ? c.lanes.flatMap(l => l.cards) : c.cards);
 
 export function parseReply(json: unknown): MyraReply {
   const parsed = z.safeParse(reply, json);
