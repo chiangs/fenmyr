@@ -1,7 +1,8 @@
 // What a build is sent of a selection, with no app: a selected section goes with what it holds, down through sections
-// inside sections, as Prototype this takes it. A layout (Dashboard) sends its parts, each with the section it sits in, a
-// part sent alone sends its own parts and not its neighbours, a glass section sends the sketch it holds, a lane its steps,
-// and the same cards come out whatever order the board lists them in, since it is geometry that says what holds what.
+// inside sections, as Prototype this takes it. A layout (Dashboard) sends its parts, each with the section it sits in and
+// its place inside it, from that section's top left, a part sent alone sends its own parts and not its neighbours, a glass
+// section sends the sketch it holds, a lane its steps, and the same cards come out whatever order the board lists them
+// in, since it is geometry that says what holds what.
 import assert from 'node:assert';
 import type { Card } from '../src/shared/model.ts';
 import { heldIn, withHeld } from '../src/shared/sectionHolds.ts';
@@ -47,13 +48,14 @@ const dashboard: Card[] = [
   note('far', 3000, 3000),
 ];
 
-type Sent = { in?: string; sketched?: number; strokes?: number };
-// what the builder reads of an entry: the section it sits in, and how many strokes it holds
+type Sent = { in?: string; at?: unknown; sketched?: number; strokes?: number };
+// what the builder reads of an entry: the section it sits in, where it sits there, and how many strokes it holds
 function read(text: string): Sent {
   const parsed: unknown = JSON.parse(text);
   if (typeof parsed !== 'object' || parsed === null) return {};
   return {
     ...('in' in parsed && typeof parsed.in === 'string' ? { in: parsed.in } : {}),
+    ...('at' in parsed ? { at: parsed.at } : {}),
     ...('sketched' in parsed && typeof parsed.sketched === 'number' ? { sketched: parsed.sketched } : {}),
     ...('strokes' in parsed && typeof parsed.strokes === 'number' ? { strokes: parsed.strokes } : {}),
   };
@@ -82,6 +84,44 @@ await c.check('selecting the layout sends its parts, each with the section it si
   assert.strictEqual(m.get('legend')?.sketched, 1);
   assert.strictEqual(m.get('side')?.sketched, 2);
   assert.ok(!m.has('far'), 'a card outside it is not taken');
+});
+
+await c.check('a layout with two named parts reaches a build as one entry with both parts and their places', () => {
+  const m = sent(dashboard, ['dash']);
+  assert.deepStrictEqual(
+    [...m.keys()].filter(id => m.get(id)?.in === undefined),
+    ['dash'],
+    'one entry stands alone',
+  );
+  assert.strictEqual(m.get('dash')?.at, undefined, 'and the outermost has no place');
+  assert.deepStrictEqual(m.get('chart')?.at, { x: 40, y: 100, w: 400, h: 300 });
+  assert.deepStrictEqual(m.get('side')?.at, { x: 600, y: 100, w: 300, h: 500 });
+  assert.deepStrictEqual(m.get('legend')?.at, { x: 260, y: 200, w: 120, h: 80 }, 'a part in a part is from its parent');
+  assert.strictEqual(m.get('far')?.at, undefined);
+});
+
+await c.check(
+  'a place is from the parent’s top left, wherever the layout is, and is rounded as a screen’s pieces are',
+  () => {
+    const moved = dashboard.map(x => (x.type === 'note' ? x : { ...x, x: x.x + 1234.4, y: x.y - 567.6 }));
+    const part = moved.map(x => (x.id === 'chart' ? { ...x, x: x.x + 0.4, h: x.h + 0.6 } : x));
+    const m = sent(part, ['dash']);
+    assert.deepStrictEqual(m.get('chart')?.at, { x: 40, y: 100, w: 400, h: 301 });
+    assert.deepStrictEqual(m.get('side')?.at, { x: 600, y: 100, w: 300, h: 500 });
+    assert.deepStrictEqual(m.get('legend')?.at, { x: 260, y: 200, w: 120, h: 80 }, 'a part of the part that moved');
+  },
+);
+
+await c.check('a part sent alone, or whatever order the cards come in, has the same place', () => {
+  assert.strictEqual(sent(dashboard, ['chart']).get('chart')?.at, undefined, 'alone, it sits in nothing sent');
+  assert.deepStrictEqual(sent(dashboard, ['chart']).get('legend')?.at, { x: 260, y: 200, w: 120, h: 80 });
+  for (const seed of [1, 2, 3])
+    assert.deepStrictEqual(sent(shuffled(dashboard, seed), ['dash']).get('legend')?.at, {
+      x: 260,
+      y: 200,
+      w: 120,
+      h: 80,
+    });
 });
 
 await c.check('a part sent alone takes its own parts and not its neighbours', () => {
@@ -145,6 +185,47 @@ const process: Card[] = [
 await c.check('a selected lane sends its steps and the phase inside it, and not another lane’s', () => {
   const m = sent(process, ['lane-sam']);
   assert.deepStrictEqual(sections(m), ['check in lane-sam', 'lane-sam', 'phase-1 in lane-sam', 'submit in phase-1']);
+});
+
+await c.check(
+  'a place is sent for a part of a layout only: not a lane, its phase, a note or an outermost section',
+  () => {
+    const m = sent(process, ['lane-sam']);
+    assert.deepStrictEqual(
+      [...m].map(([id, s]) => [id, s.at]),
+      [...m].map(([id]) => [id, undefined]),
+      'a process is sent as it was',
+    );
+    const glass = sent(
+      [
+        section('glass', 'Sign in flow', 0, 0, 600, 400),
+        section('login', 'Login', 40, 60, 300, 300, 'sketch'),
+        stroke('a', 60, 100),
+      ],
+      ['glass'],
+    );
+    assert.strictEqual(glass.get('glass')?.at, undefined);
+    assert.deepStrictEqual(
+      glass.get('login')?.at,
+      { x: 40, y: 60, w: 300, h: 300 },
+      'a sketch in a glass section is a part',
+    );
+  },
+);
+
+await c.check('a place is not sent when a screen sits between the part and the section its entry names', () => {
+  const screen: Card = { id: 'scr', type: 'screen', x: 100, y: 100, w: 393, h: 500, name: 'Home' };
+  const m = sent(
+    [
+      section('dash', 'Dashboard', 0, 0, 1000, 700, 'sketch'),
+      screen,
+      section('inner', 'Header', 150, 150, 200, 100, 'sketch'),
+      stroke('h1', 160, 160),
+    ],
+    ['dash'],
+  );
+  assert.strictEqual(m.get('inner')?.in, 'dash', 'the entry names the section, as it always did');
+  assert.strictEqual(m.get('inner')?.at, undefined, 'and a place from the screen would not be inside that section');
 });
 
 await c.check('a card a collection holds goes with its collection, so a lane does not take it alone', () => {
