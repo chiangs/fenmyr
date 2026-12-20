@@ -1,10 +1,11 @@
 import { dropMark } from '../../shared/boardHome.ts';
-import { parseLibrary } from '../../shared/model.ts';
+import { type Card, parseLibrary, type StoredBoard } from '../../shared/model.ts';
 import { removeCards } from '../../shared/removeCards.ts';
 import { renderAll } from '../canvas/render.ts';
 import { appState, session } from '../core/state.ts';
 import { card } from '../model/boards.ts';
 import { chirp, say } from '../myra/say.ts';
+import { canvases } from './boardTree.ts';
 import { changeBoard } from './boardWrites.ts';
 import { renderCrumbs } from './crumbs.ts';
 import { refreshBoards } from './rowMenu.ts';
@@ -22,6 +23,9 @@ const insideOf = (id: string, maybeAncestor: string) => {
   return false;
 };
 
+const known = (id: string) =>
+  appState.boardList.find(x => x.id === id) || (session.board && session.board.id === id ? session.board : null);
+
 // changeBoard changes the open board in place, so what it draws has to catch up
 const redrawIfOpen = (id: string) => {
   if (session.board?.id === id) renderAll();
@@ -29,9 +33,7 @@ const redrawIfOpen = (id: string) => {
 
 // take a canvas's card off the board it sat inside
 export async function unhook(id: string) {
-  const kid =
-      appState.boardList.find(x => x.id === id) || (session.board && session.board.id === id ? session.board : null),
-    p = kid?.parent;
+  const p = known(id)?.parent;
   if (!p) return;
   await changeBoard(p, pb => {
     const gone = new Set(pb.cards.filter(c => c.type === 'canvas' && c.board === id).map(c => c.id));
@@ -42,15 +44,75 @@ export async function unhook(id: string) {
   redrawIfOpen(p);
 }
 
+const canvasFor = (cards: readonly Card[], id: string, name: string, at?: { x: number; y: number }) =>
+  card('canvas', {
+    x: at ? at.x : cards.length ? Math.max(...cards.map(c => c.x + c.w)) + 60 : 0,
+    y: at ? at.y : cards.length ? Math.min(...cards.map(c => c.y)) : 0,
+    title: name,
+    board: id,
+  });
+
+const lacksCard = (parent: StoredBoard, id: string) =>
+  parent.kind !== 'prototype' && !canvases(parent).some(c => c.board === id);
+
+/** What can be said of the board a canvas sits inside without reading anything: its name, and whether it has no card for
+ *  the canvas, which only the open board can say at once (`lacks` is null for a closed one until cardlessParent reads it).
+ *  Null when there is no such board to put a card on. */
+export function cardBackNow(id: string) {
+  const kid = known(id),
+    p = kid?.parent;
+  if (!kid || !p || kid.kind === 'prototype') return null;
+  if (session.board?.id === p)
+    return session.board.kind === 'prototype'
+      ? null
+      : { id: p, name: session.board.name || 'Untitled', lacks: lacksCard(session.board, id) };
+  const listed = appState.boardList.find(x => x.id === p);
+  return listed && listed.kind !== 'prototype' ? { id: p, name: listed.name || 'Untitled', lacks: null } : null;
+}
+
+/** The board a canvas sits inside, when no Canvas card there (on the board or in its Unsorted tray) leads to it: the
+ *  card was deleted, and the canvas is nested under a board with no way to open it. Null when there's nothing to put back. */
+export async function cardlessParent(id: string) {
+  const now = cardBackNow(id);
+  if (!now) return null;
+  if (now.lacks !== null) return now.lacks ? { id: now.id, name: now.name } : null;
+  const parent = await Fenmyr.load(now.id);
+  return parent && lacksCard(parent, id) ? { id: now.id, name: parent.name || 'Untitled' } : null;
+}
+
+/** Puts a Canvas card for a nested board back on the board it sits inside, when that board has none. The card is new,
+ *  so the place, size, Label and Wires of the one that was deleted don't come back. On the open board it is one Undo step. */
+export async function putCardBack(id: string, at?: { x: number; y: number }) {
+  const kid = known(id),
+    parent = await cardlessParent(id);
+  if (!kid || !parent) return false;
+  let put = false;
+  await changeBoard(
+    parent.id,
+    pb => {
+      // the board may have changed while this waited its turn
+      put = !canvases(pb).some(c => c.board === id);
+      if (put) pb.cards.push(canvasFor(pb.cards, id, kid.name, at));
+      return put;
+    },
+    { step: true },
+  );
+  if (!put) return false;
+  redrawIfOpen(parent.id);
+  chirp(`Put the card for “${kid.name}” back in “${parent.name}” ✦`, 3000);
+  return true;
+}
+
 // put a board inside another one, as a canvas card (at a spot, or to the right of what's there)
 export async function nestBoard(id: string, intoId: string, at?: { x: number; y: number }) {
   if (id === intoId || insideOf(intoId, id)) {
     chirp("A board can't go inside itself ✦", 2500);
     return false;
   }
-  const kid =
-    appState.boardList.find(x => x.id === id) || (session.board && session.board.id === id ? session.board : null);
-  if (!kid || kid.parent === intoId) return false;
+  const kid = known(id);
+  if (!kid) return false;
+  // already inside it: a drop does something only when its card is gone
+  if (kid.parent === intoId) return putCardBack(id, at);
   const into = session.board && session.board.id === intoId ? session.board : await Fenmyr.load(intoId);
   if (!into) return false;
   // nesting sets the inner board's folder, which would carry a prototype out of its prototyping folder
@@ -66,10 +128,7 @@ export async function nestBoard(id: string, intoId: string, at?: { x: number; y:
   });
   redrawIfOpen(id);
   await changeBoard(intoId, pb => {
-    const cards = pb.cards;
-    const x = at ? at.x : cards.length ? Math.max(...cards.map(c => c.x + c.w)) + 60 : 0,
-      y = at ? at.y : cards.length ? Math.min(...cards.map(c => c.y)) : 0;
-    cards.push(card('canvas', { x, y, title: kid.name, board: id }));
+    pb.cards.push(canvasFor(pb.cards, id, kid.name, at));
     return true;
   });
   redrawIfOpen(intoId);
