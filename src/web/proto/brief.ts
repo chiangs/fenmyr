@@ -3,6 +3,7 @@ import { isGuide } from '../../shared/guides.ts';
 import { isIgnored } from '../../shared/ignoreTag.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { sitsIn } from '../../shared/processSeed.ts';
+import { withHeld } from '../../shared/sectionHolds.ts';
 import { type Heads, kindOf, parentFirst } from '../../shared/wireKind.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { inBranchOrder } from '../../shared/wireOrder.ts';
@@ -147,24 +148,27 @@ const isApart = (board: { proto?: { spec?: string } }, c: Card) => isGuide(c) ||
 export const aboutOf = (board: { cards: readonly Card[]; proto?: { spec?: string } }) =>
   board.cards.filter(c => !isApart(board, c) && !isIgnored(c));
 
-/** What a build is sent of the board: the cards in `sel`, or all of them when none of the board's is in it, and each one's
- *  brief as the page sends it. A prototype just made from some cards (`brought`) sends only those, even when it has none.
- *  `skipped` is how many notes tagged #ignore it left out: those among the selected cards, or among the brought ones, and
- *  otherwise every one on the board, which is what a selection of only tagged notes is built from. */
+/** What a build is sent of the board: the cards in `sel` and what each selected section holds, down through sections
+ *  inside sections, so a selected layout or lane goes with its parts; or all of them when none of the board's is in
+ *  that, and each one's brief as the page sends it. A prototype just made from some cards (`brought`) sends only those,
+ *  even when it has none. `skipped` is how many notes tagged #ignore it left out: those among the cards it was asked
+ *  about, or among the brought ones, and otherwise every one on the board, which is what a selection of only tagged
+ *  notes is built from. */
 export function buildBriefs(
   board: { cards: readonly Card[]; wires: readonly Wire[]; proto?: { spec?: string } },
   sel: ReadonlySet<string>,
   brought: boolean,
 ) {
-  const about = aboutOf(board),
-    picked = about.filter(c => sel.has(c.id)),
-    ranked = rankCards(picked.length || brought ? picked : about, sel, board.wires),
+  const asked = withHeld(board.cards, sel),
+    about = aboutOf(board),
+    picked = about.filter(c => asked.has(c.id)),
+    ranked = rankCards(picked.length || brought ? picked : about, asked, board.wires),
     items = sendList(ranked, board.cards),
     screens = screensOf(board.cards),
     wires = wiresOf(items, board.wires),
     held = sectionsOf(items.flatMap(c => (c.type === 'sketch' ? [] : [c.type === 'sketched' ? c.container : c]))),
     tagged = board.cards.filter(c => isIgnored(c) && !isApart(board, c)),
-    skipped = (picked.length || brought ? tagged.filter(c => sel.has(c.id)) : tagged).length;
+    skipped = (picked.length || brought ? tagged.filter(c => asked.has(c.id)) : tagged).length;
   return {
     skipped,
     items,
