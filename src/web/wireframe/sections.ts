@@ -10,12 +10,13 @@ import { startEdit } from '../edit/editing.ts';
 import { card } from '../model/boards.ts';
 import { selCards } from '../selbar/selected.ts';
 import { cardEl, oneIn } from '../ui/dom.ts';
+import { GLASS_PAD } from './sectionPad.ts';
 
 // ---------- glass sections: a frosted bubble around a bunch of things. Anything whose middle sits inside it belongs to it,
 // so dragging something in makes it join and dragging it out makes it leave, with nothing to keep in sync. A sketch's
 // section is the same with a light look: a dashed outline close round its strokes ----------
 export const SKETCH_PAD = 14;
-const PADS = { glass: { side: 36, top: 58 }, sketch: { side: SKETCH_PAD, top: SKETCH_PAD } };
+const PADS = { glass: GLASS_PAD, sketch: { side: SKETCH_PAD, top: SKETCH_PAD } };
 
 export const inSection = (s: Card) => heldIn(s, session.board.cards);
 

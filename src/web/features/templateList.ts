@@ -28,7 +28,7 @@ const TPL_GROUPS: [heading: string, keys: string[]][] = [
   ['Think', ['empathy', 'journey', 'affinity', 'hmw', 'opportunity', 'matrix']],
   ['Capture', ['Moodboard', 'Brain dump']],
   ['Plan', ['OKRs and opportunities', 'Product kickoff', 'App plan', 'Workshop planning', 'Beta testing', 'kanban']],
-  ['Map', ['Org chart', 'Flow chart']],
+  ['Map', ['Org chart', 'Flow chart', 'Swim lanes']],
   ['Look back', ['retro']],
   ['Build', [PROTOTYPE]],
 ];

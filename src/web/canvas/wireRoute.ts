@@ -96,14 +96,83 @@ export function turnFor(axis: Axis, p0: Point, p2: Point, line: number): number 
   return Math.round(Math.max(0, Math.min(1, (line - from) / run)) * 1000) / 1000;
 }
 
+/** A segment of a route: its middle and length, and its two ends. */
+export type Leg = { x: number; y: number; len: number; from: Point; to: Point };
+
+/** The segments of a route that have any length, longest first, the first of equals first. */
+export function legsOf(pts: Point[]): Leg[] {
+  return pts
+    .flatMap((p, i) => {
+      const q = pts[i + 1];
+      return q && length(p, q) > 0
+        ? [{ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, len: length(p, q), from: p, to: q }]
+        : [];
+    })
+    .toSorted((a, b) => b.len - a.len);
+}
+
 /** The middle of the longest segment of a route, and how long it is. The first of equals wins. */
 export function longestLeg(pts: Point[]): { x: number; y: number; len: number } {
-  let best = { x: pts[0]?.x ?? 0, y: pts[0]?.y ?? 0, len: 0 };
-  pts.forEach((p, i) => {
-    const q = pts[i + 1];
-    if (q && length(p, q) > best.len) best = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, len: length(p, q) };
-  });
-  return best;
+  const [best] = legsOf(pts);
+  return best ? { x: best.x, y: best.y, len: best.len } : { x: pts[0]?.x ?? 0, y: pts[0]?.y ?? 0, len: 0 };
+}
+
+// A segment runs along a level line (a y) or an upright one (an x), whichever way it goes the most
+const isLevel = (leg: Leg) => Math.abs(leg.to.x - leg.from.x) >= Math.abs(leg.to.y - leg.from.y);
+
+/** How big the words on a wire are when shown whole, as the box they are drawn in. */
+export type Words = { w: number; h: number };
+
+/** Where words are on the segments of the wires drawn so far, kept by the line each segment lies along, so the next wire's
+ *  words need look only at those on its own line and not at every wire before it. A line is kept under its whole number,
+ *  and one within a pixel is under the number before or after. */
+export type Taken = { level: Map<number, Mark[]>; upright: Map<number, Mark[]> };
+// the line a segment lies along, where along it the middle of the words is, and how far the words reach each way from there
+type Mark = { line: number; at: number; reach: number };
+
+export const newTaken = (): Taken => ({ level: new Map(), upright: new Map() });
+
+// Words sit on the middle of a segment, centred on its line. Along a level one they reach half the width of their box, which
+// is cut at the segment's length, as the page cuts words to the wire's length. Along an upright one they reach half its
+// height: two boxes on one upright line cover each other as soon as their middles are less than a height apart.
+const reachOf = (leg: Leg, level: boolean, words: Words) => (level ? Math.min(leg.len, words.w) : words.h) / 2;
+
+/** Marks a segment as one that words are on. */
+export function takeLeg(taken: Taken, leg: Leg, words: Words) {
+  const level = isLevel(leg),
+    line = level ? leg.y : leg.x,
+    lines = level ? taken.level : taken.upright,
+    key = Math.round(line),
+    mark = { line, at: level ? leg.x : leg.y, reach: reachOf(leg, level, words) },
+    here = lines.get(key);
+  if (here) here.push(mark);
+  else lines.set(key, [mark]);
+}
+
+// whether words on a segment would sit on taken ones: another segment lies along its line, within a pixel, and its words
+// are close enough along it for the two boxes to touch
+function crowded(taken: Taken, leg: Leg, words: Words): boolean {
+  const level = isLevel(leg),
+    line = level ? leg.y : leg.x,
+    at = level ? leg.x : leg.y,
+    reach = reachOf(leg, level, words),
+    lines = level ? taken.level : taken.upright,
+    key = Math.round(line);
+  for (let near = key - 1; near <= key + 1; near++) {
+    const here = lines.get(near);
+    if (here)
+      for (const t of here) if (Math.abs(t.line - line) <= 1 && Math.abs(t.at - at) < t.reach + reach) return true;
+  }
+  return false;
+}
+
+/** The longest segment of a route that words of the size `words` would not sit on `taken` ones on, or the longest when every
+ *  one is crowded. Wires that leave one card at one point share the start of their first segment, so words on it would sit
+ *  on each other's, and a straight wire's first segment lies along the start of an angled wire's. Words a long way along a
+ *  line from those of another wire do not crowd them, so they stay where they are when the wire moves a pixel. */
+export function freeLeg(pts: Point[], words: Words, taken: Taken = newTaken()): Leg | undefined {
+  const legs = legsOf(pts);
+  return legs.find(l => !crowded(taken, l, words)) ?? legs[0];
 }
 
 /** The first point of a path that isn't its tip: where an arrowhead at the tip comes from. A turn of 0 or 1 puts a corner
