@@ -123,6 +123,27 @@ for (const look of LOOKS) {
         },
       );
 
+    await c.check(`${look.name}: the bar over chosen words never covers the doc's toolbar`, async () => {
+      // a line scrolled to the top of the page, right under the toolbar, leaves no room above it
+      await page.evaluate(() => document.querySelectorAll('.dv-prose p')[3]?.scrollIntoView({ block: 'start' }));
+      await still(page);
+      await page
+        .locator('.dv-prose p')
+        .nth(3)
+        .click({ position: { x: 4, y: 4 } });
+      await page.keyboard.press('End');
+      await page.keyboard.press('Shift+Home');
+      await page.waitForFunction(() => document.querySelector('.dv-bubble')?.checkVisibility() === true);
+      await still(page);
+      const [tools, bar] = await page.evaluate(() =>
+        ['dvTools', 'dvBubble'].map(id => document.getElementById(id)?.getBoundingClientRect().toJSON()),
+      );
+      assert.ok(tools && bar, 'both are on the page');
+      assert.ok(bar.top >= tools.bottom, `the bar is under the toolbar (${bar.top} against ${tools.bottom})`);
+      await page.evaluate(() => document.querySelector('.dv-prose p')?.scrollIntoView({ block: 'start' }));
+      await still(page);
+    });
+
     await c.check(`${look.name}: the send button under "Myra, make this…" is the chat's send button`, async () => {
       await page.locator('.dv-prose p').first().click();
       await page.keyboard.press('Control+a');
