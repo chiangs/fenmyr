@@ -259,7 +259,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     if (run.stopped) return;
     if (!turn.stillOpen()) return unsent();
     const count = sketches.length + cards.pictures.length,
-      pictures = { count, tokens: sketchTokens(drawn) + cards.tokens },
+      pictures = { count, tokens: sketchTokens(drawn, session.board.cards) + cards.tokens },
       { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures, run.mine);
     ctx.use = withNoPicture(use, cards);
     const asking = Fenmyr.ask(

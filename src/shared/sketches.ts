@@ -239,3 +239,23 @@ export function strokesUnder(container: string, cards: readonly Card[]): string[
   if (parts.has(container)) walk(container);
   return out;
 }
+
+/** A sketch as its picture draws it. One drawn in a container is pictured with the strokes of every part under that
+ *  container too, so a layout is seen whole, and its box and `last` grow to hold them. The strokes keep the board's
+ *  order, so the picture layers them as the board does. A sketch with no parts, and a loose one, comes back as it is.
+ *  `cards` is in board order. */
+export function wholeSketch(sketch: Sketch, cards: readonly Card[]): Sketch {
+  if (!sketch.in) return sketch;
+  const under = new Set(strokesUnder(sketch.in.id, cards));
+  if (under.size <= sketch.strokes.length) return sketch;
+  const strokes: string[] = [];
+  let box: Box | null = null,
+    last = sketch.last;
+  for (const [at, c] of cards.entries()) {
+    if (!under.has(c.id)) continue;
+    strokes.push(c.id);
+    box = box ? union(box, c) : { x: c.x, y: c.y, w: c.w, h: c.h };
+    last = Math.max(last, at);
+  }
+  return { ...sketch, strokes, box: box ?? sketch.box, last };
+}
