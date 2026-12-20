@@ -1,10 +1,11 @@
-import { isTagged } from './cardTypes.ts';
+import { isTagged, nounOf } from './cardTypes.ts';
 import type { Card } from './model.ts';
 
 /** The tag that keeps a note or a Doc out of a build. A person reads it as #ignore, and Ignore or IGNORE is the same tag. */
 export const IGNORE_TAG = 'ignore';
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+// what the block calls a kind of card, from the card table, in lower case in the middle of a sentence
+const kind = (n: number, type: 'doc' | 'note') => `${n} ${nounOf({ type }, n)}`;
 
 /** What a build's block says of the cards it left out for the tag, for a count above 0. `skipped` is how many were left
  *  out, and `docs` how many of those were Docs, since a build that predates Docs taking tags kept only the first number
@@ -13,7 +14,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function skippedWords(skipped: number, docs = 0) {
   const d = Math.min(Math.max(docs, 0), skipped),
     n = skipped - d,
-    kinds = [d ? plural(d, 'doc', 'docs') : '', n ? plural(n, 'note', 'notes') : ''].filter(Boolean);
+    kinds = [d ? kind(d, 'doc') : '', n ? kind(n, 'note') : ''].filter(Boolean);
   return `Skipped ${kinds.join(' and ')} tagged #${IGNORE_TAG}`;
 }
 
