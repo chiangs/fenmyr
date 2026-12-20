@@ -1,5 +1,5 @@
 import { z } from 'zod/mini';
-import { nameLine, type ProtoOffer, readOffer, type WebPage, webPage } from './chat.ts';
+import { NAME_MAX, nameLine, type ProtoOffer, readGuesses, readOffer, type WebPage, webPage } from './chat.ts';
 import { type LyricTheme, MAX_THEME, PALETTE_ROLES, type VibeReading } from './vibe.ts';
 import { KINDS } from './wireKind.ts';
 
@@ -135,6 +135,18 @@ const charts = z.catch(
   undefined,
 );
 
+// her guesses at names for sketches with none: a bad entry drops alone, one with no strokes or no name is no guess, and
+// only the first few stay; the rest of the reply is not lost to one odd entry
+const nameSketches = z.catch(
+  z.optional(
+    z.pipe(
+      z.array(z.unknown()),
+      z.transform(entries => readGuesses(entries)),
+    ),
+  ),
+  undefined,
+);
+
 const reply = z.looseObject({
   say: txt,
   confirm: txt,
@@ -249,6 +261,9 @@ const reply = z.looseObject({
   // a bad entry drops alone, so one odd page doesn't cost her the others
   pages: list(opt(z.looseObject({ url: z.string(), title: txt }))),
   next: list(z.unknown()),
+  // nameSketches: names she suggests for sketches that have none, each the ids of the pen strokes it goes round; the app
+  // offers them as one button and checks the strokes are still there when it is pressed
+  nameSketches,
 });
 
 export type MyraReply = z.infer<typeof reply>;
@@ -300,7 +315,6 @@ export function webPagesOf(r: MyraReply): WebPage[] {
 // At most this many boards or folders from one reply. A board opens as it is made and has no one-click undo, so a list
 // longer than a year of months is more likely a slip than a wish.
 export const MAX_MADE = 12;
-const NAME_MAX = 60;
 
 // What she asked to make: the names that can be made, and how many good ones came after the cap.
 export type Wanted<T> = { items: T[]; over: number };

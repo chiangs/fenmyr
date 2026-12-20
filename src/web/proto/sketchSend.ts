@@ -1,5 +1,5 @@
 import type { Card, CardOf } from '../../shared/model.ts';
-import { type Sketch, sketchesOf } from '../../shared/sketches.ts';
+import { type Sketch, sketchesOf, wholeSketch } from '../../shared/sketches.ts';
 
 // What a build is sent of the board's cards. Pen strokes are drawings, and sent one by one they would take a picture and
 // an entry each, so a sketch goes whole at the place its first stroke ranks, as one picture and one entry.
@@ -7,8 +7,22 @@ import { type Sketch, sketchesOf } from '../../shared/sketches.ts';
 // A section or screen that is sent and holds a sketch is that sketch's one entry, as `sketched`: the sketch has the
 // container's id, so a second entry would give the builder and Myra two things by one id. A screen's own picture shows
 // its strokes, and they are drawn on their own only when the screen is out of view; a section's picture is its strokes.
-export type SketchItem = { type: 'sketch'; sketch: Sketch; strokes: CardOf<'drawing'>[]; name: string };
-type Sketched = { type: 'sketched'; container: CardOf<'screen'> | CardOf<'section'>; strokes: CardOf<'drawing'>[] };
+//
+// `strokes` are the ones drawn in the container itself, and `seen` are the ones its picture draws: those and the strokes
+// of every part under it, so a layout is seen whole. A part has its own picture too, with the parts under it.
+export type SketchItem = {
+  type: 'sketch';
+  sketch: Sketch;
+  strokes: CardOf<'drawing'>[];
+  seen: CardOf<'drawing'>[];
+  name: string;
+};
+type Sketched = {
+  type: 'sketched';
+  container: CardOf<'screen'> | CardOf<'section'>;
+  strokes: CardOf<'drawing'>[];
+  seen: CardOf<'drawing'>[];
+};
 export type SendItem = Card | SketchItem | Sketched;
 
 /** The id the builder reads an item by. A sketch drawn in a section or on a screen has that container's id. */
@@ -30,13 +44,14 @@ export function sendList(ranked: readonly Card[], board: readonly Card[]): SendI
         const c = cards.get(id);
         return c?.type === 'drawing' ? [c] : [];
       }),
+    seenOf = (s: Sketch) => strokesOf(wholeSketch(s, board)),
     sentIds = new Set(ranked.map(c => c.id)),
     taken = new Set<Sketch>(),
     items: SendItem[] = [];
   for (const c of ranked) {
     if (c.type === 'screen' || c.type === 'section') {
       const on = held.get(c.id);
-      items.push(on ? { type: 'sketched', container: c, strokes: strokesOf(on) } : c);
+      items.push(on ? { type: 'sketched', container: c, strokes: strokesOf(on), seen: seenOf(on) } : c);
     } else if (c.type !== 'drawing') items.push(c);
     else {
       // a hidden stroke is in no sketch
@@ -44,7 +59,13 @@ export function sendList(ranked: readonly Card[], board: readonly Card[]): SendI
       if (!sketch || taken.has(sketch)) continue;
       taken.add(sketch);
       if (sketch.in && sentIds.has(sketch.in.id)) continue;
-      items.push({ type: 'sketch', sketch, strokes: strokesOf(sketch), name: sketch.in?.name ?? '' });
+      items.push({
+        type: 'sketch',
+        sketch,
+        strokes: strokesOf(sketch),
+        seen: seenOf(sketch),
+        name: sketch.in?.name ?? '',
+      });
     }
   }
   return items;

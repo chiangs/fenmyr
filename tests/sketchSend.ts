@@ -100,7 +100,7 @@ assert.deepStrictEqual(
 );
 
 // a wire to a stroke goes to its sketch, the other way too; two strokes of one sketch wired together say nothing; a wire
-// to a stroke in the section is left out: the section's own wires are what it is wired by
+// to a stroke in the section goes to the section, which is its sketch's id (tests/briefWires.ts has the rest)
 const items = sent('n', 's2', 'sec', 'in1'),
   wires = wiresOf(items, [
     wire('w1', 'n', 's3'),
@@ -109,9 +109,16 @@ const items = sent('n', 's2', 'sec', 'in1'),
     wire('w4', 'n', 'in1'),
     wire('w5', 'sec', 'n'),
   ]);
-assert.deepStrictEqual(wires.get('n'), [{ to: 's1', arrow: 'none' }], 'a note’s wire to a stroke goes to its sketch');
+assert.deepStrictEqual(
+  wires.get('n'),
+  [
+    { to: 's1', arrow: 'none' },
+    { to: 'sec', arrow: 'none' },
+  ],
+  'a note’s wire to a stroke goes to its sketch, and to a stroke in a section to the section',
+);
 assert.deepStrictEqual(wires.get('s1'), [{ to: 'n', arrow: 'none' }], 'a sketch’s own wire is listed under its id');
-assert.deepStrictEqual(wires.get('sec'), [{ to: 'n', arrow: 'none' }], 'and the section keeps only its own');
+assert.deepStrictEqual(wires.get('sec'), [{ to: 'n', arrow: 'none' }], 'and the section’s own wire is its own');
 const asked = (id: string) => brief(items.find(i => idOf(i) === id) ?? note('x'), screens, wires);
 assert.deepStrictEqual(
   asked('s1'),

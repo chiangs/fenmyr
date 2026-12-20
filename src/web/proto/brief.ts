@@ -3,6 +3,8 @@ import { isGuide } from '../../shared/guides.ts';
 import { isIgnored } from '../../shared/ignoreTag.ts';
 import type { Card, Wire } from '../../shared/model.ts';
 import { sitsIn } from '../../shared/processSeed.ts';
+import { withHeld } from '../../shared/sectionHolds.ts';
+import { type Box, partsOf } from '../../shared/sketches.ts';
 import { type Heads, kindOf, parentFirst } from '../../shared/wireKind.ts';
 import { cleanLabel } from '../../shared/wireLabel.ts';
 import { inBranchOrder } from '../../shared/wireOrder.ts';
@@ -28,21 +30,35 @@ type WireTo = { to: string; arrow: Heads; kind?: 'flow' | 'hierarchy'; label?: s
 /** The wires between `items`, each under the id it starts from, which `brief` lists them on, in the order of where their
  *  cards sit (`inBranchOrder`), so a card's branches are read top to bottom and then left to right. A hierarchy wire
  *  starts from its parent whichever end it was drawn from (`parentFirst`). A wire to a card that is not among them is
- *  left out: the builder has nothing to read at its other end. A wire to a stroke goes to its sketch, unless the sketch is
- *  in a section or on a screen: its id is that container's, which a wire to the container already uses, so the two could
- *  not be told apart. */
+ *  left out: the builder has nothing to read at its other end. A wire to a stroke goes to its sketch: the stroke's
+ *  container when it is drawn in a section or on a screen that is sent (the smallest holding it, as `sketchesOf` says),
+ *  which has the id a wire to the container itself uses, and the loose sketch's own id otherwise. A wire between two
+ *  strokes of one sketch, or from one to the container it is in, joins a sketch to itself and is left out, and a wire
+ *  drawn to a stroke is left out when one drawn to the container (or to another stroke of it) already says the same,
+ *  since the builder would read the same branch twice. */
 export function wiresOf(items: readonly SendItem[], wires: readonly Wire[]) {
   const sent = new Map<string, string>(),
     places = new Map<string, Card>(),
+    drawnIn = new Set<string>(),
     from = new Map<string, WireTo[]>();
   for (const item of items) {
-    if (item.type !== 'sketch') sent.set(idOf(item), idOf(item));
-    else if (!item.sketch.in) for (const id of item.sketch.strokes) sent.set(id, item.sketch.id);
-    // a wire's place is the card it ends on, so a stroke's is its own and not its sketch's
-    if (item.type === 'sketch') for (const s of item.strokes) places.set(s.id, s);
-    else places.set(idOf(item), item.type === 'sketched' ? item.container : item);
+    if (item.type === 'sketch') {
+      if (!item.sketch.in) for (const id of item.sketch.strokes) sent.set(id, item.sketch.id);
+      // a wire's place is the card it ends on, so a stroke's is its own and not its sketch's
+      for (const s of item.strokes) places.set(s.id, s);
+      continue;
+    }
+    sent.set(idOf(item), idOf(item));
+    places.set(idOf(item), item.type === 'sketched' ? item.container : item);
+    if (item.type === 'sketched')
+      for (const s of item.strokes) {
+        sent.set(s.id, idOf(item));
+        places.set(s.id, s);
+        drawnIn.add(s.id);
+      }
   }
-  const placeOf = (id: string) => places.get(id);
+  const placeOf = (id: string) => places.get(id),
+    made: { a: string; wire: WireTo; says: string; onStroke: boolean }[] = [];
   for (const listed of inBranchOrder(
     wires.map(w => parentFirst(w, placeOf)),
     placeOf,
@@ -62,8 +78,20 @@ export function wiresOf(items: readonly SendItem[], wires: readonly Wire[]) {
         ...(label ? { label } : {}),
         ...(l.dash ? { optional: true } : {}),
       };
-      from.set(a, [...(from.get(a) ?? []), wire]);
+      made.push({
+        a,
+        wire,
+        says: JSON.stringify([a, wire.to, wire.arrow, wire.kind, wire.label, wire.optional]),
+        onStroke: drawnIn.has(listed.a) || drawnIn.has(listed.b),
+      });
     }
+  }
+  // a wire drawn to the container wins over one drawn to a stroke in it, whichever comes first
+  const said = new Set(made.filter(m => !m.onStroke).map(m => m.says));
+  for (const m of made) {
+    if (m.onStroke && said.has(m.says)) continue;
+    if (m.onStroke) said.add(m.says);
+    from.set(m.a, [...(from.get(m.a) ?? []), m.wire]);
   }
   return from;
 }
@@ -84,11 +112,27 @@ function sectionsOf(cards: readonly Card[]) {
   return held;
 }
 
+/** The place of each part of a drawn layout inside the section its entry says it is `in`, by card id, in px and
+ *  rounded as a screen's pieces are. A section that is no part of a layout, or whose parent among the sent cards is
+ *  another container than the one `partsOf` measures from (a screen between them), gets none, so `at` never says a place
+ *  inside something `in` does not name. `held` is what `sectionsOf` gave. */
+function placesOf(cards: readonly Card[], held: ReadonlyMap<string, string>) {
+  const parts = partsOf(cards),
+    places = new Map<string, Box>();
+  for (const [id, parent] of held) {
+    const part = parts.get(id);
+    if (part?.at && part.parent?.id === parent)
+      places.set(id, { x: round(part.at.x), y: round(part.at.y), w: round(part.at.w), h: round(part.at.h) });
+  }
+  return places;
+}
+
 const cardBrief = (
   c: Card,
   screens: ReadonlyMap<string, Card>,
   wires: ReadonlyMap<string, WireTo[]>,
   held: ReadonlyMap<string, string> = new Map(),
+  places: ReadonlyMap<string, Box> = new Map(),
 ) => ({
   ...Object.fromEntries(
     Object.entries(c).filter(
@@ -98,6 +142,7 @@ const cardBrief = (
   ),
   ...layout(c, screens),
   ...(held.has(c.id) ? { in: held.get(c.id) } : {}),
+  ...(places.has(c.id) ? { at: places.get(c.id) } : {}),
   ...(wires.has(c.id) ? { wires: wires.get(c.id) } : {}),
 });
 
@@ -128,11 +173,12 @@ export function brief(
   screens: ReadonlyMap<string, Card>,
   wires: ReadonlyMap<string, WireTo[]>,
   held: ReadonlyMap<string, string> = new Map(),
+  places: ReadonlyMap<string, Box> = new Map(),
 ) {
   if (item.type === 'sketch') return sketchBrief(item, screens, wires);
   if (item.type === 'sketched')
-    return { ...cardBrief(item.container, screens, wires, held), sketched: item.strokes.length };
-  return cardBrief(item, screens, wires, held);
+    return { ...cardBrief(item.container, screens, wires, held, places), sketched: item.strokes.length };
+  return cardBrief(item, screens, wires, held, places);
 }
 
 // the cards a build is never sent, whatever their tags, so the tag is not what leaves them out
@@ -147,27 +193,31 @@ const isApart = (board: { proto?: { spec?: string } }, c: Card) => isGuide(c) ||
 export const aboutOf = (board: { cards: readonly Card[]; proto?: { spec?: string } }) =>
   board.cards.filter(c => !isApart(board, c) && !isIgnored(c));
 
-/** What a build is sent of the board: the cards in `sel`, or all of them when none of the board's is in it, and each one's
- *  brief as the page sends it. A prototype just made from some cards (`brought`) sends only those, even when it has none.
- *  `skipped` is how many notes tagged #ignore it left out: those among the selected cards, or among the brought ones, and
- *  otherwise every one on the board, which is what a selection of only tagged notes is built from. */
+/** What a build is sent of the board: the cards in `sel` and what each selected section holds, down through sections
+ *  inside sections, so a selected layout or lane goes with its parts; or all of them when none of the board's is in
+ *  that, and each one's brief as the page sends it. A prototype just made from some cards (`brought`) sends only those,
+ *  even when it has none. `skipped` is how many notes tagged #ignore it left out: those among the cards it was asked
+ *  about, or among the brought ones, and otherwise every one on the board, which is what a selection of only tagged
+ *  notes is built from. */
 export function buildBriefs(
   board: { cards: readonly Card[]; wires: readonly Wire[]; proto?: { spec?: string } },
   sel: ReadonlySet<string>,
   brought: boolean,
 ) {
-  const about = aboutOf(board),
-    picked = about.filter(c => sel.has(c.id)),
-    ranked = rankCards(picked.length || brought ? picked : about, sel, board.wires),
+  const asked = withHeld(board.cards, sel),
+    about = aboutOf(board),
+    picked = about.filter(c => asked.has(c.id)),
+    ranked = rankCards(picked.length || brought ? picked : about, asked, board.wires),
     items = sendList(ranked, board.cards),
     screens = screensOf(board.cards),
     wires = wiresOf(items, board.wires),
     held = sectionsOf(items.flatMap(c => (c.type === 'sketch' ? [] : [c.type === 'sketched' ? c.container : c]))),
+    places = placesOf(board.cards, held),
     tagged = board.cards.filter(c => isIgnored(c) && !isApart(board, c)),
-    skipped = (picked.length || brought ? tagged.filter(c => sel.has(c.id)) : tagged).length;
+    skipped = (picked.length || brought ? tagged.filter(c => asked.has(c.id)) : tagged).length;
   return {
     skipped,
     items,
-    briefs: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires, held)) })),
+    briefs: items.map(c => ({ id: idOf(c), text: JSON.stringify(brief(c, screens, wires, held, places)) })),
   };
 }
