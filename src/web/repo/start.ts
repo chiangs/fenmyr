@@ -1,12 +1,12 @@
 import type { Card, Project } from '../../shared/model.ts';
 import { looksLikeProcess } from '../../shared/processSeed.ts';
+import { withHeld } from '../../shared/sectionHolds.ts';
 import { freshCopies, gathered } from '../canvas/clipboard.ts';
 import { appState, session } from '../core/state.ts';
 import { createProject, currentPlace } from '../library/create.ts';
 import { chirp } from '../myra/say.ts';
 import { child, closestTo, esc } from '../ui/dom.ts';
 import { showDialog } from '../ui/popover.ts';
-import { inSection } from '../wireframe/sections.ts';
 import { linkRepo } from './link.ts';
 import { readyToBuild } from './needs.ts';
 import { newPrototypeIn, newPrototypingFolder, type Seed } from './prototypes.ts';
@@ -24,13 +24,10 @@ async function startPrototype(first: Project, seed?: Seed): Promise<void> {
 // What Prototype this and Myra's offer bring from a board: the cards picked and, for each section, what sits in it, down
 // through sections inside sections. Copy and paste still copy a section alone.
 export function withSections(picked: Card[]): Card[] {
-  const ids = new Set<string>();
-  const take = (c: Card) => {
-    if (ids.has(c.id)) return;
-    ids.add(c.id);
-    if (c.type === 'section') inSection(c).forEach(take);
-  };
-  picked.forEach(take);
+  const ids = withHeld(
+    session.board.cards,
+    picked.map(c => c.id),
+  );
   // as they sit on the board, so a section stays behind what it holds
   return session.board.cards.filter(c => ids.has(c.id));
 }

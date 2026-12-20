@@ -97,6 +97,7 @@ import { startSliders } from './ui/slider.ts';
 import { initToolbar } from './ui/toolbar.ts';
 import { initToolbarSettings, renderTools } from './ui/toolbarConfig.ts';
 import { initVaults } from './vault/ask.ts';
+import { initSectionTabs } from './wireframe/sectionTabs.ts';
 import { initTilt } from './wireframe/tilt.ts';
 import { initWireframes } from './wireframe/wireframes.ts';
 
@@ -181,6 +182,7 @@ const STEPS: Step[] = [
   ['video', initVideo],
   ['close while recording', initCloseRecording],
   ['wireframes', initWireframes],
+  ['name tabs of nested sections', initSectionTabs],
   ['tilt', initTilt],
   ['screen tool', initScreenTool],
   ['zip drops', initZipDrops],

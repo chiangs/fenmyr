@@ -16,6 +16,7 @@ import {
 } from '../../shared/contextFit.ts';
 import { guidesOf } from '../../shared/guides.ts';
 import { pictureCost } from '../../shared/pictureSize.ts';
+import { withHeld } from '../../shared/sectionHolds.ts';
 import { session } from '../core/state.ts';
 import { aboutOf, brief, screensOf, wiresOf } from '../proto/brief.ts';
 import { hasPicture, pictureEstimate } from '../proto/pictures.ts';
@@ -75,7 +76,8 @@ const PARTS: Record<GuideRole, { repo: PartKind; board: PartKind }> = {
 export function buildUse(sel: ReadonlySet<string>, window: number): ContextUse {
   const b = session.board,
     about = aboutOf(b),
-    picked = about.filter(c => sel.has(c.id)),
+    asked = withHeld(b.cards, sel),
+    picked = about.filter(c => asked.has(c.id)),
     items = sendList(picked.length ? picked : about, b.cards),
     screens = screensOf(b.cards),
     wires = wiresOf(items, b.wires),
@@ -106,7 +108,10 @@ export function estimateNext(sel: readonly string[], added: readonly Added[], pi
     drawn = chatSketches(session.board.cards, selected, session.board.wires),
     shots = pictures ? pictureCards(session.board.cards, selected) : [],
     count = drawn.length + Math.min(shots.length, MAX_PICTURES),
-    { use } = fitBoard(selected, window, { count, tokens: sketchTokens(drawn) + pictureCardTokens(shots) }),
+    { use } = fitBoard(selected, window, {
+      count,
+      tokens: sketchTokens(drawn, session.board.cards) + pictureCardTokens(shots),
+    }),
     files = added.filter(a => a.kind !== 'note'),
     tokens = added.reduce((n, a) => n + addedTokens(a), 0),
     fileParts: Part[] = files.length ? [{ kind: 'files', tokens, count: files.length }] : [],

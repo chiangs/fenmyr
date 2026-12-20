@@ -80,7 +80,7 @@ function screenTokens(c: Card) {
  *  estimate and the build's own fit price a picture alike. 0 for an item with no picture. */
 export function pictureEstimate(c: SendItem): number {
   if (c.type === 'image') return c.src ? imageTokens(c.src, c.id) : 0;
-  if (c.type === 'sketch' || (c.type === 'sketched' && c.container.type === 'section')) return strokesTokens(c.strokes);
+  if (c.type === 'sketch' || (c.type === 'sketched' && c.container.type === 'section')) return strokesTokens(c.seen);
   const on = c.type === 'sketched' ? c.container : c;
   return on.type === 'screen' ? screenTokens(on) : 0;
 }
@@ -93,9 +93,9 @@ const named = (c: Card) => calledBy(c) || c.id;
 // an item's picture, 'unseen' for a screen that isn't in view, or null when there is nothing to send
 async function pictureOf(c: SendItem): Promise<Shot | 'unseen' | null> {
   if (c.type === 'image') return c.src ? shot(`image ${named(c)}`, await dataOf(c.src)) : null;
-  if (c.type === 'sketch') return shot(`sketch ${c.name || c.sketch.id}`, await strokesPicture(c.strokes));
+  if (c.type === 'sketch') return shot(`sketch ${c.name || c.sketch.id}`, await strokesPicture(c.seen));
   if (c.type === 'sketched' && c.container.type === 'section')
-    return shot(`sketch ${named(c.container)}`, await strokesPicture(c.strokes));
+    return shot(`sketch ${named(c.container)}`, await strokesPicture(c.seen));
   const on = c.type === 'sketched' ? c.container : c;
   if (on.type !== 'screen') return null;
   const data = await screen(on);
@@ -117,7 +117,7 @@ export async function picturesOf(items: readonly SendItem[]): Promise<Sent> {
       // the screen's own picture would have shown its strokes, so they go on their own
       got =
         c.type === 'sketched'
-          ? await strokesPicture(c.strokes)
+          ? await strokesPicture(c.seen)
               .then(data => shot(`sketch on ${named(c.container)}`, data))
               .catch(() => null)
           : null;

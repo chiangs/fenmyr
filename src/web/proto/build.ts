@@ -1,4 +1,5 @@
 import { type BuildEvent, readBuildEvent, wasStopped } from '../../shared/build.ts';
+import type { SketchGuess } from '../../shared/chat.ts';
 import { guidesOf } from '../../shared/guides.ts';
 import type { Board } from '../../shared/model.ts';
 import type { TriedChange } from '../../shared/triedChanges.ts';
@@ -52,15 +53,22 @@ type End = Extract<BuildEvent, { type: 'done' | 'error' }>;
 export async function startBuild(
   request: string,
   cards: readonly string[] | { brought: readonly string[] } | null,
-  opts: { synced?: boolean; vibe?: { reading: string }; tries?: readonly TriedChange[] } = {},
+  opts: {
+    synced?: boolean;
+    vibe?: { reading: string };
+    tries?: readonly TriedChange[];
+    guessed?: readonly SketchGuess[];
+  } = {},
 ): Promise<void> {
   const b = session.board;
   const root = b ? rootOf(b) : null;
   if (b?.kind !== 'prototype' || !root) return;
-  const { vibe, tries } = opts;
+  const { vibe, tries, guessed } = opts;
   // pulling under a build that runs or waits would change its files
   if (!opts.synced && !building()) {
-    return beforeBuild(placeOf(b), { request, vibe }, () => startBuild(request, cards, { synced: true, vibe, tries }));
+    return beforeBuild(placeOf(b), { request, vibe }, () =>
+      startBuild(request, cards, { synced: true, vibe, tries, guessed }),
+    );
   }
   // the board's own rules and design go as guides, so the builder isn't given them again among the cards
   const sel = new Set(cards === null ? session.sel : 'brought' in cards ? cards.brought : cards),
@@ -99,7 +107,7 @@ export async function startBuild(
   if (w.waited) noteHeard(waitsWords(b.name));
   enqueue(w);
   // after the block, so her line comes below it
-  void changeBoard(b.id, asked(w)).then(() => askToName(sketchesSent(items, b.cards), 'build'));
+  void changeBoard(b.id, asked(w)).then(() => askToName(sketchesSent(items, b.cards), 'build', guessed));
   void pump();
 }
 

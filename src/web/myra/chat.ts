@@ -259,7 +259,7 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     if (run.stopped) return;
     if (!turn.stillOpen()) return unsent();
     const count = sketches.length + cards.pictures.length,
-      pictures = { count, tokens: sketchTokens(drawn) + cards.tokens },
+      pictures = { count, tokens: sketchTokens(drawn, session.board.cards) + cards.tokens },
       { board, use } = fitBoard(picked, windowOf(modelLists(), settings.myraModel), pictures, run.mine);
     ctx.use = withNoPicture(use, cards);
     const asking = Fenmyr.ask(
@@ -296,8 +296,8 @@ async function answer(turn: Turn, asked: Asked, run: AskRun, lyrics: SongLyrics[
     run.end();
     reached = true;
     noteSignIn(false);
-    await settle(turn, await holdReply(parseAnswer(raw, lyrics), q, ctx), plan?.id ?? null);
-    askToName(drawn, 'question');
+    const held = await holdReply(parseAnswer(raw, lyrics), q, ctx);
+    await settle(turn, held, plan?.id ?? null).then(() => askToName(drawn, 'question', held.reply.nameSketches));
   } catch (err) {
     // the stop killed the call, which then fails for want of an answer: that is no failure to report
     if (run.stopped) return;

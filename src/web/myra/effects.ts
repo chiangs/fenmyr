@@ -1,4 +1,5 @@
 import { actsNotSynced, dropMark } from '../../shared/boardHome.ts';
+import type { SketchGuess } from '../../shared/chat.ts';
 import type { Card } from '../../shared/model.ts';
 import {
   boardsToMake,
@@ -46,6 +47,7 @@ export type Effect =
       cards: readonly string[];
       vibe: { reading: string } | null;
       tries: readonly TriedChange[] | undefined;
+      guessed: readonly SketchGuess[] | undefined;
     }
   | { kind: 'vibe'; board: string; reading: VibeReading; offered: MyraReply['offerPrototype']; left: PictureLeft }
   | { kind: 'keepLook' }
@@ -80,7 +82,14 @@ export function effectsOf({ reply: r, q, ctx }: HeldReply): Effect[] {
   else if (r.build?.request && !ctx.sees.questions) {
     // a build after a vibe build stays one, with her last reading, until she is asked to follow the design
     const vibe = r.build.followDesign ? null : vibeNow(session.board.chat ?? [], b => liveOf(b) !== null);
-    out.push({ kind: 'build', request: r.build.request, cards: ctx.sees.sel, vibe, tries: ctx.sees.tries });
+    out.push({
+      kind: 'build',
+      request: r.build.request,
+      cards: ctx.sees.sel,
+      vibe,
+      tries: ctx.sees.tries,
+      guessed: r.nameSketches,
+    });
   }
   if (r.keepLook === true) out.push({ kind: 'keepLook' });
   if (r.git?.action) out.push({ kind: 'git', want: r.git });
@@ -164,6 +173,7 @@ async function runEffect(e: Effect, touched: readonly Card[], out: Out) {
           void startBuild(e.request, e.cards, {
             ...(e.vibe ? { vibe: e.vibe } : {}),
             ...(e.tries ? { tries: e.tries } : {}),
+            ...(e.guessed ? { guessed: e.guessed } : {}),
           }),
       );
       break;

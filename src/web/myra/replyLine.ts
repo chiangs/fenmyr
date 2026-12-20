@@ -55,6 +55,8 @@ export function replyLine(
     own = builds ? [] : nextOf(r.next ?? []),
     next = own.length || builds ? own : acts.length ? [] : nextOf(guessNext(r, touched));
   for (const t of next) acts.push({ kind: 'next', text: t });
+  // after the next steps, so a button that is not drawn yet doesn't make a guessed next step give way
+  if (r.nameSketches?.length) acts.push({ kind: 'nameSketches', board: session.board.id, guesses: r.nameSketches });
   // the notes she named, or else every note she was given; pages only when she could have opened them
   const used = (notes.length ? notes : ctx.used).map(n => ({ vault: n.vaultId, rel: n.rel, title: n.title })),
     pages = ctx.web ? webPagesOf(r) : [];
