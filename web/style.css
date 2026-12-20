@@ -4049,9 +4049,18 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
   }
   /* the band, over the columns so their panels scroll under it, and the well's shade, under them so it falls on the board only */
   body:not(.proto, .phone, .exporting)::after { z-index: 20; box-shadow: 0 0 0 calc(var(--frame) + var(--well-r)) var(--board); }
+  /* The shade is blurred across the whole window, which is slow to draw, so it is drawn once on a layer of its own. Shared with
+     the board, it was drawn again wherever anything over it changed: opening a doc, whose desk is opaque here, drew it again
+     under the whole desk (tests/perf.ts, docOpenMs) */
   body:not(.proto, .phone, .exporting)::before {
     z-index: 14; box-shadow: inset 10px 10px 22px var(--sink-lo), inset 4px 4px 6px var(--sink-lo), inset -10px -10px 22px var(--sink-hi);
+    will-change: transform;
   }
+  /* The doc's desk is opaque here, where the frosted desk of the other looks has a layer of its own, so it is given one: drawn with
+     the board, each change in the doc drew the desk again with everything on it, raised controls and the page's long shadow
+     (tests/perf.ts, docOpenMs). Opacity, since a transform would move the bubble fixed inside it, and only here, since it would
+     stop the frosted desk seeing past itself */
+  .docview { will-change: opacity; }
   body:is(.proto, .phone) :is(.side, .tools, .top, .keys, .myra, .win-ctl) { --frame-in: 0px; }
   body:not(.proto, .phone) .side-r { right: calc(-6px + var(--frame-in)); }
   body:not(.proto, .phone) .tools { right: calc(14px + var(--frame-in)); }
