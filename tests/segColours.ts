@@ -20,10 +20,10 @@ for (const t of THEMES) {
     `${t.id}: chosen label ${k.onAccentSoft} on the pill ${k.accentSoft} is under ${CHOSEN_NEED}:1`,
   );
 }
-// measured: Default's soft ink #796f63 is 4.34:1 on its track, so it moves to the nearest shade that reads
+// measured: Default's soft ink #6b6156 is 4.49:1 on its track, so it moves to the nearest shade that reads
 assert.strictEqual(
   THEMES.find(t => t.id === 'default-light')?.tokens.segInk,
-  '#766c60',
+  '#685e53',
   'Default light unselected label',
 );
 

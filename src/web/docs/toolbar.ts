@@ -1,6 +1,7 @@
 import { clamp } from '../core/base.ts';
 import { $ } from '../core/dom.ts';
 import { closestTo, elementById, htmlIn } from '../ui/dom.ts';
+import { CARET } from '../ui/dropdown.ts';
 import { BLOCKS, DOC_FONT, docDefault, fontName, SIZES } from './docText.ts';
 import { bubbleEl, DICON, docCard, ed, imgPick, liveEditor } from './editor.ts';
 import { showPop } from './menus.ts';
@@ -17,8 +18,8 @@ export function buildTools() {
     tb('undo', DICON.undo, 'Undo · ⌘Z', 'dt-fold f7'),
     tb('redo', DICON.redo, 'Redo · ⇧⌘Z', 'dt-fold f8'),
     '<span class="dt-sep"></span>',
-    pop('style', '<span class="dt-lbl" id="dtStyle">Body</span><i class="dt-car"></i>', 'Text style', 'dt-style'),
-    pop('font', '<span class="dt-lbl" id="dtFont">Figtree</span><i class="dt-car"></i>', 'Font', 'dt-font'),
+    pop('style', `<span class="dt-lbl" id="dtStyle">Body</span>${CARET}`, 'Text style', 'dt-style'),
+    pop('font', `<span class="dt-lbl" id="dtFont">Figtree</span>${CARET}`, 'Font', 'dt-font'),
     `<span class="dt-size" title="Text size"><button type="button" class="dt-b" data-c="smaller" aria-label="Smaller">−</button><input id="dtSize" inputmode="numeric" aria-label="Text size" value="16"><button type="button" class="dt-b" data-c="bigger" aria-label="Bigger">+</button></span>`,
     '<span class="dt-sep"></span>',
     tb('bold', '<b>B</b>', 'Bold · ⌘B', 'dt-t'),

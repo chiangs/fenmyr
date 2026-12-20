@@ -11,6 +11,7 @@ export const appOps = {
   appBuild: () => call('appBuild'),
   assistiveTech: () => call('assistiveTech'),
   diagnostics: (channel: UpdateChannel) => call('diagnostics', { channel }),
+  placeWindowButtons: (x: number, y: number) => call('placeWindowButtons', { x, y }),
   linkPreview: (url: string) => call('linkPreview', { url }),
   songLookup: (song: Ops['songLookup']['args']) => call('songLookup', song),
   fetchImage: (url: string) => call('fetchImage', { url }),
@@ -46,6 +47,10 @@ export const appFallbacks: typeof appOps = {
       electron: null,
       chrome: null,
     });
+  },
+  // a browser's window has no buttons the page can move
+  async placeWindowButtons() {
+    return true as const;
   },
   async fetchImage(url: string) {
     return url;

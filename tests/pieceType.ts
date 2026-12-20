@@ -87,7 +87,7 @@ try {
     await quiet(page, { motion: false });
     await box().getByRole('spinbutton', { name: 'Line height' }).fill('1.6');
     await quiet(page, { motion: false });
-    await box().getByRole('button', { name: 'Centre' }).click();
+    await box().getByRole('radio', { name: 'Centre' }).click();
     await settle(page, { motion: false });
     assert.deepStrictEqual(
       await look('ta'),
@@ -135,7 +135,7 @@ try {
   await check('two texts take one change together', async () => {
     await select(['ta', 'tb']);
     await open();
-    await box().getByRole('button', { name: 'Align right' }).click();
+    await box().getByRole('radio', { name: 'Align right' }).click();
     await settle(page, { motion: false });
     assert.deepStrictEqual(
       [(await look('ta')).align, (await look('tb')).align],
@@ -161,7 +161,8 @@ try {
         `it has a button “${name}”`,
       );
     for (const name of ['Align left', 'Centre', 'Align right'])
-      assert.strictEqual(await box().getByRole('button', { name, exact: true }).count(), 1, `and “${name}”`);
+      assert.strictEqual(await box().getByRole('radio', { name, exact: true }).count(), 1, `and a choice “${name}”`);
+    assert.strictEqual(await box().getByRole('radiogroup', { name: 'Alignment' }).count(), 1, 'the alignments are one');
     assert.strictEqual(await box().getByRole('slider', { name: 'Line height' }).count(), 1, 'and a Line height slider');
     assert.strictEqual(await box().getByRole('group', { name: 'Weight' }).count(), 1, 'the weights are one group');
     await page.keyboard.press('Tab');

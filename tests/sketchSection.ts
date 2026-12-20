@@ -188,7 +188,11 @@ for (const mode of ['light', 'dark'] as const) {
       `the outline and tag, with nothing behind them in ${mode}`,
     );
     const glass = await look('glass');
-    assert.notStrictEqual(glass.background, 'none', `a glass section still has its gradient in ${mode}`);
+    // glass is a gradient where the panels are solid or glass, and a well (the panel's colour with the inset shadow) in a raised look
+    assert.ok(
+      glass.background !== 'none' || (glass.fill !== 'rgba(0, 0, 0, 0)' && glass.shadow !== 'none'),
+      `a section that is not a sketch still has its gradient or its well in ${mode}`,
+    );
     assert.strictEqual(glass.edge, 'none', 'and no dashed outline');
   });
 }

@@ -89,7 +89,8 @@ try {
     { boards: false, layers: true, colors: true },
     'a prototype board opens with only the board list and Unsorted unfolded',
   );
-  await page.click('.box[data-box="layers"] .mini');
+  // a raised look folds the column into a rail, where Layers opens whole, so its minimise button is pressed where it is
+  await page.$eval('.box[data-box="layers"] .mini', b => b instanceof HTMLElement && b.click());
   await page.evaluate(() => window.__fenmyr.openBoard('plain'));
   await still(page);
   assert.deepStrictEqual(
@@ -245,6 +246,8 @@ try {
     'with Caelestia’s dark panels, the prototype screen takes its panel colour',
   );
 
+  // the board list opens from the rail a raised look folds the column into
+  await page.click('#rail [data-rail="boards"]');
   await page.click('#newBoard');
   await page.waitForSelector('#npName');
   assert.match(
@@ -253,6 +256,7 @@ try {
     '+ Board in a prototyping folder makes a prototype',
   );
   await page.keyboard.press('Escape');
+  await page.click('#rail [data-rail="boards"]');
 
   assert.strictEqual(
     await page.locator('[data-fold="preview"], [data-open="preview"]').count(),

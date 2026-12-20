@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { Locator } from 'playwright';
 import { checks } from './support/checks.ts';
 import { launch } from './support/launch.ts';
-import { freshRepo, openPrototype } from './support/prototype.ts';
+import { freshRepo, openPrototype, showBoards } from './support/prototype.ts';
 import { quiet } from './support/settled.ts';
 
 const { work, repo } = freshRepo('fenmyr-duplicate-');
@@ -13,6 +13,7 @@ const l = await launch();
 const { page } = l;
 
 async function duplicate(row: Locator) {
+  await showBoards(page);
   await row.first().click({ button: 'right' });
   await page.click('#rowMenu [data-m="dup"]');
   await quiet(page, { motion: false });

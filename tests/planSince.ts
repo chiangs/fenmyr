@@ -59,11 +59,21 @@ const place = (id: string) =>
   }, id);
 async function drag(id: string, dx: number, dy: number) {
   await page.keyboard.press('Escape');
-  const box = await page.locator(`#cards .card[data-id="${id}"]`).boundingBox();
-  assert(box, `${id} is on screen`);
-  // its middle, as the glide to her plan can leave the card small
-  const x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
+  // a point of the card nothing lies over, as the glide to her plan can leave the card small and partly under a column
+  const at = await page.evaluate(id => {
+    const card = document.querySelector(`#cards .card[data-id="${id}"]`),
+      r = card?.getBoundingClientRect();
+    if (!card || !r) return null;
+    for (const fx of [0.5, 0.75, 0.9, 0.25])
+      for (const fy of [0.5, 0.25, 0.75]) {
+        const x = r.left + r.width * fx,
+          y = r.top + r.height * fy;
+        if (card.contains(document.elementFromPoint(x, y))) return { x, y };
+      }
+    return null;
+  }, id);
+  assert(at, `${id} is on screen, and some of it can be pressed`);
+  const { x, y } = at;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + dx, y + dy, { steps: 8 });

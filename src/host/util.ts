@@ -60,6 +60,12 @@ export const need = {
     if (s.includes('\0')) throw refuse(`${what} can't have a null character in it.`);
     return s;
   },
+  /** A finite number from `min` to `max`. */
+  number(x: unknown, what: string, min: number, max: number): number {
+    if (typeof x !== 'number' || !Number.isFinite(x)) throw refuse(`${what} must be a number, not ${describe(x)}.`);
+    if (x < min || x > max) throw refuse(`${what} must be from ${min} to ${max}.`);
+    return x;
+  },
   strings(x: unknown, what: string): string[] {
     if (!Array.isArray(x)) throw refuse(`${what} must be a list of text, not ${describe(x)}.`);
     const odd = x.findIndex(item => typeof item !== 'string');

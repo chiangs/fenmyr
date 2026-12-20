@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { boardsSaved } from '../src/web/settings/boardsSaved.ts';
 import { launch, ROOT } from './support/launch.ts';
-import { freshRepo, openPrototype } from './support/prototype.ts';
+import { freshRepo, openPrototype, showBoards } from './support/prototype.ts';
 
 const WHERE =
   "A project linked to a repo keeps its boards in its folder, except those in Not synced. Every other board is in Fenmyr's folder.";
@@ -31,6 +31,7 @@ const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: '
 
 // what the panel shows on General after the gear is pressed, and where it is
 const shown = async (page: Page) => {
+  await showBoards(page);
   await page.click('#gearBtn');
   await page.click('#setTabs [data-tab="general"]');
   await page.locator('#boardCount').waitFor({ state: 'visible' });

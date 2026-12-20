@@ -49,7 +49,7 @@ const open = async (id: string) => {
   await page.keyboard.press('Control+Home');
 };
 const close = async () => {
-  await page.click('#dvClose');
+  await page.click('#dvBack');
   await page.locator('#docview:not(.on)').waitFor({ state: 'attached' });
 };
 const paste = (src: string, html = '') =>

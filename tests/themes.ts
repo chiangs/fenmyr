@@ -1,7 +1,7 @@
 // Every colour theme keeps its promise: AA or AAA contrast for text, focus and card text, and card colours that stay
 // apart for every kind of colour blindness. Gaps a theme is known to have are recorded, and must still be real.
 import assert from 'node:assert';
-import { accentOver, TEXT } from '../src/web/settings/derive.ts';
+import { accentOver, NON_TEXT, TEXT } from '../src/web/settings/derive.ts';
 import { checksOf } from '../src/web/settings/themeChecks.ts';
 import { cardVars, THEMES } from '../src/web/settings/themes.ts';
 import { apart, bestInk, contrast, readableShade } from '../src/web/ui/color.ts';
@@ -71,6 +71,10 @@ for (const t of THEMES) {
     assert(
       contrast(over.accentText, t.tokens.panel) >= TEXT[t.target],
       `${t.id}: ${accent} as text reads on the panel`,
+    );
+    assert(
+      contrast(over.accentMark, t.tokens.panel) >= NON_TEXT[t.target],
+      `${t.id}: ${accent} as a fill's far end holds ${NON_TEXT[t.target]}:1 on the panel`,
     );
   }
   assert(accentOver(t.tokens, t.target, t.tokens.accent).reads, `${t.id}: its own accent reads`);

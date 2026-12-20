@@ -107,25 +107,34 @@ export function addAtCenter<T extends CardType>(type: T, extra: Partial<CardOf<T
   if (['note', 'bigTitle', 'checklist'].includes(type)) startEdit(c.id);
   return c;
 }
+// The zoom menu: under the zoom widget's percentage, or, given `rail`, beside it level with `from`, its button there.
+function openZoomMenu(from: Element, rail?: Element) {
+  const b = from.getBoundingClientRect(),
+    at = rail
+      ? { clientX: rail.getBoundingClientRect().right + 12, clientY: b.top }
+      : { clientX: b.left, clientY: b.bottom };
+  boardMenu(at, [
+    ...[0.5, 1, 2].map(z => ({
+      label: `${z * 100}%${Math.abs(session.view.z - z) < 0.01 ? '  ✓' : ''}`,
+      run: () => zoomTo(z),
+    })),
+    '-',
+    { label: 'Zoom in  ⌘+', run: () => zoomStep(1) },
+    { label: 'Zoom out  ⌘−', run: () => zoomStep(-1) },
+    { label: 'Zoom to 100%  ⌘0', run: () => zoomTo(1) },
+    { label: 'Zoom to fit  ⇧1', run: zoomFit },
+  ]);
+  const m = $('rowMenu');
+  if (!m) return;
+  if (!rail) openBelow(m, from);
+  m.classList.add('zoom-menu');
+}
+
 export function initZoomMenu() {
   $('zoom').onclick = e => {
     e.stopPropagation();
-    const b = $('zoom').getBoundingClientRect();
-    boardMenu({ clientX: b.left, clientY: b.bottom }, [
-      ...[0.5, 1, 2].map(z => ({
-        label: `${z * 100}%${Math.abs(session.view.z - z) < 0.01 ? '  ✓' : ''}`,
-        run: () => zoomTo(z),
-      })),
-      '-',
-      { label: 'Zoom in  ⌘+', run: () => zoomStep(1) },
-      { label: 'Zoom out  ⌘−', run: () => zoomStep(-1) },
-      { label: 'Zoom to 100%  ⌘0', run: () => zoomTo(1) },
-      { label: 'Zoom to fit  ⇧1', run: zoomFit },
-    ]);
-    const m = $('rowMenu');
-    if (m) {
-      openBelow(m, $('zoom'));
-      m.classList.add('zoom-menu');
-    }
+    openZoomMenu($('zoom'));
   };
+  // a prototype board's rail has a button of its own for it, which opens it straight away beside the rail
+  $('railZoom').onclick = () => openZoomMenu($('railZoom'), $('rail'));
 }

@@ -34,9 +34,31 @@ export function initClearButton() {
         !field.matches('.dv-title, .board-name')
       );
     };
+    // what is moving the field as it comes in: Find's bar rises into place as it opens and focuses its field, and a × placed
+    // then would stay where the field was on the way. One that never ends, or is on a pseudo-element, moves nothing to wait for
+    const moving = (field: Element) =>
+      document.getAnimations().filter(a => {
+        const effect = a.effect instanceof KeyframeEffect ? a.effect : null;
+        return (
+          a.playState === 'running' &&
+          !!effect?.target &&
+          !effect.pseudoElement &&
+          effect.target.contains(field) &&
+          Number.isFinite(effect.getComputedTiming().endTime)
+        );
+      });
     const place = () => {
       if (!cur?.isConnected || !cur.value) {
         btn.hidden = true;
+        return;
+      }
+      const motion = moving(cur);
+      if (motion.length) {
+        btn.hidden = true;
+        const field = cur;
+        void Promise.allSettled(motion.map(a => a.finished)).then(() => {
+          if (cur === field) place();
+        });
         return;
       }
       const r = cur.getBoundingClientRect();

@@ -9,7 +9,7 @@ import { paintBd } from '../myra/birthday.ts';
 import { showConnections } from '../myra/helpers.ts';
 import { renderGitSetup } from '../repo/setup.ts';
 import { placing, stopPlacing } from '../tools/place.ts';
-import { luminance, mixHex } from '../ui/color.ts';
+import { luminance, mixHex, readableShade } from '../ui/color.ts';
 import { child, closestTo, elementById, esc, htmlIn } from '../ui/dom.ts';
 import { PRESETS } from '../ui/palette.ts';
 import { setSeg } from '../ui/seg.ts';
@@ -18,7 +18,7 @@ import { renderVaults } from '../vault/vaults.ts';
 import { caelestiaFor, themeFor } from './activeTheme.ts';
 import { boardsSaved } from './boardsSaved.ts';
 import { holdTags, myCur, paintCursor } from './cursor.ts';
-import { accentOver } from './derive.ts';
+import { accentOver, NON_TEXT } from './derive.ts';
 import { MYRA_VARS, myraPaint } from './myraPaint.ts';
 import { applyPanelH, fitSides, heightGrip, panelMin } from './panelHeights.ts';
 import { myraColors, settings } from './settings.ts';
@@ -51,6 +51,17 @@ export const colorOf = (k: string) => (k === 'bg' && boardBg()) || myColors()[k]
 
 // every variable a theme sets, which Follow Caelestia can set inline on <body> over it
 const THEME_VARS = [...Object.values(CSS_VARS), ...CARD_VAR_NAMES];
+// what a colour of the person's own for the accent sets on <body>, and what putting the theme's back takes off
+const OWN_ACCENT = [
+  '--pink-deep',
+  '--pink',
+  '--blush',
+  '--accent-text',
+  '--accent-mark',
+  '--accent-glow',
+  '--accent-dim',
+  '--on-accent',
+];
 
 export function applyColors() {
   const B = document.body.style,
@@ -68,6 +79,9 @@ export function applyColors() {
   document.body.classList.toggle('panel-dark', !!mine.panel && luminance(mine.panel) < 0.2);
   const theme = themeFor(modeName()),
     warn = document.getElementById('accentWarn');
+  // a panel of your own is the ground a text field's edge has to hold 3:1 against, so it is worked out again for it
+  if (mine.panel && theme)
+    B.setProperty('--field-edge', readableShade(theme.tokens.border, [mine.panel], NON_TEXT[theme.target]));
   if (mine.accent && theme) {
     const t = theme.tokens,
       over = accentOver(t, theme.target, mine.accent);
@@ -75,12 +89,13 @@ export function applyColors() {
     B.setProperty('--pink', mixHex(mine.accent, t.snow, 0.3));
     B.setProperty('--blush', mixHex(mine.accent, modeName() === 'dark' ? t.panel : t.snow, 0.82));
     B.setProperty('--accent-text', over.accentText);
+    B.setProperty('--accent-mark', over.accentMark);
+    B.setProperty('--accent-glow', over.accentGlow);
+    B.setProperty('--accent-dim', over.accentDim);
     B.setProperty('--on-accent', over.onAccent);
     if (warn) warn.hidden = over.reads;
   } else {
-    ['--pink-deep', '--pink', '--blush', '--accent-text', '--on-accent'].forEach(v => {
-      B.removeProperty(v);
-    });
+    for (const v of OWN_ACCENT) B.removeProperty(v);
     if (warn) warn.hidden = true;
   }
   // Follow Caelestia: the scheme's colours are on <body> over the theme's, and gone again when it is off

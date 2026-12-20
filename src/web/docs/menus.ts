@@ -8,6 +8,7 @@ import { isLocalFont, useFont } from '../wireframe/tilt.ts';
 import { BLOCKS, DOC_FONT, docDefault, fontName, SUGGESTED_FONTS } from './docText.ts';
 import { DICON, liveEditor, pagePref } from './editor.ts';
 import {
+  alignMarkup,
   colorMarkup,
   exportMarkup,
   fontListMarkup,
@@ -28,7 +29,6 @@ const FOLD_TITLES: Record<string, string> = {
   undo: 'Undo',
   redo: 'Redo',
 };
-const ALIGN_TITLES: Record<string, string> = { left: 'Left', center: 'Centre', right: 'Right', justify: 'Justify' };
 const on = (yes: unknown) => (yes ? 'on' : '');
 // a typed link, shown without its https://
 const linkHTML = (v: string) => {
@@ -57,6 +57,7 @@ export function showPop(kind: string, btn: Element | null) {
   btn.classList.add('open');
   const p = $('dvPop');
   p.className = `dv-pop pop-${kind}`;
+  const alignNow = () => ['center', 'right', 'justify'].find(x => ed.isActive({ textAlign: x })) ?? 'left';
   const swatches = (list: string[], cur: unknown, attr: string) =>
     list
       .map(h => {
@@ -102,15 +103,7 @@ export function showPop(kind: string, btn: Element | null) {
       cur = isHl ? ed.getAttributes('highlight').color : ed.getAttributes('textStyle').color;
     p.innerHTML = colorMarkup(kind, isHl, boardCols, cur, swatches);
   } else if (kind === 'align') {
-    const set = ['center', 'right', 'justify'].find(x => ed.isActive({ textAlign: x })) ?? 'left',
-      icon = (a: string) => {
-        const state = on(a === set),
-          title = ALIGN_TITLES[a],
-          pic = DICON[a];
-        return `<button type="button" class="dp-ic ${state}" data-align="${a}" title="${title}">${pic}</button>`;
-      },
-      icons = ['left', 'center', 'right', 'justify'].map(icon).join('');
-    p.innerHTML = `<div class="dp-icons">${icons}</div>`;
+    p.innerHTML = alignMarkup(alignNow());
   } else if (kind === 'link') {
     const href = String(ed.getAttributes('link').href || '');
     p.innerHTML = linkMarkup(href);
@@ -139,13 +132,7 @@ export function showPop(kind: string, btn: Element | null) {
     const lh = ed.getAttributes('paragraph').lineHeight || ed.getAttributes('heading').lineHeight || '';
     const inTable = ed.isActive('table');
     const folded = htmlIn($('dvTools'), '.dt-fold[hidden]').map(b => b.dataset.c || b.dataset.pop || '');
-    const alignIcon = (a: string) => {
-        const state = on(ed.isActive({ textAlign: a })),
-          title = (ALIGN_TITLES[a] ?? a).toLowerCase(),
-          pic = DICON[a];
-        return `<button type="button" class="dp-ic ${state}" data-align="${a}" title="Align ${title}">${pic}</button>`;
-      },
-      linkIcon = () => {
+    const linkIcon = () => {
         const state = on(ed.isActive('link')),
           pic = DICON.link;
         return `<button type="button" class="dp-ic ${state}" data-flink="1" title="Link">${pic}</button>`;
@@ -158,15 +145,11 @@ export function showPop(kind: string, btn: Element | null) {
         return `<button type="button" class="dp-ic ${state}" data-c2="${k}" title="${title}">${pic}</button>`;
       };
     const foldIcons = folded
-      .flatMap(k =>
-        k === 'align'
-          ? ['left', 'center', 'right', 'justify'].map(alignIcon)
-          : k === 'link'
-            ? [linkIcon()]
-            : [toolIcon(k)],
-      )
-      .join('');
-    p.innerHTML = moreMarkup(foldIcons, String(lh), inTable);
+        .filter(k => k !== 'align')
+        .map(k => (k === 'link' ? linkIcon() : toolIcon(k)))
+        .join(''),
+      align = folded.includes('align') ? alignMarkup(alignNow()) : '';
+    p.innerHTML = moreMarkup(foldIcons, align, String(lh), inTable);
   } else if (kind === 'page') {
     const cur = pagePref();
     p.innerHTML = pageMarkup(cur);

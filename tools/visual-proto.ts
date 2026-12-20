@@ -122,7 +122,8 @@ const queued: Step = async page => {
 
 // The tour on its first step, from Settings → About → Take the tour ✦, which starts the prototype board's own tour there
 const tourFirst: Step = async page => {
-  await page.click('#gearBtn');
+  // a prototype board with rails keeps its gear in the brand's popup, so it is pressed from the page, as on a checkout without
+  await page.evaluate(() => document.getElementById('gearBtn')?.click());
   await page.click('#setTabs [data-tab="about"]');
   await page.click('#redoTour');
   // origin/main's tour card names no step, so the wait is on the tour itself

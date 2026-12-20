@@ -70,9 +70,27 @@ const TABLE_ACTS = [
   ['delTable', 'Delete table'],
 ];
 
-// ···: tools that didn't fit the toolbar, line spacing, inserting, table actions and clearing formatting
-export function moreMarkup(foldIcons: string, lh: string, inTable: boolean) {
-  const tools = foldIcons ? `<div class="dp-h">Tools</div><div class="dp-icons dp-fold">${foldIcons}</div>` : '',
+const ALIGNS = [
+  ['left', 'Left'],
+  ['center', 'Centre'],
+  ['right', 'Right'],
+  ['justify', 'Justify'],
+] as const;
+
+/** Left, centre, right or justified: one choice of four, so the segmented control. */
+export const alignMarkup = (set: string) =>
+  segHtml({
+    label: 'Alignment',
+    options: ALIGNS.map(([value, text]) => ({ value, text, icon: DICON[value] ?? '' })),
+    value: set,
+    attrs: 'data-dp="align"',
+  });
+
+// ···: tools that didn't fit the toolbar, the alignment when it folded too, line spacing, inserting, table actions and
+// clearing formatting
+export function moreMarkup(foldIcons: string, align: string, lh: string, inTable: boolean) {
+  const icons = foldIcons ? `<div class="dp-icons dp-fold">${foldIcons}</div>` : '',
+    tools = foldIcons || align ? `<div class="dp-h">Tools</div>${icons}${align}` : '',
     spacing = segHtml({
       label: 'Line spacing',
       small: true,
@@ -154,5 +172,5 @@ export function myraMarkup(has: boolean) {
     return `<button type="button" class="dp-row" data-how="${ask}">${l}</button>`;
   }).join('');
   return `<div class="dp-h">Myra, make this…</div>${rows}
-        <form class="dp-link" id="dpAsk"><input id="dpAskIn" placeholder="Or tell Myra what to do…" autocomplete="off"><button class="dp-go" type="submit">✦</button></form>`;
+        <form class="dp-link" id="dpAsk"><input id="dpAskIn" placeholder="Or tell Myra what to do…" autocomplete="off"><button class="dp-go" type="submit">✦</button><button class="mc-send" type="submit" aria-label="Send"><span class="ms-go" aria-hidden="true">↑</span></button></form>`;
 }

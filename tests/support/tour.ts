@@ -13,7 +13,7 @@ export const ALL = TOUR.map(s => s.id);
 const SELS = Object.fromEntries(
   [...TOUR, ...PROTO_TOUR].map(s => [
     s.id,
-    { el: s.el, fallback: s.fallback ?? null, centre: s.el === null || s.fallback === null },
+    { el: s.el, also: s.also ?? null, fallback: s.fallback ?? null, centre: s.el === null || s.fallback === null },
   ]),
 );
 export type Box = { x: number; y: number; w: number; h: number };
@@ -62,7 +62,7 @@ export const look = (page: Page): Promise<Look> =>
       ring = el('coachRing'),
       id = card.dataset.step ?? '',
       s = sels[id],
-      t = find(s?.el ?? null) ?? find(s?.fallback ?? null);
+      t = find(s?.el ?? null) ?? find(s?.also ?? null) ?? find(s?.fallback ?? null);
     return {
       on: el('coach').classList.contains('on'),
       id,

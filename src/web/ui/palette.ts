@@ -7,15 +7,18 @@ import { chirp } from '../myra/say.ts';
 import { addAtCenter } from '../panels/zoomMenu.ts';
 import { colorOf, myColors } from '../settings/colors.ts';
 import { settings } from '../settings/settings.ts';
+import { DEFAULT_DARK, DEFAULT_LIGHT } from '../settings/themeRaised.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { boardBg, openColor } from './colorPicker.ts';
 import { child } from './dom.ts';
 import { palette } from './wheelColors.ts';
 
+// the first of each light list and the dark Default's, read from the theme table so a change to Default shows here
+const [light, dark] = [DEFAULT_LIGHT.tokens, DEFAULT_DARK.tokens];
 export const PRESETS: Record<string, string[]> = {
-  bg: ['#faf7f2', '#ffffff', '#fff8ef', '#fffaf0', '#f4fbf6', '#f3f8ff', '#f6f2ff', '#1d1a16', '#232733', '#2c2620'],
-  dot: ['#e4dccf', '#f2c9da', '#cfe8d9', '#cfe0f5', '#e6dcff', '#d8d2dd', '#3a332b', '#4a4452'],
-  panel: ['#ffffff', '#fff8ef', '#fffaf0', '#f4fbf6', '#f3f8ff', '#f6f2ff', '#28231d', '#2f2a36'],
+  bg: [light.bg, '#ffffff', '#fff8ef', '#fffaf0', '#f4fbf6', '#f3f8ff', '#f6f2ff', dark.bg, '#232733', '#2c2620'],
+  dot: [light.dot, '#f2c9da', '#cfe8d9', '#cfe0f5', '#e6dcff', '#d8d2dd', dark.dot, '#4a4452'],
+  panel: [light.panel, '#fff8ef', '#fffaf0', '#f4fbf6', '#f3f8ff', '#f6f2ff', dark.panel, '#2f2a36'],
   accent: ['#e88a24', '#ff8a5c', '#f3c84a', '#3fbf86', '#4aa3f0', '#9b7bff', '#3b342d'],
   cursor: ['#f6b45e', '#ffc8a6', '#f8e08a', '#a8e6c3', '#aed3ff', '#cdb8ff', '#ffffff', '#3b342d'],
 };

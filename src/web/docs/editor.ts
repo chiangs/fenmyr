@@ -135,10 +135,14 @@ function placeBubble() {
   bubbleEl.style.display = 'flex';
   const w = bubbleEl.offsetWidth,
     h = bubbleEl.offsetHeight;
-  const cx = (rc.left + rc.right) / 2,
-    top = rc.top - h - 10;
+  // the room above ends at the doc's toolbar, which the bar must not cover: it closes in on the words when the room is
+  // short, and goes under them when it is shorter than the bar
+  const ceiling = Math.max(8, (document.getElementById('dvTools')?.getBoundingClientRect().bottom ?? 0) + 4),
+    cx = (rc.left + rc.right) / 2,
+    above = Math.max(ceiling, rc.top - h - 10),
+    top = above + h <= rc.top ? above : rc.bottom + 10;
   bubbleEl.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2))}px`;
-  bubbleEl.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, top < 8 ? rc.bottom + 10 : top))}px`;
+  bubbleEl.style.top = `${Math.max(ceiling, Math.min(innerHeight - h - 8, top))}px`;
 }
 
 // What was typed in the editor goes to its card. Nothing else does, so a doc only opened keeps its card as it was.
@@ -310,7 +314,6 @@ export function initDocEditor() {
   };
 
   $('dvBack').onclick = closeDoc;
-  $('dvClose').onclick = closeDoc;
 
   $('dvExport').onclick = e => {
     ensureEditor();

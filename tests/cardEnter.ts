@@ -82,8 +82,8 @@ try {
     await reach('d');
     await page.keyboard.press('Enter');
     await eventually(() => page.locator('#docview.on').count(), 1, { label: 'the doc viewer' });
-    await page.click('#dvClose');
-    await eventually(() => page.locator('#docview.on').count(), 0, { label: 'the doc viewer after Close' });
+    await page.click('#dvBack');
+    await eventually(() => page.locator('#docview.on').count(), 0, { label: 'the doc viewer after Back to board' });
   });
 
   await c.check('Enter on a locked card does nothing', async () => {

@@ -1,7 +1,7 @@
 // Every promise a colour theme makes, with the weakest pair that tests it: text, focus, borders, status colours, card text
 // and the kanban marks at the theme's target, and card colours that stay apart for every kind of colour blindness.
 // tests/themes.ts runs them; a gap a theme is known to have is named in its knownGaps.
-import { apart, contrast, type Vision } from '../ui/color.ts';
+import { apart, contrast, mixOklab, type Vision } from '../ui/color.ts';
 import { APART, NON_TEXT, TEXT } from './derive.ts';
 import type { Theme } from './themes.ts';
 
@@ -9,6 +9,10 @@ export type CheckId =
   | 'text'
   | 'softText'
   | 'accentText'
+  | 'accentMark'
+  | 'accentGlow'
+  | 'accentDim'
+  | 'fieldEdge'
   | 'onAccent'
   | 'onAccentSoft'
   | 'focus'
@@ -35,6 +39,10 @@ export function checksOf(t: Theme): Check[] {
       inkSoft,
       accent,
       accentText,
+      accentMark,
+      accentGlow,
+      accentDim,
+      fieldEdge,
       onAccent,
       accentSoft,
       onAccentSoft,
@@ -72,7 +80,20 @@ export function checksOf(t: Theme): Check[] {
       ['accent text on panel', contrast(accentText, panel)],
       ['accent text on board', contrast(accentText, bg)],
     ]),
+    // the shade a raised look ends a switch's, a slider's and a chosen tab's fill in, so what shows a state holds 3:1 on the panel
+    check('accentMark', NON_TEXT[t.target], [['accent mark on panel', contrast(accentMark, panel)]]),
+    // a text field's edge in a raised look, the only boundary its soft inset shadow leaves a person to see
+    check('fieldEdge', NON_TEXT[t.target], [['field edge on panel', contrast(fieldEdge, panel)]]),
     check('onAccent', text, [['text on accent', contrast(onAccent, accent)]]),
+    // a main action in a raised look is filled from the accent to this lighter end, and its label reads on both
+    check('accentGlow', text, [['text on the accent glow', contrast(onAccent, accentGlow)]]),
+    // and it darkens under the pointer by the share its label allows
+    check('accentDim', text, [
+      [
+        'text on the dimmed accent',
+        contrast(onAccent, mixOklab(accent, '#000000', Number.parseFloat(accentDim) / 100)),
+      ],
+    ]),
     // Myra's send arrow and stop square are icons on it
     check('onAccentSoft', NON_TEXT[t.target], [['icon on the soft accent', contrast(onAccentSoft, accentSoft)]]),
     check('focus', NON_TEXT[t.target], [

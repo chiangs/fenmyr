@@ -192,46 +192,15 @@ try {
     assert.deepStrictEqual(await tools(), DOWN, 'the lit Wireframe button puts R’s box down too');
   });
 
-  // large icons in a short window tuck the drawing tools first
-  const iconSize = async (v: 'm' | 'l') => {
-    await page.click('#gearBtn');
-    await page.click('#setTabs [data-tab="layout"]');
-    await page.click(`[data-seg="tbSize"] [data-v="${v}"]`);
-    await page.click('#setClose');
-  };
-  await check(
-    '··· lights while a tool tucked in it is in hand, as drawing is with large icons at 1280 × 560',
-    async () => {
-      await iconSize('l');
-      await resize(l, 1280, 560);
-      await key('p');
-      await still(page);
-      const drawing = await page.evaluate(() => {
-        const more = document.getElementById('tbMore'),
-          draw = document.querySelector('#tools [data-add="draw"]');
-        return {
-          on: !!draw?.classList.contains('on') && !!draw.classList.contains('tb-over'),
-          more: more ? getComputedStyle(more).backgroundColor : '',
-          rest: getComputedStyle(document.querySelector('#tools [data-add="note"]') ?? document.body).backgroundColor,
-        };
-      });
-      assert.ok(drawing.on, 'Draw is on and tucked');
-      assert.notStrictEqual(drawing.more, drawing.rest, '··· is lit while drawing');
-      await key('Escape');
-      await resize(l, 1440, 900);
-      await iconSize('m');
-      await still(page);
-    },
-  );
-
   c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
 } finally {
   await l.close();
 }
 
-// Wireframe last in a person's own order tucks first in a short window, and its row in ··· puts it in hand
-const order = [...TOOLBAR.tools.map(t => t.id).filter(id => id !== 'frame'), 'frame'];
+// Wireframe and Draw last in a person's own order take rows of their own and tuck first in a short window: ··· lights
+// while Draw is in hand, and Wireframe's row in ··· puts it in hand
+const order = [...TOOLBAR.tools.map(t => t.id).filter(id => id !== 'frame' && id !== 'draw'), 'frame', 'draw'];
 const own = await launch({ boards: [bare], open: 'b', settings: { toolbar: { order, hidden: [] } } });
 try {
   await resize(own, 1280, 560);
@@ -242,6 +211,21 @@ try {
     await own.page.evaluate(() => document.querySelector('#tools [data-add="frame"]')?.classList.contains('tb-over')),
     'the button is tucked',
   );
+  await own.page.keyboard.press('p');
+  await still(own.page);
+  const drawing = await own.page.evaluate(() => {
+    const more = document.getElementById('tbMore'),
+      draw = document.querySelector('#tools [data-add="draw"]');
+    return {
+      on: !!draw?.classList.contains('on') && !!draw.classList.contains('tb-over'),
+      more: more ? getComputedStyle(more).backgroundColor : '',
+      rest: getComputedStyle(document.querySelector('#tools [data-add="note"]') ?? document.body).backgroundColor,
+    };
+  });
+  assert.ok(drawing.on, 'Draw is on and tucked');
+  assert.notStrictEqual(drawing.more, drawing.rest, '··· is lit while drawing');
+  await own.page.keyboard.press('Escape');
+  await still(own.page);
   await own.page.click('#tbMore');
   await own.page.locator('#rowMenu button', { hasText: 'Wireframe' }).click();
   await own.page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

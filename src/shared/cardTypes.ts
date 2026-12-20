@@ -14,7 +14,9 @@ type Traits = {
   strokable?: boolean; // can have an outline
   textColour?: boolean; // the selection bar offers a colour for its letters
   roundable?: boolean; // can have round corners; of the shapes, only rectangles, triangles and stars
+  corners?: number; // the corner radius a new one is made with, which Reset in the selection bar's Corners goes back to
   noLabel?: boolean; // the selection bar's label button leaves it out (a picture has one of its own, beside Crop)
+  styled?: boolean; // Settings' Card style (Flat, Raised, Grey) draws it: the paper of a note, a list or a doc, a section's name
   wireframe?: boolean; // a piece of a wireframe
   noRotate?: boolean;
   noTilt?: boolean;
@@ -42,6 +44,7 @@ const CARD_TYPES = {
     fillable: true,
     sized: true,
     fontable: true,
+    styled: true,
     tagged: true,
   },
   checklist: {
@@ -51,6 +54,7 @@ const CARD_TYPES = {
     fillable: true,
     sized: true,
     fontable: true,
+    styled: true,
   },
   bigTitle: {
     label: 'Big title',
@@ -62,7 +66,7 @@ const CARD_TYPES = {
     textColour: true,
     measured: true,
   },
-  image: { label: 'Image', size: [260, 220], roundable: true, noLabel: true, pictured: true, mood: true },
+  image: { label: 'Image', size: [260, 220], roundable: true, corners: 12, noLabel: true, pictured: true, mood: true },
   link: { label: 'Link', size: [260, 210], wordy: true, fillable: true, missed: ['link'] },
   colour: { label: 'Colour', size: [120, 150], wordy: true, noLabel: true, mood: true },
   collection: {
@@ -75,7 +79,7 @@ const CARD_TYPES = {
     noLabel: true,
     measured: true,
   },
-  doc: { label: 'Doc', size: [240, 52], wordy: true, notInTemplates: true, tagged: true },
+  doc: { label: 'Doc', size: [240, 52], wordy: true, styled: true, notInTemplates: true, tagged: true },
   canvas: { label: 'Canvas', size: [260, 180], notInTemplates: true },
   shape: {
     label: 'Shape',
@@ -123,13 +127,14 @@ const CARD_TYPES = {
     noTilt: true,
     pictured: true,
   },
-  section: { label: 'Section', noRotate: true, noTilt: true },
+  section: { label: 'Section', noRotate: true, noTilt: true, styled: true },
   box: {
     label: 'Box',
     size: [160, 100],
     anyFill: true,
     strokable: true,
     roundable: true,
+    corners: 6,
     wireframe: true,
     noTilt: true,
     noun: ['box', 'boxes'],
@@ -331,9 +336,11 @@ const traits = (type: string): Partial<Traits> =>
   Object.hasOwn(CARD_TYPES, type) ? Reflect.get(CARD_TYPES, type) : {};
 
 export const sizeOf = (type: string) => traits(type).size ?? DEFAULT_SIZE;
+/** The corner radius a new card of `type` is made with, when the table gives it one. */
+export const cornersOf = (type: string) => traits(type).corners;
 export const labelOf = (type: string) => traits(type).label ?? type;
 export const allCardTypes = (): string[] => Object.keys(CARD_TYPES);
-export const typesWith = (trait: Exclude<keyof Traits, 'label' | 'size' | 'noun'>) =>
+export const typesWith = (trait: Exclude<keyof Traits, 'label' | 'size' | 'noun' | 'corners'>) =>
   allCardTypes().filter(type => traits(type)[trait]);
 export const isMeasured = (type: string) => !!traits(type).measured;
 export const isFromReading = (type: string) => !!traits(type).fromReading;

@@ -17,6 +17,7 @@ import { renderPalette } from '../ui/palette.ts';
 import { applyToolbar } from '../ui/toolbarConfig.ts';
 import { refreshVaultNotes } from '../vault/notes.ts';
 import { holdBoards } from './boardWrites.ts';
+import { renderCrumbs } from './crumbs.ts';
 import { miniCache } from './homeTiles.ts';
 import { resetForBoard } from './resetForBoard.ts';
 import { refreshBoards } from './rowMenu.ts';
@@ -87,6 +88,8 @@ async function swapIn(id: string) {
   });
   const field = $('boardName');
   if (field instanceof HTMLInputElement) field.value = session.board.name;
+  // the crumbs too, so the title is whole as the board opens: a new prototype fits its cards round it straight away
+  renderCrumbs();
   renderAll();
   // drawn before openBoard() answers, so nobody finds the last board's chat beside this board's cards
   if (chatOpen()) renderChat();

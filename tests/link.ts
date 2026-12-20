@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch } from './support/launch.ts';
+import { showBoards } from './support/prototype.ts';
 import { heardLine, saidLike, saidMark } from './support/said.ts';
 import { quiet, still } from './support/settled.ts';
 import { storedBoards } from './support/storedBoard.ts';
@@ -183,6 +184,7 @@ try {
     await window.Fenmyr.save({ id: 'sketch', name: 'Sketches', cards: [], wires: [], tray: [] });
     await window.__fenmyr.refreshBoards();
   });
+  await showBoards(page);
   await page.click('#boards .board-row:has-text("Sketches")');
   await page.waitForFunction(
     () => window.__fenmyr.curBoard()?.id === 'sketch' && !document.getElementById('home')?.classList.contains('on'),

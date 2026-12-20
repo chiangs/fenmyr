@@ -235,12 +235,13 @@ await c.check('no wire runs under a card it does not join, and no wire’s words
   }
 });
 
-// The controls on a wire's bar, as src/web/selbar/wireBar.ts spells them: its buttons, the kinds in the Kind menu and the
-// Kind menu's own name, whose first word is what a note calls it.
+// The controls on a wire's bar, as src/web/selbar/wireBar.ts spells them: its buttons, the options of its segmented controls, the
+// kinds in the Kind menu and the Kind menu's own name, whose first word is what a note calls it.
 const BAR = fs.readFileSync(path.join(ROOT, 'src/web/selbar/wireBar.ts'), 'utf8');
 const onTheBar = new Set([
   ...[...BAR.matchAll(/\btb\(\s*'[a-z]+',\s*'([^']+)'/g)].map(m => m[1] ?? ''),
   ...[...BAR.matchAll(/\[\s*'(?:flow|hierarchy|plain)',\s*'([^']+)',/g)].map(m => m[1] ?? ''),
+  ...[...BAR.matchAll(/\{\s*value: '[a-z]+',\s*text: '([^']+)'/g)].map(m => m[1] ?? ''),
   ...[...BAR.matchAll(/'(Kind) of wire'/g)].map(m => m[1] ?? ''),
 ]);
 // the controls each board's notes teach, which its notes must name

@@ -67,6 +67,7 @@ import { initCardNames } from './proto/cardNames.ts';
 import { initChecks } from './proto/checksPut.ts';
 import { initGapPut } from './proto/gapPut.ts';
 import { initGuessPut } from './proto/guessPut.ts';
+import { initRail } from './proto/rail.ts';
 import { initSpecCard } from './proto/specCard.ts';
 import { initTriesPut } from './proto/triesPut.ts';
 import { initClashReview } from './repo/clashReview.ts';
@@ -75,10 +76,14 @@ import { initReadIn } from './repo/readIn.ts';
 import { initSync } from './repo/sync.ts';
 import { initSelbar } from './selbar/selbar.ts';
 import { initAbout } from './settings/about.ts';
+import { initCardStyleChoice } from './settings/cardStyleChoice.ts';
+import { initCardStyleKey } from './settings/cardStyleKey.ts';
 import { initColours } from './settings/colors.ts';
 import { initCursor } from './settings/cursor.ts';
 import { initLicences } from './settings/licenses.ts';
+import { initPanelsChoice } from './settings/panelsChoice.ts';
 import { initSettings } from './settings/settings.ts';
+import { initThemeKey } from './settings/themeKey.ts';
 import { initWidgets } from './settings/widgets.ts';
 import { initPen } from './tools/draw.ts';
 import { initPenEdit } from './tools/penEdit.ts';
@@ -90,6 +95,7 @@ import { initAway } from './ui/away.ts';
 import { initBoxes } from './ui/boxes.ts';
 import { initClearButton } from './ui/clearButton.ts';
 import { initColourPicker } from './ui/colorPicker.ts';
+import { initDropdowns } from './ui/dropdown.ts';
 import { initFixedTips } from './ui/fixedTips.ts';
 import { initMenuKeys } from './ui/menuKeys.ts';
 import { startSegs } from './ui/seg.ts';
@@ -114,6 +120,7 @@ const STEPS: Step[] = [
   ['icons', initIcons],
   ['Goo', initGoo],
   ['menu keys', initMenuKeys],
+  ['dropdowns', initDropdowns],
   // before every other step: start-up code looks the tool buttons up by their data-add, and binds every switch it finds
   ['toolbar buttons', renderTools],
   ['helper rows', startHelperRows],
@@ -142,6 +149,7 @@ const STEPS: Step[] = [
   ['tags', initTags],
   ['pointer', initPointer],
   ['Unsorted tray', initTray],
+  ['widget rail', initRail],
   ['quick capture', initCapture],
   ['toolbar settings', initToolbarSettings],
   ['shortcuts', initShortcuts],
@@ -157,6 +165,10 @@ const STEPS: Step[] = [
   ['grid shape', initGridShape],
   ['cursor', initCursor],
   ['colours', initColours],
+  ['panels choice', initPanelsChoice],
+  ['card style choice', initCardStyleChoice],
+  ['card style key', initCardStyleKey],
+  ['theme key', initThemeKey],
   ['licences', initLicences],
   ['chat window', initChatWindow],
   ['chat', initChat],

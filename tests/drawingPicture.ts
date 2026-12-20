@@ -9,7 +9,7 @@ import type { Card, InkPoint } from '../src/shared/model.ts';
 import { INKS } from '../src/web/tools/ink.ts';
 import { buildStandIn } from './support/buildStandIn.ts';
 import { launch } from './support/launch.ts';
-import { freshRepo } from './support/prototype.ts';
+import { freshRepo, showBoards } from './support/prototype.ts';
 import { still } from './support/settled.ts';
 
 const { repo } = freshRepo('fenmyr-drawing-picture-');
@@ -162,6 +162,7 @@ try {
 
   // a dark board gets no multiply, so the ink is laid over the paper at .38 as it always was. The mode is chosen in Settings,
   // which sets the board's colour too, and the paper is the one the picture itself has in its corner
+  await showBoards(page);
   await page.click('#gearBtn');
   await page.click('#setTabs [data-tab="appearance"]');
   await page.click('#settings [data-seg="theme"] [data-v="dark"]');

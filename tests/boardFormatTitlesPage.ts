@@ -210,7 +210,7 @@ try {
   assert.ok(docx.includes('Zqdoc retitled'), 'and it holds the title');
   assert.strictEqual(got.pdf.name, 'Zqdoc retitled', 'the PDF is named by the title');
   assert.ok(got.pdf.html.includes('<h1 class="doc-title">Zqdoc retitled</h1>'), 'and opens with it');
-  await page.click('#dvClose');
+  await page.click('#dvBack');
   await still(page);
 
   // cards dragged onto the doc bring their titles, in its body

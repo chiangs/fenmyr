@@ -3,7 +3,8 @@ import { closestTo, esc } from './dom.ts';
 // The one segmented control every part of the app draws: a row of buttons in a `.seg` group, with the chosen one marked
 // by a pill that slides to it. The pill is the group's ::before, placed by --_x and --_w, and CSS moves it, so Calm and
 // reduced motion turn it off in the stylesheet. Script works out where the pill goes and how far it may overshoot.
-type SegOption = { value: string; text: string; title?: string };
+// An option with an icon shows only the icon, its text being what a screen reader says and the tooltip shows
+type SegOption = { value: string; text: string; title?: string; icon?: string };
 
 export type SegOpts = {
   label: string;
@@ -28,15 +29,19 @@ export function segHtml(o: SegOpts): string {
           tab = on || (!chosen && i === 0) ? 0 : -1,
           value = esc(opt.value),
           text = esc(opt.text),
-          title = opt.title ? ` title="${esc(opt.title)}"` : '';
-        return `<button type="button" role="radio" aria-checked="${on}" tabindex="${tab}" data-v="${value}"${lit}${title}${dis}>${text}</button>`;
+          shown = opt.icon ?? text,
+          named = opt.icon ? ` aria-label="${text}"` : '',
+          tip = opt.title ?? (opt.icon ? opt.text : undefined),
+          title = tip ? ` title="${esc(tip)}"` : '';
+        return `<button type="button" role="radio" aria-checked="${on}" tabindex="${tab}" data-v="${value}"${lit}${named}${title}${dis}>${shown}</button>`;
       })
       .join(''),
+    icons = o.options.some(opt => opt.icon) ? ' icons' : '',
     size = o.small ? ' sm' : '',
     fill = o.fill ? ' fill' : '',
     label = esc(o.label),
     hooks = o.attrs ? ` ${o.attrs}` : '';
-  return `<div class="seg${size}${fill}" role="radiogroup" aria-label="${label}"${hooks}>${buttons}</div>`;
+  return `<div class="seg${icons}${size}${fill}" role="radiogroup" aria-label="${label}"${hooks}>${buttons}</div>`;
 }
 
 // A damped spring's step response as a CSS linear() curve, the one the switch's --tgl-ease was drawn from. The peak sets
@@ -77,7 +82,9 @@ const stateAttr = (b: HTMLElement) => (b.getAttribute('role') === 'tab' ? 'aria-
 
 const pxOf = (group: HTMLElement, name: string) => Number.parseFloat(group.style.getPropertyValue(name)) || 0;
 
-// A resize or a font loading puts the pill back with no transition, so it never trails behind its button
+// A resize or a font loading puts the pill back with no transition, so it never trails behind its button. A choice that changes
+// the buttons' sizes (the raised look bolds the chosen label) is not one: the pill was sent to the new box in the same
+// frame, and a resize that finds it there leaves its slide running.
 const stillGroups = new WeakMap<HTMLElement, number>();
 function holdStill(group: HTMLElement) {
   const token = (stillGroups.get(group) ?? 0) + 1;
@@ -89,6 +96,11 @@ function holdStill(group: HTMLElement) {
     }),
   );
 }
+
+const sitsOn = (group: HTMLElement, button: HTMLElement) =>
+  !group.hasAttribute('data-none') &&
+  pxOf(group, '--_x') === button.offsetLeft &&
+  pxOf(group, '--_w') === button.offsetWidth;
 
 function place(group: HTMLElement, button: HTMLElement, still: boolean) {
   const x = button.offsetLeft,
@@ -119,13 +131,14 @@ const watch = () =>
     }
     for (const group of groups) {
       const on = optionsOf(group).find(b => b.classList.contains('on'));
-      if (on) place(group, on, true);
+      if (on && !sitsOn(group, on)) place(group, on, true);
     }
   }));
 
 // The only place a choice changes. `.on` is what tests and the owners' own CSS read; aria-checked (aria-selected for a
-// tab) is what a screen reader reads. Choosing what is already chosen moves nothing, and null leaves no pill.
-export function setSeg(group: HTMLElement, value: string | null): void {
+// tab) is what a screen reader reads. Choosing what is already chosen moves nothing, and null leaves no pill. `jump` puts
+// the pill on its option with no slide, for a group nobody is looking at yet, such as a picker that is opening.
+export function setSeg(group: HTMLElement, value: string | null, jump = false): void {
   const buttons = optionsOf(group),
     chosen = value === null ? undefined : buttons.find(b => b.dataset.v === value),
     was = buttons.find(b => b.classList.contains('on')),
@@ -144,7 +157,7 @@ export function setSeg(group: HTMLElement, value: string | null): void {
     return;
   }
   if (chosen === was && placed) return;
-  place(group, chosen, !placed);
+  place(group, chosen, jump || !placed);
 }
 
 // Draws the pill of every group under `root` where its markup chose, for markup written with segHtml in one go

@@ -1,6 +1,6 @@
 // On a short window the open chat lifts the right column clear of it. The tools tuck into ··· by rows, so no tool in
-// the panel comes or goes as the chat opens and closes; large icons make some tuck. Below about 750 px Unsorted can't
-// shrink enough and the chat still meets it; there the chat is on top.
+// the panel comes or goes as the chat opens and closes; an order that puts each tool on a row of its own makes some
+// tuck. Below about 750 px Unsorted can't shrink enough and the chat still meets it; there the chat is on top.
 import assert from 'node:assert';
 import { launch } from './support/launch.ts';
 import { still } from './support/settled.ts';
@@ -24,8 +24,12 @@ const SIZES: [number, number][] = [
 ];
 const board = { id: 'b', name: 'Ideas', cards: [note], links: [], tray, view: { x: 300, y: 200, z: 1 } };
 const met: string[] = [];
+// each tool follows one of another group
+const order =
+  'pointer title link shape note coll image stamp doc canvas audio tpl todo frame video pen swatch draw vnote';
+const toolbar = { order: order.split(' '), hidden: [] };
 
-for (const settings of [{ tbSize: 'l' }, { tbSize: 'l', panelH: { tray: 560 } }]) {
+for (const settings of [{ toolbar }, { toolbar, panelH: { tray: 560 } }]) {
   const l = await launch({ boards: [board], open: 'b', settings });
   const { page, app } = l;
   // The lag knob also delays style changes that have no transition, and the app focuses the chat's input as it opens,

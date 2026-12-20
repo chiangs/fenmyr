@@ -339,6 +339,13 @@ await check('every control with a data-tip is named by its aria-label, and none 
   );
 });
 
+await check("a widget's round header buttons show the shared tooltip, never the system's", async () => {
+  const titled = await page.evaluate(() =>
+    [...document.querySelectorAll('.mini')].filter(b => b.hasAttribute('title')).map(b => b.outerHTML.slice(0, 80)),
+  );
+  assert.deepStrictEqual(titled, [], 'Settings and Minimise sit side by side, so their tips look alike');
+});
+
 await check('the pill, Expand and Send are named by their aria-label, not by their tooltip', async () => {
   await openChat();
   assert.strictEqual(await nameOf('#mcModel'), 'Default', 'the pill says what it holds');

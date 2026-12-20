@@ -1,6 +1,8 @@
 // The shared slider (src/web/ui/slider.ts) as it is drawn and used: Opacity in the bar for the keys, Mixed, the ends and
 // the end dot; a capture's read-only control; the draw bar's size; and the handle thinning while held. What is drawn is
-// measured, because a slider can pass every check on its value and still draw a handle where there should be none.
+// measured, because a slider can pass every check on its value and still draw a handle where there should be none. The two
+// halves, the gap round the handle and the end dot are the look of every theme that is not raised and of a raised one with Glass
+// panels, which is where all but the last block runs; the last block checks the raised look's one inset track and its disc.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,7 +14,7 @@ import { openCapture } from './support/openCapture.ts';
 import { installPaint } from './support/paint.ts';
 import { freshRepo, openPrototype } from './support/prototype.ts';
 import { still } from './support/settled.ts';
-import { activeOf, apart, centreOf, geometry, handleProbe, look, pixelAt } from './support/sliderProbe.ts';
+import { activeOf, apart, centreOf, geometry, handleProbe, look, pixelAt, shadowUnder } from './support/sliderProbe.ts';
 
 const PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -28,20 +30,16 @@ const picture = (id: string, x: number, opacity: number) => ({
   img: id,
   opacity,
 });
-const l = await launch({
-  boards: [
-    {
-      id: 'b',
-      name: 'Pictures',
-      cards: [picture('one', 0, 0.4), picture('ma', 200, 0.3), picture('mb', 400, 0.7)],
-      links: [],
-      tray: [],
-      view: { x: 300, y: 200, z: 1 },
-    },
-  ],
-  open: 'b',
-});
-const { page } = l;
+const BOARD = {
+  id: 'b',
+  name: 'Pictures',
+  cards: [picture('one', 0, 0.4), picture('ma', 200, 0.3), picture('mb', 400, 0.7)],
+  links: [],
+  tray: [],
+  view: { x: 300, y: 200, z: 1 },
+};
+const l = await launch({ boards: [BOARD], open: 'b', settings: { glassPanels: true } });
+let { page } = l;
 await installPaint(page);
 
 const TRIGGER = '#selbar [data-pop="opacity"]';
@@ -322,7 +320,78 @@ try {
 
   c.done();
   assert.deepStrictEqual(l.errors, [], 'no errors on the page');
-  console.log('slider: ok');
 } finally {
   await l.close();
+}
+
+// the raised look: one inset track under the whole width with the accent's fill up to the handle, and a disc for the handle
+const raised = await launch({ boards: [BOARD], open: 'b' });
+page = raised.page;
+try {
+  await installPaint(page);
+  const r = checks({
+    after: async () => {
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await still(page);
+    },
+  });
+
+  await r.check('raised: a slider that reads Mixed draws no fill, a whole unset track and no handle', async () => {
+    await openOpacity(['one']);
+    assert.ok((await shadowUnder(page, WRAP)) > 8, 'with a value the handle is drawn, as the shadow it casts shows');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await still(page);
+
+    await openOpacity(['ma', 'mb']);
+    assert.strictEqual((await read())?.text, 'Mixed', 'the two differ, so it reads Mixed');
+    await blur();
+    const g = await geometry(page, WRAP);
+    assert.strictEqual(g.state, 'mixed', 'the wrapper says so');
+    assert.strictEqual(g.before.display, 'none', 'there is no fill');
+    assert.strictEqual(g.after.display, 'block', 'and the track is drawn');
+    assert.ok(Math.abs(g.after.left) < 0.01 && Math.abs(g.after.width - g.box.width) < 0.01, 'the whole width of it');
+    assert.ok((await shadowUnder(page, WRAP)) < 2, 'and no handle casts a shadow');
+  });
+
+  await r.check(
+    'raised: at Home and End the track is whole and the fill ends at the handle, inside the wrapper',
+    async () => {
+      await openOpacity(['one']);
+      await page.focus(RANGE);
+      for (const [key, at] of [
+        ['Home', 0],
+        ['End', 1],
+      ] as const) {
+        await page.keyboard.press(key);
+        const g = await geometry(page, WRAP);
+        assert.strictEqual(g.along, at, `${key} takes the handle to the ${at ? 'end' : 'start'}`);
+        assert.strictEqual(g.thumb, 26, 'the handle is 26 px across');
+        assert.ok(
+          Math.abs(g.after.left) < 0.01 && Math.abs(g.after.width - g.box.width) < 0.01,
+          `${key}: the track is the whole width of the wrapper`,
+        );
+        assert.ok(g.before.left >= 3 - 0.01, `${key}: the fill starts 3 px in`);
+        assert.ok(
+          Math.abs(g.before.left + g.before.width - (centreOf(g) - g.box.x)) < 0.01,
+          `${key}: and ends at the handle's middle (${g.before.left} for ${g.before.width})`,
+        );
+        assert.ok(centreOf(g) - g.box.x >= g.thumb / 2 - 0.01, `${key}: the handle is inside`);
+        assert.ok(centreOf(g) - g.box.x <= g.box.width - g.thumb / 2 + 0.01, `${key}: the handle is inside`);
+      }
+    },
+  );
+
+  await r.check('raised: no dot marks the end of the track', async () => {
+    await openOpacity(['one']);
+    const image = await page.$eval(WRAP, w => getComputedStyle(w, '::after').backgroundImage);
+    assert.strictEqual(image, 'none');
+  });
+
+  r.done();
+  assert.deepStrictEqual(raised.errors, [], 'no errors on the page');
+  console.log('slider: ok');
+} finally {
+  await raised.close();
 }

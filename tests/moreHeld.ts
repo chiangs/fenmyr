@@ -5,12 +5,12 @@ import { TOOLBAR } from '../src/web/ui/toolbarTable.ts';
 import { launch, settle } from './support/launch.ts';
 
 const note = { id: 'n', type: 'note', x: 0, y: 0, w: 220, h: 120, r: 0, color: 'white', text: 'A note' };
-// Wireframe last in a person's own order tucks first, and large icons in a short window tuck some
+// Wireframe last in a person's own order tucks first, and takes a row of its own, so the shortest window tucks it
 const order = [...TOOLBAR.tools.map(t => t.id).filter(id => id !== 'frame'), 'frame'];
 const l = await launch({
   boards: [{ id: 'b', name: 'Bare', cards: [note], links: [], tray: [], view: { x: 300, y: 200, z: 1 } }],
   open: 'b',
-  settings: { tbSize: 'l', toolbar: { order, hidden: [] } },
+  settings: { toolbar: { order, hidden: [] } },
 });
 const { page, app } = l;
 const cdp = await page.context().newCDPSession(page);
@@ -26,7 +26,7 @@ const ax = async (selector: string) => {
 const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
 try {
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1000, 600));
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1000, 520));
   await settle(page, 600);
   assert.ok(
     await page.evaluate(() => document.querySelector('#tools [data-add="frame"]')?.classList.contains('tb-over')),

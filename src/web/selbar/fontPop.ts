@@ -9,6 +9,7 @@ import { DOC_FONT, SUGGESTED_FONTS } from '../docs/docText.ts';
 import { settings } from '../settings/settings.ts';
 import { applySettings } from '../settings/widgets.ts';
 import { cardEl, closestTo, esc, htmlIn, oneIn } from '../ui/dom.ts';
+import { CARET } from '../ui/dropdown.ts';
 import { closeOnOutsidePress } from '../ui/popover.ts';
 import { isLocalFont, loadFont, onScreen, useFont } from '../wireframe/tilt.ts';
 import { FONTS } from '../wireframe/wireframes.ts';
@@ -50,7 +51,7 @@ export function fontLabel(cs: readonly Card[]) {
 /** The bar's Font button: it opens the font picker for `fontTargets` of the selection. */
 export function fontButton(cs: readonly Card[]) {
   const { name, style } = fontLabel(cs),
-    caret = Icon('caret-down', { cls: 'sb-caret', size: 10 }),
+    caret = CARET,
     read = `Font, ${name}`;
   return `<button class="sb-txt sb-font" data-sbfont="1" title="Font" aria-label="${read}" aria-haspopup="dialog"><span style="${style}">${name}</span>${caret}</button>`;
 }
@@ -284,7 +285,11 @@ function defaultFontPop(btn: Element) {
     place: (p, r) => {
       p.style.zIndex = '120'; // above the Settings window
       p.style.left = `${Math.max(10, Math.min(innerWidth - 270, r.right - 260))}px`;
-      p.style.top = innerHeight - r.bottom > 340 ? `${r.bottom + 8}px` : `${Math.max(10, r.top - 8 - 330)}px`;
+      // under the button when the whole list fits there, else above it: the list is as tall as it is, not a guess of it
+      p.style.top =
+        innerHeight - r.bottom - 16 >= p.offsetHeight
+          ? `${r.bottom + 8}px`
+          : `${Math.max(10, r.top - 8 - p.offsetHeight)}px`;
     },
     defName: DOC_FONT,
     pick: f => {

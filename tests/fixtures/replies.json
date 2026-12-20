@@ -412,6 +412,7 @@
      "w": 393,
      "h": 852,
      "color": "white",
+     "startRadius": 44,
      "name": "Home",
      "device": "iPhone",
      "radius": 44,
@@ -426,6 +427,7 @@
      "w": 393,
      "h": 56,
      "color": "white",
+     "startRadius": 0,
      "fill": "#fafafa",
      "radius": 0,
      "stroke": "#e4e4e7",
@@ -501,6 +503,7 @@
      "w": 345,
      "h": 180,
      "color": "white",
+     "startRadius": 12,
      "fill": "#e4e4e7",
      "radius": 12,
      "img": "A garden",
@@ -1394,7 +1397,7 @@
   },
   "templates": [
    {
-    "v": 12,
+    "v": 13,
     "cards": [
      {
       "id": "@3",
@@ -1443,7 +1446,7 @@
     "mode": "add"
    },
    {
-    "v": 12,
+    "v": 13,
     "cards": [
      {
       "id": "s1",
@@ -1465,7 +1468,7 @@
     "mode": "new"
    },
    {
-    "v": 12,
+    "v": 13,
     "cards": [
      {
       "id": "n1",

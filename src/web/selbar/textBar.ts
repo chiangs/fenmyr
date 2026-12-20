@@ -6,7 +6,8 @@ import { $ } from '../core/dom.ts';
 import { remember, save } from '../core/history.ts';
 import { formatOn, isFormat, runFormat } from '../edit/noteKeys.ts';
 import { fitText } from '../edit/text.ts';
-import { closestTo, htmlIn } from '../ui/dom.ts';
+import { closestTo, htmlIn, oneIn } from '../ui/dom.ts';
+import { segHtml, setSeg } from '../ui/seg.ts';
 import { setSlider, sliderHtml } from '../ui/slider.ts';
 import { caret, closeSbPops, G, markOnce, marks, pop, rebuildBar, redraw, syncPair } from './barKit.ts';
 import { fontButton, fontTargets } from './fontPop.ts';
@@ -31,7 +32,7 @@ const ALIGNS = [
   ['left', 'Align left'],
   ['center', 'Centre'],
   ['right', 'Align right'],
-];
+] as const;
 const SZ: Record<string, string> = { s: 'Small', m: 'Medium', l: 'Large', xl: 'Extra large' };
 const CASES = [
   ['', 'Aa', 'As typed'],
@@ -76,24 +77,52 @@ const spRow = (k: string, label: string, v: number, min: number, max: number, st
     slide = sliderHtml({ label, min, max, step, value: v, unit, attrs });
   return `<div class="sbc-top"><span>${label}</span>${slide}<input type="number" min="${min}" max="${max}" step="${step}" value="${v}" data-spn="${k}" aria-label="${label}"><b class="sb-unit">${unit}</b></div>`;
 };
-const spChips = (k: string, list: [string, number | string][]) => {
-  const chips = list.map(([t, v]) => `<button data-spq="${k}:${v}">${t}</button>`).join('');
-  return `<div class="sbc-chips sb-spchips">${chips}</div>`;
+type Spacing = 'lh' | 'ls';
+// Tight, Normal and Airy (or Wide): Normal is the card's own default, the others a value of their own
+const PRESETS: Record<Spacing, { label: string; options: [string, number | 'normal'][] }> = {
+  lh: {
+    label: 'Line height',
+    options: [
+      ['Tight', 1.1],
+      ['Normal', 'normal'],
+      ['Airy', 1.8],
+    ],
+  },
+  ls: {
+    label: 'Letter spacing',
+    options: [
+      ['Tight', -3],
+      ['Normal', 'normal'],
+      ['Wide', 8],
+    ],
+  },
+};
+// the preset a card's spacing is at: Normal when it has none of its own, and none of them at any other value
+const presetOf = (k: Spacing, c: Card) => {
+  const own = c[k] ?? 'normal',
+    at = PRESETS[k].options.find(([, v]) => v === own);
+  return at ? String(at[1]) : null;
+};
+const spChips = (k: Spacing, c: Card) =>
+  segHtml({
+    label: PRESETS[k].label,
+    options: PRESETS[k].options.map(([text, v]) => ({ value: String(v), text })),
+    value: presetOf(k, c),
+    small: true,
+    fill: true,
+    attrs: `data-spq="${k}"`,
+  });
+const syncPreset = (k: Spacing) => {
+  const group = oneIn($('selbar'), `[data-spq="${k}"]`),
+    c = sizedCards()[0];
+  if (group && c) setSeg(group, presetOf(k, c));
 };
 
 function spacingHtml(f: Card) {
   const lh = spRow('lh', 'Line height', lhOf(f), 0.8, 3, 0.05, '×'),
-    lhChips = spChips('lh', [
-      ['Tight', 1.1],
-      ['Normal', 'normal'],
-      ['Airy', 1.8],
-    ]),
+    lhChips = spChips('lh', f),
     ls = spRow('ls', 'Letters', lsOf(f), -10, 30, 0.5, '%'),
-    lsChips = spChips('ls', [
-      ['Tight', -3],
-      ['Normal', 'normal'],
-      ['Wide', 8],
-    ]),
+    lsChips = spChips('ls', f),
     cases = CASES.map(([k, g, t]) => {
       const cls = (f.tcase || '') === k ? 'on' : '';
       return `<button data-tcase="${k}" title="${t}" class="${cls}"><b>${g}</b><small>${t}</small></button>`;
@@ -129,6 +158,24 @@ function typingFormatsHtml(typing: boolean) {
   return `<span class="sb-g sb-typing" data-fold="1"><div class="sb-sizes sb-style sb-align">${buttons}</div></span>`;
 }
 
+// left, centre or right: one choice of three, so the segmented control, its pill sliding in the bar it keeps
+const alignOf = (cs: Card[]) => shared(cs, c => c.align || 'left') || null;
+const alignHtml = (sized: Card[]) =>
+  segHtml({
+    label: 'Alignment',
+    options: ALIGNS.map(([value, text]) => ({ value, text, icon: Icon(`text-${value}`) })),
+    value: alignOf(sized),
+    attrs: 'data-al',
+  });
+
+/** Keeps the alignment on the cards' own through an undo or Myra's edits, as a new alignment no longer draws the bar
+ *  again. */
+export function syncAlign(bar: HTMLElement) {
+  const group = oneIn(bar, '[data-al]'),
+    al = alignOf(sizedCards());
+  if (group && group.querySelector<HTMLElement>('button.on')?.dataset.v !== (al ?? undefined)) setSeg(group, al);
+}
+
 // the text controls for notes, titles, checklists, shapes and collections
 function textBarHtml({ sized, all }: { sized: [Card, ...Card[]]; all: Card[] }) {
   const first = sized[0],
@@ -139,18 +186,13 @@ function textBarHtml({ sized, all }: { sized: [Card, ...Card[]]; all: Card[] }) 
         name = nameOf(t);
       return `<button data-ts="${k}" title="${t}" aria-label="${name}" aria-pressed="${on}" class="${cls}">${l}</button>`;
     }).join(''),
-    al = shared(sized, c => c.align || 'left'),
-    aligns = ALIGNS.map(([k, t]) => {
-      const cls = al === k ? 'on' : '',
-        icon = Icon(`text-${k}`);
-      return `<button data-al="${k}" title="${t}" class="${cls}">${icon}</button>`;
-    }).join(''),
+    aligns = alignHtml(sized),
     font = fontButton(fontTargets(all)),
     sep = `<span class="sb-sep"></span>`;
   return (
     G(1, `${sep}<div class="sb-sizes sb-style">${styles}</div>`) + // B I U S stay together
     (sized.length === 1 && first.type === 'note' ? typingFormatsHtml(!!typing) : '') +
-    G(1, `<div class="sb-sizes sb-style sb-align">${aligns}</div>`) +
+    G(1, aligns) +
     G(5, sep + font) +
     G(4, sep + sizeHtml(sized, first)) +
     G(6, spacingHtml(first))
@@ -189,6 +231,7 @@ function initTextBar(place: () => void) {
     if (!p || (p.key !== 'lh' && p.key !== 'ls')) return;
     markOnce('sp');
     setSpacing(p.key, p.r.value);
+    syncPreset(p.key);
   });
 
   $('selbar').addEventListener(
@@ -217,13 +260,15 @@ function initTextBar(place: () => void) {
   $('selbar').addEventListener(
     'click',
     e => {
-      const q = closestTo(e.target, '[data-spq]')?.dataset.spq;
-      if (!q) return;
+      const b = closestTo(e.target, '[data-spq] button'),
+        k = b?.closest<HTMLElement>('[data-spq]')?.dataset.spq,
+        v = b?.dataset.v;
+      if (!b) return;
       e.stopImmediatePropagation();
-      remember();
-      const [k, v] = q.split(':');
       if ((k !== 'lh' && k !== 'ls') || v === undefined) return;
+      remember();
       setSpacing(k, v);
+      syncPreset(k);
       const f = sizedCards()[0],
         rg = $('selbar').querySelector(`[data-sp="${k}"]`),
         nb = rg?.closest('.sbc-top')?.querySelector('[data-spn]');
@@ -290,8 +335,9 @@ function initTextBar(place: () => void) {
   $('selbar').addEventListener(
     'click',
     e => {
-      const al = closestTo(e.target, '[data-al]')?.dataset.al;
-      if (!al) return;
+      const b = closestTo(e.target, '[data-al] button'),
+        al = b?.dataset.v;
+      if (!b || !al) return;
       e.stopImmediatePropagation();
       remember();
       sizedCards().forEach(c => {
@@ -300,7 +346,7 @@ function initTextBar(place: () => void) {
         renderCard(c);
       });
       selectOnly(selCards().map(c => c.id));
-      rebuildBar();
+      syncAlign($('selbar'));
       save();
     },
     true,

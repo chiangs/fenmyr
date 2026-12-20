@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, type WebContents } from 'electron';
+import { DEFAULT_BOARD } from '../shared/defaultBoard.ts';
 import { errorReply, HostError } from '../shared/hostError.ts';
 import type { Ops } from '../shared/ops.ts';
 import { whenBehind } from './boardOutside.ts';
@@ -77,13 +78,16 @@ function createWindow() {
     // narrow enough to sit beside other apps; below 700 wide it switches to the phone layout
     minWidth: 380,
     minHeight: 520,
-    // Linux: no frame, and the page draws its own dots. Mac: the real traffic lights, where those dots would be.
+    // Linux: no frame, and the page draws its own dots. Mac: the real traffic lights, where those dots would be, which the page
+    // moves inside a raised look's rim (src/web/platform/windowButtons.ts)
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 14, y: 12 } }
       : { frame: false }),
     show: false,
     title: 'Fenmyr',
-    backgroundColor: '#faf7f2',
+    // what shows before the page paints. The saved mode and theme live in the page's storage, which the host can't read here, so
+    // it is the light Default's board and not the chosen theme's
+    backgroundColor: DEFAULT_BOARD.light,
     icon: path.join(root, 'assets', 'icon.png'),
     webPreferences: {
       preload: path.join(root, 'dist', 'preload.cjs'),

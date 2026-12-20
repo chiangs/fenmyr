@@ -3,7 +3,8 @@
 // every dark look when the bar took the glass's ink (#605). For a selected note, shape and wireframe screen, in Default
 // light and dark, Polar Night, Clear, Lantern and dark with Follow Caelestia, each visible control is hovered, and the ink
 // of its icons (3:1) and its words (4.5:1) is held against what is behind them: the control's own hovered background and
-// those of the pills around it, on the bar's opaque fill (--vitre-fill), as the glass tints it. A popover that is shut
+// those of the pills around it (a segmented control's chosen option on the group's pill), on the bar's opaque fill
+// (--vitre-fill), as the glass tints it. A popover that is shut
 // is not drawn, so it is not here, and a control with no pointer to hover (disabled) is left out.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -70,7 +71,12 @@ const read = (control: Locator): Promise<Seen> =>
     probe.remove();
     const chain: Element[] = [];
     for (let n: Element | null = el; n && n !== bar.parentElement; n = n.parentElement) chain.unshift(n);
-    for (const n of chain) bg = over(window.__paint(getComputedStyle(n).backgroundColor), bg);
+    for (const n of chain) {
+      bg = over(window.__paint(getComputedStyle(n).backgroundColor), bg);
+      // a segmented control's chosen option sits on the group's pill, its ::before, drawn between the two
+      if (n.matches('.seg') && el.matches('.seg > .on'))
+        bg = over(window.__paint(getComputedStyle(n, '::before').backgroundColor), bg);
+    }
     const ink: { kind: 'icon' | 'text'; hex: string }[] = [];
     for (const n of [el, ...el.querySelectorAll('*')]) {
       if (!n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;

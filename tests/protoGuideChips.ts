@@ -254,7 +254,7 @@ await check('typing in the open card, and closing it, follow into the strip', as
   assert.strictEqual((await chips())[0]?.tag, 'span', 'with no words it is information again');
   await page.keyboard.type('Keep it short.');
   await until(['Repo + board rules', 'Repo design']);
-  await page.click('#dvClose');
+  await page.click('#dvBack');
   await page.waitForFunction(() => !document.getElementById('docview')?.classList.contains('on'));
   await still(page);
   assert.deepStrictEqual(await labels(), ['Repo + board rules', 'Repo design'], 'closed, the same');

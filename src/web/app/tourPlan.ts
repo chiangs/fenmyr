@@ -9,6 +9,8 @@ export type TourStep = {
   id: string;
   // the target; null is a centred card
   el: string | null;
+  // where the same target is when the layout moves it (a prototype board's rail), tried before the fallback
+  also?: string;
   // used when el isn't visible; null is a centred card
   fallback?: string | null;
   // a preference, not a rule
@@ -34,6 +36,7 @@ export function aimOf(st: TourStep, c: TourContext, visible: (sel: string) => bo
   if (st.when && !st.when(c)) return { kind: 'skip' };
   if (st.el === null) return { kind: 'centre' };
   if (visible(st.el)) return { kind: 'ring', sel: st.el };
+  if (st.also && visible(st.also)) return { kind: 'ring', sel: st.also };
   if (st.fallback === null) return { kind: 'centre' };
   if (st.fallback && visible(st.fallback)) return { kind: 'ring', sel: st.fallback };
   return { kind: 'skip' };

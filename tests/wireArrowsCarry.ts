@@ -128,7 +128,7 @@ await check('undo and redo keep a wire of both, one changed and one deleted', as
 await check('undo and redo keep an angled wire and its turn, one changed and one deleted', async () => {
   await select('wg');
   await still(page);
-  await page.click('#selbar [data-wb="curve"]');
+  await page.click('#selbar [data-wshape] [data-v="curve"]');
   await still(page);
   assert.deepStrictEqual(await wireNow('wg'), { id: 'wg', a: 'A', b: 'B', turn: 0.3 }, 'Curved took angled off');
   await page.keyboard.press('Control+z');

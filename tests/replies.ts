@@ -39,6 +39,8 @@
 // - Board format 12 (#518): each card has its order key `ord`, a collection its cards' keys in `kidOrd`, a kanban its
 //   columns' ids and keys in `colIds` and `colOrd`, and a checklist item its `id` and `ord`, so the recorded boards hold
 //   them, the numbers their random ids take move the numbers after them, and the templates she saves say v 12.
+// - Board format 13: a card made with corners keeps them in `startRadius`, so the screens and boxes she adds hold it, and the
+//   templates she saves say v 13.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
