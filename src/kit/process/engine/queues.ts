@@ -25,7 +25,7 @@ export type Item = {
 
 /** The hours a person of a role with `people` is busy for one visit to `step`, which takes `takes` in its case: its `work`, or
  *  all of `takes` when it has none (flow.ts), and never more than `takes`. */
-export const busyFor = (step: Step, takes: Hours): Hours => Math.min(step.work ?? takes, takes);
+export const busyFor = (step: Step, takes: Hours): Hours => Math.min(step.work ?? takes * (step.hold ?? 1), takes);
 
 type Limit =
   // `gap` working hours from one begin to the next, and `free` the hour from which the next may be

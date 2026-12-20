@@ -189,10 +189,11 @@ await c.check('the guesses are tried: work at half and no more than the time, pe
   ]);
   const whole = guessesOf(requests(one)).find(t => t.key === 'work:check');
   assert.deepStrictEqual([whole?.lower?.value, whole?.higher], [4, undefined], 'all of its time can only be less');
+  const held = must(whole?.lower).flow.steps;
   assert.deepStrictEqual(
-    must(whole?.lower).flow.steps.map(s => s.work),
-    [4],
-    'tried with half of it as work, and nothing else changes',
+    held.map(s => [s.hold, s.work, s.takes]),
+    [[0.5, undefined, 8]],
+    'tried by holding Ana for half of it, its time as it was and no work written, and nothing else changes',
   );
   const nobody = requests({ handles: { cases: 10, per: 'day', cards: ['h'] } }, { work: 2 });
   const idle = must(guessesOf(nobody).find(t => t.key === 'work:check'));
@@ -204,12 +205,14 @@ await c.check('the guesses are tried: work at half and no more than the time, pe
 });
 
 await c.check('which guesses matter says the work, and it goes on the board as a question for whoever does it', () => {
-  // 12 requests a week, each keeping Ana busy all 8 hours: half of that is the difference between keeping up and not
-  const flow = requests(one, {});
+  // 12 requests a week, each keeping Ana busy all 8 hours: half of that is the difference between keeping up and not. Her
+  // hours are said, because her office day is a guess that moves the result by as much (both let her begin 2 checks a day)
+  // and wins the tie, so the line would be about her hours and not about the work
+  const flow = requests({ ...one, hours: { from: 9, to: 17, cards: ['h'] } }, {});
   const got = must(guessAll(must(doneAll(flow))));
   const effect = must(got.effects.find(e => e.key === 'work:check'));
   assert.ok(effect.matters, 'it moves the result');
-  assert.match(must(matterLine(flow, got)), /^If “Check” kept Ana busy for 4 hours and not 8 hours, /);
+  assert.match(must(matterLine(flow, got)), /^If “Check” kept Ana busy for half of its 8 hours and not all of it, /);
   const facts = must(guessFacts(flow, got.effects));
   const fact = facts.guesses.find(g => g.kind === 'work');
   assert.deepStrictEqual(fact, { kind: 'work', step: 'Check', who: 'Ana', hours: 8, takes: 8 });
