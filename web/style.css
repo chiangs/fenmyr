@@ -4013,20 +4013,20 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
    track stops --scroll-end short of each end, and a container that has a corner of its own to clear, or a strip stuck to its top,
    says where its track ends on its own track (a custom property would be inherited by whatever scrolls inside it): its corner
    radius, or the strip's height. tests/softScroll.ts reads each one against the curve it has to clear. */
-/* 1 on what the pointer is over and what holds it. Chromium does not restyle a scrollbar's parts when :hover changes on its element,
-   but it does when a property of the element changes, and this one is not inherited, so only the scroller itself is lit, and the
-   style query below reads it from the element the bar belongs to */
-@property --scroll-hot { syntax: "<number>"; inherits: false; initial-value: 0; }
 @container style(--surface-kind: raised) {
   * { scrollbar-width: auto; }
-  *:hover { --scroll-hot: 1; }
+  /* Chromium does not restyle a scrollbar's parts when :hover changes on its element, only when a property of the element itself
+     changes, so what the pointer is over and what holds it changes one that is not inherited and does nothing here: nothing on a
+     board snaps as it scrolls. A registered custom property did the same, but any @property makes Chromium start every transition
+     at about twice the cost (a Find that fades a thousand cards, tests/perf.ts) */
+  *:hover { scroll-snap-stop: always; }
   *::-webkit-scrollbar { width: var(--scroll-w); height: var(--scroll-w); }
   *::-webkit-scrollbar-button { display: none; }
   *::-webkit-scrollbar-corner, *::-webkit-scrollbar-track { background: none; }
   *::-webkit-scrollbar-track { margin-block: var(--scroll-end); }
   *::-webkit-scrollbar-track:horizontal { margin-block: 0; margin-inline: var(--scroll-end); }
   *::-webkit-scrollbar-thumb { border: calc((var(--scroll-w) - var(--scroll-pill)) / 2) solid transparent; border-radius: var(--r-full); background: var(--scroll-thumb); background-clip: padding-box; }
-  @container style(--scroll-hot: 1) { *::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb-hover); } }
+  *:hover::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb-hover); }
   *::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); }
   *::-webkit-scrollbar-thumb:active { background-color: var(--scroll-thumb-drag); }
 
