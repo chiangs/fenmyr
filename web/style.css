@@ -18,8 +18,9 @@
   --due-soon: #ffd98a; --due-soon-ink: #5a3a05; --due-over: #ff9d8f; --due-over-ink: #5b1409;
 }
 /* thin bars everywhere: scrollbar-width is not inherited, so it goes on every element; this rule has no specificity,
-   so the places that hide the bar (.side, the phone dock, .dv-tools) still win */
-* { box-sizing: border-box; scrollbar-width: thin; }
+   so the places that hide the bar (.side, the phone dock, .dv-tools) still win. A raised look asks for the default bar through
+   --scrollbar-width (its scrollbar, at the end of the file) */
+* { box-sizing: border-box; scrollbar-width: var(--scrollbar-width, thin); }
 html, body { margin: 0; height: 100%; overflow: hidden; background: color-mix(in oklab, var(--ink-faint) 8%, var(--snow)); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
 button { font: inherit; color: inherit; }
 kbd { font: 500 11px/1 var(--font); padding: 3px 6px; border-radius: 6px; background: var(--raised); border: 1px solid color-mix(in oklab, var(--on-accent) 8%, var(--snow)); }
@@ -4014,7 +4015,10 @@ body.calm #drawbar .db-tools::before, body.calm #drawbar .db-colors button::befo
    says where its track ends on its own track (a custom property would be inherited by whatever scrolls inside it): its corner
    radius, or the strip's height. tests/softScroll.ts reads each one against the curve it has to clear. */
 @container style(--surface-kind: raised) {
-  * { scrollbar-width: auto; }
+  /* The rule on * at the top of the file reads this. Said here on *, it put every element on the page under a style query,
+     whose result Chromium keeps for no element, so each restyle of a board cost about a tenth more (tests/perf.ts). Body's children
+     ask the body, as each element asked its parent, and the rest inherit it; the body's own bar never shows */
+  body > * { --scrollbar-width: auto; }
   /* Chromium does not restyle a scrollbar's parts when :hover changes on its element, only when a property of the element itself
      changes, so what the pointer is over and what holds it changes one that is not inherited and does nothing here: nothing on a
      board snaps as it scrolls. A registered custom property did the same, but any @property makes Chromium start every transition

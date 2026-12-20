@@ -17,7 +17,7 @@ try {
   const { page } = l;
 
   const rules = await page.evaluate(() => {
-    const found: { selector: string; width: string; scrolls: boolean }[] = [];
+    const found: { selector: string; width: string; asks: string; scrolls: boolean }[] = [];
     // the raised look's rules are for the looks that draw their surfaces raised, and are held by tests/softPatterns.ts
     const walk = (list: CSSRuleList) => {
       for (const r of list) {
@@ -32,6 +32,7 @@ try {
           found.push({
             selector: r.selectorText,
             width: r.style.getPropertyValue('scrollbar-width'),
+            asks: r.style.getPropertyValue('--scrollbar-width'),
             scrolls: /\b(auto|scroll|overlay)\b/.test(overflow),
           });
         }
@@ -44,7 +45,12 @@ try {
   const wide = rules.filter(r => r.width === 'auto').map(r => r.selector);
   assert.deepStrictEqual(wide, [], 'no rule asks for the wide default scrollbar');
   const all = rules.find(r => r.selector === '*');
-  assert.strictEqual(all?.width, 'thin', 'the rule on * makes every scrollbar thin');
+  assert.strictEqual(all?.width, 'var(--scrollbar-width, thin)', 'the rule on * makes every scrollbar thin');
+  assert.deepStrictEqual(
+    rules.filter(r => r.asks !== '').map(r => r.selector),
+    [],
+    'only a raised look asks for another bar',
+  );
   const repeated = rules.filter(r => r.scrolls && r.width === 'thin').map(r => r.selector);
   assert.deepStrictEqual(repeated, [], 'no scrolling rule repeats what the rule on * already says');
 
