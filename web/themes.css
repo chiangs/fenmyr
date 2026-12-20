@@ -1957,6 +1957,22 @@ body.dark.theme-lantern.glass-panels {
     --lit-hover-bg: var(--float-lit-hover);
   }
 }
+@container style(--surface-kind: raised) {
+  :is(.tools, .rail) button.on {
+    --well-fill: var(--lit-bg);
+  }
+  :is(.tools, .rail) button.on {
+    --sink-hi: oklch(from var(--well-fill) calc(l + .062) calc(sqrt(c) * .2) h);
+    --sink-lo: oklch(from var(--well-fill) calc(l - .152) calc(c * 2.3) h);
+    --sink-wash: transparent;
+    --inset-shadow: inset 3px 3px 3px var(--sink-lo), inset 5px 5px 7px var(--sink-lo), inset -3px -3px 6px var(--sink-hi), inset 0 0 0 999px var(--sink-wash);
+  }
+  body.dark :is(.tools, .rail) button.on {
+    --sink-hi: oklch(from var(--well-fill) calc(l + .06) calc(sqrt(c) * .26) h);
+    --sink-lo: oklch(from var(--well-fill) calc(l - .15) calc(c * .75) h);
+    --sink-wash: color-mix(in oklab, var(--sink-lo) 24%, transparent);
+  }
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
 body:not(.dark):not(.theme-clear):not(.glass-panels):not(.phone) .vitre::after,
 body.dark:not(.theme-lantern):not(.glass-panels):not(.phone) .vitre::after,

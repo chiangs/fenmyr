@@ -343,6 +343,32 @@ const floatBlock = () => {
   return `@container style(--surface-kind: raised) {\n${FLOATING.map(name => `  ${name}`).join(',\n')} {\n${lines.map(l => `    ${l};`).join('\n')}\n  }\n}`;
 };
 
+// A well with a fill of its own, not the panel's or the board's (a chosen tool's lit fill, a switch's accent), is pressed in with a
+// light and a shade worked out from that fill, by the same formulas the board's wells take from --board, so its edges are its
+// own colour lit and shaded rather than the board's grey laid over it. Each such well is listed here with the colour it is
+// filled with, which style.css gives it as its background; tests/ownWells.ts fails on one that isn't, or that has its own fill
+// and is not listed.
+const OWN_WELLS: [selector: string, fill: string][] = [[':is(.tools, .rail) button.on', 'var(--lit-bg)']];
+const SINKS = ['--sink-hi', '--sink-lo', '--sink-wash'];
+const ownWellBlock = () => {
+  const sinks = (mode: 0 | 1) =>
+    SINKS.map(name => {
+      const e = DERIVED[name],
+        v = Array.isArray(e) ? e[mode] : e;
+      if (v === undefined) throw new Error(`no ${name} in derived.ts`);
+      return `${name}: ${v.replaceAll('var(--board)', 'var(--well-fill)')}`;
+    });
+  const inset = RAISED.find(l => l.startsWith('--inset-shadow:'));
+  if (!inset) throw new Error('no --inset-shadow in RAISED');
+  const rule = (selector: string, lines: string[]) => `  ${selector} {\n${lines.map(l => `    ${l};`).join('\n')}\n  }`;
+  const all = OWN_WELLS.map(([selector]) => selector);
+  return `@container style(--surface-kind: raised) {\n${[
+    ...OWN_WELLS.map(([selector, fill]) => rule(selector, [`--well-fill: ${fill}`])),
+    rule(all.join(',\n  '), [...sinks(0), inset]),
+    rule(all.map(selector => `body.dark ${selector}`).join(',\n  '), sinks(1)),
+  ].join('\n')}\n}`;
+};
+
 const themesCss = () => {
   const blocks = [
     ...THEMES.flatMap(t => [blockOf(t), rootRaised(t)]),
@@ -353,6 +379,7 @@ const themesCss = () => {
     solidBlock(),
     glassBlock(),
     floatBlock(),
+    ownWellBlock(),
     edgeBlock(),
   ];
   return `/* Written by tools/themes-css.ts from src/web/settings/themes.ts. Change the table, not this file. */\n${blocks.filter(Boolean).join('\n')}\n`;
