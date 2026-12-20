@@ -355,7 +355,7 @@ const OWN_WELLS: [selector: string, fill: string][] = [
   ['body .m-chat :is(.mc-list, .mc-form)', 'var(--float-well)'],
   ['.tgl:checked', 'var(--pink-deep)'],
   ['.rail .rl-zoom[aria-expanded="true"]', 'var(--lit-bg)'],
-  ['#drawbar .db-colors button.on', 'var(--sw)'],
+  ['#drawbar .db-colors button.on::before', 'var(--sw)'],
   ['.sb-pop .sb-dots button.on', 'var(--sw)'],
 ];
 const SINKS = ['--sink-hi', '--sink-lo', '--sink-wash'];

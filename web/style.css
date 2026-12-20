@@ -4034,9 +4034,11 @@ body.cards-grey:not(.exporting) .card.section .sec-name::before { background: va
   #drawbar .db-colors button.on { box-shadow: var(--inset-shadow); }
   #drawbar .db-colors button.on::before { box-shadow: inset 0 0 0 1px rgb(from var(--shade) r g b / .14), 0 0 0 2px var(--raised-fill), 0 0 0 4px var(--accent-mark); }
   #drawbar .db-colors button.on[data-ink="white"]::before { box-shadow: inset 0 0 0 1px var(--field-edge), 0 0 0 2px var(--raised-fill), 0 0 0 4px var(--accent-mark); }
-  /* mock: a chosen colour fills its whole disc and is pressed in, shaded in its own colour */
-  #drawbar .db-colors button.on { background: var(--sw); }
-  #drawbar .db-colors button.on::before { display: none; }
+  /* A chosen colour grows from its dot to fill the whole disc as it presses in, shaded in its own colour (OWN_WELLS) */
+  #drawbar .db-colors button { transition: box-shadow .2s ease; }
+  #drawbar .db-colors button::before { transition: scale .15s, inset .22s cubic-bezier(.3, 1.3, .5, 1), box-shadow .22s ease; }
+  #drawbar .db-colors button.on { box-shadow: none; }
+  #drawbar .db-colors button.on::before, #drawbar .db-colors button.on[data-ink="white"]::before { inset: 0; box-shadow: var(--inset-shadow); }
   .sb-pop .sb-dots button { width: 24px; height: 24px; }
   .sb-pop .sb-dots button.on { box-shadow: var(--inset-shadow); }
 
